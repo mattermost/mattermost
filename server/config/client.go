@@ -365,6 +365,7 @@ func GenerateLimitedClientConfig(c *model.Config, telemetryID string, license *m
 
 	// Plugins may still rely on loading before login, e.g. for white labelling.
 	props["PluginsEnabled"] = strconv.FormatBool(*c.PluginSettings.Enable)
+	props["CallsVersion"] = *c.PluginSettings.CallsVersion
 
 	props["PasswordMinimumLength"] = strconv.Itoa(*c.PasswordSettings.MinimumLength)
 	props["PasswordRequireLowercase"] = strconv.FormatBool(*c.PasswordSettings.Lowercase)
