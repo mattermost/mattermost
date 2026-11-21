@@ -324,6 +324,7 @@ export async function updateCustomProfileAttributeVisibility(
 
         // Update the fieldsMap with the updated field
         fieldsMap[updatedField.id] = updatedField;
+        // eslint-disable-next-line test-surface/e2e-no-swallowed-catch -- the callers assert the visibility they need, so a failed update is logged and shows up there rather than failing the setup
     } catch (error) {
         // eslint-disable-next-line no-console
         console.log(`Failed to update visibility for attribute ${attributeName}:`, error);
@@ -477,6 +478,7 @@ export async function setupCustomProfileAttributeValues(
     if (Object.keys(valuesByFieldId).length > 0) {
         try {
             await userClient.updateCustomProfileAttributeValues(valuesByFieldId);
+            // eslint-disable-next-line test-surface/e2e-no-swallowed-catch -- seed data for the spec: a failed write is logged and the spec's own assertions show the missing value
         } catch (error) {
             // eslint-disable-next-line no-console
             console.log('Failed to set attribute values:', error);
@@ -522,6 +524,7 @@ export async function setupCustomProfileAttributeValuesForUser(
         try {
             // Use the admin client method for updating other user's values
             await adminClient.updateUserCustomProfileAttributesValues(targetUserId, valuesByFieldId);
+            // eslint-disable-next-line test-surface/e2e-no-swallowed-catch -- seed data for the spec: a failed write is logged and the spec's own assertions show the missing value
         } catch (error) {
             // eslint-disable-next-line no-console
             console.log('Failed to set attribute values for user:', error);
@@ -545,6 +548,7 @@ export async function deleteCustomProfileAttributes(
     for (const id of ownedIds) {
         try {
             await adminClient.deleteCustomProfileAttributeField(id);
+            // eslint-disable-next-line test-surface/e2e-no-swallowed-catch -- cleanup after the spec: a field another worker already removed must not fail it
         } catch (error) {
             // eslint-disable-next-line no-console
             console.log(`Failed to delete field ${id}:`, error);
@@ -565,6 +569,7 @@ export async function deleteCustomProfileAttributes(
                 leakedFields.map((f: {id: string; name: string}) => f.name).join(', '),
             );
         }
+        // eslint-disable-next-line test-surface/e2e-no-swallowed-catch -- a diagnostic only: it logs a leaked field and never decides the spec
     } catch (error) {
         // eslint-disable-next-line no-console
         console.log('Error verifying field deletion:', error);
