@@ -6,9 +6,11 @@ package model
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"net/url"
 	"slices"
 	"strings"
+	"unicode/utf8"
 )
 
 // EntityCard is the read-time detail for one entity. Pattern detection stays
@@ -55,12 +57,15 @@ func EntityCardHasBody(card *EntityCard) bool {
 	if len(card.Blocks) > 0 && string(card.Blocks) != "null" && string(card.Blocks) != "[]" {
 		return true
 	}
-	return card.Map != nil && (len(card.Map.Points) > 0 || len(card.Map.GeoJSON) > 0)
+	return card.Map != nil && (len(card.Map.Points) > 0 || len(card.Map.Overlays) > 0 || len(card.Map.GeoJSON) > 0)
 }
 
 const (
-	entityMapMaxPoints  = 64
-	entityMapMaxGeoJSON = 32 * 1024
+	entityMapMaxPoints          = 128
+	entityMapMaxOverlays        = 64
+	entityMapMaxOverlayVertices = 2048
+	entityMapMaxOverlayProps    = 32
+	entityMapMaxGeoJSON         = 128 * 1024
 )
 
 // NormalizeEntityCard caps a map a plugin returned and drops URLs that are not https, http, or a root-relative path.
@@ -106,7 +111,7 @@ func entityCardURL(raw string) string {
 
 func normalizeEntityCardMap(drawing *EntityCardMap) *EntityCardMap {
 	switch drawing.Kind {
-	case "point", "cell", "runway":
+	case "point", "cell", "runway", "route", "overlay":
 	default:
 		return nil
 	}
@@ -117,24 +122,283 @@ func normalizeEntityCardMap(drawing *EntityCardMap) *EntityCardMap {
 	case "runway":
 		limit = 2
 	}
-	points := make([]EntityCardPin, 0, len(drawing.Points))
-	for _, point := range drawing.Points {
+	points := make([]EntityCardPin, 0, min(len(drawing.Points), limit))
+	for _, rawPin := range drawing.Points {
 		if len(points) >= limit {
 			break
 		}
-		if point.Lat != point.Lat || point.Lon != point.Lon || point.Lat < -90 || point.Lat > 90 || point.Lon < -180 || point.Lon > 180 {
+		pin, ok := normalizeEntityCardPin(rawPin)
+		if !ok {
 			continue
 		}
-		points = append(points, point)
+		points = append(points, pin)
 	}
+
+	var bounds *[4]float64
+	if drawing.Bounds != nil && validGeoBounds(*drawing.Bounds) {
+		b := *drawing.Bounds
+		bounds = &b
+	}
+
+	var zoom float64
+	if !math.IsNaN(drawing.Zoom) && !math.IsInf(drawing.Zoom, 0) && drawing.Zoom > 0 && drawing.Zoom <= 22 {
+		zoom = drawing.Zoom
+	}
+
 	var geo json.RawMessage
 	if len(drawing.GeoJSON) > 0 && len(drawing.GeoJSON) <= entityMapMaxGeoJSON && json.Valid(drawing.GeoJSON) {
 		geo = drawing.GeoJSON
 	}
-	if len(points) == 0 && len(geo) == 0 {
+
+	overlays := make([]EntityMapOverlay, 0, min(len(drawing.Overlays), entityMapMaxOverlays))
+	vertexBudget := entityMapMaxOverlayVertices
+	for _, rawOverlay := range drawing.Overlays {
+		if len(overlays) >= entityMapMaxOverlays {
+			break
+		}
+		overlay, usedVertices, ok := normalizeEntityMapOverlay(rawOverlay, vertexBudget, len(geo) > 0)
+		if !ok {
+			continue
+		}
+		vertexBudget -= usedVertices
+		overlays = append(overlays, overlay)
+	}
+
+	if len(points) == 0 && len(overlays) == 0 && len(geo) == 0 {
 		return nil
 	}
-	return &EntityCardMap{Kind: drawing.Kind, Points: points, GeoJSON: geo}
+	return &EntityCardMap{
+		Kind:     drawing.Kind,
+		Points:   points,
+		Bounds:   bounds,
+		Zoom:     zoom,
+		Overlays: overlays,
+		GeoJSON:  geo,
+	}
+}
+
+func validGeoBounds(b [4]float64) bool {
+	for _, v := range b {
+		if math.IsNaN(v) || math.IsInf(v, 0) {
+			return false
+		}
+	}
+	return b[0] >= -180 && b[0] <= 180 &&
+		b[2] >= -180 && b[2] <= 180 &&
+		b[1] >= -90 && b[1] <= 90 &&
+		b[3] >= -90 && b[3] <= 90 &&
+		b[1] <= b[3]
+}
+
+func normalizeEntityCardPin(raw EntityCardPin) (EntityCardPin, bool) {
+	if math.IsNaN(raw.Lat) || math.IsNaN(raw.Lon) || math.IsInf(raw.Lat, 0) || math.IsInf(raw.Lon, 0) {
+		return EntityCardPin{}, false
+	}
+	if raw.Lat < -90 || raw.Lat > 90 || raw.Lon < -180 || raw.Lon > 180 {
+		return EntityCardPin{}, false
+	}
+	pin := EntityCardPin{
+		Lat:         raw.Lat,
+		Lon:         raw.Lon,
+		Label:       truncateUTF8(strings.TrimSpace(raw.Label), 256),
+		Color:       normalizeHexColor(raw.Color),
+		Size:        normalizePinSize(raw.Size),
+		Affiliation: normalizeAffiliation(raw.Affiliation),
+		Dimension:   normalizeDimension(raw.Dimension),
+		Symbol:      normalizeSymbolToken(raw.Symbol),
+	}
+	if !math.IsNaN(raw.RadiusM) && !math.IsInf(raw.RadiusM, 0) && raw.RadiusM > 0 && raw.RadiusM <= 20_000_000 {
+		pin.RadiusM = raw.RadiusM
+	}
+	return pin, true
+}
+
+func normalizeEntityMapOverlay(raw EntityMapOverlay, vertexBudget int, hasGeoJSON bool) (EntityMapOverlay, int, bool) {
+	switch raw.Kind {
+	case "polygon", "line", "circle", "ellipse", "runway", "cell", "route", "geojson":
+	default:
+		return EntityMapOverlay{}, 0, false
+	}
+
+	out := EntityMapOverlay{
+		ID:            truncateUTF8(strings.TrimSpace(raw.ID), 64),
+		Label:         truncateUTF8(strings.TrimSpace(raw.Label), 256),
+		Kind:          raw.Kind,
+		Visible:       raw.Visible,
+		Color:         normalizeHexColor(raw.Color),
+		StrokeOpacity: normalizeUnitFloat(raw.StrokeOpacity),
+		FillOpacity:   normalizeUnitFloat(raw.FillOpacity),
+		Dashed:        raw.Dashed,
+	}
+	if !math.IsNaN(raw.StrokeWidth) && !math.IsInf(raw.StrokeWidth, 0) && raw.StrokeWidth > 0 && raw.StrokeWidth <= 10 {
+		out.StrokeWidth = raw.StrokeWidth
+	}
+	if !math.IsNaN(raw.RadiusM) && !math.IsInf(raw.RadiusM, 0) && raw.RadiusM > 0 && raw.RadiusM <= 20_000_000 {
+		out.RadiusM = raw.RadiusM
+	}
+	if !math.IsNaN(raw.SemiMajorM) && !math.IsInf(raw.SemiMajorM, 0) && raw.SemiMajorM > 0 && raw.SemiMajorM <= 20_000_000 {
+		out.SemiMajorM = raw.SemiMajorM
+	}
+	if !math.IsNaN(raw.SemiMinorM) && !math.IsInf(raw.SemiMinorM, 0) && raw.SemiMinorM > 0 && raw.SemiMinorM <= 20_000_000 {
+		out.SemiMinorM = raw.SemiMinorM
+	}
+	if !math.IsNaN(raw.RotationDeg) && !math.IsInf(raw.RotationDeg, 0) && raw.RotationDeg >= -360 && raw.RotationDeg <= 360 {
+		out.RotationDeg = raw.RotationDeg
+	}
+
+	used := 0
+	if raw.Center != nil {
+		if c, ok := normalizeEntityCardPin(*raw.Center); ok && vertexBudget > 0 {
+			out.Center = &c
+			used++
+		}
+	}
+	if len(raw.Points) > 0 && vertexBudget-used > 0 {
+		capPts := min(len(raw.Points), vertexBudget-used)
+		pts := make([]EntityCardPin, 0, capPts)
+		for _, rp := range raw.Points {
+			if len(pts) >= capPts {
+				break
+			}
+			if p, ok := normalizeEntityCardPin(rp); ok {
+				pts = append(pts, p)
+			}
+		}
+		if len(pts) > 0 {
+			out.Points = pts
+			used += len(pts)
+		}
+	}
+
+	if len(raw.Properties) > 0 {
+		props := make(map[string]string, min(len(raw.Properties), entityMapMaxOverlayProps))
+		for k, v := range raw.Properties {
+			if len(props) >= entityMapMaxOverlayProps {
+				break
+			}
+			key := truncateUTF8(strings.TrimSpace(k), 64)
+			if key == "" {
+				continue
+			}
+			props[key] = truncateUTF8(v, 512)
+		}
+		if len(props) > 0 {
+			out.Properties = props
+		}
+	}
+
+	switch out.Kind {
+	case "circle":
+		if out.Center == nil && len(out.Points) == 0 {
+			return EntityMapOverlay{}, 0, false
+		}
+		if out.RadiusM == 0 && (out.Center == nil || out.Center.RadiusM == 0) {
+			return EntityMapOverlay{}, 0, false
+		}
+	case "ellipse":
+		if out.Center == nil || (out.SemiMajorM == 0 && out.SemiMinorM == 0 && out.RadiusM == 0) {
+			return EntityMapOverlay{}, 0, false
+		}
+	case "polygon", "cell":
+		if len(out.Points) < 3 {
+			return EntityMapOverlay{}, 0, false
+		}
+	case "line", "route", "runway":
+		if len(out.Points) < 2 {
+			return EntityMapOverlay{}, 0, false
+		}
+	case "geojson":
+		if !hasGeoJSON && len(out.Points) == 0 && out.Center == nil {
+			return EntityMapOverlay{}, 0, false
+		}
+	}
+
+	return out, used, true
+}
+
+func normalizeUnitFloat(v *float64) *float64 {
+	if v == nil || math.IsNaN(*v) || math.IsInf(*v, 0) || *v < 0 || *v > 1 {
+		return nil
+	}
+	copyVal := *v
+	return &copyVal
+}
+
+func normalizeHexColor(raw string) string {
+	s := strings.TrimSpace(strings.ToLower(raw))
+	if !strings.HasPrefix(s, "#") {
+		return ""
+	}
+	hexPart := s[1:]
+	if len(hexPart) != 3 && len(hexPart) != 6 {
+		return ""
+	}
+	for _, c := range []byte(hexPart) {
+		if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) {
+			return ""
+		}
+	}
+	if len(hexPart) == 3 {
+		return fmt.Sprintf("#%c%c%c%c%c%c", hexPart[0], hexPart[0], hexPart[1], hexPart[1], hexPart[2], hexPart[2])
+	}
+	return "#" + hexPart
+}
+
+func normalizePinSize(raw string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "small", "medium", "large":
+		return strings.ToLower(strings.TrimSpace(raw))
+	default:
+		return ""
+	}
+}
+
+func normalizeAffiliation(raw string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "friend", "hostile", "neutral", "unknown":
+		return strings.ToLower(strings.TrimSpace(raw))
+	default:
+		return ""
+	}
+}
+
+func normalizeDimension(raw string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "ground", "air", "sea", "subsurface", "space":
+		return strings.ToLower(strings.TrimSpace(raw))
+	default:
+		return ""
+	}
+}
+
+func normalizeSymbolToken(raw string) string {
+	s := strings.TrimSpace(raw)
+	if s == "" || len(s) > 32 {
+		return ""
+	}
+	for _, c := range []byte(s) {
+		if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == ':') {
+			return ""
+		}
+	}
+	return s
+}
+
+func truncateUTF8(s string, maxRunes int) string {
+	if !utf8.ValidString(s) {
+		return ""
+	}
+	if utf8.RuneCountInString(s) <= maxRunes {
+		return s
+	}
+	var count int
+	for i := range s {
+		if count == maxRunes {
+			return s[:i]
+		}
+		count++
+	}
+	return s
 }
 
 const (
@@ -531,16 +795,45 @@ func walkEntityBlocksTypeIDs(blocks []any, fn func(typeID string) string) {
 
 // EntityCardMap is a drawing for the side panel. Core caps it. The plugin's webapp paints it.
 type EntityCardMap struct {
-	Kind    string          `json:"kind"`
-	Points  []EntityCardPin `json:"points,omitempty"`
-	GeoJSON json.RawMessage `json:"geojson,omitempty"`
+	Kind     string             `json:"kind"`
+	Points   []EntityCardPin    `json:"points,omitempty"`
+	Bounds   *[4]float64        `json:"bounds,omitempty"`
+	Zoom     float64            `json:"zoom,omitempty"`
+	Overlays []EntityMapOverlay `json:"overlays,omitempty"`
+	GeoJSON  json.RawMessage    `json:"geojson,omitempty"`
 }
 
-// EntityCardPin is one labeled position. A runway uses two. A cell uses its ring in order.
+// EntityCardPin is one labeled position. A runway uses two. A cell or route uses its sequence in order.
 type EntityCardPin struct {
-	Lat   float64 `json:"lat"`
-	Lon   float64 `json:"lon"`
-	Label string  `json:"label,omitempty"`
+	Lat         float64 `json:"lat"`
+	Lon         float64 `json:"lon"`
+	Label       string  `json:"label,omitempty"`
+	Color       string  `json:"color,omitempty"`
+	Size        string  `json:"size,omitempty"`
+	Affiliation string  `json:"affiliation,omitempty"`
+	Dimension   string  `json:"dimension,omitempty"`
+	Symbol      string  `json:"symbol,omitempty"`
+	RadiusM     float64 `json:"radius_m,omitempty"`
+}
+
+// EntityMapOverlay is a declarative vector shape or layer rendered identically on Web and mobile clients.
+type EntityMapOverlay struct {
+	ID            string            `json:"id,omitempty"`
+	Label         string            `json:"label,omitempty"`
+	Kind          string            `json:"kind"`
+	Visible       *bool             `json:"visible,omitempty"`
+	Color         string            `json:"color,omitempty"`
+	StrokeWidth   float64           `json:"stroke_width,omitempty"`
+	StrokeOpacity *float64          `json:"stroke_opacity,omitempty"`
+	FillOpacity   *float64          `json:"fill_opacity,omitempty"`
+	Dashed        bool              `json:"dashed,omitempty"`
+	Points        []EntityCardPin   `json:"points,omitempty"`
+	Center        *EntityCardPin    `json:"center,omitempty"`
+	RadiusM       float64           `json:"radius_m,omitempty"`
+	SemiMajorM    float64           `json:"semi_major_m,omitempty"`
+	SemiMinorM    float64           `json:"semi_minor_m,omitempty"`
+	RotationDeg   float64           `json:"rotation_deg,omitempty"`
+	Properties    map[string]string `json:"properties,omitempty"`
 }
 
 type EntityCardRow struct {

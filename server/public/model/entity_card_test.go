@@ -30,10 +30,43 @@ func TestNormalizeEntityCardCapsTheDrawing(t *testing.T) {
 		t.Fatalf("runway map = %#v", runway.Map)
 	}
 
-	unknown := &EntityCard{Map: &EntityCardMap{Kind: "route", Points: []EntityCardPin{{Lat: 1, Lon: 2}}}}
+	unknown := &EntityCard{Map: &EntityCardMap{Kind: "polyline", Points: []EntityCardPin{{Lat: 1, Lon: 2}}}}
 	NormalizeEntityCard(unknown)
 	if unknown.Map != nil {
 		t.Fatalf("unknown kind kept %#v", unknown.Map)
+	}
+
+	route := &EntityCard{Map: &EntityCardMap{Kind: "route", Points: []EntityCardPin{{Lat: 1, Lon: 2}, {Lat: 3, Lon: 4}}}}
+	NormalizeEntityCard(route)
+	if route.Map == nil || len(route.Map.Points) != 2 {
+		t.Fatalf("route map = %#v", route.Map)
+	}
+}
+
+func TestNormalizeEntityCardMapOverlays(t *testing.T) {
+	card := &EntityCard{Map: &EntityCardMap{
+		Kind:   "overlay",
+		Bounds: &[4]float64{-1, -1, 1, 1},
+		Zoom:   99,
+		Overlays: []EntityMapOverlay{
+			{Kind: "polygon", Color: "#ABC", Points: []EntityCardPin{{Lat: 0, Lon: 0}, {Lat: 0, Lon: 1}, {Lat: 1, Lon: 1}}},
+			{Kind: "polygon", Points: []EntityCardPin{{Lat: 0, Lon: 0}}},
+			{Kind: "script", Points: []EntityCardPin{{Lat: 0, Lon: 0}, {Lat: 1, Lon: 1}}},
+			{Kind: "circle", Center: &EntityCardPin{Lat: 10, Lon: 10}, RadiusM: 500, Color: "javascript:alert(1)"},
+		},
+	}}
+	NormalizeEntityCard(card)
+	if card.Map == nil || len(card.Map.Overlays) != 2 {
+		t.Fatalf("overlays = %#v", card.Map)
+	}
+	if card.Map.Zoom != 0 {
+		t.Fatalf("out-of-range zoom kept: %v", card.Map.Zoom)
+	}
+	if card.Map.Overlays[0].Color != "#aabbcc" {
+		t.Fatalf("color = %q", card.Map.Overlays[0].Color)
+	}
+	if card.Map.Overlays[1].Color != "" {
+		t.Fatalf("invalid color kept: %q", card.Map.Overlays[1].Color)
 	}
 }
 

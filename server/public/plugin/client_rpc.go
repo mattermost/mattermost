@@ -242,6 +242,10 @@ func init() {
 	gob.Register(&model.AutocompleteStaticListArg{})
 	gob.Register(&model.AutocompleteTextArg{})
 	gob.Register(&model.PreviewPost{})
+	gob.Register(model.MapPreviewEmbedData{})
+	gob.Register([]model.MapPreviewEmbedData{})
+	gob.Register([]*model.MapPreviewEmbedData{})
+	gob.Register([]model.EntityCardPin{})
 	gob.Register(model.PropertyOptions[*model.PluginPropertyOption]{})
 	gob.Register([]model.PropertyOwner{})
 }

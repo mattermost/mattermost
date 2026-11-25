@@ -119,6 +119,7 @@ const (
 	PostPropsExpireAt                 = "expire_at"
 	PostPropsReadDurationSeconds      = "read_duration"
 	PostPropsRemoveLinkPreview        = "remove_link_preview"
+	PostPropsEntityMapPreviews        = "entity_map_previews"
 	// Shared-channel state posts (PostTypeSharedChannelState): props for client-side i18n.
 	PostPropsSharedChannelState         = "shared_channel_state"
 	PostPropsSharedChannelWorkspaceName = "workspace_name"
@@ -439,6 +440,10 @@ type CreatePostFlags struct {
 	OverrideIconURL    string
 	OverrideIconEmoji  string
 	WebhookDisplayName string
+
+	// EntityMapPreviews carries server-validated spatial embed summaries supplied
+	// by PluginAPI.CreatePost before SanitizeProps strips client-supplied copies.
+	EntityMapPreviews any
 }
 
 type GetPostsSinceOptions struct {
@@ -678,6 +683,7 @@ func (o *Post) SanitizeProps() {
 			PostPropsOverrideIconURL,
 			PostPropsOverrideIconEmoji,
 			PostPropsWebhookDisplayName,
+			PostPropsEntityMapPreviews,
 		)
 	}
 
@@ -790,6 +796,7 @@ func ContainsIntegrationsReservedProps(props StringInterface) []string {
 			PostPropsOverrideIconURL,
 			PostPropsOverrideIconEmoji,
 			PostPropsMmBlocksActions,
+			PostPropsEntityMapPreviews,
 		}
 
 		for _, key := range reservedProps {
@@ -1601,6 +1608,10 @@ type UpdatePostOptions struct {
 	// itself, not through this empty-string mechanism.
 	AllowIdentityPropsUpdate bool
 
+	// AllowEntityMapPreviewsUpdate grants trusted plugin callers permission to set
+	// or replace the core-protected entity_map_previews prop.
+	AllowEntityMapPreviewsUpdate bool
+
 	// FileCreatorID, when set, selects newly added files by that creator
 	// instead of the session user. Files uploaded with no user (creator
 	// "nouser") still attach. Empty keeps the session-user lookup. This
@@ -1622,11 +1633,12 @@ func (o *UpdatePostOptions) Copy() *UpdatePostOptions {
 		return nil
 	}
 	return &UpdatePostOptions{
-		SafeUpdate:                 o.SafeUpdate,
-		IsRestorePost:              o.IsRestorePost,
-		AllowMmBlocksActionsUpdate: o.AllowMmBlocksActionsUpdate,
-		AllowIdentityPropsUpdate:   o.AllowIdentityPropsUpdate,
-		FileCreatorID:              o.FileCreatorID,
+		SafeUpdate:                   o.SafeUpdate,
+		IsRestorePost:                o.IsRestorePost,
+		AllowMmBlocksActionsUpdate:   o.AllowMmBlocksActionsUpdate,
+		AllowIdentityPropsUpdate:     o.AllowIdentityPropsUpdate,
+		AllowEntityMapPreviewsUpdate: o.AllowEntityMapPreviewsUpdate,
+		FileCreatorID:                o.FileCreatorID,
 	}
 }
 

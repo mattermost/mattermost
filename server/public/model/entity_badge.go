@@ -24,6 +24,12 @@ var EntityBadgeIcons = map[string]struct{}{
 	"shield-alert-outline": {},
 	"alert-outline":        {},
 	"lock-outline":         {},
+	"map-marker-outline":   {},
+	"airplane":             {},
+	"clock-outline":        {},
+	"layers-outline":       {},
+	"notebook-outline":     {},
+	"radiobox-marked":      {},
 }
 
 // EntityBadge is the optional leading chrome on an entity mention. Text and
