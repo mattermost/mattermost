@@ -40,7 +40,18 @@ const BADGE_COLORS: Record<string, {background: string; color: string}> = {
     critical: {background: '#cc0500', color: '#ffffff'},
 };
 
-const BADGE_ICONS = new Set(['shield-outline', 'shield-alert-outline', 'alert-outline', 'lock-outline']);
+const BADGE_ICONS = new Set([
+    'shield-outline',
+    'shield-alert-outline',
+    'alert-outline',
+    'lock-outline',
+    'map-marker-outline',
+    'airplane',
+    'clock-outline',
+    'layers-outline',
+    'notebook-outline',
+    'radiobox-marked',
+]);
 
 const badgeChip: React.CSSProperties = {
     flex: 'none',

@@ -405,6 +405,7 @@ export type FilePreviewComponent = PluginComponent & {
 export type PostWillRenderEmbedComponent = PluginComponent & {
     component: React.ComponentType<{
         embed: PostEmbed;
+        post?: Post;
         webSocketClient?: WebSocketClient;
     }>;
     match: (arg: PostEmbed) => boolean;
@@ -526,9 +527,17 @@ export type ChannelComposerBannerComponent = PluginComponent & {
     component: React.ComponentType<{channel: Channel}>;
 };
 
+export type EntityCardPartProps = {
+    card: EntityCard;
+    reload?: () => void;
+
+    /** Registered `mapOverlay` parts, handed to the `map` part so it can draw them over the basemap. */
+    overlayParts?: EntityCardPartComponent[];
+};
+
 export type EntityCardPartComponent = PluginComponent & {
     part: string;
-    component: React.ComponentType<{card: EntityCard; reload?: () => void}>;
+    component: React.ComponentType<EntityCardPartProps>;
 };
 
 export type ChannelIntroRegistration = PluginComponent & {

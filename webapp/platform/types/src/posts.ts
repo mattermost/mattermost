@@ -39,12 +39,12 @@ export type PostType = 'system_add_remove' |
 'system_shared_chan_state' |
 '';
 
-export type PostEmbedType = 'image' | 'link' | 'message_attachment' | 'opengraph' | 'permalink';
+export type PostEmbedType = 'image' | 'link' | 'message_attachment' | 'opengraph' | 'permalink' | 'map_preview';
 
 export type PostEmbed = {
     type: PostEmbedType;
     url: string;
-    data?: OpenGraphMetadata | PostPreviewMetadata;
+    data?: OpenGraphMetadata | PostPreviewMetadata | PostEmbedMapPreview;
 };
 
 export type PostImage = {
@@ -91,9 +91,21 @@ export type PostMetadata = {
     entities?: PostEntity[];
 };
 
+export type EntityBadgeIcon =
+    'shield-outline' |
+    'shield-alert-outline' |
+    'alert-outline' |
+    'lock-outline' |
+    'map-marker-outline' |
+    'airplane' |
+    'clock-outline' |
+    'layers-outline' |
+    'notebook-outline' |
+    'radiobox-marked';
+
 export type EntityBadge = {
     text?: string;
-    icon?: string;
+    icon?: EntityBadgeIcon | string;
     color?: 'none' | 'low' | 'medium' | 'high' | 'critical';
 };
 
@@ -109,6 +121,68 @@ export type PostEntity = {
     title?: string;
     has_card?: boolean;
     badge?: EntityBadge;
+};
+
+export type EntityMapAffiliation = 'friend' | 'hostile' | 'neutral' | 'unknown';
+
+export type EntityCardPin = {
+    lat: number;
+    lon: number;
+    label?: string;
+    color?: string;
+    size?: string;
+    affiliation?: EntityMapAffiliation;
+    dimension?: string;
+    symbol?: string;
+    radius_m?: number;
+};
+
+export type EntityMapOverlayKind = 'polygon' | 'line' | 'circle' | 'ellipse' | 'runway' | 'cell' | 'route' | 'geojson';
+
+export type EntityMapOverlay = {
+    id?: string;
+    label?: string;
+    kind: EntityMapOverlayKind;
+    visible?: boolean;
+    color?: string;
+    stroke_width?: number;
+    stroke_opacity?: number;
+    fill_opacity?: number;
+    dashed?: boolean;
+    points?: EntityCardPin[];
+    center?: EntityCardPin;
+    radius_m?: number;
+    semi_major_m?: number;
+    semi_minor_m?: number;
+    rotation_deg?: number;
+    properties?: Record<string, string>;
+};
+
+export type EntityCardMap = {
+    kind: 'point' | 'cell' | 'runway' | 'route' | 'overlay' | string;
+    points?: EntityCardPin[];
+
+    /** [west, south, east, north] */
+    bounds?: [number, number, number, number];
+    zoom?: number;
+    overlays?: EntityMapOverlay[];
+    geojson?: unknown;
+};
+
+export type PostEmbedMapPreview = {
+    title: string;
+    subtitle?: string;
+    kind: 'cot' | 'geojson' | 'route' | 'tfr' | 'location' | 'airfield';
+    entity_type_id: string;
+    entity_value: string;
+    post_id?: string;
+    occurrence_id?: string;
+    static_image_url?: string;
+    bounds?: [number, number, number, number];
+    points?: EntityCardPin[];
+    rings?: EntityCardPin[][];
+    summary?: string;
+    feature_count?: number;
 };
 
 export type EntityCard = {
@@ -127,11 +201,7 @@ export type EntityCard = {
     /** Mattermost Blocks body. When set, preferred over summary/rows/vector/sections. */
     blocks?: unknown[];
     url?: string;
-    map?: {
-        kind: string;
-        points?: Array<{lat: number; lon: number; label?: string}>;
-        geojson?: unknown;
-    };
+    map?: EntityCardMap;
     instant?: number;
 };
 

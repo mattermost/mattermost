@@ -6,7 +6,6 @@ import {isValidElementType} from 'react-is';
 import type {Reducer} from 'redux';
 
 import type {WebSocketMessages} from '@mattermost/client';
-import type {EntityCard} from '@mattermost/types/posts';
 
 import reducerRegistry from 'mattermost-redux/store/reducer_registry';
 
@@ -89,6 +88,7 @@ import type {
     SidebarChannelChildrenRegistration,
     ComposerPlaceholderRegistration,
     ProductSwitcherMenuItemRegistration,
+    EntityCardPartProps,
 } from 'types/store/plugins';
 import {CHANNEL_KINDS} from 'types/store/plugins';
 
@@ -2057,12 +2057,14 @@ export default class PluginRegistry {
      * Register a drawing for one part of an entity card.
      *
      * `map` replaces the coordinate fallback where the card carries a map payload.
+     * `mapOverlay` parts are not rendered in the card body; the `map` part receives
+     * them as `overlayParts` and draws them over the basemap.
      * Any other part name is rendered after the card body, so a later kind can
      * arrive without a new registry method. The component receives the whole card.
      */
     registerEntityCardPart = reArg(['part', 'component'], ({part, component}: {
         part: string;
-        component: React.ComponentType<{card: EntityCard; reload?: () => void}>;
+        component: React.ComponentType<EntityCardPartProps>;
     }) => {
         const id = generateId();
         this.dispatchPluginComponentWithData('EntityCardPart', {
