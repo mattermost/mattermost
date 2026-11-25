@@ -18,6 +18,8 @@ import ExternalLink from 'components/external_link';
 
 import type {GlobalState} from 'types/store';
 
+import {cardHasMap} from './card_map';
+
 const severityMessages = defineMessages({
     critical: {
         id: 'entity_card.severity.critical',
@@ -239,7 +241,8 @@ export default function EntityCardView({card, onOpen, reload}: {card: EntityCard
     const parts = useSelector((state: GlobalState) => state.plugins.components.EntityCardPart);
     const mapParts = parts.filter((part) => part.part === 'map');
     const clockParts = parts.filter((part) => part.part === 'clocks');
-    const extraParts = parts.filter((part) => part.part !== 'map' && part.part !== 'clocks');
+    const overlayParts = parts.filter((part) => part.part === 'mapOverlay');
+    const extraParts = parts.filter((part) => part.part !== 'map' && part.part !== 'clocks' && part.part !== 'mapOverlay');
     const severityKey = (card.severity || '').toLowerCase();
     const severity = severityKey && Object.hasOwn(severityStyle, severityKey) ? severityKey : '';
     const cardHref = card.url ? externalHref(card.url) : '';
@@ -296,7 +299,7 @@ export default function EntityCardView({card, onOpen, reload}: {card: EntityCard
             ) : (
                 card.summary && <Summary text={card.summary}/>
             )}
-            {card.map && Boolean(card.map.points?.length || card.map.geojson) && (
+            {card.map && cardHasMap(card) && (
                 mapParts.length > 0 ? mapParts.map((part) => {
                     const Part = part.component;
                     return (
@@ -304,6 +307,7 @@ export default function EntityCardView({card, onOpen, reload}: {card: EntityCard
                             key={part.id}
                             card={card}
                             reload={reload}
+                            overlayParts={overlayParts}
                         />
                     );
                 }) : (

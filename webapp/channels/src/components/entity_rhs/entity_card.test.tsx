@@ -158,4 +158,55 @@ describe('EntityCardView', () => {
         );
         expect(getByTestId('entity-severity')).toHaveStyle({background: '#cc0500'});
     });
+    describe('map parts', () => {
+        const mapCard: EntityCard = {
+            type_id: 'com.example:geojson',
+            value: 'area-1',
+            title: 'Area',
+            map: {
+                kind: 'overlay',
+                overlays: [{kind: 'circle', center: {lat: 1, lon: 2}, radius_m: 500}],
+            },
+        };
+
+        const parts = (...names: string[]) => ({
+            plugins: {
+                components: {
+                    EntityCardPart: names.map((part) => ({
+                        id: part,
+                        pluginId: 'test',
+                        part,
+                        component: jest.fn(({overlayParts}: {overlayParts?: Array<{part: string}>}) => (
+                            <div data-testid={`part-${part}`}>{(overlayParts ?? []).map((overlay) => overlay.part).join(',')}</div>
+                        )),
+                    })),
+                },
+            },
+        });
+
+        it('draws a card that has only overlays through the map part and hands it the overlay parts', () => {
+            const {getByTestId, queryAllByTestId} = renderWithContext(
+                <EntityCardView card={mapCard}/>,
+                parts('map', 'mapOverlay') as never,
+            );
+            expect(getByTestId('part-map')).toHaveTextContent('mapOverlay');
+            expect(queryAllByTestId('part-mapOverlay')).toHaveLength(0);
+        });
+
+        it('still renders other parts after the card body', () => {
+            const {getByTestId} = renderWithContext(
+                <EntityCardView card={mapCard}/>,
+                parts('map', 'timeline') as never,
+            );
+            expect(getByTestId('part-timeline')).toBeInTheDocument();
+        });
+
+        it('renders no map part for a card without a map payload', () => {
+            const {queryByTestId} = renderWithContext(
+                <EntityCardView card={{...mapCard, map: undefined}}/>,
+                parts('map') as never,
+            );
+            expect(queryByTestId('part-map')).not.toBeInTheDocument();
+        });
+    });
 });

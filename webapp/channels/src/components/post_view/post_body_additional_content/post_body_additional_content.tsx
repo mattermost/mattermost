@@ -5,11 +5,11 @@ import React, {type JSX} from 'react';
 
 import {isAppBinding, type AppBinding} from '@mattermost/types/apps';
 import {isMessageAttachmentArray} from '@mattermost/types/message_attachments';
-import type {Post, PostEmbed} from '@mattermost/types/posts';
+import type {Post, PostEmbed, PostEmbedMapPreview, PostPreviewMetadata} from '@mattermost/types/posts';
 import {isArrayOf} from '@mattermost/types/utilities';
 
 import {validateBindings} from 'mattermost-redux/utils/apps';
-import {getEmbedFromMetadata} from 'mattermost-redux/utils/post_utils';
+import {getEmbedFromMetadata, getMapPreviewEmbedsFromMetadata} from 'mattermost-redux/utils/post_utils';
 
 import {hasInteractiveMessageProps} from 'components/block_renderer/translation';
 import MessageAttachmentList from 'components/post_view/message_attachments/message_attachment_list';
@@ -43,6 +43,11 @@ export type Props = {
     };
 };
 
+function mapPreviewKey(embed: PostEmbed) {
+    const data = embed.data as Partial<PostEmbedMapPreview> | undefined;
+    return `map_preview_${data?.entity_type_id}_${data?.entity_value}_${data?.occurrence_id ?? ''}`;
+}
+
 class PostBodyAdditionalContent extends React.PureComponent<Props & WrappedComponentProps> {
     toggleEmbedVisibility = () => {
         this.props.actions.toggleEmbedVisibility(this.props.post.id);
@@ -51,6 +56,11 @@ class PostBodyAdditionalContent extends React.PureComponent<Props & WrappedCompo
     getEmbed = () => {
         const {metadata} = this.props.post;
         return getEmbedFromMetadata(metadata);
+    };
+
+    // Spatial previews ride alongside a link preview instead of replacing it.
+    getMapPreviewEmbeds = (primary: PostEmbed | null) => {
+        return getMapPreviewEmbedsFromMetadata(this.props.post.metadata).filter((embed) => embed !== primary);
     };
 
     isEmbedToggleable = (embed: PostEmbed) => {
@@ -69,10 +79,11 @@ class PostBodyAdditionalContent extends React.PureComponent<Props & WrappedCompo
         for (const c of postWillRenderEmbedComponents) {
             if (c.match(embed)) {
                 const Component = c.component;
-                return this.props.isEmbedVisible && (
+                return (embed.type === 'map_preview' || this.props.isEmbedVisible) && (
                     <PluggableErrorBoundary pluginId={c.pluginId}>
                         <Component
                             embed={embed}
+                            post={this.props.post}
                             webSocketClient={webSocketClient}
                         />
                     </PluggableErrorBoundary>
@@ -130,16 +141,18 @@ class PostBodyAdditionalContent extends React.PureComponent<Props & WrappedCompo
                     toggleEmbedVisibility={this.toggleEmbedVisibility}
                 />
             );
-        case 'permalink':
-            if (embed.data && 'post_id' in embed.data && embed.data.post_id) {
+        case 'permalink': {
+            const permalink = embed.data as PostPreviewMetadata | undefined;
+            if (permalink?.post_id) {
                 return (
                     <PostMessagePreview
-                        metadata={embed.data}
+                        metadata={permalink}
                         handleFileDropdownOpened={this.props.handleFileDropdownOpened}
                     />
                 );
             }
             return null;
+        }
         default:
             return null;
         }
@@ -193,6 +206,7 @@ class PostBodyAdditionalContent extends React.PureComponent<Props & WrappedCompo
         }
 
         if (embed) {
+            const mapPreviewEmbeds = this.getMapPreviewEmbeds(embed);
             const toggleable = this.isEmbedToggleable(embed);
             const prependToggle = (/^\s*https?:\/\/.*$/).test(this.props.post.message);
 
@@ -202,6 +216,11 @@ class PostBodyAdditionalContent extends React.PureComponent<Props & WrappedCompo
                     {this.props.children}
                     {(toggleable && !prependToggle) && this.renderToggle(false)}
                     {this.renderEmbed(embed)}
+                    {mapPreviewEmbeds.map((mapPreview) => (
+                        <React.Fragment key={mapPreviewKey(mapPreview)}>
+                            {this.renderEmbed(mapPreview)}
+                        </React.Fragment>
+                    ))}
                 </div>
             );
         }

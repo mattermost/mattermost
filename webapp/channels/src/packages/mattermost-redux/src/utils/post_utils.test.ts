@@ -16,6 +16,7 @@ import {
     shouldFilterJoinLeavePost,
     isPostCommentMention,
     getEmbedFromMetadata,
+    getMapPreviewEmbedsFromMetadata,
     shouldUpdatePost,
     isPermalink,
 } from 'mattermost-redux/utils/post_utils';
@@ -581,6 +582,19 @@ describe('PostUtils', () => {
             const embedValue = {type: 'opengraph' as PostEmbedType, url: 'url'};
             const embedData = getEmbedFromMetadata({embeds: [embedValue, {type: 'image', url: 'url1'}]} as Post['metadata']);
             expect(embedData).toEqual(embedValue);
+        });
+    });
+
+    describe('getMapPreviewEmbedsFromMetadata', () => {
+        it('returns only map previews, wherever they sit in the list', () => {
+            const preview = {type: 'map_preview' as PostEmbedType, url: ''};
+            const metadata = {embeds: [{type: 'opengraph' as PostEmbedType, url: 'url'}, preview, {type: 'image', url: 'url1'}]} as Post['metadata'];
+            expect(getMapPreviewEmbedsFromMetadata(metadata)).toEqual([preview]);
+        });
+
+        it('returns an empty list without metadata or embeds', () => {
+            expect(getMapPreviewEmbedsFromMetadata(undefined as unknown as Post['metadata'])).toEqual([]);
+            expect(getMapPreviewEmbedsFromMetadata({} as Post['metadata'])).toEqual([]);
         });
     });
 

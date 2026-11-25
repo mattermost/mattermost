@@ -6,6 +6,7 @@ import React from 'react';
 import type {
     Post,
     PostEmbed,
+    PostEmbedMapPreview,
     PostImage,
     PostMetadata,
 } from '@mattermost/types/posts';
@@ -387,6 +388,63 @@ describe('PostBodyAdditionalContent', () => {
         renderWithContext(<PostBodyAdditionalContent {...props}/>);
 
         expect(getEmbedFromMetadata).toHaveBeenCalledWith(metadata);
+    });
+
+    describe('with a map preview embed', () => {
+        const linkUrl = 'https://example.com/page';
+        const mapPreview: PostEmbed = {
+            type: 'map_preview',
+            url: '',
+            data: {title: 'Track', kind: 'cot', entity_type_id: 'cot', entity_value: 'uid-1'},
+        };
+        const MapPreviewEmbed = ({embed, post}: {embed: PostEmbed; post?: Post}) => (
+            <div data-testid='map-preview-embed'>{`${embed.type}:${post?.id}`}</div>
+        );
+        const mapProps = (embeds: PostEmbed[], isEmbedVisible = true) => ({
+            ...baseProps,
+            isEmbedVisible,
+            post: {
+                ...baseProps.post,
+                message: linkUrl,
+                metadata: {embeds, images: {}, emojis: [], files: [], reactions: []} as unknown as PostMetadata,
+            },
+            pluginPostWillRenderEmbedComponents: [{
+                id: '',
+                pluginId: '',
+                match: ({type}: PostEmbed) => type === 'map_preview',
+                toggleable: false,
+                component: MapPreviewEmbed,
+            }],
+        });
+
+        test('renders the map preview next to a link preview and passes the post', () => {
+            renderWithContext(
+                <PostBodyAdditionalContent
+                    {...mapProps([{type: 'opengraph', url: linkUrl}, mapPreview])}
+                />,
+            );
+            expect(screen.getByTestId('post-attachment-opengraph')).toBeInTheDocument();
+            expect(screen.getByTestId('map-preview-embed')).toHaveTextContent('map_preview:post_id_1');
+        });
+
+        test('renders a lone map preview once', () => {
+            renderWithContext(<PostBodyAdditionalContent {...mapProps([mapPreview])}/>);
+            expect(screen.getAllByTestId('map-preview-embed')).toHaveLength(1);
+        });
+
+        test('renders every map preview', () => {
+            renderWithContext(<PostBodyAdditionalContent {...mapProps([{type: 'opengraph', url: linkUrl}, mapPreview, {...mapPreview, data: {...(mapPreview.data as PostEmbedMapPreview), entity_value: 'uid-2'}}])}/>);
+            expect(screen.getAllByTestId('map-preview-embed')).toHaveLength(2);
+        });
+
+        test('keeps the map preview when the link preview is collapsed', () => {
+            renderWithContext(
+                <PostBodyAdditionalContent
+                    {...mapProps([{type: 'opengraph', url: linkUrl}, mapPreview], false)}
+                />,
+            );
+            expect(screen.getByTestId('map-preview-embed')).toBeInTheDocument();
+        });
     });
 
     testPluginComponentErrorHandling((pluginComponent) => {

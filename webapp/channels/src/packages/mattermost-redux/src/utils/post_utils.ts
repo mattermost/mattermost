@@ -208,6 +208,10 @@ export function getEmbedFromMetadata(metadata: PostMetadata): PostEmbed | null {
     return metadata.embeds[0];
 }
 
+export function getMapPreviewEmbedsFromMetadata(metadata: PostMetadata): PostEmbed[] {
+    return metadata?.embeds?.filter((embed) => embed.type === 'map_preview') ?? [];
+}
+
 export function isPermalink(post: Post) {
     if (post.metadata && post.metadata.embeds) {
         for (const embed of post.metadata.embeds) {

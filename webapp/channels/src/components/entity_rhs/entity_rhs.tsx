@@ -19,6 +19,7 @@ import {getPreviousRhsState, getPreviousSelectedPostId, getSelectedEntity} from 
 import {entityLabel} from 'components/entity_mention/labels';
 import ExternalLink from 'components/external_link';
 
+import {cardHasMap} from './card_map';
 import EntityCardView, {type EntityOpenTarget} from './entity_card';
 
 const ENTITY_CARD_FALLBACK_SUMMARY = 'No additional information';
@@ -45,8 +46,7 @@ function isRich(card: EntityCard) {
         card.related?.length ||
         card.sections?.length ||
         card.blocks?.length ||
-        card.map?.points?.length ||
-        card.map?.geojson ||
+        cardHasMap(card) ||
         card.instant,
     );
 }
