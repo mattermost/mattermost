@@ -438,6 +438,13 @@ func (a *App) getEmbedsAndImages(rctx request.CTX, post *model.Post, isNewPost b
 	} else if embed != nil {
 		post.Metadata.Embeds = append(post.Metadata.Embeds, embed)
 	}
+	for _, preview := range model.ParsePostEntityMapPreviews(post.GetProp(model.PostPropsEntityMapPreviews), post.Id) {
+		post.Metadata.Embeds = append(post.Metadata.Embeds, &model.PostEmbed{
+			Type: model.PostEmbedMapPreview,
+			URL:  preview.StaticImageURL,
+			Data: preview,
+		})
+	}
 	post.Metadata.Images = a.getImagesForPost(rctx, post, isNewPost)
 	return post
 }
@@ -1444,4 +1451,20 @@ func parseImages(rctx request.CTX, requestURL string, body io.Reader) (*model.Po
 	}
 
 	return image, nil
+}
+
+// assignMapPreviewPostID fills in the post ID on map_preview embeds built before
+// the post was saved and so had none.
+func assignMapPreviewPostID(post *model.Post) {
+	if post == nil || post.Metadata == nil {
+		return
+	}
+	for _, embed := range post.Metadata.Embeds {
+		if embed == nil || embed.Type != model.PostEmbedMapPreview {
+			continue
+		}
+		if data, ok := embed.Data.(*model.MapPreviewEmbedData); ok && data != nil {
+			data.PostID = post.Id
+		}
+	}
 }

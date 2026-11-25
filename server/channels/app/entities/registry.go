@@ -348,6 +348,15 @@ func (r *registry) lookupPlan(typeID string) (*Remote, bool) {
 	return remote, ok && t.ref.Owner == CoreOwner
 }
 
+// LookupRemote returns the registered card provider for typeID, if any, without
+// requiring a text matcher to accept the value. Used for core-authorized post embeds.
+func LookupRemote(typeID string) *Remote {
+	reg.mu.RLock()
+	defer reg.mu.RUnlock()
+	remote, _ := reg.lookupPlan(typeID)
+	return remote
+}
+
 // PatternCovers reports whether a matcher accepts value as a whole token.
 // A glossary term alone does not. Scope is ignored.
 func PatternCovers(typeID, value string) bool {

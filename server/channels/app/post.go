@@ -298,6 +298,9 @@ func (a *App) CreatePost(rctx request.CTX, post *model.Post, channel *model.Chan
 
 	if flags.FromPlugin {
 		post.AddProp(model.PostPropsFromPlugin, "true")
+		if flags.EntityMapPreviews != nil {
+			post.AddProp(model.PostPropsEntityMapPreviews, flags.EntityMapPreviews)
+		}
 	}
 
 	if flags.ForceNotification {
@@ -471,6 +474,8 @@ func (a *App) CreatePost(rctx request.CTX, post *model.Post, channel *model.Chan
 			return nil, false, model.NewAppError("CreatePost", "app.post.save.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 		}
 	}
+
+	assignMapPreviewPostID(rpost)
 
 	// Runs before anything announces the post, so a failed write removes it before any
 	// `posted` event, notification or MessageHasBeenPosted hook. On success the values are
@@ -997,6 +1002,12 @@ func (a *App) UpdatePost(rctx request.CTX, receivedUpdatedPost *model.Post, upda
 		receivedUpdatedPost.RemoteId = nil
 	}
 
+	var incomingEntityMapPreviews any
+	var hasIncomingEntityMapPreviews bool
+	if updatePostOptions.AllowEntityMapPreviewsUpdate {
+		incomingEntityMapPreviews, hasIncomingEntityMapPreviews = receivedUpdatedPost.GetProps()[model.PostPropsEntityMapPreviews]
+	}
+
 	receivedUpdatedPost.SanitizeProps()
 
 	// Read the row we are about to mutate from master. The post may have been written
@@ -1147,6 +1158,20 @@ func (a *App) UpdatePost(rctx request.CTX, receivedUpdatedPost *model.Post, upda
 			return nil, false, appErr
 		}
 		newPost.FileIds = fileIds
+
+		if updatePostOptions.AllowEntityMapPreviewsUpdate {
+			if hasIncomingEntityMapPreviews {
+				newPost.AddProp(model.PostPropsEntityMapPreviews, incomingEntityMapPreviews)
+			} else {
+				newPost.DelProp(model.PostPropsEntityMapPreviews)
+			}
+		} else if newPost.Message == oldPost.Message && oldPost.FileIds.Equals(newPost.FileIds) {
+			// The previews describe the content they were issued for; a changed
+			// message or file set drops them until a plugin re-issues them.
+			if oldPreviews, ok := oldPost.GetProps()[model.PostPropsEntityMapPreviews]; ok {
+				newPost.AddProp(model.PostPropsEntityMapPreviews, oldPreviews)
+			}
+		}
 	}
 
 	// Avoid deep-equal checks if EditAt was already modified through message change

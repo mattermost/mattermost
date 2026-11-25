@@ -979,6 +979,7 @@ func (api *PluginAPI) CreatePost(post *model.Post) (*model.Post, *model.AppError
 	}
 
 	silent := post.HasSilentNotification()
+	entityMapPreviews := post.GetProp(model.PostPropsEntityMapPreviews)
 	// Display-identity props (override_username/override_icon_url/
 	// override_icon_emoji/webhook_display_name) are not captured here: plugins
 	// don't get them re-injected by CreatePost (scoped to FromIncomingWebhook
@@ -1010,6 +1011,7 @@ func (api *PluginAPI) CreatePost(post *model.Post) (*model.Post, *model.AppError
 		SetOnline:          true,
 		FromPlugin:         true,
 		SilentNotification: silent,
+		EntityMapPreviews:  entityMapPreviews,
 	})
 	if post != nil {
 		post = post.ForPlugin()
@@ -1162,7 +1164,9 @@ func (api *PluginAPI) UpdatePost(post *model.Post) (*model.Post, *model.AppError
 	// render path honors a plugin-authored override (see CreatePost above), so
 	// SanitizeProps' default strip-and-preserve-from-old behavior applies to
 	// plugin edits like any other non-federated caller.
-	options := &model.UpdatePostOptions{}
+	options := &model.UpdatePostOptions{
+		AllowEntityMapPreviewsUpdate: true,
+	}
 	if appErr := api.grantPluginMmBlocksActionsUpdate("UpdatePost", post, options); appErr != nil {
 		return nil, appErr
 	}
@@ -1179,6 +1183,7 @@ func (api *PluginAPI) UpdatePostWithOptions(post *model.Post, options *model.Upd
 	if options == nil {
 		options = &model.UpdatePostOptions{}
 	}
+	options.AllowEntityMapPreviewsUpdate = true
 
 	if options.FileCreatorID != "" {
 		if !model.IsValidId(options.FileCreatorID) {

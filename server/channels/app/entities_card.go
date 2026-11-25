@@ -6,8 +6,10 @@ package app
 import (
 	"cmp"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -64,7 +66,21 @@ func (a *App) GetEntityCardFromPost(rctx request.CTX, postID, typeID, value stri
 		return nil, err
 	}
 	a.hydratePostEntities(rctx, post)
-	if !postContainsEntity(post, typeID, value) {
+	inEntities := postContainsEntity(post, typeID, value)
+	inMapEmbed := postContainsMapPreviewEntity(post, typeID, value)
+	if !inEntities && !inMapEmbed {
+		return nil, model.NewAppError("GetEntityCardFromPost", "api.context.404.app_error", nil, "", http.StatusNotFound)
+	}
+	rev := postRevision(post)
+	if !inEntities {
+		// A spatial embed may name a provider type with no text matcher, so the
+		// provider is asked directly, and only a post that carries the embed can reach it.
+		remote := entities.LookupRemote(typeID)
+		if remote != nil {
+			if got := a.lookupEntityProviderWithRevision(rctx, remote, typeID, value, post.Id, post.CreateAt, rev); got != nil {
+				return got, nil
+			}
+		}
 		return nil, model.NewAppError("GetEntityCardFromPost", "api.context.404.app_error", nil, "", http.StatusNotFound)
 	}
 	card, remote, prepErr := entities.Prepare(rctx.Context(), typeID, value, post.CreateAt)
@@ -72,7 +88,7 @@ func (a *App) GetEntityCardFromPost(rctx request.CTX, postID, typeID, value stri
 		return nil, model.NewAppError("GetEntityCardFromPost", "api.context.invalid_url_param.app_error", map[string]any{"Name": "value"}, prepErr.Error(), http.StatusBadRequest)
 	}
 	if remote != nil {
-		if got := a.lookupEntityProvider(rctx, remote, typeID, value, post.Id, post.CreateAt); got != nil {
+		if got := a.lookupEntityProviderWithRevision(rctx, remote, typeID, value, post.Id, post.CreateAt, rev); got != nil {
 			return got, nil
 		}
 	}
@@ -84,6 +100,25 @@ func (a *App) GetEntityCardFromPost(rctx request.CTX, postID, typeID, value stri
 		return card, nil
 	}
 	return entityCardFallback(typeID, value), nil
+}
+
+func postContainsMapPreviewEntity(post *model.Post, typeID, value string) bool {
+	if post == nil {
+		return false
+	}
+	for _, preview := range model.ParsePostEntityMapPreviews(post.GetProp(model.PostPropsEntityMapPreviews), post.Id) {
+		if preview.EntityTypeID == typeID && preview.EntityValue == value {
+			return true
+		}
+	}
+	return false
+}
+
+func postRevision(post *model.Post) string {
+	if post == nil {
+		return ""
+	}
+	return fmt.Sprintf("%d:%s", post.EditAt, strings.Join(post.FileIds, ","))
 }
 
 func (a *App) readableEntityPost(rctx request.CTX, postID string) (*model.Post, error) {
@@ -153,13 +188,14 @@ func (a *App) GetEntityCardForPost(rctx request.CTX, postID, occurrence, preferr
 		}
 	}
 	var thin *model.EntityCard
+	rev := postRevision(post)
 	for _, typeID := range typeIDs {
 		card, remote, err := entities.Prepare(rctx.Context(), typeID, entity.Value, post.CreateAt)
 		if err != nil {
 			continue
 		}
 		if remote != nil {
-			if got := a.lookupEntityProvider(rctx, remote, typeID, entity.Value, post.Id, post.CreateAt); got != nil {
+			if got := a.lookupEntityProviderWithRevision(rctx, remote, typeID, entity.Value, post.Id, post.CreateAt, rev); got != nil {
 				return got, nil
 			}
 		}
@@ -214,6 +250,10 @@ func localizeEntityCard(rctx request.CTX, card *model.EntityCard) {
 }
 
 func (a *App) lookupEntityProvider(rctx request.CTX, remote *entities.Remote, typeID, value, postID string, createAt int64) *model.EntityCard {
+	return a.lookupEntityProviderWithRevision(rctx, remote, typeID, value, postID, createAt, "")
+}
+
+func (a *App) lookupEntityProviderWithRevision(rctx request.CTX, remote *entities.Remote, typeID, value, postID string, createAt int64, postRev string) *model.EntityCard {
 	env := a.GetPluginsEnvironment()
 	if env == nil || remote == nil {
 		return nil
@@ -229,7 +269,7 @@ func (a *App) lookupEntityProvider(rctx request.CTX, remote *entities.Remote, ty
 	// reader, so that stored card must not depend on the caller.
 	key, cacheable := "", false
 	if postID != "" {
-		key, cacheable = entities.CardCacheKey(remote.Provider.String(), remote.Cache, typeID, value, userID, postID, createAt)
+		key, cacheable = entities.CardCacheKeyWithRevision(remote.Provider.String(), remote.Cache, typeID, value, userID, postID, createAt, postRev)
 	}
 	cardCache := a.Srv().entityCardCache
 	if cacheable && cardCache != nil {

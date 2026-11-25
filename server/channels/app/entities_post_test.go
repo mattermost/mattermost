@@ -193,3 +193,27 @@ func TestLocalizeEntityCardTranslatesCoreTime(t *testing.T) {
 	localizeEntityCard(rctx, other)
 	assert.Equal(t, "Ticket", other.Title)
 }
+
+func TestPostContainsMapPreviewEntity(t *testing.T) {
+	post := &model.Post{Id: "postid00000000000000000000"}
+	require.False(t, postContainsMapPreviewEntity(post, "cot", "uid-1"))
+	require.False(t, postContainsMapPreviewEntity(nil, "cot", "uid-1"))
+
+	post.AddProp(model.PostPropsEntityMapPreviews, []model.MapPreviewEmbedData{{
+		Title: "Track", Kind: "cot", EntityTypeID: "cot", EntityValue: "uid-1",
+	}})
+	require.True(t, postContainsMapPreviewEntity(post, "cot", "uid-1"))
+	require.False(t, postContainsMapPreviewEntity(post, "cot", "uid-2"))
+	require.False(t, postContainsMapPreviewEntity(post, "geojson", "uid-1"))
+}
+
+func TestPostRevisionChangesWithEditsAndFiles(t *testing.T) {
+	post := &model.Post{Id: "postid00000000000000000000"}
+	base := postRevision(post)
+	post.EditAt = 10
+	edited := postRevision(post)
+	require.NotEqual(t, base, edited)
+	post.FileIds = model.StringArray{"file1"}
+	require.NotEqual(t, edited, postRevision(post))
+	require.Empty(t, postRevision(nil))
+}

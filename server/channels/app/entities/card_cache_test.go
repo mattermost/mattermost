@@ -87,3 +87,17 @@ func TestCardCacheKey(t *testing.T) {
 	_, ok = CardCacheKey("com.example:card", "session", "com.example:mark", "MARK-1", "user-a", "post-1", 10)
 	require.False(t, ok)
 }
+
+func TestCardCacheKeyWithRevisionSeparatesEdits(t *testing.T) {
+	t.Parallel()
+
+	for _, mode := range []string{model.EntityCacheShared, model.EntityCacheUser} {
+		a, ok := CardCacheKeyWithRevision("p", mode, "cot", "v", "user", "post", 1, "0:")
+		require.True(t, ok)
+		b, _ := CardCacheKeyWithRevision("p", mode, "cot", "v", "user", "post", 1, "5:file")
+		require.NotEqual(t, a, b, mode)
+		same, _ := CardCacheKey("p", mode, "cot", "v", "user", "post", 1)
+		empty, _ := CardCacheKeyWithRevision("p", mode, "cot", "v", "user", "post", 1, "")
+		require.Equal(t, same, empty, mode)
+	}
+}
