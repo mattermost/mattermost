@@ -18,6 +18,9 @@
 // These are the keys plan_translations.mjs will put on the worklists. Glossary
 // terms added for them reach the worklists when plan_translations.mjs runs
 // next.
+import './lib/select_project.mjs';
+
+import {PROJECT, SURFACES} from './lib/catalogs.mjs';
 import {computePlan, newStrings} from './lib/plan.mjs';
 import {commitTrees, workingTree} from './lib/repo.mjs';
 import {writeSlices} from './lib/slices.mjs';
@@ -29,7 +32,7 @@ if (!workdir || extra.length) {
     process.exit(2);
 }
 
-const root = process.cwd();
+const root = PROJECT.root;
 let plan;
 try {
     plan = computePlan({tree: workingTree(root), history: commitTrees(root), base: null});
@@ -42,4 +45,5 @@ const strings = newStrings(plan);
 const p = paths(workdir);
 writeJSON(p.strings, strings);
 const slices = writeSlices(p.stringSlices, {}, strings);
-console.log(`${Object.keys(strings.webapp).length} webapp and ${Object.keys(strings.server).length} server string(s) to translate: ${p.strings}, and in ${slices} slice(s) in ${p.stringSlices}/`);
+const count = Object.keys(SURFACES).map((surface) => `${Object.keys(strings[surface]).length} ${surface}`).join(', ');
+console.log(`${count} string(s) to translate: ${p.strings}, and in ${slices} slice(s) in ${p.stringSlices}/`);

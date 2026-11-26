@@ -24,11 +24,11 @@
 //                      The translator returns either a new translation or the
 //                      current one.
 //             repair   translated, but the translation breaks a rule the
-//                      catalogs are being brought up to: a webapp plural
+//                      catalogs are being brought up to: an ICU plural
 //                      missing a form, or the wrong form of address. The
 //                      translator fixes it, or returns it unchanged when it is
 //                      right as it is.
-import {catalogPath, flatten, isBlank, localesOf, parseCatalog, readBaseline, readSource, same, stableText, SURFACES} from './catalogs.mjs';
+import {bySurface, catalogPath, flatten, isBlank, localesOf, parseCatalog, readBaseline, readSource, same, stableText, SURFACES} from './catalogs.mjs';
 import {readStyle} from './glossary.mjs';
 import {repairProblems} from './rules.mjs';
 
@@ -43,7 +43,7 @@ export function computePlan({tree, history, base}) {
         return sources.get(id);
     };
 
-    const plan = {base, surfaces: {}, undescribed: {webapp: {}, server: {}}};
+    const plan = {base, surfaces: {}, undescribed: bySurface()};
     for (const surface of Object.keys(SURFACES)) {
         const en = readSource(tree, surface);
         const locales = {};
@@ -215,7 +215,7 @@ function settledByEnglish({en, map, stale}) {
  * since their English is not new.
  */
 export function newStrings(plan) {
-    const out = {webapp: {}, server: {}};
+    const out = bySurface();
     for (const [surface, {locales}] of Object.entries(plan.surfaces)) {
         for (const {items} of Object.values(locales)) {
             for (const [k, item] of Object.entries(items)) {

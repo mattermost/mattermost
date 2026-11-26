@@ -15,10 +15,12 @@
 // nothing else in en.json, and writes nothing if any entry is refused. A
 // webapp description written in a source message descriptor wins over this one
 // at the next extract; this is for keys whose source has none.
+import './lib/select_project.mjs';
+
 import fs from 'fs';
 import path from 'path';
 
-import {SOURCE, SURFACES} from './lib/catalogs.mjs';
+import {PROJECT, SOURCE, SURFACES} from './lib/catalogs.mjs';
 import {paths} from './lib/workdir.mjs';
 
 const [workdir, ...extra] = process.argv.slice(2);
@@ -49,7 +51,7 @@ for (const [surface, {dir, list}] of Object.entries(SURFACES)) {
     if (!Object.keys(wanted).length) {
         continue;
     }
-    const file = path.join(process.cwd(), dir, SOURCE);
+    const file = path.join(PROJECT.root, dir, SOURCE);
     const en = JSON.parse(fs.readFileSync(file, 'utf8'));
     const entries = list ? new Map(en.map((e) => [e.id, e])) : new Map(Object.entries(en));
     for (const [k, description] of Object.entries(wanted)) {
@@ -76,5 +78,5 @@ if (problems.length) {
 }
 for (const [file, text, n] of writes) {
     fs.writeFileSync(file, text);
-    console.log(`${path.relative(process.cwd(), file)}: ${n} description(s)`);
+    console.log(`${path.relative(PROJECT.root, file)}: ${n} description(s)`);
 }

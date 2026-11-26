@@ -7,8 +7,8 @@
 // of the worklist, so translators can work on slices of it side by side:
 //
 //   {
-//     "webapp": {"<key>": "<ICU message>"},
-//     "server": {"<id>": "<text>" or {"<plural form>": "<text>"}},
+//     "<icu surface>": {"<key>": "<ICU message>"},
+//     "<go surface>": {"<id>": "<text>" or {"<plural form>": "<text>"}},
 //     "acknowledge": {"webapp:<key>": "<why this soft finding is right>"},
 //     "notes": {"server:<id>": {"kind": "<kind>", "text": "<what a reviewer should know>"}}
 //   }
@@ -32,7 +32,7 @@ import {readGlossary, readStyle} from './glossary.mjs';
 import {checkTranslation} from './rules.mjs';
 import {Labels} from './ui_paths.mjs';
 
-const TOP_LEVEL = new Set(['webapp', 'server', 'acknowledge', 'notes']);
+const TOP_LEVEL = new Set([...Object.keys(SURFACES), 'acknowledge', 'notes']);
 export const NOTE_KINDS = ['english', 'description', 'glossary', 'catalog', 'choice'];
 
 export function validatePayload({plan, locale, payload, tree}) {

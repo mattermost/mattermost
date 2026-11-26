@@ -5,10 +5,11 @@
 // by default master: in CI on every pull request, at the end of a translation
 // run, and by anyone editing a catalog by hand.
 //
-//   node i18n/scripts/check_changes.mjs [--upstream origin/master | --base <rev>]
+//   node i18n/scripts/check_changes.mjs [--upstream <ref> | --base <rev>]
 //
-// Run from the repository root, with enough history to find the base, by
-// default where HEAD leaves --upstream. The working tree is compared with the
+// Run from the root of the repository being checked, the monorepo or a project
+// with an i18n/config.json, with enough history to find the base, by default
+// where HEAD leaves --upstream, which defaults to the config's upstream. The working tree is compared with the
 // base, so uncommitted changes count.
 //
 // Every branch: each key it adds to either en.json has a description, which
@@ -38,9 +39,11 @@
 //     the rules for new work
 //   - each baseline entry it moves, it moves to the base, and only once every
 //     worklist key for that surface and locale has a translation
+import './lib/select_project.mjs';
+
 import {parseArgs} from 'util';
 
-import {BASELINE, catalogPath, GLOSSARY_DIR, isBlank, localesOf, parseCatalog, readBaseline, readSource, same, SOURCE, SURFACES} from './lib/catalogs.mjs';
+import {BASELINE, catalogPath, CONFIG, formatOf, GLOSSARY_DIR, isBlank, localesOf, parseCatalog, PROJECT, readBaseline, readSource, same, SOURCE, SURFACES} from './lib/catalogs.mjs';
 import {readGlossary, readStyle} from './lib/glossary.mjs';
 import {computePlan} from './lib/plan.mjs';
 import {changedFiles, commitTree, commitTrees, isAncestor, mergeBase, revParse, workingTree} from './lib/repo.mjs';
@@ -51,13 +54,13 @@ import {Labels} from './lib/ui_paths.mjs';
 const usage = 'usage: node i18n/scripts/check_changes.mjs [--upstream <ref> | --base <rev>]';
 let options;
 try {
-    options = parseArgs({options: {upstream: {type: 'string', default: 'origin/master'}, base: {type: 'string'}}});
+    options = parseArgs({options: {upstream: {type: 'string', default: PROJECT.upstream}, base: {type: 'string'}}});
 } catch (e) {
     console.error(`${e.message}\n${usage}`);
     process.exit(2);
 }
 
-const root = process.cwd();
+const root = PROJECT.root;
 let translationRun;
 try {
     translationRun = isTranslationRun(root);
@@ -164,7 +167,7 @@ for (const surface of Object.keys(SURFACES)) {
     const before = readSource(then, surface);
     for (const [k, {description}] of readSource(head, surface)) {
         if (!before.has(k) && !description.trim()) {
-            errors.push(`${sourceDir(surface)}: ${k}: added with no description. Say where the string appears and what its variables are, ${surface === 'webapp' ? 'in its message descriptor or in en.json' : 'in en.json'}; i18n/README.md says how`);
+            errors.push(`${sourceDir(surface)}: ${k}: added with no description. Say where the string appears and what its variables are, ${formatOf(surface) === 'icu' ? 'in its message descriptor or in en.json' : 'in en.json'}; i18n/README.md says how`);
         }
     }
 }
@@ -210,7 +213,7 @@ function checkRun() {
     const fail = (message) => errors.push(`translation run: ${message}`);
 
     const allowed = (file) => file === BASELINE ||
-        Object.values(SURFACES).some(({dir}) => file.startsWith(`${dir}/`) && file.endsWith('.json') && !file.slice(dir.length + 1).includes('/')) ||
+        (file !== CONFIG && Object.values(SURFACES).some(({dir}) => file.startsWith(`${dir}/`) && file.endsWith('.json') && !file.slice(dir.length + 1).includes('/'))) ||
         (file.startsWith(`${GLOSSARY_DIR}/`) && file.endsWith('.json'));
     for (const file of changedFiles(root, base)) {
         if (!allowed(file)) {

@@ -21,9 +21,11 @@
 // It removes a <workdir>/descriptions.json left from an earlier listing.
 //
 // The answers go in <workdir>/descriptions.json, for fill_empty_descriptions.mjs.
+import './lib/select_project.mjs';
+
 import fs from 'fs';
 
-import {readBaseline, readSource, stableText, SURFACES} from './lib/catalogs.mjs';
+import {bySurface, PROJECT, readBaseline, readSource, stableText, SURFACES} from './lib/catalogs.mjs';
 import {commitTree, workingTree} from './lib/repo.mjs';
 import {paths, writeJSON} from './lib/workdir.mjs';
 
@@ -35,10 +37,10 @@ if (!workdir || extra.length) {
 
 const p = paths(workdir);
 const file = p.undescribed;
-const root = process.cwd();
+const root = PROJECT.root;
 const tree = workingTree(root);
 const baseline = readBaseline(tree);
-const out = {webapp: {}, server: {}};
+const out = bySurface();
 let total = 0;
 for (const surface of Object.keys(SURFACES)) {
     const en = readSource(tree, surface);

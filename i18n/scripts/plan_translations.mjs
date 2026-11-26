@@ -4,11 +4,13 @@
 // Work out what a translation run has to do, and write each locale's worklist.
 //
 //   node i18n/scripts/plan_translations.mjs <workdir>
-//       [--upstream origin/master | --base <rev>]
+//       [--upstream <ref> | --base <rev>]
 //
-// Run from the repository root. Reads the catalogs, en.json and
-// i18n/baseline.json from the working tree, and en.json as of each locale's
-// baseline commit from git. Changes nothing in the repository.
+// Run from the root of the repository being translated: the monorepo, or any
+// project with an i18n/config.json, running this script from a monorepo
+// checkout. Reads the catalogs, en.json and i18n/baseline.json from the working
+// tree, and en.json as of each locale's baseline commit from git. Changes
+// nothing in the repository. --upstream defaults to the config's upstream.
 //
 // The base is the commit the run translates against: by default where HEAD
 // leaves --upstream. finalize.mjs records it as the new baseline for every locale
@@ -28,11 +30,14 @@
 // Exits 1, changing nothing in the workdir, when a worklist key has no
 // description. find_empty_descriptions.mjs and fill_empty_descriptions.mjs, run
 // first, leave none.
+import './lib/select_project.mjs';
+
+import {execFileSync} from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import {parseArgs} from 'util';
 
-import {catalogPath, isBlank, parseCatalog, readSource, SURFACES} from './lib/catalogs.mjs';
+import {catalogPath, formatOf, isBlank, parseCatalog, PROJECT, readSource, SURFACES} from './lib/catalogs.mjs';
 import {readGlossary, readStyle, termsIn} from './lib/glossary.mjs';
 import {computePlan, counts} from './lib/plan.mjs';
 import {commitTrees, isAncestor, mergeBase, revParse, workingTree} from './lib/repo.mjs';
@@ -47,7 +52,7 @@ try {
     options = parseArgs({
         allowPositionals: true,
         options: {
-            upstream: {type: 'string', default: 'origin/master'},
+            upstream: {type: 'string', default: PROJECT.upstream},
             base: {type: 'string'},
         },
     });
@@ -63,7 +68,7 @@ if (!workdir || extra.length) {
     process.exit(2);
 }
 
-const root = process.cwd();
+const root = PROJECT.root;
 for (const {dir} of Object.values(SURFACES)) {
     if (!fs.existsSync(path.join(root, dir))) {
         console.error(`no ${dir} here: run from the repository root`);
@@ -75,7 +80,7 @@ const base = baseArg ? revParse(root, baseArg) : mergeBase(root, 'HEAD', upstrea
 if (!base) {
     console.error(baseArg ?
         `cannot resolve --base ${baseArg}` :
-        `cannot find where HEAD leaves ${upstream}: fetch it (git fetch origin master), or name the commit with --base`);
+        `cannot find where HEAD leaves ${upstream}: fetch it (git fetch ${upstream.replace('/', ' ')}), or name the commit with --base`);
     process.exit(2);
 }
 
@@ -111,7 +116,7 @@ for (const locale of locales) {
 }
 const total = Object.values(c).reduce((a, l) => a + l.new + l.changed + l.repair, 0);
 console.log(`\nbase ${base}`);
-console.log(`${total} worklist entries across ${locales.filter((l) => c[l].webapp + c[l].server).length} locales`);
+console.log(`${total} worklist entries across ${locales.filter((l) => Object.keys(SURFACES).some((surface) => c[l][surface])).length} locales`);
 
 const undescribed = Object.entries(plan.undescribed).flatMap(([surface, keys]) => Object.keys(keys).map((k) => `${surface}:${k}`));
 if (undescribed.length) {
@@ -216,10 +221,33 @@ function isObject(value) {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+// Where each key of a surface with a locate command is defined, so its work is
+// cut by source file and its siblings are its neighbours there. Read once.
+const located = {};
+function sourcesOf(surface) {
+    const {locate} = SURFACES[surface];
+    if (!locate) {
+        return null;
+    }
+    if (!located[surface]) {
+        const [cmd, ...args] = locate.command;
+        try {
+            const out = execFileSync(cmd === 'node' ? process.execPath : cmd, args, {cwd: path.join(root, locate.cwd || '.'), encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe']});
+            located[surface] = new Map(Object.entries(JSON.parse(out)));
+        } catch (e) {
+            console.error(`${surface}: locate failed, ${locate.command.join(' ')}: ${String(e.stderr || e.message).trim()}`);
+            process.exit(2);
+        }
+    }
+    return located[surface];
+}
+
 // Hints for each item, gathered from the locale's own catalog, so a translator
 // can match what the product already says without searching for it:
+//   source    on a surface whose keys are hashes, the file that defines it
 //   terms     glossary entries the English uses, with this locale's target
-//   siblings  translations of the nearest keys under the same prefix
+//   siblings  translations of the nearest keys under the same prefix, or in
+//             the same source file
 //   labels    for each step of a path through the UI the English names,
 //             "Settings > Display", the webapp labels it should read as
 function hintsFor(surface, locale, items) {
@@ -227,14 +255,21 @@ function hintsFor(surface, locale, items) {
     const {map} = parseCatalog(tree.read(catalogPath(surface, locale)), surface);
     const glossary = readGlossary(tree, locale);
     const labels = new Labels(tree, locale);
+    const sources = sourcesOf(surface);
 
     const done = [...map].filter(([k, v]) => en.has(k) && !items[k] && !isBlank(v));
-    const byPrefix = new Map();
+    const groups = new Map();
+    const add = (group, k) => groups.set(group, [...(groups.get(group) || []), k]);
     for (const [k] of done) {
+        if (sources) {
+            if (sources.has(k)) {
+                add(`file:${sources.get(k)}`, k);
+            }
+            continue;
+        }
         const parts = k.split('.');
         for (let i = 1; i < parts.length; i++) {
-            const prefix = parts.slice(0, i).join('.');
-            byPrefix.set(prefix, [...(byPrefix.get(prefix) || []), k]);
+            add(parts.slice(0, i).join('.'), k);
         }
     }
 
@@ -242,8 +277,11 @@ function hintsFor(surface, locale, items) {
     for (const [k, item] of Object.entries(items)) {
         const siblings = {};
         const parts = k.split('.');
-        for (let i = parts.length - 1; i > 0 && Object.keys(siblings).length < 4; i--) {
-            for (const s of byPrefix.get(parts.slice(0, i).join('.')) || []) {
+        const candidates = sources ?
+            [groups.get(`file:${sources.get(k)}`) || []] :
+            Array.from({length: parts.length - 1}, (_, n) => groups.get(parts.slice(0, parts.length - 1 - n).join('.')) || []);
+        for (const keys of candidates) {
+            for (const s of keys) {
                 if (Object.keys(siblings).length >= 4) {
                     break;
                 }
@@ -254,8 +292,10 @@ function hintsFor(surface, locale, items) {
         }
         const terms = termsIn(glossary, item.english);
         const steps = labels.of(item.english);
+        const source = sources?.get(k);
         out[k] = {
             ...item,
+            ...(source ? {source} : {}),
             ...(terms.length ? {terms} : {}),
             ...(Object.keys(siblings).length ? {siblings} : {}),
             ...(steps.length ? {labels: Object.fromEntries(steps.map(({step, labels: l}) => [step, l]))} : {}),
@@ -264,15 +304,16 @@ function hintsFor(surface, locale, items) {
     return out;
 }
 
+// The plural forms a translation needs, per surface: for ICU, the forms some
+// count from 0 to 1000 selects, which are required, and the others Intl knows;
+// for Go, exactly go-i18n's.
 const COUNTS = Array.from({length: 1001}, (_, n) => n);
 function pluralForms(locale) {
     const rule = new Intl.PluralRules(locale);
     const all = rule.resolvedOptions().pluralCategories;
     const required = new Set(COUNTS.map((n) => rule.select(n)));
-    return {
-        webapp: {required: all.filter((cat) => cat === 'other' || required.has(cat)), optional: all.filter((cat) => cat !== 'other' && !required.has(cat))},
-        server: serverPluralCategories(locale),
-    };
+    const icu = {required: all.filter((cat) => cat === 'other' || required.has(cat)), optional: all.filter((cat) => cat !== 'other' && !required.has(cat))};
+    return Object.fromEntries(Object.keys(SURFACES).map((surface) => [surface, formatOf(surface) === 'icu' ? icu : serverPluralCategories(locale)]));
 }
 
 function addressOf(locale) {
@@ -286,6 +327,7 @@ for (const locale of locales) {
     const header = {
         locale,
         base,
+        catalogs: Object.fromEntries(Object.keys(SURFACES).filter((surface) => plan.surfaces[surface].locales[locale]).map((surface) => [surface, path.join(root, catalogPath(surface, locale))])),
         language: {
             direction: isRightToLeft(locale) ? 'rtl' : 'ltr',
             script: new Intl.Locale(locale).maximize().script,
