@@ -270,16 +270,20 @@ export function checkTranslation({item, value, locale, surface, glossary, style 
 }
 
 /**
- * Defects in an existing translation that a run may repair: an ICU plural
- * missing a form its locale uses, and the wrong form of address.
+ * Defects in an existing translation that a run may repair: one that breaks
+ * the message, such as an invented or dropped variable or a message that does
+ * not parse, an ICU plural missing a form its locale uses, and the wrong form
+ * of address. The monorepo's checkers keep its catalogs free of the first kind,
+ * so there they are only ever the other two.
  */
 export function repairProblems({english, value, locale, surface, style}) {
     const problems = [];
-    if (formatOf(surface) === 'icu') {
-        try {
-            problems.push(...checkMessage(sourceFor(english), value, locale).filter((f) => f.rule === 'plural-category').map((f) => f.message));
-        } catch {
-            return [];
+    if (typeof value === 'string' || formatOf(surface) === 'go') {
+        const item = {english, description: ''};
+        for (const f of checkTranslation({item, value, locale, surface, glossary: [], style: null})) {
+            if (f.severity === 'error' && f.rule !== 'identical-to-english' && f.rule !== 'plural-unused-category' && f.rule !== 'source') {
+                problems.push(f.message);
+            }
         }
     }
     problems.push(...addressFindings(value, locale, surface, style).map((f) => f.message));

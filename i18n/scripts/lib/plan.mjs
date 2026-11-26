@@ -24,8 +24,9 @@
 //                      The translator returns either a new translation or the
 //                      current one.
 //             repair   translated, but the translation breaks a rule the
-//                      catalogs are being brought up to: an ICU plural
-//                      missing a form, or the wrong form of address. The
+//                      catalogs are being brought up to: a broken message,
+//                      an ICU plural missing a form, or the wrong form of
+//                      address. The
 //                      translator fixes it, or returns it unchanged when it is
 //                      right as it is.
 import {bySurface, catalogPath, flatten, isBlank, localesOf, parseCatalog, readBaseline, readSource, same, stableText, SURFACES} from './catalogs.mjs';
