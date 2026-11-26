@@ -80,4 +80,23 @@ describe('find_empty_descriptions.mjs', () => {
             'policy.cancel': {english: 'Cancel'},
         });
     });
+
+    test('suggests a description offered with --suggest only while the English is what it was written for', () => {
+        fs.writeFileSync(webapp(), json({
+            'app.plain': {defaultMessage: 'OK', description: ''},
+            'app.reworded': {defaultMessage: 'Save the changes', description: ''},
+        }));
+        fs.writeFileSync(path.join(root, 'earlier.json'), JSON.stringify({
+            webapp: {
+                'app.plain': {english: 'OK', description: 'Button that closes the dialog'},
+                'app.reworded': {english: 'Save changes', description: 'Button that saves the form'},
+            },
+        }));
+        const r = spawnSync(process.execPath, [script, 'run', '--suggest', 'earlier.json'], {cwd: root, encoding: 'utf8'});
+        assert.equal(r.status, 0, r.stderr);
+        assert.deepEqual(found().webapp, {
+            'app.plain': {english: 'OK', suggested: {description: 'Button that closes the dialog', from: 'app.plain'}},
+            'app.reworded': {english: 'Save the changes'},
+        });
+    });
 });
