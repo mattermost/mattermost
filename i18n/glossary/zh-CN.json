@@ -501,5 +501,20 @@
   "revoke": {
     "target": "撤销",
     "note": "Tokens use 撤销; the session button says 吊销. Not 取消 (Cancel)."
+  },
+  "@channel": {
+    "target": "@channel"
+  },
+  "@all": {
+    "target": "@all"
+  },
+  "@here": {
+    "target": "@here"
+  },
+  "Microsoft Intune": {
+    "target": "Microsoft Intune"
+  },
+  "LaTeX": {
+    "target": "LaTeX"
   }
 }
