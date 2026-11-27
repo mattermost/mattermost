@@ -49,8 +49,10 @@ type Props = {
         label: string;
     };
 
-    // Draws the labelled `+ Add attribute` at the composer's chip row size
-    // (`x-small`, 24px) rather than the modal's (`small` compact, 28px).
+    // Draws the labelled button at the composer's chip row size (`x-small`,
+    // 24px) rather than the modal's (`small` compact, 28px), and reads `+ Add`
+    // there where the modal reads `+ Add attribute`: the row of attribute
+    // chips next to it already says what is being added.
     compact?: boolean;
 
     // Why no attribute can be added right now, such as the message being
@@ -345,11 +347,17 @@ export default function PostAttributesFieldPicker({fields, onSelect, id = 'postA
     // menu renders in the body as usual. The same as `hierarchical_value_menu`.
     const getPopoverContainer = useCallback(() => document.getElementById(id)?.closest<HTMLElement>('[role="dialog"]') ?? null, [id]);
 
-    const addLabel = (
+    const addLabel = compact ? (
+        <FormattedMessage
+            id='post_attributes.composer.add_short'
+            defaultMessage='Add'
+            description='Button text (after a + icon) after the attribute chips in the message composer. It opens a menu listing the attributes that can be added to the post. Verb.'
+        />
+    ) : (
         <FormattedMessage
             id='post_attributes.modal.add'
             defaultMessage='Add attribute'
-            description='Button text (after a + icon), at the bottom of the post attributes modal and after the attribute chips in the message composer. It opens a menu listing the attributes that can be added to the post. Verb.'
+            description='Button text (after a + icon) at the bottom of the post attributes modal. It opens a menu listing the attributes that can be added to the post. Verb.'
         />
     );
 

@@ -29051,6 +29051,10 @@
     "defaultMessage": "Add attributes",
     "description": "Tooltip and accessible label of the button in the message composer formatting bar that opens a menu of attributes to add to the message being written. Plural noun after a verb."
   },
+  "post_attributes.composer.add_short": {
+    "defaultMessage": "Add",
+    "description": "Button text (after a + icon) after the attribute chips in the message composer. It opens a menu listing the attributes that can be added to the post. Verb."
+  },
   "post_attributes.composer.cannot_add_burn_on_read": {
     "defaultMessage": "Burn-on-read messages can’t have attributes",
     "description": "Tooltip on the disabled button for adding attributes in the message composer while the message being written is set to burn-on-read."
@@ -29089,7 +29093,7 @@
   },
   "post_attributes.modal.add": {
     "defaultMessage": "Add attribute",
-    "description": "Button text (after a + icon), at the bottom of the post attributes modal and after the attribute chips in the message composer. It opens a menu listing the attributes that can be added to the post. Verb."
+    "description": "Button text (after a + icon) at the bottom of the post attributes modal. It opens a menu listing the attributes that can be added to the post. Verb."
   },
   "post_attributes.modal.clear": {
     "defaultMessage": "Clear {attribute}",

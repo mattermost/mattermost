@@ -453,7 +453,7 @@ describe('PostAttributesFieldPicker', () => {
         expect(screen.getByRole('menu', {name: 'Add an attribute'}).closest('[role="dialog"]')).toBeNull();
     });
 
-    test('a compact picker draws "Add attribute" as a Compass button that opens the menu', async () => {
+    test('a compact picker draws "Add" as a Compass button that opens the menu', async () => {
         renderWithContext(
             <PostAttributesFieldPicker
                 compact={true}
@@ -462,8 +462,10 @@ describe('PostAttributesFieldPicker', () => {
             />,
         );
 
-        const button = screen.getByRole('button', {name: 'Add attribute'});
+        const button = screen.getByRole('button', {name: 'Add'});
         expect(button).toHaveAttribute('data-testid', 'post-attributes-add');
+        expect(button).toHaveTextContent(/^Add$/);
+        expect(screen.queryByText('Add attribute')).not.toBeInTheDocument();
         expect(button).not.toHaveClass('PostAttributesModal__add');
 
         await userEvent.click(button);

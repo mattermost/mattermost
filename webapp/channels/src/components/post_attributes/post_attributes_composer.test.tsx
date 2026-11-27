@@ -361,18 +361,97 @@ describe('PostAttributesComposer', () => {
         expect(screen.getByTestId('post-attribute-add-classification')).toBeInTheDocument();
     });
 
-    test('removing a picked text chip with no value yet drops the chip', async () => {
+    test('a picked text chip left with no value is un-staged, and offered again', async () => {
         const field = makeField({type: 'text', attrs: {display_name: 'Note'}});
 
         renderComposer([field, spareField()], [{field_id: 'f_spare', value: 'opt_secret'}]);
 
         await addAttribute('classification');
+        await waitFor(() => expect(screen.getByTestId('post-attribute-input-classification')).toHaveFocus());
 
-        // An option chip with no value can't be reached this way: its open
-        // menu covers the ×, and closing the menu un-stages it on its own.
-        await userEvent.click(screen.getByRole('button', {name: 'Remove Note'}));
+        // Nothing typed: it has no × to remove it with, so leaving it does.
+        await userEvent.tab();
 
-        expect(screen.queryByTestId('post-attribute-chip-classification')).not.toBeInTheDocument();
+        await waitFor(() => expect(screen.queryByTestId('post-attribute-chip-classification')).not.toBeInTheDocument());
+        expect(stagedValues()).toEqual([{field_id: 'f_spare', value: 'opt_secret'}]);
+
+        await userEvent.click(screen.getByTestId('post-attributes-add'));
+        expect(screen.getByTestId('post-attribute-add-classification')).toBeInTheDocument();
+    });
+
+    test('a picked user chip left with no value is un-staged', async () => {
+        const field = makeField({type: 'user', attrs: {display_name: 'Owner'}});
+
+        renderComposer([field, spareField()], [{field_id: 'f_spare', value: 'opt_secret'}]);
+
+        await addAttribute('classification');
+        await waitFor(() => expect(screen.getByTestId('postAttributeValueUser-field_1-input')).toHaveFocus());
+
+        // The stubbed picker has a second control after its input.
+        await userEvent.tab();
+        await userEvent.tab();
+
+        await waitFor(() => expect(screen.queryByTestId('post-attribute-chip-classification')).not.toBeInTheDocument());
+    });
+
+    test('a text chip left with a value is kept', async () => {
+        const field = makeField({type: 'text', attrs: {display_name: 'Note'}});
+
+        renderComposer([field, spareField()], [{field_id: 'f_spare', value: 'opt_secret'}]);
+
+        await addAttribute('classification');
+        await userEvent.type(screen.getByTestId('post-attribute-input-classification'), 'hello');
+        await userEvent.tab();
+
+        await waitFor(() => expect(stagedValues()).toContainEqual({field_id: 'field_1', value: 'hello'}));
+        expect(screen.getByTestId('post-attribute-chip-classification')).toBeInTheDocument();
+    });
+
+    test('a just-added chip has no × and is outlined as empty; the × appears with the first pick', async () => {
+        renderComposer(
+            [makeField({type: 'multiselect', attrs: {options: OPTIONS, display_name: 'Classification', visibility: 'when_set'}}), spareField()],
+            [{field_id: 'f_spare', value: 'opt_secret'}],
+        );
+
+        await addAttribute('classification');
+
+        const chip = screen.getByTestId('post-attribute-chip-classification');
+        expect(chip).toHaveClass('PostAttributesComposerChip--empty');
+        expect(screen.queryByTestId('post-attribute-remove-classification')).not.toBeInTheDocument();
+
+        await userEvent.click(screen.getByRole('menuitemcheckbox', {name: /^SECRET/}));
+        await waitFor(() => expect(screen.getByTestId('post-attribute-remove-classification')).toBeInTheDocument());
+        expect(chip).not.toHaveClass('PostAttributesComposerChip--empty');
+
+        // Toggled back to empty, the × goes again.
+        await userEvent.click(screen.getByRole('menuitemcheckbox', {name: /^SECRET/}));
+        await waitFor(() => expect(screen.queryByTestId('post-attribute-remove-classification')).not.toBeInTheDocument());
+        expect(chip).toHaveClass('PostAttributesComposerChip--empty');
+    });
+
+    test('the × is a button of its own beside the value trigger, not inside it', () => {
+        renderComposer([makeField()], [{field_id: 'field_1', value: 'opt_secret'}]);
+
+        const trigger = screen.getByTestId('post-attribute-trigger-classification');
+        const remove = screen.getByRole('button', {name: 'Remove Classification'});
+        expect(trigger).not.toContainElement(remove);
+        expect(screen.getByTestId('post-attribute-chip-classification')).toContainElement(remove);
+    });
+
+    test('Tab reaches the value trigger, then the ×', async () => {
+        renderComposer([makeField()], [{field_id: 'field_1', value: 'opt_secret'}]);
+
+        await userEvent.tab();
+        expect(screen.getByTestId('post-attribute-trigger-classification')).toHaveFocus();
+
+        await userEvent.tab();
+        expect(screen.getByRole('button', {name: 'Remove Classification'})).toHaveFocus();
+    });
+
+    test('the composer\'s add control reads "+ Add"', () => {
+        renderComposer([makeField(), spareField()], [{field_id: 'field_1', value: 'opt_secret'}]);
+
+        expect(screen.getByTestId('post-attributes-add')).toHaveTextContent(/^Add$/);
     });
 
     test('a picked option chip with no value shows the field name and has its own accessible name', async () => {
@@ -469,7 +548,7 @@ describe('PostAttributesComposer', () => {
         expect(stagedValues()).toEqual([{field_id: 'f_spare', value: 'opt_secret'}]);
     });
 
-    test('an emptied text value is dropped from the staged values, and the picked chip stays', async () => {
+    test('an emptied text value is dropped from the staged values, and its chip with it', async () => {
         const field = makeField({type: 'text', attrs: {display_name: 'Note'}});
 
         renderComposer([field, spareField()], [{field_id: 'f_spare', value: 'opt_secret'}]);
@@ -486,10 +565,9 @@ describe('PostAttributesComposer', () => {
         await userEvent.tab();
 
         await waitFor(() => expect(stagedValues()).toEqual([{field_id: 'f_spare', value: 'opt_secret'}]));
-        expect(screen.getByTestId('post-attribute-chip-classification')).toBeInTheDocument();
 
-        // An emptied text chip rests as the field's name.
-        expect(screen.getByTestId('post-attribute-rest-classification')).toHaveTextContent('Note');
+        // With no value it has no ×, so leaving it empty un-stages it.
+        await waitFor(() => expect(screen.queryByTestId('post-attribute-chip-classification')).not.toBeInTheDocument());
     });
 
     test('picking a text field focuses its input', async () => {
