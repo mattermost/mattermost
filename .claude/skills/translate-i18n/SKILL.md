@@ -1,6 +1,6 @@
 ---
 name: translate-i18n
-description: Bring every locale's webapp and server catalogs up to date with en.json through the checked pipeline in i18n/scripts/, with translator subagents working in parallel. Use for the monthly translation run, attended or unattended, or when a release needs the catalogs caught up.
+description: Bring every locale's catalogs up to date with en.json through the checked pipeline in i18n/scripts/, with translator subagents working in parallel, for the monorepo's webapp and server or for another project the pipeline translates (the desktop and mobile apps, the Calls and Playbooks plugins). Use for the monthly translation run, attended or unattended, or when a release needs the catalogs caught up.
 ---
 
 # Translation runs
@@ -181,8 +181,9 @@ per locale:
   English changed; a renamed key's; or another key's with the identical
   English. Some are false alarms, where the translation still fits, and the
   translator says so by returning it unchanged.
-- **repair**: existing translations that break a rule: a webapp plural
-  missing a form, or the wrong form of address. The translator fixes each one,
+- **repair**: existing translations that break a rule: a broken message, such
+  as a dropped variable, which only another project's catalogs still have, an
+  ICU plural missing a form, or the wrong form of address. The translator fixes each one,
   or returns it unchanged when it is right as it is; the report counts those as
   no action taken. The same ones come back each month until someone fixes
   them, which is expected.
@@ -352,6 +353,62 @@ target added since `$OLD`. Commit each step as usual, naming what it covers:
 <target> added since <$OLD>`. Check as in step 7 and push without force. Leave
 the pull request's report and notes as they are, and post the new run's
 `report.md` and `notes.md` as new comments.
+
+## Translating another project
+
+The desktop and mobile apps and the Calls and Playbooks plugins are translated
+from here too: the same scripts, the same agents, run from this repository's
+root, pointed at the project's checkout with `--project <path>`. The project's
+`i18n/config.json` says where its catalogs are, and `i18n/README.md`'s "Other
+projects" explains the rest. Take every step above, with these differences.
+
+```bash
+P=$(cd <the project's checkout> && pwd)   # e.g. ../desktop
+TARGET=<its default branch>               # main or master, as its config's upstream says
+(cd webapp && npm ci)                     # the ICU rules, here
+git -C "$P" fetch origin "$TARGET"
+git -C "$P" switch -c "translations/$TARGET/$(date -u +%F)" "origin/$TARGET"
+RUN=$(mktemp -d "${TMPDIR:-/tmp}/i18n-run.XXXXXX")
+node i18n/scripts/find_empty_descriptions.mjs --project "$P" $RUN
+```
+
+Every script takes `--project "$P"`, and `--upstream` defaults to the branch the
+project's config names. A script given `$RUN` after planning finds the project
+through the plan, so a translator's brief is the same as here: its
+`node i18n/scripts/validate_locale.mjs $RUN <file>` checks the project's run.
+Commit in `$P`, with `git -C "$P"`.
+
+Until the projects work alike, each needs its own setup first:
+
+| Project | Install before running | Notes |
+|---|---|---|
+| desktop (`mattermost/desktop`) | `npm ci` in `$P` | One surface, `app`, in `i18n/`. Its check, `npm run i18n-check`, needs the install. |
+| mobile (`mattermost/mattermost-mobile`) | `npm ci` in `$P` | One surface, `app`, in `assets/base/i18n/`. Its checks re-extract `en.json` and fail an empty translation. Only the React Native app; Oxide is not translated here yet. |
+| Calls (`mattermost/mattermost-plugin-calls`) | `npm ci` in `$P/webapp` and `$P/standalone`; Go | Surfaces `webapp`, `standalone` and `server`. Webapp ids are hashes: `locate` runs formatjs from `webapp/`. Its checks run `npm run i18n-check` in `webapp/` and `make i18n-verify`, which installs mmgotool into the project's `bin/`. |
+| Playbooks (`mattermost/mattermost-plugin-playbooks`) | `npm ci` in `$P/webapp` | Surfaces `webapp` and `server` (in `assets/i18n/`). Webapp ids are hashes: `locate` runs formatjs from `webapp/`. Its server cannot load cs, da, fi, hr, lt, nb-NO and pt until it moves to `server/public` v0.5.0; translate them anyway. |
+
+- **Describe.** Name `$P` in the describer's brief, as the repository whose code
+  uses the keys. Where descriptions were written for the project before, such
+  as by an earlier attempt, pass them to `find_empty_descriptions.mjs` with
+  `--suggest <file>`, shaped `{"<surface>": {"<key>": {"english", "description"}}}`:
+  a key whose English is unchanged carries one as `suggested`. On a surface
+  whose ids are hashes, a description goes in `en.json` only: adding one to an
+  existing message descriptor in source changes the id.
+- **Glossary.** The core glossary, `i18n/glossary/` here, applies to the
+  project, and the candidate pass drops its terms too. A term only the project
+  uses goes in `$P/i18n/glossary/`; the glossary agents search the project's
+  catalogs as well as this repository's. A run for a project never changes this
+  repository: a term that belongs in the core goes in the pull request, for a
+  pull request here.
+- **Finalize** runs the project's `checks` instead of this repository's.
+- **The pull request** is the project's, against `$TARGET`, and its CI runs
+  `check_changes.mjs` and `check_glossary.mjs` through
+  `.github/workflows/i18n-project-check.yml` here. Run them first, with
+  `--project "$P"`.
+
+A project's first run is large: every string no locale has, and every existing
+translation that breaks a message, offered for repair. It also writes each ICU
+catalog in code-point order, which may reorder one written otherwise.
 
 ## Running unattended
 

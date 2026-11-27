@@ -1,6 +1,6 @@
 # Translation glossary
 
-Key terminology for AI-assisted translation: core product terminology shared by webapp and server (mobile and desktop reuse it implicitly).
+Key terminology for AI-assisted translation: core product terminology shared by webapp and server, and by every other project the pipeline translates: the desktop and mobile apps and the plugins. A project can add terms only it uses in a glossary of its own, in its `i18n/glossary/`, in this same format; they are read after these, and never repeat one of them.
 
 - `en.json` — term inventory: `term -> {definition, partOfSpeech, doNotTranslate, aliases?, commonWord?}`.
 - `<locale>.json` — one file per officially supported locale: `term -> {target, note?}`. Key set and order match `en.json` exactly. `target` is the term to propagate and holds nothing but the translated term itself. `note` carries inflection/usage guidance and records known inconsistencies or mistranslations in existing locale files that future passes must not propagate.
