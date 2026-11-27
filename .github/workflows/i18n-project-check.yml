@@ -1,0 +1,84 @@
+# Translation checks for a repository other than this one, such as the desktop
+# and mobile apps and the plugins, whose catalogs the translation pipeline in
+# i18n/scripts/ translates. Each calls this from a workflow of its own, on pull
+# requests that touch its catalogs or its i18n/ directory:
+#
+#   jobs:
+#     i18n:
+#       uses: mattermost/mattermost/.github/workflows/i18n-project-check.yml@master
+#
+# It runs the checks this repository's i18n CI runs on its own catalogs, from a
+# checkout of this repository's i18n/, against the caller's
+# i18n/config.json: check_glossary.mjs, which holds the caller's glossary and
+# locales to the core ones here, and check_changes.mjs, which holds every
+# translation a pull request adds or changes to the rules in i18n/AGENTS.md,
+# every en.json key it adds to having a description, and a translation run to
+# its plan. The caller's own checks, which need its dependencies, run in its
+# own CI.
+name: i18n project check
+on:
+  workflow_call:
+    inputs:
+      pipeline-ref:
+        description: The ref of mattermost/mattermost whose i18n/ to check with
+        type: string
+        default: master
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check translations
+    runs-on: ubuntu-24.04
+    steps:
+      # The PR head, not the merge commit, with history: check_changes.mjs
+      # compares the head with where it left the base branch.
+      - name: ci/checkout-project
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          path: project
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: ci/checkout-pipeline
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          repository: mattermost/mattermost
+          ref: ${{ inputs.pipeline-ref }}
+          path: mattermost
+          sparse-checkout: |
+            .nvmrc
+            i18n
+            webapp/package.json
+            webapp/channels/scripts/icu_rules.mjs
+          sparse-checkout-cone-mode: false
+
+      - name: ci/setup-node
+        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version-file: mattermost/.nvmrc
+
+      # The ICU rules parse messages with react-intl's parser, at the version
+      # the webapp ships, resolved from beside them.
+      - name: ci/install-icu-parser
+        working-directory: mattermost
+        run: |
+          version=$(jq -r '.dependencies["react-intl"]' webapp/package.json)
+          npm install --no-save --no-package-lock --no-audit --no-fund "react-intl@${version}"
+
+      - name: ci/check-glossary
+        working-directory: project
+        run: node ../mattermost/i18n/scripts/check_glossary.mjs
+
+      - name: ci/check-changes
+        if: github.event_name == 'pull_request'
+        working-directory: project
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch --no-tags --filter=blob:none origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+          node ../mattermost/i18n/scripts/check_changes.mjs --upstream "origin/${BASE_REF}"
