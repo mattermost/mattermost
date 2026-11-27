@@ -368,7 +368,7 @@ function TextInput({field, value, disabled, onChange, autoOpen}: Props) {
  * must not copy it.
  *
  * `multiuser` writes an array of ids and `user` writes a single id string,
- * which is the same split `storedEntries`, `MULTI_VALUED_TYPES` and `chipCount`
+ * which is the same split `storedEntries` and `hasChipContent`
  * already make.
  *
  * The search is deliberately **unscoped** — no `searchFunc`, so `UserSelector`

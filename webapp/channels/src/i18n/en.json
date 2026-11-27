@@ -29039,6 +29039,10 @@
     "defaultMessage": "Message in ~{channel}",
     "description": "Text of an attribute chip under a post whose value is a link to another message. {channel} is the name of the channel that message is in."
   },
+  "post_attributes.chip.users_more": {
+    "defaultMessage": "{name} <more>+ {count, number} more</more>",
+    "description": "Text of an attribute chip, under a post or in the composer, for an attribute that names several people. {name} is the first person, which is cut short when it is long; <more> wraps the part that says how many others there are, which is always shown in full; {count} is how many others there are."
+  },
   "post_attributes.chips.overflow": {
     "defaultMessage": "+{count, number}",
     "description": "Visible text of the overflow badge after the attribute chips under a post, for chips that do not fit. {count} is the number of hidden attributes."

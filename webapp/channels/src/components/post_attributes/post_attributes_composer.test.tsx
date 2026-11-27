@@ -659,6 +659,25 @@ describe('PostAttributesComposer', () => {
         expect(screen.getByRole('combobox', {name: display})).toBeInTheDocument();
     });
 
+    test('a staged multiselect with two options is one chip inside its trigger, still named "{field}: {value}"', () => {
+        renderComposer([makeField({type: 'multiselect'})], [{field_id: 'field_1', value: ['opt_secret', 'opt_unclassified']}]);
+
+        const trigger = screen.getByTestId('post-attribute-trigger-classification');
+        const chips = within(trigger).getAllByTestId('select-property');
+        expect(chips).toHaveLength(1);
+        expect(chips[0]).toHaveTextContent('SECRET, UNCLASSIFIED');
+        expect(trigger).toHaveAccessibleName('Classification: SECRET and UNCLASSIFIED');
+    });
+
+    test('a staged multiuser with two people is one chip with no button inside the trigger', () => {
+        renderComposer([makeField({type: 'multiuser', attrs: {display_name: 'Owners'}})], [{field_id: 'field_1', value: [CURRENT_USER_ID, 'user_other']}]);
+
+        const rest = screen.getByTestId('post-attribute-rest-classification');
+        expect(within(rest).getAllByTestId('multiuser-property')).toHaveLength(1);
+        expect(within(rest).getByTestId('multiuser-property')).toHaveTextContent('+ 1 more');
+        expect(within(rest).queryByRole('button')).not.toBeInTheDocument();
+    });
+
     test('a staged text field that was not just picked rests as a chip and does not take focus', () => {
         renderComposer([makeField({type: 'text', attrs: {display_name: 'Note'}})], [{field_id: 'field_1', value: 'hello'}]);
 
