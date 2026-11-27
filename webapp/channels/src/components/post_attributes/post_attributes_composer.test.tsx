@@ -174,6 +174,27 @@ async function addAttribute(fieldName: string) {
     await waitFor(() => expect(screen.getByTestId(`post-attribute-chip-${fieldName}`)).toBeInTheDocument());
 }
 
+/*
+ * jsdom has no layout, so the popover is given one: the trigger sits at y=500,
+ * 20px tall, and any popover paper is 100px tall. The menu then ends at the
+ * trigger's top edge (top 400) when it opens above and starts at its bottom
+ * edge (top 520) when it opens below.
+ */
+function mockLayout() {
+    const rect = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function(this: Element) {
+        const isTrigger = this.getAttribute('data-testid')?.startsWith('post-attribute-trigger-');
+        return {x: 0, y: isTrigger ? 500 : 0, top: isTrigger ? 500 : 0, bottom: isTrigger ? 520 : 0, left: 0, right: 100, width: 100, height: isTrigger ? 20 : 0, toJSON: () => ({})};
+    });
+    const height = jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function(this: HTMLElement) {
+        return this.classList.contains('MuiPaper-root') ? 100 : 0;
+    });
+
+    return () => {
+        rect.mockRestore();
+        height.mockRestore();
+    };
+}
+
 describe('PostAttributesComposer', () => {
     test('renders nothing with nothing staged, even if the channel has fields', () => {
         renderComposer([makeField(), spareField()]);
@@ -233,6 +254,40 @@ describe('PostAttributesComposer', () => {
 
         expect(screen.getByTestId('post-attribute-trigger-spare')).toHaveAttribute('aria-expanded', 'true');
         expect(screen.getByRole('menuitemradio', {name: /SECRET/})).toBeInTheDocument();
+    });
+
+    test('a composer option menu opens above its chip, and caps its height', async () => {
+        const restore = mockLayout();
+        renderComposer([makeField()], [{field_id: 'field_1', value: 'opt_secret'}]);
+
+        await userEvent.click(screen.getByTestId('post-attribute-trigger-classification'));
+
+        const menu = screen.getByRole('menu', {name: 'Classification: SECRET'});
+        expect(menu.closest('.MuiPaper-root')).toHaveStyle({top: '400px'});
+        expect(menu).toHaveClass('PostAttributesComposerChip__menu');
+        restore();
+    });
+
+    test('the chip stays visible, and its trigger expanded, while its menu is open', async () => {
+        renderComposer([makeField()], [{field_id: 'field_1', value: 'opt_secret'}]);
+
+        await userEvent.click(screen.getByTestId('post-attribute-trigger-classification'));
+
+        expect(screen.getByTestId('post-attribute-chip-classification')).toBeVisible();
+        expect(screen.getByTestId('post-attribute-trigger-classification')).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    test.each([
+        ['multiselect', 'multiselect', ['opt_secret']],
+        ['rank', 'rank', 'opt_secret'],
+    ])('a %s menu opens above its chip too', async (_name, type, stored) => {
+        const restore = mockLayout();
+        renderComposer([makeField({type: type as FieldType})], [{field_id: 'field_1', value: stored}]);
+
+        await userEvent.click(screen.getByTestId('post-attribute-trigger-classification'));
+
+        expect(screen.getByRole('menu').closest('.MuiPaper-root')).toHaveStyle({top: '400px'});
+        restore();
     });
 
     test('clicking a staged chip reopens its value menu', async () => {

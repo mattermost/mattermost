@@ -121,3 +121,18 @@
         min-width: 160px;
     }
 }
+
+// The composer's option menu opens above its chip, so it is capped well short
+// of the window and scrolls past that.
+.PostAttributesComposerChip__menu {
+    max-height: min(320px, 50vh);
+    overflow-y: auto;
+}
+
+// The menu's paper carries a 4px top margin for the gap under a trigger it
+// opens below. Opened above, the popover puts the paper's bottom edge on the
+// chip's top edge, so that margin would push it down over the chip; negated, it
+// leaves the same 4px gap above the chip instead.
+.MuiPopover-root.menu_menuStyled .MuiPaper-root:has(> .PostAttributesComposerChip__menu) {
+    margin-block-start: -4px;
+}

@@ -66,7 +66,17 @@ type Props = {
     // narrower than the chip row around it. The composer passes one; the
     // modal's menus size to their content.
     menuMinWidth?: string;
+
+    // Where `OptionMenu`'s menu opens relative to its trigger. The composer's
+    // chips sit right above the message box, so it opens them upward rather
+    // than over the box and the chip itself; the modal passes nothing and keeps
+    // the menu's own downward placement.
+    menuPlacement?: 'above';
 };
+
+// Opens above the trigger, left edges aligned.
+const ABOVE_ANCHOR = {vertical: 'top', horizontal: 'left'} as const;
+const ABOVE_TRANSFORM = {vertical: 'bottom', horizontal: 'left'} as const;
 
 /**
  * The control a modal row uses to write one attribute.
@@ -77,7 +87,7 @@ type Props = {
  * websocket — the row reads the store, always. The text control keeps a draft of
  * what is being typed, which is not the same thing — see `TextInput`.
  */
-export default function PostAttributeValueControl({field, value, disabled, onChange, ariaLabel, renderValue, autoOpen, pendingLabel, onCloseEmpty, tooltip, menuMinWidth}: Props) {
+export default function PostAttributeValueControl({field, value, disabled, onChange, ariaLabel, renderValue, autoOpen, pendingLabel, onCloseEmpty, tooltip, menuMinWidth, menuPlacement}: Props) {
     switch (field.type) {
     case 'select':
     case 'rank':
@@ -95,6 +105,7 @@ export default function PostAttributeValueControl({field, value, disabled, onCha
                 onCloseEmpty={onCloseEmpty}
                 tooltip={tooltip}
                 menuMinWidth={menuMinWidth}
+                menuPlacement={menuPlacement}
             />
         );
 
@@ -140,9 +151,10 @@ function sameEntries(left: string[], right: string[]): boolean {
 /**
  * A menu of the field's options with a check on each chosen one.
  */
-function OptionMenu({field, value, disabled, onChange, ariaLabel, renderValue, autoOpen, pendingLabel, onCloseEmpty, tooltip, menuMinWidth}: Props) {
+function OptionMenu({field, value, disabled, onChange, ariaLabel, renderValue, autoOpen, pendingLabel, onCloseEmpty, tooltip, menuMinWidth, menuPlacement}: Props) {
     const label = ariaLabel ?? getPropertyFieldLabel(field);
     const isMulti = field.type === 'multiselect';
+    const opensAbove = menuPlacement === 'above';
     const options = getPropertyFieldOptions(field);
     const entries = storedEntries(value);
 
@@ -241,8 +253,14 @@ function OptionMenu({field, value, disabled, onChange, ariaLabel, renderValue, a
                 children: displayValue,
             }}
             menuButtonTooltip={tooltip ? {text: tooltip} : undefined}
+            anchorOrigin={opensAbove ? ABOVE_ANCHOR : undefined}
+            transformOrigin={opensAbove ? ABOVE_TRANSFORM : undefined}
             menu={{
                 id: `postAttributeValueMenu-${field.id}-${instanceId}`,
+
+                // A long list scrolls within a capped height, rather than
+                // running off the window.
+                className: opensAbove ? 'PostAttributesComposerChip__menu' : undefined,
                 'aria-label': label,
                 isMenuOpen: isOpen,
                 onToggle: handleToggle,

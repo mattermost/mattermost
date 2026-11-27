@@ -230,6 +230,7 @@ function PostAttributesComposerChip({field, value, autoOpen, onChange, onRemove}
                         // the field's name, and text and user chips get theirs at rest.
                         tooltip={isOptionType && hasValue ? label : undefined}
                         menuMinWidth='180px'
+                        menuPlacement='above'
                     />
                 </span>
             )}
