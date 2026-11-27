@@ -574,7 +574,9 @@ func (s *MmctlUnitTestSuite) TestModifyChannelCmdF() {
 				UpdateChannelPrivacyWithPropertyValues(context.TODO(), channel.Id, model.ChannelTypePrivate, []model.PropertyValuePatchItem{classificationItem}).
 				Return(channel, &model.Response{}, nil).
 				Times(1)
-			expectRead()
+			for range readBackAttempts {
+				expectRead()
+			}
 
 			err := modifyChannelCmdF(s.client, newModifyCmd(false, true, "Classification=Secret"), []string{channel.Id})
 			s.Require().ErrorContains(err, "the channel was updated, but the server didn't save the attribute values")
@@ -2374,7 +2376,9 @@ func (s *MmctlUnitTestSuite) TestUnarchiveChannelCmdF() {
 				RestoreChannelWithPropertyValues(context.TODO(), first.Id, items).
 				Return(first, &model.Response{}, nil).
 				Times(1)
-			expectRead(first)
+			for range readBackAttempts {
+				expectRead(first)
+			}
 
 			err := unarchiveChannelsCmdF(s.client, newUnarchiveCmd("Classification=Secret"), []string{first.Name})
 			s.Require().ErrorContains(err, "the channel was unarchived, but the server didn't save the attribute values")
@@ -3849,7 +3853,9 @@ func (s *MmctlUnitTestSuite) TestCreateChannelCmd() {
 				CreateChannelWithPropertyValues(context.TODO(), request(classificationItem)).
 				Return(createdChannel, &model.Response{}, nil).
 				Times(1)
-			expectRead(&model.PropertyValue{FieldID: f.program.ID, Value: json.RawMessage(`"` + borealis + `"`)})
+			for range readBackAttempts {
+				expectRead(&model.PropertyValue{FieldID: f.program.ID, Value: json.RawMessage(`"` + borealis + `"`)})
+			}
 
 			err := createChannelCmdF(s.client, newCreateCmd("Classification=Secret"), nil)
 			s.Require().EqualError(err, "the channel was created, but the server didn't save the attribute values; the server may be older than this mmctl")

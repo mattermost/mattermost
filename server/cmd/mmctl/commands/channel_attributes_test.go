@@ -12,6 +12,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8/cmd/mmctl/printer"
 	"github.com/pkg/errors"
 	"github.com/spf13/cobra"
+	"github.com/spf13/viper"
 	"go.uber.org/mock/gomock"
 )
 
@@ -307,11 +308,12 @@ func (s *MmctlUnitTestSuite) TestChannelAttributeResolver() {
 	})
 
 	s.Run("ambiguous option asks for the exact name or ID", func() {
+		options := newChannelAttributeOptions("High", "HIGH")
 		field := &model.PropertyField{
 			ID:    model.NewId(),
 			Name:  "Level",
 			Type:  model.PropertyFieldTypeSelect,
-			Attrs: model.StringInterface{"options": newChannelAttributeOptions("High", "HIGH")},
+			Attrs: model.StringInterface{"options": options},
 		}
 		s.expectChannelAttributeFieldSearch([]*model.PropertyField{field})
 		resolver, err := newChannelAttributeResolver(s.client)
@@ -323,6 +325,7 @@ func (s *MmctlUnitTestSuite) TestChannelAttributeResolver() {
 		items, err := resolver.resolve([]attributeArg{{Field: "Level", Value: "HIGH"}})
 		s.Require().NoError(err)
 		s.Require().Len(items, 1)
+		s.JSONEq(`"`+options[1].ID+`"`, string(items[0].Value))
 	})
 
 	s.Run("options left out by the server are paged once per field", func() {
@@ -836,7 +839,7 @@ func (s *MmctlUnitTestSuite) TestMissingRequiredHint() {
 	})
 }
 
-func (s *MmctlUnitTestSuite) TestVerifySavedSkipsMaskedFields() {
+func (s *MmctlUnitTestSuite) TestVerifySavedMaskedFields() {
 	f := newChannelAttributeFixture()
 	f.program.Permissions = &model.Permissions{Masking: &model.Masking{}}
 	s.expectChannelAttributeFieldSearch(f.fields())
@@ -858,16 +861,31 @@ func (s *MmctlUnitTestSuite) TestVerifySavedSkipsMaskedFields() {
 			Times(1)
 	}
 
-	s.Run("a masked value that reads back absent is not a failure", func() {
+	s.Run("a masked value that reads back absent warns and succeeds", func() {
+		printer.Clean()
 		expectValues(&model.PropertyValue{FieldID: f.classification.ID, Value: json.RawMessage(`"` + secret + `"`)})
 		s.Require().NoError(verifySaved(s.client, resolver, channelID, sent, "created"))
+		s.Equal([]string{"Warning: the channel was created, but the values of Program could not be checked: the server either hides them from you or is older than this mmctl and ignored them"}, printer.GetErrorLines())
 	})
 
 	s.Run("an unmasked value that reads back absent still fails", func() {
 		f.classification.Permissions = &model.Permissions{}
 		defer func() { f.classification.Permissions = nil }()
-		expectValues(&model.PropertyValue{FieldID: f.program.ID, Value: json.RawMessage(`"` + borealis + `"`)})
+		for range readBackAttempts {
+			expectValues(&model.PropertyValue{FieldID: f.program.ID, Value: json.RawMessage(`"` + borealis + `"`)})
+		}
 		s.Require().ErrorContains(verifySaved(s.client, resolver, channelID, sent, "created"), "the server didn't save the attribute values")
+	})
+
+	s.Run("a read that lags the write is retried", func() {
+		f.classification.Permissions = &model.Permissions{}
+		defer func() { f.classification.Permissions = nil }()
+		expectValues(&model.PropertyValue{FieldID: f.program.ID, Value: json.RawMessage(`"` + borealis + `"`)})
+		expectValues(
+			&model.PropertyValue{FieldID: f.classification.ID, Value: json.RawMessage(`"` + secret + `"`)},
+			&model.PropertyValue{FieldID: f.program.ID, Value: json.RawMessage(`"` + borealis + `"`)},
+		)
+		s.Require().NoError(verifySaved(s.client, resolver, channelID, sent, "created"))
 	})
 }
 
@@ -914,9 +932,21 @@ func (s *MmctlUnitTestSuite) TestVerifySavedWithoutPermissions() {
 
 	s.Run("a different value still fails", func() {
 		printer.Clean()
-		expectValues(&model.PropertyValue{FieldID: f.classification.ID, Value: json.RawMessage(`"` + optionIDOf(f.classification, "Unclassified") + `"`)})
+		for range readBackAttempts {
+			expectValues(&model.PropertyValue{FieldID: f.classification.ID, Value: json.RawMessage(`"` + optionIDOf(f.classification, "Unclassified") + `"`)})
+		}
 
 		s.Require().ErrorContains(verifySaved(s.client, resolver, channelID, sent, "updated"), "the server didn't save the attribute values")
+	})
+
+	s.Run("--suppress-warnings drops the warning", func() {
+		printer.Clean()
+		viper.Set("suppress-warnings", true)
+		defer viper.Set("suppress-warnings", false)
+		expectValues()
+
+		s.Require().NoError(verifySaved(s.client, resolver, channelID, sent, "updated"))
+		s.Empty(printer.GetErrorLines())
 	})
 }
 
@@ -1030,7 +1060,9 @@ func (s *MmctlUnitTestSuite) TestChannelAttributeGraph() {
 		expect(`["` + company + `", "` + engineering + `"]`)
 		s.Require().NoError(verifySaved(s.client, resolver, channelID, sent, "created"))
 
-		expect(`["` + company + `"]`)
+		for range readBackAttempts {
+			expect(`["` + company + `"]`)
+		}
 		s.Require().ErrorContains(verifySaved(s.client, resolver, channelID, sent, "created"), "the server didn't save the attribute values")
 	})
 }

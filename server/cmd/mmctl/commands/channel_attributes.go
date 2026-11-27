@@ -12,8 +12,10 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/spf13/cobra"
+	"github.com/spf13/viper"
 
 	"github.com/mattermost/mattermost/server/public/model"
 
@@ -753,48 +755,82 @@ func missingRequiredHint(c client.Client, resolver *channelAttributeResolver, er
 	return fmt.Errorf("%w\nRequired channel attributes that may be missing: %s\nPass each one with --attribute \"<attribute>=<value>\". Run \"mmctl channel attributes fields\" to see them.", err, strings.Join(names, ", "))
 }
 
-// verifySaved reads the channel's values once and checks that every field that
-// was sent holds what was sent, because a server that predates the request body
-// ignores it and answers success. Masked fields are left out, as the read may
-// not show them. A field whose masking the server didn't report (it serves
-// permissions only when property field permissions are enabled) that reads back
-// missing or narrowed can't be told apart from an ignored write, so it is a
-// warning, as is a 403 on the read. done is the past tense of what happened to
-// the channel: "created", "updated" or "unarchived".
-func verifySaved(c client.Client, resolver *channelAttributeResolver, channelID string, sent []model.PropertyValuePatchItem, done string) error {
-	values, err := listChannelAttributeValues(c, channelID)
-	if err != nil {
-		// The write already succeeded; a caller who can't read the values back
-		// (a team admin on a private channel) shouldn't see the command fail.
-		// PrintError only queues a line for stderr, so the exit status is untouched.
-		if _, ok := errors.AsType[*forbiddenValuesError](err); ok {
-			printer.PrintError(fmt.Sprintf("Warning: the channel was %s, but its attribute values could not be checked because you don't have permission to read them", done))
-			return nil
-		}
-		return fmt.Errorf("the channel was %s, but its attribute values could not be checked: %w", done, err)
-	}
+// readBackAttempts and readBackDelay bound how long verifySaved waits for the
+// values to show up: the read can go to a replica that hasn't caught up with the
+// write yet.
+var (
+	readBackAttempts = 3
+	readBackDelay    = 500 * time.Millisecond
+)
 
+// verifySaved reads the channel's values back and checks that every field that
+// was sent holds what was sent, because a server that predates the request body
+// ignores it and answers success. A read that disagrees is retried, as it can
+// lag the write. A field that may be masked can't be told apart from an ignored
+// write when it reads back missing or narrowed, so it is a warning, as is a 403
+// on the read. done is the past tense of what happened to the channel:
+// "created", "updated" or "unarchived".
+func verifySaved(c client.Client, resolver *channelAttributeResolver, channelID string, sent []model.PropertyValuePatchItem, done string) error {
+	for attempt := 1; ; attempt++ {
+		values, err := listChannelAttributeValues(c, channelID)
+		if err != nil {
+			// The write already succeeded; a caller who can't read the values back
+			// (a team admin on a private channel) shouldn't see the command fail.
+			// The warning only queues a line for stderr, so the exit status is untouched.
+			if _, ok := errors.AsType[*forbiddenValuesError](err); ok {
+				printAttributeWarning(fmt.Sprintf("Warning: the channel was %s, but its attribute values could not be checked because you don't have permission to read them", done))
+				return nil
+			}
+			return fmt.Errorf("the channel was %s, but its attribute values could not be checked: %w", done, err)
+		}
+
+		unverified, saved := checkSaved(resolver, values, sent)
+		if !saved {
+			if attempt < readBackAttempts {
+				time.Sleep(readBackDelay)
+				continue
+			}
+			return fmt.Errorf("the channel was %s, but the server didn't save the attribute values; the server may be older than this mmctl", done)
+		}
+		if len(unverified) > 0 {
+			printAttributeWarning(fmt.Sprintf("Warning: the channel was %s, but the values of %s could not be checked: the server either hides them from you or is older than this mmctl and ignored them", done, strings.Join(unverified, ", ")))
+		}
+		return nil
+	}
+}
+
+// checkSaved compares the values read back with the ones sent. saved is false
+// when a value is missing or different in a way masking can't explain.
+// unverified names the fields masking may be hiding: masked ones, and ones whose
+// masking the server didn't report (it serves permissions only when property
+// field permissions are enabled).
+func checkSaved(resolver *channelAttributeResolver, values []*model.PropertyValue, sent []model.PropertyValuePatchItem) (unverified []string, saved bool) {
 	stored := make(map[string]json.RawMessage, len(values))
 	for _, value := range values {
 		stored[value.FieldID] = value.Value
 	}
 
-	var unverified []string
 	for _, item := range sent {
-		field := resolver.fieldByID(item.FieldID)
-		if isMasked(field) || jsonEqual(stored[item.FieldID], item.Value) {
+		if jsonEqual(stored[item.FieldID], item.Value) {
 			continue
 		}
-		if field != nil && field.Permissions == nil && readsBackNarrowed(stored[item.FieldID], item.Value) {
+		field := resolver.fieldByID(item.FieldID)
+		if field != nil && (isMasked(field) || field.Permissions == nil) && readsBackNarrowed(stored[item.FieldID], item.Value) {
 			unverified = append(unverified, field.Name)
 			continue
 		}
-		return fmt.Errorf("the channel was %s, but the server didn't save the attribute values; the server may be older than this mmctl", done)
+		return nil, false
 	}
-	if len(unverified) > 0 {
-		printer.PrintError(fmt.Sprintf("Warning: the channel was %s, but the values of %s could not be checked: the server either hides them from you or is older than this mmctl and ignored them", done, strings.Join(unverified, ", ")))
+	return unverified, true
+}
+
+// printAttributeWarning queues a warning for stderr unless --suppress-warnings
+// is set.
+func printAttributeWarning(msg string) {
+	if viper.GetBool("suppress-warnings") {
+		return
 	}
-	return nil
+	printer.PrintError(msg)
 }
 
 // readsBackNarrowed reports whether saved is what a masked read of sent can
