@@ -34,7 +34,7 @@ type Props = {
     // Replaces the field label as `OptionMenu`'s accessible name. The composer's
     // chip shows only the value, so it passes "Field: value" for screen readers.
     // `TextInput` and `UserPicker` ignore it: their content already reads out
-    // the value.
+    // the value, and `UserPicker` names its input after the field.
     ariaLabel?: string;
 
     // Replaces `OptionMenu`'s plain-text `PostAttributeText` display of the
@@ -493,6 +493,10 @@ function UserPicker({field, value, disabled, onChange, autoOpen}: Props) {
                 id={`postAttributeValueUser-${field.id}`}
                 isMulti={isMulti}
                 disabled={disabled}
+
+                // Nothing next to the search input names it, so a screen reader
+                // would announce an unlabelled combobox.
+                ariaLabel={getPropertyFieldLabel(field)}
                 showDropdownIndicator={true}
                 placeholder={placeholder}
                 singleSelectInitialValue={isMulti ? undefined : shown[0]}

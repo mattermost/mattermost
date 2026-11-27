@@ -68,9 +68,13 @@ type Props = MultiSelectProps & SingleSelectProps & {
     enableGroups?: boolean;
     enableTeams?: boolean;
     disabled?: boolean;
+
+    // Names the search input for assistive technology, for callers where no
+    // visible label sits next to it.
+    ariaLabel?: string;
 };
 
-export function UserSelector({id, isMulti, className, multiSelectOnChange, multiSelectInitialValue, singleSelectOnChange, singleSelectInitialValue, hasError, placeholder, showDropdownIndicator, searchFunc, enableGroups = false, enableTeams = false, disabled = false}: Props) {
+export function UserSelector({id, isMulti, className, multiSelectOnChange, multiSelectInitialValue, singleSelectOnChange, singleSelectInitialValue, hasError, placeholder, showDropdownIndicator, searchFunc, enableGroups = false, enableTeams = false, disabled = false, ariaLabel}: Props) {
     const dispatch = useDispatch();
     const {formatMessage} = useIntl();
     const initialDataLoaded = useRef<boolean>(false);
@@ -417,8 +421,9 @@ export function UserSelector({id, isMulti, className, multiSelectOnChange, multi
             loadOptions: searchUsers,
             menuPortalTarget: document.body,
             isDisabled: disabled,
+            'aria-label': ariaLabel,
         };
-    }, [className, defaultPlaceholder, disabled, hasError, id, noUsersMessage, placeholder, searchUsers, userLoadingMessage]);
+    }, [ariaLabel, className, defaultPlaceholder, disabled, hasError, id, noUsersMessage, placeholder, searchUsers, userLoadingMessage]);
 
     const containerClassName = classNames('UserMultiSelector', {multiSelect: isMulti, singleSelect: !isMulti});
 

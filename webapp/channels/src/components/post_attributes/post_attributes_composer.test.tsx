@@ -24,6 +24,7 @@ import {useStagedPostAttributes} from './use_staged_post_attributes';
 type UserSelectorStubProps = {
     id: string;
     isMulti: boolean;
+    ariaLabel?: string;
     singleSelectOnChange?: (userId: string) => void;
     multiSelectInitialValue?: string[];
     multiSelectOnChange?: (userIds: string[]) => void;
@@ -31,10 +32,12 @@ type UserSelectorStubProps = {
 
 jest.mock('components/admin_console/content_flagging/user_multiselector/user_multiselector', () => ({
     __esModule: true,
-    UserSelector: ({id, isMulti, singleSelectOnChange, multiSelectOnChange, multiSelectInitialValue}: UserSelectorStubProps) => (
+    UserSelector: ({id, isMulti, ariaLabel, singleSelectOnChange, multiSelectOnChange, multiSelectInitialValue}: UserSelectorStubProps) => (
         <div data-testid={`user-selector-${id}`}>
             <input
                 id={`${id}_input`}
+                role='combobox'
+                aria-label={ariaLabel}
                 data-testid={`${id}-input`}
             />
             <button
@@ -643,6 +646,17 @@ describe('PostAttributesComposer', () => {
         await addAttribute('classification');
 
         await waitFor(() => expect(screen.getByTestId('postAttributeValueUser-field_1-input')).toHaveFocus());
+    });
+
+    test.each([
+        ['user', 'Owner'],
+        ['multiuser', 'Owners'],
+    ])("a %s chip's picker combobox is named after the field", async (type, display) => {
+        renderComposer([makeField({type: type as FieldType, attrs: {display_name: display}}), spareField()], [{field_id: 'f_spare', value: 'opt_secret'}]);
+
+        await addAttribute('classification');
+
+        expect(screen.getByRole('combobox', {name: display})).toBeInTheDocument();
     });
 
     test('a staged text field that was not just picked rests as a chip and does not take focus', () => {

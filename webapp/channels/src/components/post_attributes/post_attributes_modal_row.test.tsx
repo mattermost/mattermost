@@ -303,6 +303,24 @@ describe('PostAttributesModalRow', () => {
             expect(screen.getByTestId('post-attribute-clear-reviewer')).toBeInTheDocument();
         });
 
+        test("the user picker's combobox is named after the field", () => {
+            renderRow({
+                field: userField(),
+                value: makeValue({field_id: 'field_user', value: alice.id}),
+            });
+
+            expect(screen.getByRole('combobox', {name: 'Reviewer'})).toBeInTheDocument();
+        });
+
+        test("the multiuser picker's combobox is named after the field", () => {
+            renderRow({
+                field: userField({id: 'field_multiuser', name: 'reviewers', type: 'multiuser', attrs: {display_name: 'Reviewers'}}),
+                value: makeValue({field_id: 'field_multiuser', value: [alice.id]}),
+            });
+
+            expect(screen.getByRole('combobox', {name: 'Reviewers'})).toBeInTheDocument();
+        });
+
         test('a writable multiuser row renders every stored user', () => {
             renderRow({
                 field: userField({id: 'field_multiuser', name: 'reviewers', type: 'multiuser', attrs: {display_name: 'Reviewers'}}),
