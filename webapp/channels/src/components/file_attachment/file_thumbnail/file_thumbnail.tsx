@@ -26,8 +26,9 @@ type Props = {
     isRejected?: boolean;
 };
 
-export function getRasterThumbnailUrl(id: string, extension?: string, hasPreviewImage?: boolean): string {
-    return extension && isGIFImage(extension) && !hasPreviewImage ? getFileUrl(id) : getFileThumbnailUrl(id);
+export function getRasterThumbnailSource(id: string, extension?: string, hasPreviewImage?: boolean) {
+    const isOriginalGif = Boolean(extension && isGIFImage(extension) && !hasPreviewImage);
+    return {url: isOriginalGif ? getFileUrl(id) : getFileThumbnailUrl(id), isOriginalGif};
 }
 
 const FileThumbnail = ({
@@ -57,7 +58,7 @@ const FileThumbnail = ({
                 className += ' normal';
             }
 
-            const thumbnailUrl = getRasterThumbnailUrl(id, extension, hasPreviewImage);
+            const {url: thumbnailUrl} = getRasterThumbnailSource(id, extension, hasPreviewImage);
 
             return (
                 <div

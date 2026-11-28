@@ -8,6 +8,7 @@ import {useIntl} from 'react-intl';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import type {FileInfo} from '@mattermost/types/files';
 
+import {Client4} from 'mattermost-redux/client';
 import {getFileUrl} from 'mattermost-redux/utils/file_utils';
 
 import GetPublicModal from 'components/get_public_link_modal';
@@ -15,14 +16,10 @@ import Menu from 'components/widgets/menu/menu';
 import MenuWrapper from 'components/widgets/menu/menu_wrapper';
 
 import {Constants, FileTypes, ModalIdentifiers} from 'utils/constants';
-import {
-    fileSizeToString,
-    getFileType,
-    loadImage,
-} from 'utils/utils';
+import {fileSizeToString, getFileType, loadImage} from 'utils/utils';
 
 import FileThumbnail from './file_thumbnail';
-import {getRasterThumbnailUrl} from './file_thumbnail/file_thumbnail';
+import {getRasterThumbnailSource} from './file_thumbnail/file_thumbnail';
 import FilenameOverlay from './filename_overlay';
 
 import type {PropsFromRedux} from './index';
@@ -68,9 +65,10 @@ export default function FileAttachment(props: Props) {
     const {compactDisplay, fileInfo} = props;
     const previewEnabled = Boolean(fileInfo.id && !compactDisplay && !props.disablePreview && !props.disableThumbnail && !props.isFileRejected);
     let thumbnailSrc: string | undefined;
+    let isOriginalGif = false;
     if (previewEnabled) {
         if (getFileType(fileInfo.extension) === FileTypes.IMAGE) {
-            thumbnailSrc = getRasterThumbnailUrl(fileInfo.id, fileInfo.extension, fileInfo.has_preview_image);
+            ({url: thumbnailSrc, isOriginalGif} = getRasterThumbnailSource(fileInfo.id, fileInfo.extension, fileInfo.has_preview_image));
         } else if (fileInfo.extension === FileTypes.SVG && props.enableSVGs) {
             thumbnailSrc = getFileUrl(fileInfo.id);
         }
@@ -78,17 +76,32 @@ export default function FileAttachment(props: Props) {
     const thumbnailLoaded = thumbnailResult && thumbnailResult.src === thumbnailSrc ? thumbnailResult.loaded : undefined;
 
     useEffect(() => {
-        if (!thumbnailSrc) {
+        const src = thumbnailSrc;
+        if (!src) {
             return undefined;
         }
 
-        const src = thumbnailSrc;
-        const request = loadImage(src, function onLoad() {
-            setThumbnailResult({src, loaded: this.status >= 200 && this.status < 300});
-        }, undefined, () => setThumbnailResult({src, loaded: false}));
+        const finish = (loaded: boolean) => {
+            setThumbnailResult({src, loaded});
+        };
 
+        if (isOriginalGif) {
+            const controller = new AbortController();
+            const options = Client4.getOptions({method: 'HEAD', signal: controller.signal});
+            const finishProbe = (loaded: boolean) => {
+                if (!controller.signal.aborted) {
+                    finish(loaded);
+                }
+            };
+            fetch(src, options).then((response) => finishProbe(response.ok), () => finishProbe(false));
+            return () => controller.abort();
+        }
+
+        const request = loadImage(src, function onLoad() {
+            finish(this.status >= 200 && this.status < 300);
+        }, undefined, () => finish(false));
         return () => request.abort();
-    }, [thumbnailSrc]);
+    }, [thumbnailSrc, isOriginalGif]);
 
     const onAttachmentClick = (e: React.MouseEvent<HTMLElement, MouseEvent>) => {
         e.preventDefault();

@@ -3,8 +3,7 @@
 
 import React from 'react';
 
-import {mockXHR} from 'tests/mock_xhr';
-import {act, renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
+import {act, renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 import {TestHelper} from 'utils/test_helper';
 
 import FileAttachment from './file_attachment';
@@ -43,6 +42,28 @@ describe('FileAttachment', () => {
         },
     };
 
+    const pngFileInfo = {...baseFileInfo, extension: 'png', name: 'picture.png'};
+    const pngProps = {...baseProps, fileInfo: pngFileInfo};
+    const thumbnailPath = '/api/v4/files/thumbnail_id/thumbnail';
+    const gifFileInfo = {...baseFileInfo, extension: 'gif', name: 'animation.gif', has_preview_image: false};
+    const gifProps = {...baseProps, fileInfo: gifFileInfo};
+    const originalPath = '/api/v4/files/thumbnail_id';
+    const missingResponse = {status: 404, ok: false} as Response;
+
+    let fetchSpy: jest.SpiedFunction<typeof fetch>;
+    let openSpy: jest.SpiedFunction<typeof XMLHttpRequest.prototype.open>;
+    let sendSpy: jest.SpiedFunction<typeof XMLHttpRequest.prototype.send>;
+
+    beforeEach(() => {
+        fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue({status: 200, ok: true} as Response);
+        openSpy = jest.spyOn(XMLHttpRequest.prototype, 'open');
+        sendSpy = jest.spyOn(XMLHttpRequest.prototype, 'send').mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
     test('should blur file attachment link after click', async () => {
         const props = {...baseProps, compactDisplay: true};
         renderWithContext(<FileAttachment {...props}/>);
@@ -53,44 +74,98 @@ describe('FileAttachment', () => {
         expect(blur).toHaveBeenCalled();
     });
 
-    test('shows a generic icon after one missing thumbnail request', async () => {
-        const network = mockXHR();
-        const handleImageClick = jest.fn();
-        const props = {...baseProps, handleImageClick, fileInfo: {...baseFileInfo, extension: 'png', name: 'picture.png'}};
-        const thumbnailPath = '/api/v4/files/thumbnail_id/thumbnail';
-        try {
-            renderWithContext(<FileAttachment {...props}/>);
+    function respondToThumbnail(status: number) {
+        const request = sendSpy.mock.contexts[0] as XMLHttpRequest;
+        Object.defineProperty(request, 'status', {value: status});
+        act(() => {
+            request.dispatchEvent(new ProgressEvent('load'));
+        });
+    }
 
-            act(() => network.respond(thumbnailPath, 404));
-            const link = screen.getByRole('link', {name: 'file thumbnail picture.png'});
-            expect(link.querySelector('.file-icon.generic')).toBeInTheDocument();
-            await userEvent.click(link);
-            expect(handleImageClick).toHaveBeenCalledWith(props.index);
-            expect(network.requests.map(({path}) => path)).toEqual([thumbnailPath]);
-        } finally {
-            network.restore();
-        }
+    test.each([pngFileInfo, {...gifFileInfo, has_preview_image: true}])('preloads and displays the generated thumbnail for $name', (fileInfo) => {
+        const props = {...baseProps, fileInfo};
+        renderWithContext(<FileAttachment {...props}/>);
+
+        expect(openSpy).toHaveBeenCalledWith('GET', thumbnailPath, true);
+        expect(sendSpy).toHaveBeenCalledTimes(1);
+        expect(fetchSpy).not.toHaveBeenCalled();
+        respondToThumbnail(200);
+
+        const link = screen.getByRole('link', {name: `file thumbnail ${fileInfo.name}`});
+        expect(link.querySelector<HTMLElement>('.post-image')?.style.backgroundImage).toBe(`url("${thumbnailPath}")`);
     });
 
-    test('continues to render an animated GIF from the original when it has no generated preview', () => {
-        const network = mockXHR();
-        const fileInfo = {...baseFileInfo, extension: 'gif', name: 'animation.gif', has_preview_image: false};
-        const originalPath = '/api/v4/files/thumbnail_id';
-        try {
-            renderWithContext(
-                <FileAttachment
-                    {...baseProps}
-                    fileInfo={fileInfo}
-                />,
-            );
-            act(() => network.respond(originalPath, 200));
+    test('keeps the generic icon clickable when the generated thumbnail is missing', async () => {
+        const handleImageClick = jest.fn();
+        const props = {...pngProps, handleImageClick};
+        renderWithContext(<FileAttachment {...props}/>);
 
-            const link = screen.getByRole('link', {name: 'file thumbnail animation.gif'});
-            expect(link.querySelector<HTMLElement>('.post-image')?.style.backgroundImage).toContain(originalPath);
-            expect(link.querySelector('.file-icon.generic')).not.toBeInTheDocument();
-            expect(network.requests.map(({path}) => path)).toEqual([originalPath]);
-        } finally {
-            network.restore();
+        expect(openSpy).toHaveBeenCalledWith('GET', thumbnailPath, true);
+        respondToThumbnail(404);
+        const link = screen.getByRole('link', {name: 'file thumbnail picture.png'});
+        expect(link.querySelector('.file-icon.generic')).toBeInTheDocument();
+        await userEvent.click(link);
+        expect(handleImageClick).toHaveBeenCalledWith(props.index);
+        expect(fetchSpy).not.toHaveBeenCalled();
+        expect(sendSpy).toHaveBeenCalledTimes(1);
+    });
+
+    test('renders an animated GIF from the original without preloading its body', async () => {
+        renderWithContext(<FileAttachment {...gifProps}/>);
+
+        expect(fetchSpy).toHaveBeenCalledWith(originalPath, expect.objectContaining({method: 'HEAD'}));
+        const link = screen.getByRole('link', {name: 'file thumbnail animation.gif'});
+        await waitFor(() => expect(link.querySelector<HTMLElement>('.post-image')?.style.backgroundImage).toBe(`url("${originalPath}")`));
+        expect(fetchSpy).toHaveBeenCalledTimes(1);
+        expect(sendSpy).not.toHaveBeenCalled();
+    });
+
+    test.each([404, 'network error'])('shows a clickable generic icon when the original GIF check fails with %s', async (failure) => {
+        if (failure === 404) {
+            fetchSpy.mockResolvedValueOnce(missingResponse);
+        } else {
+            fetchSpy.mockRejectedValueOnce(new TypeError('Network error'));
         }
+        const handleImageClick = jest.fn();
+        const props = {...gifProps, handleImageClick};
+        renderWithContext(<FileAttachment {...props}/>);
+
+        const link = screen.getByRole('link', {name: 'file thumbnail animation.gif'});
+        await waitFor(() => expect(link.querySelector('.file-icon.generic')).toBeInTheDocument());
+        await userEvent.click(link);
+        expect(handleImageClick).toHaveBeenCalledWith(props.index);
+        expect(fetchSpy).toHaveBeenCalledTimes(1);
+        expect(sendSpy).not.toHaveBeenCalled();
+    });
+
+    test('skips the thumbnail check when the preview is disabled', () => {
+        const props = {...pngProps, disablePreview: true};
+        renderWithContext(<FileAttachment {...props}/>);
+
+        expect(fetchSpy).not.toHaveBeenCalled();
+        expect(sendSpy).not.toHaveBeenCalled();
+    });
+
+    test('ignores a late HEAD response after the GIF is replaced by a PNG', async () => {
+        let resolveFirstRequest!: (response: Response) => void;
+        fetchSpy.mockImplementationOnce(() => new Promise<Response>((resolve) => {
+            resolveFirstRequest = resolve;
+        }));
+        const {rerender} = renderWithContext(<FileAttachment {...gifProps}/>);
+        const firstSignal = fetchSpy.mock.calls[0]?.[1]?.signal;
+        const replacementFileInfo = {...pngFileInfo, id: 'replacement_id', name: 'replacement.png'};
+        const replacementProps = {...baseProps, fileInfo: replacementFileInfo};
+        rerender(<FileAttachment {...replacementProps}/>);
+
+        expect(firstSignal?.aborted).toBe(true);
+        const link = screen.getByRole('link', {name: 'file thumbnail replacement.png'});
+        const replacementImage = () => link.querySelector<HTMLElement>('.post-image');
+        const replacementImageUrl = 'url("/api/v4/files/replacement_id/thumbnail")';
+        respondToThumbnail(200);
+        expect(replacementImage()?.style.backgroundImage).toBe(replacementImageUrl);
+
+        await act(async () => resolveFirstRequest(missingResponse));
+
+        expect(replacementImage()?.style.backgroundImage).toBe(replacementImageUrl);
     });
 });
