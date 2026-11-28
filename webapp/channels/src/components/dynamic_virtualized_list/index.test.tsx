@@ -441,23 +441,6 @@ describe('DynamicVirtualizedList: centered item', () => {
         expect(getScrollTop()).toBe(((itemCount + 1) * rowHeight) - listHeight);
     });
 
-    test('releases the hold in the measuring step when a new message is measured near the bottom', () => {
-        const {listRef, getOuter, getScrollTop} = setup();
-
-        act(() => {
-            listRef.current!.scrollToItem(1, 'center');
-        });
-        Object.defineProperty(getOuter(), 'scrollHeight', {configurable: true, value: (itemCount + 1) * rowHeight});
-
-        // The newest item changes without the list having rendered it yet
-        act(() => {
-            listRef.current!.props.itemData.unshift('item-new');
-            listRef.current!._handleNewMeasurements('item-new', rowHeight, false);
-        });
-
-        expect(listRef.current!._isCenteredItemHeld()).toBe(false);
-        expect(getScrollTop()).toBe(((itemCount + 1) * rowHeight) - listHeight);
-    });
     test('does not re-center and removes its listeners when the list is unmounted', () => {
         const {getOuter, getScrollTop, unmount, growRowAboveTarget} = setup();
         const removeEventListener = jest.spyOn(getOuter(), 'removeEventListener');

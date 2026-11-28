@@ -796,6 +796,7 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
             }
         }, recenterDebounceMs);
     };
+
     _onItemRowUnmount = (itemId: string, index: number) => {
         const {props} = this;
         if (props.itemData[index] === itemId) {
