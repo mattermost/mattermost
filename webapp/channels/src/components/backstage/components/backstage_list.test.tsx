@@ -37,10 +37,19 @@ describe('components/backstage/components/BackstageList', () => {
     });
 
     it('shows the empty text without an illustration when none is given', () => {
-        renderWithContext(<BackstageList {...baseProps}/>);
+        const withIllustration = renderWithContext(
+            <BackstageList
+                {...baseProps}
+                emptyIllustration={<span data-testid='empty-illustration'/>}
+            />,
+        );
+        const nodesWithIllustration = withIllustration.container.querySelectorAll('*').length;
+        withIllustration.unmount();
+
+        const {container} = renderWithContext(<BackstageList {...baseProps}/>);
 
         expect(screen.getByText('No things yet')).toBeInTheDocument();
-        expect(screen.queryByTestId('empty-illustration')).not.toBeInTheDocument();
+        expect(container.querySelectorAll('*').length).toBeLessThan(nodesWithIllustration);
     });
 
     it('shows the search empty state with the illustration when a filter matches nothing', async () => {
