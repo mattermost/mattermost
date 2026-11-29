@@ -426,6 +426,43 @@ describe('AIActionsMenu', () => {
         expect(receivedProps.updateText).toBeDefined();
     });
 
+    test('wraps a plugin panel in the padded menu surface and does not strip that padding', () => {
+        renderWithContext(
+            <AIActionsMenu
+                {...getBaseProps()}
+                aiRewriteEnabled={false}
+            />,
+            {
+                entities: {
+                    general: {config: {}},
+                    preferences: {myPreferences: {}},
+                    users: {currentUserId: 'user1'},
+                },
+                plugins: {
+                    components: {
+                        AIActionMenuItem: [
+                            {
+                                id: 'plugin1',
+                                pluginId: 'test-plugin',
+                                component: () => <div data-testid='plugin-submenu'>{'Plugin Content'}</div>,
+                                icon: <span>{'icon'}</span>,
+                                text: 'Hover Me',
+                                sortOrder: 1,
+                            },
+                        ],
+                    },
+                },
+            } as any,
+        );
+
+        fireEvent.mouseEnter(screen.getByText('Hover Me').closest('li')!);
+
+        // The surface supplies the outer vertical padding, so the host never strips it.
+        const surface = screen.getByTestId('plugin-submenu').closest('.menu_menuStyled__surface');
+        expect(surface).not.toBeNull();
+        expect(surface).not.toHaveClass('menu_menuStyled__surface--flush');
+    });
+
     test('should close the submenu when the pointer moves to another row', async () => {
         renderWithContext(
             <AIActionsMenu

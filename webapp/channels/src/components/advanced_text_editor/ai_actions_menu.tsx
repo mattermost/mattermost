@@ -250,6 +250,8 @@ const AIActionsMenu = ({
                                     onKeyDown={stopSubmenuArrows}
                                 >
                                     <MenuContext.Provider value={submenuMenuContext}>
+                                        {/* The surface pads the panel top and bottom. A plugin panel renders flush
+                                            there and must not strip or repeat that padding. */}
                                         <PopoverMenu
                                             variant='child'
                                             open={submenuOpen}
