@@ -34,6 +34,8 @@ import type {PostDraft} from 'types/store/draft';
  * @param focusTextbox - Callback to refocus the text editor
  * @param shouldShowPreview - Whether the preview mode is active
  * @param showIndividualCloseButton - Whether to show individual close button on label
+ * @param showTourTip - Whether the burn-on-read introduction may show. The composer holds it
+ *   back until the + tour has been seen, so the two tips never show at once.
  * @returns Object containing label and control components, plus handlers
  */
 const useBurnOnRead = (
@@ -42,6 +44,7 @@ const useBurnOnRead = (
     focusTextbox: (keepFocus?: boolean) => void,
     shouldShowPreview: boolean,
     showIndividualCloseButton = true,
+    showTourTip = true,
 ) => {
     const rootId = draft.rootId;
     const channelId = draft.channelId;
@@ -135,12 +138,14 @@ const useBurnOnRead = (
                     disabled={shouldShowPreview}
                     durationMinutes={durationMinutes}
                 />
-                <BurnOnReadTourTip
-                    key='burn-on-read-tour-tip-key'
-                    onTryItOut={() => handleBurnOnReadApply(true)}
-                />
+                {showTourTip && (
+                    <BurnOnReadTourTip
+                        key='burn-on-read-tour-tip-key'
+                        onTryItOut={() => handleBurnOnReadApply(true)}
+                    />
+                )}
             </div>
-        ) : undefined), [canSetBurnOnRead, hasBurnOnReadSet, handleBurnOnReadApply, shouldShowPreview, durationMinutes]);
+        ) : undefined), [canSetBurnOnRead, hasBurnOnReadSet, handleBurnOnReadApply, shouldShowPreview, durationMinutes, showTourTip]);
 
     return {
         labels,

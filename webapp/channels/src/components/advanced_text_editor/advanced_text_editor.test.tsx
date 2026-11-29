@@ -2117,15 +2117,17 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             expect(screen.queryByTestId('burn-on-read-tour')).not.toBeInTheDocument();
         });
 
-        it('keeps the composer plus tour on the center plus while burn-on-read is in the bar', async () => {
+        it('holds the burn-on-read tour until the composer plus tour has been seen', async () => {
             renderWithContext(
                 <AdvancedTextEditor {...baseProps}/>,
                 chromeState,
             );
 
+            // The bar is open and burn-on-read is in it, but only the plus tour shows.
             const plusTour = screen.getByTestId('composer-plus-tour');
             expect(plusTour).toHaveAttribute('data-anchor-id', 'agentComposerMenuButton');
-            expect(screen.getByTestId('burn-on-read-tour')).toHaveAttribute('data-anchor-id', 'burnOnReadButton');
+            expect(screen.getByRole('button', {name: /burn-on-read/i})).toBeInTheDocument();
+            expect(screen.queryByTestId('burn-on-read-tour')).not.toBeInTheDocument();
             await userEvent.click(within(plusTour).getByRole('button', {name: 'Open tip'}));
             expect(screen.getByText('Message options moved here')).toBeInTheDocument();
         });

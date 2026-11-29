@@ -580,7 +580,7 @@ const AdvancedTextEditor = ({
         hasBurnOnReadSet,
         handleBurnOnReadApply,
         isBurnOnReadSendable: burnOnReadSendable,
-    } = useBurnOnRead(draft, handleDraftChange, focusTextbox, showPreview, false);
+    } = useBurnOnRead(draft, handleDraftChange, focusTextbox, showPreview, false, hasSeenComposerPlusTour);
     const visiblePriorityLabels = hidePriority ? undefined : priorityLabels;
     const visibleBurnOnReadLabels = hideBurnOnRead ? undefined : burnOnReadLabels;
     const [handleSubmit, errorClass] = useSubmit(
