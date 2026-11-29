@@ -1255,10 +1255,6 @@ const AdvancedTextEditor = ({
                     'AdvancedTextEditor__attachment-disabled': !canUploadFiles,
                     'AdvancedTextEditor--agent': agentMode,
                     'AdvancedTextEditor--empty': agentMode && isDraftEmpty,
-
-                    // A reply composer is docked at the bottom of a thread; its phone look follows
-                    // whether it has content. Any other agent composer keeps the card look.
-                    'AdvancedTextEditor--reply': agentMode && Boolean(rootId),
                     'AdvancedTextEditor--plus': showPlusButton,
                     'AdvancedTextEditor--plus-overlay': showPlusButton && oneLine,
                     scroll: renderScrollbar,
