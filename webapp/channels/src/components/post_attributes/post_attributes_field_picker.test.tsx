@@ -468,7 +468,9 @@ describe('PostAttributesFieldPicker', () => {
 
         expect(await screen.findByRole('menu', {name: 'Add an attribute'})).toBeInTheDocument();
         await userEvent.click(screen.getByTestId('post-attribute-add-alpha'));
-        expect(onSelect).toHaveBeenCalledWith('f_a');
+
+        // A menu item runs once the menu has closed.
+        await waitFor(() => expect(onSelect).toHaveBeenCalledWith('f_a'));
     });
 
     test('a hidden trigger leaves the disabled reason to whatever opens it', () => {
