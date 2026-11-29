@@ -32,6 +32,7 @@ const usePriority = (
     shouldShowPreview: boolean,
     showIndividualCloseButton = true,
     presentation: 'button' | 'item' = 'item',
+    anchorScope: HTMLElement | null = null,
 ) => {
     const dispatch = useDispatch();
     const rootId = draft.rootId;
@@ -156,7 +157,7 @@ const usePriority = (
 
     const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
     const [menuOpen, setMenuOpen] = useState(false);
-    const openFromMenu = useCallback((anchor: HTMLElement | null) => {
+    const openFromMenu = useCallback((anchor: HTMLElement) => {
         setMenuAnchor(anchor);
         setMenuOpen(true);
     }, []);
@@ -191,9 +192,10 @@ const usePriority = (
                 onClose={handlePostPriorityHide}
                 disabled={shouldShowPreview}
                 onOpenMenu={openFromMenu}
+                anchorScope={anchorScope}
             />
         );
-    }, [presentation, rootId, isPostPriorityEnabled, draft.metadata?.priority, handlePostPriorityApply, handlePostPriorityHide, shouldShowPreview, openFromMenu]);
+    }, [presentation, rootId, isPostPriorityEnabled, draft.metadata?.priority, handlePostPriorityApply, handlePostPriorityHide, shouldShowPreview, openFromMenu, anchorScope]);
 
     const menuPopover = showInMenu ? (
         <PostPriorityPicker

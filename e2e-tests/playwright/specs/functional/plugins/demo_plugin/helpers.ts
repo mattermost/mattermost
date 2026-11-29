@@ -37,10 +37,11 @@ export async function closeRootModal(page: Page): Promise<void> {
 }
 
 /**
- * Upload a file from the composer. Attach lives in the + menu. When a plugin
- * still offers an upload-type menu, choose "Your computer" from it.
+ * Upload a file from this device through the composer. `openAttach` opens the
+ * + menu and chooses Attach files. Plugin upload sources are separate rows in
+ * that menu, so there is no upload-type submenu to pass through.
  */
-export async function uploadFileViaYourComputer(
+export async function uploadFileFromDevice(
     page: Page,
     openAttach: () => Promise<void>,
     filename: string,
@@ -56,14 +57,6 @@ export async function uploadFileViaYourComputer(
     );
     const fileChooserPromise = page.waitForEvent('filechooser');
     await openAttach();
-    const yourComputer = page.getByText('Your computer');
-    const showedPluginMenu = await yourComputer
-        .waitFor({state: 'visible', timeout: 1500})
-        .then(() => true)
-        .catch(() => false);
-    if (showedPluginMenu) {
-        await yourComputer.click();
-    }
     const fileChooser = await fileChooserPromise;
     await fileChooser.setFiles(filePath);
     await uploadResponsePromise;

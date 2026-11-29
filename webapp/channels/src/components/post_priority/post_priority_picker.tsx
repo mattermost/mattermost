@@ -43,7 +43,11 @@ type Props = {
     // `button` is the formatting-bar control. `item` is a row in the composer + menu.
     // `popover` is the menu that replaces the + menu after that row is chosen.
     presentation?: 'button' | 'item' | 'popover';
-    onOpenMenu?: (anchor: HTMLElement | null) => void;
+    onOpenMenu?: (anchor: HTMLElement) => void;
+
+    // The element that holds this composer's + button. The menu opens from
+    // that button, and every composer renders the same button id.
+    anchorScope?: HTMLElement | null;
     popoverOpen?: boolean;
     popoverAnchor?: HTMLElement | null;
 };
@@ -55,6 +59,7 @@ function PostPriorityPicker({
     disabled,
     presentation = 'button',
     onOpenMenu,
+    anchorScope = null,
     popoverOpen = false,
     popoverAnchor = null,
 }: Props) {
@@ -298,8 +303,14 @@ function PostPriorityPicker({
 
     if (presentation === 'item') {
         const openReplacement = () => {
-            const anchor = document.querySelector<HTMLElement>('#agentComposerMenuButton[aria-expanded="true"]') ??
-                document.getElementById('agentComposerMenuButton');
+            const anchor = anchorScope?.querySelector<HTMLElement>('#agentComposerMenuButton') ?? null;
+
+            // Without a button to open from, the + menu stays open. Closing it
+            // would leave the person with nothing on screen.
+            if (!anchor) {
+                return;
+            }
+
             if (menu.close) {
                 menu.addOnClosedListener(() => onOpenMenu?.(anchor));
                 menu.close();

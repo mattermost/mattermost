@@ -14,6 +14,8 @@ import * as Menu from 'components/menu';
 import type {FirstMenuItemProps} from 'components/menu';
 import {MenuContext} from 'components/menu/menu_context';
 
+import type {FileUploadMethodAction} from 'types/store/plugins';
+
 import AIActionsMenu from './ai_actions_menu';
 import {COMPOSER_PLUS_MENU_ID, ComposerSubmenuHoverProvider, useComposerSubmenuHover} from './composer_submenu_hover';
 
@@ -26,6 +28,11 @@ type Props = {
     canAttach: boolean;
     attachDisabled: boolean;
     onAttach: () => void;
+
+    // Upload sources plugins register. They sit under Attach files and are
+    // shown only while attaching is allowed.
+    pluginUploadMethods?: FileUploadMethodAction[];
+    onPluginUploadMethod?: (action: FileUploadMethodAction['action']) => void;
     enableEmojiPicker: boolean;
     emojiDisabled: boolean;
     onEmoji: () => void;
@@ -181,6 +188,40 @@ const AttachFilesItem = ({disabled, onAttach, ...otherProps}: AttachFilesItemPro
     );
 };
 
+type PluginUploadItemProps = FirstMenuItemProps & {
+    method: FileUploadMethodAction;
+    onRun: (action: FileUploadMethodAction['action']) => void;
+};
+
+/**
+ * A plugin's upload source. Like Attach files it runs in the click, because a
+ * plugin that opens its own file dialog needs the original gesture, and then
+ * closes the menu.
+ */
+const PluginUploadItem = ({method, onRun, ...otherProps}: PluginUploadItemProps) => {
+    const menu = useContext(MenuContext);
+    const dispatch = useDispatch();
+
+    const handleClick = () => {
+        onRun(method.action);
+        if (menu.close) {
+            menu.close();
+        } else {
+            dispatch(closeModal(COMPOSER_PLUS_MENU_ID));
+        }
+    };
+
+    return (
+        <Menu.Item
+            {...otherProps}
+            labels={<span>{method.text}</span>}
+            leadingElement={method.icon}
+            onClick={handleClick}
+            disableCloseOnSelect={true}
+        />
+    );
+};
+
 /**
  * The one + on the host composer. It sits on the left. Attach, attributes,
  * and formatting are items in this menu. Emoji, message priority,
@@ -199,6 +240,8 @@ const AgentComposerMenuContents = ({
     canAttach,
     attachDisabled,
     onAttach,
+    pluginUploadMethods,
+    onPluginUploadMethod,
     enableEmojiPicker,
     emojiDisabled,
     onEmoji,
@@ -257,6 +300,14 @@ const AgentComposerMenuContents = ({
                     onMouseEnter={claim('attach')}
                 />
             )}
+            {canAttach && !attachDisabled && onPluginUploadMethod && pluginUploadMethods?.map((method) => (
+                <PluginUploadItem
+                    key={`${method.pluginId}_${method.id}_upload`}
+                    method={method}
+                    onRun={onPluginUploadMethod}
+                    onMouseEnter={claim(`plugin-upload-${method.pluginId}-${method.id}`)}
+                />
+            ))}
             {enableEmojiPicker && (
                 <EmojiMenuItem
                     disabled={emojiDisabled}

@@ -1277,6 +1277,77 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             expect(screen.queryByTestId('post-attributes-composer-add')).not.toBeInTheDocument();
         });
 
+        describe('plugin upload methods', () => {
+            const action = jest.fn();
+            const withUploadMethod = mergeObjects(initialState, {
+                plugins: {
+                    components: {
+                        FileUploadMethod: [{
+                            id: 'demo-upload',
+                            pluginId: 'demo-plugin',
+                            text: 'Upload using Demo Plugin',
+                            icon: <i className='fa fa-cloud'/>,
+                            action,
+                        }],
+                    },
+                },
+            });
+
+            beforeEach(() => {
+                action.mockClear();
+            });
+
+            it('lists a plugin upload source under Attach files', async () => {
+                renderWithContext(
+                    <AdvancedTextEditor
+                        {...baseProps}
+                    />,
+                    withUploadMethod,
+                );
+
+                await openMenu();
+
+                expect(screen.getByRole('menuitem', {name: 'Attach files'})).toBeInTheDocument();
+                expect(screen.getByRole('menuitem', {name: 'Upload using Demo Plugin'})).toBeInTheDocument();
+            });
+
+            it('hands the plugin the composer upload so its files get the usual checks', async () => {
+                renderWithContext(
+                    <AdvancedTextEditor
+                        {...baseProps}
+                    />,
+                    withUploadMethod,
+                );
+
+                await openMenu();
+                await userEvent.click(screen.getByRole('menuitem', {name: 'Upload using Demo Plugin'}));
+
+                expect(action).toHaveBeenCalledTimes(1);
+                expect(action).toHaveBeenCalledWith(expect.any(Function));
+            });
+
+            it('shows no plugin upload source when uploads are off', async () => {
+                renderWithContext(
+                    <AdvancedTextEditor
+                        {...baseProps}
+                    />,
+                    mergeObjects(withUploadMethod, {
+                        entities: {
+                            general: {
+                                config: {
+                                    EnableFileAttachments: 'false',
+                                },
+                            },
+                        },
+                    }),
+                );
+
+                await openMenu();
+
+                expect(screen.queryByRole('menuitem', {name: 'Upload using Demo Plugin'})).not.toBeInTheDocument();
+            });
+        });
+
         it('includes Add attributes in the centre channel plus menu when the flag is on', async () => {
             renderWithContext(
                 <AdvancedTextEditor

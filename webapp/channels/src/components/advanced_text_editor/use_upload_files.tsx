@@ -23,6 +23,7 @@ import type {FileUpload as FileUploadClass, TextEditorLocationType} from 'compon
 
 import type {GlobalState} from 'types/store';
 import type {PostDraft} from 'types/store/draft';
+import type {FileUploadMethodAction} from 'types/store/plugins';
 
 const getFileCount = (draft: PostDraft) => {
     return draft.fileInfos.length + draft.uploadsInProgress.length;
@@ -42,7 +43,7 @@ const useUploadFiles = (
     isPostBeingEdited?: boolean,
     hideAttachmentButton = false,
     overlayId?: string,
-): [React.ReactNode, React.ReactNode, () => void, boolean] => {
+): [React.ReactNode, React.ReactNode, () => void, boolean, (action: FileUploadMethodAction['action']) => void] => {
     const intl = useIntl();
     const locale = useSelector(getCurrentLocale);
     const canEditAttachments = useSelector((state: GlobalState) => {
@@ -208,7 +209,15 @@ const useUploadFiles = (
         fileUploadRef.current?.openFileDialog();
     }, []);
 
-    return [attachmentPreview, fileUploadJSX, openFileDialog, !uploadAllowedByPolicy];
+    // A plugin's upload source hands its files to the same checks a local pick goes through.
+    const runPluginUploadMethod = useCallback((action: FileUploadMethodAction['action']) => {
+        const upload = fileUploadRef.current?.checkPluginHooksAndUploadFiles;
+        if (upload) {
+            action(upload);
+        }
+    }, []);
+
+    return [attachmentPreview, fileUploadJSX, openFileDialog, !uploadAllowedByPolicy, runPluginUploadMethod];
 };
 
 export default useUploadFiles;

@@ -246,6 +246,7 @@ const AdvancedTextEditor = ({
     const badConnection = useSelector((state: GlobalState) => connectionErrorCount(state) > 1);
     const maxPostSize = useSelector((state: GlobalState) => parseInt(getConfig(state).MaxPostSize || '', 10) || Constants.DEFAULT_CHARACTER_LIMIT);
     const canUploadFiles = useSelector((state: GlobalState) => canUploadFilesAccordingToConfig(getConfig(state)));
+    const pluginUploadMethods = useSelector((state: GlobalState) => state.plugins.components.FileUploadMethod);
     const fullWidthTextBox = useSelector((state: GlobalState) => get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.CHANNEL_DISPLAY_MODE, Preferences.CHANNEL_DISPLAY_MODE_DEFAULT) === Preferences.CHANNEL_DISPLAY_MODE_FULL_SCREEN);
     const isFormattingBarHidden = useSelector((state: GlobalState) => {
         const preferenceName = getFormattingBarPreferenceName();
@@ -527,7 +528,7 @@ const AdvancedTextEditor = ({
         dropOverlayId = DropOverlayIdCreateComment;
     }
 
-    const [attachmentPreview, fileUploadJSX, openFileDialog, uploadDisabledByPolicy] = useUploadFiles(
+    const [attachmentPreview, fileUploadJSX, openFileDialog, uploadDisabledByPolicy, runPluginUploadMethod] = useUploadFiles(
         draft,
         rootId,
         channelId,
@@ -572,6 +573,7 @@ const AdvancedTextEditor = ({
         showPreview,
         false,
         showFormattingBar && !isInEditMode ? 'button' : 'item',
+        plusButtonWrapper,
     );
     const {
         labels: burnOnReadLabels,
@@ -1080,6 +1082,8 @@ const AdvancedTextEditor = ({
                 canAttach={canUploadFiles}
                 attachDisabled={uploadDisabledByPolicy}
                 onAttach={openFileDialog}
+                pluginUploadMethods={pluginUploadMethods}
+                onPluginUploadMethod={runPluginUploadMethod}
                 enableEmojiPicker={enableEmojiPicker && !showFormattingBar}
                 emojiDisabled={showPreview}
                 onEmoji={openEmojiPickerFromMenu}
