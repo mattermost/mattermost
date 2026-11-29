@@ -336,6 +336,9 @@ const AdvancedTextEditor = ({
     const readOnlyChannel = !canPost;
     const hasDraftMessage = Boolean(draft.message);
 
+    // No text, no files, and no uploads under way. An agent composer's phone look follows this.
+    const isDraftEmpty = !hasDraftMessage && draft.fileInfos.length === 0 && draft.uploadsInProgress.length === 0;
+
     // Agent chat starts closed and toggles for this composer only. The channel
     // composer still follows the shared preference.
     const showFormattingBar = (agentMode ? agentFormattingBarOpen : !isFormattingBarHidden) && !readOnlyChannel;
@@ -1139,6 +1142,7 @@ const AdvancedTextEditor = ({
                 className={classNames('AdvancedTextEditor', {
                     'AdvancedTextEditor__attachment-disabled': !canUploadFiles,
                     'AdvancedTextEditor--agent': agentMode,
+                    'AdvancedTextEditor--empty': agentMode && isDraftEmpty,
                     'AdvancedTextEditor--plus': showPlusButton,
                     'AdvancedTextEditor--plus-overlay': showPlusButton && oneLine,
                     scroll: renderScrollbar,

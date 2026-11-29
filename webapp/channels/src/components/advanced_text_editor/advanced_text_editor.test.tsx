@@ -2152,6 +2152,51 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             expect(screen.queryByTestId('burn-on-read-tour')).not.toBeInTheDocument();
         });
 
+        describe('empty state class', () => {
+            const withDraft = (draft: Record<string, unknown>) => mergeObjects(chromeState, {
+                storage: {
+                    storage: {
+                        [StoragePrefixes.DRAFT + channelId]: {
+                            value: TestHelper.getPostDraftMock(draft),
+                        },
+                    },
+                },
+            });
+
+            it('marks an agent composer empty until it has a message', () => {
+                renderWithContext(
+                    <AdvancedTextEditor
+                        {...baseProps}
+                        agentMode={true}
+                    />,
+                    chromeState,
+                );
+
+                expect(document.querySelector('.AdvancedTextEditor')).toHaveClass('AdvancedTextEditor--empty');
+            });
+
+            it('drops the empty mark once the draft has text', () => {
+                renderWithContext(
+                    <AdvancedTextEditor
+                        {...baseProps}
+                        agentMode={true}
+                    />,
+                    withDraft({message: 'hello'}),
+                );
+
+                expect(document.querySelector('.AdvancedTextEditor')).not.toHaveClass('AdvancedTextEditor--empty');
+            });
+
+            it('does not mark a composer that is not in agent mode', () => {
+                renderWithContext(
+                    <AdvancedTextEditor {...baseProps}/>,
+                    chromeState,
+                );
+
+                expect(document.querySelector('.AdvancedTextEditor')).not.toHaveClass('AdvancedTextEditor--empty');
+            });
+        });
+
         it('anchors the burn-on-read tour tip to the control that opens it', () => {
             const seenPlus = mergeObjects(chromeState, {
                 entities: {
