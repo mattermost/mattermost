@@ -40,6 +40,12 @@ type Aim = 'corner' | 'center';
 
 type Props = {
     anchorId: string;
+
+    // Look the anchor up inside this element instead of the whole document.
+    // Use it when the id is repeated, such as one composer per post edit. A
+    // null scope means the owner has not mounted yet, so nothing is shown.
+    // Omit it to look the id up in the document.
+    scope?: HTMLElement | null;
     aim: Aim;
     title: React.ReactNode;
     children: React.ReactNode;
@@ -63,6 +69,7 @@ function pointerPosition(aim: Aim, above: boolean): TourPointPointerPosition {
 
 const AnchoredTourPoint = ({
     anchorId,
+    scope,
     aim,
     title,
     children,
@@ -76,8 +83,26 @@ const AnchoredTourPoint = ({
     const [anchor, setAnchor] = useState<HTMLElement | null>(null);
 
     useLayoutEffect(() => {
-        setAnchor(document.getElementById(anchorId));
-    }, [anchorId]);
+        if (scope === null) {
+            setAnchor(null);
+            return undefined;
+        }
+
+        const resolve = () => {
+            const next = scope ? scope.querySelector<HTMLElement>(`[id="${anchorId}"]`) : document.getElementById(anchorId);
+            setAnchor((prev) => (prev === next ? prev : next));
+        };
+        resolve();
+
+        // The control can be replaced while the tip is up. Follow it so the
+        // tip never points at a detached node.
+        if (!scope) {
+            return undefined;
+        }
+        const observer = new MutationObserver(resolve);
+        observer.observe(scope, {childList: true, subtree: true});
+        return () => observer.disconnect();
+    }, [anchorId, scope]);
 
     // The TourPoint root is a 0×0 box whose origin is the pointer tip. Place
     // that origin on the control: the top-end corner of the +, or the top

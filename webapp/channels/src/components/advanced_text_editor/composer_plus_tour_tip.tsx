@@ -50,9 +50,13 @@ const nextBtn = (
 
 type Props = {
     formattingBarOpen: boolean;
+
+    // The element that holds this composer's + button. Every composer renders
+    // the same button id, so the tip looks only inside this one.
+    scope: HTMLElement | null;
 };
 
-const ComposerPlusTourTip = ({formattingBarOpen}: Props) => {
+const ComposerPlusTourTip = ({formattingBarOpen, scope}: Props) => {
     const dispatch = useDispatch();
     const intl = useIntl();
     const currentUserId = useSelector(getCurrentUserId);
@@ -69,6 +73,7 @@ const ComposerPlusTourTip = ({formattingBarOpen}: Props) => {
     return (
         <AnchoredTourPoint
             anchorId='agentComposerMenuButton'
+            scope={scope}
             aim='corner'
             testId='composer-plus-tour'
             title={title}

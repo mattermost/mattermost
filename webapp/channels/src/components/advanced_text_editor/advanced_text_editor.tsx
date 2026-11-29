@@ -308,6 +308,7 @@ const AdvancedTextEditor = ({
         }]));
     }, [currentUserId, dispatch]);
 
+    const [plusButtonWrapper, setPlusButtonWrapper] = useState<HTMLDivElement | null>(null);
     const editorActionsRef = useRef<HTMLDivElement>(null);
     const editorBodyRef = useRef<HTMLDivElement>(null);
     const textboxRef = useRef<TextboxClass>(null);
@@ -1065,11 +1066,15 @@ const AdvancedTextEditor = ({
     const showComposerPlusTour = showPlus && location === Locations.CENTER && !isInEditMode && !showSendTutorialTip && !hasSeenComposerPlusTour;
     const plusButton = showPlusButton && (
         <div
+            ref={setPlusButtonWrapper}
             className='AdvancedTextEditor__plus'
             data-testid='composer-plus'
         >
             {showComposerPlusTour && (
-                <ComposerPlusTourTip formattingBarOpen={showFormattingBar}/>
+                <ComposerPlusTourTip
+                    formattingBarOpen={showFormattingBar}
+                    scope={plusButtonWrapper}
+                />
             )}
             <AgentComposerMenu
                 canAttach={canUploadFiles}

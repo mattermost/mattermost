@@ -13,13 +13,25 @@ jest.mock('mattermost-redux/actions/preferences', () => ({
     savePreferences: jest.fn(() => ({type: 'MOCK_SAVE_PREFERENCES'})),
 }));
 
+// The tip looks for the button inside the element it is given, the way the
+// composer hands it that composer's own + wrapper.
+const WithPlusButton = ({formattingBarOpen}: {formattingBarOpen: boolean}) => {
+    const [wrapper, setWrapper] = React.useState<HTMLDivElement | null>(null);
+    return (
+        <div ref={setWrapper}>
+            <button id='agentComposerMenuButton'>{'Message options'}</button>
+            <ComposerPlusTourTip
+                formattingBarOpen={formattingBarOpen}
+                scope={wrapper}
+            />
+        </div>
+    );
+};
+
 describe('ComposerPlusTourTip', () => {
     it('points the tour card at the top-right corner of the plus button', () => {
         renderWithContext(
-            <>
-                <button id='agentComposerMenuButton'>{'Message options'}</button>
-                <ComposerPlusTourTip formattingBarOpen={false}/>
-            </>,
+            <WithPlusButton formattingBarOpen={false}/>,
         );
 
         const tour = screen.getByTestId('composer-plus-tour');
@@ -30,10 +42,7 @@ describe('ComposerPlusTourTip', () => {
 
     it('says emoji, priority, and AI actions are in the formatting bar when that bar is open', () => {
         renderWithContext(
-            <>
-                <button id='agentComposerMenuButton'>{'Message options'}</button>
-                <ComposerPlusTourTip formattingBarOpen={true}/>
-            </>,
+            <WithPlusButton formattingBarOpen={true}/>,
         );
 
         expect(screen.getByText('Attach files from this button. Emoji, message priority, and AI actions are in the formatting bar.')).toBeInTheDocument();
@@ -41,10 +50,7 @@ describe('ComposerPlusTourTip', () => {
 
     it('saves that the tip was seen when it is dismissed', async () => {
         renderWithContext(
-            <>
-                <button id='agentComposerMenuButton'>{'Message options'}</button>
-                <ComposerPlusTourTip formattingBarOpen={false}/>
-            </>,
+            <WithPlusButton formattingBarOpen={false}/>,
             {
                 entities: {
                     users: {
