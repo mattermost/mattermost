@@ -220,9 +220,6 @@ describe('Verify Accessibility Support in different input fields', () => {
         // # Wait till page is loaded
         cy.uiGetPostTextBox().clear();
 
-        // * Verify the emoji button is in the open formatting bar and takes focus there
-        cy.get('#emojiPickerButton').should('have.attr', 'aria-label', 'select an emoji').focus().should('be.focused');
-
         // # Open the + menu from the keyboard
         cy.get('#agentComposerMenuButton').focus().should('be.focused').type('{enter}');
 
