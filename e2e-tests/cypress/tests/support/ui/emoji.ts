@@ -15,6 +15,12 @@ Cypress.Commands.add('uiOpenEmojiPicker', (): ChainableT<JQuery> => {
     });
     cy.get('#emojiPicker').should('not.exist');
 
+    // Wait for the composer to render. Right after a reload neither control exists yet,
+    // and the lookup below does not retry.
+    cy.get('#create_post').should(($composer) => {
+        expect($composer.find('#emojiPickerButton:visible, [data-testid="agent-composer-menu-button"]:visible').length).to.be.greaterThan(0);
+    });
+
     // The formatting bar holds the emoji button while it is open. The + menu
     // holds the row while the bar is hidden. Prefer the center composer.
     cy.get('body').then(($body) => {
