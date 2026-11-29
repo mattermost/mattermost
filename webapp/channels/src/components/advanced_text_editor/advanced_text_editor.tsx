@@ -52,8 +52,8 @@ import SuggestionList from 'components/suggestion/suggestion_list';
 import Textbox from 'components/textbox';
 import type {TextboxElement} from 'components/textbox';
 import type TextboxClass from 'components/textbox/textbox';
-import {OnboardingTourSteps, OnboardingTourStepsForGuestUsers, TutorialTourName} from 'components/tours/constant';
 import useMarkTourTipSeen from 'components/tour_point/use_mark_tour_tip_seen';
+import {OnboardingTourSteps, OnboardingTourStepsForGuestUsers, TutorialTourName} from 'components/tours/constant';
 import {SendMessageTour} from 'components/tours/onboarding_tour';
 
 import {useLatest} from 'hooks/useLatest';
@@ -1142,6 +1142,7 @@ const AdvancedTextEditor = ({
             {fileUploadJSX}
         </div>
     );
+
     // The field picker is opened from the + menu's Add attributes row. Its trigger
     // sits over the + button, invisible, so the picker's menu opens from there.
     const showAttributes = postAttributesEnabled && !isInEditMode && !hideAttributes && composerAttributes.addable.length > 0;

@@ -615,7 +615,7 @@ describe('AIActionsMenu', () => {
 
             const anchor = document.querySelector('.menu_submenuAnchor');
             expect(anchor).not.toBeNull();
-            expect(screen.getByRole('menu')).toContainElement(anchor);
+            expect(screen.getByRole('menu')).toContainElement(anchor as HTMLElement);
             expect(anchor).toHaveAttribute('data-x', 'right');
             expect(anchor).toHaveAttribute('data-y', 'down');
             expect(anchor?.querySelector('.menu_menuStyled__surface--origin-top-left')).not.toBeNull();

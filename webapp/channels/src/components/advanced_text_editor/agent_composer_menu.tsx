@@ -13,7 +13,7 @@ import type {FirstMenuItemProps} from 'components/menu';
 import type {FileUploadMethodAction} from 'types/store/plugins';
 
 import AIActionsMenu from './ai_actions_menu';
-import {ComposerSubmenuHoverProvider, useComposerSubmenuHover} from './composer_submenu_hover';
+import {COMPOSER_PLUS_MENU_ID, ComposerSubmenuHoverProvider, useComposerSubmenuHover} from './composer_submenu_hover';
 import useClosePlusMenu from './use_close_plus_menu';
 
 const AgentComposerMenuTrigger = Menu.createMenuIconButtonTrigger({
@@ -106,7 +106,7 @@ const TagOutlineIcon = ({size, color}: {size?: number | string; color?: string})
 );
 
 // A label with the reason it can't be used right now under it.
-const withReason = (label: ReactNode, reason?: string) => (reason ? (
+const withReason = (label: ReactElement<any>, reason?: string): ReactElement<any> => (reason ? (
     <>
         {label}
         <span>{reason}</span>

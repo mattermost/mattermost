@@ -4,7 +4,7 @@
 import MuiPopover from '@mui/material/Popover';
 import type {PopoverActions} from '@mui/material/Popover';
 import classNames from 'classnames';
-import React, {useContext} from 'react';
+import React from 'react';
 import type {ComponentProps, ReactNode, Ref} from 'react';
 import {useSelector} from 'react-redux';
 

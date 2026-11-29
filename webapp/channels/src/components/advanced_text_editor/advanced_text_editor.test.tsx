@@ -1604,7 +1604,6 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
     });
 
-
     describe('post attributes button', () => {
         const attributesGroupId = 'post_attributes_group';
         const attributeOptions = [{id: 'opt_secret', name: 'SECRET', color: 'red'}];
@@ -1995,7 +1994,6 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             expect(new Set(ids).size).toBe(ids.length);
         });
     });
-
 
     describe('quoting text from a post', () => {
         const stateWithDraft = mergeObjects(initialState, {
@@ -2556,7 +2554,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                         [StoragePrefixes.DRAFT + channelId]: {
                             value: TestHelper.getPostDraftMock({
                                 message: 'priority draft',
-                                type: PostTypes.BURN_ON_READ,
+                                type: PostTypes.BURN_ON_READ as PostType,
                                 metadata: {
                                     priority: {
                                         priority: PostPriority.IMPORTANT,

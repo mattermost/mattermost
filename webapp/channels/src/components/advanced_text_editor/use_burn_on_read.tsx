@@ -160,7 +160,6 @@ const useBurnOnRead = (
         labels,
         additionalControl,
         canSetBurnOnRead,
-        hasBurnOnReadSet,
         handleBurnOnReadApply,
         handleRemoveBurnOnRead,
         isBurnOnReadSendable,

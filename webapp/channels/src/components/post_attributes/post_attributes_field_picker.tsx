@@ -425,6 +425,9 @@ export default function PostAttributesFieldPicker({fields, onSelect, id = 'postA
         items = renderFieldItems({fields, search, onSelect, ...ids});
     }
 
+    const upwardAnchor = align === 'left' ? UPWARD_ANCHOR_LEFT : UPWARD_ANCHOR;
+    const upwardTransform = align === 'left' ? UPWARD_TRANSFORM_LEFT : UPWARD_TRANSFORM;
+
     const menu = (
         <Menu.Container
             menuButton={{...menuButton, disabled: Boolean(disabledReason)}}
@@ -433,8 +436,8 @@ export default function PostAttributesFieldPicker({fields, onSelect, id = 'postA
 
             // An icon trigger sits in the composer's bottom action row, so the
             // menu opens upward, as the other menus in that row do.
-            anchorOrigin={trigger ? (align === 'left' ? UPWARD_ANCHOR_LEFT : UPWARD_ANCHOR) : undefined}
-            transformOrigin={trigger ? (align === 'left' ? UPWARD_TRANSFORM_LEFT : UPWARD_TRANSFORM) : undefined}
+            anchorOrigin={trigger ? upwardAnchor : undefined}
+            transformOrigin={trigger ? upwardTransform : undefined}
             menu={{
                 id: `${id}Menu`,
                 className: 'PostAttributesFieldPicker__menu',
