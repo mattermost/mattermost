@@ -7,6 +7,18 @@ import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 
 import PostPriorityPicker from './post_priority_picker';
 
+// The picker reads the current user for its persistent notification settings.
+const stateWithUser = {
+    entities: {
+        users: {
+            currentUserId: 'user_id',
+            profiles: {
+                user_id: {id: 'user_id', roles: 'system_user'},
+            },
+        },
+    },
+};
+
 describe('PostPriorityPicker as a composer menu item', () => {
     const baseProps = {
         presentation: 'item' as const,
@@ -33,6 +45,7 @@ describe('PostPriorityPicker as a composer menu item', () => {
                 onOpenMenu={onOpenMenu}
                 anchorScope={scope}
             />,
+            stateWithUser,
         );
 
         await userEvent.click(screen.getByRole('menuitem', {name: 'Message priority'}));
@@ -50,6 +63,7 @@ describe('PostPriorityPicker as a composer menu item', () => {
                 onOpenMenu={onOpenMenu}
                 anchorScope={document.createElement('div')}
             />,
+            stateWithUser,
         );
 
         await userEvent.click(screen.getByRole('menuitem', {name: 'Message priority'}));
