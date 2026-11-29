@@ -338,10 +338,13 @@
             padding-right: 0;
             padding-left: 0;
 
+            // The box sits at the bottom of the screen, so the shadow lifts it
+            // upward instead of falling below it.
             &__body {
                 border-radius: 0;
                 border-right: none;
                 border-left: none;
+                box-shadow: 0 -4px 6px 0 rgba(0, 0, 0, 0.06);
 
                 &:focus-visible,
                 &:focus-within,
@@ -350,6 +353,13 @@
                 &:hover {
                     border-right: none;
                     border-left: none;
+                }
+
+                &:focus-visible,
+                &:focus-within,
+                &:focus-visible:hover,
+                &:focus-within:hover {
+                    box-shadow: 0 -4px 10px 0 rgba(0, 0, 0, 0.08);
                 }
             }
         }
