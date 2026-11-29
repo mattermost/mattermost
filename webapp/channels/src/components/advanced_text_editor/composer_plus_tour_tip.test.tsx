@@ -5,7 +5,7 @@ import React from 'react';
 
 import {savePreferences} from 'mattermost-redux/actions/preferences';
 
-import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
+import {renderWithContext, screen, userEvent, waitFor, within} from 'tests/react_testing_utils';
 
 import ComposerPlusTourTip, {COMPOSER_PLUS_TOUR_TIP_PREFERENCE} from './composer_plus_tour_tip';
 
@@ -29,7 +29,7 @@ const WithPlusButton = ({formattingBarOpen}: {formattingBarOpen: boolean}) => {
 };
 
 describe('ComposerPlusTourTip', () => {
-    it('points the tour card at the top-right corner of the plus button', () => {
+    it('points the tour card at the top-right corner of the plus button', async () => {
         renderWithContext(
             <WithPlusButton formattingBarOpen={false}/>,
         );
@@ -37,13 +37,19 @@ describe('ComposerPlusTourTip', () => {
         const tour = screen.getByTestId('composer-plus-tour');
         expect(tour).toHaveAttribute('data-anchor-id', 'agentComposerMenuButton');
         expect(tour).toHaveAttribute('data-pointer-position', 'bottom-left');
+        expect(screen.queryByText('Message options moved here')).not.toBeInTheDocument();
+
+        await userEvent.click(within(tour).getByRole('button', {name: 'Open tip'}));
+
         expect(screen.getByText('Message options moved here')).toBeInTheDocument();
     });
 
-    it('says emoji, priority, and AI actions are in the formatting bar when that bar is open', () => {
+    it('says emoji, priority, and AI actions are in the formatting bar when that bar is open', async () => {
         renderWithContext(
             <WithPlusButton formattingBarOpen={true}/>,
         );
+
+        await userEvent.click(screen.getByRole('button', {name: 'Open tip'}));
 
         expect(screen.getByText('Attach files from this button. Emoji, message priority, and AI actions are in the formatting bar.')).toBeInTheDocument();
     });
@@ -60,6 +66,7 @@ describe('ComposerPlusTourTip', () => {
             },
         );
 
+        await userEvent.click(screen.getByRole('button', {name: 'Open tip'}));
         await userEvent.click(screen.getByRole('button', {name: 'Got it'}));
 
         await waitFor(() => {

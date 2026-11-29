@@ -138,6 +138,9 @@ const AnchoredTourPoint = ({
             >
                 <style>{passThroughStyles}</style>
                 <TourPoint
+
+                    // Start as the pulsing dot. Compass opens the card on its own by default.
+                    defaultOpen={false}
                     className={className}
                     title={title}
                     pointerPosition={position}

@@ -1291,6 +1291,13 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         describe('plugin upload methods', () => {
             const action = jest.fn();
             const withUploadMethod = mergeObjects(initialState, {
+                entities: {
+                    general: {
+                        config: {
+                            EnableFileAttachments: 'true',
+                        },
+                    },
+                },
                 plugins: {
                     components: {
                         FileUploadMethod: [{
@@ -1764,7 +1771,8 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                 flagOn,
             );
 
-            expect(screen.queryByRole('button', {name: 'Add attributes'})).not.toBeInTheDocument();
+            // The picker's trigger is there only to open from the + button. It is invisible.
+            expect(screen.getByTestId('post-attributes-composer-add')).toHaveClass('PostAttributesFieldPicker__trigger--hidden');
 
             await userEvent.click(screen.getByRole('button', {name: 'Message options'}));
 
