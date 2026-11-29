@@ -171,6 +171,8 @@ export default class ChannelsPostCreate {
     // The bar renders a moment after the input after a channel switch. Wait for it
     // briefly so a slow render is not taken for a hidden bar.
     private async formattingBarOpen() {
+        // A page that is still loading has no bar yet either. Wait for the composer first.
+        await expect(this.input).toBeVisible();
         try {
             await this.formattingBar.waitFor({state: 'visible', timeout: 3000});
             return true;
