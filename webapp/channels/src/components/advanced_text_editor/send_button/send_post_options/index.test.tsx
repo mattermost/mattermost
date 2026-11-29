@@ -133,8 +133,9 @@ describe('SendPostOptions', () => {
         });
     }
 
+    // This is a compass menu, which opens as a popover on a phone as well, not as a modal.
     describe.each([
-        ['mobile view', WindowSizes.MOBILE_VIEW, true],
+        ['mobile view', WindowSizes.MOBILE_VIEW, false],
         ['desktop view', WindowSizes.DESKTOP_VIEW, false],
     ])('%s', (_name, windowSize, rendersAsModal) => {
         it('schedules the message once and closes the menu when a preset time is selected', () => {
