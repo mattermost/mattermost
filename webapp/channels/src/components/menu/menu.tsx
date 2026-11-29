@@ -598,15 +598,7 @@ export function Menu(props: Props) {
                         // interactive so the list itself still receives them.
                         style={pointerEventsPassThrough ? {pointerEvents: 'none'} : undefined}
                         PaperProps={{
-                            style: {
-                                ...(pointerEventsPassThrough ? {pointerEvents: 'auto' as const} : undefined),
-                                ...(compass ? {
-                                    overflow: 'visible',
-                                    background: 'transparent',
-                                    boxShadow: 'none',
-                                    maxHeight: 'none',
-                                } : undefined),
-                            },
+                            style: pointerEventsPassThrough ? {pointerEvents: 'auto' as const} : undefined,
                             onMouseEnter: hoverEnabled ? handleHoverEnter : undefined,
                             onMouseLeave: hoverEnabled ? handleHoverLeave : undefined,
                         }}

@@ -41,13 +41,11 @@ const useEditorEmojiPicker = (
     // priority and rewrite. The formatting-bar button keeps the centered placement.
     const [anchorToPlus, setAnchorToPlus] = useState(false);
     const openedFromMenu = useRef(false);
-    const anchoredTo = useRef<HTMLElement | null>(null);
 
     const setPickerOpen = useCallback((open: boolean) => {
         if (!open || !openedFromMenu.current) {
             setAnchorToPlus(false);
             openedFromMenu.current = false;
-            anchoredTo.current = null;
         }
         setShowEmojiPicker(open);
     }, []);
@@ -59,7 +57,6 @@ const useEditorEmojiPicker = (
         // With the bar hidden, the + button is the only anchor.
         if (document.getElementById('emojiPickerButton')) {
             openedFromMenu.current = false;
-            anchoredTo.current = null;
             setAnchorToPlus(false);
         } else {
             openedFromMenu.current = true;
@@ -138,7 +135,6 @@ const useEditorEmojiPicker = (
         if (!live) {
             return;
         }
-        anchoredTo.current = live;
         setReference(live);
     }, [setReference]);
 

@@ -2135,7 +2135,6 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             expect(screen.getByTestId('SendMessageButton')).toBeInTheDocument();
             const channelSend = screen.getByTestId('SendMessageButton').closest('.splitSendButton');
             expect(channelSend).not.toHaveClass('splitSendButton--round');
-            expect(channelSend).toHaveClass('splitSendButton--pill');
             expect(document.querySelector('.AdvancedTextEditor')).not.toHaveClass('AdvancedTextEditor--plus-overlay');
             expect(document.getElementById('createPostFileDropOverlay')).not.toHaveClass('file-overlay--pill');
             expect(screen.getByText('Drop a file to upload it.')).toBeInTheDocument();
@@ -2218,7 +2217,6 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
 
             const send = screen.getByTestId('SendMessageButton');
             expect(send.closest('.splitSendButton')).toHaveClass('splitSendButton--round');
-            expect(send.closest('.splitSendButton')).not.toHaveClass('splitSendButton--pill');
             expect(send.querySelector('.SendMessageButton__icon')).toBeInTheDocument();
             expect(document.querySelector('.AdvancedTextEditor')).toHaveClass('AdvancedTextEditor--plus-overlay');
             expect(document.querySelector('.AdvancedTextEditor__send')).toContainElement(send);

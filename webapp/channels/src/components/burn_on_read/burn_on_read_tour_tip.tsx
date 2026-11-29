@@ -3,14 +3,12 @@
 
 import React, {useCallback} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
-import {useDispatch, useSelector} from 'react-redux';
-
-import {savePreferences} from 'mattermost-redux/actions/preferences';
-import {getCurrentUserId} from 'mattermost-redux/selectors/entities/common';
+import {useSelector} from 'react-redux';
 
 import {hasSeenBurnOnReadTourTip, BURN_ON_READ_TOUR_TIP_PREFERENCE, getBurnOnReadDurationMinutes} from 'selectors/burn_on_read';
 
 import AnchoredTourPoint from 'components/tour_point/anchored_tour_point';
+import useMarkTourTipSeen from 'components/tour_point/use_mark_tour_tip_seen';
 
 import BurnOnReadSVG from './burn_on_read.svg';
 
@@ -26,20 +24,11 @@ type Props = {
 };
 
 const BurnOnReadTourTip = ({onTryItOut, anchorId = 'burnOnReadButton'}: Props) => {
-    const dispatch = useDispatch();
     const intl = useIntl();
-    const currentUserId = useSelector(getCurrentUserId);
     const hasSeenTip = useSelector(hasSeenBurnOnReadTourTip);
     const durationMinutes = useSelector(getBurnOnReadDurationMinutes);
 
-    const markTourTipAsSeen = useCallback(() => {
-        dispatch(savePreferences(currentUserId, [{
-            user_id: currentUserId,
-            category: BURN_ON_READ_TOUR_TIP_PREFERENCE,
-            name: currentUserId,
-            value: '1',
-        }]));
-    }, [currentUserId, dispatch]);
+    const markTourTipAsSeen = useMarkTourTipSeen(BURN_ON_READ_TOUR_TIP_PREFERENCE);
 
     const handleTryItOut = useCallback(() => {
         markTourTipAsSeen();

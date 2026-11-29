@@ -72,7 +72,6 @@ const SendButton = ({disabled, handleSubmit, channelId, repeatDisabledReason, sc
                 disabled,
                 scheduledPost: isScheduledPostEnabled,
                 'splitSendButton--round': round,
-                'splitSendButton--pill': !round,
             })}
         >
             <WithTooltip

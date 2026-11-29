@@ -2,27 +2,23 @@
 // See LICENSE.txt for license information.
 
 import MuiMenuList from '@mui/material/MenuList';
-import MuiPopover from '@mui/material/Popover';
-import classNames from 'classnames';
 import React, {useCallback, useContext, useState, memo, useMemo, useEffect} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
-import {useDispatch, useSelector} from 'react-redux';
+import {useSelector} from 'react-redux';
 
 import {AlertCircleOutlineIcon} from '@mattermost/compass-icons/components';
 import {Icon} from '@mattermost/compass-ui/components/icon';
-import {PopoverMenu} from '@mattermost/compass-ui/components/popover-menu';
 import type {PostPriorityMetadata} from '@mattermost/types/posts';
 import {PostPriority} from '@mattermost/types/posts';
 
 import {getPersistentNotificationIntervalMinutes, isPersistentNotificationsEnabled, isPostAcknowledgementsEnabled} from 'mattermost-redux/selectors/entities/posts';
 import {getTheme} from 'mattermost-redux/selectors/entities/preferences';
 
-import {closeModal} from 'actions/views/modals';
-
-import {COMPOSER_PLUS_MENU_ID} from 'components/advanced_text_editor/composer_submenu_hover';
+import useClosePlusMenu from 'components/advanced_text_editor/use_close_plus_menu';
 import CompassDesignProvider from 'components/compass_design_provider';
 import * as Menu from 'components/menu';
-import {compassSurfaceOriginClass, useCompassMenuPresence} from 'components/menu/compass_menu_motion';
+import CompassAnchoredPopover from 'components/menu/compass_anchored_popover';
+import {useCompassMenuPresence} from 'components/menu/compass_menu_motion';
 import {MenuContext} from 'components/menu/menu_context';
 
 import Constants from 'utils/constants';
@@ -64,7 +60,7 @@ function PostPriorityPicker({
     popoverAnchor = null,
 }: Props) {
     const {formatMessage} = useIntl();
-    const dispatch = useDispatch();
+    const closePlusMenu = useClosePlusMenu();
     const menu = useContext(MenuContext);
     const compassMenu = useMemo(() => ({
         ...menu,
@@ -260,7 +256,6 @@ function PostPriorityPicker({
 
     const menuIsOpen = presentation === 'popover' ? popoverOpen : pickerOpen;
     const {present: menuPresent, onExited: menuExited} = useCompassMenuPresence(menuIsOpen);
-    const menuOrigin = useMemo(() => ({vertical: 'bottom' as const, horizontal: 'left' as const}), []);
 
     useEffect(() => {
         if ((presentation === 'button' && pickerOpen) || (presentation === 'popover' && popoverOpen)) {
@@ -311,13 +306,7 @@ function PostPriorityPicker({
                 return;
             }
 
-            if (menu.close) {
-                menu.addOnClosedListener(() => onOpenMenu?.(anchor));
-                menu.close();
-                return;
-            }
-            dispatch(closeModal(COMPOSER_PLUS_MENU_ID));
-            onOpenMenu?.(anchor);
+            closePlusMenu(() => onOpenMenu?.(anchor));
         };
 
         return (
@@ -339,41 +328,20 @@ function PostPriorityPicker({
     }
 
     if (presentation === 'popover') {
+        if (!menuPresent || !popoverAnchor) {
+            return null;
+        }
+
         return (
-            <CompassDesignProvider theme={theme}>
-                {menuPresent && popoverAnchor && (
-                    <MuiPopover
-                        open={true}
-                        anchorEl={popoverAnchor}
-                        anchorOrigin={{vertical: 'top', horizontal: 'left'}}
-                        transformOrigin={menuOrigin}
-                        className='menu_menuStyled menu_menuStyled--compass menu_menuStyled--above'
-                        transitionDuration={0}
-                        onClose={handleClose}
-                        slotProps={{
-                            paper: {
-                                style: {
-                                    overflow: 'visible',
-                                    background: 'transparent',
-                                    boxShadow: 'none',
-                                    maxHeight: 'none',
-                                },
-                            },
-                        }}
-                    >
-                        <MenuContext.Provider value={compassMenu}>
-                            <PopoverMenu
-                                variant='parent'
-                                open={popoverOpen}
-                                onExited={menuExited}
-                                className={classNames('menu_menuStyled__surface', compassSurfaceOriginClass(menuOrigin))}
-                            >
-                                {pickerBody}
-                            </PopoverMenu>
-                        </MenuContext.Provider>
-                    </MuiPopover>
-                )}
-            </CompassDesignProvider>
+            <CompassAnchoredPopover
+                anchor={popoverAnchor}
+                open={popoverOpen}
+                onClose={handleClose}
+                onExited={menuExited}
+                menuContext={compassMenu}
+            >
+                {pickerBody}
+            </CompassAnchoredPopover>
         );
     }
 

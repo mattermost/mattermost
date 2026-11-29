@@ -16,13 +16,15 @@ import {
     useRole,
 } from '@floating-ui/react';
 import classNames from 'classnames';
-import React, {useCallback, useState} from 'react';
+import React, {useCallback} from 'react';
 import {useSelector} from 'react-redux';
 
 import {PopoverMenu} from '@mattermost/compass-ui/components/popover-menu';
 import type {Emoji} from '@mattermost/types/emojis';
 
 import {getIsMobileView} from 'selectors/views/browser';
+
+import {useCompassMenuPresence} from 'components/menu/compass_menu_motion';
 
 import {RootHtmlPortalId} from 'utils/constants';
 
@@ -89,15 +91,8 @@ export default function useEmojiPicker({
 
     // Stay mounted through the PopoverMenu close animation. Mobile is fullscreen
     // and does not use that surface, so it leaves with the open flag.
-    const [present, setPresent] = useState(showEmojiPicker);
-    if (showEmojiPicker && !present) {
-        setPresent(true);
-    } else if (!showEmojiPicker && isMobileView && present) {
-        setPresent(false);
-    }
-    const handleExited = useCallback(() => {
-        setPresent(false);
-    }, []);
+    const {present: menuPresent, onExited: handleExited} = useCompassMenuPresence(showEmojiPicker);
+    const present = isMobileView ? showEmojiPicker : menuPresent;
 
     let middleware: UseFloatingOptions['middleware'];
     if (isMobileView) {

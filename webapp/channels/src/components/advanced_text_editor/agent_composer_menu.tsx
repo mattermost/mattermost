@@ -1,23 +1,20 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {memo, useCallback, useContext, useState, type ReactNode} from 'react';
+import React, {memo, useCallback, useState, type ReactElement, type ReactNode} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
-import {useDispatch} from 'react-redux';
 
 import {CheckIcon, EmoticonHappyOutlineIcon, FireIcon, FormatLetterCaseIcon, PaperclipIcon, PlusIcon} from '@mattermost/compass-icons/components';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 
-import {closeModal} from 'actions/views/modals';
-
 import * as Menu from 'components/menu';
 import type {FirstMenuItemProps} from 'components/menu';
-import {MenuContext} from 'components/menu/menu_context';
 
 import type {FileUploadMethodAction} from 'types/store/plugins';
 
 import AIActionsMenu from './ai_actions_menu';
-import {COMPOSER_PLUS_MENU_ID, ComposerSubmenuHoverProvider, useComposerSubmenuHover} from './composer_submenu_hover';
+import {ComposerSubmenuHoverProvider, useComposerSubmenuHover} from './composer_submenu_hover';
+import useClosePlusMenu from './use_close_plus_menu';
 
 const AgentComposerMenuTrigger = Menu.createMenuIconButtonTrigger({
     size: 'small',
@@ -132,145 +129,42 @@ const hideFormattingLabel = (
     />
 );
 
-type AttachFilesItemProps = FirstMenuItemProps & {
-    disabled: boolean;
-    onAttach: () => void;
-};
+type PlusMenuRowProps = FirstMenuItemProps & {
+    labels: ReactElement<any>;
+    icon: ReactNode;
+    disabled?: boolean;
 
-type EmojiMenuItemProps = FirstMenuItemProps & {
-    disabled: boolean;
-    onEmoji: () => void;
+    // `now` runs in the click. A file dialog needs this: other rows run after the close
+    // animation, and Safari rejects a file dialog that is no longer part of the original
+    // gesture. The menu still closes. `afterClose` waits for the menu to close first, so
+    // what it opens, such as the emoji picker or a field picker, is not opened under a
+    // backdrop that is about to leave, and can re-read the + button the close may replace.
+    when: 'now' | 'afterClose';
+    onSelect: () => void;
 };
 
 /**
- * Emoji closes the + menu, then opens the existing picker above this button.
- * The click runs now so the close listener is registered before the menu
- * starts closing. The picker re-reads the button when it opens: the close
- * can replace that node, and a detached one sits at the viewport corner.
+ * A row of the + menu that does something and closes the menu.
  */
-const EmojiMenuItem = ({disabled, onEmoji, ...otherProps}: EmojiMenuItemProps) => {
-    const menu = useContext(MenuContext);
-    const dispatch = useDispatch();
+const PlusMenuRow = ({labels, icon, disabled, when, onSelect, ...otherProps}: PlusMenuRowProps) => {
+    const closePlusMenu = useClosePlusMenu();
 
     const handleClick = () => {
-        const open = () => onEmoji();
-        if (menu.close) {
-            menu.addOnClosedListener(open);
-            menu.close();
-            return;
+        if (when === 'now') {
+            onSelect();
+            closePlusMenu();
+        } else {
+            closePlusMenu(onSelect);
         }
-        dispatch(closeModal(COMPOSER_PLUS_MENU_ID));
-        open();
     };
 
     return (
         <Menu.Item
             {...otherProps}
-            labels={emojiLabel}
-            leadingElement={<EmoticonHappyOutlineIcon size={18}/>}
+            labels={labels}
+            leadingElement={icon}
             onClick={handleClick}
             disabled={disabled}
-            disableCloseOnSelect={true}
-        />
-    );
-};
-
-type AttributesMenuItemProps = FirstMenuItemProps & {
-    blockedReason?: string;
-    onOpen: () => void;
-};
-
-/**
- * Add attributes closes the + menu, then opens the field picker from this
- * button. It waits for the close, as Emoji does, so the picker's menu is not
- * opened under a backdrop that is about to leave.
- */
-const AttributesMenuItem = ({blockedReason, onOpen, ...otherProps}: AttributesMenuItemProps) => {
-    const menu = useContext(MenuContext);
-    const dispatch = useDispatch();
-
-    const handleClick = () => {
-        if (menu.close) {
-            menu.addOnClosedListener(onOpen);
-            menu.close();
-            return;
-        }
-        dispatch(closeModal(COMPOSER_PLUS_MENU_ID));
-        onOpen();
-    };
-
-    return (
-        <Menu.Item
-            {...otherProps}
-            labels={withReason(attributesLabel, blockedReason)}
-            leadingElement={<TagOutlineIcon size={18}/>}
-            onClick={handleClick}
-            disabled={Boolean(blockedReason)}
-            disableCloseOnSelect={true}
-        />
-    );
-};
-
-/**
- * Opens the file dialog in this click. Other menu items run onClick after the
- * close animation, and Safari rejects a file dialog that is no longer part of
- * the original gesture. The menu still closes: here on desktop, and by
- * dismissing the modal on mobile, where the item stops the click from bubbling.
- */
-const AttachFilesItem = ({disabled, onAttach, ...otherProps}: AttachFilesItemProps) => {
-    const menu = useContext(MenuContext);
-    const dispatch = useDispatch();
-
-    const handleClick = () => {
-        onAttach();
-        if (menu.close) {
-            menu.close();
-        } else {
-            dispatch(closeModal(COMPOSER_PLUS_MENU_ID));
-        }
-    };
-
-    return (
-        <Menu.Item
-            {...otherProps}
-            labels={attachLabel}
-            leadingElement={<PaperclipIcon size={18}/>}
-            onClick={handleClick}
-            disabled={disabled}
-            disableCloseOnSelect={true}
-        />
-    );
-};
-
-type PluginUploadItemProps = FirstMenuItemProps & {
-    method: FileUploadMethodAction;
-    onRun: (action: FileUploadMethodAction['action']) => void;
-};
-
-/**
- * A plugin's upload source. Like Attach files it runs in the click, because a
- * plugin that opens its own file dialog needs the original gesture, and then
- * closes the menu.
- */
-const PluginUploadItem = ({method, onRun, ...otherProps}: PluginUploadItemProps) => {
-    const menu = useContext(MenuContext);
-    const dispatch = useDispatch();
-
-    const handleClick = () => {
-        onRun(method.action);
-        if (menu.close) {
-            menu.close();
-        } else {
-            dispatch(closeModal(COMPOSER_PLUS_MENU_ID));
-        }
-    };
-
-    return (
-        <Menu.Item
-            {...otherProps}
-            labels={<span>{method.text}</span>}
-            leadingElement={method.icon}
-            onClick={handleClick}
             disableCloseOnSelect={true}
         />
     );
@@ -348,31 +242,42 @@ const AgentComposerMenuContents = ({
             transformOrigin={{vertical: 'bottom', horizontal: 'left'}}
         >
             {canAttach && (
-                <AttachFilesItem
+                <PlusMenuRow
+                    when='now'
+                    labels={attachLabel}
+                    icon={<PaperclipIcon size={18}/>}
                     disabled={attachDisabled}
-                    onAttach={onAttach}
+                    onSelect={onAttach}
                     onMouseEnter={claim('attach')}
                 />
             )}
             {canAttach && !attachDisabled && onPluginUploadMethod && pluginUploadMethods?.map((method) => (
-                <PluginUploadItem
+                <PlusMenuRow
                     key={`${method.pluginId}_${method.id}_upload`}
-                    method={method}
-                    onRun={onPluginUploadMethod}
+                    when='now'
+                    labels={<span>{method.text}</span>}
+                    icon={method.icon}
+                    onSelect={() => onPluginUploadMethod(method.action)}
                     onMouseEnter={claim(`plugin-upload-${method.pluginId}-${method.id}`)}
                 />
             ))}
             {enableEmojiPicker && (
-                <EmojiMenuItem
+                <PlusMenuRow
+                    when='afterClose'
+                    labels={emojiLabel}
+                    icon={<EmoticonHappyOutlineIcon size={18}/>}
                     disabled={emojiDisabled}
-                    onEmoji={onEmoji}
+                    onSelect={onEmoji}
                     onMouseEnter={claim('emoji')}
                 />
             )}
             {attributes && (
-                <AttributesMenuItem
-                    blockedReason={attributes.blockedReason}
-                    onOpen={attributes.onOpen}
+                <PlusMenuRow
+                    when='afterClose'
+                    labels={withReason(attributesLabel, attributes.blockedReason)}
+                    icon={<TagOutlineIcon size={18}/>}
+                    disabled={Boolean(attributes.blockedReason)}
+                    onSelect={attributes.onOpen}
                     onMouseEnter={claim('attributes')}
                 />
             )}

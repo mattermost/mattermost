@@ -1,15 +1,14 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useCallback} from 'react';
+import React from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
-import {useDispatch, useSelector} from 'react-redux';
 
-import {savePreferences} from 'mattermost-redux/actions/preferences';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/common';
 import {getInt} from 'mattermost-redux/selectors/entities/preferences';
 
 import AnchoredTourPoint from 'components/tour_point/anchored_tour_point';
+import useMarkTourTipSeen from 'components/tour_point/use_mark_tour_tip_seen';
 
 import type {GlobalState} from 'types/store';
 
@@ -57,18 +56,9 @@ type Props = {
 };
 
 const ComposerPlusTourTip = ({formattingBarOpen, scope}: Props) => {
-    const dispatch = useDispatch();
     const intl = useIntl();
-    const currentUserId = useSelector(getCurrentUserId);
 
-    const markSeen = useCallback(() => {
-        dispatch(savePreferences(currentUserId, [{
-            user_id: currentUserId,
-            category: COMPOSER_PLUS_TOUR_TIP_PREFERENCE,
-            name: currentUserId,
-            value: '1',
-        }]));
-    }, [currentUserId, dispatch]);
+    const markSeen = useMarkTourTipSeen(COMPOSER_PLUS_TOUR_TIP_PREFERENCE);
 
     return (
         <AnchoredTourPoint

@@ -131,10 +131,6 @@
     "defaultMessage": "Add users to team",
     "description": "Screen-reader label for the round + button on each user row in the Add Members to Team modal; adds that user to the selection."
   },
-  "accessibility.button.attachment": {
-    "defaultMessage": "attachment",
-    "description": "Accessibility label for the paperclip attachment button in the message input box; noun."
-  },
   "accessibility.button.bold": {
     "defaultMessage": "bold",
     "description": "Accessibility label for the bold formatting button in the message toolbar; lowercase by design."
@@ -146,10 +142,6 @@
   "accessibility.button.code": {
     "defaultMessage": "code",
     "description": "Accessibility label for the code formatting button in the message toolbar; 'code' as in source code; lowercase by design."
-  },
-  "accessibility.button.formatting": {
-    "defaultMessage": "formatting",
-    "description": "Accessibility label for the toolbar button that shows or hides the message formatting toolbar; lowercase by design."
   },
   "accessibility.button.heading": {
     "defaultMessage": "heading",
@@ -24463,10 +24455,6 @@
     "defaultMessage": "Uploads limited to {count, number} files maximum. Please use additional posts for more files.",
     "description": "Error shown when attaching more files than allowed on a single post; {count} is the maximum number of files."
   },
-  "file_upload.menuAriaLabel": {
-    "defaultMessage": "Upload type selector",
-    "description": "Accessibility label for the menu that lets the user choose where to upload files from (computer or plugin-provided sources)."
-  },
   "file_upload.pasted": {
     "defaultMessage": "Image Pasted at ",
     "description": "File name prefix given to unnamed images pasted from the clipboard; a timestamp is appended directly after it, so keep the trailing space."
@@ -24842,10 +24830,6 @@
   "generic_icons.flagged": {
     "defaultMessage": "Saved Icon",
     "description": "Accessibility label for the saved-message (bookmark flag) icon; 'Saved' refers to the saved posts feature."
-  },
-  "generic_icons.format_letter_case": {
-    "defaultMessage": "Format letter Case Icon",
-    "description": "Accessibility label for the letter-case ('Aa') icon on the formatting toolbar toggle button."
   },
   "generic_icons.globe.circleSolid": {
     "defaultMessage": "Globe Circle Solid Icon",
@@ -36490,10 +36474,6 @@
   "wysiwyg.link.save_hint": {
     "defaultMessage": "↵ ENTER to save",
     "description": "Compact hint in the link editing popover telling the user to press Enter to save; the ↵ symbol precedes 'ENTER'."
-  },
-  "yourcomputer": {
-    "defaultMessage": "Your computer",
-    "description": "Menu item in the upload source menu for choosing files from the local device, as opposed to plugin-provided sources."
   },
   "youtube_video.play_button.aria_label": {
     "defaultMessage": "Play video",

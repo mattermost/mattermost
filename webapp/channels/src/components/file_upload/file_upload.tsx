@@ -2,14 +2,10 @@
 // See LICENSE.txt for license information.
 
 import React, {PureComponent} from 'react';
-import type {ChangeEvent, DragEvent, MouseEvent, TouchEvent, RefObject} from 'react';
-import {defineMessages, FormattedMessage, injectIntl} from 'react-intl';
+import type {ChangeEvent, DragEvent, MouseEvent, RefObject} from 'react';
+import {defineMessages, injectIntl} from 'react-intl';
 import type {IntlShape} from 'react-intl';
 
-import {PaperclipIcon} from '@mattermost/compass-icons/components';
-import {Icon} from '@mattermost/compass-ui/components/icon';
-import {IconButton} from '@mattermost/compass-ui/components/icon-button';
-import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import type {ServerError} from '@mattermost/types/errors';
 import type {FileInfo, FileUploadResponse} from '@mattermost/types/files';
 
@@ -21,9 +17,6 @@ import {
     DropOverlayIdEditPost,
     DropOverlayIdRHS,
 } from 'components/file_upload_overlay/file_upload_overlay';
-import KeyboardShortcutSequence, {KEYBOARD_SHORTCUTS} from 'components/keyboard_shortcuts/keyboard_shortcuts_sequence';
-import Menu from 'components/widgets/menu/menu';
-import MenuWrapper from 'components/widgets/menu/menu_wrapper';
 
 import Constants from 'utils/constants';
 import DelayedAction from 'utils/delayed_action';
@@ -39,7 +32,7 @@ import {
     isTextDroppableEvent,
 } from 'utils/utils';
 
-import type {FilesWillUploadHook, FileUploadMethodAction} from 'types/store/plugins';
+import type {FilesWillUploadHook} from 'types/store/plugins';
 
 const holders = defineMessages({
     limited: {
@@ -69,13 +62,6 @@ const holders = defineMessages({
 });
 
 const OVERLAY_TIMEOUT = 500;
-
-const customStyles = {
-    left: 'inherit',
-    right: 0,
-    bottom: '100%',
-    top: 'auto',
-};
 
 export type TextEditorLocationType = 'post' | 'comment' | 'thread' | 'edit_post';
 
@@ -148,16 +134,6 @@ export type Props = {
      */
     disabledByPolicy?: boolean;
 
-    /**
-     * Keep drag, drop, paste, and the keyboard shortcut, but do not render the
-     * paperclip. The agent composer opens the file dialog from its own menu.
-     */
-    hideButton?: boolean;
-
-    /**
-     * Plugin file upload methods to be added
-     */
-    pluginFileUploadMethods: FileUploadMethodAction[];
     pluginFilesWillUploadHooks: FilesWillUploadHook[];
 
     /**
@@ -185,7 +161,6 @@ export type Props = {
 
 type State = {
     requests: Record<string, XMLHttpRequest>;
-    menuOpen: boolean;
 };
 
 export class FileUpload extends PureComponent<Props, State> {
@@ -193,7 +168,6 @@ export class FileUpload extends PureComponent<Props, State> {
     unbindDragsterEvents?: () => void;
 
     static defaultProps = {
-        pluginFileUploadMethods: [],
         pluginFilesWillUploadHooks: [],
     };
 
@@ -201,7 +175,6 @@ export class FileUpload extends PureComponent<Props, State> {
         super(props);
         this.state = {
             requests: {},
-            menuOpen: false,
         };
         this.fileInput = React.createRef();
     }
@@ -631,18 +604,6 @@ export class FileUpload extends PureComponent<Props, State> {
         } else {
             this.handleMaxUploadReached(e);
         }
-        this.setState({menuOpen: false});
-    };
-
-    simulateInputClick = (e: MouseEvent<HTMLButtonElement | HTMLAnchorElement> | TouchEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
-
-        if (this.props.disabledByPolicy) {
-            return;
-        }
-
-        this.fileInput.current?.click();
     };
 
     openFileDialog = () => {
@@ -662,170 +623,26 @@ export class FileUpload extends PureComponent<Props, State> {
     render() {
         const {formatMessage} = this.props.intl;
 
-        if (this.props.hideButton) {
-            if (!this.props.canUploadFiles) {
-                return null;
-            }
-
-            return (
-                <div className='style--none'>
-                    <input
-                        id='fileUploadInput'
-                        className='file-attachment-menu-item-input'
-                        tabIndex={-1}
-                        aria-hidden={true}
-                        aria-label={formatMessage(holders.uploadFile)}
-                        ref={this.fileInput}
-                        type='file'
-                        onChange={this.handleChange}
-                        onClick={this.handleLocalFileUploaded}
-                        multiple={true}
-                    />
-                </div>
-            );
-        }
-
-        const uploadsRemaining = Constants.MAX_UPLOAD_FILES - this.props.fileCount;
-
-        let bodyAction;
-        const buttonAriaLabel = formatMessage({id: 'accessibility.button.attachment', defaultMessage: 'attachment'});
-        const iconAriaLabel = formatMessage({id: 'generic_icons.attach', defaultMessage: 'Attachment Icon'});
-
-        const {disabledByPolicy} = this.props;
-
-        const dimmed = uploadsRemaining <= 0 || disabledByPolicy;
-
-        const uploadTooltip = disabledByPolicy ? formatMessage({id: 'file_upload.disabled_by_policy', defaultMessage: 'File uploads are restricted in this channel'}) : (
-            <KeyboardShortcutSequence
-                shortcut={KEYBOARD_SHORTCUTS.filesUpload}
-                hoistDescription={true}
-                isInsideTooltip={true}
-            />
-        );
-
-        // asChild + disabled: IconButton applies aria-disabled and the disabled class (not the
-        // native disabled attribute), so WithTooltip can still explain policy denial / show the
-        // shortcut. Every upload entry point also checks disabledByPolicy.
-        const attachmentButton = (onActivate?: (e: MouseEvent<HTMLButtonElement | HTMLAnchorElement> | TouchEvent) => void) => (
-            <WithTooltip title={uploadTooltip}>
-                <IconButton
-                    asChild={true}
-                    size='small'
-                    disabled={dimmed}
-                    icon={
-                        <Icon
-                            glyph={
-                                <PaperclipIcon
-                                    color='currentColor'
-                                    aria-label={iconAriaLabel}
-                                />
-                            }
-                        />
-                    }
-                    aria-label={buttonAriaLabel}
-                >
-                    <button
-                        id='fileUploadButton'
-                        type='button'
-                        onClick={onActivate}
-                        onTouchEnd={onActivate}
-                    />
-                </IconButton>
-            </WithTooltip>
-        );
-
-        // No entry points for a denied user: a menu of plugin sources that would each be rejected
-        // is worse than one control that says why.
-        if (disabledByPolicy) {
-            bodyAction = <div>{attachmentButton()}</div>;
-        } else if (this.props.pluginFileUploadMethods.length === 0) {
-            bodyAction = (
-                <div>
-                    {attachmentButton(this.simulateInputClick)}
-                    <input
-                        id='fileUploadInput'
-                        className='file-attachment-menu-item-input'
-                        tabIndex={-1}
-                        aria-label={formatMessage(holders.uploadFile)}
-                        ref={this.fileInput}
-                        type='file'
-                        onChange={this.handleChange}
-                        onClick={this.handleLocalFileUploaded}
-                        multiple={true}
-                    />
-                </div>
-            );
-        } else {
-            const pluginFileUploadMethods = this.props.pluginFileUploadMethods.map((item) => {
-                return (
-                    <li
-                        key={item.pluginId + '_fileuploadpluginmenuitem'}
-                        onClick={() => {
-                            if (item.action) {
-                                item.action(this.checkPluginHooksAndUploadFiles);
-                            }
-                            this.setState({menuOpen: false});
-                        }}
-                    >
-                        <a href='#'>
-                            <span className='mr-2'>
-                                {item.icon}
-                            </span>
-                            {item.text}
-                        </a>
-                    </li>
-                );
-            });
-            bodyAction = (
-                <div>
-                    <input
-                        tabIndex={-1}
-                        aria-label={formatMessage(holders.uploadFile)}
-                        ref={this.fileInput}
-                        type='file'
-                        className='file-attachment-menu-item-input'
-                        onChange={this.handleChange}
-                        onClick={this.handleLocalFileUploaded}
-                        multiple={true}
-                    />
-                    <MenuWrapper>
-                        {attachmentButton()}
-                        <Menu
-                            id='fileUploadOptions'
-                            openLeft={true}
-                            openUp={true}
-                            ariaLabel={formatMessage({id: 'file_upload.menuAriaLabel', defaultMessage: 'Upload type selector'})}
-                            customStyles={customStyles}
-                        >
-                            <li>
-                                <a
-                                    href='#'
-                                    onClick={this.simulateInputClick}
-                                    onTouchEnd={this.simulateInputClick}
-                                >
-                                    <span className='mr-2'>
-                                        <i className='fa fa-laptop'/>
-                                    </span>
-                                    <FormattedMessage
-                                        id='yourcomputer'
-                                        defaultMessage='Your computer'
-                                    />
-                                </a>
-                            </li>
-                            {pluginFileUploadMethods}
-                        </Menu>
-                    </MenuWrapper>
-                </div>
-            );
-        }
-
+        // Drag, drop, paste and the keyboard shortcut stay on this component. The composer opens
+        // the file dialog from its + menu, so only the hidden input is rendered.
         if (!this.props.canUploadFiles) {
             return null;
         }
 
         return (
             <div className='style--none'>
-                {bodyAction}
+                <input
+                    id='fileUploadInput'
+                    className='file-attachment-menu-item-input'
+                    tabIndex={-1}
+                    aria-hidden={true}
+                    aria-label={formatMessage(holders.uploadFile)}
+                    ref={this.fileInput}
+                    type='file'
+                    onChange={this.handleChange}
+                    onClick={this.handleLocalFileUploaded}
+                    multiple={true}
+                />
             </div>
         );
     }

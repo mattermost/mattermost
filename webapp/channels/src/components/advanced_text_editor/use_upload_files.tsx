@@ -41,7 +41,6 @@ const useUploadFiles = (
     focusTextbox: (forceFocust?: boolean) => void,
     setServerError: (err: (ServerError & {submittedMessage?: string}) | null) => void,
     isPostBeingEdited?: boolean,
-    hideAttachmentButton = false,
     overlayId?: string,
 ): [React.ReactNode, React.ReactNode, () => void, boolean, (action: FileUploadMethodAction['action']) => void] => {
     const intl = useIntl();
@@ -200,7 +199,6 @@ const useUploadFiles = (
             channelId={channelId}
             postType={postType}
             disabledByPolicy={!uploadAllowedByPolicy}
-            hideButton={hideAttachmentButton}
             overlayId={overlayId}
         />
     );

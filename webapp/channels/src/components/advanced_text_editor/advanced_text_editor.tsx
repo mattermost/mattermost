@@ -53,6 +53,7 @@ import Textbox from 'components/textbox';
 import type {TextboxElement} from 'components/textbox';
 import type TextboxClass from 'components/textbox/textbox';
 import {OnboardingTourSteps, OnboardingTourStepsForGuestUsers, TutorialTourName} from 'components/tours/constant';
+import useMarkTourTipSeen from 'components/tour_point/use_mark_tour_tip_seen';
 import {SendMessageTour} from 'components/tours/onboarding_tour';
 
 import {useLatest} from 'hooks/useLatest';
@@ -315,14 +316,7 @@ const AdvancedTextEditor = ({
         return enableTutorial && (tutorialStep === tourStep);
     });
     const hasSeenComposerPlusTour = useSelector(hasSeenComposerPlusTourTip);
-    const dismissComposerPlusTour = useCallback(() => {
-        dispatch(savePreferences(currentUserId, [{
-            user_id: currentUserId,
-            category: COMPOSER_PLUS_TOUR_TIP_PREFERENCE,
-            name: currentUserId,
-            value: '1',
-        }]));
-    }, [currentUserId, dispatch]);
+    const dismissComposerPlusTour = useMarkTourTipSeen(COMPOSER_PLUS_TOUR_TIP_PREFERENCE);
 
     const [plusButtonWrapper, setPlusButtonWrapper] = useState<HTMLDivElement | null>(null);
     const attributesPickerId = `postAttributesButton-${useId()}`;
@@ -564,7 +558,6 @@ const AdvancedTextEditor = ({
         focusTextbox,
         setServerError,
         isInEditMode,
-        true,
         agentMode ? dropOverlayId : undefined,
     );
 
