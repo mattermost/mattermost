@@ -208,7 +208,7 @@ const AgentComposerMenuContents = ({
     const label = formatMessage({
         id: 'textbox.agent_menu',
         defaultMessage: 'Message options',
-        description: 'Accessible name of the + button on the composer. Opens a menu of attach and formatting. Emoji, priority, burn-on-read, skills, and rewrite join this menu while the formatting bar is hidden.',
+        description: 'Accessible name of the + button on the composer. Opens a menu of attach, attributes, and formatting. Emoji, priority, burn-on-read, skills, and rewrite join this menu while the formatting bar is hidden.',
     });
     const claim = useCallback((id: string) => () => {
         claimRow(id);
