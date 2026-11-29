@@ -108,7 +108,8 @@
 }
 
 // Agent send is a 32px square with the IconButton corner and the primary fill.
-// The paper plane's mass sits left of center; 1px brings it toward the middle.
+// On the square button the paper plane sits 1px left of the button's center (see
+// .SendMessageButton__icon).
 .splitSendButton--round {
     width: 32px;
     height: 32px;
@@ -130,6 +131,7 @@
     }
 }
 
+// Only the square button gives its icon this class.
 .SendMessageButton__icon {
-    transform: translateX(1px);
+    transform: translateX(-1px);
 }
