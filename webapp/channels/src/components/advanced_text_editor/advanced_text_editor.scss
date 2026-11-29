@@ -383,41 +383,23 @@
     }
 
     // Agent composers, wherever the host or a plugin mounts them. A new chat's
-    // composer stays a card, with the base look, whatever is typed. Once the chat
-    // is established its reply composer is docked at the bottom of the screen:
-    // empty, its box is a card inset from the edges, rounded and bordered all
-    // round; once there is text or a file it runs edge to edge with square corners
-    // and no side or bottom border. The shadow lifts a docked box upward, since it
-    // sits at the bottom of the screen. A container that insets a reply composer
-    // has to leave that to these rules on a phone, or the box cannot reach the edges.
+    // composer, in the middle of the screen, keeps the card look: rounded, with a
+    // border all round. Once the chat is established its reply composer is docked
+    // at the bottom of the screen and runs edge to edge, with square corners and no
+    // side or bottom border, whether or not anything is typed. The shadow lifts it
+    // upward, since it sits at the bottom of the screen. A container that insets a
+    // reply composer has to leave that to these rules on a phone, or the box cannot
+    // reach the edges.
     .AdvancedTextEditor--agent.AdvancedTextEditor--reply {
-        &.AdvancedTextEditor--empty {
-            padding-right: var(--spacing-m);
-            padding-bottom: var(--spacing-s);
-            padding-left: var(--spacing-m);
-        }
-
-        &:not(.AdvancedTextEditor--empty) {
-            padding-right: 0;
-            padding-left: 0;
-        }
+        padding-right: 0;
+        padding-left: 0;
 
         .AdvancedTextEditor__body {
-            box-shadow: 0 -4px 6px 0 rgba(0, 0, 0, 0.06);
-
-            &:focus-visible,
-            &:focus-within,
-            &:focus-visible:hover,
-            &:focus-within:hover {
-                box-shadow: 0 -4px 10px 0 rgba(0, 0, 0, 0.08);
-            }
-        }
-
-        &:not(.AdvancedTextEditor--empty) .AdvancedTextEditor__body {
             border-radius: 0;
             border-right: none;
             border-bottom: none;
             border-left: none;
+            box-shadow: 0 -4px 6px 0 rgba(0, 0, 0, 0.06);
 
             &:focus-visible,
             &:focus-within,
@@ -427,6 +409,13 @@
                 border-right: none;
                 border-bottom: none;
                 border-left: none;
+            }
+
+            &:focus-visible,
+            &:focus-within,
+            &:focus-visible:hover,
+            &:focus-within:hover {
+                box-shadow: 0 -4px 10px 0 rgba(0, 0, 0, 0.08);
             }
         }
     }

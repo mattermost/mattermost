@@ -358,9 +358,6 @@ const AdvancedTextEditor = ({
     const readOnlyChannel = !canPost || !writeAllowedByPolicy;
     const hasDraftMessage = Boolean(draft.message);
 
-    // No text, no files, and no uploads under way. An agent composer's phone look follows this.
-    const isDraftEmpty = !hasDraftMessage && draft.fileInfos.length === 0 && draft.uploadsInProgress.length === 0;
-
     // Agent chat starts closed and toggles for this composer only. The channel
     // composer still follows the shared preference.
     const showFormattingBar = (agentMode ? agentFormattingBarOpen : !isFormattingBarHidden) && !readOnlyChannel;
@@ -1254,10 +1251,9 @@ const AdvancedTextEditor = ({
                 className={classNames('AdvancedTextEditor', {
                     'AdvancedTextEditor__attachment-disabled': !canUploadFiles,
                     'AdvancedTextEditor--agent': agentMode,
-                    'AdvancedTextEditor--empty': agentMode && isDraftEmpty,
 
-                    // A reply composer is docked at the bottom of an established chat; its phone look
-                    // follows whether it has content. A new chat's composer keeps the card look.
+                    // A reply composer is docked at the bottom of an established chat, and runs edge to
+                    // edge on a phone. A new chat's composer starts a post and keeps the card look.
                     'AdvancedTextEditor--reply': agentMode && Boolean(rootId),
                     'AdvancedTextEditor--plus': showPlusButton,
                     'AdvancedTextEditor--plus-overlay': showPlusButton && oneLine,
