@@ -618,19 +618,15 @@ export default class BrowseChannels extends React.PureComponent<Props, State> {
             />
         );
 
-        const noResultsAction: ButtonProps | undefined = this.props.canCreatePublicChannel ? {
+        const canCreateFromEmptyState = this.props.canCreatePublicChannel && (kind !== 'board' || Boolean(this.props.boardCreateItem));
+        const noResultsAction: ButtonProps | undefined = canCreateFromEmptyState ? {
             type: 'button',
             id: 'createNewChannelButton',
             emphasis: 'primary',
             onClick: this.handleNewChannel,
-            'aria-label': localizeMessage({id: 'more_channels.create', defaultMessage: 'Create New Channel'}),
+            'aria-label': localizeMessage(kindMessages.create[kind]),
             leadingIcon: <Icon glyph={<PlusIcon/>}/>,
-            children: (
-                <FormattedMessage
-                    id='more_channels.create'
-                    defaultMessage='Create New Channel'
-                />
-            ),
+            children: <FormattedMessage {...kindMessages.create[kind]}/>,
         } : undefined;
 
         const body = this.state.loading ? <LoadingScreen/> : (
