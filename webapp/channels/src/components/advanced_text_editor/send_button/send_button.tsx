@@ -23,7 +23,7 @@ import type {RepeatDisabledReason} from 'utils/scheduled_post_repeat';
 import './send_button.scss';
 
 type SendButtonProps = {
-    handleSubmit: (schedulingInfo?: SchedulingInfo) => void;
+    handleSubmit: (schedulingInfo?: SchedulingInfo) => Promise<{error?: string}>;
     disabled: boolean;
     channelId: string;
     repeatDisabledReason?: RepeatDisabledReason;
@@ -33,9 +33,10 @@ type SendButtonProps = {
 
     /** Agent chat. 32px square, IconButton corner. */
     round?: boolean;
+    schedulingBlockedReason?: string;
 };
 
-const SendButton = ({disabled, handleSubmit, channelId, repeatDisabledReason, hideSchedule = false, round = false}: SendButtonProps) => {
+const SendButton = ({disabled, handleSubmit, channelId, repeatDisabledReason, schedulingBlockedReason, hideSchedule = false, round = false}: SendButtonProps) => {
     const {formatMessage} = useIntl();
     const isScheduledPostEnabled = useSelector(isScheduledPostsEnabled) && !hideSchedule;
 
@@ -105,6 +106,7 @@ const SendButton = ({disabled, handleSubmit, channelId, repeatDisabledReason, hi
                     onSelect={handleSubmit}
                     channelId={channelId}
                     repeatDisabledReason={repeatDisabledReason}
+                    blockedReason={schedulingBlockedReason}
                 />
             }
         </div>

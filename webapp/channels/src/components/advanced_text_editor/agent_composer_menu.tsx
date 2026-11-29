@@ -36,7 +36,6 @@ type Props = {
     enableEmojiPicker: boolean;
     emojiDisabled: boolean;
     onEmoji: () => void;
-    showAttributes: boolean;
     formattingOpen: boolean;
     formattingDisabled: boolean;
     onToggleFormatting: () => void;
@@ -89,29 +88,6 @@ const hideFormattingLabel = (
         defaultMessage='Hide formatting'
         description='Menu item in the composer + menu that closes the formatting bar.'
     />
-);
-
-const attributesLabel = (
-    <FormattedMessage
-        id='post_attributes.composer.add'
-        defaultMessage='Add attributes'
-        description='Tooltip and accessible label of the button in the message composer formatting bar that opens the modal for adding attributes to the message being written. Plural noun after a verb.'
-    />
-);
-
-// compass-icons has no tag glyph. This is the same 24px outline the other
-// items use, so Add attributes lines up with Attach, Emoji, and formatting.
-const TagOutlineIcon = ({size, color}: {size?: number | string; color?: string}) => (
-    <svg
-        xmlns='http://www.w3.org/2000/svg'
-        width={size || '1em'}
-        height={size || '1em'}
-        fill={color || 'currentColor'}
-        viewBox='0 0 24 24'
-        aria-hidden={true}
-    >
-        <path d='M21.41 11.58L12.41 2.58A2 2 0 0 0 11 2H4A2 2 0 0 0 2 4V11A2 2 0 0 0 2.59 12.42L11.59 21.42A2 2 0 0 0 13 22A2 2 0 0 0 14.41 21.41L21.41 14.41A2 2 0 0 0 22 13A2 2 0 0 0 21.41 11.58M13 20L4 11V4H11L20 13M6.5 5A1.5 1.5 0 1 1 5 6.5A1.5 1.5 0 0 1 6.5 5Z'/>
-    </svg>
 );
 
 type AttachFilesItemProps = FirstMenuItemProps & {
@@ -223,8 +199,8 @@ const PluginUploadItem = ({method, onRun, ...otherProps}: PluginUploadItemProps)
 };
 
 /**
- * The one + on the host composer. It sits on the left. Attach, attributes,
- * and formatting are items in this menu. Emoji, message priority,
+ * The one + on the host composer. It sits on the left. Attach and
+ * formatting are items in this menu. Emoji, message priority,
  * burn-on-read, skills, and rewrite are here only while the formatting bar is
  * hidden.
  */
@@ -245,7 +221,6 @@ const AgentComposerMenuContents = ({
     enableEmojiPicker,
     emojiDisabled,
     onEmoji,
-    showAttributes,
     formattingOpen,
     formattingDisabled,
     onToggleFormatting,
@@ -260,7 +235,7 @@ const AgentComposerMenuContents = ({
     const label = formatMessage({
         id: 'textbox.agent_menu',
         defaultMessage: 'Message options',
-        description: 'Accessible name of the + button on the composer. Opens a menu of attach, attributes, and formatting. Emoji, priority, burn-on-read, skills, and rewrite join this menu while the formatting bar is hidden.',
+        description: 'Accessible name of the + button on the composer. Opens a menu of attach and formatting. Emoji, priority, burn-on-read, skills, and rewrite join this menu while the formatting bar is hidden.',
     });
     const claim = useCallback((id: string) => () => {
         claimRow(id);
@@ -313,14 +288,6 @@ const AgentComposerMenuContents = ({
                     disabled={emojiDisabled}
                     onEmoji={onEmoji}
                     onMouseEnter={claim('emoji')}
-                />
-            )}
-            {showAttributes && (
-                <Menu.Item
-                    labels={attributesLabel}
-                    leadingElement={<TagOutlineIcon size={18}/>}
-                    onMouseEnter={claim('attributes')}
-                    disabled={true}
                 />
             )}
             {priorityItem}

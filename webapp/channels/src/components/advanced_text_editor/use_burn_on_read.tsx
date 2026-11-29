@@ -34,6 +34,7 @@ import type {PostDraft} from 'types/store/draft';
  * @param focusTextbox - Callback to refocus the text editor
  * @param shouldShowPreview - Whether the preview mode is active
  * @param showIndividualCloseButton - Whether to show individual close button on label
+ * @param blockedReason - Why burn-on-read can't be turned on for this message right now; disables the button, is its tooltip, and stops anything else from turning it on
  * @param showTourTip - Whether the burn-on-read introduction may show. The composer holds it
  *   back until the + tour has been seen, so the two tips never show at once.
  * @returns Object containing label and control components, plus handlers
@@ -44,6 +45,7 @@ const useBurnOnRead = (
     focusTextbox: (keepFocus?: boolean) => void,
     shouldShowPreview: boolean,
     showIndividualCloseButton = true,
+    blockedReason?: string,
     showTourTip = true,
 ) => {
     const rootId = draft.rootId;
@@ -92,6 +94,12 @@ const useBurnOnRead = (
     const hasBurnOnReadSet = isEnabled && draft.type === PostTypes.BURN_ON_READ;
 
     const handleBurnOnReadApply = useCallback((enabled: boolean) => {
+        // Every way of turning it on goes through here, the tour tip's
+        // "Try it out" included, so a blocked message can't get it from any of them.
+        if (enabled && blockedReason) {
+            return;
+        }
+
         const updatedDraft = {
             ...draft,
             type: enabled ? PostTypes.BURN_ON_READ : undefined,
@@ -99,7 +107,7 @@ const useBurnOnRead = (
 
         handleDraftChange(updatedDraft, {instant: true});
         focusTextbox();
-    }, [draft, handleDraftChange, focusTextbox]);
+    }, [draft, handleDraftChange, focusTextbox, blockedReason]);
 
     const handleRemoveBurnOnRead = useCallback(() => {
         handleBurnOnReadApply(false);
@@ -137,6 +145,7 @@ const useBurnOnRead = (
                     onToggle={handleBurnOnReadApply}
                     disabled={shouldShowPreview}
                     durationMinutes={durationMinutes}
+                    blockedReason={blockedReason}
                 />
                 {showTourTip && (
                     <BurnOnReadTourTip
@@ -145,7 +154,7 @@ const useBurnOnRead = (
                     />
                 )}
             </div>
-        ) : undefined), [canSetBurnOnRead, hasBurnOnReadSet, handleBurnOnReadApply, shouldShowPreview, durationMinutes, showTourTip]);
+        ) : undefined), [rootId, isEnabled, allowedByPolicy, isAllowedInChannel, hasBurnOnReadSet, handleBurnOnReadApply, shouldShowPreview, durationMinutes, blockedReason, showTourTip]);
 
     return {
         labels,
@@ -155,6 +164,10 @@ const useBurnOnRead = (
         handleBurnOnReadApply,
         handleRemoveBurnOnRead,
         isBurnOnReadSendable,
+
+        // Whether this root post is set to burn-on-read, for the controls that
+        // can't be combined with it.
+        hasBurnOnReadSet: hasBurnOnReadSet && !rootId,
     };
 };
 
