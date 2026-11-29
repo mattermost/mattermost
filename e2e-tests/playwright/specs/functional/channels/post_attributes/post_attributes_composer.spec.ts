@@ -1019,7 +1019,7 @@ test('keeps burn-on-read and attributes apart', {tag: '@post_attributes'}, async
         const scope = composer.container;
 
         // * Verify burn-on-read is available while nothing is staged
-        await expect(composer.burnOnReadButton).toBeEnabled();
+        await expect(scope.locator('#burnOnReadButton')).toBeEnabled();
 
         // # Stage a value
         await stageField(page, scope, note);
@@ -1027,7 +1027,7 @@ test('keeps burn-on-read and attributes apart', {tag: '@post_attributes'}, async
         await composerInput(scope, note).press('Enter');
 
         // * Verify burn-on-read is disabled, and its tooltip says why
-        await expect(composer.burnOnReadButton).toBeDisabled();
+        await expect(scope.locator('#burnOnReadButton')).toBeDisabled();
         await scope.getByTestId('burn-on-read-blocked').hover();
         await expect(page.getByRole('tooltip', {name: /Messages with attributes can.t be burn-on-read/})).toBeVisible();
 
@@ -1035,7 +1035,7 @@ test('keeps burn-on-read and attributes apart', {tag: '@post_attributes'}, async
         await composerRemove(scope, note).click();
 
         // * Verify burn-on-read is enabled again
-        await expect(composer.burnOnReadButton).toBeEnabled();
+        await expect(scope.locator('#burnOnReadButton')).toBeEnabled();
 
         // # Turn burn-on-read on
         await composer.toggleBurnOnRead();

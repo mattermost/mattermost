@@ -9,6 +9,9 @@ interface MenuSubmenuContextType {
 
     // Composer menus opt in. Items and separators then render Compass menu rows.
     compass?: boolean;
+
+    // Rows run their click right away: the modal closes from the list click.
+    inModal?: boolean;
     addOnClosedListener: (listener: () => void) => void;
     handleClosed: () => void;
 }

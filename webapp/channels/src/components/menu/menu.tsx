@@ -156,6 +156,12 @@ type MenuProps = {
      * Positioning, keyboard movement, and close behavior stay with this menu.
      */
     compass?: boolean;
+
+    /**
+     * Keep opening as a modal on a phone although this is a compass menu.
+     * Compass menus otherwise open as popovers there.
+     */
+    mobileModal?: boolean;
 };
 
 const defaultAnchorOrigin = {vertical: 'bottom', horizontal: 'left'} as PopoverOrigin;
@@ -251,7 +257,7 @@ export function Menu(props: Props) {
 
     // Compass menus open as popovers on a phone too. Other menus open as a modal there.
     const isMobileScreen = useSelector(getIsMobileView);
-    const isMobileView = isMobileScreen && !props.menu.compass;
+    const isMobileView = isMobileScreen && (!props.menu.compass || Boolean(props.menu.mobileModal));
 
     const dispatch = useDispatch();
 
@@ -688,6 +694,7 @@ function MenuModal(props: MenuModalProps) {
     const compassContext = useMemo(() => ({
         isOpen: true,
         compass: true,
+        inModal: true,
         addOnClosedListener: () => {},
         handleClosed: () => {},
     }), []);
