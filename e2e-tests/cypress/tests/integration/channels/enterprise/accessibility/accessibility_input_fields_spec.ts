@@ -228,10 +228,10 @@ describe('Verify Accessibility Support in different input fields', () => {
 
         // * Verify the menu is named and offers Attach files
         cy.findByRole('menu', {name: 'Message options'}).should('be.visible');
-        cy.findByRole('menuitem', {name: 'Attach files'}).should('exist');
+        cy.findByRole('menuitem', {name: 'Attach files'}).should('be.visible');
 
         // # Dismiss the menu with the keyboard
-        cy.focused().type('{esc}');
+        cy.get('body').type('{esc}');
 
         // * Verify the menu is closed
         cy.findByRole('menu', {name: 'Message options'}).should('not.exist');
