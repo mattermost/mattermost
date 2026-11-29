@@ -6009,9 +6009,10 @@ components:
           type: string
           enum: [restricted_by_policy]
           description: >
-            `restricted_by_policy` when the server couldn't evaluate the
-            action and denied it to be safe; empty on an ordinary deny. Never
-            names policies, expressions or attribute values.
+            Currently never set. A decision the server couldn't evaluate is
+            returned as an ordinary deny (`allowed` false, `evaluated` true).
+            `restricted_by_policy` is reserved as a generic denial reason; a
+            reason never names policies, expressions or attribute values.
     ActionSearchResult:
       type: object
       required:
