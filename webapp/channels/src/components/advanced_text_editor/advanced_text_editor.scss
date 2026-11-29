@@ -382,13 +382,16 @@
         }
     }
 
-    // Agent composers, wherever the host or a plugin mounts them. Empty, the box is
-    // a card inset from the screen edges, rounded and bordered all round. Once
-    // there is text or a file it runs edge to edge with square corners and no side
-    // borders. Only the empty card has side borders. The shadow lifts the box upward in both, since it sits at the
-    // bottom of the screen. A container that insets the composer has to leave that
-    // to these rules on a phone, or the box cannot reach the edges.
-    .AdvancedTextEditor--agent {
+    // Agent composers, wherever the host or a plugin mounts them. A reply composer
+    // is docked at the bottom of the screen. Empty, its box is a card inset from the
+    // edges, rounded and bordered all round. Once there is text or a file it runs
+    // edge to edge with square corners and no side borders. Only the card has side
+    // borders. The shadow lifts a docked box upward, since it sits at the bottom of
+    // the screen. Any other agent composer, such as a new chat's in the middle of
+    // the screen, stays a card with the base look whatever is typed. A container
+    // that insets a reply composer has to leave that to these rules on a phone, or
+    // the box cannot reach the edges.
+    .AdvancedTextEditor--agent.AdvancedTextEditor--reply {
         &.AdvancedTextEditor--empty {
             padding-right: var(--spacing-m);
             padding-bottom: var(--spacing-s);

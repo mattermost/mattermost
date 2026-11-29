@@ -2654,6 +2654,32 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                 expect(document.querySelector('.AdvancedTextEditor')).not.toHaveClass('AdvancedTextEditor--empty');
             });
 
+            it('marks an agent reply composer, which is docked at the bottom of a thread', () => {
+                renderWithContext(
+                    <AdvancedTextEditor
+                        {...baseProps}
+                        agentMode={true}
+                        location={Locations.RHS_COMMENT}
+                        rootId='root-post-id'
+                    />,
+                    chromeState,
+                );
+
+                expect(document.querySelector('.AdvancedTextEditor')).toHaveClass('AdvancedTextEditor--reply');
+            });
+
+            it('does not mark an agent composer that starts a post, as a new chat does, as a reply', () => {
+                renderWithContext(
+                    <AdvancedTextEditor
+                        {...baseProps}
+                        agentMode={true}
+                    />,
+                    chromeState,
+                );
+
+                expect(document.querySelector('.AdvancedTextEditor')).not.toHaveClass('AdvancedTextEditor--reply');
+            });
+
             it('does not mark a composer that is not in agent mode', () => {
                 renderWithContext(
                     <AdvancedTextEditor {...baseProps}/>,
