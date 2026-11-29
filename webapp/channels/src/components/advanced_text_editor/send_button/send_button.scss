@@ -1,7 +1,7 @@
 // Channel send uses the IconButton corner, so the split arrow and the schedule
 // chevron share that shape.
-// Agent send adds --round: 44px wide, 32px tall, same corner. The schedule
-// split is hidden there.
+// Agent send adds --round: a 32px square, same corner. The schedule split is
+// hidden there.
 .splitSendButton {
     display: flex;
     overflow: hidden;
@@ -98,13 +98,18 @@
     }
 }
 
-// Agent send is 44px wide and 32px tall, with the IconButton corner and the
-// primary fill. The paper plane's mass sits left of center; 1px brings it
-// toward the middle.
+// Agent send is a 32px square with the IconButton corner and the primary fill.
+// The paper plane's mass sits left of center; 1px brings it toward the middle.
 .splitSendButton--round {
-    width: 44px;
+    width: 32px;
     height: 32px;
     border-radius: var(--radius-s);
+
+    // No fill while disabled, so only the dimmed icon shows. Channel send keeps
+    // the base disabled fill.
+    &.disabled {
+        background: none;
+    }
 
     .SendMessageButton {
         border-radius: var(--radius-s);
