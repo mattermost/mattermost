@@ -43,7 +43,18 @@ type Props = {
     burnOnRead?: {
         on: boolean;
         disabled: boolean;
+
+        // Why it can't be turned on right now. Shown under the label.
+        blockedReason?: string;
         onToggle: () => void;
+    } | null;
+
+    // Opens the field picker from this + button. Omitted when there is nothing to add.
+    attributes?: {
+
+        // Why nothing can be added right now. Shown under the label; the row is disabled.
+        blockedReason?: string;
+        onOpen: () => void;
     } | null;
     aiActions?: Omit<React.ComponentProps<typeof AIActionsMenu>, 'embedded' | 'parentOpen'> | null;
 
@@ -73,6 +84,37 @@ const burnOnReadLabel = (
         defaultMessage='Burn-on-read'
     />
 );
+
+const attributesLabel = (
+    <FormattedMessage
+        id='post_attributes.composer.add'
+        defaultMessage='Add attributes'
+        description='Tooltip and accessible label of the button in the message composer formatting bar that opens a menu of attributes to add to the message being written. Plural noun after a verb.'
+    />
+);
+
+// compass-icons has no tag glyph. This is the same 24px outline the other
+// items use, so Add attributes lines up with Attach, Emoji, and formatting.
+const TagOutlineIcon = ({size, color}: {size?: number | string; color?: string}) => (
+    <svg
+        xmlns='http://www.w3.org/2000/svg'
+        width={size || '1em'}
+        height={size || '1em'}
+        fill={color || 'currentColor'}
+        viewBox='0 0 24 24'
+        aria-hidden={true}
+    >
+        <path d='M21.41 11.58L12.41 2.58A2 2 0 0 0 11 2H4A2 2 0 0 0 2 4V11A2 2 0 0 0 2.59 12.42L11.59 21.42A2 2 0 0 0 13 22A2 2 0 0 0 14.41 21.41L21.41 14.41A2 2 0 0 0 22 13A2 2 0 0 0 21.41 11.58M13 20L4 11V4H11L20 13M6.5 5A1.5 1.5 0 1 1 5 6.5A1.5 1.5 0 0 1 6.5 5Z'/>
+    </svg>
+);
+
+// A label with the reason it can't be used right now under it.
+const withReason = (label: ReactNode, reason?: string) => (reason ? (
+    <>
+        {label}
+        <span>{reason}</span>
+    </>
+) : label);
 
 const showFormattingLabel = (
     <FormattedMessage
@@ -128,6 +170,42 @@ const EmojiMenuItem = ({disabled, onEmoji, ...otherProps}: EmojiMenuItemProps) =
             leadingElement={<EmoticonHappyOutlineIcon size={18}/>}
             onClick={handleClick}
             disabled={disabled}
+            disableCloseOnSelect={true}
+        />
+    );
+};
+
+type AttributesMenuItemProps = FirstMenuItemProps & {
+    blockedReason?: string;
+    onOpen: () => void;
+};
+
+/**
+ * Add attributes closes the + menu, then opens the field picker from this
+ * button. It waits for the close, as Emoji does, so the picker's menu is not
+ * opened under a backdrop that is about to leave.
+ */
+const AttributesMenuItem = ({blockedReason, onOpen, ...otherProps}: AttributesMenuItemProps) => {
+    const menu = useContext(MenuContext);
+    const dispatch = useDispatch();
+
+    const handleClick = () => {
+        if (menu.close) {
+            menu.addOnClosedListener(onOpen);
+            menu.close();
+            return;
+        }
+        dispatch(closeModal(COMPOSER_PLUS_MENU_ID));
+        onOpen();
+    };
+
+    return (
+        <Menu.Item
+            {...otherProps}
+            labels={withReason(attributesLabel, blockedReason)}
+            leadingElement={<TagOutlineIcon size={18}/>}
+            onClick={handleClick}
+            disabled={Boolean(blockedReason)}
             disableCloseOnSelect={true}
         />
     );
@@ -199,8 +277,8 @@ const PluginUploadItem = ({method, onRun, ...otherProps}: PluginUploadItemProps)
 };
 
 /**
- * The one + on the host composer. It sits on the left. Attach and
- * formatting are items in this menu. Emoji, message priority,
+ * The one + on the host composer. It sits on the left. Attach, attributes,
+ * and formatting are items in this menu. Emoji, message priority,
  * burn-on-read, skills, and rewrite are here only while the formatting bar is
  * hidden.
  */
@@ -226,6 +304,7 @@ const AgentComposerMenuContents = ({
     onToggleFormatting,
     priorityItem,
     burnOnRead,
+    attributes,
     aiActions,
     onOpen,
 }: Props) => {
@@ -290,13 +369,20 @@ const AgentComposerMenuContents = ({
                     onMouseEnter={claim('emoji')}
                 />
             )}
+            {attributes && (
+                <AttributesMenuItem
+                    blockedReason={attributes.blockedReason}
+                    onOpen={attributes.onOpen}
+                    onMouseEnter={claim('attributes')}
+                />
+            )}
             {priorityItem}
             {burnOnRead && (
                 <Menu.Item
-                    labels={burnOnReadLabel}
+                    labels={withReason(burnOnReadLabel, burnOnRead.on ? undefined : burnOnRead.blockedReason)}
                     leadingElement={<FireIcon size={18}/>}
                     trailingElements={burnOnRead.on ? <CheckIcon size={18}/> : undefined}
-                    disabled={burnOnRead.disabled}
+                    disabled={burnOnRead.disabled || (!burnOnRead.on && Boolean(burnOnRead.blockedReason))}
                     onClick={burnOnRead.onToggle}
                     onMouseEnter={claim('burn-on-read')}
                 />

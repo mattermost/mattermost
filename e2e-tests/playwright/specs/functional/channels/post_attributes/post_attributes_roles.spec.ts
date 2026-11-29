@@ -12,7 +12,7 @@ import type {ChannelsPage} from '@mattermost/playwright-lib';
 import {
     addMember,
     chooseOption,
-    composerPlus,
+    openAttributesPicker,
     createField,
     deleteFields,
     enableGuestAccounts,
@@ -363,7 +363,7 @@ test('lets a guest set member and creator fields on their own post', {tag: '@pos
 
         // * Verify the picker offers the `member` and `creator` fields, and neither of the
         // levels above them
-        await composerPlus(scope).click();
+        await openAttributesPicker(scope);
         await expect(pickerItem(page, fields.member)).toBeVisible();
         await expect(pickerItem(page, fields.creator)).toBeVisible();
         await expect(pickerItem(page, fields.admin)).toHaveCount(0);
@@ -467,7 +467,7 @@ test(
                 await channelsPage.toBeVisible();
 
                 // * Verify the composer offers the ordinary field and not the `none` one
-                await composerPlus(channelsPage.centerView.postCreate.container).click();
+                await openAttributesPicker(channelsPage.centerView.postCreate.container);
                 await expect(pickerItem(page, open), `${label} is offered the ordinary field`).toBeVisible();
                 await expect(pickerItem(page, sealed), `${label} is not offered the sealed one`).toHaveCount(0);
                 await page.keyboard.press('Escape');
@@ -528,7 +528,7 @@ async function expectFieldAccess(
         expect(await writeStatus(client, postId, field), `${field.name} write`).toBe(403);
     }
 
-    await composerPlus(channelsPage.centerView.postCreate.container).click();
+    await openAttributesPicker(channelsPage.centerView.postCreate.container);
     for (const field of editable) {
         await expect(pickerItem(page, field), `${field.name} should be offered`).toBeVisible();
     }

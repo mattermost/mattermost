@@ -57,6 +57,15 @@ type Props = {
     // burn-on-read. Disables the trigger and replaces its tooltip with the
     // reason.
     disabledReason?: string;
+
+    // Draws the trigger invisible, over the box of whatever holds the picker,
+    // for a control elsewhere to open: `openMenu(id)` clicks it. The menu then
+    // opens from that box. The disabled reason is the opener's to show.
+    hidden?: boolean;
+
+    // Which edge of the trigger the menu lines up with, for an icon trigger.
+    // The composer's action row is on the right, its + menu on the left.
+    align?: 'left' | 'right';
 };
 
 const IconTrigger = Menu.createMenuIconButtonTrigger({size: 'small'});
@@ -95,6 +104,10 @@ export const SEARCH_THRESHOLD = 5;
 // and a 300px menu left-aligned to it would run off the window.
 const UPWARD_ANCHOR = {vertical: -8, horizontal: 'right'} as const;
 const UPWARD_TRANSFORM = {vertical: 'bottom', horizontal: 'right'} as const;
+
+// The same, lined up with the trigger's left edge, for a trigger on the left.
+const UPWARD_ANCHOR_LEFT = {vertical: -8, horizontal: 'left'} as const;
+const UPWARD_TRANSFORM_LEFT = {vertical: 'bottom', horizontal: 'left'} as const;
 
 function matches(field: PropertyField, term: string): boolean {
     return getPropertyFieldLabel(field).toLowerCase().includes(term) || field.name.toLowerCase().includes(term);
@@ -321,7 +334,7 @@ function LivePickerItems({store, id, dataTestId}: LiveContentProps) {
  * in the same order, which is the channel's field order, so a field found in one
  * is where the other left it.
  */
-export default function PostAttributesFieldPicker({fields, onSelect, id = 'postAttributesAdd', dataTestId = 'post-attributes-add', trigger, compact, disabledReason}: Props) {
+export default function PostAttributesFieldPicker({fields, onSelect, id = 'postAttributesAdd', dataTestId = 'post-attributes-add', trigger, compact, disabledReason, hidden = false, align = 'right'}: Props) {
     const {formatMessage} = useIntl();
     const isMobileView = useSelector(getIsMobileView);
 
@@ -359,7 +372,7 @@ export default function PostAttributesFieldPicker({fields, onSelect, id = 'postA
             id,
             dataTestId,
             as: IconTrigger,
-            class: 'control',
+            class: hidden ? 'control PostAttributesFieldPicker__trigger--hidden' : 'control',
             'aria-label': trigger.label,
             children: trigger.icon,
         };
@@ -415,13 +428,13 @@ export default function PostAttributesFieldPicker({fields, onSelect, id = 'postA
     const menu = (
         <Menu.Container
             menuButton={{...menuButton, disabled: Boolean(disabledReason)}}
-            menuButtonTooltip={trigger && !disabledReason ? {text: trigger.label} : undefined}
+            menuButtonTooltip={trigger && !disabledReason && !hidden ? {text: trigger.label} : undefined}
             menuHeader={searchBox}
 
             // An icon trigger sits in the composer's bottom action row, so the
             // menu opens upward, as the other menus in that row do.
-            anchorOrigin={trigger ? UPWARD_ANCHOR : undefined}
-            transformOrigin={trigger ? UPWARD_TRANSFORM : undefined}
+            anchorOrigin={trigger ? (align === 'left' ? UPWARD_ANCHOR_LEFT : UPWARD_ANCHOR) : undefined}
+            transformOrigin={trigger ? (align === 'left' ? UPWARD_TRANSFORM_LEFT : UPWARD_TRANSFORM) : undefined}
             menu={{
                 id: `${id}Menu`,
                 className: 'PostAttributesFieldPicker__menu',
@@ -443,7 +456,7 @@ export default function PostAttributesFieldPicker({fields, onSelect, id = 'postA
         </Menu.Container>
     );
 
-    if (!disabledReason) {
+    if (!disabledReason || hidden) {
         return menu;
     }
 

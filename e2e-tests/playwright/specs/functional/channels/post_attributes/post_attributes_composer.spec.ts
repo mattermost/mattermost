@@ -16,6 +16,7 @@ import {
     composerChips,
     composerInlineAdd,
     composerInput,
+    addAttributesRow,
     composerPlus,
     composerRemove,
     composerRest,
@@ -25,6 +26,7 @@ import {
     dropFieldUpdates,
     fieldName,
     optionId,
+    openAttributesPicker,
     pickerItem,
     purgeFields,
     sentValues,
@@ -331,7 +333,7 @@ test('keeps staged chips in the order picked and lets them be changed', {tag: '@
 
         // * Verify the chip went away and the field is offered again
         await expect(composerChip(scope, level)).toHaveCount(0);
-        await composerPlus(scope).click();
+        await openAttributesPicker(scope);
         await expect(pickerItem(page, level)).toBeVisible();
     } finally {
         await deleteFields(adminClient, created);
@@ -377,7 +379,7 @@ test('removes a staged chip and does not send its value', {tag: '@post_attribute
 
         // * Verify the chip is gone and the field is offered again
         await expect(composerChip(scope, always)).toHaveCount(0);
-        await composerPlus(scope).click();
+        await openAttributesPicker(scope);
         await expect(pickerItem(page, always)).toBeVisible();
         await page.keyboard.press('Escape');
 
@@ -395,7 +397,7 @@ test('removes a staged chip and does not send its value', {tag: '@post_attribute
 
         // * Verify the chip is gone and its field is offered again
         await expect(composerChip(scope, dropped)).toHaveCount(0);
-        await composerPlus(scope).click();
+        await openAttributesPicker(scope);
         await expect(pickerItem(page, dropped)).toBeVisible();
         await page.keyboard.press('Escape');
 
@@ -461,7 +463,7 @@ test(
             await expect(composerChips(scope)).toHaveCount(0);
 
             // # Open the picker
-            await composerPlus(scope).click();
+            await openAttributesPicker(scope);
 
             // * Verify the settable fields are offered, the always-visible one among them, and the
             // fields a member may not set, and the one nobody may, are not
@@ -535,7 +537,7 @@ test.describe('in mobile view', () => {
             const search = page.getByTestId('post-attributes-composer-add-search');
 
             // # Open the picker
-            await composerPlus(scope).click();
+            await openAttributesPicker(scope);
             await expect(search).toBeVisible();
 
             // # Tap the search box and type one field's name, key by key as a user would: the
@@ -564,7 +566,7 @@ test.describe('in mobile view', () => {
             await expect(composerChip(scope, gamma)).toBeVisible();
 
             // # Open the picker again
-            await composerPlus(scope).click();
+            await openAttributesPicker(scope);
 
             // * Verify the search starts empty, with every field not yet staged offered
             await expect(search).toHaveValue('');
@@ -612,7 +614,7 @@ test('hides both add controls when every settable field is staged', {tag: '@post
         await stageField(page, scope, one);
 
         // * Verify both add controls are there
-        await expect(composerPlus(scope)).toBeVisible();
+        await expect(composerPlus(scope)).toBeAttached();
         await expect(composerInlineAdd(scope)).toBeVisible();
 
         // # Stage the second, which is the last
@@ -1039,19 +1041,22 @@ test('keeps burn-on-read and attributes apart', {tag: '@post_attributes'}, async
         await composer.toggleBurnOnRead();
         await composer.toHaveBurnOnReadLabel();
 
-        // * Verify the `+` is disabled with its reason, and no inline add control exists to
-        // outlive it, since no chip can be staged
-        await expect(composerPlus(scope)).toBeDisabled();
-        await scope.getByTestId('post-attributes-composer-add-blocked').hover();
-        await expect(page.getByRole('tooltip', {name: /Burn-on-read messages can.t have attributes/})).toBeVisible();
+        // * Verify the + menu's Add attributes row is disabled with its reason under it, and
+        // no inline add control exists to outlive it, since no chip can be staged
+        await composer.plusButton.click();
+        await expect(addAttributesRow(scope)).toHaveAttribute('aria-disabled', 'true');
+        await expect(addAttributesRow(scope)).toContainText(/Burn-on-read messages can.t have attributes/);
         await expect(composerInlineAdd(scope)).toHaveCount(0);
+        await composer.closePlusMenu();
 
         // # Turn it off
         await composer.toggleBurnOnRead();
         await composer.toHaveNoBurnOnReadLabel();
 
-        // * Verify the `+` is enabled again
-        await expect(composerPlus(scope)).toBeEnabled();
+        // * Verify the Add attributes row is enabled again
+        await composer.plusButton.click();
+        await expect(addAttributesRow(scope)).not.toHaveAttribute('aria-disabled', 'true');
+        await composer.closePlusMenu();
 
         // # Ask the API for a burn-on-read post with values
         const townSquare = await adminClient.getChannelByName(team.id, 'town-square');
@@ -1265,7 +1270,7 @@ test('applies system fields in direct and group messages', {tag: '@post_attribut
             const scope = composer.container;
 
             // * Verify both system fields are offered
-            await composerPlus(scope).click();
+            await openAttributesPicker(scope);
             await expect(pickerItem(page, everywhere)).toBeVisible();
             await expect(pickerItem(page, note)).toBeVisible();
             await page.keyboard.press('Escape');

@@ -506,9 +506,27 @@ export function composerRemove(scope: Locator, field: PropertyField) {
     return scope.getByTestId(`post-attribute-remove-${field.name}`);
 }
 
-// The `+` in the action row, and the `Add attribute` control that follows the chips.
+// The picker's trigger. It is invisible, over the composer's + button, so it is only
+// there or not: the `Add attributes` row in the + menu is what a person uses.
 export function composerPlus(scope: Locator) {
     return scope.getByTestId('post-attributes-composer-add');
+}
+
+// The `Add attributes` row of the composer's + menu, once that menu is open.
+export function addAttributesRow(scope: Locator) {
+    return scope.page().getByRole('menuitem', {name: /^Add attributes/});
+}
+
+/**
+ * Opens the + menu if it is closed, and chooses `Add attributes`, which opens the
+ * picker from the + button.
+ */
+export async function openAttributesPicker(scope: Locator) {
+    const plus = scope.getByTestId('agent-composer-menu-button');
+    if ((await plus.getAttribute('aria-expanded')) !== 'true') {
+        await plus.click();
+    }
+    await addAttributesRow(scope).click();
 }
 
 export function composerInlineAdd(scope: Locator) {
@@ -521,12 +539,12 @@ export function pickerItem(page: Page, field: PropertyField) {
 }
 
 /**
- * Stages a field by opening the `+` in the action row and choosing it from the
- * picker. A select field's value menu opens by itself afterwards, and a text or user
+ * Stages a field by opening the picker from the + menu's `Add attributes` row and
+ * choosing it from the picker. A select field's value menu opens by itself afterwards, and a text or user
  * field's control takes focus.
  */
 export async function stageField(page: Page, scope: Locator, field: PropertyField) {
-    await composerPlus(scope).click();
+    await openAttributesPicker(scope);
     await pickerItem(page, field).click();
 }
 

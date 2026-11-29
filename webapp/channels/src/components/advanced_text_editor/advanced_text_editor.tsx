@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import classNames from 'classnames';
-import React, {Fragment, useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import React, {Fragment, useCallback, useEffect, useId, useMemo, useRef, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
@@ -43,6 +43,7 @@ import {
     DropOverlayIdCreatePost,
     DropOverlayIdEditPost, FileUploadOverlay,
 } from 'components/file_upload_overlay/file_upload_overlay';
+import {openMenu} from 'components/menu';
 import PostAttributesComposer from 'components/post_attributes/post_attributes_composer';
 import {useComposerAttributes} from 'components/post_attributes/use_composer_attributes';
 import {useStagedPostAttributes} from 'components/post_attributes/use_staged_post_attributes';
@@ -324,6 +325,7 @@ const AdvancedTextEditor = ({
     }, [currentUserId, dispatch]);
 
     const [plusButtonWrapper, setPlusButtonWrapper] = useState<HTMLDivElement | null>(null);
+    const attributesPickerId = `postAttributesButton-${useId()}`;
     const editorActionsRef = useRef<HTMLDivElement>(null);
     const editorBodyRef = useRef<HTMLDivElement>(null);
     const textboxRef = useRef<TextboxClass>(null);
@@ -1150,6 +1152,9 @@ const AdvancedTextEditor = ({
             {fileUploadJSX}
         </div>
     );
+    // The field picker is opened from the + menu's Add attributes row. Its trigger
+    // sits over the + button, invisible, so the picker's menu opens from there.
+    const showAttributes = postAttributesEnabled && !isInEditMode && !hideAttributes && composerAttributes.addable.length > 0;
     const showComposerPlusTour = showPlus && location === Locations.CENTER && !isInEditMode && !showSendTutorialTip && !hasSeenComposerPlusTour;
     const plusButton = showPlusButton && (
         <div
@@ -1179,11 +1184,25 @@ const AdvancedTextEditor = ({
                 burnOnRead={!showFormattingBar && !hideBurnOnRead && !isInEditMode && canSetBurnOnRead ? {
                     on: hasBurnOnReadSet,
                     disabled: showPreview,
+                    blockedReason: burnOnReadBlockedReason,
                     onToggle: () => handleBurnOnReadApply(!hasBurnOnReadSet),
+                } : null}
+                attributes={showAttributes ? {
+                    blockedReason: addAttributesBlockedReason,
+                    onOpen: () => openMenu(attributesPickerId),
                 } : null}
                 aiActions={controlsInToolbar ? null : aiActionsProps}
                 onOpen={showComposerPlusTour ? dismissComposerPlusTour : undefined}
             />
+            {showAttributes && (
+                <PostAttributesButton
+                    id={attributesPickerId}
+                    hidden={true}
+                    fields={composerAttributes.addable}
+                    onSelect={stagedAttributes.add}
+                    disabledReason={addAttributesBlockedReason}
+                />
+            )}
             {priorityMenuPopover}
             {rewritePopover}
         </div>
@@ -1194,13 +1213,6 @@ const AdvancedTextEditor = ({
             className={agentMode ? 'AdvancedTextEditor__send' : undefined}
             placement='bottom'
         >
-            {postAttributesEnabled && !isInEditMode && !hideAttributes && (
-                <PostAttributesButton
-                    fields={composerAttributes.addable}
-                    onSelect={stagedAttributes.add}
-                    disabledReason={addAttributesBlockedReason}
-                />
-            )}
             {sendControl}
         </TexteditorActions>
     );

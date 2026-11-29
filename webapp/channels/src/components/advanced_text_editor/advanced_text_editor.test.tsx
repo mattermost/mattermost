@@ -213,6 +213,14 @@ const baseProps = {
     replyToLastPost: jest.fn(),
 };
 
+// Opens the field picker from the + menu's Add attributes row. Both composers
+// can be mounted at once, hence the index.
+async function openAttributesPicker(composerIndex = 0) {
+    await userEvent.click(screen.getAllByRole('button', {name: 'Message options'})[composerIndex]);
+    await userEvent.click(await screen.findByRole('menuitem', {name: 'Add attributes'}));
+    await screen.findByRole('menu', {name: 'Add an attribute'});
+}
+
 describe('components/avanced_text_editor/advanced_text_editor', () => {
     describe('messageUsesFullWidth', () => {
         it('keeps a short line beside the plus', () => {
@@ -1266,7 +1274,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             await userEvent.click(screen.getByRole('button', {name: 'Message options'}));
         };
 
-        it('keeps attributes out of the plus menu, which offers formatting', async () => {
+        it('omits Add attributes when no attribute can be added, and offers formatting', async () => {
             renderWithContext(
                 <AdvancedTextEditor
                     {...baseProps}
@@ -1276,7 +1284,6 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
 
             await openMenu();
 
-            // The attributes control is the button beside send, not a row here.
             expect(screen.queryByRole('menuitem', {name: 'Add attributes'})).not.toBeInTheDocument();
             expect(screen.getByRole('menuitem', {name: 'Hide formatting'})).toBeInTheDocument();
         });
@@ -1663,13 +1670,13 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         // One field the user can still add, which is what puts the `+` on screen.
         const flagOn = withFields([priorityField]);
 
-        // Picks a field from the `+` in a composer's action row. Both composers
+        // Picks a field from the + menu's Add attributes row. Both composers
         // can be mounted at once, hence the index. An option field's chip opens
         // its value menu; the first option is picked there, because closing it
         // empty would un-stage the field, and the next step starts from a clean
         // page.
         async function pickFromActionRow(fieldName: string, composerIndex = 0) {
-            await userEvent.click(screen.getAllByTestId('post-attributes-composer-add')[composerIndex]);
+            await openAttributesPicker(composerIndex);
             await userEvent.click(screen.getByTestId(`post-attribute-add-${fieldName}`));
             await waitFor(() => expect(screen.getAllByTestId(`post-attribute-chip-${fieldName}`)).toHaveLength(composerIndex + 1));
 
@@ -1750,7 +1757,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             expect(screen.queryByTestId('post-attributes-composer-add')).not.toBeInTheDocument();
         });
 
-        it('sits just before the send button', () => {
+        it('is a row in the plus menu, not a button beside send', async () => {
             renderWithContext(
                 <AdvancedTextEditor
                     {...baseProps}
@@ -1758,10 +1765,11 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                 flagOn,
             );
 
-            const add = screen.getByLabelText('Add attributes');
-            const send = screen.getByTestId('SendMessageButton');
+            expect(screen.queryByRole('button', {name: 'Add attributes'})).not.toBeInTheDocument();
 
-            expect(add.compareDocumentPosition(send) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+            await userEvent.click(screen.getByRole('button', {name: 'Message options'}));
+
+            expect(await screen.findByRole('menuitem', {name: 'Add attributes'})).toBeInTheDocument();
         });
 
         it('opens the field picker, and picking a field stages its chip', async () => {
@@ -1774,11 +1782,9 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                 withFields([priorityField, spareField]),
             );
 
-            const add = screen.getByTestId('post-attributes-composer-add');
-            expect(add).not.toHaveAttribute('aria-disabled');
             expect(screen.queryByTestId('post-attribute-chip-priority')).not.toBeInTheDocument();
 
-            await userEvent.click(add);
+            await openAttributesPicker();
 
             expect(screen.getByRole('menu', {name: 'Add an attribute'})).toBeInTheDocument();
             await userEvent.click(screen.getByTestId('post-attribute-add-priority'));
@@ -1819,7 +1825,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             expect(screen.queryByTestId('post-attributes-add')).not.toBeInTheDocument();
             await pickFromActionRow('priority');
 
-            await userEvent.click(screen.getByTestId('post-attributes-composer-add'));
+            await openAttributesPicker();
             const fromButton = screen.getAllByRole('menuitem').map((item) => item.getAttribute('data-testid'));
             await userEvent.keyboard('{Escape}');
             await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
@@ -1854,7 +1860,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             expect(screen.queryByTestId('post-attributes-composer')).not.toBeInTheDocument();
             expect(screen.queryByTestId('post-attribute-chip-classification')).not.toBeInTheDocument();
 
-            await userEvent.click(screen.getByTestId('post-attributes-composer-add'));
+            await openAttributesPicker();
             await userEvent.click(screen.getByTestId('post-attribute-add-classification'));
             await waitFor(() => expect(screen.getByTestId('post-attribute-chip-classification')).toBeInTheDocument());
 
@@ -2844,7 +2850,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         // `classification` is declared `always`, and is still only staged by
         // picking it from the `+` in the action row, like any other field.
         async function stageClassification() {
-            await userEvent.click(screen.getByTestId('post-attributes-composer-add'));
+            await openAttributesPicker();
             await userEvent.click(screen.getByTestId('post-attribute-add-classification'));
             await userEvent.click(await screen.findByRole('menuitemradio', {name: /^SECRET/}));
             await waitFor(() => expect(screen.getByTestId('post-attribute-trigger-classification')).toHaveTextContent('SECRET'));
@@ -3212,7 +3218,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                 );
 
                 // The value menu opens on the pick; nothing is chosen yet.
-                await userEvent.click(screen.getByTestId('post-attributes-composer-add'));
+                await openAttributesPicker();
                 await userEvent.click(screen.getByTestId('post-attribute-add-priority'));
                 await screen.findByRole('menuitemradio', {name: /^SECRET/});
 
@@ -3230,22 +3236,22 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
 
                 await userEvent.click(burnOnReadButton());
 
-                const add = screen.getByTestId('post-attributes-composer-add');
-                await waitFor(() => expect(add).toBeDisabled());
+                await userEvent.click(screen.getByRole('button', {name: 'Message options'}));
+                const blocked = await screen.findByRole('menuitem', {name: /Add attributes/});
+                expect(blocked).toHaveAttribute('aria-disabled', 'true');
+                expect(within(blocked).getByText('Burn-on-read messages can’t have attributes')).toBeInTheDocument();
 
-                await userEvent.hover(screen.getByTestId('post-attributes-composer-add-blocked'));
-
-                // Another control's tooltip may still be open from the click before.
-                expect((await screen.findByText('Burn-on-read messages can’t have attributes')).closest('[role="tooltip"]')).not.toBeNull();
-
-                await userEvent.click(add);
-                expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+                await userEvent.click(blocked);
+                expect(screen.queryByRole('menu', {name: 'Add an attribute'})).not.toBeInTheDocument();
                 expect(screen.queryByTestId('post-attribute-chip-classification')).not.toBeInTheDocument();
 
+                await userEvent.keyboard('{Escape}');
+                await waitFor(() => expect(screen.queryByRole('menuitem', {name: /Add attributes/})).not.toBeInTheDocument());
                 await userEvent.click(burnOnReadButton());
 
-                await waitFor(() => expect(screen.getByTestId('post-attributes-composer-add')).toBeEnabled());
-                expect(screen.queryByTestId('post-attributes-composer-add-blocked')).not.toBeInTheDocument();
+                await userEvent.click(screen.getByRole('button', {name: 'Message options'}));
+                const enabled = await screen.findByRole('menuitem', {name: 'Add attributes'});
+                expect(enabled).not.toHaveAttribute('aria-disabled', 'true');
             });
 
             it('leaves adding attributes alone when burn-on-read is not available', async () => {
