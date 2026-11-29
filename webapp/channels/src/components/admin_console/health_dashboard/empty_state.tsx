@@ -46,7 +46,7 @@ export const TabEmptyState = ({tab, muted}: {tab: HealthFindingTab; muted: numbe
                 description={
                     <FormattedMessage
                         id='admin.health_dashboard.empty_tab.muted_body'
-                        defaultMessage='Muted findings are still checked but hidden from this list. Open Muted to review or unmute them.'
+                        defaultMessage='Muted findings are still checked but hidden from this list. Open Muted to review them.'
                     />
                 }
             />
