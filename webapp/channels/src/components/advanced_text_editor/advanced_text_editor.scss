@@ -331,6 +331,23 @@
         .AdvancedTextEditor {
             padding: 0;
 
+            // On a phone the box runs edge to edge: square corners and no side
+            // borders, the same as before the rounded box.
+            &__body {
+                border-radius: 0;
+                border-right: none;
+                border-left: none;
+
+                &:focus-visible,
+                &:focus-within,
+                &:focus-visible:hover,
+                &:focus-within:hover,
+                &:hover {
+                    border-right: none;
+                    border-left: none;
+                }
+            }
+
             .ThreadViewer & {
                 .msg-typing:empty {
                     display: none;
