@@ -103,11 +103,8 @@ export function exportUpgradePathProjectSelection(): void {
  * predates the setting.
  */
 export function installedRestrictUnauthenticatedWebappPlugins(): boolean {
-    if (!process.env[UPGRADE_FROM_SERVER_IMAGE_ENV]?.trim()) {
+    if (!process.env[UPGRADE_FROM_SERVER_IMAGE_ENV]?.trim() || !fs.existsSync(BASELINE_PATH)) {
         return true;
-    }
-    if (!fs.existsSync(BASELINE_PATH)) {
-        throw new Error(chalk.red(`${BASELINE_PATH} not found — did the upgrade-from project run first?`));
     }
     const fromValue = JSON.parse(fs.readFileSync(BASELINE_PATH, 'utf-8')).restrictUnauthenticatedWebappPlugins;
     return typeof fromValue === 'boolean' ? fromValue : false;
