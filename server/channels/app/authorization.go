@@ -996,10 +996,9 @@ func (a *App) hasPropertyFieldScopeAccess(rctx request.CTX, userID string, field
 // Returns true if allowed (or if ABAC is not active), false if denied.
 //
 // The decision is cached under the subject accessSubjectRefFor picks: the session when
-// userID is the session's user, otherwise the user. roles is not part of that key, and the
-// subject is built from the session's roles or the user's stored roles, not from roles.
-// Callers must therefore pass the session's roles for the session's user, or the user's
-// stored roles otherwise, or the cached and evaluated subjects would disagree.
+// userID is the session's user, otherwise the user. The evaluated subject is built from
+// that session's roles or the user's stored roles, so the cached and evaluated subjects
+// always match. roles is not read; it stays in the signature for existing callers.
 func (a *App) HasPermissionToChannelAction(rctx request.CTX, userID string, roles string, channelID string, action string) bool {
 	// Read access has one enforcement path, with its own gates (DM/GM exemption, governance)
 	// and the decision cache. Evaluating it here instead could disagree with what is enforced.
