@@ -327,12 +327,17 @@
 }
 
 @media screen and (max-width: 768px) {
-    #post-create {
-        .AdvancedTextEditor {
-            padding: 0;
+    // On a phone the channel and thread reply composers run edge to edge: the
+    // container and the box have square corners, and the box has no side borders.
+    #post-create,
+    .sidebar--right .post-create__container,
+    .ThreadViewer .post-create__container {
+        border-radius: 0;
 
-            // On a phone the box runs edge to edge: square corners and no side
-            // borders, the same as before the rounded box.
+        .AdvancedTextEditor {
+            padding-right: 0;
+            padding-left: 0;
+
             &__body {
                 border-radius: 0;
                 border-right: none;
@@ -347,6 +352,12 @@
                     border-left: none;
                 }
             }
+        }
+    }
+
+    #post-create {
+        .AdvancedTextEditor {
+            padding: 0;
 
             .ThreadViewer & {
                 .msg-typing:empty {

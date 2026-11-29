@@ -221,7 +221,9 @@ export function Menu(props: Props) {
     const {closeMenuOnTab = true} = props;
     const theme = useSelector(getTheme);
 
-    const isMobileView = useSelector(getIsMobileView);
+    // Compass menus open as popovers on a phone too. Other menus open as a modal there.
+    const isMobileScreen = useSelector(getIsMobileView);
+    const isMobileView = isMobileScreen && !props.menu.compass;
 
     const dispatch = useDispatch();
 
@@ -406,7 +408,7 @@ export function Menu(props: Props) {
             </MenuButtonComponent>
         );
 
-        if (props.menuButtonTooltip && props.menuButtonTooltip.text && !isMobileView) {
+        if (props.menuButtonTooltip && props.menuButtonTooltip.text && !isMobileScreen) {
             return (
                 <WithTooltip
                     title={props.menuButtonTooltip.text}

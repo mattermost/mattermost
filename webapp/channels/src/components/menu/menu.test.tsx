@@ -336,6 +336,34 @@ describe('Menu in mobile view', () => {
         expect(onItemClick).toHaveBeenCalledTimes(1);
         expect(menuModal()).toBeVisible();
     });
+
+    test('a compass menu opens as a popover, not a modal', async () => {
+        renderWithContext(
+            <>
+                <Menu
+                    menu={{id: 'CompassMenu', compass: true, 'aria-label': 'compass menu'}}
+                    menuButton={{
+                        id: 'CompassMenu-Button',
+                        'aria-label': 'compass menu button',
+                        children: <DotsVerticalIcon size={16}/>,
+                    }}
+                >
+                    <MenuItem
+                        labels={<span>{'Item 1'}</span>}
+                        onClick={onItemClick}
+                    />
+                </Menu>
+                <ModalController/>
+            </>,
+            mobileState,
+        );
+
+        await userEvent.click(screen.getByLabelText('compass menu button'));
+
+        expect(screen.getByText('Item 1')).toBeVisible();
+        expect(menuModal()).toBeNull();
+        expect(document.querySelector('.menu_menuStyled')).toBeInTheDocument();
+    });
 });
 
 /**

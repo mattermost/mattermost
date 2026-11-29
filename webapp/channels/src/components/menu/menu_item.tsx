@@ -202,9 +202,10 @@ export const MenuItem = forwardRef<HTMLLIElement, Props>((props, ref) => {
                 lastHandledEventRef.current = event.nativeEvent;
 
                 // Execute immediately when the menu isn't closing on select
-                // (mobile modal, checkbox/radio, or disableCloseOnSelect).
+                // (mobile modal, checkbox/radio, or disableCloseOnSelect). Compass menus
+                // are popovers on a phone as well, so they close like on desktop.
                 // Otherwise defer to after the close animation.
-                if (isMobileView || isRoleCheckboxOrRadio(role) || disableCloseOnSelect) {
+                if ((isMobileView && !menuContext.compass) || isRoleCheckboxOrRadio(role) || disableCloseOnSelect) {
                     onClick(event as MouseEvent<HTMLLIElement>);
                 } else {
                     // Clone the event since we delay the click handler until after the menu has closed.
