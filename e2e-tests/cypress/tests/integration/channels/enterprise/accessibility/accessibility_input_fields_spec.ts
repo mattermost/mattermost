@@ -216,6 +216,27 @@ describe('Verify Accessibility Support in different input fields', () => {
         cy.findByTestId('SendMessageButton').should('be.focused');
     });
 
+    it('Verify Accessibility Support in the composer + menu', () => {
+        // # Wait till page is loaded
+        cy.uiGetPostTextBox().clear();
+
+        // * Verify the emoji button is in the open formatting bar and takes focus there
+        cy.get('#emojiPickerButton').should('have.attr', 'aria-label', 'select an emoji').focus().should('be.focused');
+
+        // # Open the + menu from the keyboard
+        cy.get('#agentComposerMenuButton').focus().should('be.focused').type('{enter}');
+
+        // * Verify the menu is named and offers Attach files
+        cy.findByRole('menu', {name: 'Message options'}).should('be.visible');
+        cy.findByRole('menuitem', {name: 'Attach files'}).should('exist');
+
+        // # Dismiss the menu with the keyboard
+        cy.focused().type('{esc}');
+
+        // * Verify the menu is closed
+        cy.findByRole('menu', {name: 'Message options'}).should('not.exist');
+    });
+
     it('MM-T1490 Verify Accessibility Support in RHS Input', () => {
         // # Wait till page is loaded
         cy.uiGetPostTextBox().clear();

@@ -389,11 +389,15 @@ test.describe('System Console > Self-Deleting Messages', () => {
 
         // * Verify burn-on-read is available: the formatting-bar button, or the + menu row when that bar is hidden
         const composer = page.locator('#create_post');
-        const barButton = composer.locator('#burnOnReadButton');
-        if (await barButton.count()) {
-            await expect(barButton).toBeVisible();
+        const plusButton = composer.getByTestId('agent-composer-menu-button');
+
+        // The composer renders the + button and the formatting bar together, so once the
+        // + button is up the bar is either present or it is not.
+        await expect(plusButton).toBeVisible();
+        if (await composer.getByTestId('formattingBarContainer').count()) {
+            await expect(composer.locator('#burnOnReadButton')).toBeVisible();
         } else {
-            await composer.getByTestId('agent-composer-menu-button').click();
+            await plusButton.click();
             await expect(page.getByRole('menuitem', {name: 'Burn-on-read'})).toBeVisible({timeout: 10000});
         }
     });
@@ -452,8 +456,13 @@ test.describe('System Console > Self-Deleting Messages', () => {
 
         // * Verify neither the formatting bar nor the + menu offers burn-on-read
         const composer = page.locator('#create_post');
+        const plusButton = composer.getByTestId('agent-composer-menu-button');
+
+        // Wait for the composer first, so the absence checks below are not true only because
+        // nothing has rendered yet.
+        await expect(plusButton).toBeVisible();
         await expect(composer.locator('#burnOnReadButton')).toHaveCount(0);
-        await composer.getByTestId('agent-composer-menu-button').click();
+        await plusButton.click();
         await expect(page.getByRole('menu', {name: 'Message options'})).toBeVisible();
         await expect(page.getByRole('menuitem', {name: 'Burn-on-read'})).toHaveCount(0);
     });
