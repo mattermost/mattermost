@@ -556,3 +556,41 @@ describe('Menu — isMenuOpen control transition matrix', () => {
         });
     });
 });
+
+describe('Menu — above-trigger margin', () => {
+    const renderUpwardMenu = (compass: boolean) => {
+        renderWithContext(
+            <Menu
+                menuButton={{
+                    id: 'upward-menu-button',
+                    'aria-label': 'upward menu button',
+                    children: 'Open',
+                }}
+                menu={{
+                    id: 'upward-menu',
+                    'aria-label': 'upward menu',
+                    compass,
+                }}
+                anchorOrigin={{vertical: 'top', horizontal: 'left'}}
+                transformOrigin={{vertical: 'bottom', horizontal: 'left'}}
+            >
+                <MenuItem labels={<span>{'Item'}</span>}/>
+            </Menu>,
+        );
+    };
+
+    test('a compass menu that opens above its trigger gets the above class', async () => {
+        renderUpwardMenu(true);
+        await userEvent.click(screen.getByLabelText('upward menu button'));
+
+        expect(document.querySelector('.menu_menuStyled')).toHaveClass('menu_menuStyled--above');
+    });
+
+    test('a menu that is not compass keeps the shared margin even when it opens above its trigger', async () => {
+        renderUpwardMenu(false);
+        await userEvent.click(screen.getByLabelText('upward menu button'));
+
+        expect(document.querySelector('.menu_menuStyled')).toBeInTheDocument();
+        expect(document.querySelector('.menu_menuStyled')).not.toHaveClass('menu_menuStyled--above');
+    });
+});

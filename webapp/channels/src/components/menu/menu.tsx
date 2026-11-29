@@ -440,9 +440,10 @@ export function Menu(props: Props) {
     }, [compassExited, providerValue]);
 
     // The shared paper margin offsets menus that open below the trigger.
-    // These origins open above it, and the above class reverses that margin
-    // so the menu sits 4px clear of the button.
-    const opensAboveTrigger = anchorOrigin.vertical === 'top' && transformOrigin.vertical === 'bottom';
+    // Compass menus that open above it get the above class, which reverses
+    // that margin so the menu sits 4px clear of the button. Other menus keep
+    // the shared margin.
+    const opensAboveTrigger = compass && anchorOrigin.vertical === 'top' && transformOrigin.vertical === 'bottom';
 
     if (isMobileView) {
         // In mobile view, the menu is rendered as a modal
