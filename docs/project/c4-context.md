@@ -1,24 +1,19 @@
 # Diagrama C4 · Nivel 1 (contexto)
 
-Este diagrama presenta el contexto actual de Mattermost como parte del análisis del proyecto del equipo Foo.
-
-La vista se centra en el sistema, sus principales usuarios y sus interacciones generales. El alcance de la mejora de búsquedas recientes se documenta por separado en el [README](../../README.md#alcance).
+Esta vista sitúa la mejora de búsquedas recientes en Mattermost, el sistema que el miembro del equipo usa para colaborar y buscar mensajes y archivos. El administrador instala y configura la instancia autoalojada.
 
 ```mermaid
-C4Context
-  title Mattermost: contexto actual (C4 nivel 1)
+flowchart TB
+  accTitle: Mattermost · Nivel 1: contexto del sistema
+  classDef person fill:#08427b,stroke:#052e56,color:#fff
+  classDef system fill:#2168a8,stroke:#1d4f7a,color:#fff
 
-  Person(miembro, "Miembro del equipo", "Se comunica y colabora con otros miembros del equipo.")
-  Person(admin, "Administrador", "Instala y configura la instancia autoalojada del equipo.")
+  miembro["<b>Miembro del equipo</b><br/>[Persona]"]:::person
+  admin["<b>Administrador</b><br/>[Persona]"]:::person
+  mattermost["<b>Mattermost</b><br/>[Sistema de software]<br/>Plataforma de colaboración con canales, mensajes y búsqueda"]:::system
 
-  System(mattermost, "Mattermost", "Plataforma de comunicación y colaboración con canales, mensajes, hilos y búsqueda.")
-
-  Rel(miembro, mattermost, "Participa en canales, envía mensajes y busca información")
-  Rel(admin, mattermost, "Administra y configura la instancia")
-
-  UpdateRelStyle(miembro, mattermost, $offsetX="-150", $offsetY="-30")
-  UpdateRelStyle(admin, mattermost, $offsetX="40", $offsetY="-10")
-  UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="1")
+  miembro -->|"Colabora en canales y busca mensajes y archivos"| mattermost
+  admin -->|"Instala y configura la instancia autoalojada"| mattermost
 ```
 
 ## Elementos
@@ -33,11 +28,7 @@ C4Context
 
 | Origen | Destino | Descripción |
 |---|---|---|
-| Miembro del equipo | Mattermost | Participa en canales, envía mensajes y busca información. |
+| Miembro del equipo | Mattermost | Colabora en canales, busca mensajes y archivos, y puede reutilizar o eliminar entradas de su historial de búsqueda. |
 | Administrador | Mattermost | Administra y configura la instancia. |
 
-## Alcance de esta vista
-
-Mattermost se representa como un único sistema. Esta vista se limita a las relaciones con el miembro del equipo y el administrador; no detalla integraciones externas ni la estructura interna de aplicaciones, componentes o almacenamiento. Tampoco representa cambios futuros de la funcionalidad de búsquedas recientes.
-
-[Volver al README](../../README.md#diagrama-de-arquitectura-c4)
+[Nivel 2 · Contenedores](c4-container.md) · [Índice C4](../../README.md#diagrama-de-arquitectura-c4)

@@ -45,31 +45,31 @@ La implementación se limita a la aplicación web y los cambios necesarios en el
 
 ## Diagrama de arquitectura C4
 
-Como parte del análisis inicial se incluye un **diagrama C4 de Nivel 1 - System Context** que representa el contexto actual de Mattermost y sus interacciones con el miembro del equipo y el administrador.
-
-El diagrama describe el sistema de forma general. El alcance de la mejora de búsquedas recientes y los cambios previstos en interfaz, lógica de aplicación y persistencia se documentan en la sección de alcance.
+El modelo C4 parte del contexto de Mattermost y detalla la implementación de búsquedas recientes en este fork.
 
 <!-- Fuente: docs/project/c4-context.md. Si cambia el diagrama, actualizar ambos. -->
 ```mermaid
-C4Context
-  title Mattermost: contexto actual (C4 nivel 1)
+flowchart TB
+  accTitle: Mattermost · Nivel 1: contexto del sistema
+  classDef person fill:#08427b,stroke:#052e56,color:#fff
+  classDef system fill:#2168a8,stroke:#1d4f7a,color:#fff
 
-  Person(miembro, "Miembro del equipo", "Se comunica y colabora con otros miembros del equipo.")
-  Person(admin, "Administrador", "Instala y configura la instancia autoalojada del equipo.")
+  miembro["<b>Miembro del equipo</b><br/>[Persona]"]:::person
+  admin["<b>Administrador</b><br/>[Persona]"]:::person
+  mattermost["<b>Mattermost</b><br/>[Sistema de software]<br/>Plataforma de colaboración con canales, mensajes y búsqueda"]:::system
 
-  System(mattermost, "Mattermost", "Plataforma de comunicación y colaboración con canales, mensajes, hilos y búsqueda.")
-
-  Rel(miembro, mattermost, "Participa en canales, envía mensajes y busca información")
-  Rel(admin, mattermost, "Administra y configura la instancia")
-
-  UpdateRelStyle(miembro, mattermost, $offsetX="-150", $offsetY="-30")
-  UpdateRelStyle(admin, mattermost, $offsetX="40", $offsetY="-10")
-  UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="1")
+  miembro -->|"Colabora en canales y busca mensajes y archivos"| mattermost
+  admin -->|"Instala y configura la instancia autoalojada"| mattermost
 ```
 
-El detalle de cada elemento y relación, junto con el alcance de esta vista, está en [`docs/project/c4-context.md`](docs/project/c4-context.md).
+| Nivel | Vista |
+|---|---|
+| 1 · Contexto | [Mattermost, el miembro del equipo y el administrador](docs/project/c4-context.md) |
+| 2 · Contenedores | [Webapp, servidor Go y PostgreSQL](docs/project/c4-container.md) |
+| 3 · Componentes | [Panel y estado web, API, lógica de aplicación y persistencia](docs/project/c4-component.md) |
+| 4 · Código | [Implementación de `SqlRecentSearchStore` y esquema SQL](docs/project/c4-code.md) |
 
-La vista de nivel 2 (contenedores) de la mejora de búsquedas recientes, con la webapp, el servidor y PostgreSQL, está en [`docs/project/c4-container.md`](docs/project/c4-container.md). Los archivos de instrucciones usados con herramientas de IA durante la implementación están en [`docs/project/ai/`](docs/project/ai/README.md).
+Los archivos de instrucciones usados con herramientas de IA durante la implementación están en [`docs/project/ai/`](docs/project/ai/README.md).
 
 # Readme de upstream
 
