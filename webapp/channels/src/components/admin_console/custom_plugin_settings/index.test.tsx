@@ -7,6 +7,7 @@ import type {match} from 'react-router-dom';
 
 import type {CloudState} from '@mattermost/types/cloud';
 import type {ExperimentalSettings, LogSettings, PluginSettings} from '@mattermost/types/config';
+import type {PluginSetting} from '@mattermost/types/plugins';
 
 import {Client4} from 'mattermost-redux/client';
 import PluginState from 'mattermost-redux/constants/plugins';
@@ -16,6 +17,13 @@ import CustomPluginSettings from 'components/admin_console/custom_plugin_setting
 import {screen, renderWithContext, waitFor} from 'tests/react_testing_utils';
 
 Client4.setUrl('http://localhost:8065');
+
+jest.mock('mattermost-redux/actions/admin', () => ({
+    ...jest.requireActual('mattermost-redux/actions/admin'),
+    getPlugins: jest.fn(() => ({type: 'MOCK_GET_PLUGINS'})),
+}));
+
+const mockGetPlugins = jest.requireMock('mattermost-redux/actions/admin').getPlugins as jest.Mock;
 
 describe('custom plugin sections and settings', () => {
     let pluginStatusesResponse: unknown[];
@@ -1241,6 +1249,82 @@ describe('custom plugin sections and settings', () => {
 
             expect(screen.getByTestId('PluginSettings.PluginStates.testplugin.Enable-button')).toBeInTheDocument();
             expect(screen.queryByText(addOnBannerText)).not.toBeInTheDocument();
+        });
+    });
+
+    describe('plugin version changes', () => {
+        const status = (version: string) => ({
+            id: 'testplugin',
+            name: 'testplugin',
+            description: '',
+            version,
+            active: true,
+            state: PluginState.PLUGIN_STATE_RUNNING,
+            instances: [],
+        });
+
+        const stateWith = (manifestVersion: string, statusVersion: string, settings: Array<Partial<PluginSetting>> = []) => ({
+            entities: {
+                admin: {
+                    plugins: {
+                        testplugin: {...plugin, version: manifestVersion, settings_schema: {...plugin.settings_schema, settings}},
+                    },
+                    pluginStatuses: {testplugin: status(statusVersion)},
+                },
+            },
+        });
+
+        beforeEach(() => {
+            mockGetPlugins.mockClear();
+        });
+
+        it('refetches the manifests when the running version differs from the loaded manifest', () => {
+            renderWithContext(
+                <CustomPluginSettings
+                    {...baseProps}
+                    patchConfig={jest.fn()}
+                />,
+                stateWith('1.0.0', '2.0.0'),
+            );
+
+            expect(mockGetPlugins).toHaveBeenCalledTimes(1);
+        });
+
+        it('does not refetch the manifests when the versions match', () => {
+            renderWithContext(
+                <CustomPluginSettings
+                    {...baseProps}
+                    patchConfig={jest.fn()}
+                />,
+                stateWith('2.0.0', '2.0.0'),
+            );
+
+            expect(mockGetPlugins).not.toHaveBeenCalled();
+        });
+
+        it('fills in settings from the config when the manifest is replaced by another version', () => {
+            const liveKitSetting = {key: 'livekiturl', display_name: 'LiveKit URL', type: 'text'};
+            const config = {
+                PluginSettings: {
+                    ...baseProps.config.PluginSettings,
+                    Plugins: {testplugin: {livekiturl: 'ws://localhost:7880'}},
+                } as unknown as PluginSettings,
+            };
+
+            const {replaceStoreState} = renderWithContext(
+                <CustomPluginSettings
+                    {...baseProps}
+                    config={config}
+                    patchConfig={jest.fn()}
+                />,
+                stateWith('1.0.0', '1.0.0'),
+            );
+
+            expect(screen.queryByDisplayValue('ws://localhost:7880')).not.toBeInTheDocument();
+
+            replaceStoreState(stateWith('2.0.0', '2.0.0', [liveKitSetting]));
+
+            expect(screen.getByDisplayValue('ws://localhost:7880')).toBeInTheDocument();
         });
     });
 });
