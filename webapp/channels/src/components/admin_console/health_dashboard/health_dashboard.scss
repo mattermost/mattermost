@@ -5,7 +5,9 @@
     --health-warning-rgb: var(--sys-away-indicator-rgb);
     --health-info: var(--sys-button-bg);
     --health-info-rgb: var(--sys-button-bg-rgb);
-    --health-resolved: var(--sys-online-indicator);
+    // The online green is under 3:1 on light backgrounds; mixing in the text colour darkens it
+    // there and lightens it on dark themes.
+    --health-resolved: color-mix(in srgb, var(--sys-online-indicator), var(--sys-center-channel-color) 35%);
     --health-resolved-rgb: var(--sys-online-indicator-rgb);
     --health-unknown: rgba(var(--sys-center-channel-color-rgb), 0.64);
     --health-unknown-rgb: var(--sys-center-channel-color-rgb);
@@ -168,6 +170,7 @@
 
     &__mutedToggle--active &__count {
         background: rgba(var(--sys-button-bg-rgb), 0.12);
+        color: var(--sys-center-channel-color);
     }
 
     &__muteError {
@@ -188,7 +191,7 @@
 
         svg {
             flex-shrink: 0;
-            color: rgba(var(--sys-center-channel-color-rgb), 0.56);
+            color: rgba(var(--sys-center-channel-color-rgb), 0.64);
         }
     }
 
