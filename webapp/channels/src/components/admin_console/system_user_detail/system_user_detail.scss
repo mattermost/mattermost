@@ -47,12 +47,12 @@
 
                     &--verified {
                         background: rgba(var(--online-indicator-rgb), 0.16);
-                        color: var(--online-indicator);
+                        color: rgba(var(--center-channel-color-rgb), 0.88);
                     }
 
                     &--unverified {
                         background: rgba(var(--center-channel-color-rgb), 0.08);
-                        color: rgba(var(--center-channel-color-rgb), 0.72);
+                        color: rgba(var(--center-channel-color-rgb), 0.88);
                     }
                 }
             }
@@ -150,7 +150,7 @@
             margin-bottom: var(--spacing-l);
 
             .cpa-section-header {
-                color: rgba(var(--center-channel-color-rgb), 0.72);
+                color: rgba(var(--center-channel-color-rgb), 0.88);
                 font-size: 12px;
                 font-weight: 600;
                 letter-spacing: 0.5px;

@@ -168,7 +168,7 @@ describe('SystemUserDetail', () => {
 
             await waitForElementToBeRemoved(() => screen.queryAllByTestId('loadingSpinner'));
 
-            const emailInput = screen.getByLabelText(/^Email/);
+            const emailInput = screen.getByRole('textbox', {name: 'Email'});
             await userEventInstance.clear(emailInput);
             await userEventInstance.type(emailInput, 'newemail@example.com');
             expect(defaultProps.setNavigationBlocked).toHaveBeenCalledWith(true);
@@ -472,7 +472,7 @@ describe('SystemUserDetail', () => {
 
             await waitForElementToBeRemoved(() => screen.queryAllByTestId('loadingSpinner'));
 
-            const emailInput = screen.getByLabelText(/^Email/);
+            const emailInput = screen.getByRole('textbox', {name: 'Email'});
             await userEventInstance.clear(emailInput);
             await userEventInstance.type(emailInput, 'invalid-email');
 
@@ -486,7 +486,7 @@ describe('SystemUserDetail', () => {
 
             await waitForElementToBeRemoved(() => screen.queryAllByTestId('loadingSpinner'));
 
-            const emailInput = screen.getByLabelText(/^Email/);
+            const emailInput = screen.getByRole('textbox', {name: 'Email'});
             await userEventInstance.clear(emailInput);
             await userEventInstance.type(emailInput, 'valid@email.com');
 
@@ -501,7 +501,7 @@ describe('SystemUserDetail', () => {
 
             await waitForElementToBeRemoved(() => screen.queryAllByTestId('loadingSpinner'));
 
-            const emailInput = screen.getByLabelText(/^Email/);
+            const emailInput = screen.getByRole('textbox', {name: 'Email'});
             await userEventInstance.clear(emailInput);
             await userEventInstance.type(emailInput, '  ');
 
@@ -668,7 +668,7 @@ describe('SystemUserDetail', () => {
             );
             await waitForLoadingToFinish();
 
-            expect(screen.getByTestId('emailVerifiedStatus')).toHaveTextContent('Verified');
+            expect(screen.getByTestId('emailVerifiedStatus')).toHaveTextContent(/^Verified$/);
             expect(screen.queryByText('Verify Email')).not.toBeInTheDocument();
         });
 
@@ -681,7 +681,7 @@ describe('SystemUserDetail', () => {
             );
             await waitForLoadingToFinish();
 
-            expect(screen.getByTestId('emailVerifiedStatus')).toHaveTextContent('Not verified');
+            expect(screen.getByTestId('emailVerifiedStatus')).toHaveTextContent(/^Not verified$/);
             expect(screen.getByRole('button', {name: 'Verify Email'})).toBeEnabled();
         });
 
@@ -695,8 +695,21 @@ describe('SystemUserDetail', () => {
             );
             await waitForLoadingToFinish();
 
-            expect(screen.getByTestId('emailVerifiedStatus')).toHaveTextContent('Not verified');
+            expect(screen.queryByTestId('emailVerifiedStatus')).not.toBeInTheDocument();
             expect(screen.queryByText('Verify Email')).not.toBeInTheDocument();
+        });
+
+        test('should expose the verification status as the email input description', async () => {
+            renderWithContext(
+                <SystemUserDetail
+                    {...defaultProps}
+                    getUser={getUserWith(unverifiedUser)}
+                />,
+            );
+            await waitForLoadingToFinish();
+
+            const input = screen.getByRole('textbox', {name: 'Email'});
+            expect(input).toHaveAccessibleDescription(/Not verified/);
         });
 
         test('should disable Verify Email button while the email has unsaved edits', async () => {
@@ -736,7 +749,7 @@ describe('SystemUserDetail', () => {
 
             expect(verifyMock).toHaveBeenCalledWith(unverifiedUser.id);
             await waitFor(() => {
-                expect(screen.getByTestId('emailVerifiedStatus')).toHaveTextContent('Verified');
+                expect(screen.getByTestId('emailVerifiedStatus')).toHaveTextContent(/^Verified$/);
             });
             expect(screen.queryByText('Verify Email')).not.toBeInTheDocument();
         });
@@ -757,7 +770,7 @@ describe('SystemUserDetail', () => {
             await userEventInstance.click(screen.getByRole('button', {name: 'Cancel'}));
 
             expect(verifyMock).not.toHaveBeenCalled();
-            expect(screen.getByTestId('emailVerifiedStatus')).toHaveTextContent('Not verified');
+            expect(screen.getByTestId('emailVerifiedStatus')).toHaveTextContent(/^Not verified$/);
         });
 
         test('should show the error message when verification fails', async () => {
@@ -778,7 +791,7 @@ describe('SystemUserDetail', () => {
             await waitFor(() => {
                 expect(screen.getByText('Verification failed')).toBeInTheDocument();
             });
-            expect(screen.getByTestId('emailVerifiedStatus')).toHaveTextContent('Not verified');
+            expect(screen.getByTestId('emailVerifiedStatus')).toHaveTextContent(/^Not verified$/);
         });
     });
 

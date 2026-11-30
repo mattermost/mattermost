@@ -103,6 +103,7 @@ export type State = {
     showResetPasswordModal: boolean;
     showDeactivateMemberModal: boolean;
     showVerifyEmailModal: boolean;
+    isVerifyingEmail: boolean;
     showTeamSelectorModal: boolean;
     showSaveConfirmationModal: boolean;
 };
@@ -136,6 +137,7 @@ export class SystemUserDetail extends PureComponent<Props, State> {
             showResetPasswordModal: false,
             showDeactivateMemberModal: false,
             showVerifyEmailModal: false,
+            isVerifyingEmail: false,
             showTeamSelectorModal: false,
             showSaveConfirmationModal: false,
         };
@@ -421,11 +423,12 @@ export class SystemUserDetail extends PureComponent<Props, State> {
             return;
         }
 
-        this.setState({showVerifyEmailModal: false});
+        this.setState({showVerifyEmailModal: false, isVerifyingEmail: true});
 
         const {error} = await this.props.verifyUserEmailWithoutToken(user.id);
         if (error) {
             this.setState({
+                isVerifyingEmail: false,
                 error: error.message || this.props.intl.formatMessage({id: 'admin.user_item.verifyEmailFailed', defaultMessage: 'Failed to verify user\'s email'}),
             });
             return;
@@ -433,6 +436,8 @@ export class SystemUserDetail extends PureComponent<Props, State> {
 
         this.setState((prevState) => ({
             user: prevState.user ? {...prevState.user, email_verified: true} : prevState.user,
+            error: null,
+            isVerifyingEmail: false,
         }));
     };
 
@@ -698,6 +703,11 @@ export class SystemUserDetail extends PureComponent<Props, State> {
             </label>,
         );
 
+        const emailDescribedBy = [
+            this.props.canVerifyEmail && this.state.user ? 'email-verified-status' : '',
+            !this.state.user?.auth_service && this.state.emailError ? 'email-error' : '',
+        ].filter(Boolean).join(' ') || undefined;
+
         fields.push(
             <label key='email'>
                 <span className='field-label'>
@@ -705,8 +715,10 @@ export class SystemUserDetail extends PureComponent<Props, State> {
                         id='admin.userManagement.userDetail.email'
                         defaultMessage='Email'
                     />
-                    {this.state.user && (
+                    {this.props.canVerifyEmail && this.state.user && (
                         <span
+                            id='email-verified-status'
+                            aria-hidden='true'
                             className={classNames('field-label__badge', this.state.user.email_verified ? 'field-label__badge--verified' : 'field-label__badge--unverified')}
                             data-testid='emailVerifiedStatus'
                         >
@@ -745,6 +757,7 @@ export class SystemUserDetail extends PureComponent<Props, State> {
                                 value={this.state.emailField}
                                 disabled={true}
                                 readOnly={true}
+                                aria-describedby={emailDescribedBy}
                                 style={{cursor: 'not-allowed'}}
                             />
                         </WithTooltip>
@@ -757,7 +770,7 @@ export class SystemUserDetail extends PureComponent<Props, State> {
                             value={this.state.emailField}
                             onChange={this.handleEmailChange}
                             disabled={this.state.isSaving}
-                            aria-describedby='email-error'
+                            aria-describedby={emailDescribedBy}
                             aria-invalid={this.state.emailError ? 'true' : 'false'}
                         />
                     )}
@@ -1539,7 +1552,7 @@ export class SystemUserDetail extends PureComponent<Props, State> {
                                                 id='admin.user_item.verifyEmail'
                                                 emphasis='secondary'
                                                 onClick={this.toggleOpenModalVerifyEmail}
-                                                disabled={this.state.isSaving || this.state.emailField !== this.state.user.email}
+                                                disabled={this.state.isSaving || this.state.isVerifyingEmail || this.state.emailField !== this.state.user.email}
                                             >
                                                 <FormattedMessage
                                                     id='admin.user_item.verifyEmail'
