@@ -72,6 +72,7 @@ type Props = {
 
     // Why the simulator can't run yet; disables the test button.
     simulateBlockedBy?: SimulateBlockedReason;
+    children?: React.ReactNode;
 };
 
 function RuleEditorCard({
@@ -90,6 +91,7 @@ function RuleEditorCard({
     abacActions,
     onTestClick,
     simulateBlockedBy,
+    children,
 }: Props) {
     const {formatMessage} = useIntl();
     const text = SCOPE_TEXT[scope];
@@ -178,6 +180,7 @@ function RuleEditorCard({
                     {...testButtonProps}
                 />
             )}
+            {children}
         </AdminPanel>
     );
 }

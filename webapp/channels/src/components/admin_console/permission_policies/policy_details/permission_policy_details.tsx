@@ -120,13 +120,17 @@ const hiddenNativeBotMessages = defineMessages({
 const SERVER_VERIFIED_SESSION_ATTRIBUTES = ['ip_address'];
 
 const unverifiedAttributeMessages = defineMessages({
+    title: {
+        id: 'admin.permission_policies.edit.notice.unverified.title',
+        defaultMessage: 'Some attributes in these rules aren\'t verified',
+    },
     session: {
         id: 'admin.permission_policies.edit.notice.unverified.session',
-        defaultMessage: '{attributes} {count, plural, one {is a session attribute reported by the device and isn\'t} other {are session attributes reported by the device and aren\'t}} verified by the server.',
+        defaultMessage: 'Session attributes reported by the device: {attributes}',
     },
     userManaged: {
         id: 'admin.permission_policies.edit.notice.unverified.user_managed',
-        defaultMessage: '{attributes} {count, plural, one {is a user-managed attribute} other {are user-managed attributes}} that users can change themselves.',
+        defaultMessage: 'User-managed attributes that users can change themselves: {attributes}',
     },
     advice: {
         id: 'admin.permission_policies.edit.notice.unverified.advice',
@@ -320,7 +324,7 @@ function PermissionPolicyDetails({
             return undefined;
         }
 
-        const sessionLabels = referencedSessionAttributeNames(expression).flatMap((name) => {
+        const sessionLabels = isBotScope ? [] : referencedSessionAttributeNames(expression).flatMap((name) => {
             if (SERVER_VERIFIED_SESSION_ATTRIBUTES.includes(name)) {
                 return [];
             }
@@ -332,18 +336,19 @@ function PermissionPolicyDetails({
             return field && !hasControlledAttributeValues(field) ? [getUserPropertyFieldLabel(field)] : [];
         });
 
-        const sentences: string[] = [];
+        const formatCodeList = (labels: string[]) => labels.map((label) => `\`${label.replace(/`/g, '')}\``).join(', ');
+        const bullets: string[] = [];
         if (sessionLabels.length > 0) {
-            sentences.push(formatMessage(unverifiedAttributeMessages.session, {attributes: formatList(sessionLabels, {type: 'conjunction'}), count: sessionLabels.length}));
+            bullets.push(`- ${formatMessage(unverifiedAttributeMessages.session, {attributes: formatCodeList(sessionLabels)})}`);
         }
         if (userManagedLabels.length > 0) {
-            sentences.push(formatMessage(unverifiedAttributeMessages.userManaged, {attributes: formatList(userManagedLabels, {type: 'conjunction'}), count: userManagedLabels.length}));
+            bullets.push(`- ${formatMessage(unverifiedAttributeMessages.userManaged, {attributes: formatCodeList(userManagedLabels)})}`);
         }
-        if (sentences.length === 0) {
+        if (bullets.length === 0) {
             return undefined;
         }
-        return [...sentences, formatMessage(unverifiedAttributeMessages.advice)].join(' ');
-    }, [expression, userFields, sessionFields, formatMessage, formatList]);
+        return `${bullets.join('\n')}\n\n${formatMessage(unverifiedAttributeMessages.advice)}`;
+    }, [expression, isBotScope, userFields, sessionFields, formatMessage]);
 
     useEffect(() => {
         loadPage().finally(() => setPageLoaded(true));
@@ -759,16 +764,17 @@ function PermissionPolicyDetails({
                                 abacActions={abacActions}
                                 onTestClick={handleTestClick}
                                 simulateBlockedBy={simulateBlockedBy}
-                            />
-
-                            {unverifiedNotice && (
-                                <div className='admin-console__warning-notice'>
-                                    <SectionNotice
-                                        type='warning'
-                                        title={unverifiedNotice}
-                                    />
-                                </div>
-                            )}
+                            >
+                                {unverifiedNotice && (
+                                    <div className='pp-unverified-notice'>
+                                        <SectionNotice
+                                            type='warning'
+                                            title={formatMessage(unverifiedAttributeMessages.title)}
+                                            description={<Markdown message={unverifiedNotice}/>}
+                                        />
+                                    </div>
+                                )}
+                            </RuleEditorCard>
 
                             {/* "What permissions are modified" */}
                             <AdminPanel
