@@ -176,31 +176,7 @@ func TestEmailTest(t *testing.T) {
 	closedPort := strconv.Itoa(brokenListener.Addr().(*net.TCPAddr).Port)
 
 	newConfig := func(server, port string) *model.Config {
-		es := model.EmailSettings{}
-		es.SetDefaults(false)
-		es.SMTPServer = new(server)
-		es.SMTPPort = new(port)
-		es.SMTPPassword = new("")
-		es.FeedbackName = new("")
-		es.FeedbackEmail = new("some-addr@test.com")
-		es.ReplyToAddress = new("some-addr@test.com")
-		es.ConnectionSecurity = new("")
-		es.SMTPUsername = new("")
-		es.EnableSMTPAuth = new(false)
-		es.SkipServerCertificateVerification = new(true)
-		es.SendEmailNotifications = new(false)
-		es.SMTPServerTimeout = new(15)
-
-		return &model.Config{
-			ServiceSettings: model.ServiceSettings{
-				SiteURL: new(""),
-			},
-			EmailSettings: es,
-			FileSettings: model.FileSettings{
-				DriverName: model.NewPointer(model.ImageDriverLocal),
-				Directory:  new(dir),
-			},
-		}
+		return newEmailTestConfig(dir, server, port)
 	}
 
 	setSavedSMTP := func(server, port string) {
@@ -291,56 +267,6 @@ func TestEmailTest(t *testing.T) {
 		CheckBadRequestStatus(t, resp)
 	})
 
-	t.Run("password placeholder", func(t *testing.T) {
-		authPort, passwords := smtpPlainAuthRecorder(t)
-		th.App.UpdateConfig(func(cfg *model.Config) {
-			*cfg.EmailSettings.SMTPServer = "127.0.0.1"
-			*cfg.EmailSettings.SMTPPort = authPort
-			*cfg.EmailSettings.SMTPUsername = "smtp-user"
-			*cfg.EmailSettings.SMTPPassword = "smtp-password"
-			*cfg.EmailSettings.EnableSMTPAuth = true
-			*cfg.EmailSettings.ConnectionSecurity = model.ConnSecurityTLS
-			*cfg.EmailSettings.SkipServerCertificateVerification = true
-		})
-
-		newAuthConfig := func() *model.Config {
-			cfg := newConfig("127.0.0.1", authPort)
-			*cfg.EmailSettings.EnableSMTPAuth = true
-			*cfg.EmailSettings.ConnectionSecurity = model.ConnSecurityTLS
-			*cfg.EmailSettings.SMTPUsername = "smtp-user"
-			*cfg.EmailSettings.SMTPPassword = model.FakeSetting
-			return cfg
-		}
-
-		t.Run("sends the saved password when server, port and username match", func(t *testing.T) {
-			resp, err := th.SystemAdminClient.TestEmail(context.Background(), newAuthConfig())
-			require.NoError(t, err)
-			CheckOKStatus(t, resp)
-
-			select {
-			case password := <-passwords:
-				assert.Equal(t, "smtp-password", password)
-			case <-time.After(5 * time.Second):
-				require.Fail(t, "the SMTP server received no AUTH command")
-			}
-		})
-
-		for name, modify := range map[string]func(*model.EmailSettings){
-			"server":   func(es *model.EmailSettings) { *es.SMTPServer = "other.example.com" },
-			"port":     func(es *model.EmailSettings) { *es.SMTPPort = closedPort },
-			"username": func(es *model.EmailSettings) { *es.SMTPUsername = "other-user" },
-		} {
-			t.Run("asks to re-enter the password when the "+name+" changed", func(t *testing.T) {
-				cfg := newAuthConfig()
-				modify(&cfg.EmailSettings)
-
-				resp, err := th.SystemAdminClient.TestEmail(context.Background(), cfg)
-				CheckErrorID(t, err, "api.admin.test_email.reenter_password")
-				CheckBadRequestStatus(t, resp)
-			})
-		}
-	})
-
 	t.Run("empty email settings", func(t *testing.T) {
 		cfg := newConfig(inbucketHost, inbucketPort)
 		cfg.EmailSettings = model.EmailSettings{}
@@ -357,6 +283,89 @@ func TestEmailTest(t *testing.T) {
 		require.Error(t, err)
 		CheckForbiddenStatus(t, resp)
 	})
+}
+
+func newEmailTestConfig(dir, server, port string) *model.Config {
+	es := model.EmailSettings{}
+	es.SetDefaults(false)
+	es.SMTPServer = new(server)
+	es.SMTPPort = new(port)
+	es.SMTPPassword = new("")
+	es.FeedbackName = new("")
+	es.FeedbackEmail = new("some-addr@test.com")
+	es.ReplyToAddress = new("some-addr@test.com")
+	es.ConnectionSecurity = new("")
+	es.SMTPUsername = new("")
+	es.EnableSMTPAuth = new(false)
+	es.SkipServerCertificateVerification = new(true)
+	es.SendEmailNotifications = new(false)
+	es.SMTPServerTimeout = new(15)
+
+	return &model.Config{
+		ServiceSettings: model.ServiceSettings{
+			SiteURL: new(""),
+		},
+		EmailSettings: es,
+		FileSettings: model.FileSettings{
+			DriverName: model.NewPointer(model.ImageDriverLocal),
+			Directory:  new(dir),
+		},
+	}
+}
+
+// Serial: MM_EMAILSETTINGS_SMTPSERVER is set in CI and would override the saved SMTP server.
+func TestEmailTestPasswordPlaceholder(t *testing.T) {
+	unsetSMTPServerEnvOverride(t)
+	th := Setup(t)
+
+	dir := t.TempDir()
+	authPort, passwords := smtpPlainAuthRecorder(t)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.EmailSettings.SMTPServer = "127.0.0.1"
+		*cfg.EmailSettings.SMTPPort = authPort
+		*cfg.EmailSettings.SMTPUsername = "smtp-user"
+		*cfg.EmailSettings.SMTPPassword = "smtp-password"
+		*cfg.EmailSettings.EnableSMTPAuth = true
+		*cfg.EmailSettings.ConnectionSecurity = model.ConnSecurityTLS
+		*cfg.EmailSettings.SkipServerCertificateVerification = true
+	})
+
+	newAuthConfig := func() *model.Config {
+		cfg := newEmailTestConfig(dir, "127.0.0.1", authPort)
+		*cfg.EmailSettings.EnableSMTPAuth = true
+		*cfg.EmailSettings.ConnectionSecurity = model.ConnSecurityTLS
+		*cfg.EmailSettings.SMTPUsername = "smtp-user"
+		*cfg.EmailSettings.SMTPPassword = model.FakeSetting
+		return cfg
+	}
+
+	t.Run("sends the saved password when server, port and username match", func(t *testing.T) {
+		resp, err := th.SystemAdminClient.TestEmail(context.Background(), newAuthConfig())
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		select {
+		case password := <-passwords:
+			assert.Equal(t, "smtp-password", password)
+		case <-time.After(5 * time.Second):
+			require.Fail(t, "the SMTP server received no AUTH command")
+		}
+	})
+
+	for name, modify := range map[string]func(*model.EmailSettings){
+		"server":   func(es *model.EmailSettings) { *es.SMTPServer = "other.example.com" },
+		"port":     func(es *model.EmailSettings) { *es.SMTPPort = "1" },
+		"username": func(es *model.EmailSettings) { *es.SMTPUsername = "other-user" },
+	} {
+		t.Run("asks to re-enter the password when the "+name+" changed", func(t *testing.T) {
+			cfg := newAuthConfig()
+			modify(&cfg.EmailSettings)
+
+			resp, err := th.SystemAdminClient.TestEmail(context.Background(), cfg)
+			CheckErrorID(t, err, "api.admin.test_email.reenter_password")
+			CheckBadRequestStatus(t, resp)
+		})
+	}
 }
 
 // smtpPlainAuthRecorder starts an SMTP server over implicit TLS that accepts AUTH PLAIN and any
