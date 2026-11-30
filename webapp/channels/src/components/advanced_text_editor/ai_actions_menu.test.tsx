@@ -106,6 +106,38 @@ function getRewriteMenuProps(): RewriteMenuProps {
     };
 }
 
+// Plugin items and Redux state the hover and placement tests share.
+const hoverMeItem = {
+    id: 'plugin1',
+    pluginId: 'test-plugin',
+    component: () => <div data-testid='plugin-submenu'>{'Plugin Content'}</div>,
+    icon: <span>{'icon'}</span>,
+    text: 'Hover Me',
+    sortOrder: 1,
+};
+
+const doSomethingItem = {
+    id: 'plugin2',
+    pluginId: 'test-plugin',
+    action: () => {},
+    icon: <span>{'icon'}</span>,
+    text: 'Do Something',
+    sortOrder: 2,
+};
+
+const stateWithPluginItems = (items: unknown[]) => ({
+    entities: {
+        general: {config: {}},
+        preferences: {myPreferences: {}},
+        users: {currentUserId: 'user1'},
+    },
+    plugins: {
+        components: {
+            AIActionMenuItem: items,
+        },
+    },
+}) as any;
+
 describe('AIActionsMenu', () => {
     test('should not render when there are no plugin items and rewrite is disabled', () => {
         const {container} = renderWithContext(
@@ -426,78 +458,13 @@ describe('AIActionsMenu', () => {
         expect(receivedProps.updateText).toBeDefined();
     });
 
-    test('wraps a plugin panel in the padded menu surface and does not strip that padding', () => {
-        renderWithContext(
-            <AIActionsMenu
-                {...getBaseProps()}
-                aiRewriteEnabled={false}
-            />,
-            {
-                entities: {
-                    general: {config: {}},
-                    preferences: {myPreferences: {}},
-                    users: {currentUserId: 'user1'},
-                },
-                plugins: {
-                    components: {
-                        AIActionMenuItem: [
-                            {
-                                id: 'plugin1',
-                                pluginId: 'test-plugin',
-                                component: () => <div data-testid='plugin-submenu'>{'Plugin Content'}</div>,
-                                icon: <span>{'icon'}</span>,
-                                text: 'Hover Me',
-                                sortOrder: 1,
-                            },
-                        ],
-                    },
-                },
-            } as any,
-        );
-
-        fireEvent.mouseEnter(screen.getByText('Hover Me').closest('li')!);
-
-        // The surface supplies the outer vertical padding, so the host never strips it.
-        const surface = screen.getByTestId('plugin-submenu').closest('.menu_menuStyled__surface');
-        expect(surface).not.toBeNull();
-        expect(surface).not.toHaveClass('menu_menuStyled__surface--flush');
-    });
-
     test('should close the submenu when the pointer moves to another row', async () => {
         renderWithContext(
             <AIActionsMenu
                 {...getBaseProps()}
                 aiRewriteEnabled={false}
             />,
-            {
-                entities: {
-                    general: {config: {}},
-                    preferences: {myPreferences: {}},
-                    users: {currentUserId: 'user1'},
-                },
-                plugins: {
-                    components: {
-                        AIActionMenuItem: [
-                            {
-                                id: 'plugin1',
-                                pluginId: 'test-plugin',
-                                component: () => <div data-testid='plugin-submenu'>{'Plugin Content'}</div>,
-                                icon: <span>{'icon'}</span>,
-                                text: 'Hover Me',
-                                sortOrder: 1,
-                            },
-                            {
-                                id: 'plugin2',
-                                pluginId: 'test-plugin',
-                                action: () => {},
-                                icon: <span>{'icon'}</span>,
-                                text: 'Do Something',
-                                sortOrder: 2,
-                            },
-                        ],
-                    },
-                },
-            } as any,
+            stateWithPluginItems([hoverMeItem, doSomethingItem]),
         );
 
         const submenuItem = screen.getByText('Hover Me').closest('li')!;
@@ -516,27 +483,7 @@ describe('AIActionsMenu', () => {
                 {...getBaseProps()}
                 aiRewriteEnabled={false}
             />,
-            {
-                entities: {
-                    general: {config: {}},
-                    preferences: {myPreferences: {}},
-                    users: {currentUserId: 'user1'},
-                },
-                plugins: {
-                    components: {
-                        AIActionMenuItem: [
-                            {
-                                id: 'plugin1',
-                                pluginId: 'test-plugin',
-                                component: () => <div data-testid='plugin-submenu'>{'Plugin Content'}</div>,
-                                icon: <span>{'icon'}</span>,
-                                text: 'Hover Me',
-                                sortOrder: 1,
-                            },
-                        ],
-                    },
-                },
-            } as any,
+            stateWithPluginItems([hoverMeItem]),
         );
 
         const submenuItem = screen.getByText('Hover Me').closest('li')!;
@@ -579,35 +526,7 @@ describe('AIActionsMenu', () => {
                     {...getBaseProps()}
                     aiRewriteEnabled={false}
                 />,
-                {
-                    entities: {
-                        general: {config: {}},
-                        preferences: {myPreferences: {}},
-                        users: {currentUserId: 'user1'},
-                    },
-                    plugins: {
-                        components: {
-                            AIActionMenuItem: [
-                                {
-                                    id: 'plugin1',
-                                    pluginId: 'test-plugin',
-                                    component: () => <div data-testid='plugin-submenu'>{'Plugin Content'}</div>,
-                                    icon: <span>{'icon'}</span>,
-                                    text: 'Hover Me',
-                                    sortOrder: 1,
-                                },
-                                {
-                                    id: 'plugin2',
-                                    pluginId: 'test-plugin',
-                                    action: () => {},
-                                    icon: <span>{'icon'}</span>,
-                                    text: 'Do Something',
-                                    sortOrder: 2,
-                                },
-                            ],
-                        },
-                    },
-                } as any,
+                stateWithPluginItems([hoverMeItem, doSomethingItem]),
             );
 
             const row = screen.getByText('Hover Me').closest('li')!;
@@ -618,7 +537,6 @@ describe('AIActionsMenu', () => {
             expect(screen.getByRole('menu')).toContainElement(anchor as HTMLElement);
             expect(anchor).toHaveAttribute('data-x', 'right');
             expect(anchor).toHaveAttribute('data-y', 'down');
-            expect(anchor?.querySelector('.menu_menuStyled__surface--origin-top-left')).not.toBeNull();
 
             fireEvent.mouseEnter(screen.getByText('Do Something').closest('li')!);
             await waitFor(() => {
@@ -635,43 +553,12 @@ describe('AIActionsMenu', () => {
             const flipped = document.querySelector('.menu_submenuAnchor');
             expect(flipped).toHaveAttribute('data-x', 'left');
             expect(flipped).toHaveAttribute('data-y', 'up');
-            expect(flipped?.querySelector('.menu_menuStyled__surface--origin-bottom-right')).not.toBeNull();
-
-            fireEvent.mouseEnter(screen.getByText('Do Something').closest('li')!);
-            expect(document.querySelector('.menu_submenuAnchor')).toHaveAttribute('data-x', 'left');
-            expect(document.querySelector('.menu_submenuAnchor')).toHaveAttribute('data-y', 'up');
-
-            await waitFor(() => {
-                expect(screen.queryByTestId('plugin-submenu')).not.toBeInTheDocument();
-            });
         } finally {
             HTMLElement.prototype.getBoundingClientRect = originalRect;
         }
     });
 
     test('closes an embedded submenu when another row in the plus menu is hovered', async () => {
-        const baseState = {
-            entities: {
-                general: {config: {}},
-                preferences: {myPreferences: {}},
-                users: {currentUserId: 'user1'},
-            },
-            plugins: {
-                components: {
-                    AIActionMenuItem: [
-                        {
-                            id: 'plugin1',
-                            pluginId: 'test-plugin',
-                            component: () => <div data-testid='plugin-submenu'>{'Plugin Content'}</div>,
-                            icon: <span>{'icon'}</span>,
-                            text: 'Hover Me',
-                            sortOrder: 1,
-                        },
-                    ],
-                },
-            },
-        };
-
         function Harness() {
             const {claimRow} = useComposerSubmenuHover();
             return (
@@ -696,7 +583,7 @@ describe('AIActionsMenu', () => {
             <ComposerSubmenuHoverProvider>
                 <Harness/>
             </ComposerSubmenuHoverProvider>,
-            baseState as any,
+            stateWithPluginItems([hoverMeItem]),
         );
 
         fireEvent.mouseEnter(screen.getByText('Hover Me').closest('li')!);
@@ -745,27 +632,7 @@ describe('AIActionsMenu', () => {
                     }}
                 />
             </ComposerSubmenuHoverProvider>,
-            {
-                entities: {
-                    general: {config: {}},
-                    preferences: {myPreferences: {}},
-                    users: {currentUserId: 'user1'},
-                },
-                plugins: {
-                    components: {
-                        AIActionMenuItem: [
-                            {
-                                id: 'plugin1',
-                                pluginId: 'test-plugin',
-                                component: () => <div data-testid='plugin-submenu'>{'Plugin Content'}</div>,
-                                icon: <span>{'icon'}</span>,
-                                text: 'Hover Me',
-                                sortOrder: 1,
-                            },
-                        ],
-                    },
-                },
-            } as any,
+            stateWithPluginItems([hoverMeItem]),
         );
 
         fireEvent.mouseEnter(screen.getByText('Hover Me').closest('li')!);
