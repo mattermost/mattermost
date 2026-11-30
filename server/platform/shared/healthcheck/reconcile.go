@@ -14,10 +14,6 @@ import (
 
 const detailKeyUnreachableNode = "unreachable_node"
 
-// MessageNodeLeft is the message of a node-scoped finding resolved because its node left the
-// deployment. Such a finding carries model.HealthFindingResolvedReasonNodeLeft.
-var MessageNodeLeft = TranslationId("health.resolved.node_left")
-
 // DefaultFindingRetention is how long a finding is kept after it was last seen; once it lapses,
 // GCFindings hard-deletes the finding along with any mute state attached to it.
 const DefaultFindingRetention = 30 * 24 * time.Hour
@@ -349,12 +345,12 @@ func upsertableFinding(previous *model.HealthFinding, eval Evaluation, rule Rule
 	return finding
 }
 
-// nodeLeftFinding keeps LastSeenAt, so retention still counts from when the node was last evaluated.
+// nodeLeftFinding keeps the message, so the finding still says what was wrong on the node, and
+// LastSeenAt, so retention still counts from when the node was last evaluated.
 func nodeLeftFinding(finding *model.HealthFinding, now int64) *model.HealthFinding {
 	left := *finding
 	left.State = string(StateResolved)
 	left.StateSince = now
-	left.MessageID = MessageNodeLeft
 	left.Details = make(map[string]string, len(finding.Details)+1)
 	maps.Copy(left.Details, finding.Details)
 	left.Details[model.HealthFindingDetailResolvedReason] = model.HealthFindingResolvedReasonNodeLeft

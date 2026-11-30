@@ -540,6 +540,23 @@
         margin-top: 22px;
     }
 
+    &__note {
+        display: flex;
+        align-items: flex-start;
+        padding: 12px 14px;
+        border: 1px solid rgba(var(--sys-center-channel-color-rgb), 0.12);
+        border-radius: var(--radius-m);
+        margin: 0;
+        background: rgba(var(--sys-center-channel-color-rgb), 0.04);
+        gap: 10px;
+
+        svg {
+            flex-shrink: 0;
+            margin-top: 1px;
+            color: rgba(var(--sys-center-channel-color-rgb), 0.72);
+        }
+    }
+
     &__detailTitle {
         margin: 0 0 8px;
         color: rgba(var(--sys-center-channel-color-rgb), 0.64);

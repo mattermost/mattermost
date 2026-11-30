@@ -110,7 +110,8 @@ const FindingRow = ({finding, now, expanded, onToggle, onMute, onUnmute, hideAre
                         </span>
                         {message && <span className='HealthFinding__message'>{message}</span>}
                         <span className='HealthFinding__meta'>
-                            {!hideSeverity && (
+                            {/* The section heading names the state, but not that the server is gone. */}
+                            {(!hideSeverity || nodeLeft) && (
                                 <span
                                     className='HealthFinding__badge'
                                     data-testid='healthFindingBadge'

@@ -504,7 +504,6 @@ func (h *healthRuns) finding(t *testing.T, fingerprint string) *model.HealthFind
 func requireNodeLeft(t *testing.T, finding *model.HealthFinding) {
 	t.Helper()
 	assert.Equal(t, string(StateResolved), finding.State)
-	assert.Equal(t, MessageNodeLeft, finding.MessageID)
 	assert.Equal(t, model.HealthFindingResolvedReasonNodeLeft, finding.Details[model.HealthFindingDetailResolvedReason])
 }
 
@@ -562,7 +561,9 @@ func TestReconcileRetiresFindingsOfRemovedClusterNode(t *testing.T) {
 	h.run(t, t0, replyingNode("app-1"), replyingNode("app-2"))
 	h.run(t, t0.Add(3*time.Hour), replyingNode("app-1"))
 
-	requireNodeLeft(t, h.finding(t, Fingerprint("DISK_LOW", "disk_free_percent", "app-2")))
+	left := h.finding(t, Fingerprint("DISK_LOW", "disk_free_percent", "app-2"))
+	requireNodeLeft(t, left)
+	assert.Equal(t, diskLowMessage, left.MessageID, "a node-left finding keeps the message of its rule")
 	assert.Equal(t, string(StateFiring), h.finding(t, Fingerprint("DISK_LOW", "disk_free_percent", "app-1")).State)
 
 	cluster := h.finding(t, clusterWide.Fingerprint)

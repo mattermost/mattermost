@@ -207,7 +207,7 @@ func TestRunHealthCheckResolvesFindingsOfNodesThatLeft(t *testing.T) {
 	require.Len(t, byScope, 2)
 	left := byScope["replaced-pod"]
 	assert.True(t, left.IsNodeLeft())
-	assert.Equal(t, healthcheck.MessageNodeLeft, left.MessageID)
+	assert.Equal(t, "test.message.node_firing", left.MessageID, "the finding keeps its message")
 	delete(byScope, "replaced-pod")
 	for scope, current := range byScope {
 		assert.Equal(t, string(healthcheck.StateFiring), current.State, "the current node's finding on %q", scope)
