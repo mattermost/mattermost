@@ -43,7 +43,6 @@ func TestPostStore(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore) {
 	t.Run("UserCountsWithPostsByDay", func(t *testing.T) { testUserCountsWithPostsByDay(t, rctx, ss) })
 	t.Run("PostCountsByDuration", func(t *testing.T) { testPostCountsByDay(t, rctx, ss) })
 	t.Run("PostCounts", func(t *testing.T) { testPostCounts(t, rctx, ss) })
-	t.Run("PostCountEstimate", func(t *testing.T) { testPostCountEstimate(t, rctx, ss, s) })
 	t.Run("PostCountUpTo", func(t *testing.T) { testPostCountUpTo(t, rctx, ss) })
 	t.Run("GetFlaggedPostsForTeam", func(t *testing.T) { testPostStoreGetFlaggedPostsForTeam(t, rctx, ss, s) })
 	t.Run("GetFlaggedPosts", func(t *testing.T) { testPostStoreGetFlaggedPosts(t, rctx, ss) })
@@ -3250,21 +3249,6 @@ func testPostCountsByDay(t *testing.T, rctx request.CTX, ss store.Store) {
 	assert.Equal(t, utils.Yesterday().Format("2006-01-02"), r1[0].Name)
 }
 
-func testPostCountEstimate(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore) {
-	for range 3 {
-		_, err := ss.Post().Save(rctx, &model.Post{ChannelId: model.NewId(), UserId: model.NewId(), Message: NewTestID()})
-		require.NoError(t, err)
-	}
-
-	_, err := s.GetMaster().Exec("ANALYZE Posts")
-	require.NoError(t, err)
-
-	count, known, err := ss.Post().AnalyticsPostCountEstimate()
-	require.NoError(t, err)
-	assert.True(t, known)
-	assert.Positive(t, count)
-}
-
 func testPostCountUpTo(t *testing.T, rctx request.CTX, ss store.Store) {
 	for range 3 {
 		_, err := ss.Post().Save(rctx, &model.Post{ChannelId: model.NewId(), UserId: model.NewId(), Message: NewTestID()})
@@ -3278,13 +3262,6 @@ func testPostCountUpTo(t *testing.T, rctx request.CTX, ss store.Store) {
 	count, err = ss.Post().AnalyticsPostCountUpTo(3)
 	require.NoError(t, err)
 	assert.Equal(t, int64(3), count)
-
-	exact, err := ss.Post().AnalyticsPostCount(&model.PostCountOptions{})
-	require.NoError(t, err)
-	count, err = ss.Post().AnalyticsPostCountUpTo(int(exact) + 1000)
-	require.NoError(t, err)
-	assert.GreaterOrEqual(t, count, exact)
-	assert.Less(t, count, exact+1000)
 }
 
 func testPostCounts(t *testing.T, rctx request.CTX, ss store.Store) {

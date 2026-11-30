@@ -10,6 +10,10 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/v8/channels/store/storetest"
 )
 
 func TestPostsTableStatsEstimate(t *testing.T) {
@@ -84,6 +88,55 @@ func TestAnalyticsPostCountEstimateFallback(t *testing.T) {
 		require.NoError(t, err)
 		assert.False(t, known)
 	})
+}
+
+// TestAnalyticsPostCountEstimateFallbackIgnoresLaggingReplica points the replica at a separate,
+// empty database, so a fallback count on the replica would report no posts.
+func TestAnalyticsPostCountEstimateFallbackIgnoresLaggingReplica(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping test in short mode")
+	}
+
+	logger := mlog.CreateTestLogger(t)
+
+	masterSettings, err := makeSqlSettings(model.DatabaseDriverPostgres)
+	if err != nil {
+		t.Skip(err)
+	}
+	defer storetest.CleanupSqlSettings(masterSettings)
+
+	replicaSettings, err := makeSqlSettings(model.DatabaseDriverPostgres)
+	if err != nil {
+		t.Skip(err)
+	}
+	defer storetest.CleanupSqlSettings(replicaSettings)
+
+	// Creating the store runs the migrations, so the replica has an empty Posts table.
+	replicaStore, err := New(*replicaSettings, logger, nil)
+	require.NoError(t, err)
+	replicaStore.Close()
+
+	masterSettings.DataSourceReplicas = []string{*replicaSettings.DataSource}
+	ss, err := New(*masterSettings, logger, nil)
+	require.NoError(t, err)
+	defer ss.Close()
+
+	// Without a license, GetReplica() falls back to master and the test could not tell the reads apart.
+	ss.UpdateLicense(&model.License{})
+	require.NotSame(t, ss.GetMaster(), ss.GetReplica(), "replica must be a distinct connection for this test to be meaningful")
+
+	// Migrations analyze Posts while it is empty, so a few posts leave the statistics without an
+	// estimate, and too few for autovacuum to analyze the table again.
+	_, err = ss.GetMaster().Exec(`
+INSERT INTO Posts (Id, CreateAt, UpdateAt, DeleteAt, UserId, ChannelId, RootId, OriginalId, Message, Type, Props, Hashtags, Filenames, FileIds, HasReactions, EditAt, IsPinned)
+SELECT substr(md5(i::text), 1, 26), i, i, 0, '', '', '', '', 'message', '', '{}', '', '[]', '[]', false, 0, false
+FROM generate_series(1, 30) AS i`)
+	require.NoError(t, err)
+
+	count, known, err := ss.Post().AnalyticsPostCountEstimate()
+	require.NoError(t, err)
+	assert.True(t, known)
+	assert.Equal(t, int64(30), count)
 }
 
 func TestPostsTableStatsQuery(t *testing.T) {
