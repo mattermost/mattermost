@@ -368,16 +368,6 @@ func canSetChannelAttributeOnCreate(c *Context, field *model.PropertyField) bool
 	}
 }
 
-// groupConstrainedValueChanging reports whether next changes channel's
-// group-constrained value. A nil next leaves the current value in place.
-// Nil and a pointer to false are the same value.
-func groupConstrainedValueChanging(channel *model.Channel, next *bool) bool {
-	if channel == nil || next == nil {
-		return false
-	}
-	return *next != channel.IsGroupConstrained()
-}
-
 func updateChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	c.RequireChannelId()
 	if c.Err != nil {
@@ -470,7 +460,7 @@ func updateChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 		model.AddEventParameterToAuditRec(auditRec, "new_channel_name", oldChannel.Name)
 	}
 
-	if groupConstrainedValueChanging(oldChannel, channel.GroupConstrained) {
+	if channel.GroupConstrained != nil && *channel.GroupConstrained != oldChannel.IsGroupConstrained() {
 		if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), c.Params.ChannelId, model.PermissionManageChannelRoles); !ok {
 			c.SetPermissionError(model.PermissionManageChannelRoles)
 			return
@@ -603,6 +593,7 @@ func patchChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	updatingManagedCategory := patch.ManagedCategoryName != nil
 	updatingDiscoverable := patch.Discoverable != nil
 	updatingDisableJoinLeaveMessages := patch.DisableJoinLeaveMessages != nil
+	updatingGroupConstrained := patch.GroupConstrained != nil && *patch.GroupConstrained != oldChannel.IsGroupConstrained()
 
 	if !updatingProperties && !updatingAutoTranslation && patch.BannerInfo == nil && !updatingManagedCategory && !updatingDiscoverable && !updatingDisableJoinLeaveMessages {
 		c.Err = model.NewAppError("patchChannel", "api.channel.patch_update_channel.no_changes.app_error", nil, "", http.StatusBadRequest)
@@ -720,7 +711,7 @@ func patchChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	if groupConstrainedValueChanging(originalOldChannel, patch.GroupConstrained) {
+	if updatingGroupConstrained {
 		if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), c.Params.ChannelId, model.PermissionManageChannelRoles); !ok {
 			c.SetPermissionError(model.PermissionManageChannelRoles)
 			return
