@@ -6,6 +6,7 @@ package app
 import (
 	"io"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -179,7 +180,8 @@ func TestRunHealthCheckResolvesFindingsOfNodesThatLeft(t *testing.T) {
 		},
 	})
 
-	seenAt := model.GetMillis()
+	// Last seen longer ago than the rule's UnknownAfter, so the pod counts as gone.
+	seenAt := time.Now().Add(-3 * time.Hour).UnixMilli()
 	gone := &model.HealthFinding{
 		Fingerprint: healthcheck.Fingerprint("TEST_NODE_FIRING", "node", "replaced-pod"),
 		Code:        "TEST_NODE_FIRING",

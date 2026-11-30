@@ -570,6 +570,33 @@ func TestReconcileRetiresFindingsOfRemovedClusterNode(t *testing.T) {
 	assert.Empty(t, cluster.Details[model.HealthFindingDetailResolvedReason])
 }
 
+// Servers that share a database without clustering each see only themselves and take turns
+// running the check, so each run is missing the other server.
+func TestReconcileWaitsUnknownAfterBeforeRetiringFindingsOfMissingNode(t *testing.T) {
+	t.Parallel()
+
+	t0 := time.UnixMilli(60_000_000)
+	h := newHealthRuns(t0, diskLowRule)
+	app1 := Fingerprint("DISK_LOW", "disk_free_percent", "app-1")
+	app2 := Fingerprint("DISK_LOW", "disk_free_percent", "app-2")
+
+	h.run(t, t0, replyingNode("app-1"))
+	transitions := h.run(t, t0.Add(time.Hour), replyingNode("app-2"))
+	assert.Nil(t, transitionFor(transitions, app1), "a node missing for less than UnknownAfter is not retired")
+	transitions = h.run(t, t0.Add(2*time.Hour), replyingNode("app-1"))
+	assert.Nil(t, transitionFor(transitions, app2), "a node missing for less than UnknownAfter is not retired")
+
+	for fingerprint, since := range map[string]time.Time{app1: t0, app2: t0.Add(time.Hour)} {
+		finding := h.finding(t, fingerprint)
+		assert.Equal(t, string(StateFiring), finding.State)
+		assert.Equal(t, since.UnixMilli(), finding.StateSince, "alternating runs keep how long a finding has fired")
+	}
+
+	// Once the missing node has gone unevaluated for UnknownAfter, it is retired.
+	h.run(t, t0.Add(3*time.Hour), replyingNode("app-1"))
+	requireNodeLeft(t, h.finding(t, app2))
+}
+
 func TestReconcileNodeReturningUnderSameHostnameFiresAgainMuted(t *testing.T) {
 	t.Parallel()
 
@@ -580,12 +607,12 @@ func TestReconcileNodeReturningUnderSameHostnameFiresAgainMuted(t *testing.T) {
 	h.run(t, t0, replyingNode("app-1"), replyingNode("app-2"))
 	require.NoError(t, h.store.Mute(app2, "admin-user", t0.UnixMilli()))
 
-	h.run(t, t0.Add(time.Hour), replyingNode("app-1"))
+	h.run(t, t0.Add(3*time.Hour), replyingNode("app-1"))
 	left := h.finding(t, app2)
 	requireNodeLeft(t, left)
 	assert.True(t, left.IsMuted(), "resolving a finding for a node that left keeps its mute")
 
-	returnedAt := t0.Add(2 * time.Hour)
+	returnedAt := t0.Add(4 * time.Hour)
 	transitions := h.run(t, returnedAt, replyingNode("app-1"), replyingNode("app-2"))
 
 	refired := transitionFor(transitions, app2)

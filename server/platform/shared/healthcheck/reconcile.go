@@ -163,9 +163,9 @@ func (r *Reconciler) Reconcile(evals []Evaluation, nodes []string) ([]Transition
 		existingByFingerprint[next.Fingerprint] = next
 	}
 
-	// Step 4: resolve the findings of nodes that have left, and age other findings that were NOT
-	// evaluated this cycle (and aren't already unknown) to unknown once they have gone
-	// unevaluated longer than their rule's UnknownAfter.
+	// Step 4: findings that were NOT evaluated this cycle and have gone unevaluated longer than
+	// their rule's UnknownAfter are resolved if their node has left, and otherwise aged to
+	// unknown unless they already are.
 	inventoryKnown := len(nodes) > 0
 	current := make(map[string]bool, len(nodes))
 	for _, hostname := range nodes {
@@ -178,32 +178,26 @@ func (r *Reconciler) Reconcile(evals []Evaluation, nodes []string) ([]Transition
 		if _, ok := cycleSeen[finding.Fingerprint]; ok {
 			continue
 		}
-		// Unknown would claim the check failed, and a plain resolve that a problem was fixed, when
-		// the node is simply gone. The row and its mute stay until retention removes them.
-		if inventoryKnown && finding.Scope != "" && !current[finding.Scope] {
-			if finding.State != string(StateResolved) {
-				left := nodeLeftFinding(finding, nowUnixMilli)
-				pending[left.Fingerprint] = left
-				transitions = append(transitions, Transition{
-					Finding: left,
-					From:    findingState(finding),
-					To:      StateResolved,
-				})
+
+		nodeLeft := inventoryKnown && finding.Scope != "" && !current[finding.Scope]
+		if nodeLeft {
+			if finding.State == string(StateResolved) {
+				continue
 			}
-			continue
-		}
-		if finding.State == string(StateUnknown) {
-			continue
-		}
-		// Without a node inventory the departure cannot be re-checked, and aging would turn the
-		// departure into a check failure; a later run with the inventory settles it.
-		if !inventoryKnown && finding.IsNodeLeft() {
-			continue
-		}
-		// The node-down finding already represents this scope; aging its dependents to unknown
-		// would resurrect the derived unknown step 1 suppressed.
-		if finding.Scope != "" && unreachable[finding.Scope] {
-			continue
+		} else {
+			if finding.State == string(StateUnknown) {
+				continue
+			}
+			// Without a node inventory the departure cannot be re-checked, and aging would turn the
+			// departure into a check failure; a later run with the inventory settles it.
+			if !inventoryKnown && finding.IsNodeLeft() {
+				continue
+			}
+			// The node-down finding already represents this scope; aging its dependents to unknown
+			// would resurrect the derived unknown step 1 suppressed.
+			if finding.Scope != "" && unreachable[finding.Scope] {
+				continue
+			}
 		}
 
 		rule, ok := r.registry.Get(finding.Code)
@@ -216,8 +210,23 @@ func (r *Reconciler) Reconcile(evals []Evaluation, nodes []string) ([]Transition
 			continue
 		}
 
+		// A node missing from one run is not yet gone: servers that share a database without
+		// clustering each see only themselves, and would retire each other's findings every run.
 		lastSeen := time.UnixMilli(finding.LastSeenAt)
 		if now.Sub(lastSeen) < policy.UnknownAfter {
+			continue
+		}
+
+		// Unknown would claim the check failed, and a plain resolve that a problem was fixed, when
+		// the node is simply gone. The row and its mute stay until retention removes them.
+		if nodeLeft {
+			left := nodeLeftFinding(finding, nowUnixMilli)
+			pending[left.Fingerprint] = left
+			transitions = append(transitions, Transition{
+				Finding: left,
+				From:    findingState(finding),
+				To:      StateResolved,
+			})
 			continue
 		}
 
