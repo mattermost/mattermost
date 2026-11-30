@@ -1613,6 +1613,28 @@ def _plugins_first(lines: list[str], start: int, end: int, is_plugin) -> int:
     return moved
 
 
+def canonical_plugin_bullets(text: str, notes: list[dict]) -> str:
+    """Generated text (with its source markers) where every bullet whose sources are all plugin notes
+    reads as those notes do (changelog_release.plugin_notes), one bullet per note. The text is then
+    enough to tell a plugin bullet once the markers are stripped, so update mode's merge
+    (``_plugin_insert_at``) and ``lift_plugin_bullets`` place it at the top like the first run."""
+    plugin = {note["id"]: note for note in notes if note.get("id") and is_plugin_change(sources=[note["source"]])}
+    if not plugin:
+        return text
+    lines, out = text.split("\n"), []
+    for index, line in enumerate(lines):
+        bullet = _BULLET_RE.match(line)
+        ids = [part.strip() for match in _SOURCE_MARKER_RE.finditer(line) for part in match.group(1).split(",")]
+        nested = index + 1 < len(lines) and (_bullet_indent(lines[index + 1]) or 0) > (_bullet_indent(line) or 0)
+        if (bullet and ids and not nested and all(note_id in plugin for note_id in ids)
+                and not _PLUGIN_BULLET_RE.match(_SOURCE_MARKER_RE.sub("", line))):
+            indent = line[:len(line) - len(line.lstrip())]
+            out += [f"{indent}- {plugin[note_id]['text']} [[{note_id}]]" for note_id in dict.fromkeys(ids)]
+        else:
+            out.append(line)
+    return "\n".join(out)
+
+
 def plugins_first(text: str, sources_by_id: dict | None = None) -> str:
     """Generated text (with its source markers) with the plugin bullets at the top of User Interface,
     in the model's order, the other bullets after them in theirs. The prompt asks for this; this
@@ -1665,7 +1687,8 @@ def _plugin_insert_at(lines: list[str], start: int, end: int) -> int:
     plugin bullet of those at its top, else before its first bullet."""
     blocks = _bullet_blocks_in(lines, start, end)
     if not blocks:
-        return _last_content_line(lines, start, end) + 1
+        # An empty list: right after the heading, never past the next heading at ``end``.
+        return start
     at = blocks[0][0]
     for a, b in blocks:
         if not is_plugin_change(lines[a]):
@@ -1840,8 +1863,11 @@ def replace_entry_go_version(content: str, version_short: str, go_version: str) 
 
 _DIFF_DERIVED = ("plugin:", "websocket:", "migration:")
 PLUGIN_SOURCE = "plugin:"
-# The bullet changelog_release.plugin_notes writes: "Pre-packaged Calls plugin version [v1.12.7](...)."
-_PLUGIN_BULLET_RE = re.compile(r"^\s*(?:[-*+]\s+)?Pre-packaged\s.+?\splugin version\b", re.IGNORECASE)
+# The bullets changelog_release.plugin_notes writes: "Pre-packaged Calls plugin version [v1.12.7](...)."
+# and "Removed the pre-packaged ServiceNow plugin; ...". canonical_plugin_bullets keeps every
+# plugin-sourced bullet in these words, so the text alone identifies it once the markers are gone.
+_PLUGIN_BULLET_RE = re.compile(r"^\s*(?:[-*+]\s+)?(?:Pre-packaged\s.+?\splugin version\b|Removed the pre-packaged\s.+?\splugin\b)",
+                               re.IGNORECASE)
 
 
 def is_plugin_change(text: str = "", sources=()) -> bool:
@@ -2890,6 +2916,7 @@ def tidy_generated(text: str, notes: list[dict], already: str = "") -> str:
     text = unformat_plain_words(drop_added_before_verb(strip_migration_numbers(text)))
     text = merge_related_compatibility(rename_upgrade_notes(text), notes)
     text = move_mmctl_bullets(text)
+    text = canonical_plugin_bullets(text, notes)
     text = plugins_first(text, sources_by_id)
     text = group_config_plans(text)
     return link_docs_pages(text, docs, already, sources_by_id)

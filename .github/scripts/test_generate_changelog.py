@@ -1930,6 +1930,30 @@ class PluginPlacementTest(unittest.TestCase):
         entry = ui_entry(" - Added a page.", PLUGIN_CALLS)  # a person's order, left alone
         self.assertEqual(ui_bullets(self.merge(entry, PLUGIN_JIRA)), [PLUGIN_JIRA, " - Added a page.", PLUGIN_CALLS])
 
+    def test_a_plugin_removal_bullet_also_leads(self):
+        removed = " - Removed the pre-packaged ServiceNow plugin; it is no longer included with the server."
+        entry = ui_entry(PLUGIN_CALLS, " - Added a page.")
+        self.assertEqual(ui_bullets(self.merge(entry, removed)), [PLUGIN_CALLS, removed, " - Added a page."])
+
+    def test_a_plugin_bullet_stays_under_an_empty_user_interface_heading(self):
+        entry = ("## Release v12.2 - Feature Release\n\n### Improvements\n\n#### User Interface\n"
+                 "#### Administration\n - Added a setting.\n")
+        merged = self.merge(entry, PLUGIN_CALLS)
+        self.assertIn(f"#### User Interface\n{PLUGIN_CALLS}\n#### Administration\n - Added a setting.", merged)
+
+    def test_model_wording_of_a_plugin_bullet_is_put_back_so_update_mode_places_it(self):
+        notes = [{"id": "N1", "source": "plugin:mattermost-plugin-jira@v5.1.0", "text": PLUGIN_JIRA.strip()[2:]},
+                 {"id": "N2", "source": "mattermost/mattermost#7", "text": "Added a page."}]
+        text = ("### Improvements\n\n#### User Interface\n - Added a page. [[N2]]\n"
+                " - Updated the Jira integration to v5.1.0. [[N1]]\n - Added a page and Jira v5.1.0. [[N1, N2]]\n")
+        fixed = gc.canonical_plugin_bullets(text, notes)
+        self.assertEqual(fixed.split("\n")[3:6], [" - Added a page. [[N2]]", f"{PLUGIN_JIRA} [[N1]]",
+                                                  " - Added a page and Jira v5.1.0. [[N1, N2]]"])
+        # Without its marker (update mode's fragment), the text alone puts it first.
+        stripped = gc._SOURCE_MARKER_RE.sub("", fixed)
+        merged = self.merge(ui_entry(" - Added a setting page."), *[l for l in stripped.split("\n")[3:5]])
+        self.assertEqual(ui_bullets(merged), [PLUGIN_JIRA, " - Added a setting page.", " - Added a page."])
+
     def test_a_new_other_bullet_still_goes_at_the_end(self):
         entry = ui_entry(PLUGIN_CALLS, " - Added a page.")
         self.assertEqual(ui_bullets(self.merge(entry, " - Added a quote button.", PLUGIN_JIRA)),
