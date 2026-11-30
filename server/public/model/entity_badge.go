@@ -34,19 +34,6 @@ type EntityBadge struct {
 	Color string `json:"color,omitempty"`
 }
 
-// EntityBadgeItem names one value a provider may badge.
-type EntityBadgeItem struct {
-	Type  string `json:"type"`
-	Value string `json:"value"`
-}
-
-// EntityBadgeRequest is the batched badge lookup. Items are deduped by the
-// server, at most 100. The result has the same order as Items; a nil entry
-// means no badge for that item.
-type EntityBadgeRequest struct {
-	Items []EntityBadgeItem `json:"items"`
-}
-
 // IsValid reports whether the badge is well-formed. A nil badge is valid
 // (meaning "no badge"). An empty non-nil badge is not.
 func (b *EntityBadge) IsValid() bool {

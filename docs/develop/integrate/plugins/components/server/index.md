@@ -41,7 +41,7 @@ To attach typed data to Mattermost objects, such as a status for posts or a regi
 
 ## Entities
 
-To recognize tokens in posts and show entity cards (and optional dynamic mention badges), see [Entities](/developers/integrate/plugins/components/server/entities).
+To recognize tokens in posts, show entity cards, and add static mention badges, see [Entities](/developers/integrate/plugins/components/server/entities).
 
 ## High availability
 

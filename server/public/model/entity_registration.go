@@ -37,10 +37,6 @@ type EntityMatcher struct {
 	Scope      []string `json:"scope,omitempty"`
 	Boundary   string   `json:"boundary,omitempty"`
 	SkipBots   bool     `json:"skip_bots,omitempty"`
-	// DynamicBadge asks the owning plugin's EntityBadges hook for a per-value
-	// badge when the post is scanned. The answer is stored with the pattern
-	// cache and does not call EntityLookup.
-	DynamicBadge bool `json:"dynamic_badge,omitempty"`
 }
 
 const (

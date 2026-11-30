@@ -38,7 +38,6 @@ type matcher struct {
 	scope        []string
 	skipBots     bool
 	displayName  string
-	dynamicBadge bool
 }
 
 var (
