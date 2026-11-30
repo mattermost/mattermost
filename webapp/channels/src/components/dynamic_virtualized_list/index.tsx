@@ -732,27 +732,46 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
             }
         }
 
-        if (itemData[0] !== held.newestId && this._isHeldItemNearBottom()) {
-            this._releaseCenteredItem();
+        // Only a change of the newest message is looked at. It is remembered after each check, so the next
+        // check is only triggered by the next new message. A row that is not measured yet is waited for: new
+        // rows are measured from the oldest to the newest, so once the newest is measured all of them are.
+        const newestId = itemData[0];
+        if (newestId === held.newestId || !this._listMetaData.itemSizeMap[newestId]) {
+            return;
         }
+
+        // The previous newest message must still be in the list below the new one. If it was removed, nothing
+        // new arrived below the held item.
+        if (itemData.indexOf(held.newestId) > 0 && this._isHeldItemNearBottom()) {
+            this._releaseCenteredItem();
+            return;
+        }
+
+        held.newestId = newestId;
     };
 
     _isCenteredItemHeld = () => {
         return this._heldItem !== null;
     };
 
-    // True if less than half of the list is below the held item. An item can be centered until then, after
-    // that the list is scrolled to the bottom anyway, so a new message should be followed instead.
+    // True if the held item can no longer be centered: less than (list height - item height) / 2 is below it.
+    // The size below is summed from the measured row sizes instead of totalMeasuredSize, because that total
+    // does not include a new row until the offsets are generated again.
     _isHeldItemNearBottom = () => {
         const held = this._heldItem;
         if (!held) {
             return false;
         }
 
-        const {itemOffsetMap, itemSizeMap, totalMeasuredSize} = this._listMetaData;
-        const bottomOfItem = (itemOffsetMap[held.id] || 0) + (itemSizeMap[held.id] || 0);
+        const {itemSizeMap} = this._listMetaData;
+        const {itemData, height} = this.props;
 
-        return (totalMeasuredSize - bottomOfItem) < (this.props.height / 2);
+        let sizeBelow = 0;
+        for (let i = 0; i < held.index; i++) {
+            sizeBelow += itemSizeMap[itemData[i]] || 0;
+        }
+
+        return sizeBelow < ((height - (itemSizeMap[held.id] || 0)) / 2) + held.offset;
     };
 
     // The one place that decides between keeping the held item centered and keeping the bottom.

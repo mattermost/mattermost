@@ -417,19 +417,24 @@ describe('DynamicVirtualizedList: centered item', () => {
         expect(listRef.current!._isCenteredItemHeld()).toBe(true);
     });
 
-    test('follows a new message when less than half a screen is below the held item', () => {
+    test('follows a new message when the held item can no longer be centered with the new row below it', () => {
         const {listRef, getOuter, getScrollTop, setItemData} = setup();
 
-        // 100px are below the item, so it is centered at the very bottom of the list
+        // The newest item is 50px high, so it is centered when 125px are below it
         act(() => {
-            listRef.current!.scrollToItem(1, 'center');
+            listRef.current!.scrollToItem(0, 'center');
+        });
+        act(() => {
+            listRef.current!._handleNewMeasurements(itemData[0], rowHeight / 2, false);
+        });
+        act(() => {
+            jest.advanceTimersByTime(100);
         });
         expect(listRef.current!._isCenteredItemHeld()).toBe(true);
-        expect(getScrollTop()).toBe(centeredOffset(rowHeight * (itemCount - 2)));
 
-        Object.defineProperty(getOuter(), 'scrollHeight', {configurable: true, value: (itemCount + 1) * rowHeight});
+        Object.defineProperty(getOuter(), 'scrollHeight', {configurable: true, value: ((itemCount + 1) * rowHeight) - (rowHeight / 2)});
 
-        // The new row is added and then measured, as it is in the browser
+        // The new row (100px) is added and then measured, as it is in the browser. It is counted: 100 < 125
         act(() => {
             setItemData(['item-new', ...itemData]);
         });
@@ -438,7 +443,107 @@ describe('DynamicVirtualizedList: centered item', () => {
         });
 
         expect(listRef.current!._isCenteredItemHeld()).toBe(false);
-        expect(getScrollTop()).toBe(((itemCount + 1) * rowHeight) - listHeight);
+        expect(getScrollTop()).toBe(((itemCount + 1) * rowHeight) - (rowHeight / 2) - listHeight);
+    });
+
+    test('keeps the item centered when it is exactly centered with the new row below it', () => {
+        const {listRef, setItemData} = setup();
+
+        // 100px of the new row will be below the item, (300 - 100) / 2 = 100px are needed
+        act(() => {
+            listRef.current!.scrollToItem(0, 'center');
+        });
+        act(() => {
+            setItemData(['item-new', ...itemData]);
+        });
+        act(() => {
+            listRef.current!._handleNewMeasurements('item-new', rowHeight, false);
+        });
+
+        expect(listRef.current!._isCenteredItemHeld()).toBe(true);
+    });
+
+    test('keeps a tall held item centered when a new message arrives', () => {
+        const {listRef, setItemData} = setup();
+
+        // The item is higher than the list, so it is held even with nothing below it
+        act(() => {
+            listRef.current!.scrollToItem(0, 'center');
+        });
+        act(() => {
+            listRef.current!._handleNewMeasurements(itemData[0], listHeight + rowHeight, false);
+        });
+        act(() => {
+            jest.advanceTimersByTime(100);
+        });
+
+        act(() => {
+            setItemData(['item-new', ...itemData]);
+        });
+        act(() => {
+            listRef.current!._handleNewMeasurements('item-new', rowHeight, false);
+        });
+
+        expect(listRef.current!._isCenteredItemHeld()).toBe(true);
+    });
+
+    test('is not released by a size change after a new message was seen', () => {
+        const {listRef, setItemData} = setup();
+
+        act(() => {
+            listRef.current!.scrollToItem(0, 'center');
+        });
+        act(() => {
+            setItemData(['item-new', ...itemData]);
+        });
+        act(() => {
+            listRef.current!._handleNewMeasurements('item-new', rowHeight, false);
+        });
+        expect(listRef.current!._isCenteredItemHeld()).toBe(true);
+
+        // Not a new message: only the held item changes its size, which makes it near the bottom
+        act(() => {
+            listRef.current!._handleNewMeasurements(itemData[0], rowHeight / 2, false);
+        });
+
+        expect(listRef.current!._isCenteredItemHeld()).toBe(true);
+    });
+
+    test('counts all rows of several new messages that arrive together', () => {
+        const {listRef, setItemData} = setup();
+
+        // The newest item is 50px high, 125px must be below it. One new row (100px) would release it
+        act(() => {
+            listRef.current!.scrollToItem(0, 'center');
+        });
+        act(() => {
+            listRef.current!._handleNewMeasurements(itemData[0], rowHeight / 2, false);
+        });
+        act(() => {
+            jest.advanceTimersByTime(100);
+        });
+
+        act(() => {
+            setItemData(['item-new2', 'item-new1', ...itemData]);
+        });
+        act(() => {
+            listRef.current!._handleNewMeasurements('item-new2', rowHeight, false);
+        });
+
+        expect(listRef.current!._isCenteredItemHeld()).toBe(true);
+    });
+
+    test('is not released when the newest message is removed', () => {
+        const {listRef, setItemData} = setup();
+
+        act(() => {
+            listRef.current!.scrollToItem(1, 'center');
+        });
+        act(() => {
+            setItemData(itemData.slice(1));
+        });
+
+        expect(listRef.current!._isCenteredItemHeld()).toBe(true);
     });
 
     test('does not re-center and removes its listeners when the list is unmounted', () => {
