@@ -18470,6 +18470,11 @@
     "description": "Config validation error shown to system admins for the setting limiting how many recipients a persistent notification post can have."
   },
   {
+    "id": "model.config.is_valid.plugin_settings.calls_version.app_error",
+    "translation": "Invalid Calls version for plugin settings. Must be empty, \"v1\" or \"v2\".",
+    "description": "Config validation error shown to system admins when the Calls version plugin setting is not empty, v1 or v2."
+  },
+  {
     "id": "model.config.is_valid.port.app_error",
     "translation": "{{.Setting}} must be a valid port.",
     "description": "Configuration validation error for a port number outside the valid range. {{.Setting}} is the config setting name, e.g. EmailSettings.SMTPPort or LdapSettings.LdapPort; it is not translated."
@@ -18483,11 +18488,6 @@
     "id": "model.config.is_valid.rate_mem.app_error",
     "translation": "Invalid memory store size for rate limit settings. Must be a positive number.",
     "description": "Config validation error shown to system admins for the rate limiting in-memory store size setting; must be a positive number."
-  },
-  {
-    "id": "model.config.is_valid.plugin_settings.calls_version.app_error",
-    "translation": "Invalid Calls version for plugin settings. Must be empty, \"v1\" or \"v2\".",
-    "description": "Config validation error shown to system admins when the Calls version plugin setting is not empty, v1 or v2."
   },
   {
     "id": "model.config.is_valid.rate_sec.app_error",
