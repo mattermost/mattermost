@@ -107,6 +107,33 @@ Disabling this configuration setting in larger deployments may improve server pe
 
 </Note>
 
+### Calls version
+
+<table>
+<colgroup>
+<col style={{width: '65%'}} />
+<col style={{width: '34%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td>Selects which pre-packaged version of the Calls plugin is installed. Mattermost can ship Calls v1 (built-in RTC or RTCD) and Calls v2 (LiveKit) together.<ul><li><strong>Automatic</strong> (empty value): <strong>(Default)</strong> Uses Calls v1 while a v1 build is pre-packaged, and Calls v2 once Mattermost no longer ships v1. The default is worked out each time the server starts and is not written to <code>config.json</code>.</li><li><strong>v1</strong>: Installs the pre-packaged Calls v1.</li><li><strong>v2</strong>: Installs the pre-packaged Calls v2.</li></ul></td>
+<td><ul><li>System Config path: <strong>Plugins &gt; Plugin Management</strong></li><li><code>config.json</code> setting: <code>PluginSettings</code> &gt; <code>CallsVersion</code> &gt; <code>""</code></li><li>Environment variable: <code>MM_PLUGINSETTINGS_CALLSVERSION</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
+<Note>
+
+- The setting is shown only when [Automatic prepackaged plugins](#automatic-prepackaged-plugins) is **true**.
+- Changing the setting replaces the installed Calls plugin without a server restart. If Calls is disabled when you change the setting, nothing is installed until you enable Calls. In a high availability cluster, every node switches.
+- Switching versions disconnects users from active calls. Before switching, list active calls with `/call list-all` (system admins only) and switch during a quiet period.
+- If the selected version is not pre-packaged, Mattermost installs the other version and logs a warning. If no Calls build is pre-packaged, the setting has no effect.
+- A Calls plugin that was uploaded manually is not switched between v1 and v2 by this setting. If the setting selects the same version and the pre-packaged build is newer than the uploaded one, the pre-packaged build replaces it.
+- In the System Console, **Automatic** is offered only while the setting is empty. Once you choose **v1** or **v2** you can switch between them, but not back to Automatic. To return to Automatic, set the value to `""` in `config.json`.
+- Calls v2 does not work until you deploy and configure LiveKit. Calls v1 needs no extra infrastructure.
+
+</Note>
+
 ### Restrict plugins available before login
 
 Available from Mattermost v12.2.
