@@ -200,17 +200,15 @@ func TestRunHealthCheckResolvesFindingsOfNodesThatLeft(t *testing.T) {
 
 	require.NoError(t, th.App.runHealthCheck(th.Context, svc))
 
-	byScope := map[string]*model.HealthFinding{}
-	for _, finding := range listHealthFindings(t, th) {
-		byScope[finding.Scope] = finding
-	}
-	require.Len(t, byScope, 2)
-	left := byScope["replaced-pod"]
-	assert.True(t, left.IsNodeLeft())
-	assert.Equal(t, "test.message.node_firing", left.MessageID, "the finding keeps its message")
-	delete(byScope, "replaced-pod")
-	for scope, current := range byScope {
-		assert.Equal(t, string(healthcheck.StateFiring), current.State, "the current node's finding on %q", scope)
+	findings := listHealthFindings(t, th)
+	require.Len(t, findings, 2)
+	for _, finding := range findings {
+		if finding.Scope == "replaced-pod" {
+			assert.True(t, finding.IsNodeLeft())
+			assert.Equal(t, "test.message.node_firing", finding.MessageID, "the finding keeps its message")
+			continue
+		}
+		assert.Equal(t, string(healthcheck.StateFiring), finding.State, "the current node's finding on %q", finding.Scope)
 	}
 }
 

@@ -175,25 +175,23 @@ func (r *Reconciler) Reconcile(evals []Evaluation, nodes []string) ([]Transition
 			continue
 		}
 
-		nodeLeft := inventoryKnown && finding.Scope != "" && !current[finding.Scope]
-		if nodeLeft {
-			if finding.State == string(StateResolved) {
-				continue
-			}
-		} else {
-			if finding.State == string(StateUnknown) {
-				continue
-			}
+		target := StateUnknown
+		switch {
+		case inventoryKnown && finding.Scope != "" && !current[finding.Scope]:
+			// Unknown would claim the check failed, and a plain resolve that a problem was fixed,
+			// when the node is simply gone. The row and its mute stay until retention removes them.
+			target = StateResolved
+		case !inventoryKnown && finding.IsNodeLeft():
 			// Without a node inventory the departure cannot be re-checked, and aging would turn the
 			// departure into a check failure; a later run with the inventory settles it.
-			if !inventoryKnown && finding.IsNodeLeft() {
-				continue
-			}
+			continue
+		case finding.Scope != "" && unreachable[finding.Scope]:
 			// The node-down finding already represents this scope; aging its dependents to unknown
 			// would resurrect the derived unknown step 1 suppressed.
-			if finding.Scope != "" && unreachable[finding.Scope] {
-				continue
-			}
+			continue
+		}
+		if finding.State == string(target) {
+			continue
 		}
 
 		rule, ok := r.registry.Get(finding.Code)
@@ -213,27 +211,22 @@ func (r *Reconciler) Reconcile(evals []Evaluation, nodes []string) ([]Transition
 			continue
 		}
 
-		// Unknown would claim the check failed, and a plain resolve that a problem was fixed, when
-		// the node is simply gone. The row and its mute stay until retention removes them.
-		if nodeLeft {
-			left := nodeLeftFinding(finding, nowUnixMilli)
-			pending[left.Fingerprint] = left
-			transitions = append(transitions, Transition{
-				Finding: left,
-				From:    findingState(finding),
-				To:      StateResolved,
-			})
-			continue
+		// The message and LastSeenAt are kept: a node-left finding still says what was wrong on the
+		// node, and retention still counts from when it was last evaluated.
+		next := cloneFinding(finding)
+		next.State = string(target)
+		next.StateSince = nowUnixMilli
+		if target == StateResolved {
+			if next.Details == nil {
+				next.Details = map[string]string{}
+			}
+			next.Details[model.HealthFindingDetailResolvedReason] = model.HealthFindingResolvedReasonNodeLeft
 		}
-
-		aged := *finding
-		aged.State = string(StateUnknown)
-		aged.StateSince = nowUnixMilli
-		pending[aged.Fingerprint] = &aged
+		pending[next.Fingerprint] = next
 		transitions = append(transitions, Transition{
-			Finding: &aged,
+			Finding: next,
 			From:    findingState(finding),
-			To:      StateUnknown,
+			To:      target,
 		})
 	}
 
@@ -343,18 +336,6 @@ func upsertableFinding(previous *model.HealthFinding, eval Evaluation, rule Rule
 	}
 
 	return finding
-}
-
-// nodeLeftFinding keeps the message, so the finding still says what was wrong on the node, and
-// LastSeenAt, so retention still counts from when the node was last evaluated.
-func nodeLeftFinding(finding *model.HealthFinding, now int64) *model.HealthFinding {
-	left := *finding
-	left.State = string(StateResolved)
-	left.StateSince = now
-	left.Details = make(map[string]string, len(finding.Details)+1)
-	maps.Copy(left.Details, finding.Details)
-	left.Details[model.HealthFindingDetailResolvedReason] = model.HealthFindingResolvedReasonNodeLeft
-	return &left
 }
 
 func timestampForEval(eval Evaluation, fallback int64) int64 {

@@ -10,10 +10,11 @@ import {
     CheckCircleOutlineIcon,
     HelpCircleOutlineIcon,
     InformationOutlineIcon,
+    ServerOutlineIcon,
 } from '@mattermost/compass-icons/components';
 import type {HealthFindingSeverity} from '@mattermost/types/health';
 
-import type {HealthFindingSection} from 'mattermost-redux/utils/health_utils';
+import type {HealthFindingTone} from 'mattermost-redux/utils/health_utils';
 
 export const severityMessages = defineMessages<HealthFindingSeverity>({
     critical: {id: 'admin.health_dashboard.severity.critical', defaultMessage: 'Critical'},
@@ -32,10 +33,11 @@ const icons = {
     info: InformationOutlineIcon,
     resolved: CheckCircleOutlineIcon,
     unknown: HelpCircleOutlineIcon,
+    nodeLeft: ServerOutlineIcon,
 };
 
 type Props = {
-    tone: HealthFindingSection;
+    tone: HealthFindingTone;
     size?: number;
 };
 

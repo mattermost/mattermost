@@ -111,7 +111,7 @@ func TestReconcileSuppressesDependentUnknowns(t *testing.T) {
 
 	unknownNode3 := testEvaluation("CHECK_NODE_RESOURCE", "disk", "node-3", StateUnknown, baseTime)
 
-	transitions, err := reconciler.Reconcile([]Evaluation{nodeDown, unknownNode3}, []string{"node-3"})
+	transitions, err := reconciler.Reconcile([]Evaluation{nodeDown, unknownNode3}, nil)
 	require.NoError(t, err)
 	require.Len(t, transitions, 1)
 
@@ -148,7 +148,7 @@ func TestReconcileDoesNotAgeDependentsOfUnreachableNode(t *testing.T) {
 	nodeDown.Result = nodeDown.Result.WithDetail(detailKeyUnreachableNode, "node-3")
 
 	// The node-scoped check emits nothing while node-3 is unreachable; only the node-down eval arrives.
-	transitions, err := reconciler.Reconcile([]Evaluation{nodeDown}, []string{"node-3"})
+	transitions, err := reconciler.Reconcile([]Evaluation{nodeDown}, nil)
 	require.NoError(t, err)
 	require.Len(t, transitions, 1)
 	require.Equal(t, "CHECK_NODE_DOWN", transitions[0].Finding.Code)
@@ -333,7 +333,7 @@ func TestReconcileMuteNodeSeparation(t *testing.T) {
 
 	node3 := testEvaluation("DISK_LOW", "disk_free_percent", "node-3", StateFiring, baseTime)
 	node5 := testEvaluation("DISK_LOW", "disk_free_percent", "node-5", StateFiring, baseTime)
-	_, err := reconciler.Reconcile([]Evaluation{node3, node5}, []string{"node-3", "node-5"})
+	_, err := reconciler.Reconcile([]Evaluation{node3, node5}, nil)
 	require.NoError(t, err)
 	require.NoError(t, store.Mute(node3.Fingerprint, "admin-user", baseTime.UnixMilli()))
 
@@ -356,12 +356,12 @@ func TestReconcileMutedFindingsStillEvaluate(t *testing.T) {
 	})
 
 	eval := testEvaluation("DISK_LOW", "disk_free_percent", "node-3", StateFiring, baseTime)
-	_, err := reconciler.Reconcile([]Evaluation{eval}, []string{"node-3"})
+	_, err := reconciler.Reconcile([]Evaluation{eval}, nil)
 	require.NoError(t, err)
 	require.NoError(t, store.Mute(eval.Fingerprint, "admin-user", baseTime.UnixMilli()))
 
 	resolvedEval := testEvaluation("DISK_LOW", "disk_free_percent", "node-3", StateResolved, baseTime.Add(time.Hour))
-	_, err = reconciler.Reconcile([]Evaluation{resolvedEval}, []string{"node-3"})
+	_, err = reconciler.Reconcile([]Evaluation{resolvedEval}, nil)
 	require.NoError(t, err)
 
 	stored, err := store.GetByFingerprints([]string{eval.Fingerprint})
@@ -423,7 +423,7 @@ func TestReconcilerGCFindingsPreservesActiveMutedFinding(t *testing.T) {
 	require.NoError(t, store.Mute(fp, "admin-user", now.Add(-45*24*time.Hour).UnixMilli()))
 
 	active := testEvaluation("DISK_LOW", "disk_free_percent", "node-3", StateFiring, now)
-	_, err := reconciler.Reconcile([]Evaluation{active}, []string{"node-3"})
+	_, err := reconciler.Reconcile([]Evaluation{active}, nil)
 	require.NoError(t, err)
 
 	deleted, err := reconciler.GCFindings(DefaultFindingRetention)

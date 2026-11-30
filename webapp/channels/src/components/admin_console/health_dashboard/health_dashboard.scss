@@ -1,3 +1,17 @@
+@mixin health-note {
+    display: flex;
+    align-items: flex-start;
+    padding: 11px 14px;
+    border-radius: var(--radius-m);
+    background: rgba(var(--sys-center-channel-color-rgb), 0.04);
+    gap: 8px;
+
+    svg {
+        flex-shrink: 0;
+        color: rgba(var(--sys-center-channel-color-rgb), 0.56);
+    }
+}
+
 .HealthDashboard {
     --health-critical: var(--sys-error-text);
     --health-critical-rgb: var(--sys-error-text-color-rgb);
@@ -179,21 +193,12 @@
     }
 
     &__mutedNote {
-        display: flex;
-        align-items: flex-start;
-        padding: 11px 14px;
-        border-radius: var(--radius-m);
+        @include health-note;
+
         margin: 0 0 14px;
-        background: rgba(var(--sys-center-channel-color-rgb), 0.04);
         color: rgba(var(--sys-center-channel-color-rgb), 0.72);
         font-size: 13px;
-        gap: 8px;
         line-height: 19px;
-
-        svg {
-            flex-shrink: 0;
-            color: rgba(var(--sys-center-channel-color-rgb), 0.56);
-        }
     }
 
     &__groupBy {
@@ -541,20 +546,9 @@
     }
 
     &__note {
-        display: flex;
-        align-items: flex-start;
-        padding: 12px 14px;
-        border: 1px solid rgba(var(--sys-center-channel-color-rgb), 0.12);
-        border-radius: var(--radius-m);
-        margin: 0;
-        background: rgba(var(--sys-center-channel-color-rgb), 0.04);
-        gap: 10px;
+        @include health-note;
 
-        svg {
-            flex-shrink: 0;
-            margin-top: 1px;
-            color: rgba(var(--sys-center-channel-color-rgb), 0.72);
-        }
+        margin: 0;
     }
 
     &__detailTitle {

@@ -5,10 +5,10 @@ import classNames from 'classnames';
 import React, {useId} from 'react';
 import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
 
-import {BellOffOutlineIcon, ChevronRightIcon, ChevronUpIcon, ClockOutlineIcon, ServerOutlineIcon} from '@mattermost/compass-icons/components';
+import {BellOffOutlineIcon, ChevronRightIcon, ChevronUpIcon, ClockOutlineIcon} from '@mattermost/compass-icons/components';
 import type {HealthFinding} from '@mattermost/types/health';
 
-import {getHealthFindingSection, isHealthFindingMuted, isHealthFindingNodeLeft} from 'mattermost-redux/utils/health_utils';
+import {getHealthFindingTone, isHealthFindingMuted} from 'mattermost-redux/utils/health_utils';
 
 import {AreaIcon, AreaLabel} from './area';
 import FindingDetail from './finding_detail';
@@ -28,34 +28,22 @@ type Props = {
     hideSeverity?: boolean;
 };
 
-const stateBadges = defineMessages({
-    unknown: {id: 'admin.health_dashboard.finding.unknown', defaultMessage: 'Unknown'},
-    resolved: {id: 'admin.health_dashboard.finding.resolved', defaultMessage: 'Resolved'},
-    nodeLeft: {id: 'admin.health_dashboard.finding.node_left', defaultMessage: 'Server no longer present'},
-});
-
-function getBadgeMessage(finding: HealthFinding) {
-    if (isHealthFindingNodeLeft(finding)) {
-        return stateBadges.nodeLeft;
-    }
-    switch (finding.state) {
-    case 'unknown':
-        return stateBadges.unknown;
-    case 'resolved':
-        return stateBadges.resolved;
-    default:
-        return severityMessages[finding.severity];
-    }
-}
+const badges = {
+    ...severityMessages,
+    ...defineMessages({
+        unknown: {id: 'admin.health_dashboard.finding.unknown', defaultMessage: 'Unknown'},
+        resolved: {id: 'admin.health_dashboard.finding.resolved', defaultMessage: 'Resolved'},
+        nodeLeft: {id: 'admin.health_dashboard.finding.node_left', defaultMessage: 'Server no longer present'},
+    }),
+};
 
 const FindingRow = ({finding, now, expanded, onToggle, onMute, onUnmute, hideArea = false, hideSeverity = false}: Props) => {
     const {formatMessage} = useIntl();
     const detailId = useId();
 
-    const tone = getHealthFindingSection(finding);
+    const tone = getHealthFindingTone(finding);
     const title = finding.title || finding.code;
     const muted = isHealthFindingMuted(finding);
-    const nodeLeft = isHealthFindingNodeLeft(finding);
 
     let message = finding.message;
     if (!message && finding.state === 'unknown') {
@@ -72,7 +60,6 @@ const FindingRow = ({finding, now, expanded, onToggle, onMute, onUnmute, hideAre
             className={classNames('HealthFinding', `HealthFinding--${tone}`, {
                 'HealthFinding--expanded': expanded,
                 'HealthFinding--muted': muted,
-                'HealthFinding--nodeLeft': nodeLeft,
             })}
             data-testid={`healthFinding-${finding.fingerprint}`}
         >
@@ -85,18 +72,10 @@ const FindingRow = ({finding, now, expanded, onToggle, onMute, onUnmute, hideAre
                     onClick={() => onToggle(finding.fingerprint)}
                 >
                     <span className='HealthFinding__icon'>
-                        {nodeLeft ? (
-                            <ServerOutlineIcon
-                                size={18}
-                                color='currentColor'
-                                aria-hidden={true}
-                            />
-                        ) : (
-                            <ToneIcon
-                                tone={tone}
-                                size={18}
-                            />
-                        )}
+                        <ToneIcon
+                            tone={tone}
+                            size={18}
+                        />
                     </span>
                     <span className='HealthFinding__body'>
                         <span className='HealthFinding__title'>
@@ -111,12 +90,12 @@ const FindingRow = ({finding, now, expanded, onToggle, onMute, onUnmute, hideAre
                         {message && <span className='HealthFinding__message'>{message}</span>}
                         <span className='HealthFinding__meta'>
                             {/* The section heading names the state, but not that the server is gone. */}
-                            {(!hideSeverity || nodeLeft) && (
+                            {(!hideSeverity || tone === 'nodeLeft') && (
                                 <span
                                     className='HealthFinding__badge'
                                     data-testid='healthFindingBadge'
                                 >
-                                    <FormattedMessage {...getBadgeMessage(finding)}/>
+                                    <FormattedMessage {...badges[tone]}/>
                                 </span>
                             )}
                             {!hideArea && (
