@@ -150,9 +150,10 @@ func keyPrefixConflictError(err error, fields ...*model.PropertyField) error {
 		Wrap(errors.Errorf("the prefix %q is already used by another key field in this group", prefix))
 }
 
-// AllocateKeyNumbers reserves count numbers from the field's counter in one
-// statement, so concurrent callers get disjoint ranges. It always writes to the
-// master.
+// AllocateKeyNumbers reserves count numbers from the field's counter and
+// returns the last one, so concurrent callers get disjoint ranges. It always
+// writes to the master. The common path is a single UPDATE; a missing counter
+// row is seeded from the highest number already stored for the field.
 func (s *SqlPropertyFieldStore) AllocateKeyNumbers(fieldID string, count int) (int64, error) {
 	if !model.IsValidId(fieldID) {
 		return 0, store.NewErrInvalidInput("PropertyField", "id", fieldID)
@@ -161,12 +162,31 @@ func (s *SqlPropertyFieldStore) AllocateKeyNumbers(fieldID string, count int) (i
 		return 0, store.NewErrInvalidInput("PropertyField", "count", count)
 	}
 
-	const query = `INSERT INTO PropertyFieldKeyCounters (FieldID, LastValue) VALUES ($1, $2)
-		ON CONFLICT (FieldID) DO UPDATE SET LastValue = PropertyFieldKeyCounters.LastValue + EXCLUDED.LastValue
+	const update = `UPDATE PropertyFieldKeyCounters SET LastValue = LastValue + $2 WHERE FieldID = $1 RETURNING LastValue`
+
+	// The counter row can be missing for a field that already has numbers, for
+	// example after migration 000246 was rolled back (which drops the table) and
+	// the server upgraded again. Seeding from the stored values, soft-deleted
+	// ones included, keeps numbers that users already see from being reissued.
+	// Filtering by the field's group keeps the read to that group's rows and lets
+	// it use idx_propertyvalues_groupid_updateat_id, which unlike the
+	// (GroupID, FieldID) index also covers soft-deleted rows. ON CONFLICT covers
+	// a concurrent first allocation.
+	const seed = `INSERT INTO PropertyFieldKeyCounters (FieldID, LastValue)
+		SELECT $1::varchar, COALESCE(MAX(Value::text::bigint), 0) + $2::bigint
+		FROM PropertyValues
+		WHERE GroupID = (SELECT GroupID FROM PropertyFields WHERE ID = $1) AND FieldID = $1
+			AND jsonb_typeof(Value) = 'number' AND Value::text ~ '^[0-9]{1,18}$'
+		ON CONFLICT (FieldID) DO UPDATE SET LastValue = PropertyFieldKeyCounters.LastValue + $2::bigint
 		RETURNING LastValue`
 
+	master := s.GetMaster()
 	var last int64
-	if err := s.GetMaster().Get(&last, query, fieldID, int64(count)); err != nil {
+	err := master.Get(&last, update, fieldID, int64(count))
+	if errors.Is(err, sql.ErrNoRows) {
+		err = master.Get(&last, seed, fieldID, int64(count))
+	}
+	if err != nil {
 		return 0, errors.Wrap(err, "property_field_allocate_key_numbers")
 	}
 

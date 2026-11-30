@@ -318,11 +318,46 @@ func TestKeyFieldHook(t *testing.T) {
 		assert.Equal(t, []string{`"x"`, `1`}, numbers(mixed))
 	})
 
-	t.Run("leaves a value whose field is not in its group alone", func(t *testing.T) {
-		stray := newValue(newKeyField(t), model.NewId(), "7")
+	t.Run("leaves a value whose non-key field is not in its group alone", func(t *testing.T) {
+		stray := newValue(newTextField(t), model.NewId(), `"x"`)
 		stray.GroupID = model.NewId()
 		_, err := th.service.CreatePropertyValue(th.Context, stray)
 		assert.NoError(t, err)
+		_, err = th.service.UpsertPropertyValue(th.Context, stray)
+		assert.NoError(t, err)
+	})
+
+	t.Run("refuses a value whose key field is in another group", func(t *testing.T) {
+		field := newKeyField(t)
+		stray := func(raw string) *model.PropertyValue {
+			v := newValue(field, model.NewId(), raw)
+			v.GroupID = model.NewId()
+			return v
+		}
+
+		for _, raw := range []string{"", "null", "7"} {
+			_, err := th.service.CreatePropertyValue(th.Context, stray(raw))
+			require.Error(t, err, "create %q", raw)
+			assert.ErrorIs(t, err, ErrInvalidValue, "create %q", raw)
+			assert.Contains(t, err.Error(), "key field of another group")
+
+			_, err = th.service.CreatePropertyValues(th.Context, []*model.PropertyValue{stray(raw)})
+			require.Error(t, err, "create batch %q", raw)
+			assert.ErrorIs(t, err, ErrInvalidValue, "create batch %q", raw)
+
+			_, err = th.service.UpsertPropertyValue(th.Context, stray(raw))
+			require.Error(t, err, "upsert %q", raw)
+			assert.ErrorIs(t, err, ErrInvalidValue, "upsert %q", raw)
+
+			_, err = th.service.UpsertPropertyValues(th.Context, []*model.PropertyValue{stray(raw)})
+			require.Error(t, err, "upsert batch %q", raw)
+			assert.ErrorIs(t, err, ErrInvalidValue, "upsert batch %q", raw)
+		}
+
+		// None of those attempts advanced the counter.
+		next, err := th.service.CreatePropertyValue(th.Context, newValue(field, model.NewId(), ""))
+		require.NoError(t, err)
+		assert.JSONEq(t, "1", string(next.Value))
 	})
 
 	t.Run("normalizes the prefix to uppercase on create", func(t *testing.T) {

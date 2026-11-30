@@ -182,6 +182,7 @@ type KeyPrefixValuesProps = Pick<Props, 'field' | 'updateField' | 'warning'>;
 const KeyPrefixValues = ({field, updateField, warning}: KeyPrefixValuesProps) => {
     const {formatMessage} = useIntl();
     const prefix = field.attrs?.prefix ?? '';
+    const warningId = `board-attribute-prefix-warning-${field.id}`;
     const prefixLabel = formatMessage({
         id: 'admin.board_attributes.values.prefix',
         defaultMessage: 'Prefix',
@@ -228,6 +229,7 @@ const KeyPrefixValues = ({field, updateField, warning}: KeyPrefixValuesProps) =>
                     placeholder={prefixLabel}
                     aria-label={prefixLabel}
                     aria-invalid={Boolean(warningMessage)}
+                    aria-describedby={warningMessage ? warningId : undefined}
                     disabled={isPropertyDisabled(field)}
                     autoComplete='off'
                     spellCheck={false}
@@ -239,7 +241,7 @@ const KeyPrefixValues = ({field, updateField, warning}: KeyPrefixValuesProps) =>
                     </PrefixPreview>
                 )}
             </PrefixContainer>
-            {warningMessage}
+            {warningMessage && <span id={warningId}>{warningMessage}</span>}
         </>
     );
 };

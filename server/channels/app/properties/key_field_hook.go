@@ -30,8 +30,10 @@ import (
 // but not stored is a gap, never reused.
 //
 // Fields and values are read from the master. A value naming a field its group
-// does not hold is left alone, as ValueTypeValidationHook does. Register it
-// before ValueTypeValidationHook so the numbers exist when shapes are checked.
+// does not hold is left alone, as ValueTypeValidationHook does, unless that
+// field is a key field of another group: a create or upsert is refused then,
+// since no counter would be advanced for it. Register it before
+// ValueTypeValidationHook so the numbers exist when shapes are checked.
 type KeyFieldHook struct {
 	BasePropertyHook
 	propertyService *PropertyService
@@ -187,8 +189,11 @@ func refuseKeyTypeChange(existing, field *model.PropertyField) error {
 // a live row keeps that row's number instead, and a caller may echo it back.
 // It returns a slice parallel to values, copying only the values it changes.
 func (h *KeyFieldHook) assignNumbers(rctx request.CTX, values []*model.PropertyValue, upsert bool) ([]*model.PropertyValue, error) {
-	keyFields, err := h.keyFieldsOf(rctx, values)
+	keyFields, unheld, err := h.keyFieldsOf(rctx, values)
 	if err != nil {
+		return nil, err
+	}
+	if err = h.refuseOtherGroupKeyFields(rctx, unheld); err != nil {
 		return nil, err
 	}
 	if len(keyFields) == 0 {
@@ -298,7 +303,7 @@ func (h *KeyFieldHook) refuseNumberChanges(rctx request.CTX, groupID string, val
 	for _, row := range rows {
 		stored = append(stored, row)
 	}
-	keyFields, err := h.keyFieldsOf(rctx, stored)
+	keyFields, _, err := h.keyFieldsOf(rctx, stored)
 	if err != nil {
 		return err
 	}
@@ -322,9 +327,9 @@ func (h *KeyFieldHook) refuseNumberChanges(rctx request.CTX, groupID string, val
 }
 
 // keyFieldsOf returns the fields, among those the values name, that are of type
-// key. The values of a batch may name fields of several groups, so the fields
-// are read per group.
-func (h *KeyFieldHook) keyFieldsOf(rctx request.CTX, values []*model.PropertyValue) (map[keyFieldRef]struct{}, error) {
+// key, and those the values name that their group does not hold. The values of
+// a batch may name fields of several groups, so the fields are read per group.
+func (h *KeyFieldHook) keyFieldsOf(rctx request.CTX, values []*model.PropertyValue) (keyFields map[keyFieldRef]struct{}, unheld []keyFieldRef, err error) {
 	idsByGroup := make(map[string][]string)
 	seen := make(map[keyFieldRef]struct{})
 	for _, v := range values {
@@ -339,19 +344,49 @@ func (h *KeyFieldHook) keyFieldsOf(rctx request.CTX, values []*model.PropertyVal
 		idsByGroup[v.GroupID] = append(idsByGroup[v.GroupID], v.FieldID)
 	}
 
-	keyFields := make(map[keyFieldRef]struct{})
+	keyFields = make(map[keyFieldRef]struct{})
 	for groupID, ids := range idsByGroup {
 		fields, err := h.propertyService.getExistingPropertyFields(rctx, groupID, ids)
 		if err != nil {
-			return nil, fmt.Errorf("failed to fetch fields for key validation: %w", err)
+			return nil, nil, fmt.Errorf("failed to fetch fields for key validation: %w", err)
 		}
+		held := make(map[string]struct{}, len(fields))
 		for _, f := range fields {
+			held[f.ID] = struct{}{}
 			if f.Type == model.PropertyFieldTypeKey {
 				keyFields[keyFieldRef{groupID, f.ID}] = struct{}{}
 			}
 		}
+		for _, id := range ids {
+			if _, ok := held[id]; !ok {
+				unheld = append(unheld, keyFieldRef{groupID, id})
+			}
+		}
 	}
-	return keyFields, nil
+	return keyFields, unheld, nil
+}
+
+// refuseOtherGroupKeyFields refuses values that name a key field their group
+// does not hold. Such a value would reach the store without a number from the
+// field's counter, and attached to a field of another group.
+func (h *KeyFieldHook) refuseOtherGroupKeyFields(rctx request.CTX, unheld []keyFieldRef) error {
+	if len(unheld) == 0 {
+		return nil
+	}
+	ids := make([]string, 0, len(unheld))
+	for _, ref := range unheld {
+		ids = append(ids, ref.fieldID)
+	}
+	fields, err := h.propertyService.getExistingPropertyFields(rctx, "", ids)
+	if err != nil {
+		return fmt.Errorf("failed to fetch fields for key validation: %w", err)
+	}
+	for _, f := range fields {
+		if f.Type == model.PropertyFieldTypeKey {
+			return fmt.Errorf("field %s is a key field of another group: %w", f.ID, ErrInvalidValue)
+		}
+	}
+	return nil
 }
 
 // liveNumbers returns the stored value of each live row a key field's value in

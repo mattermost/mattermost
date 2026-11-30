@@ -120,6 +120,35 @@ func testAllocateKeyNumbers(t *testing.T, ss store.Store) {
 		require.Equal(t, int64(5), last)
 	})
 
+	t.Run("should seed a missing counter from the highest stored number, including deleted values", func(t *testing.T) {
+		field, err := ss.PropertyField().Create(newKeyField(model.NewId(), "SEED"))
+		require.NoError(t, err)
+		groupID, fieldID := field.GroupID, field.ID
+		createValue := func(value string) *model.PropertyValue {
+			v, createErr := ss.PropertyValue().Create(&model.PropertyValue{
+				GroupID:    groupID,
+				FieldID:    fieldID,
+				TargetType: model.PropertyValueTargetTypePost,
+				TargetID:   model.NewId(),
+				Value:      json.RawMessage(value),
+			})
+			require.NoError(t, createErr)
+			return v
+		}
+		createValue("7")
+		require.NoError(t, ss.PropertyValue().Delete(groupID, createValue("9").ID))
+		createValue("1.5")
+		createValue(`"not a number"`)
+
+		last, err := ss.PropertyField().AllocateKeyNumbers(fieldID, 1)
+		require.NoError(t, err)
+		require.Equal(t, int64(10), last)
+
+		last, err = ss.PropertyField().AllocateKeyNumbers(fieldID, 2)
+		require.NoError(t, err)
+		require.Equal(t, int64(12), last)
+	})
+
 	t.Run("should never hand out a number twice under concurrent allocation", func(t *testing.T) {
 		const workers = 20
 		const perWorker = 5
@@ -128,7 +157,7 @@ func testAllocateKeyNumbers(t *testing.T, ss store.Store) {
 		var wg sync.WaitGroup
 		var mu sync.Mutex
 		seen := make(map[int64]bool)
-		errs := make(chan error, workers)
+		errs := make(chan error, workers*perWorker)
 
 		for range workers {
 			wg.Go(func() {

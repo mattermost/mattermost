@@ -609,7 +609,21 @@ describe('BoardAttributesValues', () => {
             );
 
             expect(screen.getByText(text)).toBeInTheDocument();
-            expect(screen.getByRole('textbox', {name: 'Prefix'})).toBeInvalid();
+            const input = screen.getByRole('textbox', {name: 'Prefix'});
+            expect(input).toBeInvalid();
+            expect(input).toHaveAccessibleDescription(expect.stringMatching(text));
+            expect(input).toHaveAttribute('aria-describedby', `board-attribute-prefix-warning-${keyField().id}`);
+        });
+
+        it('does not set aria-describedby on the prefix input without a warning', () => {
+            renderWithContext(
+                <BoardAttributesValues
+                    field={keyField()}
+                    updateField={jest.fn()}
+                />,
+            );
+
+            expect(screen.getByRole('textbox', {name: 'Prefix'})).not.toHaveAttribute('aria-describedby');
         });
     });
 });
