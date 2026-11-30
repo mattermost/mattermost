@@ -62,7 +62,7 @@ const FindingSection = ({section, findings, now, expanded, onToggle, onMute, onU
                 <p className='HealthDashboard__unknownExplanation'>
                     <FormattedMessage
                         id='admin.health_dashboard.unknown.explanation'
-                        defaultMessage="These checks couldn't run, so problems may be hidden. Each card shows why."
+                        defaultMessage="These checks couldn't run, so problems may be hidden."
                     />
                 </p>
             )}
