@@ -33,8 +33,6 @@ export default function useCopyText({
     useEffect(() => () => clearTimeout(timerRef.current), []);
 
     const copy = useCallback((value: string) => {
-        clearTimeout(timerRef.current);
-
         copyToClipboard(value).then(() => {
             setCopiedRecently(true);
             setCopyError(false);

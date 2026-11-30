@@ -95,6 +95,21 @@ describe('components/common/hooks/useCopyText', () => {
         expect(result.current.copiedRecently).toBe(false);
     });
 
+    test('should still expire feedback while a retry is pending', async () => {
+        const {result} = renderHook(() => useCopyText({successCopyTimeout: 1000}));
+
+        await act(async () => result.current.copy('first'));
+        expect(result.current.copiedRecently).toBe(true);
+
+        writeText.mockImplementation(() => new Promise<void>(() => {}));
+        act(() => {
+            result.current.copy('second');
+            jest.advanceTimersByTime(1000);
+        });
+
+        expect(result.current.copiedRecently).toBe(false);
+    });
+
     test('should time feedback from the last of overlapping copies', async () => {
         const finishWrites: Array<() => void> = [];
         writeText.mockImplementation(() => new Promise<void>((resolve) => finishWrites.push(resolve)));
