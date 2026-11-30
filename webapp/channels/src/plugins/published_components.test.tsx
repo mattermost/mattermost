@@ -112,6 +112,20 @@ describe('publishedComponents', () => {
             });
         });
 
+        test('logs an error when fetching the reactions fails', async () => {
+            reactionsSpy = jest.spyOn(Client4, 'getReactionsForPost').mockRejectedValue(new Error('fetch failed'));
+            const logSpy = jest.spyOn(Client4, 'logClientError').mockResolvedValue({message: ''});
+
+            const {PostReactions} = publishedComponents;
+            renderWithContext(
+                <PostReactions post={post}/>,
+                initialState,
+            );
+
+            await waitFor(() => expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('fetch failed'), expect.anything()));
+            logSpy.mockRestore();
+        });
+
         test('replaces a partial store entry with the fetched reactions', async () => {
             const staleReaction = {...reaction, user_id: userId, emoji_name: 'thumbsup'};
             const missingReaction = {...reaction, emoji_name: 'heart'};

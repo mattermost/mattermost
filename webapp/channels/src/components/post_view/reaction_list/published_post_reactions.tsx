@@ -9,6 +9,7 @@ import type {PublishedPostReactionsProps} from '@mattermost/shared/types/global'
 import type {Reaction} from '@mattermost/types/reactions';
 
 import {PostTypes} from 'mattermost-redux/action_types';
+import {logError} from 'mattermost-redux/actions/errors';
 import {getCustomEmojiForReaction} from 'mattermost-redux/actions/posts';
 import {Client4} from 'mattermost-redux/client';
 import {getReactionsForPosts} from 'mattermost-redux/selectors/entities/posts';
@@ -60,7 +61,9 @@ export default function PublishedPostReactions({post, showAddButtonWhenEmpty}: P
             for (const emojiName of new Set(reactions.map((reaction) => reaction.emoji_name))) {
                 dispatch(getCustomEmojiForReaction(emojiName));
             }
-        }).catch(() => {});
+        }).catch((error) => {
+            dispatch(logError(error));
+        });
     }, [dispatch, post.id, store]);
 
     return (
