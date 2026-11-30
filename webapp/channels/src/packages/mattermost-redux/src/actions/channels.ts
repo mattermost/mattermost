@@ -30,6 +30,7 @@ import {ChannelTypes, PreferenceTypes, UserTypes} from 'mattermost-redux/action_
 import {Client4} from 'mattermost-redux/client';
 import {CategoryTypes} from 'mattermost-redux/constants/channel_categories';
 import {MarkUnread} from 'mattermost-redux/constants/channels';
+import {ACCESS_CONTROL_PROPERTY_GROUP, CHANNEL_OBJECT_TYPE} from 'mattermost-redux/constants/properties';
 import {getCategoryInTeamByType} from 'mattermost-redux/selectors/entities/channel_categories';
 import {
     getChannel as getChannelSelector,
@@ -46,6 +47,7 @@ import {logError} from './errors';
 import {bindClientFunc, forceLogoutIfNecessary} from './helpers';
 import {resetReloadPostsInChannel} from './posts';
 import {savePreferences} from './preferences';
+import {fetchPropertyValues} from './properties';
 import {loadRolesIfNeeded} from './roles';
 import {getMissingProfilesByIds} from './users';
 
@@ -714,6 +716,17 @@ export function unarchiveChannel(channelId: string, propertyValues?: ChannelProp
             forceLogoutIfNecessary(error, dispatch, getState);
             dispatch(logError(error));
             return {error};
+        }
+
+        // The values are written while the channel is still archived, and the
+        // websocket doesn't deliver channel events for archived channels, so the
+        // store would keep the old values until a reload.
+        if (propertyValues?.length) {
+            try {
+                await dispatch(fetchPropertyValues(ACCESS_CONTROL_PROPERTY_GROUP, CHANNEL_OBJECT_TYPE, channelId));
+            } catch {
+                // The channel is unarchived either way; the values show up on the next load.
+            }
         }
 
         dispatch({type: ChannelTypes.UNARCHIVED_CHANNEL_SUCCESS, data: {id: channelId}});
