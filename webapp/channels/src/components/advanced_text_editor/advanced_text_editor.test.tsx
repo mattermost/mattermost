@@ -244,9 +244,16 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             renderWithContext(
                 <AdvancedTextEditor
                     {...baseProps}
-                    draft={{...emptyDraft, message: longPost}}
                 />,
-                initialState,
+                mergeObjects(initialState, {
+                    storage: {
+                        storage: {
+                            [StoragePrefixes.DRAFT + channelId]: {
+                                value: TestHelper.getPostDraftMock({message: longPost}),
+                            },
+                        },
+                    },
+                }),
             );
 
             // The probe is a hidden, unwrapped span. It forces a layout per line, so a
