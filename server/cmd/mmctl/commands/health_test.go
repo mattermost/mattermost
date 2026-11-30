@@ -471,7 +471,7 @@ No open findings.`, s.printedHealthFindings())
 
 		s.Require().NoError(printHealthFindings(&model.HealthFindingList{Findings: []*model.HealthFinding{}}, false, opts))
 
-		s.Equal("Last evaluated: Not evaluated yet\n\nThe first health check runs within an hour of enabling the feature.", s.printedHealthFindings())
+		s.Equal("Last evaluated: Not evaluated yet\n\nNo health check has run yet.", s.printedHealthFindings())
 	})
 
 	s.Run("evaluation time comes from the server, not the shown findings", func() {
@@ -567,6 +567,7 @@ func healthTestPacketConfig() string {
 	cfg.ServiceSettings.SiteURL = model.NewPointer("https://chat.example.com")
 	cfg.GuestAccountsSettings.Enable = model.NewPointer(true)
 	cfg.EmailSettings.SMTPServer = model.NewPointer("smtp.example.com")
+	cfg.EmailSettings.SMTPPort = model.NewPointer("587")
 	cfg.EmailSettings.SendPushNotifications = model.NewPointer(true)
 	cfg.EmailSettings.PushNotificationServer = model.NewPointer("http://push.example.com")
 	cfg.EmailSettings.PushNotificationContents = model.NewPointer(model.IdLoadedNotification)
