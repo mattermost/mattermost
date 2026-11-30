@@ -95,6 +95,25 @@ describe('components/admin_console/health_dashboard/trend', () => {
             expect(container.textContent).toBe("Couldn't run for 1 day");
         });
 
+        test('keeps counting after the browser clock is set back', () => {
+            const loadedAt = Date.now();
+            const {container} = renderWithContext(
+                <Trend
+                    finding={finding({state_since: loadedAt - (58 * minute)})}
+                    now={loadedAt}
+                />,
+            );
+
+            jest.setSystemTime(loadedAt - (2 * minute));
+            advance(15000, 15000);
+
+            expect(container.textContent).toBe('Open for 58 minutes');
+
+            advance(3 * minute, 15000);
+
+            expect(container.textContent).toBe('Open for 59 minutes');
+        });
+
         test('reloaded findings restart the count from their own load time', () => {
             const loadedAt = Date.now();
             const open = finding({state_since: loadedAt - (10 * minute)});

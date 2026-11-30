@@ -55,13 +55,14 @@ const Trend = ({finding, now}: Props) => {
     const elapsed = Math.max(now, ticked) - finding.state_since;
     const counting = finding.state !== 'resolved';
 
+    // Re-armed on every tick, not only when elapsed changes: a clock set back leaves elapsed as it was.
     useEffect(() => {
         if (!counting) {
             return undefined;
         }
         const timer = setTimeout(() => setTicked(Date.now()), refreshInterval(elapsed));
         return () => clearTimeout(timer);
-    }, [counting, elapsed]);
+    }, [counting, elapsed, ticked]);
 
     if (!counting) {
         return (
