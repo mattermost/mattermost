@@ -9,7 +9,6 @@ import React, {
     useState,
     useEffect,
     useCallback,
-    useMemo,
     useRef,
 } from 'react';
 import type {
@@ -157,11 +156,6 @@ type MenuProps = {
      */
     compass?: boolean;
 
-    /**
-     * Keep opening as a modal on a phone although this is a compass menu.
-     * Compass menus otherwise open as popovers there.
-     */
-    mobileModal?: boolean;
 };
 
 const defaultAnchorOrigin = {vertical: 'bottom', horizontal: 'left'} as PopoverOrigin;
@@ -257,7 +251,7 @@ export function Menu(props: Props) {
 
     // Compass menus open as popovers on a phone too. Other menus open as a modal there.
     const isMobileScreen = useSelector(getIsMobileView);
-    const isMobileView = isMobileScreen && (!props.menu.compass || Boolean(props.menu.mobileModal));
+    const isMobileView = isMobileScreen && !props.menu.compass;
 
     const dispatch = useDispatch();
 
@@ -452,7 +446,6 @@ export function Menu(props: Props) {
                         onKeyDown: props.menu.onKeyDown,
                         menuHeader: props.menuHeader,
                         menuFooter: props.menuFooter,
-                        compass: props.menu.compass,
                     },
                 }),
             );
@@ -682,22 +675,10 @@ interface MenuModalProps {
     onKeyDown?: MenuProps['onKeyDown'];
     menuHeader?: Props['menuHeader'];
     menuFooter?: Props['menuFooter'];
-    compass?: boolean;
 }
 
 function MenuModal(props: MenuModalProps) {
     const theme = useSelector(getTheme);
-    const compass = Boolean(props.compass);
-
-    // Mobile closes from the list click, not from context.close. Giving the
-    // modal a close() here would unmount the row before that click finishes.
-    const compassContext = useMemo(() => ({
-        isOpen: true,
-        compass: true,
-        inModal: true,
-        addOnClosedListener: () => {},
-        handleClosed: () => {},
-    }), []);
 
     function closeMenuModal() {
         props.onModalClose(props.menuId);
@@ -722,32 +703,6 @@ function MenuModal(props: MenuModalProps) {
         }
     }
 
-    const list = (
-        <MuiMenuList // serves as backdrop for modals
-            component='div'
-            aria-labelledby={props.menuButtonId}
-            onClick={handleModalClickCapture}
-            className={classNames(props.className, {
-                'menu_menuStyled__list--compass': compass,
-            })}
-        >
-            {compass ? null : props.menuHeader}
-            {props.children}
-            {compass ? null : props.menuFooter}
-        </MuiMenuList>
-    );
-
-    const body = compass ? (
-        <MenuContext.Provider value={compassContext}>
-            {renderMenuSurface({
-                compass: true,
-                header: props.menuHeader,
-                footer: props.menuFooter,
-                list,
-            })}
-        </MenuContext.Provider>
-    ) : list;
-
     return (
         <CompassDesignProvider theme={theme}>
             <GenericModal
@@ -759,7 +714,16 @@ function MenuModal(props: MenuModalProps) {
                 enforceFocus={false}
                 handleKeydown={handleKeydown}
             >
-                {body}
+                <MuiMenuList // serves as backdrop for modals
+                    component='div'
+                    aria-labelledby={props.menuButtonId}
+                    onClick={handleModalClickCapture}
+                    className={props.className}
+                >
+                    {props.menuHeader}
+                    {props.children}
+                    {props.menuFooter}
+                </MuiMenuList>
             </GenericModal>
         </CompassDesignProvider>
     );

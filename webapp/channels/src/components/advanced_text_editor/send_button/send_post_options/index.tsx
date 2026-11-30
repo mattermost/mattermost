@@ -88,9 +88,6 @@ export function SendPostOptions({disabled, onSelect, channelId, repeatDisabledRe
             menu={{
                 id: 'dropdown_send_post_options',
                 compass: true,
-
-                // The schedule menu stays a bottom-sheet dialog on a phone.
-                mobileModal: true,
             }}
             menuHeader={(
                 <PopoverMenuTitle>
