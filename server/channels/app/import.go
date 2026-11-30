@@ -809,6 +809,9 @@ func (a *App) checkTeamMemberLimits(rctx request.CTX, zipReader *zip.Reader, sou
 		if line.Type != "user" || line.User == nil || line.User.Username == nil || line.User.Teams == nil {
 			continue
 		}
+		if imports.IsRemoteUsername(*line.User.Username) {
+			continue
+		}
 		if line.User.DeleteAt != nil && *line.User.DeleteAt > 0 {
 			continue
 		}
@@ -833,7 +836,7 @@ func (a *App) checkTeamMemberLimits(rctx request.CTX, zipReader *zip.Reader, sou
 
 	accounts, appErr := a.resolveImportedUsers(slices.Collect(maps.Keys(allUsers)), scoped)
 	if appErr != nil {
-		return appErr
+		return model.AsAppError(appErr)
 	}
 
 	for _, teamName := range slices.Sorted(maps.Keys(usersByTeam)) {
@@ -888,7 +891,7 @@ type importedAccount struct {
 // lookups as importUser: SSO users by auth_data, falling back to username only in
 // a full import, and everyone else by username. Users missing from the result
 // get a new account.
-func (a *App) resolveImportedUsers(users []importedTeamUser, scoped bool) (map[importedTeamUser]importedAccount, *model.AppError) {
+func (a *App) resolveImportedUsers(users []importedTeamUser, scoped bool) (map[importedTeamUser]importedAccount, error) {
 	accounts := make(map[importedTeamUser]importedAccount, len(users))
 	byUsername := map[string][]importedTeamUser{}
 	for _, u := range users {
