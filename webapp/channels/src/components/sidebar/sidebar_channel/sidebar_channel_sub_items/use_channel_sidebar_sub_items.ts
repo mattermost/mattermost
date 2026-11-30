@@ -101,16 +101,22 @@ export function useChannelSidebarSubItems(channel: Channel | undefined, teamName
         return getActiveChannelSidebarSubItemKey(items, pathname, teamName, channelName);
     }, [items, pathname, teamName, channelName]);
 
+    const ancestorKeys = useMemo(() => {
+        return activeKey ? getChannelSidebarSubItemAncestorKeys(items, activeKey) : [];
+    }, [items, activeKey]);
+    const ancestorKeysId = JSON.stringify(ancestorKeys);
+
     const isExpanded = items.length > 0 && storedExpanded;
 
     // Read through a ref so the effect below only reacts to activeKey transitions: collapsing while an
     // item stays active must not re-expand until the user navigates to a (different) sub-item.
     const storedExpandedRef = useRef(storedExpanded);
-    const itemsRef = useRef(items);
+    const ancestorKeysRef = useRef(ancestorKeys);
+    const expandedForRef = useRef<{storageKey?: string; activeKey?: string; ancestorKeys: string[]}>({ancestorKeys: []});
 
     useLayoutEffect(() => {
         storedExpandedRef.current = storedExpanded;
-        itemsRef.current = items;
+        ancestorKeysRef.current = ancestorKeys;
     });
 
     useEffect(() => {
@@ -119,18 +125,27 @@ export function useChannelSidebarSubItems(channel: Channel | undefined, teamName
         }
     }, [activeKey, storageKey, dispatch]);
 
+    // When the active item stays the same but is re-parented, only newly added ancestors are expanded so
+    // that ancestors the user collapsed are not reopened.
     useEffect(() => {
+        const previous = expandedForRef.current;
+        const currentAncestorKeys = ancestorKeysRef.current;
+        expandedForRef.current = {storageKey, activeKey, ancestorKeys: currentAncestorKeys};
         if (!activeKey) {
             return;
         }
+        const knownAncestorKeys = previous.storageKey === storageKey && previous.activeKey === activeKey ? previous.ancestorKeys : [];
         const state = store.getState();
-        for (const ancestorKey of getChannelSidebarSubItemAncestorKeys(itemsRef.current, activeKey)) {
+        for (const ancestorKey of currentAncestorKeys) {
+            if (knownAncestorKeys.includes(ancestorKey)) {
+                continue;
+            }
             const ancestorStorageKey = getChannelSidebarSubItemExpandedKey(userId, teamId, channelId, ancestorKey);
             if (!getGlobalItem<boolean>(state, ancestorStorageKey, false)) {
                 dispatch(setGlobalItem(ancestorStorageKey, true));
             }
         }
-    }, [activeKey, userId, teamId, channelId, dispatch, store]);
+    }, [activeKey, ancestorKeysId, storageKey, userId, teamId, channelId, dispatch, store]);
 
     const toggle = useCallback(() => {
         dispatch(setGlobalItem(storageKey, !storedExpanded));

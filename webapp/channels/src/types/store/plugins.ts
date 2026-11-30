@@ -132,6 +132,7 @@ export type PluginsState = {
     loadStatus: {
         inFlight: number;
         syncedUserId?: string;
+        syncFailed?: boolean;
     };
 };
 

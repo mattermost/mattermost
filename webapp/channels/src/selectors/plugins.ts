@@ -276,7 +276,7 @@ export function arePluginsLoadedForSession(state: GlobalState): boolean {
     if (!loadStatus) {
         return true;
     }
-    if (loadStatus.inFlight > 0) {
+    if (loadStatus.inFlight > 0 || loadStatus.syncFailed) {
         return false;
     }
     return loadStatus.syncedUserId === undefined || loadStatus.syncedUserId === getCurrentUserId(state);

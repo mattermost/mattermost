@@ -2,6 +2,7 @@
 // See LICENSE.txt for license information.
 
 import {createStore} from 'redux';
+import type {AnyAction} from 'redux';
 
 import type {ClientPluginManifest, PluginManifest} from '@mattermost/types/plugins';
 
@@ -431,8 +432,13 @@ describe('plugin synchronization', () => {
 
     describe('load status tracking', () => {
         const loadStatusActions = () => jest.mocked(store.dispatch).mock.calls.
-            map(([action]) => action as unknown as {type: string; data?: {syncedUserId?: string}}).
+            map(([action]) => action as unknown as {type: string; data?: {syncedUserId?: string; syncFailed?: boolean}}).
             filter((action) => action?.type === ActionTypes.PLUGIN_LOADS_STARTED || action?.type === ActionTypes.PLUGIN_LOADS_FINISHED);
+
+        const reducedLoadStatus = () => loadStatusActions().reduce<{inFlight: number; syncedUserId?: string; syncFailed?: boolean}>(
+            (loadStatus, action) => pluginsReducer({loadStatus} as Parameters<typeof pluginsReducer>[0], action as AnyAction).loadStatus,
+            {inFlight: 0},
+        );
 
         afterEach(() => {
             jest.mocked(getConfig).mockImplementation(() => ({PluginsEnabled: 'true'}) as any);
@@ -458,7 +464,7 @@ describe('plugin synchronization', () => {
             expect(loadStatusActions().at(-1)).toEqual({type: ActionTypes.PLUGIN_LOADS_FINISHED, data: {syncedUserId: ''}});
         });
 
-        test('finishes even when the plugin list cannot be fetched', async () => {
+        test('finishes and flags the synchronization as failed when the plugin list cannot be fetched', async () => {
             jest.spyOn(Client4, 'getWebappPlugins').mockRejectedValue(new Error('network error'));
             setCurrentUserId('user1');
 
@@ -466,8 +472,36 @@ describe('plugin synchronization', () => {
 
             expect(loadStatusActions()).toEqual([
                 {type: ActionTypes.PLUGIN_LOADS_STARTED},
-                {type: ActionTypes.PLUGIN_LOADS_FINISHED, data: {syncedUserId: 'user1'}},
+                {type: ActionTypes.PLUGIN_LOADS_FINISHED, data: {syncedUserId: 'user1', syncFailed: true}},
             ]);
+        });
+
+        test('a failed fetch leaves the reducer load status flagged as failed until a later fetch succeeds', async () => {
+            jest.spyOn(Client4, 'getWebappPlugins').
+                mockRejectedValueOnce(new Error('network error')).
+                mockResolvedValue([]);
+            setCurrentUserId('user1');
+
+            await loadPluginsIfNecessary();
+
+            expect(reducedLoadStatus()).toEqual({inFlight: 0, syncedUserId: 'user1', syncFailed: true});
+
+            await loadPluginsIfNecessary();
+
+            const loadStatus = reducedLoadStatus();
+            expect(loadStatus.inFlight).toBe(0);
+            expect(loadStatus.syncedUserId).toBe('user1');
+            expect(loadStatus.syncFailed).toBeFalsy();
+        });
+
+        test('a successful empty plugin list records the synchronized user in the reducer load status', async () => {
+            jest.spyOn(Client4, 'getWebappPlugins').mockResolvedValue([]);
+            setCurrentUserId('user1');
+
+            await loadPluginsIfNecessary();
+
+            const loadStatus = reducedLoadStatus();
+            expect(loadStatus).toEqual({inFlight: 0, syncedUserId: 'user1'});
         });
 
         test('does not record a session when plugins are disabled and none were fetched before', async () => {

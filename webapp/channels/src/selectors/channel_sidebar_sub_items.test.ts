@@ -462,8 +462,9 @@ describe('selectors/makeGetChannelSidebarSubItems', () => {
     it('still drops duplicate keys across registrations', () => {
         const select = makeGetChannelSidebarSubItems();
         const state = makeState([
-            makeRegistration([makeItem(), makeItem({label: 'Duplicate'})]),
-            makeRegistration([makeItem({id: 'z', subpath: 'views/z'})], {id: 'reg-2', pluginId: 'other-plugin'}),
+            makeRegistration([makeItem()]),
+            makeRegistration([makeItem({label: 'Duplicate'})], {id: 'reg-2'}),
+            makeRegistration([makeItem({id: 'z', subpath: 'views/z'})], {id: 'reg-3', pluginId: 'other-plugin'}),
         ]);
 
         expect(select(state, makeChannel()).map((item) => `${item.key}:${item.label}`)).toEqual([

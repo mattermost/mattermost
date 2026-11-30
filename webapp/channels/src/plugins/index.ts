@@ -111,16 +111,20 @@ function arePluginsEnabled(state: GlobalState): boolean {
 // list was synchronized for, mirroring lastFetchedForUserId. That lets views wait for an authenticated
 // synchronization that ensureAuthenticatedPluginsLoaded starts only after they have mounted. A client
 // that never fetches plugins records nothing, because ensureAuthenticatedPluginsLoaded would never run.
-async function trackPluginLoads(fn: () => Promise<void>, syncSession = false): Promise<void> {
+// A syncSession fn that resolves false or throws failed to fetch the plugin list, so views keep waiting
+// rather than treating the session as synchronized.
+async function trackPluginLoads(fn: () => Promise<boolean | void>, syncSession = false): Promise<void> {
     const state = store.getState();
     const recordSession = syncSession && (arePluginsEnabled(state) || state.plugins?.loadStatus?.syncedUserId !== undefined);
     const syncedUserId = recordSession ? getCurrentUserId(state) || '' : undefined;
 
     store.dispatch({type: ActionTypes.PLUGIN_LOADS_STARTED});
+    let synchronized = false;
     try {
-        await fn();
+        synchronized = (await fn()) !== false;
     } finally {
-        store.dispatch({type: ActionTypes.PLUGIN_LOADS_FINISHED, data: {syncedUserId}});
+        const syncFailed = syncSession && !synchronized;
+        store.dispatch({type: ActionTypes.PLUGIN_LOADS_FINISHED, data: {syncedUserId, syncFailed: syncFailed || undefined}});
     }
 }
 
@@ -129,19 +133,19 @@ export function initializePlugins(): Promise<void> {
     return trackPluginLoads(fetchAndLoadPlugins, true);
 }
 
-async function fetchAndLoadPlugins(): Promise<void> {
+async function fetchAndLoadPlugins(): Promise<boolean> {
     if (!arePluginsEnabled(store.getState())) {
-        return;
+        return true;
     }
 
     const {data, error} = await store.dispatch(getPlugins());
     if (error) {
         console.error(error); //eslint-disable-line no-console
-        return;
+        return false;
     }
 
     if (data == null || data.length === 0) {
-        return;
+        return true;
     }
 
     await Promise.all(data.map(async (m: ClientPluginManifest) => {
@@ -149,6 +153,7 @@ async function fetchAndLoadPlugins(): Promise<void> {
             console.error(loadErr.message); //eslint-disable-line no-console
         });
     }));
+    return true;
 }
 
 // lastFetchedForUserId records the user, or '' when logged out, whose session was used to last fetch
@@ -344,9 +349,9 @@ export function loadPluginsIfNecessary(): Promise<void> {
     return trackPluginLoads(synchronizePlugins, true);
 }
 
-async function synchronizePlugins(): Promise<void> {
+async function synchronizePlugins(): Promise<boolean> {
     if (!arePluginsEnabled(store.getState())) {
-        return;
+        return true;
     }
 
     const oldManifests = store.getState().plugins.plugins as {[key: string]: PluginManifest};
@@ -354,7 +359,7 @@ async function synchronizePlugins(): Promise<void> {
     const {error} = await store.dispatch(getPlugins());
     if (error) {
         console.error(error); //eslint-disable-line no-console
-        return;
+        return false;
     }
 
     const newManifests = store.getState().plugins.plugins as {[key: string]: PluginManifest};
@@ -379,6 +384,7 @@ async function synchronizePlugins(): Promise<void> {
     });
 
     await Promise.all(loads);
+    return true;
 }
 
 // ensureAuthenticatedPluginsLoaded re-synchronizes plugins when the plugin list was last fetched

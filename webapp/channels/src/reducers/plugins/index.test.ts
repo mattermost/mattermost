@@ -447,6 +447,21 @@ describe('loadStatus', () => {
         expect(state.loadStatus.syncedUserId).toBe('user1');
     });
 
+    it('sets syncFailed on a failed synchronization and clears it when a later one records a user', () => {
+        let state = pluginReducers(undefined, {type: ActionTypes.PLUGIN_LOADS_STARTED});
+        state = pluginReducers(state, {type: ActionTypes.PLUGIN_LOADS_FINISHED, data: {syncedUserId: 'user1', syncFailed: true}});
+        expect(state.loadStatus.syncFailed).toBe(true);
+
+        state = pluginReducers(state, {type: ActionTypes.PLUGIN_LOADS_STARTED});
+        state = pluginReducers(state, {type: ActionTypes.PLUGIN_LOADS_FINISHED, data: {syncedUserId: undefined}});
+        expect(state.loadStatus.syncFailed).toBe(true);
+
+        state = pluginReducers(state, {type: ActionTypes.PLUGIN_LOADS_STARTED});
+        state = pluginReducers(state, {type: ActionTypes.PLUGIN_LOADS_FINISHED, data: {syncedUserId: 'user1'}});
+        expect(state.loadStatus.syncFailed).toBeFalsy();
+        expect(state.loadStatus.inFlight).toBe(0);
+    });
+
     it('keeps the status on logout', () => {
         let state = pluginReducers(undefined, {type: ActionTypes.PLUGIN_LOADS_STARTED});
         state = pluginReducers(state, {type: UserTypes.LOGOUT_SUCCESS} as any);

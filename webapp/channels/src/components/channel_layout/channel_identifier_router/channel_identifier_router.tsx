@@ -45,6 +45,9 @@ export default class ChannelIdentifierRouter extends React.PureComponent<Props> 
             clearTimeout(this.replaceUrlTimeout);
             this.props.actions.onChannelByIdentifierEnter(this.props);
             this.replaceUrlIfPermalink();
+        } else if (this.props.match.params.postid !== prevProps.match.params.postid) {
+            clearTimeout(this.replaceUrlTimeout);
+            this.replaceUrlIfPermalink();
         }
     }
     componentDidMount() {

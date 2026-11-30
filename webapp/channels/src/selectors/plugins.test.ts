@@ -331,7 +331,7 @@ describe('Selectors.Plugins', () => {
     });
 
     describe('arePluginsLoadedForSession', () => {
-        const makeStatusState = (loadStatus?: {inFlight: number; syncedUserId?: string}, currentUserId = 'user1') => ({
+        const makeStatusState = (loadStatus?: {inFlight: number; syncedUserId?: string; syncFailed?: boolean}, currentUserId = 'user1') => ({
             entities: {users: {currentUserId}},
             plugins: {loadStatus},
         }) as unknown as GlobalState;
@@ -343,6 +343,11 @@ describe('Selectors.Plugins', () => {
 
         it('is false while any plugin is loading', () => {
             expect(arePluginsLoadedForSession(makeStatusState({inFlight: 1, syncedUserId: 'user1'}))).toBe(false);
+        });
+
+        it('is false after a failed synchronization even when nothing was recorded before', () => {
+            expect(arePluginsLoadedForSession(makeStatusState({inFlight: 0, syncFailed: true}))).toBe(false);
+            expect(arePluginsLoadedForSession(makeStatusState({inFlight: 0, syncedUserId: 'user1', syncFailed: true}))).toBe(false);
         });
 
         it('is false until the plugins are synchronized for the current user', () => {
