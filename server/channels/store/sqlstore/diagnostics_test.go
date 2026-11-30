@@ -119,6 +119,13 @@ func TestGetDiagnosticsPostsVacuumInProgress(t *testing.T) {
 // the test ends.
 func makeEmptyPostgresDB(t *testing.T) *sqlx.DB {
 	t.Helper()
+	return makeEmptyPostgresStore(t).GetMaster().DB()
+}
+
+// makeEmptyPostgresStore returns a store on a new, empty PostgreSQL database that is dropped when
+// the test ends. It runs no migrations, so the test creates the tables it needs.
+func makeEmptyPostgresStore(t *testing.T) *SqlStore {
+	t.Helper()
 
 	settings, err := makeSqlSettings(model.DatabaseDriverPostgres)
 	if err != nil {
@@ -135,7 +142,7 @@ func makeEmptyPostgresDB(t *testing.T) *sqlx.DB {
 	require.NoError(t, sqlStore.initConnection())
 	t.Cleanup(sqlStore.Close)
 
-	return sqlStore.GetMaster().DB()
+	return sqlStore
 }
 
 // holdVacuumInProgress inserts a row into table, starts VACUUM (FREEZE) on it and keeps the vacuum

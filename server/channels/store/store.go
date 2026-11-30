@@ -468,8 +468,8 @@ type PostStore interface {
 	AnalyticsPostCountsByDay(options *model.AnalyticsPostCountsOptions) (model.AnalyticsRows, error)
 	AnalyticsPostCount(options *model.PostCountOptions) (int64, error)
 	// AnalyticsPostCountEstimate estimates the number of rows in Posts from the database's table
-	// statistics without reading the table. known is false when the statistics are missing or
-	// out of date.
+	// statistics. When the statistics are missing or out of date, it counts the rows of a small
+	// table exactly; known is false only for a large table without usable statistics.
 	AnalyticsPostCountEstimate() (count int64, known bool, err error)
 	// AnalyticsPostCountUpTo counts the rows in Posts, but stops counting at limit.
 	AnalyticsPostCountUpTo(limit int) (int64, error)

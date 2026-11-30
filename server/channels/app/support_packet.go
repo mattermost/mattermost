@@ -152,7 +152,7 @@ func supportPacketMetadataFile(m *model.PacketMetadata, err error) (*model.FileD
 
 // statsYAMLComments annotates non-obvious fields in stats.yaml.
 var statsYAMLComments = yaml.CommentMap{
-	"$.posts": {yaml.LineComment(" estimate from PostgreSQL table statistics, not an exact count")},
+	"$.posts": {yaml.LineComment(" estimate from PostgreSQL table statistics, not necessarily an exact count")},
 }
 
 func supportPacketStatsFile(s *model.SupportPacketStats, err error) (*model.FileData, error) {

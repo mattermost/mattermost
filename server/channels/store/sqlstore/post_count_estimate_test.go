@@ -55,6 +55,37 @@ func TestPostsTableStatsEstimate(t *testing.T) {
 	}
 }
 
+func TestAnalyticsPostCountEstimateFallback(t *testing.T) {
+	sqlStore := makeEmptyPostgresStore(t)
+	db := sqlStore.GetMaster().DB()
+	postStore := &SqlPostStore{SqlStore: sqlStore}
+
+	// As on a new install: the table was analyzed while empty, and autovacuum hasn't analyzed it since.
+	_, err := db.Exec("CREATE TABLE posts (id bigint PRIMARY KEY) WITH (autovacuum_enabled = false)")
+	require.NoError(t, err)
+	_, err = db.Exec("ANALYZE posts")
+	require.NoError(t, err)
+
+	t.Run("a small table is counted exactly", func(t *testing.T) {
+		_, err := db.Exec("INSERT INTO posts SELECT generate_series(1, 30)")
+		require.NoError(t, err)
+
+		count, known, err := postStore.AnalyticsPostCountEstimate()
+		require.NoError(t, err)
+		assert.True(t, known)
+		assert.Equal(t, int64(30), count)
+	})
+
+	t.Run("a large table stays unknown", func(t *testing.T) {
+		_, err := db.Exec("INSERT INTO posts SELECT generate_series($1::int, $2::int)", 31, postCountFallbackLimit)
+		require.NoError(t, err)
+
+		_, known, err := postStore.AnalyticsPostCountEstimate()
+		require.NoError(t, err)
+		assert.False(t, known)
+	})
+}
+
 func TestPostsTableStatsQuery(t *testing.T) {
 	db := makeEmptyPostgresDB(t)
 

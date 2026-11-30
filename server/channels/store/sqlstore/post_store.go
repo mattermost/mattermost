@@ -2736,14 +2736,27 @@ func (st postsTableStats) estimate() (int64, bool) {
 	return int64(math.Round(st.RelTuples / float64(st.RelPages) * float64(st.Pages))), true
 }
 
+// postCountFallbackLimit is the most rows AnalyticsPostCountEstimate counts when the table
+// statistics give no estimate.
+const postCountFallbackLimit = 10000
+
 func (s *SqlPostStore) AnalyticsPostCountEstimate() (int64, bool, error) {
 	var stats postsTableStats
 	if err := s.GetMaster().Get(&stats, postsTableStatsQuery); err != nil {
 		return 0, false, fmt.Errorf("failed to read Posts table statistics: %w", err)
 	}
 
-	count, known := stats.estimate()
-	return count, known, nil
+	if count, known := stats.estimate(); known {
+		return count, true, nil
+	}
+
+	// A small table is cheap to count exactly. This covers a new install, whose Posts table was
+	// analyzed while empty and won't be analyzed again until enough posts have changed.
+	count, err := s.AnalyticsPostCountUpTo(postCountFallbackLimit)
+	if err != nil {
+		return 0, false, err
+	}
+	return count, count < postCountFallbackLimit, nil
 }
 
 func (s *SqlPostStore) AnalyticsPostCountUpTo(limit int) (int64, error) {
