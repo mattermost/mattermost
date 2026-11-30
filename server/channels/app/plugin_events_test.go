@@ -254,6 +254,13 @@ func TestPluginEventBus(t *testing.T) {
 		assert.Len(t, catalog.Hash, 64)
 	})
 
+	t.Run("catalog hides actions the caller may not call", func(t *testing.T) {
+		catalog, err := outsiderAPI.ListEventContributions()
+		require.NoError(t, err)
+		assert.Len(t, catalog.Events, 1)
+		assert.Empty(t, catalog.Actions)
+	})
+
 	t.Run("root emit, delivery, action call and chained emit", func(t *testing.T) {
 		cause := model.EventCause("opaque-root-cause")
 		require.NoError(t, publisherAPI.EmitEvent("item_created",

@@ -201,7 +201,7 @@ func TestDropPlugin(t *testing.T) {
 
 		tb.DropPlugin(publisherID)
 
-		catalog, err := tb.Catalog()
+		catalog, err := tb.Catalog(subscriberID)
 		require.NoError(t, err)
 		assert.Empty(t, catalog.Groups)
 		assert.Empty(t, catalog.Actions)
@@ -238,7 +238,7 @@ func TestDropPlugin(t *testing.T) {
 		tb.DropPlugin(publisherID)
 		tb.enabled.Store(true)
 
-		catalog, err := tb.Catalog()
+		catalog, err := tb.Catalog(subscriberID)
 		require.NoError(t, err)
 		assert.Len(t, catalog.Events, 1)
 	})
@@ -286,7 +286,7 @@ func TestDisabledBus(t *testing.T) {
 		require.ErrorIs(t, tb.Emit(publisherID, "item_created", nil, "", nil), model.ErrEventBusDisabled)
 		_, err := tb.ExecuteAction(subscriberID, &model.ActionRequest{PluginID: publisherID, Action: "create_item"}, "")
 		require.ErrorIs(t, err, model.ErrEventBusDisabled)
-		_, err = tb.Catalog()
+		_, err = tb.Catalog(subscriberID)
 		require.ErrorIs(t, err, model.ErrEventBusDisabled)
 
 		assert.Empty(t, tb.hooks.actionCalls(publisherID))

@@ -146,7 +146,8 @@ type ActionDescriptor struct {
 	Emits []string `json:"emits,omitempty"`
 	// AllowedCallers restricts which plugins may call the action. Empty means any plugin.
 	AllowedCallers []string `json:"allowed_callers,omitempty"`
-	TimeoutSeconds int      `json:"timeout_seconds,omitempty"`
+	// TimeoutSeconds is validated but not enforced yet.
+	TimeoutSeconds int `json:"timeout_seconds,omitempty"`
 }
 
 // IsCallerAllowed reports whether callerID may call this action.
@@ -289,6 +290,8 @@ func ValidateEventSubscriptions(subs []EventSubscription) error {
 	return nil
 }
 
+// SubscriptionOptions are validated but not applied yet: every subscriber gets one worker and
+// the server's default queue size.
 type SubscriptionOptions struct {
 	QueueSize int `json:"queue_size,omitempty"`
 	Workers   int `json:"workers,omitempty"`

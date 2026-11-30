@@ -125,5 +125,5 @@ func (api *PluginAPI) ExecuteAction(req *model.ActionRequest, cause model.EventC
 }
 
 func (api *PluginAPI) ListEventContributions() (*model.EventCatalog, error) {
-	return api.eventBus().Catalog()
+	return api.eventBus().Catalog(api.id)
 }

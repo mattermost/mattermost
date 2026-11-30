@@ -2065,7 +2065,8 @@ type API interface {
 	// Minimum server version: 12.3
 	ExecuteAction(req *model.ActionRequest, cause model.EventCause) (*model.ActionResponse, error)
 
-	// ListEventContributions returns every group, event and action registered on this node.
+	// ListEventContributions returns every group registered on this node, with the events the
+	// calling plugin may subscribe to and the actions it may call. A plugin always sees its own.
 	//
 	// @tag EventBus
 	// Minimum server version: 12.3

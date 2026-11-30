@@ -34,7 +34,7 @@ func TestRegistry(t *testing.T) {
 		action.PublisherID = "spoofed"
 		require.NoError(t, tb.RegisterAction(publisherID, action))
 
-		catalog, err := tb.Catalog()
+		catalog, err := tb.Catalog(subscriberID)
 		require.NoError(t, err)
 		require.Len(t, catalog.Groups, 1)
 		require.Len(t, catalog.Events, 1)
@@ -52,7 +52,7 @@ func TestRegistry(t *testing.T) {
 		err = tb.RegisterEvent(publisherID, itemEvent("item_created", ""))
 		require.ErrorIs(t, err, model.ErrPluginNotActive)
 
-		catalog, err := tb.Catalog()
+		catalog, err := tb.Catalog(subscriberID)
 		require.NoError(t, err)
 		assert.Empty(t, catalog.Groups)
 		assert.Empty(t, catalog.Events)
@@ -75,7 +75,7 @@ func TestRegistry(t *testing.T) {
 		replaced.Label = "Create a new item"
 		require.NoError(t, tb.RegisterAction(publisherID, replaced))
 
-		catalog, err := tb.Catalog()
+		catalog, err := tb.Catalog(subscriberID)
 		require.NoError(t, err)
 		require.Len(t, catalog.Groups, 1)
 		assert.Equal(t, "Things", catalog.Groups[0].Label)
@@ -121,12 +121,12 @@ func TestRegistry(t *testing.T) {
 		require.NoError(t, tb.RegisterEvent(publisherID, event))
 		event.Fields[0].Key = "changed"
 
-		catalog, err := tb.Catalog()
+		catalog, err := tb.Catalog(subscriberID)
 		require.NoError(t, err)
 		assert.Equal(t, "item_id", catalog.Events[0].Fields[0].Key)
 
 		catalog.Events[0].Fields[0].Key = "changed_again"
-		again, err := tb.Catalog()
+		again, err := tb.Catalog(subscriberID)
 		require.NoError(t, err)
 		assert.Equal(t, "item_id", again.Events[0].Fields[0].Key)
 	})
@@ -169,7 +169,7 @@ func TestCatalog(t *testing.T) {
 
 	tb := newTestBus(t, 0)
 	register(t, tb, false)
-	catalog, err := tb.Catalog()
+	catalog, err := tb.Catalog(subscriberID)
 	require.NoError(t, err)
 
 	groupKeys := []string{}
@@ -198,7 +198,7 @@ func TestCatalog(t *testing.T) {
 
 	t.Run("hash is a stable SHA-256", func(t *testing.T) {
 		assert.Len(t, catalog.Hash, 64)
-		again, err := tb.Catalog()
+		again, err := tb.Catalog(subscriberID)
 		require.NoError(t, err)
 		assert.Equal(t, catalog.Hash, again.Hash)
 	})
@@ -206,7 +206,7 @@ func TestCatalog(t *testing.T) {
 	t.Run("hash does not depend on registration order", func(t *testing.T) {
 		other := newTestBus(t, 0)
 		register(t, other, true)
-		otherCatalog, err := other.Catalog()
+		otherCatalog, err := other.Catalog(subscriberID)
 		require.NoError(t, err)
 		assert.Equal(t, catalog.Hash, otherCatalog.Hash)
 	})
@@ -219,7 +219,7 @@ func TestCatalog(t *testing.T) {
 		event.Label = "Renamed"
 		require.NoError(t, relabeled.RegisterEvent(publisherID, event))
 
-		changed, err := relabeled.Catalog()
+		changed, err := relabeled.Catalog(subscriberID)
 		require.NoError(t, err)
 		require.Len(t, changed.Events, len(catalog.Events))
 		assert.NotEqual(t, catalog.Hash, changed.Hash)
@@ -227,13 +227,53 @@ func TestCatalog(t *testing.T) {
 
 	t.Run("hash changes with the contents", func(t *testing.T) {
 		require.NoError(t, tb.RegisterEvent(publisherID, itemEvent("delta", "")))
-		changed, err := tb.Catalog()
+		changed, err := tb.Catalog(subscriberID)
 		require.NoError(t, err)
 		assert.NotEqual(t, catalog.Hash, changed.Hash)
 	})
 
+	t.Run("callers see only events visible to them and actions they may call", func(t *testing.T) {
+		tb := newTestBus(t, 0)
+		hidden := itemEvent("hidden", "")
+		hidden.Visibility = model.EventVisibilityAllowlist
+		hidden.AllowedSubscribers = []string{subscriberID}
+		require.NoError(t, tb.RegisterEvent(publisherID, hidden))
+		require.NoError(t, tb.RegisterEvent(publisherID, itemEvent("open", "")))
+		restricted := createItemAction()
+		restricted.AllowedCallers = []string{subscriberID}
+		require.NoError(t, tb.RegisterAction(publisherID, restricted))
+
+		names := func(c *model.EventCatalog) (events, actions []string) {
+			for _, e := range c.Events {
+				events = append(events, e.Name)
+			}
+			for _, a := range c.Actions {
+				actions = append(actions, a.Type)
+			}
+			return events, actions
+		}
+
+		for callerID, want := range map[string][2][]string{
+			subscriberID: {{"hidden", "open"}, {"create_item"}},
+			publisherID:  {{"hidden", "open"}, {"create_item"}},
+			otherID:      {{"open"}, nil},
+		} {
+			catalog, err := tb.Catalog(callerID)
+			require.NoError(t, err)
+			events, actions := names(catalog)
+			assert.Equal(t, want[0], events, callerID)
+			assert.Equal(t, want[1], actions, callerID)
+		}
+
+		forSubscriber, err := tb.Catalog(subscriberID)
+		require.NoError(t, err)
+		forOther, err := tb.Catalog(otherID)
+		require.NoError(t, err)
+		assert.NotEqual(t, forSubscriber.Hash, forOther.Hash)
+	})
+
 	t.Run("empty catalog has empty lists", func(t *testing.T) {
-		empty, err := newTestBus(t, 0).Catalog()
+		empty, err := newTestBus(t, 0).Catalog(subscriberID)
 		require.NoError(t, err)
 		assert.NotNil(t, empty.Groups)
 		assert.NotNil(t, empty.Events)

@@ -128,9 +128,10 @@ func (r *registry) drop(pluginID string) {
 	delete(r.plugins, pluginID)
 }
 
-// catalog returns copies of every entry, sorted by publisher, then group, then name, with a
-// SHA-256 hash over their canonical JSON.
-func (r *registry) catalog() (*model.EventCatalog, error) {
+// catalog returns copies of the entries callerID may see, sorted by publisher, then group, then
+// name, with a SHA-256 hash over their canonical JSON. A publisher sees all of its own entries;
+// other plugins see events visible to them and actions they may call.
+func (r *registry) catalog(callerID string) (*model.EventCatalog, error) {
 	c := &model.EventCatalog{
 		Groups:  []model.EventGroup{},
 		Events:  []model.EventDescriptor{},
@@ -138,15 +139,20 @@ func (r *registry) catalog() (*model.EventCatalog, error) {
 	}
 
 	r.mu.RLock()
-	for _, e := range r.plugins {
+	for publisherID, e := range r.plugins {
+		own := publisherID == callerID
 		for _, group := range e.groups {
 			c.Groups = append(c.Groups, group)
 		}
 		for _, event := range e.events {
-			c.Events = append(c.Events, cloneEvent(event))
+			if own || event.IsVisibleTo(callerID) {
+				c.Events = append(c.Events, cloneEvent(event))
+			}
 		}
 		for _, action := range e.actions {
-			c.Actions = append(c.Actions, cloneAction(action))
+			if own || action.IsCallerAllowed(callerID) {
+				c.Actions = append(c.Actions, cloneAction(action))
+			}
 		}
 	}
 	r.mu.RUnlock()

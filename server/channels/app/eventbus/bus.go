@@ -166,12 +166,12 @@ func (b *Bus) Emit(pluginID, name string, payload map[string]model.EventValue, c
 	return nil
 }
 
-// Catalog returns every registered group, event and action.
-func (b *Bus) Catalog() (*model.EventCatalog, error) {
+// Catalog returns every registered group, and the events and actions callerID may see.
+func (b *Bus) Catalog(callerID string) (*model.EventCatalog, error) {
 	if !b.isEnabled() {
 		return nil, model.ErrEventBusDisabled
 	}
-	return b.registry.catalog()
+	return b.registry.catalog(callerID)
 }
 
 // DropPlugin removes everything the plugin registered, its subscriptions, and its queue along
