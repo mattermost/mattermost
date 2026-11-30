@@ -5175,6 +5175,37 @@ func (s *apiRPCServer) UpdateChannelMemberRoles(args *Z_UpdateChannelMemberRoles
 	return nil
 }
 
+type Z_UpdateChannelMemberSchemeRolesArgs struct {
+	A string
+	B string
+	C *model.SchemeRoles
+}
+
+type Z_UpdateChannelMemberSchemeRolesReturns struct {
+	A *model.ChannelMember
+	B *model.AppError
+}
+
+func (g *apiRPCClient) UpdateChannelMemberSchemeRoles(channelID, userID string, schemeRoles *model.SchemeRoles) (*model.ChannelMember, *model.AppError) {
+	_args := &Z_UpdateChannelMemberSchemeRolesArgs{channelID, userID, schemeRoles}
+	_returns := &Z_UpdateChannelMemberSchemeRolesReturns{}
+	if err := g.client.Call("Plugin.UpdateChannelMemberSchemeRoles", _args, _returns); err != nil {
+		log.Printf("RPC call to UpdateChannelMemberSchemeRoles API failed: %s", err.Error())
+	}
+	return _returns.A, _returns.B
+}
+
+func (s *apiRPCServer) UpdateChannelMemberSchemeRoles(args *Z_UpdateChannelMemberSchemeRolesArgs, returns *Z_UpdateChannelMemberSchemeRolesReturns) error {
+	if hook, ok := s.impl.(interface {
+		UpdateChannelMemberSchemeRoles(channelID, userID string, schemeRoles *model.SchemeRoles) (*model.ChannelMember, *model.AppError)
+	}); ok {
+		returns.A, returns.B = hook.UpdateChannelMemberSchemeRoles(args.A, args.B, args.C)
+	} else {
+		return encodableError(fmt.Errorf("API UpdateChannelMemberSchemeRoles called but not implemented."))
+	}
+	return nil
+}
+
 type Z_UpdateChannelMemberNotificationsArgs struct {
 	A string
 	B string

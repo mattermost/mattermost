@@ -6477,6 +6477,38 @@ func (_m *API) UpdateChannelMemberRoles(channelId string, userID string, newRole
 	return r0, r1
 }
 
+// UpdateChannelMemberSchemeRoles provides a mock function with given fields: channelID, userID, schemeRoles
+func (_m *API) UpdateChannelMemberSchemeRoles(channelID string, userID string, schemeRoles *model.SchemeRoles) (*model.ChannelMember, *model.AppError) {
+	ret := _m.Called(channelID, userID, schemeRoles)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateChannelMemberSchemeRoles")
+	}
+
+	var r0 *model.ChannelMember
+	var r1 *model.AppError
+	if rf, ok := ret.Get(0).(func(string, string, *model.SchemeRoles) (*model.ChannelMember, *model.AppError)); ok {
+		return rf(channelID, userID, schemeRoles)
+	}
+	if rf, ok := ret.Get(0).(func(string, string, *model.SchemeRoles) *model.ChannelMember); ok {
+		r0 = rf(channelID, userID, schemeRoles)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.ChannelMember)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(string, string, *model.SchemeRoles) *model.AppError); ok {
+		r1 = rf(channelID, userID, schemeRoles)
+	} else {
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).(*model.AppError)
+		}
+	}
+
+	return r0, r1
+}
+
 // UpdateChannelSidebarCategories provides a mock function with given fields: userID, teamID, categories
 func (_m *API) UpdateChannelSidebarCategories(userID string, teamID string, categories []*model.SidebarCategoryWithChannels) ([]*model.SidebarCategoryWithChannels, *model.AppError) {
 	ret := _m.Called(userID, teamID, categories)

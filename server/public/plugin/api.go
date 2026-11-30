@@ -638,6 +638,15 @@ type API interface {
 	// Minimum server version: 5.2
 	UpdateChannelMemberRoles(channelId, userID, newRoles string) (*model.ChannelMember, *model.AppError)
 
+	// UpdateChannelMemberSchemeRoles updates a user's scheme roles for a channel, applying the same
+	// rules as the REST endpoint. A nil SchemeReadOnly leaves the member's read-only state unchanged,
+	// except that making the member a channel admin clears it. For guests, only SchemeReadOnly may be set.
+	//
+	// @tag Channel
+	// @tag User
+	// Minimum server version: 12.2
+	UpdateChannelMemberSchemeRoles(channelID, userID string, schemeRoles *model.SchemeRoles) (*model.ChannelMember, *model.AppError)
+
 	// UpdateChannelMemberNotifications updates a user's notification properties for a channel.
 	//
 	// @tag Channel

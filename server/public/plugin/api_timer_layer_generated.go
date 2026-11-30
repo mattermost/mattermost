@@ -686,6 +686,13 @@ func (api *apiTimerLayer) UpdateChannelMemberRoles(channelId, userID, newRoles s
 	return _returnsA, _returnsB
 }
 
+func (api *apiTimerLayer) UpdateChannelMemberSchemeRoles(channelID, userID string, schemeRoles *model.SchemeRoles) (*model.ChannelMember, *model.AppError) {
+	startTime := timePkg.Now()
+	_returnsA, _returnsB := api.apiImpl.UpdateChannelMemberSchemeRoles(channelID, userID, schemeRoles)
+	api.recordTime(startTime, "UpdateChannelMemberSchemeRoles", _returnsB == nil)
+	return _returnsA, _returnsB
+}
+
 func (api *apiTimerLayer) UpdateChannelMemberNotifications(channelId, userID string, notifications map[string]string) (*model.ChannelMember, *model.AppError) {
 	startTime := timePkg.Now()
 	_returnsA, _returnsB := api.apiImpl.UpdateChannelMemberNotifications(channelId, userID, notifications)
