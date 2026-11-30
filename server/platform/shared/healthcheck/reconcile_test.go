@@ -690,7 +690,7 @@ func TestReconcileRetiresUnknownButNotResolvedFindingsOfNodesThatLeft(t *testing
 	assert.Empty(t, stillResolved.MessageID)
 }
 
-func TestReconcileKeepsNodeLeftFindingsResolvedWhenNodesAreUnknown(t *testing.T) {
+func TestReconcileKeepsResolvedNodeFindingsWhenNodesAreUnknown(t *testing.T) {
 	t.Parallel()
 
 	t0 := time.UnixMilli(70_000_000)
@@ -698,13 +698,14 @@ func TestReconcileKeepsNodeLeftFindingsResolvedWhenNodesAreUnknown(t *testing.T)
 	lastSeen := t0.Add(-3 * time.Hour).UnixMilli()
 	left := testPersistedFinding("DISK_LOW", "disk_free_percent", "gone-host", StateFiring, lastSeen, lastSeen)
 	ordinary := testPersistedFinding("MEMORY_LOW", "memory", "other-host", StateResolved, lastSeen, lastSeen)
+	clusterWide := testPersistedFinding("MEMORY_LOW", "memory", "", StateResolved, lastSeen, lastSeen)
 	firing := testPersistedFinding("MEMORY_LOW", "memory", "firing-host", StateFiring, lastSeen, lastSeen)
 	require.NoError(t, h.store.Upsert([]*model.HealthFinding{left}))
 
 	h.run(t, t0, replyingNode("app-1"))
 	requireNodeLeft(t, h.finding(t, left.Fingerprint))
 	resolvedSince := h.finding(t, left.Fingerprint).StateSince
-	require.NoError(t, h.store.Upsert([]*model.HealthFinding{ordinary, firing}))
+	require.NoError(t, h.store.Upsert([]*model.HealthFinding{ordinary, clusterWide, firing}))
 
 	transitions := h.run(t, t0.Add(6*time.Hour), &NodeSnapshot{})
 
@@ -714,7 +715,13 @@ func TestReconcileKeepsNodeLeftFindingsResolvedWhenNodesAreUnknown(t *testing.T)
 	assert.Equal(t, resolvedSince, kept.StateSince)
 	assert.Equal(t, lastSeen, kept.LastSeenAt)
 
-	assert.Equal(t, string(StateUnknown), h.finding(t, ordinary.Fingerprint).State, "an ordinary resolved finding still ages")
+	// It may belong to a node that left before the finding was ever labelled node-left.
+	assert.Nil(t, transitionFor(transitions, ordinary.Fingerprint))
+	stillResolved := h.finding(t, ordinary.Fingerprint)
+	assert.Equal(t, string(StateResolved), stillResolved.State, "a resolved node finding is not aged while the nodes are unknown")
+	assert.Equal(t, lastSeen, stillResolved.StateSince)
+
+	assert.Equal(t, string(StateUnknown), h.finding(t, clusterWide.Fingerprint).State, "a resolved cluster-wide finding still ages")
 	assert.Equal(t, string(StateUnknown), h.finding(t, firing.Fingerprint).State, "a firing finding still ages")
 }
 

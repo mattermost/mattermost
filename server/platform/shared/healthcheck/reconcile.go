@@ -179,9 +179,9 @@ func (r *Reconciler) Reconcile(evals []Evaluation, nodes []string) ([]Transition
 			// Unknown would claim the check failed, and a plain resolve that a problem was fixed,
 			// when the node is simply gone. The row and its mute stay until retention removes them.
 			target = StateResolved
-		case !inventoryKnown && finding.IsNodeLeft():
-			// Without a node inventory the departure cannot be re-checked, and aging would turn the
-			// departure into a check failure; a later run with the inventory settles it.
+		case !inventoryKnown && finding.Scope != "" && finding.State == string(StateResolved):
+			// Without a node inventory a resolved node finding may belong to a node that left, and
+			// aging would turn it into a check failure; a later run with the inventory settles it.
 			continue
 		case finding.Scope != "" && unreachable[finding.Scope]:
 			// The node-down finding already represents this scope; aging its dependents to unknown

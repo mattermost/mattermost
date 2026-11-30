@@ -53,7 +53,8 @@
 // see only themselves, and whichever server claims the job runs the check. If one server claims
 // it for longer than UnknownAfter, another server's findings resolve this way until that server
 // runs the check again. A run that cannot name every node under the hostname its findings use,
-// for example because one did not reply, resolves none this way.
+// for example because one did not reply, resolves none this way, and leaves node-scoped findings
+// that are already resolved as they are rather than aging them to unknown.
 // The row and its mute are kept, so a node that returns under the same hostname fires under the
 // same fingerprint, still muted.
 //
