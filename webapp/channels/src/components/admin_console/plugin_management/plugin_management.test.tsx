@@ -534,13 +534,13 @@ describe('components/PluginManagement', () => {
     });
 
     describe('plugin notices', () => {
-        const renderWithNotice = (notice?: {deprecated: boolean; status?: string; message: string}) => {
+        const renderWithNotice = (notice?: {deprecated: boolean; status?: string; message: string}, pluginId: 'plugin_0' | 'plugin_1' = 'plugin_0') => {
             const props = {
                 ...defaultProps,
                 plugins: {
                     ...defaultProps.plugins,
-                    plugin_0: {
-                        ...defaultProps.plugins.plugin_0,
+                    [pluginId]: {
+                        ...defaultProps.plugins[pluginId],
                         notice,
                     },
                 },
@@ -579,11 +579,14 @@ describe('components/PluginManagement', () => {
         });
 
         test('keeps the real instance state in the cluster table when the status is overridden', () => {
-            renderWithNotice({deprecated: false, status: 'Unsupported', message: 'Not supported on your license.'});
+            renderWithNotice({deprecated: false, status: 'Unsupported', message: 'Not supported on your license.'}, 'plugin_1');
 
             const row = screen.getByTestId('plugin_1');
-            expect(within(row).queryByTestId('plugin-status-label')).not.toBeInTheDocument();
-            expect(row).toHaveTextContent('Running');
+            expect(within(row).getByTestId('plugin-status-label')).toHaveTextContent('Unsupported');
+
+            const instanceRow = within(row).getByText('cluster_id_2').closest('.row') as HTMLElement;
+            expect(instanceRow).toHaveTextContent('Running');
+            expect(instanceRow).not.toHaveTextContent('Unsupported');
         });
 
         test('renders unchanged when there is no notice', () => {
