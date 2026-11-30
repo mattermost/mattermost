@@ -263,10 +263,6 @@ func testEmail(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if cfg.ServiceSettings.SiteURL == nil {
-		cfg.ServiceSettings.SiteURL = c.App.Config().ServiceSettings.SiteURL
-	}
-
 	appErr := c.App.TestEmail(c.AppContext, c.AppContext.Session().UserId, cfg)
 	if appErr != nil {
 		c.Err = appErr

@@ -234,10 +234,11 @@ func (a *App) TestEmail(rctx request.CTX, userID string, cfg *model.Config) *mod
 		return model.NewAppError("testEmail", "api.admin.test_email.missing_port", nil, i18n.T("api.context.invalid_param.app_error", map[string]any{"Name": "SMTPPort"}), http.StatusBadRequest)
 	}
 
+	saved := a.Config()
+
 	// if the user hasn't changed their email settings, fill in the actual SMTP password so that
 	// the user can verify an existing SMTP connection
 	if *cfg.EmailSettings.SMTPPassword == model.FakeSetting {
-		saved := a.Config()
 		if *cfg.EmailSettings.SMTPServer == *saved.EmailSettings.SMTPServer &&
 			*cfg.EmailSettings.SMTPPort == *saved.EmailSettings.SMTPPort &&
 			*cfg.EmailSettings.SMTPUsername == *saved.EmailSettings.SMTPUsername {
@@ -253,7 +254,8 @@ func (a *App) TestEmail(rctx request.CTX, userID string, cfg *model.Config) *mod
 
 	T := i18n.GetUserTranslations(user.Locale)
 	license := a.Srv().License()
-	mailConfig := mailServiceConfigFrom(cfg)
+	// The site URL only names this server in the SMTP greeting; it isn't an SMTP setting under test.
+	mailConfig := mailServiceConfigFrom(cfg.EmailSettings, *saved.ServiceSettings.SiteURL)
 	if err := mail.SendMailUsingConfig(user.Email, T("api.admin.test_email.subject"), T("api.admin.test_email.body"), mailConfig, license != nil && *license.Features.Compliance, "", "", "", "", ""); err != nil {
 		return model.NewAppError("testEmail", "app.admin.test_email.failure", map[string]any{"Error": err.Error()}, "", http.StatusInternalServerError)
 	}

@@ -91,11 +91,14 @@ describe('AdminDefinition - SMTP Test Connection', () => {
 
         expect(await screen.findByText(/No errors were reported while sending an email/)).toBeInTheDocument();
         expect(screen.queryByText(/Please save unsaved changes first/)).not.toBeInTheDocument();
-        expect(requestBody?.EmailSettings.SMTPServer).toBe('smtp.example.com');
-        expect(requestBody?.EmailSettings.SMTPPort).toBe('587');
-        expect(requestBody?.ServiceSettings.SiteURL).toBe('http://localhost:8065');
-        expect(requestBody?.EmailSettings.SMTPUsername).toBe('smtp-user');
-        expect(requestBody?.EmailSettings.SMTPPassword).toBe('new-password');
+        expect(requestBody).toMatchObject({
+            EmailSettings: {
+                SMTPServer: 'smtp.example.com',
+                SMTPPort: '587',
+                SMTPUsername: 'smtp-user',
+                SMTPPassword: 'new-password',
+            },
+        });
         expect(patchConfig).not.toHaveBeenCalled();
         expect(savedConfig.EmailSettings?.SMTPServer).toBe('');
         expect(savedConfig.EmailSettings?.SMTPPort).toBe('');
