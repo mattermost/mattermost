@@ -63,7 +63,7 @@ The dashboard evaluates your deployment and surfaces findings in one of three st
 | Couldn't run | The check couldn't run, so a problem may be hidden. Each finding shows why the check couldn't run. |
 | Resolved | The check was previously failing and has since passed. |
 
-Each finding row shows its severity, title, category area, and how long the condition has been in its current state, such as **Open for 2 days** or **Couldn't run for 22 hours**. Times are rounded to a single unit of minutes, hours, or days. Select a row, or the chevron at its right end, to expand it and read the full description and any remediation guidance.
+Each finding row shows its severity, title, category area, and how long the condition has been in its current state. Select a row to expand it and read the full description and any remediation guidance.
 
 ### Severity levels
 
@@ -86,7 +86,7 @@ To run the checks now instead of waiting, select **Re-run checks** at the top of
 
 ### Turn off automatic checks
 
-From Mattermost v12.3, system admins can stop the hourly run: turn off the **Automatic checks** switch at the top of the Site Health page. The change is saved straight away. The `config.json` setting is `SiteHealthSettings` > `EnableAutomaticChecks` (default `true`). It isn't available in Mattermost Cloud.
+From Mattermost v12.3, system admins can stop the hourly run: turn off the **Automatic checks** switch at the top of the Site Health page. The `config.json` setting is `SiteHealthSettings` > `EnableAutomaticChecks` (default `true`). It isn't available in Mattermost Cloud.
 
 While automatic checks are off, the dashboard shows the findings from the last run, and **Re-run checks** and `mmctl health run` still work.
 
