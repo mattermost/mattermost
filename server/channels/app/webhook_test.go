@@ -1882,7 +1882,10 @@ func TestHandleIncomingWebhookTriggersOutgoingWebhook(t *testing.T) {
 	t.Run("outgoing webhook response does not trigger outgoing webhooks again", func(t *testing.T) {
 		requests := make(chan struct{}, 10)
 		ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			requests <- struct{}{}
+			select {
+			case requests <- struct{}{}:
+			default:
+			}
 			w.Header().Set("Content-Type", "application/json")
 			_, err := w.Write([]byte(`{"text": "response from outgoing webhook"}`))
 			assert.NoError(t, err)
