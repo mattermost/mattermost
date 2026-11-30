@@ -684,11 +684,7 @@ func Present(entities []*model.PostEntity, ctx ReadContext) []*model.PostEntity 
 		}
 		next := *entity
 		next.HasCard = slices.ContainsFunc(entity.TypeIDs, reg.typeHasCard)
-		if next.Badge == nil {
-			next.Badge = reg.typeBadge(entity.TypeIDs)
-		} else if !next.Badge.IsValid() {
-			next.Badge = nil
-		}
+		next.Badge = reg.typeBadge(entity.TypeIDs)
 		out = append(out, &next)
 	}
 	return out
