@@ -350,6 +350,22 @@ func TestEmailTestPasswordPlaceholder(t *testing.T) {
 			CheckBadRequestStatus(t, resp)
 		})
 	}
+
+	t.Run("keeps the saved certificate verification when the saved password is used", func(t *testing.T) {
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.EmailSettings.SkipServerCertificateVerification = false
+		})
+
+		resp, err := th.SystemAdminClient.TestEmail(context.Background(), newAuthConfig())
+		CheckErrorID(t, err, "app.admin.test_email.failure")
+		CheckInternalErrorStatus(t, resp)
+
+		select {
+		case password := <-passwords:
+			require.Failf(t, "the saved password was sent", "password: %q", password)
+		default:
+		}
+	})
 }
 
 // smtpPlainAuthRecorder starts an SMTP server over implicit TLS that accepts AUTH PLAIN and any

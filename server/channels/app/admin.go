@@ -243,6 +243,7 @@ func (a *App) TestEmail(rctx request.CTX, userID string, cfg *model.Config) *mod
 			*cfg.EmailSettings.SMTPPort == *saved.EmailSettings.SMTPPort &&
 			*cfg.EmailSettings.SMTPUsername == *saved.EmailSettings.SMTPUsername {
 			*cfg.EmailSettings.SMTPPassword = *saved.EmailSettings.SMTPPassword
+			*cfg.EmailSettings.SkipServerCertificateVerification = *saved.EmailSettings.SkipServerCertificateVerification
 		} else {
 			return model.NewAppError("testEmail", "api.admin.test_email.reenter_password", nil, "", http.StatusBadRequest)
 		}
