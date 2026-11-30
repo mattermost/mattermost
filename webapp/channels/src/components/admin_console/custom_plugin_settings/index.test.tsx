@@ -14,13 +14,13 @@ import PluginState from 'mattermost-redux/constants/plugins';
 
 import CustomPluginSettings from 'components/admin_console/custom_plugin_settings';
 
-import {screen, renderWithContext, waitFor} from 'tests/react_testing_utils';
+import {screen, renderWithContext, waitFor, act} from 'tests/react_testing_utils';
 
 Client4.setUrl('http://localhost:8065');
 
 jest.mock('mattermost-redux/actions/admin', () => ({
     ...jest.requireActual('mattermost-redux/actions/admin'),
-    getPlugins: jest.fn(() => ({type: 'MOCK_GET_PLUGINS'})),
+    getPlugins: jest.fn(() => async () => ({data: []})),
 }));
 
 const mockGetPlugins = jest.requireMock('mattermost-redux/actions/admin').getPlugins as jest.Mock;
@@ -1288,6 +1288,30 @@ describe('custom plugin sections and settings', () => {
             );
 
             expect(mockGetPlugins).toHaveBeenCalledTimes(1);
+        });
+
+        it('retries the manifest refetch on the next statuses update after a failure', async () => {
+            mockGetPlugins.mockImplementationOnce(() => async () => ({error: new Error('network')}));
+
+            const {replaceStoreState} = renderWithContext(
+                <CustomPluginSettings
+                    {...baseProps}
+                    patchConfig={jest.fn()}
+                />,
+                stateWith('1.0.0', '2.0.0'),
+            );
+            await act(async () => {});
+            expect(mockGetPlugins).toHaveBeenCalledTimes(1);
+
+            // A later statuses update for the same version retries because the first request failed.
+            replaceStoreState(stateWith('1.0.0', '2.0.0'));
+            await act(async () => {});
+            expect(mockGetPlugins).toHaveBeenCalledTimes(2);
+
+            // Once a refetch succeeds, further statuses updates for that version do not repeat it.
+            replaceStoreState(stateWith('1.0.0', '2.0.0'));
+            await act(async () => {});
+            expect(mockGetPlugins).toHaveBeenCalledTimes(2);
         });
 
         it('does not refetch the manifests when the versions match', () => {

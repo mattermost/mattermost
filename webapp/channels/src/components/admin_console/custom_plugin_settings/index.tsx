@@ -265,14 +265,19 @@ export default function CustomPluginSettingsWithStatusesSync(props: React.Compon
     // Console loads. When the plugin is replaced by a different version (for example switching Calls
     // between v1 and v2), the statuses refresh but the manifests do not, so the page would show the
     // old version's settings until a reload. Refetch once per observed version to avoid looping if
-    // the two never agree.
+    // the two never agree. A failed refetch clears the guard, so the next statuses update retries.
     const refetchedFor = useRef<string | undefined>(undefined);
     useEffect(() => {
         if (statusVersion && manifestVersion && statusVersion !== manifestVersion && refetchedFor.current !== statusVersion) {
             refetchedFor.current = statusVersion;
-            dispatch(getPlugins());
+            (async () => {
+                const result = await dispatch(getPlugins());
+                if (result.error) {
+                    refetchedFor.current = undefined;
+                }
+            })();
         }
-    }, [dispatch, statusVersion, manifestVersion]);
+    }, [dispatch, pluginStatuses, statusVersion, manifestVersion]);
 
     // The form state is only rebuilt from the config when the plugin id or the config object changes,
     // so remount it when the plugin version changes to rebuild it from the new schema.
