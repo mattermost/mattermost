@@ -60,10 +60,10 @@ The dashboard evaluates your deployment and surfaces findings in one of three st
 | State | Meaning |
 | --- | --- |
 | Open | The check is failing and requires attention. |
-| Not checked | The check couldn't run, so its result isn't known. Not checked doesn't mean healthy: each finding shows why the check couldn't run. |
+| Couldn't run | The check couldn't run, so a problem may be hidden. Each finding shows why the check couldn't run. |
 | Resolved | The check was previously failing and has since passed. |
 
-Each finding row shows its severity, title, category area, and how long the condition has been in its current state, such as **Open for 2 days** or **Not checked for 22 hours**. Times are rounded to a single unit of minutes, hours, or days. Select a row, or the chevron at its right end, to expand it and read the full description and any remediation guidance.
+Each finding row shows its severity, title, category area, and how long the condition has been in its current state, such as **Open for 2 days** or **Couldn't run for 22 hours**. Times are rounded to a single unit of minutes, hours, or days. Select a row, or the chevron at its right end, to expand it and read the full description and any remediation guidance.
 
 ### Severity levels
 
@@ -81,12 +81,12 @@ To run the checks now instead of waiting, select **Re-run checks** at the top of
 
 - Until the first check runs, the dashboard has no findings to show. Select **Re-run checks** to run it straight away.
 - After you fix the cause of a finding, it moves to **Recently resolved** after the next check run. Select **Re-run checks** to confirm the fix without waiting up to an hour.
-- A finding becomes **Not checked** when the information needed to evaluate it isn't available, for example because a service the check depends on can't be reached, or because the check hasn't reported for longer than expected.
+- A finding becomes **Couldn't run** when the information needed to evaluate it isn't available, for example because a service the check depends on can't be reached, or because the check hasn't reported for longer than expected.
 - If a node doesn't report back in time, the dashboard shows **A cluster node is not responding**. That node's other findings keep their last known state until it responds again. A busy or slow node can cause this warning to appear briefly.
 
 ### Turn off automatic checks
 
-From Mattermost v12.3, system admins can stop the hourly run: at the top of the Site health page, set **Run checks automatically** to **False**, then select **Save**. The `config.json` setting is `SiteHealthSettings` > `EnableAutomaticChecks` (default `true`). It isn't available in Mattermost Cloud.
+From Mattermost v12.3, system admins can stop the hourly run: turn off the **Automatic checks** switch at the top of the Site Health page. The change is saved straight away. The `config.json` setting is `SiteHealthSettings` > `EnableAutomaticChecks` (default `true`). It isn't available in Mattermost Cloud.
 
 While automatic checks are off, the dashboard shows the findings from the last run, and **Re-run checks** and `mmctl health run` still work.
 
@@ -97,7 +97,7 @@ Findings are grouped into tabs:
 - **Open** — all open findings, plus checks that couldn't run.
 - **Critical**, **Warning**, **Info** — open findings filtered by severity.
 - **Recently resolved** — findings that have cleared.
-- **Not checked** — checks that couldn't run.
+- **Couldn't run** — checks that couldn't run.
 
 Tab counts reflect only unmuted findings. If every finding in a tab is muted, the tab displays how many findings are muted rather than an all-clear message, so muting a critical finding never makes the page appear healthy.
 
@@ -113,7 +113,7 @@ Mutes are workspace-wide: a finding muted by one administrator is muted for all 
 
 ### Mute a finding
 
-Open and not-checked findings have a **Mute** button at the right end of the row, before the chevron. Select **Mute** to suppress the finding immediately. No confirmation dialog appears — unmuting is one click away in the Muted list.
+Open findings and checks that couldn't run have a **Mute** button at the right end of the row, before the chevron. Select **Mute** to suppress the finding immediately. No confirmation dialog appears — unmuting is one click away in the Muted list.
 
 Resolved findings cannot be muted.
 
