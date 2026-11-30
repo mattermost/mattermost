@@ -15201,12 +15201,12 @@
   },
   {
     "id": "health.rule.db_no_search_replica.message",
-    "translation": "With {{.posts}} posts and database search, the primary and replicas absorb full-text scans. This causes CPU pressure and search timeouts at this scale.",
+    "translation": "With about {{.posts}} posts and database search, the primary and replicas absorb full-text scans. This causes CPU pressure and search timeouts at this scale.",
     "description": "Health dashboard finding detail when search runs on the database without a search replica on a large deployment; {{.posts}} is the number of posts."
   },
   {
     "id": "health.rule.db_no_search_replica.message.elasticsearch",
-    "translation": "With {{.posts}} posts and database search, the primary and replicas absorb full-text scans. This causes CPU pressure and search timeouts at this scale. Your license includes Elasticsearch, which takes search off the database entirely.",
+    "translation": "With about {{.posts}} posts and database search, the primary and replicas absorb full-text scans. This causes CPU pressure and search timeouts at this scale. Your license includes Elasticsearch, which takes search off the database entirely.",
     "description": "Health dashboard finding detail when search runs on the database without a search replica on a large deployment whose license includes Elasticsearch; {{.posts}} is the number of posts. 'Elasticsearch' is a product name and should not be translated."
   },
   {
@@ -16366,7 +16366,7 @@
   },
   {
     "id": "health.rule.scale_es_recommended.message",
-    "translation": "The workspace has {{.posts}} posts and search runs against the database. Elasticsearch is recommended above 2,500,000 posts and required above 5,000,000.",
+    "translation": "The workspace has about {{.posts}} posts and search runs against the database. Elasticsearch is recommended above 2,500,000 posts and required above 5,000,000.",
     "description": "Health dashboard finding detail when database search is used at more than 2,500,000 and at most 5,000,000 posts; {{.posts}} is the post count."
   },
   {
@@ -16381,7 +16381,7 @@
   },
   {
     "id": "health.rule.scale_es_required.message",
-    "translation": "The workspace has {{.posts}} posts and search runs against the database. At this scale, expect slow searches, timeouts, and database CPU spikes.",
+    "translation": "The workspace has about {{.posts}} posts and search runs against the database. At this scale, expect slow searches, timeouts, and database CPU spikes.",
     "description": "Health dashboard finding detail when database search is used at more than 5,000,000 posts; {{.posts}} is the post count."
   },
   {

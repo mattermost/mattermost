@@ -231,7 +231,7 @@ func TestSetEntityCount(t *testing.T) {
 
 	t.Run("stores counts on success", func(t *testing.T) {
 		m := setupEntityCountMocks()
-		m.post.On("AnalyticsPostCount", mock.Anything).Return(int64(500), nil)
+		m.post.On("AnalyticsPostCountEstimate").Return(int64(500), true, nil)
 		m.channel.On("AnalyticsTypeCount", "", model.ChannelType("")).Return(int64(200), nil)
 		m.user.On("Count", mock.Anything).Return(int64(50), nil)
 		m.fileInfo.On("CountAll").Return(int64(300), nil)
@@ -252,7 +252,7 @@ func TestSetEntityCount(t *testing.T) {
 
 	t.Run("falls back to job data on query failure", func(t *testing.T) {
 		m := setupEntityCountMocks()
-		m.post.On("AnalyticsPostCount", mock.Anything).Return(int64(0), fmt.Errorf("timeout"))
+		m.post.On("AnalyticsPostCountEstimate").Return(int64(0), false, fmt.Errorf("timeout"))
 		m.channel.On("AnalyticsTypeCount", "", model.ChannelType("")).Return(int64(0), fmt.Errorf("timeout"))
 		m.user.On("Count", mock.Anything).Return(int64(0), fmt.Errorf("timeout"))
 		m.fileInfo.On("CountAll").Return(int64(0), fmt.Errorf("timeout"))
@@ -272,9 +272,29 @@ func TestSetEntityCount(t *testing.T) {
 		assert.Equal(t, int64(75000), progress.TotalFilesCount)
 	})
 
+	t.Run("falls back to job data when the post count estimate is unknown", func(t *testing.T) {
+		m := setupEntityCountMocks()
+		m.post.On("AnalyticsPostCountEstimate").Return(int64(0), false, nil)
+
+		job := &model.Job{
+			Data: model.StringMap{
+				"index_posts":       "true",
+				"index_channels":    "false",
+				"index_users":       "false",
+				"index_files":       "false",
+				"total_posts_count": "8000000",
+			},
+		}
+
+		progress := setEntityCount(mlog.CreateConsoleTestLogger(t), &jobs.JobServer{Store: m.store}, IndexingProgress{}, job)
+
+		assert.Equal(t, int64(8000000), progress.TotalPostsCount)
+		assert.Equal(t, "8000000", job.Data["total_posts_count"])
+	})
+
 	t.Run("uses max of fallback and done count", func(t *testing.T) {
 		m := setupEntityCountMocks()
-		m.post.On("AnalyticsPostCount", mock.Anything).Return(int64(0), fmt.Errorf("timeout"))
+		m.post.On("AnalyticsPostCountEstimate").Return(int64(0), false, fmt.Errorf("timeout"))
 
 		job := &model.Job{
 			Data: model.StringMap{
