@@ -13,12 +13,10 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"os/exec"
 	"path"
 	"strings"
 	"sync"
 	"sync/atomic"
-	"syscall"
 	"time"
 
 	"github.com/getsentry/sentry-go"
@@ -80,7 +78,6 @@ import (
 	"github.com/mattermost/mattermost/server/v8/platform/services/remotecluster"
 	"github.com/mattermost/mattermost/server/v8/platform/services/sharedchannel"
 	"github.com/mattermost/mattermost/server/v8/platform/services/telemetry"
-	"github.com/mattermost/mattermost/server/v8/platform/services/upgrader"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/filestore"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/mail"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/releases"
@@ -629,6 +626,15 @@ func NewServer(options ...Option) (*Server, error) {
 		}
 	})
 
+	s.platform.AddConfigListener(func(oldCfg, newCfg *model.Config) {
+		if model.SafeDereference(oldCfg.ServiceSettings.MaxEmailInvitationsPerUserPerHour) == model.SafeDereference(newCfg.ServiceSettings.MaxEmailInvitationsPerUserPerHour) {
+			return
+		}
+		if limitErr := s.EmailService.UpdateInviteRateLimit(); limitErr != nil {
+			mlog.Error("Failed to update the invitation email rate limit", mlog.Err(limitErr))
+		}
+	})
+
 	pwd, _ := os.Getwd()
 	mlog.Info("Printing current working", mlog.String("directory", pwd))
 	mlog.Info("Loaded config", mlog.String("source", s.platform.DescribeConfig()))
@@ -991,45 +997,6 @@ func (s *Server) Shutdown() {
 	if err = s.Log().ShutdownWithTimeout(timeoutCtx); err != nil {
 		fmt.Fprintf(os.Stderr, "Error shutting down main logger (this can happen if a log target, e.g. a remote TCP endpoint, is unreachable; check preceding connection error logs for the affected target): %v\n", err)
 	}
-}
-
-func (s *Server) Restart() error {
-	percentage, err := s.UpgradeToE0Status()
-	if err != nil || percentage != 100 {
-		return errors.Wrap(err, "unable to restart because the system has not been upgraded")
-	}
-	s.Shutdown()
-
-	argv0, err := exec.LookPath(os.Args[0])
-	if err != nil {
-		return err
-	}
-
-	if _, err = os.Stat(argv0); err != nil {
-		return err
-	}
-
-	mlog.Info("Restarting server")
-	return syscall.Exec(argv0, os.Args, os.Environ())
-}
-
-func (s *Server) CanIUpgradeToE0() error {
-	return upgrader.CanIUpgradeToE0()
-}
-
-func (s *Server) UpgradeToE0() error {
-	if err := upgrader.UpgradeToE0(); err != nil {
-		return err
-	}
-	upgradedFromTE := &model.System{Name: model.SystemUpgradedFromTeId, Value: "true"}
-	if err := s.Store().System().Save(upgradedFromTE); err != nil {
-		return err
-	}
-	return nil
-}
-
-func (s *Server) UpgradeToE0Status() (int64, error) {
-	return upgrader.UpgradeToE0Status()
 }
 
 // Go creates a goroutine, but maintains a record of it to ensure that execution completes before
@@ -2110,12 +2077,13 @@ func (s *Server) ReadFile(path string) ([]byte, *model.AppError) {
 type clusterTask struct {
 	mut     sync.Mutex
 	task    *model.ScheduledTask
+	cancel  context.CancelFunc
 	stopped bool
 }
 
 // start schedules fn, guarded by isLeader and the mutex named key, unless the task has been
-// stopped or started.
-func (t *clusterTask) start(api cluster.MutexPluginAPI, isLeader func() bool, key string, fn func(), schedule func(run func()) *model.ScheduledTask) error {
+// stopped or started. fn's context is canceled when the task stops.
+func (t *clusterTask) start(api cluster.MutexPluginAPI, isLeader func() bool, key string, fn func(ctx context.Context), schedule func(run func()) *model.ScheduledTask) error {
 	mutex, err := cluster.NewMutex(api, key)
 	if err != nil {
 		return err
@@ -2126,19 +2094,25 @@ func (t *clusterTask) start(api cluster.MutexPluginAPI, isLeader func() bool, ke
 	if t.stopped || t.task != nil {
 		return nil
 	}
+	ctx, cancel := context.WithCancel(context.Background())
+	t.cancel = cancel
 	t.task = schedule(func() {
 		if isLeader() {
-			runLocked(api, key, mutex, fn)
+			runLocked(api, key, mutex, func() { fn(ctx) })
 		}
 	})
 	return nil
 }
 
-// stop cancels the task for good, waiting for a run in progress to finish.
+// stop cancels the task for good, canceling the context of a run in progress and waiting for it
+// to return.
 func (t *clusterTask) stop() {
 	t.mut.Lock()
 	defer t.mut.Unlock()
 	t.stopped = true
+	if t.cancel != nil {
+		t.cancel()
+	}
 	if t.task != nil {
 		t.task.Cancel()
 		t.task = nil
@@ -2164,26 +2138,30 @@ func runClusterTasks(a *App) {
 	rctx := request.EmptyContext(a.Log())
 	api := serverMutexAPI{a: a}
 
-	startTask := func(t *clusterTask, key string, fn func(), schedule func(run func()) *model.ScheduledTask) {
+	startTask := func(t *clusterTask, key string, fn func(ctx context.Context), schedule func(run func()) *model.ScheduledTask) {
 		if err := t.start(api, a.IsLeader, key, fn, schedule); err != nil {
 			a.Log().Error("Failed to start cluster task", mlog.String("key", key), mlog.Err(err))
 		}
 	}
 
-	startTask(&a.ch.dndTask, "cluster_task_unset_dnd_statuses", a.UpdateDNDStatusOfUsers, func(run func()) *model.ScheduledTask {
+	startTask(&a.ch.dndTask, "cluster_task_unset_dnd_statuses", func(context.Context) { a.UpdateDNDStatusOfUsers() }, func(run func()) *model.ScheduledTask {
 		return model.CreateRecurringTaskFromNextIntervalTime("Unset DND Statuses", run, model.DNDExpiryInterval)
 	})
 
-	startTask(&a.ch.postReminderTask, "cluster_task_post_reminders", func() { a.CheckPostReminders(rctx) }, func(run func()) *model.ScheduledTask {
+	startTask(&a.ch.postReminderTask, "cluster_task_post_reminders", func(context.Context) { a.CheckPostReminders(rctx) }, func(run func()) *model.ScheduledTask {
 		return model.CreateRecurringTaskFromNextIntervalTime("Check Post reminders", run, 5*time.Minute)
 	})
 
-	startTask(&a.ch.scheduledPostTask, "cluster_task_scheduled_posts", func() { a.ProcessScheduledPosts(rctx) }, func(run func()) *model.ScheduledTask {
+	startTask(&a.ch.scheduledPostTask, "cluster_task_scheduled_posts", func(context.Context) { a.ProcessScheduledPosts(rctx) }, func(run func()) *model.ScheduledTask {
 		jobInterval := scheduledPostJobInterval
 		if *a.Config().ServiceSettings.EnableTesting {
 			jobInterval = debugScheduledPostJobInterval
 		}
 		return model.CreateRecurringTaskFromNextIntervalTime("Process Scheduled Posts", run, jobInterval)
+	})
+
+	startTask(&a.ch.inviteReminderTask, "cluster_task_invite_reminders", func(ctx context.Context) { a.SendDueInviteReminders(rctx.WithContext(ctx)) }, func(run func()) *model.ScheduledTask {
+		return model.CreateRecurringTaskFromNextIntervalTime("Send Invite Reminders", run, inviteReminderCheckInterval)
 	})
 }
 

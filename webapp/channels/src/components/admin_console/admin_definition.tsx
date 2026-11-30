@@ -1772,7 +1772,7 @@ const AdminDefinition: AdminDefinitionType = {
                             key: 'EmailSettings.SMTPServer',
                             label: defineMessage({id: 'admin.environment.smtp.smtpServer.title', defaultMessage: 'SMTP Server:'}),
                             placeholder: defineMessage({id: 'admin.environment.smtp.smtpServer.placeholder', defaultMessage: 'Ex: "smtp.yourcompany.com", "email-smtp.us-east-1.amazonaws.com"'}),
-                            help_text: defineMessage({id: 'admin.environment.smtp.smtpServer.description', defaultMessage: 'Location of SMTP email server.'}),
+                            help_text: defineMessage({id: 'admin.environment.smtp.smtpServer.description', defaultMessage: 'Location of SMTP email server. Password reset, invitations and email notifications don\'t work until it is set.'}),
                             isDisabled: it.any(
                                 it.not(it.isSystemAdmin),
                                 it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.SMTP)),
@@ -4564,6 +4564,18 @@ const AdminDefinition: AdminDefinitionType = {
                             label: defineMessage({id: 'admin.team.emailInvitationsTitle', defaultMessage: 'Enable Email Invitations: '}),
                             help_text: defineMessage({id: 'admin.team.emailInvitationsDescription', defaultMessage: 'When true, users can invite others to the system using email.'}),
                             isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.SIGNUP)),
+                            isHidden: it.licensedForFeature('Cloud'),
+                        },
+                        {
+                            type: 'number',
+                            key: 'ServiceSettings.MaxEmailInvitationsPerUserPerHour',
+                            label: defineMessage({id: 'admin.team.maxEmailInvitationsPerUserPerHourTitle', defaultMessage: 'Maximum Email Invitations Per User Per Hour:'}),
+                            help_text: defineMessage({id: 'admin.team.maxEmailInvitationsPerUserPerHourDescription', defaultMessage: 'The number of invitation emails each user can send per hour, from 1 to 1,000. A single invitation request cannot include more addresses than this. Reminders for invitations already sent do not count toward this limit.'}),
+                            placeholder: defineMessage({id: 'admin.team.maxEmailInvitationsPerUserPerHourExample', defaultMessage: 'E.g.: "20"'}),
+                            isDisabled: it.any(
+                                it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.SIGNUP)),
+                                it.stateIsFalse('ServiceSettings.EnableEmailInvitations'),
+                            ),
                             isHidden: it.licensedForFeature('Cloud'),
                         },
                         {

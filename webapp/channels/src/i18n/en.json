@@ -5316,7 +5316,7 @@
     "description": "Setting label (ends with a colon) for the SMTP Server Port field on the SMTP page."
   },
   "admin.environment.smtp.smtpServer.description": {
-    "defaultMessage": "Location of SMTP email server.",
+    "defaultMessage": "Location of SMTP email server. Password reset, invitations and email notifications don't work until it is set.",
     "description": "Help text for the SMTP Server setting on the System Console SMTP page."
   },
   "admin.environment.smtp.smtpServer.placeholder": {
@@ -6134,6 +6134,10 @@
   "admin.global_attributes.attribute_details.definition.title": {
     "defaultMessage": "Definition",
     "description": "Heading of the first card on the attribute detail page, holding the display name, type and options fields. A noun."
+  },
+  "admin.global_attributes.attribute_details.display_name.copy_of": {
+    "defaultMessage": "Copy of {name}",
+    "description": "Prefill for Display name when duplicating an attribute into an unsaved create draft. {name} is the source attribute's display name (or unique name if it has none). Keep {name} as a placeholder."
   },
   "admin.global_attributes.attribute_details.display_name.label": {
     "defaultMessage": "Display name",
@@ -6998,6 +7002,10 @@
   "admin.global_attributes.table.actions.delete": {
     "defaultMessage": "Delete attribute",
     "description": "Menu item in the per-row \"More actions\" menu of the attributes table. Verb phrase."
+  },
+  "admin.global_attributes.table.actions.duplicate": {
+    "defaultMessage": "Duplicate attribute",
+    "description": "Menu item in the per-row \"More actions\" menu of the attributes table; opens the create-attribute page prefilled from this template without saving yet. Verb phrase."
   },
   "admin.global_attributes.table.actions.edit": {
     "defaultMessage": "Edit attribute",
@@ -8587,6 +8595,10 @@
     "defaultMessage": "No channels match your search or filter.",
     "description": "Empty-state hint in the channels tab of the sync job details modal when the search/filter matches no channels."
   },
+  "admin.jobTable.syncResults.noTeamChanges": {
+    "defaultMessage": "No teams were affected by this job.",
+    "description": "Empty-state headline in the teams tab of the sync job details modal when the job did not modify any team."
+  },
   "admin.jobTable.syncResults.removed": {
     "defaultMessage": "Removed ({count, number})",
     "description": "Tab label in the membership changes modal listing users removed by a sync job; {count} is the number of users removed."
@@ -9359,21 +9371,9 @@
     "defaultMessage": "A license is required to unlock enterprise features",
     "description": "Subtitle on the right panel of the Edition and License page for Team Edition servers, explaining a license is needed for enterprise features."
   },
-  "admin.license.enterprise.restarting": {
-    "defaultMessage": "Restarting",
-    "description": "Button text while the Mattermost server is restarting after the Enterprise Edition binary upgrade."
-  },
   "admin.license.enterprise.upgrade": {
     "defaultMessage": "Upgrade to Enterprise Edition",
     "description": "Title and button label on the Edition and License page for Team Edition servers; the button starts an in-place upgrade of the server binary to Enterprise Edition."
-  },
-  "admin.license.enterprise.upgrade.eeLicenseLink": {
-    "defaultMessage": "Enterprise Edition License",
-    "description": "Link text within the license/trial banner in the System Console pointing to the Enterprise Edition License terms."
-  },
-  "admin.license.enterprise.upgrading": {
-    "defaultMessage": "Upgrading {percentage}%",
-    "description": "Button text while the Enterprise Edition server binary is downloading; {percentage} is the completion percentage."
   },
   "admin.license.enterpriseEdition.add.seats": {
     "defaultMessage": "+ Add seats",
@@ -9603,22 +9603,6 @@
     "defaultMessage": "Your free trial expires <b>Today at {time}</b>. Contact sales to purchase a license and continue using advanced features after the trial ends.",
     "description": "Body of the trial license banner when the trial ends today; <b> highlights the deadline and {time} is the expiry time including timezone."
   },
-  "admin.license.trialUpgradeAndRequest.submit": {
-    "defaultMessage": "Upgrade Server And Start trial",
-    "description": "Button on Team Edition servers that both upgrades the server binary to Enterprise Edition and starts an Enterprise Advanced trial."
-  },
-  "admin.license.upgrade-and-trial-request.accept-terms-final-part": {
-    "defaultMessage": "Also, I agree to the terms of the Mattermost {eeModalTerms}. Upgrading will download the binary and update your Team Edition instance.",
-    "description": "Second half of the legal-terms text below the upgrade-and-trial button; concatenated after the initial part, and {eeModalTerms} is the 'Enterprise Edition License' link."
-  },
-  "admin.license.upgrade-and-trial-request.accept-terms-initial-part": {
-    "defaultMessage": "By selecting <strong>Upgrade Server And Start trial</strong>, I agree to the <linkEvaluation>Mattermost Software Evaluation Agreement</linkEvaluation>, <linkPrivacy>Privacy Policy</linkPrivacy>, and receiving product emails. ",
-    "description": "First half of the legal-terms text below the upgrade-and-trial button; <strong> wraps the button name and the link tags wrap agreement names. Trailing space intentional."
-  },
-  "admin.license.upgrade-and-trial-request.title": {
-    "defaultMessage": "Upgrade to the Enterprise Edition to unlock a free 30-day trial of Mattermost Enterprise Advanced—our most powerful plan. No credit card required, no obligation to buy. ",
-    "description": "Body of the trial banner on Team Edition servers, promoting the binary upgrade plus 30-day Enterprise Advanced trial. Trailing space intentional."
-  },
   "admin.license.upgradeAdvantage.adLdapSync": {
     "defaultMessage": "AD/LDAP Group sync",
     "description": "Feature bullet in the Enterprise upgrade-advantages list on the Edition and License page; AD/LDAP is Active Directory/LDAP."
@@ -9723,33 +9707,9 @@
     "defaultMessage": "Your workspace has reached 90% of your licensed seats",
     "description": "Title of the alert banner shown to system admins when 90% of the licensed user seats are in use."
   },
-  "admin.licenseSettings.teamEdition.teamEditionRightPanel.acceptTermsFinal": {
-    "defaultMessage": ". Upgrading will download the binary and update your team edition.",
-    "description": "Final fragment of the upgrade legal-terms sentence; concatenated directly after the 'Enterprise Edition License' link, so the leading period is intentional."
-  },
-  "admin.licenseSettings.teamEdition.teamEditionRightPanel.acceptTermsInitial": {
-    "defaultMessage": "By clicking <b>Upgrade</b>, I agree to the terms of the Mattermost ",
-    "description": "First fragment of the upgrade legal-terms sentence, followed immediately by the 'Enterprise Edition License' link; <b> wraps the button name 'Upgrade'. Trailing space intentional."
-  },
-  "admin.licenseSettings.teamEdition.teamEditionRightPanel.eeLicenseLink": {
-    "defaultMessage": "Enterprise Edition License",
-    "description": "Link text in the middle of the upgrade legal-terms sentence; clicking it opens the Enterprise Edition license agreement modal."
-  },
   "admin.licenseSettings.teamEdition.teamEditionRightPanel.learnMore": {
     "defaultMessage": "Learn more",
     "description": "Link button shown on the Edition and License page when the quick server upgrade is unsupported; opens documentation on manual upgrading."
-  },
-  "admin.licenseSettings.teamEdition.teamEditionRightPanel.restart": {
-    "defaultMessage": "Restart Server",
-    "description": "Button on the Edition and License page that restarts the Mattermost server after the Enterprise Edition binary upgrade completes."
-  },
-  "admin.licenseSettings.teamEdition.teamEditionRightPanel.restarting": {
-    "defaultMessage": "Restarting",
-    "description": "Loading text on the restart-server button on the Edition and License page while the server restarts."
-  },
-  "admin.licenseSettings.teamEdition.teamEditionRightPanel.upgradedRestart": {
-    "defaultMessage": "You have upgraded your binary to Mattermost Enterprise. Please restart the server to start using the new binary. You can do it right here:",
-    "description": "Message shown after the server binary was upgraded to Enterprise Edition, prompting the admin to restart via the button below."
   },
   "admin.lockTeammateNameDisplay": {
     "defaultMessage": "Lock Teammate Name Display for all users: ",
@@ -11110,6 +11070,22 @@
   "admin.permission_policies.edit.notice.title": {
     "defaultMessage": "Please add user attributes and values to use Attribute-Based Access Control",
     "description": "Title of the notice on the permission policy edit page prompting the admin to configure user attributes first."
+  },
+  "admin.permission_policies.edit.notice.unverified.advice": {
+    "defaultMessage": "Consider including other limiting attributes to ensure that only intended users are granted the permission listed below.",
+    "description": "Closing sentence of the permission policy editor warning shown when the rules can pass using only unverified session or user-managed attributes."
+  },
+  "admin.permission_policies.edit.notice.unverified.session": {
+    "defaultMessage": "Session attributes reported by the device: {attributes}",
+    "description": "Bullet item in the permission policy editor warning naming the client-reported session attributes referenced by the rules; {attributes} is a comma-separated list of attribute names."
+  },
+  "admin.permission_policies.edit.notice.unverified.title": {
+    "defaultMessage": "Some attributes in these rules aren't verified",
+    "description": "Heading of the permission policy editor warning shown when the rules can pass using only unverified session or user-managed attributes."
+  },
+  "admin.permission_policies.edit.notice.unverified.user_managed": {
+    "defaultMessage": "User-managed attributes that users can change themselves: {attributes}",
+    "description": "Bullet item in the permission policy editor warning naming the user-managed attributes referenced by the rules; {attributes} is a comma-separated list of attribute names."
   },
   "admin.permission_policies.edit.permissions.add": {
     "defaultMessage": "Add permission",
@@ -17523,6 +17499,18 @@
     "defaultMessage": "Max Channels Per Team:",
     "description": "Admin console number setting name under Site Configuration > Users and Teams; label ends with a colon before the input field."
   },
+  "admin.team.maxEmailInvitationsPerUserPerHourDescription": {
+    "defaultMessage": "The number of invitation emails each user can send per hour, from 1 to 1,000. A single invitation request cannot include more addresses than this. Reminders for invitations already sent do not count toward this limit.",
+    "description": "Admin console help text for the 'Maximum Email Invitations Per User Per Hour' number setting under Authentication > Signup."
+  },
+  "admin.team.maxEmailInvitationsPerUserPerHourExample": {
+    "defaultMessage": "E.g.: \"20\"",
+    "description": "Placeholder in the 'Maximum Email Invitations Per User Per Hour' number input showing an example value."
+  },
+  "admin.team.maxEmailInvitationsPerUserPerHourTitle": {
+    "defaultMessage": "Maximum Email Invitations Per User Per Hour:",
+    "description": "Admin console number setting name under Authentication > Signup, limiting how many invitation emails each user can send per hour; ends with a colon before the input field."
+  },
   "admin.team.maxNotificationsPerChannelDescription": {
     "defaultMessage": "The maximum number of users that can be mentioned using @here, @all, or @channel. Above this limit, mentions and typing indicators are disabled, and users will see a system message if they try to use them.",
     "description": "Admin console help text for the Large Channel Notification Threshold setting; @here, @all, @channel are literal mention keywords."
@@ -17666,10 +17654,6 @@
   "admin.trial_banner.trial-request.error": {
     "defaultMessage": "Trial license could not be retrieved. Visit <link>{trialInfoLink}</link> to request a license.",
     "description": "Error under the trial banner when the trial license request fails; {trialInfoLink} is a URL, also wrapped by <link> to make it clickable."
-  },
-  "admin.trial_banner.upgrade_unsupported": {
-    "defaultMessage": "Quick upgrade is only supported on Linux systems with x86-64 architecture. <link>Learn how to upgrade manually.</link>",
-    "description": "Error in the trial banner when the quick server upgrade is not supported on the current platform; <link> wraps the manual-upgrade documentation link text."
   },
   "admin.true": {
     "defaultMessage": "True",
@@ -36394,10 +36378,6 @@
   "widgets.channels_input.loading": {
     "defaultMessage": "Loading",
     "description": "Loading indicator text shown in the channel multi-select input while channel search results load."
-  },
-  "widgets.teams_input.empty": {
-    "defaultMessage": "No teams found",
-    "description": "Empty-state accessibility text in team pickers and the sync-job teams list when no teams are available."
   },
   "widgets.users_emails_input.loading": {
     "defaultMessage": "Loading",

@@ -285,6 +285,11 @@
     "description": "Body text of the test email sent when an admin clicks Test Connection in the System Console SMTP settings."
   },
   {
+    "id": "api.admin.test_email.missing_port",
+    "translation": "SMTP Server Port is required",
+    "description": "API error in the System Console email connection test when the SMTP server port is not configured; admin-facing."
+  },
+  {
     "id": "api.admin.test_email.missing_server",
     "translation": "SMTP Server is required",
     "description": "API error in the System Console email connection test when the SMTP server address is not configured; admin-facing."
@@ -5918,56 +5923,6 @@
     "description": "Generic technical error when the server fails to parse JSON data; 'unmarshal' is a deserialization term, developer-facing."
   },
   {
-    "id": "api.upgrade_to_enterprise.already-done.app_error",
-    "translation": "You have already upgraded to Mattermost Enterprise Edition. Please restart the server to finish the upgrade.",
-    "description": "API error in the in-product upgrade flow when the Enterprise Edition binary was already downloaded and only a server restart is pending; admin-facing."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.already-enterprise.app_error",
-    "translation": "You cannot upgrade because you are already running Mattermost Enterprise Edition.",
-    "description": "API error when an admin triggers the in-product upgrade but the server is already running Enterprise Edition."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.app_error",
-    "translation": "An upgrade to Mattermost Enterprise Edition is already running.",
-    "description": "API error when an admin triggers the in-product Enterprise Edition upgrade while another upgrade is already in progress."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.generic_error.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition.",
-    "description": "Generic API error when the in-product upgrade to Mattermost Enterprise Edition fails; admin-facing."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.invalid-permission.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition. The Mattermost system user {{.MattermostUsername}} does not have write access to the necessary binary file. A system administrator can update the file permissions by executing the following command on the server where Mattermost is installed:\n\n```\nchmod +w \"{{.Path}}\"\n```\n\nAfter changing the file permissions, try to upgrade Mattermost again. When you have upgraded and restarted, remember to restore the original binary file permissions:\n\n```\nchmod -w \"{{.Path}}\"\n```",
-    "description": "Long admin-facing error for the in-product Enterprise upgrade when the server binary is not writable; {{.MattermostUsername}} is the OS account running Mattermost, {{.Path}} is the binary file path, and the fenced blocks contain literal shell commands that must not be translated."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.invalid-user-and-permission.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition. The Mattermost system user {{.MattermostUsername}} does not have write access to the necessary binary file. A system administrator can update the file permissions by executing the following command on the server where Mattermost is installed:\n\n```\nchown {{.MattermostUsername}} \"{{.Path}}\"\nchmod +w \"{{.Path}}\"\n```\n\nAfter changing the file permissions, try to upgrade Mattermost again. When you have upgraded and restarted, remember to restore the original binary file permissions:\n\n```\nchown {{.FileUsername}} \"{{.Path}}\"\nchmod -w \"{{.Path}}\"\n```",
-    "description": "Long admin-facing error for the in-product Enterprise upgrade when both file owner and permissions block writing the binary; {{.MattermostUsername}} and {{.FileUsername}} are OS account names, {{.Path}} is the binary path, and the fenced shell commands must not be translated."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.invalid-user.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition. The Mattermost system user {{.MattermostUsername}} does not have write access to the necessary binary file. A system administrator can update the file permissions by executing the following command on the server where Mattermost is installed:\n\n```\nchown {{.MattermostUsername}} \"{{.Path}}\"\n```\n\nAfter changing the file permissions, try to upgrade Mattermost again. When you have upgraded and restarted, remember to restore the original binary file permissions:\n\n```\nchown {{.FileUsername}} \"{{.Path}}\"\n```",
-    "description": "Long admin-facing error for the in-product Enterprise upgrade when the binary file is owned by a different OS user; {{.MattermostUsername}} and {{.FileUsername}} are OS account names, {{.Path}} is the binary path, and the fenced shell commands must not be translated."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.system_not_supported.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition. This feature will only work on Linux systems with x86-64 architecture.",
-    "description": "API error when the in-product Enterprise Edition upgrade is attempted on an unsupported platform; only Linux x86-64 is supported."
-  },
-  {
-    "id": "api.upgrade_to_enterprise_status.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition.",
-    "description": "API error reported when checking the status of an in-product Enterprise Edition upgrade shows it failed; admin-facing."
-  },
-  {
-    "id": "api.upgrade_to_enterprise_status.signature.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition. The digital signature of the downloaded binary file could not be verified.",
-    "description": "API error when the digital signature of the downloaded Enterprise Edition binary cannot be verified during the in-product upgrade; admin-facing."
-  },
-  {
     "id": "api.upload.create.check_directory.app_error",
     "translation": "An error occurred while checking the import directory configuration.",
     "description": "API error when the server cannot verify the configured import directory while creating an import file upload; admin-facing."
@@ -6626,6 +6581,11 @@
     "id": "api.user.send_password_reset.send.app_error",
     "translation": "Failed to send password reset email successfully.",
     "description": "API error when the password reset email fails to send."
+  },
+  {
+    "id": "api.user.send_password_reset.smtp_not_configured.app_error",
+    "translation": "Unable to send the password reset email because email is not configured on this server. Please contact your System Admin.",
+    "description": "Error shown on the password reset page when the server has no SMTP server or port set, so no email can be sent; 'System Admin' is the administrator role name."
   },
   {
     "id": "api.user.send_password_reset.sso.app_error",
@@ -8790,6 +8750,11 @@
     "id": "app.draft.upsert.rejected_by_plugin",
     "translation": "Draft rejected by plugin: {{.Reason}}",
     "description": "API error returned when a plugin blocks saving a message draft; {{.Reason}} is the explanation supplied by the plugin."
+  },
+  {
+    "id": "app.email.invite_batch_exceeds_limit.app_error",
+    "translation": "You can invite at most {{.Limit}} people per hour, so these {{.Count}} invitations cannot be sent. Invite fewer people at a time.",
+    "description": "API error when a single invitation request includes more email addresses than one user may invite per hour; {{.Limit}} and {{.Count}} are numbers."
   },
   {
     "id": "app.email.no_rate_limiter.app_error",
@@ -18258,6 +18223,11 @@
     "id": "model.config.is_valid.max_channels.app_error",
     "translation": "Invalid maximum channels per team for team settings. Must be 0 (unlimited) or a positive number.",
     "description": "Config validation error shown to system admins for the maximum channels per team setting; must be 0, meaning no limit, or a positive number."
+  },
+  {
+    "id": "model.config.is_valid.max_email_invitations_per_user_per_hour.app_error",
+    "translation": "Invalid maximum email invitations per user per hour. Must be between 1 and {{.Max}}.",
+    "description": "Config validation error shown to system admins when the limit on how many invitation emails one user can send per hour is out of range; {{.Max}} is the largest allowed value."
   },
   {
     "id": "model.config.is_valid.max_file_size.app_error",
