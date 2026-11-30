@@ -603,9 +603,10 @@ func (s auditScheme) IsNil() bool {
 }
 
 type auditSchemeRoles struct {
-	SchemeAdmin bool
-	SchemeUser  bool
-	SchemeGuest bool
+	SchemeAdmin    bool
+	SchemeUser     bool
+	SchemeGuest    bool
+	SchemeReadOnly bool
 }
 
 // newAuditSchemeRoles creates a simplified representation of SchemeRoles for output to audit log.
@@ -615,6 +616,7 @@ func newAuditSchemeRoles(s *SchemeRoles) auditSchemeRoles {
 		roles.SchemeAdmin = s.SchemeAdmin
 		roles.SchemeUser = s.SchemeUser
 		roles.SchemeGuest = s.SchemeGuest
+		roles.SchemeReadOnly = s.SchemeReadOnly != nil && *s.SchemeReadOnly
 	}
 	return roles
 }
@@ -623,6 +625,7 @@ func (s auditSchemeRoles) MarshalJSONObject(enc *gojay.Encoder) {
 	enc.BoolKey("admin", s.SchemeAdmin)
 	enc.BoolKey("user", s.SchemeUser)
 	enc.BoolKey("guest", s.SchemeGuest)
+	enc.BoolKey("read_only", s.SchemeReadOnly)
 }
 
 func (s auditSchemeRoles) IsNil() bool {

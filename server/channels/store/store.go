@@ -216,10 +216,11 @@ type TeamStore interface {
 // channel's and team's schemes, and a cached value is not invalidated when those change, so
 // decide the member's role from the flags.
 type ChannelMemberRoles struct {
-	Roles       string
-	SchemeGuest bool
-	SchemeUser  bool
-	SchemeAdmin bool
+	Roles          string
+	SchemeGuest    bool
+	SchemeUser     bool
+	SchemeAdmin    bool
+	SchemeReadOnly bool
 }
 
 type ChannelStore interface {

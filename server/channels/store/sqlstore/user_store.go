@@ -2043,7 +2043,8 @@ func (us SqlUserStore) GetUsersBatchForIndexing(startTime int64, startFileID str
 				cm.LastUpdateAt,
 				cm.SchemeUser,
 				cm.SchemeAdmin,
-				(cm.SchemeGuest IS NOT NULL AND cm.SchemeGuest) as SchemeGuest
+				(cm.SchemeGuest IS NOT NULL AND cm.SchemeGuest) as SchemeGuest,
+				(cm.SchemeReadOnly IS NOT NULL AND cm.SchemeReadOnly) as SchemeReadOnly
 			`).
 		From("ChannelMembers cm").
 		Join("Channels c ON cm.ChannelId = c.Id").

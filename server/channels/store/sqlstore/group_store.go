@@ -1284,6 +1284,7 @@ func (s *SqlGroupStore) ChannelMembersToRemove(channelID *string) ([]*model.Chan
 		"ChannelMembers.SchemeUser",
 		"ChannelMembers.SchemeAdmin",
 		"(ChannelMembers.SchemeGuest IS NOT NULL AND ChannelMembers.SchemeGuest) AS SchemeGuest",
+		"(ChannelMembers.SchemeReadOnly IS NOT NULL AND ChannelMembers.SchemeReadOnly) AS SchemeReadOnly",
 	).
 		From("ChannelMembers").
 		Join("Channels ON Channels.Id = ChannelMembers.ChannelId").

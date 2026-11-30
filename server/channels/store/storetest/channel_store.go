@@ -1526,16 +1526,18 @@ func testChannelSaveMember(t *testing.T, rctx request.CTX, ss store.Store) {
 		defer func() { ss.Channel().PermanentDelete(rctx, channel.Id) }()
 
 		testCases := []struct {
-			Name                  string
-			SchemeGuest           bool
-			SchemeUser            bool
-			SchemeAdmin           bool
-			ExplicitRoles         string
-			ExpectedRoles         string
-			ExpectedExplicitRoles string
-			ExpectedSchemeGuest   bool
-			ExpectedSchemeUser    bool
-			ExpectedSchemeAdmin   bool
+			Name                   string
+			SchemeGuest            bool
+			SchemeUser             bool
+			SchemeAdmin            bool
+			SchemeReadOnly         bool
+			ExplicitRoles          string
+			ExpectedRoles          string
+			ExpectedExplicitRoles  string
+			ExpectedSchemeGuest    bool
+			ExpectedSchemeUser     bool
+			ExpectedSchemeAdmin    bool
+			ExpectedSchemeReadOnly bool
 		}{
 			{
 				Name:               "channel user implicit",
@@ -1625,6 +1627,49 @@ func testChannelSaveMember(t *testing.T, rctx request.CTX, ss store.Store) {
 				ExpectedSchemeAdmin:   true,
 			},
 			{
+				Name:                   "channel read only user implicit",
+				SchemeUser:             true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only guest implicit",
+				SchemeGuest:            true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeGuest:    true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only explicit",
+				SchemeUser:             true,
+				ExplicitRoles:          "channel_read_only",
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only implicit and explicit custom role",
+				SchemeUser:             true,
+				SchemeReadOnly:         true,
+				ExplicitRoles:          "test",
+				ExpectedRoles:          "test channel_read_only",
+				ExpectedExplicitRoles:  "test",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only replaces channel admin",
+				SchemeUser:             true,
+				SchemeAdmin:            true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
 				Name:                  "channel member with only explicit custom roles",
 				ExplicitRoles:         "test test2",
 				ExpectedRoles:         "test test2",
@@ -1635,13 +1680,14 @@ func testChannelSaveMember(t *testing.T, rctx request.CTX, ss store.Store) {
 		for _, tc := range testCases {
 			t.Run(tc.Name, func(t *testing.T) {
 				member := &model.ChannelMember{
-					ChannelId:     channel.Id,
-					UserId:        u1.Id,
-					SchemeGuest:   tc.SchemeGuest,
-					SchemeUser:    tc.SchemeUser,
-					SchemeAdmin:   tc.SchemeAdmin,
-					ExplicitRoles: tc.ExplicitRoles,
-					NotifyProps:   defaultNotifyProps,
+					ChannelId:      channel.Id,
+					UserId:         u1.Id,
+					SchemeGuest:    tc.SchemeGuest,
+					SchemeUser:     tc.SchemeUser,
+					SchemeAdmin:    tc.SchemeAdmin,
+					SchemeReadOnly: tc.SchemeReadOnly,
+					ExplicitRoles:  tc.ExplicitRoles,
+					NotifyProps:    defaultNotifyProps,
 				}
 				member, nErr = ss.Channel().SaveMember(rctx, member)
 				require.NoError(t, nErr)
@@ -1651,6 +1697,7 @@ func testChannelSaveMember(t *testing.T, rctx request.CTX, ss store.Store) {
 				assert.Equal(t, tc.ExpectedSchemeGuest, member.SchemeGuest)
 				assert.Equal(t, tc.ExpectedSchemeUser, member.SchemeUser)
 				assert.Equal(t, tc.ExpectedSchemeAdmin, member.SchemeAdmin)
+				assert.Equal(t, tc.ExpectedSchemeReadOnly, member.SchemeReadOnly)
 			})
 		}
 	})
@@ -1687,16 +1734,18 @@ func testChannelSaveMember(t *testing.T, rctx request.CTX, ss store.Store) {
 		defer func() { ss.Channel().PermanentDelete(rctx, channel.Id) }()
 
 		testCases := []struct {
-			Name                  string
-			SchemeGuest           bool
-			SchemeUser            bool
-			SchemeAdmin           bool
-			ExplicitRoles         string
-			ExpectedRoles         string
-			ExpectedExplicitRoles string
-			ExpectedSchemeGuest   bool
-			ExpectedSchemeUser    bool
-			ExpectedSchemeAdmin   bool
+			Name                   string
+			SchemeGuest            bool
+			SchemeUser             bool
+			SchemeAdmin            bool
+			SchemeReadOnly         bool
+			ExplicitRoles          string
+			ExpectedRoles          string
+			ExpectedExplicitRoles  string
+			ExpectedSchemeGuest    bool
+			ExpectedSchemeUser     bool
+			ExpectedSchemeAdmin    bool
+			ExpectedSchemeReadOnly bool
 		}{
 			{
 				Name:               "channel user implicit",
@@ -1786,6 +1835,49 @@ func testChannelSaveMember(t *testing.T, rctx request.CTX, ss store.Store) {
 				ExpectedSchemeAdmin:   true,
 			},
 			{
+				Name:                   "channel read only user implicit",
+				SchemeUser:             true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only guest implicit",
+				SchemeGuest:            true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeGuest:    true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only explicit",
+				SchemeUser:             true,
+				ExplicitRoles:          "channel_read_only",
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only implicit and explicit custom role",
+				SchemeUser:             true,
+				SchemeReadOnly:         true,
+				ExplicitRoles:          "test",
+				ExpectedRoles:          "test channel_read_only",
+				ExpectedExplicitRoles:  "test",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only replaces channel admin",
+				SchemeUser:             true,
+				SchemeAdmin:            true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
 				Name:                  "channel member with only explicit custom roles",
 				ExplicitRoles:         "test test2",
 				ExpectedRoles:         "test test2",
@@ -1796,13 +1888,14 @@ func testChannelSaveMember(t *testing.T, rctx request.CTX, ss store.Store) {
 		for _, tc := range testCases {
 			t.Run(tc.Name, func(t *testing.T) {
 				member := &model.ChannelMember{
-					ChannelId:     channel.Id,
-					UserId:        u1.Id,
-					SchemeGuest:   tc.SchemeGuest,
-					SchemeUser:    tc.SchemeUser,
-					SchemeAdmin:   tc.SchemeAdmin,
-					ExplicitRoles: tc.ExplicitRoles,
-					NotifyProps:   defaultNotifyProps,
+					ChannelId:      channel.Id,
+					UserId:         u1.Id,
+					SchemeGuest:    tc.SchemeGuest,
+					SchemeUser:     tc.SchemeUser,
+					SchemeAdmin:    tc.SchemeAdmin,
+					SchemeReadOnly: tc.SchemeReadOnly,
+					ExplicitRoles:  tc.ExplicitRoles,
+					NotifyProps:    defaultNotifyProps,
 				}
 				member, nErr = ss.Channel().SaveMember(rctx, member)
 				require.NoError(t, nErr)
@@ -1812,6 +1905,7 @@ func testChannelSaveMember(t *testing.T, rctx request.CTX, ss store.Store) {
 				assert.Equal(t, tc.ExpectedSchemeGuest, member.SchemeGuest)
 				assert.Equal(t, tc.ExpectedSchemeUser, member.SchemeUser)
 				assert.Equal(t, tc.ExpectedSchemeAdmin, member.SchemeAdmin)
+				assert.Equal(t, tc.ExpectedSchemeReadOnly, member.SchemeReadOnly)
 			})
 		}
 	})
@@ -1847,16 +1941,18 @@ func testChannelSaveMember(t *testing.T, rctx request.CTX, ss store.Store) {
 		defer func() { ss.Channel().PermanentDelete(rctx, channel.Id) }()
 
 		testCases := []struct {
-			Name                  string
-			SchemeGuest           bool
-			SchemeUser            bool
-			SchemeAdmin           bool
-			ExplicitRoles         string
-			ExpectedRoles         string
-			ExpectedExplicitRoles string
-			ExpectedSchemeGuest   bool
-			ExpectedSchemeUser    bool
-			ExpectedSchemeAdmin   bool
+			Name                   string
+			SchemeGuest            bool
+			SchemeUser             bool
+			SchemeAdmin            bool
+			SchemeReadOnly         bool
+			ExplicitRoles          string
+			ExpectedRoles          string
+			ExpectedExplicitRoles  string
+			ExpectedSchemeGuest    bool
+			ExpectedSchemeUser     bool
+			ExpectedSchemeAdmin    bool
+			ExpectedSchemeReadOnly bool
 		}{
 			{
 				Name:               "channel user implicit",
@@ -1946,6 +2042,49 @@ func testChannelSaveMember(t *testing.T, rctx request.CTX, ss store.Store) {
 				ExpectedSchemeAdmin:   true,
 			},
 			{
+				Name:                   "channel read only user implicit",
+				SchemeUser:             true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only guest implicit",
+				SchemeGuest:            true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeGuest:    true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only explicit",
+				SchemeUser:             true,
+				ExplicitRoles:          "channel_read_only",
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only implicit and explicit custom role",
+				SchemeUser:             true,
+				SchemeReadOnly:         true,
+				ExplicitRoles:          "test",
+				ExpectedRoles:          "test channel_read_only",
+				ExpectedExplicitRoles:  "test",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only replaces channel admin",
+				SchemeUser:             true,
+				SchemeAdmin:            true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
 				Name:                  "channel member with only explicit custom roles",
 				ExplicitRoles:         "test test2",
 				ExpectedRoles:         "test test2",
@@ -1956,13 +2095,14 @@ func testChannelSaveMember(t *testing.T, rctx request.CTX, ss store.Store) {
 		for _, tc := range testCases {
 			t.Run(tc.Name, func(t *testing.T) {
 				member := &model.ChannelMember{
-					ChannelId:     channel.Id,
-					UserId:        u1.Id,
-					SchemeGuest:   tc.SchemeGuest,
-					SchemeUser:    tc.SchemeUser,
-					SchemeAdmin:   tc.SchemeAdmin,
-					ExplicitRoles: tc.ExplicitRoles,
-					NotifyProps:   defaultNotifyProps,
+					ChannelId:      channel.Id,
+					UserId:         u1.Id,
+					SchemeGuest:    tc.SchemeGuest,
+					SchemeUser:     tc.SchemeUser,
+					SchemeAdmin:    tc.SchemeAdmin,
+					SchemeReadOnly: tc.SchemeReadOnly,
+					ExplicitRoles:  tc.ExplicitRoles,
+					NotifyProps:    defaultNotifyProps,
 				}
 				member, nErr = ss.Channel().SaveMember(rctx, member)
 				require.NoError(t, nErr)
@@ -1972,6 +2112,7 @@ func testChannelSaveMember(t *testing.T, rctx request.CTX, ss store.Store) {
 				assert.Equal(t, tc.ExpectedSchemeGuest, member.SchemeGuest)
 				assert.Equal(t, tc.ExpectedSchemeUser, member.SchemeUser)
 				assert.Equal(t, tc.ExpectedSchemeAdmin, member.SchemeAdmin)
+				assert.Equal(t, tc.ExpectedSchemeReadOnly, member.SchemeReadOnly)
 			})
 		}
 	})
@@ -2034,16 +2175,18 @@ func testChannelSaveMultipleMembers(t *testing.T, rctx request.CTX, ss store.Sto
 		defer func() { ss.Channel().PermanentDelete(rctx, channel.Id) }()
 
 		testCases := []struct {
-			Name                  string
-			SchemeGuest           bool
-			SchemeUser            bool
-			SchemeAdmin           bool
-			ExplicitRoles         string
-			ExpectedRoles         string
-			ExpectedExplicitRoles string
-			ExpectedSchemeGuest   bool
-			ExpectedSchemeUser    bool
-			ExpectedSchemeAdmin   bool
+			Name                   string
+			SchemeGuest            bool
+			SchemeUser             bool
+			SchemeAdmin            bool
+			SchemeReadOnly         bool
+			ExplicitRoles          string
+			ExpectedRoles          string
+			ExpectedExplicitRoles  string
+			ExpectedSchemeGuest    bool
+			ExpectedSchemeUser     bool
+			ExpectedSchemeAdmin    bool
+			ExpectedSchemeReadOnly bool
 		}{
 			{
 				Name:               "channel user implicit",
@@ -2133,6 +2276,49 @@ func testChannelSaveMultipleMembers(t *testing.T, rctx request.CTX, ss store.Sto
 				ExpectedSchemeAdmin:   true,
 			},
 			{
+				Name:                   "channel read only user implicit",
+				SchemeUser:             true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only guest implicit",
+				SchemeGuest:            true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeGuest:    true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only explicit",
+				SchemeUser:             true,
+				ExplicitRoles:          "channel_read_only",
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only implicit and explicit custom role",
+				SchemeUser:             true,
+				SchemeReadOnly:         true,
+				ExplicitRoles:          "test",
+				ExpectedRoles:          "test channel_read_only",
+				ExpectedExplicitRoles:  "test",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only replaces channel admin",
+				SchemeUser:             true,
+				SchemeAdmin:            true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
 				Name:                  "channel member with only explicit custom roles",
 				ExplicitRoles:         "test test2",
 				ExpectedRoles:         "test test2",
@@ -2143,22 +2329,24 @@ func testChannelSaveMultipleMembers(t *testing.T, rctx request.CTX, ss store.Sto
 		for _, tc := range testCases {
 			t.Run(tc.Name, func(t *testing.T) {
 				member := &model.ChannelMember{
-					ChannelId:     channel.Id,
-					UserId:        u1.Id,
-					SchemeGuest:   tc.SchemeGuest,
-					SchemeUser:    tc.SchemeUser,
-					SchemeAdmin:   tc.SchemeAdmin,
-					ExplicitRoles: tc.ExplicitRoles,
-					NotifyProps:   defaultNotifyProps,
+					ChannelId:      channel.Id,
+					UserId:         u1.Id,
+					SchemeGuest:    tc.SchemeGuest,
+					SchemeUser:     tc.SchemeUser,
+					SchemeAdmin:    tc.SchemeAdmin,
+					SchemeReadOnly: tc.SchemeReadOnly,
+					ExplicitRoles:  tc.ExplicitRoles,
+					NotifyProps:    defaultNotifyProps,
 				}
 				otherMember := &model.ChannelMember{
-					ChannelId:     channel.Id,
-					UserId:        u2.Id,
-					SchemeGuest:   tc.SchemeGuest,
-					SchemeUser:    tc.SchemeUser,
-					SchemeAdmin:   tc.SchemeAdmin,
-					ExplicitRoles: tc.ExplicitRoles,
-					NotifyProps:   defaultNotifyProps,
+					ChannelId:      channel.Id,
+					UserId:         u2.Id,
+					SchemeGuest:    tc.SchemeGuest,
+					SchemeUser:     tc.SchemeUser,
+					SchemeAdmin:    tc.SchemeAdmin,
+					SchemeReadOnly: tc.SchemeReadOnly,
+					ExplicitRoles:  tc.ExplicitRoles,
+					NotifyProps:    defaultNotifyProps,
 				}
 				var members []*model.ChannelMember
 				members, nErr = ss.Channel().SaveMultipleMembers([]*model.ChannelMember{member, otherMember})
@@ -2173,6 +2361,7 @@ func testChannelSaveMultipleMembers(t *testing.T, rctx request.CTX, ss store.Sto
 				assert.Equal(t, tc.ExpectedSchemeGuest, member.SchemeGuest)
 				assert.Equal(t, tc.ExpectedSchemeUser, member.SchemeUser)
 				assert.Equal(t, tc.ExpectedSchemeAdmin, member.SchemeAdmin)
+				assert.Equal(t, tc.ExpectedSchemeReadOnly, member.SchemeReadOnly)
 			})
 		}
 	})
@@ -2209,16 +2398,18 @@ func testChannelSaveMultipleMembers(t *testing.T, rctx request.CTX, ss store.Sto
 		defer func() { ss.Channel().PermanentDelete(rctx, channel.Id) }()
 
 		testCases := []struct {
-			Name                  string
-			SchemeGuest           bool
-			SchemeUser            bool
-			SchemeAdmin           bool
-			ExplicitRoles         string
-			ExpectedRoles         string
-			ExpectedExplicitRoles string
-			ExpectedSchemeGuest   bool
-			ExpectedSchemeUser    bool
-			ExpectedSchemeAdmin   bool
+			Name                   string
+			SchemeGuest            bool
+			SchemeUser             bool
+			SchemeAdmin            bool
+			SchemeReadOnly         bool
+			ExplicitRoles          string
+			ExpectedRoles          string
+			ExpectedExplicitRoles  string
+			ExpectedSchemeGuest    bool
+			ExpectedSchemeUser     bool
+			ExpectedSchemeAdmin    bool
+			ExpectedSchemeReadOnly bool
 		}{
 			{
 				Name:               "channel user implicit",
@@ -2308,6 +2499,49 @@ func testChannelSaveMultipleMembers(t *testing.T, rctx request.CTX, ss store.Sto
 				ExpectedSchemeAdmin:   true,
 			},
 			{
+				Name:                   "channel read only user implicit",
+				SchemeUser:             true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only guest implicit",
+				SchemeGuest:            true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeGuest:    true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only explicit",
+				SchemeUser:             true,
+				ExplicitRoles:          "channel_read_only",
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only implicit and explicit custom role",
+				SchemeUser:             true,
+				SchemeReadOnly:         true,
+				ExplicitRoles:          "test",
+				ExpectedRoles:          "test channel_read_only",
+				ExpectedExplicitRoles:  "test",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only replaces channel admin",
+				SchemeUser:             true,
+				SchemeAdmin:            true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
 				Name:                  "channel member with only explicit custom roles",
 				ExplicitRoles:         "test test2",
 				ExpectedRoles:         "test test2",
@@ -2318,22 +2552,24 @@ func testChannelSaveMultipleMembers(t *testing.T, rctx request.CTX, ss store.Sto
 		for _, tc := range testCases {
 			t.Run(tc.Name, func(t *testing.T) {
 				member := &model.ChannelMember{
-					ChannelId:     channel.Id,
-					UserId:        u1.Id,
-					SchemeGuest:   tc.SchemeGuest,
-					SchemeUser:    tc.SchemeUser,
-					SchemeAdmin:   tc.SchemeAdmin,
-					ExplicitRoles: tc.ExplicitRoles,
-					NotifyProps:   defaultNotifyProps,
+					ChannelId:      channel.Id,
+					UserId:         u1.Id,
+					SchemeGuest:    tc.SchemeGuest,
+					SchemeUser:     tc.SchemeUser,
+					SchemeAdmin:    tc.SchemeAdmin,
+					SchemeReadOnly: tc.SchemeReadOnly,
+					ExplicitRoles:  tc.ExplicitRoles,
+					NotifyProps:    defaultNotifyProps,
 				}
 				otherMember := &model.ChannelMember{
-					ChannelId:     channel.Id,
-					UserId:        u2.Id,
-					SchemeGuest:   tc.SchemeGuest,
-					SchemeUser:    tc.SchemeUser,
-					SchemeAdmin:   tc.SchemeAdmin,
-					ExplicitRoles: tc.ExplicitRoles,
-					NotifyProps:   defaultNotifyProps,
+					ChannelId:      channel.Id,
+					UserId:         u2.Id,
+					SchemeGuest:    tc.SchemeGuest,
+					SchemeUser:     tc.SchemeUser,
+					SchemeAdmin:    tc.SchemeAdmin,
+					SchemeReadOnly: tc.SchemeReadOnly,
+					ExplicitRoles:  tc.ExplicitRoles,
+					NotifyProps:    defaultNotifyProps,
 				}
 				var members []*model.ChannelMember
 				members, nErr = ss.Channel().SaveMultipleMembers([]*model.ChannelMember{member, otherMember})
@@ -2348,6 +2584,7 @@ func testChannelSaveMultipleMembers(t *testing.T, rctx request.CTX, ss store.Sto
 				assert.Equal(t, tc.ExpectedSchemeGuest, member.SchemeGuest)
 				assert.Equal(t, tc.ExpectedSchemeUser, member.SchemeUser)
 				assert.Equal(t, tc.ExpectedSchemeAdmin, member.SchemeAdmin)
+				assert.Equal(t, tc.ExpectedSchemeReadOnly, member.SchemeReadOnly)
 			})
 		}
 	})
@@ -2383,16 +2620,18 @@ func testChannelSaveMultipleMembers(t *testing.T, rctx request.CTX, ss store.Sto
 		defer func() { ss.Channel().PermanentDelete(rctx, channel.Id) }()
 
 		testCases := []struct {
-			Name                  string
-			SchemeGuest           bool
-			SchemeUser            bool
-			SchemeAdmin           bool
-			ExplicitRoles         string
-			ExpectedRoles         string
-			ExpectedExplicitRoles string
-			ExpectedSchemeGuest   bool
-			ExpectedSchemeUser    bool
-			ExpectedSchemeAdmin   bool
+			Name                   string
+			SchemeGuest            bool
+			SchemeUser             bool
+			SchemeAdmin            bool
+			SchemeReadOnly         bool
+			ExplicitRoles          string
+			ExpectedRoles          string
+			ExpectedExplicitRoles  string
+			ExpectedSchemeGuest    bool
+			ExpectedSchemeUser     bool
+			ExpectedSchemeAdmin    bool
+			ExpectedSchemeReadOnly bool
 		}{
 			{
 				Name:               "channel user implicit",
@@ -2482,6 +2721,49 @@ func testChannelSaveMultipleMembers(t *testing.T, rctx request.CTX, ss store.Sto
 				ExpectedSchemeAdmin:   true,
 			},
 			{
+				Name:                   "channel read only user implicit",
+				SchemeUser:             true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only guest implicit",
+				SchemeGuest:            true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeGuest:    true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only explicit",
+				SchemeUser:             true,
+				ExplicitRoles:          "channel_read_only",
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only implicit and explicit custom role",
+				SchemeUser:             true,
+				SchemeReadOnly:         true,
+				ExplicitRoles:          "test",
+				ExpectedRoles:          "test channel_read_only",
+				ExpectedExplicitRoles:  "test",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only replaces channel admin",
+				SchemeUser:             true,
+				SchemeAdmin:            true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
 				Name:                  "channel member with only explicit custom roles",
 				ExplicitRoles:         "test test2",
 				ExpectedRoles:         "test test2",
@@ -2492,22 +2774,24 @@ func testChannelSaveMultipleMembers(t *testing.T, rctx request.CTX, ss store.Sto
 		for _, tc := range testCases {
 			t.Run(tc.Name, func(t *testing.T) {
 				member := &model.ChannelMember{
-					ChannelId:     channel.Id,
-					UserId:        u1.Id,
-					SchemeGuest:   tc.SchemeGuest,
-					SchemeUser:    tc.SchemeUser,
-					SchemeAdmin:   tc.SchemeAdmin,
-					ExplicitRoles: tc.ExplicitRoles,
-					NotifyProps:   defaultNotifyProps,
+					ChannelId:      channel.Id,
+					UserId:         u1.Id,
+					SchemeGuest:    tc.SchemeGuest,
+					SchemeUser:     tc.SchemeUser,
+					SchemeAdmin:    tc.SchemeAdmin,
+					SchemeReadOnly: tc.SchemeReadOnly,
+					ExplicitRoles:  tc.ExplicitRoles,
+					NotifyProps:    defaultNotifyProps,
 				}
 				otherMember := &model.ChannelMember{
-					ChannelId:     channel.Id,
-					UserId:        u2.Id,
-					SchemeGuest:   tc.SchemeGuest,
-					SchemeUser:    tc.SchemeUser,
-					SchemeAdmin:   tc.SchemeAdmin,
-					ExplicitRoles: tc.ExplicitRoles,
-					NotifyProps:   defaultNotifyProps,
+					ChannelId:      channel.Id,
+					UserId:         u2.Id,
+					SchemeGuest:    tc.SchemeGuest,
+					SchemeUser:     tc.SchemeUser,
+					SchemeAdmin:    tc.SchemeAdmin,
+					SchemeReadOnly: tc.SchemeReadOnly,
+					ExplicitRoles:  tc.ExplicitRoles,
+					NotifyProps:    defaultNotifyProps,
 				}
 				members, err := ss.Channel().SaveMultipleMembers([]*model.ChannelMember{member, otherMember})
 				require.NoError(t, err)
@@ -2521,6 +2805,7 @@ func testChannelSaveMultipleMembers(t *testing.T, rctx request.CTX, ss store.Sto
 				assert.Equal(t, tc.ExpectedSchemeGuest, member.SchemeGuest)
 				assert.Equal(t, tc.ExpectedSchemeUser, member.SchemeUser)
 				assert.Equal(t, tc.ExpectedSchemeAdmin, member.SchemeAdmin)
+				assert.Equal(t, tc.ExpectedSchemeReadOnly, member.SchemeReadOnly)
 			})
 		}
 	})
@@ -2582,16 +2867,18 @@ func testChannelUpdateMember(t *testing.T, rctx request.CTX, ss store.Store) {
 		require.NoError(t, nErr)
 
 		testCases := []struct {
-			Name                  string
-			SchemeGuest           bool
-			SchemeUser            bool
-			SchemeAdmin           bool
-			ExplicitRoles         string
-			ExpectedRoles         string
-			ExpectedExplicitRoles string
-			ExpectedSchemeGuest   bool
-			ExpectedSchemeUser    bool
-			ExpectedSchemeAdmin   bool
+			Name                   string
+			SchemeGuest            bool
+			SchemeUser             bool
+			SchemeAdmin            bool
+			SchemeReadOnly         bool
+			ExplicitRoles          string
+			ExpectedRoles          string
+			ExpectedExplicitRoles  string
+			ExpectedSchemeGuest    bool
+			ExpectedSchemeUser     bool
+			ExpectedSchemeAdmin    bool
+			ExpectedSchemeReadOnly bool
 		}{
 			{
 				Name:               "channel user implicit",
@@ -2681,6 +2968,49 @@ func testChannelUpdateMember(t *testing.T, rctx request.CTX, ss store.Store) {
 				ExpectedSchemeAdmin:   true,
 			},
 			{
+				Name:                   "channel read only user implicit",
+				SchemeUser:             true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only guest implicit",
+				SchemeGuest:            true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeGuest:    true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only explicit",
+				SchemeUser:             true,
+				ExplicitRoles:          "channel_read_only",
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only implicit and explicit custom role",
+				SchemeUser:             true,
+				SchemeReadOnly:         true,
+				ExplicitRoles:          "test",
+				ExpectedRoles:          "test channel_read_only",
+				ExpectedExplicitRoles:  "test",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only replaces channel admin",
+				SchemeUser:             true,
+				SchemeAdmin:            true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
 				Name:                  "channel member with only explicit custom roles",
 				ExplicitRoles:         "test test2",
 				ExpectedRoles:         "test test2",
@@ -2693,6 +3023,7 @@ func testChannelUpdateMember(t *testing.T, rctx request.CTX, ss store.Store) {
 				member.SchemeGuest = tc.SchemeGuest
 				member.SchemeUser = tc.SchemeUser
 				member.SchemeAdmin = tc.SchemeAdmin
+				member.SchemeReadOnly = tc.SchemeReadOnly
 				member.ExplicitRoles = tc.ExplicitRoles
 				member, nErr = ss.Channel().UpdateMember(rctx, member)
 				require.NoError(t, nErr)
@@ -2701,6 +3032,7 @@ func testChannelUpdateMember(t *testing.T, rctx request.CTX, ss store.Store) {
 				assert.Equal(t, tc.ExpectedSchemeGuest, member.SchemeGuest)
 				assert.Equal(t, tc.ExpectedSchemeUser, member.SchemeUser)
 				assert.Equal(t, tc.ExpectedSchemeAdmin, member.SchemeAdmin)
+				assert.Equal(t, tc.ExpectedSchemeReadOnly, member.SchemeReadOnly)
 			})
 		}
 	})
@@ -2745,16 +3077,18 @@ func testChannelUpdateMember(t *testing.T, rctx request.CTX, ss store.Store) {
 		require.NoError(t, nErr)
 
 		testCases := []struct {
-			Name                  string
-			SchemeGuest           bool
-			SchemeUser            bool
-			SchemeAdmin           bool
-			ExplicitRoles         string
-			ExpectedRoles         string
-			ExpectedExplicitRoles string
-			ExpectedSchemeGuest   bool
-			ExpectedSchemeUser    bool
-			ExpectedSchemeAdmin   bool
+			Name                   string
+			SchemeGuest            bool
+			SchemeUser             bool
+			SchemeAdmin            bool
+			SchemeReadOnly         bool
+			ExplicitRoles          string
+			ExpectedRoles          string
+			ExpectedExplicitRoles  string
+			ExpectedSchemeGuest    bool
+			ExpectedSchemeUser     bool
+			ExpectedSchemeAdmin    bool
+			ExpectedSchemeReadOnly bool
 		}{
 			{
 				Name:               "channel user implicit",
@@ -2844,6 +3178,49 @@ func testChannelUpdateMember(t *testing.T, rctx request.CTX, ss store.Store) {
 				ExpectedSchemeAdmin:   true,
 			},
 			{
+				Name:                   "channel read only user implicit",
+				SchemeUser:             true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only guest implicit",
+				SchemeGuest:            true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeGuest:    true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only explicit",
+				SchemeUser:             true,
+				ExplicitRoles:          "channel_read_only",
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only implicit and explicit custom role",
+				SchemeUser:             true,
+				SchemeReadOnly:         true,
+				ExplicitRoles:          "test",
+				ExpectedRoles:          "test channel_read_only",
+				ExpectedExplicitRoles:  "test",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only replaces channel admin",
+				SchemeUser:             true,
+				SchemeAdmin:            true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
 				Name:                  "channel member with only explicit custom roles",
 				ExplicitRoles:         "test test2",
 				ExpectedRoles:         "test test2",
@@ -2856,6 +3233,7 @@ func testChannelUpdateMember(t *testing.T, rctx request.CTX, ss store.Store) {
 				member.SchemeGuest = tc.SchemeGuest
 				member.SchemeUser = tc.SchemeUser
 				member.SchemeAdmin = tc.SchemeAdmin
+				member.SchemeReadOnly = tc.SchemeReadOnly
 				member.ExplicitRoles = tc.ExplicitRoles
 				member, nErr = ss.Channel().UpdateMember(rctx, member)
 				require.NoError(t, nErr)
@@ -2864,6 +3242,7 @@ func testChannelUpdateMember(t *testing.T, rctx request.CTX, ss store.Store) {
 				assert.Equal(t, tc.ExpectedSchemeGuest, member.SchemeGuest)
 				assert.Equal(t, tc.ExpectedSchemeUser, member.SchemeUser)
 				assert.Equal(t, tc.ExpectedSchemeAdmin, member.SchemeAdmin)
+				assert.Equal(t, tc.ExpectedSchemeReadOnly, member.SchemeReadOnly)
 			})
 		}
 	})
@@ -2907,16 +3286,18 @@ func testChannelUpdateMember(t *testing.T, rctx request.CTX, ss store.Store) {
 		require.NoError(t, nErr)
 
 		testCases := []struct {
-			Name                  string
-			SchemeGuest           bool
-			SchemeUser            bool
-			SchemeAdmin           bool
-			ExplicitRoles         string
-			ExpectedRoles         string
-			ExpectedExplicitRoles string
-			ExpectedSchemeGuest   bool
-			ExpectedSchemeUser    bool
-			ExpectedSchemeAdmin   bool
+			Name                   string
+			SchemeGuest            bool
+			SchemeUser             bool
+			SchemeAdmin            bool
+			SchemeReadOnly         bool
+			ExplicitRoles          string
+			ExpectedRoles          string
+			ExpectedExplicitRoles  string
+			ExpectedSchemeGuest    bool
+			ExpectedSchemeUser     bool
+			ExpectedSchemeAdmin    bool
+			ExpectedSchemeReadOnly bool
 		}{
 			{
 				Name:               "channel user implicit",
@@ -3006,6 +3387,49 @@ func testChannelUpdateMember(t *testing.T, rctx request.CTX, ss store.Store) {
 				ExpectedSchemeAdmin:   true,
 			},
 			{
+				Name:                   "channel read only user implicit",
+				SchemeUser:             true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only guest implicit",
+				SchemeGuest:            true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeGuest:    true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only explicit",
+				SchemeUser:             true,
+				ExplicitRoles:          "channel_read_only",
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only implicit and explicit custom role",
+				SchemeUser:             true,
+				SchemeReadOnly:         true,
+				ExplicitRoles:          "test",
+				ExpectedRoles:          "test channel_read_only",
+				ExpectedExplicitRoles:  "test",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only replaces channel admin",
+				SchemeUser:             true,
+				SchemeAdmin:            true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
 				Name:                  "channel member with only explicit custom roles",
 				ExplicitRoles:         "test test2",
 				ExpectedRoles:         "test test2",
@@ -3018,6 +3442,7 @@ func testChannelUpdateMember(t *testing.T, rctx request.CTX, ss store.Store) {
 				member.SchemeGuest = tc.SchemeGuest
 				member.SchemeUser = tc.SchemeUser
 				member.SchemeAdmin = tc.SchemeAdmin
+				member.SchemeReadOnly = tc.SchemeReadOnly
 				member.ExplicitRoles = tc.ExplicitRoles
 				member, nErr = ss.Channel().UpdateMember(rctx, member)
 				require.NoError(t, nErr)
@@ -3026,6 +3451,7 @@ func testChannelUpdateMember(t *testing.T, rctx request.CTX, ss store.Store) {
 				assert.Equal(t, tc.ExpectedSchemeGuest, member.SchemeGuest)
 				assert.Equal(t, tc.ExpectedSchemeUser, member.SchemeUser)
 				assert.Equal(t, tc.ExpectedSchemeAdmin, member.SchemeAdmin)
+				assert.Equal(t, tc.ExpectedSchemeReadOnly, member.SchemeReadOnly)
 			})
 		}
 	})
@@ -3102,16 +3528,18 @@ func testChannelUpdateMultipleMembers(t *testing.T, rctx request.CTX, ss store.S
 		otherMember = members[1]
 
 		testCases := []struct {
-			Name                  string
-			SchemeGuest           bool
-			SchemeUser            bool
-			SchemeAdmin           bool
-			ExplicitRoles         string
-			ExpectedRoles         string
-			ExpectedExplicitRoles string
-			ExpectedSchemeGuest   bool
-			ExpectedSchemeUser    bool
-			ExpectedSchemeAdmin   bool
+			Name                   string
+			SchemeGuest            bool
+			SchemeUser             bool
+			SchemeAdmin            bool
+			SchemeReadOnly         bool
+			ExplicitRoles          string
+			ExpectedRoles          string
+			ExpectedExplicitRoles  string
+			ExpectedSchemeGuest    bool
+			ExpectedSchemeUser     bool
+			ExpectedSchemeAdmin    bool
+			ExpectedSchemeReadOnly bool
 		}{
 			{
 				Name:               "channel user implicit",
@@ -3201,6 +3629,49 @@ func testChannelUpdateMultipleMembers(t *testing.T, rctx request.CTX, ss store.S
 				ExpectedSchemeAdmin:   true,
 			},
 			{
+				Name:                   "channel read only user implicit",
+				SchemeUser:             true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only guest implicit",
+				SchemeGuest:            true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeGuest:    true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only explicit",
+				SchemeUser:             true,
+				ExplicitRoles:          "channel_read_only",
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only implicit and explicit custom role",
+				SchemeUser:             true,
+				SchemeReadOnly:         true,
+				ExplicitRoles:          "test",
+				ExpectedRoles:          "test channel_read_only",
+				ExpectedExplicitRoles:  "test",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only replaces channel admin",
+				SchemeUser:             true,
+				SchemeAdmin:            true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
 				Name:                  "channel member with only explicit custom roles",
 				ExplicitRoles:         "test test2",
 				ExpectedRoles:         "test test2",
@@ -3213,6 +3684,7 @@ func testChannelUpdateMultipleMembers(t *testing.T, rctx request.CTX, ss store.S
 				member.SchemeGuest = tc.SchemeGuest
 				member.SchemeUser = tc.SchemeUser
 				member.SchemeAdmin = tc.SchemeAdmin
+				member.SchemeReadOnly = tc.SchemeReadOnly
 				member.ExplicitRoles = tc.ExplicitRoles
 				var members []*model.ChannelMember
 				members, nErr = ss.Channel().UpdateMultipleMembers([]*model.ChannelMember{member, otherMember})
@@ -3225,6 +3697,7 @@ func testChannelUpdateMultipleMembers(t *testing.T, rctx request.CTX, ss store.S
 				assert.Equal(t, tc.ExpectedSchemeGuest, member.SchemeGuest)
 				assert.Equal(t, tc.ExpectedSchemeUser, member.SchemeUser)
 				assert.Equal(t, tc.ExpectedSchemeAdmin, member.SchemeAdmin)
+				assert.Equal(t, tc.ExpectedSchemeReadOnly, member.SchemeReadOnly)
 			})
 		}
 	})
@@ -3272,16 +3745,18 @@ func testChannelUpdateMultipleMembers(t *testing.T, rctx request.CTX, ss store.S
 		otherMember = members[1]
 
 		testCases := []struct {
-			Name                  string
-			SchemeGuest           bool
-			SchemeUser            bool
-			SchemeAdmin           bool
-			ExplicitRoles         string
-			ExpectedRoles         string
-			ExpectedExplicitRoles string
-			ExpectedSchemeGuest   bool
-			ExpectedSchemeUser    bool
-			ExpectedSchemeAdmin   bool
+			Name                   string
+			SchemeGuest            bool
+			SchemeUser             bool
+			SchemeAdmin            bool
+			SchemeReadOnly         bool
+			ExplicitRoles          string
+			ExpectedRoles          string
+			ExpectedExplicitRoles  string
+			ExpectedSchemeGuest    bool
+			ExpectedSchemeUser     bool
+			ExpectedSchemeAdmin    bool
+			ExpectedSchemeReadOnly bool
 		}{
 			{
 				Name:               "channel user implicit",
@@ -3371,6 +3846,49 @@ func testChannelUpdateMultipleMembers(t *testing.T, rctx request.CTX, ss store.S
 				ExpectedSchemeAdmin:   true,
 			},
 			{
+				Name:                   "channel read only user implicit",
+				SchemeUser:             true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only guest implicit",
+				SchemeGuest:            true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeGuest:    true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only explicit",
+				SchemeUser:             true,
+				ExplicitRoles:          "channel_read_only",
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only implicit and explicit custom role",
+				SchemeUser:             true,
+				SchemeReadOnly:         true,
+				ExplicitRoles:          "test",
+				ExpectedRoles:          "test channel_read_only",
+				ExpectedExplicitRoles:  "test",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only replaces channel admin",
+				SchemeUser:             true,
+				SchemeAdmin:            true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
 				Name:                  "channel member with only explicit custom roles",
 				ExplicitRoles:         "test test2",
 				ExpectedRoles:         "test test2",
@@ -3383,6 +3901,7 @@ func testChannelUpdateMultipleMembers(t *testing.T, rctx request.CTX, ss store.S
 				member.SchemeGuest = tc.SchemeGuest
 				member.SchemeUser = tc.SchemeUser
 				member.SchemeAdmin = tc.SchemeAdmin
+				member.SchemeReadOnly = tc.SchemeReadOnly
 				member.ExplicitRoles = tc.ExplicitRoles
 				var members []*model.ChannelMember
 				members, nErr = ss.Channel().UpdateMultipleMembers([]*model.ChannelMember{member, otherMember})
@@ -3395,6 +3914,7 @@ func testChannelUpdateMultipleMembers(t *testing.T, rctx request.CTX, ss store.S
 				assert.Equal(t, tc.ExpectedSchemeGuest, member.SchemeGuest)
 				assert.Equal(t, tc.ExpectedSchemeUser, member.SchemeUser)
 				assert.Equal(t, tc.ExpectedSchemeAdmin, member.SchemeAdmin)
+				assert.Equal(t, tc.ExpectedSchemeReadOnly, member.SchemeReadOnly)
 			})
 		}
 	})
@@ -3440,16 +3960,18 @@ func testChannelUpdateMultipleMembers(t *testing.T, rctx request.CTX, ss store.S
 		otherMember = members[1]
 
 		testCases := []struct {
-			Name                  string
-			SchemeGuest           bool
-			SchemeUser            bool
-			SchemeAdmin           bool
-			ExplicitRoles         string
-			ExpectedRoles         string
-			ExpectedExplicitRoles string
-			ExpectedSchemeGuest   bool
-			ExpectedSchemeUser    bool
-			ExpectedSchemeAdmin   bool
+			Name                   string
+			SchemeGuest            bool
+			SchemeUser             bool
+			SchemeAdmin            bool
+			SchemeReadOnly         bool
+			ExplicitRoles          string
+			ExpectedRoles          string
+			ExpectedExplicitRoles  string
+			ExpectedSchemeGuest    bool
+			ExpectedSchemeUser     bool
+			ExpectedSchemeAdmin    bool
+			ExpectedSchemeReadOnly bool
 		}{
 			{
 				Name:               "channel user implicit",
@@ -3539,6 +4061,49 @@ func testChannelUpdateMultipleMembers(t *testing.T, rctx request.CTX, ss store.S
 				ExpectedSchemeAdmin:   true,
 			},
 			{
+				Name:                   "channel read only user implicit",
+				SchemeUser:             true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only guest implicit",
+				SchemeGuest:            true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeGuest:    true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only explicit",
+				SchemeUser:             true,
+				ExplicitRoles:          "channel_read_only",
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only implicit and explicit custom role",
+				SchemeUser:             true,
+				SchemeReadOnly:         true,
+				ExplicitRoles:          "test",
+				ExpectedRoles:          "test channel_read_only",
+				ExpectedExplicitRoles:  "test",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
+				Name:                   "channel read only replaces channel admin",
+				SchemeUser:             true,
+				SchemeAdmin:            true,
+				SchemeReadOnly:         true,
+				ExpectedRoles:          "channel_read_only",
+				ExpectedSchemeUser:     true,
+				ExpectedSchemeReadOnly: true,
+			},
+			{
 				Name:                  "channel member with only explicit custom roles",
 				ExplicitRoles:         "test test2",
 				ExpectedRoles:         "test test2",
@@ -3551,6 +4116,7 @@ func testChannelUpdateMultipleMembers(t *testing.T, rctx request.CTX, ss store.S
 				member.SchemeGuest = tc.SchemeGuest
 				member.SchemeUser = tc.SchemeUser
 				member.SchemeAdmin = tc.SchemeAdmin
+				member.SchemeReadOnly = tc.SchemeReadOnly
 				member.ExplicitRoles = tc.ExplicitRoles
 				members, err := ss.Channel().UpdateMultipleMembers([]*model.ChannelMember{member, otherMember})
 				require.NoError(t, err)
@@ -3562,6 +4128,7 @@ func testChannelUpdateMultipleMembers(t *testing.T, rctx request.CTX, ss store.S
 				assert.Equal(t, tc.ExpectedSchemeGuest, member.SchemeGuest)
 				assert.Equal(t, tc.ExpectedSchemeUser, member.SchemeUser)
 				assert.Equal(t, tc.ExpectedSchemeAdmin, member.SchemeAdmin)
+				assert.Equal(t, tc.ExpectedSchemeReadOnly, member.SchemeReadOnly)
 			})
 		}
 	})
@@ -5473,10 +6040,11 @@ func testGetChannelMemberRoles(t *testing.T, rctx request.CTX, ss store.Store) {
 			member, err := ss.Channel().GetMember(rctx, channelID, user.Id)
 			require.NoError(t, err)
 			assert.Equal(t, store.ChannelMemberRoles{
-				Roles:       member.Roles,
-				SchemeGuest: member.SchemeGuest,
-				SchemeUser:  member.SchemeUser,
-				SchemeAdmin: member.SchemeAdmin,
+				Roles:          member.Roles,
+				SchemeGuest:    member.SchemeGuest,
+				SchemeUser:     member.SchemeUser,
+				SchemeAdmin:    member.SchemeAdmin,
+				SchemeReadOnly: member.SchemeReadOnly,
 			}, memberRoles[channelID])
 		}
 	})
@@ -5493,6 +6061,43 @@ func testGetChannelMemberRoles(t *testing.T, rctx request.CTX, ss store.Store) {
 
 	t.Run("archived channels are included", func(t *testing.T) {
 		assert.True(t, memberRoles[archivedChannel.Id].SchemeGuest)
+	})
+
+	t.Run("a read-only member resolves to channel_read_only instead of the user or guest role", func(t *testing.T) {
+		readOnlyUserChannel := newChannelWithMember(model.ChannelMember{UserId: user.Id, SchemeUser: true, SchemeReadOnly: true})
+		readOnlyGuestChannel := newChannelWithMember(model.ChannelMember{UserId: user.Id, SchemeGuest: true, SchemeReadOnly: true})
+		legacyReadOnlyChannel := newChannelWithMember(model.ChannelMember{UserId: user.Id, SchemeUser: true, ExplicitRoles: model.ChannelReadOnlyRoleId})
+		channelIDs := []string{readOnlyUserChannel.Id, readOnlyGuestChannel.Id, legacyReadOnlyChannel.Id}
+
+		roles, err := ss.Channel().GetChannelMemberRoles(rctx, user.Id, channelIDs, false)
+		require.NoError(t, err)
+		require.Len(t, roles, 3)
+
+		allRoles, err := ss.Channel().GetAllChannelMembersForUser(rctx, user.Id, false, false)
+		require.NoError(t, err)
+
+		for _, channelID := range channelIDs {
+			assert.Equal(t, model.ChannelReadOnlyRoleId, roles[channelID].Roles)
+			assert.True(t, roles[channelID].SchemeReadOnly)
+			assert.False(t, roles[channelID].SchemeAdmin)
+			assert.Equal(t, model.ChannelReadOnlyRoleId, allRoles[channelID])
+
+			member, err := ss.Channel().GetMember(rctx, channelID, user.Id)
+			require.NoError(t, err)
+			assert.Equal(t, store.ChannelMemberRoles{
+				Roles:          member.Roles,
+				SchemeGuest:    member.SchemeGuest,
+				SchemeUser:     member.SchemeUser,
+				SchemeAdmin:    member.SchemeAdmin,
+				SchemeReadOnly: member.SchemeReadOnly,
+			}, roles[channelID])
+			assert.Empty(t, member.ExplicitRoles)
+		}
+
+		assert.True(t, roles[readOnlyUserChannel.Id].SchemeUser)
+		assert.False(t, roles[readOnlyUserChannel.Id].SchemeGuest)
+		assert.True(t, roles[readOnlyGuestChannel.Id].SchemeGuest)
+		assert.False(t, roles[readOnlyGuestChannel.Id].SchemeUser)
 	})
 }
 

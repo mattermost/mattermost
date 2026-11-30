@@ -545,6 +545,8 @@ func TestIsValidChannelMemberRoles(t *testing.T) {
 		{name: "channel user only", roles: ChannelUserRoleId, valid: true},
 		{name: "channel user and admin", roles: ChannelUserRoleId + " " + ChannelAdminRoleId, valid: true},
 		{name: "channel guest only", roles: ChannelGuestRoleId, valid: true},
+		{name: "channel read only only", roles: ChannelReadOnlyRoleId, valid: true},
+		{name: "channel read only with custom role", roles: ChannelReadOnlyRoleId + " custom_role", valid: true},
 		{name: "custom role with channel user", roles: ChannelUserRoleId + " custom_role", valid: true},
 		{name: "prefixed custom team role with channel user", roles: ChannelUserRoleId + " team_custom", valid: true},
 		{name: "prefixed custom system role with channel user", roles: ChannelUserRoleId + " system_custom", valid: true},
@@ -581,6 +583,7 @@ func TestIsValidTeamMemberRoles(t *testing.T) {
 		{name: "prefixed custom team role with team user", roles: TeamUserRoleId + " team_custom", valid: true},
 		{name: "prefixed custom system role with team user", roles: TeamUserRoleId + " system_custom", valid: true},
 		{name: "channel user with team user", roles: TeamUserRoleId + " " + ChannelUserRoleId, valid: false},
+		{name: "channel read only with team user", roles: TeamUserRoleId + " " + ChannelReadOnlyRoleId, valid: false},
 		{name: "system user with team user", roles: TeamUserRoleId + " " + SystemUserRoleId, valid: false},
 		{name: "system manager with team user", roles: TeamUserRoleId + " " + SystemManagerRoleId, valid: false},
 		{name: "system post all with team user", roles: TeamUserRoleId + " " + SystemPostAllRoleId, valid: false},
@@ -597,6 +600,57 @@ func TestIsValidTeamMemberRoles(t *testing.T) {
 	}
 }
 
+func TestChannelReadOnlyRole(t *testing.T) {
+	role := MakeDefaultRoles()[ChannelReadOnlyRoleId]
+	require.NotNil(t, role)
+
+	assert.Equal(t, ChannelReadOnlyRoleId, role.Name)
+	assert.Equal(t, "authentication.roles.channel_read_only.name", role.DisplayName)
+	assert.Equal(t, "authentication.roles.channel_read_only.description", role.Description)
+	assert.True(t, role.BuiltIn)
+	assert.False(t, role.SchemeManaged)
+	assert.True(t, IsChannelScopedBuiltInRole(ChannelReadOnlyRoleId))
+
+	assert.ElementsMatch(t, []string{PermissionReadChannel.Id, PermissionReadChannelContent.Id}, role.Permissions)
+
+	channelUser := MakeDefaultRoles()[ChannelUserRoleId]
+	for _, permission := range role.Permissions {
+		assert.Contains(t, channelUser.Permissions, permission, "read-only permissions must be a subset of channel_user")
+	}
+
+	for _, permission := range []*Permission{
+		PermissionCreatePost,
+		PermissionEditPost,
+		PermissionDeletePost,
+		PermissionAddReaction,
+		PermissionRemoveReaction,
+		PermissionUploadFile,
+		PermissionEditFileAttachment,
+		PermissionGetPublicLink,
+		PermissionUseChannelMentions,
+		PermissionUseSlashCommands,
+		PermissionManagePublicChannelMembers,
+		PermissionManagePrivateChannelMembers,
+		PermissionManagePublicChannelProperties,
+		PermissionManagePrivateChannelProperties,
+		PermissionDeletePublicChannel,
+		PermissionDeletePrivateChannel,
+		PermissionAddBookmarkPublicChannel,
+		PermissionAddBookmarkPrivateChannel,
+	} {
+		assert.NotContains(t, role.Permissions, permission.Id)
+	}
+}
+
+func TestChannelReadOnlyRoleIsNotSchemeManaged(t *testing.T) {
+	for _, role := range MakeDefaultRoles() {
+		if role.Name == ChannelReadOnlyRoleId {
+			assert.False(t, role.SchemeManaged)
+		}
+	}
+	assert.Contains(t, BuiltInSchemeManagedRoleIDs, ChannelReadOnlyRoleId)
+}
+
 func TestIsBuiltInRole(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -604,6 +658,7 @@ func TestIsBuiltInRole(t *testing.T) {
 		builtIn  bool
 	}{
 		{name: "channel user", roleName: ChannelUserRoleId, builtIn: true},
+		{name: "channel read only", roleName: ChannelReadOnlyRoleId, builtIn: true},
 		{name: "system manager", roleName: SystemManagerRoleId, builtIn: true},
 		{name: "system custom group admin", roleName: SystemCustomGroupAdminRoleId, builtIn: true},
 		// custom_group_user is built-in even though its role.BuiltIn flag is false.

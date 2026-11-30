@@ -1665,3 +1665,39 @@ func TestDoAppMigrationsRunsLockedToMaster(t *testing.T) {
 	require.Equal(t, "unlock", events[len(events)-1], "migrations must release the lock once finished")
 	require.Contains(t, events[1:len(events)-1], "system", "migration store access must happen while locked to master")
 }
+
+func TestDoChannelReadOnlyRoleCreationMigration(t *testing.T) {
+	th := Setup(t)
+
+	assertRole := func(t *testing.T) {
+		t.Helper()
+		role, err := th.Store.Role().GetByName(th.Context, model.ChannelReadOnlyRoleId)
+		require.NoError(t, err)
+		assert.True(t, role.BuiltIn)
+		assert.False(t, role.SchemeManaged)
+		assert.ElementsMatch(t, []string{model.PermissionReadChannel.Id, model.PermissionReadChannelContent.Id}, role.Permissions)
+	}
+
+	t.Run("startup migrations create the role and mark themselves done", func(t *testing.T) {
+		assertRole(t)
+		_, err := th.Store.System().GetByName(ChannelReadOnlyRoleCreationMigrationKey)
+		require.NoError(t, err)
+	})
+
+	t.Run("rerunning after the marker is cleared keeps the existing role", func(t *testing.T) {
+		before, err := th.Store.Role().GetByName(th.Context, model.ChannelReadOnlyRoleId)
+		require.NoError(t, err)
+
+		_, err = th.Store.System().PermanentDeleteByName(ChannelReadOnlyRoleCreationMigrationKey)
+		require.NoError(t, err)
+
+		require.NoError(t, th.Server.doChannelReadOnlyRoleCreationMigration(th.Context))
+
+		assertRole(t)
+		after, err := th.Store.Role().GetByName(th.Context, model.ChannelReadOnlyRoleId)
+		require.NoError(t, err)
+		assert.Equal(t, before.Id, after.Id)
+		_, err = th.Store.System().GetByName(ChannelReadOnlyRoleCreationMigrationKey)
+		require.NoError(t, err)
+	})
+}

@@ -239,7 +239,7 @@ func (s *SqlAttributesStore) SearchUsers(rctx request.CTX, opts model.SubjectSea
 
 func (s *SqlAttributesStore) GetChannelMembersToRemove(rctx request.CTX, channelID string, opts model.SubjectSearchOptions) ([]*model.ChannelMember, error) {
 	query := s.getQueryBuilder().
-		Select(qualify("ChannelMembers", channelMemberSliceColumns())...).From("ChannelMembers").
+		Select(nullSafeChannelMemberSliceColumns("ChannelMembers")...).From("ChannelMembers").
 		// Join Users so native-attribute expressions (e.g. Users.EmailVerified)
 		// resolve here, mirroring SearchUsers on the add path.
 		LeftJoin("Users ON Users.Id = ChannelMembers.UserId").
