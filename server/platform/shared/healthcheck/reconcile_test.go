@@ -571,8 +571,8 @@ func TestReconcileRetiresFindingsOfRemovedClusterNode(t *testing.T) {
 	assert.Empty(t, cluster.Details[model.HealthFindingDetailResolvedReason])
 }
 
-// Servers that share a database without clustering each see only themselves and take turns
-// running the check, so each run is missing the other server.
+// Servers that share a database without clustering each see only themselves, and whichever
+// server claims the job runs the check, so a run can be missing the other server.
 func TestReconcileWaitsUnknownAfterBeforeRetiringFindingsOfMissingNode(t *testing.T) {
 	t.Parallel()
 

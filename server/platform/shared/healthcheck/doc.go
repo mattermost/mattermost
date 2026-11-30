@@ -48,9 +48,12 @@
 // finding is resolved with the node_left resolved reason and keeps its message, so it is not
 // shown as fixed or as a check that could not run, and still says what was wrong on the node.
 // This happens only once the finding has gone unevaluated for its rule's UnknownAfter, when it
-// would otherwise turn unknown, because servers that share a database without clustering each
-// see only themselves and take turns running the check. A run that cannot name every node under
-// the hostname its findings use, for example because one did not reply, resolves none this way.
+// would otherwise turn unknown, because a node missing from one run is not necessarily gone.
+// Servers that share a database without clustering, which is not a supported deployment, each
+// see only themselves, and whichever server claims the job runs the check. If one server claims
+// it for longer than UnknownAfter, another server's findings resolve this way until that server
+// runs the check again. A run that cannot name every node under the hostname its findings use,
+// for example because one did not reply, resolves none this way.
 // The row and its mute are kept, so a node that returns under the same hostname fires under the
 // same fingerprint, still muted.
 //
