@@ -228,6 +228,9 @@ func importUserChannelDataFromChannelMemberAndPreferences(member *model.ChannelM
 	if member.SchemeGuest {
 		rolesList = append(rolesList, model.ChannelGuestRoleId)
 	}
+	if member.SchemeReadOnly {
+		rolesList = append(rolesList, model.ChannelReadOnlyRoleId)
+	}
 	props := member.NotifyProps
 	notifyProps := imports.UserChannelNotifyPropsImportData{}
 

@@ -1508,6 +1508,7 @@ func (a *App) importUserChannels(rctx request.CTX, user *model.User, sourceUsern
 		isGuestByChannelId       = map[string]bool{}
 		isUserByChannelId        = map[string]bool{}
 		isAdminByChannelId       = map[string]bool{}
+		isReadOnlyByChannelId    = map[string]bool{}
 	)
 
 	existingMemberships, nErr := a.Srv().Store().Channel().GetMembersForUser(team.Id, user.Id)
@@ -1550,6 +1551,7 @@ func (a *App) importUserChannels(rctx request.CTX, user *model.User, sourceUsern
 		isGuestByChannelId[channel.Id] = false
 		isUserByChannelId[channel.Id] = true
 		isAdminByChannelId[channel.Id] = false
+		isReadOnlyByChannelId[channel.Id] = false
 
 		if cdata.Roles != nil {
 			rawRoles := *cdata.Roles
@@ -1562,6 +1564,8 @@ func (a *App) importUserChannels(rctx request.CTX, user *model.User, sourceUsern
 					isUserByChannelId[channel.Id] = true
 				} else if role == model.ChannelAdminRoleId {
 					isAdminByChannelId[channel.Id] = true
+				} else if role == model.ChannelReadOnlyRoleId {
+					isReadOnlyByChannelId[channel.Id] = true
 				} else {
 					explicitRoles = append(explicitRoles, role)
 				}
@@ -1675,8 +1679,16 @@ func (a *App) importUserChannels(rctx request.CTX, user *model.User, sourceUsern
 			}
 		}
 
-		if _, appErr := a.UpdateChannelMemberSchemeRoles(rctx, member.ChannelId, user.Id, &model.SchemeRoles{SchemeGuest: isGuestByChannelId[member.ChannelId], SchemeUser: isUserByChannelId[member.ChannelId], SchemeAdmin: isAdminByChannelId[member.ChannelId]}); appErr != nil {
-			rctx.Logger().Warn("Error updating channel member scheme roles", mlog.String("channel_id", member.ChannelId), mlog.String("user_id", user.Id), mlog.Err(appErr))
+		isReadOnly := isReadOnlyByChannelId[member.ChannelId]
+		schemeRoles := &model.SchemeRoles{
+			SchemeGuest:    isGuestByChannelId[member.ChannelId],
+			SchemeUser:     isUserByChannelId[member.ChannelId],
+			SchemeAdmin:    isAdminByChannelId[member.ChannelId],
+			SchemeReadOnly: &isReadOnly,
+		}
+		// An export from a server with the ReadOnlyChannelMembers feature flag on must import with it off.
+		if _, _, schemeRolesErr := a.updateChannelMemberSchemeRolesInternal(rctx, member.ChannelId, user.Id, schemeRoles, true); schemeRolesErr != nil {
+			rctx.Logger().Warn("Error updating channel member scheme roles", mlog.String("channel_id", member.ChannelId), mlog.String("user_id", user.Id), mlog.Err(schemeRolesErr))
 		}
 	}
 

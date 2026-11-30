@@ -25,6 +25,7 @@ func (api *API) InitChannelLocal() {
 
 	api.BaseRoutes.ChannelMember.Handle("", api.APILocal(localRemoveChannelMember)).Methods(http.MethodDelete)
 	api.BaseRoutes.ChannelMember.Handle("", api.APILocal(getChannelMember)).Methods(http.MethodGet)
+	api.BaseRoutes.ChannelMember.Handle("/schemeRoles", api.APILocal(localUpdateChannelMemberSchemeRoles)).Methods(http.MethodPut)
 	api.BaseRoutes.ChannelMembers.Handle("", api.APILocal(localAddChannelMember)).Methods(http.MethodPost)
 	api.BaseRoutes.ChannelMembers.Handle("", api.APILocal(getChannelMembers)).Methods(http.MethodGet)
 
@@ -275,6 +276,42 @@ func localRemoveChannelMember(c *Context, w http.ResponseWriter, r *http.Request
 
 	auditRec.Success()
 	c.LogAudit("name=" + channel.Name + " user_id=" + c.Params.UserId)
+
+	ReturnStatusOK(w)
+}
+
+func localUpdateChannelMemberSchemeRoles(c *Context, w http.ResponseWriter, r *http.Request) {
+	c.RequireChannelId().RequireUserId()
+	if c.Err != nil {
+		return
+	}
+
+	if rejectBoardChannelByID(c, c.Params.ChannelId) {
+		return
+	}
+
+	if rejectSpaceChannelByID(c, c.Params.ChannelId) {
+		return
+	}
+
+	var schemeRoles model.SchemeRoles
+	if jsonErr := json.NewDecoder(r.Body).Decode(&schemeRoles); jsonErr != nil {
+		c.SetInvalidParamWithErr("scheme_roles", jsonErr)
+		return
+	}
+
+	auditRec := c.MakeAuditRecord(model.AuditEventLocalUpdateChannelMemberRoles, model.AuditStatusFail)
+	defer c.LogAuditRec(auditRec)
+	model.AddEventParameterToAuditRec(auditRec, "channel_id", c.Params.ChannelId)
+	model.AddEventParameterToAuditRec(auditRec, "user_id", c.Params.UserId)
+	model.AddEventParameterAuditableToAuditRec(auditRec, "roles", &schemeRoles)
+
+	if _, err := c.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(c.AppContext, c.Params.ChannelId, c.Params.UserId, &schemeRoles); err != nil {
+		c.SetError(err)
+		return
+	}
+
+	auditRec.Success()
 
 	ReturnStatusOK(w)
 }

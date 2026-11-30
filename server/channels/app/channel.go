@@ -1512,7 +1512,7 @@ func (a *App) updateChannelMemberRolesInternal(rctx request.CTX, channelID strin
 	wasSchemeAdmin := member.SchemeAdmin
 
 	if slices.Contains(strings.Fields(newRoles), model.ChannelReadOnlyRoleId) {
-		if err := a.checkChannelMemberReadOnlyAllowed(rctx, channelID, member.SchemeReadOnly, "UpdateChannelMemberRoles"); err != nil {
+		if err := a.checkChannelMemberReadOnlyAllowed(rctx, channelID, member.SchemeReadOnly, false, "UpdateChannelMemberRoles"); err != nil {
 			return nil, false, model.AsAppError(err)
 		}
 	}
@@ -1630,8 +1630,9 @@ func (a *App) UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(rctx request.CTX, 
 
 // checkChannelMemberReadOnlyAllowed returns an error when a channel member cannot be made read-only in
 // the channel. alreadyReadOnly is whether the member already is, which is not blocked by the feature
-// flag so an existing read-only member can still be edited.
-func (a *App) checkChannelMemberReadOnlyAllowed(rctx request.CTX, channelID string, alreadyReadOnly bool, where string) error {
+// flag so an existing read-only member can still be edited. ignoreFeatureFlag skips only the feature flag
+// check, which bulk import needs so that data exported with the flag on still imports with it off.
+func (a *App) checkChannelMemberReadOnlyAllowed(rctx request.CTX, channelID string, alreadyReadOnly bool, ignoreFeatureFlag bool, where string) error {
 	channel, appErr := a.GetChannel(rctx, channelID)
 	if appErr != nil {
 		return appErr
@@ -1641,7 +1642,7 @@ func (a *App) checkChannelMemberReadOnlyAllowed(rctx request.CTX, channelID stri
 		return model.NewAppError(where, "api.channel.update_channel_member_roles.read_only_direct.app_error", nil, "", http.StatusBadRequest)
 	}
 
-	if !alreadyReadOnly && !a.Config().FeatureFlags.ReadOnlyChannelMembers {
+	if !ignoreFeatureFlag && !alreadyReadOnly && !a.Config().FeatureFlags.ReadOnlyChannelMembers {
 		return model.NewAppError(where, "api.channel.update_channel_member_roles.read_only_disabled.app_error", nil, "", http.StatusForbidden)
 	}
 
@@ -1649,6 +1650,13 @@ func (a *App) checkChannelMemberReadOnlyAllowed(rctx request.CTX, channelID stri
 }
 
 func (a *App) updateChannelMemberSchemeRoles(rctx request.CTX, channelID string, userID string, schemeRoles *model.SchemeRoles) (*model.ChannelMember, bool, error) {
+	return a.updateChannelMemberSchemeRolesInternal(rctx, channelID, userID, schemeRoles, false)
+}
+
+// updateChannelMemberSchemeRolesInternal is updateChannelMemberSchemeRoles with the option, for bulk
+// import only, to turn read-only on while the ReadOnlyChannelMembers feature flag is off. The direct
+// message and admin checks still apply.
+func (a *App) updateChannelMemberSchemeRolesInternal(rctx request.CTX, channelID string, userID string, schemeRoles *model.SchemeRoles, ignoreReadOnlyFeatureFlag bool) (*model.ChannelMember, bool, error) {
 	if schemeRoles == nil {
 		return nil, false, model.NewAppError("UpdateChannelMemberSchemeRoles", "api.context.invalid_body_param.app_error", map[string]any{"Name": "scheme_roles"}, "", http.StatusBadRequest)
 	}
@@ -1661,7 +1669,7 @@ func (a *App) updateChannelMemberSchemeRoles(rctx request.CTX, channelID string,
 
 	readOnly := schemeRoles.SchemeReadOnly
 	if readOnly != nil && *readOnly {
-		if err := a.checkChannelMemberReadOnlyAllowed(rctx, channelID, member.SchemeReadOnly, "UpdateChannelMemberSchemeRoles"); err != nil {
+		if err := a.checkChannelMemberReadOnlyAllowed(rctx, channelID, member.SchemeReadOnly, ignoreReadOnlyFeatureFlag, "UpdateChannelMemberSchemeRoles"); err != nil {
 			return nil, false, err
 		}
 

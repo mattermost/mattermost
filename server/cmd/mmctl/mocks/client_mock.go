@@ -830,6 +830,22 @@ func (mr *MockClientMockRecorder) GetChannelByNameIncludeDeleted(ctx, channelNam
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetChannelByNameIncludeDeleted", reflect.TypeOf((*MockClient)(nil).GetChannelByNameIncludeDeleted), ctx, channelName, teamID, etag)
 }
 
+// GetChannelMember mocks base method.
+func (m *MockClient) GetChannelMember(ctx context.Context, channelID, userID, etag string) (*model.ChannelMember, *model.Response, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetChannelMember", ctx, channelID, userID, etag)
+	ret0, _ := ret[0].(*model.ChannelMember)
+	ret1, _ := ret[1].(*model.Response)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// GetChannelMember indicates an expected call of GetChannelMember.
+func (mr *MockClientMockRecorder) GetChannelMember(ctx, channelID, userID, etag any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetChannelMember", reflect.TypeOf((*MockClient)(nil).GetChannelMember), ctx, channelID, userID, etag)
+}
+
 // GetChannelMembers mocks base method.
 func (m *MockClient) GetChannelMembers(ctx context.Context, channelID string, page, perPage int, etag string) (model.ChannelMembers, *model.Response, error) {
 	m.ctrl.T.Helper()
@@ -2520,6 +2536,21 @@ func (m *MockClient) SyncLdap(ctx context.Context) (*model.Response, error) {
 func (mr *MockClientMockRecorder) SyncLdap(ctx any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SyncLdap", reflect.TypeOf((*MockClient)(nil).SyncLdap), ctx)
+}
+
+// UpdateChannelMemberSchemeRoles mocks base method.
+func (m *MockClient) UpdateChannelMemberSchemeRoles(ctx context.Context, channelID, userID string, schemeRoles *model.SchemeRoles) (*model.Response, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdateChannelMemberSchemeRoles", ctx, channelID, userID, schemeRoles)
+	ret0, _ := ret[0].(*model.Response)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UpdateChannelMemberSchemeRoles indicates an expected call of UpdateChannelMemberSchemeRoles.
+func (mr *MockClientMockRecorder) UpdateChannelMemberSchemeRoles(ctx, channelID, userID, schemeRoles any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateChannelMemberSchemeRoles", reflect.TypeOf((*MockClient)(nil).UpdateChannelMemberSchemeRoles), ctx, channelID, userID, schemeRoles)
 }
 
 // UpdateChannelPrivacy mocks base method.

@@ -374,3 +374,154 @@ func (s *MmctlE2ETestSuite) TestChannelUsersRemoveCmd() {
 		s.Require().Len(members, 0)
 	})
 }
+
+func (s *MmctlE2ETestSuite) TestChannelUsersReadOnlyCmdF() {
+	s.SetupTestHelper().InitBasic(s.T())
+
+	s.th.ConfigStore.SetReadOnlyFF(false)
+	defer s.th.ConfigStore.SetReadOnlyFF(true)
+
+	enableReadOnlyMembers := func() {
+		s.th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.ReadOnlyChannelMembers = true })
+	}
+
+	newTeamMember := func(guest bool) *model.User {
+		user := &model.User{Email: s.th.GenerateTestEmail(), Username: model.NewUsername(), Password: model.NewId()}
+		var appErr *model.AppError
+		if guest {
+			user, appErr = s.th.App.CreateGuest(s.th.Context, user)
+		} else {
+			user, appErr = s.th.App.CreateUser(s.th.Context, user)
+		}
+		s.Require().Nil(appErr)
+
+		_, _, appErr = s.th.App.AddUserToTeam(s.th.Context, s.th.BasicTeam.Id, user.Id, "")
+		s.Require().Nil(appErr)
+		return user
+	}
+
+	channelName := api4.GenerateTestChannelName()
+	channel, appErr := s.th.App.CreateChannel(s.th.Context, &model.Channel{
+		TeamId:      s.th.BasicTeam.Id,
+		Name:        channelName,
+		DisplayName: "dn_" + channelName,
+		Type:        model.ChannelTypeOpen,
+	}, false)
+	s.Require().Nil(appErr)
+
+	getMember := func(user *model.User) *model.ChannelMember {
+		member, appErr := s.th.App.GetChannelMember(s.th.Context, channel.Id, user.Id)
+		s.Require().Nil(appErr)
+		return member
+	}
+
+	s.RunForSystemAdminAndLocal("Make a user read-only and remove it again", func(c client.Client) {
+		printer.Clean()
+		enableReadOnlyMembers()
+
+		user := newTeamMember(false)
+		_, appErr := s.th.App.AddChannelMember(s.th.Context, user.Id, channel, app.ChannelMemberOpts{})
+		s.Require().Nil(appErr)
+
+		err := channelUsersReadOnlyCmdF(c, channelUsersReadOnlyTestCmd(false), []string{channel.Id, user.Id})
+		s.Require().Nil(err)
+		s.Require().Len(printer.GetLines(), 1)
+		s.Require().Len(printer.GetErrorLines(), 0)
+
+		member := getMember(user)
+		s.Require().True(member.SchemeReadOnly)
+		s.Require().True(member.SchemeUser)
+		s.Require().Equal(model.ChannelReadOnlyRoleId, member.Roles)
+
+		printer.Clean()
+		err = channelUsersReadOnlyCmdF(c, channelUsersReadOnlyTestCmd(true), []string{channel.Id, user.Id})
+		s.Require().Nil(err)
+		s.Require().Len(printer.GetLines(), 1)
+		s.Require().Len(printer.GetErrorLines(), 0)
+
+		member = getMember(user)
+		s.Require().False(member.SchemeReadOnly)
+		s.Require().True(member.SchemeUser)
+		s.Require().Equal(model.ChannelUserRoleId, member.Roles)
+	})
+
+	s.RunForSystemAdminAndLocal("Make a guest read-only and remove it again", func(c client.Client) {
+		printer.Clean()
+		enableReadOnlyMembers()
+
+		guest := newTeamMember(true)
+		_, appErr := s.th.App.AddChannelMember(s.th.Context, guest.Id, channel, app.ChannelMemberOpts{})
+		s.Require().Nil(appErr)
+
+		err := channelUsersReadOnlyCmdF(c, channelUsersReadOnlyTestCmd(false), []string{channel.Id, guest.Id})
+		s.Require().Nil(err)
+		s.Require().Len(printer.GetErrorLines(), 0)
+
+		member := getMember(guest)
+		s.Require().True(member.SchemeReadOnly)
+		s.Require().True(member.SchemeGuest)
+		s.Require().Equal(model.ChannelReadOnlyRoleId, member.Roles)
+
+		err = channelUsersReadOnlyCmdF(c, channelUsersReadOnlyTestCmd(true), []string{channel.Id, guest.Id})
+		s.Require().Nil(err)
+		s.Require().Len(printer.GetErrorLines(), 0)
+
+		member = getMember(guest)
+		s.Require().False(member.SchemeReadOnly)
+		s.Require().True(member.SchemeGuest)
+		s.Require().Equal(model.ChannelGuestRoleId, member.Roles)
+	})
+
+	s.RunForSystemAdminAndLocal("A channel admin cannot be made read-only", func(c client.Client) {
+		printer.Clean()
+		enableReadOnlyMembers()
+
+		user := newTeamMember(false)
+		_, appErr := s.th.App.AddChannelMember(s.th.Context, user.Id, channel, app.ChannelMemberOpts{})
+		s.Require().Nil(appErr)
+		_, appErr = s.th.App.UpdateChannelMemberSchemeRoles(s.th.Context, channel.Id, user.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
+		s.Require().Nil(appErr)
+
+		err := channelUsersReadOnlyCmdF(c, channelUsersReadOnlyTestCmd(false), []string{channel.Id, user.Id})
+		s.Require().ErrorContains(err, "channel admin")
+		s.Require().Len(printer.GetLines(), 0)
+		s.Require().Len(printer.GetErrorLines(), 1)
+
+		member := getMember(user)
+		s.Require().False(member.SchemeReadOnly)
+		s.Require().True(member.SchemeAdmin)
+	})
+
+	s.RunForSystemAdminAndLocal("Make a nonexistent user read-only", func(c client.Client) {
+		printer.Clean()
+
+		err := channelUsersReadOnlyCmdF(c, channelUsersReadOnlyTestCmd(false), []string{channel.Id, "nonexistent"})
+		s.Require().ErrorContains(err, "unable to find user")
+		s.Require().Len(printer.GetLines(), 0)
+		s.Require().Len(printer.GetErrorLines(), 1)
+	})
+
+	s.RunForSystemAdminAndLocal("Make a user read-only in a nonexistent channel", func(c client.Client) {
+		printer.Clean()
+
+		err := channelUsersReadOnlyCmdF(c, channelUsersReadOnlyTestCmd(false), []string{"nonexistent", s.th.BasicUser.Id})
+		s.Require().EqualError(err, fmt.Sprintf("unable to find channel %q", "nonexistent"))
+		s.Require().Len(printer.GetLines(), 0)
+		s.Require().Len(printer.GetErrorLines(), 0)
+	})
+
+	s.Run("Make a user read-only without permission/Client", func() {
+		printer.Clean()
+
+		user := newTeamMember(false)
+		_, appErr := s.th.App.AddChannelMember(s.th.Context, user.Id, channel, app.ChannelMemberOpts{})
+		s.Require().Nil(appErr)
+
+		err := channelUsersReadOnlyCmdF(s.th.Client, channelUsersReadOnlyTestCmd(false), []string{channel.Id, user.Id})
+		s.Require().ErrorContains(err, "unable to")
+		s.Require().Len(printer.GetLines(), 0)
+		s.Require().Len(printer.GetErrorLines(), 1)
+
+		s.Require().False(getMember(user).SchemeReadOnly)
+	})
+}

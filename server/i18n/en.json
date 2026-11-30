@@ -9932,6 +9932,11 @@
     "description": "Bulk-import validation error when a user's channel membership lists invalid roles."
   },
   {
+    "id": "app.import.validate_user_channels_import_data.read_only_and_admin.error",
+    "translation": "A channel membership cannot have both the channel_read_only and channel_admin roles.",
+    "description": "Bulk-import validation error when a user's channel membership lists the channel_read_only role together with channel_admin; 'channel_read_only' and 'channel_admin' are literal role names."
+  },
+  {
     "id": "app.import.validate_user_import_data.advanced_props_email_interval.error",
     "translation": "Invalid email batching interval setting for User",
     "description": "Bulk-import validation error when a user's email batching interval preference has an invalid value."

@@ -856,6 +856,30 @@ func TestImportValidateUserChannelsImportData(t *testing.T) {
 	err = ValidateUserChannelsImportData(&data)
 	require.Nil(t, err, "Should have succeeded with valid roles.")
 
+	// Valid (read-only member)
+	data[0].Roles = new("channel_user channel_read_only")
+	err = ValidateUserChannelsImportData(&data)
+	require.Nil(t, err, "Should have succeeded with the read-only role.")
+
+	// Valid (read-only guest)
+	data[0].Roles = new("channel_guest channel_read_only")
+	err = ValidateUserChannelsImportData(&data)
+	require.Nil(t, err, "Should have succeeded with the read-only role on a guest.")
+
+	// Invalid (read-only channel admin)
+	data[0].Roles = new("channel_user channel_admin channel_read_only")
+	err = ValidateUserChannelsImportData(&data)
+	require.NotNil(t, err, "Should have failed with the read-only and admin roles together.")
+	require.Equal(t, "app.import.validate_user_channels_import_data.read_only_and_admin.error", err.Id)
+
+	// Invalid (read-only role with an invalid role name)
+	data[0].Roles = new("channel_read_only Invalid-Role")
+	err = ValidateUserChannelsImportData(&data)
+	require.NotNil(t, err, "Should have failed with an invalid role name.")
+	require.Equal(t, "app.import.validate_user_channels_import_data.invalid_roles.error", err.Id)
+
+	data[0].Roles = new("channel_admin channel_user")
+
 	// Empty notify props.
 	data[0].NotifyProps = &UserChannelNotifyPropsImportData{}
 	err = ValidateUserChannelsImportData(&data)

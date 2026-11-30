@@ -108,6 +108,7 @@ const (
 	AuditEventLocalPatchChannel                  = "localPatchChannel"                  // patch channel locally
 	AuditEventLocalRemoveChannelMember           = "localRemoveChannelMember"           // remove channel member locally
 	AuditEventLocalRestoreChannel                = "localRestoreChannel"                // restore channel locally
+	AuditEventLocalUpdateChannelMemberRoles      = "localUpdateChannelMemberRoles"      // update channel member scheme roles locally
 	AuditEventLocalUpdateChannelPrivacy          = "localUpdateChannelPrivacy"          // update channel privacy locally
 	AuditEventMoveChannel                        = "moveChannel"                        // move channel to different team
 	AuditEventPatchChannel                       = "patchChannel"                       // update channel properties

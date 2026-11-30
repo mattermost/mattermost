@@ -5,6 +5,7 @@ package app
 
 import (
 	"archive/zip"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -2873,6 +2874,133 @@ func TestImportUserChannels(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestImportUserChannelsReadOnly(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	for _, flagEnabled := range []bool{false, true} {
+		t.Run(fmt.Sprintf("ReadOnlyChannelMembers feature flag %t", flagEnabled), func(t *testing.T) {
+			th := SetupConfig(t, func(cfg *model.Config) {
+				cfg.FeatureFlags.ReadOnlyChannelMembers = flagEnabled
+			}).InitBasic(t)
+
+			importMembership := func(t *testing.T, user *model.User, channel *model.Channel, roles string) *model.ChannelMember {
+				t.Helper()
+				data := []imports.UserChannelImportData{{Name: &channel.Name, Roles: &roles}}
+				require.Nil(t, th.App.importUserChannels(th.Context, user, user.Username, th.BasicTeam, &data, false, &imports.ImportReport{}))
+
+				member, appErr := th.App.GetChannelMember(th.Context, channel.Id, user.Id)
+				require.Nil(t, appErr)
+				return member
+			}
+
+			newTeamMember := func(t *testing.T, guest bool) *model.User {
+				t.Helper()
+				user := th.CreateUserOrGuest(t, guest)
+				th.LinkUserToTeam(t, user, th.BasicTeam)
+				return user
+			}
+
+			t.Run("read-only token sets the flag and clears it when re-imported without it", func(t *testing.T) {
+				user := newTeamMember(t, false)
+
+				member := importMembership(t, user, th.BasicChannel, "channel_user channel_read_only")
+				assert.True(t, member.SchemeReadOnly)
+				assert.True(t, member.SchemeUser)
+				assert.False(t, member.SchemeAdmin)
+				assert.Equal(t, model.ChannelReadOnlyRoleId, member.Roles)
+				assert.Empty(t, member.ExplicitRoles)
+
+				member = importMembership(t, user, th.BasicChannel, "channel_user channel_read_only")
+				assert.True(t, member.SchemeReadOnly)
+				assert.Equal(t, model.ChannelReadOnlyRoleId, member.Roles)
+
+				member = importMembership(t, user, th.BasicChannel, "channel_user")
+				assert.False(t, member.SchemeReadOnly)
+				assert.True(t, member.SchemeUser)
+				assert.Equal(t, model.ChannelUserRoleId, member.Roles)
+			})
+
+			t.Run("read-only token alone keeps the user a regular member", func(t *testing.T) {
+				user := newTeamMember(t, false)
+
+				member := importMembership(t, user, th.BasicChannel, "channel_read_only")
+				assert.True(t, member.SchemeReadOnly)
+				assert.True(t, member.SchemeUser)
+				assert.Equal(t, model.ChannelReadOnlyRoleId, member.Roles)
+			})
+
+			t.Run("read-only token keeps explicit roles", func(t *testing.T) {
+				user := newTeamMember(t, false)
+				customRole := th.CreateRole(t, "read_only_import_role")
+
+				member := importMembership(t, user, th.BasicChannel, "channel_user channel_read_only "+customRole.Name)
+				assert.True(t, member.SchemeReadOnly)
+				assert.Equal(t, customRole.Name, member.ExplicitRoles)
+				assert.Contains(t, strings.Fields(member.Roles), model.ChannelReadOnlyRoleId)
+				assert.Contains(t, strings.Fields(member.Roles), customRole.Name)
+				assert.NotContains(t, strings.Fields(member.Roles), model.ChannelUserRoleId)
+			})
+
+			t.Run("read-only guest stays a guest", func(t *testing.T) {
+				guest := newTeamMember(t, true)
+
+				member := importMembership(t, guest, th.BasicChannel, "channel_guest channel_read_only")
+				assert.True(t, member.SchemeReadOnly)
+				assert.True(t, member.SchemeGuest)
+				assert.False(t, member.SchemeUser)
+				assert.Equal(t, model.ChannelReadOnlyRoleId, member.Roles)
+
+				member = importMembership(t, guest, th.BasicChannel, "channel_guest")
+				assert.False(t, member.SchemeReadOnly)
+				assert.True(t, member.SchemeGuest)
+				assert.Equal(t, model.ChannelGuestRoleId, member.Roles)
+			})
+
+			t.Run("read-only token together with channel admin does not make an admin read-only", func(t *testing.T) {
+				user := newTeamMember(t, false)
+
+				member := importMembership(t, user, th.BasicChannel, "channel_user channel_admin channel_read_only")
+				assert.False(t, member.SchemeReadOnly)
+				assert.False(t, member.SchemeAdmin)
+			})
+
+			t.Run("channel admin without the token is unaffected", func(t *testing.T) {
+				user := newTeamMember(t, false)
+
+				member := importMembership(t, user, th.BasicChannel, "channel_user channel_admin")
+				assert.False(t, member.SchemeReadOnly)
+				assert.True(t, member.SchemeAdmin)
+				assert.Equal(t, "channel_user channel_admin", member.Roles)
+			})
+
+			t.Run("direct and group channels still reject read-only", func(t *testing.T) {
+				dm := th.CreateDmChannel(t, th.BasicUser2)
+
+				_, _, err := th.App.updateChannelMemberSchemeRolesInternal(th.Context, dm.Id, th.BasicUser.Id, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: new(true)}, true)
+				require.Error(t, err)
+				assert.Equal(t, "api.channel.update_channel_member_roles.read_only_direct.app_error", model.AsAppError(err).Id)
+
+				member, appErr := th.App.GetChannelMember(th.Context, dm.Id, th.BasicUser.Id)
+				require.Nil(t, appErr)
+				assert.False(t, member.SchemeReadOnly)
+			})
+		})
+	}
+
+	t.Run("the feature flag is still enforced outside of import", func(t *testing.T) {
+		th := Setup(t).InitBasic(t)
+		th.AddUserToChannel(t, th.BasicUser2, th.BasicChannel)
+
+		_, appErr := th.App.UpdateChannelMemberSchemeRoles(th.Context, th.BasicChannel.Id, th.BasicUser2.Id, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: new(true)})
+		require.NotNil(t, appErr)
+		assert.Equal(t, "api.channel.update_channel_member_roles.read_only_disabled.app_error", appErr.Id)
+
+		_, _, appErr = th.App.updateChannelMemberRolesInternal(th.Context, th.BasicChannel.Id, th.BasicUser2.Id, "channel_user channel_read_only", true)
+		require.NotNil(t, appErr)
+		assert.Equal(t, "api.channel.update_channel_member_roles.read_only_disabled.app_error", appErr.Id)
+	})
 }
 
 func TestImportUserDefaultNotifyProps(t *testing.T) {

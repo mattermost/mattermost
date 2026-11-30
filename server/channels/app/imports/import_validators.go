@@ -442,8 +442,15 @@ func ValidateUserChannelsImportData(data *[]UserChannelImportData) *model.AppErr
 			return model.NewAppError("BulkImport", "app.import.validate_user_channels_import_data.channel_name_missing.error", nil, "", http.StatusBadRequest)
 		}
 
-		if cdata.Roles != nil && !model.IsValidUserRoles(*cdata.Roles) {
-			return model.NewAppError("BulkImport", "app.import.validate_user_channels_import_data.invalid_roles.error", nil, "", http.StatusBadRequest)
+		if cdata.Roles != nil {
+			if !model.IsValidUserRoles(*cdata.Roles) {
+				return model.NewAppError("BulkImport", "app.import.validate_user_channels_import_data.invalid_roles.error", nil, "", http.StatusBadRequest)
+			}
+
+			roles := strings.Fields(*cdata.Roles)
+			if slices.Contains(roles, model.ChannelReadOnlyRoleId) && slices.Contains(roles, model.ChannelAdminRoleId) {
+				return model.NewAppError("BulkImport", "app.import.validate_user_channels_import_data.read_only_and_admin.error", nil, "", http.StatusBadRequest)
+			}
 		}
 
 		if cdata.NotifyProps != nil {
