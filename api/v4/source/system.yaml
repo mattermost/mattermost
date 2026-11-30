@@ -466,16 +466,22 @@
       description: >
         Send a test email to make sure you have your email settings configured
         correctly. Optionally provide a configuration in the request body to
-        test. If no valid configuration is present in the request body the
-        current server configuration will be tested.
+        test; the SMTP settings in it are used to send the email. If the request
+        body is empty or `null`, the saved server configuration is tested. A
+        request body that is not a valid configuration returns 400.
+
+        If `EmailSettings.SMTPPassword` is the masked placeholder returned by
+        the API, the saved password is used, but only when the SMTP server,
+        port and username match the saved ones.
 
         ##### Permissions
 
-        Must have `manage_system` permission.
+        Must have `test_email` permission and must not be a restricted system
+        admin (`ExperimentalSettings.RestrictSystemAdmin`).
       operationId: TestEmail
       requestBody:
-        description: Mattermost configuration
-        required: true
+        description: Mattermost configuration to test
+        required: false
         content:
           application/json:
             schema:
@@ -487,6 +493,8 @@
             application/json:
               schema:
                 $ref: "#/components/schemas/StatusOK"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "403":
           $ref: "#/components/responses/Forbidden"
         "500":

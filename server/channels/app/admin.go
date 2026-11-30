@@ -252,7 +252,7 @@ func (a *App) TestEmail(rctx request.CTX, userID string, cfg *model.Config) *mod
 
 	T := i18n.GetUserTranslations(user.Locale)
 	license := a.Srv().License()
-	mailConfig := a.Srv().MailServiceConfig()
+	mailConfig := mailServiceConfigFrom(cfg)
 	if err := mail.SendMailUsingConfig(user.Email, T("api.admin.test_email.subject"), T("api.admin.test_email.body"), mailConfig, license != nil && *license.Features.Compliance, "", "", "", "", ""); err != nil {
 		return model.NewAppError("testEmail", "app.admin.test_email.failure", map[string]any{"Error": err.Error()}, "", http.StatusInternalServerError)
 	}

@@ -603,7 +603,8 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
     };
 
     buildButtonSetting = (setting: AdminDefinitionSetting) => {
-        if (!this.props.schema || setting.type !== 'button') {
+        const schema = this.props.schema;
+        if (!schema || setting.type !== 'button') {
             return (<></>);
         }
 
@@ -655,7 +656,9 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
                 sourceUrlKey = setting.sourceUrlKey;
             }
 
-            setting.action(successCallback, error, this.state[sourceUrlKey]);
+            const config = getConfigFromState(JSON.parse(JSON.stringify(this.props.config)), this.state, schema, this.isDisabled);
+
+            setting.action(successCallback, error, this.state[sourceUrlKey], config);
         };
 
         const helpText = renderSettingHelpText(setting, this.props.schema, this.isDisabled(setting));

@@ -242,11 +242,18 @@ func testNotifications(c *Context, w http.ResponseWriter, r *http.Request) {
 }
 
 func testEmail(c *Context, w http.ResponseWriter, r *http.Request) {
-	var cfg *model.Config
-	err := json.NewDecoder(r.Body).Decode(&cfg)
-	if err != nil {
-		c.Logger.Warn("Error decoding the config", mlog.Err(err))
+	if !c.App.SessionHasPermissionToAndNotRestrictedAdmin(*c.AppContext.Session(), model.PermissionTestEmail) {
+		c.SetPermissionError(model.PermissionTestEmail)
+		return
 	}
+
+	var cfg *model.Config
+	if err := json.NewDecoder(r.Body).Decode(&cfg); err != nil && !errors.Is(err, io.EOF) {
+		c.SetInvalidParamWithErr("config", err)
+		return
+	}
+
+	// An empty body or JSON null tests the saved config.
 	if cfg == nil {
 		cfg = c.App.Config()
 	}
@@ -256,9 +263,8 @@ func testEmail(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !c.App.SessionHasPermissionToAndNotRestrictedAdmin(*c.AppContext.Session(), model.PermissionTestEmail) {
-		c.SetPermissionError(model.PermissionTestEmail)
-		return
+	if cfg.ServiceSettings.SiteURL == nil {
+		cfg.ServiceSettings.SiteURL = c.App.Config().ServiceSettings.SiteURL
 	}
 
 	appErr := c.App.TestEmail(c.AppContext, c.AppContext.Session().UserId, cfg)

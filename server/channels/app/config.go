@@ -369,8 +369,12 @@ func (a *App) HandleMessageExportConfig(cfg *model.Config, appCfg *model.Config)
 }
 
 func (s *Server) MailServiceConfig() *mail.SMTPConfig {
-	emailSettings := s.platform.Config().EmailSettings
-	hostname := utils.GetHostnameFromSiteURL(*s.platform.Config().ServiceSettings.SiteURL)
+	return mailServiceConfigFrom(s.platform.Config())
+}
+
+func mailServiceConfigFrom(config *model.Config) *mail.SMTPConfig {
+	emailSettings := config.EmailSettings
+	hostname := utils.GetHostnameFromSiteURL(*config.ServiceSettings.SiteURL)
 	cfg := mail.SMTPConfig{
 		Hostname:                          hostname,
 		ConnectionSecurity:                *emailSettings.ConnectionSecurity,
