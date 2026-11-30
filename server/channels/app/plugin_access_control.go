@@ -343,8 +343,9 @@ func (a *App) EvaluatePluginAccessRequestActions(rctx request.CTX, pluginID, use
 		return nil, model.NewAppError(where, "app.access_control.plugin.invalid_id.app_error", nil, "", http.StatusBadRequest)
 	}
 
-	distinct := make([]string, 0, len(actions))
-	seen := make(map[string]struct{}, len(actions))
+	capHint := min(len(actions), pluginAccessControlActionsMax)
+	distinct := make([]string, 0, capHint)
+	seen := make(map[string]struct{}, capHint)
 	for _, action := range actions {
 		if !model.IsValidPolicyAction(action) {
 			return nil, model.NewAppError(where, "app.access_control.plugin.invalid_action.app_error", nil, "action="+action, http.StatusBadRequest)
@@ -352,11 +353,11 @@ func (a *App) EvaluatePluginAccessRequestActions(rctx request.CTX, pluginID, use
 		if _, dup := seen[action]; dup {
 			continue
 		}
+		if len(distinct) >= pluginAccessControlActionsMax {
+			return nil, model.NewAppError(where, "app.access_control.plugin.actions_too_large.app_error", map[string]any{"Max": pluginAccessControlActionsMax}, "", http.StatusBadRequest)
+		}
 		seen[action] = struct{}{}
 		distinct = append(distinct, action)
-	}
-	if len(distinct) > pluginAccessControlActionsMax {
-		return nil, model.NewAppError(where, "app.access_control.plugin.actions_too_large.app_error", map[string]any{"Max": pluginAccessControlActionsMax}, "", http.StatusBadRequest)
 	}
 
 	decisions := make(map[string]*model.AccessDecision, len(distinct))
@@ -389,7 +390,7 @@ func (a *App) EvaluatePluginAccessRequestActions(rctx request.CTX, pluginID, use
 	resource := model.Resource{ID: resourceID, Type: resourceType}
 	var failed []string
 	var firstEvalErr error
-	for _, action := range distinct {
+	for i, action := range distinct {
 		decision, evalErr := acs.AccessEvaluation(rctx, model.AccessRequest{
 			Subject:  *subject,
 			Resource: resource,
@@ -404,6 +405,13 @@ func (a *App) EvaluatePluginAccessRequestActions(rctx request.CTX, pluginID, use
 		}
 		d := decision
 		decisions[action] = &d
+		if i == 0 && d.IsNoPolicy() {
+			for _, rest := range distinct[1:] {
+				noPolicy := model.NewNoPolicyAccessDecision()
+				decisions[rest] = &noPolicy
+			}
+			break
+		}
 	}
 
 	if len(failed) > 0 {

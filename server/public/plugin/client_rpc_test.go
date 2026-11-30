@@ -79,3 +79,89 @@ func TestKVListWithOptionsRPCErrors(t *testing.T) {
 		require.Equal(t, http.StatusInternalServerError, appErr.StatusCode)
 	})
 }
+
+type stubEvaluateAccessControlActionsAPI struct {
+	API
+	fn func(userID, resourceType, resourceID string, actions []string) (map[string]*model.AccessDecision, *model.AppError)
+}
+
+func (s *stubEvaluateAccessControlActionsAPI) EvaluateAccessControlActions(userID, resourceType, resourceID string, actions []string) (map[string]*model.AccessDecision, *model.AppError) {
+	return s.fn(userID, resourceType, resourceID, actions)
+}
+
+func TestEvaluateAccessControlActionsRPC(t *testing.T) {
+	newClient := func(t *testing.T, receiver any) *apiRPCClient {
+		t.Helper()
+		serverConn, clientConn := net.Pipe()
+		server := rpc.NewServer()
+		require.NoError(t, server.RegisterName("Plugin", receiver))
+		go server.ServeConn(serverConn)
+		client := rpc.NewClient(clientConn)
+		t.Cleanup(func() {
+			_ = client.Close()
+			_ = serverConn.Close()
+		})
+		return &apiRPCClient{client: client}
+	}
+
+	t.Run("populated map round-trips over RPC", func(t *testing.T) {
+		noPolicy := model.NewNoPolicyAccessDecision()
+		c := newClient(t, &apiRPCServer{impl: &stubEvaluateAccessControlActionsAPI{
+			fn: func(userID, resourceType, resourceID string, actions []string) (map[string]*model.AccessDecision, *model.AppError) {
+				require.Equal(t, "user1", userID)
+				require.Equal(t, "com.example.p:agent", resourceType)
+				require.Equal(t, "res1", resourceID)
+				require.Equal(t, []string{"read", "write", "manage"}, actions)
+				return map[string]*model.AccessDecision{
+					"read":   {Decision: true},
+					"write":  {Decision: false},
+					"manage": &noPolicy,
+				}, nil
+			},
+		}})
+
+		got, appErr := c.EvaluateAccessControlActions("user1", "com.example.p:agent", "res1", []string{"read", "write", "manage"})
+		require.Nil(t, appErr)
+		require.Len(t, got, 3)
+		require.True(t, got["read"].Decision)
+		require.False(t, got["read"].IsNoPolicy())
+		require.False(t, got["write"].Decision)
+		require.False(t, got["write"].IsNoPolicy())
+		require.True(t, got["manage"].IsNoPolicy())
+	})
+
+	t.Run("empty non-nil map stays non-nil over RPC", func(t *testing.T) {
+		c := newClient(t, &apiRPCServer{impl: &stubEvaluateAccessControlActionsAPI{
+			fn: func(_, _, _ string, _ []string) (map[string]*model.AccessDecision, *model.AppError) {
+				return map[string]*model.AccessDecision{}, nil
+			},
+		}})
+
+		got, appErr := c.EvaluateAccessControlActions("user1", "com.example.p:agent", "res1", nil)
+		require.Nil(t, appErr)
+		require.NotNil(t, got)
+		require.Empty(t, got)
+	})
+
+	t.Run("AppError round-trips over RPC", func(t *testing.T) {
+		c := newClient(t, &apiRPCServer{impl: &stubEvaluateAccessControlActionsAPI{
+			fn: func(_, _, _ string, _ []string) (map[string]*model.AccessDecision, *model.AppError) {
+				return nil, model.NewAppError("EvaluateAccessControlActions", "test.err", nil, "boom", http.StatusBadRequest)
+			},
+		}})
+
+		got, appErr := c.EvaluateAccessControlActions("user1", "com.example.p:agent", "res1", []string{"read"})
+		require.Nil(t, got)
+		require.NotNil(t, appErr)
+		require.Equal(t, "test.err", appErr.Id)
+		require.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+	})
+
+	t.Run("server without method returns nil map and nil error", func(t *testing.T) {
+		c := newClient(t, &legacyRPCServer{})
+
+		got, appErr := c.EvaluateAccessControlActions("user1", "com.example.p:agent", "res1", []string{"read"})
+		require.Nil(t, got)
+		require.Nil(t, appErr)
+	})
+}

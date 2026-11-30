@@ -834,6 +834,27 @@ func TestEvaluatePluginAccessRequestActions(t *testing.T) {
 		assert.Zero(t, policies.getCalls, "the happy path must not read policy existence")
 	})
 
+	t.Run("first no_policy decision short-circuits remaining actions", func(t *testing.T) {
+		enablePluginAccessControl(t, th)
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().ch.AccessControl = mockACS
+
+		resourceID := model.NewId()
+		mockACS.On("AccessEvaluation", mock.Anything, matchAction(resourceID, "view")).
+			Return(model.NewNoPolicyAccessDecision(), nil).Once()
+
+		decisions, err := th.App.EvaluatePluginAccessRequestActions(th.Context, testAgentsPluginID, userID, resourceType, resourceID, []string{"view", "edit", "share"})
+		require.NoError(t, err)
+		require.Len(t, decisions, 3)
+		for _, action := range []string{"view", "edit", "share"} {
+			require.NotNil(t, decisions[action], action)
+			require.True(t, decisions[action].Decision, action)
+			require.True(t, decisions[action].IsNoPolicy(), action)
+		}
+		mockACS.AssertNumberOfCalls(t, "AccessEvaluation", 1)
+		mockACS.AssertExpectations(t)
+	})
+
 	// An evaluator error is handled like the single-action call: existence
 	// decides, so with a policy of the caller's type the failed actions are
 	// omitted (deny), while with no policy, or only a foreign-type row, they are
