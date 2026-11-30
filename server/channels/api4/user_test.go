@@ -1173,6 +1173,27 @@ func TestGetUser(t *testing.T) {
 	require.NotEmpty(t, ruser.LastName, "last name should not be blank")
 }
 
+func TestGetUserEmailVerified(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	user := th.CreateUser(t)
+	appErr := th.App.VerifyUserEmail(th.Context, user.Id, user.Email)
+	require.Nil(t, appErr)
+
+	t.Run("system admin sees email verified state of another user", func(t *testing.T) {
+		ruser, _, err := th.SystemAdminClient.GetUser(context.Background(), user.Id, "")
+		require.NoError(t, err)
+		require.True(t, ruser.EmailVerified)
+	})
+
+	t.Run("regular user never sees email verified state of another user", func(t *testing.T) {
+		ruser, _, err := th.Client.GetUser(context.Background(), user.Id, "")
+		require.NoError(t, err)
+		require.False(t, ruser.EmailVerified)
+	})
+}
+
 func TestGetUserWithAcceptedTermsOfServiceForOtherUser(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)
@@ -9028,6 +9049,7 @@ func TestVerifyUserEmailWithoutToken(t *testing.T) {
 		vuser, _, err := client.VerifyUserEmailWithoutToken(context.Background(), ruser.Id)
 		require.NoError(t, err)
 		require.Equal(t, ruser.Id, vuser.Id)
+		require.True(t, vuser.EmailVerified)
 	}, "Should verify a new user")
 
 	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {

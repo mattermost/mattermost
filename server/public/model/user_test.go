@@ -781,6 +781,30 @@ func TestSanitizeProfile(t *testing.T) {
 	})
 }
 
+func TestClearNonProfileFieldsEmailVerified(t *testing.T) {
+	t.Run("keeps EmailVerified for admins", func(t *testing.T) {
+		user := &User{EmailVerified: true}
+		user.ClearNonProfileFields(true)
+		require.True(t, user.EmailVerified)
+	})
+
+	t.Run("clears EmailVerified for non-admins", func(t *testing.T) {
+		user := &User{EmailVerified: true}
+		user.ClearNonProfileFields(false)
+		require.False(t, user.EmailVerified)
+	})
+
+	t.Run("SanitizeProfile respects asAdmin", func(t *testing.T) {
+		admin := &User{EmailVerified: true}
+		admin.SanitizeProfile(nil, true)
+		require.True(t, admin.EmailVerified)
+
+		other := &User{EmailVerified: true}
+		other.SanitizeProfile(nil, false)
+		require.False(t, other.EmailVerified)
+	})
+}
+
 func TestIsValidUserAuthService(t *testing.T) {
 	valid := []string{
 		UserAuthServiceEmail,

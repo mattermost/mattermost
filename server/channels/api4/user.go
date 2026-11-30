@@ -3656,8 +3656,14 @@ func verifyUserEmailWithoutToken(c *Context, w http.ResponseWriter, r *http.Requ
 	auditRec.Success()
 	c.LogAudit("user verified")
 
-	c.App.SanitizeProfile(user, true)
-	if err := json.NewEncoder(w).Encode(user); err != nil {
+	updatedUser, err := c.App.GetUser(c.AppContext, user.Id)
+	if err != nil {
+		c.Err = err
+		return
+	}
+
+	c.App.SanitizeProfile(updatedUser, true)
+	if err := json.NewEncoder(w).Encode(updatedUser); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
 }
