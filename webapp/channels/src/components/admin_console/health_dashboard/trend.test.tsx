@@ -134,5 +134,20 @@ describe('components/admin_console/health_dashboard/trend', () => {
 
             expect(container.textContent).toBe('Open for 3 hours');
         });
+
+        test('a row mounted after the page has been open shows the current duration', () => {
+            const loadedAt = Date.now();
+            const open = finding({state_since: loadedAt - (2 * hour)});
+
+            jest.setSystemTime(loadedAt + (3 * hour));
+            const {container} = renderWithContext(
+                <Trend
+                    finding={open}
+                    now={loadedAt}
+                />,
+            );
+
+            expect(container.textContent).toBe('Open for 5 hours');
+        });
     });
 });

@@ -45,13 +45,16 @@ function refreshInterval(elapsed: number) {
 type Props = {
     finding: HealthFinding;
 
-    // When the findings were loaded. Durations count on from it while the page stays open.
+    // When the findings were loaded. Durations never count from earlier than it, even if the
+    // browser clock is set back.
     now: number;
 };
 
 const Trend = ({finding, now}: Props) => {
     const {formatMessage} = useIntl();
-    const [ticked, setTicked] = useState(now);
+
+    // Starts from the current time, because switching tabs or grouping mounts the row again.
+    const [ticked, setTicked] = useState(Date.now);
     const elapsed = Math.max(now, ticked) - finding.state_since;
     const counting = finding.state !== 'resolved';
 
