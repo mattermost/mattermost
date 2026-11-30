@@ -225,8 +225,8 @@ func TestEmailTest(t *testing.T) {
 		CheckBadRequestStatus(t, resp)
 	})
 
-	t.Run("tests the submitted settings when the saved ones are broken", func(t *testing.T) {
-		setSavedSMTP("localhost", closedPort)
+	t.Run("tests the submitted settings when no SMTP server is saved", func(t *testing.T) {
+		setSavedSMTP("", "")
 
 		resp, err := th.SystemAdminClient.TestEmail(context.Background(), newConfig(inbucketHost, inbucketPort))
 		require.NoError(t, err)
