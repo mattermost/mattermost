@@ -4,7 +4,9 @@
 package app
 
 import (
+	"encoding/json"
 	"slices"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -797,6 +799,79 @@ func TestJobPermissionsCoverAllJobTypes(t *testing.T) {
 		}
 	}
 	assert.Len(t, jobPermissions, len(model.AllJobTypes), "jobPermissions contains job types missing from model.AllJobTypes")
+}
+
+func TestJobReadPermission(t *testing.T) {
+	testCases := []struct {
+		jobType    string
+		permission *model.Permission
+	}{
+		{model.JobTypeDataRetention, model.PermissionReadDataRetentionJob},
+		{model.JobTypeMessageExport, model.PermissionReadComplianceExportJob},
+		{model.JobTypeElasticsearchPostIndexing, model.PermissionReadElasticsearchPostIndexingJob},
+		{model.JobTypeElasticsearchPostAggregation, model.PermissionReadElasticsearchPostAggregationJob},
+		{model.JobTypeLdapSync, model.PermissionReadLdapSyncJob},
+		{model.JobTypeExportProcess, model.PermissionReadJobs},
+		{model.JobTypeAccessControlSync, model.PermissionManageSystem},
+		{model.JobTypeAccessControlTeamSync, model.PermissionManageTeamAccessRules},
+		{model.JobTypeHealthCheck, model.PermissionSysconsoleReadReportingSiteStatistics},
+		{model.JobTypePostPersistentNotifications, model.PermissionReadJobs},
+		{model.JobTypeDeleteExpiredPosts, model.PermissionReadJobs},
+		{model.JobTypeCLIMessageExport, model.PermissionManageSystem},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.jobType, func(t *testing.T) {
+			assert.Equal(t, testCase.permission, jobReadPermission(testCase.jobType))
+		})
+	}
+
+	t.Run("unknown job type", func(t *testing.T) {
+		assert.Nil(t, jobReadPermission("unknown_job_type"))
+	})
+}
+
+func TestJobUpdatedEventsRequireJobReadPermission(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	var mut sync.Mutex
+	publishedByJobID := map[string]*model.WebSocketEvent{}
+	th.Server.Platform().SetPrePublishHook(func(message *model.WebSocketEvent) {
+		th.App.attachChannelReadAccessHook(message)
+		if message.EventType() != model.WebsocketEventJobUpdated {
+			return
+		}
+		var job model.Job
+		jobJSON, _ := message.GetData()["job"].(string)
+		if err := json.Unmarshal([]byte(jobJSON), &job); err != nil {
+			return
+		}
+		mut.Lock()
+		defer mut.Unlock()
+		publishedByJobID[job.Id] = message
+	})
+
+	for _, jobType := range model.AllJobTypes {
+		t.Run(jobType, func(t *testing.T) {
+			job, err := th.App.Srv().Store().Job().Save(&model.Job{
+				Id:     model.NewId(),
+				Type:   jobType,
+				Status: model.JobStatusInProgress,
+			})
+			require.NoError(t, err)
+
+			require.Nil(t, th.Server.Jobs.SetJobSuccess(job))
+
+			mut.Lock()
+			message := publishedByJobID[job.Id]
+			mut.Unlock()
+			require.NotNil(t, message, "no job_updated event was published")
+			require.NotNil(t, jobPermissions[jobType].read)
+			assert.Equal(t, []string{jobPermissions[jobType].read.Id}, message.GetBroadcast().RequiredPermissions)
+			assert.True(t, message.GetBroadcast().ContainsSensitiveData)
+		})
+	}
 }
 
 func TestCreateElasticsearchPostIndexingJob(t *testing.T) {
