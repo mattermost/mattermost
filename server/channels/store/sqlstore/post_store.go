@@ -2751,8 +2751,9 @@ func (s *SqlPostStore) AnalyticsPostCountEstimate() (int64, bool, error) {
 	}
 
 	// A small table is cheap to count exactly. This covers a new install, whose Posts table was
-	// analyzed while empty and won't be analyzed again until enough posts have changed.
-	count, err := s.AnalyticsPostCountUpTo(postCountFallbackLimit)
+	// analyzed while empty and won't be analyzed again until enough posts have changed. Count on
+	// the primary, like the statistics: a lagging replica could report a large table as small.
+	count, err := countPostsUpTo(s.GetMaster(), postCountFallbackLimit)
 	if err != nil {
 		return 0, false, err
 	}
@@ -2760,9 +2761,13 @@ func (s *SqlPostStore) AnalyticsPostCountEstimate() (int64, bool, error) {
 }
 
 func (s *SqlPostStore) AnalyticsPostCountUpTo(limit int) (int64, error) {
+	return countPostsUpTo(s.GetReplica(), limit)
+}
+
+func countPostsUpTo(db *sqlxDBWrapper, limit int) (int64, error) {
 	var count int64
 	// Postgres before 16 requires the subquery alias.
-	if err := s.GetReplica().Get(&count, "SELECT COUNT(*) FROM (SELECT 1 FROM Posts LIMIT ?) AS p", limit); err != nil {
+	if err := db.Get(&count, "SELECT COUNT(*) FROM (SELECT 1 FROM Posts LIMIT ?) AS p", limit); err != nil {
 		return 0, fmt.Errorf("failed to count Posts: %w", err)
 	}
 

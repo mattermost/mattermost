@@ -855,7 +855,11 @@ func setEntityCount(logger mlog.LoggerIFace, jobServer *jobs.JobServer, progress
 		// none, carry on with a fallback value; the only issue is that the progress % reporting will be inaccurate.
 		if count, known, err := jobServer.Store.Post().AnalyticsPostCountEstimate(); err != nil || !known {
 			fallback := entityCountFallback(job, "total_posts_count", estimatedPostCount, progress.DonePostsCount)
-			logger.Warn("Worker: Total post count for job is unavailable. A fallback value will be used for progress reporting.", mlog.Int("fallback_post_count", fallback), mlog.Err(err))
+			if err != nil {
+				logger.Warn("Worker: Failed to fetch total post count for job. A fallback value will be used for progress reporting.", mlog.Int("fallback_post_count", fallback), mlog.Err(err))
+			} else {
+				logger.Info("Worker: No post count estimate is available yet. A fallback value will be used for progress reporting.", mlog.Int("fallback_post_count", fallback))
+			}
 			progress.TotalPostsCount = fallback
 		} else {
 			progress.TotalPostsCount = count
