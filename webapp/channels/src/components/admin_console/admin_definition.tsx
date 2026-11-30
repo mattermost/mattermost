@@ -296,10 +296,13 @@ const adminDefinitionMessages = defineMessages({
 const siteHealthHidden = it.any(
     it.not(it.configIsTrue('FeatureFlags', 'HealthDashboard')),
     it.not(it.minLicenseTier(LicenseSkus.Professional)),
-    it.not(it.isSystemAdmin),
+    it.not(it.any(
+        it.isSystemAdmin,
+        it.userHasReadPermissionOnResource(RESOURCE_KEYS.REPORTING.SITE_STATISTICS),
+    )),
 );
 
-// Site health replaces Workspace Optimization only for admins who can see it; delegated admins keep the old page.
+// Site health replaces Workspace Optimization for every admin who can see it, so each admin sees one dashboard.
 const workspaceOptimizationHidden = it.any(
     it.not(siteHealthHidden),
     it.not(it.userHasReadPermissionOnResource(RESOURCE_KEYS.REPORTING.SITE_STATISTICS)),
@@ -1769,7 +1772,7 @@ const AdminDefinition: AdminDefinitionType = {
                             key: 'EmailSettings.SMTPServer',
                             label: defineMessage({id: 'admin.environment.smtp.smtpServer.title', defaultMessage: 'SMTP Server:'}),
                             placeholder: defineMessage({id: 'admin.environment.smtp.smtpServer.placeholder', defaultMessage: 'Ex: "smtp.yourcompany.com", "email-smtp.us-east-1.amazonaws.com"'}),
-                            help_text: defineMessage({id: 'admin.environment.smtp.smtpServer.description', defaultMessage: 'Location of SMTP email server.'}),
+                            help_text: defineMessage({id: 'admin.environment.smtp.smtpServer.description', defaultMessage: 'Location of SMTP email server. Password reset, invitations and email notifications don\'t work until it is set.'}),
                             isDisabled: it.any(
                                 it.not(it.isSystemAdmin),
                                 it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.SMTP)),
@@ -1868,13 +1871,6 @@ const AdminDefinition: AdminDefinitionType = {
                                 it.not(it.isSystemAdmin),
                                 it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.SMTP)),
                             ),
-                        },
-                        {
-                            type: 'bool',
-                            key: 'ServiceSettings.EnableSecurityFixAlert',
-                            label: defineMessage({id: 'admin.environment.smtp.enableSecurityFixAlert.title', defaultMessage: 'Enable Security Alerts:'}),
-                            help_text: defineMessage({id: 'admin.environment.smtp.enableSecurityFixAlert.description', defaultMessage: 'When true, System Administrators are notified by email if a relevant security fix alert has been announced in the last 12 hours. Requires email to be enabled.'}),
-                            isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.SMTP)),
                         },
                     ],
                 },
@@ -2409,7 +2405,10 @@ const AdminDefinition: AdminDefinitionType = {
                                 title: defineMessage({id: 'admin.service.testingProductionWarning.title', defaultMessage: 'Testing commands are not recommended for production environments'}),
                                 text: defineMessage({id: 'admin.service.testingProductionWarning.text', defaultMessage: 'The /test command exposes load-testing and data-generation tools that can modify your data. Enable only in non-production environments.'}),
                             },
-                            isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.DEVELOPER)),
+                            isDisabled: it.any(
+                                it.not(it.isSystemAdmin),
+                                it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.DEVELOPER)),
+                            ),
                         },
                         {
                             type: 'bool',
@@ -4461,6 +4460,17 @@ const AdminDefinition: AdminDefinitionType = {
                             },
                             help_text_markdown: false,
                             isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.NOTICES)),
+                        },
+                        {
+                            type: 'bool',
+                            key: 'ServiceSettings.EnableSecurityFixAlert',
+                            label: defineMessage({id: 'admin.notices.enableSecurityFixAlertTitle', defaultMessage: 'Check for Security and Release Updates: '}),
+                            help_text: defineMessage({id: 'admin.notices.enableSecurityFixAlertDescription', defaultMessage: 'When enabled, the server checks Mattermost daily for security bulletins and requests the latest Mattermost release from GitHub to report whether it is out of date. System Admins are emailed relevant bulletins when SMTP is configured. When disabled, the server makes neither request.'}),
+                            isHidden: it.licensedForFeature('Cloud'),
+                            isDisabled: it.any(
+                                it.configIsTrue('ExperimentalSettings', 'RestrictSystemAdmin'),
+                                it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.NOTICES)),
+                            ),
                         },
                     ],
                 },
