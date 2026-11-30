@@ -962,6 +962,40 @@ New setting options were added to ``config.json``.
         self.assertIn("no longer in the release diff", results["websocket:gone@added"]["detail"])
         self.assertEqual(payload["metrics"]["bullets_needing_review"], 2)
 
+    def test_create_puts_the_plugin_bullet_at_the_top_of_user_interface(self):
+        gc.polish_with_ai = lambda notes: (self.FIRST_ANSWER + "### Bug Fixes\n - Fixed an issue found later. [[N2]]\n", True)
+        gc.main()
+        content = self.changelog.read_text()
+        ui = content[content.index("#### User Interface"):]
+        self.assertLess(ui.index("Pre-packaged Calls plugin version"), ui.index("Added the first thing."))
+
+    def _update_with_plugin_at_the_bottom(self, edited: bool):
+        entry = ENTRY_V12_1.replace(" - A reviewer rewrote this bullet completely.\n",
+                                    " - A reviewer rewrote this bullet completely.\n" + PLUGIN_CALLS + "\n")
+        saved = gc.edited_by_a_person
+        gc.edited_by_a_person = lambda path, bot_email, log=None: edited
+        try:
+            prs = ["mattermost/mattermost#1", "mattermost/mattermost#2", "plugin:mattermost-plugin-calls@v1.12.6"]
+            return self._update_with(entry, prs)
+        finally:
+            gc.edited_by_a_person = saved
+
+    def test_update_moves_plugin_bullets_up_when_no_person_edited_since_the_bot(self):
+        content, payload = self._update_with_plugin_at_the_bottom(edited=False)
+        ui = content[content.index("#### User Interface"):]
+        self.assertLess(ui.index("Pre-packaged Calls"), ui.index("A reviewer rewrote this bullet"))
+        self.assertTrue(payload["changed"])
+        self.assertEqual(payload["readiness"]["plugin_bullets"], {"moved": 1, "left": 0})
+        self.assertIn("Moved 1 plugin bullet(s) from lower in User Interface to its top", (self.out / "summary.md").read_text())
+
+    def test_update_leaves_a_person_s_order_alone(self):
+        content, payload = self._update_with_plugin_at_the_bottom(edited=True)
+        ui = content[content.index("#### User Interface"):]
+        self.assertLess(ui.index("A reviewer rewrote this bullet"), ui.index("Pre-packaged Calls"))
+        self.assertFalse(payload["changed"])
+        self.assertEqual(payload["readiness"]["plugin_bullets"], {"moved": 0, "left": 1})
+        self.assertIn("left where they are; move them to the top by hand", (self.out / "summary.md").read_text())
+
     def test_create_reports_the_go_bullet_in_sections(self):
         gc.main()
         go = [group for group in self._payload()["sections"] if group["section"] == "Go Version"]
@@ -1676,6 +1710,86 @@ class PrepareFactsTest(unittest.TestCase):
                                        endpoints=routes.get)
         self.assertEqual(place, [])
         self.assertIn("already in the previous release's router", rows[0]["detail"])
+
+
+PLUGIN_CALLS = " - Pre-packaged Calls plugin version [v1.12.7](https://github.com/mattermost/mattermost-plugin-calls/releases/tag/v1.12.7)."
+PLUGIN_JIRA = " - Pre-packaged Jira plugin version [v5.1.0](https://github.com/mattermost/mattermost-plugin-jira/releases/tag/v5.1.0)."
+PLUGIN_BOARDS = " - Pre-packaged Boards plugin version [v9.2.0](https://github.com/mattermost/mattermost-plugin-boards/releases/tag/v9.2.0)."
+
+
+def ui_entry(*bullets: str) -> str:
+    return ("## Release v12.2 - Feature Release\n\n**Release day: TBD**\n\n### Improvements\nSee [this blog post](x) on the "
+            "highlights.\n\n#### User Interface\n" + "\n".join(bullets) + "\n\n#### Administration\n - Added a setting.\n\n"
+            "## Release v12.1 - Feature Release\n\n#### User Interface\n - Old.\n")
+
+
+def ui_bullets(content: str) -> list[str]:
+    part = content[content.index("#### User Interface"):content.index("#### Administration")]
+    return [line for line in part.split("\n") if line.startswith(" - ")]
+
+
+class PluginPlacementTest(unittest.TestCase):
+    """Pre-packaged plugin bullets lead the User Interface section, on every run."""
+
+    def merge(self, entry: str, *bullets: str) -> str:
+        return gc.merge_into_entry(entry, "v12.2", "### Improvements\n\n#### User Interface\n" + "\n".join(bullets) + "\n")
+
+    def test_the_one_test_for_a_plugin_change(self):
+        self.assertTrue(gc.is_plugin_change(PLUGIN_CALLS))
+        self.assertTrue(gc.is_plugin_change("Reviewer wording.", ["plugin:mattermost-plugin-calls@v1.12.7"]))
+        for text in (" - Added the plugin marketplace filter.", " - Updated the Calls plugin settings page."):
+            self.assertFalse(gc.is_plugin_change(text), text)
+
+    def test_a_new_plugin_bullet_goes_after_the_last_plugin_bullet_at_the_top(self):
+        entry = ui_entry(PLUGIN_CALLS, PLUGIN_JIRA, " - Added a page.", " - Redesigned the logs page.")
+        self.assertEqual(ui_bullets(self.merge(entry, PLUGIN_BOARDS)),
+                         [PLUGIN_CALLS, PLUGIN_JIRA, PLUGIN_BOARDS, " - Added a page.", " - Redesigned the logs page."])
+
+    def test_a_new_plugin_bullet_goes_first_when_there_are_none(self):
+        entry = ui_entry(" - Added a page.", " - Redesigned the logs page.")
+        self.assertEqual(ui_bullets(self.merge(entry, PLUGIN_BOARDS)),
+                         [PLUGIN_BOARDS, " - Added a page.", " - Redesigned the logs page."])
+
+    def test_plugin_bullets_left_low_don_t_pull_a_new_one_down(self):
+        entry = ui_entry(" - Added a page.", PLUGIN_CALLS)  # a person's order, left alone
+        self.assertEqual(ui_bullets(self.merge(entry, PLUGIN_JIRA)), [PLUGIN_JIRA, " - Added a page.", PLUGIN_CALLS])
+
+    def test_a_new_other_bullet_still_goes_at_the_end(self):
+        entry = ui_entry(PLUGIN_CALLS, " - Added a page.")
+        self.assertEqual(ui_bullets(self.merge(entry, " - Added a quote button.", PLUGIN_JIRA)),
+                         [PLUGIN_CALLS, PLUGIN_JIRA, " - Added a page.", " - Added a quote button."])
+
+    def test_other_sections_are_not_touched(self):
+        entry = ui_entry(" - Added a page.").replace("#### Administration\n - Added a setting.",
+                                                     "#### Administration\n - Added a setting.\n" + PLUGIN_BOARDS)
+        self.assertEqual(gc.lift_plugin_bullets(entry, "v12.2"), (entry, 0))
+        merged = gc.merge_into_entry(entry, "v12.2", "### Improvements\n\n#### Administration\n" + PLUGIN_JIRA + "\n")
+        self.assertTrue(merged.index(PLUGIN_JIRA) > merged.index(PLUGIN_BOARDS))
+
+    def test_the_first_run_puts_every_plugin_bullet_at_the_top(self):
+        text = ("### Improvements\nSee BLOG_POST_LINK on the highlights.\n\n#### User Interface\n - Added a page. [[N1]]\n"
+                " - Pre-packaged Calls plugin version [v1.12.7](https://x). [[N2]]\n - Redesigned logs. [[N3]]\n"
+                " - Reviewer-style plugin wording. [[N4]]\n\n#### Administration\n - Added a setting. [[N5]]\n")
+        out = gc.plugins_first(text, {"N1": "mattermost/mattermost#1", "N2": "plugin:mattermost-plugin-calls@v1.12.7",
+                                      "N3": "mattermost/mattermost#3", "N4": "plugin:mattermost-plugin-jira@v5.1.0",
+                                      "N5": "mattermost/mattermost#5"})
+        self.assertIn("#### User Interface\n - Pre-packaged Calls plugin version [v1.12.7](https://x). [[N2]]\n"
+                      " - Reviewer-style plugin wording. [[N4]]\n - Added a page. [[N1]]\n - Redesigned logs. [[N3]]\n\n"
+                      "#### Administration\n - Added a setting. [[N5]]\n", out)
+
+    def test_plugin_bullets_an_earlier_run_left_at_the_bottom(self):
+        entry = ui_entry(" - Added a page.", PLUGIN_CALLS, " - Redesigned the logs page.", PLUGIN_JIRA)
+        lifted, moved = gc.lift_plugin_bullets(entry, "v12.2")
+        self.assertEqual(moved, 2)
+        self.assertEqual(ui_bullets(lifted), [PLUGIN_CALLS, PLUGIN_JIRA, " - Added a page.", " - Redesigned the logs page."])
+        self.assertEqual(lifted[lifted.index("## Release v12.1"):], entry[entry.index("## Release v12.1"):])
+
+    def test_only_when_no_person_has_edited_it_since_the_bot(self):
+        bot = "changelog-bot@example.com"
+        self.assertFalse(gc.edited_by_a_person("c.mdx", bot, log=lambda path: "Changelog-Bot@example.com"))
+        self.assertTrue(gc.edited_by_a_person("c.mdx", bot, log=lambda path: "amy@example.com"))
+        self.assertTrue(gc.edited_by_a_person("c.mdx", "", log=lambda path: bot))  # unknown bot: leave it
+        self.assertTrue(gc.edited_by_a_person("c.mdx", bot, log=lambda path: ""))  # no history: leave it
 
 
 if __name__ == "__main__":
