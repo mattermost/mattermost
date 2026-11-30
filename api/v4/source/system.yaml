@@ -470,9 +470,9 @@
         body is empty or `null`, the saved server configuration is tested. A
         request body that is not a valid configuration returns 400.
 
-        A masked `SMTPPassword` is replaced with the saved password only when
-        the SMTP server, port, username and `SkipServerCertificateVerification`
-        are unchanged.
+        When `EnableSMTPAuth` is true, a masked `SMTPPassword` is replaced with
+        the saved password only when the SMTP server, port, username and
+        `SkipServerCertificateVerification` are unchanged.
 
         ##### Permissions
 

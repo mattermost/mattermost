@@ -351,6 +351,22 @@ func TestEmailTestPasswordPlaceholder(t *testing.T) {
 		})
 	}
 
+	t.Run("ignores the placeholder when SMTP authentication is off", func(t *testing.T) {
+		cfg := newAuthConfig()
+		*cfg.EmailSettings.EnableSMTPAuth = false
+		*cfg.EmailSettings.SMTPUsername = "other-user"
+
+		resp, err := th.SystemAdminClient.TestEmail(context.Background(), cfg)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		select {
+		case password := <-passwords:
+			require.Failf(t, "a password was sent", "password: %q", password)
+		default:
+		}
+	})
+
 	t.Run("asks to re-enter the password when certificate verification is turned off", func(t *testing.T) {
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			*cfg.EmailSettings.SkipServerCertificateVerification = false

@@ -656,7 +656,10 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
                 sourceUrlKey = setting.sourceUrlKey;
             }
 
-            setting.action(successCallback, error, this.state[sourceUrlKey], this.buildConfigFromState(schema));
+            // Without unsaved changes, leave the config out so the action uses the saved one. A user who
+            // can't edit the page can't change it, and the page can't rebuild settings it doesn't show them.
+            const config = this.state.saveNeeded ? this.buildConfigFromState(schema) : undefined;
+            setting.action(successCallback, error, this.state[sourceUrlKey], config);
         };
 
         const helpText = renderSettingHelpText(setting, this.props.schema, this.isDisabled(setting));

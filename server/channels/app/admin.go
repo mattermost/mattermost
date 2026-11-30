@@ -239,7 +239,8 @@ func (a *App) TestEmail(rctx request.CTX, userID string, cfg *model.Config) *mod
 	// if the user hasn't changed their email settings, fill in the actual SMTP password so that
 	// the user can verify an existing SMTP connection. Turning off certificate verification
 	// would let an impersonated server receive the saved password, so it must match as well.
-	if *cfg.EmailSettings.SMTPPassword == model.FakeSetting {
+	// Without SMTP authentication no password is sent, so the placeholder doesn't matter.
+	if *cfg.EmailSettings.EnableSMTPAuth && *cfg.EmailSettings.SMTPPassword == model.FakeSetting {
 		if *cfg.EmailSettings.SMTPServer == *saved.EmailSettings.SMTPServer &&
 			*cfg.EmailSettings.SMTPPort == *saved.EmailSettings.SMTPPort &&
 			*cfg.EmailSettings.SMTPUsername == *saved.EmailSettings.SMTPUsername &&

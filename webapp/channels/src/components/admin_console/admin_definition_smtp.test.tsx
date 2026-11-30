@@ -43,7 +43,7 @@ describe('AdminDefinition - SMTP Test Connection', () => {
         nock.cleanAll();
     });
 
-    const renderSmtpPage = (patchConfig = jest.fn()) => renderWithContext(
+    const renderSmtpPage = (patchConfig = jest.fn(), isCurrentUserSystemAdmin = true) => renderWithContext(
         <SchemaAdminSettings
             cloud={{} as CloudState}
             config={savedConfig}
@@ -51,7 +51,7 @@ describe('AdminDefinition - SMTP Test Connection', () => {
             consoleAccess={consoleAccess}
             editRole={jest.fn()}
             enterpriseReady={false}
-            isCurrentUserSystemAdmin={true}
+            isCurrentUserSystemAdmin={isCurrentUserSystemAdmin}
             isDisabled={false}
             license={{}}
             roles={{}}
@@ -125,5 +125,34 @@ describe('AdminDefinition - SMTP Test Connection', () => {
         expect(await screen.findByText('Connection unsuccessful: The SMTP server, port, username, or certificate verification setting has changed. Please re-enter the SMTP password to test connection.')).toBeInTheDocument();
         expect(requestBody?.EmailSettings.SMTPServer).toBe('smtp.example.com');
         expect(requestBody?.EmailSettings.SMTPPassword).toBe('********************************');
+    });
+
+    const expectSavedSettingsTested = async () => {
+        let requestBody: unknown;
+        nock(Client4.getBaseRoute()).
+            post('/email/test', (body) => {
+                requestBody = body;
+                return true;
+            }).
+            reply(200, {status: 'OK'});
+
+        await userEvent.click(screen.getByRole('button', {name: 'Test Connection'}));
+
+        expect(await screen.findByText(/No errors were reported while sending an email/)).toBeInTheDocument();
+        expect(requestBody).toBeFalsy();
+    };
+
+    test('tests the saved settings when nothing on screen has changed', async () => {
+        renderSmtpPage();
+        expect(screen.getByRole('button', {name: 'Save'})).toBeDisabled();
+
+        await expectSavedSettingsTested();
+    });
+
+    test('tests the saved settings for a user who can test but not edit every setting', async () => {
+        renderSmtpPage(jest.fn(), false);
+        expect(screen.getByTestId('EmailSettings.EnableSMTPAuthtrue')).toBeDisabled();
+
+        await expectSavedSettingsTested();
     });
 });

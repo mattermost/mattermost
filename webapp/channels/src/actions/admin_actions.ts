@@ -497,7 +497,7 @@ export async function invalidateAllEmailInvites(success: SuccessCallback, error:
     }
 }
 
-export async function testSmtp(success: SuccessCallback, error: ErrorCallback, siteUrl: string, config: AdminConfig) {
+export async function testSmtp(success: SuccessCallback, error: ErrorCallback, siteUrl: string, config?: AdminConfig) {
     const {data, error: err} = await dispatch(AdminActions.testEmail(config));
     if (data && success) {
         success(data);
