@@ -21,31 +21,11 @@ Replace the Mattermost Team Edition binary with a Mattermost Enterprise Edition 
 
 We recommend backing up Mattermost prior to upgrading. The [migration guide](/administration-guide/onboard/migrating-to-mattermost) documentation outlines the process required to back up and restore your database.
 
-## Upgrade to Enterprise Edition in GitLab Omnibus
-
-GitLab Omnibus runs the open source Mattermost Team Edition. To upgrade to Mattermost Enterprise Edition, follow these steps:
-
-1.  Disable the built-in Mattermost instance on GitLab Omnibus by going to `/etc/gitlab/gitlab.rb` and setting the following line to `false`:
-
-> ``` text
-> mattermost['enable'] = false
-> ```
->
-> Then run the following command to apply the updated setting:
->
-> ``` 
-> sudo gitlab-ctl reconfigure
-> ```
-
-2.  Install Mattermost using one of the guides above.
-3.  Migrate the database used by GitLab Mattermost for your new Enterprise Edition instance.
-4.  (Optional) Set up [GitLab slash command integration](https://docs.gitlab.com/ee/user/project/integrations/mattermost_slash_commands.html) with your Mattermost instance.
-
 ## Troubleshooting
 
 ### Permissions and limitations
 
-If you're using a package manager, such as Gitlab Omnibus, to manage your Mattermost installation, the Mattermost system user may not have sufficient permissions to replace the binary. If this is the case, you'll need to change the file permissions manually.
+The Mattermost system user may not have sufficient permissions to replace the binary. If this is the case, you'll need to change the file permissions manually.
 
 Changing the permissions in this way doesn't affect your Mattermost deployment or impact any data. The permission change is done solely for the upgrade.
 
