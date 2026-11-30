@@ -1142,8 +1142,19 @@ func (ch *Channels) installPrepackagedPlugin(logger *mlog.Logger, b *prepackaged
 		return nil
 	}
 
-	if _, err := ch.installExtractedPlugin(plugin.Manifest, b.dir, strategy); err != nil && err.Id != "app.plugin.skip_installation.app_error" {
+	manifest, err := ch.installExtractedPlugin(plugin.Manifest, b.dir, strategy)
+	if err != nil && err.Id != "app.plugin.skip_installation.app_error" {
 		return errors.Wrapf(err, "Failed to install extracted prepackaged plugin %s", b.path.bundlePath)
+	}
+
+	// The install activated the plugin, so the later active-state sync finds it already active and
+	// does not announce it. Announce it here so connected clients load the new webapp bundle when a
+	// running plugin is replaced, as the other install paths do. The manifest returned by the install
+	// has the unpacked webapp bundle path that clients need.
+	if err == nil {
+		if nErr := ch.notifyPluginEnabled(manifest); nErr != nil {
+			logger.Error("Failed to notify plugin enabled", mlog.Err(nErr))
+		}
 	}
 
 	return nil
