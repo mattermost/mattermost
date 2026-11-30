@@ -262,7 +262,7 @@ func NewServer(options ...Option) (*Server, error) {
 	}
 	s.Router = s.RootRouter.PathPrefix(subpath).Subrouter()
 
-	s.httpService = httpservice.MakeHTTPService(s.platform)
+	s.httpService = s.platform.HTTPService()
 
 	// Step 2: Init Enterprise
 	// Depends on step 1 (s.Platform must be non-nil)
@@ -317,6 +317,7 @@ func NewServer(options ...Option) (*Server, error) {
 		{Name: model.SessionAttributesPropertyGroupName, Version: model.PropertyGroupVersionV2},
 		{Name: model.ContentFlaggingGroupName, Version: model.PropertyGroupVersionV1},
 		{Name: model.BoardsPropertyGroupName, Version: model.PropertyGroupVersionV2},
+		{Name: model.PostAttributesPropertyGroupName, Version: model.PropertyGroupVersionV2, SchemaVersion: model.PostAttributesPropertyGroupSchemaVersion},
 	}); err != nil {
 		return nil, errors.Wrap(err, "failed to register builtin property groups")
 	}
@@ -446,6 +447,16 @@ func NewServer(options ...Option) (*Server, error) {
 		GlobalLimit: model.AccessControlGroupFieldLimit,
 	})
 
+	// post_attributes fields are capped per target (the system, one team, or one channel) rather
+	// than group-wide, so one busy channel cannot exhaust every other channel's allowance.
+	postAttrGroup, err := s.propertyService.Group(model.PostAttributesPropertyGroupName)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to look up post attributes property group")
+	}
+	fieldLimitHook.AddGroupLimit(postAttrGroup.ID, &properties.FieldLimitConfig{
+		PerTarget: model.PostAttributesMaxFieldsPerTarget,
+	})
+
 	s.propertyService.AddHook(fieldLimitHook)
 
 	// Session attributes schema guard — blocks deletion and restricts edits to the tunable Attrs.
@@ -501,7 +512,7 @@ func NewServer(options ...Option) (*Server, error) {
 		}
 	}
 
-	s.pushNotificationClient = s.httpService.MakeClient(true)
+	s.pushNotificationClient = s.platform.PushNotificationClient()
 	// Slash commands and outgoing webhooks give each request a deadline derived from
 	// ServiceSettings.OutgoingIntegrationRequestsTimeout, so this client must not impose a
 	// timeout of its own that would cap a configured value above httpservice.RequestTimeout.
