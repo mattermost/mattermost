@@ -77,11 +77,6 @@ describe('Interactive Dialog - Apps Form', () => {
             cy.contains('.markdown__table th', 'Post header').should('have.css', 'position', 'static').
                 closest('.table-responsive').should('have.css', 'max-height', 'none');
 
-            cy.document().then((doc) => {
-                const style = doc.createElement('style');
-                style.textContent = '.AppsFormHeader .table-responsive { scrollbar-width: none; } .AppsFormHeader .table-responsive::-webkit-scrollbar { display: none; }';
-                doc.head.appendChild(style);
-            });
             cy.postMessage(`/${createdCommand.trigger} wide_table`);
 
             cy.get('#appsModal .AppsFormHeader').within(() => {
@@ -93,6 +88,10 @@ describe('Interactive Dialog - Apps Form', () => {
                         expect(wrapper.scrollWidth).to.be.greaterThan(wrapper.clientWidth);
                         expect(wrapper.scrollHeight).to.be.greaterThan(wrapper.clientHeight);
                         expect(wrapper.clientHeight).to.be.at.most(400);
+
+                        const style = wrapper.ownerDocument.defaultView.getComputedStyle(wrapper);
+                        const borders = parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
+                        expect(wrapper.offsetHeight - wrapper.clientHeight - borders, 'horizontal scrollbar height').to.be.greaterThan(0);
                     }).
                     then(($wrapper) => {
                         const wrapper = $wrapper[0];
