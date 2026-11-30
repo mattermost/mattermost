@@ -1926,6 +1926,10 @@ class PluginPlacementTest(unittest.TestCase):
         self.assertEqual(ui_bullets(self.merge(entry, PLUGIN_BOARDS)),
                          [PLUGIN_BOARDS, " - Added a page.", " - Redesigned the logs page."])
 
+    def test_plugin_bullets_left_low_don_t_pull_a_new_one_down(self):
+        entry = ui_entry(" - Added a page.", PLUGIN_CALLS)  # a person's order, left alone
+        self.assertEqual(ui_bullets(self.merge(entry, PLUGIN_JIRA)), [PLUGIN_JIRA, " - Added a page.", PLUGIN_CALLS])
+
     def test_a_new_other_bullet_still_goes_at_the_end(self):
         entry = ui_entry(PLUGIN_CALLS, " - Added a page.")
         self.assertEqual(ui_bullets(self.merge(entry, " - Added a quote button.", PLUGIN_JIRA)),
