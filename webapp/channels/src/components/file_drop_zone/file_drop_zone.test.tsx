@@ -47,6 +47,7 @@ describe('FileDropZone', () => {
         expect(overlay()).toBeInTheDocument();
         expect(overlay()).not.toHaveClass('hidden');
         expect(overlay()).toHaveClass('center-file-overlay');
+        expect(screen.getByTestId('zone-overlay')).toBe(overlay());
         expect(screen.getByText('Drop a file to upload it.')).toBeInTheDocument();
     });
 

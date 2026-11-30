@@ -104,6 +104,7 @@ const FileDropZone = ({children, overlayType = 'center', testId}: Props) => {
                     id={overlayId}
                     overlayType={overlayType}
                     visible={true}
+                    testId={testId && `${testId}-overlay`}
                 />
             )}
         </Zone>

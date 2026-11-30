@@ -24,6 +24,7 @@ type Props = {
 
     /** Shown without waiting for a drag handler to remove the `hidden` class. */
     visible?: boolean;
+    testId?: string;
 };
 
 export const FileUploadOverlay = (props: Props) => {
@@ -43,6 +44,7 @@ export const FileUploadOverlay = (props: Props) => {
     return (
         <div
             id={props.id}
+            data-testid={props.testId}
             className={overlayClass}
         >
             <div className='overlay__indent'>
