@@ -588,10 +588,6 @@ func TestNoticeFetch(t *testing.T) {
 		*cfg.AnnouncementSettings.NoticesURL = fmt.Sprintf("http://%s/notices.json", server1.Listener.Addr().String())
 	})
 
-	// The post count is estimated from the table statistics, which need an ANALYZE to be current.
-	_, err = th.SQLStore.GetMaster().Exec("ANALYZE Posts")
-	require.NoError(t, err)
-
 	// fetch fake notices
 	appErr := th.App.UpdateProductNotices()
 	require.Nil(t, appErr)

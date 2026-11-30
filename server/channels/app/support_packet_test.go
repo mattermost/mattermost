@@ -399,10 +399,6 @@ func TestGetSupportPacketStats(t *testing.T) {
 		t.Helper()
 
 		require.NoError(t, th.App.Srv().Store().Post().RefreshPostStats())
-		// The post count is estimated from the table statistics, which need an ANALYZE to be current.
-		_, err := th.SQLStore.GetMaster().Exec("ANALYZE Posts")
-		require.NoError(t, err)
-
 		packet, err := th.App.getSupportPacketStats(th.Context)
 		require.NotNil(t, packet)
 		assert.NoError(t, err)
