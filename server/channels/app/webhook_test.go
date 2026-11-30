@@ -814,7 +814,7 @@ func TestCreateWebhookPost(t *testing.T) {
 			model.PostPropsWebhookDisplayName: hook.DisplayName,
 		},
 		model.PostTypeMessageAttachment,
-		"", nil, false)
+		"", nil, false, false)
 	require.Nil(t, appErr)
 
 	assert.Contains(t, post.GetProps(), model.PostPropsFromWebhook, "missing from_webhook prop")
@@ -822,7 +822,7 @@ func TestCreateWebhookPost(t *testing.T) {
 	assert.Contains(t, post.GetProps(), model.PostPropsWebhookDisplayName, "missing webhook_display_name prop")
 	assert.Equal(t, "TestHook", post.GetProp(model.PostPropsWebhookDisplayName), "webhook_display_name should be re-injected from CreatePostFlags")
 
-	_, appErr = th.App.CreateWebhookPost(th.Context, hook.UserId, th.BasicChannel, "foo", "user", "http://iconurl", "", nil, model.PostTypeSystemGeneric, "", nil, false)
+	_, appErr = th.App.CreateWebhookPost(th.Context, hook.UserId, th.BasicChannel, "foo", "user", "http://iconurl", "", nil, model.PostTypeSystemGeneric, "", nil, false, false)
 	require.NotNil(t, appErr, "Should have failed - bad post type")
 
 	expectedText := "`<>|<>|`"
@@ -833,7 +833,7 @@ func TestCreateWebhookPost(t *testing.T) {
 			},
 		},
 		model.PostPropsWebhookDisplayName: hook.DisplayName,
-	}, model.PostTypeMessageAttachment, "", nil, false)
+	}, model.PostTypeMessageAttachment, "", nil, false, false)
 	require.Nil(t, appErr)
 	assert.Equal(t, expectedText, post.Message)
 
@@ -845,7 +845,7 @@ func TestCreateWebhookPost(t *testing.T) {
 			},
 		},
 		model.PostPropsWebhookDisplayName: hook.DisplayName,
-	}, model.PostTypeMessageAttachment, "", nil, false)
+	}, model.PostTypeMessageAttachment, "", nil, false, false)
 	require.Nil(t, appErr)
 	assert.Equal(t, expectedText, post.Message)
 
@@ -873,7 +873,7 @@ Date:   Thu Mar 1 19:46:48 2018 +0300
 			},
 		},
 		model.PostPropsWebhookDisplayName: hook.DisplayName,
-	}, model.PostTypeMessageAttachment, "", nil, false)
+	}, model.PostTypeMessageAttachment, "", nil, false, false)
 	require.Nil(t, appErr)
 	assert.Equal(t, expectedText, post.Message)
 
@@ -881,7 +881,7 @@ Date:   Thu Mar 1 19:46:48 2018 +0300
 		post, appErr := th.App.CreateWebhookPost(th.Context, hook.UserId, th.BasicChannel, "silent ping", "user", "http://iconurl", "",
 			model.StringInterface{model.PostPropsWebhookDisplayName: hook.DisplayName},
 			model.PostTypeDefault,
-			"", nil, true)
+			"", nil, true, false)
 		require.Nil(t, appErr)
 		require.True(t, post.HasSilentNotification())
 	})
@@ -908,7 +908,7 @@ Date:   Thu Mar 1 19:46:48 2018 +0300
 
 	t.Run("should set webhook creator status to online", func(t *testing.T) {
 		testCluster.ClearMessages()
-		_, appErr := th.App.CreateWebhookPost(th.Context, hook.UserId, th.BasicChannel, "text", "", "", "", model.StringInterface{}, model.PostTypeDefault, "", nil, false)
+		_, appErr := th.App.CreateWebhookPost(th.Context, hook.UserId, th.BasicChannel, "text", "", "", "", model.StringInterface{}, model.PostTypeDefault, "", nil, false, false)
 		require.Nil(t, appErr)
 
 		msgs := testCluster.SelectMessages(func(msg *model.ClusterMessage) bool {
@@ -947,6 +947,7 @@ func TestCreateWebhookPostWithOverriddenIcon(t *testing.T) {
 			"",
 			nil,
 			false,
+			false,
 		)
 
 		require.Nil(t, appErr)
@@ -970,6 +971,7 @@ func TestCreateWebhookPostWithOverriddenIcon(t *testing.T) {
 			"",
 			"",
 			nil,
+			false,
 			false,
 		)
 
@@ -997,6 +999,7 @@ func TestCreateWebhookPostWithOverriddenIcon(t *testing.T) {
 			"",
 			nil,
 			false,
+			false,
 		)
 
 		require.Nil(t, appErr)
@@ -1020,6 +1023,7 @@ func TestCreateWebhookPostWithOverriddenIcon(t *testing.T) {
 			"",
 			"",
 			nil,
+			false,
 			false,
 		)
 
@@ -1071,6 +1075,7 @@ func TestCreateWebhookPostWithPriority(t *testing.T) {
 			"",
 			&conditions,
 			false,
+			false,
 		)
 
 		require.Nil(t, appErr)
@@ -1110,7 +1115,7 @@ func TestCreateWebhookPostLinks(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			post, appErr := th.App.CreateWebhookPost(th.Context, hook.UserId, th.BasicChannel, tc.input, "", "", "", model.StringInterface{}, "", "", nil, false)
+			post, appErr := th.App.CreateWebhookPost(th.Context, hook.UserId, th.BasicChannel, tc.input, "", "", "", model.StringInterface{}, "", "", nil, false, false)
 			require.Nil(t, appErr)
 			require.Equal(t, tc.expectedOutput, post.Message)
 		})
@@ -1436,7 +1441,7 @@ func TestCreateWebhookPostFeatureFlag(t *testing.T) {
 						"act": map[string]any{"type": "external", "url": "http://example.com"},
 					},
 				},
-				"", "", nil, false)
+				"", "", nil, false, false)
 			require.Nil(t, appErr)
 			require.NotNil(t, post)
 		})
@@ -1457,7 +1462,7 @@ func TestCreateWebhookPostFeatureFlag(t *testing.T) {
 						nil,
 					),
 				},
-				"", "", nil, false)
+				"", "", nil, false, false)
 			require.Nil(t, appErr)
 
 			list, listErr := th.App.GetPosts(th.Context, th.BasicChannel.Id, 0, 20)
@@ -1816,6 +1821,104 @@ func TestTriggerOutGoingWebhookWithMultipleURLs(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestHandleIncomingWebhookTriggersOutgoingWebhook(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ServiceSettings.EnableIncomingWebhooks = true
+		*cfg.ServiceSettings.EnableOutgoingWebhooks = true
+		*cfg.ServiceSettings.AllowedUntrustedInternalConnections = "localhost,127.0.0.1"
+	})
+
+	createHooks := func(t *testing.T, triggerWords []string, callbackURL string) (*model.Channel, *model.IncomingWebhook) {
+		t.Helper()
+		channel := th.CreateChannel(t, th.BasicTeam)
+
+		incomingHook, appErr := th.App.CreateIncomingWebhookForChannel(th.BasicUser.Id, channel, &model.IncomingWebhook{ChannelId: channel.Id})
+		require.Nil(t, appErr)
+
+		_, appErr = th.App.CreateOutgoingWebhook(&model.OutgoingWebhook{
+			ChannelId:    channel.Id,
+			TeamId:       channel.TeamId,
+			CallbackURLs: []string{callbackURL},
+			DisplayName:  "outgoing",
+			CreatorId:    th.BasicUser.Id,
+			TriggerWords: triggerWords,
+			TriggerWhen:  TriggerwordsExactMatch,
+			ContentType:  "application/json",
+		})
+		require.Nil(t, appErr)
+
+		return channel, incomingHook
+	}
+
+	t.Run("post from incoming webhook triggers matching outgoing webhook", func(t *testing.T) {
+		received := make(chan *model.OutgoingWebhookPayload, 1)
+		ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			var payload model.OutgoingWebhookPayload
+			assert.NoError(t, json.NewDecoder(r.Body).Decode(&payload))
+			received <- &payload
+		}))
+		defer ts.Close()
+
+		channel, incomingHook := createHooks(t, []string{"Abracadabra"}, ts.URL)
+
+		appErr := th.App.HandleIncomingWebhook(th.Context, incomingHook.Id, &model.IncomingWebhookRequest{Text: "Abracadabra build please"})
+		require.Nil(t, appErr)
+
+		select {
+		case payload := <-received:
+			assert.Equal(t, channel.Id, payload.ChannelId)
+			assert.Equal(t, "Abracadabra build please", payload.Text)
+			assert.Equal(t, "Abracadabra", payload.TriggerWord)
+		case <-time.After(5 * time.Second):
+			require.Fail(t, "Timeout, outgoing webhook was not triggered by the incoming webhook post")
+		}
+	})
+
+	t.Run("outgoing webhook response does not trigger outgoing webhooks again", func(t *testing.T) {
+		requests := make(chan struct{}, 10)
+		ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			requests <- struct{}{}
+			w.Header().Set("Content-Type", "application/json")
+			_, err := w.Write([]byte(`{"text": "response from outgoing webhook"}`))
+			assert.NoError(t, err)
+		}))
+		defer ts.Close()
+
+		// No trigger words: the outgoing webhook fires for every post in the channel,
+		// including its own response if that response were allowed to trigger webhooks.
+		channel, incomingHook := createHooks(t, nil, ts.URL)
+
+		appErr := th.App.HandleIncomingWebhook(th.Context, incomingHook.Id, &model.IncomingWebhookRequest{Text: "hello"})
+		require.Nil(t, appErr)
+
+		select {
+		case <-requests:
+		case <-time.After(5 * time.Second):
+			require.Fail(t, "Timeout, outgoing webhook was not triggered by the incoming webhook post")
+		}
+
+		require.Eventually(t, func() bool {
+			posts, err := th.App.GetPosts(th.Context, channel.Id, 0, 10)
+			require.Nil(t, err)
+			for _, p := range posts.Posts {
+				if p.Message == "response from outgoing webhook" {
+					return true
+				}
+			}
+			return false
+		}, 5*time.Second, 100*time.Millisecond)
+
+		select {
+		case <-requests:
+			require.Fail(t, "Outgoing webhook was triggered by its own response")
+		case <-time.After(1 * time.Second):
+		}
+	})
 }
 
 type InfiniteReader struct {

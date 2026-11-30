@@ -5572,7 +5572,7 @@ func TestCopyWranglerPostlistPreservesWebhookIdentity(t *testing.T) {
 		*cfg.ServiceSettings.EnablePostIconOverride = true
 	})
 
-	rootPost, appErr := th.App.CreateWebhookPost(th.Context, th.BasicUser.Id, th.BasicChannel, "test message", "DeployBot", "http://example.com/icon.png", "", nil, model.PostTypeDefault, "", nil, false)
+	rootPost, appErr := th.App.CreateWebhookPost(th.Context, th.BasicUser.Id, th.BasicChannel, "test message", "DeployBot", "http://example.com/icon.png", "", nil, model.PostTypeDefault, "", nil, false, false)
 	require.Nil(t, appErr)
 	require.Equal(t, "true", rootPost.GetProp(model.PostPropsFromWebhook))
 	require.Equal(t, "DeployBot", rootPost.GetProp(model.PostPropsOverrideUsername))
