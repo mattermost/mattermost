@@ -22,6 +22,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/app/email"
 	emailmocks "github.com/mattermost/mattermost/server/v8/channels/app/email/mocks"
@@ -2173,7 +2174,7 @@ func TestInviteNewUsersToTeamGracefully(t *testing.T) {
 		emailServiceMock.On("Stop").Once().Return()
 		th.App.Srv().EmailService = &emailServiceMock
 
-		res, err := th.App.InviteNewUsersToTeamGracefully(th.Context, memberInvite, th.BasicTeam.Id, th.BasicUser.Id, "")
+		res, err := th.App.InviteNewUsersToTeamGracefully(th.Context, memberInvite, th.BasicTeam.Id, th.BasicUser.Id, false)
 		require.Nil(t, err)
 		require.Len(t, res, 1)
 		require.Nil(t, res[0].Error)
@@ -2191,7 +2192,7 @@ func TestInviteNewUsersToTeamGracefully(t *testing.T) {
 		emailServiceMock.On("Stop").Once().Return()
 		th.App.Srv().EmailService = &emailServiceMock
 
-		res, err := th.App.InviteNewUsersToTeamGracefully(th.Context, memberInvite, th.BasicTeam.Id, th.BasicUser.Id, "")
+		res, err := th.App.InviteNewUsersToTeamGracefully(th.Context, memberInvite, th.BasicTeam.Id, th.BasicUser.Id, false)
 		require.Nil(t, err)
 		require.Len(t, res, 1)
 		require.NotNil(t, res[0].Error)
@@ -2210,7 +2211,7 @@ func TestInviteNewUsersToTeamGracefully(t *testing.T) {
 		emailServiceMock.On("Stop").Once().Return()
 		th.App.Srv().EmailService = &emailServiceMock
 
-		res, err := th.App.InviteNewUsersToTeamGracefully(th.Context, memberInvite, th.BasicTeam.Id, th.BasicUser.Id, "")
+		res, err := th.App.InviteNewUsersToTeamGracefully(th.Context, memberInvite, th.BasicTeam.Id, th.BasicUser.Id, false)
 		require.Nil(t, err)
 		require.Len(t, res, 1)
 		require.Nil(t, res[0].Error)
@@ -2228,7 +2229,7 @@ func TestInviteNewUsersToTeamGracefully(t *testing.T) {
 		emailServiceMock.On("Stop").Once().Return()
 		th.App.Srv().EmailService = &emailServiceMock
 
-		res, err := th.App.InviteNewUsersToTeamGracefully(th.Context, memberInvite, th.BasicTeam.Id, th.BasicUser.Id, "")
+		res, err := th.App.InviteNewUsersToTeamGracefully(th.Context, memberInvite, th.BasicTeam.Id, th.BasicUser.Id, false)
 		require.Nil(t, err)
 		require.Len(t, res, 1)
 		require.Nil(t, res[0].Error)
@@ -2252,7 +2253,7 @@ func TestInviteNewUsersToTeamGracefully(t *testing.T) {
 		emailServiceMock.On("Stop").Once().Return()
 		th.App.Srv().EmailService = &emailServiceMock
 
-		res, err := th.App.InviteNewUsersToTeamGracefully(th.Context, memberInvite, th.BasicTeam.Id, th.BasicUser.Id, "")
+		res, err := th.App.InviteNewUsersToTeamGracefully(th.Context, memberInvite, th.BasicTeam.Id, th.BasicUser.Id, false)
 		require.Nil(t, err)
 		require.Len(t, res, 1)
 		require.Nil(t, res[0].Error)
@@ -2270,7 +2271,7 @@ func TestInviteNewUsersToTeamGracefully(t *testing.T) {
 		emailServiceMock.On("Stop").Once().Return()
 		th.App.Srv().EmailService = &emailServiceMock
 
-		res, err := th.App.InviteNewUsersToTeamGracefully(th.Context, memberInvite, th.BasicTeam.Id, th.BasicUser.Id, "")
+		res, err := th.App.InviteNewUsersToTeamGracefully(th.Context, memberInvite, th.BasicTeam.Id, th.BasicUser.Id, false)
 		require.Nil(t, err)
 		require.Len(t, res, 1)
 		require.NotNil(t, res[0].Error)
@@ -2295,13 +2296,39 @@ func TestInviteNewUsersToTeamGracefully(t *testing.T) {
 			Emails: []string{th.BasicUser2.Email},
 		}
 
-		res, err := th.App.InviteNewUsersToTeamGracefully(th.Context, memberInvite, th.BasicTeam.Id, th.BasicUser.Id, "")
+		res, err := th.App.InviteNewUsersToTeamGracefully(th.Context, memberInvite, th.BasicTeam.Id, th.BasicUser.Id, false)
 		require.Nil(t, err)
 		require.Len(t, res, 1)
 		require.NotNil(t, res[0].Error)
 		require.Equal(t, "api.team.invite_members.account_deactivated.app_error", res[0].Error.Id)
 		emailServiceMock.AssertNotCalled(t, "SendInviteEmails")
 	})
+}
+
+func TestInviteNewUsersToTeamGracefullySMTPNotConfigured(t *testing.T) {
+	for _, tc := range []struct {
+		name, server, port string
+	}{
+		{name: "empty server", server: "", port: "10025"},
+		{name: "empty port", server: "127.0.0.1", port: ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			// Set through the environment, since CI sets the SMTP server there.
+			t.Setenv("MM_EMAILSETTINGS_SMTPSERVER", tc.server)
+			t.Setenv("MM_EMAILSETTINGS_SMTPPORT", tc.port)
+			th := Setup(t).InitBasic(t)
+			th.App.UpdateConfig(func(cfg *model.Config) {
+				*cfg.ServiceSettings.EnableEmailInvitations = true
+			})
+
+			memberInvite := &model.MemberInvite{Emails: []string{"idontexist@mattermost.com"}}
+			res, appErr := th.App.InviteNewUsersToTeamGracefully(th.Context, memberInvite, th.BasicTeam.Id, th.BasicUser.Id, "")
+			require.Nil(t, appErr)
+			require.Len(t, res, 1)
+			require.NotNil(t, res[0].Error)
+			assert.Equal(t, "api.team.invite_members.unable_to_send_email_with_defaults.app_error", res[0].Error.Id)
+		})
+	}
 }
 
 func TestInviteNewUsersToTeam(t *testing.T) {
@@ -2546,8 +2573,8 @@ func TestTeamSendEvents(t *testing.T) {
 
 	wsEvents := []model.WebsocketEventType{model.WebsocketEventUpdateTeam, model.WebsocketEventRestoreTeam, model.WebsocketEventDeleteTeam}
 	for _, wsEvent := range wsEvents {
-		appErr := th.App.sendTeamEvent(team, wsEvent)
-		require.Nil(t, appErr)
+		err := th.App.sendTeamEvent(team, wsEvent)
+		require.NoError(t, err)
 	}
 
 	msgs := testCluster.GetMessages()
@@ -2571,6 +2598,31 @@ func TestTeamSendEvents(t *testing.T) {
 		require.Equal(t, "", teamFromEvent.Email)
 		require.Equal(t, "", teamFromEvent.InviteId)
 	}
+}
+
+// MM-70121: a team invitation token is a credential, so the warning logged when an
+// expired one cannot be deleted must not carry its value.
+func TestAddUserToTeamWithTokenDoesNotLogInviteToken(t *testing.T) {
+	th := SetupWithStoreMock(t)
+
+	buffer := &mlog.Buffer{}
+	require.NoError(t, mlog.AddWriterTarget(th.TestLogger, buffer, true, mlog.StdAll...))
+
+	tokenStore := mocks.TokenStore{}
+	tokenStore.On("Delete", mock.AnythingOfType("string")).Return(errors.New("forced delete failure"))
+	th.App.Srv().Store().(*mocks.Store).On("Token").Return(&tokenStore)
+
+	token := model.NewToken(model.TokenTypeTeamInvitation, "")
+	token.CreateAt = model.GetMillis() - model.InvitationExpiryTime - 1
+
+	_, _, appErr := th.App.AddUserToTeamWithToken(th.Context, model.NewId(), token)
+	require.NotNil(t, appErr)
+	require.Equal(t, "api.user.create_user.signup_link_expired.app_error", appErr.Id)
+	require.NoError(t, th.TestLogger.Flush())
+
+	logs := buffer.String()
+	require.Contains(t, logs, "Error deleting expired team invitation token during team join")
+	assert.NotContains(t, logs, token.Token)
 }
 
 func TestSetTeamIconFromFileEXIFOrientation(t *testing.T) {
