@@ -6,10 +6,12 @@ import React from 'react';
 
 import type {PostMetadata} from '@mattermost/types/posts';
 
-import {renderWithContext} from 'tests/react_testing_utils';
+import {renderWithContext, userEvent, waitFor} from 'tests/react_testing_utils';
 import {TestHelper} from 'utils/test_helper';
 
 import type {GlobalState} from 'types/store';
+
+import UnconnectedFileAttachmentList from './file_attachment_list';
 
 import FileAttachmentList from './index';
 
@@ -61,6 +63,38 @@ describe('FileAttachmentList', () => {
             },
         },
     } as unknown as GlobalState;
+
+    test('opens the modal for the clicked GIF with its confirmed missing original', async () => {
+        const gif = TestHelper.getFileInfoMock({id: 'gif', name: 'animation.gif', extension: 'gif', has_preview_image: false, create_at: 1, delete_at: 0});
+        const pdf = TestHelper.getFileInfoMock({id: 'pdf', name: 'sample.pdf', extension: 'pdf', create_at: 2, delete_at: 0});
+        const openModal = jest.fn();
+        const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue({status: 404} as Response);
+        const props = {
+            ...baseProps,
+            fileCount: 2,
+            fileInfos: [pdf, gif],
+            firstFileRejected: false,
+            actions: {openModal, toggleEmbedVisibility: jest.fn()},
+        };
+        try {
+            renderWithContext(<UnconnectedFileAttachmentList {...props}/>, defaultState);
+
+            const link = screen.getByRole('link', {name: 'file thumbnail animation.gif'});
+            await waitFor(() => expect(link.querySelector('.file-icon.generic')).toBeInTheDocument());
+            await userEvent.click(link);
+
+            expect(fetchSpy).toHaveBeenCalledWith('/api/v4/files/gif', expect.objectContaining({method: 'HEAD'}));
+            expect(openModal).toHaveBeenCalledWith(expect.objectContaining({
+                dialogProps: expect.objectContaining({
+                    fileInfos: [gif, pdf],
+                    startIndex: 0,
+                    missingOriginalGifId: 'gif',
+                }),
+            }));
+        } finally {
+            fetchSpy.mockRestore();
+        }
+    });
 
     test('should render a MediaGallery tile per file for multiple images', () => {
         const props = {

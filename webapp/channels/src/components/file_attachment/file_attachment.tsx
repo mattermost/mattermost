@@ -39,7 +39,7 @@ type Props = PropsFromRedux & {
     /*
     * Handler for when the thumbnail is clicked passed the index above
     */
-    handleImageClick?: (index: number) => void;
+    handleImageClick?: (index: number, missingOriginalGifId?: string) => void;
 
     /*
     * Display in compact format
@@ -55,7 +55,7 @@ type Props = PropsFromRedux & {
 export default function FileAttachment(props: Props) {
     const {formatMessage} = useIntl();
 
-    const [thumbnailResult, setThumbnailResult] = useState<{src: string; loaded: boolean}>();
+    const [thumbnailResult, setThumbnailResult] = useState<{src: string; status: number}>();
     const [keepOpen, setKeepOpen] = useState(false);
     const [openUp, setOpenUp] = useState(false);
     const [showTooltip, setShowTooltip] = useState(true);
@@ -73,7 +73,8 @@ export default function FileAttachment(props: Props) {
             thumbnailSrc = getFileUrl(fileInfo.id);
         }
     }
-    const thumbnailLoaded = thumbnailResult && thumbnailResult.src === thumbnailSrc ? thumbnailResult.loaded : undefined;
+    const thumbnailStatus = thumbnailResult?.src === thumbnailSrc ? thumbnailResult?.status : undefined;
+    const thumbnailLoaded = thumbnailStatus === undefined ? undefined : thumbnailStatus >= 200 && thumbnailStatus < 300;
 
     useEffect(() => {
         const src = thumbnailSrc;
@@ -81,25 +82,25 @@ export default function FileAttachment(props: Props) {
             return undefined;
         }
 
-        const finish = (loaded: boolean) => {
-            setThumbnailResult({src, loaded});
+        const finish = (status: number) => {
+            setThumbnailResult({src, status});
         };
 
         if (isOriginalGif) {
             const controller = new AbortController();
             const options = Client4.getOptions({method: 'HEAD', signal: controller.signal});
-            const finishProbe = (loaded: boolean) => {
+            const finishProbe = (status: number) => {
                 if (!controller.signal.aborted) {
-                    finish(loaded);
+                    finish(status);
                 }
             };
-            fetch(src, options).then((response) => finishProbe(response.ok), () => finishProbe(false));
+            fetch(src, options).then((response) => finishProbe(response.status), () => finishProbe(0));
             return () => controller.abort();
         }
 
         const request = loadImage(src, function onLoad() {
-            finish(this.status >= 200 && this.status < 300);
-        }, undefined, () => finish(false));
+            finish(this.status);
+        }, undefined, () => finish(0));
         return () => request.abort();
     }, [thumbnailSrc, isOriginalGif]);
 
@@ -115,9 +116,8 @@ export default function FileAttachment(props: Props) {
             (e.target as HTMLElement).blur();
         }
 
-        if (props.handleImageClick) {
-            props.handleImageClick(props.index);
-        }
+        const missingOriginalGifId = isOriginalGif && thumbnailStatus === 404 ? fileInfo.id : undefined;
+        props.handleImageClick?.(props.index, missingOriginalGifId);
     };
 
     const handleDropdownOpened = (open: boolean) => {

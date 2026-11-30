@@ -105,7 +105,7 @@ describe('FileAttachment', () => {
         const link = screen.getByRole('link', {name: 'file thumbnail picture.png'});
         expect(link.querySelector('.file-icon.generic')).toBeInTheDocument();
         await userEvent.click(link);
-        expect(handleImageClick).toHaveBeenCalledWith(props.index);
+        expect(handleImageClick).toHaveBeenCalledWith(props.index, undefined);
         expect(fetchSpy).not.toHaveBeenCalled();
         expect(sendSpy).toHaveBeenCalledTimes(1);
     });
@@ -133,7 +133,7 @@ describe('FileAttachment', () => {
         const link = screen.getByRole('link', {name: 'file thumbnail animation.gif'});
         await waitFor(() => expect(link.querySelector('.file-icon.generic')).toBeInTheDocument());
         await userEvent.click(link);
-        expect(handleImageClick).toHaveBeenCalledWith(props.index);
+        expect(handleImageClick).toHaveBeenCalledWith(props.index, failure === 404 ? gifFileInfo.id : undefined);
         expect(fetchSpy).toHaveBeenCalledTimes(1);
         expect(sendSpy).not.toHaveBeenCalled();
     });

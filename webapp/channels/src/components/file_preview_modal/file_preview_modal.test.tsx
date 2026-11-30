@@ -156,6 +156,48 @@ describe('components/FilePreviewModal', () => {
         expect(screen.getByRole('img', {name: 'preview url image'})).toHaveAttribute('src', externalImageUrl);
     });
 
+    describe('GIFs that display the original', () => {
+        const gif = TestHelper.getFileInfoMock({id: 'animation', name: 'animation.gif', extension: 'gif', has_preview_image: false});
+        const originalPath = '/api/v4/files/animation';
+
+        function expectFileDetails() {
+            expect(screen.getByText(gif.name)).toBeVisible();
+            expect(screen.getByRole('img', {name: 'file preview'})).toBeVisible();
+            expect(screen.queryByRole('img', {name: 'preview url image'})).not.toBeInTheDocument();
+        }
+
+        test('reuses the card’s missing-original result and still loads the next attachment', async () => {
+            const png = TestHelper.getFileInfoMock({id: 'photo', name: 'photo.png', extension: 'png', has_preview_image: true});
+            const props = {...baseProps, fileInfos: [gif, png], missingOriginalGifId: gif.id};
+            renderWithContext(<FilePreviewModal {...props}/>);
+
+            expectFileDetails();
+            expect(network.requests).toHaveLength(0);
+
+            await userEvent.keyboard('{ArrowRight}');
+            expect(network.requests.map(({path}) => path)).toEqual(['/api/v4/files/photo/preview']);
+        });
+
+        test('shows file details when the modal learns the original is missing', () => {
+            renderModal({...baseProps, fileInfos: [gif]});
+            act(() => network.respond(originalPath, 404));
+
+            expectFileDetails();
+            expect(network.requests.map(({path}) => path)).toEqual([originalPath]);
+        });
+
+        test('displays an available original GIF and falls back if it fails to render', () => {
+            renderModal({...baseProps, fileInfos: [gif]});
+            act(() => network.respond(originalPath, 200));
+
+            const image = screen.getByRole('img', {name: 'preview url image'});
+            expect(image).toHaveAttribute('src', originalPath);
+            fireEvent.error(image);
+
+            expectFileDetails();
+        });
+    });
+
     describe('generated image previews', () => {
         const first = TestHelper.getFileInfoMock({id: 'photo', name: 'photo.jpg', extension: 'jpg'});
         const second = TestHelper.getFileInfoMock({id: 'other', name: 'other.jpg', extension: 'jpg'});
