@@ -6503,6 +6503,11 @@
     "description": "API error in the desktop app server-side login flow when the desktop token belongs to a user who does not authenticate via OAuth or SAML."
   },
   {
+    "id": "api.user.plugin_auth_handoff.invalid_user.app_error",
+    "translation": "Cannot create a plugin auth handoff token for another user.",
+    "description": "API error when a user tries to create a browser plugin authentication handoff token for a different user ID."
+  },
+  {
     "id": "api.user.oauth.get_settings.app_error",
     "translation": "Failed to get {{.Service}} settings",
     "description": "Internal error when loading server configuration for an SSO provider; {{.Service}} is the provider name."
@@ -8765,6 +8770,26 @@
     "id": "app.desktop_token.validate.no_user",
     "translation": "Cannot find a user for this token",
     "description": "API error in the desktop app browser-login flow when the login token is not associated with any user account."
+  },
+  {
+    "id": "app.plugin_auth_handoff.create.app_error",
+    "translation": "Unable to create plugin authentication handoff token.",
+    "description": "Internal error when creating or saving a browser handoff token for plugin authentication."
+  },
+  {
+    "id": "app.plugin_auth_handoff.invalid_target.app_error",
+    "translation": "Invalid plugin target path.",
+    "description": "API error when the requested target path for plugin browser authentication handoff is not a valid plugin path."
+  },
+  {
+    "id": "app.plugin_auth_handoff.invalid_token.app_error",
+    "translation": "Plugin authentication link is invalid or has expired.",
+    "description": "Error shown when a browser handoff token for plugin authentication is missing, already used, or expired."
+  },
+  {
+    "id": "app.plugin_auth_handoff.plugin_not_found.app_error",
+    "translation": "Plugin not found.",
+    "description": "API error when the plugin targeted by a browser authentication handoff does not exist or is not running."
   },
   {
     "id": "app.draft.delete.app_error",

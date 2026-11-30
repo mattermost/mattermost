@@ -35,6 +35,7 @@ func New(srv *app.Server) *Web {
 	web.InitWebhooks()
 	web.InitSaml()
 	web.InitMagicLink()
+	web.InitPluginAuthHandoff()
 	web.InitStatic()
 
 	return web

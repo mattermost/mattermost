@@ -186,16 +186,24 @@ func (ch *Channels) servePluginRequest(w http.ResponseWriter, r *http.Request, h
 
 	var cookieAuth bool
 	var token string
+	var pluginAuthCookie string
 	authHeader := r.Header.Get(model.HeaderAuth)
 	if strings.HasPrefix(strings.ToUpper(authHeader), headerBearerPrefix) {
 		token = authHeader[len(headerBearerPrefix):]
 	} else if strings.HasPrefix(strings.ToLower(authHeader), headerTokenPrefix) {
 		token = authHeader[len(headerTokenPrefix):]
-	} else if cookie, _ := r.Cookie(model.SessionCookieToken); cookie != nil {
-		token = cookie.Value
-		cookieAuth = true
 	} else {
-		token = r.URL.Query().Get("access_token")
+		if r.Method == http.MethodGet {
+			if cookie, _ := r.Cookie(model.SessionCookiePluginAuth); cookie != nil {
+				pluginAuthCookie = cookie.Value
+			}
+		}
+		if cookie, _ := r.Cookie(model.SessionCookieToken); cookie != nil {
+			token = cookie.Value
+			cookieAuth = true
+		} else {
+			token = r.URL.Query().Get("access_token")
+		}
 	}
 
 	// Mattermost-Plugin-ID can only be set by inter-plugin requests
@@ -207,7 +215,7 @@ func (ch *Channels) servePluginRequest(w http.ResponseWriter, r *http.Request, h
 	cookies := r.Cookies()
 	r.Header.Del("Cookie")
 	for _, c := range cookies {
-		if c.Name != model.SessionCookieToken {
+		if c.Name != model.SessionCookieToken && c.Name != model.SessionCookiePluginAuth {
 			r.AddCookie(c)
 		}
 	}
@@ -236,31 +244,50 @@ func (ch *Channels) servePluginRequest(w http.ResponseWriter, r *http.Request, h
 	r.URL.Path = strings.TrimPrefix(r.URL.Path, path.Join(subpath, "plugins", pluginID))
 
 	// Short path for un-authenticated requests
-	if token == "" {
+	if token == "" && pluginAuthCookie == "" {
 		handler(context, w, r)
 		return
 	}
 
-	session, appErr := app.GetSession(token)
-	if appErr != nil {
-		// GetSession embeds the raw token in its error message.
-		sessionErr := strings.ReplaceAll(appErr.Error(), token, "<redacted>")
-		if appErr.StatusCode == http.StatusInternalServerError {
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-			rctx.Logger().Error("Internal server error while loading session", mlog.String("error", sessionErr))
+	var session *model.Session
+	var appErr *model.AppError
+	if pluginAuthCookie != "" {
+		session, appErr = app.ValidatePluginAuthCookie(rctx, pluginAuthCookie, pluginID)
+		if appErr != nil {
+			rctx.Logger().Debug("Plugin auth cookie is invalid or expired; falling back to standard auth")
+			session = nil
+		} else {
+			cookieAuth = true
+		}
+	}
+
+	if session == nil {
+		if token == "" {
+			handler(context, w, r)
 			return
 		}
-		rctx.Logger().Debug("Token in plugin request is invalid. Treating request as unauthenticated",
-			mlog.String("error", sessionErr),
-		)
-		handler(context, w, r)
-		return
-	}
 
-	// If we get to this point, the token resolved to a valid session, and we don't need to remit
-	// the authorization header to the plugin at all. This also prevents the plugin from incorrectly
-	// using the token if MFA or CSRF fail below.
-	r.Header.Del(model.HeaderAuth)
+		session, appErr = app.GetSession(token)
+		if appErr != nil {
+			// GetSession embeds the raw token in its error message.
+			sessionErr := strings.ReplaceAll(appErr.Error(), token, "<redacted>")
+			if appErr.StatusCode == http.StatusInternalServerError {
+				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+				rctx.Logger().Error("Internal server error while loading session", mlog.String("error", sessionErr))
+				return
+			}
+			rctx.Logger().Debug("Token in plugin request is invalid. Treating request as unauthenticated",
+				mlog.String("error", sessionErr),
+			)
+			handler(context, w, r)
+			return
+		}
+
+		// If we get to this point, the token resolved to a valid session, and we don't need to remit
+		// the authorization header to the plugin at all. This also prevents the plugin from incorrectly
+		// using the token if MFA or CSRF fail below.
+		r.Header.Del(model.HeaderAuth)
+	}
 
 	rctx = rctx.
 		WithLogFields(mlog.String("user_id", session.UserId)).

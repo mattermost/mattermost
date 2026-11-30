@@ -71,6 +71,7 @@ func (api *API) InitUser() {
 	api.BaseRoutes.Users.Handle("/login", api.RateLimitedHandler(api.APIHandler(login), model.RateLimitSettings{PerSec: new(5), MaxBurst: new(10)})).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/login/sso/code-exchange", api.APIHandler(loginSSOCodeExchange)).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/login/desktop_token", api.RateLimitedHandler(api.APIHandler(loginWithDesktopToken), model.RateLimitSettings{PerSec: new(2), MaxBurst: new(1)})).Methods(http.MethodPost)
+	api.BaseRoutes.User.Handle("/plugin_auth_handoff", api.RateLimitedHandler(api.APISessionRequired(createPluginAuthHandoff), model.RateLimitSettings{PerSec: new(2), MaxBurst: new(5)})).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/login/switch", api.APIHandler(switchAccountType)).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/login/cws", api.APIHandlerTrustRequester(loginCWS)).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/login/type", api.APIHandler(getLoginType)).Methods(http.MethodPost)
@@ -2339,6 +2340,37 @@ func loginWithDesktopToken(c *Context, w http.ResponseWriter, r *http.Request) {
 	c.LogAuditWithUserId(user.Id, "success")
 
 	if err := json.NewEncoder(w).Encode(user); err != nil {
+		c.Logger.Warn("Error while writing response", mlog.Err(err))
+	}
+}
+
+func createPluginAuthHandoff(c *Context, w http.ResponseWriter, r *http.Request) {
+	c.RequireUserId()
+	if c.Err != nil {
+		return
+	}
+
+	if c.Params.UserId != c.AppContext.Session().UserId {
+		c.Err = model.NewAppError("createPluginAuthHandoff", "api.user.plugin_auth_handoff.invalid_user.app_error", nil, "", http.StatusForbidden)
+		return
+	}
+
+	var req struct {
+		TargetPath string `json:"target_path"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.TargetPath == "" {
+		c.SetInvalidParam("target_path")
+		return
+	}
+
+	token, appErr := c.App.CreatePluginAuthHandoff(c.AppContext, req.TargetPath)
+	if appErr != nil {
+		c.Err = appErr
+		return
+	}
+
+	w.Header().Set("Cache-Control", "no-store")
+	if err := json.NewEncoder(w).Encode(map[string]string{"token": token}); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
 }

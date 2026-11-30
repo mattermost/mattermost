@@ -17,6 +17,7 @@ const (
 	SessionCookieUser                     = "MMUSERID"
 	SessionCookieCsrf                     = "MMCSRF"
 	SessionCookieCloudUrl                 = "MMCLOUDURL"
+	SessionCookiePluginAuth               = "MMPLUGINAUTH"
 	SessionCacheSize                      = 35000
 	SessionPropPlatform                   = "platform"
 	SessionPropOs                         = "os"
