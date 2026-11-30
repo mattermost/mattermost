@@ -12,7 +12,7 @@ import {getChannelStats} from 'mattermost-redux/actions/channels';
 import {getFilteredUsersStats} from 'mattermost-redux/actions/users';
 import {createSelector} from 'mattermost-redux/selectors/create_selector';
 import {getChannelMembersInChannels, getAllChannelStats, getChannel} from 'mattermost-redux/selectors/entities/channels';
-import {getConfig} from 'mattermost-redux/selectors/entities/general';
+import {getConfig, getFeatureFlagValue} from 'mattermost-redux/selectors/entities/general';
 import {makeGetProfilesInChannel, makeSearchProfilesInChannel, filterProfiles, getFilteredUsersStats as selectFilteredUsersStats} from 'mattermost-redux/selectors/entities/users';
 import {filterProfilesStartingWithTerm, profileListToMap} from 'mattermost-redux/utils/user_utils';
 
@@ -94,6 +94,7 @@ function makeMapStateToProps() {
             totalCount,
             searchTerm,
             enableGuestAccounts: config.EnableGuestAccounts === 'true',
+            readOnlyMembersEnabled: getFeatureFlagValue(state, 'ReadOnlyChannelMembers') === 'true',
         };
     };
 }

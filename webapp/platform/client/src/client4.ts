@@ -2242,8 +2242,11 @@ export default class Client4 {
         );
     };
 
-    updateChannelMemberSchemeRoles = (channelId: string, userId: string, isSchemeUser: boolean, isSchemeAdmin: boolean) => {
-        const body = {scheme_user: isSchemeUser, scheme_admin: isSchemeAdmin};
+    updateChannelMemberSchemeRoles = (channelId: string, userId: string, isSchemeUser: boolean, isSchemeAdmin: boolean, isSchemeReadOnly?: boolean) => {
+        const body: {scheme_user: boolean; scheme_admin: boolean; scheme_read_only?: boolean} = {scheme_user: isSchemeUser, scheme_admin: isSchemeAdmin};
+        if (isSchemeReadOnly !== undefined) {
+            body.scheme_read_only = isSchemeReadOnly;
+        }
         return this.doFetch<StatusOK>(
             `${this.getChannelRoute(channelId)}/members/${userId}/schemeRoles`,
             {method: 'put', body: JSON.stringify(body)},

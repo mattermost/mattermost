@@ -16,7 +16,17 @@ jest.mock('utils/browser_history', () => ({
     getHistory: jest.fn(() => ({push: jest.fn(), listen: jest.fn()})),
 }));
 
-jest.mock('./channel_members', () => () => <div>{'ChannelMembers'}</div>);
+type MockChannelMembersProps = {
+    updateRole: (userId: string, schemeUser: boolean, schemeAdmin: boolean, schemeReadOnly?: boolean) => void;
+};
+jest.mock('./channel_members', () => (props: MockChannelMembersProps) => (
+    <div>
+        {'ChannelMembers'}
+        <button onClick={() => props.updateRole('user-read-only', true, false, true)}>{'MakeReadOnly'}</button>
+        <button onClick={() => props.updateRole('user-admin', true, true, false)}>{'MakeAdminClearReadOnly'}</button>
+        <button onClick={() => props.updateRole('user-member', true, false)}>{'MakeMemberWithoutReadOnly'}</button>
+    </div>
+));
 
 type MockAttributesProps = {
     onChange: (values: Record<string, string | null>) => void;
@@ -236,6 +246,65 @@ describe('admin_console/team_channel_settings/channel/ChannelDetails', () => {
         expect(patchChannelAttributeValues).toHaveBeenCalledWith(testChannel.id, [{field_id: 'field1', value: 'value1'}]);
         expect(patchChannel).not.toHaveBeenCalled();
         expect(setNavigationBlocked).toHaveBeenLastCalledWith(true);
+    });
+
+    describe('member role changes', () => {
+        const renderDetails = (updateChannelMemberSchemeRoles: jest.Mock) => {
+            renderWithContext(
+                <ChannelDetails
+                    teamScheme={teamScheme}
+                    groups={groups}
+                    team={team}
+                    totalGroups={groups.length}
+                    actions={{...actions, patchChannel: jest.fn().mockResolvedValue({data: {}}), deleteAccessControlPolicy: jest.fn().mockResolvedValue({}), updateChannelMemberSchemeRoles}}
+                    channel={testChannel}
+                    channelID={testChannel.id}
+                    allGroups={allGroups}
+                    channelPermissions={[]}
+                    guestAccountsEnabled={true}
+                    channelModerationEnabled={false}
+                    channelGroupsEnabled={false}
+                    abacSupported={false}
+                    isDisabled={false}
+                />,
+            );
+        };
+
+        test('saves a pending read-only change with the read-only flag', async () => {
+            const updateChannelMemberSchemeRoles = jest.fn().mockResolvedValue({data: true});
+            renderDetails(updateChannelMemberSchemeRoles);
+
+            await userEvent.click(screen.getByRole('button', {name: 'MakeReadOnly'}));
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            await waitFor(() => {
+                expect(updateChannelMemberSchemeRoles).toHaveBeenCalledWith(testChannel.id, 'user-read-only', true, false, true);
+            });
+        });
+
+        test('saves a promotion that clears read-only', async () => {
+            const updateChannelMemberSchemeRoles = jest.fn().mockResolvedValue({data: true});
+            renderDetails(updateChannelMemberSchemeRoles);
+
+            await userEvent.click(screen.getByRole('button', {name: 'MakeAdminClearReadOnly'}));
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            await waitFor(() => {
+                expect(updateChannelMemberSchemeRoles).toHaveBeenCalledWith(testChannel.id, 'user-admin', true, true, false);
+            });
+        });
+
+        test('leaves the read-only flag undefined when the change does not set it', async () => {
+            const updateChannelMemberSchemeRoles = jest.fn().mockResolvedValue({data: true});
+            renderDetails(updateChannelMemberSchemeRoles);
+
+            await userEvent.click(screen.getByRole('button', {name: 'MakeMemberWithoutReadOnly'}));
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            await waitFor(() => {
+                expect(updateChannelMemberSchemeRoles).toHaveBeenCalledWith(testChannel.id, 'user-member', true, false, undefined);
+            });
+        });
     });
 
     describe('required channel attributes', () => {

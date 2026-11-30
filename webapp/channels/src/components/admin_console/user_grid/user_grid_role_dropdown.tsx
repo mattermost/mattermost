@@ -9,6 +9,8 @@ import type {ChannelMembership} from '@mattermost/types/channels';
 import type {TeamMembership} from '@mattermost/types/teams';
 import type {UserProfile} from '@mattermost/types/users';
 
+import * as UserUtils from 'mattermost-redux/utils/user_utils';
+
 import DropdownIcon from 'components/widgets/icons/fa_dropdown_icon';
 import Menu from 'components/widgets/menu/menu';
 import MenuWrapper from 'components/widgets/menu/menu_wrapper';
@@ -19,6 +21,7 @@ export type BaseMembership = {
     user_id: string;
     scheme_user: boolean;
     scheme_admin: boolean;
+    scheme_read_only?: boolean;
 };
 
 type Props = {
@@ -27,9 +30,10 @@ type Props = {
     scope: 'team' | 'channel';
     handleUpdateMembership: (membership: BaseMembership) => void;
     isDisabled?: boolean;
+    readOnlyMembersEnabled?: boolean;
 };
 
-export type Role = 'system_admin' | 'team_admin' | 'team_user' | 'channel_admin' | 'channel_user' | 'shared_member' | 'guest';
+export type Role = 'system_admin' | 'team_admin' | 'team_user' | 'channel_admin' | 'channel_user' | 'channel_read_only' | 'shared_member' | 'guest';
 
 export default class UserGridRoleDropdown extends React.PureComponent<Props> {
     private getDropDownOptions = () => {
@@ -67,6 +71,8 @@ export default class UserGridRoleDropdown extends React.PureComponent<Props> {
                     return 'shared_member';
                 } else if (membership.scheme_admin) {
                     return 'channel_admin';
+                } else if ((membership as BaseMembership).scheme_read_only) {
+                    return 'channel_read_only';
                 } else if (membership.scheme_user) {
                     return 'channel_user';
                 }
@@ -86,6 +92,8 @@ export default class UserGridRoleDropdown extends React.PureComponent<Props> {
             return Utils.localizeMessage({id: 'admin.user_grid.channel_admin', defaultMessage: 'Channel Admin'});
         case 'shared_member':
             return Utils.localizeMessage({id: 'admin.user_grid.shared_member', defaultMessage: 'Shared Member'});
+        case 'channel_read_only':
+            return Utils.localizeMessage({id: 'admin.user_grid.channel_read_only', defaultMessage: 'Read-only', description: 'Role label for a channel member who can read the channel but not post, react, or upload; shown in admin console member tables, role dropdowns, and the Role filter.'});
         case 'team_user':
         case 'channel_user':
             return Utils.localizeMessage({id: 'admin.group_teams_and_channels_row.member', defaultMessage: 'Member'});
@@ -99,6 +107,7 @@ export default class UserGridRoleDropdown extends React.PureComponent<Props> {
             user_id: this.props.user.id,
             scheme_admin: true,
             scheme_user: true,
+            ...(this.props.scope === 'channel' ? {scheme_read_only: false} : {}),
         });
     };
 
@@ -107,6 +116,25 @@ export default class UserGridRoleDropdown extends React.PureComponent<Props> {
             user_id: this.props.user.id,
             scheme_admin: false,
             scheme_user: true,
+            ...(this.props.scope === 'channel' ? {scheme_read_only: false} : {}),
+        });
+    };
+
+    private handleMakeReadOnly = () => {
+        this.props.handleUpdateMembership({
+            user_id: this.props.user.id,
+            scheme_admin: false,
+            scheme_user: Boolean(this.props.membership?.scheme_user),
+            scheme_read_only: true,
+        });
+    };
+
+    private handleRemoveReadOnly = () => {
+        this.props.handleUpdateMembership({
+            user_id: this.props.user.id,
+            scheme_admin: false,
+            scheme_user: Boolean(this.props.membership?.scheme_user),
+            scheme_read_only: false,
         });
     };
 
@@ -150,9 +178,15 @@ export default class UserGridRoleDropdown extends React.PureComponent<Props> {
             );
         }
 
-        const dropdownEnabled = !['system_admin', 'guest'].includes(currentRole);
-        const showMakeAdmin = ['channel_user', 'team_user'].includes(currentRole);
-        const showMakeMember = ['channel_admin', 'team_admin'].includes(currentRole);
+        const isChannelGuest = this.props.scope === 'channel' && UserUtils.isGuest(user.roles);
+        const canMakeReadOnly = Boolean(this.props.readOnlyMembersEnabled);
+        const guestDropdownEnabled = currentRole === 'guest' && isChannelGuest && canMakeReadOnly;
+        const dropdownEnabled = guestDropdownEnabled || !['system_admin', 'guest'].includes(currentRole);
+        const isReadOnly = currentRole === 'channel_read_only';
+        const showMakeAdmin = ['channel_user', 'team_user'].includes(currentRole) || (isReadOnly && !isChannelGuest);
+        const showMakeMember = ['channel_admin', 'team_admin'].includes(currentRole) || (isReadOnly && !isChannelGuest);
+        const showMakeReadOnly = canMakeReadOnly && (currentRole === 'channel_user' || guestDropdownEnabled);
+        const showRemoveReadOnly = isReadOnly && isChannelGuest;
 
         if (!dropdownEnabled) {
             return localizedRole;
@@ -181,6 +215,16 @@ export default class UserGridRoleDropdown extends React.PureComponent<Props> {
                         show={showMakeMember}
                         onClick={this.handleMakeUser}
                         text={makeMember}
+                    />
+                    <Menu.ItemAction
+                        show={showMakeReadOnly}
+                        onClick={this.handleMakeReadOnly}
+                        text={Utils.localizeMessage({id: 'channel_members_dropdown.make_channel_read_only', defaultMessage: 'Make read-only', description: 'Menu option in a channel member role dropdown that stops the member from posting, reacting, or uploading while still letting them read the channel.'})}
+                    />
+                    <Menu.ItemAction
+                        show={showRemoveReadOnly}
+                        onClick={this.handleRemoveReadOnly}
+                        text={Utils.localizeMessage({id: 'channel_members_dropdown.remove_read_only', defaultMessage: 'Remove read-only', description: 'Menu option in a channel member role dropdown that lets a read-only member post, react, and upload again.'})}
                     />
                 </Menu>
             </MenuWrapper>

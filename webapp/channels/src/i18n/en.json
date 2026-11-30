@@ -17707,6 +17707,10 @@
     "defaultMessage": "Channel Admin",
     "description": "Role name shown for channel administrators in admin console member tables and role dropdowns."
   },
+  "admin.user_grid.channel_read_only": {
+    "defaultMessage": "Read-only",
+    "description": "Role label for a channel member who can read the channel but not post, react, or upload; shown in admin console member tables, role dropdowns, and the Role filter."
+  },
   "admin.user_grid.guest": {
     "defaultMessage": "Guest",
     "description": "Role label shown in the Role column and role dropdown of admin console member lists (team/channel configuration); refers to a guest user account."
@@ -20771,6 +20775,10 @@
     "defaultMessage": "Channel Members",
     "description": "Role label in the channel member management dropdown identifying users with the regular Channel Member role."
   },
+  "channel_members_dropdown.channel_read_only": {
+    "defaultMessage": "Read-only",
+    "description": "Role label in the channel member management dropdown identifying members who can read the channel but not post, react, or upload."
+  },
   "channel_members_dropdown.make_channel_admin": {
     "defaultMessage": "Make Channel Admin",
     "description": "Menu option in the channel member role dropdown that promotes the member to channel admin."
@@ -20787,6 +20795,10 @@
     "defaultMessage": "Make Channel Members",
     "description": "Menu option in the channel member management dropdown that demotes the selected member back to regular Channel Member."
   },
+  "channel_members_dropdown.make_channel_read_only": {
+    "defaultMessage": "Make read-only",
+    "description": "Menu option in a channel member role dropdown that stops the member from posting, reacting, or uploading while still letting them read the channel."
+  },
   "channel_members_dropdown.menuAriaLabel": {
     "defaultMessage": "Change the role of channel member",
     "description": "Accessibility label for the dropdown menu used to change a channel member's role."
@@ -20794,6 +20806,10 @@
   "channel_members_dropdown.remove_from_channel": {
     "defaultMessage": "Remove from Channel",
     "description": "Destructive menu item in a channel member's role dropdown; removes that user from the channel."
+  },
+  "channel_members_dropdown.remove_read_only": {
+    "defaultMessage": "Remove read-only",
+    "description": "Menu option in a channel member role dropdown that lets a read-only member post, react, and upload again."
   },
   "channel_members_modal.addNew": {
     "defaultMessage": " Add Members",
@@ -20854,6 +20870,10 @@
   "channel_members_rhs.member.select_role_guest": {
     "defaultMessage": "Guest",
     "description": "Compact role label shown next to guest users in the channel members panel role selector."
+  },
+  "channel_members_rhs.member.select_role_read_only": {
+    "defaultMessage": "Read-only",
+    "description": "Compact role label shown in the channel members panel role selector for members who can read the channel but not post, react, or upload."
   },
   "channel_members_rhs.member.send_message": {
     "defaultMessage": "Send message",

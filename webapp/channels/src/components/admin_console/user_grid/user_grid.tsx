@@ -37,6 +37,7 @@ type Props = {
     loading: boolean;
     term: string;
     readOnly?: boolean;
+    readOnlyMembersEnabled?: boolean;
 
     filterProps: {
         options: FilterOptions;
@@ -163,7 +164,7 @@ export default class UserGrid extends React.PureComponent<Props, State> {
 
     private getRows = (): Row[] => {
         const {page, membershipsToUpdate} = this.state;
-        const {memberships, users, excludeUsers, includeUsers, totalCount, term, scope, readOnly} = this.props;
+        const {memberships, users, excludeUsers, includeUsers, totalCount, term, scope, readOnly, readOnlyMembersEnabled} = this.props;
         const {startCount, endCount} = this.getPaginationProps();
 
         let usersToDisplay = users;
@@ -215,6 +216,7 @@ export default class UserGrid extends React.PureComponent<Props, State> {
                             handleUpdateMembership={this.updateMembership}
                             scope={scope}
                             isDisabled={readOnly}
+                            readOnlyMembersEnabled={readOnlyMembersEnabled}
                         />
                     ),
                     remove: (

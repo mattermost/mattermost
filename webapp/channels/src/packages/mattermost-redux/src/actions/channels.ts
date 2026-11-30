@@ -1429,11 +1429,11 @@ export function updateChannelScheme(channelId: string, schemeId: string) {
     });
 }
 
-export function updateChannelMemberSchemeRoles(channelId: string, userId: string, isSchemeUser: boolean, isSchemeAdmin: boolean) {
+export function updateChannelMemberSchemeRoles(channelId: string, userId: string, isSchemeUser: boolean, isSchemeAdmin: boolean, isSchemeReadOnly?: boolean) {
     return bindClientFunc({
         clientFunc: async () => {
-            await Client4.updateChannelMemberSchemeRoles(channelId, userId, isSchemeUser, isSchemeAdmin);
-            return {channelId, userId, isSchemeUser, isSchemeAdmin};
+            await Client4.updateChannelMemberSchemeRoles(channelId, userId, isSchemeUser, isSchemeAdmin, isSchemeReadOnly);
+            return {channelId, userId, isSchemeUser, isSchemeAdmin, isSchemeReadOnly};
         },
         onSuccess: ChannelTypes.UPDATED_CHANNEL_MEMBER_SCHEME_ROLES,
     });

@@ -127,6 +127,13 @@ const Member = ({channel, member, index, totalUsers, editing, actions}: Props) =
                                 defaultMessage='Member'
                             />
                         }
+                        readOnlyLabel={
+                            <FormattedMessage
+                                id='channel_members_rhs.member.select_role_read_only'
+                                defaultMessage='Read-only'
+                                description='Compact role label shown in the channel members panel role selector for members who can read the channel but not post, react, or upload.'
+                            />
+                        }
                         guestLabel={
                             <FormattedMessage
                                 id='channel_members_rhs.member.select_role_guest'

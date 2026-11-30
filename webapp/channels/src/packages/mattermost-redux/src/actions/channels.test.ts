@@ -1915,6 +1915,63 @@ describe('Actions.Channels', () => {
         expect(update2.scheme_user).toEqual(false);
     });
 
+    it('updateChannelMemberSchemeRoles with scheme_read_only', async () => {
+        TestHelper.mockLogin();
+        store.dispatch({
+            type: UserTypes.LOGIN_SUCCESS,
+        });
+        await store.dispatch(loadMe());
+
+        nock(Client4.getBaseRoute()).
+            post('/channels').
+            reply(201, TestHelper.fakeChannelWithId(TestHelper.basicTeam!.id));
+
+        const userId = 'asdf';
+
+        await store.dispatch(Actions.createChannel(TestHelper.fakeChannel(TestHelper.basicTeam!.id), userId));
+
+        const {channels} = store.getState().entities.channels;
+        const channelId = channels[Object.keys(channels)[0]].id;
+
+        let requestBody: unknown;
+        const mockSchemeRolesRequest = () => nock(Client4.getBaseRoute()).
+            put(`/channels/${channelId}/members/${userId}/schemeRoles`, (body) => {
+                requestBody = body;
+                return true;
+            }).
+            reply(200, OK_RESPONSE);
+
+        mockSchemeRolesRequest();
+        await store.dispatch(Actions.updateChannelMemberSchemeRoles(channelId, userId, true, false, true));
+        expect(requestBody).toEqual({scheme_user: true, scheme_admin: false, scheme_read_only: true});
+        let member = store.getState().entities.channels.membersInChannel[channelId][userId];
+        expect(member.scheme_read_only).toBe(true);
+        expect(member.scheme_admin).toBe(false);
+
+        // Omitting the flag keeps the stored value and leaves it out of the request.
+        mockSchemeRolesRequest();
+        await store.dispatch(Actions.updateChannelMemberSchemeRoles(channelId, userId, true, false));
+        expect(requestBody).toEqual({scheme_user: true, scheme_admin: false});
+        member = store.getState().entities.channels.membersInChannel[channelId][userId];
+        expect(member.scheme_read_only).toBe(true);
+
+        // Promoting without the flag clears read-only, as the server does.
+        mockSchemeRolesRequest();
+        await store.dispatch(Actions.updateChannelMemberSchemeRoles(channelId, userId, true, true));
+        expect(requestBody).toEqual({scheme_user: true, scheme_admin: true});
+        member = store.getState().entities.channels.membersInChannel[channelId][userId];
+        expect(member.scheme_admin).toBe(true);
+        expect(member.scheme_read_only).toBe(false);
+
+        mockSchemeRolesRequest();
+        await store.dispatch(Actions.updateChannelMemberSchemeRoles(channelId, userId, true, false, true));
+        mockSchemeRolesRequest();
+        await store.dispatch(Actions.updateChannelMemberSchemeRoles(channelId, userId, true, false, false));
+        expect(requestBody).toEqual({scheme_user: true, scheme_admin: false, scheme_read_only: false});
+        member = store.getState().entities.channels.membersInChannel[channelId][userId];
+        expect(member.scheme_read_only).toBe(false);
+    });
+
     it('markGroupChannelOpen', async () => {
         const channelId = TestHelper.generateId();
         const now = new Date().getTime();

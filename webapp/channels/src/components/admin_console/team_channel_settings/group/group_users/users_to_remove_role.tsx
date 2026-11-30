@@ -38,6 +38,8 @@ export default function UsersToRemoveRole(props: GroupUsersRoleProps) {
         if (scope === 'channel') {
             if (membership.scheme_admin) {
                 role = 'channel_admin';
+            } else if ((membership as ChannelMembership).scheme_read_only) {
+                role = 'channel_read_only';
             } else if (membership.scheme_user) {
                 role = 'channel_user';
             }
@@ -56,6 +58,10 @@ export default function UsersToRemoveRole(props: GroupUsersRoleProps) {
 
     case 'channel_admin':
         localizedRole = intl.formatMessage({id: 'admin.user_grid.channel_admin', defaultMessage: 'Channel Admin'});
+        break;
+
+    case 'channel_read_only':
+        localizedRole = intl.formatMessage({id: 'admin.user_grid.channel_read_only', defaultMessage: 'Read-only', description: 'Role label for a channel member who can read the channel but not post, react, or upload; shown in admin console member tables, role dropdowns, and the Role filter.'});
         break;
 
     case 'team_user':

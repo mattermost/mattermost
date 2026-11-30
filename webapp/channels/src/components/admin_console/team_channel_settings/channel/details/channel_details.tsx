@@ -77,6 +77,7 @@ interface ChannelDetailsState {
         [userId: string]: {
             schemeUser: boolean;
             schemeAdmin: boolean;
+            schemeReadOnly?: boolean;
         };
     };
     saveNeeded: boolean;
@@ -141,7 +142,7 @@ export type ChannelDetailsActions = {
     loadScheme: (schemeID: string) => Promise<ActionResult>;
     addChannelMember: (channelId: string, userId: string, postRootId?: string) => Promise<ActionResult>;
     removeChannelMember: (channelId: string, userId: string) => Promise<ActionResult>;
-    updateChannelMemberSchemeRoles: (channelId: string, userId: string, isSchemeUser: boolean, isSchemeAdmin: boolean) => Promise<ActionResult>;
+    updateChannelMemberSchemeRoles: (channelId: string, userId: string, isSchemeUser: boolean, isSchemeAdmin: boolean, isSchemeReadOnly?: boolean) => Promise<ActionResult>;
     deleteChannel: (channelId: string) => Promise<ActionResult>;
     unarchiveChannel: (channelId: string) => Promise<ActionResult>;
     getAccessControlPolicy: (channelId: string) => Promise<ActionResult>;
@@ -960,11 +961,11 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
             const rolesToPromote: any[] = [];
             const rolesToDemote: any[] = [];
             userRolesToUpdate.forEach((userId) => {
-                const {schemeUser, schemeAdmin} = rolesToUpdate[userId];
+                const {schemeUser, schemeAdmin, schemeReadOnly} = rolesToUpdate[userId];
                 if (schemeAdmin) {
-                    rolesToPromote.push(updateChannelMemberSchemeRoles(channelID, userId, schemeUser, schemeAdmin));
+                    rolesToPromote.push(updateChannelMemberSchemeRoles(channelID, userId, schemeUser, schemeAdmin, schemeReadOnly));
                 } else {
-                    rolesToDemote.push(updateChannelMemberSchemeRoles(channelID, userId, schemeUser, schemeAdmin));
+                    rolesToDemote.push(updateChannelMemberSchemeRoles(channelID, userId, schemeUser, schemeAdmin, schemeReadOnly));
                 }
             });
 
@@ -1017,9 +1018,9 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
         return !isLocalArchived && isServerArchived;
     };
 
-    private addRolesToUpdate = (userId: string, schemeUser: boolean, schemeAdmin: boolean) => {
+    private addRolesToUpdate = (userId: string, schemeUser: boolean, schemeAdmin: boolean, schemeReadOnly?: boolean) => {
         const {rolesToUpdate} = this.state;
-        rolesToUpdate[userId] = {schemeUser, schemeAdmin};
+        rolesToUpdate[userId] = {schemeUser, schemeAdmin, schemeReadOnly};
         this.setState({rolesToUpdate: {...rolesToUpdate}, saveNeeded: true});
         this.props.actions.setNavigationBlocked(true);
     };

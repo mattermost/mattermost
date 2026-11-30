@@ -223,6 +223,9 @@ export type ChannelMembership = {
     last_update_at: number;
     scheme_user: boolean;
     scheme_admin: boolean;
+
+    /** True when the member can read the channel but not post, react, upload or manage it */
+    scheme_read_only?: boolean;
     post_root_id?: string;
     autotranslation_disabled?: boolean;
 };

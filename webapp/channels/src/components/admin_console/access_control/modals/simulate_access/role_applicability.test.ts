@@ -195,6 +195,17 @@ describe('pickChannelRoleFromTokens', () => {
         expect(pickChannelRoleFromTokens('channel_user')).toBe('channel_user');
     });
 
+    test('maps channel_read_only to the base role of the member', () => {
+        expect(pickChannelRoleFromTokens('channel_read_only')).toBe('channel_user');
+        expect(pickChannelRoleFromTokens('channel_read_only', false)).toBe('channel_user');
+        expect(pickChannelRoleFromTokens('channel_read_only', true)).toBe('channel_guest');
+    });
+
+    test('keeps an explicit base role token ahead of channel_read_only', () => {
+        expect(pickChannelRoleFromTokens('channel_guest channel_read_only')).toBe('channel_guest');
+        expect(pickChannelRoleFromTokens('channel_user channel_read_only', true)).toBe('channel_user');
+    });
+
     test('returns empty for empty input or no recognised tokens', () => {
         expect(pickChannelRoleFromTokens('')).toBe('');
         expect(pickChannelRoleFromTokens('custom_channel_role')).toBe('');

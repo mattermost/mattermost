@@ -6,7 +6,7 @@ import React from 'react';
 import type {ChannelType} from '@mattermost/types/channels';
 import type {UserProfile} from '@mattermost/types/users';
 
-import {renderWithContext, screen, waitFor, userEvent} from 'tests/react_testing_utils';
+import {renderWithContext, screen, waitFor, userEvent, within} from 'tests/react_testing_utils';
 
 import Member from './member';
 import type {ChannelMember} from './member_list';
@@ -148,6 +148,40 @@ describe('components/channel_members_rhs/Member', () => {
 
         expect(screen.getByText('Test User')).toBeInTheDocument();
         expect(screen.queryByTestId('SharedChannelIcon')).not.toBeInTheDocument();
+    });
+
+    test('should label a read-only member as Read-only', () => {
+        const readOnlyMember: ChannelMember = {
+            ...baseMember,
+            membership: {
+                ...baseMember.membership!,
+                roles: 'channel_read_only',
+                scheme_read_only: true,
+            },
+        };
+
+        renderWithContext(
+            <Member
+                {...baseProps}
+                member={readOnlyMember}
+            />,
+            initialState,
+        );
+
+        expect(within(screen.getByTestId('rolechooser')).getByText('Read-only')).toBeInTheDocument();
+        expect(screen.queryByText('Member')).not.toBeInTheDocument();
+    });
+
+    test('should label a regular member as Member', () => {
+        renderWithContext(
+            <Member
+                {...baseProps}
+                member={baseMember}
+            />,
+            initialState,
+        );
+
+        expect(within(screen.getByTestId('rolechooser')).getByText('Member')).toBeInTheDocument();
     });
 
     test('should render remote user with shared indicator', () => {
