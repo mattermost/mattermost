@@ -40,7 +40,7 @@ describe('Emoji sorting', () => {
                 }
             });
 
-        // # The picker opens from the formatting bar and covers the textbox.
+        // # Close the picker so it stops covering the textbox
         cy.get('#emojiPickerSearch').type('{esc}');
         cy.get('#emojiPicker').should('not.exist');
 
