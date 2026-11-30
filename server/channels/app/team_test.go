@@ -2322,7 +2322,7 @@ func TestInviteNewUsersToTeamGracefullySMTPNotConfigured(t *testing.T) {
 			})
 
 			memberInvite := &model.MemberInvite{Emails: []string{"idontexist@mattermost.com"}}
-			res, appErr := th.App.InviteNewUsersToTeamGracefully(th.Context, memberInvite, th.BasicTeam.Id, th.BasicUser.Id, "")
+			res, appErr := th.App.InviteNewUsersToTeamGracefully(th.Context, memberInvite, th.BasicTeam.Id, th.BasicUser.Id, false)
 			require.Nil(t, appErr)
 			require.Len(t, res, 1)
 			require.NotNil(t, res[0].Error)
