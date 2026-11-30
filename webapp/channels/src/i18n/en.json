@@ -5883,21 +5883,9 @@
     "defaultMessage": "Required",
     "description": "Field label (adjective) for the toggle that makes a value for this attribute mandatory when creating a channel, in an attribute's Channels settings in the System Console. Also used as the toggle's screen-reader label."
   },
-  "admin.global_attributes.applies_to.channels.required.unfillable_change_button": {
-    "defaultMessage": "Change to Channel admin",
-    "description": "Button in the warning under the Required toggle that moves who can set the attribute's value on channels to Channel admin."
-  },
-  "admin.global_attributes.applies_to.channels.required.unfillable_change_failed": {
-    "defaultMessage": "Couldn't change who can set this attribute. Try again.",
-    "description": "Error shown under the warning on a required channel attribute when changing who can set its value to Channel admin fails."
-  },
-  "admin.global_attributes.applies_to.channels.required.unfillable_owner_text": {
-    "defaultMessage": "Ask its owner to make it settable by channel admins, or turn Required off.",
-    "description": "Body of the warning shown for a required channel attribute whose value can't be set by channel creators because its owner controls it. The only remedies are asking the owner or turning Required off."
-  },
   "admin.global_attributes.applies_to.channels.required.unfillable_text": {
-    "defaultMessage": "It's required, but channel creators can't set its value, so new channels are created without it and flagged.",
-    "description": "Body of the warning shown for a required channel attribute whose value channel creators can't set, explaining that new channels are created without a value and flagged."
+    "defaultMessage": "It's required, but channel creators can't set its value, so new channels are created without it and flagged. Turn Required off, or ask whoever set up this attribute to let channel creators set it.",
+    "description": "Body of the warning shown for a required channel attribute whose value channel creators can't set, explaining that new channels are created without a value and flagged, and the two ways to fix it: turning Required off or asking whoever configured the attribute to change it."
   },
   "admin.global_attributes.applies_to.channels.required.unfillable_title": {
     "defaultMessage": "Channel creators can't set this attribute",

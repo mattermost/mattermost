@@ -277,31 +277,3 @@ export function isChannelFieldFillableByCreators(field: PropertyField): boolean 
         isReadableByMembers(restrictions.value?.read) &&
         isReadableByMembers(restrictions.option?.read);
 }
-
-// Whether the only thing keeping creators from filling the field is its
-// value.write tier (sysadmin or none), so moving that tier to admin fixes it.
-// Admin-managed, source-managed, masked and unreadable fields need more than that.
-export function isChannelFieldLevelOnlyUnfillable(field: PropertyField): boolean {
-    if (field.object_type !== 'channel' || isManagedByAdmin(field) || isPropertyFieldSourceManaged(field)) {
-        return false;
-    }
-
-    const {restrictions, masked} = getEffectiveRestrictions(field);
-    if (masked || !isReadableByMembers(restrictions.value?.read) || !isReadableByMembers(restrictions.option?.read)) {
-        return false;
-    }
-
-    // Any tier creation can't fill is fixed by moving it to admin.
-    return !isFillableAtCreation(restrictions.value?.write);
-}
-
-// The restrictions to PATCH to let channel admins set the field's values. The
-// server replaces restrictions wholesale, so the rest of the effective
-// restrictions are carried over unchanged.
-export function getRestrictionsWithChannelAdminValueWrite(field: PropertyField): PropertyRestrictions {
-    const {restrictions} = getEffectiveRestrictions(field);
-    return {
-        ...restrictions,
-        value: {...restrictions.value, write: 'admin'},
-    };
-}

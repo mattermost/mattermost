@@ -547,22 +547,11 @@ describe('ClassificationAttribute', () => {
         expect(screen.getByTestId('channelsResourceRequired-button')).toBeChecked();
     });
 
-    it('warns about a required field channel creators cannot set, and fixes it with a permissions-only patch', async () => {
+    it('warns about a required field channel creators cannot set', async () => {
         mockLoad({...channelField({required: true, actions: ['display_label_header']}), permission_values: 'sysadmin'});
-        const patchSpy = jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue(channelField({required: true}));
 
         render();
 
         expect(await screen.findByTestId('requiredUnfillableWarning')).toHaveTextContent("Channel creators can't set this attribute");
-        await userEvent.click(screen.getByRole('button', {name: 'Change to Channel admin'}));
-
-        await waitFor(() => expect(screen.queryByTestId('requiredUnfillableWarning')).not.toBeInTheDocument());
-        expect(patchSpy).toHaveBeenCalledWith('access_control', 'channel', 'channel_field_id_1234567890', {
-            permissions: {restrictions: {
-                value: {read: 'everyone', write: 'admin'},
-                option: {read: 'everyone', write: 'none'},
-                field: {write: 'none'},
-            }},
-        });
     });
 });

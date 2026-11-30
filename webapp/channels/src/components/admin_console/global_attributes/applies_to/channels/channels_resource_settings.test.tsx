@@ -6,7 +6,6 @@ import React from 'react';
 import type {PropertyField} from '@mattermost/types/properties';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
-import {Client4} from 'mattermost-redux/client';
 import {DISPLAY_BANNER_TOP, DISPLAY_LABEL_HEADER} from 'mattermost-redux/constants/properties';
 
 import {act, renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
@@ -582,13 +581,13 @@ describe('ChannelsResourceSettings', () => {
             return result;
         };
 
-        it('warns and offers the level change when the value tier is the only problem', async () => {
+        it('warns, with no action to change who can set the value, when channel creators cannot set it', async () => {
             await renderWithSavedField(savedField());
 
             const warning = await screen.findByTestId('requiredUnfillableWarning');
             expect(warning).toHaveTextContent("Channel creators can't set this attribute");
-            expect(warning).toHaveTextContent("It's required, but channel creators can't set its value, so new channels are created without it and flagged.");
-            expect(screen.getByRole('button', {name: 'Change to Channel admin'})).toBeInTheDocument();
+            expect(warning).toHaveTextContent("It's required, but channel creators can't set its value, so new channels are created without it and flagged. Turn Required off, or ask whoever set up this attribute to let channel creators set it.");
+            expect(warning.querySelector('button')).toBeNull();
         });
 
         it.each([
@@ -597,12 +596,12 @@ describe('ChannelsResourceSettings', () => {
             ['protected', {required: true, protected: true}, 'admin'],
             ['admin-managed', {required: true, managed: 'admin'}, 'sysadmin'],
             ['masked', {required: true, access_mode: 'shared_only'}, 'admin'],
-        ] as const)('asks for the owner instead of offering a button for an %s field', async (_label, attrs, level) => {
+        ] as const)('warns the same way for an %s field', async (_label, attrs, level) => {
             await renderWithSavedField(savedField({attrs, permission_values: level}));
 
             const warning = await screen.findByTestId('requiredUnfillableWarning');
-            expect(warning).toHaveTextContent('Ask its owner to make it settable by channel admins, or turn Required off.');
-            expect(screen.queryByRole('button', {name: 'Change to Channel admin'})).not.toBeInTheDocument();
+            expect(warning).toHaveTextContent("It's required, but channel creators can't set its value, so new channels are created without it and flagged. Turn Required off, or ask whoever set up this attribute to let channel creators set it.");
+            expect(warning.querySelector('button')).toBeNull();
         });
 
         it('stays hidden for a fillable field', async () => {
@@ -623,47 +622,6 @@ describe('ChannelsResourceSettings', () => {
 
             expect(mockListPropertyFields).not.toHaveBeenCalled();
             expect(screen.queryByTestId('requiredUnfillableWarning')).not.toBeInTheDocument();
-        });
-
-        it('patches only the permissions, keeping the stored restrictions, and clears the warning', async () => {
-            const field = savedField({
-                permission_values: undefined,
-                permissions: {restrictions: {value: {read: 'everyone', write: 'sysadmin'}, option: {read: 'everyone', write: 'sysadmin'}, field: {write: 'sysadmin'}}, grants: []},
-            });
-            const patched = savedField({
-                permissions: {restrictions: {value: {read: 'everyone', write: 'admin'}, option: {read: 'everyone', write: 'sysadmin'}, field: {write: 'sysadmin'}}, grants: []},
-            });
-            const patchSpy = jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue(patched);
-            await renderWithSavedField(field);
-
-            await userEvent.click(await screen.findByRole('button', {name: 'Change to Channel admin'}));
-
-            await waitFor(() => expect(screen.queryByTestId('requiredUnfillableWarning')).not.toBeInTheDocument());
-            expect(patchSpy).toHaveBeenCalledTimes(1);
-            expect(patchSpy).toHaveBeenCalledWith('access_control', 'channel', 'channel-field-1', {
-                permissions: {restrictions: {value: {read: 'everyone', write: 'admin'}, option: {read: 'everyone', write: 'sysadmin'}, field: {write: 'sysadmin'}}},
-            });
-            expect(Object.keys(patchSpy.mock.calls[0][3])).toEqual(['permissions']);
-        });
-
-        it('patches permission_values when the field is served without permissions', async () => {
-            const patchSpy = jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue(savedField({permission_values: 'admin'}));
-            await renderWithSavedField(savedField());
-
-            await userEvent.click(await screen.findByRole('button', {name: 'Change to Channel admin'}));
-
-            await waitFor(() => expect(screen.queryByTestId('requiredUnfillableWarning')).not.toBeInTheDocument());
-            expect(patchSpy).toHaveBeenCalledWith('access_control', 'channel', 'channel-field-1', {permission_values: 'admin'});
-        });
-
-        it('keeps the warning and says so when the change fails', async () => {
-            jest.spyOn(Client4, 'patchPropertyField').mockRejectedValue(new Error('nope'));
-            await renderWithSavedField(savedField());
-
-            await userEvent.click(await screen.findByRole('button', {name: 'Change to Channel admin'}));
-
-            expect(await screen.findByTestId('requiredUnfillableChangeError')).toBeInTheDocument();
-            expect(screen.getByTestId('requiredUnfillableWarning')).toBeInTheDocument();
         });
     });
 });
