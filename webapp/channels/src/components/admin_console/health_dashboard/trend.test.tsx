@@ -1,9 +1,14 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import React from 'react';
 import {createIntl} from 'react-intl';
 
-import {formatDuration} from './trend';
+import type {HealthFinding} from '@mattermost/types/health';
+
+import {act, renderWithContext} from 'tests/react_testing_utils';
+
+import Trend, {formatDuration} from './trend';
 
 const minute = 60000;
 const hour = 60 * minute;
@@ -29,5 +34,86 @@ describe('components/admin_console/health_dashboard/trend', () => {
         [40 * day, '40 days'],
     ])('formatDuration(%i) is %s', (ms, expected) => {
         expect(formatDuration(ms, formatMessage)).toBe(expected);
+    });
+
+    describe('Trend', () => {
+        beforeEach(() => {
+            jest.useFakeTimers();
+            jest.setSystemTime(new Date('2026-05-03T12:00:00Z'));
+        });
+
+        afterEach(() => {
+            jest.useRealTimers();
+        });
+
+        // One act per step, so each tick's re-render schedules the next timer.
+        function advance(ms: number, step: number) {
+            for (let elapsed = 0; elapsed < ms; elapsed += step) {
+                act(() => {
+                    jest.advanceTimersByTime(step);
+                });
+            }
+        }
+
+        function finding(overrides: Partial<HealthFinding>): HealthFinding {
+            return {state: 'firing', state_since: Date.now(), ...overrides} as HealthFinding;
+        }
+
+        test('an open duration keeps counting while the page stays open', () => {
+            const loadedAt = Date.now();
+            const {container} = renderWithContext(
+                <Trend
+                    finding={finding({state_since: loadedAt - (58 * minute)})}
+                    now={loadedAt}
+                />,
+            );
+
+            expect(container.textContent).toBe('Open for 58 minutes');
+
+            advance(minute, 15000);
+
+            expect(container.textContent).toBe('Open for 59 minutes');
+
+            advance(minute, 15000);
+
+            expect(container.textContent).toBe('Open for 1 hour');
+        });
+
+        test('a not-checked duration rolls over from hours to days', () => {
+            const loadedAt = Date.now();
+            const {container} = renderWithContext(
+                <Trend
+                    finding={finding({state: 'unknown', state_since: loadedAt - (23 * hour)})}
+                    now={loadedAt}
+                />,
+            );
+
+            expect(container.textContent).toBe('Not checked for 23 hours');
+
+            advance(hour, 5 * minute);
+
+            expect(container.textContent).toBe('Not checked for 1 day');
+        });
+
+        test('reloaded findings restart the count from their own load time', () => {
+            const loadedAt = Date.now();
+            const open = finding({state_since: loadedAt - (10 * minute)});
+            const {container, rerender} = renderWithContext(
+                <Trend
+                    finding={open}
+                    now={loadedAt}
+                />,
+            );
+
+            jest.setSystemTime(loadedAt + (3 * hour));
+            rerender(
+                <Trend
+                    finding={open}
+                    now={Date.now()}
+                />,
+            );
+
+            expect(container.textContent).toBe('Open for 3 hours');
+        });
     });
 });

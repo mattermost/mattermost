@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React from 'react';
+import React, {useEffect, useState} from 'react';
 import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
 import type {IntlShape} from 'react-intl';
 
@@ -31,15 +31,39 @@ export function formatDuration(ms: number, formatMessage: IntlShape['formatMessa
     return formatMessage(durationMessages.days, {days: Math.round(ms / DAY)});
 }
 
+// As often as the shown unit can change, like RelativeTime's refresh intervals.
+function refreshInterval(elapsed: number) {
+    if (elapsed < HOUR) {
+        return 15 * 1000;
+    }
+    if (elapsed < DAY) {
+        return 5 * MINUTE;
+    }
+    return HOUR;
+}
+
 type Props = {
     finding: HealthFinding;
+
+    // When the findings were loaded. Durations count on from it while the page stays open.
     now: number;
 };
 
 const Trend = ({finding, now}: Props) => {
     const {formatMessage} = useIntl();
+    const [ticked, setTicked] = useState(now);
+    const elapsed = Math.max(now, ticked) - finding.state_since;
+    const counting = finding.state !== 'resolved';
 
-    if (finding.state === 'resolved') {
+    useEffect(() => {
+        if (!counting) {
+            return undefined;
+        }
+        const timer = setTimeout(() => setTicked(Date.now()), refreshInterval(elapsed));
+        return () => clearTimeout(timer);
+    }, [counting, elapsed]);
+
+    if (!counting) {
         return (
             <FormattedMessage
                 id='admin.health_dashboard.trend.resolved'
@@ -49,7 +73,7 @@ const Trend = ({finding, now}: Props) => {
         );
     }
 
-    const duration = formatDuration(now - finding.state_since, formatMessage);
+    const duration = formatDuration(elapsed, formatMessage);
     if (finding.state === 'unknown') {
         return (
             <FormattedMessage
