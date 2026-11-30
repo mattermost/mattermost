@@ -851,7 +851,15 @@ func readsBackNarrowed(saved, sent json.RawMessage) bool {
 	return true
 }
 
+// jsonEqual compares two values, treating lists of option IDs as sets: a
+// masked read returns them sorted, not in the order they were sent.
 func jsonEqual(a, b json.RawMessage) bool {
+	var leftIDs, rightIDs []string
+	if json.Unmarshal(a, &leftIDs) == nil && json.Unmarshal(b, &rightIDs) == nil {
+		slices.Sort(leftIDs)
+		slices.Sort(rightIDs)
+		return slices.Equal(leftIDs, rightIDs)
+	}
 	var left, right any
 	if json.Unmarshal(a, &left) != nil || json.Unmarshal(b, &right) != nil {
 		return false

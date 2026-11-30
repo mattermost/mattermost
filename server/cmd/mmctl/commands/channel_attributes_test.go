@@ -877,6 +877,34 @@ func (s *MmctlUnitTestSuite) TestVerifySavedMaskedFields() {
 		s.Require().ErrorContains(verifySaved(s.client, resolver, channelID, sent, "created"), "the server didn't save the attribute values")
 	})
 
+	s.Run("a masked value that reads back different still fails", func() {
+		for range readBackAttempts {
+			expectValues(
+				&model.PropertyValue{FieldID: f.classification.ID, Value: json.RawMessage(`"` + secret + `"`)},
+				&model.PropertyValue{FieldID: f.program.ID, Value: json.RawMessage(`"` + optionIDOf(f.program, "Aurora") + `"`)},
+			)
+		}
+		s.Require().ErrorContains(verifySaved(s.client, resolver, channelID, sent, "created"), "the server didn't save the attribute values")
+	})
+
+	s.Run("a masked multiselect read back narrowed warns, and read back reordered needs no warning", func() {
+		f.region.Permissions = &model.Permissions{Masking: &model.Masking{}}
+		defer func() { f.region.Permissions = nil }()
+		emea := optionIDOf(f.region, "EMEA")
+		apac := optionIDOf(f.region, "APAC")
+		regionSent := []model.PropertyValuePatchItem{{FieldID: f.region.ID, Value: json.RawMessage(`["` + emea + `","` + apac + `"]`)}}
+
+		printer.Clean()
+		expectValues(&model.PropertyValue{FieldID: f.region.ID, Value: json.RawMessage(`["` + apac + `"]`)})
+		s.Require().NoError(verifySaved(s.client, resolver, channelID, regionSent, "updated"))
+		s.Equal([]string{"Warning: the channel was updated, but the values of Region could not be checked: the server either hides them from you or is older than this mmctl and ignored them"}, printer.GetErrorLines())
+
+		printer.Clean()
+		expectValues(&model.PropertyValue{FieldID: f.region.ID, Value: json.RawMessage(`["` + apac + `","` + emea + `"]`)})
+		s.Require().NoError(verifySaved(s.client, resolver, channelID, regionSent, "updated"))
+		s.Empty(printer.GetErrorLines())
+	})
+
 	s.Run("a read that lags the write is retried", func() {
 		f.classification.Permissions = &model.Permissions{}
 		defer func() { f.classification.Permissions = nil }()
