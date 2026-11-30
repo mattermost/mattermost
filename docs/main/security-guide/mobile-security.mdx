@@ -34,7 +34,7 @@ Without an EMM, there is no device inventory, device log collection, or operatin
 
 Mattermost supports the ability for an EMM provider to push Mattermost Mobile apps to EMM-enrolled devices. This approach is recommended for organizations that typically use EMM solutions to deploy Mobile apps to meet security and compliance policies. Learn more about [deploying Mattermost mobile using an EMM provider](/deployment-guide/mobile/deploy-mobile-apps-using-emm-provider).
 
-Mattermost supports the AppConfig standard, so EMM providers can pre-configure server URLs, apply a per-app VPN, prevent app backup, enforce app encryption policies, and distribute the app as a managed application. Learn more about [AppConfig values and settings](/deployment-guide/mobile/deploy-mobile-apps-using-emm-provider#manage-app-configuration-using-appconfig).
+Mattermost supports the AppConfig standard, so EMM providers can pre-configure server URLs, apply a per-app VPN, prevent app backup, enforce encryption policies, and distribute the app as a managed application. Learn more about [AppConfig values and settings](/deployment-guide/mobile/deploy-mobile-apps-using-emm-provider#manage-app-configuration-using-appconfig).
 
 ### Remote wipe capability
 
@@ -86,7 +86,7 @@ Preventing screenshots and screen recordings protects sensitive information from
 
 ## App sandboxing and secure data storage
 
-Sandboxing is a critical defense that isolates the application’s data from other apps—even if malicious software is present on the device. This isolation helps maintain user privacy and data integrity by ensuring that only Mattermost has access to its stored data. Sign in tokens are stored in the operating system's secure credential storage, the iOS Keychain and the Android Keystore, and cached content is removed according to the [Mobile Ephemeral Mode](#mobile-ephemeral-mode) settings. Learn more about Mattermost [mobile app sandboxing and secure data storage](/deployment-guide/mobile/mobile-security-features#mobile-data-isolation).
+Sandboxing is a critical defense that isolates the application’s data from other apps—even if malicious software is present on the device. This isolation helps maintain user privacy and data integrity by ensuring that only Mattermost has access to its stored data. Sign in tokens are protected using the operating system's secure credential storage, the iOS Keychain and the Android Keystore, and cached content is removed according to the [Mobile Ephemeral Mode](#mobile-ephemeral-mode) settings. Learn more about Mattermost [mobile app sandboxing and secure data storage](/deployment-guide/mobile/mobile-security-features#mobile-data-isolation).
 
 Learn more about how Mattermost leverages robust sandboxing mechanisms on both iOS and Android to [securely store files](/deployment-guide/mobile/secure-mobile-file-storage) in its cache folder within the application container, ensuring isolation from unauthorized third-party apps.
 
