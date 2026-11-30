@@ -50,7 +50,12 @@ export default class ScheduleMessageMenu {
 
         // The top left of the page is well clear of a menu that opens above the Send button.
         const point = {x: 5, y: 5};
-        expect(point.x < menuBox!.x || point.x > menuBox!.x + menuBox!.width || point.y < menuBox!.y || point.y > menuBox!.y + menuBox!.height).toBe(true);
+        expect(
+            point.x < menuBox!.x ||
+                point.x > menuBox!.x + menuBox!.width ||
+                point.y < menuBox!.y ||
+                point.y > menuBox!.y + menuBox!.height,
+        ).toBe(true);
 
         await this.container.page().mouse.click(point.x, point.y);
     }
