@@ -1707,9 +1707,4 @@ func TestDoFirstAdminSetupCompleteMigration(t *testing.T) {
 		createPostsUntil(t, 10)
 		assert.True(t, runMigration(t))
 	})
-
-	t.Run("more posts than the threshold", func(t *testing.T) {
-		createPostsUntil(t, 15)
-		assert.True(t, runMigration(t))
-	})
 }

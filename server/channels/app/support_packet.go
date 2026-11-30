@@ -152,7 +152,7 @@ func supportPacketMetadataFile(m *model.PacketMetadata, err error) (*model.FileD
 
 // statsYAMLComments annotates non-obvious fields in stats.yaml.
 var statsYAMLComments = yaml.CommentMap{
-	"$.posts": {yaml.LineComment(" estimate from PostgreSQL table statistics, not an exact count; omitted when the statistics are missing or out of date")},
+	"$.posts": {yaml.LineComment(" estimate from PostgreSQL table statistics, not an exact count")},
 }
 
 func supportPacketStatsFile(s *model.SupportPacketStats, err error) (*model.FileData, error) {
@@ -212,7 +212,6 @@ func (a *App) getSupportPacketStats(rctx request.CTX) (*model.SupportPacketStats
 		return a.Srv().Store().User().Count(model.UserCountOptions{IncludeBotAccounts: true, ExcludeRegularUsers: true})
 	})
 	// Counting every row of Posts is too expensive for the hourly health check on large installs.
-	// The estimate is left out when the table statistics can't give one.
 	if posts, known, err := a.Srv().Store().Post().AnalyticsPostCountEstimate(); err != nil {
 		rErr = multierror.Append(rErr, errors.Wrap(err, "failed to get post count"))
 	} else if known {
