@@ -476,11 +476,10 @@
 
         ##### Permissions
 
-        Must have `test_email` permission and must not be a restricted system
-        admin (`ExperimentalSettings.RestrictSystemAdmin`).
+        Must have `test_email` permission.
       operationId: TestEmail
       requestBody:
-        description: Mattermost configuration to test
+        description: Mattermost configuration
         required: false
         content:
           application/json:
