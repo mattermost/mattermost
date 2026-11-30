@@ -160,10 +160,20 @@ func TestEmailTest(t *testing.T) {
 	inbucketHost := cmp.Or(os.Getenv("CI_INBUCKET_HOST"), "localhost")
 	inbucketPort := cmp.Or(os.Getenv("CI_INBUCKET_SMTP_PORT"), "10025")
 
-	listener, err := net.Listen("tcp", "localhost:0")
+	// Held open so no other listener can take the port; it hangs up on every connection, so SMTP always fails.
+	brokenListener, err := net.Listen("tcp", "localhost:0")
 	require.NoError(t, err)
-	closedPort := strconv.Itoa(listener.Addr().(*net.TCPAddr).Port)
-	require.NoError(t, listener.Close())
+	t.Cleanup(func() { brokenListener.Close() })
+	go func() {
+		for {
+			conn, acceptErr := brokenListener.Accept()
+			if acceptErr != nil {
+				return
+			}
+			conn.Close()
+		}
+	}()
+	closedPort := strconv.Itoa(brokenListener.Addr().(*net.TCPAddr).Port)
 
 	newConfig := func(server, port string) *model.Config {
 		es := model.EmailSettings{}

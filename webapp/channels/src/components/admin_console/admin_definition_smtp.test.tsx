@@ -67,6 +67,12 @@ describe('AdminDefinition - SMTP Test Connection', () => {
         expect(screen.getByRole('button', {name: 'Save'})).toBeEnabled();
     };
 
+    const enterPassword = async (password: string) => {
+        const field = screen.getByLabelText(/^SMTP Server Password:/);
+        await userEvent.clear(field);
+        await userEvent.type(field, password);
+    };
+
     test('tests the unsaved settings on screen without saving them', async () => {
         let requestBody: AdminConfig | undefined;
         nock(Client4.getBaseRoute()).
@@ -79,6 +85,7 @@ describe('AdminDefinition - SMTP Test Connection', () => {
         const patchConfig = jest.fn();
         renderSmtpPage(patchConfig);
         await enterUnsavedServer();
+        await enterPassword('new-password');
 
         await userEvent.click(screen.getByRole('button', {name: 'Test Connection'}));
 
@@ -88,7 +95,7 @@ describe('AdminDefinition - SMTP Test Connection', () => {
         expect(requestBody?.EmailSettings.SMTPPort).toBe('587');
         expect(requestBody?.ServiceSettings.SiteURL).toBe('http://localhost:8065');
         expect(requestBody?.EmailSettings.SMTPUsername).toBe('smtp-user');
-        expect(requestBody?.EmailSettings.SMTPPassword).toBe('********************************');
+        expect(requestBody?.EmailSettings.SMTPPassword).toBe('new-password');
         expect(patchConfig).not.toHaveBeenCalled();
         expect(savedConfig.EmailSettings?.SMTPServer).toBe('');
         expect(savedConfig.EmailSettings?.SMTPPort).toBe('');
