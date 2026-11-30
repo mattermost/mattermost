@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"cmp"
 	"context"
+	"crypto/tls"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -15,6 +16,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/textproto"
 	"os"
 	"path/filepath"
 	"slices"
@@ -211,6 +213,10 @@ func TestEmailTest(t *testing.T) {
 		resp, err := client.TestEmail(context.Background(), newConfig(inbucketHost, inbucketPort))
 		require.Error(t, err)
 		CheckForbiddenStatus(t, resp)
+
+		r, err := client.DoAPIPost(context.Background(), "/email/test", "{not json")
+		require.Error(t, err)
+		CheckForbiddenStatus(t, model.BuildResponse(r))
 	})
 
 	t.Run("missing SMTP server", func(t *testing.T) {
@@ -241,7 +247,7 @@ func TestEmailTest(t *testing.T) {
 		CheckInternalErrorStatus(t, resp)
 	})
 
-	t.Run("uses the saved SiteURL when the body has none", func(t *testing.T) {
+	t.Run("accepts a body without ServiceSettings", func(t *testing.T) {
 		setSavedSMTP("localhost", closedPort)
 
 		cfg := newConfig(inbucketHost, inbucketPort)
@@ -276,21 +282,37 @@ func TestEmailTest(t *testing.T) {
 	})
 
 	t.Run("password placeholder", func(t *testing.T) {
+		authPort, passwords := smtpPlainAuthRecorder(t)
 		th.App.UpdateConfig(func(cfg *model.Config) {
-			*cfg.EmailSettings.SMTPServer = inbucketHost
-			*cfg.EmailSettings.SMTPPort = inbucketPort
+			*cfg.EmailSettings.SMTPServer = "127.0.0.1"
+			*cfg.EmailSettings.SMTPPort = authPort
 			*cfg.EmailSettings.SMTPUsername = "smtp-user"
 			*cfg.EmailSettings.SMTPPassword = "smtp-password"
+			*cfg.EmailSettings.EnableSMTPAuth = true
+			*cfg.EmailSettings.ConnectionSecurity = model.ConnSecurityTLS
+			*cfg.EmailSettings.SkipServerCertificateVerification = true
 		})
 
-		t.Run("uses the saved password when server, port and username match", func(t *testing.T) {
-			cfg := newConfig(inbucketHost, inbucketPort)
+		newAuthConfig := func() *model.Config {
+			cfg := newConfig("127.0.0.1", authPort)
+			*cfg.EmailSettings.EnableSMTPAuth = true
+			*cfg.EmailSettings.ConnectionSecurity = model.ConnSecurityTLS
 			*cfg.EmailSettings.SMTPUsername = "smtp-user"
 			*cfg.EmailSettings.SMTPPassword = model.FakeSetting
+			return cfg
+		}
 
-			resp, err := th.SystemAdminClient.TestEmail(context.Background(), cfg)
+		t.Run("sends the saved password when server, port and username match", func(t *testing.T) {
+			resp, err := th.SystemAdminClient.TestEmail(context.Background(), newAuthConfig())
 			require.NoError(t, err)
 			CheckOKStatus(t, resp)
+
+			select {
+			case password := <-passwords:
+				assert.Equal(t, "smtp-password", password)
+			case <-time.After(5 * time.Second):
+				require.Fail(t, "the SMTP server received no AUTH command")
+			}
 		})
 
 		for name, modify := range map[string]func(*model.EmailSettings){
@@ -299,9 +321,7 @@ func TestEmailTest(t *testing.T) {
 			"username": func(es *model.EmailSettings) { *es.SMTPUsername = "other-user" },
 		} {
 			t.Run("asks to re-enter the password when the "+name+" changed", func(t *testing.T) {
-				cfg := newConfig(inbucketHost, inbucketPort)
-				*cfg.EmailSettings.SMTPUsername = "smtp-user"
-				*cfg.EmailSettings.SMTPPassword = model.FakeSetting
+				cfg := newAuthConfig()
 				modify(&cfg.EmailSettings)
 
 				resp, err := th.SystemAdminClient.TestEmail(context.Background(), cfg)
@@ -327,6 +347,72 @@ func TestEmailTest(t *testing.T) {
 		require.Error(t, err)
 		CheckForbiddenStatus(t, resp)
 	})
+}
+
+// smtpPlainAuthRecorder starts an SMTP server over implicit TLS that accepts AUTH PLAIN and any
+// mail, and sends the password of each login to the returned channel.
+func smtpPlainAuthRecorder(t *testing.T) (string, <-chan string) {
+	t.Helper()
+
+	// net/smtp only sends credentials over TLS; borrow httptest's self-signed certificate.
+	certSource := httptest.NewUnstartedServer(http.NotFoundHandler())
+	certSource.StartTLS()
+	cert := certSource.TLS.Certificates[0]
+	certSource.Close()
+
+	listener, err := tls.Listen("tcp", "127.0.0.1:0", &tls.Config{Certificates: []tls.Certificate{cert}})
+	require.NoError(t, err)
+	t.Cleanup(func() { listener.Close() })
+
+	passwords := make(chan string, 10)
+	go func() {
+		for {
+			conn, acceptErr := listener.Accept()
+			if acceptErr != nil {
+				return
+			}
+			go func() {
+				defer conn.Close()
+				tc := textproto.NewConn(conn)
+				_ = tc.PrintfLine("220 localhost ESMTP")
+				inData := false
+				for {
+					line, readErr := tc.ReadLine()
+					if readErr != nil {
+						return
+					}
+					if inData {
+						if line == "." {
+							inData = false
+							_ = tc.PrintfLine("250 OK")
+						}
+						continue
+					}
+					switch cmd := strings.ToUpper(line); {
+					case strings.HasPrefix(cmd, "EHLO"):
+						_ = tc.PrintfLine("250-localhost")
+						_ = tc.PrintfLine("250 AUTH PLAIN")
+					case strings.HasPrefix(cmd, "AUTH PLAIN "):
+						decoded, _ := base64.StdEncoding.DecodeString(line[len("AUTH PLAIN "):])
+						if parts := strings.SplitN(string(decoded), "\x00", 3); len(parts) == 3 {
+							passwords <- parts[2]
+						}
+						_ = tc.PrintfLine("235 OK")
+					case cmd == "DATA":
+						inData = true
+						_ = tc.PrintfLine("354 Go ahead")
+					case cmd == "QUIT":
+						_ = tc.PrintfLine("221 Bye")
+						return
+					default:
+						_ = tc.PrintfLine("250 OK")
+					}
+				}
+			}()
+		}
+	}()
+
+	return strconv.Itoa(listener.Addr().(*net.TCPAddr).Port), passwords
 }
 
 func TestGenerateSupportPacket(t *testing.T) {

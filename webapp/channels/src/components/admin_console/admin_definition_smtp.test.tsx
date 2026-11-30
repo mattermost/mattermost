@@ -25,9 +25,9 @@ const savedConfig = {
     EmailSettings: {
         SMTPServer: '',
         SMTPPort: '',
-        EnableSMTPAuth: false,
-        SMTPUsername: '',
-        SMTPPassword: '',
+        EnableSMTPAuth: true,
+        SMTPUsername: 'smtp-user',
+        SMTPPassword: '********************************',
         ConnectionSecurity: '',
         SkipServerCertificateVerification: false,
     },
@@ -87,7 +87,11 @@ describe('AdminDefinition - SMTP Test Connection', () => {
         expect(requestBody?.EmailSettings.SMTPServer).toBe('smtp.example.com');
         expect(requestBody?.EmailSettings.SMTPPort).toBe('587');
         expect(requestBody?.ServiceSettings.SiteURL).toBe('http://localhost:8065');
+        expect(requestBody?.EmailSettings.SMTPUsername).toBe('smtp-user');
+        expect(requestBody?.EmailSettings.SMTPPassword).toBe('********************************');
         expect(patchConfig).not.toHaveBeenCalled();
+        expect(savedConfig.EmailSettings?.SMTPServer).toBe('');
+        expect(savedConfig.EmailSettings?.SMTPPort).toBe('');
     });
 
     test('shows the server error when the password must be re-entered', async () => {
