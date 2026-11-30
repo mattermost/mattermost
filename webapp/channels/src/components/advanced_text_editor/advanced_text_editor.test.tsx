@@ -236,6 +236,31 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
     });
 
+    describe('measuring a long message', () => {
+        it('does not measure a message that already has a line break', () => {
+            const appendChild = jest.spyOn(document.body, 'appendChild');
+            const longPost = Array.from({length: 200}, (_, i) => `line ${i}`).join('\n');
+
+            renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                    draft={{...emptyDraft, message: longPost}}
+                />,
+                initialState,
+            );
+
+            // The probe is a hidden, unwrapped span. It forces a layout per line, so a
+            // multi-line draft must not create one.
+            const probes = appendChild.mock.calls.filter(([node]) => {
+                const el = node as HTMLElement;
+                return el.tagName === 'SPAN' && el.style.whiteSpace === 'pre' && el.style.visibility === 'hidden';
+            });
+            expect(probes).toHaveLength(0);
+
+            appendChild.mockRestore();
+        });
+    });
+
     afterEach(() => {
         jest.useRealTimers();
     });

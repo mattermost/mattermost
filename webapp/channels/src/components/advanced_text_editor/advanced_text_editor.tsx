@@ -829,10 +829,18 @@ const AdvancedTextEditor = ({
             return;
         }
 
+        // A line break already puts the text on the full width, so there is nothing to
+        // measure. Measuring forces a layout for every line, on every keystroke, which
+        // makes typing slow in a long post being edited.
+        if (message.includes('\n')) {
+            setIsMessageLong(true);
+            return;
+        }
+
         const fontSource = body.querySelector('textarea, .ProseMirror') ?? body;
         const longest = measureLongestLine(message, fontSource);
         const roomBesideButtons = body.offsetWidth - actions.offsetWidth - (showPlus ? PLUS_ROW_CLEARANCE : 0);
-        setIsMessageLong(messageUsesFullWidth(longest, message.split('\n').length, roomBesideButtons));
+        setIsMessageLong(messageUsesFullWidth(longest, 1, roomBesideButtons));
     }, [hasDraftMessage, message, showPlus]);
 
     useEffect(() => {
