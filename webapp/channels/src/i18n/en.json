@@ -22903,6 +22903,10 @@
     "defaultMessage": "Copy code",
     "description": "Tooltip on the copy button that appears over a code block in a message."
   },
+  "copy.failed.message": {
+    "defaultMessage": "Copy failed",
+    "description": "Brief error tooltip shown when a copy button could not write to the clipboard; very compact space."
+  },
   "copy.text.message": {
     "defaultMessage": "Copy text",
     "description": "Tooltip on the copy button for copying plain text content."
