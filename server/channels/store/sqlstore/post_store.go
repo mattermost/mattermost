@@ -2703,10 +2703,14 @@ FROM pg_class AS c
 LEFT JOIN pg_stat_user_tables AS s ON s.relid = c.oid
 WHERE c.oid = to_regclass('posts')`
 
-// maxPostsChangedSinceAnalyze is the share of Posts that may have changed since the last ANALYZE
-// before the statistics count as out of date. Autovacuum analyzes Posts after 5% changes, so this
-// only trips when an ANALYZE is held up, typically by a long autovacuum after a bulk delete.
-const maxPostsChangedSinceAnalyze = 0.1
+// maxPostsChangedSinceAnalyze and maxPostsChangedSinceAnalyzeBase bound the number of Posts rows
+// that may have changed since the last ANALYZE before the statistics count as out of date.
+// Autovacuum analyzes Posts after 50 rows plus 5% have changed, so allowing twice that only trips
+// when an ANALYZE is held up, typically by a long autovacuum after a bulk delete.
+const (
+	maxPostsChangedSinceAnalyze     = 0.1
+	maxPostsChangedSinceAnalyzeBase = 100
+)
 
 type postsTableStats struct {
 	RelTuples        float64 `db:"reltuples"`
@@ -2725,7 +2729,7 @@ func (st postsTableStats) estimate() (int64, bool) {
 	case st.RelPages == 0:
 		// Analyzed while empty, as migrations do on a fresh install.
 		return 0, st.Pages == 0
-	case float64(st.ModsSinceAnalyze) > maxPostsChangedSinceAnalyze*st.RelTuples:
+	case float64(st.ModsSinceAnalyze) > maxPostsChangedSinceAnalyzeBase+maxPostsChangedSinceAnalyze*st.RelTuples:
 		return 0, false
 	}
 

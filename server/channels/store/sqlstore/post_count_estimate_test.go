@@ -38,8 +38,13 @@ func TestPostsTableStatsEstimate(t *testing.T) {
 			wantCount: 1100,
 			wantKnown: true,
 		},
+		"small table with changes below autovacuum's analyze threshold": {
+			stats:     postsTableStats{RelTuples: 10, RelPages: 1, Pages: 1, ModsSinceAnalyze: 40},
+			wantCount: 10,
+			wantKnown: true,
+		},
 		"too many changes since analyze": {
-			stats: postsTableStats{RelTuples: 1000, RelPages: 10, Pages: 10, ModsSinceAnalyze: 101},
+			stats: postsTableStats{RelTuples: 1000, RelPages: 10, Pages: 10, ModsSinceAnalyze: 201},
 		},
 	} {
 		t.Run(name, func(t *testing.T) {

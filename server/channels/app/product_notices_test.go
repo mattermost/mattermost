@@ -640,8 +640,7 @@ func TestUpdateProductNoticesPostCount(t *testing.T) {
 	mainHelper.Parallel(t)
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_, err := w.Write([]byte("[]"))
-		require.NoError(t, err)
+		_, _ = w.Write([]byte("[]"))
 	}))
 	defer server.Close()
 	th := SetupConfigWithStoreMock(t, func(cfg *model.Config) {
