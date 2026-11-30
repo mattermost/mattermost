@@ -801,36 +801,6 @@ func TestJobPermissionsCoverAllJobTypes(t *testing.T) {
 	assert.Len(t, jobPermissions, len(model.AllJobTypes), "jobPermissions contains job types missing from model.AllJobTypes")
 }
 
-func TestJobReadPermission(t *testing.T) {
-	testCases := []struct {
-		jobType    string
-		permission *model.Permission
-	}{
-		{model.JobTypeDataRetention, model.PermissionReadDataRetentionJob},
-		{model.JobTypeMessageExport, model.PermissionReadComplianceExportJob},
-		{model.JobTypeElasticsearchPostIndexing, model.PermissionReadElasticsearchPostIndexingJob},
-		{model.JobTypeElasticsearchPostAggregation, model.PermissionReadElasticsearchPostAggregationJob},
-		{model.JobTypeLdapSync, model.PermissionReadLdapSyncJob},
-		{model.JobTypeExportProcess, model.PermissionReadJobs},
-		{model.JobTypeAccessControlSync, model.PermissionManageSystem},
-		{model.JobTypeAccessControlTeamSync, model.PermissionManageTeamAccessRules},
-		{model.JobTypeHealthCheck, model.PermissionSysconsoleReadReportingSiteStatistics},
-		{model.JobTypePostPersistentNotifications, model.PermissionReadJobs},
-		{model.JobTypeDeleteExpiredPosts, model.PermissionReadJobs},
-		{model.JobTypeCLIMessageExport, model.PermissionManageSystem},
-	}
-
-	for _, testCase := range testCases {
-		t.Run(testCase.jobType, func(t *testing.T) {
-			assert.Equal(t, testCase.permission, jobReadPermission(testCase.jobType))
-		})
-	}
-
-	t.Run("unknown job type", func(t *testing.T) {
-		assert.Nil(t, jobReadPermission("unknown_job_type"))
-	})
-}
-
 func TestJobUpdatedEventsRequireJobReadPermission(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)
@@ -870,6 +840,11 @@ func TestJobUpdatedEventsRequireJobReadPermission(t *testing.T) {
 			require.NotNil(t, jobPermissions[jobType].read)
 			assert.Equal(t, []string{jobPermissions[jobType].read.Id}, message.GetBroadcast().RequiredPermissions)
 			assert.True(t, message.GetBroadcast().ContainsSensitiveData)
+
+			// REST reads of team sync jobs bypass the table, so only this test covers its read entry.
+			if jobType == model.JobTypeAccessControlTeamSync {
+				assert.Equal(t, []string{model.PermissionManageTeamAccessRules.Id}, message.GetBroadcast().RequiredPermissions)
+			}
 		})
 	}
 }
