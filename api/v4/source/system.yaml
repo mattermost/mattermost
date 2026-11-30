@@ -470,9 +470,8 @@
         body is empty or `null`, the saved server configuration is tested. A
         request body that is not a valid configuration returns 400.
 
-        If `EmailSettings.SMTPPassword` is the masked placeholder returned by
-        the API, the saved password is used, but only when the SMTP server,
-        port and username match the saved ones.
+        A masked `SMTPPassword` is replaced with the saved password only when
+        the SMTP server, port and username are unchanged.
 
         ##### Permissions
 
