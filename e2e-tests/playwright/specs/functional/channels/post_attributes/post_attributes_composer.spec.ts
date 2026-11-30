@@ -1780,3 +1780,87 @@ test('draws every composer chip 22px tall', {tag: '@post_attributes'}, async ({p
         await deleteFields(adminClient, created);
     }
 });
+
+/**
+ * @objective Verify the user menu a multiuser chip opens in the composer opens above the chip
+ * on the first search and the next, stays inside the window and never scrolls the page: the
+ * document has not scrolled, the composer has not moved and the whole menu is on screen.
+ *
+ * @precondition The PostAttributes feature flag is enabled.
+ */
+test(
+    'keeps the multiuser menu above the chip, inside the window and the page still',
+    {tag: '@post_attributes'},
+    async ({pw}) => {
+        await skipIfNoPostAttributesLicense();
+        await pw.ensureFeatureFlag('PostAttributes', true);
+
+        // # Provision a multiuser field and enough people matching "a" to fill the menu
+        const {adminClient, user, team} = await pw.initSetup();
+        const suffix = pw.random.id();
+        const created: PropertyField[] = [];
+
+        try {
+            await purgeFields(adminClient);
+
+            const reviewers = await createField(adminClient, fieldName('reviewers', suffix), {type: 'multiuser'});
+            created.push(reviewers);
+
+            for (let index = 0; index < 10; index++) {
+                const person = await adminClient.createUser(await pw.random.user(`ana${index}`), '', '');
+                await adminClient.addToTeam(team.id, person.id);
+            }
+
+            const {page, channelsPage} = await pw.testBrowser.login(user);
+            await page.setViewportSize({width: 1600, height: 1000});
+            await channelsPage.goto(team.name, 'town-square');
+            await channelsPage.toBeVisible();
+
+            const scope = channelsPage.centerView.postCreate.container;
+
+            const chip = composerChip(scope, reviewers);
+            const menu = page.locator('.UserMultiSelector__menu');
+            const viewport = page.viewportSize()!;
+
+            // Once the results are in, the menu is entirely inside the window and ends at the chip's
+            // top edge: it opened above the chip, where there is room, rather than below it.
+            const expectMenuAboveChip = async () => {
+                await expect(menu).toBeVisible();
+                await expect(page.getByRole('option').first()).toBeVisible();
+
+                const menuBox = await menu.boundingBox();
+                const chipBox = await chip.boundingBox();
+                expect(menuBox!.y).toBeGreaterThanOrEqual(0);
+                expect(menuBox!.y + menuBox!.height).toBeLessThanOrEqual(viewport.height);
+                expect(menuBox!.y + menuBox!.height).toBeLessThanOrEqual(chipBox!.y + 1);
+            };
+
+            // # Stage the field, search for "a" and pick the first match
+            await stageField(page, scope, reviewers);
+            const input = chip.locator('input');
+            await expect(input).toBeFocused();
+            await input.pressSequentially('a');
+
+            // * Verify the first search already opened the menu above the chip
+            await expectMenuAboveChip();
+            await page.keyboard.press('Enter');
+            await expect(composerChip(scope, reviewers)).toBeVisible();
+
+            const before = await scope.boundingBox();
+
+            // # Search for "a" again
+            await input.pressSequentially('a');
+
+            // * Verify the menu is still above the chip
+            await expectMenuAboveChip();
+
+            // * Verify the document did not scroll and the composer did not move
+            const scrollTop = await page.evaluate(() => document.scrollingElement!.scrollTop);
+            expect(scrollTop).toBe(0);
+            const after = await scope.boundingBox();
+            expect(after!.y).toBe(before!.y);
+        } finally {
+            await deleteFields(adminClient, created);
+        }
+    },
+);

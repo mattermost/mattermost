@@ -72,9 +72,16 @@ type Props = MultiSelectProps & SingleSelectProps & {
     // Names the search input for assistive technology, for callers where no
     // visible label sits next to it.
     ariaLabel?: string;
+
+    // Passed to react-select as they are, for a caller whose menu must not open
+    // below the control or scroll the page to fit. Left unset, react-select's
+    // own defaults apply.
+    menuPlacement?: 'auto' | 'top' | 'bottom';
+    menuPosition?: 'absolute' | 'fixed';
+    menuShouldScrollIntoView?: boolean;
 };
 
-export function UserSelector({id, isMulti, className, multiSelectOnChange, multiSelectInitialValue, singleSelectOnChange, singleSelectInitialValue, hasError, placeholder, showDropdownIndicator, searchFunc, enableGroups = false, enableTeams = false, disabled = false, ariaLabel}: Props) {
+export function UserSelector({id, isMulti, className, multiSelectOnChange, multiSelectInitialValue, singleSelectOnChange, singleSelectInitialValue, hasError, placeholder, showDropdownIndicator, searchFunc, enableGroups = false, enableTeams = false, disabled = false, ariaLabel, menuPlacement, menuPosition, menuShouldScrollIntoView}: Props) {
     const dispatch = useDispatch();
     const {formatMessage} = useIntl();
     const initialDataLoaded = useRef<boolean>(false);
@@ -422,8 +429,11 @@ export function UserSelector({id, isMulti, className, multiSelectOnChange, multi
             menuPortalTarget: document.body,
             isDisabled: disabled,
             'aria-label': ariaLabel,
+            menuPlacement,
+            menuPosition,
+            menuShouldScrollIntoView,
         };
-    }, [ariaLabel, className, defaultPlaceholder, disabled, hasError, id, noUsersMessage, placeholder, searchUsers, userLoadingMessage]);
+    }, [ariaLabel, menuPlacement, menuPosition, menuShouldScrollIntoView, className, defaultPlaceholder, disabled, hasError, id, noUsersMessage, placeholder, searchUsers, userLoadingMessage]);
 
     const containerClassName = classNames('UserMultiSelector', {multiSelect: isMulti, singleSelect: !isMulti});
 

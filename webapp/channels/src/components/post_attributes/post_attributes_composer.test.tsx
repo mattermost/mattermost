@@ -25,6 +25,9 @@ type UserSelectorStubProps = {
     id: string;
     isMulti: boolean;
     ariaLabel?: string;
+    menuPlacement?: string;
+    menuPosition?: string;
+    menuShouldScrollIntoView?: boolean;
     singleSelectOnChange?: (userId: string) => void;
     multiSelectInitialValue?: string[];
     multiSelectOnChange?: (userIds: string[]) => void;
@@ -32,8 +35,13 @@ type UserSelectorStubProps = {
 
 jest.mock('components/admin_console/content_flagging/user_multiselector/user_multiselector', () => ({
     __esModule: true,
-    UserSelector: ({id, isMulti, ariaLabel, singleSelectOnChange, multiSelectOnChange, multiSelectInitialValue}: UserSelectorStubProps) => (
-        <div data-testid={`user-selector-${id}`}>
+    UserSelector: ({id, isMulti, ariaLabel, menuPlacement, menuPosition, menuShouldScrollIntoView, singleSelectOnChange, multiSelectOnChange, multiSelectInitialValue}: UserSelectorStubProps) => (
+        <div
+            data-testid={`user-selector-${id}`}
+            data-menu-placement={menuPlacement}
+            data-menu-position={menuPosition}
+            data-menu-should-scroll-into-view={menuShouldScrollIntoView === undefined ? undefined : String(menuShouldScrollIntoView)}
+        >
             <input
                 id={`${id}_input`}
                 role='combobox'
@@ -676,6 +684,17 @@ describe('PostAttributesComposer', () => {
         expect(within(rest).getAllByTestId('multiuser-property')).toHaveLength(1);
         expect(within(rest).getByTestId('multiuser-property')).toHaveTextContent('+ 1 more');
         expect(within(rest).queryByRole('button')).not.toBeInTheDocument();
+    });
+
+    test.each(['user', 'multiuser'])("a %s chip's picker opens its menu above, fixed to the window, without scrolling the page", async (type) => {
+        renderComposer([makeField({type: type as FieldType, attrs: {display_name: 'Owner'}}), spareField()], [{field_id: 'f_spare', value: 'opt_secret'}]);
+
+        await addAttribute('classification');
+
+        const selector = screen.getByTestId('user-selector-postAttributeValueUser-field_1');
+        expect(selector).toHaveAttribute('data-menu-placement', 'top');
+        expect(selector).toHaveAttribute('data-menu-position', 'fixed');
+        expect(selector).toHaveAttribute('data-menu-should-scroll-into-view', 'false');
     });
 
     test('a staged text field that was not just picked rests as a chip and does not take focus', () => {

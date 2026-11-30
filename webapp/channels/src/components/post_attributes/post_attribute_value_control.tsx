@@ -70,13 +70,18 @@ type Props = {
     // Where `OptionMenu`'s menu opens relative to its trigger. The composer's
     // chips sit right above the message box, so it opens them upward rather
     // than over the box and the chip itself; the modal passes nothing and keeps
-    // the menu's own downward placement.
+    // the menu's own downward placement. `UserPicker`'s menu follows the same
+    // rule, see there.
     menuPlacement?: 'above';
 };
 
 // Opens above the trigger, left edges aligned.
 const ABOVE_ANCHOR = {vertical: 'top', horizontal: 'left'} as const;
 const ABOVE_TRANSFORM = {vertical: 'bottom', horizontal: 'left'} as const;
+
+// What `UserPicker` hands react-select to open its menu above the control, as
+// react-select's props.
+const ABOVE_USER_MENU = {menuPlacement: 'top', menuPosition: 'fixed', menuShouldScrollIntoView: false} as const;
 
 /**
  * The control a modal row uses to write one attribute.
@@ -118,6 +123,7 @@ export default function PostAttributeValueControl({field, value, disabled, onCha
                 disabled={disabled}
                 onChange={onChange}
                 autoOpen={autoOpen}
+                menuPlacement={menuPlacement}
             />
         );
 
@@ -376,7 +382,7 @@ function TextInput({field, value, disabled, onChange, autoOpen}: Props) {
  * members. Naming someone in a post attribute is not a claim that they can read
  * the channel, so membership is the wrong constraint.
  */
-function UserPicker({field, value, disabled, onChange, autoOpen}: Props) {
+function UserPicker({field, value, disabled, onChange, autoOpen, menuPlacement}: Props) {
     const {formatMessage} = useIntl();
     const isMulti = field.type === 'multiuser';
 
@@ -498,6 +504,17 @@ function UserPicker({field, value, disabled, onChange, autoOpen}: Props) {
                 // would announce an unlabelled combobox.
                 ariaLabel={getPropertyFieldLabel(field)}
                 showDropdownIndicator={true}
+
+                // In the composer, which sits at the bottom of the window, the
+                // menu would open downward past the window, and react-select
+                // then scrolls the whole page to bring it into view. There it
+                // always opens above, as the option menus do, is placed
+                // against the window so it cannot grow the page, and never
+                // scrolls it. Not `auto`: react-select picks the side while the
+                // async menu only says "Loading...", so the first search opens
+                // below and keeps that once the results make it taller. The
+                // modal keeps react-select's own behaviour.
+                {...(menuPlacement === 'above' ? ABOVE_USER_MENU : undefined)}
                 placeholder={placeholder}
                 singleSelectInitialValue={isMulti ? undefined : shown[0]}
                 singleSelectOnChange={isMulti ? undefined : handleSingleChange}
