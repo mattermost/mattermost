@@ -402,7 +402,7 @@ func TestNotifyNewChannelAdminOfMissingRequiredAttributes(t *testing.T) {
 		th.AddUserToChannel(t, member, channel)
 		field := createMissingAttributesField(t, th, "Program", true, model.PermissionLevelAdmin)
 
-		_, err := th.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(th.Context, channel.Id, member.Id, false, true, true)
+		_, err := th.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(th.Context, channel.Id, member.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 		require.NoError(t, err)
 
 		post := requireOneMissingAttributesPost(t, th, bot.UserId, member.Id)
@@ -447,7 +447,7 @@ func TestNotifyNewChannelAdminOfMissingRequiredAttributes(t *testing.T) {
 		require.Nil(t, appErr)
 
 		// The scheme role update bulk import, membership sync and GM conversion call
-		_, appErr = th.App.UpdateChannelMemberSchemeRoles(th.Context, viaSchemeRoles.Id, member.Id, false, true, true)
+		_, appErr = th.App.UpdateChannelMemberSchemeRoles(th.Context, viaSchemeRoles.Id, member.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 		require.Nil(t, appErr)
 
 		// Bulk import's explicit-role pass
@@ -466,7 +466,7 @@ func TestNotifyNewChannelAdminOfMissingRequiredAttributes(t *testing.T) {
 
 		// A promotion through the REST path afterwards is the only one announced, so the
 		// silence above is not just a slow send.
-		_, err = th.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(th.Context, control.Id, member.Id, false, true, true)
+		_, err = th.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(th.Context, control.Id, member.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 		require.NoError(t, err)
 
 		post := requireOneMissingAttributesPost(t, th, bot.UserId, member.Id)
@@ -480,11 +480,11 @@ func TestNotifyNewChannelAdminOfMissingRequiredAttributes(t *testing.T) {
 		team, member := newAttributesTeamAndMember(t, th)
 		channel := th.CreateChannel(t, team)
 		th.AddUserToChannel(t, member, channel)
-		_, appErr = th.App.UpdateChannelMemberSchemeRoles(th.Context, channel.Id, member.Id, false, true, true)
+		_, appErr = th.App.UpdateChannelMemberSchemeRoles(th.Context, channel.Id, member.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 		require.Nil(t, appErr)
 		createMissingAttributesField(t, th, "Program", true, model.PermissionLevelAdmin)
 
-		_, err := th.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(th.Context, channel.Id, member.Id, false, true, true)
+		_, err := th.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(th.Context, channel.Id, member.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 		require.NoError(t, err)
 		_, err = th.App.UpdateChannelMemberRolesAndNotifyNewAdmin(th.Context, channel.Id, member.Id, model.ChannelUserRoleId+" "+model.ChannelAdminRoleId)
 		require.NoError(t, err)
@@ -499,11 +499,11 @@ func TestNotifyNewChannelAdminOfMissingRequiredAttributes(t *testing.T) {
 		team, member := newAttributesTeamAndMember(t, th)
 		channel := th.CreateChannel(t, team)
 		th.AddUserToChannel(t, member, channel)
-		_, appErr = th.App.UpdateChannelMemberSchemeRoles(th.Context, channel.Id, member.Id, false, true, true)
+		_, appErr = th.App.UpdateChannelMemberSchemeRoles(th.Context, channel.Id, member.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 		require.Nil(t, appErr)
 		createMissingAttributesField(t, th, "Program", true, model.PermissionLevelAdmin)
 
-		_, err := th.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(th.Context, channel.Id, member.Id, false, true, false)
+		_, err := th.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(th.Context, channel.Id, member.Id, &model.SchemeRoles{SchemeUser: true})
 		require.NoError(t, err)
 
 		requireNoMissingAttributesPost(t, th, bot.UserId, member.Id)
@@ -519,7 +519,7 @@ func TestNotifyNewChannelAdminOfMissingRequiredAttributes(t *testing.T) {
 		field := createMissingAttributesField(t, th, "Program", true, model.PermissionLevelAdmin)
 		setChannelPropertyValue(t, th, field.GroupID, field.ID, channel.Id, `"ALPHA"`)
 
-		_, err := th.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(th.Context, channel.Id, member.Id, false, true, true)
+		_, err := th.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(th.Context, channel.Id, member.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 		require.NoError(t, err)
 
 		requireNoMissingAttributesPost(t, th, bot.UserId, member.Id)
@@ -534,7 +534,7 @@ func TestNotifyNewChannelAdminOfMissingRequiredAttributes(t *testing.T) {
 		th.AddUserToChannel(t, member, channel)
 		createMissingAttributesField(t, th, "Program", true, model.PermissionLevelAdmin)
 
-		_, err := th.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(th.Context, channel.Id, member.Id, false, true, true)
+		_, err := th.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(th.Context, channel.Id, member.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 		require.NoError(t, err)
 
 		post := requireOneMissingAttributesPost(t, th, bot.UserId, member.Id)
@@ -567,7 +567,7 @@ func TestNotifyNewChannelAdminOfMissingRequiredAttributes(t *testing.T) {
 			require.NoError(t, err)
 			th.App.Srv().Store().Channel().InvalidateChannel(channel.Id)
 
-			_, err = th.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(th.Context, channel.Id, member.Id, false, true, true)
+			_, err = th.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(th.Context, channel.Id, member.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 			require.NoError(t, err)
 
 			if home {
@@ -589,7 +589,7 @@ func TestNotifyNewChannelAdminOfMissingRequiredAttributes(t *testing.T) {
 		createMissingAttributesField(t, th, "Program", true, model.PermissionLevelAdmin)
 		require.Nil(t, th.App.DeleteChannel(th.Context, channel, th.BasicUser.Id))
 
-		_, err := th.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(th.Context, channel.Id, member.Id, false, true, true)
+		_, err := th.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(th.Context, channel.Id, member.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 		require.NoError(t, err)
 
 		requireNoMissingAttributesPost(t, th, bot.UserId, member.Id)
@@ -606,7 +606,7 @@ func TestNotifyNewChannelAdminOfMissingRequiredAttributes(t *testing.T) {
 		createMissingAttributesField(t, th, "Sysadmin Level", true, model.PermissionLevelSysadmin)
 		createMissingAttributesField(t, th, "Nobody Level", true, model.PermissionLevelNone)
 
-		_, err := th.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(th.Context, channel.Id, member.Id, false, true, true)
+		_, err := th.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(th.Context, channel.Id, member.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 		require.NoError(t, err)
 
 		post := requireOneMissingAttributesPost(t, th, bot.UserId, member.Id)
@@ -626,7 +626,7 @@ func TestNotifyNewChannelAdminOfMissingRequiredAttributes(t *testing.T) {
 		createMissingAttributesField(t, th, "Sysadmin Level", true, model.PermissionLevelSysadmin)
 		createMissingAttributesField(t, th, "Nobody Level", true, model.PermissionLevelNone)
 
-		_, err := th.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(th.Context, channel.Id, member.Id, false, true, true)
+		_, err := th.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(th.Context, channel.Id, member.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 		require.NoError(t, err)
 
 		requireNoMissingAttributesPost(t, th, bot.UserId, member.Id)
@@ -642,7 +642,7 @@ func TestNotifyNewChannelAdminOfMissingRequiredAttributes(t *testing.T) {
 		th.AddUserToChannel(t, th.SystemAdminUser, channel)
 		createMissingAttributesField(t, th, "Sysadmin Level", true, model.PermissionLevelSysadmin)
 
-		_, err := th.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(th.Context, channel.Id, th.SystemAdminUser.Id, false, true, true)
+		_, err := th.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(th.Context, channel.Id, th.SystemAdminUser.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 		require.NoError(t, err)
 
 		post := requireOneMissingAttributesPost(t, th, bot.UserId, th.SystemAdminUser.Id)
@@ -666,7 +666,7 @@ func TestNotifyNewChannelAdminOfMissingRequiredAttributes(t *testing.T) {
 		th.AddUserToChannel(t, member, channel)
 		createMissingAttributesField(t, th, "Admin Level", true, model.PermissionLevelAdmin)
 
-		_, err := th.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(th.Context, channel.Id, member.Id, false, true, true)
+		_, err := th.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(th.Context, channel.Id, member.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 		require.NoError(t, err)
 
 		requireNoMissingAttributesPost(t, th, bot.UserId, member.Id)
@@ -689,7 +689,7 @@ func TestNotifyNewChannelAdminOfMissingRequiredAttributes(t *testing.T) {
 		th.AddUserToChannel(t, member, channel)
 		createMissingAttributesField(t, th, "Member Level", true, model.PermissionLevelMember)
 
-		_, err := th.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(th.Context, channel.Id, member.Id, false, true, true)
+		_, err := th.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(th.Context, channel.Id, member.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 		require.NoError(t, err)
 
 		requireNoMissingAttributesPost(t, th, bot.UserId, member.Id)
@@ -1019,7 +1019,7 @@ func TestNotifyNewChannelAdminOfMissingRequiredAttributes(t *testing.T) {
 		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
 
 		th.App.NotifyNewChannelAdminOfMissingRequiredAttributes(th.Context, member.Id, []*model.Channel{channel})
-		_, err := th.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(th.Context, channel.Id, member.Id, false, true, true)
+		_, err := th.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(th.Context, channel.Id, member.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 		require.NoError(t, err)
 
 		requireNoMissingAttributesPost(t, th, bot.UserId, member.Id)
@@ -1051,7 +1051,7 @@ func TestNotifyNewChannelAdminOfMissingRequiredAttributes(t *testing.T) {
 		member := th.CreateUser(t)
 		th.LinkUserToTeam(t, member, team)
 		th.AddUserToChannel(t, member, channel)
-		_, err = th.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(th.Context, channel.Id, member.Id, false, true, true)
+		_, err = th.App.UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(th.Context, channel.Id, member.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 		require.NoError(t, err)
 
 		assert.NotPanics(t, func() {

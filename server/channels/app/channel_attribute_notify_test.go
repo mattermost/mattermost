@@ -55,7 +55,7 @@ func dmPostsFromBotToUser(t *testing.T, th *TestHelper, botUserID, userID string
 func newChannelNoAdmin(t *testing.T, th *TestHelper, team *model.Team) *model.Channel {
 	t.Helper()
 	c := th.CreateChannel(t, team)
-	_, appErr := th.App.UpdateChannelMemberSchemeRoles(th.Context, c.Id, th.BasicUser.Id, false, true, false)
+	_, appErr := th.App.UpdateChannelMemberSchemeRoles(th.Context, c.Id, th.BasicUser.Id, &model.SchemeRoles{SchemeUser: true})
 	require.Nil(t, appErr)
 	return c
 }
@@ -99,7 +99,7 @@ func TestNotifyChannelAdminsOfMissingAttribute(t *testing.T) {
 		for range 3 {
 			c := newChannelNoAdmin(t, th, team)
 			th.AddUserToChannel(t, admin, c)
-			_, appErr = th.App.UpdateChannelMemberSchemeRoles(th.Context, c.Id, admin.Id, false, true, true)
+			_, appErr = th.App.UpdateChannelMemberSchemeRoles(th.Context, c.Id, admin.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 			require.Nil(t, appErr)
 			channels = append(channels, c)
 		}
@@ -147,7 +147,7 @@ func TestNotifyChannelAdminsOfMissingAttribute(t *testing.T) {
 		th.LinkUserToTeam(t, multiAdmin, team)
 		makeAdmin := func(user *model.User, c *model.Channel) {
 			th.AddUserToChannel(t, user, c)
-			_, promoteErr := th.App.UpdateChannelMemberSchemeRoles(th.Context, c.Id, user.Id, false, true, true)
+			_, promoteErr := th.App.UpdateChannelMemberSchemeRoles(th.Context, c.Id, user.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 			require.Nil(t, promoteErr)
 		}
 		makeAdmin(soleAdmin, newChannelNoAdmin(t, th, team))
@@ -203,7 +203,7 @@ func TestNotifyChannelAdminsOfMissingAttribute(t *testing.T) {
 		th.LinkUserToTeam(t, admin, team)
 		compliant := newChannelNoAdmin(t, th, team)
 		th.AddUserToChannel(t, admin, compliant)
-		_, appErr = th.App.UpdateChannelMemberSchemeRoles(th.Context, compliant.Id, admin.Id, false, true, true)
+		_, appErr = th.App.UpdateChannelMemberSchemeRoles(th.Context, compliant.Id, admin.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 		require.Nil(t, appErr)
 		setChannelPropertyValue(t, th, groupID, field.ID, compliant.Id, `"set"`)
 
@@ -238,7 +238,7 @@ func TestNotifyChannelAdminsOfMissingAttribute(t *testing.T) {
 
 		c := newChannelNoAdmin(t, th, team)
 		th.AddUserToChannel(t, deactivated, c)
-		_, appErr = th.App.UpdateChannelMemberSchemeRoles(th.Context, c.Id, deactivated.Id, false, true, true)
+		_, appErr = th.App.UpdateChannelMemberSchemeRoles(th.Context, c.Id, deactivated.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 		require.Nil(t, appErr)
 
 		_, notifyErr := th.App.NotifyChannelAdminsOfMissingAttribute(th.Context, groupID, field)
@@ -266,7 +266,7 @@ func TestNotifyChannelAdminsOfMissingAttribute(t *testing.T) {
 		th.LinkUserToTeam(t, admin, team)
 		c := newChannelNoAdmin(t, th, team)
 		th.AddUserToChannel(t, admin, c)
-		_, appErr = th.App.UpdateChannelMemberSchemeRoles(th.Context, c.Id, admin.Id, false, true, true)
+		_, appErr = th.App.UpdateChannelMemberSchemeRoles(th.Context, c.Id, admin.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 		require.Nil(t, appErr)
 
 		_, notifyErr := th.App.NotifyChannelAdminsOfMissingAttribute(th.Context, groupID, field)

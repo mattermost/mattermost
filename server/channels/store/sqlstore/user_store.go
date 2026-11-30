@@ -748,11 +748,13 @@ func applyMultiRoleFilters(query sq.SelectBuilder, systemRoles []string, teamRol
 		for _, channelRole := range channelRoles {
 			switch channelRole {
 			case model.ChannelAdminRoleId:
-				sqOr = append(sqOr, sq.And{sq.Eq{"cm.SchemeAdmin": true}, sq.NotILike{"Users.Roles": wildcardSearchTerm(model.SystemAdminRoleId)}})
+				sqOr = append(sqOr, sq.And{sq.Eq{"cm.SchemeAdmin": true}, sq.Expr("cm.SchemeReadOnly IS NOT TRUE"), sq.NotILike{"Users.Roles": wildcardSearchTerm(model.SystemAdminRoleId)}})
 			case model.ChannelUserRoleId:
-				sqOr = append(sqOr, sq.And{sq.Eq{"cm.SchemeUser": true}, sq.Eq{"cm.SchemeAdmin": false}, sq.NotILike{"Users.Roles": wildcardSearchTerm(model.SystemAdminRoleId)}})
+				sqOr = append(sqOr, sq.And{sq.Eq{"cm.SchemeUser": true}, sq.Eq{"cm.SchemeAdmin": false}, sq.Expr("cm.SchemeReadOnly IS NOT TRUE"), sq.NotILike{"Users.Roles": wildcardSearchTerm(model.SystemAdminRoleId)}})
 			case model.ChannelGuestRoleId:
 				sqOr = append(sqOr, sq.Eq{"cm.SchemeGuest": true})
+			case model.ChannelReadOnlyRoleId:
+				sqOr = append(sqOr, sq.Eq{"cm.SchemeReadOnly": true})
 			}
 		}
 	}

@@ -242,6 +242,23 @@ components:
           type: string
         roles:
           type: string
+        scheme_guest:
+          description: Whether the member is a guest in the channel.
+          type: boolean
+        scheme_user:
+          description: Whether the member holds the channel scheme's user role.
+          type: boolean
+        scheme_admin:
+          description: Whether the member is a channel admin.
+          type: boolean
+        scheme_read_only:
+          description: >-
+            Whether the member is read-only in the channel. A read-only member
+            can read the channel and leave it but cannot post, react, upload,
+            edit, delete or manage the channel. The member's `roles` contain
+            `channel_read_only` instead of `channel_user` or `channel_guest`,
+            and `scheme_admin` is always `false`.
+          type: boolean
         last_viewed_at:
           description: >-
             The time in milliseconds the channel was last viewed by the user.

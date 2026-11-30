@@ -6217,3 +6217,37 @@ func TestPluginAPICreatePostWithPropertyValues(t *testing.T) {
 		assert.Empty(t, posts.savedIDs)
 	})
 }
+
+func TestPluginAPIUpdateChannelMemberRolesReadOnly(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.ReadOnlyChannelMembers = true
+	}).InitBasic(t)
+	th.AddUserToChannel(t, th.BasicUser2, th.BasicChannel)
+	api := th.SetupPluginAPI()
+
+	member, appErr := api.UpdateChannelMemberRoles(th.BasicChannel.Id, th.BasicUser2.Id, "channel_user channel_read_only")
+	require.Nil(t, appErr)
+	assert.True(t, member.SchemeReadOnly)
+	assert.True(t, member.SchemeUser)
+	assert.Equal(t, model.ChannelReadOnlyRoleId, member.Roles)
+	assert.Empty(t, member.ExplicitRoles)
+
+	stored, appErr := api.GetChannelMember(th.BasicChannel.Id, th.BasicUser2.Id)
+	require.Nil(t, appErr)
+	assert.True(t, stored.SchemeReadOnly)
+
+	member, appErr = api.UpdateChannelMemberRoles(th.BasicChannel.Id, th.BasicUser2.Id, "channel_user")
+	require.Nil(t, appErr)
+	assert.False(t, member.SchemeReadOnly)
+	assert.Equal(t, model.ChannelUserRoleId, member.Roles)
+
+	stored, appErr = api.GetChannelMember(th.BasicChannel.Id, th.BasicUser2.Id)
+	require.Nil(t, appErr)
+	assert.False(t, stored.SchemeReadOnly)
+
+	_, appErr = api.UpdateChannelMemberRoles(th.BasicChannel.Id, th.BasicUser2.Id, "channel_admin channel_read_only")
+	require.NotNil(t, appErr)
+	assert.Equal(t, "api.channel.update_channel_member_roles.read_only_and_admin.app_error", appErr.Id)
+}

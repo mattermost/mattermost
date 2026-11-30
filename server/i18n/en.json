@@ -1000,6 +1000,21 @@
     "description": "API error returned when a member role update assigns both the guest and regular user roles at once, which is invalid."
   },
   {
+    "id": "api.channel.update_channel_member_roles.read_only_and_admin.app_error",
+    "translation": "Invalid channel member update: A channel member cannot be both read-only and a channel admin.",
+    "description": "API error (400) returned when a channel member role update asks for the read-only role together with the channel admin role. Shown to a channel admin as the reason the change was rejected."
+  },
+  {
+    "id": "api.channel.update_channel_member_roles.read_only_direct.app_error",
+    "translation": "Invalid channel member update: Members of direct and group messages cannot be made read-only.",
+    "description": "API error (400) returned when a channel admin tries to make a member read-only in a direct or group message channel, where read-only members are not supported."
+  },
+  {
+    "id": "api.channel.update_channel_member_roles.read_only_disabled.app_error",
+    "translation": "Invalid channel member update: Read-only channel members are not enabled on this server.",
+    "description": "API error (403) returned when a channel admin tries to make a member read-only while the read-only channel members feature is turned off on the server."
+  },
+  {
     "id": "api.channel.update_channel_member_roles.scheme_role.app_error",
     "translation": "The provided role is managed by a Scheme and therefore cannot be applied directly to a Channel Member.",
     "description": "API error returned when trying to assign a scheme-managed role directly to a channel member; 'Scheme' is the Mattermost permissions scheme feature."
@@ -4771,6 +4786,11 @@
     "id": "api.roles.patch_roles.not_allowed_permission.error",
     "translation": "One or more of the following permissions that you are trying to add or remove is not allowed",
     "description": "API error when a role update tries to grant or revoke a permission that cannot be changed through this endpoint; shown to system admins."
+  },
+  {
+    "id": "api.roles.patch_roles.read_only_role.app_error",
+    "translation": "The read-only channel role is built in and cannot be modified.",
+    "description": "API error (403) returned to a system admin who tries to change the permissions of the built-in read-only channel member role, which is fixed."
   },
   {
     "id": "api.saml.invalid_email_token.app_error",

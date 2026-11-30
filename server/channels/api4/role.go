@@ -151,6 +151,11 @@ func patchRole(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec.AddEventPriorState(oldRole)
 	auditRec.AddEventObjectType("role")
 
+	if oldRole.Name == model.ChannelReadOnlyRoleId {
+		c.Err = model.NewAppError("Api4.PatchRoles", "api.roles.patch_roles.read_only_role.app_error", nil, "", http.StatusForbidden)
+		return
+	}
+
 	// manage_system permission is required to patch system_admin and other protected system roles.
 	requiredPermission := model.PermissionSysconsoleWriteUserManagementPermissions
 	specialProtectedSystemRoles := append(append([]string{}, model.NewSystemRoleIDs...), model.SystemAdminRoleId, model.SystemUserRoleId, model.SystemGuestRoleId)

@@ -9758,3 +9758,405 @@ func TestPatchChannelManagedCategory(t *testing.T) {
 		assert.False(t, exists, "managed category should be cleared")
 	})
 }
+
+func allowFeatureFlagChanges(t *testing.T, th *TestHelper) {
+	t.Helper()
+	th.ConfigStore.SetReadOnlyFF(false)
+	t.Cleanup(func() { th.ConfigStore.SetReadOnlyFF(true) })
+}
+
+func setReadOnlyChannelMembersFlag(th *TestHelper, enabled bool) {
+	th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.ReadOnlyChannelMembers = enabled })
+}
+
+func TestUpdateChannelMemberSchemeRolesReadOnly(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	allowFeatureFlagChanges(t, th)
+	client := th.SystemAdminClient
+
+	newChannelWithMember := func(t *testing.T) (*model.Channel, *model.User) {
+		t.Helper()
+		channel := th.CreatePublicChannel(t)
+		user := th.CreateUser(t)
+		th.LinkUserToTeam(t, user, th.BasicTeam)
+		th.AddUserToChannel(t, user, channel)
+		return channel, user
+	}
+
+	getMember := func(t *testing.T, channelID, userID string) *model.ChannelMember {
+		t.Helper()
+		member, _, err := client.GetChannelMember(context.Background(), channelID, userID, "")
+		require.NoError(t, err)
+		return member
+	}
+
+	t.Run("set and clear read-only", func(t *testing.T) {
+		setReadOnlyChannelMembersFlag(th, true)
+		channel, user := newChannelWithMember(t)
+
+		_, err := client.UpdateChannelMemberSchemeRoles(context.Background(), channel.Id, user.Id, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: new(true)})
+		require.NoError(t, err)
+
+		member := getMember(t, channel.Id, user.Id)
+		assert.True(t, member.SchemeReadOnly)
+		assert.True(t, member.SchemeUser)
+		assert.False(t, member.SchemeAdmin)
+		assert.False(t, member.SchemeGuest)
+		assert.Equal(t, model.ChannelReadOnlyRoleId, member.Roles)
+		assert.Empty(t, member.ExplicitRoles)
+
+		_, err = client.UpdateChannelMemberSchemeRoles(context.Background(), channel.Id, user.Id, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: new(false)})
+		require.NoError(t, err)
+
+		member = getMember(t, channel.Id, user.Id)
+		assert.False(t, member.SchemeReadOnly)
+		assert.True(t, member.SchemeUser)
+		assert.Equal(t, model.ChannelUserRoleId, member.Roles)
+	})
+
+	t.Run("omitting scheme_read_only keeps the current value", func(t *testing.T) {
+		setReadOnlyChannelMembersFlag(th, true)
+		channel, user := newChannelWithMember(t)
+
+		_, err := client.UpdateChannelMemberSchemeRoles(context.Background(), channel.Id, user.Id, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: new(true)})
+		require.NoError(t, err)
+
+		_, err = client.UpdateChannelMemberSchemeRoles(context.Background(), channel.Id, user.Id, &model.SchemeRoles{SchemeUser: true})
+		require.NoError(t, err)
+		assert.True(t, getMember(t, channel.Id, user.Id).SchemeReadOnly)
+
+		_, err = client.UpdateChannelMemberSchemeRoles(context.Background(), channel.Id, user.Id, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: new(false)})
+		require.NoError(t, err)
+
+		_, err = client.UpdateChannelMemberSchemeRoles(context.Background(), channel.Id, user.Id, &model.SchemeRoles{SchemeUser: true})
+		require.NoError(t, err)
+		assert.False(t, getMember(t, channel.Id, user.Id).SchemeReadOnly)
+	})
+
+	t.Run("feature flag off rejects setting but allows clearing", func(t *testing.T) {
+		setReadOnlyChannelMembersFlag(th, false)
+		channel, user := newChannelWithMember(t)
+
+		resp, err := client.UpdateChannelMemberSchemeRoles(context.Background(), channel.Id, user.Id, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: new(true)})
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+		assert.False(t, getMember(t, channel.Id, user.Id).SchemeReadOnly)
+
+		setReadOnlyChannelMembersFlag(th, true)
+		_, err = client.UpdateChannelMemberSchemeRoles(context.Background(), channel.Id, user.Id, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: new(true)})
+		require.NoError(t, err)
+
+		setReadOnlyChannelMembersFlag(th, false)
+		_, err = client.UpdateChannelMemberSchemeRoles(context.Background(), channel.Id, user.Id, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: new(false)})
+		require.NoError(t, err)
+		member := getMember(t, channel.Id, user.Id)
+		assert.False(t, member.SchemeReadOnly)
+		assert.Equal(t, model.ChannelUserRoleId, member.Roles)
+	})
+
+	t.Run("read-only and admin together is rejected", func(t *testing.T) {
+		setReadOnlyChannelMembersFlag(th, true)
+		channel, user := newChannelWithMember(t)
+
+		resp, err := client.UpdateChannelMemberSchemeRoles(context.Background(), channel.Id, user.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true, SchemeReadOnly: new(true)})
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+
+		member := getMember(t, channel.Id, user.Id)
+		assert.False(t, member.SchemeReadOnly)
+		assert.False(t, member.SchemeAdmin)
+	})
+
+	t.Run("promoting a read-only member to admin clears read-only", func(t *testing.T) {
+		setReadOnlyChannelMembersFlag(th, true)
+		channel, user := newChannelWithMember(t)
+
+		_, err := client.UpdateChannelMemberSchemeRoles(context.Background(), channel.Id, user.Id, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: new(true)})
+		require.NoError(t, err)
+
+		_, err = client.UpdateChannelMemberSchemeRoles(context.Background(), channel.Id, user.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
+		require.NoError(t, err)
+
+		member := getMember(t, channel.Id, user.Id)
+		assert.False(t, member.SchemeReadOnly)
+		assert.True(t, member.SchemeAdmin)
+		assert.Contains(t, strings.Fields(member.Roles), model.ChannelAdminRoleId)
+		assert.NotContains(t, strings.Fields(member.Roles), model.ChannelReadOnlyRoleId)
+	})
+
+	t.Run("demoting an admin to read-only drops the admin role", func(t *testing.T) {
+		setReadOnlyChannelMembersFlag(th, true)
+		channel, user := newChannelWithMember(t)
+
+		_, err := client.UpdateChannelMemberSchemeRoles(context.Background(), channel.Id, user.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
+		require.NoError(t, err)
+
+		_, err = client.UpdateChannelMemberSchemeRoles(context.Background(), channel.Id, user.Id, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: new(true)})
+		require.NoError(t, err)
+
+		member := getMember(t, channel.Id, user.Id)
+		assert.True(t, member.SchemeReadOnly)
+		assert.False(t, member.SchemeAdmin)
+		assert.Equal(t, model.ChannelReadOnlyRoleId, member.Roles)
+	})
+
+	t.Run("direct and group channels are rejected", func(t *testing.T) {
+		setReadOnlyChannelMembersFlag(th, true)
+
+		dm, _, err := th.Client.CreateDirectChannel(context.Background(), th.BasicUser.Id, th.BasicUser2.Id)
+		require.NoError(t, err)
+		resp, err := client.UpdateChannelMemberSchemeRoles(context.Background(), dm.Id, th.BasicUser2.Id, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: new(true)})
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+
+		user3 := th.CreateUser(t)
+		gm, _, err := th.Client.CreateGroupChannel(context.Background(), []string{th.BasicUser.Id, th.BasicUser2.Id, user3.Id})
+		require.NoError(t, err)
+		resp, err = client.UpdateChannelMemberSchemeRoles(context.Background(), gm.Id, user3.Id, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: new(true)})
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		assert.False(t, getMember(t, gm.Id, user3.Id).SchemeReadOnly)
+	})
+
+	t.Run("guests can only be toggled read-only", func(t *testing.T) {
+		setReadOnlyChannelMembersFlag(th, true)
+		enableGuestAccounts := *th.App.Config().GuestAccountsSettings.Enable
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.GuestAccountsSettings.Enable = true })
+		th.App.Srv().SetLicense(model.NewTestLicense())
+		defer func() {
+			th.App.UpdateConfig(func(cfg *model.Config) { *cfg.GuestAccountsSettings.Enable = enableGuestAccounts })
+			require.Nil(t, th.App.Srv().RemoveLicense())
+		}()
+
+		guest, _ := th.CreateGuestAndClient(t)
+		channel := th.CreatePublicChannel(t)
+		th.AddUserToChannel(t, guest, channel)
+
+		_, err := client.UpdateChannelMemberSchemeRoles(context.Background(), channel.Id, guest.Id, &model.SchemeRoles{SchemeReadOnly: new(true)})
+		require.NoError(t, err)
+
+		member := getMember(t, channel.Id, guest.Id)
+		assert.True(t, member.SchemeReadOnly)
+		assert.True(t, member.SchemeGuest)
+		assert.False(t, member.SchemeUser)
+		assert.False(t, member.SchemeAdmin)
+		assert.Equal(t, model.ChannelReadOnlyRoleId, member.Roles)
+
+		_, err = client.UpdateChannelMemberSchemeRoles(context.Background(), channel.Id, guest.Id, &model.SchemeRoles{SchemeGuest: true, SchemeReadOnly: new(false)})
+		require.NoError(t, err)
+		member = getMember(t, channel.Id, guest.Id)
+		assert.False(t, member.SchemeReadOnly)
+		assert.True(t, member.SchemeGuest)
+		assert.Equal(t, model.ChannelGuestRoleId, member.Roles)
+
+		for name, roles := range map[string]*model.SchemeRoles{
+			"user without read-only":           {SchemeUser: true},
+			"user with read-only":              {SchemeUser: true, SchemeReadOnly: new(true)},
+			"user with read-only cleared":      {SchemeUser: true, SchemeReadOnly: new(false)},
+			"admin with read-only":             {SchemeAdmin: true, SchemeReadOnly: new(true)},
+			"admin with read-only cleared":     {SchemeAdmin: true, SchemeReadOnly: new(false)},
+			"nothing without read-only":        {},
+			"guest only without read-only":     {SchemeGuest: true},
+			"admin only without read-only":     {SchemeAdmin: true},
+			"user and admin without read-only": {SchemeUser: true, SchemeAdmin: true},
+		} {
+			resp, err := client.UpdateChannelMemberSchemeRoles(context.Background(), channel.Id, guest.Id, roles)
+			require.Error(t, err, name)
+			CheckBadRequestStatus(t, resp)
+		}
+
+		member = getMember(t, channel.Id, guest.Id)
+		assert.False(t, member.SchemeReadOnly)
+		assert.True(t, member.SchemeGuest)
+		assert.False(t, member.SchemeUser)
+		assert.False(t, member.SchemeAdmin)
+	})
+
+	t.Run("requires manage_channel_roles", func(t *testing.T) {
+		setReadOnlyChannelMembersFlag(th, true)
+		channel, user := newChannelWithMember(t)
+		other := th.CreateUser(t)
+		th.LinkUserToTeam(t, other, th.BasicTeam)
+		th.AddUserToChannel(t, other, channel)
+
+		otherClient := th.CreateClient()
+		_, _, err := otherClient.Login(context.Background(), other.Email, other.Password)
+		require.NoError(t, err)
+
+		resp, err := otherClient.UpdateChannelMemberSchemeRoles(context.Background(), channel.Id, user.Id, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: new(true)})
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+		assert.False(t, getMember(t, channel.Id, user.Id).SchemeReadOnly)
+	})
+}
+
+func TestReadOnlyChannelMember(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	allowFeatureFlagChanges(t, th)
+	setReadOnlyChannelMembersFlag(th, true)
+
+	setReadOnly := func(t *testing.T, channelID string, user *model.User, readOnly bool, guest bool) {
+		t.Helper()
+		roles := &model.SchemeRoles{SchemeUser: !guest, SchemeReadOnly: &readOnly}
+		_, err := th.SystemAdminClient.UpdateChannelMemberSchemeRoles(context.Background(), channelID, user.Id, roles)
+		require.NoError(t, err)
+	}
+
+	newMemberClient := func(t *testing.T, channel *model.Channel) (*model.User, *model.Client4) {
+		t.Helper()
+		user := th.CreateUser(t)
+		th.LinkUserToTeam(t, user, th.BasicTeam)
+		th.AddUserToChannel(t, user, channel)
+		client := th.CreateClient()
+		_, _, err := client.Login(context.Background(), user.Email, user.Password)
+		require.NoError(t, err)
+		return user, client
+	}
+
+	t.Run("regular member", func(t *testing.T) {
+		channel := th.CreatePublicChannel(t)
+		user, client := newMemberClient(t, channel)
+
+		rootPost, _, err := th.Client.CreatePost(context.Background(), &model.Post{ChannelId: channel.Id, Message: "root " + model.NewId()})
+		require.NoError(t, err)
+		ownPost, _, err := client.CreatePost(context.Background(), &model.Post{ChannelId: channel.Id, Message: "own " + model.NewId()})
+		require.NoError(t, err)
+
+		setReadOnly(t, channel.Id, user, true, false)
+
+		_, resp, err := client.CreatePost(context.Background(), &model.Post{ChannelId: channel.Id, Message: "root post"})
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		_, resp, err = client.CreatePost(context.Background(), &model.Post{ChannelId: channel.Id, RootId: rootPost.Id, Message: "reply"})
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		_, resp, err = client.SaveReaction(context.Background(), &model.Reaction{UserId: user.Id, PostId: rootPost.Id, EmojiName: "smile"})
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		_, resp, err = client.UploadFile(context.Background(), []byte("read-only upload"), channel.Id, "readonly.txt")
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		edited := "edited"
+		_, resp, err = client.PatchPost(context.Background(), ownPost.Id, &model.PostPatch{Message: &edited})
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		_, resp, err = client.UpdatePost(context.Background(), ownPost.Id, &model.Post{Id: ownPost.Id, ChannelId: channel.Id, Message: edited})
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		resp, err = client.DeletePost(context.Background(), ownPost.Id)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		_, resp, err = client.ExecuteCommand(context.Background(), channel.Id, "/echo hi")
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		posts, resp, err := client.GetPostsForChannel(context.Background(), channel.Id, 0, 60, "", false, false)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.Contains(t, posts.Posts, ownPost.Id)
+		assert.Contains(t, posts.Posts, rootPost.Id)
+
+		_, resp, err = client.GetChannel(context.Background(), channel.Id)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		_, resp, err = client.ViewChannel(context.Background(), user.Id, &model.ChannelView{ChannelId: channel.Id})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		storedPost, appErr := th.App.GetSinglePost(th.Context, ownPost.Id, false)
+		require.Nil(t, appErr)
+		assert.Equal(t, ownPost.Message, storedPost.Message)
+		assert.Zero(t, storedPost.DeleteAt)
+
+		setReadOnly(t, channel.Id, user, false, false)
+
+		created, _, err := client.CreatePost(context.Background(), &model.Post{ChannelId: channel.Id, Message: "back to normal"})
+		require.NoError(t, err)
+		require.NotEmpty(t, created.Id)
+
+		_, _, err = client.CreatePost(context.Background(), &model.Post{ChannelId: channel.Id, RootId: rootPost.Id, Message: "reply works again"})
+		require.NoError(t, err)
+
+		_, _, err = client.SaveReaction(context.Background(), &model.Reaction{UserId: user.Id, PostId: rootPost.Id, EmojiName: "smile"})
+		require.NoError(t, err)
+
+		_, _, err = client.PatchPost(context.Background(), ownPost.Id, &model.PostPatch{Message: &edited})
+		require.NoError(t, err)
+	})
+
+	t.Run("read-only member can leave the channel", func(t *testing.T) {
+		channel := th.CreatePublicChannel(t)
+		user, client := newMemberClient(t, channel)
+		setReadOnly(t, channel.Id, user, true, false)
+
+		resp, err := client.RemoveUserFromChannel(context.Background(), channel.Id, user.Id)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		_, resp, err = th.SystemAdminClient.GetChannelMember(context.Background(), channel.Id, user.Id, "")
+		require.Error(t, err)
+		CheckNotFoundStatus(t, resp)
+	})
+
+	t.Run("read-only member cannot manage the channel", func(t *testing.T) {
+		channel := th.CreatePublicChannel(t)
+		user, client := newMemberClient(t, channel)
+		other := th.CreateUser(t)
+		th.LinkUserToTeam(t, other, th.BasicTeam)
+		setReadOnly(t, channel.Id, user, true, false)
+
+		_, resp, err := client.AddChannelMember(context.Background(), channel.Id, other.Id)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		name := "renamed-" + model.NewId()
+		_, resp, err = client.PatchChannel(context.Background(), channel.Id, &model.ChannelPatch{DisplayName: &name})
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		resp, err = client.DeleteChannel(context.Background(), channel.Id)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+	})
+
+	t.Run("guest", func(t *testing.T) {
+		enableGuestAccounts := *th.App.Config().GuestAccountsSettings.Enable
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.GuestAccountsSettings.Enable = true })
+		th.App.Srv().SetLicense(model.NewTestLicense())
+		defer func() {
+			th.App.UpdateConfig(func(cfg *model.Config) { *cfg.GuestAccountsSettings.Enable = enableGuestAccounts })
+			require.Nil(t, th.App.Srv().RemoveLicense())
+		}()
+
+		guest, guestClient := th.CreateGuestAndClient(t)
+		channel := th.BasicChannel
+
+		_, _, err := guestClient.CreatePost(context.Background(), &model.Post{ChannelId: channel.Id, Message: "guest before " + model.NewId()})
+		require.NoError(t, err)
+
+		setReadOnly(t, channel.Id, guest, true, true)
+
+		_, resp, err := guestClient.CreatePost(context.Background(), &model.Post{ChannelId: channel.Id, Message: "guest while read-only"})
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		_, resp, err = guestClient.GetPostsForChannel(context.Background(), channel.Id, 0, 60, "", false, false)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		setReadOnly(t, channel.Id, guest, false, true)
+
+		_, _, err = guestClient.CreatePost(context.Background(), &model.Post{ChannelId: channel.Id, Message: "guest after " + model.NewId()})
+		require.NoError(t, err)
+	})
+}

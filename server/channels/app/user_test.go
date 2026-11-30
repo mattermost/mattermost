@@ -2901,7 +2901,7 @@ func TestDemoteUserToGuest(t *testing.T) {
 		channel := th.CreateChannel(t, team)
 
 		th.AddUserToChannel(t, user, channel)
-		_, appErr = th.App.UpdateChannelMemberSchemeRoles(th.Context, channel.Id, user.Id, false, true, true)
+		_, appErr = th.App.UpdateChannelMemberSchemeRoles(th.Context, channel.Id, user.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 		require.Nil(t, appErr)
 
 		channelMember, err := th.App.GetChannelMember(th.Context, channel.Id, user.Id)

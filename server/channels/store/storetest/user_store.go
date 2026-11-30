@@ -65,6 +65,7 @@ func TestUserStore(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore) {
 	t.Run("GetProfilesInChannel", func(t *testing.T) { testUserStoreGetProfilesInChannel(t, rctx, ss) })
 	t.Run("GetProfilesInChannelByStatus", func(t *testing.T) { testUserStoreGetProfilesInChannelByStatus(t, rctx, ss, s) })
 	t.Run("GetProfilesInChannelByAdmin", func(t *testing.T) { testUserStoreGetProfilesInChannelByAdmin(t, rctx, ss, s) })
+	t.Run("ChannelRolesReadOnlyFilter", func(t *testing.T) { testUserStoreChannelRolesReadOnlyFilter(t, rctx, ss, s) })
 	t.Run("GetProfilesWithoutTeam", func(t *testing.T) { testUserStoreGetProfilesWithoutTeam(t, rctx, ss) })
 	t.Run("GetAllProfilesInChannel", func(t *testing.T) { testUserStoreGetAllProfilesInChannel(t, rctx, ss) })
 	t.Run("GetProfilesNotInChannel", func(t *testing.T) { testUserStoreGetProfilesNotInChannel(t, rctx, ss) })
@@ -1256,6 +1257,107 @@ func testUserStoreGetProfilesInChannel(t *testing.T, rctx request.CTX, ss store.
 		require.NoError(t, err)
 		assert.Equal(t, user2Admin.Id, users[0].Id)
 	})
+}
+
+func testUserStoreChannelRolesReadOnlyFilter(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore) {
+	teamID := model.NewId()
+
+	newUser := func(prefix string) *model.User {
+		u, err := ss.User().Save(rctx, &model.User{
+			Email:    MakeEmail(),
+			Username: prefix + model.NewId(),
+		})
+		require.NoError(t, err)
+		t.Cleanup(func() { require.NoError(t, ss.User().PermanentDelete(rctx, u.Id)) })
+		return u
+	}
+
+	channel, err := ss.Channel().Save(rctx, &model.Channel{
+		TeamId:      teamID,
+		DisplayName: "Read-only filter",
+		Name:        "read-only-filter-" + model.NewId(),
+		Type:        model.ChannelTypeOpen,
+	}, -1)
+	require.NoError(t, err)
+
+	addMember := func(u *model.User, member model.ChannelMember) {
+		member.ChannelId = channel.Id
+		member.UserId = u.Id
+		member.NotifyProps = model.GetDefaultChannelNotifyProps()
+		_, saveErr := ss.Channel().SaveMember(rctx, &member)
+		require.NoError(t, saveErr)
+	}
+
+	admin := newUser("rofadmin")
+	addMember(admin, model.ChannelMember{SchemeUser: true, SchemeAdmin: true})
+	member := newUser("rofmember")
+	addMember(member, model.ChannelMember{SchemeUser: true})
+	readOnly := newUser("rofreadonly")
+	addMember(readOnly, model.ChannelMember{SchemeUser: true, SchemeReadOnly: true})
+	guest := newUser("rofguest")
+	addMember(guest, model.ChannelMember{SchemeGuest: true})
+	readOnlyGuest := newUser("rofroguest")
+	addMember(readOnlyGuest, model.ChannelMember{SchemeGuest: true, SchemeReadOnly: true})
+
+	// The store never writes read-only together with admin, but a row can still carry both.
+	staleAdmin := newUser("rofstale")
+	addMember(staleAdmin, model.ChannelMember{SchemeUser: true, SchemeReadOnly: true})
+	_, execErr := s.GetMaster().Exec(`UPDATE ChannelMembers SET SchemeAdmin = true WHERE ChannelId = $1 AND UserId = $2`, channel.Id, staleAdmin.Id)
+	require.NoError(t, execErr)
+
+	ids := func(users ...*model.User) []string {
+		result := make([]string, 0, len(users))
+		for _, u := range users {
+			result = append(result, u.Id)
+		}
+		slices.Sort(result)
+		return result
+	}
+
+	testCases := []struct {
+		name     string
+		roles    []string
+		expected []string
+	}{
+		{"read-only", []string{model.ChannelReadOnlyRoleId}, ids(readOnly, readOnlyGuest, staleAdmin)},
+		{"user excludes read-only", []string{model.ChannelUserRoleId}, ids(member)},
+		{"admin excludes read-only", []string{model.ChannelAdminRoleId}, ids(admin)},
+		{"guest", []string{model.ChannelGuestRoleId}, ids(guest, readOnlyGuest)},
+		{"user and read-only", []string{model.ChannelUserRoleId, model.ChannelReadOnlyRoleId}, ids(member, readOnly, readOnlyGuest, staleAdmin)},
+		{"admin and read-only", []string{model.ChannelAdminRoleId, model.ChannelReadOnlyRoleId}, ids(admin, readOnly, readOnlyGuest, staleAdmin)},
+	}
+
+	for _, tc := range testCases {
+		t.Run("GetProfilesInChannel "+tc.name, func(t *testing.T) {
+			users, err := ss.User().GetProfilesInChannel(&model.UserGetOptions{
+				InChannelId:  channel.Id,
+				ChannelRoles: tc.roles,
+				Page:         0,
+				PerPage:      100,
+			})
+			require.NoError(t, err)
+			require.Equal(t, tc.expected, ids(users...))
+		})
+
+		t.Run("SearchInChannel "+tc.name, func(t *testing.T) {
+			users, err := ss.User().SearchInChannel(channel.Id, "rof", &model.UserSearchOptions{
+				AllowFullNames: true,
+				Limit:          model.UserSearchDefaultLimit,
+				ChannelRoles:   tc.roles,
+			})
+			require.NoError(t, err)
+			require.Equal(t, tc.expected, ids(users...))
+		})
+
+		t.Run("Count "+tc.name, func(t *testing.T) {
+			count, err := ss.User().Count(model.UserCountOptions{
+				ChannelId:    channel.Id,
+				ChannelRoles: tc.roles,
+			})
+			require.NoError(t, err)
+			require.Equal(t, int64(len(tc.expected)), count)
+		})
+	}
 }
 
 func testUserStoreGetProfilesInChannelByAdmin(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore) {

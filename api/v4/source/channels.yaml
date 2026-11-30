@@ -1806,7 +1806,23 @@
       summary: Update channel roles
       description: |
         Update a user's roles for a channel.
+
+        The roles string fully describes the member. To make a member
+        read-only, include the built-in `channel_read_only` role, for example
+        `channel_user channel_read_only` or just `channel_read_only`. A
+        read-only member can read the channel, follow threads, mark the channel
+        read and leave it, but cannot post, reply, react, upload, edit or
+        delete posts, mention, use slash commands, manage members, or edit or
+        delete the channel. The role replaces the member's `channel_user` or
+        `channel_guest` role in the returned roles and is never stored as an
+        explicit role. Omitting `channel_read_only` clears the read-only state.
+        `channel_read_only` cannot be combined with `channel_admin`
+        (`400`), cannot be applied to members of direct or group message
+        channels (`400`), and can only be added while the read-only channel
+        members feature flag (`ReadOnlyChannelMembers`) is enabled (`403`).
+
         ##### Permissions
+
         Must have `manage_channel_roles` permission for the channel.
       operationId: UpdateChannelRoles
       parameters:
@@ -1858,6 +1874,27 @@
         ordinary channel member, or `scheme_admin=true, scheme_user=true` for a
         channel admin.
 
+
+        The optional `scheme_read_only` property marks the member read-only.
+        A read-only member can read the channel, follow threads, mark the
+        channel read and leave it, but cannot post, reply, react, upload, edit
+        or delete posts, mention, use slash commands, manage members, or edit
+        or delete the channel. When `scheme_read_only` is omitted the member's
+        current read-only state is kept, except that setting
+        `scheme_admin=true` clears it, since a channel admin is never
+        read-only. Setting `scheme_read_only=true` together with
+        `scheme_admin=true` is rejected with a `400`, as is using it on a
+        member of a direct or group message channel. Setting it to `true`
+        requires the read-only channel members feature flag
+        (`ReadOnlyChannelMembers`) to be enabled and returns `403` otherwise;
+        setting it to `false` is always allowed.
+
+
+        Guests can only have their read-only state toggled: send
+        `scheme_read_only` with `scheme_admin=false, scheme_user=false`. Any
+        other scheme change for a guest is rejected with a `400`.
+
+
         __Minimum server version__: 5.0
 
         ##### Permissions
@@ -1890,6 +1927,15 @@
                   type: boolean
                 scheme_user:
                   type: boolean
+                scheme_read_only:
+                  type: boolean
+                  description: >-
+                    Whether the member is read-only in the channel. Optional:
+                    when omitted the current value is kept, and
+                    `scheme_admin=true` clears it. Cannot be `true` together
+                    with `scheme_admin=true`, and cannot be set on direct or
+                    group message channels. Setting it to `true` requires the
+                    `ReadOnlyChannelMembers` feature flag.
         description: Scheme properties.
         required: true
       responses:

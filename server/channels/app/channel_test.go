@@ -1993,6 +1993,254 @@ func TestUpdateChannelMemberRolesRejectsOutOfScopeBuiltInRoles(t *testing.T) {
 	}
 }
 
+func TestUpdateChannelMemberRolesReadOnly(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.ReadOnlyChannelMembers = true
+	}).InitBasic(t)
+
+	newMember := func(t *testing.T, guest bool) *model.User {
+		t.Helper()
+		user := model.User{Email: strings.ToLower(model.NewId()) + "success+test@example.com", Nickname: "Tester", Username: "tester" + model.NewId(), Password: model.NewTestPassword()}
+		var ruser *model.User
+		var appErr *model.AppError
+		if guest {
+			ruser, appErr = th.App.CreateGuest(th.Context, &user)
+		} else {
+			ruser, appErr = th.App.CreateUser(th.Context, &user)
+		}
+		require.Nil(t, appErr)
+
+		_, _, appErr = th.App.AddUserToTeam(th.Context, th.BasicTeam.Id, ruser.Id, "")
+		require.Nil(t, appErr)
+		_, appErr = th.App.AddUserToChannel(th.Context, ruser, th.BasicChannel, false)
+		require.Nil(t, appErr)
+		return ruser
+	}
+
+	requireNoReadOnlyExplicitRole := func(t *testing.T, member *model.ChannelMember) {
+		t.Helper()
+		assert.NotContains(t, strings.Fields(member.ExplicitRoles), model.ChannelReadOnlyRoleId)
+		stored, appErr := th.App.GetChannelMember(th.Context, member.ChannelId, member.UserId)
+		require.Nil(t, appErr)
+		assert.NotContains(t, strings.Fields(stored.ExplicitRoles), model.ChannelReadOnlyRoleId)
+	}
+
+	t.Run("user and read-only tokens", func(t *testing.T) {
+		user := newMember(t, false)
+
+		member, appErr := th.App.UpdateChannelMemberRoles(th.Context, th.BasicChannel.Id, user.Id, "channel_user channel_read_only")
+		require.Nil(t, appErr)
+		assert.True(t, member.SchemeReadOnly)
+		assert.True(t, member.SchemeUser)
+		assert.False(t, member.SchemeAdmin)
+		assert.False(t, member.SchemeGuest)
+		assert.Equal(t, model.ChannelReadOnlyRoleId, member.Roles)
+		assert.Empty(t, member.ExplicitRoles)
+		requireNoReadOnlyExplicitRole(t, member)
+	})
+
+	t.Run("read-only token alone keeps the member a user", func(t *testing.T) {
+		user := newMember(t, false)
+
+		member, appErr := th.App.UpdateChannelMemberRoles(th.Context, th.BasicChannel.Id, user.Id, "channel_read_only")
+		require.Nil(t, appErr)
+		assert.True(t, member.SchemeReadOnly)
+		assert.True(t, member.SchemeUser)
+		assert.Equal(t, model.ChannelReadOnlyRoleId, member.Roles)
+		requireNoReadOnlyExplicitRole(t, member)
+	})
+
+	t.Run("read-only with other explicit roles", func(t *testing.T) {
+		user := newMember(t, false)
+		roleName := "custom" + model.NewId()
+		_, appErr := th.App.CreateRole(&model.Role{Name: roleName, DisplayName: roleName, Description: roleName})
+		require.Nil(t, appErr)
+
+		member, appErr := th.App.UpdateChannelMemberRoles(th.Context, th.BasicChannel.Id, user.Id, "channel_read_only "+roleName)
+		require.Nil(t, appErr)
+		assert.True(t, member.SchemeReadOnly)
+		assert.Equal(t, roleName, member.ExplicitRoles)
+		assert.ElementsMatch(t, []string{model.ChannelReadOnlyRoleId, roleName}, strings.Fields(member.Roles))
+	})
+
+	t.Run("read-only with admin is rejected", func(t *testing.T) {
+		user := newMember(t, false)
+
+		for _, roles := range []string{"channel_read_only channel_admin", "channel_user channel_admin channel_read_only"} {
+			_, appErr := th.App.UpdateChannelMemberRoles(th.Context, th.BasicChannel.Id, user.Id, roles)
+			require.NotNil(t, appErr)
+			assert.Equal(t, "api.channel.update_channel_member_roles.read_only_and_admin.app_error", appErr.Id)
+			assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+		}
+
+		member, appErr := th.App.GetChannelMember(th.Context, th.BasicChannel.Id, user.Id)
+		require.Nil(t, appErr)
+		assert.False(t, member.SchemeReadOnly)
+		assert.False(t, member.SchemeAdmin)
+		assert.True(t, member.SchemeUser)
+	})
+
+	t.Run("omitting the token clears read-only", func(t *testing.T) {
+		user := newMember(t, false)
+
+		_, appErr := th.App.UpdateChannelMemberRoles(th.Context, th.BasicChannel.Id, user.Id, "channel_user channel_read_only")
+		require.Nil(t, appErr)
+
+		member, appErr := th.App.UpdateChannelMemberRoles(th.Context, th.BasicChannel.Id, user.Id, "channel_user")
+		require.Nil(t, appErr)
+		assert.False(t, member.SchemeReadOnly)
+		assert.True(t, member.SchemeUser)
+		assert.Equal(t, model.ChannelUserRoleId, member.Roles)
+	})
+
+	t.Run("promoting a read-only member to admin clears read-only", func(t *testing.T) {
+		user := newMember(t, false)
+
+		_, appErr := th.App.UpdateChannelMemberRoles(th.Context, th.BasicChannel.Id, user.Id, "channel_read_only")
+		require.Nil(t, appErr)
+
+		member, appErr := th.App.UpdateChannelMemberRoles(th.Context, th.BasicChannel.Id, user.Id, "channel_user channel_admin")
+		require.Nil(t, appErr)
+		assert.False(t, member.SchemeReadOnly)
+		assert.True(t, member.SchemeAdmin)
+		assert.NotContains(t, strings.Fields(member.Roles), model.ChannelReadOnlyRoleId)
+	})
+
+	t.Run("guest keeps the guest scheme", func(t *testing.T) {
+		guest := newMember(t, true)
+
+		member, appErr := th.App.UpdateChannelMemberRoles(th.Context, th.BasicChannel.Id, guest.Id, "channel_read_only")
+		require.Nil(t, appErr)
+		assert.True(t, member.SchemeReadOnly)
+		assert.True(t, member.SchemeGuest)
+		assert.False(t, member.SchemeUser)
+		assert.Equal(t, model.ChannelReadOnlyRoleId, member.Roles)
+		requireNoReadOnlyExplicitRole(t, member)
+
+		member, appErr = th.App.UpdateChannelMemberRoles(th.Context, th.BasicChannel.Id, guest.Id, "channel_guest channel_read_only")
+		require.Nil(t, appErr)
+		assert.True(t, member.SchemeReadOnly)
+		assert.True(t, member.SchemeGuest)
+
+		_, appErr = th.App.UpdateChannelMemberRoles(th.Context, th.BasicChannel.Id, guest.Id, "channel_user channel_read_only")
+		require.NotNil(t, appErr)
+		assert.Equal(t, "api.channel.update_channel_member_roles.changing_guest_role.app_error", appErr.Id)
+
+		member, appErr = th.App.UpdateChannelMemberRoles(th.Context, th.BasicChannel.Id, guest.Id, "channel_guest")
+		require.Nil(t, appErr)
+		assert.False(t, member.SchemeReadOnly)
+		assert.True(t, member.SchemeGuest)
+		assert.Equal(t, model.ChannelGuestRoleId, member.Roles)
+	})
+
+	t.Run("direct and group channels are rejected", func(t *testing.T) {
+		dm, appErr := th.App.GetOrCreateDirectChannel(th.Context, th.BasicUser.Id, th.BasicUser2.Id)
+		require.Nil(t, appErr)
+
+		_, appErr = th.App.UpdateChannelMemberRoles(th.Context, dm.Id, th.BasicUser2.Id, "channel_user channel_read_only")
+		require.NotNil(t, appErr)
+		assert.Equal(t, "api.channel.update_channel_member_roles.read_only_direct.app_error", appErr.Id)
+		assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+
+		user3 := th.CreateUser(t)
+		gm, appErr := th.App.CreateGroupChannel(th.Context, []string{th.BasicUser.Id, th.BasicUser2.Id, user3.Id}, th.BasicUser.Id)
+		require.Nil(t, appErr)
+
+		_, appErr = th.App.UpdateChannelMemberRoles(th.Context, gm.Id, user3.Id, "channel_user channel_read_only")
+		require.NotNil(t, appErr)
+		assert.Equal(t, "api.channel.update_channel_member_roles.read_only_direct.app_error", appErr.Id)
+	})
+
+	t.Run("bulk import path accepts the token without a base role", func(t *testing.T) {
+		user := newMember(t, false)
+
+		member, _, appErr := th.App.updateChannelMemberRolesInternal(th.Context, th.BasicChannel.Id, user.Id, "channel_read_only", true)
+		require.Nil(t, appErr)
+		assert.True(t, member.SchemeReadOnly)
+		assert.True(t, member.SchemeUser)
+		requireNoReadOnlyExplicitRole(t, member)
+
+		member, _, appErr = th.App.updateChannelMemberRolesInternal(th.Context, th.BasicChannel.Id, user.Id, "", true)
+		require.Nil(t, appErr)
+		assert.False(t, member.SchemeReadOnly)
+		assert.False(t, member.SchemeUser)
+		assert.False(t, member.SchemeGuest)
+	})
+}
+
+func TestUpdateChannelMemberRolesReadOnlyFeatureFlagOff(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	require.False(t, th.App.Config().FeatureFlags.ReadOnlyChannelMembers)
+	th.AddUserToChannel(t, th.BasicUser2, th.BasicChannel)
+
+	_, appErr := th.App.UpdateChannelMemberRoles(th.Context, th.BasicChannel.Id, th.BasicUser2.Id, "channel_user channel_read_only")
+	require.NotNil(t, appErr)
+	assert.Equal(t, "api.channel.update_channel_member_roles.read_only_disabled.app_error", appErr.Id)
+	assert.Equal(t, http.StatusForbidden, appErr.StatusCode)
+
+	_, appErr = th.App.UpdateChannelMemberSchemeRoles(th.Context, th.BasicChannel.Id, th.BasicUser2.Id, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: new(true)})
+	require.NotNil(t, appErr)
+	assert.Equal(t, "api.channel.update_channel_member_roles.read_only_disabled.app_error", appErr.Id)
+	assert.Equal(t, http.StatusForbidden, appErr.StatusCode)
+
+	member, appErr := th.App.GetChannelMember(th.Context, th.BasicChannel.Id, th.BasicUser2.Id)
+	require.Nil(t, appErr)
+	assert.False(t, member.SchemeReadOnly)
+
+	// A member that was made read-only while the feature was on stays editable and can be cleared.
+	member.SchemeReadOnly = true
+	_, appErr = th.App.updateChannelMember(th.Context, member)
+	require.Nil(t, appErr)
+
+	member, appErr = th.App.UpdateChannelMemberRoles(th.Context, th.BasicChannel.Id, th.BasicUser2.Id, "channel_user")
+	require.Nil(t, appErr)
+	assert.False(t, member.SchemeReadOnly)
+
+	member.SchemeReadOnly = true
+	_, appErr = th.App.updateChannelMember(th.Context, member)
+	require.Nil(t, appErr)
+
+	member, appErr = th.App.UpdateChannelMemberSchemeRoles(th.Context, th.BasicChannel.Id, th.BasicUser2.Id, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: new(false)})
+	require.Nil(t, appErr)
+	assert.False(t, member.SchemeReadOnly)
+}
+
+func TestUpdateChannelMemberSchemeRolesReadOnly(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.ReadOnlyChannelMembers = true
+	}).InitBasic(t)
+	th.AddUserToChannel(t, th.BasicUser2, th.BasicChannel)
+
+	t.Run("nil scheme roles are rejected", func(t *testing.T) {
+		_, appErr := th.App.UpdateChannelMemberSchemeRoles(th.Context, th.BasicChannel.Id, th.BasicUser2.Id, nil)
+		require.NotNil(t, appErr)
+		assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+	})
+
+	t.Run("promotion of a read-only member reports the new admin", func(t *testing.T) {
+		_, appErr := th.App.UpdateChannelMemberSchemeRoles(th.Context, th.BasicChannel.Id, th.BasicUser2.Id, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: new(true)})
+		require.Nil(t, appErr)
+
+		member, promoted, err := th.App.updateChannelMemberSchemeRoles(th.Context, th.BasicChannel.Id, th.BasicUser2.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
+		require.NoError(t, err)
+		assert.True(t, promoted)
+		assert.True(t, member.SchemeAdmin)
+		assert.False(t, member.SchemeReadOnly)
+	})
+
+	t.Run("read-only never lands in explicit roles", func(t *testing.T) {
+		member, appErr := th.App.UpdateChannelMemberSchemeRoles(th.Context, th.BasicChannel.Id, th.BasicUser2.Id, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: new(true)})
+		require.Nil(t, appErr)
+		assert.True(t, member.SchemeReadOnly)
+		assert.False(t, member.SchemeAdmin)
+		assert.Equal(t, model.ChannelReadOnlyRoleId, member.Roles)
+		assert.Empty(t, member.ExplicitRoles)
+	})
+}
+
 func TestUpdateChannelMemberRolesRequireUser(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)

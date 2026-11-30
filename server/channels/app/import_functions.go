@@ -1675,7 +1675,7 @@ func (a *App) importUserChannels(rctx request.CTX, user *model.User, sourceUsern
 			}
 		}
 
-		if _, appErr := a.UpdateChannelMemberSchemeRoles(rctx, member.ChannelId, user.Id, isGuestByChannelId[member.ChannelId], isUserByChannelId[member.ChannelId], isAdminByChannelId[member.ChannelId]); appErr != nil {
+		if _, appErr := a.UpdateChannelMemberSchemeRoles(rctx, member.ChannelId, user.Id, &model.SchemeRoles{SchemeGuest: isGuestByChannelId[member.ChannelId], SchemeUser: isUserByChannelId[member.ChannelId], SchemeAdmin: isAdminByChannelId[member.ChannelId]}); appErr != nil {
 			rctx.Logger().Warn("Error updating channel member scheme roles", mlog.String("channel_id", member.ChannelId), mlog.String("user_id", user.Id), mlog.Err(appErr))
 		}
 	}
