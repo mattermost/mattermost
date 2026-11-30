@@ -101,6 +101,7 @@ describe('components/threading/common/thread_menu', () => {
     };
 
     beforeEach(() => {
+        jest.mocked(copyToClipboard).mockResolvedValue();
         props = {
             idPrefix: 'test-thread-menu',
             threadId,
