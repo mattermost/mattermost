@@ -36,6 +36,9 @@ test.describe('ABAC Policies - Channel Integration', () => {
 
         await pw.skipIfNoLicense();
 
+        // Save patches the channel moderations, which fail until the permissions migration finishes
+        await pw.ensurePhase2MigrationCompleted();
+
         // ============================================================
         // SETUP: Create users, channel, and policy
         // ============================================================
