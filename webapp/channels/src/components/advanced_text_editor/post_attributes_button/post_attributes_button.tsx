@@ -29,9 +29,10 @@ type Props = {
 };
 
 /**
- * The `+` in the composer's action row: opens the same field picker as the
- * inline `+ Add attribute` after the chips, so an attribute can be staged
- * before any chip is on screen.
+ * The field picker behind the composer + menu's Add attributes row. The row
+ * opens it through the trigger's id. It is the same picker as the inline
+ * `+ Add attribute` after the chips, so an attribute can be staged before any
+ * chip is on screen.
  *
  * Omitted rather than disabled when there is nothing left to offer.
  */
