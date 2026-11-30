@@ -33,6 +33,9 @@
     }
 
     .AdvancedTextEditor__body {
+        // Clip the square formatting bar and text area to the box's rounded corners.
+        overflow: hidden;
+
         .AutoHeight {
             background-color: var(--center-channel-bg);
         }
