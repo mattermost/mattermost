@@ -41,7 +41,6 @@ const useUploadFiles = (
     focusTextbox: (forceFocust?: boolean) => void,
     setServerError: (err: (ServerError & {submittedMessage?: string}) | null) => void,
     isPostBeingEdited?: boolean,
-    overlayId?: string,
 ): [React.ReactNode, React.ReactNode, () => void, boolean, (action: FileUploadMethodAction['action']) => void] => {
     const intl = useIntl();
     const locale = useSelector(getCurrentLocale);
@@ -199,7 +198,6 @@ const useUploadFiles = (
             channelId={channelId}
             postType={postType}
             disabledByPolicy={!uploadAllowedByPolicy}
-            overlayId={overlayId}
         />
     );
 

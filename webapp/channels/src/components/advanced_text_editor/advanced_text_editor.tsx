@@ -538,9 +538,7 @@ const AdvancedTextEditor = ({
     usePendingQuote(draft, handleDraftChange, channelId, rootId, isInEditMode, isDisabled, rewriteIsProcessing, textboxRef, wysiwygRef);
 
     let dropOverlayId = DropOverlayIdCreatePost;
-    if (agentMode) {
-        dropOverlayId = `agentComposerFileDropOverlay_${location}_${rootId || 'new'}`;
-    } else if (isInEditMode) {
+    if (isInEditMode) {
         dropOverlayId = DropOverlayIdEditPost;
     } else if (isRHS) {
         dropOverlayId = DropOverlayIdCreateComment;
@@ -558,7 +556,6 @@ const AdvancedTextEditor = ({
         focusTextbox,
         setServerError,
         isInEditMode,
-        agentMode ? dropOverlayId : undefined,
     );
 
     const insertWysiwygText = useCallback((text: string) => {
@@ -1088,10 +1085,9 @@ const AdvancedTextEditor = ({
                 isInEditMode={isInEditMode}
                 id={dropOverlayId}
                 direction={direction}
-                pill={agentMode}
             />
         );
-    }, [agentMode, dropOverlayId, isInEditMode, isRHS]);
+    }, [dropOverlayId, isInEditMode, isRHS]);
 
     // A hidden formatting bar starts as one line: the + and send overlay the
     // text. Wrapped text, a preview, or attachments take the row under it.
