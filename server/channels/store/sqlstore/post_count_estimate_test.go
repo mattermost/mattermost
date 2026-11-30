@@ -32,6 +32,9 @@ func TestPostsTableStatsEstimate(t *testing.T) {
 		"analyzed while empty, no longer empty": {
 			stats: postsTableStats{RelTuples: 0, RelPages: 0, Pages: 3},
 		},
+		"analyzed after every post was deleted, posts added since": {
+			stats: postsTableStats{RelTuples: 0, RelPages: 10, Pages: 10, ModsSinceAnalyze: 5},
+		},
 		"unchanged since analyze": {
 			stats:     postsTableStats{RelTuples: 1000, RelPages: 10, Pages: 10},
 			wantCount: 1000,
@@ -80,8 +83,11 @@ func TestAnalyticsPostCountEstimateFallback(t *testing.T) {
 		assert.Equal(t, int64(30), count)
 	})
 
-	t.Run("a large table stays unknown", func(t *testing.T) {
-		_, err := db.Exec("INSERT INTO posts SELECT generate_series($1::int, $2::int)", 31, postCountFallbackLimit)
+	t.Run("a large table stays unknown, even after a purge left few rows", func(t *testing.T) {
+		// A page holds a few hundred of these rows, so this fills more than the fallback's page limit.
+		_, err := db.Exec("INSERT INTO posts SELECT generate_series($1::int, $2::int)", 31, postCountFallbackMaxPages*500)
+		require.NoError(t, err)
+		_, err = db.Exec("DELETE FROM posts WHERE id > 100")
 		require.NoError(t, err)
 
 		_, known, err := postStore.AnalyticsPostCountEstimate()

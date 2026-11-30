@@ -2726,8 +2726,8 @@ func (st postsTableStats) estimate() (int64, bool) {
 	case st.RelTuples < 0:
 		// Never vacuumed or analyzed.
 		return 0, false
-	case st.RelPages == 0:
-		// Analyzed while empty, as migrations do on a fresh install.
+	case st.RelTuples == 0 || st.RelPages == 0:
+		// Analyzed while empty, as migrations do on a fresh install, or after every post was deleted.
 		return 0, st.Pages == 0
 	case float64(st.ModsSinceAnalyze) > maxPostsChangedSinceAnalyzeBase+maxPostsChangedSinceAnalyze*st.RelTuples:
 		return 0, false
@@ -2736,9 +2736,9 @@ func (st postsTableStats) estimate() (int64, bool) {
 	return int64(math.Round(st.RelTuples / float64(st.RelPages) * float64(st.Pages))), true
 }
 
-// postCountFallbackLimit is the most rows AnalyticsPostCountEstimate counts when the table
-// statistics give no estimate.
-const postCountFallbackLimit = 10000
+// postCountFallbackMaxPages is the largest Posts table, in pages, that AnalyticsPostCountEstimate
+// counts exactly when the statistics give no estimate: 10 MB with the default 8 kB pages.
+const postCountFallbackMaxPages = 1280
 
 func (s *SqlPostStore) AnalyticsPostCountEstimate() (int64, bool, error) {
 	var stats postsTableStats
@@ -2750,24 +2750,26 @@ func (s *SqlPostStore) AnalyticsPostCountEstimate() (int64, bool, error) {
 		return count, true, nil
 	}
 
-	// A small table is cheap to count exactly. This covers a new install, whose Posts table was
-	// analyzed while empty and won't be analyzed again until enough posts have changed. Count on
-	// the primary, like the statistics: a lagging replica could report a large table as small.
-	count, err := countPostsUpTo(s.GetMaster(), postCountFallbackLimit)
-	if err != nil {
-		return 0, false, err
+	// A physically small table is cheap to count exactly, however many dead rows it holds. A row
+	// limit would not bound the work: after a purge, the scan reads past every dead row first.
+	// This covers a new install, whose Posts table was analyzed while empty and won't be analyzed
+	// again until enough posts have changed.
+	if stats.Pages > postCountFallbackMaxPages {
+		return 0, false, nil
 	}
-	return count, count < postCountFallbackLimit, nil
+
+	// Count on the primary, like the statistics: a lagging replica could report a large table as small.
+	var count int64
+	if err := s.GetMaster().Get(&count, "SELECT COUNT(*) FROM Posts"); err != nil {
+		return 0, false, fmt.Errorf("failed to count Posts: %w", err)
+	}
+	return count, true, nil
 }
 
 func (s *SqlPostStore) AnalyticsPostCountUpTo(limit int) (int64, error) {
-	return countPostsUpTo(s.GetReplica(), limit)
-}
-
-func countPostsUpTo(db *sqlxDBWrapper, limit int) (int64, error) {
 	var count int64
 	// Postgres before 16 requires the subquery alias.
-	if err := db.Get(&count, "SELECT COUNT(*) FROM (SELECT 1 FROM Posts LIMIT ?) AS p", limit); err != nil {
+	if err := s.GetReplica().Get(&count, "SELECT COUNT(*) FROM (SELECT 1 FROM Posts LIMIT ?) AS p", limit); err != nil {
 		return 0, fmt.Errorf("failed to count Posts: %w", err)
 	}
 
