@@ -347,6 +347,9 @@ jobs:
           # one (PRs merged before the branch's last commit) for a reviewer to confirm.
           SOURCES_SEED_BEFORE: ${{ steps.pr.outputs.updated_at }}
           DRY_RUN: ${{ needs.resolve.outputs.mode == 'dry_run' }}
+          # The bot's commits: plugin bullets an earlier run left low in User Interface are moved up only
+          # while the latest commit to the changelog file is the bot's (no person has edited it since).
+          CHANGELOG_BOT_EMAIL: ${{ vars.CHANGELOG_GIT_EMAIL }}
           OUTPUT_DIR: ${{ runner.temp }}/changelog-output
         run: python "$RUNNER_TEMP/generate_changelog.py"
 

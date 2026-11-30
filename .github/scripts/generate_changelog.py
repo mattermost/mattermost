@@ -55,6 +55,7 @@ must therefore be MDX-safe (see the "MDX safety" rule in SYSTEM_PROMPT).
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 import unicodedata
@@ -1543,6 +1544,9 @@ def _merge_bullets(lines: list[str], start: int, end: int, new_lines: list[str],
         else:
             block = _align_to_indent(block, top_indent)
             at = _last_content_line(lines, start, end + inserted) + 1
+            if title == UI_SUBSECTION[1] and is_plugin_change(head):
+                # Plugin bullets lead User Interface: after those already at its top, else first.
+                at = _plugin_insert_at(lines, start + 1, end + inserted)
             if head_plan:
                 # Plan headings most restricted first; removed settings stay after them.
                 rank = changelog_release.PLAN_ORDER.index(head_plan)
@@ -1553,6 +1557,121 @@ def _merge_bullets(lines: list[str], start: int, end: int, new_lines: list[str],
             lines[at:at] = block
             inserted += len(block)
     return inserted
+
+
+# ── Pre-packaged plugin bullets: always at the top of User Interface ────────────────
+
+UI_SUBSECTION = ("Improvements", "User Interface")
+
+
+def _ui_region(lines: list[str], start: int = 0, end: int | None = None) -> tuple[int, int] | None:
+    """(first line after ``#### User Interface`` under ``### Improvements``, end of its list) in
+    ``lines[start:end]``, or None."""
+    end = len(lines) if end is None else end
+    section = None
+    for index in range(start, end):
+        heading = re.match(r"^(#{2,4}) +(.*?)\s*$", lines[index])
+        if not heading:
+            continue
+        if len(heading.group(1)) <= 3:
+            section = heading.group(2) if len(heading.group(1)) == 3 else None
+        elif (section, heading.group(2)) == UI_SUBSECTION:
+            stop = next((i for i in range(index + 1, end) if re.match(r"^#{2,4} ", lines[i])), end)
+            return index + 1, _before_jsx_block(lines, index, stop)
+    return None
+
+
+def _bullet_blocks_in(lines: list[str], start: int, end: int) -> list[tuple[int, int]]:
+    """(first line, end) of each top-level bullet in ``lines[start:end]``, nested lines included;
+    trailing blank lines are not part of a block."""
+    top = _minimum_bullet_indent(lines, start, end)
+    heads = [i for i in range(start, end) if _is_top_level(lines[i], top)]
+    blocks = []
+    for n, head in enumerate(heads):
+        stop = heads[n + 1] if n + 1 < len(heads) else end
+        while stop > head + 1 and not lines[stop - 1].strip():
+            stop -= 1
+        blocks.append((head, stop))
+    return blocks
+
+
+def _plugins_first(lines: list[str], start: int, end: int, is_plugin) -> int:
+    """Put the plugin bullets of ``lines[start:end]`` before the others, each group in its order.
+    ``is_plugin(block lines)`` decides. Returns how many plugin bullets moved."""
+    blocks = _bullet_blocks_in(lines, start, end)
+    if not blocks:
+        return 0
+    kinds = [bool(is_plugin(lines[a:b])) for a, b in blocks]
+    first_other = next((n for n, plugin in enumerate(kinds) if not plugin), len(kinds))
+    moved = sum(1 for n, plugin in enumerate(kinds) if plugin and n > first_other)
+    if not moved:
+        return 0
+    region_start, region_end = blocks[0][0], blocks[-1][1]
+    ordered = [lines[a:b] for (a, b), plugin in zip(blocks, kinds) if plugin] + \
+              [lines[a:b] for (a, b), plugin in zip(blocks, kinds) if not plugin]
+    lines[region_start:region_end] = [line for block in ordered for line in block]
+    return moved
+
+
+def plugins_first(text: str, sources_by_id: dict | None = None) -> str:
+    """Generated text (with its source markers) with the plugin bullets at the top of User Interface,
+    in the model's order, the other bullets after them in theirs. The prompt asks for this; this
+    makes sure of it."""
+    sources_by_id = sources_by_id or {}
+    lines = text.split("\n")
+    region = _ui_region(lines)
+    if region is None:
+        return text
+
+    def is_plugin(block):
+        ids = [part.strip() for line in block for match in _SOURCE_MARKER_RE.finditer(line)
+               for part in match.group(1).split(",")]
+        return is_plugin_change(block[0], [sources_by_id.get(note_id, "") for note_id in ids])
+    _plugins_first(lines, region[0], region[1], is_plugin)
+    return "\n".join(lines)
+
+
+def lift_plugin_bullets(content: str, version_short: str) -> tuple[str, int]:
+    """Move the entry's plugin bullets to the top of User Interface (an earlier run put them at the
+    bottom): (content, how many moved). Only for an entry no person has edited since the bot's last
+    commit (``edited_by_a_person``): a reviewer's order is never changed."""
+    lines = content.split("\n")
+    start = _entry_start(lines, version_short)
+    if start is None:
+        return content, 0
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("## Release ")), len(lines))
+    region = _ui_region(lines, start, end)
+    if region is None:
+        return content, 0
+    moved = _plugins_first(lines, region[0], region[1], lambda block: is_plugin_change(block[0]))
+    return "\n".join(lines), moved
+
+
+def edited_by_a_person(path: str, bot_email: str, log=None) -> bool:
+    """Whether someone other than the bot made the latest commit to ``path`` on the checked-out
+    changelog PR branch. Unknown (no bot email, no history) counts as edited, so nothing moves."""
+    if not bot_email:
+        return True
+    if log is None:
+        result = subprocess.run(["git", "log", "-1", "--format=%ae", "--", path], capture_output=True, text=True)
+        email = result.stdout.strip() if result.returncode == 0 else ""
+    else:
+        email = log(path)
+    return not email or email.lower() != bot_email.strip().lower()
+
+
+def _plugin_insert_at(lines: list[str], start: int, end: int) -> int:
+    """Where a new plugin bullet goes in the User Interface list ``lines[start:end]``: after the last
+    plugin bullet of those at its top, else before its first bullet."""
+    blocks = _bullet_blocks_in(lines, start, end)
+    if not blocks:
+        return _last_content_line(lines, start, end) + 1
+    at = blocks[0][0]
+    for a, b in blocks:
+        if not is_plugin_change(lines[a]):
+            break
+        at = b
+    return at
 
 
 def _insert_heading_block(lines, start, end, level, title, order, block_lines) -> None:
@@ -1720,6 +1839,16 @@ def replace_entry_go_version(content: str, version_short: str, go_version: str) 
 
 
 _DIFF_DERIVED = ("plugin:", "websocket:", "migration:")
+PLUGIN_SOURCE = "plugin:"
+# The bullet changelog_release.plugin_notes writes: "Pre-packaged Calls plugin version [v1.12.7](...)."
+_PLUGIN_BULLET_RE = re.compile(r"^\s*(?:[-*+]\s+)?Pre-packaged\s.+?\splugin version\b", re.IGNORECASE)
+
+
+def is_plugin_change(text: str = "", sources=()) -> bool:
+    """Whether a bullet (or a note's source) is a pre-packaged plugin change: its source is a
+    ``plugin:`` source in sections.json and the PR body, or its text is the plugin bullet
+    changelog_release.plugin_notes writes. The one test for plugin changes, used everywhere."""
+    return any(str(source).startswith(PLUGIN_SOURCE) for source in sources) or bool(_PLUGIN_BULLET_RE.match(text or ""))
 
 
 def reconcile_derived(content: str, version_short: str, included: set, derived: list[dict]) -> tuple[str, set, set, list[dict]]:
@@ -1742,15 +1871,15 @@ def reconcile_derived(content: str, version_short: str, included: set, derived: 
     current = {note["source"] for note in derived}
     plugins = {}
     for source in current:
-        if source.startswith("plugin:"):
-            package, _, version = source[len("plugin:"):].rpartition("@")
+        if is_plugin_change(sources=[source]):
+            package, _, version = source[len(PLUGIN_SOURCE):].rpartition("@")
             plugins[package] = version
 
     included = set(included)
     withheld, results = set(), []
     for source in sorted(s for s in included if s.startswith(_DIFF_DERIVED) and s not in current):
         result = {"source": source, "status": "needs_review", "replaced_by": None, "section": None, "subsection": None}
-        package, _, old = source[len("plugin:"):].rpartition("@") if source.startswith("plugin:") else ("", "", "")
+        package, _, old = source[len(PLUGIN_SOURCE):].rpartition("@") if is_plugin_change(sources=[source]) else ("", "", "")
         new = plugins.get(package) if package else None
         if new is None:
             result["detail"] = "no longer in the release diff; the bullet may describe a change that was reverted"
@@ -1947,7 +2076,7 @@ def gap_status(derived: list[dict], refs_read: bool, go_version: str, go_source:
     events = of("websocket:")
     added = sum(source.endswith("@added") for source in events)
     migrations = of("migration:")
-    plugins = of("plugin:")
+    plugins = [note["source"] for note in derived if is_plugin_change(sources=[note["source"]])]
     gaps = [
         diffed("WebSocket events", events, f"{added} added, {len(events) - added} removed"),
         diffed("Database schema changes", migrations,
@@ -2045,6 +2174,16 @@ def render_status(readiness: dict) -> list[str]:
                                       f"plan not confirmed: {item['basis']}. Listed under {item['plan']} plans; "
                                       "move it if it belongs to another plan"))
         lines.append("")
+    plugin_bullets = readiness.get("plugin_bullets") or {}
+    if plugin_bullets.get("moved"):
+        lines += ["### Pre-packaged plugin bullets", "",
+                  f"- 🔁 Moved {plugin_bullets['moved']} plugin bullet(s) from lower in User Interface to its top, where "
+                  "plugin changes go. No one had edited the changelog since the bot's last commit.", ""]
+    elif plugin_bullets.get("left"):
+        lines += ["### Pre-packaged plugin bullets", "",
+                  _status_item("needs_review", "User Interface", f"{plugin_bullets['left']} plugin bullet(s) are below other "
+                               "bullets. A person has edited the changelog since the bot's last commit, so they were left "
+                               "where they are; move them to the top by hand"), ""]
     lines += ["### Sections no developer note fills", ""]
     for gap in readiness["gaps"]:
         blocks = " (blocks publish)" if gap.get("blocks_publish") else ""
@@ -2751,6 +2890,7 @@ def tidy_generated(text: str, notes: list[dict], already: str = "") -> str:
     text = unformat_plain_words(drop_added_before_verb(strip_migration_numbers(text)))
     text = merge_related_compatibility(rename_upgrade_notes(text), notes)
     text = move_mmctl_bullets(text)
+    text = plugins_first(text, sources_by_id)
     text = group_config_plans(text)
     return link_docs_pages(text, docs, already, sources_by_id)
 
@@ -3154,6 +3294,20 @@ def main():
                                 "text": benchmark["notes"][0]["text"] if benchmark["notes"] else BENCHMARK_PENDING,
                                 "sources": [n["source"] for n in benchmark["notes"]]})
 
+    plugin_bullets = None
+    if content is not None:
+        # Plugin bullets an earlier run left below other User Interface bullets go to the top, but only
+        # while no person has edited the file since the bot's last commit: a reviewer's order stays.
+        lifted_content, misplaced = lift_plugin_bullets(content, version_short)
+        if misplaced:
+            if edited_by_a_person(changelog_path, os.environ.get("CHANGELOG_BOT_EMAIL", "")):
+                plugin_bullets = {"moved": 0, "left": misplaced}
+                print(f"::warning title=Plugin bullets left in place::{misplaced} plugin bullet(s) are below other "
+                      "User Interface bullets, and a person has edited the changelog since the bot's last commit")
+            else:
+                content, plugin_bullets = lifted_content, {"moved": misplaced, "left": 0}
+                print(f"🔁 Moved {misplaced} plugin bullet(s) to the top of User Interface")
+
     previous_release = previous_feature_release(VERSION, base_ref)
     if content is not None:
         content, important_action = apply_upgrade_important(content, version_short, previous_release)
@@ -3187,6 +3341,7 @@ def main():
         "reconciled": reconciled,
         # Filled while the text is tidied, later in this run: the same list object.
         "config_plans": CONFIG_PLANS,
+        "plugin_bullets": plugin_bullets,
     }
     for gap in readiness["gaps"]:
         if gap["section"] == "Benchmarking" and gap["status"] != "ready":
