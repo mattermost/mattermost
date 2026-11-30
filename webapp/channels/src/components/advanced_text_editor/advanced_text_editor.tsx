@@ -1155,6 +1155,25 @@ const AdvancedTextEditor = ({
     // sits over the + button, invisible, so the picker's menu opens from there.
     const showAttributes = postAttributesEnabled && !isInEditMode && !hideAttributes && composerAttributes.addable.length > 0;
     const showComposerPlusTour = showPlus && location === Locations.CENTER && !isInEditMode && !showSendTutorialTip && !hasSeenComposerPlusTour;
+
+    // AgentComposerMenu is memoised. These props are objects, so build them once per input instead of on
+    // every render, or the whole menu re-renders on every keystroke. handleBurnOnReadApply changes with
+    // the draft, so the toggle reads it through a ref to keep the object stable while typing.
+    const handleBurnOnReadApplyRef = useRef(handleBurnOnReadApply);
+    handleBurnOnReadApplyRef.current = handleBurnOnReadApply;
+    const plusBurnOnRead = useMemo(() => (
+        !showFormattingBar && !hideBurnOnRead && !isInEditMode && canSetBurnOnRead ? {
+            on: hasBurnOnReadSet,
+            disabled: showPreview,
+            blockedReason: burnOnReadBlockedReason,
+            onToggle: () => handleBurnOnReadApplyRef.current(!hasBurnOnReadSet),
+        } : null
+    ), [showFormattingBar, hideBurnOnRead, isInEditMode, canSetBurnOnRead, hasBurnOnReadSet, showPreview, burnOnReadBlockedReason]);
+    const plusAttributes = useMemo(() => (showAttributes ? {
+        blockedReason: addAttributesBlockedReason,
+        onOpen: () => openMenu(attributesPickerId),
+    } : null), [showAttributes, addAttributesBlockedReason, attributesPickerId]);
+
     const plusButton = showPlusButton && (
         <div
             ref={setPlusButtonWrapper}
@@ -1180,16 +1199,8 @@ const AdvancedTextEditor = ({
                 formattingDisabled={showPreview}
                 onToggleFormatting={toggleAdvanceTextEditor}
                 priorityItem={showFormattingBar || isInEditMode || hidePriority ? null : priorityAdditionalControl}
-                burnOnRead={!showFormattingBar && !hideBurnOnRead && !isInEditMode && canSetBurnOnRead ? {
-                    on: hasBurnOnReadSet,
-                    disabled: showPreview,
-                    blockedReason: burnOnReadBlockedReason,
-                    onToggle: () => handleBurnOnReadApply(!hasBurnOnReadSet),
-                } : null}
-                attributes={showAttributes ? {
-                    blockedReason: addAttributesBlockedReason,
-                    onOpen: () => openMenu(attributesPickerId),
-                } : null}
+                burnOnRead={plusBurnOnRead}
+                attributes={plusAttributes}
                 aiActions={controlsInToolbar ? null : aiActionsProps}
                 onOpen={showComposerPlusTour ? dismissComposerPlusTour : undefined}
             />

@@ -86,7 +86,7 @@ const attributesLabel = (
     <FormattedMessage
         id='post_attributes.composer.add'
         defaultMessage='Add attributes'
-        description='Tooltip and accessible label of the button in the message composer formatting bar that opens a menu of attributes to add to the message being written. Plural noun after a verb.'
+        description='Tooltip and accessible label of the button in the message composer formatting bar, and the label of the matching row in the composer + menu, that opens a menu of attributes to add to the message being written. Plural noun after a verb.'
     />
 );
 

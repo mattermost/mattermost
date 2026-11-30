@@ -19625,7 +19625,7 @@
   },
   "burn_on_read.button.tooltip.title": {
     "defaultMessage": "Burn-on-read",
-    "description": "Tooltip title of the burn-on-read (self-destructing message) toggle button in the message editor toolbar; feature name."
+    "description": "Tooltip title of the burn-on-read (self-destructing message) toggle button in the message editor toolbar, and the label of the matching row in the composer + menu; feature name."
   },
   "burn_on_read.concealed.aria_label": {
     "defaultMessage": "Burn-on-read message from {author}. Click to reveal content.",
@@ -29033,7 +29033,7 @@
   },
   "post_attributes.composer.add": {
     "defaultMessage": "Add attributes",
-    "description": "Tooltip and accessible label of the button in the message composer formatting bar that opens a menu of attributes to add to the message being written. Plural noun after a verb."
+    "description": "Tooltip and accessible label of the button in the message composer formatting bar, and the label of the matching row in the composer + menu, that opens a menu of attributes to add to the message being written. Plural noun after a verb."
   },
   "post_attributes.composer.cannot_add_burn_on_read": {
     "defaultMessage": "Burn-on-read messages can’t have attributes",
