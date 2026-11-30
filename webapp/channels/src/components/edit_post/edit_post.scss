@@ -31,8 +31,10 @@
         background-color: var(--center-channel-bg);
     }
 
+    // The textarea is the top row and paints its own background, so it needs the same inner corner.
     .custom-textarea {
         padding: 13px 0 12px 16px;
+        border-radius: calc(var(--radius-m) - 1px);
     }
 
     .AdvancedTextEditor__body {
