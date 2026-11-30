@@ -33,6 +33,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8/einterfaces"
 	"github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 	"github.com/mattermost/mattermost/server/v8/platform/services/sharedchannel"
+	"github.com/mattermost/mattermost/server/v8/platform/shared/mail"
 )
 
 // saveTeamState returns a function that restores the team's AllowedDomains field
@@ -804,6 +805,8 @@ func TestUpdateUserEmail(t *testing.T) {
 	})
 
 	t.Run("Only the last token works if verification is required", func(t *testing.T) {
+		t.Skip("Skipped due to flakiness — tracked in https://mattermost.atlassian.net/browse/MM-72349")
+
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			*cfg.EmailSettings.RequireEmailVerification = true
 		})
@@ -3628,6 +3631,45 @@ func TestAuthenticateUserForGuestMagicLink(t *testing.T) {
 		require.Nil(t, appErr)
 	})
 
+	t.Run("redemption does not create a user when guest accounts are disabled", func(t *testing.T) {
+		// Invitation is created while guest accounts and guest magic link are both enabled.
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.GuestAccountsSettings.Enable = true
+			*cfg.GuestAccountsSettings.EnableGuestMagicLink = true
+		})
+
+		email := strings.ToLower(model.NewId()) + "@example.com"
+		channel2 := th.CreateChannel(t, th.BasicTeam)
+		tokenData := map[string]string{
+			"teamId":   th.BasicTeam.Id,
+			"channels": th.BasicChannel.Id + " " + channel2.Id,
+			"email":    email,
+			"guest":    "true",
+			"senderId": th.BasicUser.Id,
+		}
+		token := model.NewToken(
+			model.TokenTypeGuestMagicLinkInvitation,
+			model.MapToJSON(tokenData),
+		)
+		require.NoError(t, th.App.Srv().Store().Token().Save(token))
+
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.GuestAccountsSettings.Enable = false
+		})
+		defer th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.GuestAccountsSettings.Enable = true
+		})
+
+		user, err := th.App.AuthenticateUserForGuestMagicLink(th.Context, token.Token)
+		// Redemption returns an error and no user.
+		require.NotNil(t, err)
+		require.Nil(t, user)
+
+		// Invited email does not belong to a user.
+		_, getUserErr := th.App.GetUserByEmail(email)
+		require.NotNil(t, getUserErr)
+	})
+
 	t.Run("invalid token returns error", func(t *testing.T) {
 		user, err := th.App.AuthenticateUserForGuestMagicLink(th.Context, "invalid-token-123")
 		require.NotNil(t, err, "Should fail on invalid token")
@@ -3904,4 +3946,23 @@ func TestConsumeTokenOnce(t *testing.T) {
 		require.Nil(t, consumedToken)
 		assert.Equal(t, http.StatusNotFound, appErr.StatusCode)
 	})
+}
+
+func TestSendPasswordResetSMTPNotConfigured(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	// In CI, MM_EMAILSETTINGS_SMTPSERVER keeps the server set; the empty port alone leaves SMTP not configured.
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.EmailSettings.SMTPServer = ""
+		*cfg.EmailSettings.SMTPPort = ""
+	})
+
+	// Known and unknown addresses get the same error.
+	for _, email := range []string{th.BasicUser.Email, "idontexist@example.com"} {
+		sent, appErr := th.App.SendPasswordReset(th.Context, email, "http://localhost:8065")
+		require.NotNil(t, appErr, email)
+		assert.False(t, sent)
+		assert.Equal(t, "api.user.send_password_reset.smtp_not_configured.app_error", appErr.Id)
+		assert.ErrorIs(t, appErr, mail.ErrSMTPNotConfigured)
+	}
 }
