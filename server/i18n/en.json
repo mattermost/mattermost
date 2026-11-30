@@ -296,8 +296,8 @@
   },
   {
     "id": "api.admin.test_email.reenter_password",
-    "translation": "The SMTP server, port, or username has changed. Please re-enter the SMTP password to test connection.",
-    "description": "API error in the System Console email connection test asking the admin to re-enter the SMTP password after changing server, port, or username."
+    "translation": "The SMTP server, port, username, or certificate verification setting has changed. Please re-enter the SMTP password to test connection.",
+    "description": "API error in the System Console email connection test asking the admin to re-enter the SMTP password after changing server, port, username, or the Skip Server Certificate Verification setting."
   },
   {
     "id": "api.admin.test_email.subject",

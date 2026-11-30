@@ -471,7 +471,8 @@
         request body that is not a valid configuration returns 400.
 
         A masked `SMTPPassword` is replaced with the saved password only when
-        the SMTP server, port and username are unchanged.
+        the SMTP server, port, username and `SkipServerCertificateVerification`
+        are unchanged.
 
         ##### Permissions
 

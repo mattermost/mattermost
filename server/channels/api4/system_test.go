@@ -351,14 +351,14 @@ func TestEmailTestPasswordPlaceholder(t *testing.T) {
 		})
 	}
 
-	t.Run("keeps the saved certificate verification when the saved password is used", func(t *testing.T) {
+	t.Run("asks to re-enter the password when certificate verification is turned off", func(t *testing.T) {
 		th.App.UpdateConfig(func(cfg *model.Config) {
 			*cfg.EmailSettings.SkipServerCertificateVerification = false
 		})
 
 		resp, err := th.SystemAdminClient.TestEmail(context.Background(), newAuthConfig())
-		CheckErrorID(t, err, "app.admin.test_email.failure")
-		CheckInternalErrorStatus(t, resp)
+		CheckErrorID(t, err, "api.admin.test_email.reenter_password")
+		CheckBadRequestStatus(t, resp)
 
 		select {
 		case password := <-passwords:

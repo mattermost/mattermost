@@ -113,7 +113,7 @@ describe('AdminDefinition - SMTP Test Connection', () => {
             }).
             reply(400, {
                 id: 'api.admin.test_email.reenter_password',
-                message: 'The SMTP server, port, or username has changed. Please re-enter the SMTP password to test connection.',
+                message: 'The SMTP server, port, username, or certificate verification setting has changed. Please re-enter the SMTP password to test connection.',
                 status_code: 400,
             });
 
@@ -122,7 +122,7 @@ describe('AdminDefinition - SMTP Test Connection', () => {
 
         await userEvent.click(screen.getByRole('button', {name: 'Test Connection'}));
 
-        expect(await screen.findByText('Connection unsuccessful: The SMTP server, port, or username has changed. Please re-enter the SMTP password to test connection.')).toBeInTheDocument();
+        expect(await screen.findByText('Connection unsuccessful: The SMTP server, port, username, or certificate verification setting has changed. Please re-enter the SMTP password to test connection.')).toBeInTheDocument();
         expect(requestBody?.EmailSettings.SMTPServer).toBe('smtp.example.com');
         expect(requestBody?.EmailSettings.SMTPPassword).toBe('********************************');
     });

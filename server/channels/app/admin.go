@@ -237,13 +237,14 @@ func (a *App) TestEmail(rctx request.CTX, userID string, cfg *model.Config) *mod
 	saved := a.Config()
 
 	// if the user hasn't changed their email settings, fill in the actual SMTP password so that
-	// the user can verify an existing SMTP connection
+	// the user can verify an existing SMTP connection. Turning off certificate verification
+	// would let an impersonated server receive the saved password, so it must match as well.
 	if *cfg.EmailSettings.SMTPPassword == model.FakeSetting {
 		if *cfg.EmailSettings.SMTPServer == *saved.EmailSettings.SMTPServer &&
 			*cfg.EmailSettings.SMTPPort == *saved.EmailSettings.SMTPPort &&
-			*cfg.EmailSettings.SMTPUsername == *saved.EmailSettings.SMTPUsername {
+			*cfg.EmailSettings.SMTPUsername == *saved.EmailSettings.SMTPUsername &&
+			*cfg.EmailSettings.SkipServerCertificateVerification == *saved.EmailSettings.SkipServerCertificateVerification {
 			*cfg.EmailSettings.SMTPPassword = *saved.EmailSettings.SMTPPassword
-			*cfg.EmailSettings.SkipServerCertificateVerification = *saved.EmailSettings.SkipServerCertificateVerification
 		} else {
 			return model.NewAppError("testEmail", "api.admin.test_email.reenter_password", nil, "", http.StatusBadRequest)
 		}
