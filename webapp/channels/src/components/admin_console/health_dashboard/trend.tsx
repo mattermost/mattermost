@@ -78,7 +78,7 @@ const Trend = ({finding, now}: Props) => {
         return (
             <FormattedMessage
                 id='admin.health_dashboard.trend.unknown'
-                defaultMessage='Not checked for {duration}'
+                defaultMessage="Couldn't run for {duration}"
                 values={{duration}}
             />
         );

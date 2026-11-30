@@ -7629,15 +7629,15 @@
   },
   "admin.health_dashboard.duration.whole_days": {
     "defaultMessage": "{days, plural, one {# day} other {# days}}",
-    "description": "Duration in whole days on the System Console Site health page, such as \"2 days\", used in \"Open for {duration}\" and \"Not checked for {duration}\"."
+    "description": "Duration in whole days on the System Console Site health page, such as \"2 days\", used in \"Open for {duration}\" and \"Couldn't run for {duration}\"."
   },
   "admin.health_dashboard.duration.whole_hours": {
     "defaultMessage": "{hours, plural, one {# hour} other {# hours}}",
-    "description": "Duration in whole hours on the System Console Site health page, such as \"22 hours\", used in \"Open for {duration}\" and \"Not checked for {duration}\"."
+    "description": "Duration in whole hours on the System Console Site health page, such as \"22 hours\", used in \"Open for {duration}\" and \"Couldn't run for {duration}\"."
   },
   "admin.health_dashboard.duration.whole_minutes": {
     "defaultMessage": "{minutes, plural, one {# minute} other {# minutes}}",
-    "description": "Duration in whole minutes on the System Console Site health page, such as \"45 minutes\", used in \"Open for {duration}\" and \"Not checked for {duration}\"."
+    "description": "Duration in whole minutes on the System Console Site health page, such as \"45 minutes\", used in \"Open for {duration}\" and \"Couldn't run for {duration}\"."
   },
   "admin.health_dashboard.empty_tab.critical": {
     "defaultMessage": "No critical findings",
@@ -7669,11 +7669,11 @@
   },
   "admin.health_dashboard.empty_tab.unknown": {
     "defaultMessage": "Every check ran",
-    "description": "Title of the empty Not checked tab on the System Console Site health page, shown when every health check could run."
+    "description": "Title of the empty Couldn't run tab on the System Console Site health page, shown when every health check could run."
   },
   "admin.health_dashboard.empty_tab.unknown_body": {
-    "defaultMessage": "Checks that can't run are listed here as not checked, never as healthy.",
-    "description": "Body of the empty Not checked tab on the System Console Site health page; stresses that a check that could not run is never treated as healthy."
+    "defaultMessage": "Checks that can't run are listed here, never as healthy.",
+    "description": "Body of the empty Couldn't run tab on the System Console Site health page; stresses that a check that couldn't run is never treated as healthy."
   },
   "admin.health_dashboard.empty_tab.warning": {
     "defaultMessage": "No warning findings",
@@ -7684,8 +7684,8 @@
     "description": "Body of the System Console Site health page empty state shown before the first health check has run; Re-run checks is the label of the button above it."
   },
   "admin.health_dashboard.empty.title": {
-    "defaultMessage": "Not evaluated yet",
-    "description": "Title of the System Console Site health page empty state shown before the first health check has run."
+    "defaultMessage": "Not checked yet",
+    "description": "Title of the System Console Site health page empty state shown before the first health check has run; matches the \"Last checked\" line shown once a check has run."
   },
   "admin.health_dashboard.error.body": {
     "defaultMessage": "Reload the page to try again.",
@@ -7732,8 +7732,8 @@
     "description": "Finding title on the System Console Site health page for a finding that applies to one cluster node; {title} is the already translated finding title and {node} is a hostname."
   },
   "admin.health_dashboard.finding.unknown": {
-    "defaultMessage": "Not checked",
-    "description": "Badge on a finding row of the System Console Site health page, when findings are grouped by category, for a check that could not run; same wording as the Not checked tab."
+    "defaultMessage": "Couldn't run",
+    "description": "Badge on a finding row of the System Console Site health page, when findings are grouped by category, for a check that couldn't run; same wording as the Couldn't run tab."
   },
   "admin.health_dashboard.finding.unknown_fallback": {
     "defaultMessage": "This check couldn't run, and the server didn't say why.",
@@ -7836,8 +7836,8 @@
     "description": "Tab and section label on the System Console Site health page for findings that stopped firing in the last 7 days."
   },
   "admin.health_dashboard.state.unknown": {
-    "defaultMessage": "Not checked",
-    "description": "Tab label on the System Console Site health page for health checks that could not run; compact space."
+    "defaultMessage": "Couldn't run",
+    "description": "Tab label on the System Console Site health page for health checks that couldn't run, for example because a service they depend on can't be reached; compact space."
   },
   "admin.health_dashboard.tab.open": {
     "defaultMessage": "Open",
@@ -7860,16 +7860,16 @@
     "description": "Meta line on a resolved finding row of the System Console Site health page; {time} is a relative time such as \"2 hours ago\"."
   },
   "admin.health_dashboard.trend.unknown": {
-    "defaultMessage": "Not checked for {duration}",
-    "description": "Meta line on a finding row of the System Console Site health page for a check that could not run; {duration} is how long it has not been checked, such as \"22 hours\"."
+    "defaultMessage": "Couldn't run for {duration}",
+    "description": "Meta line on a finding row of the System Console Site health page for a check that couldn't run; {duration} is how long it has been unable to run, such as \"22 hours\"."
   },
   "admin.health_dashboard.unknown.explanation": {
-    "defaultMessage": "These checks couldn't run. Not checked doesn't mean healthy: each card shows why.",
-    "description": "One-line explanation under the \"Not checked\" section of the System Console Site health page; a check that could not run must not be read as healthy, and each card says why it could not run."
+    "defaultMessage": "These checks couldn't run, so problems may be hidden. Each card shows why.",
+    "description": "One-line explanation under the \"Couldn't run\" section of the System Console Site health page; a check that couldn't run may hide a problem, so it must not be read as healthy, and each card says why it couldn't run."
   },
   "admin.health_dashboard.unknown.title": {
-    "defaultMessage": "Not checked",
-    "description": "Heading of the section on the System Console Site health page listing health checks that could not run; same wording as the Not checked tab."
+    "defaultMessage": "Couldn't run",
+    "description": "Heading of the section on the System Console Site health page listing health checks that couldn't run; same wording as the Couldn't run tab."
   },
   "admin.health_dashboard.unmute.error": {
     "defaultMessage": "The finding could not be unmuted, so it is still muted. Try again.",

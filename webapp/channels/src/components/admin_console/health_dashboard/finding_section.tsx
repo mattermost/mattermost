@@ -24,7 +24,7 @@ export type RowState = {
 
 const sectionMessages: Record<HealthFindingSection, MessageDescriptor> = {
     ...severityMessages,
-    unknown: defineMessage({id: 'admin.health_dashboard.unknown.title', defaultMessage: 'Not checked'}),
+    unknown: defineMessage({id: 'admin.health_dashboard.unknown.title', defaultMessage: "Couldn't run"}),
     resolved: stateMessages.resolved,
 };
 
@@ -62,7 +62,7 @@ const FindingSection = ({section, findings, now, expanded, onToggle, onMute, onU
                 <p className='HealthDashboard__unknownExplanation'>
                     <FormattedMessage
                         id='admin.health_dashboard.unknown.explanation'
-                        defaultMessage="These checks couldn't run. Not checked doesn't mean healthy: each card shows why."
+                        defaultMessage="These checks couldn't run, so problems may be hidden. Each card shows why."
                     />
                 </p>
             )}

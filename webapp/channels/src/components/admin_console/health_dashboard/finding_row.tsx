@@ -29,7 +29,7 @@ type Props = {
 };
 
 const stateBadges = defineMessages({
-    unknown: {id: 'admin.health_dashboard.finding.unknown', defaultMessage: 'Not checked'},
+    unknown: {id: 'admin.health_dashboard.finding.unknown', defaultMessage: "Couldn't run"},
     resolved: {id: 'admin.health_dashboard.finding.resolved', defaultMessage: 'Resolved'},
 });
 

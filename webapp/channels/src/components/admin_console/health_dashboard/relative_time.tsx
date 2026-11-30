@@ -25,9 +25,11 @@ const UNITS: TimestampProps['units'] = [
     {within: ['day', -Infinity, false], display: ['day', 1, false], updateIntervalInSeconds: 60 * 60},
 ];
 
+// Times come from the server, so a browser clock that runs behind sees them in the future, which
+// no unit above matches and Timestamp would render as an empty string.
 const RelativeTime = ({value}: {value: number}) => (
     <Timestamp
-        value={value}
+        value={Math.min(value, Date.now())}
         units={UNITS}
         numeric='always'
         useDate={false}

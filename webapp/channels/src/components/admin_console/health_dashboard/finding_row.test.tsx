@@ -101,12 +101,12 @@ describe('components/admin_console/health_dashboard/finding_row', () => {
         expect(within(document.getElementById(detail)!).getByText('Warning')).toBeVisible();
     });
 
-    test('an unknown finding shows its message as the cause and how long it has not been checked', () => {
+    test('an unknown finding shows its message as the cause and how long it has been unable to run', () => {
         renderRow(makeFinding({state: 'unknown', message: 'Config section unavailable.', state_since: now - (125 * 60000)}));
 
         expect(screen.getByText('Config section unavailable.')).toBeInTheDocument();
-        expect(screen.getByTestId('healthFindingBadge')).toHaveTextContent(/^Not checked$/);
-        expect(header().getByText('Not checked for 2 hours')).toBeInTheDocument();
+        expect(screen.getByTestId('healthFindingBadge')).toHaveTextContent(/^Couldn't run$/);
+        expect(header().getByText("Couldn't run for 2 hours")).toBeInTheDocument();
     });
 
     test('an unknown finding without a message falls back to a generic cause', () => {

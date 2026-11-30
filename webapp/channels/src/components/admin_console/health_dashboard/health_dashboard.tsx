@@ -391,7 +391,7 @@ const HealthDashboard = ({
                     title={
                         <FormattedMessage
                             id='admin.health_dashboard.empty.title'
-                            defaultMessage='Not evaluated yet'
+                            defaultMessage='Not checked yet'
                         />
                     }
                     body={

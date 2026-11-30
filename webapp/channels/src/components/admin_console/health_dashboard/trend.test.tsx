@@ -79,7 +79,7 @@ describe('components/admin_console/health_dashboard/trend', () => {
             expect(container.textContent).toBe('Open for 1 hour');
         });
 
-        test('a not-checked duration rolls over from hours to days', () => {
+        test("a couldn't-run duration rolls over from hours to days", () => {
             const loadedAt = Date.now();
             const {container} = renderWithContext(
                 <Trend
@@ -88,11 +88,11 @@ describe('components/admin_console/health_dashboard/trend', () => {
                 />,
             );
 
-            expect(container.textContent).toBe('Not checked for 23 hours');
+            expect(container.textContent).toBe("Couldn't run for 23 hours");
 
             advance(hour, 5 * minute);
 
-            expect(container.textContent).toBe('Not checked for 1 day');
+            expect(container.textContent).toBe("Couldn't run for 1 day");
         });
 
         test('reloaded findings restart the count from their own load time', () => {

@@ -36,6 +36,15 @@ describe('components/admin_console/health_dashboard/relative_time', () => {
     });
 
     test.each([
+        [3000],
+        [5 * minute],
+    ])('a time %i ms in the future, from a browser clock behind the server, reads as just now', (ahead) => {
+        const {container} = renderWithContext(<RelativeTime value={Date.now() + ahead}/>);
+
+        expect(container.textContent).toEqual('just now');
+    });
+
+    test.each([
         [45 * minute, '45 minutes ago'],
         [(59 * minute) + 40000, '1 hour ago'],
         [(21 * hour) + (33 * minute), '22 hours ago'],

@@ -47,7 +47,7 @@ const bodies: Record<HealthFindingTab, MessageDescriptor> = {
     warning: severityBody,
     info: severityBody,
     resolved: defineMessage({id: 'admin.health_dashboard.empty_tab.resolved_body', defaultMessage: 'Findings that clear on their own are listed here for 7 days.'}),
-    unknown: defineMessage({id: 'admin.health_dashboard.empty_tab.unknown_body', defaultMessage: "Checks that can't run are listed here as not checked, never as healthy."}),
+    unknown: defineMessage({id: 'admin.health_dashboard.empty_tab.unknown_body', defaultMessage: "Checks that can't run are listed here, never as healthy."}),
 };
 
 // Muted findings are still there, so a tab emptied by muting must not read as all clear.

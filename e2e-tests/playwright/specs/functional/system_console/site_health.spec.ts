@@ -727,7 +727,7 @@ test(
 
         // * Verify the page loaded from the findings API without an error
         await expect(systemConsolePage.page.getByTestId('admin-console-header')).toHaveText('Site Health');
-        await expect(systemConsolePage.page.getByText(/^(Not evaluated yet|Last checked)/)).toBeVisible();
+        await expect(systemConsolePage.page.getByText(/^(Not checked yet|Last checked)/)).toBeVisible();
         await expect(systemConsolePage.page.getByText('Health findings could not be loaded')).not.toBeVisible();
     },
 );

@@ -37,7 +37,7 @@ export class SiteHealthFinding {
         this.header = container.getByRole('button', {name: new RegExp(`^${escapeRegExp(title)}`)});
         this.severityBadge = container.getByTestId('healthFindingBadge');
         this.area = container.getByTestId('healthFindingArea');
-        this.trend = container.getByText(/^(Open for|Resolved|Not checked for) /);
+        this.trend = container.getByText(/^(Open for|Resolved|Couldn't run for) /);
         this.mutedBy = container.getByTestId('healthFindingMutedBy');
         this.muteButton = container.getByRole('button', {name: 'Mute', exact: true});
         this.unmuteButton = container.getByRole('button', {name: 'Unmute', exact: true});
@@ -139,7 +139,7 @@ export default class SiteHealth {
             {exact: true},
         );
 
-        this.notEvaluated = container.getByText('Not evaluated yet', {exact: true});
+        this.notEvaluated = container.getByText('Not checked yet', {exact: true});
         this.lastEvaluated = container.getByText(/^Last checked /);
         this.lastEvaluatedTime = this.lastEvaluated.locator('time');
         this.rerunButton = container.getByRole('button', {name: 'Re-run checks'});
