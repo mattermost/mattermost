@@ -148,8 +148,9 @@ func TestGetAudits(t *testing.T) {
 	CheckUnauthorizedStatus(t, resp)
 }
 
+// Serial: MM_EMAILSETTINGS_SMTPSERVER is set in CI and would override the saved SMTP server.
 func TestEmailTest(t *testing.T) {
-	mainHelper.Parallel(t)
+	unsetSMTPServerEnvOverride(t)
 	th := Setup(t)
 	client := th.Client
 

@@ -101,9 +101,13 @@ describe('AdminDefinition - SMTP Test Connection', () => {
         expect(savedConfig.EmailSettings?.SMTPPort).toBe('');
     });
 
-    test('shows the server error when the password must be re-entered', async () => {
+    test('sends the untouched password placeholder and shows the server error when it must be re-entered', async () => {
+        let requestBody: AdminConfig | undefined;
         nock(Client4.getBaseRoute()).
-            post('/email/test').
+            post('/email/test', (body) => {
+                requestBody = body;
+                return true;
+            }).
             reply(400, {
                 id: 'api.admin.test_email.reenter_password',
                 message: 'The SMTP server, port, or username has changed. Please re-enter the SMTP password to test connection.',
@@ -116,5 +120,7 @@ describe('AdminDefinition - SMTP Test Connection', () => {
         await userEvent.click(screen.getByRole('button', {name: 'Test Connection'}));
 
         expect(await screen.findByText('Connection unsuccessful: The SMTP server, port, or username has changed. Please re-enter the SMTP password to test connection.')).toBeInTheDocument();
+        expect(requestBody?.EmailSettings.SMTPServer).toBe('smtp.example.com');
+        expect(requestBody?.EmailSettings.SMTPPassword).toBe('********************************');
     });
 });
