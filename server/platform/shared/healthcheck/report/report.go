@@ -255,10 +255,6 @@ func newFinding(finding *model.HealthFinding, T i18n.TranslateFunc, formatTime f
 
 	details := make([]Field, 0, len(finding.Details))
 	for _, key := range slices.Sorted(maps.Keys(finding.Details)) {
-		// NodeLeft already says why the finding resolved.
-		if key == model.HealthFindingDetailResolvedReason {
-			continue
-		}
 		details = append(details, Field{Label: key, Value: finding.Details[key]})
 	}
 

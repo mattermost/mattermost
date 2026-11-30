@@ -234,7 +234,8 @@ func TestBuild(t *testing.T) {
 		left.Scope = "mattermost-7d9f8c6b5-x2k4q"
 		left.Message = "The container has recorded 3 out-of-memory kills since it started."
 		left.LastSeenAt = evaluatedAt.Add(-3 * time.Hour).UnixMilli()
-		left.Details = map[string]string{"kills": "3", model.HealthFindingDetailResolvedReason: model.HealthFindingResolvedReasonNodeLeft}
+		left.Details = map[string]string{"kills": "3"}
+		left.ResolvedReason = model.HealthFindingResolvedReasonNodeLeft
 
 		r := Build(&model.HealthFindingList{EvaluatedAt: evaluatedAt.UnixMilli(), Findings: []*model.HealthFinding{left}}, testOptions())
 		require.Len(t, r.Sections, 1)
@@ -247,8 +248,8 @@ func TestBuild(t *testing.T) {
 		var html, markdown bytes.Buffer
 		require.NoError(t, r.WriteHTML(&html))
 		require.NoError(t, r.WriteMarkdown(&markdown))
-		assert.NotContains(t, html.String(), model.HealthFindingDetailResolvedReason)
-		assert.NotContains(t, markdown.String(), model.HealthFindingDetailResolvedReason)
+		assert.NotContains(t, html.String(), model.HealthFindingResolvedReasonNodeLeft)
+		assert.NotContains(t, markdown.String(), model.HealthFindingResolvedReasonNodeLeft)
 		assert.Contains(t, html.String(), `<span class="tag">Server no longer present, last seen 2026-11-18 06:30 UTC.`)
 		assert.Contains(t, markdown.String(), "- A container process was killed for running out of memory on mattermost-7d9f8c6b5-x2k4q `NODE_CONTAINER_OOM_KILLS`: Server no longer present, last seen 2026-11-18 06:30 UTC.")
 	})

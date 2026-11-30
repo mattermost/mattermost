@@ -130,7 +130,8 @@ describe('components/admin_console/health_dashboard/finding_row', () => {
             state_since: now - (2 * 60 * 60000),
             last_seen_at: now - (3 * 60 * 60000),
             message: 'PushNotificationServer http://push.example.com uses http://.',
-            details: {url: 'http://push.example.com', resolved_reason: 'node_left'},
+            details: {url: 'http://push.example.com'},
+            resolved_reason: 'node_left',
         }), {expanded: true, hideSeverity: true});
 
         const row = screen.getByTestId('healthFinding-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa');

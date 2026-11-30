@@ -75,7 +75,7 @@ describe('mattermost-redux/utils/health_utils', () => {
         });
 
         test('a finding resolved because its node left is recently resolved, not open or unknown', () => {
-            const nodeLeft = makeFinding({fingerprint: 'nodeLeft', scope: 'app-2', state: 'resolved', state_since: now - hour, first_seen_at: now - (2 * hour), details: {resolved_reason: 'node_left'}});
+            const nodeLeft = makeFinding({fingerprint: 'nodeLeft', scope: 'app-2', state: 'resolved', state_since: now - hour, first_seen_at: now - (2 * hour), resolved_reason: 'node_left'});
 
             expect(filterHealthFindingsByTab([nodeLeft], 'resolved', now)).toEqual([nodeLeft]);
             expect(filterHealthFindingsByTab([nodeLeft], 'open', now)).toEqual([]);
@@ -146,11 +146,11 @@ describe('mattermost-redux/utils/health_utils', () => {
 
     describe('isHealthFindingNodeLeft', () => {
         test.each([
-            ['resolved with the node_left reason', {state: 'resolved' as const, details: {resolved_reason: 'node_left'}}, true],
+            ['resolved with the node_left reason', {state: 'resolved' as const, resolved_reason: 'node_left'}, true],
             ['resolved without details', {state: 'resolved' as const}, false],
-            ['resolved with another reason', {state: 'resolved' as const, details: {resolved_reason: 'other'}}, false],
-            ['firing with a leftover node_left reason', {state: 'firing' as const, details: {resolved_reason: 'node_left'}}, false],
-            ['unknown with a leftover node_left reason', {state: 'unknown' as const, details: {resolved_reason: 'node_left'}}, false],
+            ['resolved with another reason', {state: 'resolved' as const, resolved_reason: 'other'}, false],
+            ['firing with a leftover node_left reason', {state: 'firing' as const, resolved_reason: 'node_left'}, false],
+            ['unknown with a leftover node_left reason', {state: 'unknown' as const, resolved_reason: 'node_left'}, false],
         ])('%s is %s', (_, overrides, expected) => {
             expect(isHealthFindingNodeLeft(makeFinding({fingerprint: 'f', scope: 'app-2', ...overrides}))).toBe(expected);
         });
