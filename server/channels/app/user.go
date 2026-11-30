@@ -5,6 +5,7 @@ package app
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -30,6 +31,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/app/users"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/einterfaces"
+	"github.com/mattermost/mattermost/server/v8/platform/shared/mail"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/mfa"
 )
 
@@ -146,10 +148,20 @@ func (a *App) AuthenticateUserForGuestMagicLink(rctx request.CTX, tokenString st
 	// Atomically consume the token to prevent race conditions where concurrent
 	// requests could reuse the same single-use token to create multiple sessions.
 	// Try both valid token types for guest magic links.
-	token, err := a.ConsumeTokenOnce(model.TokenTypeGuestMagicLinkInvitation, tokenString)
-	if err != nil {
+	// Invitation tokens are only consumed while guest accounts are enabled.
+	guestAccountsEnabled := *a.Config().GuestAccountsSettings.Enable
+
+	var token *model.Token
+	var err *model.AppError
+	if guestAccountsEnabled {
+		token, err = a.ConsumeTokenOnce(model.TokenTypeGuestMagicLinkInvitation, tokenString)
+	}
+	if err != nil || !guestAccountsEnabled {
 		token, err = a.ConsumeTokenOnce(model.TokenTypeGuestMagicLink, tokenString)
 		if err != nil {
+			if !guestAccountsEnabled {
+				return nil, model.NewAppError("AuthenticateUserForGuestMagicLink", "api.user.create_user.guest_accounts.disabled.app_error", nil, "", http.StatusBadRequest)
+			}
 			return nil, model.NewAppError("AuthenticateUserForGuestMagicLink", "api.user.guest_magic_link.invalid_token.app_error", nil, "", http.StatusBadRequest).Wrap(err)
 		}
 	}
@@ -465,9 +477,7 @@ func (a *App) CreateOAuthUser(rctx request.CTX, service string, userData io.Read
 	if getErr != nil {
 		return nil, false, model.NewAppError("CreateOAuthUser", "api.user.create_oauth_user.create.app_error", map[string]any{"Service": service}, "", http.StatusInternalServerError).Wrap(getErr)
 	}
-	if user.AuthService == "" {
-		user.AuthService = service
-	}
+	user.AuthService = cmp.Or(user.AuthService, service)
 
 	found := true
 	count := 0
@@ -1936,6 +1946,11 @@ func (a *App) resetPasswordFromToken(rctx request.CTX, userSuppliedTokenString, 
 }
 
 func (a *App) SendPasswordReset(rctx request.CTX, email string, siteURL string) (bool, *model.AppError) {
+	// Checked before the user lookup, so every address gets the same answer and no unusable token is created.
+	if !a.Srv().MailServiceConfig().IsConfigured() {
+		return false, model.NewAppError("SendPasswordReset", "api.user.send_password_reset.smtp_not_configured.app_error", nil, "", http.StatusNotImplemented).Wrap(mail.ErrSMTPNotConfigured)
+	}
+
 	user, err := a.GetUserByEmail(email)
 	if err != nil {
 		return false, nil
@@ -3205,7 +3220,7 @@ func (a *App) threadsForUserPage(rctx request.CTX, userID, teamID string, option
 	if want == 0 {
 		want = defaultThreadsPageSize
 	}
-	threads, truncated, err := putils.FetchUntil(options, want, fetch,
+	threads, _, truncated, err := putils.FetchUntil(options, want, fetch,
 		func(thread *model.ThreadResponse) bool {
 			return thread.Post != nil && a.HasChannelReadAccessByID(rctx, userID, thread.Post.ChannelId)
 		},
