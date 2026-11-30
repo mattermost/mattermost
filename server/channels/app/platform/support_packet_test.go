@@ -20,6 +20,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -267,6 +268,11 @@ func TestGetSupportPacketDiagnostics(t *testing.T) {
 	license.Features.Users = new(licenseUsers)
 	ok := th.Service.SetLicense(license)
 	require.True(t, ok)
+
+	// The OAuth probes refuse internal addresses, and httptest servers listen on 127.0.0.1.
+	th.Service.UpdateConfig(func(cfg *model.Config) {
+		cfg.ServiceSettings.AllowedUntrustedInternalConnections = new("127.0.0.1")
+	})
 
 	getDiagnostics := func(t *testing.T) *model.SupportPacketDiagnostics {
 		t.Helper()
@@ -1032,8 +1038,8 @@ func TestGetSupportPacketDiagnostics(t *testing.T) {
 		t.Cleanup(func() {
 			th.Service.UpdateConfig(func(cfg *model.Config) {
 				cfg.EmailSettings.SendEmailNotifications = new(true)
-				cfg.EmailSettings.SMTPServer = model.NewPointer(model.EmailSMTPDefaultServer)
-				cfg.EmailSettings.SMTPPort = model.NewPointer(model.EmailSMTPDefaultPort)
+				cfg.EmailSettings.SMTPServer = model.NewPointer("localhost")
+				cfg.EmailSettings.SMTPPort = model.NewPointer("10025")
 			})
 		})
 
@@ -1053,8 +1059,8 @@ func TestGetSupportPacketDiagnostics(t *testing.T) {
 		t.Cleanup(func() {
 			th.Service.UpdateConfig(func(cfg *model.Config) {
 				cfg.EmailSettings.SendEmailNotifications = new(true)
-				cfg.EmailSettings.SMTPServer = model.NewPointer(model.EmailSMTPDefaultServer)
-				cfg.EmailSettings.SMTPPort = model.NewPointer(model.EmailSMTPDefaultPort)
+				cfg.EmailSettings.SMTPServer = model.NewPointer("localhost")
+				cfg.EmailSettings.SMTPPort = model.NewPointer("10025")
 				cfg.EmailSettings.SMTPServerTimeout = new(10)
 			})
 		})
@@ -1078,8 +1084,8 @@ func TestGetSupportPacketDiagnostics(t *testing.T) {
 			th.Service.UpdateConfig(func(cfg *model.Config) {
 				cfg.EmailSettings.SendEmailNotifications = new(true)
 				cfg.ServiceSettings.EnableEmailInvitations = new(emailInvitations)
-				cfg.EmailSettings.SMTPServer = model.NewPointer(model.EmailSMTPDefaultServer)
-				cfg.EmailSettings.SMTPPort = model.NewPointer(model.EmailSMTPDefaultPort)
+				cfg.EmailSettings.SMTPServer = model.NewPointer("localhost")
+				cfg.EmailSettings.SMTPPort = model.NewPointer("10025")
 				cfg.EmailSettings.SMTPServerTimeout = new(10)
 			})
 		})
@@ -1738,7 +1744,7 @@ func TestNetworkProbesSMTP(t *testing.T) {
 	// from one running a development mail server there, such as Inbucket, only from this probe's result.
 	// Skipping the probe for the default server would make both SMTP findings resolve.
 	t.Run("probes the default server", func(t *testing.T) {
-		status, errMsg, probed := smtpProbe(t, model.EmailSMTPDefaultServer, model.EmailSMTPDefaultPort, true)
+		status, errMsg, probed := smtpProbe(t, "localhost", "10025", true)
 
 		assert.True(t, probed)
 		assert.Empty(t, status)
@@ -1746,12 +1752,106 @@ func TestNetworkProbesSMTP(t *testing.T) {
 	})
 
 	t.Run("skips when no email feature is on", func(t *testing.T) {
-		status, errMsg, probed := smtpProbe(t, model.EmailSMTPDefaultServer, model.EmailSMTPDefaultPort, false)
+		status, errMsg, probed := smtpProbe(t, "localhost", "10025", false)
 
 		assert.False(t, probed)
 		assert.Equal(t, model.StatusDisabled, status)
 		assert.Empty(t, errMsg)
 	})
+
+	t.Run("skips without an SMTP server", func(t *testing.T) {
+		status, errMsg, probed := smtpProbe(t, "", "", true)
+
+		assert.False(t, probed)
+		assert.Equal(t, model.StatusDisabled, status)
+		assert.Empty(t, errMsg)
+	})
+
+	// SMTP_UNREACHABLE reports a server without a port from the failed probe.
+	t.Run("probes a server without a port", func(t *testing.T) {
+		_, _, probed := smtpProbe(t, "smtp.example.com", "", true)
+
+		assert.True(t, probed)
+	})
+}
+
+// The probes must use the same clients as the requests they stand in for; httpservice tests the clients themselves.
+func TestNetworkProbesOutgoingConnectionSettings(t *testing.T) {
+	th := Setup(t)
+
+	var userAgents []string
+	var mu sync.Mutex
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		userAgents = append(userAgents, r.UserAgent())
+		mu.Unlock()
+		if r.URL.Path == "/.well-known/openid-configuration" {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"issuer":"https://idp.example.com"}`))
+		}
+	}))
+	t.Cleanup(server.Close)
+
+	configure := map[string]func(cfg *model.Config){
+		"push": func(cfg *model.Config) {
+			cfg.EmailSettings.SendPushNotifications = new(true)
+			cfg.EmailSettings.PushNotificationServer = new(server.URL)
+		},
+		"openid": func(cfg *model.Config) {
+			cfg.OpenIdSettings.Enable = new(true)
+			cfg.OpenIdSettings.DiscoveryEndpoint = new(server.URL + "/.well-known/openid-configuration")
+		},
+		"gitlab": func(cfg *model.Config) {
+			cfg.GitLabSettings.Enable = new(true)
+			cfg.GitLabSettings.DiscoveryEndpoint = new("")
+			cfg.GitLabSettings.TokenEndpoint = new(server.URL + "/oauth/token")
+		},
+	}
+
+	// runProbe runs the named probe against server and returns the User-Agents it sent and its result.
+	runProbe := func(t *testing.T, name, allowedInternal string) ([]string, error) {
+		t.Helper()
+		th.Service.UpdateConfig(func(cfg *model.Config) {
+			cfg.ServiceSettings.AllowedUntrustedInternalConnections = new(allowedInternal)
+			configure[name](cfg)
+		})
+		mu.Lock()
+		userAgents = nil
+		mu.Unlock()
+
+		var d model.SupportPacketDiagnostics
+		probes := th.Service.networkProbes(th.Context, &d)
+		i := slices.IndexFunc(probes, func(p networkProbe) bool { return p.name == name })
+		require.NotEqual(t, -1, i, "%s probe not enabled", name)
+		err := probes[i].run(context.Background())
+
+		mu.Lock()
+		defer mu.Unlock()
+		return slices.Clone(userAgents), err
+	}
+
+	for name := range configure {
+		t.Run(name, func(t *testing.T) {
+			t.Run("sends the Mattermost User-Agent", func(t *testing.T) {
+				agents, err := runProbe(t, name, "127.0.0.1")
+				require.NoError(t, err)
+				assert.Equal(t, []string{"Mattermost-Bot/1.1"}, agents)
+			})
+
+			t.Run("internal address not in AllowedUntrustedInternalConnections", func(t *testing.T) {
+				agents, err := runProbe(t, name, "")
+				if name == "push" {
+					// The push client trusts the admin-configured push server.
+					require.NoError(t, err)
+					assert.Len(t, agents, 1)
+					return
+				}
+				require.Error(t, err)
+				assert.Contains(t, err.Error(), "AllowedUntrustedInternalConnections")
+				assert.Empty(t, agents)
+			})
+		})
+	}
 }
 
 func TestGetSupportPacketConfig(t *testing.T) {
