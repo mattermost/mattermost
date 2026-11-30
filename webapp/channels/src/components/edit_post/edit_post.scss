@@ -24,8 +24,11 @@
         padding: 0;
     }
 
+    // The box has a 1px border, so the children round to the corner inside it.
+    // The body cannot clip them: overflow: hidden there cuts off the @ and : autocomplete lists.
     [data-testid='formattingBarContainer'] {
-        background-color: var(--center-channel-bg);;
+        background-color: var(--center-channel-bg);
+        border-radius: calc(var(--radius-m) - 1px);
     }
 
     .custom-textarea {
@@ -33,11 +36,9 @@
     }
 
     .AdvancedTextEditor__body {
-        // Clip the square formatting bar and text area to the box's rounded corners.
-        overflow: hidden;
-
         .AutoHeight {
             background-color: var(--center-channel-bg);
+            border-radius: calc(var(--radius-m) - 1px);
         }
     }
 
