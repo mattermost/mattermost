@@ -27,8 +27,8 @@
     // The box has a 1px border, so the children round to the corner inside it.
     // The body cannot clip them: overflow: hidden there cuts off the @ and : autocomplete lists.
     [data-testid='formattingBarContainer'] {
-        background-color: var(--center-channel-bg);
         border-radius: calc(var(--radius-m) - 1px);
+        background-color: var(--center-channel-bg);
     }
 
     .custom-textarea {
@@ -37,8 +37,8 @@
 
     .AdvancedTextEditor__body {
         .AutoHeight {
-            background-color: var(--center-channel-bg);
             border-radius: calc(var(--radius-m) - 1px);
+            background-color: var(--center-channel-bg);
         }
     }
 
