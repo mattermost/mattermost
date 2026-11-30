@@ -14,11 +14,11 @@ Outline:
 2. Deploy LiveKit ([Docker Compose](v2/deploy-docker-compose.mdx), [Kubernetes with Helm](v2/deploy-kubernetes-helm.mdx) or [LiveKit Cloud](v2/deploy-livekit-cloud.mdx)) and open the [network ports](v2/networking.mdx).
 3. Configure the LiveKit URL, API key and API secret.
 4. Plan a quiet window. Switching disconnects users and ends active calls. Use `/call list-all` on v1 to see active calls and `/call end-all` to end them.
-5. Set the Calls version to `v2` in **System Console > Plugin Management** (or `PluginSettings.CallsVersion` / `MM_PLUGINSETTINGS_CALLSVERSION=v2`). The field is only shown when **Enable Automatic Prepackaged Plugins** is on, and a manually uploaded Calls plugin is not switched by this setting. In a high availability cluster, the plugin is reinstalled on all nodes.
+5. Set **Calls Version** to **v2 (LiveKit)** in **System Console > Plugins > Plugin Management** (or `PluginSettings.CallsVersion` / `MM_PLUGINSETTINGS_CALLSVERSION=v2`). The field is only shown when **Enable Automatic Prepackaged Plugins** is on, and a manually uploaded Calls plugin is not switched by this setting. The switch takes effect without a restart. If Calls is disabled, v2 is installed when you enable it. In a high availability cluster, the plugin is replaced on all nodes.
 6. Verify: run `/call diag` (see [Run the built-in diagnostic](v2/calls-v2-overview.mdx#run-the-built-in-diagnostic)), then start a call, join from outside the network, and share a screen.
    Your [usage metrics](calls-usage-metrics.mdx) history from v1 is preserved, so the usage dashboard shows calls from both versions.
 7. Move recording and transcription to the v2 [Calls Offloader](calls-offloader-setup.mdx) setup if used.
-8. Roll back: set the Calls version back to `v1`. The database changes are additive, so v1 keeps working. (You cannot return the setting to Automatic from the System Console once it is set.)
+8. Roll back: set **Calls Version** back to **v1 (RTC / RTCD)**. The database changes are additive, so v1 keeps working. (You cannot return the setting to Automatic from the System Console once it is set. To do that, set the value to `""` in `config.json`.)
 9. High availability setups: confirm what happens to calls that were active on other nodes at the time of the switch.
 
-{/* TODO: confirm each step against the final MM-71535 behavior and the v1 companion release. MM-71658 (HA zombie calls after a switch) was closed as not needed, so confirm the HA behavior in step 9. */}
+{/* TODO: confirm each step against the final MM-71535 behavior (mattermost/mattermost#40166), including that v1 can start on a database v2 has already migrated (needs mattermost-plugin-calls#1400), and the v1 companion release. MM-71658 (HA zombie calls after a switch) was closed as not needed, so confirm the HA behavior in step 9. */}
