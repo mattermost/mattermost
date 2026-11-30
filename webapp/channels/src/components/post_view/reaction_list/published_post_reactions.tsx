@@ -32,7 +32,8 @@ export default function PublishedPostReactions({post, showAddButtonWhenEmpty}: P
         const reactionKey = (reaction: Reaction) => `${reaction.user_id}-${reaction.emoji_name}`;
         const keysAtStart = new Set(Object.values(getReactionsForPosts(store.getState())[post.id] ?? {}).map(reactionKey));
 
-        Client4.getReactionsForPost(post.id).then((reactions) => {
+        Client4.getReactionsForPost(post.id).then((response) => {
+            const reactions: Reaction[] = response ?? [];
             const fetchedKeys = new Set(reactions.map(reactionKey));
             const cached = Object.values(getReactionsForPosts(store.getState())[post.id] ?? {});
 

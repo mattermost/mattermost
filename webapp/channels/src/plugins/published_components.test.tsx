@@ -4,6 +4,7 @@
 import React from 'react';
 
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
+import type {Reaction} from '@mattermost/types/reactions';
 
 import {PostTypes} from 'mattermost-redux/action_types';
 import {setSystemEmojis} from 'mattermost-redux/actions/emojis';
@@ -145,6 +146,36 @@ describe('publishedComponents', () => {
                 [`${reaction.user_id}-${reaction.emoji_name}`]: reaction,
                 [`${missingReaction.user_id}-${missingReaction.emoji_name}`]: missingReaction,
             });
+        });
+
+        test('removes cached reactions when the server returns null for a post without reactions', async () => {
+            reactionsSpy = jest.spyOn(Client4, 'getReactionsForPost').mockResolvedValue(null as unknown as Reaction[]);
+
+            const {PostReactions} = publishedComponents;
+            const {store} = renderWithContext(
+                <PostReactions post={post}/>,
+                {
+                    ...initialState,
+                    entities: {
+                        ...initialState.entities,
+                        posts: {
+                            reactions: {
+                                [post.id]: {
+                                    [`${reaction.user_id}-${reaction.emoji_name}`]: reaction,
+                                },
+                            },
+                        },
+                    },
+                },
+            );
+
+            expect(reactionsSpy).toHaveBeenCalledTimes(1);
+            expect(screen.getByRole('button', {name: /smile/})).toBeInTheDocument();
+
+            await waitFor(() => {
+                expect(screen.queryByRole('button', {name: /smile/})).not.toBeInTheDocument();
+            });
+            expect(getReactionsForPosts(store.getState())[post.id] ?? {}).toEqual({});
         });
 
         test('keeps reactions that arrive while the fetch is in flight', async () => {
