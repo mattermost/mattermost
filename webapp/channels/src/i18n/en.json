@@ -11115,6 +11115,22 @@
     "defaultMessage": "Please add user attributes and values to use Attribute-Based Access Control",
     "description": "Title of the notice on the permission policy edit page prompting the admin to configure user attributes first."
   },
+  "admin.permission_policies.edit.notice.unverified.advice": {
+    "defaultMessage": "Consider including other limiting attributes to ensure that only intended users are granted the permission listed below.",
+    "description": "Closing sentence of the permission policy editor warning shown when the rules can pass using only unverified session or user-managed attributes."
+  },
+  "admin.permission_policies.edit.notice.unverified.session": {
+    "defaultMessage": "Session attributes reported by the device: {attributes}",
+    "description": "Bullet item in the permission policy editor warning naming the client-reported session attributes referenced by the rules; {attributes} is a comma-separated list of attribute names."
+  },
+  "admin.permission_policies.edit.notice.unverified.title": {
+    "defaultMessage": "Some attributes in these rules aren't verified",
+    "description": "Heading of the permission policy editor warning shown when the rules can pass using only unverified session or user-managed attributes."
+  },
+  "admin.permission_policies.edit.notice.unverified.user_managed": {
+    "defaultMessage": "User-managed attributes that users can change themselves: {attributes}",
+    "description": "Bullet item in the permission policy editor warning naming the user-managed attributes referenced by the rules; {attributes} is a comma-separated list of attribute names."
+  },
   "admin.permission_policies.edit.permissions.add": {
     "defaultMessage": "Add permission",
     "description": "Button label on the permission policy edit page that adds a permission row to the policy."
