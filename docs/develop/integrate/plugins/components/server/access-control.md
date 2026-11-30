@@ -169,7 +169,7 @@ func (p *Plugin) allowedReportActions(userID, reportID string, actions []string)
 	allowed := make(map[string]bool, len(actions))
 
 	decisions, appErr := p.API.EvaluateAccessControlActions(userID, reportResourceType, reportID, actions)
-	if appErr != nil {
+	if appErr != nil || decisions == nil {
 		p.API.LogWarn("Actions access check failed, denying all", "report_id", reportID)
 		return allowed
 	}

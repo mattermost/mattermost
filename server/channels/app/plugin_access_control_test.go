@@ -925,6 +925,42 @@ func TestEvaluatePluginAccessRequestActions(t *testing.T) {
 		assert.Equal(t, 1, spy.getCalls)
 	})
 
+	t.Run("all actions failing on a gated resource or unreadable store returns an empty non-nil map", func(t *testing.T) {
+		tests := []struct {
+			name    string
+			arrange func(t *testing.T, resourceID string) *policyStoreSpy
+		}{
+			{"matching-type row", func(t *testing.T, resourceID string) *policyStoreSpy {
+				savePluginPolicyRow(t, th, validPluginPolicy(resourceID))
+				return spyOnPolicyStore(t, th)
+			}},
+			{"unreadable store", func(t *testing.T, _ string) *policyStoreSpy {
+				spy := spyOnPolicyStore(t, th)
+				spy.getErr = errors.New("simulated store failure")
+				return spy
+			}},
+		}
+		for _, tc := range tests {
+			t.Run(tc.name, func(t *testing.T) {
+				enablePluginAccessControl(t, th)
+				mockACS := &mocks.AccessControlServiceInterface{}
+				th.App.Srv().ch.AccessControl = mockACS
+
+				resourceID := model.NewId()
+				spy := tc.arrange(t, resourceID)
+				mockACS.On("AccessEvaluation", mock.Anything, matchAction(resourceID, "view")).Return(model.AccessDecision{}, evalErr).Once()
+				mockACS.On("AccessEvaluation", mock.Anything, matchAction(resourceID, "edit")).Return(model.AccessDecision{}, evalErr).Once()
+
+				decisions, err := th.App.EvaluatePluginAccessRequestActions(th.Context, testAgentsPluginID, userID, resourceType, resourceID, []string{"view", "edit"})
+				require.NoError(t, err)
+				require.NotNil(t, decisions)
+				require.Empty(t, decisions)
+				assert.Equal(t, 1, spy.getCalls)
+				mockACS.AssertExpectations(t)
+			})
+		}
+	})
+
 	// Each branch is split: no stored row → every action no_policy;
 	// matching-type row → error (deny all); foreign-type row → no_policy.
 	t.Run("evaluation-impossible branches resolve policy existence once", func(t *testing.T) {

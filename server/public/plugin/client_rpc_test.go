@@ -106,12 +106,14 @@ func TestEvaluateAccessControlActionsRPC(t *testing.T) {
 
 	t.Run("populated map round-trips over RPC", func(t *testing.T) {
 		noPolicy := model.NewNoPolicyAccessDecision()
+		var gotUserID, gotResourceType, gotResourceID string
+		var gotActions []string
 		c := newClient(t, &apiRPCServer{impl: &stubEvaluateAccessControlActionsAPI{
 			fn: func(userID, resourceType, resourceID string, actions []string) (map[string]*model.AccessDecision, *model.AppError) {
-				require.Equal(t, "user1", userID)
-				require.Equal(t, "com.example.p:agent", resourceType)
-				require.Equal(t, "res1", resourceID)
-				require.Equal(t, []string{"read", "write", "manage"}, actions)
+				gotUserID = userID
+				gotResourceType = resourceType
+				gotResourceID = resourceID
+				gotActions = actions
 				return map[string]*model.AccessDecision{
 					"read":   {Decision: true},
 					"write":  {Decision: false},
@@ -122,6 +124,10 @@ func TestEvaluateAccessControlActionsRPC(t *testing.T) {
 
 		got, appErr := c.EvaluateAccessControlActions("user1", "com.example.p:agent", "res1", []string{"read", "write", "manage"})
 		require.Nil(t, appErr)
+		require.Equal(t, "user1", gotUserID)
+		require.Equal(t, "com.example.p:agent", gotResourceType)
+		require.Equal(t, "res1", gotResourceID)
+		require.Equal(t, []string{"read", "write", "manage"}, gotActions)
 		require.Len(t, got, 3)
 		require.True(t, got["read"].Decision)
 		require.False(t, got["read"].IsNoPolicy())
