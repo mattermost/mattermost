@@ -118,7 +118,11 @@ func TestAccessControlAttributeValidationRequiredUnfillable(t *testing.T) {
 		linked := newField(model.PropertyFieldObjectTypeChannel, level(model.PermissionLevelAdmin), nil)
 		linked.Type = model.PropertyFieldTypeSelect
 		linked.LinkedFieldID = &template.ID
-		linked = seed(t, linked)
+		// Converted against the template the way the service converts a linked
+		// field; without it the plugin grant keeps option.read, which IsValid refuses.
+		linked.Permissions = model.PermissionsFromLegacy(linked, model.LegacyConversionOpts{ConvertAttrs: true, Template: template.Permissions})
+		linked, storeErr = th.dbStore.PropertyField().Create(linked)
+		require.NoError(t, storeErr)
 		require.Nil(t, linked.Permissions.Masking)
 
 		linked.Attrs[model.PropertyFieldAttrRequired] = true
