@@ -907,6 +907,11 @@ test("keeps a reply's chips inside the thread sidebar", {tag: '@post_attributes'
         for (const right of chipBoxes) {
             expect(right).toBeLessThanOrEqual(postBox!.x + postBox!.width + 0.5);
         }
+
+        const badgeRight = await row
+            .getByTestId(OVERFLOW)
+            .evaluate((badge: Element) => badge.getBoundingClientRect().right);
+        expect(badgeRight).toBeLessThanOrEqual(postBox!.x + postBox!.width + 0.5);
     } finally {
         await deleteFields(adminClient, created);
         await adminClient.patchConfig({ServiceSettings: {CollapsedThreads: collapsedThreads}});
