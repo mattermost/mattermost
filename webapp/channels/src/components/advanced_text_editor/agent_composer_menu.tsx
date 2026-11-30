@@ -299,6 +299,9 @@ const AgentComposerMenuContents = ({
                     parentOpen={menuOpen}
                 />
             )}
+            {(canAttach || enableEmojiPicker || Boolean(attributes) || Boolean(priorityItem) || Boolean(burnOnRead) || Boolean(aiActions)) && (
+                <Menu.Separator/>
+            )}
             <Menu.Item
                 labels={formattingOpen ? hideFormattingLabel : showFormattingLabel}
                 leadingElement={<FormatLetterCaseIcon size={18}/>}

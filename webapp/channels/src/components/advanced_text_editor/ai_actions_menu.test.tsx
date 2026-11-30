@@ -262,7 +262,7 @@ describe('AIActionsMenu', () => {
         expect(items[1]).toHaveTextContent('Second Action');
     });
 
-    test('should render separator between plugin items and rewrite when both are present', () => {
+    test('should render plugin items and rewrite together, with no separator between them', () => {
         const MockComponent = () => <div>{'Plugin'}</div>;
 
         renderWithContext(
@@ -293,32 +293,9 @@ describe('AIActionsMenu', () => {
                 },
             } as any,
         );
-        expect(screen.getByRole('separator')).toBeInTheDocument();
+        expect(screen.queryByRole('separator')).not.toBeInTheDocument();
         expect(screen.getByText('Plugin Action')).toBeInTheDocument();
         expect(screen.getByText('Rewrite')).toBeInTheDocument();
-    });
-
-    test('should not render separator when only rewrite items are present', () => {
-        renderWithContext(
-            <AIActionsMenu
-                {...getBaseProps()}
-                aiRewriteEnabled={true}
-                rewriteMenuProps={getRewriteMenuProps()}
-            />,
-            {
-                entities: {
-                    general: {config: {}},
-                    preferences: {myPreferences: {}},
-                    users: {currentUserId: 'user1'},
-                },
-                plugins: {
-                    components: {
-                        AIActionMenuItem: [],
-                    },
-                },
-            } as any,
-        );
-        expect(screen.queryByRole('separator')).not.toBeInTheDocument();
     });
 
     test('should call action with correct props when action item is clicked', () => {

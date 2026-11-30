@@ -87,11 +87,17 @@ const AIActionsMenu = ({
     }, []);
     const {cancel: cancelClose, schedule: scheduleClose} = useDelayedSubmenuClose(closeSubmenu);
 
+    // Runs once this menu has closed. Rewrite opens its own menu from here, so the two never show together.
+    const openAfterCloseRef = useRef<(() => void) | null>(null);
+
     const handleToggle = useCallback((open: boolean) => {
         setIsMenuOpen(open);
         if (!open) {
             cancelClose();
             closeSubmenu();
+            const openAfterClose = openAfterCloseRef.current;
+            openAfterCloseRef.current = null;
+            openAfterClose?.();
         }
     }, [cancelClose, closeSubmenu]);
 
@@ -188,6 +194,13 @@ const AIActionsMenu = ({
             return;
         }
         dispatch(closeModal(embedded ? COMPOSER_PLUS_MENU_ID : 'ai-actions-menu'));
+        if (!embedded) {
+            // The standalone menu is its own container, so no parent context closes it, and the
+            // Rewrite row keeps the menu open on select. Close it here and open Rewrite after.
+            openAfterCloseRef.current = open;
+            setIsMenuOpen(false);
+            return;
+        }
         open();
     }, [dispatch, embedded, parentMenu, rewriteMenuProps]);
 
@@ -218,101 +231,99 @@ const AIActionsMenu = ({
 
     const panelSubmenu = activeSubmenu ?? displayedSubmenuRef.current;
 
-    const rows = (
-        <>
-            {sortedItems.map((item) => {
-                if (item.component) {
-                    const PluginComponent = item.component;
-                    const showSubmenu = submenuPresent && panelSubmenu === item.id;
-                    return (
-                        <Menu.Item
-                            key={item.id}
-                            id={`ai-action-${item.id}`}
-                            role='menuitem'
-                            aria-haspopup='menu'
-                            aria-expanded={activeSubmenu === item.id}
-                            leadingElement={item.icon}
-                            labels={<span>{item.text}</span>}
-                            trailingElements={<ChevronRightIcon size={18}/>}
-                            onMouseEnter={handleItemHover(item.id)}
-                            onMouseLeave={handleItemLeave}
-                            onKeyDown={handleItemKeyDown(item.id)}
-                        >
-                            {showSubmenu && (
-                                <div
-                                    className='menu_submenuAnchor'
-                                    data-x={submenuSide.side.x}
-                                    data-y={submenuSide.side.y}
-                                    role='presentation'
-                                    ref={setAnchorNode}
-                                    onMouseEnter={cancelClose}
-                                    onMouseLeave={handlePanelLeave}
-                                    onKeyDown={stopSubmenuArrows}
-                                >
-                                    <MenuContext.Provider value={submenuMenuContext}>
-                                        {/* The surface pads the panel top and bottom. A plugin panel renders flush
-                                            there and must not strip or repeat that padding. */}
-                                        <PopoverMenu
-                                            variant='child'
-                                            open={submenuOpen}
-                                            onExited={submenuExited}
-                                            className={classNames('menu_menuStyled__surface', compassSurfaceOriginClass(submenuSide.transformOrigin))}
-                                        >
-                                            <PluggableErrorBoundary pluginId={item.pluginId}>
-                                                <PluginComponent
-                                                    draft={draft}
-                                                    getSelectedText={getSelectedText}
-                                                    updateText={updateText}
-                                                    channelId={channelId}
-                                                    isRHS={isRHS}
-                                                />
-                                            </PluggableErrorBoundary>
-                                        </PopoverMenu>
-                                    </MenuContext.Provider>
-                                </div>
-                            )}
-                        </Menu.Item>
-                    );
-                }
-                if (item.action) {
-                    return (
-                        <Menu.Item
-                            key={item.id}
-                            id={`ai-action-${item.id}`}
-                            role='menuitem'
-                            leadingElement={item.icon}
-                            labels={<span>{item.text}</span>}
-                            onMouseEnter={handlePlainHover(item.id)}
-                            onClick={handleActionClick(item.action)}
-                        />
-                    );
-                }
-                return null;
-            })}
-            {aiRewriteEnabled && rewriteMenuProps && sortedItems.length > 0 && (
-                <Menu.Separator/>
-            )}
-            {aiRewriteEnabled && rewriteMenuProps && (
-                <Menu.Item
-                    id='ai-action-rewrite'
-                    role='menuitem'
-                    leadingElement={<CreationOutlineIcon size={18}/>}
-                    labels={(
-                        <FormattedMessage
-                            id='texteditor.rewrite'
-                            defaultMessage='Rewrite'
-                        />
-                    )}
-                    disableCloseOnSelect={true}
-                    onMouseEnter={handlePlainHover('rewrite')}
-                    onClick={openRewrite}
-                />
-            )}
-        </>
-    );
+    // An array, not a Fragment: the menu list picks the item to focus by index among its children,
+    // and a single Fragment child leaves it nothing to focus.
+    const rows = [
+        ...sortedItems.map((item) => {
+            if (item.component) {
+                const PluginComponent = item.component;
+                const showSubmenu = submenuPresent && panelSubmenu === item.id;
+                return (
+                    <Menu.Item
+                        key={item.id}
+                        id={`ai-action-${item.id}`}
+                        role='menuitem'
+                        aria-haspopup='menu'
+                        aria-expanded={activeSubmenu === item.id}
+                        leadingElement={item.icon}
+                        labels={<span>{item.text}</span>}
+                        trailingElements={<ChevronRightIcon size={18}/>}
+                        onMouseEnter={handleItemHover(item.id)}
+                        onMouseLeave={handleItemLeave}
+                        onKeyDown={handleItemKeyDown(item.id)}
+                    >
+                        {showSubmenu && (
+                            <div
+                                className='menu_submenuAnchor'
+                                data-x={submenuSide.side.x}
+                                data-y={submenuSide.side.y}
+                                role='presentation'
+                                ref={setAnchorNode}
+                                onMouseEnter={cancelClose}
+                                onMouseLeave={handlePanelLeave}
+                                onKeyDown={stopSubmenuArrows}
+                            >
+                                <MenuContext.Provider value={submenuMenuContext}>
+                                    {/* The surface pads the panel top and bottom. A plugin panel renders flush
+                                        there and must not strip or repeat that padding. */}
+                                    <PopoverMenu
+                                        variant='child'
+                                        open={submenuOpen}
+                                        onExited={submenuExited}
+                                        className={classNames('menu_menuStyled__surface', compassSurfaceOriginClass(submenuSide.transformOrigin))}
+                                    >
+                                        <PluggableErrorBoundary pluginId={item.pluginId}>
+                                            <PluginComponent
+                                                draft={draft}
+                                                getSelectedText={getSelectedText}
+                                                updateText={updateText}
+                                                channelId={channelId}
+                                                isRHS={isRHS}
+                                            />
+                                        </PluggableErrorBoundary>
+                                    </PopoverMenu>
+                                </MenuContext.Provider>
+                            </div>
+                        )}
+                    </Menu.Item>
+                );
+            }
+            if (item.action) {
+                return (
+                    <Menu.Item
+                        key={item.id}
+                        id={`ai-action-${item.id}`}
+                        role='menuitem'
+                        leadingElement={item.icon}
+                        labels={<span>{item.text}</span>}
+                        onMouseEnter={handlePlainHover(item.id)}
+                        onClick={handleActionClick(item.action)}
+                    />
+                );
+            }
+            return null;
+        }),
+        aiRewriteEnabled && rewriteMenuProps && (
+            <Menu.Item
+                key='ai-action-rewrite'
+                id='ai-action-rewrite'
+                role='menuitem'
+                leadingElement={<CreationOutlineIcon size={18}/>}
+                labels={(
+                    <FormattedMessage
+                        id='texteditor.rewrite'
+                        defaultMessage='Rewrite'
+                    />
+                )}
+                disableCloseOnSelect={true}
+                onMouseEnter={handlePlainHover('rewrite')}
+                onClick={openRewrite}
+            />
+        ),
+    ];
 
     if (embedded) {
-        return rows;
+        return <>{rows}</>;
     }
 
     return (

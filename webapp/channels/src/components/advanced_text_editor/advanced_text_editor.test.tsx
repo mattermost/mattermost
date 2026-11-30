@@ -2231,6 +2231,11 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             expect(screen.getByRole('menuitem', {name: 'Use a skill'})).toBeInTheDocument();
             expect(screen.getByRole('menuitem', {name: 'Show formatting'})).toBeInTheDocument();
 
+            // One divider, between the actions above and the formatting toggle.
+            const dividers = screen.getAllByRole('separator');
+            expect(dividers).toHaveLength(1);
+            expect(dividers[0].nextElementSibling).toBe(screen.getByRole('menuitem', {name: 'Show formatting'}));
+
             expect(screen.queryByRole('menuitem', {name: 'Add attributes'})).not.toBeInTheDocument();
         });
 
