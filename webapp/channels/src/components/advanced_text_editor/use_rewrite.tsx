@@ -19,10 +19,6 @@ import type {PostDraft} from 'types/store/draft';
 import {RewriteAction} from './rewrite_action';
 import {RewriteMenuPopover} from './rewrite_menu';
 
-type RewriteSurface = {
-    getInputBox: () => HTMLElement | null;
-};
-
 const useRewrite = (
     draft: PostDraft,
     handleDraftChange: ((draft: PostDraft, options: {instant?: boolean; show?: boolean}) => void),
@@ -31,7 +27,6 @@ const useRewrite = (
     setServerError: React.Dispatch<React.SetStateAction<(ServerError & {
         submittedMessage?: string;
     }) | null>>,
-    wysiwygRef?: {readonly current: RewriteSurface | null},
 ) => {
     const dispatch = useDispatch();
     const agents = useSelector(getAgents);
@@ -44,6 +39,7 @@ const useRewrite = (
     const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
     const menuAnchorRef = useRef<HTMLElement | null>(null);
     const composerRootRef = useRef<HTMLElement | null>(null);
+    const anchorIdRef = useRef('');
     const popoverActionsRef = useRef<PopoverActions | null>(null);
     menuAnchorRef.current = menuAnchor;
 
@@ -150,16 +146,19 @@ const useRewrite = (
 
     const openMenu = useCallback((anchor: HTMLElement | null) => {
         composerRootRef.current = anchor?.closest('.AdvancedTextEditor') ?? null;
+        anchorIdRef.current = anchor?.id ?? '';
         setMenuAnchor(anchor);
         setIsMenuOpen(true);
     }, []);
 
-    // The drafted text grows the composer, and the + can be a new DOM node
-    // afterward. A detached anchor measures as 0,0. Rebind to the live button,
-    // or to the composer if it is gone, and remeasure when the node is unchanged.
+    // The drafted text grows the composer, and the button the menu opened from can be a new DOM
+    // node afterward. A detached anchor measures as 0,0. Rebind to the live button with the same
+    // id, which is the + or the AI Actions button, or to the composer if it is gone, and remeasure
+    // when the node is unchanged.
     const syncPopoverAnchor = useCallback(() => {
         const root = composerRootRef.current;
-        const button = root?.querySelector<HTMLElement>('#agentComposerMenuButton');
+        const anchorId = anchorIdRef.current;
+        const button = anchorId ? root?.querySelector<HTMLElement>(`[id="${anchorId}"]`) : null;
         const current = menuAnchorRef.current;
 
         let next: HTMLElement | null = null;
@@ -217,39 +216,6 @@ const useRewrite = (
             customPromptRef.current?.focus();
         }
     }, [isMenuOpen, draft.message]);
-
-    // Cover the composer text with the gradient while a rewrite is in flight.
-    // The editor also renders this class. Skip when that node is already there
-    // so the sweep is not stacked. The rich text editor does not mount the
-    // legacy textbox, so fall back to its surface.
-    useEffect(() => {
-        if (!isProcessing) {
-            return undefined;
-        }
-
-        const input = textboxRef.current?.getInputBox() ?? wysiwygRef?.current?.getInputBox() ?? null;
-        if (!input) {
-            return undefined;
-        }
-
-        const composer = input.closest('.AdvancedTextEditor');
-        if (composer?.querySelector('.rewrite-overlay')) {
-            return undefined;
-        }
-
-        const host = input.closest('.textarea-wrapper, .WysiwygEditor') ?? input.parentElement;
-        if (!host) {
-            return undefined;
-        }
-
-        const overlay = document.createElement('div');
-        overlay.className = 'rewrite-overlay';
-        host.appendChild(overlay);
-
-        return () => {
-            overlay.remove();
-        };
-    }, [isProcessing, textboxRef, wysiwygRef]);
 
     useEffect(() => {
         if (isProcessing || draft.message.trim()) {

@@ -32,6 +32,7 @@ jest.mock('mattermost-redux/actions/preferences', () => ({
 jest.mock('mattermost-redux/client', () => ({
     Client4: {
         getAIRewrittenMessage: jest.fn(),
+        getProfilePictureUrl: jest.fn(() => ''),
     },
 }));
 
@@ -573,156 +574,6 @@ describe('useRewrite', () => {
     });
 
     describe('effects', () => {
-        it('should add overlay when processing', async () => {
-            const {result} = renderHookWithProps();
-            const slowPromise = new Promise<string>((resolve) => {
-                setTimeout(() => resolve('Response'), 100);
-            });
-            (Client4.getAIRewrittenMessage as jest.Mock).mockReturnValue(slowPromise);
-
-            const props = result.current.rewriteMenuProps;
-            const actionHandler = props.onMenuAction(RewriteAction.SHORTEN);
-            actionHandler();
-
-            await waitFor(() => {
-                expect(result.current.isProcessing).toBe(true);
-            });
-
-            await waitFor(() => {
-                const overlay = document.querySelector('.rewrite-overlay');
-                expect(overlay).not.toBeNull();
-            }, {timeout: 2000});
-
-            await slowPromise;
-        });
-
-        it('should remove overlay when processing stops', async () => {
-            const {result} = renderHookWithProps();
-            const props = result.current.rewriteMenuProps;
-            const actionHandler = props.onMenuAction(RewriteAction.SHORTEN);
-            actionHandler();
-
-            await waitFor(() => {
-                expect(result.current.isProcessing).toBe(false);
-            });
-
-            const overlay = document.querySelector('.rewrite-overlay');
-            expect(overlay).not.toBeInTheDocument();
-        });
-
-        it('should add the overlay while drafting a new message', async () => {
-            const {result} = renderHookWithProps(mockDraft, {message: ''});
-            const slowPromise = new Promise<string>((resolve) => {
-                setTimeout(() => resolve('Drafted message'), 100);
-            });
-            (Client4.getAIRewrittenMessage as jest.Mock).mockReturnValue(slowPromise);
-
-            act(() => {
-                result.current.rewriteMenuProps.setPrompt('Write a hello');
-            });
-            const props = result.current.rewriteMenuProps;
-            props.onCustomPromptKeyDown({
-                key: 'Enter',
-                nativeEvent: {isComposing: false},
-                stopPropagation: jest.fn(),
-            } as unknown as React.KeyboardEvent<HTMLInputElement>);
-
-            await waitFor(() => {
-                expect(result.current.isProcessing).toBe(true);
-                expect(document.querySelector('.rewrite-overlay')).not.toBeNull();
-            });
-
-            await slowPromise;
-        });
-
-        it('should add the overlay on the rich text editor when the textarea is not mounted', async () => {
-            const surface = document.createElement('div');
-            surface.className = 'WysiwygEditor';
-            const prose = document.createElement('div');
-            prose.className = 'ProseMirror';
-            surface.appendChild(prose);
-            document.body.appendChild(surface);
-
-            try {
-                Object.defineProperty(mockTextboxRef, 'current', {
-                    value: null,
-                    writable: true,
-                    configurable: true,
-                });
-            } catch {
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                (mockTextboxRef as any).current = null;
-            }
-
-            const wysiwygRef = {current: {getInputBox: () => prose}};
-            const {result} = renderHookWithContext(
-                () => useRewrite(
-                    {...mockDraft, message: ''},
-                    mockHandleDraftChange,
-                    mockTextboxRef,
-                    mockFocusTextbox,
-                    mockSetServerError,
-                    wysiwygRef,
-                ),
-                getBaseState(),
-            );
-
-            const slowPromise = new Promise<string>((resolve) => {
-                setTimeout(() => resolve('Drafted message'), 100);
-            });
-            (Client4.getAIRewrittenMessage as jest.Mock).mockReturnValue(slowPromise);
-
-            act(() => {
-                result.current.rewriteMenuProps.onMenuAction(RewriteAction.SHORTEN)();
-            });
-
-            await waitFor(() => {
-                expect(result.current.isProcessing).toBe(true);
-                expect(surface.querySelector(':scope > .rewrite-overlay')).not.toBeNull();
-            });
-
-            await slowPromise;
-        });
-
-        it('should not stack a second overlay when the composer already rendered one', async () => {
-            const composer = document.createElement('div');
-            composer.className = 'AdvancedTextEditor';
-            const wrapper = document.createElement('div');
-            wrapper.className = 'textarea-wrapper';
-            const input = document.createElement('textarea');
-            const existing = document.createElement('div');
-            existing.className = 'rewrite-overlay';
-            wrapper.appendChild(input);
-            composer.appendChild(wrapper);
-            composer.appendChild(existing);
-            document.body.appendChild(composer);
-
-            try {
-                Object.defineProperty(mockTextboxRef, 'current', {
-                    value: {getInputBox: () => input},
-                    writable: true,
-                    configurable: true,
-                });
-            } catch {
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                (mockTextboxRef as any).current = {getInputBox: () => input};
-            }
-
-            const {result} = renderHookWithProps();
-            const slowPromise = new Promise<string>(() => {});
-            (Client4.getAIRewrittenMessage as jest.Mock).mockReturnValue(slowPromise);
-
-            act(() => {
-                result.current.rewriteMenuProps.onMenuAction(RewriteAction.SHORTEN)();
-            });
-
-            await waitFor(() => {
-                expect(result.current.isProcessing).toBe(true);
-            });
-
-            expect(composer.querySelectorAll('.rewrite-overlay')).toHaveLength(1);
-        });
-
         it('should reset state when draft message becomes empty', async () => {
             let currentDraft = mockDraft;
             const {result, rerender} = renderHookWithContext(
@@ -866,6 +717,33 @@ describe('useRewrite', () => {
 
             await act(async () => {
                 resolveRewrite('Hello there, from the new draft');
+            });
+            view.unmount();
+        });
+
+        it('stays on the AI Actions button it was opened from instead of moving to the plus', async () => {
+            const root = document.createElement('div');
+            root.className = 'AdvancedTextEditor';
+            const plus = document.createElement('button');
+            plus.id = 'agentComposerMenuButton';
+            setRect(plus, 200, 40);
+            const aiButton = document.createElement('button');
+            aiButton.id = 'ai-actions-button';
+            setRect(aiButton, 200, 400);
+            root.append(plus, aiButton);
+            document.body.appendChild(root);
+
+            const {result} = renderHookWithProps();
+
+            act(() => {
+                result.current.rewriteMenuProps.openMenu(aiButton);
+            });
+
+            const view = renderWithContext(result.current.rewritePopover);
+
+            await waitFor(() => {
+                expect(popoverPaper().style.left).toBe('400px');
+                expect(popoverPaper().style.top).toBe('200px');
             });
             view.unmount();
         });
