@@ -21,10 +21,13 @@ type Props = {
     id: string;
     isInEditMode?: boolean;
     direction?: 'horizontal' | 'vertical';
+
+    /** Shown without waiting for a drag handler to remove the `hidden` class. */
+    visible?: boolean;
 };
 
 export const FileUploadOverlay = (props: Props) => {
-    let overlayClass = 'file-overlay hidden';
+    let overlayClass = props.visible ? 'file-overlay' : 'file-overlay hidden';
     if (props.overlayType === 'right') {
         overlayClass += ' right-file-overlay';
     } else if (props.overlayType === 'center') {

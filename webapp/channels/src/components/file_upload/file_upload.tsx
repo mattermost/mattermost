@@ -144,6 +144,12 @@ export type Props = {
     centerChannelPostBeingEdited: boolean;
     rhsPostBeingEdited: boolean;
 
+    /**
+     * Do not bind a drop target. The surface around the composer owns drag and drop, such as a
+     * FileDropZone, and hands files to this component's file input.
+     */
+    disableDrop?: boolean;
+
     actions: {
 
         /**
@@ -207,8 +213,10 @@ export class FileUpload extends PureComponent<Props, State> {
     };
 
     componentDidMount() {
-        const {containerSelector, overlaySelector} = this.getDragEventDefinition();
-        this.registerDragEvents(containerSelector, overlaySelector);
+        if (!this.props.disableDrop) {
+            const {containerSelector, overlaySelector} = this.getDragEventDefinition();
+            this.registerDragEvents(containerSelector, overlaySelector);
+        }
 
         document.addEventListener('paste', this.pasteUpload);
         document.addEventListener('keydown', this.keyUpload);
@@ -219,11 +227,14 @@ export class FileUpload extends PureComponent<Props, State> {
         // clear existing drag handlers and register fresh ones in the right place.
         if (
             prevProps.centerChannelPostBeingEdited !== this.props.centerChannelPostBeingEdited ||
-            prevProps.rhsPostBeingEdited !== this.props.rhsPostBeingEdited
+            prevProps.rhsPostBeingEdited !== this.props.rhsPostBeingEdited ||
+            prevProps.disableDrop !== this.props.disableDrop
         ) {
             this.unbindDragsterEvents?.();
-            const {containerSelector, overlaySelector} = this.getDragEventDefinition();
-            this.registerDragEvents(containerSelector, overlaySelector);
+            if (!this.props.disableDrop) {
+                const {containerSelector, overlaySelector} = this.getDragEventDefinition();
+                this.registerDragEvents(containerSelector, overlaySelector);
+            }
         }
     }
 

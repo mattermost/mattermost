@@ -556,6 +556,7 @@ const AdvancedTextEditor = ({
         focusTextbox,
         setServerError,
         isInEditMode,
+        agentMode,
     );
 
     const insertWysiwygText = useCallback((text: string) => {
