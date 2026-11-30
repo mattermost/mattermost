@@ -711,6 +711,7 @@ const COLLABORATE_GROUPS = {
     landing: 'audio-and-screensharing',
     items: [
       'make-calls',
+      'make-phone-calls',
     ],
   },
   teamsAndRoles: {
@@ -763,7 +764,7 @@ const COLLABORATE_HIDDEN = new Set([
   'message-reminders', 'schedule-messages', 'save-pin-messages', 'flag-messages',
   'forward-messages', 'search-for-messages', 'share-links', 'share-files-in-messages',
   'react-with-emojis-gifs',
-  'make-calls', 'audio-and-screensharing',
+  'make-calls', 'make-phone-calls', 'audio-and-screensharing',
   'organize-using-teams', 'team-settings', 'organize-using-custom-user-groups',
   'learn-about-roles', 'invite-people',
   'extend-mattermost-with-integrations', 'agents-context-management',

@@ -3,24 +3,27 @@ title: "Audio and screen sharing"
 ---
 <PlanAvailability slug="all-commercial" />
 
-Mattermost Calls offers native real-time chat, self-hosted audio calls, and screen sharing within your own network, enabling secure, effective team communication and collaboration. Learn more about [deploying Mattermost Calls](/deployment-guide/calls/calls-deployment-guide) in a self-hosted environment and [making calls](/end-user-guide/collaborate/make-calls) with Mattermost.
+Mattermost Calls offers native real-time chat, self-hosted audio calls, and screen sharing within your own network, enabling secure, effective team communication and collaboration. Calls v2 is built on [LiveKit](https://livekit.io), an open source media server, and adds phone dialing and video in direct messages. Learn more about [deploying Mattermost Calls](/deployment-guide/calls/calls-deployment-guide) in a self-hosted environment and [making calls](/end-user-guide/collaborate/make-calls) with Mattermost.
 
-With calls and screen sharing, Mattermost ensures that communications remain uninterrupted, even during maintenance or outages, and scales effortlessly to meet your team’s growing needs, safeguarding the integrity of mission-critical operations.
+With calls and screen sharing, Mattermost ensures that communications remain uninterrupted, even during maintenance or outages, and scales effortlessly to meet your team's growing needs, safeguarding the integrity of mission-critical operations.
 
 Functionality includes:
 
 - **1:1 Audio Calls**: Initiate direct, real-time voice communication between two participants for quick resolution and sensitive discussions.
 - **Audio Conference Calls**: Host multi-party voice calls to coordinate teams and resolve issues faster across distributed environments.
+- **Video in Direct Messages**: Turn on your camera in 1:1 direct message calls on the web and desktop apps. *(Calls v2, enabled by your system admin)*
+- **Phone Dialing**: [Dial external phone numbers](/end-user-guide/collaborate/make-phone-calls) from Mattermost, with an in-call dial pad. *(Calls v2, Enterprise Advanced)*
 - **Screen Share**: Share your screen during calls to collaborate visually on tasks, review documents, or troubleshoot live issues.
+- **Raise Hand and Reactions**: Signal that you want to speak and react with emojis without interrupting the conversation.
 - **Chat/Messaging During Calls**: Exchange messages alongside audio communication to enhance clarity, drop links, and provide visual context.
 - **Search Chat History Post-Call**: Access in-call messages later to retain decision trails, links, and key points discussed.
-- **Host Controls**: Manage participants, mute/unmute, and control the flow of conversations during conferences for structured engagements.
+- **Host Controls**: Manage participants, mute them, remove them, stop screen shares, and end the call for everyone for structured engagements.
 - **Call Recording**: Record voice sessions for review, compliance, or sharing with unavailable team members. *(Enterprise, Enterprise Advanced)*
 - **Call Transcription**: Convert spoken content into text to support documentation, compliance, and improved accessibility. *(Enterprise, Enterprise Advanced)*
 - **Live Captioning**: Provide real-time subtitles for inclusivity, accessibility, and support in noisy or multilingual environments. *(Enterprise, Enterprise Advanced)*
-- **AI Call Summarization**: Automatically generate concise summaries of calls to save time and preserve key outcomes. *(Enterprise, Enterprise Advanced)*
-- **Advanced Security Controls**: Enforce stricter encryption, access policies, and controls for high-assurance environments. *(Enterprise, Enterprise Advanced)*
-- **High Availability**: Maintain service continuity through system failover and backup call paths. *(Enterprise, Enterprise Advanced)*
+- **Call Attendance Reports**: Export a CSV report of who joined past calls with `/call audit`.
+
+{/* TODO: this list previously also named AI call summarization, advanced security controls and high availability. They were removed pending confirmation of what applies to Calls v2. Restore any that ship. */}
 
 ## Video conferencing integrations
 

@@ -7,18 +7,41 @@ import TabItem from '@theme/TabItem';
 
 <PlanAvailability slug="all-commercial" />
 
-Using a web browser, the desktop app, or the mobile app, you can [join a call](#join-a-call) or [start a call](#start-a-call), [share your screen](#share-your-screen), raise your hand, [react using emojis](#react-using-emojis) during a call, [chat in a thread](#chat-in-a-call), and continue working in Mattermost during a call.
+Using a web browser, the desktop app, or the mobile app, you can [join a call](#join-a-call) or [start a call](#start-a-call), [share your screen](#share-your-screen), [turn on your camera in direct message calls](#video-in-direct-message-calls), [raise your hand](#raise-your-hand), [react using emojis](#react-using-emojis) during a call, [chat in a thread](#chat-in-a-call), [dial a phone number](/end-user-guide/collaborate/make-phone-calls), and continue working in Mattermost during a call.
+
+{/* TODO: add a v2 screenshot of the call widget and the expanded view here. */}
 
 <Note>
 
-- All Mattermost customers can start, join, and participate in 1:1 audio calls with optional screen sharing.
-- For group calls up to 50 concurrent users, Mattermost Enterprise, Professional, or Mattermost Cloud is required.
-- Enterprise customers can also [record calls](#record-a-call), enable [live text captions](/end-user-guide/collaborate/make-calls#live-captions-during-calls) during calls, and [transcribe recorded calls](#transcribe-recorded-calls). We recommend that Enterprise self-hosted customers looking for group calls beyond 50 concurrent users consider using the [dedicated RTCD service](/deployment-guide/calls/calls-deployment-guide).
-- Mattermost Cloud users can start calling right out of the box. For Mattermost self-hosted deployments, System admins need to enable and configure the plugin [using the System Console](/administration-guide/configure/plugins-configuration-settings#calls).
+- This page describes Calls v2, the version of Calls that uses a LiveKit media server. If your system admin hasn't moved your server to Calls v2 yet, some features described here, such as phone dialing and video, may not be available. See [What's new in Calls v2](#whats-new-in-calls-v2).
+- All Mattermost customers can start, join, and participate in 1:1 audio calls in direct messages, with optional screen sharing.
+- Calls in channels and group messages require Mattermost Enterprise, Professional, or Mattermost Cloud. Your system admin can also limit the [number of participants per call](/administration-guide/configure/plugins-configuration-settings#max-call-participants).
+- Enterprise customers can also [record calls](#record-a-call), enable [live text captions](#live-captions-during-calls) during calls, and [transcribe recorded calls](#transcribe-recorded-calls).
+- [Dialing phone numbers](/end-user-guide/collaborate/make-phone-calls) requires an Enterprise Advanced license.
+- Mattermost Cloud users can start calling right out of the box. For Mattermost self-hosted deployments, System admins need to deploy a LiveKit server and enable and configure the plugin. See the [Calls deployment guide](/deployment-guide/calls/calls-deployment-guide).
+
+{/* TODO: confirm the licensing tiers for channel calls, recording, captions and transcription with product before publishing. They are carried over from the v1 page. */}
 
 </Note>
 
 <PlanAvailability slug="academy-calls" />
+
+## What's new in Calls v2
+
+Compared with Calls v1, Calls v2 adds:
+
+- [Phone dialing](/end-user-guide/collaborate/make-phone-calls): dial an external phone number from a call with `/call dial`, and use a dial pad during the phone call. Enterprise Advanced license required.
+- [Camera video in direct message calls](#video-in-direct-message-calls), with a **Video devices** preference to choose and preview your camera.
+- [Raise hand settings](#raise-your-hand), so your hand lowers automatically after you unmute and keep talking.
+- Host controls to [mute everyone else](#mute-participants) at once.
+- The `/call diag` command to [check your call setup](#call-diagnostics), and `/call audit` to [export a call attendance report](#export-a-call-attendance-report).
+
+Some v1 behavior has changed:
+
+- **Ask to unmute** is not available. Hosts can mute participants, but can't send a request asking a muted participant to unmute.
+- Calls require a LiveKit server. If calls can't connect, see [Troubleshooting](#troubleshooting).
+
+{/* TODO: confirm this list with the Calls team against the final v2 release. Confirm whether anything else from v1 was dropped (for example, per-client preferences or the experimental features). */}
 
 ## Join a call
 
@@ -27,14 +50,16 @@ To join a call, select **Join call** in a channel, group message, or direct mess
 <Tip>
 
 - You can share a call's link to use in a meeting request or share with other people. The link is unique to each channel, and contains the channel's ID, so it doesn't change between calls. Use the `/call link` slash command to generate a shareable link. The call link is valid for long as the channel is active. When a channel is archived or deleted, the share link becomes invalid.
+- You can also join with the `/call join` slash command, and leave with `/call leave`.
 - If someone from outside of the organization wants to join a call, you need to provide them with a guest account, and add them to the channel. Users who are archived or not registered can't join a call.
 
 </Tip>
 
-From Mattermost v9.4:
-
 - You can join the same call using a web browser, the desktop app, and the mobile app. You can mute, unmute, react, share your screen, and configure voice settings independently for each Mattermost client you're using. You'll appear multiple times as a call participant in the call widget when you join one call on multiple clients.
 - You'll see incoming call notifications for direct and group messages when a new call is started. Multiple calls will result in multiple incoming call notifications. If you're already in a call, and you receive a new incoming call notification, Mattermost prompts you to **Join** the incoming call, or dismiss the notification.
+- You can be in only one call at a time on each client. If you start or join a different call, Mattermost asks whether you want to leave your current call and join the new one.
+- Calls aren't available in archived channels, and in a direct message with a deactivated user.
+- If your system admin has set a participant limit, you can't join a call that has reached it.
 
 ## Start a call
 
@@ -47,7 +72,8 @@ To start a call, select **Start call** in the channel header. When you start a c
 
 - When you start a call in a channel, you're muted by default. In a direct or group message you're unmuted by default.
 - You can move the call widget to a different area of your screen.
-- Alternatively, you can start a call using the `/call start` slash command.
+- Alternatively, you can start a call using the `/call start` slash command. Add text after the command to use as the message that announces the call, for example `/call start Weekly sync`.
+- If your system admin has enabled [call ringing](/administration-guide/configure/plugins-configuration-settings#enable-call-ringing), people in a direct or group message receive a desktop alert and a ringing notification when you start a call.
 
 </Tip>
 
@@ -67,13 +93,15 @@ On iOS, audio will automatically come through a connected device. You can overri
 
 ## Host controls
 
-From Mattermost v9.9, and Mattermost mobile v2.17, call host controls are available and include the ability to [transfer host duties](#transfer-host-duties), [remove call participants](#remove-call-participants), [stop a screen share](#stop-a-screen-share), [mute or unmute participants](#mute-participants), [lower raised hands](#lower-raised-hands), and [end the call for everyone](#end-the-call-for-everyone).
+The person who starts a call is the call host. Host controls are available to the call host and to system admins. They include the ability to [transfer host duties](#transfer-host-duties), [remove call participants](#remove-call-participants), [stop a screen share](#stop-a-screen-share), [mute participants](#mute-participants), [lower raised hands](#lower-raised-hands), and [end the call for everyone](#end-the-call-for-everyone).
 
-Host controls are available to call hosts and admins in both the call widget by selecting the **More** <img src={useBaseUrl('/img/ui/dots-horizontal_F01D8.svg')} alt="Use the More icon to access additional message options." className="theme-icon" /> icon next to a participant's name, and in the expanded the call window as hosts hover over a call participant in the list.
+Open the host controls in the call widget by selecting the **More** <img src={useBaseUrl('/img/ui/dots-horizontal_F01D8.svg')} alt="Use the More icon to access additional message options." className="theme-icon" /> icon next to a participant's name, or in the expanded call window by hovering over a participant in the list.
+
+{/* TODO: add a v2 screenshot of the host controls menu. */}
 
 ### Transfer host duties
 
-Transfer host duties to another call participant by accessing the host controls and selecting **Make host**. Once host duties are transferred to someone else, you can't access host controls unless they're transferred back to you. System admins can change the host at any time.
+Transfer host duties to another call participant by accessing the host controls and selecting **Make host**. Once host duties are transferred to someone else, you can't access host controls unless they're transferred back to you. System admins can change the host at any time, including with the `/call host @username` slash command.
 
 ### Remove call participants
 
@@ -85,9 +113,7 @@ Stop a call participant's screen share by accessing the host controls and select
 
 ### Mute participants
 
-Invite muted participants to unmute their microphone by accessing the host controls and selecting **Ask to unmute**. The call particpant is prompted to decide whether unmute or stay muted.
-
-You can mute the microphone of specific particpants by accessing the host controls and toggling the particpant's mute icon. Mute all call particpants by selecting **Mute all**.
+Mute a participant by accessing the host controls and selecting **Mute participant**. To mute everyone in the call except yourself, select **Mute others**. Participants can unmute themselves at any time.
 
 ### Lower raised hands
 
@@ -95,11 +121,11 @@ Lower a raised hand by accessing the host controls and selecting **Lower hand**.
 
 ### End the call for everyone
 
-From Mattermost v10.2 and mobile v2.19, call hosts who choose to leave a call are prompted to confirm whether they want to leave or end the call for all participants.
+Select **End call for everyone** to disconnect every participant. When you're the call host and choose to leave a call, Mattermost asks whether you want to leave the call or end it for all participants. You can also end the call with the `/call end` slash command.
 
 ## Share your screen
 
-During a call, call participants can share their screen with other call participants, unless your system admin has [disabled your ability to do so](/administration-guide/configure/plugins-configuration-settings#allow-screen-sharing).
+During a call, call participants can share their screen with other call participants, unless your system admin has [disabled your ability to do so](/administration-guide/configure/plugins-configuration-settings#allow-screen-sharing). Only one person can share their screen at a time. If someone else is already sharing, you can't start a share until they stop.
 
 <Note>
 
@@ -110,12 +136,20 @@ Screensharing is available in the Mattermost desktop app or a web browser. The a
 To share your screen:
 
 1.  In the call widget, select **Start presenting**.
-2.  Select the screen you want to share.
-3.  To stop sharing, select the **Stop presenting** icon or the **Stop sharing** option.
+2.  Choose what to share, such as your entire screen, a window, or a browser tab.
+3.  To stop sharing, select **Stop presenting** or **Stop sharing**.
+
+When you're sharing, the widget shows **You're sharing your screen**. When someone else is sharing, the widget shows **You're viewing** their screen.
+
+<Note>
+
+In Firefox, if you start a screen share from the expanded view, the share stops automatically when you close that window. To share without this limitation, close the expanded view and share from the main window.
+
+</Note>
 
 ### Share audio during screen sharing
 
-From Mattermost Calls plugin v1.9.0, you can share audio along with your screen during screen sharing. To enable this feature, you must first turn on the **Share sound with screen** preference in your Calls settings by going to **Settings \> Plugin Preferences \> Calls**. This setting is stored locally on each client and is not synchronized across devices.
+You can share audio along with your screen. To enable this feature, turn on the **Share sound with screen** preference by going to **Settings \> Calls \> Screen sharing settings**. This setting is stored locally on each client and is not synchronized across devices. You can also select **Also share system audio** when you choose what to share.
 
 <Note>
 
@@ -132,6 +166,36 @@ Audio sharing support varies by platform and browser:
 - **macOS**: Audio sharing is not supported due to system limitations.
 
 </Note>
+
+{/* TODO: confirm the audio sharing support matrix still holds with LiveKit in v2. */}
+
+## Video in direct message calls
+
+You can turn on your camera during a direct message call on the desktop and web apps, if your system admin has enabled video. A system admin enables video with the [Enable video calls in direct messages](/administration-guide/configure/plugins-configuration-settings#enable-video-calls-in-dms-experimental) setting. It's off by default.
+
+To use your camera:
+
+1.  Join or start a call in a direct message.
+2.  Expand the call window.
+3.  Select **Turn on camera**. Select **Turn off camera** to stop sending video.
+
+To choose a camera, preview it, or mirror your video, go to **Settings \> Calls \> Video devices**. Select **Edit**, choose a camera under **Camera input**, check the preview, and select **Save**. If Mattermost can't use your camera, the preview tells you why, for example that camera access was blocked in your browser, no camera was found, or another app is using it.
+
+<Note>
+
+- Video is available in direct message calls only. Calls in channels and group messages support voice and screen sharing only. Multi-party video isn't available yet.
+- Video isn't available on the mobile app. Mobile users can join a direct message call that includes video, but hear voice and see shared screens without seeing video.
+- Call recordings don't capture video. Recordings include voice and screen sharing only.
+
+</Note>
+
+{/* TODO: confirm with the Calls team that 1:1 video ships in the first v2 release, the mobile behavior, the exact control names in the expanded view, and the recording behavior. Add a screenshot. */}
+
+## Raise your hand
+
+Raise your hand to let others know you want to speak. In the call widget or expanded window, select **Raise hand**, and select **Lower hand** to lower it. Everyone in the call sees who has a hand raised, and a host can [lower a hand](#lower-raised-hands) for you.
+
+To have your hand lower automatically after you unmute and stay unmuted for more than 3 seconds, go to **Settings \> Calls \> Raise hand settings** and turn on **Lower hand when I unmute for more than 3 seconds**. This setting is off by default and is stored locally on each client.
 
 ## React using emojis
 
@@ -177,13 +241,15 @@ Expand the call window using the arrows in the top-right of the active call bann
 
 <PlanAvailability slug="ent-plus" />
 
-From Mattermost v7.7, if you're the host of a meeting, you can record the call, unless your system admin has [disabled the host's ability to do so](/administration-guide/configure/plugins-configuration-settings#enable-call-recordings).
+If you're the host of a call, you can record it, unless your system admin has [disabled the host's ability to do so](/administration-guide/configure/plugins-configuration-settings#enable-call-recordings).
 
 Call recordings include audio, any screen sharing during the call, and text transcriptions, when [enabled](/administration-guide/configure/plugins-configuration-settings#enable-call-transcriptions).
 
 The default setting for a recording is 60 minutes, but your system admin may [change the recording duration](/administration-guide/configure/plugins-configuration-settings#maximum-call-recording-duration) as needed. You'll receive a reminder 10 minutes before the recording limit is reached. If your call is going to continue beyond the recording limit, allow the first recording to complete, then start a new recording immediately after.
 
-When you stop recording, the recording file is posted in the call thread as an MP4 file attachment. It's available to all users in the channel both during the call, and after the call has ended.
+When you start recording, everyone in the call sees a notice that the host has started recording, and that by staying in the call they consent to being recorded. Consider also letting participants know verbally.
+
+When you stop recording, the recording file is posted in the call thread as an MP4 file attachment. It's available to all users in the channel both during the call, and after the call has ended. For [phone calls](/end-user-guide/collaborate/make-phone-calls), the recording is posted to your direct message with the Calls bot instead. If someone who isn't the call host tries to start or stop a recording, Mattermost tells them to ask the host.
 
 To record a call:
 
@@ -191,9 +257,11 @@ To record a call:
 <TabItem value="web-desktop" label="Web/Desktop">
 
 1.  Select **Start call** in the header of the channel, group message, or direct message.
-2.  Select the pop-out icon.
-3.  In the call widget, select the **Record** button.
-4.  To stop recording, select the **Record** button again.
+2.  Select the pop-out icon to open the expanded call window.
+3.  Select the **Record** button, or select **Record call** from the call widget menu.
+4.  To stop recording, select the **Record** button again, then confirm that you want to stop recording and transcription.
+
+You can also use the `/call recording start` and `/call recording stop` slash commands.
 
 </TabItem>
 <TabItem value="mobile" label="Mobile">
@@ -218,7 +286,7 @@ Alternatively, expand the call window using the arrows in the top-right of the a
 
 <PlanAvailability slug="ent-plus" />
 
-From Mattermost v9.7, and Mattermost mobile app v.2.16, all call participants can display real-time text captions by selecting the **More** <img src={useBaseUrl('/img/ui/dots-horizontal_F01D8.svg')} alt="Use the More icon to access additional message options." className="theme-icon" /> icon and **Show live captions** when the call is being recorded, and when [live captions are enabled](/administration-guide/configure/plugins-configuration-settings#enable-live-captions). Live captions can be helpful in cases where noise is preventing you from hearing the audio of participants clearly.
+All call participants can display real-time text captions by selecting the **More** <img src={useBaseUrl('/img/ui/dots-horizontal_F01D8.svg')} alt="Use the More icon to access additional message options." className="theme-icon" /> icon and **Show live captions** when the call is being recorded, and when [live captions are enabled](/administration-guide/configure/plugins-configuration-settings#enable-live-captions). Live captions can be helpful in cases where noise is preventing you from hearing the audio of participants clearly.
 
 By default, live captions display in English. Your Mattermost system admin can [specify a different language for live captions](/administration-guide/configure/plugins-configuration-settings#live-captions-language) in the System Console.
 
@@ -233,7 +301,7 @@ By default, live captions display in English. Your Mattermost system admin can [
 
 <PlanAvailability slug="ent-plus" />
 
-From Mattermost v9.4, and Mattermost mobile app v.2.13, call recordings can include text captions, and a transcription text file can be generated, unless your system admin has [disabled the ability to transcribe call recordings](/administration-guide/configure/plugins-configuration-settings#enable-call-transcriptions).
+Call recordings can include text captions, and a transcription text file can be generated, unless your system admin has [disabled the ability to transcribe call recordings](/administration-guide/configure/plugins-configuration-settings#enable-call-transcriptions).
 
 When call recording stops, the transcription file is posted in the call thread as a TXT file attachment. It's available to all users in the channel both during the call, and after the call has ended. Additionally, users viewing the call recording can show or hide text captions using the Closed Captioning option in the video player.
 
@@ -244,19 +312,54 @@ When call recording stops, the transcription file is posted in the call thread a
 
 </Note>
 
+## Slash commands
+
+Use these slash commands in a channel, group message, or direct message.
+
+| Command | What it does |
+|---|---|
+| `/call start [message]` | Start a call in the current channel. Optionally add a message to announce the call. |
+| `/call join` | Join the call in the current channel. |
+| `/call leave` | Leave the call you're in. |
+| `/call link` | Generate a link that joins the call in the current channel. |
+| `/call dial <phone number>` | [Dial a phone number](/end-user-guide/collaborate/make-phone-calls). Requires an Enterprise Advanced license and an admin-enabled setting. |
+| `/call end` | End the call for everyone. Available to the call host and system admins. |
+| `/call recording start` or `/call recording stop` | Start or stop recording. Available to the call host. |
+| `/call host @username` | Change the call host. System admins only. |
+| `/call stats` | Show call statistics collected by your client. Used for [debugging](#call-stats-dump). |
+| `/call logs` | Show client logs for your last call. Used for [debugging](#debugging). |
+| `/call diag` | [Check your call setup](#call-diagnostics). |
+| `/call audit` | [Export a call attendance report](#export-a-call-attendance-report). |
+
+### Call diagnostics
+
+Run `/call diag` to check whether Calls is set up correctly and whether your device can connect to a call. It posts a result that only you can see. The check runs from your browser or desktop app, so run it from the network where you're having problems. Other clients, such as mobile, get the server checks only.
+
+System admins see details such as addresses and error text. Other users see whether each check passed or failed, and a suggested action. Results are cached for 60 seconds. Admins can run `/call diag force` to run the checks again right away. 
+
+### Export a call attendance report
+
+Run `/call audit` to receive an attendance report of past calls in a direct message from the Calls bot. The message includes two CSV files: one with each participant's first join and last leave time for every call, and one with screen sharing activity. By default the report covers the current channel. Add options to narrow it down:
+
+- `--from YYYY-MM-DD` includes calls that started on or after this date (UTC).
+- `--to YYYY-MM-DD` includes calls that started on or before this date (UTC).
+- `--scope channel` (default) reports on the current channel. `--scope all` reports on every channel you're a member of, or every channel for system admins.
+
+For example: `/call audit --from 2026-12-01 --to 2026-12-31 --scope all`.
+
+If the report is too large, narrow the date range or use `--scope channel`. Reports include the most recent calls only, and Mattermost tells you when results were truncated.
+
+{/* TODO: confirm whether /call audit is license-gated or restricted to certain roles, and whether to document it for end users or only for admins. Add a sample of the output. */}
+
 ## Frequently asked questions
 
 ### Can I set a ring tone for incoming calls?
 
-Yes! From Mattermost v8.0 and Calls v0.17.0, desktop app and web users can go to **Settings \> Notifications \> Desktop Notifications** to enable Mattermost to alert you to incoming calls through direct or group messages with a specific ring tone and a desktop notification, unless the system admin has [disabled your ability to do so](/administration-guide/configure/plugins-configuration-settings#enable-call-ringing).
+Yes. Desktop app and web users can go to **Settings \> Notifications \> Desktop Notifications** to enable Mattermost to alert you to incoming calls through direct or group messages with a specific ring tone and a desktop notification, unless the system admin has [disabled your ability to do so](/administration-guide/configure/plugins-configuration-settings#enable-call-ringing).
 
 ### Is video supported?
 
-From Mattermost Calls plugin v1.12.0, experimental video support is available in direct message (DM) calls on the desktop and web apps. It's disabled by default; a system admin can enable it using the [Enable video calls in DMs (Experimental)](/administration-guide/configure/plugins-configuration-settings#enable-video-calls-in-dms-experimental) plugin setting in the System Console. The following limitations apply:
-
-- Video is available in DM calls only. All other calls continue to support voice calling and screen sharing only.
-- Video isn't available on the mobile app. Mobile users can't start a video call, and when they join a DM call that includes video, it behaves like an audio call — they hear voice and see shared screens, but don't see video.
-- Call recordings don't capture video. Recordings include voice and screen sharing only.
+Yes, in direct message calls on the desktop and web apps, when your system admin has enabled it. See [Video in direct message calls](#video-in-direct-message-calls) for details and limitations. Video isn't available in channel or group calls.
 
 ### Can I password-protect a call?
 
@@ -264,11 +367,15 @@ No. Any member with sufficient permission to access the channel can join the cal
 
 ### Is there encryption?
 
-Media (audio/video) is encrypted using security standards as part of WebRTC. It's mainly a combination of DTLS and SRTP. It's not e2e encrypted in the sense that in the current design all media needs to go through Mattermost which acts as a media router and has complete access to it. Media is then encrypted back to the clients so it's secured during transit. In short: only the participant clients and the Mattermost server have access to unencrypted call data.
+Media (audio and video) is encrypted in transit between each client and the LiveKit media server using standard WebRTC security (DTLS and SRTP). Calls are not end-to-end encrypted: the LiveKit server routes media between participants and can access it. Only the participant clients and the media server have access to unencrypted call data. If your organization self-hosts LiveKit, the media server is under your control. If it uses LiveKit Cloud, ask your system admin.
+
+{/* TODO: confirm the encryption statement and the LiveKit Cloud wording with security and the Calls team. */}
 
 ### Are there any third-party services involved?
 
-The only external service used is Mattermost official STUN server (`stun.global.calls.mattermost.com`) which is configured as default. This is primarily used to find the public address of the Mattermost server. The only information sent to this service is the IP addresses of clients connecting as no other traffic goes through it. It can be removed in the System Console if you want to provide an `ICE Host Override` setting instead.
+That depends on how your system admin deployed Calls. Self-hosted deployments run LiveKit on your organization's own infrastructure. Deployments that use LiveKit Cloud send call media through LiveKit's managed service. Contact your system admin if you need to know which applies to your server. Clients also use STUN, and TURN when needed, to establish connections.
+
+{/* TODO: confirm. v1 documented the Mattermost STUN server; v2 STUN/TURN is provided by the LiveKit deployment. */}
 
 ## Troubleshooting
 
@@ -278,7 +385,20 @@ If you can hear the other participants in the call but they can't hear you, sele
 
 ### My call is disconnected after a few seconds
 
-This is usually a sign that the underlying UDP channel has not been established and the connection times out after ~10 seconds. When the connection has been established correctly an `rtc connected` line should appear in the client-side logs (JS console). There isn't a single solution as it depends on your infrastructure/deployment specifics. However, if you're a system or network admin, you may need to open up the UDP port or configure the network accordingly.
+This usually means your device can't reach the call's media server over UDP or TCP, so the connection times out. Run [`/call diag`](#call-diagnostics) from the network where the problem happens. If the check fails, share the result with your system admin. If you're a system or network admin, you may need to open the LiveKit ports or configure TURN. See the [Calls deployment guide](/deployment-guide/calls/calls-deployment-guide).
+
+{/* TODO: confirm exact wording of the disconnect behavior against v2. */}
+
+### I can't join or start a call
+
+Mattermost shows a message that explains why. Common causes:
+
+- **Calls isn't enabled, or is in test mode.** In test mode, only system admins can start calls. Contact your system admin.
+- **The channel doesn't allow calls.** Calls aren't available in archived channels, in a DM with a deactivated user, or in channels and group messages on servers without the required license.
+- **You don't have permission** to post in the channel.
+- **The call is full.** Your system admin set a participant limit.
+- **You need a secure connection.** Calls require HTTPS.
+- **You're already in a call.** Leave it first, or accept the prompt to switch.
 
 ### I can't screen share using Mattermost desktop on macOS
 

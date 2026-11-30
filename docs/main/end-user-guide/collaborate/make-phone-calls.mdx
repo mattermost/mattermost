@@ -1,0 +1,70 @@
+---
+title: "Dial phone numbers from a call"
+---
+import useBaseUrl from '@docusaurus/useBaseUrl';
+
+<PlanAvailability slug="ent-adv" />
+
+From Calls v2, you can dial an external phone number from Mattermost. The person you call answers on their regular phone, and you talk to them from the Mattermost web or desktop app. You can use a dial pad to respond to phone menus, and record the call if your system admin has enabled call recording.
+
+<Note>
+
+- Phone dialing is available only in Calls v2, and requires an Enterprise Advanced license. It isn't available in Calls v1.
+- Your system admin must set up outbound phone dialing. If it isn't enabled, or you don't have permission, Mattermost tells you to contact your system admin.
+- Phone calls are placed from the web and desktop apps.
+
+</Note>
+
+{/* TODO: add a v2 screenshot of an outbound phone call in the call widget. */}
+
+## Place a phone call
+
+Use the `/call dial` slash command in any channel or message, followed by the phone number:
+
+```
+/call dial +15551234567
+```
+
+You can also select a `tel:` link in a message, such as `tel:+15551234567`, in the web or desktop app. When outbound dialing is enabled, selecting the link places the call through Mattermost instead of opening your operating system's phone app.
+
+While the call connects, the widget shows **Calling…**. When the other person answers, the call becomes active.
+
+### Phone number formats
+
+- Start international numbers with `+` and the country code, for example `+442071234567`. Numbers that start with `+` are never changed.
+- If you enter a number without a country code, Mattermost adds the default country code your system admin set. If no default is set, the number is dialed as entered.
+- Short numbers, such as an office extension, are dialed as entered when your system admin has configured an extension length.
+- If your system admin restricts dialing to an allowlist, you can only call the numbers on that list. If you dial any other number, Mattermost tells you that calling the number isn't permitted.
+
+If Mattermost can't recognize the number, it shows **That doesn't look like a valid phone number**.
+
+{/* TODO: confirm the dial-by-name and profile-based dialing behavior and whether to document it. The client supports a target user and label when dialing, but the entry points are not confirmed. */}
+
+## During a phone call
+
+- **Dial pad:** Select the dial pad button in the widget to open a keypad. Use it to enter digits, for example to choose an option in an automated phone menu.
+- **Mute and unmute:** Use the microphone button as in any call.
+- **Record:** If call recording is enabled, you can record the call. The recording and transcription are posted in your direct message with the Calls bot, not in a channel.
+- **Screen sharing:** Not available during a phone call.
+- **Hang up:** Select **Leave call** to end the call.
+
+{/* TODO: confirm in-call controls on a phone call (mute, host controls, what happens to the phone leg when you leave). */}
+
+You can only be on one phone call at a time. You can't place a phone call while you're in another call. Leave your current call first.
+
+## If the call doesn't connect
+
+Mattermost shows a message that explains what happened:
+
+| Message | What it means |
+|---|---|
+| **Nobody answered the call** / **No answer** | The call rang for up to a minute and wasn't answered. Select **Call again** to try again. |
+| **The number you called is busy or declined the call** | The other person declined, or the line is busy. |
+| **You don't have permission to place phone calls** | Your system admin limits phone calls to certain teams. |
+| **Calling this number isn't permitted** | Your system admin restricts which numbers can be dialed. |
+| **Phone calls require an Enterprise Advanced license** | The server isn't licensed for phone calls. Contact your system admin. |
+| **The call couldn't be placed** | There was a problem with the phone connection. Try again, and contact your system admin if it continues. |
+
+{/* TODO: confirm the exact message text and the ringing timeout against the final v2 build. */}
+
+System admins can check the phone connection with the `/call diag` command.
