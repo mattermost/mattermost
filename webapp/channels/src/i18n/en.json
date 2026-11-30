@@ -17855,6 +17855,30 @@
     "defaultMessage": "Failed to update user",
     "description": "Error message shown on the admin user configuration page when saving changes to the user fails."
   },
+  "admin.user_item.verifyEmail": {
+    "defaultMessage": "Verify Email",
+    "description": "Label of a button in the footer of the admin user configuration page (System Console > User Management > Users > [user]). Shown only when the user's email is not verified; opens a confirmation dialog to mark the email as verified."
+  },
+  "admin.user_item.verifyEmail.unsavedTooltip": {
+    "defaultMessage": "Save the email change before verifying",
+    "description": "Tooltip on the disabled Verify Email button on the admin user configuration page, shown when the email field has unsaved edits. The admin must save the new email first because verification applies to the stored email."
+  },
+  "admin.user_item.verifyEmailFailed": {
+    "defaultMessage": "Failed to verify user's email",
+    "description": "Error message shown on the admin user configuration page when marking the user's email as verified fails and the server gives no specific error."
+  },
+  "admin.user_item.verifyEmailModal.confirm": {
+    "defaultMessage": "Verify",
+    "description": "Label of the confirm button in the dialog on the admin user configuration page that asks the admin to confirm marking a user's email as verified."
+  },
+  "admin.user_item.verifyEmailModal.message": {
+    "defaultMessage": "This marks {email} as verified without sending a verification email to the user. Are you sure?",
+    "description": "Body of the confirmation dialog on the admin user configuration page when verifying a user's email. {email} is the user's email address. Verification happens immediately and no email is sent to the user."
+  },
+  "admin.user_item.verifyEmailModal.title": {
+    "defaultMessage": "Verify email for {username}",
+    "description": "Title of the confirmation dialog on the admin user configuration page when verifying a user's email. {username} is the user's username."
+  },
   "admin.user_settings.policy_list.no_policies_found": {
     "defaultMessage": "No policies found",
     "description": "Empty-state headline in the Membership Policies table when no access control policies exist yet."
@@ -17966,6 +17990,14 @@
   "admin.userManagement.userDetail.email": {
     "defaultMessage": "Email",
     "description": "Field label for the user's email address on the admin user configuration page; also used as the authentication method value for email/password accounts."
+  },
+  "admin.userManagement.userDetail.emailNotVerified": {
+    "defaultMessage": "Not verified",
+    "description": "Small status badge next to the Email field label on the admin user configuration page, shown when the user has not verified their email address."
+  },
+  "admin.userManagement.userDetail.emailVerified": {
+    "defaultMessage": "Verified",
+    "description": "Small status badge next to the Email field label on the admin user configuration page, shown when the user's email address is verified."
   },
   "admin.userManagement.userDetail.field_options_omitted": {
     "defaultMessage": "This field has too many options to be edited here.",

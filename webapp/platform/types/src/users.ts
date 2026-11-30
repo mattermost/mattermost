@@ -55,6 +55,7 @@ export type UserProfile = {
     locale: string;
     timezone?: UserTimezone;
     mfa_active: boolean;
+    email_verified?: boolean;
     last_activity_at: number;
     is_bot: boolean;
     bot_description: string;

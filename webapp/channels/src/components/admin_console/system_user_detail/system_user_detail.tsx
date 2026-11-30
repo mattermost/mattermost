@@ -102,6 +102,7 @@ export type State = {
     refreshTeams: boolean;
     showResetPasswordModal: boolean;
     showDeactivateMemberModal: boolean;
+    showVerifyEmailModal: boolean;
     showTeamSelectorModal: boolean;
     showSaveConfirmationModal: boolean;
 };
@@ -134,6 +135,7 @@ export class SystemUserDetail extends PureComponent<Props, State> {
             refreshTeams: true,
             showResetPasswordModal: false,
             showDeactivateMemberModal: false,
+            showVerifyEmailModal: false,
             showTeamSelectorModal: false,
             showSaveConfirmationModal: false,
         };
@@ -413,6 +415,35 @@ export class SystemUserDetail extends PureComponent<Props, State> {
         }
     };
 
+    handleVerifyEmail = async () => {
+        const user = this.state.user;
+        if (!user) {
+            return;
+        }
+
+        this.setState({showVerifyEmailModal: false});
+
+        const {error} = await this.props.verifyUserEmailWithoutToken(user.id);
+        if (error) {
+            this.setState({
+                error: error.message || this.props.intl.formatMessage({id: 'admin.user_item.verifyEmailFailed', defaultMessage: 'Failed to verify user\'s email'}),
+            });
+            return;
+        }
+
+        this.setState((prevState) => ({
+            user: prevState.user ? {...prevState.user, email_verified: true} : prevState.user,
+        }));
+    };
+
+    toggleOpenModalVerifyEmail = () => {
+        this.setState({showVerifyEmailModal: true});
+    };
+
+    toggleCloseModalVerifyEmail = () => {
+        this.setState({showVerifyEmailModal: false});
+    };
+
     handleEmailChange = (event: ChangeEvent<HTMLInputElement>) => {
         if (!this.state.user || this.state.user.auth_service) {
             return;
@@ -674,6 +705,24 @@ export class SystemUserDetail extends PureComponent<Props, State> {
                         id='admin.userManagement.userDetail.email'
                         defaultMessage='Email'
                     />
+                    {this.state.user && (
+                        <span
+                            className={classNames('field-label__badge', this.state.user.email_verified ? 'field-label__badge--verified' : 'field-label__badge--unverified')}
+                            data-testid='emailVerifiedStatus'
+                        >
+                            {this.state.user.email_verified ? (
+                                <FormattedMessage
+                                    id='admin.userManagement.userDetail.emailVerified'
+                                    defaultMessage='Verified'
+                                />
+                            ) : (
+                                <FormattedMessage
+                                    id='admin.userManagement.userDetail.emailNotVerified'
+                                    defaultMessage='Not verified'
+                                />
+                            )}
+                        </span>
+                    )}
                 </span>
                 <div className='field-control'>
                     <EmailIcon/>
@@ -1478,6 +1527,27 @@ export class SystemUserDetail extends PureComponent<Props, State> {
                                             />
                                         </Button>
                                     </WithTooltip>
+                                    {this.props.canVerifyEmail && this.state.user && !this.state.user.email_verified && (
+                                        <WithTooltip
+                                            title={defineMessage({
+                                                id: 'admin.user_item.verifyEmail.unsavedTooltip',
+                                                defaultMessage: 'Save the email change before verifying',
+                                            })}
+                                            disabled={this.state.emailField === this.state.user.email}
+                                        >
+                                            <Button
+                                                id='admin.user_item.verifyEmail'
+                                                emphasis='secondary'
+                                                onClick={this.toggleOpenModalVerifyEmail}
+                                                disabled={this.state.isSaving || this.state.emailField !== this.state.user.email}
+                                            >
+                                                <FormattedMessage
+                                                    id='admin.user_item.verifyEmail'
+                                                    defaultMessage='Verify Email'
+                                                />
+                                            </Button>
+                                        </WithTooltip>
+                                    )}
                                     {this.state.user?.mfa_active && (
                                         <Button
                                             emphasis='secondary'
@@ -1682,6 +1752,36 @@ export class SystemUserDetail extends PureComponent<Props, State> {
                     }
                     onConfirm={this.handleDeactivateMember}
                     onCancel={this.toggleCloseModalDeactivateMember}
+                />
+
+                <ConfirmModal
+                    show={this.state.showVerifyEmailModal}
+                    title={
+                        <FormattedMessage
+                            id='admin.user_item.verifyEmailModal.title'
+                            defaultMessage='Verify email for {username}'
+                            values={{
+                                username: this.state.user?.username ?? '',
+                            }}
+                        />
+                    }
+                    message={
+                        <FormattedMessage
+                            id='admin.user_item.verifyEmailModal.message'
+                            defaultMessage='This marks {email} as verified without sending a verification email to the user. Are you sure?'
+                            values={{
+                                email: this.state.user?.email ?? '',
+                            }}
+                        />
+                    }
+                    confirmButtonText={
+                        <FormattedMessage
+                            id='admin.user_item.verifyEmailModal.confirm'
+                            defaultMessage='Verify'
+                        />
+                    }
+                    onConfirm={this.handleVerifyEmail}
+                    onCancel={this.toggleCloseModalVerifyEmail}
                 />
 
                 {this.state.showTeamSelectorModal && (

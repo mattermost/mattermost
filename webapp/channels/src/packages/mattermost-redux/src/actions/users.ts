@@ -1092,6 +1092,22 @@ export function updateUserMfa(userId: string, activate: boolean, code = ''): Act
     };
 }
 
+export function verifyUserEmailWithoutToken(userId: string): ActionFuncAsync<UserProfile> {
+    return async (dispatch) => {
+        let user: UserProfile;
+        try {
+            user = await Client4.verifyUserEmailWithoutToken(userId);
+        } catch (error) {
+            dispatch(logError(error));
+            return {error};
+        }
+
+        dispatch({type: UserTypes.RECEIVED_PROFILE, data: user});
+
+        return {data: user};
+    };
+}
+
 export function updateUserPassword(userId: string, currentPassword: string, newPassword: string): ActionFuncAsync {
     return async (dispatch, getState) => {
         try {
@@ -1514,6 +1530,7 @@ export default {
     updateUserPassword,
     updateUserActive,
     verifyUserEmail,
+    verifyUserEmailWithoutToken,
     sendVerificationEmail,
     resetUserPassword,
     sendPasswordResetEmail,

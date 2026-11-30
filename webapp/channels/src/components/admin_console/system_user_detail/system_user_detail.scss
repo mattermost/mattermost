@@ -34,6 +34,27 @@
                 margin: 0 0 var(--spacing-xs);
                 font-size: 12px;
                 font-weight: 600;
+
+                .field-label__badge {
+                    display: inline-block;
+                    padding: 1px var(--spacing-s);
+                    border-radius: var(--radius-pill);
+                    margin-left: var(--spacing-s);
+                    font-size: 11px;
+                    font-weight: 600;
+                    line-height: 16px;
+                    vertical-align: middle;
+
+                    &--verified {
+                        background: rgba(var(--online-indicator-rgb), 0.16);
+                        color: var(--online-indicator);
+                    }
+
+                    &--unverified {
+                        background: rgba(var(--center-channel-color-rgb), 0.08);
+                        color: rgba(var(--center-channel-color-rgb), 0.72);
+                    }
+                }
             }
 
             input,

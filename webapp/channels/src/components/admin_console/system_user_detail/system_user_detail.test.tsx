@@ -50,6 +50,8 @@ describe('SystemUserDetail', () => {
         customProfileAttributeEnabled: true,
         customProfileAttributeFields: [],
         canEditAdminManaged: true,
+        canVerifyEmail: true,
+        verifyUserEmailWithoutToken: jest.fn().mockResolvedValue({data: {}}),
         patchUser: jest.fn(),
         updateUserAuth: jest.fn(),
         updateUserMfa: jest.fn(),
@@ -166,7 +168,7 @@ describe('SystemUserDetail', () => {
 
             await waitForElementToBeRemoved(() => screen.queryAllByTestId('loadingSpinner'));
 
-            const emailInput = screen.getByLabelText('Email');
+            const emailInput = screen.getByLabelText(/^Email/);
             await userEventInstance.clear(emailInput);
             await userEventInstance.type(emailInput, 'newemail@example.com');
             expect(defaultProps.setNavigationBlocked).toHaveBeenCalledWith(true);
@@ -470,7 +472,7 @@ describe('SystemUserDetail', () => {
 
             await waitForElementToBeRemoved(() => screen.queryAllByTestId('loadingSpinner'));
 
-            const emailInput = screen.getByLabelText('Email');
+            const emailInput = screen.getByLabelText(/^Email/);
             await userEventInstance.clear(emailInput);
             await userEventInstance.type(emailInput, 'invalid-email');
 
@@ -484,7 +486,7 @@ describe('SystemUserDetail', () => {
 
             await waitForElementToBeRemoved(() => screen.queryAllByTestId('loadingSpinner'));
 
-            const emailInput = screen.getByLabelText('Email');
+            const emailInput = screen.getByLabelText(/^Email/);
             await userEventInstance.clear(emailInput);
             await userEventInstance.type(emailInput, 'valid@email.com');
 
@@ -499,7 +501,7 @@ describe('SystemUserDetail', () => {
 
             await waitForElementToBeRemoved(() => screen.queryAllByTestId('loadingSpinner'));
 
-            const emailInput = screen.getByLabelText('Email');
+            const emailInput = screen.getByLabelText(/^Email/);
             await userEventInstance.clear(emailInput);
             await userEventInstance.type(emailInput, '  ');
 
@@ -649,6 +651,134 @@ describe('SystemUserDetail', () => {
             });
 
             consoleSpy.mockRestore();
+        });
+    });
+
+    describe('email verification', () => {
+        const unverifiedUser = {...user, email: 'unverified@example.com', email_verified: false} as UserProfile;
+        const verifiedUser = {...user, email_verified: true} as UserProfile;
+        const getUserWith = (u: UserProfile) => jest.fn().mockResolvedValue({data: u, error: null});
+
+        test('should show Verified badge and no Verify Email button when email is verified', async () => {
+            renderWithContext(
+                <SystemUserDetail
+                    {...defaultProps}
+                    getUser={getUserWith(verifiedUser)}
+                />,
+            );
+            await waitForLoadingToFinish();
+
+            expect(screen.getByTestId('emailVerifiedStatus')).toHaveTextContent('Verified');
+            expect(screen.queryByText('Verify Email')).not.toBeInTheDocument();
+        });
+
+        test('should show Not verified badge and Verify Email button when email is not verified', async () => {
+            renderWithContext(
+                <SystemUserDetail
+                    {...defaultProps}
+                    getUser={getUserWith(unverifiedUser)}
+                />,
+            );
+            await waitForLoadingToFinish();
+
+            expect(screen.getByTestId('emailVerifiedStatus')).toHaveTextContent('Not verified');
+            expect(screen.getByRole('button', {name: 'Verify Email'})).toBeEnabled();
+        });
+
+        test('should hide Verify Email button without permission', async () => {
+            renderWithContext(
+                <SystemUserDetail
+                    {...defaultProps}
+                    canVerifyEmail={false}
+                    getUser={getUserWith(unverifiedUser)}
+                />,
+            );
+            await waitForLoadingToFinish();
+
+            expect(screen.getByTestId('emailVerifiedStatus')).toHaveTextContent('Not verified');
+            expect(screen.queryByText('Verify Email')).not.toBeInTheDocument();
+        });
+
+        test('should disable Verify Email button while the email has unsaved edits', async () => {
+            const userEventInstance = userEvent.setup();
+            renderWithContext(
+                <SystemUserDetail
+                    {...defaultProps}
+                    getUser={getUserWith(unverifiedUser)}
+                />,
+            );
+            await waitForLoadingToFinish();
+
+            const emailInput = screen.getByDisplayValue(unverifiedUser.email);
+            await userEventInstance.clear(emailInput);
+            await userEventInstance.type(emailInput, 'changed@example.com');
+
+            expect(screen.getByRole('button', {name: 'Verify Email'})).toBeDisabled();
+        });
+
+        test('should verify the email after confirming', async () => {
+            const userEventInstance = userEvent.setup();
+            const verifyMock = jest.fn().mockResolvedValue({data: verifiedUser});
+            renderWithContext(
+                <SystemUserDetail
+                    {...defaultProps}
+                    getUser={getUserWith(unverifiedUser)}
+                    verifyUserEmailWithoutToken={verifyMock}
+                />,
+            );
+            await waitForLoadingToFinish();
+
+            await userEventInstance.click(screen.getByRole('button', {name: 'Verify Email'}));
+            expect(verifyMock).not.toHaveBeenCalled();
+            expect(screen.getByText(`Verify email for ${unverifiedUser.username}`)).toBeInTheDocument();
+
+            await userEventInstance.click(screen.getByRole('button', {name: 'Verify'}));
+
+            expect(verifyMock).toHaveBeenCalledWith(unverifiedUser.id);
+            await waitFor(() => {
+                expect(screen.getByTestId('emailVerifiedStatus')).toHaveTextContent('Verified');
+            });
+            expect(screen.queryByText('Verify Email')).not.toBeInTheDocument();
+        });
+
+        test('should not verify when the modal is cancelled', async () => {
+            const userEventInstance = userEvent.setup();
+            const verifyMock = jest.fn().mockResolvedValue({data: verifiedUser});
+            renderWithContext(
+                <SystemUserDetail
+                    {...defaultProps}
+                    getUser={getUserWith(unverifiedUser)}
+                    verifyUserEmailWithoutToken={verifyMock}
+                />,
+            );
+            await waitForLoadingToFinish();
+
+            await userEventInstance.click(screen.getByRole('button', {name: 'Verify Email'}));
+            await userEventInstance.click(screen.getByRole('button', {name: 'Cancel'}));
+
+            expect(verifyMock).not.toHaveBeenCalled();
+            expect(screen.getByTestId('emailVerifiedStatus')).toHaveTextContent('Not verified');
+        });
+
+        test('should show the error message when verification fails', async () => {
+            const userEventInstance = userEvent.setup();
+            const verifyMock = jest.fn().mockResolvedValue({error: {message: 'Verification failed'}});
+            renderWithContext(
+                <SystemUserDetail
+                    {...defaultProps}
+                    getUser={getUserWith(unverifiedUser)}
+                    verifyUserEmailWithoutToken={verifyMock}
+                />,
+            );
+            await waitForLoadingToFinish();
+
+            await userEventInstance.click(screen.getByRole('button', {name: 'Verify Email'}));
+            await userEventInstance.click(screen.getByRole('button', {name: 'Verify'}));
+
+            await waitFor(() => {
+                expect(screen.getByText('Verification failed')).toBeInTheDocument();
+            });
+            expect(screen.getByTestId('emailVerifiedStatus')).toHaveTextContent('Not verified');
         });
     });
 
