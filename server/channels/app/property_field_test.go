@@ -7,11 +7,13 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/app/properties"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 	"github.com/stretchr/testify/assert"
@@ -2193,6 +2195,110 @@ func TestRemovingOptionsRefreshesAttributeViews(t *testing.T) {
 		_, ok := projected(t, field, channel.Id)
 		assert.False(t, ok, "the deleted field should be gone from the channel view")
 	})
+}
+
+// optionAddingHook runs add once, the first time the field is updated. Pre-update hooks run after
+// App.UpdatePropertyFields has read the field and before the property service reads it again,
+// which is where a concurrent option change lands.
+type optionAddingHook struct {
+	properties.BasePropertyHook
+	fieldID string
+	add     func()
+	once    sync.Once
+}
+
+func (h *optionAddingHook) PreUpdatePropertyFields(_ request.CTX, _ string, fields []*model.PropertyField) ([]*model.PropertyField, error) {
+	for _, field := range fields {
+		if field.ID == h.fieldID {
+			h.once.Do(h.add)
+		}
+	}
+	return fields, nil
+}
+
+// TestUpdatePropertyFieldsConflictsWithAnOptionAddedSinceItsRead pins the race in the option
+// comparison of UpdatePropertyFields (MM-71837). An option added after the app read the field and
+// dropped by the write is missing from the before-state the comparison sees, so the refresh would
+// be skipped and the views would keep projecting the dropped option.
+func TestUpdatePropertyFieldsConflictsWithAnOptionAddedSinceItsRead(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	// The user attribute cache in front of the view is only dropped while ABAC is on.
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.AccessControlSettings.EnableAttributeBasedAccessControl = model.NewPointer(true)
+	})
+
+	groupID := registerTestPropertyGroup(t, th)
+	ss := th.App.Srv().Store()
+
+	field, appErr := th.App.CreatePropertyField(th.Context, &model.PropertyField{
+		GroupID:    groupID,
+		Name:       "select_" + model.NewId(),
+		Type:       model.PropertyFieldTypeSelect,
+		TargetType: string(model.PropertyFieldTargetLevelSystem),
+		ObjectType: model.PropertyFieldObjectTypeUser,
+		Attrs: model.StringInterface{
+			model.PropertyFieldAttributeOptions: []any{map[string]any{"name": "kept"}},
+		},
+	}, false, "")
+	require.Nil(t, appErr)
+	keptIDs, ok := optionIDs(field)
+	require.True(t, ok)
+	require.Len(t, keptIDs, 1)
+
+	added := &model.PropertyFieldOption{ID: model.NewId(), Name: "added"}
+	th.App.Srv().PropertyService().AddHook(&optionAddingHook{fieldID: field.ID, add: func() {
+		require.NoError(t, ss.PropertyField().MutateOptions(groupID, field.ID, 0, []*model.PropertyFieldOption{added}, nil, nil))
+		value, err := json.Marshal(added.ID)
+		require.NoError(t, err)
+		_, err = ss.PropertyValue().Create(&model.PropertyValue{
+			TargetID:   th.BasicUser.Id,
+			TargetType: field.ObjectType,
+			GroupID:    groupID,
+			FieldID:    field.ID,
+			Value:      value,
+		})
+		require.NoError(t, err)
+		require.NoError(t, ss.Attributes().RefreshAttributes())
+		ss.Attributes().ClearUserAttributesCache()
+	}})
+
+	projected := func(t *testing.T) (any, bool) {
+		t.Helper()
+		subject, err := ss.Attributes().GetSubject(th.Context, th.BasicUser.Id, groupID, field.ObjectType)
+		if _, notFound := errors.AsType[*store.ErrNotFound](err); notFound {
+			return nil, false
+		}
+		require.NoError(t, err)
+		value, held := subject.Attributes[field.Name]
+		return value, held
+	}
+
+	keepOnly := func(field *model.PropertyField) {
+		field.Attrs[model.PropertyFieldAttributeOptions] = []any{map[string]any{"id": keptIDs[0], "name": "kept"}}
+	}
+
+	keepOnly(field)
+	_, _, appErr = th.App.UpdatePropertyFields(th.Context, groupID, []*model.PropertyField{field}, false, "")
+	require.NotNil(t, appErr, "a write judged on a read that predates the added option must not replace it")
+	assert.Equal(t, http.StatusConflict, appErr.StatusCode)
+
+	current, appErr := th.App.GetPropertyField(th.Context, groupID, field.ID)
+	require.Nil(t, appErr)
+	currentIDs, ok := optionIDs(current)
+	require.True(t, ok)
+	assert.ElementsMatch(t, []string{keptIDs[0], added.ID}, currentIDs, "the conflicting write should have left the options alone")
+	value, ok := projected(t)
+	require.True(t, ok)
+	assert.Equal(t, "added", value)
+
+	// A retry reads the added option, so dropping it is seen and refreshes the view.
+	keepOnly(current)
+	_, _, appErr = th.App.UpdatePropertyFields(th.Context, groupID, []*model.PropertyField{current}, false, "")
+	require.Nil(t, appErr)
+	_, ok = projected(t)
+	assert.False(t, ok, "the attribute holding the dropped option should be gone from the user view")
 }
 
 func TestDropsOptions(t *testing.T) {

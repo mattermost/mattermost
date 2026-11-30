@@ -479,8 +479,10 @@ func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*m
 	}
 
 	existingByID := make(map[string]*model.PropertyField, len(existingFields))
+	readUpdateAts := make(map[string]int64, len(existingFields))
 	for _, ex := range existingFields {
 		existingByID[ex.ID] = ex
+		readUpdateAts[ex.ID] = ex.UpdateAt
 	}
 
 	for _, f := range fields {
@@ -568,7 +570,11 @@ func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*m
 		}
 	}
 
-	updated, propagated, clearedFieldIDs, err := a.Srv().propertyService.UpdatePropertyFields(rctx, groupID, fields)
+	// Every check above, and the option comparison below, ran on existingByID, so
+	// the write must replace exactly that state. An option added since and dropped
+	// by this write would otherwise go unseen, and the attribute views would keep
+	// projecting it.
+	updated, propagated, clearedFieldIDs, err := a.Srv().propertyService.UpdatePropertyFieldsIfUnchanged(rctx, groupID, fields, readUpdateAts)
 	if err != nil {
 		if appErr := mapPropertyServiceError("UpdatePropertyFields", err); appErr != nil {
 			return nil, nil, appErr
