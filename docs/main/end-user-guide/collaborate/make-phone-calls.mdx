@@ -5,7 +5,7 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 
 <PlanAvailability slug="ent-adv" />
 
-From Calls v2, you can dial an external phone number from Mattermost. The person you call answers on their regular phone, and you talk to them from the Mattermost web or desktop app. You can use a dial pad to respond to phone menus, and record the call if your system admin has enabled call recording.
+From Calls v2, you can dial an external phone number from Mattermost. The person you call answers on their regular phone, and you talk to them from the Mattermost web or desktop app. You can also record the call if your system admin has enabled call recording.
 
 <Note>
 
@@ -19,15 +19,21 @@ From Calls v2, you can dial an external phone number from Mattermost. The person
 
 ## Place a phone call
 
+You can start a phone call in either of these ways. While the call connects, the widget shows **Calling…**. When the other person answers, the call becomes active.
+
+### From a phone link
+
+Select a `tel:` link in a message, such as `tel:+15551234567`, in the web or desktop app. When outbound dialing is enabled, selecting the link places the call through Mattermost instead of opening your operating system's phone app.
+
+### With a slash command
+
 Use the `/call dial` slash command in any channel or message, followed by the phone number:
 
 ```
 /call dial +15551234567
 ```
 
-You can also select a `tel:` link in a message, such as `tel:+15551234567`, in the web or desktop app. When outbound dialing is enabled, selecting the link places the call through Mattermost instead of opening your operating system's phone app.
-
-While the call connects, the widget shows **Calling…**. When the other person answers, the call becomes active.
+{/* TODO: document calling from a profile card and from the call button menu in a direct message, once confirmed for the release. In the plugin and core source, when outbound dialing is on and the other person is not a bot or deactivated, both the profile card and the DM channel header call button offer "Call <attribute name>" (with the number shown) for each filled-in, visible phone-type custom profile attribute. The DM menu also offers "Start an Audio Call". Without a number, the button starts a Mattermost call as usual. Needs a core version that supports phone call menus. Admins must add a phone-type profile attribute. Add screenshots. */}
 
 ### Phone number formats
 
@@ -38,17 +44,14 @@ While the call connects, the widget shows **Calling…**. When the other person 
 
 If Mattermost can't recognize the number, it shows **That doesn't look like a valid phone number**.
 
-{/* TODO: confirm the dial-by-name and profile-based dialing behavior and whether to document it. The client supports a target user and label when dialing, but the entry points are not confirmed. */}
-
 ## During a phone call
 
-- **Dial pad:** Select the dial pad button in the widget to open a keypad. Use it to enter digits, for example to choose an option in an automated phone menu.
 - **Mute and unmute:** Use the microphone button as in any call.
 - **Record:** If call recording is enabled, you can record the call. The recording and transcription are posted in your direct message with the Calls bot, not in a channel.
 - **Screen sharing:** Not available during a phone call.
 - **Hang up:** Select **Leave call** to end the call.
 
-{/* TODO: confirm in-call controls on a phone call (mute, host controls, what happens to the phone leg when you leave). */}
+{/* TODO: a dial pad is planned but not implemented; add it when it ships. Confirm in-call controls on a phone call (mute, host controls, what happens to the phone leg when you leave). */}
 
 You can only be on one phone call at a time. You can't place a phone call while you're in another call. Leave your current call first.
 

@@ -15,10 +15,12 @@ Using a web browser, the desktop app, or the mobile app, you can [join a call](#
 
 - This page describes Calls v2, the version of Calls that uses a LiveKit media server. If your system admin hasn't moved your server to Calls v2 yet, some features described here, such as phone dialing and video, may not be available. See [What's new in Calls v2](#whats-new-in-calls-v2).
 - All Mattermost customers can start, join, and participate in 1:1 audio calls in direct messages, with optional screen sharing.
-- Calls in channels and group messages require Mattermost Enterprise, Professional, or Mattermost Cloud. Your system admin can also limit the [number of participants per call](/administration-guide/configure/plugins-configuration-settings#max-call-participants).
-- Enterprise customers can also [record calls](#record-a-call), enable [live text captions](#live-captions-during-calls) during calls, and [transcribe recorded calls](#transcribe-recorded-calls).
+- Calls in channels and group messages require Mattermost Enterprise, Enterprise Advanced, Professional, or Mattermost Cloud. Your system admin can also limit the [number of participants per call](/administration-guide/configure/plugins-configuration-settings#max-call-participants).
+- Enterprise and Enterprise Advanced customers can also [record calls](#record-a-call), enable [live text captions](#live-captions-during-calls) during calls, and [transcribe recorded calls](#transcribe-recorded-calls).
 - [Dialing phone numbers](/end-user-guide/collaborate/make-phone-calls) requires an Enterprise Advanced license.
-- Mattermost Cloud users can start calling right out of the box. For Mattermost self-hosted deployments, System admins need to deploy a LiveKit server and enable and configure the plugin. See the [Calls deployment guide](/deployment-guide/calls/calls-deployment-guide).
+- Calls v2 isn't available out of the box on any deployment, including Mattermost Cloud. System admins must connect Mattermost to a LiveKit media server, either a LiveKit Cloud account or their own LiveKit deployment, and enable and configure the plugin. See the [Calls deployment guide](/deployment-guide/calls/calls-deployment-guide).
+
+{/* TODO: link to the Calls v2 deployment pages (LiveKit Cloud and self-hosted LiveKit) once MM-71407 merges. */}
 
 {/* TODO: confirm the licensing tiers for channel calls, recording, captions and transcription with product before publishing. They are carried over from the v1 page. */}
 
@@ -30,7 +32,9 @@ Using a web browser, the desktop app, or the mobile app, you can [join a call](#
 
 Compared with Calls v1, Calls v2 adds:
 
-- [Phone dialing](/end-user-guide/collaborate/make-phone-calls): dial an external phone number from a call with `/call dial`, and use a dial pad during the phone call. Enterprise Advanced license required.
+- [Phone dialing](/end-user-guide/collaborate/make-phone-calls): call an external phone number from Mattermost. Select a `tel:` link in a message, or use `/call dial`. Enterprise Advanced license required.
+
+{/* TODO: add calling from a profile card and the direct message call menu once confirmed (see the TODO in make-phone-calls.mdx). */}
 - [Camera video in direct message calls](#video-in-direct-message-calls), with a **Video devices** preference to choose and preview your camera.
 - [Raise hand settings](#raise-your-hand), so your hand lowers automatically after you unmute and keep talking.
 - Host controls to [mute everyone else](#mute-participants) at once.
@@ -93,11 +97,17 @@ On iOS, audio will automatically come through a connected device. You can overri
 
 ## Host controls
 
-The person who starts a call is the call host. Host controls are available to the call host and to system admins. They include the ability to [transfer host duties](#transfer-host-duties), [remove call participants](#remove-call-participants), [stop a screen share](#stop-a-screen-share), [mute participants](#mute-participants), [lower raised hands](#lower-raised-hands), and [end the call for everyone](#end-the-call-for-everyone).
+The person who starts a call is the call host. Host controls are available to the call host and to system admins, except recording, which only the call host can do. They include the ability to [record the call](#record-the-call), [transfer host duties](#transfer-host-duties), [remove call participants](#remove-call-participants), [stop a screen share](#stop-a-screen-share), [mute participants](#mute-participants), [lower raised hands](#lower-raised-hands), and [end the call for everyone](#end-the-call-for-everyone).
 
 Open the host controls in the call widget by selecting the **More** <img src={useBaseUrl('/img/ui/dots-horizontal_F01D8.svg')} alt="Use the More icon to access additional message options." className="theme-icon" /> icon next to a participant's name, or in the expanded call window by hovering over a participant in the list.
 
 {/* TODO: add a v2 screenshot of the host controls menu. */}
+
+### Record the call
+
+Recording is reserved for the call host. Only the host can start and stop a recording, and system admins who aren't the host can't. The host can start and stop recording from the call, or with `/call recording start` and `/call recording stop`. Participants who try to start or stop a recording are told to ask the host.
+
+Recording is available when your system admin has enabled call recordings. See [Record a call](#record-a-call) for how recording works, what participants see, and where the recording is posted.
 
 ### Transfer host duties
 
@@ -249,7 +259,9 @@ The default setting for a recording is 60 minutes, but your system admin may [ch
 
 When you start recording, everyone in the call sees a notice that the host has started recording, and that by staying in the call they consent to being recorded. Consider also letting participants know verbally.
 
-When you stop recording, the recording file is posted in the call thread as an MP4 file attachment. It's available to all users in the channel both during the call, and after the call has ended. For [phone calls](/end-user-guide/collaborate/make-phone-calls), the recording is posted to your direct message with the Calls bot instead. If someone who isn't the call host tries to start or stop a recording, Mattermost tells them to ask the host.
+When you stop recording, the recording file is posted as an MP4 file attachment in the reply thread of the call's post card in the channel. If transcription is enabled, the transcription is posted in the same thread. They're available to all users in the channel both during the call, and after the call has ended. For [phone calls](/end-user-guide/collaborate/make-phone-calls), the recording is posted to your direct message with the Calls bot instead. If someone who isn't the call host tries to start or stop a recording, Mattermost tells them to ask the host.
+
+If real-time [live captions](#live-captions-during-calls) are enabled, call participants can turn them on during the recording by selecting the **More** <img src={useBaseUrl('/img/ui/dots-horizontal_F01D8.svg')} alt="Use the More icon to access additional message options." className="theme-icon" /> icon and **Show live captions**.
 
 To record a call:
 
@@ -303,7 +315,7 @@ By default, live captions display in English. Your Mattermost system admin can [
 
 Call recordings can include text captions, and a transcription text file can be generated, unless your system admin has [disabled the ability to transcribe call recordings](/administration-guide/configure/plugins-configuration-settings#enable-call-transcriptions).
 
-When call recording stops, the transcription file is posted in the call thread as a TXT file attachment. It's available to all users in the channel both during the call, and after the call has ended. Additionally, users viewing the call recording can show or hide text captions using the Closed Captioning option in the video player.
+When call recording stops, the transcription file is posted as a TXT file attachment in the reply thread of the call's post card, alongside the recording. It's available to all users in the channel both during the call, and after the call has ended. Additionally, users viewing the call recording can show or hide text captions using the Closed Captioning option in the video player.
 
 <Note>
 
