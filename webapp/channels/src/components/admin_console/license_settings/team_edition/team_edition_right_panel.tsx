@@ -59,7 +59,6 @@ const TeamEditionRightPanel: React.FC = () => {
                     <ExternalLink
                         href={LicenseLinks.UNSUPPORTED_UPGRADE_LINK}
                         location='team_edition_right_panel'
-                        role='button'
                     >
                         <FormattedMessage
                             id='admin.licenseSettings.teamEdition.teamEditionRightPanel.learnMore'
