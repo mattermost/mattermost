@@ -1297,6 +1297,10 @@
                 .SidebarChannel {
                     height: 45px;
 
+                    &.hasChildren {
+                        height: auto;
+                    }
+
                     .SidebarLink {
                         width: 290px;
                         height: 45px;
