@@ -370,6 +370,152 @@ func TestHC_GetScheduledRecapsDisabledFeature(t *testing.T) {
 	assert.Equal(t, http.StatusNotImplemented, resp.StatusCode)
 }
 
+func hcUpdateBody(th *TestHelper, mutate func(m map[string]any)) string {
+	m := map[string]any{
+		"title":        "Updated Recap",
+		"days_of_week": 127,
+		"time_of_day":  "10:30",
+		"timezone":     "America/New_York",
+		"time_period":  "last_24h",
+		"channel_mode": "specific",
+		"channel_ids":  []string{th.BasicChannel.Id},
+		"agent_id":     "test-agent",
+		"is_recurring": true,
+	}
+	if mutate != nil {
+		mutate(m)
+	}
+	b, _ := json.Marshal(m)
+	return string(b)
+}
+
+func TestHC_UpdateScheduledRecapResponseAndImmutableFields(t *testing.T) {
+	th := setupHCRecapTH(t)
+	sr := hcSeedScheduledRecap(t, th, th.BasicUser.Id)
+
+	body := hcUpdateBody(th, func(m map[string]any) {
+		m["id"] = model.NewId() // must be overridden by URL param
+		m["user_id"] = th.SystemAdminUser.Id
+		m["run_count"] = 99
+		m["last_run_at"] = 5
+		m["create_at"] = 7
+		m["enabled"] = false
+	})
+	resp, err := th.Client.DoAPIPut(context.Background(), "/scheduled_recaps/"+sr.Id, body)
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+
+	var got model.ScheduledRecap
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&got))
+	assert.Equal(t, sr.Id, got.Id)
+	assert.Equal(t, "Updated Recap", got.Title)
+	assert.Equal(t, "10:30", got.TimeOfDay)
+	assert.Equal(t, th.BasicUser.Id, got.UserId)
+	assert.EqualValues(t, 3, got.RunCount)
+	assert.Equal(t, sr.LastRunAt, got.LastRunAt)
+	assert.Equal(t, sr.CreateAt, got.CreateAt)
+	assert.True(t, got.Enabled)
+
+	stored, err := th.App.Srv().Store().ScheduledRecap().Get(sr.Id)
+	require.NoError(t, err)
+	assert.Equal(t, "Updated Recap", stored.Title)
+	assert.Equal(t, "10:30", stored.TimeOfDay)
+	assert.Equal(t, th.BasicUser.Id, stored.UserId)
+	assert.True(t, stored.Enabled)
+}
+
+func TestHC_UpdateScheduledRecapPreservesPausedState(t *testing.T) {
+	th := setupHCRecapTH(t)
+	sr := hcSeedScheduledRecap(t, th, th.BasicUser.Id)
+	ctx := context.Background()
+
+	resp, err := th.Client.DoAPIPost(ctx, "/scheduled_recaps/"+sr.Id+"/pause", "")
+	require.NoError(t, err)
+	resp.Body.Close()
+
+	resp2, err := th.Client.DoAPIPut(ctx, "/scheduled_recaps/"+sr.Id, hcUpdateBody(th, func(m map[string]any) { m["enabled"] = true }))
+	require.NoError(t, err)
+	defer resp2.Body.Close()
+	require.Equal(t, http.StatusOK, resp2.StatusCode)
+
+	stored, err := th.App.Srv().Store().ScheduledRecap().Get(sr.Id)
+	require.NoError(t, err)
+	assert.False(t, stored.Enabled)
+	assert.Equal(t, "Updated Recap", stored.Title)
+}
+
+func TestHC_UpdateScheduledRecapDisabledFeature(t *testing.T) {
+	th := setupHCRecapTH(t)
+	sr := hcSeedScheduledRecap(t, th, th.BasicUser.Id)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.AIRecapSettings.Enable = model.NewPointer(false)
+	})
+	resp, err := th.Client.DoAPIPut(context.Background(), "/scheduled_recaps/"+sr.Id, hcUpdateBody(th, nil))
+	require.Error(t, err)
+	defer resp.Body.Close()
+	assert.Equal(t, http.StatusNotImplemented, resp.StatusCode)
+
+	stored, err := th.App.Srv().Store().ScheduledRecap().Get(sr.Id)
+	require.NoError(t, err)
+	assert.Equal(t, "Seeded Recap", stored.Title)
+}
+
+func TestHC_UpdateScheduledRecapInvalidIdAndBody(t *testing.T) {
+	th := setupHCRecapTH(t)
+	sr := hcSeedScheduledRecap(t, th, th.BasicUser.Id)
+	ctx := context.Background()
+
+	resp, err := th.Client.DoAPIPut(ctx, "/scheduled_recaps/bad", hcUpdateBody(th, nil))
+	require.Error(t, err)
+	defer resp.Body.Close()
+	assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
+
+	resp2, err := th.Client.DoAPIPut(ctx, "/scheduled_recaps/"+sr.Id, `{not json`)
+	require.Error(t, err)
+	defer resp2.Body.Close()
+	assert.Equal(t, http.StatusBadRequest, resp2.StatusCode)
+
+	stored, err := th.App.Srv().Store().ScheduledRecap().Get(sr.Id)
+	require.NoError(t, err)
+	assert.Equal(t, "Seeded Recap", stored.Title)
+}
+
+func TestHC_UpdateScheduledRecapNotFound(t *testing.T) {
+	th := setupHCRecapTH(t)
+	resp, err := th.Client.DoAPIPut(context.Background(), "/scheduled_recaps/"+model.NewId(), hcUpdateBody(th, nil))
+	require.Error(t, err)
+	defer resp.Body.Close()
+	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
+	assert.Equal(t, "app.scheduled_recap.get.app_error", hcErrID(t, err))
+}
+
+func TestHC_UpdateScheduledRecapAppErrorPropagates(t *testing.T) {
+	th := setupHCRecapTH(t)
+	sr := hcSeedScheduledRecap(t, th, th.BasicUser.Id)
+
+	resp, err := th.Client.DoAPIPut(context.Background(), "/scheduled_recaps/"+sr.Id, hcUpdateBody(th, func(m map[string]any) { m["time_of_day"] = "99:99" }))
+	require.Error(t, err)
+	defer resp.Body.Close()
+	assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
+
+	stored, err := th.App.Srv().Store().ScheduledRecap().Get(sr.Id)
+	require.NoError(t, err)
+	assert.Equal(t, "Seeded Recap", stored.Title)
+	assert.Equal(t, "09:00", stored.TimeOfDay)
+}
+
+func TestHC_UpdateScheduledRecapDeletedIsNotFound(t *testing.T) {
+	th := setupHCRecapTH(t)
+	sr := hcSeedScheduledRecap(t, th, th.BasicUser.Id)
+	require.NoError(t, th.App.Srv().Store().ScheduledRecap().Delete(sr.Id))
+
+	resp, err := th.Client.DoAPIPut(context.Background(), "/scheduled_recaps/"+sr.Id, hcUpdateBody(th, nil))
+	require.Error(t, err)
+	defer resp.Body.Close()
+	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
+}
+
 func TestHC_GetScheduledRecapsRequiresSession(t *testing.T) {
 	th := setupHCRecapTH(t)
 	_, err := th.Client.Logout(context.Background())
