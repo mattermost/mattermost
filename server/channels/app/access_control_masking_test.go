@@ -15,6 +15,9 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/mattermost/mattermost/server/v8/channels/app/teams"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
+	storemocks "github.com/mattermost/mattermost/server/v8/channels/store/storetest/mocks"
 	"github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 )
 
@@ -2006,4 +2009,96 @@ func TestGetMaskedVisualAST_GraphWithheldOptionList(t *testing.T) {
 		assert.True(t, result.Conditions[0].HasMaskedValues, "the option above the held one was removed")
 		mockACS.AssertExpectations(t)
 	})
+}
+
+func hcTeamPublishMocks(t *testing.T, th *TestHelper) (*storemocks.TeamStore, *storemocks.AccessControlPolicyStore) {
+	t.Helper()
+	mockStore := th.App.Srv().Store().(*storemocks.Store)
+	mockTeamStore := &storemocks.TeamStore{}
+	mockACPStore := &storemocks.AccessControlPolicyStore{}
+	mockStore.On("Team").Return(mockTeamStore)
+	mockStore.On("AccessControlPolicy").Return(mockACPStore)
+
+	// GetTeam goes through the team service, which captured its team store at
+	// server start, so rebuild it around the mock.
+	var err error
+	th.App.ch.srv.teamService, err = teams.New(teams.ServiceConfig{
+		TeamStore:    mockTeamStore,
+		ChannelStore: &storemocks.ChannelStore{},
+		GroupStore:   &storemocks.GroupStore{},
+		Users:        th.App.ch.srv.userService,
+		WebHub:       th.App.ch.srv.platform,
+		ConfigFn:     th.App.ch.srv.platform.Config,
+		LicenseFn:    th.App.ch.srv.License,
+	})
+	require.NoError(t, err)
+	return mockTeamStore, mockACPStore
+}
+
+func TestHC_PublishTeamPolicyEnforcedUpdatesForTeamsSkipsEmptyAndDuplicateIDs(t *testing.T) {
+	th := storeMockWithMaskingOff(t)
+	mockTeamStore, mockACPStore := hcTeamPublishMocks(t, th)
+
+	teamA := model.NewId()
+	teamB := model.NewId()
+	for _, id := range []string{teamA, teamB} {
+		mockTeamStore.On("Get", id).Return(&model.Team{Id: id, PolicyEnforced: true}, nil)
+		mockACPStore.On("GetActionsForPolicy", th.Context, id).Return(map[string]bool{"membership": true}, nil)
+	}
+
+	th.App.publishTeamPolicyEnforcedUpdatesForTeams(th.Context, []string{"", teamA, teamB, teamA, "", teamB, teamA})
+
+	mockTeamStore.AssertNumberOfCalls(t, "Get", 2)
+	mockTeamStore.AssertNotCalled(t, "Get", "")
+	mockTeamStore.AssertCalled(t, "Get", teamA)
+	mockTeamStore.AssertCalled(t, "Get", teamB)
+	mockACPStore.AssertNumberOfCalls(t, "GetActionsForPolicy", 2)
+	mockACPStore.AssertCalled(t, "GetActionsForPolicy", th.Context, teamA)
+	mockACPStore.AssertCalled(t, "GetActionsForPolicy", th.Context, teamB)
+}
+
+func TestHC_PublishTeamPolicyEnforcedUpdatesForTeamsPreservesOrder(t *testing.T) {
+	th := storeMockWithMaskingOff(t)
+	mockTeamStore, _ := hcTeamPublishMocks(t, th)
+
+	ids := []string{model.NewId(), model.NewId(), model.NewId()}
+	var order []string
+	for _, id := range ids {
+		mockTeamStore.On("Get", id).Run(func(args mock.Arguments) {
+			order = append(order, args.String(0))
+		}).Return(&model.Team{Id: id}, nil)
+	}
+
+	th.App.publishTeamPolicyEnforcedUpdatesForTeams(th.Context, []string{ids[0], ids[1], ids[0], ids[2]})
+
+	require.Equal(t, ids, order)
+}
+
+func TestHC_PublishTeamPolicyEnforcedUpdatesForTeamsEmptyInput(t *testing.T) {
+	th := storeMockWithMaskingOff(t)
+	mockTeamStore, mockACPStore := hcTeamPublishMocks(t, th)
+
+	th.App.publishTeamPolicyEnforcedUpdatesForTeams(th.Context, nil)
+	th.App.publishTeamPolicyEnforcedUpdatesForTeams(th.Context, []string{"", ""})
+
+	mockTeamStore.AssertNotCalled(t, "Get", mock.Anything)
+	mockACPStore.AssertNotCalled(t, "GetActionsForPolicy", mock.Anything, mock.Anything)
+}
+
+func TestHC_PublishTeamPolicyEnforcedUpdatesForTeamsContinuesAfterMissingTeam(t *testing.T) {
+	th := storeMockWithMaskingOff(t)
+	mockTeamStore, mockACPStore := hcTeamPublishMocks(t, th)
+
+	missing := model.NewId()
+	present := model.NewId()
+	mockTeamStore.On("Get", missing).Return(nil, store.NewErrNotFound("Team", missing))
+	mockTeamStore.On("Get", present).Return(&model.Team{Id: present, PolicyEnforced: true}, nil)
+	mockACPStore.On("GetActionsForPolicy", th.Context, present).Return(map[string]bool{"membership": true}, nil)
+
+	th.App.publishTeamPolicyEnforcedUpdatesForTeams(th.Context, []string{missing, present})
+
+	mockTeamStore.AssertNumberOfCalls(t, "Get", 2)
+	mockACPStore.AssertNumberOfCalls(t, "GetActionsForPolicy", 1)
+	mockACPStore.AssertCalled(t, "GetActionsForPolicy", th.Context, present)
+	mockACPStore.AssertNotCalled(t, "GetActionsForPolicy", th.Context, missing)
 }
