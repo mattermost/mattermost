@@ -461,6 +461,82 @@ describe('Actions.AccessControl', () => {
         });
     });
 
+    describe('searchUsersForExpression', () => {
+        const route = '/access_control_policies/cel/test';
+        const users = [
+            {id: 'user1', username: 'one'},
+            {id: 'user2', username: 'two'},
+        ];
+
+        it('posts the expression params, stores returned profiles, and returns the data', async () => {
+            let body: any;
+            nock(Client4.getBaseRoute()).
+                post(route, (b) => {
+                    body = b;
+                    return true;
+                }).
+                reply(200, {users, total: 2});
+
+            const result: any = await store.dispatch(AccessControlActions.searchUsersForExpression('user.attributes.a == "b"', 'foo', 'cursor1', 7, 'chan1', 'team1'));
+
+            expect(body).toEqual({expression: 'user.attributes.a == "b"', term: 'foo', after: 'cursor1', limit: 7, channelId: 'chan1', teamId: 'team1'});
+            expect(result.error).toBeUndefined();
+            expect(result.data).toEqual({users, total: 2});
+
+            const profiles = store.getState().entities.users.profiles;
+            expect(profiles.user1).toMatchObject({id: 'user1', username: 'one'});
+            expect(profiles.user2).toMatchObject({id: 'user2', username: 'two'});
+        });
+
+        it('omits channelId and teamId from the body when not given', async () => {
+            let body: any;
+            nock(Client4.getBaseRoute()).
+                post(route, (b) => {
+                    body = b;
+                    return true;
+                }).
+                reply(200, {users: [], total: 0});
+
+            await store.dispatch(AccessControlActions.searchUsersForExpression('expr', '', '', 10));
+
+            expect(body).toEqual({expression: 'expr', term: '', after: '', limit: 10});
+        });
+
+        it('dispatches exactly one received-profiles action with the users', async () => {
+            nock(Client4.getBaseRoute()).
+                post(route).
+                reply(200, {users, total: 2});
+
+            const dispatched: any[] = [];
+            const dispatch = (action: any) => {
+                dispatched.push(action);
+                return action;
+            };
+            const result: any = await AccessControlActions.searchUsersForExpression('expr', '', '', 10)(dispatch as any, store.getState, undefined);
+
+            expect(dispatched).toEqual([{type: 'RECEIVED_PROFILES', data: users}]);
+            expect(result).toEqual({data: {users, total: 2}});
+        });
+
+        it('returns the error, dispatches nothing and stores nothing on a server failure', async () => {
+            nock(Client4.getBaseRoute()).
+                post(route).
+                reply(403, {message: 'forbidden'});
+
+            const dispatched: any[] = [];
+            const dispatch = (action: any) => {
+                dispatched.push(action);
+                return action;
+            };
+            const result: any = await AccessControlActions.searchUsersForExpression('expr', 'foo', '', 10)(dispatch as any, store.getState, undefined);
+
+            expect(result.error).toBeDefined();
+            expect(result.data).toBeUndefined();
+            expect(dispatched).toEqual([]);
+            expect(store.getState().entities.users.profiles).toEqual({});
+        });
+    });
+
     describe('deleteAccessControlPolicy', () => {
         const policy = {id: 'policy1', name: 'Policy 1', type: 'team'} as AccessControlPolicy;
 
