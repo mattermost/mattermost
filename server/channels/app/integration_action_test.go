@@ -2065,14 +2065,15 @@ func TestCheckPostEditPluginRouteActions(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			appErr := th.App.CheckPostEditPluginRouteActions(tc.rctx, tc.oldPost, roundTrip(t, tc.newProps))
+			err := th.App.CheckPostEditPluginRouteActions(tc.rctx, tc.oldPost, roundTrip(t, tc.newProps))
 			if tc.expectErr {
-				require.NotNil(t, appErr)
+				require.Error(t, err)
+				appErr := model.AsAppError(err)
 				assert.Equal(t, "api.post.update_post.plugin_route_actions.app_error", appErr.Id)
 				assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
 				return
 			}
-			require.Nil(t, appErr)
+			require.NoError(t, err)
 		})
 	}
 }

@@ -53,12 +53,13 @@ func GetCommandProvider(name string) CommandProvider {
 }
 
 func (a *App) CreateCommandPost(rctx request.CTX, post *model.Post, teamID string, response *model.CommandResponse, skipSlackParsing bool) (*model.Post, *model.AppError) {
-	return a.createCommandPost(rctx, post, response, skipSlackParsing, false)
+	createdPost, err := a.createCommandPost(rctx, post, response, skipSlackParsing, false)
+	return createdPost, model.AsAppError(err)
 }
 
 // createCommandPost saves the response post. fromPlugin is set only when the
 // response came from a plugin's ExecuteCommand hook.
-func (a *App) createCommandPost(rctx request.CTX, post *model.Post, response *model.CommandResponse, skipSlackParsing, fromPlugin bool) (*model.Post, *model.AppError) {
+func (a *App) createCommandPost(rctx request.CTX, post *model.Post, response *model.CommandResponse, skipSlackParsing, fromPlugin bool) (*model.Post, error) {
 	if skipSlackParsing {
 		post.Message = response.Text
 	} else {
@@ -288,7 +289,8 @@ func (a *App) ExecuteCommand(rctx request.CTX, args *model.CommandArgs) (*model.
 		return nil, appErr
 	} else if cmd != nil && response != nil {
 		response.TriggerId = clientTriggerId
-		return a.handleCommandResponse(rctx, cmd, args, response, true, true)
+		pluginResponse, err := a.handleCommandResponse(rctx, cmd, args, response, true, true)
+		return pluginResponse, model.AsAppError(err)
 	}
 
 	// Custom commands can override built ins
@@ -666,10 +668,11 @@ func (a *App) DoCommandRequest(rctx request.CTX, cmd *model.Command, p url.Value
 }
 
 func (a *App) HandleCommandResponse(rctx request.CTX, command *model.Command, args *model.CommandArgs, response *model.CommandResponse, builtIn bool) (*model.CommandResponse, *model.AppError) {
-	return a.handleCommandResponse(rctx, command, args, response, builtIn, false)
+	resp, err := a.handleCommandResponse(rctx, command, args, response, builtIn, false)
+	return resp, model.AsAppError(err)
 }
 
-func (a *App) handleCommandResponse(rctx request.CTX, command *model.Command, args *model.CommandArgs, response *model.CommandResponse, builtIn, fromPlugin bool) (*model.CommandResponse, *model.AppError) {
+func (a *App) handleCommandResponse(rctx request.CTX, command *model.Command, args *model.CommandArgs, response *model.CommandResponse, builtIn, fromPlugin bool) (*model.CommandResponse, error) {
 	trigger := ""
 	if args.Command != "" {
 		parts := strings.Split(args.Command, " ")
@@ -677,7 +680,7 @@ func (a *App) handleCommandResponse(rctx request.CTX, command *model.Command, ar
 		trigger = strings.ToLower(trigger)
 	}
 
-	var lastError *model.AppError
+	var lastError error
 	_, err := a.handleCommandResponsePost(rctx, command, args, response, builtIn, fromPlugin)
 
 	if err != nil {
@@ -704,10 +707,11 @@ func (a *App) handleCommandResponse(rctx request.CTX, command *model.Command, ar
 }
 
 func (a *App) HandleCommandResponsePost(rctx request.CTX, command *model.Command, args *model.CommandArgs, response *model.CommandResponse, builtIn bool) (*model.Post, *model.AppError) {
-	return a.handleCommandResponsePost(rctx, command, args, response, builtIn, false)
+	post, err := a.handleCommandResponsePost(rctx, command, args, response, builtIn, false)
+	return post, model.AsAppError(err)
 }
 
-func (a *App) handleCommandResponsePost(rctx request.CTX, command *model.Command, args *model.CommandArgs, response *model.CommandResponse, builtIn, fromPlugin bool) (*model.Post, *model.AppError) {
+func (a *App) handleCommandResponsePost(rctx request.CTX, command *model.Command, args *model.CommandArgs, response *model.CommandResponse, builtIn, fromPlugin bool) (*model.Post, error) {
 	post := &model.Post{}
 	post.ChannelId = args.ChannelId
 	post.RootId = args.RootId

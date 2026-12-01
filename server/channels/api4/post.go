@@ -1223,8 +1223,8 @@ func updatePost(c *Context, w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	if appErr := c.App.CheckPostEditPluginRouteActions(c.AppContext, originalPost, post.GetProps()); appErr != nil {
-		c.Err = appErr
+	if err := c.App.CheckPostEditPluginRouteActions(c.AppContext, originalPost, post.GetProps()); err != nil {
+		c.Err = model.AsAppError(err)
 		return
 	}
 
@@ -1293,8 +1293,8 @@ func patchPost(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	if post.Props != nil {
-		if appErr := c.App.CheckPostEditPluginRouteActions(c.AppContext, originalPost, *post.Props); appErr != nil {
-			c.Err = appErr
+		if err := c.App.CheckPostEditPluginRouteActions(c.AppContext, originalPost, *post.Props); err != nil {
+			c.Err = model.AsAppError(err)
 			return
 		}
 	}

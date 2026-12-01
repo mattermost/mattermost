@@ -58,8 +58,8 @@ func (a *App) DoPostActionWithCookie(rctx request.CTX, postID, actionId, userID,
 	// this server by a bot, incoming webhook, or plugin. The decision uses the
 	// markers CreatePost persists for those authors. The check runs before
 	// DoActionRequest.
-	if appErr = a.pluginActionRouteError(rctx, setup); appErr != nil {
-		return "", "", appErr
+	if err := a.pluginActionRouteError(rctx, setup); err != nil {
+		return "", "", model.AsAppError(err)
 	}
 
 	upstreamRequest := setup.upstreamRequest
@@ -142,14 +142,14 @@ func (a *App) DoPostActionWithCookie(rctx request.CTX, postID, actionId, userID,
 // pluginActionRouteError reports when a stored post's action URL is a plugin
 // route and the post author is not a bot, incoming webhook, or plugin.
 // Ephemeral actions have no stored post and keep the current dispatch.
-func (a *App) pluginActionRouteError(rctx request.CTX, setup *postActionSetup) *model.AppError {
+func (a *App) pluginActionRouteError(rctx request.CTX, setup *postActionSetup) error {
 	if setup == nil || setup.post == nil || !a.actionURLIsPluginRoute(setup.upstreamURL) {
 		return nil
 	}
 
-	dispatch, appErr := a.storedPostDispatchesPluginAction(rctx, setup.post)
-	if appErr != nil {
-		return appErr
+	dispatch, err := a.storedPostDispatchesPluginAction(rctx, setup.post)
+	if err != nil {
+		return err
 	}
 	if dispatch {
 		return nil
@@ -163,7 +163,7 @@ func (a *App) pluginActionRouteError(rctx request.CTX, setup *postActionSetup) *
 // persist from_bot, from_webhook, and from_plugin; a bot user is also read from
 // the author record. A normal create does not set those props. Shared Channels
 // posts keep the props sent by the remote cluster, so they never dispatch.
-func (a *App) storedPostDispatchesPluginAction(rctx request.CTX, post *model.Post) (bool, *model.AppError) {
+func (a *App) storedPostDispatchesPluginAction(rctx request.CTX, post *model.Post) (bool, error) {
 	if post.IsRemote() {
 		return false, nil
 	}
@@ -212,7 +212,7 @@ func (a *App) actionURLIsPluginRoute(rawURL string) bool {
 // CheckPostEditPluginRouteActions rejects a client edit that adds or changes a
 // plugin-route action on a post whose plugin-route actions are dispatched,
 // unless the editor is the post's bot author.
-func (a *App) CheckPostEditPluginRouteActions(rctx request.CTX, oldPost *model.Post, newProps model.StringInterface) *model.AppError {
+func (a *App) CheckPostEditPluginRouteActions(rctx request.CTX, oldPost *model.Post, newProps model.StringInterface) error {
 	updated := &model.Post{}
 	updated.SetProps(newProps)
 
@@ -228,9 +228,9 @@ func (a *App) CheckPostEditPluginRouteActions(rctx request.CTX, oldPost *model.P
 		return nil
 	}
 
-	dispatch, appErr := a.storedPostDispatchesPluginAction(rctx, oldPost)
-	if appErr != nil {
-		return appErr
+	dispatch, err := a.storedPostDispatchesPluginAction(rctx, oldPost)
+	if err != nil {
+		return err
 	}
 	if !dispatch {
 		return nil
