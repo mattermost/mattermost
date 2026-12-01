@@ -200,6 +200,8 @@ func setupTestHelper(dbStore store.Store, sqlStore *sqlstore.SqlStore, sqlSettin
 			err := os.RemoveAll(th.tempWorkspace)
 			require.NoError(tb, err)
 		}
+
+		th.releaseServer()
 	})
 
 	return th
@@ -643,6 +645,21 @@ func (th *TestHelper) AddReactionToPost(tb testing.TB, post *model.Post, user *m
 	})
 	require.Nil(tb, err)
 	return reaction
+}
+
+// releaseServer drops the references to the shut-down server. The testing
+// package keeps a parallel test's cleanup closures, and so th, reachable until
+// every test in the package finishes, which otherwise keeps each server and its
+// preallocated caches in memory for the rest of the run.
+func (th *TestHelper) releaseServer() {
+	th.App = nil
+	th.Context = nil
+	th.Server = nil
+	th.Store = nil
+	th.SQLStore = nil
+	th.LogBuffer = nil
+	th.TestLogger = nil
+	th.ConfigStore = nil
 }
 
 func (th *TestHelper) ShutdownApp() {

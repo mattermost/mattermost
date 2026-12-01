@@ -262,9 +262,29 @@ func setupTestHelperWithBackingStore(tb testing.TB, backingStore config.BackingS
 			err := os.RemoveAll(th.tempWorkspace)
 			require.NoError(tb, err)
 		}
+
+		th.releaseServer()
 	})
 
 	return th
+}
+
+// releaseServer drops the references to the shut-down server. The testing
+// package keeps a parallel test's cleanup closures, and so th, reachable until
+// every test in the package finishes, which otherwise keeps each server and its
+// preallocated caches in memory for the rest of the run.
+func (th *TestHelper) releaseServer() {
+	th.App = nil
+	th.Server = nil
+	th.ConfigStore = nil
+	th.Store = nil
+	th.Context = nil
+	th.Client = nil
+	th.SystemAdminClient = nil
+	th.SystemManagerClient = nil
+	th.LocalClient = nil
+	th.LogBuffer = nil
+	th.TestLogger = nil
 }
 
 func getLicense(enterprise bool, cfg *model.Config) *model.License {
