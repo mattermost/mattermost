@@ -42,7 +42,7 @@
     "@mattermost/shared": "12.2.0",
     "classnames": "^2.5.1",
     "lodash": "^4.17.21",
-    "react-intl": "*",
+    "react-intl": "12.2.2",
     "shallow-equals": "^1.0.0"
   },
   "dependencies": {
