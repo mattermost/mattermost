@@ -168,6 +168,78 @@ func hcPostRaw(ctx context.Context, client *model.Client4, url, body string) (*m
 	return model.BuildResponse(r), err
 }
 
+func TestHC_LdapTestConnectionLicenseAndPermission(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+	ctx := context.Background()
+	url := "/ldap/test_connection"
+
+	// No license: 501 before the permission check, even for a non-admin.
+	for _, client := range []*model.Client4{th.SystemAdminClient, th.Client} {
+		resp, err := hcPostRaw(ctx, client, url, "{}")
+		require.Error(t, err)
+		CheckNotImplementedStatus(t, resp)
+		CheckErrorID(t, err, "api.ldap_groups.license_error")
+	}
+
+	// License without the LDAP feature is rejected too.
+	lic := model.NewTestLicense()
+	lic.Features.LDAP = model.NewPointer(false)
+	th.App.Srv().SetLicense(lic)
+	resp, err := hcPostRaw(ctx, th.SystemAdminClient, url, "{}")
+	require.Error(t, err)
+	CheckNotImplementedStatus(t, resp)
+	CheckErrorID(t, err, "api.ldap_groups.license_error")
+
+	// Licensed: non-admin gets 403, also before the body is parsed.
+	th.App.Srv().SetLicense(model.NewTestLicense("ldap"))
+	for _, body := range []string{"{}", "{not json"} {
+		resp, err = hcPostRaw(ctx, th.Client, url, body)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+		CheckErrorID(t, err, "api.context.permissions.app_error")
+	}
+}
+
+func TestHC_LdapTestConnectionInvalidBody(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+	ctx := context.Background()
+	th.App.Srv().SetLicense(model.NewTestLicense("ldap"))
+
+	for _, body := range []string{"{not json", "", `{"LdapServer": 5}`} {
+		resp, err := hcPostRaw(ctx, th.SystemAdminClient, "/ldap/test_connection", body)
+		require.Error(t, err, body)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "api.context.invalid_body_param.app_error")
+	}
+}
+
+func TestHC_LdapTestConnectionReachesApp(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+	ctx := context.Background()
+	th.App.Srv().SetLicense(model.NewTestLicense("ldap"))
+
+	// Valid body, licensed admin: the app layer answers with its own error id
+	// (no enterprise implementation), proving the handler decoded and delegated.
+	resp, err := hcPostRaw(ctx, th.SystemAdminClient, "/ldap/test_connection", `{"LdapServer":"ldap.example.com"}`)
+	require.Error(t, err)
+	CheckNotImplementedStatus(t, resp)
+	CheckErrorID(t, err, "ent.ldap.disabled.app_error")
+
+	// App errors are propagated: changing the server without re-entering the
+	// bind password is a 400 from the app layer.
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.LdapSettings.BindPassword = "secret"
+		*cfg.LdapSettings.LdapServer = "ldap.saved.example.com"
+	})
+	resp, err = hcPostRaw(ctx, th.SystemAdminClient, "/ldap/test_connection", `{"LdapServer":"other.example.com"}`)
+	require.Error(t, err)
+	CheckBadRequestStatus(t, resp)
+	CheckErrorID(t, err, "api.ldap.test.reenter_password")
+}
+
 func TestHC_LdapDiagnosticsLicenseAndPermission(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)
