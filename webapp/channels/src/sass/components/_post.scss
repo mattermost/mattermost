@@ -524,6 +524,12 @@
         overflow: visible;
         background-color: rgba(var(--button-bg-rgb), 0.08);
 
+        // While editing, post--hovered is also set and the themed `.app__body .post.post--hovered` rule
+        // (utils.tsx) paints the row grey (8%) over the tint above, so the badge must follow the grey
+        &.post--hovered {
+            --status-badge-bg: color-mix(in srgb, var(--center-channel-color) 8%, var(--center-channel-bg));
+        }
+
         .post--editing__wrapper {
             position: relative;
             margin: 8px 0 0;
