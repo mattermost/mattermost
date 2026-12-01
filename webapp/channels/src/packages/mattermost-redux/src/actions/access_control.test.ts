@@ -95,6 +95,100 @@ describe('Actions.AccessControl', () => {
         });
     });
 
+    describe('simulatePolicyForUsers', () => {
+        const route = '/access_control_policies/cel/simulate_users';
+        const params = {
+            policy: {id: 'policy1', name: 'Policy 1', type: 'parent'},
+            actions: ['membership'],
+            users: [{user_id: 'user1'}, {user_id: 'user2'}],
+        } as any;
+
+        it('posts the params, stores returned user profiles, and returns the response', async () => {
+            let body: any;
+            nock(Client4.getBaseRoute()).
+                post(route, (b) => {
+                    body = b;
+                    return true;
+                }).
+                reply(200, {
+                    results: [
+                        {user: {id: 'user1', username: 'one'}, decisions: {}},
+                        {user: {id: 'user2', username: 'two'}, decisions: {}},
+                    ],
+                    total: 2,
+                });
+
+            const result: any = await store.dispatch(AccessControlActions.simulatePolicyForUsers(params));
+
+            expect(body).toEqual(params);
+            expect(result.error).toBeUndefined();
+            expect(result.data.total).toBe(2);
+            expect(result.data.results).toHaveLength(2);
+
+            const profiles = store.getState().entities.users.profiles;
+            expect(profiles.user1).toMatchObject({id: 'user1', username: 'one'});
+            expect(profiles.user2).toMatchObject({id: 'user2', username: 'two'});
+        });
+
+        it('only stores results that carry a user', async () => {
+            nock(Client4.getBaseRoute()).
+                post(route).
+                reply(200, {
+                    results: [
+                        {user: {id: 'user1', username: 'one'}},
+                        {decisions: {}},
+                    ],
+                    total: 2,
+                });
+
+            const result: any = await store.dispatch(AccessControlActions.simulatePolicyForUsers(params));
+
+            expect(result.data.results).toHaveLength(2);
+            expect(Object.keys(store.getState().entities.users.profiles)).toEqual(['user1']);
+        });
+
+        it('does not dispatch profiles when results are empty', async () => {
+            nock(Client4.getBaseRoute()).
+                post(route).
+                reply(200, {results: [], total: 0});
+
+            const dispatched: any[] = [];
+            const dispatch = (action: any) => {
+                dispatched.push(action);
+                return action;
+            };
+            const result: any = await AccessControlActions.simulatePolicyForUsers(params)(dispatch as any, store.getState, undefined);
+
+            expect(result).toEqual({data: {results: [], total: 0}});
+            expect(dispatched).toEqual([]);
+            expect(store.getState().entities.users.profiles).toEqual({});
+        });
+
+        it('tolerates a response without results', async () => {
+            nock(Client4.getBaseRoute()).
+                post(route).
+                reply(200, {total: 0});
+
+            const result: any = await store.dispatch(AccessControlActions.simulatePolicyForUsers(params));
+
+            expect(result.error).toBeUndefined();
+            expect(result.data).toEqual({total: 0});
+            expect(store.getState().entities.users.profiles).toEqual({});
+        });
+
+        it('returns the error and stores nothing on a server failure', async () => {
+            nock(Client4.getBaseRoute()).
+                post(route).
+                reply(403, {message: 'forbidden'});
+
+            const result: any = await store.dispatch(AccessControlActions.simulatePolicyForUsers(params));
+
+            expect(result.error).toBeDefined();
+            expect(result.data).toBeUndefined();
+            expect(store.getState().entities.users.profiles).toEqual({});
+        });
+    });
+
     describe('deleteAccessControlPolicy', () => {
         const policy = {id: 'policy1', name: 'Policy 1', type: 'team'} as AccessControlPolicy;
 
