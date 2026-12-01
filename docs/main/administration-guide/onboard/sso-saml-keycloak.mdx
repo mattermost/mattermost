@@ -52,7 +52,7 @@ This was tested with Keycloak v26.4.0. We recommend adding Mattermost as a clien
 > - **Key Transport Algorithm**: `RSA_OAEP_MGF1P`
 > - **Digest method for RSA-OAEP**: `SHA1`
 >
-> **Sign Documents** must be **On**. With **Verify Signature** enabled in Mattermost, which this guide requires, Mattermost only accepts SAML responses whose whole document is signed by Keycloak, and login fails if Keycloak signs only the assertion. The screenshot below shows an older configuration with **Sign Documents** off; use the values listed above.
+> **Sign Documents** must be **On**. With **Verify Signature** enabled in Mattermost, which this guide requires, Mattermost only accepts SAML responses whose whole document is signed by Keycloak, and login fails if Keycloak signs only the assertion.
 >
 > ![In Keycloak, configure the Signature and Encryption settings for the Mattermost client.](/images/keycloak_1_client_signature_encryption.png)
 >
