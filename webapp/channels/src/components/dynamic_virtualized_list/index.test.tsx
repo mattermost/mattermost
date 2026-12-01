@@ -1,6 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+/* eslint-disable no-underscore-dangle */
+
 import {act, fireEvent, render, screen} from '@testing-library/react';
 import React, {createRef} from 'react';
 
