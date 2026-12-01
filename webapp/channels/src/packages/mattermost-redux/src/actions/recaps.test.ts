@@ -447,4 +447,108 @@ describe('Actions.Recaps', () => {
             ]);
         });
     });
+
+    describe('updateScheduledRecap', () => {
+        const input: any = {
+            title: 'Weekly updated',
+            days_of_week: 3,
+            time_of_day: '10:30',
+            timezone: 'UTC',
+            time_period: 'last_7_days',
+            channel_mode: 'specific',
+            channel_ids: ['c1', 'c2'],
+            agent_id: 'agent1',
+            is_recurring: true,
+        };
+        const updated = {...input, id: 's1', enabled: true};
+
+        const run = async (getStateOverride?: () => any) => {
+            const dispatch = jest.fn();
+            const getState = getStateOverride || configureStore().getState;
+            const result: any = await (RecapActions.updateScheduledRecap('s1', input) as any)(dispatch, getState);
+            const plainActions = dispatch.mock.calls.
+                map((call) => call[0]).
+                filter((action) => typeof action !== 'function');
+            return {result, dispatch, plainActions};
+        };
+
+        it('PUTs the input body to the id endpoint and dispatches request, received, success in order', async () => {
+            let body: any;
+            const scope = nock(Client4.getBaseRoute()).
+                put('/scheduled_recaps/s1', (b) => {
+                    body = b;
+                    return true;
+                }).
+                reply(200, updated);
+
+            const {result, dispatch, plainActions} = await run();
+
+            expect(scope.isDone()).toBe(true);
+            expect(body).toEqual(input);
+            expect(result.error).toBeUndefined();
+            expect(result.data).toEqual(updated);
+            expect(plainActions).toEqual([
+                {type: RecapTypes.UPDATE_SCHEDULED_RECAP_REQUEST},
+                {type: RecapTypes.RECEIVED_SCHEDULED_RECAP, data: updated},
+                {type: RecapTypes.UPDATE_SCHEDULED_RECAP_SUCCESS},
+            ]);
+
+            // no logError thunk on success
+            expect(dispatch.mock.calls).toHaveLength(3);
+        });
+
+        it('returns the error, dispatches failure then logError, and no received/success on a server error', async () => {
+            nock(Client4.getBaseRoute()).
+                put('/scheduled_recaps/s1').
+                reply(500, {message: 'boom', status_code: 500});
+
+            const {result, dispatch, plainActions} = await run();
+
+            expect(result.data).toBeUndefined();
+            expect(result.error.message).toBe('boom');
+            expect(plainActions).toHaveLength(2);
+            expect(plainActions[0]).toEqual({type: RecapTypes.UPDATE_SCHEDULED_RECAP_REQUEST});
+            expect(plainActions[1].type).toBe(RecapTypes.UPDATE_SCHEDULED_RECAP_FAILURE);
+            expect(plainActions[1].error).toBe(result.error);
+
+            const calls = dispatch.mock.calls.map((call) => call[0]);
+            expect(calls).toHaveLength(3);
+            expect(typeof calls[2]).toBe('function');
+        });
+
+        it('returns a not-found error without received/success actions on 404', async () => {
+            nock(Client4.getBaseRoute()).
+                put('/scheduled_recaps/s1').
+                reply(404, {message: 'not found', status_code: 404});
+
+            const {result, plainActions} = await run();
+
+            expect(result.data).toBeUndefined();
+            expect(result.error.status_code).toBe(404);
+            expect(plainActions.map((a) => a.type)).toEqual([
+                RecapTypes.UPDATE_SCHEDULED_RECAP_REQUEST,
+                RecapTypes.UPDATE_SCHEDULED_RECAP_FAILURE,
+            ]);
+        });
+
+        it('forces logout on a 401 error', async () => {
+            nock(Client4.getBaseRoute()).
+                put('/scheduled_recaps/s1').
+                reply(401, {message: 'unauthorized', status_code: 401});
+
+            const baseState = configureStore().getState();
+            const getState = () => ({
+                ...baseState,
+                entities: {...baseState.entities, users: {...baseState.entities.users, currentUserId: 'user1'}},
+            });
+            const {result, plainActions} = await run(getState);
+
+            expect(result.error.status_code).toBe(401);
+            expect(plainActions.map((a) => a.type)).toEqual([
+                RecapTypes.UPDATE_SCHEDULED_RECAP_REQUEST,
+                UserTypes.LOGOUT_SUCCESS,
+                RecapTypes.UPDATE_SCHEDULED_RECAP_FAILURE,
+            ]);
+        });
+    });
 });
