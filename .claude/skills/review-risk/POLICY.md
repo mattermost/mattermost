@@ -127,8 +127,10 @@ in `relatedLocation`. For a deleted file, set `file` to its path in the base
 commit and both lines to 1; such a finding, like any other that cannot be
 anchored, is shown in the summary instead of inline.
 
-**More than 25 findings.** Merge findings that cite the same rule in the same
-file into one range-spanning finding first. If that is still over 25, keep High
+**More than 25 findings.** First merge findings that cite the same rule in the
+same hunk into one finding. Then, for a rule that fires in several hunks of one
+file, keep the finding on the first hunk and name the other line ranges in its
+`check`. If that is still over 25, keep High
 findings, then Medium, then Low, and for each area whose findings were cut, name
 the files left out in that area's `why`.
 
