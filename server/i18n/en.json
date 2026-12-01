@@ -10962,11 +10962,6 @@
     "description": "Notice shown in System Console Plugin Management on the Playbooks plugin when the server has a Professional license."
   },
   {
-    "id": "app.plugin.notice.playbooks_v1_deprecated",
-    "translation": "Playbooks v1 is deprecated.",
-    "description": "Notice shown in System Console Plugin Management on the Playbooks plugin when the installed version is 1.x."
-  },
-  {
     "id": "app.plugin.notice.status.unsupported",
     "translation": "Unsupported",
     "description": "Status label shown in System Console Plugin Management in place of the plugin state when the plugin is not supported by the current license; compact space."

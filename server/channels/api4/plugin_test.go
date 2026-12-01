@@ -2388,11 +2388,12 @@ func TestGetPluginsNotices(t *testing.T) {
 	th.App.UpdateConfig(func(cfg *model.Config) {
 		*cfg.PluginSettings.Enable = true
 	})
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuProfessional))
 
 	pluginDir, err := filepath.Abs(*th.App.Config().PluginSettings.Directory)
 	require.NoError(t, err)
 	for id, version := range map[string]string{
-		model.PluginIdPlaybooks:   "1.0.0",
+		model.PluginIdPlaybooks:   "2.0.0",
 		"com.example.notice.test": "1.0.0",
 	} {
 		require.NoError(t, os.MkdirAll(filepath.Join(pluginDir, id), 0700))
@@ -2413,7 +2414,8 @@ func TestGetPluginsNotices(t *testing.T) {
 	playbooks := byID[model.PluginIdPlaybooks]
 	require.NotNil(t, playbooks)
 	require.NotNil(t, playbooks.Notice)
-	assert.True(t, playbooks.Notice.Deprecated)
+	assert.False(t, playbooks.Notice.Deprecated)
+	assert.Equal(t, "Unsupported", playbooks.Notice.Status)
 	assert.NotEmpty(t, playbooks.Notice.Message)
 
 	other := byID["com.example.notice.test"]
