@@ -162,7 +162,7 @@ export type Props = {
 
     centerChannelPostBeingEdited: boolean;
     rhsPostBeingEdited: boolean;
-    dropTarget?: FileDropTarget | null;
+    dropTarget?: FileDropTarget;
 
     actions: {
 
@@ -196,8 +196,11 @@ export class FileUpload extends PureComponent<Props, State> {
         this.fileInput = React.createRef();
     }
 
-    getDragEventDefinition = (): {container: string | Element; overlaySelector: string} => {
-        if (this.props.dropTarget && this.props.postType !== 'edit_post' && !this.props.centerChannelPostBeingEdited && !this.props.rhsPostBeingEdited) {
+    getDragEventDefinition = (): {container: string | Element; overlaySelector: string} | null => {
+        if (this.props.dropTarget !== undefined && this.props.postType !== 'edit_post') {
+            if (!this.props.dropTarget.container) {
+                return null;
+            }
             return {
                 container: this.props.dropTarget.container,
                 overlaySelector: this.props.dropTarget.overlaySelector,
@@ -237,8 +240,10 @@ export class FileUpload extends PureComponent<Props, State> {
     };
 
     componentDidMount() {
-        const {container, overlaySelector} = this.getDragEventDefinition();
-        this.registerDragEvents(container, overlaySelector);
+        const definition = this.getDragEventDefinition();
+        if (definition) {
+            this.registerDragEvents(definition.container, definition.overlaySelector);
+        }
 
         document.addEventListener('paste', this.pasteUpload);
         document.addEventListener('keydown', this.keyUpload);
@@ -255,8 +260,10 @@ export class FileUpload extends PureComponent<Props, State> {
             prevProps.canUploadFiles !== this.props.canUploadFiles
         ) {
             this.unbindDragsterEvents?.();
-            const {container, overlaySelector} = this.getDragEventDefinition();
-            this.registerDragEvents(container, overlaySelector);
+            const definition = this.getDragEventDefinition();
+            if (definition) {
+                this.registerDragEvents(definition.container, definition.overlaySelector);
+            }
         }
     }
 
@@ -453,7 +460,16 @@ export class FileUpload extends PureComponent<Props, State> {
             overlay?.classList.add('hidden');
         });
 
+        const isInsideInlineEdit = (e: CustomEvent) => (
+            this.props.dropTarget !== undefined &&
+            Boolean((e.detail?.target as Element | null)?.closest?.('.post--editing'))
+        );
+
         const enter = (e: CustomEvent) => {
+            if (isInsideInlineEdit(e)) {
+                return;
+            }
+
             // this null check is to deal with the race condition between rendering the post edit advanced text editor
             // and this hook querying the same in DOM to register event handler on it.
             if (!overlay) {
@@ -468,6 +484,9 @@ export class FileUpload extends PureComponent<Props, State> {
         };
 
         const leave = (e: CustomEvent) => {
+            if (isInsideInlineEdit(e)) {
+                return;
+            }
             const files = e.detail.dataTransfer;
 
             if (!isUriDrop(files) && isFileTransfer(files)) {
@@ -480,6 +499,9 @@ export class FileUpload extends PureComponent<Props, State> {
         };
 
         const over = (e: CustomEvent) => {
+            if (isInsideInlineEdit(e)) {
+                return;
+            }
             dragTimeout.fireAfter(OVERLAY_TIMEOUT);
             if (!isTextDroppableEvent(e.detail)) {
                 e.detail.preventDefault();
@@ -488,6 +510,9 @@ export class FileUpload extends PureComponent<Props, State> {
         const dropWithHiddenClass = (e: CustomEvent) => {
             overlay?.classList.add('hidden');
             dragTimeout.cancel();
+            if (isInsideInlineEdit(e)) {
+                return;
+            }
 
             this.handleDrop(e.detail);
 
@@ -497,6 +522,9 @@ export class FileUpload extends PureComponent<Props, State> {
         };
 
         const drop = (e: CustomEvent) => {
+            if (isInsideInlineEdit(e)) {
+                return;
+            }
             this.handleDrop(e.detail);
 
             if (!isTextDroppableEvent(e.detail)) {

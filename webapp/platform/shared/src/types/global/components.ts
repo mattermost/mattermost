@@ -37,7 +37,8 @@ export type PublishedPostReactionsProps = {
 export type PublishedFileDropZoneProps = {
     children: ReactNode;
     overlayType?: 'center' | 'right';
-    testId?: string;
+    className?: string;
+    id?: string;
 };
 
 export type PublishedComponentProps = {

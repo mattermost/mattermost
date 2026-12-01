@@ -25,6 +25,21 @@ describe('publishedComponents', () => {
     test('publishes core\'s WithTooltip and FileDropZone', () => {
         expect(publishedComponents.WithTooltip).toBe(WithTooltip);
         expect(publishedComponents.FileDropZone).toBe(FileDropZone);
+
+        const {FileDropZone: PublishedFileDropZone} = publishedComponents;
+        const {container} = renderWithContext(
+            <PublishedFileDropZone
+                id='published-zone'
+                className='custom-zone'
+                overlayType='right'
+            >
+                <span>{'Inside'}</span>
+            </PublishedFileDropZone>,
+        );
+
+        const zone = container.querySelector('#published-zone');
+        expect(zone).toHaveClass('custom-zone');
+        expect(zone?.querySelector('.right-file-overlay')).toBeInTheDocument();
     });
 
     test('WithTooltip shows its title on hover', async () => {

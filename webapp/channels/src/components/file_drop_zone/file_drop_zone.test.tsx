@@ -6,7 +6,7 @@ import React, {useContext} from 'react';
 
 import {FileUpload} from 'components/file_upload/file_upload';
 
-import {renderWithContext, screen} from 'tests/react_testing_utils';
+import {renderWithContext} from 'tests/react_testing_utils';
 
 import FileDropZone from './file_drop_zone';
 import {FileDropTargetContext} from './file_drop_zone_context';
@@ -14,11 +14,15 @@ import {FileDropTargetContext} from './file_drop_zone_context';
 function ConnectedFileUpload({
     canUploadFiles = true,
     disabledByPolicy = false,
+    centerChannelPostBeingEdited = false,
+    rhsPostBeingEdited = false,
     uploadFile = jest.fn(),
     onUploadError = jest.fn(),
 }: {
     canUploadFiles?: boolean;
     disabledByPolicy?: boolean;
+    centerChannelPostBeingEdited?: boolean;
+    rhsPostBeingEdited?: boolean;
     uploadFile?: jest.Mock;
     onUploadError?: jest.Mock;
 }) {
@@ -43,8 +47,8 @@ function ConnectedFileUpload({
             locale='en'
             pluginFileUploadMethods={[]}
             pluginFilesWillUploadHooks={[]}
-            centerChannelPostBeingEdited={false}
-            rhsPostBeingEdited={false}
+            centerChannelPostBeingEdited={centerChannelPostBeingEdited}
+            rhsPostBeingEdited={rhsPostBeingEdited}
             dropTarget={dropTarget}
             intl={{formatMessage: ({defaultMessage}: {defaultMessage: string}) => defaultMessage} as any}
             actions={{uploadFile}}
@@ -69,37 +73,92 @@ describe('FileDropZone', () => {
         (global as any).DragEvent = originalDragEvent;
     });
 
-    test('binds FileUpload drag/drop onto the zone and uploads dropped files', () => {
+    test('binds FileUpload drag/drop onto the zone and uploads dropped files even after nested dragEnter without dragLeave', () => {
         const uploadFile = jest.fn();
 
-        renderWithContext(
+        const {container} = renderWithContext(
             <FileDropZone
-                testId='zone'
+                id='zone'
+                className='custom-zone'
                 overlayType='right'
             >
-                <ConnectedFileUpload uploadFile={uploadFile}/>
+                <div className='nested-child'>
+                    <ConnectedFileUpload uploadFile={uploadFile}/>
+                </div>
             </FileDropZone>,
         );
 
-        const zone = screen.getByTestId('zone');
-        const overlay = screen.getByTestId('zone-overlay');
+        const zone = container.querySelector('#zone')!;
+        const nested = container.querySelector('.nested-child')!;
+        const overlay = zone.querySelector('.file-overlay')!;
+        expect(zone).toHaveClass('custom-zone');
         expect(overlay).toHaveClass('hidden');
         expect(overlay).toHaveClass('right-file-overlay');
 
+        // Enter zone (first=true), then enter nested child (second=true), then drop without dragLeave.
         fireEvent.dragEnter(zone, fileDrag);
+        fireEvent.dragEnter(nested, fileDrag);
         expect(overlay).not.toHaveClass('hidden');
 
-        fireEvent.drop(zone, fileDrag);
+        fireEvent.drop(nested, fileDrag);
         expect(overlay).toHaveClass('hidden');
         expect(uploadFile).toHaveBeenCalledTimes(1);
+    });
+
+    test('never falls back to global channel selectors during center or RHS post editing, and ignores drops inside .post--editing', () => {
+        const centerMain = document.createElement('div');
+        centerMain.className = 'row main';
+        const centerForm = document.createElement('form');
+        centerForm.id = 'create_post';
+        const centerBody = document.createElement('div');
+        centerBody.className = 'AdvancedTextEditor__body';
+        centerForm.appendChild(centerBody);
+        centerMain.appendChild(centerForm);
+        document.body.appendChild(centerMain);
+
+        const uploadFile = jest.fn();
+
+        try {
+            const {container} = renderWithContext(
+                <FileDropZone id='zone'>
+                    <div className='post--editing'>
+                        <textarea data-testid='edit-box'/>
+                    </div>
+                    <ConnectedFileUpload
+                        centerChannelPostBeingEdited={true}
+                        rhsPostBeingEdited={true}
+                        uploadFile={uploadFile}
+                    />
+                </FileDropZone>,
+            );
+
+            // Dropping onto the center channel composer must NOT leak into the FileDropZone's FileUpload.
+            fireEvent.dragEnter(centerBody, fileDrag);
+            fireEvent.drop(centerBody, fileDrag);
+            expect(uploadFile).not.toHaveBeenCalled();
+
+            // Dropping inside an inline .post--editing inside the zone must be ignored by the zone's composer.
+            const editBox = container.querySelector('[data-testid="edit-box"]')!;
+            fireEvent.dragEnter(editBox, fileDrag);
+            fireEvent.drop(editBox, fileDrag);
+            expect(uploadFile).not.toHaveBeenCalled();
+
+            // Dropping on the zone outside .post--editing still uploads cleanly.
+            const zone = container.querySelector('#zone')!;
+            fireEvent.dragEnter(zone, fileDrag);
+            fireEvent.drop(zone, fileDrag);
+            expect(uploadFile).toHaveBeenCalledTimes(1);
+        } finally {
+            centerMain.remove();
+        }
     });
 
     test('enforces disabledByPolicy on drop instead of bypassing it', () => {
         const uploadFile = jest.fn();
         const onUploadError = jest.fn();
 
-        renderWithContext(
-            <FileDropZone testId='zone'>
+        const {container} = renderWithContext(
+            <FileDropZone id='zone'>
                 <ConnectedFileUpload
                     disabledByPolicy={true}
                     uploadFile={uploadFile}
@@ -108,8 +167,8 @@ describe('FileDropZone', () => {
             </FileDropZone>,
         );
 
-        const zone = screen.getByTestId('zone');
-        const overlay = screen.getByTestId('zone-overlay');
+        const zone = container.querySelector('#zone')!;
+        const overlay = zone.querySelector('.file-overlay')!;
 
         fireEvent.dragEnter(zone, fileDrag);
         expect(overlay).toHaveClass('hidden');
@@ -120,20 +179,20 @@ describe('FileDropZone', () => {
     });
 
     test('hides the overlay if the composer unmounts mid-drag', () => {
-        const {rerender} = renderWithContext(
-            <FileDropZone testId='zone'>
+        const {container, rerender} = renderWithContext(
+            <FileDropZone id='zone'>
                 <ConnectedFileUpload/>
             </FileDropZone>,
         );
 
-        const zone = screen.getByTestId('zone');
-        const overlay = screen.getByTestId('zone-overlay');
+        const zone = container.querySelector('#zone')!;
+        const overlay = zone.querySelector('.file-overlay')!;
 
         fireEvent.dragEnter(zone, fileDrag);
         expect(overlay).not.toHaveClass('hidden');
 
         rerender(
-            <FileDropZone testId='zone'>
+            <FileDropZone id='zone'>
                 <p>{'No composer'}</p>
             </FileDropZone>,
         );
@@ -141,14 +200,14 @@ describe('FileDropZone', () => {
     });
 
     test('ignores non-file drags', () => {
-        renderWithContext(
-            <FileDropZone testId='zone'>
+        const {container} = renderWithContext(
+            <FileDropZone id='zone'>
                 <ConnectedFileUpload/>
             </FileDropZone>,
         );
 
-        const zone = screen.getByTestId('zone');
-        const overlay = screen.getByTestId('zone-overlay');
+        const zone = container.querySelector('#zone')!;
+        const overlay = zone.querySelector('.file-overlay')!;
 
         fireEvent.dragEnter(zone, textDrag);
         expect(overlay).toHaveClass('hidden');

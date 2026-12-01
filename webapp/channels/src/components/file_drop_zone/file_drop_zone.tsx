@@ -15,7 +15,8 @@ const OVERLAY_Z_INDEX = 20;
 type Props = {
     children: ReactNode;
     overlayType?: 'center' | 'right';
-    testId?: string;
+    className?: string;
+    id?: string;
 };
 
 /**
@@ -23,26 +24,27 @@ type Props = {
  * Drag/drop handling, upload-policy enforcement, folder/URI filtering, and cleanup stay
  * in FileUpload itself.
  */
-const FileDropZone = ({children, overlayType = 'center', testId}: Props) => {
+const FileDropZone = ({children, overlayType = 'center', className, id}: Props) => {
     const rawId = useId();
     const overlayId = `fileDropZoneOverlay-${rawId.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
     const [container, setContainer] = useState<HTMLDivElement | null>(null);
 
-    const dropTarget = useMemo(() => (
-        container ? {container, overlaySelector: `#${overlayId}`} : null
-    ), [container, overlayId]);
+    const dropTarget = useMemo(() => ({
+        container,
+        overlaySelector: `#${overlayId}`,
+    }), [container, overlayId]);
 
     return (
         <FileDropTargetContext.Provider value={dropTarget}>
             <Zone
                 ref={setContainer}
-                data-testid={testId}
+                id={id}
+                className={className}
             >
                 {children}
                 <FileUploadOverlay
                     id={overlayId}
                     overlayType={overlayType}
-                    testId={testId && `${testId}-overlay`}
                 />
             </Zone>
         </FileDropTargetContext.Provider>
@@ -51,11 +53,6 @@ const FileDropZone = ({children, overlayType = 'center', testId}: Props) => {
 
 const Zone = styled.div`
     position: relative;
-    display: flex;
-    min-width: 0;
-    min-height: 0;
-    flex: 1 1 auto;
-    flex-direction: column;
 
     > .file-overlay {
         z-index: ${OVERLAY_Z_INDEX};

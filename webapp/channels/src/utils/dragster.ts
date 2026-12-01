@@ -59,15 +59,10 @@ export default function dragster(target: string | Element, options: Options) {
     };
 
     const drop = (event: Event) => {
-        if (second) {
-            second = false;
-        } else if (first) {
-            first = false;
-        }
-        if (!first && !second) {
-            const dropEvent = new CustomEvent('dragster:drop', {detail: event});
-            node.dispatchEvent(dropEvent);
-        }
+        first = false;
+        second = false;
+        const dropEvent = new CustomEvent('dragster:drop', {detail: event});
+        node.dispatchEvent(dropEvent);
     };
 
     node.addEventListener('dragenter', dragenter);
