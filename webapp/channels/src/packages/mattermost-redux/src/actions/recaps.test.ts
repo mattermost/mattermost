@@ -343,4 +343,108 @@ describe('Actions.Recaps', () => {
             ]);
         });
     });
+
+    describe('createScheduledRecap', () => {
+        const input: any = {
+            title: 'Weekly',
+            days_of_week: 5,
+            time_of_day: '09:00',
+            timezone: 'UTC',
+            time_period: 'last_7_days',
+            channel_mode: 'specific',
+            channel_ids: ['c1'],
+            agent_id: 'agent1',
+            is_recurring: true,
+        };
+        const created = {...input, id: 's1', enabled: true};
+
+        const run = async (getStateOverride?: () => any) => {
+            const dispatch = jest.fn();
+            const getState = getStateOverride || configureStore().getState;
+            const result: any = await (RecapActions.createScheduledRecap(input) as any)(dispatch, getState);
+            const plainActions = dispatch.mock.calls.
+                map((call) => call[0]).
+                filter((action) => typeof action !== 'function');
+            return {result, dispatch, plainActions};
+        };
+
+        it('posts the input body and dispatches request, received, success in order', async () => {
+            let body: any;
+            const scope = nock(Client4.getBaseRoute()).
+                post('/scheduled_recaps', (b) => {
+                    body = b;
+                    return true;
+                }).
+                reply(201, created);
+
+            const {result, dispatch, plainActions} = await run();
+
+            expect(scope.isDone()).toBe(true);
+            expect(body).toEqual(input);
+            expect(result.error).toBeUndefined();
+            expect(result.data).toEqual(created);
+            expect(plainActions).toEqual([
+                {type: RecapTypes.CREATE_SCHEDULED_RECAP_REQUEST},
+                {type: RecapTypes.RECEIVED_SCHEDULED_RECAP, data: created},
+                {type: RecapTypes.CREATE_SCHEDULED_RECAP_SUCCESS},
+            ]);
+
+            // no logError thunk on success
+            expect(dispatch.mock.calls).toHaveLength(3);
+        });
+
+        it('returns the error, dispatches failure then logError, and no received/success on a server error', async () => {
+            nock(Client4.getBaseRoute()).
+                post('/scheduled_recaps').
+                reply(500, {message: 'boom', status_code: 500});
+
+            const {result, dispatch, plainActions} = await run();
+
+            expect(result.data).toBeUndefined();
+            expect(result.error.message).toBe('boom');
+            expect(plainActions).toHaveLength(2);
+            expect(plainActions[0]).toEqual({type: RecapTypes.CREATE_SCHEDULED_RECAP_REQUEST});
+            expect(plainActions[1].type).toBe(RecapTypes.CREATE_SCHEDULED_RECAP_FAILURE);
+            expect(plainActions[1].error).toBe(result.error);
+
+            const calls = dispatch.mock.calls.map((call) => call[0]);
+            expect(calls).toHaveLength(3);
+            expect(typeof calls[2]).toBe('function');
+        });
+
+        it('returns a validation error without received/success actions on 400', async () => {
+            nock(Client4.getBaseRoute()).
+                post('/scheduled_recaps').
+                reply(400, {message: 'invalid', status_code: 400});
+
+            const {result, plainActions} = await run();
+
+            expect(result.data).toBeUndefined();
+            expect(result.error.status_code).toBe(400);
+            expect(plainActions.map((a) => a.type)).toEqual([
+                RecapTypes.CREATE_SCHEDULED_RECAP_REQUEST,
+                RecapTypes.CREATE_SCHEDULED_RECAP_FAILURE,
+            ]);
+        });
+
+        it('forces logout on a 401 error', async () => {
+            nock(Client4.getBaseRoute()).
+                post('/scheduled_recaps').
+                reply(401, {message: 'unauthorized', status_code: 401});
+
+            const baseState = configureStore().getState();
+            const getState = () => ({
+                ...baseState,
+                entities: {...baseState.entities, users: {...baseState.entities.users, currentUserId: 'user1'}},
+            });
+            const {result, plainActions} = await run(getState);
+
+            expect(result.error.status_code).toBe(401);
+            expect(plainActions.map((a) => a.type)).toEqual([
+                RecapTypes.CREATE_SCHEDULED_RECAP_REQUEST,
+                UserTypes.LOGOUT_SUCCESS,
+                RecapTypes.CREATE_SCHEDULED_RECAP_FAILURE,
+            ]);
+        });
+    });
 });
