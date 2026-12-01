@@ -16,7 +16,7 @@
     "clean": "rm -rf dist node_modules .rollup.cache"
   },
   "devDependencies": {
-    "@babel/plugin-transform-runtime": "^7.29.7",
+    "@babel/plugin-transform-runtime": "^8.1.2",
     "@rollup/plugin-commonjs": "^29.0.3",
     "@rollup/plugin-node-resolve": "^16.0.3",
     "@swc/core": "^1.16.22",
@@ -36,7 +36,7 @@
     "typescript": "npm:@typescript/typescript6@6.0.2"
   },
   "peerDependencies": {
-    "@babel/runtime-corejs3": "^7.29.10",
+    "@babel/runtime-corejs3": "^8.1.4",
     "@mattermost/compass-icons": "0.1.67",
     "@mattermost/compass-ui": "0.1.0-alpha.28",
     "@mattermost/shared": "12.2.0",
