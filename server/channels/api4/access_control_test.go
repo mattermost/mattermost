@@ -3901,3 +3901,163 @@ func hcCaseNilService(t *testing.T, th *TestHelper) {
 	require.Equal(t, "", resp.Header.Get("Deprecation"))
 	require.False(t, hcAutoAdd(t, th, id))
 }
+
+// hcPostVisualAST posts to the visual_ast endpoint; the response is non-nil on HTTP errors.
+func hcPostVisualAST(t *testing.T, client *model.Client4, body any) (*http.Response, error) {
+	t.Helper()
+	r, err := client.DoAPIPostJSON(context.Background(), "/access_control_policies/cel/visual_ast", body)
+	if r != nil {
+		t.Cleanup(func() { r.Body.Close() })
+	}
+	return r, err
+}
+
+func TestHC_ConvertToVisualAST(t *testing.T) {
+	th := SetupConfig(t, maskingOffTestConfig).InitBasic(t)
+
+	expr := "user.attributes.team == 'engineering'"
+	ast := &model.VisualExpression{
+		Conditions: []model.Condition{
+			{Attribute: "user.attributes.team", Operator: "==", Value: "engineering", ValueType: model.LiteralValue},
+		},
+	}
+
+	setup := func(t *testing.T) *mocks.AccessControlServiceInterface {
+		t.Helper()
+		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+		require.True(t, ok)
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().Channels().AccessControl = mockACS
+		updateTestFeatureFlags(t, th, func(cfg *model.Config) {
+			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
+			cfg.FeatureFlags.AttributeValueMasking = false
+		})
+		return mockACS
+	}
+
+	t.Run("system admin and local get the AST from the service for the given expression", func(t *testing.T) {
+		mockACS := setup(t)
+		mockACS.On("ExpressionToVisualAST", mock.AnythingOfType("*request.Context"), expr).Return(ast, nil)
+
+		th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
+			r, err := hcPostVisualAST(t, client, map[string]string{"expression": expr})
+			require.NoError(t, err)
+			require.Equal(t, http.StatusOK, r.StatusCode)
+			var got model.VisualExpression
+			require.NoError(t, json.NewDecoder(r.Body).Decode(&got))
+			require.Equal(t, *ast, got)
+		})
+		mockACS.AssertNumberOfCalls(t, "ExpressionToVisualAST", 2)
+	})
+
+	t.Run("masked path is used when attribute value masking is on", func(t *testing.T) {
+		mockACS := setup(t)
+		updateTestFeatureFlags(t, th, func(cfg *model.Config) {
+			cfg.FeatureFlags.AttributeValueMasking = true
+		})
+		empty := &model.VisualExpression{Conditions: []model.Condition{}}
+		mockACS.On("ExpressionToVisualAST", mock.Anything, "true").Return(empty, nil).Once()
+
+		r, err := hcPostVisualAST(t, th.SystemAdminClient, map[string]string{"expression": "true"})
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, r.StatusCode)
+		var got model.VisualExpression
+		require.NoError(t, json.NewDecoder(r.Body).Decode(&got))
+		require.Empty(t, got.Conditions)
+		mockACS.AssertExpectations(t)
+	})
+
+	t.Run("service error is returned with its status", func(t *testing.T) {
+		mockACS := setup(t)
+		mockACS.On("ExpressionToVisualAST", mock.Anything, "bad").
+			Return(nil, model.NewAppError("ExpressionToVisualAST", "x.y", nil, "", http.StatusBadRequest)).Once()
+
+		r, err := hcPostVisualAST(t, th.SystemAdminClient, map[string]string{"expression": "bad"})
+		require.Error(t, err)
+		require.Equal(t, http.StatusBadRequest, r.StatusCode)
+		mockACS.AssertExpectations(t)
+	})
+
+	t.Run("malformed body is a bad request", func(t *testing.T) {
+		mockACS := setup(t)
+		r, err := hcPostVisualAST(t, th.SystemAdminClient, "not an object")
+		require.Error(t, err)
+		require.Equal(t, http.StatusBadRequest, r.StatusCode)
+		mockACS.AssertNotCalled(t, "ExpressionToVisualAST")
+	})
+
+	t.Run("invalid channel id is a bad request even for system admin", func(t *testing.T) {
+		mockACS := setup(t)
+		r, err := hcPostVisualAST(t, th.SystemAdminClient, map[string]string{"expression": expr, "channelId": "bogus"})
+		require.Error(t, err)
+		require.Equal(t, http.StatusBadRequest, r.StatusCode)
+		mockACS.AssertNotCalled(t, "ExpressionToVisualAST")
+	})
+
+	t.Run("regular user without context is forbidden", func(t *testing.T) {
+		mockACS := setup(t)
+		r, err := hcPostVisualAST(t, th.Client, map[string]string{"expression": expr})
+		require.Error(t, err)
+		require.Equal(t, http.StatusForbidden, r.StatusCode)
+		mockACS.AssertNotCalled(t, "ExpressionToVisualAST")
+	})
+
+	t.Run("regular user with team id but no team permission is forbidden", func(t *testing.T) {
+		mockACS := setup(t)
+		r, err := hcPostVisualAST(t, th.Client, map[string]string{"expression": expr, "teamId": th.BasicTeam.Id})
+		require.Error(t, err)
+		require.Equal(t, http.StatusForbidden, r.StatusCode)
+		mockACS.AssertNotCalled(t, "ExpressionToVisualAST")
+	})
+
+	t.Run("regular user with channel permission and no system permission is allowed", func(t *testing.T) {
+		mockACS := setup(t)
+		mockACS.On("ExpressionToVisualAST", mock.Anything, expr).Return(ast, nil).Once()
+		th.AddPermissionToRole(t, model.PermissionManageChannelAccessRules.Id, model.ChannelUserRoleId)
+		defer th.RemovePermissionFromRole(t, model.PermissionManageChannelAccessRules.Id, model.ChannelUserRoleId)
+
+		r, err := hcPostVisualAST(t, th.Client, map[string]string{"expression": expr, "channelId": th.BasicChannel.Id})
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, r.StatusCode)
+		mockACS.AssertExpectations(t)
+
+		// A channel the user is not a member of stays forbidden.
+		other := th.CreateChannelWithClient(t, th.SystemAdminClient, model.ChannelTypePrivate)
+		r, err = hcPostVisualAST(t, th.Client, map[string]string{"expression": expr, "channelId": other.Id})
+		require.Error(t, err)
+		require.Equal(t, http.StatusForbidden, r.StatusCode)
+		mockACS.AssertNumberOfCalls(t, "ExpressionToVisualAST", 1)
+	})
+
+	t.Run("team admin allowed for own team, rejected for foreign channel or missing team", func(t *testing.T) {
+		mockACS := setup(t)
+		th.AddPermissionToRole(t, model.PermissionManageTeamAccessRules.Id, model.TeamAdminRoleId)
+		defer th.RemovePermissionFromRole(t, model.PermissionManageTeamAccessRules.Id, model.TeamAdminRoleId)
+		makeTeamAdminAndLogin(t, th, th.TeamAdminUser, th.BasicTeam)
+		defer th.LoginBasic(t)
+
+		mockACS.On("ExpressionToVisualAST", mock.Anything, expr).Return(ast, nil).Twice()
+		r, err := hcPostVisualAST(t, th.Client, map[string]string{"expression": expr, "teamId": th.BasicTeam.Id})
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, r.StatusCode)
+
+		r, err = hcPostVisualAST(t, th.Client, map[string]string{"expression": expr, "teamId": th.BasicTeam.Id, "channelId": th.BasicChannel.Id})
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, r.StatusCode)
+		mockACS.AssertExpectations(t)
+
+		// No team id: not a team-scoped context and no channel -> forbidden.
+		r, err = hcPostVisualAST(t, th.Client, map[string]string{"expression": expr})
+		require.Error(t, err)
+		require.Equal(t, http.StatusForbidden, r.StatusCode)
+
+		// Channel from another team paired with own team id -> forbidden.
+		// Team created by the system admin so the team admin holds no role there.
+		otherTeam := th.CreateTeamWithClient(t, th.SystemAdminClient)
+		otherChannel := th.CreateChannelWithClientAndTeam(t, th.SystemAdminClient, model.ChannelTypePrivate, otherTeam.Id)
+		r, err = hcPostVisualAST(t, th.Client, map[string]string{"expression": expr, "teamId": th.BasicTeam.Id, "channelId": otherChannel.Id})
+		require.Error(t, err)
+		require.Equal(t, http.StatusForbidden, r.StatusCode)
+		mockACS.AssertNumberOfCalls(t, "ExpressionToVisualAST", 2)
+	})
+}
