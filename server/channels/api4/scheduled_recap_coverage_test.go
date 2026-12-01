@@ -294,3 +294,88 @@ func TestHC_CreateScheduledRecapAppErrorPropagates(t *testing.T) {
 	defer resp.Body.Close()
 	assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
 }
+
+func hcListRecaps(t *testing.T, th *TestHelper, query string) []*model.ScheduledRecap {
+	t.Helper()
+	resp, err := th.Client.DoAPIGet(context.Background(), "/scheduled_recaps"+query, "")
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	var got []*model.ScheduledRecap
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&got))
+	return got
+}
+
+func TestHC_GetScheduledRecapsListsOnlyOwnNonDeleted(t *testing.T) {
+	th := setupHCRecapTH(t)
+	mine1 := hcSeedScheduledRecap(t, th, th.BasicUser.Id)
+	mine2 := hcSeedScheduledRecap(t, th, th.BasicUser.Id)
+	deleted := hcSeedScheduledRecap(t, th, th.BasicUser.Id)
+	hcSeedScheduledRecap(t, th, th.SystemAdminUser.Id)
+	require.NoError(t, th.App.Srv().Store().ScheduledRecap().Delete(deleted.Id))
+
+	got := hcListRecaps(t, th, "")
+	require.Len(t, got, 2)
+	assert.ElementsMatch(t, []string{mine1.Id, mine2.Id}, []string{got[0].Id, got[1].Id})
+	for _, r := range got {
+		assert.Equal(t, th.BasicUser.Id, r.UserId)
+		assert.Equal(t, "Seeded Recap", r.Title)
+	}
+}
+
+func TestHC_GetScheduledRecapsEmptyReturnsEmptyArray(t *testing.T) {
+	th := setupHCRecapTH(t)
+	hcSeedScheduledRecap(t, th, th.SystemAdminUser.Id)
+
+	resp, err := th.Client.DoAPIGet(context.Background(), "/scheduled_recaps", "")
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	var raw json.RawMessage
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&raw))
+	assert.JSONEq(t, "[]", string(raw))
+}
+
+func TestHC_GetScheduledRecapsPagination(t *testing.T) {
+	th := setupHCRecapTH(t)
+	all := map[string]bool{}
+	for range 3 {
+		all[hcSeedScheduledRecap(t, th, th.BasicUser.Id).Id] = true
+	}
+
+	p0 := hcListRecaps(t, th, "?page=0&per_page=2")
+	p1 := hcListRecaps(t, th, "?page=1&per_page=2")
+	p2 := hcListRecaps(t, th, "?page=2&per_page=2")
+	require.Len(t, p0, 2)
+	require.Len(t, p1, 1)
+	assert.Empty(t, p2)
+
+	seen := map[string]bool{}
+	for _, r := range append(p0, p1...) {
+		assert.False(t, seen[r.Id], "duplicate across pages")
+		seen[r.Id] = true
+	}
+	assert.Equal(t, all, seen)
+}
+
+func TestHC_GetScheduledRecapsDisabledFeature(t *testing.T) {
+	th := setupHCRecapTH(t)
+	hcSeedScheduledRecap(t, th, th.BasicUser.Id)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.AIRecapSettings.Enable = model.NewPointer(false)
+	})
+	resp, err := th.Client.DoAPIGet(context.Background(), "/scheduled_recaps", "")
+	require.Error(t, err)
+	defer resp.Body.Close()
+	assert.Equal(t, http.StatusNotImplemented, resp.StatusCode)
+}
+
+func TestHC_GetScheduledRecapsRequiresSession(t *testing.T) {
+	th := setupHCRecapTH(t)
+	_, err := th.Client.Logout(context.Background())
+	require.NoError(t, err)
+	resp, err := th.Client.DoAPIGet(context.Background(), "/scheduled_recaps", "")
+	require.Error(t, err)
+	defer resp.Body.Close()
+	assert.Equal(t, http.StatusUnauthorized, resp.StatusCode)
+}
