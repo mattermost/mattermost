@@ -257,4 +257,90 @@ describe('Actions.Recaps', () => {
             ]);
         });
     });
+
+    describe('resumeScheduledRecap', () => {
+        const resumed = {id: 's1', title: 'Weekly', enabled: true};
+
+        const run = async (getStateOverride?: () => any) => {
+            const dispatch = jest.fn();
+            const getState = getStateOverride || configureStore().getState;
+            const result: any = await (RecapActions.resumeScheduledRecap('s1') as any)(dispatch, getState);
+            const plainActions = dispatch.mock.calls.
+                map((call) => call[0]).
+                filter((action) => typeof action !== 'function');
+            return {result, dispatch, plainActions};
+        };
+
+        it('posts to the resume endpoint and dispatches request, received, success in order', async () => {
+            const scope = nock(Client4.getBaseRoute()).
+                post('/scheduled_recaps/s1/resume').
+                reply(200, resumed);
+
+            const {result, dispatch, plainActions} = await run();
+
+            expect(scope.isDone()).toBe(true);
+            expect(result.error).toBeUndefined();
+            expect(result.data).toEqual(resumed);
+            expect(plainActions).toEqual([
+                {type: RecapTypes.RESUME_SCHEDULED_RECAP_REQUEST},
+                {type: RecapTypes.RECEIVED_SCHEDULED_RECAP, data: resumed},
+                {type: RecapTypes.RESUME_SCHEDULED_RECAP_SUCCESS},
+            ]);
+            expect(dispatch.mock.calls).toHaveLength(3);
+        });
+
+        it('returns the error, dispatches failure then logError, and no received/success on a server error', async () => {
+            nock(Client4.getBaseRoute()).
+                post('/scheduled_recaps/s1/resume').
+                reply(500, {message: 'boom', status_code: 500});
+
+            const {result, dispatch, plainActions} = await run();
+
+            expect(result.data).toBeUndefined();
+            expect(result.error.message).toBe('boom');
+            expect(plainActions).toHaveLength(2);
+            expect(plainActions[0]).toEqual({type: RecapTypes.RESUME_SCHEDULED_RECAP_REQUEST});
+            expect(plainActions[1].type).toBe(RecapTypes.RESUME_SCHEDULED_RECAP_FAILURE);
+            expect(plainActions[1].error).toBe(result.error);
+
+            const calls = dispatch.mock.calls.map((call) => call[0]);
+            expect(calls).toHaveLength(3);
+            expect(typeof calls[2]).toBe('function');
+        });
+
+        it('returns a not-found error without received/success actions on 404', async () => {
+            nock(Client4.getBaseRoute()).
+                post('/scheduled_recaps/s1/resume').
+                reply(404, {message: 'not found', status_code: 404});
+
+            const {result, plainActions} = await run();
+
+            expect(result.data).toBeUndefined();
+            expect(result.error.status_code).toBe(404);
+            expect(plainActions.map((a) => a.type)).toEqual([
+                RecapTypes.RESUME_SCHEDULED_RECAP_REQUEST,
+                RecapTypes.RESUME_SCHEDULED_RECAP_FAILURE,
+            ]);
+        });
+
+        it('forces logout on a 401 error', async () => {
+            nock(Client4.getBaseRoute()).
+                post('/scheduled_recaps/s1/resume').
+                reply(401, {message: 'unauthorized', status_code: 401});
+
+            const baseState = configureStore().getState();
+            const getState = () => ({
+                ...baseState,
+                entities: {...baseState.entities, users: {...baseState.entities.users, currentUserId: 'user1'}},
+            });
+            const {result, plainActions} = await run(getState);
+
+            expect(result.error.status_code).toBe(401);
+            expect(plainActions.map((a) => a.type)).toEqual([
+                RecapTypes.RESUME_SCHEDULED_RECAP_REQUEST,
+                UserTypes.LOGOUT_SUCCESS,
+                RecapTypes.RESUME_SCHEDULED_RECAP_FAILURE,
+            ]);
+        });
+    });
 });
