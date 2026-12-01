@@ -83,7 +83,9 @@ func (ps *PropertyService) SetImportMarker(rctx request.CTX, groupID, fieldID, u
 // ImportMarkerMatches reports whether userID carries a pending import run
 // marker equal to value.
 func (ps *PropertyService) ImportMarkerMatches(rctx request.CTX, groupID, fieldID, userID, value string) (bool, error) {
-	values, err := ps.searchPropertyValues(store.RequestContextWithMaster(rctx), groupID, model.PropertyValueSearchOpts{
+	// Reads from a replica on this branch; a lagging miss falls back to treating
+	// the account as an existing one.
+	values, err := ps.searchPropertyValues(groupID, model.PropertyValueSearchOpts{
 		FieldID:    fieldID,
 		TargetType: model.PropertyValueTargetTypeUser,
 		TargetIDs:  []string{userID},
@@ -111,30 +113,31 @@ func (ps *PropertyService) ClearImportMarkers(rctx request.CTX, groupID, fieldID
 		return 0, fmt.Errorf("ClearImportMarkers: %w", err)
 	}
 
-	masterCtx := store.RequestContextWithMaster(rctx)
-	cleared := map[string]bool{}
+	// Pages forward instead of re-querying from the start: the search reads from
+	// a replica, which may still return rows this loop has already deleted.
+	cleared := 0
+	var cursor model.PropertyValueSearchCursor
 	for {
-		values, err := ps.searchPropertyValues(masterCtx, groupID, model.PropertyValueSearchOpts{
+		values, err := ps.searchPropertyValues(groupID, model.PropertyValueSearchOpts{
 			FieldID: fieldID,
 			Value:   raw,
+			Cursor:  cursor,
 			PerPage: importMarkerClearPageSize,
 		})
 		if err != nil {
-			return len(cleared), fmt.Errorf("ClearImportMarkers: %w", err)
+			return cleared, fmt.Errorf("ClearImportMarkers: %w", err)
 		}
 		if len(values) == 0 {
-			return len(cleared), nil
+			return cleared, nil
 		}
 
 		for _, v := range values {
-			// A row that survives its delete would otherwise loop forever.
-			if cleared[v.TargetID] {
-				return len(cleared), fmt.Errorf("ClearImportMarkers: marker for %s was not deleted", v.TargetID)
-			}
 			if err := ps.deletePropertyValuesForTarget(groupID, v.TargetType, v.TargetID); err != nil {
-				return len(cleared), fmt.Errorf("ClearImportMarkers: %w", err)
+				return cleared, fmt.Errorf("ClearImportMarkers: %w", err)
 			}
-			cleared[v.TargetID] = true
+			cleared++
 		}
+		last := values[len(values)-1]
+		cursor = model.PropertyValueSearchCursor{PropertyValueID: last.ID, CreateAt: last.CreateAt}
 	}
 }

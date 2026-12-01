@@ -32,7 +32,7 @@ func runMarkerTestImport(t *testing.T, th *TestHelper, r io.Reader, runID string
 func importMarkers(t *testing.T, th *TestHelper) []*model.PropertyValue {
 	t.Helper()
 	require.NotEmpty(t, th.App.ch.importMarkerFieldID, "the marker field must be set up at startup")
-	values, err := th.App.Srv().Store().PropertyValue().SearchPropertyValues(th.Context, model.PropertyValueSearchOpts{
+	values, err := th.App.Srv().Store().PropertyValue().SearchPropertyValues(model.PropertyValueSearchOpts{
 		GroupID:        th.App.ch.importMarkerGroupID,
 		FieldID:        th.App.ch.importMarkerFieldID,
 		IncludeDeleted: true,
