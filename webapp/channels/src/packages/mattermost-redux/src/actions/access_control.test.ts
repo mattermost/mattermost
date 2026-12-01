@@ -723,6 +723,70 @@ describe('Actions.AccessControl', () => {
         });
     });
 
+    describe('getVisualAST', () => {
+        const route = '/access_control_policies/cel/visual_ast';
+        const ast = {conditions: [{attribute: 'user.attributes.a', operator: '==', value: 'b', value_type: 0}]};
+
+        it('posts the expression with channelId and teamId and returns the AST as data', async () => {
+            let body: any;
+            nock(Client4.getBaseRoute()).
+                post(route, (b) => {
+                    body = b;
+                    return true;
+                }).
+                reply(200, ast);
+
+            const result: any = await store.dispatch(AccessControlActions.getVisualAST('user.attributes.a == "b"', 'chan1', 'team1'));
+
+            expect(body).toEqual({expression: 'user.attributes.a == "b"', channelId: 'chan1', teamId: 'team1'});
+            expect(result.error).toBeUndefined();
+            expect(result.data).toEqual(ast);
+        });
+
+        it('omits channelId and teamId from the body when not given', async () => {
+            let body: any;
+            nock(Client4.getBaseRoute()).
+                post(route, (b) => {
+                    body = b;
+                    return true;
+                }).
+                reply(200, ast);
+
+            const result: any = await store.dispatch(AccessControlActions.getVisualAST('expr'));
+
+            expect(body).toEqual({expression: 'expr'});
+            expect(result).toEqual({data: ast});
+        });
+
+        it('dispatches nothing on success', async () => {
+            nock(Client4.getBaseRoute()).
+                post(route).
+                reply(200, ast);
+
+            const dispatched: any[] = [];
+            const dispatch = (action: any) => {
+                dispatched.push(action);
+                return action;
+            };
+            const result: any = await AccessControlActions.getVisualAST('expr', 'chan1')(dispatch as any, store.getState, undefined);
+
+            expect(dispatched).toEqual([]);
+            expect(result).toEqual({data: ast});
+        });
+
+        it('returns the error and no data on a server failure', async () => {
+            nock(Client4.getBaseRoute()).
+                post(route).
+                reply(400, {message: 'invalid expression'});
+
+            const result: any = await store.dispatch(AccessControlActions.getVisualAST('bad', 'chan1', 'team1'));
+
+            expect(result.data).toBeUndefined();
+            expect(result.error).toBeDefined();
+            expect(result.error.message).toBe('invalid expression');
+        });
+    });
+
     describe('deleteAccessControlPolicy', () => {
         const policy = {id: 'policy1', name: 'Policy 1', type: 'team'} as AccessControlPolicy;
 
