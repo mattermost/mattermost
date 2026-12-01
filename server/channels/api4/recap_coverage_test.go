@@ -550,6 +550,89 @@ func TestHC_RecapMarkViewedNoRecapsReturnsOK(t *testing.T) {
 	assert.Contains(t, raw, `"recap_ids"`)
 }
 
+func doRecapGet(t *testing.T, th *TestHelper, id string) (int, string) {
+	t.Helper()
+	resp, err := th.Client.DoAPIGet(context.Background(), "/recaps/"+id, "")
+	if resp != nil {
+		defer resp.Body.Close()
+	}
+	if err != nil {
+		require.NotNil(t, resp)
+		return resp.StatusCode, ""
+	}
+	data, rerr := io.ReadAll(resp.Body)
+	require.NoError(t, rerr)
+	return resp.StatusCode, string(data)
+}
+
+func TestHC_RecapGetReturnsOwnRecapWithChannels(t *testing.T) {
+	th := setupRecapCreate(t)
+	recap := createRecapViaAPI(t, th)
+	other := createRecapViaAPI(t, th)
+	require.NoError(t, th.App.Srv().Store().Recap().SaveRecapChannel(&model.RecapChannel{
+		Id: model.NewId(), RecapId: recap.Id, ChannelId: th.BasicChannel.Id, ChannelName: "chan-x", CreateAt: model.GetMillis(),
+	}))
+
+	status, data := doRecapGet(t, th, recap.Id)
+	require.Equal(t, http.StatusOK, status)
+
+	var out model.Recap
+	require.NoError(t, json.Unmarshal([]byte(data), &out))
+	assert.Equal(t, recap.Id, out.Id)
+	assert.NotEqual(t, other.Id, out.Id)
+	assert.Equal(t, th.BasicUser.Id, out.UserId)
+	assert.Equal(t, "Regen", out.Title)
+	assert.Equal(t, "agent1", out.BotID)
+	assert.Equal(t, model.RecapStatusPending, out.Status)
+	require.Len(t, out.Channels, 1)
+	assert.Equal(t, th.BasicChannel.Id, out.Channels[0].ChannelId)
+	assert.Equal(t, "chan-x", out.Channels[0].ChannelName)
+}
+
+func TestHC_RecapGetForbiddenForOtherUser(t *testing.T) {
+	th := setupRecapCreate(t)
+	recap := createRecapViaAPI(t, th)
+
+	th.LoginBasic2(t)
+	status, data := doRecapGet(t, th, recap.Id)
+	assert.Equal(t, http.StatusForbidden, status)
+	assert.Empty(t, data)
+
+	th.LoginBasic(t)
+	status, _ = doRecapGet(t, th, recap.Id)
+	assert.Equal(t, http.StatusOK, status)
+}
+
+func TestHC_RecapGetMissingDeletedAndInvalidID(t *testing.T) {
+	th := setupRecapCreate(t)
+	recap := createRecapViaAPI(t, th)
+
+	status, data := doRecapGet(t, th, model.NewId())
+	assert.Equal(t, http.StatusNotFound, status)
+	assert.Empty(t, data)
+
+	status, _ = doRecapGet(t, th, "short")
+	assert.Equal(t, http.StatusBadRequest, status)
+
+	require.NoError(t, th.App.Srv().Store().Recap().DeleteRecap(recap.Id))
+	status, _ = doRecapGet(t, th, recap.Id)
+	assert.Equal(t, http.StatusNotFound, status)
+}
+
+func TestHC_RecapGetRejectedWhenDisabled(t *testing.T) {
+	th := setupRecapCreate(t)
+	recap := createRecapViaAPI(t, th)
+
+	setRecapGates(th, true, false)
+	status, data := doRecapGet(t, th, recap.Id)
+	assert.Equal(t, http.StatusNotImplemented, status)
+	assert.Empty(t, data)
+
+	setRecapGates(th, true, true)
+	status, _ = doRecapGet(t, th, recap.Id)
+	assert.Equal(t, http.StatusOK, status)
+}
+
 func TestHC_RecapMarkViewedRejectedWhenDisabled(t *testing.T) {
 	th := setupRecapCreate(t)
 	recap := createRecapViaAPI(t, th)
