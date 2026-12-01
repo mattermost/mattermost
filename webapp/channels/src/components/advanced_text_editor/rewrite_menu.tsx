@@ -2,8 +2,9 @@
 // See LICENSE.txt for license information.
 
 import MuiMenuList from '@mui/material/MenuList';
+import MuiPopover from '@mui/material/Popover';
 import type {PopoverActions} from '@mui/material/Popover';
-import React, {useMemo} from 'react';
+import React from 'react';
 import type {MessageDescriptor} from 'react-intl';
 import {defineMessage, FormattedMessage, useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
@@ -23,12 +24,15 @@ import {Icon} from '@mattermost/compass-ui/components/icon';
 import type {Agent} from '@mattermost/types/agents';
 
 import {getDefaultAgent} from 'mattermost-redux/selectors/entities/agents';
+import {getTheme} from 'mattermost-redux/selectors/entities/preferences';
 
 import AgentDropdown from 'components/common/agents/agent_dropdown';
+import CompassDesignProvider from 'components/compass_design_provider';
 import * as Menu from 'components/menu';
-import CompassAnchoredPopover from 'components/menu/compass_anchored_popover';
-import {useCompassMenuPresence} from 'components/menu/compass_menu_motion';
+import {MenuContext, useMenuContextValue} from 'components/menu/menu_context';
 import LoadingSpinner from 'components/widgets/loading/loading_spinner';
+
+import {A11yClassNames} from 'utils/constants';
 
 import {RewriteAction} from './rewrite_action';
 import RewritePromptInput from './rewrite_prompt_input';
@@ -178,7 +182,6 @@ export default function RewriteMenu({
                             defaultBotId={defaultAgent?.id}
                             disabled={isProcessing}
                             showLabel={true}
-                            compass={true}
                         />
                     )}
                     {isProcessing &&
@@ -235,7 +238,6 @@ export default function RewriteMenu({
                 className: 'rewrite-menu',
                 onToggle: setIsMenuOpen,
                 isMenuOpen,
-                compass: true,
             }}
             menuFooter={!isProcessing && originalMessage && lastAction &&
                 <div className='rewrite-menu-footer'>
@@ -385,7 +387,6 @@ export function RewriteSubMenuHeader({
                     defaultBotId={defaultAgent?.id}
                     disabled={isProcessing}
                     showLabel={true}
-                    compass={true}
                 />
             )}
             {isProcessing &&
@@ -496,62 +497,60 @@ export function RewriteMenuPopover({
     popoverActionsRef?: React.Ref<PopoverActions>;
 }) {
     const {formatMessage} = useIntl();
-    const {present, onExited} = useCompassMenuPresence(isMenuOpen);
-    const compassMenu = useMemo(() => ({
-        isOpen: isMenuOpen,
-        compass: true,
-        addOnClosedListener: () => {},
-        handleClosed: () => {},
-    }), [isMenuOpen]);
+    const theme = useSelector(getTheme);
+    const menuContext = useMenuContextValue(onClose, isMenuOpen);
 
-    if (!present || !anchor) {
+    if (!isMenuOpen || !anchor) {
         return null;
     }
 
     return (
-        <CompassAnchoredPopover
-            anchor={anchor}
-            open={isMenuOpen}
-            onClose={onClose}
-            onExited={onExited}
-            menuContext={compassMenu}
-            popoverActions={popoverActionsRef}
-        >
-            <RewriteSubMenuHeader
-                isProcessing={isProcessing}
-                draftMessage={draftMessage}
-                originalMessage={originalMessage}
-                prompt={prompt}
-                setPrompt={setPrompt}
-                selectedAgentId={selectedAgentId}
-                setSelectedAgentId={setSelectedAgentId}
-                agents={agents}
-                onCustomPromptKeyDown={onCustomPromptKeyDown}
-                onCancelProcessing={onCancelProcessing}
-                customPromptRef={customPromptRef}
-            />
-            <MuiMenuList
-                className='menu_menuStyled__list--compass'
-                component='div'
-                sx={{py: 0}}
-                aria-label={formatMessage({
-                    id: 'texteditor.rewrite.menu',
-                    defaultMessage: 'Rewrite Options',
-                })}
+        <CompassDesignProvider theme={theme}>
+            <MuiPopover
+                action={popoverActionsRef}
+                open={isMenuOpen}
+                anchorEl={anchor}
+                anchorOrigin={{vertical: 'top', horizontal: 'left'}}
+                transformOrigin={{vertical: 'bottom', horizontal: 'left'}}
+                className={`${A11yClassNames.POPUP} menu_menuStyled rewrite-menu`}
+                onClose={onClose}
             >
-                <RewriteSubmenu
-                    isProcessing={isProcessing}
-                    draftMessage={draftMessage}
-                    onMenuAction={onMenuAction}
-                />
-            </MuiMenuList>
-            <RewriteSubMenuFooter
-                isProcessing={isProcessing}
-                originalMessage={originalMessage}
-                lastAction={lastAction}
-                onUndoMessage={onUndoMessage}
-                onRegenerateMessage={onRegenerateMessage}
-            />
-        </CompassAnchoredPopover>
+                <MenuContext.Provider value={menuContext}>
+                    <RewriteSubMenuHeader
+                        isProcessing={isProcessing}
+                        draftMessage={draftMessage}
+                        originalMessage={originalMessage}
+                        prompt={prompt}
+                        setPrompt={setPrompt}
+                        selectedAgentId={selectedAgentId}
+                        setSelectedAgentId={setSelectedAgentId}
+                        agents={agents}
+                        onCustomPromptKeyDown={onCustomPromptKeyDown}
+                        onCancelProcessing={onCancelProcessing}
+                        customPromptRef={customPromptRef}
+                    />
+                    <MuiMenuList
+                        sx={{py: 0}}
+                        aria-label={formatMessage({
+                            id: 'texteditor.rewrite.menu',
+                            defaultMessage: 'Rewrite Options',
+                        })}
+                    >
+                        <RewriteSubmenu
+                            isProcessing={isProcessing}
+                            draftMessage={draftMessage}
+                            onMenuAction={onMenuAction}
+                        />
+                    </MuiMenuList>
+                    <RewriteSubMenuFooter
+                        isProcessing={isProcessing}
+                        originalMessage={originalMessage}
+                        lastAction={lastAction}
+                        onUndoMessage={onUndoMessage}
+                        onRegenerateMessage={onRegenerateMessage}
+                    />
+                </MenuContext.Provider>
+            </MuiPopover>
+        </CompassDesignProvider>
     );
 }

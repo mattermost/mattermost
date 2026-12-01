@@ -25,15 +25,27 @@ Cypress.Commands.add('uiOpenEmojiPicker', (): ChainableT<JQuery> => {
     // holds the row while the bar is hidden. Prefer the center composer.
     cy.get('body').then(($body) => {
         const centerButton = $body.find('#create_post #emojiPickerButton:visible');
-        const button = centerButton.length ? centerButton : $body.find('#emojiPickerButton:visible');
-        if (button.length) {
-            cy.wrap(button.first()).click();
+        if (centerButton.length) {
+            cy.wrap(centerButton.first()).click();
             return;
         }
 
-        const center = $body.find('#create_post [data-testid="agent-composer-menu-button"]:visible');
-        const target = center.length ? center : $body.find('[data-testid="agent-composer-menu-button"]:visible');
-        cy.wrap(target.first()).click();
+        const centerPlus = $body.find('#create_post [data-testid="agent-composer-menu-button"]:visible');
+        if (centerPlus.length) {
+            cy.wrap(centerPlus.first()).click();
+            cy.findByRole('menu', {name: 'Message options'}).should('be.visible');
+            cy.findByRole('menuitem', {name: 'Emoji'}).should('be.visible').click();
+            return;
+        }
+
+        const anyButton = $body.find('#emojiPickerButton:visible');
+        if (anyButton.length) {
+            cy.wrap(anyButton.first()).click();
+            return;
+        }
+
+        const anyPlus = $body.find('[data-testid="agent-composer-menu-button"]:visible');
+        cy.wrap(anyPlus.first()).click();
         cy.findByRole('menu', {name: 'Message options'}).should('be.visible');
         cy.findByRole('menuitem', {name: 'Emoji'}).should('be.visible').click();
     });

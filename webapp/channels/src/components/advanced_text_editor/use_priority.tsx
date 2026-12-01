@@ -31,8 +31,7 @@ const usePriority = (
     focusTextbox: (keepFocus?: boolean) => void,
     shouldShowPreview: boolean,
     showIndividualCloseButton = true,
-    presentation: 'button' | 'item' = 'item',
-    anchorScope: HTMLElement | null = null,
+    plusAnchor: HTMLElement | null = null,
 ) => {
     const dispatch = useDispatch();
     const rootId = draft.rootId;
@@ -155,10 +154,9 @@ const usePriority = (
         ) : undefined
     ), [hasPrioritySet, rootId, showIndividualCloseButton, shouldShowPreview, isValidPersistentNotifications, specialMentions, handleRemovePriority, draft]);
 
-    const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
+    const canSetPriority = Boolean(!rootId && isPostPriorityEnabled);
     const [menuOpen, setMenuOpen] = useState(false);
-    const openFromMenu = useCallback((anchor: HTMLElement) => {
-        setMenuAnchor(anchor);
+    const openFromMenu = useCallback(() => {
         setMenuOpen(true);
     }, []);
     const closeFromMenu = useCallback(() => {
@@ -166,38 +164,20 @@ const usePriority = (
         handlePostPriorityHide();
     }, [handlePostPriorityHide]);
 
-    const showInMenu = presentation === 'item' && !rootId && isPostPriorityEnabled;
-    const additionalControl = useMemo(() => {
-        if (rootId || !isPostPriorityEnabled) {
-            return null;
-        }
-        if (presentation === 'button') {
-            return (
-                <PostPriorityPicker
-                    key='post-priority-picker-key'
-                    presentation='button'
-                    settings={draft.metadata?.priority}
-                    onApply={handlePostPriorityApply}
-                    onClose={handlePostPriorityHide}
-                    disabled={shouldShowPreview}
-                />
-            );
-        }
-        return (
+    const additionalControl = useMemo(() => (
+        canSetPriority ? (
             <PostPriorityPicker
-                key='post-priority-menu-item'
-                presentation='item'
+                key='post-priority-picker-key'
+                presentation='button'
                 settings={draft.metadata?.priority}
                 onApply={handlePostPriorityApply}
                 onClose={handlePostPriorityHide}
                 disabled={shouldShowPreview}
-                onOpenMenu={openFromMenu}
-                anchorScope={anchorScope}
             />
-        );
-    }, [presentation, rootId, isPostPriorityEnabled, draft.metadata?.priority, handlePostPriorityApply, handlePostPriorityHide, shouldShowPreview, openFromMenu, anchorScope]);
+        ) : null
+    ), [canSetPriority, draft.metadata?.priority, handlePostPriorityApply, handlePostPriorityHide, shouldShowPreview]);
 
-    const menuPopover = showInMenu ? (
+    const menuPopover = canSetPriority ? (
         <PostPriorityPicker
             key='post-priority-menu-popover'
             presentation='popover'
@@ -209,7 +189,7 @@ const usePriority = (
             onClose={closeFromMenu}
             disabled={shouldShowPreview}
             popoverOpen={menuOpen}
-            popoverAnchor={menuAnchor}
+            popoverAnchor={plusAnchor}
         />
     ) : null;
 
@@ -217,6 +197,8 @@ const usePriority = (
         labels,
         additionalControl,
         menuPopover,
+        canSetPriority,
+        openFromMenu,
         isValidPersistentNotifications,
         onSubmitCheck,
         handleRemovePriority,

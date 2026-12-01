@@ -632,13 +632,12 @@ describe('useRewrite', () => {
             return paper;
         }
 
-        it('shows Drafting while a new message is in flight and follows the live plus button', async () => {
+        it('shows Drafting while a new message is in flight and anchors to plusAnchor', async () => {
             const root = document.createElement('div');
             root.className = 'AdvancedTextEditor';
-            const button = document.createElement('button');
-            button.id = 'agentComposerMenuButton';
-            setRect(button, 200, 40);
-            root.appendChild(button);
+            const plusWrapper = document.createElement('div');
+            setRect(plusWrapper, 200, 40);
+            root.appendChild(plusWrapper);
             document.body.appendChild(root);
 
             let resolveRewrite: (value: string) => void = () => {};
@@ -654,12 +653,13 @@ describe('useRewrite', () => {
                     mockTextboxRef,
                     mockFocusTextbox,
                     mockSetServerError,
+                    plusWrapper,
                 ),
                 getBaseState(),
             );
 
             act(() => {
-                result.current.rewriteMenuProps.openMenu(button);
+                result.current.rewriteMenuProps.openMenu(null);
             });
 
             let props = result.current.rewriteMenuProps;
@@ -681,44 +681,28 @@ describe('useRewrite', () => {
                 expect(result.current.isProcessing).toBe(true);
             });
 
-            // Render once processing has started so the agent dropdown, which
-            // needs a profile-picture URL, is not mounted.
             const view = renderWithContext(result.current.rewritePopover);
 
             expect(screen.getByText('Drafting')).toBeInTheDocument();
             expect(screen.queryByText('Rewriting')).not.toBeInTheDocument();
             await waitFor(() => {
                 expect(popoverPaper().style.top).toBe('200px');
+                expect(popoverPaper().style.left).toBe('40px');
             });
 
-            // The same button moved with the composer. Re-measure in place.
-            setRect(button, 360, 40);
+            // When the composer grows, re-measure in place against the stable anchor.
+            setRect(plusWrapper, 360, 40);
             currentDraft = {...currentDraft, message: 'Hello there'};
             rerender();
             await waitFor(() => {
                 expect(popoverPaper().style.top).toBe('360px');
             });
 
-            // The + was replaced. A detached anchor would measure as the origin.
-            const liveButton = document.createElement('button');
-            liveButton.id = 'agentComposerMenuButton';
-            setRect(liveButton, 480, 72);
-            setRect(button, 0, 0);
-            button.replaceWith(liveButton);
-            currentDraft = {...currentDraft, message: 'Hello there, from the new draft'};
-            rerender();
-            view.rerender(result.current.rewritePopover);
-
-            await waitFor(() => {
-                expect(popoverPaper().style.top).toBe('480px');
-                expect(popoverPaper().style.left).toBe('72px');
-            });
-            expect(liveButton.isConnected).toBe(true);
-
             await act(async () => {
-                resolveRewrite('Hello there, from the new draft');
+                resolveRewrite('Hello there');
             });
             view.unmount();
+            root.remove();
         });
 
         it('stays on the AI Actions button it was opened from instead of moving to the plus', async () => {

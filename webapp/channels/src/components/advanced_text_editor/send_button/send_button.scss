@@ -107,31 +107,3 @@
     }
 }
 
-// Agent send is a 32px square with the IconButton corner and the primary fill.
-// On the square button the paper plane sits 1px left of the button's center (see
-// .SendMessageButton__icon).
-.splitSendButton--round {
-    width: 32px;
-    height: 32px;
-    border-radius: var(--radius-s);
-
-    // No fill while disabled, so only the dimmed icon shows. Channel send keeps
-    // the base disabled fill.
-    &.disabled {
-        background: none;
-    }
-
-    .SendMessageButton {
-        border-radius: var(--radius-s);
-        padding-inline: 0;
-
-        &.singleAction {
-            border-radius: var(--radius-s);
-        }
-    }
-}
-
-// Only the square button gives its icon this class.
-.SendMessageButton__icon {
-    transform: translateX(-1px);
-}

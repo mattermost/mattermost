@@ -1,16 +1,15 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {act, fireEvent} from '@testing-library/react';
+import {fireEvent} from '@testing-library/react';
 import React from 'react';
 
 import {testPluginComponentErrorHandling} from 'tests/helpers/plugin_error_handling';
-import {renderWithContext, screen, waitFor} from 'tests/react_testing_utils';
+import {renderWithContext, screen} from 'tests/react_testing_utils';
 
 import type {PostDraft} from 'types/store/draft';
 
 import AIActionsMenu from './ai_actions_menu';
-import {COMPOSER_PLUS_MENU_ID, ComposerSubmenuHoverProvider, submenuPointerDestination, useComposerSubmenuHover} from './composer_submenu_hover';
 import {RewriteAction} from './rewrite_action';
 import type {RewriteMenuProps} from './rewrite_menu';
 
@@ -384,7 +383,7 @@ describe('AIActionsMenu', () => {
         const submenuItem = screen.getByText('Submenu Item').closest('li')!;
         const actionItem = screen.getByText('Action Item').closest('li')!;
 
-        expect(submenuItem).toHaveAttribute('aria-haspopup', 'menu');
+        expect(submenuItem).toHaveAttribute('aria-haspopup', 'true');
         expect(actionItem).not.toHaveAttribute('aria-haspopup');
     });
 
@@ -435,181 +434,20 @@ describe('AIActionsMenu', () => {
         expect(receivedProps.updateText).toBeDefined();
     });
 
-    test('should close the submenu when the pointer moves to another row', async () => {
-        renderWithContext(
-            <AIActionsMenu
-                {...getBaseProps()}
-                aiRewriteEnabled={false}
-            />,
-            stateWithPluginItems([hoverMeItem, doSomethingItem]),
-        );
-
-        const submenuItem = screen.getByText('Hover Me').closest('li')!;
-        fireEvent.mouseEnter(submenuItem);
-        expect(screen.getByTestId('plugin-submenu')).toBeInTheDocument();
-
-        fireEvent.mouseEnter(screen.getByText('Do Something').closest('li')!);
-        await waitFor(() => {
-            expect(screen.queryByTestId('plugin-submenu')).not.toBeInTheDocument();
-        });
-    });
-
-    test('should keep the submenu open while the pointer is in its panel', async () => {
-        renderWithContext(
-            <AIActionsMenu
-                {...getBaseProps()}
-                aiRewriteEnabled={false}
-            />,
-            stateWithPluginItems([hoverMeItem]),
-        );
-
-        const submenuItem = screen.getByText('Hover Me').closest('li')!;
-        fireEvent.mouseEnter(submenuItem);
-        const panel = screen.getByTestId('plugin-submenu');
-        fireEvent.mouseLeave(submenuItem, {relatedTarget: panel});
-
-        await act(async () => {
-            await new Promise((resolve) => setTimeout(resolve, 120));
-        });
-
-        expect(screen.getByTestId('plugin-submenu')).toBeInTheDocument();
-    });
-
-    test('places a skill submenu inside the parent menu and flips it when it leaves the viewport', async () => {
-        const originalRect = HTMLElement.prototype.getBoundingClientRect;
-        let anchorRect = {
-            x: 0,
-            y: 0,
-            top: 0,
-            left: 0,
-            right: 10,
-            bottom: 10,
-            width: 10,
-            height: 10,
-            toJSON() {
-                return {};
-            },
-        };
-        HTMLElement.prototype.getBoundingClientRect = function rect() {
-            if (this.classList?.contains('menu_submenuAnchor')) {
-                return anchorRect as DOMRect;
-            }
-            return originalRect.call(this);
-        };
-
-        try {
-            renderWithContext(
-                <AIActionsMenu
-                    {...getBaseProps()}
-                    aiRewriteEnabled={false}
-                />,
-                stateWithPluginItems([hoverMeItem, doSomethingItem]),
-            );
-
-            const row = screen.getByText('Hover Me').closest('li')!;
-            fireEvent.mouseEnter(row);
-
-            const anchor = document.querySelector('.menu_submenuAnchor');
-            expect(anchor).not.toBeNull();
-            expect(screen.getByRole('menu')).toContainElement(anchor as HTMLElement);
-            expect(anchor).toHaveAttribute('data-x', 'right');
-            expect(anchor).toHaveAttribute('data-y', 'down');
-
-            fireEvent.mouseEnter(screen.getByText('Do Something').closest('li')!);
-            await waitFor(() => {
-                expect(screen.queryByTestId('plugin-submenu')).not.toBeInTheDocument();
-            });
-
-            anchorRect = {
-                ...anchorRect,
-                right: window.innerWidth + 40,
-                bottom: window.innerHeight + 40,
-            };
-            fireEvent.mouseEnter(row);
-
-            const flipped = document.querySelector('.menu_submenuAnchor');
-            expect(flipped).toHaveAttribute('data-x', 'left');
-            expect(flipped).toHaveAttribute('data-y', 'up');
-        } finally {
-            HTMLElement.prototype.getBoundingClientRect = originalRect;
-        }
-    });
-
-    test('closes an embedded submenu when another row in the plus menu is hovered', async () => {
-        function Harness() {
-            const {claimRow} = useComposerSubmenuHover();
-            return (
-                <>
-                    <button
-                        type='button'
-                        onMouseEnter={() => claimRow('other')}
-                    >
-                        {'Other row'}
-                    </button>
-                    <AIActionsMenu
-                        {...getBaseProps()}
-                        embedded={true}
-                        parentOpen={true}
-                        aiRewriteEnabled={false}
-                    />
-                </>
-            );
-        }
-
-        renderWithContext(
-            <ComposerSubmenuHoverProvider>
-                <Harness/>
-            </ComposerSubmenuHoverProvider>,
-            stateWithPluginItems([hoverMeItem]),
-        );
-
-        fireEvent.mouseEnter(screen.getByText('Hover Me').closest('li')!);
-        expect(screen.getByTestId('plugin-submenu')).toBeInTheDocument();
-
-        fireEvent.mouseEnter(screen.getByRole('button', {name: 'Other row', hidden: true}));
-        await waitFor(() => {
-            expect(screen.queryByTestId('plugin-submenu')).not.toBeInTheDocument();
-        });
-    });
-
-    test('treats a nested menu item as part of the open panel', () => {
-        const nestedItem = document.createElement('div');
-        nestedItem.setAttribute('role', 'menuitem');
-        document.body.appendChild(nestedItem);
-
-        expect(submenuPointerDestination(nestedItem, null, null)).toBe('stay');
-        nestedItem.remove();
-    });
-
-    test('treats another plus-menu row as leaving the panel', () => {
-        const parentMenu = document.createElement('ul');
-        parentMenu.id = COMPOSER_PLUS_MENU_ID;
-        const otherRow = document.createElement('li');
-        otherRow.setAttribute('role', 'menuitem');
-        parentMenu.appendChild(otherRow);
-        document.body.appendChild(parentMenu);
-
-        expect(submenuPointerDestination(otherRow, null, null)).toBe('close');
-        parentMenu.remove();
-    });
-
     test('opens rewrite from a click instead of a hover submenu', () => {
         const openMenu = jest.fn();
 
         renderWithContext(
-            <ComposerSubmenuHoverProvider>
-                <AIActionsMenu
-                    {...getBaseProps()}
-                    embedded={true}
-                    parentOpen={true}
-                    aiRewriteEnabled={true}
-                    rewriteMenuProps={{
-                        ...getRewriteMenuProps(),
-                        openMenu,
-                    }}
-                />
-            </ComposerSubmenuHoverProvider>,
-            stateWithPluginItems([hoverMeItem]),
+            <AIActionsMenu
+                {...getBaseProps()}
+                embedded={true}
+                aiRewriteEnabled={true}
+                rewriteMenuProps={{
+                    ...getRewriteMenuProps(),
+                    openMenu,
+                }}
+            />,
+            stateWithPluginItems([hoverMeItem, doSomethingItem]),
         );
 
         fireEvent.mouseEnter(screen.getByText('Hover Me').closest('li')!);
@@ -620,7 +458,7 @@ describe('AIActionsMenu', () => {
         expect(screen.queryByTestId('rewrite-submenu')).not.toBeInTheDocument();
 
         fireEvent.click(screen.getByText('Rewrite').closest('li')!);
-        expect(openMenu).toHaveBeenCalled();
+        expect(openMenu).toHaveBeenCalledWith(null);
     });
 
     testPluginComponentErrorHandling((pluginComponent) => {

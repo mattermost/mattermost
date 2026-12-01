@@ -144,12 +144,6 @@ export type Props = {
     centerChannelPostBeingEdited: boolean;
     rhsPostBeingEdited: boolean;
 
-    /**
-     * Do not bind a drop target. The surface around the composer owns drag and drop, such as a
-     * FileDropZone, and hands files to this component's file input.
-     */
-    disableDrop?: boolean;
-
     actions: {
 
         /**
@@ -213,10 +207,8 @@ export class FileUpload extends PureComponent<Props, State> {
     };
 
     componentDidMount() {
-        if (!this.props.disableDrop) {
-            const {containerSelector, overlaySelector} = this.getDragEventDefinition();
-            this.registerDragEvents(containerSelector, overlaySelector);
-        }
+        const {containerSelector, overlaySelector} = this.getDragEventDefinition();
+        this.registerDragEvents(containerSelector, overlaySelector);
 
         document.addEventListener('paste', this.pasteUpload);
         document.addEventListener('keydown', this.keyUpload);
@@ -227,14 +219,11 @@ export class FileUpload extends PureComponent<Props, State> {
         // clear existing drag handlers and register fresh ones in the right place.
         if (
             prevProps.centerChannelPostBeingEdited !== this.props.centerChannelPostBeingEdited ||
-            prevProps.rhsPostBeingEdited !== this.props.rhsPostBeingEdited ||
-            prevProps.disableDrop !== this.props.disableDrop
+            prevProps.rhsPostBeingEdited !== this.props.rhsPostBeingEdited
         ) {
             this.unbindDragsterEvents?.();
-            if (!this.props.disableDrop) {
-                const {containerSelector, overlaySelector} = this.getDragEventDefinition();
-                this.registerDragEvents(containerSelector, overlaySelector);
-            }
+            const {containerSelector, overlaySelector} = this.getDragEventDefinition();
+            this.registerDragEvents(containerSelector, overlaySelector);
         }
     }
 
@@ -361,6 +350,12 @@ export class FileUpload extends PureComponent<Props, State> {
     };
 
     handleChange = (e: ChangeEvent<HTMLInputElement>) => {
+        if (this.props.disabledByPolicy) {
+            clearFileInput(e.target);
+            this.props.onUploadError(localizeMessage({id: 'file_upload.disabled_by_policy', defaultMessage: 'File uploads are restricted in this channel'}));
+            return;
+        }
+
         if (e.target.files && e.target.files.length > 0) {
             this.checkPluginHooksAndUploadFiles(e.target.files);
 
@@ -625,7 +620,7 @@ export class FileUpload extends PureComponent<Props, State> {
 
         // Drag, drop, paste and the keyboard shortcut stay on this component. The composer opens
         // the file dialog from its + menu, so only the hidden input is rendered.
-        if (!this.props.canUploadFiles) {
+        if (!this.props.canUploadFiles || this.props.disabledByPolicy) {
             return null;
         }
 

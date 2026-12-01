@@ -616,9 +616,6 @@ export type AIActionMenuItemProps = {
 };
 
 export type AIActionMenuItemComponent = PluginComponent & {
-
-    // Rendered in a menu surface that already pads it vertically. Render flush at the
-    // top and bottom, with Compass menu-item rows.
     component?: React.ComponentType<AIActionMenuItemProps>;
     action?: (props: AIActionMenuItemProps) => void;
     icon: React.ReactNode;

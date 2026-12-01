@@ -117,10 +117,13 @@ describe('SendPostOptions', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Schedule message'}));
     }
 
-    // A compass menu opens as a popover on a phone as well, never as a modal.
-    function expectMenuOpenedAsPopover() {
-        expect(menuModal()).toBeNull();
-        expect(screen.getByRole('menu')).toBeVisible();
+    // Only the modal relies on the click reaching the list that wraps the menu items
+    function expectMenuOpenedAsModal(rendersAsModal: boolean) {
+        if (rendersAsModal) {
+            expect(menuModal()).toBeVisible();
+        } else {
+            expect(menuModal()).toBeNull();
+        }
     }
 
     // Flush the menu's close animation so deferred click handlers run in desktop view
@@ -131,14 +134,14 @@ describe('SendPostOptions', () => {
     }
 
     describe.each([
-        ['mobile view', WindowSizes.MOBILE_VIEW],
-        ['desktop view', WindowSizes.DESKTOP_VIEW],
-    ])('%s', (_name, windowSize) => {
+        ['mobile view', WindowSizes.MOBILE_VIEW, true],
+        ['desktop view', WindowSizes.DESKTOP_VIEW, false],
+    ])('%s', (_name, windowSize, rendersAsModal) => {
         it('schedules the message once and closes the menu when a preset time is selected', () => {
             renderComponent(stateForView(windowSize));
 
             openMenu();
-            expectMenuOpenedAsPopover();
+            expectMenuOpenedAsModal(rendersAsModal);
             expect(screen.getByTestId('scheduling_time_tomorrow_9_am')).toBeVisible();
 
             fireEvent.click(screen.getByTestId('scheduling_time_tomorrow_9_am'));
@@ -164,7 +167,7 @@ describe('SendPostOptions', () => {
             renderComponent(stateForView(windowSize, myPreferences));
 
             openMenu();
-            expectMenuOpenedAsPopover();
+            expectMenuOpenedAsModal(rendersAsModal);
 
             fireEvent.click(screen.getByTestId('recently_used_custom_time'));
             runPendingTimers();
@@ -178,7 +181,7 @@ describe('SendPostOptions', () => {
             renderComponent(stateForView(windowSize));
 
             openMenu();
-            expectMenuOpenedAsPopover();
+            expectMenuOpenedAsModal(rendersAsModal);
 
             fireEvent.click(screen.getByText('Choose a custom time'));
             runPendingTimers();

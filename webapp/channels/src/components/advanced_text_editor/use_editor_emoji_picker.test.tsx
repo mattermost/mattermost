@@ -23,8 +23,8 @@ function rect(top: number, left: number): DOMRect {
     } as DOMRect;
 }
 
-function Harness() {
-    const picker = useEditorEmojiPicker('post_textbox', false, false);
+function Harness({plusAnchor}: {plusAnchor: HTMLElement | null}) {
+    const picker = useEditorEmojiPicker('post_textbox', false, false, undefined, plusAnchor, false);
     return (
         <>
             <button
@@ -49,7 +49,7 @@ describe('useEditorEmojiPicker', () => {
         },
     };
 
-    it('anchors to the plus button that exists when the picker opens', async () => {
+    it('anchors to the passed plusAnchor rather than another composer button with the same id', async () => {
         const portal = document.createElement('div');
         portal.id = 'root-portal';
         const textbox = document.createElement('textarea');
@@ -65,58 +65,38 @@ describe('useEditorEmojiPicker', () => {
             y: 80,
             toJSON: () => '',
         } as DOMRect);
-        let detachedReads = 0;
-        let liveReads = 0;
-        const detached = document.createElement('button');
-        detached.getBoundingClientRect = () => {
-            detachedReads += 1;
-            return rect(0, 0);
+
+        let otherReads = 0;
+        let ownReads = 0;
+        const otherButton = document.createElement('button');
+        otherButton.id = 'agentComposerMenuButton';
+        otherButton.getBoundingClientRect = () => {
+            otherReads += 1;
+            return rect(100, 10);
         };
-        const live = document.createElement('button');
-        live.id = 'agentComposerMenuButton';
-        live.getBoundingClientRect = () => {
-            liveReads += 1;
+        const ownAnchor = document.createElement('div');
+        ownAnchor.getBoundingClientRect = () => {
+            ownReads += 1;
             return rect(400, 80);
         };
-        document.body.append(portal, textbox, live);
-
-        const realGetElementById = document.getElementById.bind(document);
-        let buttonReads = 0;
-        const spy = jest.spyOn(document, 'getElementById').mockImplementation((id: string) => {
-            if (id === 'agentComposerMenuButton') {
-                buttonReads += 1;
-
-                // The close handler can still be holding the button the menu
-                // unmounted. The open has to read again and use the new one.
-                return buttonReads === 1 ? detached : live;
-            }
-            return realGetElementById(id);
-        });
+        document.body.append(portal, textbox, otherButton, ownAnchor);
 
         try {
-            renderWithContext(<Harness/>, state);
+            renderWithContext(<Harness plusAnchor={ownAnchor}/>, state);
             await userEvent.click(screen.getByRole('button', {name: 'Open from menu'}));
 
-            const surface = await waitFor(() => {
-                const node = document.querySelector('.emoji-picker-surface');
-                expect(node).toBeInTheDocument();
-                return node as HTMLElement;
-            });
-            expect(surface).toHaveClass('emoji-picker-surface--origin-bottom-left');
-
-            // The first lookup can still be the button the menu detached.
-            // The picker measures the button that is in the document when it opens.
             await waitFor(() => {
-                expect(liveReads).toBeGreaterThan(0);
+                expect(document.querySelector('.emoji-picker')).toBeInTheDocument();
             });
-            expect(buttonReads).toBeGreaterThan(1);
-            expect(detachedReads).toBe(0);
+            await waitFor(() => {
+                expect(ownReads).toBeGreaterThan(0);
+            });
+            expect(otherReads).toBe(0);
         } finally {
-            spy.mockRestore();
             portal.remove();
             textbox.remove();
-            live.remove();
-            detached.remove();
+            otherButton.remove();
+            ownAnchor.remove();
         }
     });
 });

@@ -133,12 +133,7 @@
         --right-padding-for-preview-button: 32px;
     }
 
-    // Agent mode has no preview button on the text. The controls are the row below it.
-    &--agent.formatting-bar {
-        --right-padding-for-preview-button: 0px;
-    }
-
-    // The body is the composer box, in agent mode and in a channel composer.
+    // The body is the composer box.
     // The corner stays the same as the box grows. Resting shadow lifts it;
     // focus lifts it further. Hover and focus darken the border.
     &__body {
@@ -291,24 +286,8 @@
         }
     }
 
-    // Agent mode: the text is the top row. This row under it holds the +,
-    // the formatting bar, and send. The buttons stay absolute against this
-    // row, so they line up with the formatting controls. Its height follows
-    // the formatting bar's own animation. A fixed min-height would snap the
-    // row open in the RHS before that animation runs.
-    &__agent-controls {
-        position: relative;
-
-        [data-testid='formattingBarContainer'] {
-            // Clears the 32px send button, the 7px inset, and the gap to the
-            // formatting icons.
-            padding-right: 62px;
-            padding-left: 46px;
-        }
-    }
-
     // On a channel composer the + overlays the left of the formatting bar.
-    &--plus:not(&--agent) [data-testid='formattingBarContainer'] {
+    &--plus [data-testid='formattingBarContainer'] {
         padding-left: 46px;
     }
 
@@ -320,46 +299,12 @@
     }
 
     // The closed bar leaves only the + and send on the row under wrapped text.
-    // The editor's 12px bottom padding plus the unused top of a 46px row
-    // reads as an empty band once the text wraps. Pull the last line down
-    // toward those buttons. The open bar keeps its own height. A one-line
-    // composer (plus-overlay) keeps the text line's own padding.
-    &--agent:not(.formatting-bar):not(&--plus-overlay) {
-        .AdvancedTextEditor__agent-controls {
-            min-height: 40px;
-        }
-    }
-
-    &--agent:not(.formatting-bar):not(&--plus-overlay),
-    &--plus:not(&--agent):not(.formatting-bar):not(&--plus-overlay) {
+    // Pull the last line down toward those buttons.
+    &--plus:not(.formatting-bar):not(&--plus-overlay) {
         textarea.custom-textarea,
         .textbox-preview-area,
         .WysiwygEditor .ProseMirror {
             padding-bottom: 4px;
-        }
-    }
-
-    // Stop replaces send in this slot. Same 32px IconButton corner, without
-    // the primary fill. Send stays absolutely placed (bottom: 7px) by
-    // TexteditorActions.
-    &--agent &__send {
-        button:not(.SendMessageButton) {
-            display: flex;
-            width: 32px;
-            height: 32px;
-            align-items: center;
-            justify-content: center;
-            padding: 0;
-            border: none;
-            border-radius: var(--radius-s);
-            background: transparent;
-            color: rgba(var(--center-channel-color-rgb), 0.75);
-            cursor: pointer;
-
-            &:hover {
-                background: rgba(var(--center-channel-color-rgb), 0.08);
-                color: rgba(var(--center-channel-color-rgb), 0.8);
-            }
         }
     }
 
@@ -379,10 +324,9 @@
 @media screen and (max-width: 768px) {
     // On a phone the channel and thread reply composers run edge to edge: the
     // container and the box have square corners, and the box has no side borders.
-    // Agent composers have their own phone look below.
-    #post-create:not(:has(.AdvancedTextEditor--agent)),
-    .sidebar--right .post-create__container:not(:has(.AdvancedTextEditor--agent)),
-    .ThreadViewer .post-create__container:not(:has(.AdvancedTextEditor--agent)) {
+    #post-create,
+    .sidebar--right .post-create__container,
+    .ThreadViewer .post-create__container {
         border-radius: 0;
 
         .AdvancedTextEditor {
@@ -392,23 +336,6 @@
             &__body {
                 @include phone-composer-box;
             }
-        }
-    }
-
-    // Agent composers, wherever the host or a plugin mounts them. A new chat's
-    // composer, in the middle of the screen, keeps the card look: rounded, with a
-    // border all round. Once the chat is established its reply composer is docked
-    // at the bottom of the screen and runs edge to edge, with square corners and no
-    // side or bottom border, whether or not anything is typed. The shadow lifts it
-    // upward, since it sits at the bottom of the screen. A container that insets a
-    // reply composer has to leave that to these rules on a phone, or the box cannot
-    // reach the edges.
-    .AdvancedTextEditor--agent.AdvancedTextEditor--reply {
-        padding-right: 0;
-        padding-left: 0;
-
-        .AdvancedTextEditor__body {
-            @include phone-composer-box(true);
         }
     }
 

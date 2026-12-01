@@ -5,7 +5,7 @@ import React from 'react';
 
 import {savePreferences} from 'mattermost-redux/actions/preferences';
 
-import {renderWithContext, screen, userEvent, waitFor, within} from 'tests/react_testing_utils';
+import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 
 import ComposerPlusTourTip, {COMPOSER_PLUS_TOUR_TIP_PREFERENCE} from './composer_plus_tour_tip';
 
@@ -13,43 +13,30 @@ jest.mock('mattermost-redux/actions/preferences', () => ({
     savePreferences: jest.fn(() => ({type: 'MOCK_SAVE_PREFERENCES'})),
 }));
 
-// The tip looks for the button inside the element it is given, the way the
-// composer hands it that composer's own + wrapper.
-const WithPlusButton = ({formattingBarOpen}: {formattingBarOpen: boolean}) => {
-    const [wrapper, setWrapper] = React.useState<HTMLDivElement | null>(null);
-    return (
-        <div ref={setWrapper}>
-            <button id='agentComposerMenuButton'>{'Message options'}</button>
-            <ComposerPlusTourTip
-                formattingBarOpen={formattingBarOpen}
-                scope={wrapper}
-            />
-        </div>
-    );
-};
+const WithPlusButton = ({formattingBarOpen}: {formattingBarOpen: boolean}) => (
+    <div>
+        <button id='agentComposerMenuButton'>{'Message options'}</button>
+        <ComposerPlusTourTip formattingBarOpen={formattingBarOpen}/>
+    </div>
+);
 
 describe('ComposerPlusTourTip', () => {
-    it('points the tour card at the top-right corner of the plus button', async () => {
-        renderWithContext(
-            <WithPlusButton formattingBarOpen={false}/>,
-        );
+    it('opens when the pulsing dot is clicked and describes the closed-bar menu', async () => {
+        renderWithContext(<WithPlusButton formattingBarOpen={false}/>);
 
-        const tour = screen.getByTestId('composer-plus-tour');
-        expect(tour).toHaveAttribute('data-anchor-id', 'agentComposerMenuButton');
-        expect(tour).toHaveAttribute('data-pointer-position', 'bottom-left');
+        expect(screen.getByTestId('composer-plus-tour')).toBeInTheDocument();
         expect(screen.queryByText('Message options moved here')).not.toBeInTheDocument();
 
-        await userEvent.click(within(tour).getByRole('button', {name: 'Open tip'}));
+        await userEvent.click(screen.getByTestId('pulsating_dot'));
 
         expect(screen.getByText('Message options moved here')).toBeInTheDocument();
+        expect(screen.getByText(/Attach files, add an emoji, set a priority/)).toBeInTheDocument();
     });
 
     it('says emoji, priority, and AI actions are in the formatting bar when that bar is open', async () => {
-        renderWithContext(
-            <WithPlusButton formattingBarOpen={true}/>,
-        );
+        renderWithContext(<WithPlusButton formattingBarOpen={true}/>);
 
-        await userEvent.click(screen.getByRole('button', {name: 'Open tip'}));
+        await userEvent.click(screen.getByTestId('pulsating_dot'));
 
         expect(screen.getByText('Attach files from this button. Emoji, message priority, and AI actions are in the formatting bar.')).toBeInTheDocument();
     });
@@ -66,7 +53,7 @@ describe('ComposerPlusTourTip', () => {
             },
         );
 
-        await userEvent.click(screen.getByRole('button', {name: 'Open tip'}));
+        await userEvent.click(screen.getByTestId('pulsating_dot'));
         await userEvent.click(screen.getByRole('button', {name: 'Got it'}));
 
         await waitFor(() => {

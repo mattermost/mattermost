@@ -2,7 +2,8 @@
 // See LICENSE.txt for license information.
 
 import MuiMenuList from '@mui/material/MenuList';
-import React, {useCallback, useContext, useState, memo, useMemo, useEffect} from 'react';
+import MuiPopover from '@mui/material/Popover';
+import React, {useCallback, useState, memo, useMemo, useEffect} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
@@ -14,14 +15,11 @@ import {PostPriority} from '@mattermost/types/posts';
 import {getPersistentNotificationIntervalMinutes, isPersistentNotificationsEnabled, isPostAcknowledgementsEnabled} from 'mattermost-redux/selectors/entities/posts';
 import {getTheme} from 'mattermost-redux/selectors/entities/preferences';
 
-import useClosePlusMenu from 'components/advanced_text_editor/use_close_plus_menu';
 import CompassDesignProvider from 'components/compass_design_provider';
 import * as Menu from 'components/menu';
-import CompassAnchoredPopover from 'components/menu/compass_anchored_popover';
-import {useCompassMenuPresence} from 'components/menu/compass_menu_motion';
-import {MenuContext} from 'components/menu/menu_context';
+import {MenuContext, useMenuContextValue} from 'components/menu/menu_context';
 
-import Constants from 'utils/constants';
+import Constants, {A11yClassNames} from 'utils/constants';
 import * as Keyboard from 'utils/keyboard';
 
 import {Header, MenuItem, StyledCheckIcon, ToggleItem, StandardIcon, ImportantIcon, UrgentIcon, AcknowledgementIcon, PersistentNotificationsIcon, Footer} from './post_priority_picker_item';
@@ -36,14 +34,8 @@ type Props = {
     onApply: (props: PostPriorityMetadata) => void;
     disabled: boolean;
 
-    // `button` is the formatting-bar control. `item` is a row in the composer + menu.
-    // `popover` is the menu that replaces the + menu after that row is chosen.
-    presentation?: 'button' | 'item' | 'popover';
-    onOpenMenu?: (anchor: HTMLElement) => void;
-
-    // The element that holds this composer's + button. The menu opens from
-    // that button, and every composer renders the same button id.
-    anchorScope?: HTMLElement | null;
+    // `button` is the formatting-bar control. `popover` opens above the + button after choosing the + menu row.
+    presentation?: 'button' | 'popover';
     popoverOpen?: boolean;
     popoverAnchor?: HTMLElement | null;
 };
@@ -54,19 +46,10 @@ function PostPriorityPicker({
     settings,
     disabled,
     presentation = 'button',
-    onOpenMenu,
-    anchorScope = null,
     popoverOpen = false,
     popoverAnchor = null,
 }: Props) {
     const {formatMessage} = useIntl();
-    const closePlusMenu = useClosePlusMenu();
-    const menu = useContext(MenuContext);
-    const compassMenu = useMemo(() => ({
-        ...menu,
-        compass: true,
-    }), [menu]);
-
     const [pickerOpen, setPickerOpen] = useState(false);
     const [priority, setPriority] = useState<PostPriority | ''>(settings?.priority || '');
     const [requestedAck, setRequestedAck] = useState<boolean>(settings?.requested_ack || false);
@@ -254,8 +237,7 @@ function PostPriorityPicker({
             </Footer>
         </div>, [handleApply, handleClose, handleFooterButtonAction, postAcknowledgementsEnabled]);
 
-    const menuIsOpen = presentation === 'popover' ? popoverOpen : pickerOpen;
-    const {present: menuPresent, onExited: menuExited} = useCompassMenuPresence(menuIsOpen);
+    const popoverMenuContext = useMenuContextValue(handleClose, popoverOpen);
 
     useEffect(() => {
         if ((presentation === 'button' && pickerOpen) || (presentation === 'popover' && popoverOpen)) {
@@ -268,80 +250,45 @@ function PostPriorityPicker({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [pickerOpen, popoverOpen, presentation]);
 
-    const pickerBody = (
-        <div className='PostPriorityPicker'>
-            <div>
-                <Header className='modal-title post-priority-picker-header'>
-                    <FormattedMessage
-                        id='post_priority.picker.header'
-                        defaultMessage='Message priority'
-                    />
-                </Header>
-                <Menu.Separator/>
-            </div>
-            <MuiMenuList
-                id='post.priority.dropdown'
-                aria-label={formatMessage({
-                    id: 'post_priority.picker.header',
-                    defaultMessage: 'Message priority',
-                })}
-                className='menu_menuStyled__list--compass'
-                component='div'
-                sx={{py: 0}}
-            >
-                {menuItems}
-                {menuCheckboxItems}
-            </MuiMenuList>
-            {footer}
-        </div>
-    );
-
-    if (presentation === 'item') {
-        const openReplacement = () => {
-            const anchor = anchorScope?.querySelector<HTMLElement>('#agentComposerMenuButton') ?? null;
-
-            // Without a button to open from, the + menu stays open. Closing it
-            // would leave the person with nothing on screen.
-            if (!anchor) {
-                return;
-            }
-
-            closePlusMenu(() => onOpenMenu?.(anchor));
-        };
-
-        return (
-            <Menu.Item
-                id='messagePriority'
-                aria-haspopup='menu'
-                disabled={disabled}
-                disableCloseOnSelect={true}
-                leadingElement={<AlertCircleOutlineIcon size={18}/>}
-                labels={(
-                    <FormattedMessage
-                        id='shortcuts.msgs.formatting_bar.post_priority'
-                        defaultMessage='Message priority'
-                    />
-                )}
-                onClick={openReplacement}
-            />
-        );
-    }
-
     if (presentation === 'popover') {
-        if (!menuPresent || !popoverAnchor) {
+        if (!popoverOpen || !popoverAnchor) {
             return null;
         }
 
         return (
-            <CompassAnchoredPopover
-                anchor={popoverAnchor}
-                open={popoverOpen}
-                onClose={handleClose}
-                onExited={menuExited}
-                menuContext={compassMenu}
-            >
-                {pickerBody}
-            </CompassAnchoredPopover>
+            <CompassDesignProvider theme={theme}>
+                <MuiPopover
+                    open={popoverOpen}
+                    anchorEl={popoverAnchor}
+                    anchorOrigin={{vertical: 'top', horizontal: 'left'}}
+                    transformOrigin={{vertical: 'bottom', horizontal: 'left'}}
+                    className={`${A11yClassNames.POPUP} menu_menuStyled`}
+                    onClose={handleClose}
+                >
+                    <MenuContext.Provider value={popoverMenuContext}>
+                        <div className='PostPriorityPicker'>
+                            <div>
+                                <Header className='modal-title'>
+                                    <FormattedMessage
+                                        id='post_priority.picker.header'
+                                        defaultMessage='Message priority'
+                                    />
+                                </Header>
+                                <Menu.Separator/>
+                            </div>
+                            <MuiMenuList
+                                id='post.priority.dropdown'
+                                aria-label={messagePriority}
+                                sx={{py: 0}}
+                            >
+                                {menuItems}
+                                {menuCheckboxItems}
+                            </MuiMenuList>
+                            {footer}
+                        </div>
+                    </MenuContext.Provider>
+                </MuiPopover>
+            </CompassDesignProvider>
         );
     }
 
@@ -361,14 +308,13 @@ function PostPriorityPicker({
                 width: 'max-content',
                 onToggle: setPickerOpen,
                 isMenuOpen: pickerOpen,
-                compass: true,
             }}
             menuButtonTooltip={{
                 text: messagePriority,
             }}
             menuHeader={
                 <div>
-                    <Header className='modal-title post-priority-picker-header'>
+                    <Header className='modal-title'>
                         {formatMessage({
                             id: 'post_priority.picker.header',
                             defaultMessage: 'Message priority',

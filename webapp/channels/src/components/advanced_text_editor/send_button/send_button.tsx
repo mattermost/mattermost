@@ -27,18 +27,12 @@ type SendButtonProps = {
     disabled: boolean;
     channelId: string;
     repeatDisabledReason?: RepeatDisabledReason;
-
-    /** Agent chat has no scheduled or repeating send. The split stays off. */
-    hideSchedule?: boolean;
-
-    /** Agent chat. 32px square, IconButton corner. */
-    round?: boolean;
     schedulingBlockedReason?: string;
 };
 
-const SendButton = ({disabled, handleSubmit, channelId, repeatDisabledReason, schedulingBlockedReason, hideSchedule = false, round = false}: SendButtonProps) => {
+const SendButton = ({disabled, handleSubmit, channelId, repeatDisabledReason, schedulingBlockedReason}: SendButtonProps) => {
     const {formatMessage} = useIntl();
-    const isScheduledPostEnabled = useSelector(isScheduledPostsEnabled) && !hideSchedule;
+    const isScheduledPostEnabled = useSelector(isScheduledPostsEnabled);
 
     const sendMessage = useCallback((e: React.FormEvent, schedulingInfo?: SchedulingInfo) => {
         e?.stopPropagation();
@@ -67,13 +61,7 @@ const SendButton = ({disabled, handleSubmit, channelId, repeatDisabledReason, sc
     }, [sendOnCtrlEnter]);
 
     return (
-        <div
-            className={classNames('splitSendButton', {
-                disabled,
-                scheduledPost: isScheduledPostEnabled,
-                'splitSendButton--round': round,
-            })}
-        >
+        <div className={classNames('splitSendButton', {disabled, scheduledPost: isScheduledPostEnabled})}>
             <WithTooltip
                 title={formatMessage({id: 'create_post_button.option.send_now', defaultMessage: 'Send Now'})}
                 shortcut={sendNowKeyboardShortcutDescriptor}
@@ -93,7 +81,6 @@ const SendButton = ({disabled, handleSubmit, channelId, repeatDisabledReason, sc
                     <SendIcon
                         size={18}
                         color='currentColor'
-                        className={round ? 'SendMessageButton__icon' : undefined}
                     />
                 </button>
             </WithTooltip>

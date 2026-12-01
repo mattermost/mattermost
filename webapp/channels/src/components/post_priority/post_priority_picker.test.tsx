@@ -3,11 +3,12 @@
 
 import React from 'react';
 
+import {PostPriority} from '@mattermost/types/posts';
+
 import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 
 import PostPriorityPicker from './post_priority_picker';
 
-// The picker reads the current user for its persistent notification settings.
 const stateWithUser = {
     entities: {
         users: {
@@ -19,55 +20,48 @@ const stateWithUser = {
     },
 };
 
-describe('PostPriorityPicker as a composer menu item', () => {
-    const baseProps = {
-        presentation: 'item' as const,
-        onApply: jest.fn(),
-        onClose: jest.fn(),
-        disabled: false,
-    };
+describe('PostPriorityPicker popover presentation', () => {
+    it('renders the picker anchored to popoverAnchor and applies the chosen priority', async () => {
+        const onApply = jest.fn();
+        const anchor = document.createElement('div');
+        document.body.appendChild(anchor);
 
-    it('opens its menu from the plus button inside its own composer', async () => {
-        const onOpenMenu = jest.fn();
-        const scope = document.createElement('div');
-        const plus = document.createElement('button');
-        plus.id = 'agentComposerMenuButton';
-        scope.appendChild(plus);
+        try {
+            renderWithContext(
+                <PostPriorityPicker
+                    presentation='popover'
+                    popoverOpen={true}
+                    popoverAnchor={anchor}
+                    onApply={onApply}
+                    onClose={jest.fn()}
+                    disabled={false}
+                />,
+                stateWithUser,
+            );
 
-        // Another composer on the page renders the same button id.
-        const other = document.createElement('button');
-        other.id = 'agentComposerMenuButton';
-        document.body.appendChild(other);
+            await userEvent.click(screen.getByText('Important'));
 
-        renderWithContext(
-            <PostPriorityPicker
-                {...baseProps}
-                onOpenMenu={onOpenMenu}
-                anchorScope={scope}
-            />,
-            stateWithUser,
-        );
-
-        await userEvent.click(screen.getByRole('menuitem', {name: 'Message priority'}));
-
-        expect(onOpenMenu).toHaveBeenCalledWith(plus);
-        other.remove();
+            expect(onApply).toHaveBeenCalledWith(expect.objectContaining({
+                priority: PostPriority.IMPORTANT,
+            }));
+        } finally {
+            anchor.remove();
+        }
     });
 
-    it('does nothing when there is no plus button to open from', async () => {
-        const onOpenMenu = jest.fn();
-
+    it('renders nothing when popoverAnchor is missing', () => {
         renderWithContext(
             <PostPriorityPicker
-                {...baseProps}
-                onOpenMenu={onOpenMenu}
-                anchorScope={document.createElement('div')}
+                presentation='popover'
+                popoverOpen={true}
+                popoverAnchor={null}
+                onApply={jest.fn()}
+                onClose={jest.fn()}
+                disabled={false}
             />,
             stateWithUser,
         );
 
-        await userEvent.click(screen.getByRole('menuitem', {name: 'Message priority'}));
-
-        expect(onOpenMenu).not.toHaveBeenCalled();
+        expect(screen.queryByText('Message priority')).not.toBeInTheDocument();
     });
 });

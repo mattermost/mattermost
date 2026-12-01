@@ -41,10 +41,7 @@ const useUploadFiles = (
     focusTextbox: (forceFocust?: boolean) => void,
     setServerError: (err: (ServerError & {submittedMessage?: string}) | null) => void,
     isPostBeingEdited?: boolean,
-
-    // The surface around the composer owns drag and drop. See FileDropZone.
-    disableDrop?: boolean,
-): [React.ReactNode, React.ReactNode, () => void, boolean, (action: FileUploadMethodAction['action']) => void] => {
+) => {
     const intl = useIntl();
     const locale = useSelector(getCurrentLocale);
     const canEditAttachments = useSelector((state: GlobalState) => {
@@ -201,7 +198,6 @@ const useUploadFiles = (
             channelId={channelId}
             postType={postType}
             disabledByPolicy={!uploadAllowedByPolicy}
-            disableDrop={disableDrop}
         />
     );
 
@@ -217,7 +213,13 @@ const useUploadFiles = (
         }
     }, []);
 
-    return [attachmentPreview, fileUploadJSX, openFileDialog, !uploadAllowedByPolicy, runPluginUploadMethod];
+    return {
+        attachmentPreview,
+        fileUploadJSX,
+        openFileDialog,
+        uploadDisabledByPolicy: !uploadAllowedByPolicy,
+        runPluginUploadMethod,
+    };
 };
 
 export default useUploadFiles;

@@ -789,10 +789,7 @@ export default class PluginRegistry {
      * - icon - React element to use as the menu item's icon
      * - text - A string or React element to display in the menu item
      * - sortOrder - Numeric sort order for positioning in the menu
-     * - component - React component rendered as a submenu on hover (mutually exclusive with action).
-     *   The host renders it inside a padded menu surface that supplies the outer vertical padding, so
-     *   render rows flush: no padding above the first element or below the last. Use the same Compass
-     *   menu-item look as the host's rows, including the leading icon color.
+     * - component - React component rendered as a submenu on hover (mutually exclusive with action)
      * - action - Callback invoked on click (mutually exclusive with component)
      * Provide either component or action, not both.
      * Returns a unique identifier.

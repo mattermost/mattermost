@@ -5,8 +5,6 @@ import React from 'react';
 
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
-import FileDropZone from 'components/file_drop_zone';
-
 import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 
 import {publishedComponents} from './published_components';
@@ -14,10 +12,6 @@ import {publishedComponents} from './published_components';
 describe('publishedComponents', () => {
     test('publishes core\'s WithTooltip', () => {
         expect(publishedComponents.WithTooltip).toBe(WithTooltip);
-    });
-
-    test('publishes core\'s FileDropZone', () => {
-        expect(publishedComponents.FileDropZone).toBe(FileDropZone);
     });
 
     test('WithTooltip shows its title on hover', async () => {

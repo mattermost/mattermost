@@ -336,34 +336,6 @@ describe('Menu in mobile view', () => {
         expect(onItemClick).toHaveBeenCalledTimes(1);
         expect(menuModal()).toBeVisible();
     });
-
-    test('a compass menu opens as a popover, not a modal', async () => {
-        renderWithContext(
-            <>
-                <Menu
-                    menu={{id: 'CompassMenu', compass: true, 'aria-label': 'compass menu'}}
-                    menuButton={{
-                        id: 'CompassMenu-Button',
-                        'aria-label': 'compass menu button',
-                        children: <DotsVerticalIcon size={16}/>,
-                    }}
-                >
-                    <MenuItem
-                        labels={<span>{'Item 1'}</span>}
-                        onClick={onItemClick}
-                    />
-                </Menu>
-                <ModalController/>
-            </>,
-            mobileState,
-        );
-
-        await userEvent.click(screen.getByLabelText('compass menu button'));
-
-        expect(screen.getByText('Item 1')).toBeVisible();
-        expect(menuModal()).toBeNull();
-        expect(document.querySelector('.menu_menuStyled')).toBeInTheDocument();
-    });
 });
 
 /**
@@ -582,44 +554,6 @@ describe('Menu — isMenuOpen control transition matrix', () => {
 
             await waitFor(() => expect(onToggle).toHaveBeenCalledWith(false));
         });
-    });
-});
-
-describe('Menu — above-trigger margin', () => {
-    const renderUpwardMenu = (compass: boolean) => {
-        renderWithContext(
-            <Menu
-                menuButton={{
-                    id: 'upward-menu-button',
-                    'aria-label': 'upward menu button',
-                    children: 'Open',
-                }}
-                menu={{
-                    id: 'upward-menu',
-                    'aria-label': 'upward menu',
-                    compass,
-                }}
-                anchorOrigin={{vertical: 'top', horizontal: 'left'}}
-                transformOrigin={{vertical: 'bottom', horizontal: 'left'}}
-            >
-                <MenuItem labels={<span>{'Item'}</span>}/>
-            </Menu>,
-        );
-    };
-
-    test('a compass menu that opens above its trigger gets the above class', async () => {
-        renderUpwardMenu(true);
-        await userEvent.click(screen.getByLabelText('upward menu button'));
-
-        expect(document.querySelector('.menu_menuStyled')).toHaveClass('menu_menuStyled--above');
-    });
-
-    test('a menu that is not compass keeps the shared margin even when it opens above its trigger', async () => {
-        renderUpwardMenu(false);
-        await userEvent.click(screen.getByLabelText('upward menu button'));
-
-        expect(document.querySelector('.menu_menuStyled')).toBeInTheDocument();
-        expect(document.querySelector('.menu_menuStyled')).not.toHaveClass('menu_menuStyled--above');
     });
 });
 

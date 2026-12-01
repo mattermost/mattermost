@@ -27,6 +27,7 @@ const useRewrite = (
     setServerError: React.Dispatch<React.SetStateAction<(ServerError & {
         submittedMessage?: string;
     }) | null>>,
+    plusAnchor: HTMLElement | null = null,
 ) => {
     const dispatch = useDispatch();
     const agents = useSelector(getAgents);
@@ -37,11 +38,7 @@ const useRewrite = (
     const [isProcessing, setIsProcessing] = useState(false);
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
-    const menuAnchorRef = useRef<HTMLElement | null>(null);
-    const composerRootRef = useRef<HTMLElement | null>(null);
-    const anchorIdRef = useRef('');
     const popoverActionsRef = useRef<PopoverActions | null>(null);
-    menuAnchorRef.current = menuAnchor;
 
     const [originalMessage, setOriginalMessage] = useState('');
     const [lastAction, setLastAction] = useState<RewriteAction>(RewriteAction.CUSTOM);
@@ -144,63 +141,34 @@ const useRewrite = (
         return () => handleRewrite(action);
     }, [handleRewrite]);
 
-    const openMenu = useCallback((anchor: HTMLElement | null) => {
-        composerRootRef.current = anchor?.closest('.AdvancedTextEditor') ?? null;
-        anchorIdRef.current = anchor?.id ?? '';
-        setMenuAnchor(anchor);
+    const openMenu = useCallback((anchor: HTMLElement | null = null) => {
+        setMenuAnchor(anchor ?? plusAnchor);
         setIsMenuOpen(true);
-    }, []);
+    }, [plusAnchor]);
 
-    // The drafted text grows the composer, and the button the menu opened from can be a new DOM
-    // node afterward. A detached anchor measures as 0,0. Rebind to the live button with the same
-    // id, which is the + or the AI Actions button, or to the composer if it is gone, and remeasure
-    // when the node is unchanged.
-    const syncPopoverAnchor = useCallback(() => {
-        const root = composerRootRef.current;
-        const anchorId = anchorIdRef.current;
-        const button = anchorId ? root?.querySelector<HTMLElement>(`[id="${anchorId}"]`) : null;
-        const current = menuAnchorRef.current;
-
-        let next: HTMLElement | null = null;
-        if (button?.isConnected) {
-            next = button;
-        } else if (current?.isConnected) {
-            next = current;
-        } else if (root?.isConnected) {
-            next = root;
-        }
-
-        if (!next) {
-            return;
-        }
-        if (current !== next) {
-            setMenuAnchor(next);
-            return;
-        }
-        popoverActionsRef.current?.updatePosition();
-    }, []);
+    const activeAnchor = menuAnchor?.isConnected ? menuAnchor : plusAnchor;
 
     useLayoutEffect(() => {
         if (!isMenuOpen) {
             return;
         }
-        syncPopoverAnchor();
-    }, [draft.message, isMenuOpen, isProcessing, syncPopoverAnchor]);
+        popoverActionsRef.current?.updatePosition();
+    }, [draft.message, isMenuOpen, isProcessing]);
 
     useEffect(() => {
-        if (!isMenuOpen) {
+        if (!isMenuOpen || typeof ResizeObserver === 'undefined') {
             return undefined;
         }
-        const root = composerRootRef.current;
-        if (!root || typeof ResizeObserver === 'undefined') {
+        const root = activeAnchor?.closest('.AdvancedTextEditor');
+        if (!root) {
             return undefined;
         }
         const observer = new ResizeObserver(() => {
-            syncPopoverAnchor();
+            popoverActionsRef.current?.updatePosition();
         });
         observer.observe(root);
         return () => observer.disconnect();
-    }, [isMenuOpen, syncPopoverAnchor]);
+    }, [activeAnchor, isMenuOpen]);
 
     const closeMenu = useCallback(() => {
         setIsMenuOpen(false);
@@ -267,7 +235,7 @@ const useRewrite = (
     const rewritePopover = (
         <RewriteMenuPopover
             {...rewriteMenuProps}
-            anchor={menuAnchor}
+            anchor={activeAnchor}
             onClose={closeMenu}
             popoverActionsRef={popoverActionsRef}
         />

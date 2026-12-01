@@ -15,36 +15,18 @@ import {
     useInteractions,
     useRole,
 } from '@floating-ui/react';
-import classNames from 'classnames';
 import React, {useCallback} from 'react';
 import {useSelector} from 'react-redux';
 
-import {PopoverMenu} from '@mattermost/compass-ui/components/popover-menu';
 import type {Emoji} from '@mattermost/types/emojis';
 
 import {getIsMobileView} from 'selectors/views/browser';
-
-import {useCompassMenuPresence} from 'components/menu/compass_menu_motion';
 
 import {RootHtmlPortalId} from 'utils/constants';
 
 import EmojiPickerTabs from './emoji_picker_tabs';
 
 export const useEmojiPickerOffset = 4;
-
-// The corner of the picker that stays against its reference while the surface scales.
-// `top` / `bottom` stay centered, matching the formatting-bar button. `*-start` and
-// `*-end` pin that corner to the reference edge, matching a menu anchored to the +.
-function emojiSurfaceOrigin(placement: string): string {
-    const vertical = placement.startsWith('bottom') ? 'top' : 'bottom';
-    if (placement.endsWith('-start')) {
-        return `${vertical}-left`;
-    }
-    if (placement.endsWith('-end')) {
-        return `${vertical}-right`;
-    }
-    return vertical;
-}
 
 type UseEmojiPickerOptions = {
     showEmojiPicker: boolean;
@@ -62,7 +44,6 @@ type UseEmojiPickerOptions = {
 
     /**
      * Where the picker sits relative to its reference. Defaults to centered above it.
-     * The composer + menu uses top-start so the picker grows over the composer.
      */
     placement?: UseFloatingOptions['placement'];
 };
@@ -83,16 +64,11 @@ export default function useEmojiPicker({
     onGifClick,
 
     overrideMiddleware,
-    placement: requestedPlacement = 'top',
+    placement = 'top',
 }: UseEmojiPickerOptions): UseEmojiPickerReturn {
     const isMobileView = useSelector(getIsMobileView);
 
     const hideEmojiPicker = useCallback(() => setShowEmojiPicker(false), [setShowEmojiPicker]);
-
-    // Stay mounted through the PopoverMenu close animation. Mobile is fullscreen
-    // and does not use that surface, so it leaves with the open flag.
-    const {present: menuPresent, onExited: handleExited} = useCompassMenuPresence(showEmojiPicker);
-    const present = isMobileView ? showEmojiPicker : menuPresent;
 
     let middleware: UseFloatingOptions['middleware'];
     if (isMobileView) {
@@ -111,12 +87,12 @@ export default function useEmojiPicker({
     }
 
     // Set up Floating UI
-    const {context: floatingContext, floatingStyles, placement, refs} = useFloating({
+    const {context: floatingContext, floatingStyles, refs} = useFloating({
         open: showEmojiPicker,
         onOpenChange: setShowEmojiPicker,
 
         middleware,
-        placement: requestedPlacement,
+        placement,
     });
 
     const clickInteractions = useClick(floatingContext);
@@ -148,28 +124,20 @@ export default function useEmojiPicker({
             </div>
         );
     } else {
-        const origin = emojiSurfaceOrigin(placement);
         emojiPicker = (
             <div
                 ref={refs.setFloating}
                 style={{...floatingStyles}}
                 {...getFloatingProps()}
             >
-                <PopoverMenu
-                    variant='parent'
-                    open={showEmojiPicker}
-                    onExited={handleExited}
-                    className={classNames('emoji-picker-surface', `emoji-picker-surface--origin-${origin}`)}
-                >
-                    {emojiPicker}
-                </PopoverMenu>
+                {emojiPicker}
             </div>
         );
     }
 
     return {
         emojiPicker: (
-            present && <FloatingPortal id={RootHtmlPortalId}>
+            showEmojiPicker && <FloatingPortal id={RootHtmlPortalId}>
                 <FloatingOverlay className='emoji-picker-overlay'>
                     <FloatingFocusManager context={floatingContext}>
                         {emojiPicker}

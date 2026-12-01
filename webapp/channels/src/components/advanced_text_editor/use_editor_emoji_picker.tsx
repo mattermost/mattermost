@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import {flip, offset, shift} from '@floating-ui/react';
-import React, {useCallback, useLayoutEffect, useRef, useState} from 'react';
+import React, {useCallback, useState} from 'react';
 import {useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
@@ -29,6 +29,8 @@ const useEditorEmojiPicker = (
     isDisabled: boolean,
     shouldShowPreview: boolean,
     insertWysiwygText?: (text: string) => void,
+    plusAnchor: HTMLElement | null = null,
+    formattingBarOpen = true,
 ) => {
     const intl = useIntl();
 
@@ -40,29 +42,12 @@ const useEditorEmojiPicker = (
     // The + menu anchors the picker to the button's top-left, like message
     // priority and rewrite. The formatting-bar button keeps the centered placement.
     const [anchorToPlus, setAnchorToPlus] = useState(false);
-    const openedFromMenu = useRef(false);
 
     const setPickerOpen = useCallback((open: boolean) => {
-        if (!open || !openedFromMenu.current) {
+        if (!open) {
             setAnchorToPlus(false);
-            openedFromMenu.current = false;
         }
         setShowEmojiPicker(open);
-    }, []);
-
-    const toggleEmojiPicker = useCallback((e?: React.MouseEvent<HTMLButtonElement, MouseEvent>): void => {
-        e?.stopPropagation();
-
-        // The formatting bar owns this shortcut while its button is mounted.
-        // With the bar hidden, the + button is the only anchor.
-        if (document.getElementById('emojiPickerButton')) {
-            openedFromMenu.current = false;
-            setAnchorToPlus(false);
-        } else {
-            openedFromMenu.current = true;
-            setAnchorToPlus(true);
-        }
-        setShowEmojiPicker((prev) => !prev);
     }, []);
 
     const insertTextAtCaret = useCallback((text: string) => {
@@ -94,7 +79,7 @@ const useEditorEmojiPicker = (
         }
 
         setPickerOpen(false);
-    }, [insertTextAtCaret, setPickerOpen, textboxId]);
+    }, [insertTextAtCaret, setPickerOpen]);
 
     const handleGifClick = useCallback((gif: string) => {
         insertTextAtCaret(gif);
@@ -127,30 +112,27 @@ const useEditorEmojiPicker = (
         ],
     });
 
-    const bindPlusButton = useCallback(() => {
-        // The menu close can replace the + button. A detached node measures as
-        // 0,0 and the picker jumps to the viewport corner, so read the live one
-        // now, and again after this render in case that close replaced it.
-        const live = document.getElementById('agentComposerMenuButton');
-        if (!live) {
-            return;
+    const toggleEmojiPicker = useCallback((e?: React.MouseEvent<HTMLButtonElement, MouseEvent>): void => {
+        e?.stopPropagation();
+
+        if (formattingBarOpen) {
+            setAnchorToPlus(false);
+        } else {
+            if (plusAnchor) {
+                setReference(plusAnchor);
+            }
+            setAnchorToPlus(true);
         }
-        setReference(live);
-    }, [setReference]);
+        setShowEmojiPicker((prev) => !prev);
+    }, [formattingBarOpen, plusAnchor, setReference]);
 
     const openEmojiPickerFromMenu = useCallback(() => {
-        openedFromMenu.current = true;
-        setAnchorToPlus(true);
-        bindPlusButton();
-        setShowEmojiPicker(true);
-    }, [bindPlusButton]);
-
-    useLayoutEffect(() => {
-        if (!showEmojiPicker || !openedFromMenu.current) {
-            return;
+        if (plusAnchor) {
+            setReference(plusAnchor);
         }
-        bindPlusButton();
-    }, [bindPlusButton, showEmojiPicker]);
+        setAnchorToPlus(true);
+        setShowEmojiPicker(true);
+    }, [plusAnchor, setReference]);
 
     let emojiPickerControls = null;
     if (enableEmojiPicker && !isDisabled) {
@@ -175,7 +157,7 @@ const useEditorEmojiPicker = (
                         onClick={toggleEmojiPicker}
                         aria-label={intl.formatMessage({id: 'emoji_picker.emojiPicker.button.ariaLabel', defaultMessage: 'select an emoji'})}
                         disabled={shouldShowPreview}
-                        active={showEmojiPicker}
+                        toggled={showEmojiPicker}
                         {...getReferenceProps()}
                     />
                 </WithTooltip>

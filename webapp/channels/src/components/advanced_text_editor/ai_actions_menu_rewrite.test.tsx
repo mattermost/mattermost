@@ -79,7 +79,7 @@ describe('AIActionsMenu rewrite', () => {
 
         await waitFor(() => {
             expect(screen.queryByRole('menu', {name: 'AI Actions'})).not.toBeInTheDocument();
+            expect(openMenu).toHaveBeenCalledTimes(1);
         });
-        expect(openMenu).toHaveBeenCalledTimes(1);
     });
 });

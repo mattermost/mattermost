@@ -37,8 +37,7 @@ const ShowFormatting = (props: ShowFormatProps): JSX.Element => {
                 size='small'
                 onClick={onClick}
                 aria-label={buttonAriaLabel}
-                aria-pressed={active}
-                active={active}
+                toggled={active}
                 icon={
                     <Icon
                         glyph={

@@ -13,18 +13,8 @@ a.MuiMenuItem-root {
         max-height: 80vh;
         background-color: var(--center-channel-bg);
         box-shadow: var(--elevation-4), 0 0 0 1px rgba(var(--center-channel-color-rgb), 0.12) inset;
-
-        // MUI sets top on the paper's margin edge and measures the border box,
-        // so this margin shifts a menu that opens below its trigger down by 4px.
         margin-block-start: 4px;
     }
-
-    // Composer menus open above the trigger. The same start margin would move
-    // them down onto the button. A negative margin leaves the 4px gap above it.
-    &.menu_menuStyled--above .MuiPaper-root {
-        margin-block-start: -4px;
-    }
-
     &.AsSubMenu {
         pointer-events: none;
         & .MuiPaper-root {
@@ -33,84 +23,6 @@ a.MuiMenuItem-root {
             pointer-events: auto;
         }
     }
-}
-
-// Compass menus paint their own surface. The MUI paper stays in place for
-// positioning and must not add a second shadow, fill, or clip.
-.MuiPopover-root.MuiModal-root.menu_menuStyled.menu_menuStyled--compass {
-    & .MuiPaper-root {
-        overflow: visible;
-        min-width: 0;
-        max-width: none;
-        max-height: none;
-        background-color: transparent;
-        box-shadow: none;
-    }
-}
-
-.menu_menuStyled--compass {
-    .menu_menuStyled__surface--origin-top-left {
-        transform-origin: top left;
-    }
-
-    .menu_menuStyled__surface--origin-top-right {
-        transform-origin: top right;
-    }
-
-    .menu_menuStyled__surface--origin-bottom-left {
-        transform-origin: bottom left;
-    }
-
-    .menu_menuStyled__surface--origin-bottom-right {
-        transform-origin: bottom right;
-    }
-}
-
-.menu_menuStyled__surface {
-    overflow: auto;
-    max-height: 80vh;
-
-    // The paper is overflow: visible, but this surface is the box between a
-    // row and that paper. A side submenu hangs past it, so let it paint out
-    // while the anchor is mounted (including the close animation).
-    &:has(.menu_submenuAnchor) {
-        overflow: visible;
-    }
-}
-
-// Beside the parent row, inside the parent menu. The anchor is the row's next
-// sibling (a wrapper around the row would hide it from menu arrow keys), and
-// the menu list is its containing block. --menu-submenu-row-top is the row's
-// top within that list; --menu-submenu-row-bottom is the space below the row.
-// The overlap is --spacing-xs past the row, and the gap past the menu edge is
-// --spacing-xxs. Down grows from the row's top; up, once flipped, from its bottom.
-.menu_submenuAnchor {
-    position: absolute;
-    z-index: 1;
-
-    &[data-x='right'] {
-        left: 100%;
-        padding-left: var(--spacing-xxs);
-    }
-
-    &[data-x='left'] {
-        right: 100%;
-        padding-right: var(--spacing-xxs);
-    }
-
-    &[data-y='up'] {
-        top: auto;
-        bottom: calc(var(--menu-submenu-row-bottom, 0px) - var(--spacing-xs));
-    }
-
-    &[data-y='down'] {
-        top: calc(var(--menu-submenu-row-top, 0px) - var(--spacing-xs));
-        bottom: auto;
-    }
-}
-
-.menu_menuStyled__list--compass.MuiList-root {
-    padding: 0;
 }
 
 .modal-dialog.menuModal {
