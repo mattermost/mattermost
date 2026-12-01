@@ -72,7 +72,7 @@
     "monaco-editor": "0.58.0",
     "monaco-editor-webpack-plugin": "7.1.1",
     "p-queue": "10.0.0",
-    "pdfjs-dist": "4.10.38",
+    "pdfjs-dist": "6.5.438",
     "process": "0.11.10",
     "prop-types": "15.8.1",
     "react": "19.3.1",
