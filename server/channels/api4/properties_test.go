@@ -166,9 +166,9 @@ func TestPropertyRoutesWithPostAttributesFlag(t *testing.T) {
 	mainHelper.Parallel(t)
 
 	// Routes should be available when PostAttributes=true alone, with every
-	// other peer property flag off. The post_attributes group itself is
-	// registered unconditionally at startup (see RegisterBuiltinGroups in
-	// server.go); only the generic Properties API route registration is
+	// other peer property flag off. The access_control group that holds post
+	// fields is registered unconditionally at startup (see RegisterBuiltinGroups
+	// in server.go); only the generic Properties API route registration is
 	// gated by the OR condition in InitProperties.
 	th := SetupConfig(t, func(cfg *model.Config) {
 		cfg.FeatureFlags.IntegratedBoards = false
@@ -178,11 +178,15 @@ func TestPropertyRoutesWithPostAttributesFlag(t *testing.T) {
 		cfg.FeatureFlags.PostAttributes = true
 	}).InitBasic(t)
 
-	groupName := model.PostAttributesPropertyGroupName
+	// access_control answers only to an Enterprise licence.
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
+
+	groupName := model.AccessControlPropertyGroupName
 
 	t.Run("create field should succeed with PostAttributes flag", func(t *testing.T) {
 		field := &model.PropertyField{
-			Name:       model.NewId(),
+			// access_control names must be CEL identifiers, and an id can start with a digit.
+			Name:       "f_" + model.NewId(),
 			Type:       model.PropertyFieldTypeText,
 			TargetType: "system",
 		}
@@ -9298,6 +9302,33 @@ func TestPatchPropertyFieldNullGrantsEcho(t *testing.T) {
 		require.Nil(t, appErr)
 		require.Nil(t, stored.Permissions.Grants)
 		require.Equal(t, field.Attrs[model.PropertyFieldAttributeOptions], stored.Attrs[model.PropertyFieldAttributeOptions])
+	})
+}
+
+func TestImportMarkerFieldIsLocked(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.IntegratedBoards = true
+	}).InitBasic(t)
+
+	group, appErr := th.App.GetPropertyGroup(th.Context, model.BulkImportPropertyGroupName)
+	require.Nil(t, appErr)
+	field, err := th.App.Srv().Store().PropertyField().GetFieldByNameForObjectType(th.Context, group.ID, "", model.PropertyFieldObjectTypeUser, model.BulkImportPendingRunPropertyField)
+	require.NoError(t, err)
+	require.True(t, field.Protected)
+
+	t.Run("system admin cannot write a marker value", func(t *testing.T) {
+		items := []model.PropertyValuePatchItem{{FieldID: field.ID, Value: json.RawMessage(`"forged"`)}}
+		_, resp, err := th.SystemAdminClient.PatchPropertyValues(context.Background(), group.Name, model.PropertyFieldObjectTypeUser, th.BasicUser.Id, items)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+	})
+
+	t.Run("system admin cannot edit the marker field", func(t *testing.T) {
+		patch := &model.PropertyFieldPatch{Name: model.NewPointer("renamed")}
+		_, resp, err := th.SystemAdminClient.PatchPropertyField(context.Background(), group.Name, model.PropertyFieldObjectTypeUser, field.ID, patch)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
 	})
 }
 

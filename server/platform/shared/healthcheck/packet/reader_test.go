@@ -113,7 +113,7 @@ func evaluate(t *testing.T, snapshot *healthcheck.Snapshot) []finding {
 	engine := healthcheck.NewEngine(healthcheck.EngineOpts{Registry: registry, Now: now})
 	reconciler := healthcheck.NewReconciler(healthcheck.ReconcilerOpts{Store: store, Registry: registry, Now: now})
 
-	_, err := reconciler.Reconcile(engine.Evaluate(snapshot))
+	_, err := reconciler.Reconcile(engine.Evaluate(snapshot), snapshot.Hostnames())
 	require.NoError(t, err)
 
 	stored, err := store.List(model.HealthFindingFilter{Muted: model.MutedIncluded})
@@ -134,6 +134,7 @@ func TestReadGoldenPackets(t *testing.T) {
 		{
 			name: "standalone",
 			expected: []finding{
+				{Code: "CLUSTER_NOT_ENABLED", State: healthcheck.StateFiring, Subject: "ClusterSettings.Enable"},
 				{Code: "COMPLIANCE_NO_DIR", State: healthcheck.StateFiring, Subject: complianceDirSubject},
 				{Code: "DB_POSTS_DEAD_TUPLES", State: healthcheck.StateFiring, Subject: "Database.PostsDeadTuples"},
 				{Code: "DEVELOPER_MODE_ON", State: healthcheck.StateFiring, Subject: "ServiceSettings.EnableDeveloper"},
