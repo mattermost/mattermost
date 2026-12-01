@@ -135,18 +135,19 @@
     }
 }
 
-.userAccountMenu_onlineMenuItem_icon {
-    color: var(--online-indicator);
-}
-
-.userAccountMenu_awayMenuItem_icon {
-    color: var(--away-indicator);
-}
-
-.userAccountMenu_dndMenuItem_icon {
-    color: var(--dnd-indicator);
-}
-
+// Status picker items: the Compass StatusBadge supplies each status colour. The badge circle is transparent so it
+// shows the menu item's own background in every state (default, hover, focus).
+.userAccountMenu_onlineMenuItem_icon,
+.userAccountMenu_awayMenuItem_icon,
+.userAccountMenu_dndMenuItem_icon,
 .userAccountMenu_offlineMenuItem_icon {
-    color: rgba(141, 147, 165, 0.56);
+    --status-badge-bg: transparent;
+
+    display: flex;
+    line-height: 0;
+}
+
+// Keep the offline ring as visible as the previous hard-coded icon colour
+.userAccountMenu_offlineMenuItem_icon {
+    --status-badge-offline-color: rgba(var(--center-channel-color-rgb), 0.56);
 }

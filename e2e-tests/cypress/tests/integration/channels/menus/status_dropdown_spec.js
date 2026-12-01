@@ -41,7 +41,7 @@ describe('Status dropdown menu', () => {
         statusTestCases.forEach((tc) => {
             cy.uiGetStatusMenu().within(() => {
                 cy.findByText(tc.text).should('be.visible');
-                cy.get('svg').filter(`.${tc.className}`).should('have.length', 1);
+                cy.get(`.${tc.className}`).should('have.length', 1);
             });
         });
     });
