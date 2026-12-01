@@ -3,7 +3,7 @@
 
 import nock from 'nock';
 
-import {RecapTypes} from 'mattermost-redux/action_types';
+import {RecapTypes, UserTypes} from 'mattermost-redux/action_types';
 import * as RecapActions from 'mattermost-redux/actions/recaps';
 import {Client4} from 'mattermost-redux/client';
 
@@ -74,6 +74,101 @@ describe('Actions.Recaps', () => {
 
             // the error is also reported through logError (a thunk)
             expect(dispatch.mock.calls.some((call) => typeof call[0] === 'function')).toBe(true);
+        });
+    });
+
+    describe('getScheduledRecaps', () => {
+        const scheduled = [{id: 's1', title: 'Weekly'}, {id: 's2', title: 'Daily'}];
+
+        const run = async (...args: [number?, number?]) => {
+            const dispatch = jest.fn();
+            const getState = configureStore().getState;
+            const result: any = await (RecapActions.getScheduledRecaps(...args) as any)(dispatch, getState);
+            const plainActions = dispatch.mock.calls.
+                map((call) => call[0]).
+                filter((action) => typeof action !== 'function');
+            return {result, dispatch, plainActions};
+        };
+
+        it('returns the data and dispatches request, received, success in order', async () => {
+            nock(Client4.getBaseRoute()).
+                get('/scheduled_recaps').
+                query({page: '0', per_page: '60'}).
+                reply(200, scheduled);
+
+            const {result, dispatch, plainActions} = await run();
+
+            expect(result.error).toBeUndefined();
+            expect(result.data).toEqual(scheduled);
+            expect(plainActions).toEqual([
+                {type: RecapTypes.GET_SCHEDULED_RECAPS_REQUEST},
+                {type: RecapTypes.RECEIVED_SCHEDULED_RECAPS, data: scheduled},
+                {type: RecapTypes.GET_SCHEDULED_RECAPS_SUCCESS},
+            ]);
+
+            // no logError thunk on success
+            expect(dispatch.mock.calls.some((call) => typeof call[0] === 'function')).toBe(false);
+        });
+
+        it('forwards custom page and perPage as query parameters', async () => {
+            const scope = nock(Client4.getBaseRoute()).
+                get('/scheduled_recaps').
+                query({page: '2', per_page: '5'}).
+                reply(200, []);
+
+            const {result, plainActions} = await run(2, 5);
+
+            expect(scope.isDone()).toBe(true);
+            expect(result.data).toEqual([]);
+            expect(plainActions[1]).toEqual({type: RecapTypes.RECEIVED_SCHEDULED_RECAPS, data: []});
+        });
+
+        it('returns the error, dispatches failure then logError, and no received/success on a server error', async () => {
+            nock(Client4.getBaseRoute()).
+                get('/scheduled_recaps').
+                query(true).
+                reply(500, {message: 'boom', status_code: 500});
+
+            const {result, dispatch, plainActions} = await run();
+
+            expect(result.data).toBeUndefined();
+            expect(result.error).toBeDefined();
+            expect(result.error.message).toBe('boom');
+            expect(plainActions).toHaveLength(2);
+            expect(plainActions[0]).toEqual({type: RecapTypes.GET_SCHEDULED_RECAPS_REQUEST});
+            expect(plainActions[1].type).toBe(RecapTypes.GET_SCHEDULED_RECAPS_FAILURE);
+            expect(plainActions[1].error).toBe(result.error);
+
+            // failure action comes before the logError thunk
+            const calls = dispatch.mock.calls.map((call) => call[0]);
+            expect(calls).toHaveLength(3);
+            expect(typeof calls[2]).toBe('function');
+        });
+
+        it('forces logout on a 401 error', async () => {
+            nock(Client4.getBaseRoute()).
+                get('/scheduled_recaps').
+                query(true).
+                reply(401, {message: 'unauthorized', status_code: 401});
+
+            const dispatch = jest.fn();
+            const baseState = configureStore().getState();
+            const getState = () => ({
+                ...baseState,
+                entities: {...baseState.entities, users: {...baseState.entities.users, currentUserId: 'user1'}},
+            });
+            const result: any = await (RecapActions.getScheduledRecaps() as any)(dispatch, getState);
+
+            expect(result.error.status_code).toBe(401);
+            const types = dispatch.mock.calls.
+                map((call) => call[0]).
+                filter((action) => typeof action !== 'function').
+                map((action) => action.type);
+            expect(types).toEqual([
+                RecapTypes.GET_SCHEDULED_RECAPS_REQUEST,
+                UserTypes.LOGOUT_SUCCESS,
+                RecapTypes.GET_SCHEDULED_RECAPS_FAILURE,
+            ]);
         });
     });
 });
