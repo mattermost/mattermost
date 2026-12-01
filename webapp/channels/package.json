@@ -39,7 +39,7 @@
     "@types/turndown": "5.0.6",
     "bootstrap": "3.4.1",
     "buffer": "6.0.3",
-    "chart.js": "3.9.1",
+    "chart.js": "4.6.2",
     "classnames": "2.5.1",
     "color-contrast-checker": "2.1.0",
     "color-hash": "2.0.2",
