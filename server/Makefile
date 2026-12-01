@@ -152,8 +152,8 @@ DIST_PATH_FREEBSD_ARM64=$(DIST_ROOT)/freebsd_arm64/mattermost
 DIST_PATH_WIN=$(DIST_ROOT)/windows/mattermost
 
 # Packages lists
-TE_PACKAGES=$(shell $(GO) list ./public/...) $(shell $(GO) list ./... | grep -vE 'server/v8/cmd/mmctl')
-MMCTL_PACKAGES=$(shell $(GO) list ./... | grep -E 'server/v8/cmd/mmctl')
+TE_PACKAGES=$(shell $(GO) list -buildvcs=false ./public/...) $(shell $(GO) list -buildvcs=false ./... | grep -vE 'server/v8/cmd/mmctl')
+MMCTL_PACKAGES=$(shell $(GO) list -buildvcs=false ./... | grep -E 'server/v8/cmd/mmctl')
 
 TEMPLATES_DIR=templates
 
@@ -184,7 +184,7 @@ ifeq ($(FIPS_ENABLED),true)
 	PLUGIN_PACKAGES += mattermost-plugin-boards-v10.2.0%2Bd046f7c-fips
 endif
 
-EE_PACKAGES=$(shell $(GO) list $(BUILD_ENTERPRISE_DIR)/...)
+EE_PACKAGES=$(shell $(GO) list -buildvcs=false $(BUILD_ENTERPRISE_DIR)/...)
 
 ifeq ($(BUILD_ENTERPRISE_READY),true)
   ALL_PACKAGES=$(TE_PACKAGES) $(EE_PACKAGES)
@@ -537,7 +537,9 @@ modules-tidy: setup-go-work ## Tidy Go modules
 
 .PHONY: test-server-pre
 test-server-pre: check-prereqs-enterprise start-docker gotestsum golang-versions ## Runs tests.
+	@test -n "$(strip $(TE_PACKAGES))" || { echo "No TE packages found: go list failed, see errors above"; exit 1; }
 ifeq ($(BUILD_ENTERPRISE_READY),true)
+	@test -n "$(strip $(EE_PACKAGES))" || { echo "No EE packages found in $(BUILD_ENTERPRISE_DIR): go list failed, see errors above"; exit 1; }
 	@echo Running all tests
 else
 	@echo Running only TE tests
@@ -585,7 +587,7 @@ test-server-ee: check-prereqs-enterprise start-docker gotestsum ## Runs EE tests
 	@echo Running only EE tests
 	$(GOBIN)/gotestsum --packages="$(EE_PACKAGES)" -- $(GOFLAGS) -timeout=20m
 
-ES_PACKAGES=$(shell $(GO) list ./enterprise/elasticsearch/...)
+ES_PACKAGES=$(shell $(GO) list -buildvcs=false ./enterprise/elasticsearch/...)
 
 .PHONY: test-server-elasticsearch
 test-server-elasticsearch: export GOTESTSUM_FORMAT := $(GOTESTSUM_FORMAT)
@@ -595,7 +597,7 @@ test-server-elasticsearch: check-prereqs-enterprise start-docker gotestsum ## Ru
 	@echo Running only Elasticsearch tests
 	$(GOBIN)/gotestsum --rerun-fails=3 --packages="$(ES_PACKAGES)" -- $(GOFLAGS) -timeout=20m
 
-OS_PACKAGES=$(shell $(GO) list ./enterprise/elasticsearch/opensearch/...)
+OS_PACKAGES=$(shell $(GO) list -buildvcs=false ./enterprise/elasticsearch/opensearch/...)
 
 .PHONY: test-server-opensearch
 test-server-opensearch: export GOTESTSUM_FORMAT := $(GOTESTSUM_FORMAT)
