@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -839,6 +840,124 @@ func TestHC_CountPendingJoinRequests(t *testing.T) {
 	require.Error(t, err)
 	require.NotNil(t, resp)
 	defer closeBodyOrNil(resp)
+	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
+	var appErr *model.AppError
+	require.ErrorAs(t, err, &appErr)
+	assert.Equal(t, "api.channel.discoverable_join_request.feature_disabled.app_error", appErr.Id)
+}
+
+func hcGetMyJoinRequest(t *testing.T, client *model.Client4, channelID string) (*http.Response, error) {
+	t.Helper()
+	return client.DoAPIGet(context.Background(), "/channels/"+channelID+"/join_request", "")
+}
+
+func TestHC_GetMyJoinRequestReturnsOwnPending(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := setupDiscoverableTH(t)
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	otherChannel := th.BasicChannel
+	// Someone else's pending request on the same channel must not leak.
+	strangerReq, stranger := hcPendingJoinRequest(t, th, channel)
+	req, requester := hcPendingJoinRequest(t, th, channel)
+
+	resp, err := hcGetMyJoinRequest(t, th.Client, channel.Id)
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	var got model.ChannelJoinRequest
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&got))
+	assert.Equal(t, req.Id, got.Id)
+	assert.Equal(t, requester.Id, got.UserId)
+	assert.Equal(t, channel.Id, got.ChannelId)
+	assert.Equal(t, model.ChannelJoinRequestStatusPending, got.Status)
+
+	require.NoError(t, th.TestLogger.Flush())
+	testlib.AssertNoLog(t, th.LogBuffer, mlog.LvlWarn.Name, "Error while writing response")
+
+	// No request on a different channel.
+	resp2, err := hcGetMyJoinRequest(t, th.Client, otherChannel.Id)
+	defer closeBodyOrNil(resp2)
+	require.Error(t, err)
+	require.NotNil(t, resp2)
+	assert.Equal(t, http.StatusNotFound, resp2.StatusCode)
+
+	hcGetMyJoinRequestNotFoundCases(t, th, channel, strangerReq, stranger)
+	hcGetMyJoinRequestInvalidChannelId(t, th)
+	hcGetMyJoinRequestWriteFailureAndFlag(t, th, channel, requester)
+}
+
+func hcGetMyJoinRequestNotFoundCases(t *testing.T, th *TestHelper, channel *model.Channel, req *model.ChannelJoinRequest, requester *model.User) {
+	t.Helper()
+
+	// A different user has no request of their own.
+	_, _, err := th.Client.Login(context.Background(), th.BasicUser2.Email, th.BasicUser2.Password)
+	require.NoError(t, err)
+	resp, err := hcGetMyJoinRequest(t, th.Client, channel.Id)
+	defer closeBodyOrNil(resp)
+	require.Error(t, err)
+	require.NotNil(t, resp)
+	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
+
+	// Call the handler directly: "no pending request" must be a bare 404 with
+	// no error set and no body, not an app error or a JSON null.
+	rec := httptest.NewRecorder()
+	c := &Context{
+		App:        th.App,
+		AppContext: th.Context.WithSession(&model.Session{UserId: th.BasicUser2.Id}),
+		Logger:     th.TestLogger,
+		Params:     &web.Params{ChannelId: channel.Id},
+	}
+	httpReq, err := http.NewRequest(http.MethodGet, "/channels/"+channel.Id+"/join_request", nil)
+	require.NoError(t, err)
+	getMyChannelJoinRequest(c, rec, httpReq)
+	require.Nil(t, c.Err)
+	assert.Equal(t, http.StatusNotFound, rec.Code)
+	assert.Empty(t, rec.Body.String())
+
+	// Once reviewed, the request is no longer "my pending request".
+	r, err := hcPatchJoinRequest(t, th.SystemAdminClient, channel.Id, req.Id, `{"status":"denied"}`)
+	require.NoError(t, err)
+	closeBodyOrNil(r)
+	_, _, err = th.Client.Login(context.Background(), requester.Email, requester.Password)
+	require.NoError(t, err)
+	resp2, err := hcGetMyJoinRequest(t, th.Client, channel.Id)
+	defer closeBodyOrNil(resp2)
+	require.Error(t, err)
+	require.NotNil(t, resp2)
+	assert.Equal(t, http.StatusNotFound, resp2.StatusCode)
+}
+
+func hcGetMyJoinRequestInvalidChannelId(t *testing.T, th *TestHelper) {
+	t.Helper()
+	resp, err := hcGetMyJoinRequest(t, th.Client, "abc")
+	defer closeBodyOrNil(resp)
+	require.Error(t, err)
+	require.NotNil(t, resp)
+	assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
+}
+
+func hcGetMyJoinRequestWriteFailureAndFlag(t *testing.T, th *TestHelper, channel *model.Channel, requester *model.User) {
+	t.Helper()
+
+	c := &Context{
+		App:        th.App,
+		AppContext: th.Context.WithSession(&model.Session{UserId: requester.Id}),
+		Logger:     th.TestLogger,
+		Params:     &web.Params{ChannelId: channel.Id},
+	}
+	r, err := http.NewRequest(http.MethodGet, "/channels/"+channel.Id+"/join_request", nil)
+	require.NoError(t, err)
+	getMyChannelJoinRequest(c, &hcFailingWriter{header: http.Header{}}, r)
+	require.Nil(t, c.Err)
+	require.NoError(t, th.TestLogger.Flush())
+	testlib.AssertLog(t, th.LogBuffer, mlog.LvlWarn.Name, "Error while writing response")
+
+	// Feature flag off (last: it changes shared config).
+	th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.DiscoverableChannels = false })
+	resp, err := hcGetMyJoinRequest(t, th.Client, channel.Id)
+	defer closeBodyOrNil(resp)
+	require.Error(t, err)
+	require.NotNil(t, resp)
 	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
 	var appErr *model.AppError
 	require.ErrorAs(t, err, &appErr)
