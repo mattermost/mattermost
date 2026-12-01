@@ -60,7 +60,7 @@
   },
   "overrides": {
     "@giphy/react-components": {
-      "styled-components": "5.3.11"
+      "styled-components": "6.7.0"
     },
     "@types/redux-mock-store": {
       "redux": "5.0.1"

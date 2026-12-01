@@ -48,6 +48,6 @@
   "dependencies": {
     "@floating-ui/react": "0.27.20",
     "react-bootstrap": "github:mattermost/react-bootstrap#d693ec8082954f0e6d3e826ca6161979b29001cd",
-    "styled-components": "5.3.11"
+    "styled-components": "6.7.0"
   }
 }
