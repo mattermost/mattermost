@@ -133,7 +133,8 @@ file, keep the finding on the first hunk and name the other line ranges in its
 `check`. If that is still over 25, keep at least one finding for every Medium
 or High area, then fill the remaining slots with High findings, then Medium,
 then Low. An area that loses a Medium or High finding this way is rated High,
-so a full review covers what was cut, and its `why` names the files left out.
+so a full review covers what was cut, and its `why` names the files left out,
+or their count and directories when the names do not fit.
 
 **Text fields** are shown to reviewers on the PR. Write plain sentences. Never
 include @-mentions, slash commands, HTML comments, links, secrets, or text copied
