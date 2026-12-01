@@ -518,11 +518,19 @@ const centeredOffset = (aboveHeight: number) => Math.round((aboveHeight - (listH
 
 describe('DynamicVirtualizedList: centered item', () => {
     const originalOffsetHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight');
+    const originalGetBoundingClientRect = Object.getOwnPropertyDescriptor(Element.prototype, 'getBoundingClientRect');
 
     beforeAll(() => {
         Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
             configurable: true,
             value: rowHeight,
+        });
+        Object.defineProperty(Element.prototype, 'getBoundingClientRect', {
+            configurable: true,
+            value() {
+                const height = this.classList.contains('item_measurer') ? rowHeight : 0;
+                return {x: 0, y: 0, top: 0, left: 0, right: 0, bottom: height, width: 0, height, toJSON: () => ({})};
+            },
         });
     });
 
@@ -531,6 +539,11 @@ describe('DynamicVirtualizedList: centered item', () => {
             Object.defineProperty(HTMLElement.prototype, 'offsetHeight', originalOffsetHeight);
         } else {
             Reflect.deleteProperty(HTMLElement.prototype, 'offsetHeight');
+        }
+        if (originalGetBoundingClientRect) {
+            Object.defineProperty(Element.prototype, 'getBoundingClientRect', originalGetBoundingClientRect);
+        } else {
+            Reflect.deleteProperty(Element.prototype, 'getBoundingClientRect');
         }
     });
 
