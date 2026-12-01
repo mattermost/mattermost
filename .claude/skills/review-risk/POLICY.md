@@ -10,7 +10,7 @@ that applies them; `areas.yaml` and `areas/*.md` add the per-area rubrics.
 | Tier | When | What the reviewer does |
 | --- | --- | --- |
 | Low | Every assessed area is Low and nothing below raises the tier | Reads the summary, checks CI, approves. No line-by-line review |
-| Medium | At least one Medium trigger and no High trigger | Reviews only the flagged ranges and resolves each Focus thread; the rest of the diff is treated as Low |
+| Medium | At least one Medium trigger and no High trigger | Reviews only the flagged ranges and resolves each Focus thread; the rest of the diff is treated as Low. When an escalator raised the tier without a finding, reviews what the summary's reason names |
 | High | Any High trigger, a change to this policy, or no valid assessment | Full review by the owners of the High areas, starting from the flagged lines |
 
 Every PR still gets a human approval. The tier sets how deep that review goes.
