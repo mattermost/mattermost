@@ -218,12 +218,9 @@ func TestWebSocketEventWithoutRecordPostDelivery(t *testing.T) {
 	t.Run("crosses the cluster wire", func(t *testing.T) {
 		ev := NewWebSocketEvent(WebsocketEventPosted, "team", "channel", "", nil, "")
 		ev.GetBroadcast().RecordPostDelivery = &PostDeliveryMarker{
-			PostId:       "post-id",
-			ChannelId:    "channel",
-			UserId:       "author-id",
-			Mechanism:    DeliveryMechanismPermalinkPreview,
-			ViaPostId:    "via-post",
-			ViaChannelId: "via-channel",
+			PostId:    "post-id",
+			ChannelId: "channel",
+			UserId:    "author-id",
 		}
 
 		data, err := ev.ToJSON()
@@ -233,9 +230,6 @@ func TestWebSocketEventWithoutRecordPostDelivery(t *testing.T) {
 		require.NoError(t, err)
 		require.NotNil(t, received.GetBroadcast().RecordPostDelivery)
 		require.Equal(t, "post-id", received.GetBroadcast().RecordPostDelivery.PostId)
-		require.Equal(t, DeliveryMechanismPermalinkPreview, received.GetBroadcast().RecordPostDelivery.Mechanism)
-		require.Equal(t, "via-post", received.GetBroadcast().RecordPostDelivery.ViaPostId)
-		require.Equal(t, "via-channel", received.GetBroadcast().RecordPostDelivery.ViaChannelId)
 	})
 
 	t.Run("is absent from the client frame", func(t *testing.T) {

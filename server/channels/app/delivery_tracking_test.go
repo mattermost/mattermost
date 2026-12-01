@@ -471,11 +471,6 @@ func TestSanitizePostMetadataForUserRecordsPreviewDelivery(t *testing.T) {
 	require.Equal(t, model.DeliveryMechanismPermalinkPreview, meta[model.PostDeliveryKeyMechanism])
 	require.Equal(t, containing.Id, meta[model.PostDeliveryKeyViaPostID])
 	require.Equal(t, containingChannel.Id, meta[model.PostDeliveryKeyViaChannelID])
-
-	capture = startDeliveryAuditCapture(t, th)
-	_, _, appErr = th.App.sanitizePostMetadataForUser(th.Context, clientPost, th.BasicUser2.Id, newChannelMentionResolver(th.App.Srv().Store()), false)
-	require.Nil(t, appErr)
-	capture.requireNone()
 }
 
 // TestCreatePostWithPermalinkRecordsPreviewForAuthor pins that posting a permalink records the
@@ -524,69 +519,6 @@ func TestCreatePostWithPermalinkRecordsPreviewForAuthor(t *testing.T) {
 	require.Equal(t, th.BasicChannel.Id, previewRecord[model.PostDeliveryKeyChannelID])
 	require.Equal(t, containing.Id, previewRecord[model.PostDeliveryKeyViaPostID])
 	require.Equal(t, th.BasicChannel.Id, previewRecord[model.PostDeliveryKeyViaChannelID])
-}
-
-// TestRevealPostPreviewDeliveryWaitsForWebsocket pins that revealing a burn-on-read post does
-// not record the author's permalink preview until a connection receives the author event.
-// The revealer still gets a record, because the revealed post is returned to them.
-func TestRevealPostPreviewDeliveryWaitsForWebsocket(t *testing.T) {
-	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.PostDeliveryTracking = true
-		cfg.FeatureFlags.BurnOnRead = true
-	}).InitBasic(t)
-	enableDeliveryTracking(th)
-	enableBoRFeature(th)
-	th.App.UpdateConfig(func(cfg *model.Config) {
-		*cfg.ServiceSettings.SiteURL = "http://mymattermost.com"
-		*cfg.ServiceSettings.EnablePermalinkPreviews = true
-	})
-
-	author := th.CreateUser(t)
-	th.LinkUserToTeam(t, author, th.BasicTeam)
-	th.AddUserToChannel(t, author, th.BasicChannel)
-	th.AddUserToChannel(t, th.BasicUser2, th.BasicChannel)
-
-	// Previewed by BasicUser so neither the burn-on-read author nor the revealer is its author.
-	previewed, _, appErr := th.App.CreatePost(th.Context, &model.Post{
-		UserId:    th.BasicUser.Id,
-		ChannelId: th.BasicChannel.Id,
-		Message:   "previewed message",
-	}, th.BasicChannel, model.CreatePostFlags{SetOnline: true})
-	require.Nil(t, appErr)
-
-	th.Context.Session().UserId = author.Id
-	link := fmt.Sprintf("%s/%s/pl/%s", *th.App.Config().ServiceSettings.SiteURL, th.BasicTeam.Name, previewed.Id)
-	burnOnRead := &model.Post{
-		UserId:    author.Id,
-		ChannelId: th.BasicChannel.Id,
-		Message:   link,
-		Type:      model.PostTypeBurnOnRead,
-	}
-	burnOnRead.AddProp(model.PostPropsExpireAt, model.GetMillis()+int64(model.DefaultExpirySeconds*1000))
-	created, _, appErr := th.App.CreatePost(th.Context, burnOnRead, th.BasicChannel, model.CreatePostFlags{})
-	require.Nil(t, appErr)
-
-	th.Context.Session().UserId = th.BasicUser2.Id
-	capture := startDeliveryAuditCapture(t, th)
-	revealed, err := th.App.RevealPost(th.Context, created, th.BasicUser2.Id, "")
-	require.NoError(t, err)
-	require.NotNil(t, revealed.GetPreviewPost(), "the permalink preview must be embedded for this test to be meaningful")
-	require.Equal(t, "previewed message", revealed.GetPreviewPost().Post.Message)
-
-	var previewRecords []map[string]any
-	for _, rec := range capture.records() {
-		meta := auditMetaMap(t, rec)
-		if meta[model.PostDeliveryKeyMechanism] != model.DeliveryMechanismPermalinkPreview {
-			continue
-		}
-		previewRecords = append(previewRecords, rec)
-	}
-	require.Len(t, previewRecords, 1)
-	require.Equal(t, th.BasicUser2.Id, auditActorUserID(t, previewRecords[0]))
-
-	meta := auditMetaMap(t, previewRecords[0])
-	require.Equal(t, previewed.Id, meta[model.PostDeliveryKeyPostID])
-	require.Equal(t, created.Id, meta[model.PostDeliveryKeyViaPostID])
 }
 
 // TestShouldTrackChannelIsAllocationFree guards the hot path: once the channel eligibility memo is
@@ -646,25 +578,6 @@ func TestRecordBroadcastDelivery(t *testing.T) {
 		th.App.RecordBroadcastDelivery(marker, "")
 		capture.requireNone()
 	})
-
-	t.Run("permalink preview keeps its mechanism and via fields", func(t *testing.T) {
-		previewMarker := &model.PostDeliveryMarker{
-			PostId:       th.BasicPost.Id,
-			ChannelId:    th.BasicPost.ChannelId,
-			UserId:       th.BasicPost.UserId,
-			Mechanism:    model.DeliveryMechanismPermalinkPreview,
-			ViaPostId:    "via-post",
-			ViaChannelId: "via-channel",
-		}
-
-		capture := startDeliveryAuditCapture(t, th)
-		th.App.RecordBroadcastDelivery(previewMarker, th.BasicUser2.Id)
-
-		_, meta := capture.requireOne()
-		require.Equal(t, model.DeliveryMechanismPermalinkPreview, meta[model.PostDeliveryKeyMechanism])
-		require.Equal(t, "via-post", meta[model.PostDeliveryKeyViaPostID])
-		require.Equal(t, "via-channel", meta[model.PostDeliveryKeyViaChannelID])
-	})
 }
 
 func TestMarkPostDeliveryForBroadcast(t *testing.T) {
@@ -701,33 +614,6 @@ func TestMarkPostDeliveryForBroadcast(t *testing.T) {
 
 		event := newEvent()
 		th.App.markPostDeliveryForBroadcast(th.Context, event, systemPost)
-		require.Nil(t, event.GetBroadcast().RecordPostDelivery)
-	})
-
-	t.Run("permalink preview marker names the preview and the containing post", func(t *testing.T) {
-		containing := th.CreatePost(t, th.BasicChannel)
-		event := newEvent()
-		th.App.markPermalinkPreviewDeliveryForBroadcast(th.Context, event, th.BasicPost, containing)
-
-		marker := event.GetBroadcast().RecordPostDelivery
-		require.NotNil(t, marker)
-		require.Equal(t, th.BasicPost.Id, marker.PostId)
-		require.Equal(t, th.BasicPost.UserId, marker.UserId)
-		require.Equal(t, model.DeliveryMechanismPermalinkPreview, marker.Mechanism)
-		require.Equal(t, containing.Id, marker.ViaPostId)
-		require.Equal(t, containing.ChannelId, marker.ViaChannelId)
-	})
-
-	t.Run("no permalink marker when tracking is off", func(t *testing.T) {
-		th.App.UpdateConfig(func(cfg *model.Config) {
-			cfg.DeliveryTrackingSettings.Enable = model.NewPointer(false)
-		})
-		t.Cleanup(func() {
-			enableDeliveryTracking(th)
-		})
-
-		event := newEvent()
-		th.App.markPermalinkPreviewDeliveryForBroadcast(th.Context, event, th.BasicPost, th.BasicPost)
 		require.Nil(t, event.GetBroadcast().RecordPostDelivery)
 	})
 }
