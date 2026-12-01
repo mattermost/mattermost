@@ -585,6 +585,146 @@ describe('Client4', () => {
             expect(result.type).toEqual('application/zip');
             expect(await result.text()).toEqual('zip contents');
         });
+
+        const makeClient = () => {
+            const client = new Client4();
+            client.setUrl('http://mattermost.example.com');
+            return client;
+        };
+        const doFetch = (client: Client4, path: string, options: any = {method: 'get'}) => (client as any).doFetchWithResponse(`${client.getBaseRoute()}${path}`, options);
+
+        test('parses JSON, returns response/headers/data on success', async () => {
+            const client = makeClient();
+            nock(client.getBaseRoute()).get('/x').reply(200, {a: 1}, {'Content-Type': 'application/json'});
+
+            const result = await doFetch(client, '/x');
+
+            expect(result.data).toEqual({a: 1});
+            expect(result.response.status).toBe(200);
+            expect(result.headers.get('Content-Type')).toBe('application/json');
+        });
+
+        test('returns text for other content types', async () => {
+            const client = makeClient();
+            nock(client.getBaseRoute()).get('/x').reply(200, 'plain body', {'Content-Type': 'text/plain'});
+
+            const result = await doFetch(client, '/x');
+
+            expect(result.data).toBe('plain body');
+        });
+
+        test('returns blob for text/csv with charset', async () => {
+            const client = makeClient();
+            nock(client.getBaseRoute()).get('/x').reply(200, 'a,b', {'Content-Type': 'text/csv; charset=utf-8'});
+
+            const result = await doFetch(client, '/x');
+
+            expect(typeof result.data.text).toBe('function');
+            expect(await result.data.text()).toBe('a,b');
+        });
+
+        test('throws ClientError for invalid JSON body, with cause', async () => {
+            const client = makeClient();
+            nock(client.getBaseRoute()).get('/x').reply(200, '{not json', {'Content-Type': 'application/json'});
+
+            const err: any = await doFetch(client, '/x').catch((e: any) => e);
+
+            expect(err).toBeInstanceOf(ClientError);
+            expect(err.message).toBe('Received invalid response from the server.');
+            expect(err.url).toBe(`${client.getBaseRoute()}/x`);
+            expect(err.cause).toBeDefined();
+        });
+
+        test('throws ClientError with server error fields on non-ok status', async () => {
+            const client = makeClient();
+            const errSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+            nock(client.getBaseRoute()).get('/x').reply(403, {
+                message: 'nope',
+                id: 'api.err',
+                status_code: 403,
+                detailed_error: 'details',
+                props: {k: 'v'},
+            }, {'Content-Type': 'application/json'});
+
+            const err: any = await doFetch(client, '/x').catch((e: any) => e);
+
+            expect(err).toBeInstanceOf(ClientError);
+            expect(err.message).toBe('nope');
+            expect(err.server_error_id).toBe('api.err');
+            expect(err.status_code).toBe(403);
+            expect(err.detailed_error).toBe('details');
+            expect(err.props).toEqual({k: 'v'});
+            expect(err.url).toBe(`${client.getBaseRoute()}/x`);
+            expect(errSpy).not.toHaveBeenCalled();
+            errSpy.mockRestore();
+        });
+
+        test('non-ok error without message uses empty message', async () => {
+            const client = makeClient();
+            nock(client.getBaseRoute()).get('/x').reply(500, {}, {'Content-Type': 'application/json'});
+
+            const err: any = await doFetch(client, '/x').catch((e: any) => e);
+
+            expect(err).toBeInstanceOf(ClientError);
+            expect(err.message).toBe('');
+        });
+
+        test('logs error message to console only when logToConsole is set', async () => {
+            const client = makeClient();
+            client.logToConsole = true;
+            const errSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+            nock(client.getBaseRoute()).get('/x').reply(400, {message: 'bad'}, {'Content-Type': 'application/json'});
+
+            await expect(doFetch(client, '/x')).rejects.toBeInstanceOf(ClientError);
+
+            expect(errSpy).toHaveBeenCalledTimes(1);
+            expect(errSpy).toHaveBeenCalledWith('bad');
+            errSpy.mockRestore();
+        });
+
+        test('ignoreStatus returns data instead of throwing on non-ok', async () => {
+            const client = makeClient();
+            nock(client.getBaseRoute()).get('/x').reply(404, {message: 'missing'}, {'Content-Type': 'application/json'});
+
+            const result = await doFetch(client, '/x', {method: 'get', ignoreStatus: true});
+
+            expect(result.response.status).toBe(404);
+            expect(result.data).toEqual({message: 'missing'});
+        });
+
+        test('sets clusterId from header and updates it when changed', async () => {
+            const client = makeClient();
+            expect(client.clusterId).toBe('');
+
+            nock(client.getBaseRoute()).get('/x').reply(200, '{}', {'X-Cluster-Id': 'c1'});
+            await doFetch(client, '/x');
+            expect(client.clusterId).toBe('c1');
+
+            nock(client.getBaseRoute()).get('/x').reply(200, '{}', {'X-Cluster-Id': 'c2'});
+            await doFetch(client, '/x');
+            expect(client.clusterId).toBe('c2');
+
+            // No header leaves it unchanged
+            nock(client.getBaseRoute()).get('/x').reply(200, '{}');
+            await doFetch(client, '/x');
+            expect(client.clusterId).toBe('c2');
+        });
+
+        test('does not set serverVersion when Cache-Control is present or header absent', async () => {
+            const client = makeClient();
+
+            nock(client.getBaseRoute()).get('/x').reply(200, '{}', {[HEADER_X_VERSION_ID]: '9.0.0', 'Cache-Control': 'no-cache'});
+            await doFetch(client, '/x');
+            expect(client.serverVersion).toBe('');
+
+            nock(client.getBaseRoute()).get('/x').reply(200, '{}');
+            await doFetch(client, '/x');
+            expect(client.serverVersion).toBe('');
+
+            nock(client.getBaseRoute()).get('/x').reply(200, '{}', {[HEADER_X_VERSION_ID]: '9.0.0'});
+            await doFetch(client, '/x');
+            expect(client.serverVersion).toBe('9.0.0');
+        });
     });
 });
 
