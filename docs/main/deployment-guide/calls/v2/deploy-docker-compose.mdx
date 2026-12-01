@@ -84,19 +84,13 @@ Leave **LiveKit Private URL** empty unless the Mattermost server must reach Live
 
 1. Run the built-in diagnostic. In any channel, type `/call diag`. It checks your setup and your client's connection to LiveKit, and shows the result in a message that only you can see. See [Run the built-in diagnostic](calls-v2-overview.mdx#run-the-built-in-diagnostic).
 2. Start a call in a channel and join from a client outside the host's network.
-3. Confirm LiveKit saw the room and delivered webhooks. There should be no webhook errors:
-
-   ```bash
-   docker compose logs livekit | grep -E "room_started|participant_joined|sent webhook"
-   ```
-
-4. Share a screen from one participant and confirm the other participant sees it.
-5. Join from a different network than the first participant, for example a laptop on a phone hotspot.
-6. To check the TCP fallback, remove the `7882/udp` rule, start a fresh call, and confirm both participants connect. The LiveKit log shows a selected candidate of `tcp4 ... :7881`. Restore the rule afterwards.
+3. Share a screen from one participant and confirm the other participant sees it.
+4. Join from a different network than the first participant, for example a laptop on a phone hotspot.
+5. To check the TCP fallback, remove the `7882/udp` rule, start a fresh call, and confirm both participants connect. The LiveKit log shows a selected candidate of `tcp4 ... :7881`. Restore the rule afterwards.
 
 ## SIP outbound (optional)
 
-See [SIP outbound dialing](sip-outbound.mdx) for the plugin settings and verification. On Docker Compose:
+This section covers only the Docker Compose host setup. Plugin configuration and testing are in [SIP outbound dialing](sip-outbound.mdx). On Docker Compose:
 
 1. Open `10000-10100/udp` on the host firewall.
 2. Regenerate the configuration with SIP enabled and recreate the containers. Do this, and confirm Redis is running, **before** you enable SIP outbound in the plugin:
@@ -107,6 +101,8 @@ See [SIP outbound dialing](sip-outbound.mdx) for the plugin settings and verific
    ```
 
    `--sip` writes the Redis block into `livekit.yaml` and enables the `sip` Compose profile in `.env`, so Redis and the SIP bridge start with the normal command. LiveKit reads `livekit.yaml` only at startup, so `--force-recreate` (or `docker compose restart livekit`) is required. Running `setup.sh` again without `--sip` turns SIP back off.
+
+3. Continue in [SIP outbound dialing](sip-outbound.mdx) to [configure the Calls plugin](sip-outbound.mdx#configure-the-calls-plugin) and [verify that dialing works](sip-outbound.mdx#verify).
 
 ## Optional: TURN for restrictive firewalls
 

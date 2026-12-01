@@ -21,9 +21,9 @@ Unlike [Calls v1](../calls-deployment-guide.mdx), Calls v2 has no integrated med
 
 | Option | Best for | Availability |
 |---|---|---|
+| [LiveKit Cloud](deploy-livekit-cloud.mdx) | You do not want to operate media servers. | Managed by LiveKit. |
 | [Docker Compose](deploy-docker-compose.mdx) | A single Linux host. Evaluation, small and medium deployments. | One LiveKit node. |
 | [Kubernetes with Helm](deploy-kubernetes-helm.mdx) | Production deployments that need high availability and scale. | Two or more LiveKit nodes sharing state through Redis. |
-| [LiveKit Cloud](deploy-livekit-cloud.mdx) | You do not want to operate media servers. | Managed by LiveKit. |
 
 All three produce the same three values that you enter in the Calls plugin settings: the LiveKit URL, an API key and an API secret.
 
