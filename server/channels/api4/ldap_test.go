@@ -160,6 +160,119 @@ func TestSyncLdap(t *testing.T) {
 	CheckForbiddenStatus(t, resp)
 }
 
+func hcPostRaw(ctx context.Context, client *model.Client4, url, body string) (*model.Response, error) {
+	r, err := client.DoAPIPost(ctx, url, body)
+	if r == nil {
+		return nil, err
+	}
+	return model.BuildResponse(r), err
+}
+
+func TestHC_LdapDiagnosticsLicenseAndPermission(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+	ctx := context.Background()
+	url := "/ldap/test_diagnostics?test=filters"
+
+	// No license: 501 before anything else, even for a non-admin.
+	resp, err := hcPostRaw(ctx, th.SystemAdminClient, url, "{}")
+	require.Error(t, err)
+	CheckNotImplementedStatus(t, resp)
+	CheckErrorID(t, err, "api.ldap_groups.license_error")
+	resp, err = hcPostRaw(ctx, th.Client, url, "{}")
+	require.Error(t, err)
+	CheckNotImplementedStatus(t, resp)
+	CheckErrorID(t, err, "api.ldap_groups.license_error")
+
+	// A license without the LDAP feature is also rejected.
+	lic := model.NewTestLicense()
+	lic.Features.LDAP = model.NewPointer(false)
+	th.App.Srv().SetLicense(lic)
+	resp, err = hcPostRaw(ctx, th.SystemAdminClient, url, "{}")
+	require.Error(t, err)
+	CheckNotImplementedStatus(t, resp)
+	CheckErrorID(t, err, "api.ldap_groups.license_error")
+
+	// Licensed: non-admin gets 403.
+	th.App.Srv().SetLicense(model.NewTestLicense("ldap"))
+	resp, err = hcPostRaw(ctx, th.Client, url, "{}")
+	require.Error(t, err)
+	CheckForbiddenStatus(t, resp)
+	CheckErrorID(t, err, "api.context.permissions.app_error")
+
+	// Permission is checked before parameter validation.
+	resp, err = hcPostRaw(ctx, th.Client, "/ldap/test_diagnostics", "{")
+	require.Error(t, err)
+	CheckForbiddenStatus(t, resp)
+}
+
+func TestHC_LdapDiagnosticsInvalidRequest(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+	ctx := context.Background()
+	th.App.Srv().SetLicense(model.NewTestLicense("ldap"))
+
+	func(t *testing.T, client *model.Client4) {
+		for _, url := range []string{
+			"/ldap/test_diagnostics",
+			"/ldap/test_diagnostics?test=",
+			"/ldap/test_diagnostics?test=bogus",
+			"/ldap/test_diagnostics?test=FILTERS",
+		} {
+			resp, err := hcPostRaw(ctx, client, url, "{}")
+			require.Error(t, err, url)
+			CheckBadRequestStatus(t, resp)
+			CheckErrorID(t, err, "api.context.invalid_body_param.app_error")
+		}
+
+		// Valid test type but malformed body.
+		resp, err := hcPostRaw(ctx, client, "/ldap/test_diagnostics?test=filters", "{not json")
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "api.context.invalid_body_param.app_error")
+	}(t, th.SystemAdminClient)
+}
+
+func TestHC_LdapDiagnosticsValidTypesReachApp(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+	ctx := context.Background()
+	th.App.Srv().SetLicense(model.NewTestLicense("ldap"))
+
+	// Without the enterprise implementation the app layer answers 501
+	// with its own error id, proving validation and decoding passed.
+	func(t *testing.T, client *model.Client4) {
+		for _, tt := range []model.LdapDiagnosticTestType{
+			model.LdapDiagnosticTestTypeFilters,
+			model.LdapDiagnosticTestTypeAttributes,
+			model.LdapDiagnosticTestTypeGroupAttributes,
+		} {
+			resp, err := hcPostRaw(ctx, client, "/ldap/test_diagnostics?test="+string(tt), `{"LdapServer":"ldap.example.com"}`)
+			require.Error(t, err, string(tt))
+			CheckNotImplementedStatus(t, resp)
+			CheckErrorID(t, err, "ent.ldap.disabled.app_error")
+		}
+	}(t, th.SystemAdminClient)
+}
+
+func TestHC_LdapDiagnosticsReenterPassword(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+	ctx := context.Background()
+	th.App.Srv().SetLicense(model.NewTestLicense("ldap"))
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.LdapSettings.BindPassword = "secret"
+		*cfg.LdapSettings.LdapServer = "ldap.saved.example.com"
+	})
+
+	// Changing the server without re-entering the bind password is a 400
+	// returned through the handler's appErr branch.
+	resp, err := hcPostRaw(ctx, th.SystemAdminClient, "/ldap/test_diagnostics?test=filters", `{"LdapServer":"other.example.com"}`)
+	require.Error(t, err)
+	CheckBadRequestStatus(t, resp)
+	CheckErrorID(t, err, "api.ldap.test.reenter_password")
+}
+
 func TestGetLdapGroups(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)
