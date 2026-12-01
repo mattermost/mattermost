@@ -2,64 +2,17 @@
 // See LICENSE.txt for license information.
 
 import {fireEvent} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import React from 'react';
 
+import * as Menu from 'components/menu';
+
 import {testPluginComponentErrorHandling} from 'tests/helpers/plugin_error_handling';
-import {renderWithContext, screen} from 'tests/react_testing_utils';
+import {renderWithContext, screen, waitFor} from 'tests/react_testing_utils';
 
 import type {PostDraft} from 'types/store/draft';
 
 import AIActionsMenu from './ai_actions_menu';
-import {RewriteAction} from './rewrite_action';
-import type {RewriteMenuProps} from './rewrite_menu';
-
-jest.mock('./rewrite_menu', () => ({
-    ...jest.requireActual('./rewrite_menu'),
-    RewriteSubmenu: ({draftMessage}: any) => (
-        draftMessage?.trim() ? <div data-testid='rewrite-submenu'>{'Rewrite Items'}</div> : null
-    ),
-    RewriteSubMenuHeader: () => (
-        <div data-testid='rewrite-submenu-header'>{'Rewrite Header'}</div>
-    ),
-    RewriteSubMenuFooter: ({isProcessing, originalMessage, lastAction}: any) => (
-        !isProcessing && originalMessage && lastAction ? <div data-testid='rewrite-submenu-footer'>{'Rewrite Footer'}</div> : null
-    ),
-}));
-
-jest.mock('components/menu', () => {
-    const react = jest.requireActual('react');
-    return {
-        ...jest.requireActual('components/menu'),
-        Container: ({children, menuButton, menu}: any) => {
-            react.useEffect(() => {
-                menu?.onToggle?.(true);
-            }, []);
-            return (
-                <div>
-                    <div>{menuButton.children}</div>
-                    <ul role='menu'>{children}</ul>
-                </div>
-            );
-        },
-        Item: ({labels, onClick, leadingElement, trailingElements, onMouseEnter, onMouseLeave, onKeyDown, children, ...rest}: any) => (
-            <li
-                role='menuitem'
-                onClick={onClick}
-                onMouseEnter={onMouseEnter}
-                onMouseLeave={onMouseLeave}
-                onKeyDown={onKeyDown}
-                aria-haspopup={rest['aria-haspopup']}
-                aria-expanded={rest['aria-expanded']}
-            >
-                {leadingElement}
-                {labels}
-                {trailingElements}
-                {children}
-            </li>
-        ),
-        Separator: () => <li role='separator'/>,
-    };
-});
 
 const mockDraft: PostDraft = {
     message: 'Test message',
@@ -82,30 +35,6 @@ function getBaseProps() {
     };
 }
 
-function getRewriteMenuProps(): RewriteMenuProps {
-    return {
-        isProcessing: false,
-        isMenuOpen: false,
-        setIsMenuOpen: jest.fn(),
-        draftMessage: 'Test message',
-        prompt: '',
-        setPrompt: jest.fn(),
-        selectedAgentId: 'agent1',
-        setSelectedAgentId: jest.fn(),
-        agents: [],
-        originalMessage: '',
-        lastAction: RewriteAction.CUSTOM,
-        onMenuAction: jest.fn(() => () => {}),
-        onCustomPromptKeyDown: jest.fn(),
-        onCancelProcessing: jest.fn(),
-        onUndoMessage: jest.fn(),
-        onRegenerateMessage: jest.fn(),
-        customPromptRef: React.createRef<HTMLInputElement>(),
-        openMenu: jest.fn(),
-    };
-}
-
-// Plugin items and Redux state the hover and placement tests share.
 const hoverMeItem = {
     id: 'plugin1',
     pluginId: 'test-plugin',
@@ -113,15 +42,6 @@ const hoverMeItem = {
     icon: <span>{'icon'}</span>,
     text: 'Hover Me',
     sortOrder: 1,
-};
-
-const doSomethingItem = {
-    id: 'plugin2',
-    pluginId: 'test-plugin',
-    action: () => {},
-    icon: <span>{'icon'}</span>,
-    text: 'Do Something',
-    sortOrder: 2,
 };
 
 const stateWithPluginItems = (items: unknown[]) => ({
@@ -138,166 +58,39 @@ const stateWithPluginItems = (items: unknown[]) => ({
 }) as any;
 
 describe('AIActionsMenu', () => {
-    test('should not render when there are no plugin items and rewrite is disabled', () => {
+    test('does not render when there are no plugin items and rewrite is disabled', () => {
         const {container} = renderWithContext(
             <AIActionsMenu
                 {...getBaseProps()}
                 aiRewriteEnabled={false}
             />,
-            {
-                entities: {
-                    general: {config: {}},
-                    preferences: {myPreferences: {}},
-                    users: {currentUserId: 'user1'},
-                },
-                plugins: {
-                    components: {
-                        AIActionMenuItem: [],
-                    },
-                },
-            } as any,
+            stateWithPluginItems([]),
         );
         expect(container.innerHTML).toBe('');
     });
 
-    test('should render menu with rewrite item when rewrite is enabled', () => {
-        renderWithContext(
-            <AIActionsMenu
-                {...getBaseProps()}
-                aiRewriteEnabled={true}
-                rewriteMenuProps={getRewriteMenuProps()}
-            />,
-            {
-                entities: {
-                    general: {config: {}},
-                    preferences: {myPreferences: {}},
-                    users: {currentUserId: 'user1'},
-                },
-                plugins: {
-                    components: {
-                        AIActionMenuItem: [],
-                    },
-                },
-            } as any,
-        );
-
-        expect(screen.getByText('Rewrite')).toBeInTheDocument();
-    });
-
-    test('should render plugin items from Redux store', () => {
-        const MockPluginComponent = () => <div data-testid='plugin-component'>{'Plugin Content'}</div>;
-
-        renderWithContext(
-            <AIActionsMenu
-                {...getBaseProps()}
-                aiRewriteEnabled={false}
-            />,
-            {
-                entities: {
-                    general: {config: {}},
-                    preferences: {myPreferences: {}},
-                    users: {currentUserId: 'user1'},
-                },
-                plugins: {
-                    components: {
-                        AIActionMenuItem: [
-                            {
-                                id: 'plugin1',
-                                pluginId: 'test-plugin',
-                                component: MockPluginComponent,
-                                icon: <span>{'icon'}</span>,
-                                text: 'Test Action',
-                                sortOrder: 1,
-                            },
-                        ],
-                    },
-                },
-            } as any,
-        );
-        expect(screen.getByText('Test Action')).toBeInTheDocument();
-    });
-
-    test('should render plugin items sorted by sortOrder', () => {
-        const MockComponent1 = () => <div>{'First'}</div>;
-        const MockComponent2 = () => <div>{'Second'}</div>;
-
-        renderWithContext(
-            <AIActionsMenu
-                {...getBaseProps()}
-                aiRewriteEnabled={false}
-            />,
-            {
-                entities: {
-                    general: {config: {}},
-                    preferences: {myPreferences: {}},
-                    users: {currentUserId: 'user1'},
-                },
-                plugins: {
-                    components: {
-                        AIActionMenuItem: [
-                            {
-                                id: 'plugin2',
-                                pluginId: 'test-plugin',
-                                component: MockComponent2,
-                                icon: <span>{'icon2'}</span>,
-                                text: 'Second Action',
-                                sortOrder: 20,
-                            },
-                            {
-                                id: 'plugin1',
-                                pluginId: 'test-plugin',
-                                component: MockComponent1,
-                                icon: <span>{'icon1'}</span>,
-                                text: 'First Action',
-                                sortOrder: 10,
-                            },
-                        ],
-                    },
-                },
-            } as any,
-        );
-        const items = screen.getAllByRole('menuitem');
-        expect(items[0]).toHaveTextContent('First Action');
-        expect(items[1]).toHaveTextContent('Second Action');
-    });
-
-    test('should render plugin items and rewrite together, with no separator between them', () => {
-        const MockComponent = () => <div>{'Plugin'}</div>;
+    test('closes the AI Actions menu when Rewrite is chosen, then invokes onOpenRewrite', async () => {
+        const onOpenRewrite = jest.fn();
 
         renderWithContext(
             <AIActionsMenu
                 {...getBaseProps()}
                 aiRewriteEnabled={true}
-                rewriteMenuProps={getRewriteMenuProps()}
+                onOpenRewrite={onOpenRewrite}
             />,
-            {
-                entities: {
-                    general: {config: {}},
-                    preferences: {myPreferences: {}},
-                    users: {currentUserId: 'user1'},
-                },
-                plugins: {
-                    components: {
-                        AIActionMenuItem: [
-                            {
-                                id: 'plugin1',
-                                pluginId: 'test-plugin',
-                                component: MockComponent,
-                                icon: <span>{'icon'}</span>,
-                                text: 'Plugin Action',
-                                sortOrder: 1,
-                            },
-                        ],
-                    },
-                },
-            } as any,
+            stateWithPluginItems([]),
         );
-        expect(screen.queryByRole('separator')).not.toBeInTheDocument();
-        expect(screen.getByText('Plugin Action')).toBeInTheDocument();
-        expect(screen.getByText('Rewrite')).toBeInTheDocument();
+
+        await userEvent.click(screen.getByRole('button', {name: 'AI Actions'}));
+        await userEvent.click(await screen.findByRole('menuitem', {name: 'Rewrite'}));
+
+        await waitFor(() => {
+            expect(screen.queryByRole('menu', {name: 'AI Actions'})).not.toBeInTheDocument();
+            expect(onOpenRewrite).toHaveBeenCalledTimes(1);
+        });
     });
 
-    test('should call action with correct props when action item is clicked', () => {
+    test('renders plugin items sorted by sortOrder and invokes action items on click', async () => {
         const mockAction = jest.fn();
         const baseProps = getBaseProps();
 
@@ -306,88 +99,46 @@ describe('AIActionsMenu', () => {
                 {...baseProps}
                 aiRewriteEnabled={false}
             />,
-            {
-                entities: {
-                    general: {config: {}},
-                    preferences: {myPreferences: {}},
-                    users: {currentUserId: 'user1'},
+            stateWithPluginItems([
+                {
+                    id: 'plugin2',
+                    pluginId: 'test-plugin',
+                    action: mockAction,
+                    icon: <span>{'icon2'}</span>,
+                    text: 'Second Action',
+                    sortOrder: 20,
                 },
-                plugins: {
-                    components: {
-                        AIActionMenuItem: [
-                            {
-                                id: 'action1',
-                                pluginId: 'test-plugin',
-                                action: mockAction,
-                                icon: <span>{'icon'}</span>,
-                                text: 'Quick Action',
-                                sortOrder: 1,
-                            },
-                        ],
-                    },
+                {
+                    id: 'plugin1',
+                    pluginId: 'test-plugin',
+                    component: () => <div>{'First'}</div>,
+                    icon: <span>{'icon1'}</span>,
+                    text: 'First Action',
+                    sortOrder: 10,
                 },
-            } as any,
+            ]),
         );
 
-        fireEvent.click(screen.getByText('Quick Action'));
+        await userEvent.click(screen.getByRole('button', {name: 'AI Actions'}));
+        const items = await screen.findAllByRole('menuitem');
+        expect(items[0]).toHaveTextContent('First Action');
+        expect(items[0]).toHaveAttribute('aria-haspopup', 'true');
+        expect(items[1]).toHaveTextContent('Second Action');
+        expect(items[1]).not.toHaveAttribute('aria-haspopup');
 
-        expect(mockAction).toHaveBeenCalledTimes(1);
-        expect(mockAction).toHaveBeenCalledWith({
-            draft: baseProps.draft,
-            getSelectedText: baseProps.getSelectedText,
-            updateText: baseProps.updateText,
-            channelId: baseProps.channelId,
-            isRHS: baseProps.isRHS,
+        await userEvent.click(items[1]);
+        await waitFor(() => {
+            expect(mockAction).toHaveBeenCalledWith({
+                draft: baseProps.draft,
+                getSelectedText: baseProps.getSelectedText,
+                updateText: baseProps.updateText,
+                channelId: baseProps.channelId,
+                isRHS: baseProps.isRHS,
+            });
         });
     });
 
-    test('should render chevron for component items but not for action items', () => {
-        const MockComponent = () => <div>{'Plugin'}</div>;
-
-        renderWithContext(
-            <AIActionsMenu
-                {...getBaseProps()}
-                aiRewriteEnabled={false}
-            />,
-            {
-                entities: {
-                    general: {config: {}},
-                    preferences: {myPreferences: {}},
-                    users: {currentUserId: 'user1'},
-                },
-                plugins: {
-                    components: {
-                        AIActionMenuItem: [
-                            {
-                                id: 'submenu1',
-                                pluginId: 'test-plugin',
-                                component: MockComponent,
-                                icon: <span>{'icon1'}</span>,
-                                text: 'Submenu Item',
-                                sortOrder: 1,
-                            },
-                            {
-                                id: 'action1',
-                                pluginId: 'test-plugin',
-                                action: jest.fn(),
-                                icon: <span>{'icon2'}</span>,
-                                text: 'Action Item',
-                                sortOrder: 2,
-                            },
-                        ],
-                    },
-                },
-            } as any,
-        );
-
-        const submenuItem = screen.getByText('Submenu Item').closest('li')!;
-        const actionItem = screen.getByText('Action Item').closest('li')!;
-
-        expect(submenuItem).toHaveAttribute('aria-haspopup', 'true');
-        expect(actionItem).not.toHaveAttribute('aria-haspopup');
-    });
-
-    test('should render plugin component in submenu on hover with correct props including isRHS', () => {
+    test('renders plugin component in submenu on hover with isRHS prop', async () => {
         let receivedProps: any = null;
         const MockPluginComponent = (props: any) => {
             receivedProps = props;
@@ -400,95 +151,70 @@ describe('AIActionsMenu', () => {
                 isRHS={true}
                 aiRewriteEnabled={false}
             />,
-            {
-                entities: {
-                    general: {config: {}},
-                    preferences: {myPreferences: {}},
-                    users: {currentUserId: 'user1'},
+            stateWithPluginItems([
+                {
+                    ...hoverMeItem,
+                    component: MockPluginComponent,
                 },
-                plugins: {
-                    components: {
-                        AIActionMenuItem: [
-                            {
-                                id: 'plugin1',
-                                pluginId: 'test-plugin',
-                                component: MockPluginComponent,
-                                icon: <span>{'icon'}</span>,
-                                text: 'Hover Me',
-                                sortOrder: 1,
-                            },
-                        ],
-                    },
-                },
-            } as any,
+            ]),
         );
 
-        fireEvent.mouseEnter(screen.getByText('Hover Me').closest('li')!);
+        await userEvent.click(screen.getByRole('button', {name: 'AI Actions'}));
+        fireEvent.mouseEnter(await screen.findByRole('menuitem', {name: /Hover Me/}));
 
-        expect(screen.getByTestId('plugin-submenu')).toBeInTheDocument();
-        expect(receivedProps).not.toBeNull();
+        expect(await screen.findByTestId('plugin-submenu')).toBeInTheDocument();
         expect(receivedProps.isRHS).toBe(true);
         expect(receivedProps.channelId).toBe('channel1');
-        expect(receivedProps.draft).toBeDefined();
-        expect(receivedProps.getSelectedText).toBeDefined();
-        expect(receivedProps.updateText).toBeDefined();
     });
 
-    test('opens rewrite from a click instead of a hover submenu', () => {
-        const openMenu = jest.fn();
+    test('embedded mode opens rewrite with null anchor on click instead of hover', async () => {
+        const onOpenRewrite = jest.fn();
 
         renderWithContext(
-            <AIActionsMenu
-                {...getBaseProps()}
-                embedded={true}
-                aiRewriteEnabled={true}
-                rewriteMenuProps={{
-                    ...getRewriteMenuProps(),
-                    openMenu,
-                }}
-            />,
-            stateWithPluginItems([hoverMeItem, doSomethingItem]),
+            <Menu.Container
+                menuButton={{id: 'plus-btn', children: '+'}}
+                menu={{id: 'plus-menu', 'aria-label': 'Message options'}}
+            >
+                <AIActionsMenu
+                    {...getBaseProps()}
+                    embedded={true}
+                    aiRewriteEnabled={true}
+                    onOpenRewrite={onOpenRewrite}
+                />
+            </Menu.Container>,
+            stateWithPluginItems([hoverMeItem]),
         );
 
-        fireEvent.mouseEnter(screen.getByText('Hover Me').closest('li')!);
-        expect(openMenu).not.toHaveBeenCalled();
+        await userEvent.click(screen.getByRole('button', {name: '+'}));
+        const rewriteItem = await screen.findByRole('menuitem', {name: 'Rewrite'});
+        fireEvent.mouseEnter(rewriteItem);
+        expect(onOpenRewrite).not.toHaveBeenCalled();
 
-        fireEvent.mouseEnter(screen.getByText('Rewrite').closest('li')!);
-        expect(openMenu).not.toHaveBeenCalled();
-        expect(screen.queryByTestId('rewrite-submenu')).not.toBeInTheDocument();
-
-        fireEvent.click(screen.getByText('Rewrite').closest('li')!);
-        expect(openMenu).toHaveBeenCalledWith(null);
+        await userEvent.click(rewriteItem);
+        await waitFor(() => {
+            expect(onOpenRewrite).toHaveBeenCalledWith(null);
+        });
     });
 
     testPluginComponentErrorHandling((pluginComponent) => {
         renderWithContext(
-            <AIActionsMenu
-                {...getBaseProps()}
-                aiRewriteEnabled={false}
-            />,
-            {
-                entities: {
-                    general: {config: {}},
-                    preferences: {myPreferences: {}},
-                    users: {currentUserId: 'user1'},
+            <ul role='menu'>
+                <AIActionsMenu
+                    {...getBaseProps()}
+                    embedded={true}
+                    aiRewriteEnabled={false}
+                />
+            </ul>,
+            stateWithPluginItems([
+                {
+                    ...pluginComponent,
+                    icon: <span>{'icon'}</span>,
+                    text: 'Hover Me',
+                    sortOrder: 1,
                 },
-                plugins: {
-                    components: {
-                        AIActionMenuItem: [
-                            {
-                                ...pluginComponent,
-                                icon: <span>{'icon'}</span>,
-                                text: 'Hover Me',
-                                sortOrder: 1,
-                            },
-                        ],
-                    },
-                },
-            } as any,
+            ]),
         );
 
-        // The plugin component is only rendered once its submenu is opened by hovering the menu item.
         fireEvent.mouseEnter(screen.getByText('Hover Me').closest('li')!);
     });
 });

@@ -110,16 +110,9 @@ export default class MessagePriority {
     }
 
     async closePriorityMenu() {
-        // Escape inside the priority list closes that panel. The + menu stays open
-        // behind it, and its backdrop would cover Send, so close that next.
         if (await this.priorityMenu.isVisible()) {
             await this.priorityMenu.press('Escape');
             await expect(this.priorityMenu).not.toBeVisible();
-        }
-        const parentMenu = this.container.page().getByRole('menu', {name: 'Message options'});
-        if (await parentMenu.isVisible()) {
-            await parentMenu.press('Escape');
-            await expect(parentMenu).not.toBeVisible();
         }
     }
 

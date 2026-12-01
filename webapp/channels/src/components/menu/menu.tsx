@@ -60,6 +60,8 @@ type MenuButtonProps = {
     'aria-label'?: string;
     'aria-describedby'?: string;
     'aria-invalid'?: boolean;
+    'aria-hidden'?: boolean;
+    tabIndex?: number;
     disabled?: boolean;
     class?: string;
     as?: 'button' | 'div' | ComponentType<MenuButtonComponentProps>;
@@ -171,7 +173,8 @@ function getHoverMenuContainer() {
 const defaultTransformOrigin = {vertical: 'top', horizontal: 'left'} as PopoverOrigin;
 
 interface Props {
-    menuButton: MenuButtonProps;
+    menuButton?: MenuButtonProps;
+    anchorEl?: HTMLElement | null;
     menuButtonTooltip?: MenuButtonTooltipProps;
     menuHeader?: ReactNode;
     menuFooter?: ReactNode;
@@ -222,6 +225,7 @@ export function Menu(props: Props) {
 
     // State (not ref) so MUI's anchorEl reacts when the button mounts.
     const [menuButton, setMenuButton] = useState<HTMLElement | null>(null);
+    const mobileModalOpenedRef = useRef(false);
 
     // Mirror the controlled prop into internal state on transition.
     // undefined → no sync; release of control keeps the current state.
@@ -310,6 +314,7 @@ export function Menu(props: Props) {
     }, []);
 
     function handleMenuModalClose(modalId: MenuProps['id']) {
+        mobileModalOpenedRef.current = false;
         dispatch(closeModal(modalId));
         setIsMenuOpen(false);
     }
@@ -364,6 +369,26 @@ export function Menu(props: Props) {
         }
     }
 
+    function openMenuModal() {
+        dispatch(
+            openModal<MenuModalProps>({
+                modalId: props.menu.id,
+                dialogType: MenuModal,
+                dialogProps: {
+                    menuButtonId: props.menuButton?.id ?? '',
+                    menuId: props.menu.id,
+                    menuAriaLabel: props.menu?.['aria-label'] ?? '',
+                    className: props.menu.className,
+                    onModalClose: handleMenuModalClose,
+                    children: props.children,
+                    onKeyDown: props.menu.onKeyDown,
+                    menuHeader: props.menuHeader,
+                    menuFooter: props.menuFooter,
+                },
+            }),
+        );
+    }
+
     function handleMenuButtonClick(event: MouseEvent | KeyboardEvent) {
         // Check before preventDefault so Enter/Space on a descendant remove
         // button can still fire the native button activation.
@@ -380,23 +405,7 @@ export function Menu(props: Props) {
         setHoverSession(false);
 
         if (isMobileView) {
-            dispatch(
-                openModal<MenuModalProps>({
-                    modalId: props.menu.id,
-                    dialogType: MenuModal,
-                    dialogProps: {
-                        menuButtonId: props.menuButton.id,
-                        menuId: props.menu.id,
-                        menuAriaLabel: props.menu?.['aria-label'] ?? '',
-                        className: props.menu.className,
-                        onModalClose: handleMenuModalClose,
-                        children: props.children,
-                        onKeyDown: props.menu.onKeyDown,
-                        menuHeader: props.menuHeader,
-                        menuFooter: props.menuFooter,
-                    },
-                }),
-            );
+            openMenuModal();
         } else if (props.menu.allowTriggerInteraction) {
             setIsMenuOpen((open) => !open);
         } else {
@@ -419,9 +428,12 @@ export function Menu(props: Props) {
 
     // We construct the menu button so we can set onClick correctly here to support both web and mobile view
     function renderMenuButton() {
-        const MenuButtonComponent = props.menuButton?.as ?? 'button';
+        if (!props.menuButton) {
+            return null;
+        }
+        const MenuButtonComponent = props.menuButton.as ?? 'button';
         const isDivTrigger = MenuButtonComponent === 'div';
-        const isDisabled = props.menuButton?.disabled ?? false;
+        const isDisabled = props.menuButton.disabled ?? false;
         let divTabIndex: number | undefined;
         if (isDivTrigger) {
             divTabIndex = isDisabled ? -1 : 0;
@@ -444,7 +456,8 @@ export function Menu(props: Props) {
                 disabled={isDivTrigger ? undefined : isDisabled}
                 aria-disabled={isDivTrigger ? isDisabled : undefined}
                 role={isDivTrigger ? 'button' : undefined}
-                tabIndex={divTabIndex}
+                tabIndex={props.menuButton.tabIndex ?? divTabIndex}
+                aria-hidden={props.menuButton['aria-hidden']}
                 aria-label={props.menuButton?.['aria-label']}
                 aria-describedby={props.menuButton?.['aria-describedby']}
                 aria-invalid={props.menuButton?.['aria-invalid']}
@@ -482,9 +495,24 @@ export function Menu(props: Props) {
         }
     }, [isMenuOpen]);
 
+    // For button-less externally controlled menus, mirror open state to MenuModal on mobile.
+    useEffect(() => {
+        if (!isMobileView || props.menuButton) {
+            return;
+        }
+        if (isMenuOpen && !mobileModalOpenedRef.current) {
+            mobileModalOpenedRef.current = true;
+            openMenuModal();
+        } else if (!isMenuOpen && mobileModalOpenedRef.current) {
+            mobileModalOpenedRef.current = false;
+            dispatch(closeModal(props.menu.id));
+        }
+    }, [isMobileView, isMenuOpen]);
+
     const providerValue = useMenuContextValue(closeMenu, isMenuOpen);
     const pointerEventsPassThrough = Boolean(props.menu.hideBackdrop || props.menu.allowTriggerInteraction || openedByHover);
     const paperStyle = pointerEventsPassThrough ? {pointerEvents: 'auto' as const} : undefined;
+    const effectiveAnchor = props.anchorEl ?? menuButton;
 
     if (isMobileView) {
         // In mobile view, the menu is rendered as a modal
@@ -495,14 +523,14 @@ export function Menu(props: Props) {
         <CompassDesignProvider theme={theme}>
             {renderMenuButton()}
             <MenuContext.Provider value={providerValue}>
-                {/* Wait for the anchor; gate on menuButton only so MUI's
+                {/* Wait for the anchor; gate on effectiveAnchor only so MUI's
                     open/close transitions still run. */}
-                {menuButton && (
+                {effectiveAnchor && (
                     <MuiPopover
 
                         // A new popover when a click takes over a hover-opened menu (see hoverSession).
                         key={hoverSession ? 'hover' : 'click'}
-                        anchorEl={menuButton}
+                        anchorEl={effectiveAnchor}
                         container={hoverSession ? getHoverMenuContainer : props.menu.container}
                         open={isMenuOpen}
                         onClose={handleMenuClose}

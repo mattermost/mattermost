@@ -17,8 +17,6 @@ import type {GlobalState} from 'types/store';
 import type {PostDraft} from 'types/store/draft';
 import type {AIActionMenuItemComponent} from 'types/store/plugins';
 
-import type {RewriteMenuProps} from './rewrite_menu';
-
 const AIActionsMenuTrigger = Menu.createMenuIconButtonTrigger({size: 'small'});
 
 interface AIActionsMenuProps {
@@ -27,7 +25,7 @@ interface AIActionsMenuProps {
     updateText: (message: string) => void;
     channelId: string;
     isRHS: boolean;
-    rewriteMenuProps?: RewriteMenuProps;
+    onOpenRewrite?: (anchor: HTMLElement | null) => void;
     aiRewriteEnabled?: boolean;
 
     // Render the rows inside the composer + menu instead of a separate button.
@@ -40,7 +38,7 @@ const AIActionsMenu = ({
     updateText,
     channelId,
     isRHS,
-    rewriteMenuProps,
+    onOpenRewrite,
     aiRewriteEnabled,
     embedded = false,
 }: AIActionsMenuProps): JSX.Element | null => {
@@ -57,14 +55,14 @@ const AIActionsMenu = ({
         return items;
     }, [pluginItems]);
 
-    const hasItems = sortedItems.length > 0 || (aiRewriteEnabled && Boolean(rewriteMenuProps));
+    const hasItems = sortedItems.length > 0 || (aiRewriteEnabled && Boolean(onOpenRewrite));
 
     const openRewrite = useCallback(() => {
-        if (!rewriteMenuProps) {
+        if (!onOpenRewrite) {
             return;
         }
-        rewriteMenuProps.openMenu(embedded ? null : standaloneAnchorRef.current);
-    }, [embedded, rewriteMenuProps]);
+        onOpenRewrite(embedded ? null : standaloneAnchorRef.current);
+    }, [embedded, onOpenRewrite]);
 
     const handleActionClick = useCallback((action: NonNullable<AIActionMenuItemComponent['action']>) => {
         return () => {
@@ -115,7 +113,7 @@ const AIActionsMenu = ({
             }
             return null;
         }),
-        aiRewriteEnabled && rewriteMenuProps && (
+        aiRewriteEnabled && onOpenRewrite && (
             <Menu.Item
                 key='ai-action-rewrite'
                 id='ai-action-rewrite'

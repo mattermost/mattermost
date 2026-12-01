@@ -1,8 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import MuiMenuList from '@mui/material/MenuList';
-import MuiPopover from '@mui/material/Popover';
 import React, {useCallback, useState, memo, useMemo, useEffect} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
@@ -17,9 +15,8 @@ import {getTheme} from 'mattermost-redux/selectors/entities/preferences';
 
 import CompassDesignProvider from 'components/compass_design_provider';
 import * as Menu from 'components/menu';
-import {MenuContext, useMenuContextValue} from 'components/menu/menu_context';
 
-import Constants, {A11yClassNames} from 'utils/constants';
+import Constants from 'utils/constants';
 import * as Keyboard from 'utils/keyboard';
 
 import {Header, MenuItem, StyledCheckIcon, ToggleItem, StandardIcon, ImportantIcon, UrgentIcon, AcknowledgementIcon, PersistentNotificationsIcon, Footer} from './post_priority_picker_item';
@@ -237,8 +234,6 @@ function PostPriorityPicker({
             </Footer>
         </div>, [handleApply, handleClose, handleFooterButtonAction, postAcknowledgementsEnabled]);
 
-    const popoverMenuContext = useMenuContextValue(handleClose, popoverOpen);
-
     useEffect(() => {
         if ((presentation === 'button' && pickerOpen) || (presentation === 'popover' && popoverOpen)) {
             setPriority(settings?.priority || '');
@@ -250,51 +245,24 @@ function PostPriorityPicker({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [pickerOpen, popoverOpen, presentation]);
 
-    if (presentation === 'popover') {
-        if (!popoverOpen || !popoverAnchor) {
-            return null;
-        }
-
-        return (
-            <CompassDesignProvider theme={theme}>
-                <MuiPopover
-                    open={popoverOpen}
-                    anchorEl={popoverAnchor}
-                    anchorOrigin={{vertical: 'top', horizontal: 'left'}}
-                    transformOrigin={{vertical: 'bottom', horizontal: 'left'}}
-                    className={`${A11yClassNames.POPUP} menu_menuStyled`}
-                    onClose={handleClose}
-                >
-                    <MenuContext.Provider value={popoverMenuContext}>
-                        <div className='PostPriorityPicker'>
-                            <div>
-                                <Header className='modal-title'>
-                                    <FormattedMessage
-                                        id='post_priority.picker.header'
-                                        defaultMessage='Message priority'
-                                    />
-                                </Header>
-                                <Menu.Separator/>
-                            </div>
-                            <MuiMenuList
-                                id='post.priority.dropdown'
-                                aria-label={messagePriority}
-                                sx={{py: 0}}
-                            >
-                                {menuItems}
-                                {menuCheckboxItems}
-                            </MuiMenuList>
-                            {footer}
-                        </div>
-                    </MenuContext.Provider>
-                </MuiPopover>
-            </CompassDesignProvider>
-        );
+    const isPopover = presentation === 'popover';
+    if (isPopover && !popoverAnchor) {
+        return null;
     }
+
+    const handleMenuToggle = (open: boolean) => {
+        if (isPopover) {
+            if (!open && popoverOpen) {
+                handleClose();
+            }
+            return;
+        }
+        setPickerOpen(open);
+    };
 
     return (<CompassDesignProvider theme={theme}>
         <Menu.Container
-            menuButton={{
+            menuButton={isPopover ? undefined : {
                 id: 'messagePriority',
                 as: PostPriorityMenuTrigger,
                 class: 'control',
@@ -302,14 +270,15 @@ function PostPriorityPicker({
                 'aria-label': messagePriority,
                 children: <Icon glyph={<AlertCircleOutlineIcon/>}/>,
             }}
+            anchorEl={isPopover ? popoverAnchor : undefined}
             menu={{
                 id: 'post.priority.dropdown',
                 'aria-label': messagePriority,
                 width: 'max-content',
-                onToggle: setPickerOpen,
-                isMenuOpen: pickerOpen,
+                onToggle: handleMenuToggle,
+                isMenuOpen: isPopover ? popoverOpen : pickerOpen,
             }}
-            menuButtonTooltip={{
+            menuButtonTooltip={isPopover ? undefined : {
                 text: messagePriority,
             }}
             menuHeader={

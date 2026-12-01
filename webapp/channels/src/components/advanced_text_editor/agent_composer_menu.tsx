@@ -26,17 +26,18 @@ import type {FileUploadMethodAction} from 'types/store/plugins';
 
 import AIActionsMenu from './ai_actions_menu';
 
-const COMPOSER_PLUS_MENU_ID = 'agent-composer-menu';
-
 const AgentComposerMenuTrigger = Menu.createMenuIconButtonTrigger({
     size: 'small',
     className: 'agent-composer-menu-button',
 });
 
 type Props = {
+    buttonId: string;
+    menuId: string;
     disabled?: boolean;
     canAttach: boolean;
     attachDisabled: boolean;
+    attachBlockedReason?: string;
     onAttach: () => void;
 
     // Upload sources plugins register. They sit under Attach files and are
@@ -153,6 +154,7 @@ const hideFormattingLabel = (
 );
 
 type ImmediateMenuRowProps = FirstMenuItemProps & {
+    menuId: string;
     labels: ReactElement<any>;
     icon: ReactNode;
     disabled?: boolean;
@@ -160,7 +162,7 @@ type ImmediateMenuRowProps = FirstMenuItemProps & {
 };
 
 // Runs in the click gesture (required by Safari for file dialogs) and closes the menu.
-const ImmediateMenuRow = ({labels, icon, disabled, onSelect, ...otherProps}: ImmediateMenuRowProps) => {
+const ImmediateMenuRow = ({menuId, labels, icon, disabled, onSelect, ...otherProps}: ImmediateMenuRowProps) => {
     const menu = useContext(MenuContext);
     const dispatch = useDispatch();
 
@@ -174,7 +176,7 @@ const ImmediateMenuRow = ({labels, icon, disabled, onSelect, ...otherProps}: Imm
                 if (menu.close) {
                     menu.close();
                 } else {
-                    dispatch(closeModal(COMPOSER_PLUS_MENU_ID));
+                    dispatch(closeModal(menuId));
                 }
             }}
             disabled={disabled}
@@ -188,9 +190,12 @@ const ImmediateMenuRow = ({labels, icon, disabled, onSelect, ...otherProps}: Imm
  * emoji, message priority, burn-on-read, skills, and rewrite join while the formatting bar is hidden.
  */
 const AgentComposerMenu = ({
+    buttonId,
+    menuId,
     disabled = false,
     canAttach,
     attachDisabled,
+    attachBlockedReason,
     onAttach,
     pluginUploadMethods,
     onPluginUploadMethod,
@@ -221,7 +226,7 @@ const AgentComposerMenu = ({
     return (
         <Menu.Container
             menuButton={{
-                id: 'agentComposerMenuButton',
+                id: buttonId,
                 dataTestId: 'agent-composer-menu-button',
                 as: AgentComposerMenuTrigger,
                 'aria-label': label,
@@ -230,7 +235,7 @@ const AgentComposerMenu = ({
             }}
             menuButtonTooltip={{text: label}}
             menu={{
-                id: COMPOSER_PLUS_MENU_ID,
+                id: menuId,
                 'aria-label': label,
                 onToggle: handleToggle,
             }}
@@ -239,7 +244,8 @@ const AgentComposerMenu = ({
         >
             {canAttach && (
                 <ImmediateMenuRow
-                    labels={attachLabel}
+                    menuId={menuId}
+                    labels={withReason(attachLabel, attachBlockedReason)}
                     icon={<PaperclipIcon size={18}/>}
                     disabled={attachDisabled}
                     onSelect={onAttach}
@@ -248,6 +254,7 @@ const AgentComposerMenu = ({
             {canAttach && !attachDisabled && onPluginUploadMethod && pluginUploadMethods?.map((method) => (
                 <ImmediateMenuRow
                     key={`${method.pluginId}_${method.id}_upload`}
+                    menuId={menuId}
                     labels={<span>{method.text}</span>}
                     icon={method.icon}
                     onSelect={() => onPluginUploadMethod(method.action)}
@@ -272,7 +279,6 @@ const AgentComposerMenu = ({
             {priority && (
                 <Menu.Item
                     id='messagePriority'
-                    aria-haspopup='menu'
                     labels={priorityLabel}
                     leadingElement={<AlertCircleOutlineIcon size={18}/>}
                     disabled={priority.disabled}

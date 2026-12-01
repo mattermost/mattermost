@@ -1,7 +1,5 @@
 // Channel send uses the IconButton corner, so the split arrow and the schedule
 // chevron share that shape.
-// Agent send adds --round: a 32px square, same corner. The schedule split is
-// hidden there.
 .splitSendButton {
     display: flex;
     overflow: hidden;

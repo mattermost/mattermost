@@ -2296,6 +2296,58 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             await userEvent.click(screen.getByRole('button', {name: 'preview'}));
             expect(screen.getByRole('button', {name: /burn-on-read/i})).toBeDisabled();
         });
+
+        it('omits Attach files in edit mode when the user lacks EDIT_FILE_ATTACHMENT', async () => {
+            renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                    isInEditMode={true}
+                />,
+                mergeObjects(chromeState, {
+                    entities: {
+                        roles: {
+                            roles: {
+                                channel_user: {
+                                    permissions: [Permissions.CREATE_POST],
+                                },
+                            },
+                        },
+                    },
+                }),
+            );
+
+            await openMenu();
+            expect(screen.queryByRole('menuitem', {name: /Attach files/})).not.toBeInTheDocument();
+        });
+
+        it('shows the policy denial reason on Attach files when uploads are restricted by policy', async () => {
+            renderWithContext(
+                <AdvancedTextEditor {...baseProps}/>,
+                mergeObjects(chromeState, {
+                    entities: {
+                        general: {
+                            config: {
+                                FeatureFlagPermissionPolicies: 'true',
+                            },
+                        },
+                        renderPermissions: {
+                            byResource: {
+                                channel: {
+                                    [channelId]: {
+                                        upload_file_attachment: {allowed: false, evaluated: true, generation: 1},
+                                    },
+                                },
+                            },
+                        },
+                    },
+                }),
+            );
+
+            await openMenu();
+            const attach = screen.getByRole('menuitem', {name: /Attach files/});
+            expect(attach).toHaveAttribute('aria-disabled', 'true');
+            expect(within(attach).getByText('File uploads are restricted in this channel')).toBeInTheDocument();
+        });
     });
 
     describe('staged post attributes', () => {

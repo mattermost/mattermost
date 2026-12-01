@@ -33,7 +33,7 @@ function Harness({plusAnchor}: {plusAnchor: HTMLElement | null}) {
             >
                 {'Open from menu'}
             </button>
-            {picker.emojiPickerPortal}
+            {picker.emojiPicker}
         </>
     );
 }

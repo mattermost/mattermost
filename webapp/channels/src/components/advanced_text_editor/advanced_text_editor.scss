@@ -1,17 +1,12 @@
 @use 'utils/variables';
 
 // The composer box on a phone runs edge to edge, with square corners and no side
-// borders, and with no bottom border when `$drop-bottom-border` is set. It sits at the
-// bottom of the screen, so its shadow lifts it upward instead of falling below it.
-@mixin phone-composer-box($drop-bottom-border: false) {
+// borders. It sits at the bottom of the screen, so its shadow lifts upward.
+@mixin phone-composer-box {
     border-radius: 0;
     border-right: none;
     border-left: none;
     box-shadow: 0 -4px 6px 0 rgba(0, 0, 0, 0.06);
-
-    @if $drop-bottom-border {
-        border-bottom: none;
-    }
 
     &:focus-visible,
     &:focus-within,
@@ -20,10 +15,6 @@
     &:hover {
         border-right: none;
         border-left: none;
-
-        @if $drop-bottom-border {
-            border-bottom: none;
-        }
     }
 
     &:focus-visible,

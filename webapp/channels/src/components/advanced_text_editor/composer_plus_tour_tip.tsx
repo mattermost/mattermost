@@ -3,11 +3,9 @@
 
 import React, {useCallback, useState} from 'react';
 import {FormattedMessage} from 'react-intl';
-import {useDispatch, useSelector} from 'react-redux';
 
 import {TourTip, useMeasurePunchouts} from '@mattermost/components';
 
-import {savePreferences} from 'mattermost-redux/actions/preferences';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/common';
 import {getInt} from 'mattermost-redux/selectors/entities/preferences';
 
@@ -49,25 +47,15 @@ const nextBtn = (
 );
 
 type Props = {
+    anchorId: string;
     formattingBarOpen: boolean;
+    onDismiss: () => void;
 };
 
-const ComposerPlusTourTip = ({formattingBarOpen}: Props) => {
-    const dispatch = useDispatch();
-    const currentUserId = useSelector(getCurrentUserId);
+const ComposerPlusTourTip = ({anchorId, formattingBarOpen, onDismiss}: Props) => {
     const [showTourTip, setShowTourTip] = useState(false);
 
-    const overlayPunchOut = useMeasurePunchouts(['agentComposerMenuButton'], []);
-
-    const markSeen = useCallback(() => {
-        dispatch(savePreferences(currentUserId, [{
-            user_id: currentUserId,
-            category: COMPOSER_PLUS_TOUR_TIP_PREFERENCE,
-            name: currentUserId,
-            value: '1',
-        }]));
-        setShowTourTip(false);
-    }, [currentUserId, dispatch]);
+    const overlayPunchOut = useMeasurePunchouts([anchorId], [anchorId]);
 
     const handleOpen = useCallback((e: React.MouseEvent) => {
         e.preventDefault();
@@ -78,8 +66,9 @@ const ComposerPlusTourTip = ({formattingBarOpen}: Props) => {
     const handleDismiss = useCallback((e: React.MouseEvent) => {
         e.preventDefault();
         e.stopPropagation();
-        markSeen();
-    }, [markSeen]);
+        setShowTourTip(false);
+        onDismiss();
+    }, [onDismiss]);
 
     return (
         <div data-testid='composer-plus-tour'>

@@ -5,7 +5,7 @@ import React from 'react';
 
 import {PostPriority} from '@mattermost/types/posts';
 
-import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
+import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 
 import PostPriorityPicker from './post_priority_picker';
 
@@ -41,9 +41,11 @@ describe('PostPriorityPicker popover presentation', () => {
 
             await userEvent.click(screen.getByText('Important'));
 
-            expect(onApply).toHaveBeenCalledWith(expect.objectContaining({
-                priority: PostPriority.IMPORTANT,
-            }));
+            await waitFor(() => {
+                expect(onApply).toHaveBeenCalledWith(expect.objectContaining({
+                    priority: PostPriority.IMPORTANT,
+                }));
+            });
         } finally {
             anchor.remove();
         }

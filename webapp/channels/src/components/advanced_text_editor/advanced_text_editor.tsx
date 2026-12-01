@@ -87,6 +87,7 @@ import Footer from './footer';
 import FormattingBar from './formatting_bar';
 import {FormattingBarSpacer} from './formatting_bar/formatting_bar';
 import type {FormattingBarHandle} from './formatting_bar/formatting_bar';
+import LinkPopover from './formatting_bar/link_popover';
 import MessageWithMentionsFooter from './message_with_mentions_footer';
 import OutOfOfficeWarning from './out_of_office_warning';
 import SendButton from './send_button';
@@ -137,18 +138,27 @@ export type Props = {
 // those buttons sit on the row under it.
 const PLUS_ROW_CLEARANCE = 46;
 
-let measureContext: CanvasRenderingContext2D | null | undefined;
-
-function measureSingleLineWidth(text: string, fontSource: Element): number {
-    if (measureContext === undefined) {
-        measureContext = document.createElement('canvas').getContext('2d');
+function measureWysiwygUsesFullWidth(body: HTMLElement, roomBesideButtons: number): boolean {
+    if (roomBesideButtons <= 0) {
+        return false;
     }
-    if (!measureContext) {
-        return 0;
+    const editor = body.querySelector<HTMLElement>('.ProseMirror');
+    if (!editor) {
+        return false;
     }
-    const style = window.getComputedStyle(fontSource);
-    measureContext.font = style.font || `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-    return measureContext.measureText(text).width;
+    if (editor.children.length > 1) {
+        return true;
+    }
+    const firstBlock = editor.firstElementChild ?? editor;
+    const range = document.createRange();
+    range.selectNodeContents(firstBlock);
+    if (range.getClientRects().length > 1) {
+        return true;
+    }
+    const rect = range.getBoundingClientRect();
+    const style = window.getComputedStyle(editor);
+    const horizontalPadding = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+    return (rect.width + horizontalPadding) >= roomBesideButtons;
 }
 
 const AdvancedTextEditor = ({
@@ -281,7 +291,10 @@ const AdvancedTextEditor = ({
     }, [currentUserId, dispatch]);
 
     const [plusButtonWrapper, setPlusButtonWrapper] = useState<HTMLDivElement | null>(null);
-    const attributesPickerId = `postAttributesButton-${useId()}`;
+    const instanceId = useId();
+    const plusButtonId = `agentComposerMenuButton-${instanceId}`;
+    const plusMenuId = `agent-composer-menu-${instanceId}`;
+    const attributesPickerId = `postAttributesButton-${instanceId}`;
     const editorActionsRef = useRef<HTMLDivElement>(null);
     const editorBodyRef = useRef<HTMLDivElement>(null);
     const textboxRef = useRef<TextboxClass>(null);
@@ -302,6 +315,7 @@ const AdvancedTextEditor = ({
     const [isMessageLong, setIsMessageLong] = useState(false);
     const [renderScrollbar, setRenderScrollbar] = useState(false);
     const [keepEditorInFocus, setKeepEditorInFocus] = useState(false);
+    const [linkPopoverOpen, setLinkPopoverOpen] = useState(false);
     const stagedAttributes = useStagedPostAttributes();
     const clearStagedAttributes = stagedAttributes.clear;
 
@@ -415,7 +429,11 @@ const AdvancedTextEditor = ({
                 return;
             }
             if (mode === 'link') {
-                formattingBarRef.current?.openLinkPopover();
+                if (formattingBarRef.current) {
+                    formattingBarRef.current.openLinkPopover();
+                } else {
+                    setLinkPopoverOpen(true);
+                }
                 return;
             }
             applyWysiwygFormatting(editor, mode);
@@ -462,11 +480,11 @@ const AdvancedTextEditor = ({
     const pluginItems = usePluginItems(draft, textboxRef, handleDraftChange);
     const focusTextbox = useTextboxFocus(textboxRef, channelId, isRHS, canPost, wysiwygRef);
     const {
-        rewriteMenuProps,
+        openRewriteMenu,
         rewritePopover,
         isProcessing: rewriteIsProcessing,
     } = useRewrite(draft, handleDraftChange, textboxRef, focusTextbox, setServerError, plusButtonWrapper);
-    const hasAIActionsMenu = (aiActionMenuItems?.length ?? 0) > 0 || (aiRewriteEnabled && Boolean(rewriteMenuProps));
+    const hasAIActionsMenu = (aiActionMenuItems?.length ?? 0) > 0 || aiRewriteEnabled;
     const composerLocked = Boolean(readOnlyChannel || (!enableSharedChannelsDMs && isDMOrGMRemote));
     const isDisabled = composerLocked || rewriteIsProcessing;
 
@@ -489,6 +507,7 @@ const AdvancedTextEditor = ({
         fileUploadJSX,
         openFileDialog,
         uploadDisabledByPolicy,
+        editAttachmentsDisabled,
         runPluginUploadMethod,
     } = useUploadFiles(
         draft,
@@ -509,8 +528,8 @@ const AdvancedTextEditor = ({
     }, []);
 
     const {
+        emojiButton,
         emojiPicker,
-        emojiPickerPortal,
         enableEmojiPicker,
         toggleEmojiPicker,
         openEmojiPickerFromMenu,
@@ -760,8 +779,12 @@ const AdvancedTextEditor = ({
     }, [handleDraftChange]);
 
     const message = draft?.message ?? '';
+    const lastMeasuredWidthRef = useRef<number | undefined>(undefined);
 
     const handleWidthChange = useCallback((width?: number) => {
+        if (typeof width === 'number') {
+            lastMeasuredWidthRef.current = width;
+        }
         const body = editorBodyRef.current;
         const actions = editorActionsRef.current;
         if (!body || !actions) {
@@ -779,13 +802,19 @@ const AdvancedTextEditor = ({
         }
 
         const roomBesideButtons = body.offsetWidth - actions.offsetWidth - (showPlus ? PLUS_ROW_CLEARANCE : 0);
-        const measured = typeof width === 'number' ? width : measureSingleLineWidth(message, body.querySelector('.ProseMirror') ?? body);
-        setIsMessageLong(measured >= roomBesideButtons);
-    }, [hasDraftMessage, message, showPlus]);
+        if (wysiwygEnabled) {
+            setIsMessageLong(measureWysiwygUsesFullWidth(body, roomBesideButtons));
+            return;
+        }
+        const measured = typeof width === 'number' ? width : lastMeasuredWidthRef.current;
+        if (typeof measured === 'number') {
+            setIsMessageLong(measured >= roomBesideButtons);
+        }
+    }, [hasDraftMessage, message, showPlus, wysiwygEnabled]);
 
-    // AutosizeTextarea drives handleWidthChange for plain text; WysiwygEditor has no width callback.
     useEffect(() => {
         if (!hasDraftMessage) {
+            lastMeasuredWidthRef.current = undefined;
             setIsMessageLong(false);
             return;
         }
@@ -793,6 +822,18 @@ const AdvancedTextEditor = ({
             handleWidthChange();
         }
     }, [hasDraftMessage, message, wysiwygEnabled, handleWidthChange]);
+
+    useEffect(() => {
+        const body = editorBodyRef.current;
+        if (!body || typeof ResizeObserver === 'undefined') {
+            return undefined;
+        }
+        const observer = new ResizeObserver(() => {
+            handleWidthChange();
+        });
+        observer.observe(body);
+        return () => observer.disconnect();
+    }, [handleWidthChange]);
 
     const prefillMessage = useCallback((message: string) => {
         handleDraftChange({
@@ -825,10 +866,11 @@ const AdvancedTextEditor = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [selectedPostFocussedAt]);
 
-    // Remove show preview when we switch channels or posts
+    // Remove show preview and shortcut-opened link popover when we switch channels or posts
     useEffect(() => {
         setShowPreview(false);
         setServerError(null);
+        setLinkPopoverOpen(false);
     }, [channelId, rootId]);
 
     // Attribute values are composer state, not part of the draft, so
@@ -956,6 +998,7 @@ const AdvancedTextEditor = ({
     });
 
     const ariaLabel = loginSuccessfulLabel ? `${loginSuccessfulLabel} ${ariaLabelMessageInput}` : ariaLabelMessageInput;
+    const linkPopoverEditor = linkPopoverOpen ? wysiwygRef.current?.getEditor() ?? null : null;
 
     // Emoji, message priority, burn-on-read, and AI actions sit in the
     // formatting bar while it is open, and fall back to the + menu while it is
@@ -969,11 +1012,11 @@ const AdvancedTextEditor = ({
 
         return [
             ...controls,
-            emojiPicker ? <Fragment key='composer-emoji'>{emojiPicker}</Fragment> : null,
+            emojiButton ? <Fragment key='composer-emoji'>{emojiButton}</Fragment> : null,
             isInEditMode ? null : priorityAdditionalControl,
             isInEditMode ? null : burnOnReadAdditionalControl,
         ].filter(Boolean);
-    }, [burnOnReadAdditionalControl, controlsInToolbar, emojiPicker, isInEditMode, pluginItems, priorityAdditionalControl]);
+    }, [burnOnReadAdditionalControl, controlsInToolbar, emojiButton, isInEditMode, pluginItems, priorityAdditionalControl]);
 
     const aiActionsProps = useMemo(() => {
         if (!hasAIActionsMenu) {
@@ -986,10 +1029,10 @@ const AdvancedTextEditor = ({
             updateText,
             channelId,
             isRHS: location === Locations.RHS_COMMENT,
-            rewriteMenuProps,
+            onOpenRewrite: openRewriteMenu,
             aiRewriteEnabled,
         };
-    }, [aiRewriteEnabled, channelId, draft, getSelectedText, hasAIActionsMenu, location, rewriteMenuProps, updateText]);
+    }, [aiRewriteEnabled, channelId, draft, getSelectedText, hasAIActionsMenu, location, openRewriteMenu, updateText]);
 
     const aiActionsMenu = useMemo(() => {
         if (!controlsInToolbar || !aiActionsProps) {
@@ -1115,6 +1158,11 @@ const AdvancedTextEditor = ({
         onOpen: () => openMenu(attributesPickerId),
     } : null), [showAttributes, addAttributesBlockedReason, attributesPickerId]);
 
+    const attachBlockedReason = uploadDisabledByPolicy ? formatMessage({
+        id: 'file_upload.disabled_by_policy',
+        defaultMessage: 'File uploads are restricted in this channel',
+    }) : undefined;
+
     const plusButton = showPlusButton && (
         <div
             ref={setPlusButtonWrapper}
@@ -1122,12 +1170,19 @@ const AdvancedTextEditor = ({
             data-testid='composer-plus'
         >
             {showComposerPlusTour && (
-                <ComposerPlusTourTip formattingBarOpen={showFormattingBar}/>
+                <ComposerPlusTourTip
+                    anchorId={plusButtonId}
+                    formattingBarOpen={showFormattingBar}
+                    onDismiss={dismissComposerPlusTour}
+                />
             )}
             <AgentComposerMenu
+                buttonId={plusButtonId}
+                menuId={plusMenuId}
                 disabled={rewriteIsProcessing}
-                canAttach={canUploadFiles}
+                canAttach={canUploadFiles && !editAttachmentsDisabled}
                 attachDisabled={uploadDisabledByPolicy}
+                attachBlockedReason={attachBlockedReason}
                 onAttach={openFileDialog}
                 pluginUploadMethods={pluginUploadMethods}
                 onPluginUploadMethod={runPluginUploadMethod}
@@ -1263,7 +1318,7 @@ const AdvancedTextEditor = ({
                         ) : formattingBar}
                         {fileInput}
                         {plusButton}
-                        {showPlus && !showFormattingBar && emojiPickerPortal}
+                        {emojiPicker}
                         {sendActions}
                     </div>
                     {showSendTutorialTip && (
@@ -1299,6 +1354,12 @@ const AdvancedTextEditor = ({
                 aria-live='assertive'
                 className='sr-only'
             />
+            {linkPopoverEditor && !linkPopoverEditor.isDestroyed && (
+                <LinkPopover
+                    editor={linkPopoverEditor}
+                    onClose={() => setLinkPopoverOpen(false)}
+                />
+            )}
         </form>
     );
 };

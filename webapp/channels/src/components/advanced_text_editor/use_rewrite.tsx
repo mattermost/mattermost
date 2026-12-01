@@ -195,7 +195,6 @@ const useRewrite = (
     const rewriteMenuProps = useMemo(() => ({
         isProcessing,
         isMenuOpen,
-        setIsMenuOpen,
         draftMessage: draft.message,
         prompt,
         setPrompt,
@@ -214,7 +213,6 @@ const useRewrite = (
     }), [
         isProcessing,
         isMenuOpen,
-        setIsMenuOpen,
         draft.message,
         prompt,
         setPrompt,
@@ -242,6 +240,7 @@ const useRewrite = (
     );
 
     return {
+        openRewriteMenu: openMenu,
         rewriteMenuProps,
         rewritePopover,
         isProcessing,

@@ -374,6 +374,7 @@ export default function PostAttributesFieldPicker({fields, onSelect, id = 'postA
             as: IconTrigger,
             class: hidden ? 'control PostAttributesFieldPicker__trigger--hidden' : 'control',
             'aria-label': trigger.label,
+            ...(hidden ? {tabIndex: -1, 'aria-hidden': true} : {}),
             children: trigger.icon,
         };
     } else if (compact) {

@@ -206,10 +206,10 @@ describe('Verify Accessibility Support in different input fields', () => {
 
             // # Attach, emoji, priority, burn-on-read, and formatting are rows in the + menu.
             // # The old formatting toggle is not in this tab order.
-            cy.get('#agentComposerMenuButton').focus();
+            cy.findByTestId('agent-composer-menu-button').focus();
 
             // * Verify if the focus is on the + button
-            cy.get('#agentComposerMenuButton').should('be.focused').and('have.attr', 'aria-label', 'Message options').tab();
+            cy.findByTestId('agent-composer-menu-button').should('be.focused').and('have.attr', 'aria-label', 'Message options').tab();
         });
 
         // * Verify if the focus is on the help link
@@ -254,10 +254,10 @@ describe('Verify Accessibility Support in different input fields', () => {
 
             // # Close the overflow popover. Attach, emoji, burn-on-read, and formatting are rows in the + menu.
             cy.get('#HiddenControlsButtonRHS_COMMENT').focus().type('{esc}');
-            cy.get('#agentComposerMenuButton').focus();
+            cy.findByTestId('agent-composer-menu-button').focus();
 
             // * Verify if the focus is on the + button
-            cy.get('#agentComposerMenuButton').should('be.focused').and('have.attr', 'aria-label', 'Message options').tab();
+            cy.findByTestId('agent-composer-menu-button').should('be.focused').and('have.attr', 'aria-label', 'Message options').tab();
 
             // * Verify if the focus is on the Reply button
             cy.findByTestId('SendMessageButton').should('be.focused');

@@ -218,6 +218,7 @@ const useUploadFiles = (
         fileUploadJSX,
         openFileDialog,
         uploadDisabledByPolicy: !uploadAllowedByPolicy,
+        editAttachmentsDisabled: Boolean(editAttachmentsDisabled),
         runPluginUploadMethod,
     };
 };
