@@ -9576,3 +9576,199 @@ func TestPatchChannelManagedCategory(t *testing.T) {
 		assert.False(t, exists, "managed category should be cleared")
 	})
 }
+
+func hcConvertGMSetup(t *testing.T) (*TestHelper, *model.Channel, *model.User) {
+	th := Setup(t).InitBasic(t)
+	user3 := th.CreateUser(t)
+	th.LinkUserToTeam(t, user3, th.BasicTeam)
+
+	gm, _, err := th.Client.CreateGroupChannel(context.Background(), []string{th.BasicUser.Id, th.BasicUser2.Id, user3.Id})
+	require.NoError(t, err)
+	require.Equal(t, model.ChannelTypeGroup, gm.Type)
+	return th, gm, user3
+}
+
+func hcConvertGMPost(t *testing.T, client *model.Client4, urlChannelID string, body any) (*http.Response, error) {
+	var data string
+	if s, ok := body.(string); ok {
+		data = s
+	} else {
+		b, err := json.Marshal(body)
+		require.NoError(t, err)
+		data = string(b)
+	}
+	return client.DoAPIPost(context.Background(), "/channels/"+urlChannelID+"/convert_to_channel", data)
+}
+
+func hcAssertStatus(t *testing.T, resp *http.Response, err error, status int) {
+	t.Helper()
+	require.Error(t, err)
+	require.NotNil(t, resp)
+	require.Equal(t, status, resp.StatusCode)
+}
+
+func hcAssertStillGM(t *testing.T, th *TestHelper, id string) {
+	t.Helper()
+	stored, appErr := th.App.GetChannel(th.Context, id)
+	require.Nil(t, appErr)
+	require.Equal(t, model.ChannelTypeGroup, stored.Type)
+}
+
+func TestHC_ConvertGroupMessageToChannelSuccess(t *testing.T) {
+	mainHelper.Parallel(t)
+	th, gm, _ := hcConvertGMSetup(t)
+
+	name := GenerateTestChannelName()
+	resp, err := hcConvertGMPost(t, th.Client, gm.Id, &model.GroupMessageConversionRequestBody{
+		ChannelID:   gm.Id,
+		TeamID:      th.BasicTeam.Id,
+		Name:        name,
+		DisplayName: "Converted GM",
+	})
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	defer resp.Body.Close()
+
+	var updated model.Channel
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&updated))
+	require.Equal(t, gm.Id, updated.Id)
+	require.Equal(t, model.ChannelTypePrivate, updated.Type)
+	require.Equal(t, th.BasicTeam.Id, updated.TeamId)
+	require.Equal(t, name, updated.Name)
+	require.Equal(t, "Converted GM", updated.DisplayName)
+
+	stored, appErr := th.App.GetChannel(th.Context, gm.Id)
+	require.Nil(t, appErr)
+	require.Equal(t, model.ChannelTypePrivate, stored.Type)
+	require.Equal(t, th.BasicTeam.Id, stored.TeamId)
+
+	member, appErr := th.App.GetChannelMember(th.Context, gm.Id, th.BasicUser.Id)
+	require.Nil(t, appErr)
+	require.True(t, member.SchemeAdmin)
+}
+
+func TestHC_ConvertGroupMessageToChannelBadBody(t *testing.T) {
+	mainHelper.Parallel(t)
+	th, gm, _ := hcConvertGMSetup(t)
+
+	resp, err := hcConvertGMPost(t, th.Client, gm.Id, "not json")
+	hcAssertStatus(t, resp, err, http.StatusBadRequest)
+
+	resp, err = hcConvertGMPost(t, th.Client, gm.Id, "null")
+	hcAssertStatus(t, resp, err, http.StatusBadRequest)
+
+	hcAssertStillGM(t, th, gm.Id)
+}
+
+func TestHC_ConvertGroupMessageToChannelChannelIdMismatch(t *testing.T) {
+	mainHelper.Parallel(t)
+	th, gm, _ := hcConvertGMSetup(t)
+
+	resp, err := hcConvertGMPost(t, th.Client, gm.Id, &model.GroupMessageConversionRequestBody{
+		ChannelID:   model.NewId(),
+		TeamID:      th.BasicTeam.Id,
+		Name:        GenerateTestChannelName(),
+		DisplayName: "Mismatch",
+	})
+	hcAssertStatus(t, resp, err, http.StatusBadRequest)
+	hcAssertStillGM(t, th, gm.Id)
+}
+
+func TestHC_ConvertGroupMessageToChannelNoTeamPermission(t *testing.T) {
+	mainHelper.Parallel(t)
+	th, gm, _ := hcConvertGMSetup(t)
+
+	resp, err := hcConvertGMPost(t, th.Client, gm.Id, &model.GroupMessageConversionRequestBody{
+		ChannelID:   gm.Id,
+		TeamID:      model.NewId(),
+		Name:        GenerateTestChannelName(),
+		DisplayName: "No Perm",
+	})
+	hcAssertStatus(t, resp, err, http.StatusForbidden)
+	hcAssertStillGM(t, th, gm.Id)
+}
+
+func TestHC_ConvertGroupMessageToChannelGuestForbidden(t *testing.T) {
+	mainHelper.Parallel(t)
+	th, gm, _ := hcConvertGMSetup(t)
+
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.GuestAccountsSettings.Enable = true })
+	appErr := th.App.DemoteUserToGuest(th.Context, th.BasicUser)
+	require.Nil(t, appErr)
+	resp, err := hcConvertGMPost(t, th.Client, gm.Id, &model.GroupMessageConversionRequestBody{
+		ChannelID:   gm.Id,
+		TeamID:      th.BasicTeam.Id,
+		Name:        GenerateTestChannelName(),
+		DisplayName: "Guest",
+	})
+	hcAssertStatus(t, resp, err, http.StatusForbidden)
+	hcAssertStillGM(t, th, gm.Id)
+}
+
+func TestHC_ConvertGroupMessageToChannelUnauthenticated(t *testing.T) {
+	mainHelper.Parallel(t)
+	th, gm, _ := hcConvertGMSetup(t)
+
+	anon := th.CreateClient()
+	resp, err := hcConvertGMPost(t, anon, gm.Id, &model.GroupMessageConversionRequestBody{
+		ChannelID: gm.Id,
+		TeamID:    th.BasicTeam.Id,
+		Name:      GenerateTestChannelName(),
+	})
+	hcAssertStatus(t, resp, err, http.StatusUnauthorized)
+}
+
+func TestHC_ConvertGroupMessageToChannelNotMember(t *testing.T) {
+	mainHelper.Parallel(t)
+	th, gm, _ := hcConvertGMSetup(t)
+
+	outsider := th.CreateUser(t)
+	th.LinkUserToTeam(t, outsider, th.BasicTeam)
+	outsiderClient := th.CreateClient()
+	_, _, err := outsiderClient.Login(context.Background(), outsider.Email, outsider.Password)
+	require.NoError(t, err)
+
+	resp, err := hcConvertGMPost(t, outsiderClient, gm.Id, &model.GroupMessageConversionRequestBody{
+		ChannelID:   gm.Id,
+		TeamID:      th.BasicTeam.Id,
+		Name:        GenerateTestChannelName(),
+		DisplayName: "Outsider",
+	})
+	require.Error(t, err)
+	require.NotNil(t, resp)
+	require.GreaterOrEqual(t, resp.StatusCode, 400)
+	hcAssertStillGM(t, th, gm.Id)
+}
+
+func TestHC_ConvertGroupMessageToChannelNotGroupChannel(t *testing.T) {
+	mainHelper.Parallel(t)
+	th, _, _ := hcConvertGMSetup(t)
+
+	resp, err := hcConvertGMPost(t, th.Client, th.BasicChannel.Id, &model.GroupMessageConversionRequestBody{
+		ChannelID:   th.BasicChannel.Id,
+		TeamID:      th.BasicTeam.Id,
+		Name:        GenerateTestChannelName(),
+		DisplayName: "Not GM",
+	})
+	require.Error(t, err)
+	require.NotNil(t, resp)
+	require.GreaterOrEqual(t, resp.StatusCode, 400)
+
+	stored, appErr := th.App.GetChannel(th.Context, th.BasicChannel.Id)
+	require.Nil(t, appErr)
+	require.Equal(t, model.ChannelTypeOpen, stored.Type)
+}
+
+func TestHC_ConvertGroupMessageToChannelInvalidName(t *testing.T) {
+	mainHelper.Parallel(t)
+	th, gm, _ := hcConvertGMSetup(t)
+
+	resp, err := hcConvertGMPost(t, th.Client, gm.Id, &model.GroupMessageConversionRequestBody{
+		ChannelID:   gm.Id,
+		TeamID:      th.BasicTeam.Id,
+		Name:        "Invalid Name!",
+		DisplayName: "Bad",
+	})
+	hcAssertStatus(t, resp, err, http.StatusBadRequest)
+	hcAssertStillGM(t, th, gm.Id)
+}
