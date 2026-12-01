@@ -183,3 +183,125 @@ func TestHC_RecapCreatePropagatesAppErrors(t *testing.T) {
 
 	assert.Empty(t, listRecapsForClient(t, th))
 }
+
+func createRecapViaAPI(t *testing.T, th *TestHelper) model.Recap {
+	t.Helper()
+	status, data := doRecapCreate(t, th, `{"title":"Regen","agent_id":"agent1","channel_ids":["`+th.BasicChannel.Id+`"]}`)
+	require.Equal(t, http.StatusCreated, status)
+	var recap model.Recap
+	require.NoError(t, json.Unmarshal([]byte(data), &recap))
+	return recap
+}
+
+func doRecapRegenerate(t *testing.T, th *TestHelper, id string) (int, string) {
+	t.Helper()
+	resp, err := th.Client.DoAPIPost(context.Background(), "/recaps/"+id+"/regenerate", "")
+	if resp != nil {
+		defer resp.Body.Close()
+	}
+	if err != nil {
+		require.NotNil(t, resp)
+		return resp.StatusCode, ""
+	}
+	data, rerr := io.ReadAll(resp.Body)
+	require.NoError(t, rerr)
+	return resp.StatusCode, string(data)
+}
+
+func TestHC_RecapRegenerateResetsStateAndKeepsChannels(t *testing.T) {
+	th := setupRecapCreate(t)
+	recap := createRecapViaAPI(t, th)
+
+	// Simulate a finished, read, viewed recap.
+	recap.Status = model.RecapStatusCompleted
+	recap.ReadAt = 111
+	recap.ViewedAt = 222
+	recap.TotalMessageCount = 9
+	_, err := th.App.Srv().Store().Recap().UpdateRecap(&recap)
+	require.NoError(t, err)
+	require.NoError(t, th.App.Srv().Store().Recap().SaveRecapChannel(&model.RecapChannel{
+		Id: model.NewId(), RecapId: recap.Id, ChannelId: th.BasicChannel.Id, ChannelName: "c", CreateAt: model.GetMillis(),
+	}))
+
+	status, data := doRecapRegenerate(t, th, recap.Id)
+	require.Equal(t, http.StatusOK, status)
+
+	var out model.Recap
+	require.NoError(t, json.Unmarshal([]byte(data), &out))
+	assert.Equal(t, recap.Id, out.Id)
+	assert.Equal(t, th.BasicUser.Id, out.UserId)
+	assert.Equal(t, model.RecapStatusPending, out.Status)
+	assert.Zero(t, out.ReadAt)
+	assert.Zero(t, out.ViewedAt)
+	assert.Zero(t, out.TotalMessageCount)
+
+	stored, appErr := th.App.GetRecap(th.Context, recap.Id)
+	require.Nil(t, appErr)
+	assert.Equal(t, model.RecapStatusPending, stored.Status)
+	assert.Zero(t, stored.ReadAt)
+	assert.Zero(t, stored.ViewedAt)
+	assert.Equal(t, "agent1", stored.BotID)
+
+	// Old channel summaries were deleted.
+	chans, err := th.App.Srv().Store().Recap().GetRecapChannelsByRecapId(recap.Id)
+	require.NoError(t, err)
+	assert.Empty(t, chans)
+}
+
+func TestHC_RecapRegenerateForbiddenForOtherUser(t *testing.T) {
+	th := setupRecapCreate(t)
+	recap := createRecapViaAPI(t, th)
+	recap.Status = model.RecapStatusCompleted
+	recap.ReadAt = 111
+	_, err := th.App.Srv().Store().Recap().UpdateRecap(&recap)
+	require.NoError(t, err)
+
+	th.LoginBasic2(t)
+	status, _ := doRecapRegenerate(t, th, recap.Id)
+	assert.Equal(t, http.StatusForbidden, status)
+
+	stored, appErr := th.App.GetRecap(th.Context, recap.Id)
+	require.Nil(t, appErr)
+	assert.Equal(t, model.RecapStatusCompleted, stored.Status)
+	assert.EqualValues(t, 111, stored.ReadAt)
+}
+
+func TestHC_RecapRegenerateMissingAndInvalidID(t *testing.T) {
+	th := setupRecapCreate(t)
+
+	status, _ := doRecapRegenerate(t, th, model.NewId())
+	assert.Equal(t, http.StatusNotFound, status)
+
+	status, _ = doRecapRegenerate(t, th, "short")
+	assert.Equal(t, http.StatusBadRequest, status)
+}
+
+func TestHC_RecapRegenerateRejectedWhenDisabled(t *testing.T) {
+	th := setupRecapCreate(t)
+	recap := createRecapViaAPI(t, th)
+	setRecapGates(th, true, false)
+
+	status, _ := doRecapRegenerate(t, th, recap.Id)
+	assert.Equal(t, http.StatusNotImplemented, status)
+}
+
+func TestHC_RecapRegeneratePropagatesDailyLimitError(t *testing.T) {
+	th := setupRecapCreate(t)
+	recap := createRecapViaAPI(t, th)
+	recap.Status = model.RecapStatusCompleted
+	recap.ReadAt = 111
+	_, err := th.App.Srv().Store().Recap().UpdateRecap(&recap)
+	require.NoError(t, err)
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.AIRecapSettings.DefaultLimits.MaxRecapsPerDay = model.NewPointer(1)
+	})
+
+	status, _ := doRecapRegenerate(t, th, recap.Id)
+	assert.Equal(t, http.StatusBadRequest, status)
+
+	stored, appErr := th.App.GetRecap(th.Context, recap.Id)
+	require.Nil(t, appErr)
+	assert.Equal(t, model.RecapStatusCompleted, stored.Status)
+	assert.EqualValues(t, 111, stored.ReadAt)
+}
