@@ -84,7 +84,7 @@
     "react-is": "19.3.1",
     "react-overlays": "5.2.1",
     "react-redux": "9.3.1",
-    "react-router-dom": "5.3.4",
+    "react-router-dom": "7.18.7",
     "react-select": "5.10.2",
     "react-transition-group": "4.4.5",
     "react-virtualized-auto-sizer": "1.0.26",
