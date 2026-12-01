@@ -6,14 +6,19 @@ package api4
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
 )
 
 func setRecapGates(th *TestHelper, flag, setting bool) {
@@ -650,4 +655,217 @@ func TestHC_RecapMarkViewedRejectedWhenDisabled(t *testing.T) {
 	stored, appErr := th.App.GetRecap(th.Context, recap.Id)
 	require.Nil(t, appErr)
 	assert.Zero(t, stored.ViewedAt)
+}
+
+func doRecapLimitStatus(t *testing.T, th *TestHelper) (int, model.RecapLimitStatus) {
+	t.Helper()
+	resp, err := th.Client.DoAPIGet(context.Background(), "/recaps/limit_status", "")
+	if resp != nil {
+		defer resp.Body.Close()
+	}
+	var out model.RecapLimitStatus
+	if err != nil {
+		require.NotNil(t, resp)
+		return resp.StatusCode, out
+	}
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&out))
+	return resp.StatusCode, out
+}
+
+func TestHC_RecapLimitStatusReportsLimitsAndDailyUsage(t *testing.T) {
+	th := setupRecapCreate(t)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.AIRecapSettings.DefaultLimits.MaxRecapsPerDay = model.NewPointer(7)
+	})
+
+	status, out := doRecapLimitStatus(t, th)
+	require.Equal(t, http.StatusOK, status)
+	assert.Equal(t, 7, out.Daily.Limit)
+	assert.Equal(t, 7, out.EffectiveLimits.MaxRecapsPerDay)
+	assert.Equal(t, 0, out.Daily.Used)
+	assert.False(t, out.Cooldown.IsActive)
+	assert.Greater(t, out.Daily.ResetAt, model.GetMillis())
+
+	createRecapViaAPI(t, th)
+	createRecapViaAPI(t, th)
+	skipped := createRecapViaAPI(t, th)
+	setRecapStatus(t, th, skipped, model.RecapStatusSkipped, 0, 0)
+
+	// Another user's recap must not count toward this user's usage.
+	th.LoginBasic2(t)
+	createRecapViaAPI(t, th)
+	th.LoginBasic(t)
+
+	status, out = doRecapLimitStatus(t, th)
+	require.Equal(t, http.StatusOK, status)
+	assert.Equal(t, 2, out.Daily.Used)
+	assert.Equal(t, 7, out.Daily.Limit)
+	assert.False(t, out.Cooldown.IsActive)
+	assert.Zero(t, out.Cooldown.AvailableAt)
+	assert.Zero(t, out.Cooldown.RetryAfterSeconds)
+}
+
+func TestHC_RecapLimitStatusCooldownActiveAfterCompletedManualRecap(t *testing.T) {
+	th := setupRecapCreate(t)
+	recap := createRecapViaAPI(t, th)
+
+	// Pending recaps do not trigger cooldown even when cooldown is configured.
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.AIRecapSettings.DefaultLimits.CooldownMinutes = model.NewPointer(30)
+	})
+	status, out := doRecapLimitStatus(t, th)
+	require.Equal(t, http.StatusOK, status)
+	assert.Equal(t, 30, out.EffectiveLimits.CooldownMinutes)
+	assert.False(t, out.Cooldown.IsActive)
+
+	setRecapStatus(t, th, recap, model.RecapStatusCompleted, 0, 0)
+	stored, appErr := th.App.GetRecap(th.Context, recap.Id)
+	require.Nil(t, appErr)
+
+	status, out = doRecapLimitStatus(t, th)
+	require.Equal(t, http.StatusOK, status)
+	assert.True(t, out.Cooldown.IsActive)
+	assert.Equal(t, stored.CreateAt+30*60*1000, out.Cooldown.AvailableAt)
+	assert.Greater(t, out.Cooldown.RetryAfterSeconds, 30*60-120)
+	assert.LessOrEqual(t, out.Cooldown.RetryAfterSeconds, 30*60)
+	assert.Equal(t, 1, out.Daily.Used)
+
+	// Cooldown disabled -> inactive even with a completed recap.
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.AIRecapSettings.DefaultLimits.CooldownMinutes = model.NewPointer(0)
+	})
+	_, out = doRecapLimitStatus(t, th)
+	assert.False(t, out.Cooldown.IsActive)
+	assert.Zero(t, out.Cooldown.AvailableAt)
+
+	// Cooldown already elapsed -> inactive.
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.AIRecapSettings.DefaultLimits.CooldownMinutes = model.NewPointer(1)
+	})
+	// CreateAt is not updatable, so retire the recent recap and insert an old completed one.
+	setRecapStatus(t, th, *stored, model.RecapStatusFailed, 0, 0)
+	old := *stored
+	old.Id = model.NewId()
+	old.Status = model.RecapStatusCompleted
+	old.CreateAt = model.GetMillis() - 5*60*1000
+	_, err := th.App.Srv().Store().Recap().SaveRecap(&old)
+	require.NoError(t, err)
+	_, out = doRecapLimitStatus(t, th)
+	assert.False(t, out.Cooldown.IsActive)
+	assert.Zero(t, out.Cooldown.RetryAfterSeconds)
+
+	// Another user's completed recap does not put this user in cooldown.
+	th.LoginBasic2(t)
+	_, out = doRecapLimitStatus(t, th)
+	assert.False(t, out.Cooldown.IsActive)
+	assert.Equal(t, 0, out.Daily.Used)
+}
+
+func TestHC_RecapLimitStatusRejectedWhenDisabled(t *testing.T) {
+	th := setupRecapCreate(t)
+	setRecapGates(th, true, false)
+	status, out := doRecapLimitStatus(t, th)
+	assert.Equal(t, http.StatusNotImplemented, status)
+	assert.Zero(t, out.Daily.Limit)
+}
+
+type failingRecapWriter struct {
+	header http.Header
+	writes int
+}
+
+func (f *failingRecapWriter) Header() http.Header { return f.header }
+func (f *failingRecapWriter) WriteHeader(int)     {}
+func (f *failingRecapWriter) Write([]byte) (int, error) {
+	f.writes++
+	return 0, io.ErrClosedPipe
+}
+
+// newRecapWarnCapture returns a logger writing warn-level entries to a file, and a reader for that file.
+func newRecapWarnCapture(t *testing.T) (*mlog.Logger, func() string) {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "recap-warn.log")
+	logger, err := mlog.NewLogger()
+	require.NoError(t, err)
+	require.NoError(t, logger.ConfigureTargets(mlog.LoggerConfiguration{
+		"recapwarn": mlog.TargetCfg{
+			Type:    "file",
+			Format:  "json",
+			Levels:  []mlog.Level{mlog.LvlWarn},
+			Options: json.RawMessage(fmt.Sprintf(`{"filename":%q}`, path)),
+		},
+	}, nil))
+	return logger, func() string {
+		require.NoError(t, logger.Flush())
+		data, rerr := os.ReadFile(path)
+		if os.IsNotExist(rerr) {
+			return ""
+		}
+		require.NoError(t, rerr)
+		return string(data)
+	}
+}
+
+func newRecapLimitContext(th *TestHelper, logger *mlog.Logger) *Context {
+	return &Context{
+		App:        th.App,
+		AppContext: th.Context.WithSession(&model.Session{UserId: th.BasicUser.Id}),
+		Logger:     logger,
+	}
+}
+
+func TestHC_RecapLimitStatusWriteFailureIsLoggedNotReturned(t *testing.T) {
+	th := setupRecapCreate(t)
+	logger, readLog := newRecapWarnCapture(t)
+
+	c := newRecapLimitContext(th, logger)
+	w := &failingRecapWriter{header: http.Header{}}
+	getRecapLimitStatus(c, w, nil)
+
+	assert.Nil(t, c.Err)
+	assert.Equal(t, 1, w.writes)
+	assert.Contains(t, readLog(), "Error writing response")
+}
+
+func TestHC_RecapLimitStatusSuccessWritesJSONWithoutWarning(t *testing.T) {
+	th := setupRecapCreate(t)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.AIRecapSettings.DefaultLimits.MaxRecapsPerDay = model.NewPointer(9)
+	})
+	logger, readLog := newRecapWarnCapture(t)
+
+	c := newRecapLimitContext(th, logger)
+	rec := httptest.NewRecorder()
+	getRecapLimitStatus(c, rec, nil)
+
+	require.Nil(t, c.Err)
+	var out model.RecapLimitStatus
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &out))
+	assert.Equal(t, 9, out.Daily.Limit)
+	assert.Equal(t, 0, out.Daily.Used)
+	assert.NotContains(t, readLog(), "Error writing response")
+}
+
+func TestHC_RecapLimitStatusDisabledErrorComesFromHandlerGate(t *testing.T) {
+	th := setupRecapCreate(t)
+	setRecapGates(th, true, false)
+	logger, _ := newRecapWarnCapture(t)
+
+	c := newRecapLimitContext(th, logger)
+	rec := httptest.NewRecorder()
+	getRecapLimitStatus(c, rec, nil)
+
+	require.NotNil(t, c.Err)
+	assert.Equal(t, http.StatusNotImplemented, c.Err.StatusCode)
+	assert.Equal(t, "requireRecapsEnabled", c.Err.Where)
+	assert.Equal(t, "api.recap.disabled.app_error", c.Err.Id)
+	assert.Zero(t, rec.Body.Len())
+}
+
+func TestHC_RecapLimitStatusRequiresSession(t *testing.T) {
+	th := setupRecapCreate(t)
+	_, err := th.Client.Logout(context.Background())
+	require.NoError(t, err)
+	status, _ := doRecapLimitStatus(t, th)
+	assert.Equal(t, http.StatusUnauthorized, status)
 }
