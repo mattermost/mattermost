@@ -19281,15 +19281,15 @@
   },
   "boards_empty_state.create": {
     "defaultMessage": "Create a board",
-    "description": ""
+    "description": "Primary button in the center panel shown when the user opens the Boards item of the product rail and belongs to no board in the team. It runs the board plugin's own create action, which makes a new board. A verb phrase. \"board\" is the ordinary noun (a channel shown as a board), not the product name Boards. Shown only to users allowed to create public or private channels."
   },
   "boards_empty_state.description": {
     "defaultMessage": "Boards organize work as cards that you can group, filter and assign. Each board has its own members, and every card has a thread for discussing it.",
-    "description": ""
+    "description": "Body text under the heading of the center panel shown when the user opens the Boards item of the product rail and belongs to no board in the team. It explains to end users what boards are. The \"Boards\" that starts the first sentence is the ordinary plural noun (channels shown as boards), capitalized only because it starts the sentence. It is not the product name Boards. A \"card\" is an item on a board, and its \"thread\" is the reply thread used to discuss that card."
   },
   "boards_empty_state.title": {
     "defaultMessage": "Plan and track work with boards",
-    "description": ""
+    "description": "Heading of the center panel shown when the user opens the Boards item of the product rail and belongs to no board in the team. An invitation to end users. \"boards\" is the ordinary plural noun (channels shown as boards), not the product name Boards."
   },
   "bot.add.default_token.expiry": {
     "defaultMessage": "Default token expires",
@@ -24477,7 +24477,7 @@
   },
   "filtered_channels_list.search.board": {
     "defaultMessage": "Search boards",
-    "description": ""
+    "description": "Placeholder of the search input at the top of the Browse Boards modal, which lists boards the user can join. A verb phrase. \"boards\" is the ordinary plural noun (channels shown as boards), not the product name Boards. Board version of filtered_channels_list.search."
   },
   "filtered_channels_list.search.label": {
     "defaultMessage": "Search Channels",
@@ -24485,7 +24485,7 @@
   },
   "filtered_channels_list.search.label.board": {
     "defaultMessage": "Search Boards",
-    "description": ""
+    "description": "Accessibility label (aria-label) for the search input in the Browse Boards modal. A verb phrase that is capitalized like a title, but \"Boards\" is the ordinary plural noun (channels shown as boards), not the product name Boards. Translate it as a common noun. Board version of filtered_channels_list.search.label."
   },
   "filtered_user_list.countTotal": {
     "defaultMessage": "{count, number} {count, plural, one {member} other {members}} of {total, number} total",
@@ -27777,7 +27777,7 @@
   },
   "more_channels.channel_type_filter.board": {
     "defaultMessage": "Board type filter",
-    "description": ""
+    "description": "Accessibility label (aria-label) for the board-type filter dropdown in the Browse Boards modal. The dropdown limits the list to all, public, private or archived boards. \"board\" is the ordinary noun (a channel shown as a board), not the product name Boards."
   },
   "more_channels.channel_type_filter.filter_type_set": {
     "defaultMessage": "Channel type filter set to {filterType}",
@@ -27785,7 +27785,7 @@
   },
   "more_channels.channel_type_filter.filter_type_set.board": {
     "defaultMessage": "Board type filter set to {filterType}",
-    "description": ""
+    "description": "Screen-reader-only announcement in the Browse Boards modal when the board-type filter changes. {filterType} is the selected filter's internal value, which is inserted unlocalized in English: All, Public, Private, Archived, Recommended, Discoverable or MyPendingRequests. \"Board\" is the ordinary noun (a channel shown as a board), not the product name Boards."
   },
   "more_channels.count": {
     "defaultMessage": "{count} Results",
@@ -27805,7 +27805,7 @@
   },
   "more_channels.create.board": {
     "defaultMessage": "Create New Board",
-    "description": ""
+    "description": "Button label, also used as its aria-label, in the Browse Boards modal and in the modal's empty-results state. It runs the board plugin's create action, which makes a new board. A verb phrase in title case. \"Board\" is the ordinary noun (a channel shown as a board), not the product name Boards. Board version of more_channels.create."
   },
   "more_channels.discoverable": {
     "defaultMessage": "Discoverable",
@@ -27861,7 +27861,7 @@
   },
   "more_channels.noArchived.board": {
     "defaultMessage": "No archived boards",
-    "description": ""
+    "description": "Empty-state text in the Browse Boards modal when the Archived filter is selected and there are no archived boards to show. \"boards\" is the ordinary plural noun (channels shown as boards)."
   },
   "more_channels.noChannels": {
     "defaultMessage": "No channels",
@@ -27869,7 +27869,7 @@
   },
   "more_channels.noChannels.board": {
     "defaultMessage": "No boards",
-    "description": ""
+    "description": "Empty-state text in the Browse Boards modal when the All filter is selected and no boards are available to join. \"boards\" is the ordinary plural noun (channels shown as boards)."
   },
   "more_channels.noDiscoverable": {
     "defaultMessage": "No discoverable private channels",
@@ -27889,7 +27889,7 @@
   },
   "more_channels.noPrivate.board": {
     "defaultMessage": "No private boards",
-    "description": ""
+    "description": "Empty-state text in the Browse Boards modal when the Private filter is selected and there are no private boards to show. \"boards\" is the ordinary plural noun (channels shown as boards)."
   },
   "more_channels.noPublic": {
     "defaultMessage": "No public channels",
@@ -27897,7 +27897,7 @@
   },
   "more_channels.noPublic.board": {
     "defaultMessage": "No public boards",
-    "description": ""
+    "description": "Empty-state text in the Browse Boards modal when the Public filter is selected and there are no public boards to show. \"boards\" is the ordinary plural noun (channels shown as boards)."
   },
   "more_channels.noRecommended": {
     "defaultMessage": "No recommended channels",
@@ -27929,7 +27929,7 @@
   },
   "more_channels.show_all_channels.board": {
     "defaultMessage": "Board Type: All",
-    "description": ""
+    "description": "Label of the board-type dropdown button in the Browse Boards modal while it shows all board types. The text after the colon is the selected filter. \"Board\" is the ordinary noun (a channel shown as a board), not the product name Boards."
   },
   "more_channels.show_archived_channels": {
     "defaultMessage": "Channel Type: Archived",
@@ -27937,7 +27937,7 @@
   },
   "more_channels.show_archived_channels.board": {
     "defaultMessage": "Board Type: Archived",
-    "description": ""
+    "description": "Label of the board-type dropdown button in the Browse Boards modal while it shows only archived boards. The text after the colon is the selected filter. \"Board\" is the ordinary noun (a channel shown as a board), not the product name Boards."
   },
   "more_channels.show_discoverable_channels": {
     "defaultMessage": "Discoverable private channels",
@@ -27953,7 +27953,7 @@
   },
   "more_channels.show_private_channels.board": {
     "defaultMessage": "Board Type: Private",
-    "description": ""
+    "description": "Label of the board-type dropdown button in the Browse Boards modal while it shows only private boards. The text after the colon is the selected filter. \"Board\" is the ordinary noun (a channel shown as a board), not the product name Boards."
   },
   "more_channels.show_public_channels": {
     "defaultMessage": "Channel Type: Public",
@@ -27961,7 +27961,7 @@
   },
   "more_channels.show_public_channels.board": {
     "defaultMessage": "Board Type: Public",
-    "description": ""
+    "description": "Label of the board-type dropdown button in the Browse Boards modal while it shows only public boards. The text after the colon is the selected filter. \"Board\" is the ordinary noun (a channel shown as a board), not the product name Boards."
   },
   "more_channels.show_recommended_channels": {
     "defaultMessage": "Recommended channels",
@@ -27973,7 +27973,7 @@
   },
   "more_channels.title.board": {
     "defaultMessage": "Browse Boards",
-    "description": ""
+    "description": "Title of the modal that lists the boards in the team that the user can join. Users open it from the sidebar while the Boards item of the product rail is selected. A verb phrase capitalized like a title, but \"Boards\" is the ordinary plural noun (channels shown as boards), not the product name Boards. Translate it as a common noun. Board version of more_channels.title."
   },
   "more_channels.view": {
     "defaultMessage": "View",
@@ -32029,7 +32029,7 @@
   },
   "sidebar_left.add_channel_dropdown.browseChannels.board": {
     "defaultMessage": "Browse boards",
-    "description": ""
+    "description": "Menu item in the add button's dropdown at the bottom of the left sidebar while the Boards item of the product rail is selected. It opens the Browse Boards modal. A verb phrase. \"boards\" is the ordinary plural noun (channels shown as boards), not the product name Boards."
   },
   "sidebar_left.add_channel_dropdown.createNewChannel": {
     "defaultMessage": "Create new channel",
@@ -32397,7 +32397,7 @@
   },
   "sidebarLeft.browserOrCreateChannelMenu.browseChannelsMenuItem.primaryLabel.board": {
     "defaultMessage": "Browse boards",
-    "description": ""
+    "description": "Menu item in the + (browse or create) menu in the left sidebar's header while the Boards item of the product rail is selected. It opens the Browse Boards modal. A verb phrase. \"boards\" is the ordinary plural noun (channels shown as boards), not the product name Boards."
   },
   "sidebarLeft.browserOrCreateChannelMenu.createCategoryMenuItem.primaryLabel": {
     "defaultMessage": "Create new category",
@@ -32705,7 +32705,7 @@
   },
   "suggestion.all.board": {
     "defaultMessage": "All board types",
-    "description": ""
+    "description": "Option in the board-type filter dropdown of the Browse Boards modal, also used as its aria-label. It shows boards of every type. \"board\" is the ordinary noun (a channel shown as a board)."
   },
   "suggestion.archive": {
     "defaultMessage": "Archived channels",
@@ -32713,7 +32713,7 @@
   },
   "suggestion.archive.board": {
     "defaultMessage": "Archived boards",
-    "description": ""
+    "description": "Option in the board-type filter dropdown of the Browse Boards modal, also used as its aria-label. It shows only archived boards. \"boards\" is the ordinary plural noun (channels shown as boards)."
   },
   "suggestion.archived_channel": {
     "defaultMessage": "Archived channel",
@@ -32805,7 +32805,7 @@
   },
   "suggestion.private.board": {
     "defaultMessage": "Private boards",
-    "description": ""
+    "description": "Option in the board-type filter dropdown of the Browse Boards modal, also used as its aria-label. It shows only private boards. \"boards\" is the ordinary plural noun (channels shown as boards)."
   },
   "suggestion.public": {
     "defaultMessage": "Public channels",
@@ -32817,7 +32817,7 @@
   },
   "suggestion.public.board": {
     "defaultMessage": "Public boards",
-    "description": ""
+    "description": "Option in the board-type filter dropdown of the Browse Boards modal, also used as its aria-label. It shows only public boards. \"boards\" is the ordinary plural noun (channels shown as boards)."
   },
   "suggestion.recommended": {
     "defaultMessage": "Recommended channels",
