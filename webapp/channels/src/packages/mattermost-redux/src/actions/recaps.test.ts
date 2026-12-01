@@ -551,4 +551,92 @@ describe('Actions.Recaps', () => {
             ]);
         });
     });
+
+    describe('getRecapLimitStatus', () => {
+        const status: any = {limit: 5, used: 2, remaining: 3};
+
+        const run = async (getStateOverride?: () => any) => {
+            const dispatch = jest.fn();
+            const getState = getStateOverride || configureStore().getState;
+            const result: any = await (RecapActions.getRecapLimitStatus() as any)(dispatch, getState);
+            const plainActions = dispatch.mock.calls.
+                map((call) => call[0]).
+                filter((action) => typeof action !== 'function');
+            return {result, dispatch, plainActions};
+        };
+
+        it('GETs the limit_status endpoint and dispatches request, received, success in order', async () => {
+            const scope = nock(Client4.getBaseRoute()).
+                get('/recaps/limit_status').
+                reply(200, status);
+
+            const {result, dispatch, plainActions} = await run();
+
+            expect(scope.isDone()).toBe(true);
+            expect(result.error).toBeUndefined();
+            expect(result.data).toEqual(status);
+            expect(plainActions).toEqual([
+                {type: RecapTypes.GET_RECAP_LIMIT_STATUS_REQUEST},
+                {type: RecapTypes.RECEIVED_RECAP_LIMIT_STATUS, data: status},
+                {type: RecapTypes.GET_RECAP_LIMIT_STATUS_SUCCESS},
+            ]);
+
+            // no logError thunk on success
+            expect(dispatch.mock.calls).toHaveLength(3);
+        });
+
+        it('returns the error, dispatches failure then logError, and no received/success on a server error', async () => {
+            nock(Client4.getBaseRoute()).
+                get('/recaps/limit_status').
+                reply(500, {message: 'boom', status_code: 500});
+
+            const {result, dispatch, plainActions} = await run();
+
+            expect(result.data).toBeUndefined();
+            expect(result.error.message).toBe('boom');
+            expect(plainActions).toHaveLength(2);
+            expect(plainActions[0]).toEqual({type: RecapTypes.GET_RECAP_LIMIT_STATUS_REQUEST});
+            expect(plainActions[1].type).toBe(RecapTypes.GET_RECAP_LIMIT_STATUS_FAILURE);
+            expect(plainActions[1].error).toBe(result.error);
+
+            const calls = dispatch.mock.calls.map((call) => call[0]);
+            expect(calls).toHaveLength(3);
+            expect(typeof calls[2]).toBe('function');
+        });
+
+        it('returns a forbidden error without received/success actions on 403', async () => {
+            nock(Client4.getBaseRoute()).
+                get('/recaps/limit_status').
+                reply(403, {message: 'forbidden', status_code: 403});
+
+            const {result, plainActions} = await run();
+
+            expect(result.data).toBeUndefined();
+            expect(result.error.status_code).toBe(403);
+            expect(plainActions.map((a) => a.type)).toEqual([
+                RecapTypes.GET_RECAP_LIMIT_STATUS_REQUEST,
+                RecapTypes.GET_RECAP_LIMIT_STATUS_FAILURE,
+            ]);
+        });
+
+        it('forces logout on a 401 error', async () => {
+            nock(Client4.getBaseRoute()).
+                get('/recaps/limit_status').
+                reply(401, {message: 'unauthorized', status_code: 401});
+
+            const baseState = configureStore().getState();
+            const getState = () => ({
+                ...baseState,
+                entities: {...baseState.entities, users: {...baseState.entities.users, currentUserId: 'user1'}},
+            });
+            const {result, plainActions} = await run(getState);
+
+            expect(result.error.status_code).toBe(401);
+            expect(plainActions.map((a) => a.type)).toEqual([
+                RecapTypes.GET_RECAP_LIMIT_STATUS_REQUEST,
+                UserTypes.LOGOUT_SUCCESS,
+                RecapTypes.GET_RECAP_LIMIT_STATUS_FAILURE,
+            ]);
+        });
+    });
 });
