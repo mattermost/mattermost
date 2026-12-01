@@ -4675,7 +4675,12 @@ func (a *App) publishPostRevealedEventToAuthor(rctx request.CTX, post *model.Pos
 			mlog.String("user_id", post.UserId),
 			mlog.Err(sanitizeErr),
 		)
+		// The channel lookup returns before the later sanitizers run.
 		removePermalinkMetadataFromPost(authorPost)
+		authorPost = a.sanitizeChannelMentionsForUser(rctx, authorPost, post.UserId, newChannelMentionResolver(a.Srv().Store()))
+		if authorPost.Metadata != nil {
+			a.sanitizeFileAttachmentsForUser(rctx, authorPost, post.UserId)
+		}
 	} else {
 		authorPost = sanitized
 	}
