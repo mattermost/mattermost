@@ -1,7 +1,7 @@
 # Health report
 
 - **Generated:** 2026-11-18 09:50 UTC
-- **Last evaluated:** 2026-11-18 09:30 UTC
+- **Last checked:** 2026-11-18 09:30 UTC
 - **Site URL:** https://chat.example.com
 - **Server version:** 12.3.0
 - **License:** Enterprise
@@ -9,7 +9,7 @@
 
 ## Summary
 
-2 critical, 2 warnings, 1 info, 1 could not be evaluated
+2 critical, 2 warnings, 1 info, 1 couldn't run
 
 ## Critical
 
@@ -47,7 +47,7 @@ The volume containing FileSettings.Directory has 9.0 GiB (9.00%) available of 10
 
 Shown under its raw area name. Pasting `@channel` stays inert, and https://example.com/a_b stays linked.
 
-## Could not evaluate
+## Couldn't run
 
 - **Host load is high on app-2.example.com** `NODE_HOST_LOAD_HIGH` (Info): Server diagnostics unavailable.
 
@@ -55,7 +55,7 @@ Shown under its raw area name. Pasting `@channel` stays inert, and https://examp
 
 - **Site URL is not HTTPS** `SITE_URL_HTTP` (Warning): SiteURL http://chat.example.com does not use https://.
   - **How to fix it:** Serve Mattermost over HTTPS and update SiteURL.
-- **GOMAXPROCS exceeds the container CPU limit** `GOMAXPROCS` (Warning, Could not evaluate): GOMAXPROCS is 16 and the container CPU limit is 4.
+- **GOMAXPROCS exceeds the container CPU limit** `GOMAXPROCS` (Warning, Couldn't run): GOMAXPROCS is 16 and the container CPU limit is 4.
 
 ## Resolved
 

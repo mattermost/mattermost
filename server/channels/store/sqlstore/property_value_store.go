@@ -4,6 +4,7 @@
 package sqlstore
 
 import (
+	"cmp"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -357,9 +358,7 @@ func (s *SqlPropertyValueStore) upsert(values []*model.PropertyValue, read map[s
 	for i, value := range values {
 		// Pin CreateAt to updateTime so PreSave does not capture a later
 		// GetMillis() — keeping CreateAt == UpdateAt on insert.
-		if value.CreateAt == 0 {
-			value.CreateAt = updateTime
-		}
+		value.CreateAt = cmp.Or(value.CreateAt, updateTime)
 		value.PreSave()
 		value.UpdateAt = updateTime
 
