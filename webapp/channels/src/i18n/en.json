@@ -27691,6 +27691,14 @@
     "defaultMessage": "Expires in {time}",
     "description": "Sign in on mobile modal (opened from the account menu on web or desktop), which shows a one-time QR code the user scans with their phone's camera to sign in to the Mattermost mobile app; countdown under the QR code, {time} is minutes:seconds remaining such as 1:05."
   },
+  "mobile_qr_login_modal.device_signed_out": {
+    "defaultMessage": "Device signed out.",
+    "description": "Sign in on mobile modal (opened from the account menu on web or desktop), which shows a one-time QR code the user scans with their phone's camera to sign in to the Mattermost mobile app; confirmation shown after the user signs out the phone that just signed in with the code."
+  },
+  "mobile_qr_login_modal.done": {
+    "defaultMessage": "Done",
+    "description": "Sign in on mobile modal (opened from the account menu on web or desktop), which shows a one-time QR code the user scans with their phone's camera to sign in to the Mattermost mobile app; button in the success state that closes the modal."
+  },
   "mobile_qr_login_modal.error.forbidden": {
     "defaultMessage": "You can't create a sign-in code from this session.",
     "description": "Sign in on mobile modal (opened from the account menu on web or desktop), which shows a one-time QR code the user scans with their phone's camera to sign in to the Mattermost mobile app; error shown when the current session is not allowed to create a code (for example a personal access token or mobile session)."
@@ -27726,6 +27734,18 @@
   "mobile_qr_login_modal.retry": {
     "defaultMessage": "Try again",
     "description": "Sign in on mobile modal (opened from the account menu on web or desktop), which shows a one-time QR code the user scans with their phone's camera to sign in to the Mattermost mobile app; button that retries creating a code after an error."
+  },
+  "mobile_qr_login_modal.sign_out_device": {
+    "defaultMessage": "Not you? Sign out that device",
+    "description": "Sign in on mobile modal (opened from the account menu on web or desktop), which shows a one-time QR code the user scans with their phone's camera to sign in to the Mattermost mobile app; button shown after the code was used to sign in, letting the user sign out the new device if it was not them; the question is a prompt, the action is to end the new mobile session."
+  },
+  "mobile_qr_login_modal.sign_out_device_error": {
+    "defaultMessage": "Couldn't sign out that device. Try again from Profile > Security > View and Log Out of Active Sessions.",
+    "description": "Sign in on mobile modal (opened from the account menu on web or desktop), which shows a one-time QR code the user scans with their phone's camera to sign in to the Mattermost mobile app; error shown when signing out the new device failed; the path names the Profile menu, the Security tab in Settings and the existing 'View and Log Out of Active Sessions' link."
+  },
+  "mobile_qr_login_modal.signed_in": {
+    "defaultMessage": "{variant, select, both {Signed in on {platform} ({os}) just now.} platform {Signed in on {platform} just now.} os {Signed in on {os} just now.} other {Signed in on a mobile device just now.}}",
+    "description": "Sign in on mobile modal (opened from the account menu on web or desktop), which shows a one-time QR code the user scans with their phone's camera to sign in to the Mattermost mobile app; success message shown in place of the QR code after a phone used it to sign in; {variant} is one of both, platform, os or neither depending on which device details are known, {platform} is the device platform such as iPhone or Android, {os} is the operating system version such as iOS 18."
   },
   "mobile_qr_login_modal.title": {
     "defaultMessage": "Sign in on mobile",

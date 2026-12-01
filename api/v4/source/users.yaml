@@ -1885,6 +1885,9 @@
                     description: The time in milliseconds since the epoch when the code expires
                     type: integer
                     format: int64
+                  session_id:
+                    description: The ID of the session that created the code. The `source_session_id` of the resulting `mobile_qr_login_redeemed` WebSocket event is the same ID, so a client can tell whether the event belongs to the code it created.
+                    type: string
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":

@@ -269,6 +269,9 @@ let mockState = {
         rhs: {
             selectedChannelId: 'otherChannel',
         },
+        modals: {
+            modalState: {},
+        },
     },
     websocket: {},
     plugins: {
@@ -308,18 +311,52 @@ describe('handleEvent', () => {
 });
 
 describe('mobile QR login redeemed', () => {
-    test('closes the mobile QR login modal', () => {
+    const redeemedMessage = wsMessage<WebSocketMessages.MobileQRLoginRedeemed>({
+        event: WebSocketEvents.MobileQRLoginRedeemed,
+        data: {
+            source_session_id: 'source_session',
+            session_id: 'new_session',
+            platform: 'iPhone',
+            os: 'iOS 18',
+        },
+    });
+
+    const setModalOpen = (open: boolean) => {
+        mockState.views.modals.modalState = open ? {
+            [ModalIdentifiers.MOBILE_QR_LOGIN]: {open: true, dialogProps: {}, dialogType: () => null},
+        } : {};
+    };
+
+    beforeEach(() => {
         jest.mocked(store.dispatch).mockClear();
+    });
 
-        handleEvent(wsMessage<WebSocketMessages.MobileQRLoginRedeemed>({
-            event: WebSocketEvents.MobileQRLoginRedeemed,
-            data: {source_session_id: 'session1'},
-        }));
+    afterEach(() => {
+        setModalOpen(false);
+    });
 
+    test('passes the event data to the open modal without closing it', () => {
+        setModalOpen(true);
+
+        handleEvent(redeemedMessage);
+
+        expect(store.dispatch).toHaveBeenCalledTimes(1);
         expect(store.dispatch).toHaveBeenCalledWith({
-            type: ActionTypes.MODAL_CLOSE,
-            modalId: ModalIdentifiers.MOBILE_QR_LOGIN,
+            type: ActionTypes.MOBILE_QR_LOGIN_REDEEMED,
+            data: {
+                sourceSessionId: 'source_session',
+                sessionId: 'new_session',
+                platform: 'iPhone',
+                os: 'iOS 18',
+            },
         });
+        expect(store.dispatch).not.toHaveBeenCalledWith(expect.objectContaining({type: ActionTypes.MODAL_CLOSE}));
+    });
+
+    test('ignores the event when the modal is not open', () => {
+        handleEvent(redeemedMessage);
+
+        expect(store.dispatch).not.toHaveBeenCalled();
     });
 });
 

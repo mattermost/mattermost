@@ -19,6 +19,7 @@ type MobileQRLoginToken struct {
 	Link      string `json:"link"`
 	QRCode    string `json:"qr_code"`
 	ExpiresAt int64  `json:"expires_at"`
+	SessionId string `json:"session_id"`
 }
 
 // MobileQRLoginTokenExtra is stored in Token.Extra for tokens of type TokenTypeMobileQRLogin.

@@ -78,6 +78,7 @@ func (a *App) CreateMobileQRLoginToken(rctx request.CTX, session *model.Session)
 		Link:      link,
 		QRCode:    base64.StdEncoding.EncodeToString(code.PNG()),
 		ExpiresAt: expiresAt,
+		SessionId: session.Id,
 	}, nil
 }
 

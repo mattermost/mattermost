@@ -115,6 +115,7 @@ func TestCreateMobileQRLoginToken(t *testing.T) {
 		assert.Equal(t, th.BasicUser.Id, extra.UserId)
 		assert.Equal(t, session.Id, extra.SourceSessionId)
 		assert.Equal(t, result.ExpiresAt, extra.ExpiresAt)
+		assert.Equal(t, session.Id, result.SessionId)
 	})
 
 	t.Run("honors the configured expiry", func(t *testing.T) {

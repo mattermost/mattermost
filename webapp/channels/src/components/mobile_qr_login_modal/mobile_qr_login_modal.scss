@@ -45,6 +45,18 @@
         margin: 0;
     }
 
+    &__redeemed {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+    }
+
+    &__error {
+        margin: 0;
+        color: var(--error-text, var(--color-danger));
+    }
+
     &__countdown {
         margin: 0;
         color: rgba(var(--center-channel-color-rgb), 0.72);
