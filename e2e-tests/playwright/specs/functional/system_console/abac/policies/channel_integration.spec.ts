@@ -199,8 +199,10 @@ test.describe('ABAC Policies - Channel Integration', () => {
      * Test Data Note: Current UI behavior is uncertain - may allow save but channel
      * not added, or may show error. This test observes and documents actual behavior.
      *
-     * Implementation Note: We mock Group Sync by setting group_constrained=true via API.
-     * This works without LDAP - the server accepts it and UI shows "Group Sync".
+     * Implementation Note: We mock Group Sync by linking a custom group and setting
+     * group_constrained=true via API. This works without LDAP - the server accepts it
+     * and UI shows "Group Sync". The server refuses group_constrained on a channel
+     * with no linked groups.
      */
     test('MM-T5789 Channel with LDAP group sync cannot use ABAC', async ({pw}) => {
         test.setTimeout(120000);
@@ -230,7 +232,7 @@ test.describe('ABAC Policies - Channel Integration', () => {
 
         // ===========================================
         // PRECONDITION 2: Create a Group Sync channel via API
-        // We mock Group Sync by setting group_constrained=true
+        // We mock Group Sync by linking a custom group and setting group_constrained=true
         // This works without LDAP configuration
         // ===========================================
 
@@ -241,6 +243,15 @@ test.describe('ABAC Policies - Channel Integration', () => {
             display_name: groupSyncChannelName,
             type: 'P', // Private
         });
+
+        const groupSyncGroup = await adminClient.createGroupWithUserIds({
+            name: `abacgroupsync${pw.random.id()}`.toLowerCase(),
+            display_name: `ABAC Group Sync ${pw.random.id()}`,
+            source: 'custom',
+            allow_reference: true,
+            user_ids: [adminUser.id],
+        });
+        await adminClient.linkGroupSyncable(groupSyncGroup.id, groupSyncChannel.id, 'channel', {auto_add: false});
 
         // Set group_constrained=true via API to mock Group Sync
         await adminClient.patchChannel(groupSyncChannel.id, {

@@ -927,6 +927,8 @@ func TestUpdateChannel(t *testing.T) {
 	require.Equal(t, channel.Purpose, newChannel.Purpose, "Update failed for Purpose")
 
 	// Test GroupConstrained flag
+	_, linkErr := th.App.UpsertGroupSyncable(model.NewGroupChannel(th.CreateGroup(t).Id, channel.Id, false))
+	require.Nil(t, linkErr)
 	channel.GroupConstrained = new(true)
 	rchannel, resp, err := client.UpdateChannel(context.Background(), channel)
 	require.NoError(t, err)
@@ -1324,11 +1326,12 @@ func TestChannelGroupConstrainedMember(t *testing.T) {
 		asSystemAdmin     bool
 		asChannelAdmin    bool
 		archived          bool
+		linkGroup         bool
 		presetConstrained bool
 		groupConstrained  *bool
 		displayNameOnly   bool
 		expectForbidden   bool
-		keepMember        bool
+		expectBadRequest  bool
 	}{
 		{
 			name:             "open channel patch true",
@@ -1407,6 +1410,7 @@ func TestChannelGroupConstrainedMember(t *testing.T) {
 			channelType:      model.ChannelTypeOpen,
 			call:             callUpdate,
 			asSystemAdmin:    true,
+			linkGroup:        true,
 			groupConstrained: new(true),
 		},
 		{
@@ -1422,6 +1426,7 @@ func TestChannelGroupConstrainedMember(t *testing.T) {
 			channelType:      model.ChannelTypePrivate,
 			call:             callUpdate,
 			asSystemAdmin:    true,
+			linkGroup:        true,
 			groupConstrained: new(true),
 		},
 		{
@@ -1480,15 +1485,24 @@ func TestChannelGroupConstrainedMember(t *testing.T) {
 			channelType:      model.ChannelTypeOpen,
 			call:             callPatch,
 			asChannelAdmin:   true,
+			linkGroup:        true,
 			groupConstrained: new(true),
 		},
 		{
-			name:             "open channel patch true keeps member",
+			name:             "system admin patch true without linked groups",
 			channelType:      model.ChannelTypeOpen,
 			call:             callPatch,
 			asSystemAdmin:    true,
 			groupConstrained: new(true),
-			keepMember:       true,
+			expectBadRequest: true,
+		},
+		{
+			name:             "system admin update true without linked groups",
+			channelType:      model.ChannelTypeOpen,
+			call:             callUpdate,
+			asSystemAdmin:    true,
+			groupConstrained: new(true),
+			expectBadRequest: true,
 		},
 	}
 
@@ -1520,6 +1534,11 @@ func TestChannelGroupConstrainedMember(t *testing.T) {
 				require.False(t, added.SchemeAdmin)
 				require.False(t, added.SchemeGuest)
 				require.True(t, added.SchemeUser)
+			}
+
+			if tc.linkGroup || tc.presetConstrained {
+				_, appErr := th.App.UpsertGroupSyncable(model.NewGroupChannel(th.CreateGroup(t).Id, channel.Id, false))
+				require.Nil(t, appErr)
 			}
 
 			if tc.presetConstrained {
@@ -1600,10 +1619,15 @@ func TestChannelGroupConstrainedMember(t *testing.T) {
 				require.FailNow(t, "unknown call "+tc.call)
 			}
 
-			if tc.expectForbidden {
-				// The call returns forbidden and the stored group_constrained value is unchanged.
-				CheckForbiddenStatus(t, callResp)
+			if tc.expectForbidden || tc.expectBadRequest {
+				// The call is rejected and the stored group_constrained value is unchanged.
 				require.Error(t, callErr)
+				if tc.expectForbidden {
+					CheckForbiddenStatus(t, callResp)
+				} else {
+					CheckBadRequestStatus(t, callResp)
+					CheckErrorID(t, callErr, "api.channel.patch_update_channel.group_constrained_no_groups.app_error")
+				}
 
 				stored, storedResp, storedErr := th.SystemAdminClient.GetChannel(context.Background(), channel.Id)
 				require.NoError(t, storedErr)
@@ -1635,32 +1659,6 @@ func TestChannelGroupConstrainedMember(t *testing.T) {
 				require.Equal(t, *tc.groupConstrained, *updated.GroupConstrained)
 				require.NotNil(t, stored.GroupConstrained)
 				require.Equal(t, *tc.groupConstrained, *stored.GroupConstrained)
-			}
-
-			if !tc.keepMember {
-				return
-			}
-
-			// A channel with no linked groups keeps its members after the flag is set.
-			timeout := time.After(3 * time.Second)
-			ticker := time.NewTicker(100 * time.Millisecond)
-			defer ticker.Stop()
-
-			for {
-				select {
-				case <-timeout:
-					kept, keptResp, keptErr := th.SystemAdminClient.GetChannelMember(context.Background(), channel.Id, memberUser.Id, "")
-					require.NoError(t, keptErr)
-					CheckOKStatus(t, keptResp)
-					require.Equal(t, memberUser.Id, kept.UserId)
-					return
-				case <-ticker.C:
-					_, keptResp, keptErr := th.SystemAdminClient.GetChannelMember(context.Background(), channel.Id, memberUser.Id, "")
-					if keptErr != nil && keptResp.StatusCode == http.StatusNotFound {
-						require.Fail(t, "channel member is no longer in the channel")
-						return
-					}
-				}
 			}
 		})
 	}

@@ -380,8 +380,6 @@ func updateChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	auditRec.AddEventPriorState(oldChannel)
 
-	// A nil pointer and a pointer to false are the same group-constrained value,
-	// so a request that echoes the current value back isn't changing anything.
 	updatingGroupConstrained := channel.GroupConstrained != nil && *channel.GroupConstrained != oldChannel.IsGroupConstrained()
 
 	switch oldChannel.Type {
@@ -449,6 +447,13 @@ func updateChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 			c.SetPermissionError(model.PermissionManageChannelRoles)
 			return
 		}
+
+		if *channel.GroupConstrained {
+			if groupErr := requireLinkedGroupsToConstrain(c, oldChannel.Id, "updateChannel"); groupErr != nil {
+				c.Err = groupErr
+				return
+			}
+		}
 	}
 
 	if channel.GroupConstrained != nil {
@@ -481,6 +486,19 @@ func updateChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	if err := json.NewEncoder(w).Encode(oldChannel); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
+}
+
+// requireLinkedGroupsToConstrain refuses to make a channel group constrained
+// while no groups are linked to it, since doing so would remove every member.
+func requireLinkedGroupsToConstrain(c *Context, channelID, where string) *model.AppError {
+	_, groupCount, appErr := c.App.GetGroupsByChannel(channelID, model.GroupSearchOpts{})
+	if appErr != nil {
+		return appErr
+	}
+	if groupCount == 0 {
+		return model.NewAppError(where, "api.channel.patch_update_channel.group_constrained_no_groups.app_error", nil, "", http.StatusBadRequest)
+	}
+	return nil
 }
 
 func updateChannelPrivacy(c *Context, w http.ResponseWriter, r *http.Request) {
@@ -586,8 +604,6 @@ func patchChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	updatingProperties := patch.DisplayName != nil || patch.Name != nil || patch.Header != nil || patch.Purpose != nil || patch.GroupConstrained != nil || patch.DefaultCategoryName != nil
 	updatingAutoTranslation := patch.AutoTranslation != nil
 	updatingManagedCategory := patch.ManagedCategoryName != nil
-	// A nil pointer and a pointer to false are the same group-constrained value,
-	// so a patch that echoes the current value back isn't changing anything.
 	updatingGroupConstrained := patch.GroupConstrained != nil && *patch.GroupConstrained != originalOldChannel.IsGroupConstrained()
 	updatingDiscoverable := patch.Discoverable != nil
 	updatingDisableJoinLeaveMessages := patch.DisableJoinLeaveMessages != nil
@@ -713,6 +729,13 @@ func patchChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 			c.SetPermissionError(model.PermissionManageChannelRoles)
 			return
 		}
+
+		if *patch.GroupConstrained {
+			if groupErr := requireLinkedGroupsToConstrain(c, oldChannel.Id, "patchChannel"); groupErr != nil {
+				c.Err = groupErr
+				return
+			}
+		}
 	}
 
 	rchannel, appErr := c.App.PatchChannel(c.AppContext, oldChannel, patch, c.AppContext.Session().UserId)
@@ -721,20 +744,10 @@ func patchChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// If the channel is now group constrained but wasn't previously, delete members that aren't part of the channel's groups.
-	// Skip that deletion when the channel has no linked groups.
+	// If the channel is now group constrained but wasn't previously, delete members that aren't part of the channel's groups
 	if updatingGroupConstrained && *patch.GroupConstrained {
-		channelID := rchannel.Id
 		c.App.Srv().Go(func() {
-			_, count, groupErr := c.App.GetGroupsByChannel(channelID, model.GroupSearchOpts{})
-			if groupErr != nil {
-				c.Logger.Warn("Error listing channel groups, skipping group-constrained membership cleanup", mlog.Err(groupErr))
-				return
-			}
-			if count == 0 {
-				return
-			}
-			if err := c.App.DeleteGroupConstrainedChannelMemberships(c.AppContext, &channelID); err != nil {
+			if err := c.App.DeleteGroupConstrainedChannelMemberships(c.AppContext, &rchannel.Id); err != nil {
 				c.Logger.Warn("Error deleting group-constrained channel memberships", mlog.Err(err))
 			}
 		})

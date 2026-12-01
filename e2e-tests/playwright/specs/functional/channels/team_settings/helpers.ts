@@ -249,6 +249,21 @@ export async function createPrivateChannel(client: Client4, teamId: string) {
     return client.createChannel({team_id: teamId, name: `abac-${id}`, display_name: `ABAC-${id}`, type: 'P'} as any);
 }
 
+// The server refuses to group-constrain a channel with no linked groups, and
+// enabling the constraint removes channel members outside those groups.
+export async function makeChannelGroupConstrained(client: Client4, channelId: string, memberIds: string[]) {
+    const id = Date.now().toString(36) + Math.random().toString(36).substring(2, 7);
+    const group = await client.createGroupWithUserIds({
+        name: `gc${id}`,
+        display_name: `GC Group ${id}`,
+        source: 'custom',
+        allow_reference: true,
+        user_ids: memberIds,
+    });
+    await client.linkGroupSyncable(group.id, channelId, 'channel', {auto_add: false});
+    await client.patchChannel(channelId, {group_constrained: true} as any);
+}
+
 export async function createGroupConstrainedPrivateChannel(client: Client4, teamId: string) {
     const id = Date.now().toString(36) + Math.random().toString(36).substring(2, 7);
     return client.createChannel({

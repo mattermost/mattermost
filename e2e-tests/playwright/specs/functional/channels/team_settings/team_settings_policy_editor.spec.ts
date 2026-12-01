@@ -16,6 +16,7 @@ import {
     unassignChannelsFromPolicy,
     createPrivateChannel,
     createTeamAdmin,
+    makeChannelGroupConstrained,
     setUserAttribute,
     addAttributeRule,
     addChannelToPolicy,
@@ -795,10 +796,11 @@ test.describe('Team Settings Modal - Policy Editor', () => {
 
         // # Create a private channel, add the team admin, then make it group-constrained.
         // Membership must be established before the constraint is set — the API rejects
-        // addToChannel on an already-constrained channel.
+        // addToChannel on an already-constrained channel. The linked group includes the
+        // team admin so they stay a member once the constraint is enabled.
         const gcChannel = await createPrivateChannel(adminClient, team.id);
         await adminClient.addToChannel(teamAdmin.id, gcChannel.id);
-        await adminClient.patchChannel(gcChannel.id, {group_constrained: true} as any);
+        await makeChannelGroupConstrained(adminClient, gcChannel.id, [teamAdmin.id]);
 
         const {page} = await pw.testBrowser.login(teamAdmin);
         const channelsPage = new ChannelsPage(page);
