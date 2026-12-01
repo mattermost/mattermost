@@ -15,6 +15,7 @@ import type {FileInfo, FileUploadResponse} from '@mattermost/types/files';
 
 import type {UploadFile} from 'actions/file_actions';
 
+import type {FileDropTarget} from 'components/file_drop_zone/file_drop_zone_context';
 import type {FilePreviewInfo} from 'components/file_preview/file_preview';
 import {
     DropOverlayIdCreateComment,
@@ -161,6 +162,7 @@ export type Props = {
 
     centerChannelPostBeingEdited: boolean;
     rhsPostBeingEdited: boolean;
+    dropTarget?: FileDropTarget | null;
 
     actions: {
 
@@ -194,7 +196,14 @@ export class FileUpload extends PureComponent<Props, State> {
         this.fileInput = React.createRef();
     }
 
-    getDragEventDefinition = () => {
+    getDragEventDefinition = (): {container: string | Element; overlaySelector: string} => {
+        if (this.props.dropTarget && this.props.postType !== 'edit_post' && !this.props.centerChannelPostBeingEdited && !this.props.rhsPostBeingEdited) {
+            return {
+                container: this.props.dropTarget.container,
+                overlaySelector: this.props.dropTarget.overlaySelector,
+            };
+        }
+
         let containerSelector: string;
         let overlaySelector: string;
 
@@ -222,29 +231,32 @@ export class FileUpload extends PureComponent<Props, State> {
         }
 
         return {
-            containerSelector,
+            container: containerSelector,
             overlaySelector,
         };
     };
 
     componentDidMount() {
-        const {containerSelector, overlaySelector} = this.getDragEventDefinition();
-        this.registerDragEvents(containerSelector, overlaySelector);
+        const {container, overlaySelector} = this.getDragEventDefinition();
+        this.registerDragEvents(container, overlaySelector);
 
         document.addEventListener('paste', this.pasteUpload);
         document.addEventListener('keydown', this.keyUpload);
     }
 
     componentDidUpdate(prevProps: Readonly<Props>) {
-        // when a post starts or finishes being edited, we need to
+        // when a post starts or finishes being edited, or the drop target or upload policy changes,
         // clear existing drag handlers and register fresh ones in the right place.
         if (
             prevProps.centerChannelPostBeingEdited !== this.props.centerChannelPostBeingEdited ||
-            prevProps.rhsPostBeingEdited !== this.props.rhsPostBeingEdited
+            prevProps.rhsPostBeingEdited !== this.props.rhsPostBeingEdited ||
+            prevProps.dropTarget !== this.props.dropTarget ||
+            prevProps.disabledByPolicy !== this.props.disabledByPolicy ||
+            prevProps.canUploadFiles !== this.props.canUploadFiles
         ) {
             this.unbindDragsterEvents?.();
-            const {containerSelector, overlaySelector} = this.getDragEventDefinition();
-            this.registerDragEvents(containerSelector, overlaySelector);
+            const {container, overlaySelector} = this.getDragEventDefinition();
+            this.registerDragEvents(container, overlaySelector);
         }
     }
 
@@ -371,6 +383,12 @@ export class FileUpload extends PureComponent<Props, State> {
     };
 
     handleChange = (e: ChangeEvent<HTMLInputElement>) => {
+        if (this.props.disabledByPolicy) {
+            clearFileInput(e.target);
+            this.props.onUploadError(localizeMessage({id: 'file_upload.disabled_by_policy', defaultMessage: 'File uploads are restricted in this channel'}));
+            return;
+        }
+
         if (e.target.files && e.target.files.length > 0) {
             this.checkPluginHooksAndUploadFiles(e.target.files);
 
@@ -428,7 +446,7 @@ export class FileUpload extends PureComponent<Props, State> {
         this.props.onFileUploadChange();
     };
 
-    registerDragEvents = (containerSelector: string, overlaySelector: string) => {
+    registerDragEvents = (container: string | Element, overlaySelector: string) => {
         let overlay = document.querySelector(overlaySelector);
 
         const dragTimeout = new DelayedAction(() => {
@@ -489,7 +507,7 @@ export class FileUpload extends PureComponent<Props, State> {
         const noop = () => {};
 
         let dragsterActions = {};
-        if (this.props.canUploadFiles) {
+        if (this.props.canUploadFiles && !this.props.disabledByPolicy) {
             dragsterActions = {
                 enter,
                 leave,
@@ -505,7 +523,12 @@ export class FileUpload extends PureComponent<Props, State> {
             };
         }
 
-        this.unbindDragsterEvents = dragster(containerSelector, dragsterActions);
+        const unbind = dragster(container, dragsterActions);
+        this.unbindDragsterEvents = () => {
+            dragTimeout.cancel();
+            overlay?.classList.add('hidden');
+            unbind();
+        };
     };
 
     containsEventTarget = (targetElement: HTMLInputElement | null, eventTarget: EventTarget | null) => targetElement && targetElement.contains(eventTarget as Node);

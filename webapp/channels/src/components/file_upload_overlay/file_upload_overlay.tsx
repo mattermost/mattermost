@@ -21,6 +21,7 @@ type Props = {
     id: string;
     isInEditMode?: boolean;
     direction?: 'horizontal' | 'vertical';
+    testId?: string;
 };
 
 export const FileUploadOverlay = (props: Props) => {
@@ -40,6 +41,7 @@ export const FileUploadOverlay = (props: Props) => {
     return (
         <div
             id={props.id}
+            data-testid={props.testId}
             className={overlayClass}
         >
             <div className='overlay__indent'>
