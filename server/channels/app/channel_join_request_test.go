@@ -314,6 +314,119 @@ func TestHC_GetMyChannelJoinRequest_NilAfterWithdraw(t *testing.T) {
 	assert.Nil(t, got, "withdrawn request is no longer pending")
 }
 
+func hcRequestIDs(list *model.ChannelJoinRequestList) []string {
+	ids := make([]string, 0, len(list.Requests))
+	for _, r := range list.Requests {
+		ids = append(ids, r.Id)
+	}
+	return ids
+}
+
+func TestHC_GetChannelJoinRequests_DefaultsToPendingAndScopesToChannel(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	withDiscoverableChannelsFlag(t, th, true)
+
+	channelA := markDiscoverable(t, th, th.CreatePrivateChannel(t, th.BasicTeam))
+	channelB := markDiscoverable(t, th, th.CreatePrivateChannel(t, th.BasicTeam))
+
+	u1 := th.CreateUser(t)
+	u2 := th.CreateUser(t)
+	u3 := th.CreateUser(t)
+	for _, u := range []*model.User{u1, u2, u3} {
+		th.LinkUserToTeam(t, u, th.BasicTeam)
+	}
+	_, r1, appErr := th.App.RequestJoinChannel(th.Context, u1.Id, channelA.Id, "one")
+	require.Nil(t, appErr)
+	_, r2, appErr := th.App.RequestJoinChannel(th.Context, u2.Id, channelA.Id, "two")
+	require.Nil(t, appErr)
+	_, r3, appErr := th.App.RequestJoinChannel(th.Context, u3.Id, channelA.Id, "three")
+	require.Nil(t, appErr)
+	_, rb, appErr := th.App.RequestJoinChannel(th.Context, u1.Id, channelB.Id, "other channel")
+	require.Nil(t, appErr)
+
+	// Deny r3 and withdraw r2 so only r1 stays pending on channel A.
+	_, appErr = th.App.UpdateChannelJoinRequest(th.Context, r3.Id, channelA.Id, &model.ChannelJoinRequestPatch{Status: model.ChannelJoinRequestStatusDenied}, th.BasicUser.Id)
+	require.Nil(t, appErr)
+	_, appErr = th.App.WithdrawChannelJoinRequest(th.Context, r2.Id, u2.Id)
+	require.Nil(t, appErr)
+
+	// Empty status defaults to pending; channel B's request is excluded.
+	list, appErr := th.App.GetChannelJoinRequests(th.Context, channelA.Id, model.GetChannelJoinRequestsOpts{})
+	require.Nil(t, appErr)
+	require.NotNil(t, list)
+	assert.EqualValues(t, 1, list.TotalCount)
+	assert.Equal(t, []string{r1.Id}, hcRequestIDs(list))
+	assert.Equal(t, model.ChannelJoinRequestStatusPending, list.Requests[0].Status)
+	assert.Equal(t, channelA.Id, list.Requests[0].ChannelId)
+
+	// Invalid status falls back to pending.
+	list, appErr = th.App.GetChannelJoinRequests(th.Context, channelA.Id, model.GetChannelJoinRequestsOpts{Status: "bogus"})
+	require.Nil(t, appErr)
+	assert.Equal(t, []string{r1.Id}, hcRequestIDs(list))
+
+	// Explicit statuses are honoured.
+	list, appErr = th.App.GetChannelJoinRequests(th.Context, channelA.Id, model.GetChannelJoinRequestsOpts{Status: model.ChannelJoinRequestStatusDenied})
+	require.Nil(t, appErr)
+	assert.EqualValues(t, 1, list.TotalCount)
+	assert.Equal(t, []string{r3.Id}, hcRequestIDs(list))
+
+	list, appErr = th.App.GetChannelJoinRequests(th.Context, channelA.Id, model.GetChannelJoinRequestsOpts{Status: model.ChannelJoinRequestStatusWithdrawn})
+	require.Nil(t, appErr)
+	assert.Equal(t, []string{r2.Id}, hcRequestIDs(list))
+
+	// Channel B only sees its own request.
+	list, appErr = th.App.GetChannelJoinRequests(th.Context, channelB.Id, model.GetChannelJoinRequestsOpts{})
+	require.Nil(t, appErr)
+	assert.EqualValues(t, 1, list.TotalCount)
+	assert.Equal(t, []string{rb.Id}, hcRequestIDs(list))
+
+	// Unknown channel: empty list, no error.
+	list, appErr = th.App.GetChannelJoinRequests(th.Context, model.NewId(), model.GetChannelJoinRequestsOpts{})
+	require.Nil(t, appErr)
+	require.NotNil(t, list)
+	assert.EqualValues(t, 0, list.TotalCount)
+	assert.Empty(t, list.Requests)
+}
+
+func TestHC_GetChannelJoinRequests_Pagination(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	withDiscoverableChannelsFlag(t, th, true)
+
+	channel := markDiscoverable(t, th, th.CreatePrivateChannel(t, th.BasicTeam))
+	want := []string{}
+	for i := 0; i < 3; i++ {
+		u := th.CreateUser(t)
+		th.LinkUserToTeam(t, u, th.BasicTeam)
+		_, r, appErr := th.App.RequestJoinChannel(th.Context, u.Id, channel.Id, "")
+		require.Nil(t, appErr)
+		want = append(want, r.Id)
+	}
+
+	seen := []string{}
+	for page := 0; page < 3; page++ {
+		list, appErr := th.App.GetChannelJoinRequests(th.Context, channel.Id, model.GetChannelJoinRequestsOpts{Page: page, PerPage: 1})
+		require.Nil(t, appErr)
+		assert.EqualValues(t, 3, list.TotalCount)
+		require.Len(t, list.Requests, 1)
+		seen = append(seen, list.Requests[0].Id)
+	}
+	assert.ElementsMatch(t, want, seen)
+
+	// Past the last page: empty but total preserved.
+	list, appErr := th.App.GetChannelJoinRequests(th.Context, channel.Id, model.GetChannelJoinRequestsOpts{Page: 3, PerPage: 1})
+	require.Nil(t, appErr)
+	assert.EqualValues(t, 3, list.TotalCount)
+	assert.Empty(t, list.Requests)
+
+	// Negative page is clamped to 0; non-positive PerPage uses the default.
+	list, appErr = th.App.GetChannelJoinRequests(th.Context, channel.Id, model.GetChannelJoinRequestsOpts{Page: -1, PerPage: 0})
+	require.Nil(t, appErr)
+	assert.EqualValues(t, 3, list.TotalCount)
+	assert.ElementsMatch(t, want, hcRequestIDs(list))
+}
+
 func TestCountPendingChannelJoinRequests(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
