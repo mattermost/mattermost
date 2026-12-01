@@ -14773,6 +14773,11 @@
     "description": "Label of the server version and updates area tag on a finding in the shareable health report (Site health export and mmctl health check output); matches the area names on the System Console Site health page."
   },
   {
+    "id": "health.report.finding.node_left",
+    "translation": "Server no longer present, last seen {{.LastSeen}}. The check no longer runs there, so this does not mean the problem was fixed.",
+    "description": "Status of a finding in the Resolved section of the shareable health report (Site health export and mmctl health check output), shown next to the finding's own message when no running Mattermost server reports the finding's hostname any more, for example after a server is renamed, a Docker container or Kubernetes pod is replaced, or a server is removed. {{.LastSeen}} is when that server last reported, as a date and time such as 2026-11-28 14:02 UTC."
+  },
+  {
     "id": "health.report.finding.title_on_node",
     "translation": "{{.Title}} on {{.Node}}",
     "description": "Title of a finding that applies to one server node in the shareable health report (Site health export and mmctl health check output); {{.Title}} is the finding title and {{.Node}} the node's hostname."

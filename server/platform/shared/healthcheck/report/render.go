@@ -70,7 +70,11 @@ func (r *Report) WriteMarkdown(w io.Writer) error {
 		case SectionResolved:
 			b.WriteString("\n")
 			for _, f := range section.Findings {
-				fmt.Fprintf(&b, "- %s%s\n", escapeMarkdown(f.Title), codeSuffix(f.Code))
+				fmt.Fprintf(&b, "- %s%s", escapeMarkdown(f.Title), codeSuffix(f.Code))
+				if f.NodeLeft != "" {
+					fmt.Fprintf(&b, ": %s", escapeMarkdown(f.NodeLeft))
+				}
+				b.WriteString("\n")
 			}
 		default:
 			for _, f := range section.Findings {

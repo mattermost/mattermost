@@ -7615,6 +7615,10 @@
     "defaultMessage": "Node",
     "description": "Label in an expanded finding on the System Console Site health page; followed by the hostname of the cluster node the finding applies to."
   },
+  "admin.health_dashboard.detail.node_left": {
+    "defaultMessage": "No running server reports this hostname any more, for example because the server was renamed, replaced or removed. The check no longer runs here, so this does not mean the problem was fixed.",
+    "description": "Note at the top of an expanded finding on the System Console Site health page, shown when the finding was resolved because no running Mattermost server reports its hostname any more, not because the problem was fixed. The finding's own message above still describes the problem the server had. Applies to single servers and clusters alike."
+  },
   "admin.health_dashboard.detail.open_setting": {
     "defaultMessage": "Open this setting in the System Console",
     "description": "Link card in an expanded finding on the System Console Site health page that opens the related setting in the System Console."
@@ -7730,6 +7734,10 @@
   "admin.health_dashboard.export.print": {
     "defaultMessage": "Print / Save as PDF",
     "description": "Export menu item on the System Console Site health page that opens the browser print dialog for the health findings report, from which it can be saved as a PDF."
+  },
+  "admin.health_dashboard.finding.node_left": {
+    "defaultMessage": "Server no longer present",
+    "description": "Badge on a finding row of the System Console Site health page, in place of 'Resolved', when the finding was resolved because no running Mattermost server reports its hostname any more (the server was renamed, replaced or removed), not because the problem was fixed. Applies to single servers and clusters alike."
   },
   "admin.health_dashboard.finding.resolved": {
     "defaultMessage": "Resolved",
@@ -7862,6 +7870,10 @@
   "admin.health_dashboard.trend.firing": {
     "defaultMessage": "Open for {duration}",
     "description": "Meta line on a finding row of the System Console Site health page for a finding that is still open; {duration} is how long it has been open, such as \"2 days\"."
+  },
+  "admin.health_dashboard.trend.node_left": {
+    "defaultMessage": "Last seen {time}",
+    "description": "Meta line on a finding row of the System Console Site health page, in place of 'Resolved {time}', when no running Mattermost server reports the finding's hostname any more; {time} is when that server last reported, as a relative time such as \"2 hours ago\"."
   },
   "admin.health_dashboard.trend.resolved": {
     "defaultMessage": "Resolved {time}",

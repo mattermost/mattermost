@@ -1,3 +1,17 @@
+@mixin health-note {
+    display: flex;
+    align-items: flex-start;
+    padding: 11px 14px;
+    border-radius: var(--radius-m);
+    background: rgba(var(--sys-center-channel-color-rgb), 0.04);
+    gap: 8px;
+
+    svg {
+        flex-shrink: 0;
+        color: rgba(var(--sys-center-channel-color-rgb), 0.64);
+    }
+}
+
 .HealthDashboard {
     --health-critical: var(--sys-error-text);
     --health-critical-rgb: var(--sys-error-text-color-rgb);
@@ -11,6 +25,8 @@
     --health-resolved-rgb: var(--sys-online-indicator-rgb);
     --health-unknown: rgba(var(--sys-center-channel-color-rgb), 0.64);
     --health-unknown-rgb: var(--sys-center-channel-color-rgb);
+    --health-nodeLeft: rgba(var(--sys-center-channel-color-rgb), 0.8);
+    --health-nodeLeft-rgb: var(--sys-center-channel-color-rgb);
 
     .admin-console__content {
         max-width: 1000px;
@@ -178,21 +194,12 @@
     }
 
     &__mutedNote {
-        display: flex;
-        align-items: flex-start;
-        padding: 11px 14px;
-        border-radius: var(--radius-m);
+        @include health-note;
+
         margin: 0 0 14px;
-        background: rgba(var(--sys-center-channel-color-rgb), 0.04);
         color: rgba(var(--sys-center-channel-color-rgb), 0.8);
         font-size: 13px;
-        gap: 8px;
         line-height: 19px;
-
-        svg {
-            flex-shrink: 0;
-            color: rgba(var(--sys-center-channel-color-rgb), 0.64);
-        }
     }
 
     &__groupBy {
@@ -374,7 +381,7 @@
     box-shadow: var(--elevation-1);
     transition: box-shadow 150ms ease, border-color 150ms ease;
 
-    @each $tone in critical, warning, info, resolved, unknown {
+    @each $tone in critical, warning, info, resolved, unknown, nodeLeft {
         &--#{$tone} {
             --health-tone: var(--health-#{$tone});
             --health-tone-rgb: var(--health-#{$tone}-rgb);
@@ -391,6 +398,15 @@
 
     &--muted &__icon {
         opacity: 0.72;
+    }
+
+    // Dimming the whole header would push the badge text below 4.5:1 contrast.
+    &--nodeLeft &__icon {
+        opacity: 0.72;
+    }
+
+    &--nodeLeft &__title {
+        opacity: 0.75;
     }
 
     &--expanded {
@@ -523,6 +539,12 @@
 
     &__detailSection + &__detailSection {
         margin-top: 22px;
+    }
+
+    &__note {
+        @include health-note;
+
+        margin: 0;
     }
 
     // Doubled up to beat the System Console's .admin-console h4 margin.

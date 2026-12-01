@@ -7,6 +7,8 @@ import type {IntlShape} from 'react-intl';
 
 import type {HealthFinding} from '@mattermost/types/health';
 
+import {isHealthFindingNodeLeft} from 'mattermost-redux/utils/health_utils';
+
 import RelativeTime from './relative_time';
 
 const durationMessages = defineMessages({
@@ -66,6 +68,16 @@ const Trend = ({finding, now}: Props) => {
         const timer = setTimeout(() => setTicked(Date.now()), refreshInterval(elapsed));
         return () => clearTimeout(timer);
     }, [counting, elapsed, ticked]);
+
+    if (isHealthFindingNodeLeft(finding)) {
+        return (
+            <FormattedMessage
+                id='admin.health_dashboard.trend.node_left'
+                defaultMessage='Last seen {time}'
+                values={{time: <RelativeTime value={finding.last_seen_at}/>}}
+            />
+        );
+    }
 
     if (!counting) {
         return (
