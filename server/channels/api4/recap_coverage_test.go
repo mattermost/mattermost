@@ -465,3 +465,106 @@ func TestHC_RecapDeleteRejectedWhenDisabled(t *testing.T) {
 	_, appErr := th.App.GetRecap(th.Context, recap.Id)
 	require.Nil(t, appErr)
 }
+
+func doRecapMarkViewed(t *testing.T, th *TestHelper) (int, []string, string) {
+	t.Helper()
+	resp, err := th.Client.DoAPIPost(context.Background(), "/recaps/mark_viewed", "")
+	if resp != nil {
+		defer resp.Body.Close()
+	}
+	if err != nil {
+		require.NotNil(t, resp)
+		return resp.StatusCode, nil, ""
+	}
+	data, rerr := io.ReadAll(resp.Body)
+	require.NoError(t, rerr)
+	var out struct {
+		RecapIds []string `json:"recap_ids"`
+	}
+	require.NoError(t, json.Unmarshal(data, &out))
+	return resp.StatusCode, out.RecapIds, string(data)
+}
+
+func setRecapStatus(t *testing.T, th *TestHelper, recap model.Recap, status string, viewedAt int64, deleteAt int64) {
+	t.Helper()
+	recap.Status = status
+	recap.ViewedAt = viewedAt
+	recap.DeleteAt = deleteAt
+	_, err := th.App.Srv().Store().Recap().UpdateRecap(&recap)
+	require.NoError(t, err)
+}
+
+func TestHC_RecapMarkViewedMarksOnlyEligibleOwnRecaps(t *testing.T) {
+	th := setupRecapCreate(t)
+	completed := createRecapViaAPI(t, th)
+	failed := createRecapViaAPI(t, th)
+	pending := createRecapViaAPI(t, th)
+	already := createRecapViaAPI(t, th)
+	deleted := createRecapViaAPI(t, th)
+	setRecapStatus(t, th, completed, model.RecapStatusCompleted, 0, 0)
+	setRecapStatus(t, th, failed, model.RecapStatusFailed, 0, 0)
+	setRecapStatus(t, th, already, model.RecapStatusCompleted, 12345, 0)
+	setRecapStatus(t, th, deleted, model.RecapStatusCompleted, 0, 0)
+	require.NoError(t, th.App.Srv().Store().Recap().DeleteRecap(deleted.Id))
+
+	// Another user's completed recap must not be touched.
+	th.LoginBasic2(t)
+	other := createRecapViaAPI(t, th)
+	setRecapStatus(t, th, other, model.RecapStatusCompleted, 0, 0)
+	th.LoginBasic(t)
+
+	before := model.GetMillis()
+	status, ids, raw := doRecapMarkViewed(t, th)
+	require.Equal(t, http.StatusOK, status)
+	assert.Contains(t, raw, `"recap_ids"`)
+	assert.ElementsMatch(t, []string{completed.Id, failed.Id}, ids)
+
+	for _, id := range []string{completed.Id, failed.Id} {
+		stored, appErr := th.App.GetRecap(th.Context, id)
+		require.Nil(t, appErr)
+		assert.GreaterOrEqual(t, stored.ViewedAt, before)
+	}
+	p, appErr := th.App.GetRecap(th.Context, pending.Id)
+	require.Nil(t, appErr)
+	assert.Zero(t, p.ViewedAt)
+	a, appErr := th.App.GetRecap(th.Context, already.Id)
+	require.Nil(t, appErr)
+	assert.EqualValues(t, 12345, a.ViewedAt)
+
+	o, err := th.App.Srv().Store().Recap().GetRecap(other.Id)
+	require.NoError(t, err)
+	assert.Zero(t, o.ViewedAt)
+	assert.NotContains(t, ids, deleted.Id)
+
+	// Second call has nothing left to mark.
+	status, ids, _ = doRecapMarkViewed(t, th)
+	require.Equal(t, http.StatusOK, status)
+	assert.Empty(t, ids)
+}
+
+func TestHC_RecapMarkViewedNoRecapsReturnsOK(t *testing.T) {
+	th := setupRecapCreate(t)
+	status, ids, raw := doRecapMarkViewed(t, th)
+	assert.Equal(t, http.StatusOK, status)
+	assert.Empty(t, ids)
+	assert.Contains(t, raw, `"recap_ids"`)
+}
+
+func TestHC_RecapMarkViewedRejectedWhenDisabled(t *testing.T) {
+	th := setupRecapCreate(t)
+	recap := createRecapViaAPI(t, th)
+	setRecapStatus(t, th, recap, model.RecapStatusCompleted, 0, 0)
+	setRecapGates(th, true, false)
+
+	resp, err := th.Client.DoAPIPost(context.Background(), "/recaps/mark_viewed", "")
+	if resp != nil {
+		defer resp.Body.Close()
+	}
+	require.Error(t, err)
+	require.NotNil(t, resp)
+	assert.Equal(t, http.StatusNotImplemented, resp.StatusCode)
+
+	stored, appErr := th.App.GetRecap(th.Context, recap.Id)
+	require.Nil(t, appErr)
+	assert.Zero(t, stored.ViewedAt)
+}
