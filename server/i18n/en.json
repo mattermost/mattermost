@@ -5923,56 +5923,6 @@
     "description": "Generic technical error when the server fails to parse JSON data; 'unmarshal' is a deserialization term, developer-facing."
   },
   {
-    "id": "api.upgrade_to_enterprise.already-done.app_error",
-    "translation": "You have already upgraded to Mattermost Enterprise Edition. Please restart the server to finish the upgrade.",
-    "description": "API error in the in-product upgrade flow when the Enterprise Edition binary was already downloaded and only a server restart is pending; admin-facing."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.already-enterprise.app_error",
-    "translation": "You cannot upgrade because you are already running Mattermost Enterprise Edition.",
-    "description": "API error when an admin triggers the in-product upgrade but the server is already running Enterprise Edition."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.app_error",
-    "translation": "An upgrade to Mattermost Enterprise Edition is already running.",
-    "description": "API error when an admin triggers the in-product Enterprise Edition upgrade while another upgrade is already in progress."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.generic_error.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition.",
-    "description": "Generic API error when the in-product upgrade to Mattermost Enterprise Edition fails; admin-facing."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.invalid-permission.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition. The Mattermost system user {{.MattermostUsername}} does not have write access to the necessary binary file. A system administrator can update the file permissions by executing the following command on the server where Mattermost is installed:\n\n```\nchmod +w \"{{.Path}}\"\n```\n\nAfter changing the file permissions, try to upgrade Mattermost again. When you have upgraded and restarted, remember to restore the original binary file permissions:\n\n```\nchmod -w \"{{.Path}}\"\n```",
-    "description": "Long admin-facing error for the in-product Enterprise upgrade when the server binary is not writable; {{.MattermostUsername}} is the OS account running Mattermost, {{.Path}} is the binary file path, and the fenced blocks contain literal shell commands that must not be translated."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.invalid-user-and-permission.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition. The Mattermost system user {{.MattermostUsername}} does not have write access to the necessary binary file. A system administrator can update the file permissions by executing the following command on the server where Mattermost is installed:\n\n```\nchown {{.MattermostUsername}} \"{{.Path}}\"\nchmod +w \"{{.Path}}\"\n```\n\nAfter changing the file permissions, try to upgrade Mattermost again. When you have upgraded and restarted, remember to restore the original binary file permissions:\n\n```\nchown {{.FileUsername}} \"{{.Path}}\"\nchmod -w \"{{.Path}}\"\n```",
-    "description": "Long admin-facing error for the in-product Enterprise upgrade when both file owner and permissions block writing the binary; {{.MattermostUsername}} and {{.FileUsername}} are OS account names, {{.Path}} is the binary path, and the fenced shell commands must not be translated."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.invalid-user.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition. The Mattermost system user {{.MattermostUsername}} does not have write access to the necessary binary file. A system administrator can update the file permissions by executing the following command on the server where Mattermost is installed:\n\n```\nchown {{.MattermostUsername}} \"{{.Path}}\"\n```\n\nAfter changing the file permissions, try to upgrade Mattermost again. When you have upgraded and restarted, remember to restore the original binary file permissions:\n\n```\nchown {{.FileUsername}} \"{{.Path}}\"\n```",
-    "description": "Long admin-facing error for the in-product Enterprise upgrade when the binary file is owned by a different OS user; {{.MattermostUsername}} and {{.FileUsername}} are OS account names, {{.Path}} is the binary path, and the fenced shell commands must not be translated."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.system_not_supported.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition. This feature will only work on Linux systems with x86-64 architecture.",
-    "description": "API error when the in-product Enterprise Edition upgrade is attempted on an unsupported platform; only Linux x86-64 is supported."
-  },
-  {
-    "id": "api.upgrade_to_enterprise_status.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition.",
-    "description": "API error reported when checking the status of an in-product Enterprise Edition upgrade shows it failed; admin-facing."
-  },
-  {
-    "id": "api.upgrade_to_enterprise_status.signature.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition. The digital signature of the downloaded binary file could not be verified.",
-    "description": "API error when the digital signature of the downloaded Enterprise Edition binary cannot be verified during the in-product upgrade; admin-facing."
-  },
-  {
     "id": "api.upload.create.check_directory.app_error",
     "translation": "An error occurred while checking the import directory configuration.",
     "description": "API error when the server cannot verify the configured import directory while creating an import file upload; admin-facing."
@@ -8802,6 +8752,11 @@
     "description": "API error returned when a plugin blocks saving a message draft; {{.Reason}} is the explanation supplied by the plugin."
   },
   {
+    "id": "app.email.invite_batch_exceeds_limit.app_error",
+    "translation": "You can invite at most {{.Limit}} people per hour, so these {{.Count}} invitations cannot be sent. Invite fewer people at a time.",
+    "description": "API error when a single invitation request includes more email addresses than one user may invite per hour; {{.Limit}} and {{.Count}} are numbers."
+  },
+  {
     "id": "app.email.no_rate_limiter.app_error",
     "translation": "Rate limiter is not set up.",
     "description": "Internal API error when the email invitation rate limiter component is not initialized; technical message."
@@ -9200,6 +9155,21 @@
     "id": "app.import.bulk_import.file_scan.error",
     "translation": "Error reading import data file.",
     "description": "Error reported by the bulk import tool (CLI/admin) when reading the import data file fails."
+  },
+  {
+    "id": "app.import.bulk_import.import_marker_cleanup.app_error",
+    "translation": "The import finished, but some temporary markers on the accounts it created couldn't be removed. Run the same import again to remove them. The data won't be imported again.",
+    "description": "Bulk import error shown to the admin when the import work completed but removing temporary per-account markers failed. Retrying the same import only removes the markers."
+  },
+  {
+    "id": "app.import.bulk_import.import_marker_cleanup_state.app_error",
+    "translation": "Unable to check whether an earlier attempt at this import still needs to remove its temporary markers.",
+    "description": "Bulk import error shown to the admin when the server can't read whether a previous attempt at the same import left temporary per-account markers to remove."
+  },
+  {
+    "id": "app.import.bulk_import.import_marker_cleanup_unrecorded.app_error",
+    "translation": "The import finished, but its temporary account markers couldn't be removed and its completion couldn't be recorded. Running the same import again sets up the accounts it created again, which overwrites any changes made to them since.",
+    "description": "Bulk import error shown to the admin when the import work completed but the server could neither record that nor remove temporary per-account markers. Retrying the same import re-applies the export data to the accounts it created."
   },
   {
     "id": "app.import.bulk_import.imported_users_choice_required.error",
@@ -14759,7 +14729,7 @@
   },
   {
     "id": "health.reason.rule_panicked",
-    "translation": "The rule failed unexpectedly and could not be evaluated.",
+    "translation": "The check failed unexpectedly and couldn't finish.",
     "description": "Health dashboard reason shown when a health check crashed while running, so its status is unknown."
   },
   {
@@ -14818,6 +14788,11 @@
     "description": "Label of the server version and updates area tag on a finding in the shareable health report (Site health export and mmctl health check output); matches the area names on the System Console Site health page."
   },
   {
+    "id": "health.report.finding.node_left",
+    "translation": "Server no longer present, last seen {{.LastSeen}}. The check no longer runs there, so this does not mean the problem was fixed.",
+    "description": "Status of a finding in the Resolved section of the shareable health report (Site health export and mmctl health check output), shown next to the finding's own message when no running Mattermost server reports the finding's hostname any more, for example after a server is renamed, a Docker container or Kubernetes pod is replaced, or a server is removed. {{.LastSeen}} is when that server last reported, as a date and time such as 2026-11-28 14:02 UTC."
+  },
+  {
     "id": "health.report.finding.title_on_node",
     "translation": "{{.Title}} on {{.Node}}",
     "description": "Title of a finding that applies to one server node in the shareable health report (Site health export and mmctl health check output); {{.Title}} is the finding title and {{.Node}} the node's hostname."
@@ -14839,7 +14814,7 @@
   },
   {
     "id": "health.report.header.evaluated_at",
-    "translation": "Last evaluated",
+    "translation": "Last checked",
     "description": "Header label in the shareable health report (Site health export and mmctl health check output); followed by the date and time the health checks last ran."
   },
   {
@@ -14854,8 +14829,8 @@
   },
   {
     "id": "health.report.header.not_evaluated",
-    "translation": "Not evaluated yet",
-    "description": "Shown after 'Last evaluated' in the shareable health report (Site health export and mmctl health check output) when the health checks have never run."
+    "translation": "Not checked yet",
+    "description": "Shown after 'Last checked' in the shareable health report (Site health export and mmctl health check output) when the health checks have never run."
   },
   {
     "id": "health.report.header.server_version",
@@ -14869,8 +14844,8 @@
   },
   {
     "id": "health.report.header.stale",
-    "translation": "Evaluation appears to have stopped.",
-    "description": "Warning in the header of the shareable health report (Site health export and mmctl health check output) when the last evaluation is more than two hours old."
+    "translation": "Checks appear to have stopped running.",
+    "description": "Warning in the header of the shareable health report (Site health export and mmctl health check output) when the health checks last ran more than two hours ago."
   },
   {
     "id": "health.report.label.console",
@@ -14909,8 +14884,8 @@
   },
   {
     "id": "health.report.section.unknown",
-    "translation": "Could not evaluate",
-    "description": "Heading of the section of the shareable health report (Site health export and mmctl health check output) listing checks that could not run, each with the reason."
+    "translation": "Couldn't run",
+    "description": "Heading of the section of the shareable health report (Site health export and mmctl health check output) listing checks that could not run, each with the reason; same wording as the Couldn't run tab on the System Console Site health page."
   },
   {
     "id": "health.report.severity.critical",
@@ -14956,8 +14931,8 @@
   {
     "id": "health.report.summary.unknown",
     "translation": {
-      "one": "{{.Count}} could not be evaluated",
-      "other": "{{.Count}} could not be evaluated"
+      "one": "{{.Count}} couldn't run",
+      "other": "{{.Count}} couldn't run"
     },
     "description": "Part of the comma-separated finding counts in the summary of the shareable health report (Site health export and mmctl health check output); {{.Count}} is the number of checks that could not run."
   },
@@ -16501,18 +16476,18 @@
   },
   {
     "id": "health.rule.site_url_http.message",
-    "translation": "SiteURL is {{.url}}. Session cookies and auth tokens travel over the network unencrypted.",
-    "description": "Health dashboard finding detail when the Site URL uses http://; {{.url}} is the configured Site URL."
+    "translation": "Site URL is {{.url}}. Session cookies and auth tokens travel over the network unencrypted.",
+    "description": "Health dashboard finding detail when the Site URL uses http://; Site URL is the name of the setting in the System Console, and {{.url}} is the configured Site URL."
   },
   {
     "id": "health.rule.site_url_http.remediation",
-    "translation": "Serve Mattermost over HTTPS and update SiteURL to the https:// address.",
-    "description": "Health dashboard fix-it step for a Site URL that uses http://; 'SiteURL' is a config setting name and should not be translated."
+    "translation": "Serve Mattermost over HTTPS and update Site URL to the https:// address.",
+    "description": "Health dashboard fix-it step for a Site URL that uses http://; Site URL is the name of the setting in the System Console; keep https:// as is."
   },
   {
     "id": "health.rule.site_url_http.title",
-    "translation": "SiteURL uses http:// (not https://)",
-    "description": "Health dashboard finding title when the Site URL starts with http:// instead of https://; 'SiteURL' is a config setting name and should not be translated."
+    "translation": "Site URL uses HTTP, not HTTPS",
+    "description": "Health dashboard finding title when the Site URL starts with http:// instead of https://; Site URL is the name of the setting in the System Console, and HTTP and HTTPS are protocol names."
   },
   {
     "id": "health.rule.smtp_not_configured.message",
@@ -18268,6 +18243,11 @@
     "id": "model.config.is_valid.max_channels.app_error",
     "translation": "Invalid maximum channels per team for team settings. Must be 0 (unlimited) or a positive number.",
     "description": "Config validation error shown to system admins for the maximum channels per team setting; must be 0, meaning no limit, or a positive number."
+  },
+  {
+    "id": "model.config.is_valid.max_email_invitations_per_user_per_hour.app_error",
+    "translation": "Invalid maximum email invitations per user per hour. Must be between 1 and {{.Max}}.",
+    "description": "Config validation error shown to system admins when the limit on how many invitation emails one user can send per hour is out of range; {{.Max}} is the largest allowed value."
   },
   {
     "id": "model.config.is_valid.max_file_size.app_error",

@@ -10,9 +10,12 @@ import {
     BookOutlineIcon,
     ChevronRightIcon,
     CogOutlineIcon,
+    InformationOutlineIcon,
     OpenInNewIcon,
 } from '@mattermost/compass-icons/components';
 import type {HealthFinding} from '@mattermost/types/health';
+
+import {isHealthFindingNodeLeft} from 'mattermost-redux/utils/health_utils';
 
 import ExternalLink from 'components/external_link';
 import Timestamp from 'components/timestamp';
@@ -47,6 +50,15 @@ const FindingDetail = ({id, finding, hidden}: Props) => {
             className='HealthFinding__detail'
             hidden={hidden}
         >
+            {isHealthFindingNodeLeft(finding) && (
+                <p className='HealthFinding__detailSection HealthFinding__note'>
+                    <InformationOutlineIcon {...iconProps}/>
+                    <FormattedMessage
+                        id='admin.health_dashboard.detail.node_left'
+                        defaultMessage='No running server reports this hostname any more, for example because the server was renamed, replaced or removed. The check no longer runs here, so this does not mean the problem was fixed.'
+                    />
+                </p>
+            )}
             {finding.remediation && (
                 <section className='HealthFinding__detailSection'>
                     <h4 className='HealthFinding__detailTitle'>
