@@ -27,6 +27,7 @@ GOBIN="$(pwd)/bin"
 # These are normally done by make test-server-pre.
 make setup-go-work gotestsum golang-versions
 
+BUILD_TAGS=$(make -s print-build-tags | tail -n 1)
 GOFLAGS_BASE="-buildvcs=false -timeout=90m"
 RACE_FLAG="${RACE_MODE:-}"
 
@@ -51,7 +52,7 @@ run_gotestsum() {
 
   GOTESTSUM_JUNITFILE="$junitfile" GOTESTSUM_JSONFILE="$jsonfile" \
     "$GOBIN/gotestsum" --format "${GOTESTSUM_FORMAT:-testname}" --rerun-fails=3 --packages="$1" \
-    -- $GOFLAGS_BASE $RACE_FLAG $coverage_flag $run_flag \
+    -- $GOFLAGS_BASE -tags "$BUILD_TAGS" $RACE_FLAG $coverage_flag $run_flag \
     || FAILURES=$((FAILURES + 1))
 }
 
