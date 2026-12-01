@@ -4061,3 +4061,185 @@ func TestHC_ConvertToVisualAST(t *testing.T) {
 		mockACS.AssertNumberOfCalls(t, "ExpressionToVisualAST", 2)
 	})
 }
+
+func hcPostValidateRequester(t *testing.T, client *model.Client4, body any) (*http.Response, error) {
+	t.Helper()
+	r, err := client.DoAPIPostJSON(context.Background(), "/access_control_policies/cel/validate_requester", body)
+	if r != nil {
+		t.Cleanup(func() { r.Body.Close() })
+	}
+	return r, err
+}
+
+func hcDecodeRequesterMatches(t *testing.T, r *http.Response) bool {
+	t.Helper()
+	var got map[string]bool
+	require.NoError(t, json.NewDecoder(r.Body).Decode(&got))
+	require.Contains(t, got, "requester_matches")
+	return got["requester_matches"]
+}
+
+func TestHC_ValidateExpressionAgainstRequester(t *testing.T) {
+	th := SetupConfig(t, maskingOffTestConfig).InitBasic(t)
+
+	expr := "user.attributes.team == 'engineering'"
+
+	setup := func(t *testing.T) *mocks.AccessControlServiceInterface {
+		t.Helper()
+		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+		require.True(t, ok)
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().Channels().AccessControl = mockACS
+		updateTestFeatureFlags(t, th, func(cfg *model.Config) {
+			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
+			cfg.FeatureFlags.AttributeValueMasking = false
+		})
+		return mockACS
+	}
+
+	t.Run("requester matching the expression returns true and queries only the requester", func(t *testing.T) {
+		mockACS := setup(t)
+		mockACS.On("QueryUsersForExpression", mock.AnythingOfType("*request.Context"), expr, model.SubjectSearchOptions{
+			SubjectID:               th.SystemAdminUser.Id,
+			Limit:                   1,
+			ExcludeNativeAttributes: true,
+		}).Return([]*model.User{{Id: th.SystemAdminUser.Id}}, int64(1), nil).Once()
+
+		r, err := hcPostValidateRequester(t, th.SystemAdminClient, map[string]string{"expression": expr})
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, r.StatusCode)
+		require.Equal(t, "application/json", r.Header.Get("Content-Type"))
+		require.True(t, hcDecodeRequesterMatches(t, r))
+		mockACS.AssertExpectations(t)
+	})
+
+	t.Run("local mode also validates", func(t *testing.T) {
+		mockACS := setup(t)
+		mockACS.On("QueryUsersForExpression", mock.Anything, expr, mock.Anything).
+			Return([]*model.User{}, int64(0), nil).Once()
+
+		r, err := hcPostValidateRequester(t, th.LocalClient, map[string]string{"expression": expr})
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, r.StatusCode)
+		require.False(t, hcDecodeRequesterMatches(t, r))
+		mockACS.AssertExpectations(t)
+	})
+
+	t.Run("requester not returned by the service yields false", func(t *testing.T) {
+		mockACS := setup(t)
+		mockACS.On("QueryUsersForExpression", mock.Anything, expr, mock.Anything).
+			Return([]*model.User{}, int64(0), nil).Once()
+
+		r, err := hcPostValidateRequester(t, th.SystemAdminClient, map[string]string{"expression": expr})
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, r.StatusCode)
+		require.False(t, hcDecodeRequesterMatches(t, r))
+		mockACS.AssertExpectations(t)
+	})
+
+	t.Run("a different user returned by the service yields false", func(t *testing.T) {
+		mockACS := setup(t)
+		mockACS.On("QueryUsersForExpression", mock.Anything, expr, mock.Anything).
+			Return([]*model.User{{Id: model.NewId()}}, int64(1), nil).Once()
+
+		r, err := hcPostValidateRequester(t, th.SystemAdminClient, map[string]string{"expression": expr})
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, r.StatusCode)
+		require.False(t, hcDecodeRequesterMatches(t, r))
+		mockACS.AssertExpectations(t)
+	})
+
+	t.Run("service error is returned with its status", func(t *testing.T) {
+		mockACS := setup(t)
+		mockACS.On("QueryUsersForExpression", mock.Anything, "bad", mock.Anything).
+			Return(nil, int64(0), model.NewAppError("QueryUsersForExpression", "x.y", nil, "", http.StatusBadRequest)).Once()
+
+		r, err := hcPostValidateRequester(t, th.SystemAdminClient, map[string]string{"expression": "bad"})
+		require.Error(t, err)
+		require.Equal(t, http.StatusBadRequest, r.StatusCode)
+		mockACS.AssertExpectations(t)
+	})
+
+	t.Run("malformed body is a bad request", func(t *testing.T) {
+		mockACS := setup(t)
+		r, err := hcPostValidateRequester(t, th.SystemAdminClient, "not an object")
+		require.Error(t, err)
+		require.Equal(t, http.StatusBadRequest, r.StatusCode)
+		mockACS.AssertNotCalled(t, "QueryUsersForExpression", mock.Anything, mock.Anything, mock.Anything)
+	})
+
+	t.Run("invalid channel and team ids are bad requests even for system admin", func(t *testing.T) {
+		mockACS := setup(t)
+		r, err := hcPostValidateRequester(t, th.SystemAdminClient, map[string]string{"expression": expr, "channelId": "bogus"})
+		require.Error(t, err)
+		require.Equal(t, http.StatusBadRequest, r.StatusCode)
+
+		r, err = hcPostValidateRequester(t, th.SystemAdminClient, map[string]string{"expression": expr, "teamId": "bogus"})
+		require.Error(t, err)
+		require.Equal(t, http.StatusBadRequest, r.StatusCode)
+		mockACS.AssertNotCalled(t, "QueryUsersForExpression", mock.Anything, mock.Anything, mock.Anything)
+	})
+
+	t.Run("regular user is forbidden without a channel", func(t *testing.T) {
+		mockACS := setup(t)
+		r, err := hcPostValidateRequester(t, th.Client, map[string]string{"expression": expr})
+		require.Error(t, err)
+		require.Equal(t, http.StatusForbidden, r.StatusCode)
+		mockACS.AssertNotCalled(t, "QueryUsersForExpression", mock.Anything, mock.Anything, mock.Anything)
+	})
+
+	t.Run("regular user is forbidden for a channel without manage access rules", func(t *testing.T) {
+		mockACS := setup(t)
+		r, err := hcPostValidateRequester(t, th.Client, map[string]string{"expression": expr, "channelId": th.BasicChannel.Id})
+		require.Error(t, err)
+		require.Equal(t, http.StatusForbidden, r.StatusCode)
+		mockACS.AssertNotCalled(t, "QueryUsersForExpression", mock.Anything, mock.Anything, mock.Anything)
+	})
+
+	t.Run("channel admin may validate for their channel and is the queried subject", func(t *testing.T) {
+		mockACS := setup(t)
+		th.AddPermissionToRole(t, model.PermissionManageChannelAccessRules.Id, model.ChannelAdminRoleId)
+		defer th.RemovePermissionFromRole(t, model.PermissionManageChannelAccessRules.Id, model.ChannelAdminRoleId)
+
+		privateChannel := th.CreatePrivateChannel(t)
+		channelAdmin := th.CreateUser(t)
+		th.LinkUserToTeam(t, channelAdmin, th.BasicTeam)
+		th.AddUserToChannel(t, channelAdmin, privateChannel)
+		th.MakeUserChannelAdmin(t, channelAdmin, privateChannel)
+		client := th.CreateClient()
+		_, _, err := client.Login(context.Background(), channelAdmin.Email, channelAdmin.Password)
+		require.NoError(t, err)
+
+		mockACS.On("QueryUsersForExpression", mock.Anything, expr, mock.MatchedBy(func(o model.SubjectSearchOptions) bool {
+			return o.SubjectID == channelAdmin.Id
+		})).Return([]*model.User{{Id: channelAdmin.Id}}, int64(1), nil).Once()
+
+		r, err := hcPostValidateRequester(t, client, map[string]string{"expression": expr, "channelId": privateChannel.Id})
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, r.StatusCode)
+		require.True(t, hcDecodeRequesterMatches(t, r))
+		mockACS.AssertExpectations(t)
+	})
+
+	t.Run("team admin may validate with team id only", func(t *testing.T) {
+		mockACS := setup(t)
+		th.AddPermissionToRole(t, model.PermissionManageTeamAccessRules.Id, model.TeamAdminRoleId)
+		defer th.RemovePermissionFromRole(t, model.PermissionManageTeamAccessRules.Id, model.TeamAdminRoleId)
+		makeTeamAdminAndLogin(t, th, th.TeamAdminUser, th.BasicTeam)
+		defer th.LoginBasic(t)
+
+		mockACS.On("QueryUsersForExpression", mock.Anything, expr, mock.Anything).
+			Return([]*model.User{{Id: th.TeamAdminUser.Id}}, int64(1), nil).Once()
+		r, err := hcPostValidateRequester(t, th.Client, map[string]string{"expression": expr, "teamId": th.BasicTeam.Id})
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, r.StatusCode)
+		require.True(t, hcDecodeRequesterMatches(t, r))
+		mockACS.AssertExpectations(t)
+
+		// Neither team nor channel: not a team-scoped context -> forbidden.
+		r, err = hcPostValidateRequester(t, th.Client, map[string]string{"expression": expr})
+		require.Error(t, err)
+		require.Equal(t, http.StatusForbidden, r.StatusCode)
+		mockACS.AssertNumberOfCalls(t, "QueryUsersForExpression", 1)
+	})
+}
