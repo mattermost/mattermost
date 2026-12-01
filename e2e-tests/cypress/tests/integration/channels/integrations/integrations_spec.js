@@ -325,9 +325,9 @@ describe('Integrations page', () => {
         // * Verify our created command is in the list
         cy.findByText(customSlashName).should('exist').and('be.visible').scrollIntoView().
             parents('.backstage-list__item').within(() => {
-                // # Click on the edit of slash command
-                cy.findByText('Edit').should('exist').and('be.visible').click();
-            });
+            // # Click on the edit of slash command
+            cy.findByText('Edit').should('exist').and('be.visible').click();
+        });
 
         // * Verify that we are on edit slash command page
         cy.url().should('include', '/integrations/commands/edit');
