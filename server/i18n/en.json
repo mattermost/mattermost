@@ -5668,6 +5668,26 @@
     "description": "Heading of the email confirming multi-factor authentication was removed from the account."
   },
   {
+    "id": "api.templates.mobile_qr_login_body.info",
+    "translation": "A mobile device ({{.Device}}) signed in to your account on {{.SiteName}} using a QR code from your computer at {{.Time}}. If this wasn't you, sign out of that device from Profile > Security > View and Log Out of Active Sessions, and contact your administrator.",
+    "description": "Body text of the security email telling the user a mobile device signed in with a QR code; {{.Device}} describes the device, {{.SiteName}} is the site name and {{.Time}} is the sign-in time in UTC."
+  },
+  {
+    "id": "api.templates.mobile_qr_login_body.title",
+    "translation": "A mobile device signed in to your account",
+    "description": "Heading of the security email telling the user a mobile device signed in to their account using a QR code from their computer."
+  },
+  {
+    "id": "api.templates.mobile_qr_login_subject",
+    "translation": "[{{.SiteName}}] A mobile device signed in to your account",
+    "description": "Subject line of the email telling the user a mobile device signed in to their account using a QR code; {{.SiteName}} is the site name."
+  },
+  {
+    "id": "api.templates.mobile_qr_login_unknown_device",
+    "translation": "unknown device",
+    "description": "Fallback description of the mobile device in the QR sign-in security email when its platform and operating system are not known."
+  },
+  {
     "id": "api.templates.password_change_body.info",
     "translation": "Your password has been updated for {{.TeamDisplayName}} on {{ .TeamURL }} by {{.Method}}.",
     "description": "Body text of the password-change confirmation email; {{.TeamDisplayName}} is the site/team name, {{ .TeamURL }} its URL, and {{.Method}} how it changed (e.g. by you, by an admin)."

@@ -263,6 +263,7 @@ func TestLoginWithMobileQRToken(t *testing.T) {
 			code := mobileQRTokenFromLink(t, created.Link)
 
 			mobileClient := th.CreateClient()
+			mobileClient.HTTPHeader = map[string]string{"User-Agent": "Mattermost Mobile/2.30.0 (Android; 14)"}
 			deviceId := mobileQRTestDeviceId()
 			voipDeviceId := model.PushNotifyAppleReactNative + ":" + model.NewId()
 			result, resp, err := mobileClient.LoginWithMobileQRToken(context.Background(), code, deviceId, voipDeviceId)
@@ -300,7 +301,12 @@ func TestLoginWithMobileQRToken(t *testing.T) {
 					if ev.EventType() != model.WebsocketEventMobileQRLoginRedeemed {
 						continue
 					}
-					assert.Equal(t, map[string]any{"source_session_id": sourceSession.Id}, ev.GetData())
+					assert.Equal(t, map[string]any{
+						"source_session_id": sourceSession.Id,
+						"session_id":        session.Id,
+						"platform":          "Android",
+						"os":                "Android",
+					}, ev.GetData())
 					received = true
 				case <-timeout:
 					require.FailNow(t, "did not receive the redeemed websocket event")
@@ -493,4 +499,149 @@ func TestLoginWithMobileQRToken(t *testing.T) {
 		CheckErrorID(t, err, "api.user.mobile_qr_login.invalid_token.app_error")
 		CheckUnauthorizedStatus(t, resp)
 	})
+}
+
+func TestPreviewMobileQRLoginToken(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	t.Run("returns who the code signs in and does not consume it", func(t *testing.T) {
+		mainHelper.Parallel(t)
+		th := setupMobileQRLogin(t)
+
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.TeamSettings.SiteName = "Preview Site" })
+		_, appErr := th.App.PatchUser(th.Context, th.BasicUser.Id, &model.UserPatch{FirstName: new("Ada"), LastName: new("Lovelace")}, true)
+		require.Nil(t, appErr)
+
+		created, _, err := th.Client.CreateMobileQRLoginToken(context.Background())
+		require.NoError(t, err)
+		code := mobileQRTokenFromLink(t, created.Link)
+
+		mobileClient := th.CreateClient()
+		for range 2 {
+			preview, resp, previewErr := mobileClient.PreviewMobileQRLoginToken(context.Background(), code)
+			require.NoError(t, previewErr)
+			CheckOKStatus(t, resp)
+			assert.Equal(t, &model.MobileQRLoginPreview{
+				Username:    th.BasicUser.Username,
+				DisplayName: "Ada Lovelace",
+				SiteName:    "Preview Site",
+			}, preview)
+		}
+
+		result, _, err := mobileClient.LoginWithMobileQRToken(context.Background(), code, mobileQRTestDeviceId(), "")
+		require.NoError(t, err, "previewing must not consume the code")
+		require.NotEmpty(t, result.Token)
+
+		_, resp, err := th.CreateClient().PreviewMobileQRLoginToken(context.Background(), code)
+		CheckErrorID(t, err, "api.user.mobile_qr_login.invalid_token.app_error")
+		CheckUnauthorizedStatus(t, resp)
+	})
+
+	t.Run("returns an empty display name when the user has no full name", func(t *testing.T) {
+		mainHelper.Parallel(t)
+		th := setupMobileQRLogin(t)
+
+		_, appErr := th.App.PatchUser(th.Context, th.BasicUser.Id, &model.UserPatch{FirstName: new(""), LastName: new("")}, true)
+		require.Nil(t, appErr)
+
+		created, _, err := th.Client.CreateMobileQRLoginToken(context.Background())
+		require.NoError(t, err)
+
+		preview, _, err := th.CreateClient().PreviewMobileQRLoginToken(context.Background(), mobileQRTokenFromLink(t, created.Link))
+		require.NoError(t, err)
+		assert.Equal(t, th.BasicUser.Username, preview.Username)
+		assert.Empty(t, preview.DisplayName)
+	})
+
+	t.Run("rejects an empty token", func(t *testing.T) {
+		mainHelper.Parallel(t)
+		th := setupMobileQRLogin(t)
+
+		_, resp, err := th.CreateClient().PreviewMobileQRLoginToken(context.Background(), "")
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+	})
+
+	rejectedCases := []struct {
+		name  string
+		setup func(t *testing.T, th *TestHelper, user *model.User, sourceSession *model.Session) string
+	}{
+		{
+			name: "unknown code",
+			setup: func(t *testing.T, th *TestHelper, user *model.User, sourceSession *model.Session) string {
+				return model.NewRandomString(model.TokenSize)
+			},
+		},
+		{
+			name: "code of another type",
+			setup: func(t *testing.T, th *TestHelper, user *model.User, sourceSession *model.Session) string {
+				extra, err := json.Marshal(model.MobileQRLoginTokenExtra{UserId: user.Id, SourceSessionId: sourceSession.Id, ExpiresAt: model.GetMillis() + 60000})
+				require.NoError(t, err)
+				other := model.NewToken(model.TokenTypeSSOCodeExchange, string(extra))
+				require.NoError(t, th.App.Srv().Store().Token().Save(other))
+				return other.Token
+			},
+		},
+		{
+			name: "expired code",
+			setup: func(t *testing.T, th *TestHelper, user *model.User, sourceSession *model.Session) string {
+				return saveMobileQRToken(t, th, user, sourceSession.Id, model.GetMillis(), model.GetMillis()-1000)
+			},
+		},
+		{
+			name: "already redeemed code",
+			setup: func(t *testing.T, th *TestHelper, user *model.User, sourceSession *model.Session) string {
+				created, _, err := th.Client.CreateMobileQRLoginToken(context.Background())
+				require.NoError(t, err)
+				code := mobileQRTokenFromLink(t, created.Link)
+				_, _, err = th.CreateClient().LoginWithMobileQRToken(context.Background(), code, "", "")
+				require.NoError(t, err)
+				return code
+			},
+		},
+		{
+			name: "source session revoked",
+			setup: func(t *testing.T, th *TestHelper, user *model.User, sourceSession *model.Session) string {
+				created, _, err := th.Client.CreateMobileQRLoginToken(context.Background())
+				require.NoError(t, err)
+				require.Nil(t, th.App.RevokeSession(th.Context, sourceSession))
+				return mobileQRTokenFromLink(t, created.Link)
+			},
+		},
+		{
+			name: "user deactivated",
+			setup: func(t *testing.T, th *TestHelper, user *model.User, sourceSession *model.Session) string {
+				created, _, err := th.Client.CreateMobileQRLoginToken(context.Background())
+				require.NoError(t, err)
+				th.UpdateActiveUser(t, user, false)
+				return mobileQRTokenFromLink(t, created.Link)
+			},
+		},
+		{
+			name: "feature disabled",
+			setup: func(t *testing.T, th *TestHelper, user *model.User, sourceSession *model.Session) string {
+				created, _, err := th.Client.CreateMobileQRLoginToken(context.Background())
+				require.NoError(t, err)
+				th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableMobileQRLogin = false })
+				return mobileQRTokenFromLink(t, created.Link)
+			},
+		},
+	}
+
+	for _, tc := range rejectedCases {
+		t.Run("rejected: "+tc.name, func(t *testing.T) {
+			mainHelper.Parallel(t)
+			th := setupMobileQRLogin(t)
+
+			sourceSession, appErr := th.App.GetSession(th.Client.AuthToken)
+			require.Nil(t, appErr)
+
+			code := tc.setup(t, th, th.BasicUser, sourceSession)
+
+			preview, resp, err := th.CreateClient().PreviewMobileQRLoginToken(context.Background(), code)
+			CheckErrorID(t, err, "api.user.mobile_qr_login.invalid_token.app_error")
+			CheckUnauthorizedStatus(t, resp)
+			assert.Nil(t, preview)
+		})
+	}
 }

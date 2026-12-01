@@ -73,6 +73,7 @@ func (api *API) InitUser() {
 	api.BaseRoutes.Users.Handle("/login/sso/code-exchange", api.APIHandler(loginSSOCodeExchange)).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/login/desktop_token", api.RateLimitedHandler(api.APIHandler(loginWithDesktopToken), model.RateLimitSettings{PerSec: new(2), MaxBurst: new(1)})).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/login/mobile_qr", api.RateLimitedHandler(api.APIHandler(loginWithMobileQRToken), model.RateLimitSettings{PerSec: new(2), MaxBurst: new(5)})).Methods(http.MethodPost)
+	api.BaseRoutes.Users.Handle("/login/mobile_qr/preview", api.RateLimitedHandler(api.APIHandler(previewMobileQRLoginToken), model.RateLimitSettings{PerSec: new(2), MaxBurst: new(5)})).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/login/switch", api.APIHandler(switchAccountType)).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/login/cws", api.APIHandlerTrustRequester(loginCWS)).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/login/type", api.APIHandler(getLoginType)).Methods(http.MethodPost)
@@ -2377,6 +2378,31 @@ func loginWithMobileQRToken(c *Context, w http.ResponseWriter, r *http.Request) 
 	c.LogAuditWithUserId(session.UserId, "success")
 
 	if err := json.NewEncoder(w).Encode(model.MobileQRLoginResponse{Token: session.Token, Csrf: session.GetCSRF()}); err != nil {
+		c.Logger.Warn("Error while writing response", mlog.Err(err))
+	}
+}
+
+func previewMobileQRLoginToken(c *Context, w http.ResponseWriter, r *http.Request) {
+	props := model.MapFromJSON(r.Body)
+	token := props["token"]
+
+	if token == "" {
+		c.SetInvalidParam("token")
+		return
+	}
+
+	auditRec := c.MakeAuditRecord(model.AuditEventPreviewMobileQRLoginToken, model.AuditStatusFail)
+	defer c.LogAuditRec(auditRec)
+
+	preview, err := c.App.PreviewMobileQRLoginToken(c.AppContext, token)
+	if err != nil {
+		c.Err = model.AsAppError(err)
+		return
+	}
+
+	auditRec.AddMeta("user_id", preview.UserId)
+	auditRec.Success()
+	if err := json.NewEncoder(w).Encode(preview); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
 }

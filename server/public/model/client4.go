@@ -1124,6 +1124,17 @@ func (c *Client4) LoginWithMobileQRToken(ctx context.Context, token, deviceId, v
 	return DecodeJSONFromResponse[*MobileQRLoginResponse](r)
 }
 
+// PreviewMobileQRLoginToken returns whom a code created by CreateMobileQRLoginToken would sign in, without consuming it.
+func (c *Client4) PreviewMobileQRLoginToken(ctx context.Context, token string) (*MobileQRLoginPreview, *Response, error) {
+	m := map[string]string{"token": token}
+	r, err := c.doAPIPostJSON(ctx, c.usersRoute().Join("login", "mobile_qr", "preview"), m)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*MobileQRLoginPreview](r)
+}
+
 func (c *Client4) LoginType(ctx context.Context, loginId string) (*LoginTypeResponse, *Response, error) {
 	m := make(map[string]string)
 	m["login_id"] = loginId

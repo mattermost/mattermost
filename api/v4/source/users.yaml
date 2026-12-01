@@ -96,7 +96,9 @@
         rejection (unknown, already used or expired code, feature disabled,
         deactivated user, revoked source session) returns the same 401 error so
         the reason is not disclosed. On success a `mobile_qr_login_redeemed`
-        WebSocket event with the `source_session_id` is sent to the user.
+        WebSocket event with the `source_session_id`, the new `session_id`, and
+        the `platform` and `os` of the new session is sent to the user, and a
+        notification email describing the new device is sent to the user.
 
         ##### Permissions
 
@@ -139,6 +141,57 @@
                     type: string
                   csrf:
                     description: The CSRF token of the new mobile session
+                    type: string
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /api/v4/users/login/mobile_qr/preview:
+    post:
+      tags:
+        - users
+      summary: Preview a mobile QR sign-in code
+      description: >
+        Returns whom a code created by `POST /api/v4/users/me/mobile_login_token`
+        would sign in, without consuming it, so a mobile device can ask for
+        confirmation before calling `POST /api/v4/users/login/mobile_qr`. Every
+        rejection (unknown, already used or expired code, feature disabled,
+        deactivated user, revoked source session) returns the same 401 error so
+        the reason is not disclosed.
+
+        ##### Permissions
+
+        No permission required. The feature must be enabled with
+        `ServiceSettings.EnableMobileQRLogin`.
+      operationId: PreviewMobileQRLoginToken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - token
+              properties:
+                token:
+                  description: The code taken from the `t` query parameter of the QR deep link
+                  type: string
+      responses:
+        "200":
+          description: The code is valid
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  username:
+                    description: The username of the user the code signs in
+                    type: string
+                  display_name:
+                    description: The full name of the user the code signs in, or an empty string if the user has none
+                    type: string
+                  site_name:
+                    description: The site name of the server
                     type: string
         "400":
           $ref: "#/components/responses/BadRequest"

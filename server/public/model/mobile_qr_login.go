@@ -34,6 +34,16 @@ type MobileQRLoginResponse struct {
 	Csrf  string `json:"csrf"`
 }
 
+// MobileQRLoginPreview tells a mobile device whom a QR sign-in code would sign in, without consuming it.
+type MobileQRLoginPreview struct {
+	Username    string `json:"username"`
+	DisplayName string `json:"display_name"`
+	SiteName    string `json:"site_name"`
+
+	// UserId is only used for audit records and is never sent to the client.
+	UserId string `json:"-"`
+}
+
 // BuildMobileQRLoginLink builds the deep link opened by the mobile app, e.g.
 // https://chat.example.com/mm/ becomes mattermost://chat.example.com/mm/login/mobile_qr?t=TOKEN.
 func BuildMobileQRLoginLink(siteURL, token string) (string, error) {
