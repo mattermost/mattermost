@@ -161,7 +161,12 @@
 .userAccountMenu_offlineMenuItem_icon {
     --status-badge-bg: transparent;
 
+    // The menu's leading slot is 18px square and does not centre its content; centre the 16px badge in it
     display: flex;
+    width: 18px;
+    height: 18px;
+    align-items: center;
+    justify-content: center;
     line-height: 0;
 }
 
