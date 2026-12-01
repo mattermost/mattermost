@@ -305,3 +305,78 @@ func TestHC_RecapRegeneratePropagatesDailyLimitError(t *testing.T) {
 	assert.Equal(t, model.RecapStatusCompleted, stored.Status)
 	assert.EqualValues(t, 111, stored.ReadAt)
 }
+
+func doRecapMarkRead(t *testing.T, th *TestHelper, id string) (int, string) {
+	t.Helper()
+	resp, err := th.Client.DoAPIPost(context.Background(), "/recaps/"+id+"/read", "")
+	if resp != nil {
+		defer resp.Body.Close()
+	}
+	if err != nil {
+		require.NotNil(t, resp)
+		return resp.StatusCode, ""
+	}
+	data, rerr := io.ReadAll(resp.Body)
+	require.NoError(t, rerr)
+	return resp.StatusCode, string(data)
+}
+
+func TestHC_RecapMarkAsReadSetsReadAtAndPersists(t *testing.T) {
+	th := setupRecapCreate(t)
+	recap := createRecapViaAPI(t, th)
+	require.Zero(t, recap.ReadAt)
+
+	before := model.GetMillis()
+	status, data := doRecapMarkRead(t, th, recap.Id)
+	require.Equal(t, http.StatusOK, status)
+
+	var out model.Recap
+	require.NoError(t, json.Unmarshal([]byte(data), &out))
+	assert.Equal(t, recap.Id, out.Id)
+	assert.Equal(t, th.BasicUser.Id, out.UserId)
+	assert.Equal(t, "Regen", out.Title)
+	assert.GreaterOrEqual(t, out.ReadAt, before)
+
+	stored, appErr := th.App.GetRecap(th.Context, recap.Id)
+	require.Nil(t, appErr)
+	assert.GreaterOrEqual(t, stored.ReadAt, before)
+	assert.Equal(t, recap.Status, stored.Status)
+}
+
+func TestHC_RecapMarkAsReadForbiddenForOtherUser(t *testing.T) {
+	th := setupRecapCreate(t)
+	recap := createRecapViaAPI(t, th)
+
+	th.LoginBasic2(t)
+	status, data := doRecapMarkRead(t, th, recap.Id)
+	assert.Equal(t, http.StatusForbidden, status)
+	assert.Empty(t, data)
+
+	stored, appErr := th.App.GetRecap(th.Context, recap.Id)
+	require.Nil(t, appErr)
+	assert.Zero(t, stored.ReadAt)
+}
+
+func TestHC_RecapMarkAsReadMissingAndInvalidID(t *testing.T) {
+	th := setupRecapCreate(t)
+
+	status, _ := doRecapMarkRead(t, th, model.NewId())
+	assert.Equal(t, http.StatusNotFound, status)
+
+	status, _ = doRecapMarkRead(t, th, "short")
+	assert.Equal(t, http.StatusBadRequest, status)
+}
+
+func TestHC_RecapMarkAsReadRejectedWhenDisabled(t *testing.T) {
+	th := setupRecapCreate(t)
+	recap := createRecapViaAPI(t, th)
+	setRecapGates(th, true, false)
+
+	status, _ := doRecapMarkRead(t, th, recap.Id)
+	assert.Equal(t, http.StatusNotImplemented, status)
+
+	setRecapGates(th, true, true)
+	stored, appErr := th.App.GetRecap(th.Context, recap.Id)
+	require.Nil(t, appErr)
+	assert.Zero(t, stored.ReadAt)
+}
