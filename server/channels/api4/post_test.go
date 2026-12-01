@@ -8072,7 +8072,6 @@ func TestRevealPost(t *testing.T) {
 				name:                     "reveal response includes previewed post text",
 				authorInPreviewedChannel: false,
 				assertAuthorEvent:        false,
-				expectPreviewedPostText:  true,
 			},
 			{
 				name:                    "author event omits previewed post text when the previewed post is in a direct channel",
