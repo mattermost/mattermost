@@ -215,9 +215,7 @@ func createUser(r *rand.Rand, idx int, teamMemberships int, channelMemberships i
 	}
 
 	user := imports.UserImportData{
-		Avatar: imports.Avatar{
-			ProfileImage: profileImage,
-		},
+		ProfileImage:       profileImage,
 		Username:           &username,
 		Email:              &email,
 		Password:           &password,
