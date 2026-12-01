@@ -4,9 +4,11 @@
 package web
 
 import (
+	"encoding/base64"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -15,6 +17,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/app"
+	"github.com/mattermost/mattermost/server/v8/einterfaces"
 )
 
 const hcMagicSite = "http://localhost:8065"
@@ -214,4 +217,126 @@ func TestHC_MagicLinkDeactivatedUserRendersErrorWithoutSession(t *testing.T) {
 		assert.NotEqual(t, model.SessionCookieToken, ck.Name)
 	}
 	assert.Empty(t, c.AppContext.Session().UserId)
+}
+
+func hcOAuthLoginCall(t *testing.T, th *TestHelper, service, query string) (*Context, *httptest.ResponseRecorder) {
+	t.Helper()
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ServiceSettings.SiteURL = hcMagicSite
+		*cfg.GitLabSettings.Enable = true
+		*cfg.GitLabSettings.Id = "hc-client-id"
+		*cfg.GitLabSettings.Scope = "hcscope"
+		*cfg.GitLabSettings.AuthEndpoint = "http://idp.example.com/oauth/authorize"
+	})
+	einterfaces.RegisterOAuthProvider(model.ServiceGitlab, &MattermostTestProvider{})
+	c := &Context{App: th.App, Params: &Params{Service: service}, AppContext: request.EmptyContext(th.TestLogger)}
+	rec := httptest.NewRecorder()
+	req, err := http.NewRequest(http.MethodGet, hcMagicSite+"/oauth/"+service+"/login?"+query, nil)
+	require.NoError(t, err)
+	loginWithOAuth(c, rec, req)
+	return c, rec
+}
+
+func hcDecodeOAuthState(t *testing.T, loc string) map[string]string {
+	t.Helper()
+	u, err := url.Parse(loc)
+	require.NoError(t, err)
+	raw, err := base64.StdEncoding.DecodeString(u.Query().Get("state"))
+	require.NoError(t, err)
+	return model.MapFromJSON(strings.NewReader(string(raw)))
+}
+
+func TestHC_OAuthLoginMissingService(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	c, rec := hcOAuthLoginCall(t, th, "", "")
+
+	require.NotNil(t, c.Err)
+	assert.Equal(t, http.StatusBadRequest, c.Err.StatusCode)
+	assert.Empty(t, rec.Header().Get("Location"))
+	assert.Empty(t, rec.Result().Cookies())
+}
+
+func TestHC_OAuthLoginInvalidRedirectRejected(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	c, rec := hcOAuthLoginCall(t, th, "gitlab", "redirect_to="+url.QueryEscape("https://evil.example.com/x"))
+
+	require.NotNil(t, c.Err)
+	assert.Equal(t, "api.invalid_redirect_url", c.Err.Id)
+	assert.Equal(t, http.StatusBadRequest, c.Err.StatusCode)
+	assert.Empty(t, rec.Header().Get("Location"))
+	assert.Empty(t, rec.Result().Cookies())
+}
+
+func TestHC_OAuthLoginUnknownServiceFails(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	c, rec := hcOAuthLoginCall(t, th, "nosuchservice", "")
+
+	require.NotNil(t, c.Err)
+	assert.Empty(t, rec.Header().Get("Location"))
+	assert.Equal(t, http.StatusOK, rec.Code)
+}
+
+func TestHC_OAuthLoginRedirectsToProvider(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	c, rec := hcOAuthLoginCall(t, th, "gitlab", "")
+
+	require.Nil(t, c.Err)
+	require.Equal(t, http.StatusFound, rec.Code)
+	loc := rec.Header().Get("Location")
+	assert.True(t, strings.HasPrefix(loc, "http://idp.example.com/oauth/authorize?response_type=code&client_id=hc-client-id"), loc)
+	assert.Contains(t, loc, "redirect_uri="+url.QueryEscape(hcMagicSite+"/signup/gitlab/complete"))
+	assert.Contains(t, loc, "&scope=hcscope")
+	assert.NotContains(t, loc, "login_hint")
+
+	state := hcDecodeOAuthState(t, loc)
+	assert.Equal(t, model.OAuthActionLogin, state["action"])
+	assert.Equal(t, "false", state[model.UserAuthServiceIsMobile])
+	assert.NotEmpty(t, state["token"])
+	assert.NotContains(t, state, "redirect_to")
+	assert.NotContains(t, state, "desktop_token")
+	assert.NotContains(t, state, "invite_token")
+	assert.NotContains(t, state, "invite_id")
+
+	var found bool
+	for _, ck := range rec.Result().Cookies() {
+		if ck.Name == app.CookieOAuth {
+			found = true
+			assert.NotEmpty(t, ck.Value)
+		}
+	}
+	assert.True(t, found, "oauth cookie must be set")
+}
+
+func TestHC_OAuthLoginForwardsParameters(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	q := url.Values{}
+	q.Set("login_hint", "bob@example.com")
+	q.Set("redirect_to", "/team/channels/town-square")
+	q.Set("desktop_token", "dtok123")
+	q.Set("t", "invtok")
+	q.Set("id", "invid")
+	c, rec := hcOAuthLoginCall(t, th, "gitlab", q.Encode())
+
+	require.Nil(t, c.Err)
+	require.Equal(t, http.StatusFound, rec.Code)
+	loc := rec.Header().Get("Location")
+	assert.Contains(t, loc, "&login_hint="+url.QueryEscape("bob@example.com"))
+
+	state := hcDecodeOAuthState(t, loc)
+	assert.Equal(t, "/team/channels/town-square", state["redirect_to"])
+	assert.Equal(t, "dtok123", state["desktop_token"])
+	assert.Equal(t, "invtok", state["invite_token"])
+	assert.NotContains(t, state, "invite_id", "invite token takes precedence over invite id")
+}
+
+func TestHC_OAuthLoginInviteIdUsedWithoutToken(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	c, rec := hcOAuthLoginCall(t, th, "gitlab", "id=invid&redirect_to="+url.QueryEscape(hcMagicSite+"/x"))
+
+	require.Nil(t, c.Err)
+	require.Equal(t, http.StatusFound, rec.Code)
+	state := hcDecodeOAuthState(t, rec.Header().Get("Location"))
+	assert.Equal(t, "invid", state["invite_id"])
+	assert.NotContains(t, state, "invite_token")
+	assert.Equal(t, hcMagicSite+"/x", state["redirect_to"])
 }
