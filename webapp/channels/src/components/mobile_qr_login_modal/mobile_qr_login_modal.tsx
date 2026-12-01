@@ -72,7 +72,7 @@ function RedeemedStage({redeemed}: RedeemedStageProps) {
     }, [dispatch, currentUserId, redeemed.sessionId]);
 
     let variant = 'neither';
-    if (redeemed.platform && redeemed.os) {
+    if (redeemed.platform && redeemed.os && redeemed.platform !== redeemed.os) {
         variant = 'both';
     } else if (redeemed.platform) {
         variant = 'platform';

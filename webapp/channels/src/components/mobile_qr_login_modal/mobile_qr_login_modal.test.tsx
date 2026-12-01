@@ -216,6 +216,7 @@ describe('MobileQRLoginModal', () => {
         test.each([
             ['only the platform', {platform: 'iPhone', os: ''}, 'Signed in on iPhone just now.'],
             ['only the OS', {platform: '', os: 'iOS 18'}, 'Signed in on iOS 18 just now.'],
+            ['the same platform and OS', {platform: 'Android', os: 'Android'}, 'Signed in on Android just now.'],
             ['neither', {platform: '', os: ''}, 'Signed in on a mobile device just now.'],
         ])('handles an event with %s', async (_name, event, message) => {
             await renderRedeemed(event);
