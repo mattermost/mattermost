@@ -2699,7 +2699,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
 
             const textbox = screen.getByTestId('post_textbox');
             fireEvent.keyDown(textbox, {key: 'p', keyCode: 80, ctrlKey: true, altKey: true});
-            expect(document.querySelector('.textbox-preview-area')).not.toBeInTheDocument();
+            expect(document.querySelector('.textarea-wrapper-preview')).not.toBeInTheDocument();
         });
 
         it.each([

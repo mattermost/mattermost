@@ -625,7 +625,7 @@ const AdvancedTextEditor = ({
         setServerError,
         setShowPreview,
         handleDraftChange,
-        agentMode ? undefined : prioritySubmitCheck,
+        agentMode ? () => false : prioritySubmitCheck,
         clearStagedAttributes,
         afterSubmit,
         undefined,
