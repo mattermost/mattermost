@@ -19,6 +19,7 @@ const (
 	SystemAsymmetricSigningKeyKey          = "AsymmetricSigningKey"
 	SystemPostActionCookieSecretKey        = "PostActionCookieSecret"
 	SystemSamlRelayStateSigningKeyKey      = "SamlRelayStateSigningKey"
+	SystemPluginEventBusCauseKey           = "PluginEventBusCauseKey"
 	SystemInstallationDateKey              = "InstallationDate"
 	SystemOrganizationName                 = "OrganizationName"
 	SystemFirstAdminRole                   = "FirstAdminRole"

@@ -1015,6 +1015,9 @@ export type PluginSettings = {
     SignaturePublicKeyFiles: string[];
     ChimeraOAuthProxyURL: string;
     RestrictUnauthenticatedWebappPlugins: boolean;
+    EventBusActOnBehalfPluginIds: string[];
+    EventBusMaxQueueSize: number;
+    EventBusMaxWorkers: number;
 };
 
 export type DisplaySettings = {

@@ -50,9 +50,8 @@ func TestExecuteAction(t *testing.T) {
 		}
 
 		req := createItemRequest()
-		req.ActingUserID = "ignored_for_now"
 		req.Attributes = map[string]string{"run_as": "author"}
-		resp, err := tb.ExecuteAction(subscriberID, req, "cause-token")
+		resp, err := tb.ExecuteAction(subscriberID, req, tb.deliveryCause(t, subscriberID, 0, ""))
 		require.NoError(t, err)
 		assert.Equal(t, map[string]model.EventValue{
 			"item_id": model.EventTextValue("i1"),
@@ -66,9 +65,17 @@ func TestExecuteAction(t *testing.T) {
 			Fields:         map[string]model.EventValue{"title": model.EventTextValue("Hello")},
 			CallerPluginID: subscriberID,
 			ActingUserID:   callerBotID,
-			Cause:          "cause-token",
+			Cause:          calls[0].Cause,
+			TraceID:        calls[0].TraceID,
 			Attributes:     map[string]string{"run_as": "author"},
 		}, calls[0])
+		assert.NotEmpty(t, calls[0].TraceID)
+		claims, err := tb.causes.parse(calls[0].Cause)
+		require.NoError(t, err)
+		assert.Equal(t, causeKindCall, claims.Kind)
+		assert.Equal(t, calls[0].TraceID, claims.TraceID)
+		assert.Equal(t, publisherID, claims.PluginID)
+		assert.Equal(t, []string{"test/root", subscriberID + ">" + publisherID + "/create_item"}, claims.Path)
 
 		req.Attributes["run_as"] = "changed"
 		assert.Equal(t, "author", calls[0].Attributes["run_as"], "attributes are copied")
@@ -79,7 +86,7 @@ func TestExecuteAction(t *testing.T) {
 		tb.hooks.onActionCall = func(string, *model.ActionCall) (*model.ActionResult, error) {
 			return nil, nil
 		}
-		resp, err := tb.ExecuteAction(subscriberID, createItemRequest(), "")
+		resp, err := tb.ExecuteAction(subscriberID, createItemRequest(), tb.deliveryCause(t, subscriberID, 0, ""))
 		require.NoError(t, err)
 		assert.Empty(t, resp.Fields)
 	})
@@ -239,7 +246,7 @@ func TestExecuteAction(t *testing.T) {
 			if tc.req != nil {
 				req = tc.req()
 			}
-			resp, err := tb.ExecuteAction(subscriberID, req, "")
+			resp, err := tb.ExecuteAction(subscriberID, req, tb.deliveryCause(t, subscriberID, 0, ""))
 			require.ErrorIs(t, err, tc.wantErr)
 			assert.Nil(t, resp)
 			if tc.reachesTarget {
@@ -257,7 +264,7 @@ func TestExecuteAction(t *testing.T) {
 		require.NoError(t, tb.RegisterAction(publisherID, action))
 		delete(tb.hooks.bots, subscriberID)
 
-		_, err := tb.ExecuteAction(subscriberID, createItemRequest(), "")
+		_, err := tb.ExecuteAction(subscriberID, createItemRequest(), tb.deliveryCause(t, subscriberID, 0, ""))
 		require.ErrorIs(t, err, model.ErrActionCallerNotAllowed)
 	})
 
@@ -287,7 +294,7 @@ func TestExecuteAction(t *testing.T) {
 				tb := newActionBus(t)
 				tb.hooks.onBotLookup = func() { tc.change(tb) }
 
-				_, err := tb.ExecuteAction(subscriberID, createItemRequest(), "")
+				_, err := tb.ExecuteAction(subscriberID, createItemRequest(), tb.deliveryCause(t, subscriberID, 0, ""))
 				require.ErrorIs(t, err, tc.wantErr)
 				assert.Empty(t, tb.hooks.actionCalls(publisherID))
 			})
@@ -300,7 +307,7 @@ func TestExecuteAction(t *testing.T) {
 		tb.hooks.onActionCall = func(string, *model.ActionCall) (*model.ActionResult, error) {
 			return nil, appErr
 		}
-		_, err := tb.ExecuteAction(subscriberID, createItemRequest(), "")
+		_, err := tb.ExecuteAction(subscriberID, createItemRequest(), tb.deliveryCause(t, subscriberID, 0, ""))
 		var got *model.AppError
 		require.ErrorAs(t, err, &got)
 		assert.Equal(t, "plugin.items.create.duplicate", got.Id)

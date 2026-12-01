@@ -7,7 +7,9 @@
 package eventbus
 
 import (
+	"encoding/json"
 	"fmt"
+	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
@@ -32,7 +34,29 @@ type HookInvoker interface {
 	OnActionCall(pluginID string, call *model.ActionCall) (*model.ActionResult, error)
 	BotUserID(pluginID string) (string, error)
 	UserIsActive(userID string) bool
+	// CanActOnBehalf reports whether an admin granted the plugin the right to start chains on
+	// behalf of a user.
+	CanActOnBehalf(pluginID string) bool
+	// AuditActOnBehalf records that the plugin started a trace on behalf of userID.
+	AuditActOnBehalf(pluginID, event, userID, traceID string)
 }
+
+// Metrics receives the bus's counters. Every method must be cheap and non-blocking.
+type Metrics interface {
+	IncrementPluginEventEmit(publisher string)
+	IncrementPluginEventDelivery(subscriber string)
+	IncrementPluginEventDrop(event, reason string)
+	IncrementPluginEventTimeout(subscriber string)
+	IncrementPluginEventRefusal(limit string)
+}
+
+type noopMetrics struct{}
+
+func (noopMetrics) IncrementPluginEventEmit(string)         {}
+func (noopMetrics) IncrementPluginEventDelivery(string)     {}
+func (noopMetrics) IncrementPluginEventDrop(string, string) {}
+func (noopMetrics) IncrementPluginEventTimeout(string)      {}
+func (noopMetrics) IncrementPluginEventRefusal(string)      {}
 
 type Options struct {
 	Hooks  HookInvoker
@@ -41,6 +65,18 @@ type Options struct {
 	Enabled func() bool
 	// QueueSize is the number of deliveries each subscriber may have pending. Zero means DefaultQueueSize.
 	QueueSize int
+	// CauseKey returns the key that signs cause tokens, shared by every node in the cluster. It may
+	// return nothing until the key is loaded; the bus refuses to mint or verify until then. Nil
+	// means a random key, valid on this node only.
+	CauseKey func() []byte
+	Limits   Limits
+	// MaxQueueSize and MaxWorkers return the admin maximums for a subscriber's SubscriptionOptions.
+	// Nil means the defaults.
+	MaxQueueSize func() int
+	MaxWorkers   func() int
+	Metrics      Metrics
+	// Now is the clock; nil means time.Now.
+	Now func() time.Time
 }
 
 type Bus struct {
@@ -48,6 +84,17 @@ type Bus struct {
 	logger    *mlog.Logger
 	enabled   func() bool
 	queueSize int
+	causes    causeCodec
+	limits    Limits
+	metrics   Metrics
+	now       func() time.Time
+
+	maxQueueSize func() int
+	maxWorkers   func() int
+
+	traces      *expiringCounter
+	calls       *expiringCounter
+	rootLimiter *rootLimiter
 
 	registry    *registry
 	subs        *subscriptionSet
@@ -66,14 +113,37 @@ func New(opts Options) (*Bus, error) {
 		opts.QueueSize = DefaultQueueSize
 	}
 
+	if opts.Now == nil {
+		opts.Now = time.Now
+	}
+	if opts.Metrics == nil {
+		opts.Metrics = noopMetrics{}
+	}
+	limits := opts.Limits.withDefaults()
+	causes, err := newHMACCauseCodec(opts.CauseKey, opts.Now)
+	if err != nil {
+		return nil, err
+	}
+
 	b := &Bus{
 		hooks:     opts.Hooks,
 		logger:    opts.Logger,
 		enabled:   opts.Enabled,
 		queueSize: opts.QueueSize,
-		registry:  newRegistry(),
-		subs:      newSubscriptionSet(),
-		transport: newMemoryTransport(),
+		causes:    causes,
+		limits:    limits,
+		metrics:   opts.Metrics,
+		now:       opts.Now,
+
+		maxQueueSize: cmpFunc(opts.MaxQueueSize, DefaultMaxQueueSize),
+		maxWorkers:   cmpFunc(opts.MaxWorkers, DefaultMaxWorkers),
+
+		traces:      newExpiringCounter(opts.Now),
+		calls:       newExpiringCounter(opts.Now),
+		rootLimiter: newRootLimiter(opts.Now, limits.RootRate, limits.RootBurst),
+		registry:    newRegistry(),
+		subs:        newSubscriptionSet(),
+		transport:   newMemoryTransport(),
 	}
 
 	unsubscribe, err := b.transport.Subscribe(localConsumer, b.dispatch)
@@ -89,6 +159,17 @@ func New(opts Options) (*Bus, error) {
 func (b *Bus) Close() {
 	b.unsubscribe()
 	b.subs.dropAll()
+}
+
+func cmpFunc(f func() int, fallback int) func() int {
+	return func() int {
+		if f != nil {
+			if v := f(); v > 0 {
+				return v
+			}
+		}
+		return fallback
+	}
 }
 
 func (b *Bus) isEnabled() bool {
@@ -143,6 +224,16 @@ func (b *Bus) Emit(pluginID, name string, payload map[string]model.EventValue, c
 		return model.ErrEventPayloadInvalid.Wrapf("%s: %v", event.FullName(), err)
 	}
 
+	size, err := encodedSize(normalized)
+	if err != nil {
+		return model.ErrEventPayloadInvalid.Wrapf("%s: %v", event.FullName(), err)
+	}
+
+	claims, err := b.admitEmit(pluginID, event.Name, cause, opts)
+	if err != nil {
+		return err
+	}
+
 	env := &eventEnvelope{
 		ID:                 model.NewId(),
 		PublisherID:        pluginID,
@@ -152,17 +243,18 @@ func (b *Bus) Emit(pluginID, name string, payload map[string]model.EventValue, c
 		Visibility:         event.Visibility,
 		AllowedSubscribers: event.AllowedSubscribers,
 		Payload:            normalized,
-		TraceID:            model.NewId(),
-		Cause:              cause,
+		Size:               size,
+		TraceID:            claims.TraceID,
+		Hop:                claims.Hop,
+		OriginUserID:       claims.OriginUserID,
+		Path:               claims.Path,
 		EmittedAt:          model.GetMillis(),
-	}
-	if opts != nil {
-		env.OriginUserID = opts.OriginUserID
 	}
 
 	if err := b.transport.Publish(env); err != nil {
 		return fmt.Errorf("failed to publish event %s: %w", event.FullName(), err)
 	}
+	b.metrics.IncrementPluginEventEmit(pluginID)
 	return nil
 }
 
@@ -179,4 +271,10 @@ func (b *Bus) Catalog(callerID string) (*model.EventCatalog, error) {
 func (b *Bus) DropPlugin(pluginID string) {
 	b.registry.drop(pluginID)
 	b.subs.drop(pluginID)
+	b.rootLimiter.drop(pluginID)
+}
+
+func encodedSize(payload map[string]model.EventValue) (int, error) {
+	encoded, err := json.Marshal(payload)
+	return len(encoded), err
 }

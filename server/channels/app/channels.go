@@ -56,7 +56,8 @@ type Channels struct {
 	pluginLicenseListenerID       string
 	pluginClusterLeaderListenerID string
 
-	eventBus *eventbus.Bus
+	eventBus         *eventbus.Bus
+	eventBusCauseKey atomic.Pointer[[]byte]
 
 	// guardCache caches ChannelGuards rows by ChannelId -> []*store.ChannelGuard.
 	guardCache atomic.Pointer[sync.Map]
@@ -322,6 +323,10 @@ func (ch *Channels) Start() error {
 
 	if err := ch.ensurePostActionCookieSecret(); err != nil {
 		return errors.Wrapf(err, "unable to ensure PostAction cookie secret")
+	}
+
+	if err := ch.ensurePluginEventBusCauseKey(); err != nil {
+		return errors.Wrapf(err, "unable to ensure plugin event bus cause key")
 	}
 
 	if err := ch.ensureSamlRelayStateSigningKey(); err != nil {

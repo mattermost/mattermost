@@ -4,7 +4,9 @@
 package eventbus
 
 import (
+	"fmt"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -15,28 +17,55 @@ type queuedDelivery struct {
 	delivery *model.EventDelivery
 	// matched are the subscriptions as they were when the delivery was queued.
 	matched []*model.EventSubscription
+	// size is the encoded payload size, charged against the queue's byte cap.
+	size int
 }
 
+// Reasons a delivery is dropped, as reported to metrics.
+const (
+	dropQueueFull  = "queue_full"
+	dropQueueBytes = "queue_bytes"
+	dropStuck      = "stuck"
+)
+
 // startingPollInterval is how often a worker checks whether its plugin has finished OnActivate.
+// It also paces a worker that is paused because too many of the subscriber's calls are stuck.
 const startingPollInterval = 50 * time.Millisecond
 
-// queue holds one subscriber's pending deliveries. A single worker delivers them in order.
+// queueOptions are the effective, clamped options of one subscriber's queue.
+type queueOptions struct {
+	size    int
+	workers int
+}
+
+// queue holds one subscriber's pending deliveries, capped by count and by encoded bytes. Its
+// workers deliver in order, and in parallel when there is more than one.
 type queue struct {
 	pluginID string
+	opts     queueOptions
 	ch       chan *queuedDelivery
 	stop     chan struct{}
 	stopOnce sync.Once
 	done     chan struct{}
+
+	maxBytes int64
+	bytes    atomic.Int64
+	// stuck counts OnEvent calls that are past their timeout and have not returned.
+	stuck    atomic.Int64
+	maxStuck int64
 }
 
-// newQueue starts the worker. If prevDone is set, the worker waits for it to close first, so a
-// plugin never has two deliveries in progress at once, even across re-subscription.
-func newQueue(pluginID string, size int, prevDone <-chan struct{}, handle func(q *queue, qd *queuedDelivery)) *queue {
+// newQueue starts the workers. If prevDone is set, they wait for it to close first, so a plugin
+// never has deliveries from two queues in progress at once, even across re-subscription.
+func newQueue(pluginID string, opts queueOptions, limits Limits, prevDone <-chan struct{}, handle func(q *queue, qd *queuedDelivery)) *queue {
 	q := &queue{
 		pluginID: pluginID,
-		ch:       make(chan *queuedDelivery, size),
+		opts:     opts,
+		ch:       make(chan *queuedDelivery, opts.size),
 		stop:     make(chan struct{}),
 		done:     make(chan struct{}),
+		maxBytes: limits.MaxQueueBytes,
+		maxStuck: int64(limits.MaxStuckCalls) * int64(opts.workers),
 	}
 	go q.run(prevDone, handle)
 	return q
@@ -54,11 +83,27 @@ func (q *queue) run(prevDone <-chan struct{}, handle func(q *queue, qd *queuedDe
 			return
 		}
 	}
+	var wg sync.WaitGroup
+	for range q.opts.workers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			q.work(handle)
+		}()
+	}
+	wg.Wait()
+}
+
+func (q *queue) work(handle func(q *queue, qd *queuedDelivery)) {
 	for {
+		if !q.waitUntilNotStuck() {
+			return
+		}
 		select {
 		case <-q.stop:
 			return
 		case qd := <-q.ch:
+			q.bytes.Add(-int64(qd.size))
 			select {
 			case <-q.stop:
 				return
@@ -69,20 +114,53 @@ func (q *queue) run(prevDone <-chan struct{}, handle func(q *queue, qd *queuedDe
 	}
 }
 
-// enqueue adds the delivery without blocking and reports whether there was room. A closed queue
-// accepts nothing.
-func (q *queue) enqueue(qd *queuedDelivery) bool {
+// waitUntilNotStuck holds a worker while the subscriber has too many calls past their timeout.
+// It returns false if the queue is closed meanwhile.
+func (q *queue) waitUntilNotStuck() bool {
+	if q.stuck.Load() < q.maxStuck {
+		return true
+	}
+	ticker := time.NewTicker(startingPollInterval)
+	defer ticker.Stop()
+	for q.stuck.Load() >= q.maxStuck {
+		select {
+		case <-q.stop:
+			return false
+		case <-ticker.C:
+		}
+	}
+	return true
+}
+
+// isStuck reports whether the workers are paused by stuck calls.
+func (q *queue) isStuck() bool {
+	return q.stuck.Load() >= q.maxStuck
+}
+
+// tryEnqueue adds the delivery without blocking. It returns "" on success, or the reason there
+// was no room. A closed queue accepts nothing.
+func (q *queue) tryEnqueue(qd *queuedDelivery) string {
 	select {
 	case <-q.stop:
-		return false
+		return dropQueueFull
 	default:
+	}
+	if q.bytes.Add(int64(qd.size)) > q.maxBytes {
+		q.bytes.Add(-int64(qd.size))
+		return dropQueueBytes
 	}
 	select {
 	case q.ch <- qd:
-		return true
+		return ""
 	default:
-		return false
+		q.bytes.Add(-int64(qd.size))
+		return dropQueueFull
 	}
+}
+
+// enqueue reports whether the delivery was queued.
+func (q *queue) enqueue(qd *queuedDelivery) bool {
+	return q.tryEnqueue(qd) == ""
 }
 
 // close stops the worker and discards pending deliveries. It doesn't wait for a delivery in
@@ -141,7 +219,30 @@ func (b *Bus) deliver(q *queue, qd *queuedDelivery) {
 		return
 	}
 
-	if err := b.hooks.OnEvent(pluginID, &d); err != nil {
+	b.metrics.IncrementPluginEventDelivery(pluginID)
+	if err := b.callOnEvent(q, &d); err != nil {
 		b.logger.Warn("Failed to deliver event", append(logFields, mlog.Err(err))...)
+	}
+}
+
+// callOnEvent calls OnEvent and waits for it up to the delivery timeout. Plugin RPC calls can't
+// be cancelled, so after the timeout the call keeps running and counts as stuck until it returns.
+func (b *Bus) callOnEvent(q *queue, d *model.EventDelivery) error {
+	result := make(chan error, 1)
+	go func() { result <- b.hooks.OnEvent(q.pluginID, d) }()
+
+	timer := time.NewTimer(b.limits.DeliveryTimeout)
+	defer timer.Stop()
+	select {
+	case err := <-result:
+		return err
+	case <-timer.C:
+		q.stuck.Add(1)
+		b.metrics.IncrementPluginEventTimeout(q.pluginID)
+		go func() {
+			<-result
+			q.stuck.Add(-1)
+		}()
+		return fmt.Errorf("OnEvent did not return within %s", b.limits.DeliveryTimeout)
 	}
 }

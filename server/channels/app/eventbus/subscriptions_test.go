@@ -5,6 +5,7 @@ package eventbus
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -192,15 +193,15 @@ func TestEmitDeliversToEverySubscriberOnce(t *testing.T) {
 	tb := newTestBus(t, 0)
 	tb.registerItemEvents(t)
 
+	tb.hooks.grants[publisherID] = true
 	for _, id := range []string{subscriberID, otherID} {
 		require.NoError(t, tb.SetSubscriptions(id, []model.EventSubscription{{ID: "s", Event: "*"}}, model.SubscriptionOptions{}))
 	}
 
-	cause := model.EventCause("opaque-cause")
 	require.NoError(t, tb.Emit(publisherID, "item_created", map[string]model.EventValue{
 		"item_id": {Text: "i1"},
 		"count":   model.EventIntValue(2),
-	}, cause, &model.EmitOptions{OriginUserID: "user1"}))
+	}, "", &model.EmitOptions{OriginUserID: "user1"}))
 
 	sub := waitForDeliveries(t, tb.hooks, subscriberID, 1)
 	other := waitForDeliveries(t, tb.hooks, otherID, 1)
@@ -223,8 +224,79 @@ func TestEmitDeliversToEverySubscriberOnce(t *testing.T) {
 	assert.NotEmpty(t, d.TraceID)
 	assert.Equal(t, 0, d.Hop)
 	assert.Equal(t, "user1", d.OriginUserID)
-	assert.Equal(t, cause, d.Cause)
 	assert.Positive(t, d.EmittedAt)
+
+	assert.NotEmpty(t, d.Cause)
+	assert.NotEmpty(t, other[0].Cause)
+	assert.NotEqual(t, d.Cause, other[0].Cause, "each subscriber gets its own delivery token")
+	claims, err := tb.causes.parse(d.Cause)
+	require.NoError(t, err)
+	assert.Equal(t, causeKindDelivery, claims.Kind)
+	assert.Equal(t, d.TraceID, claims.TraceID)
+	assert.Equal(t, subscriberID, claims.PluginID)
+	assert.Equal(t, "user1", claims.OriginUserID)
+	assert.Equal(t, []string{publisherID + "/item_created"}, claims.Path)
+}
+
+func TestEmitContinuesTheCauseChain(t *testing.T) {
+	tb := newTestBus(t, 0)
+	tb.registerItemEvents(t)
+	require.NoError(t, tb.RegisterEvent(otherID, itemEvent("reply", "")))
+	require.NoError(t, tb.RegisterAction(publisherID, createItemAction()))
+	tb.hooks.bots[subscriberID] = callerBotID
+	tb.hooks.grants[publisherID] = true
+	for id, event := range map[string]string{subscriberID: "*", otherID: publisherID + "/*"} {
+		require.NoError(t, tb.SetSubscriptions(id, []model.EventSubscription{{ID: "s", Event: event}}, model.SubscriptionOptions{}))
+	}
+
+	require.NoError(t, tb.Emit(publisherID, "item_created", itemPayload("root"), "", &model.EmitOptions{OriginUserID: "user1"}))
+	root := waitForDeliveries(t, tb.hooks, subscriberID, 1)[0]
+	rootForOther := waitForDeliveries(t, tb.hooks, otherID, 1)[0]
+
+	deliveredWith := func(item string) *model.EventDelivery {
+		var found *model.EventDelivery
+		require.Eventually(t, func() bool {
+			for _, d := range tb.hooks.delivered(subscriberID) {
+				if d.Payload["item_id"].Text == item {
+					found = d
+				}
+			}
+			return found != nil
+		}, 5*time.Second, 5*time.Millisecond)
+		return found
+	}
+
+	t.Run("an emit with a delivery token is delivered at hop + 1 on the same trace", func(t *testing.T) {
+		require.NoError(t, tb.Emit(otherID, "reply", itemPayload("from-delivery"), rootForOther.Cause, nil))
+		d := deliveredWith("from-delivery")
+		assert.Equal(t, root.TraceID, d.TraceID)
+		assert.Equal(t, 1, d.Hop)
+		assert.Equal(t, "user1", d.OriginUserID)
+	})
+
+	t.Run("an emit with a call token is delivered at hop + 1 on the same trace", func(t *testing.T) {
+		_, err := tb.ExecuteAction(subscriberID, createItemRequest(), root.Cause)
+		require.NoError(t, err)
+		call := tb.hooks.actionCalls(publisherID)[0]
+		assert.Equal(t, root.TraceID, call.TraceID)
+		assert.Equal(t, 0, call.Hop)
+		assert.NotEqual(t, root.Cause, call.Cause)
+
+		require.NoError(t, tb.Emit(publisherID, "other", itemPayload("from-call"), call.Cause, nil))
+		d := deliveredWith("from-call")
+		assert.Equal(t, root.TraceID, d.TraceID)
+		assert.Equal(t, 1, d.Hop)
+		assert.Equal(t, "user1", d.OriginUserID)
+	})
+
+	t.Run("a cause bound to another plugin or tampered with is refused", func(t *testing.T) {
+		err := tb.Emit(publisherID, "item_created", itemPayload("x"), root.Cause, nil)
+		require.ErrorIs(t, err, model.ErrEventCauseInvalid)
+		err = tb.Emit(otherID, "reply", itemPayload("x"), rootForOther.Cause+"x", nil)
+		require.ErrorIs(t, err, model.ErrEventCauseInvalid)
+		_, err = tb.ExecuteAction(publisherID, createItemRequest(), root.Cause)
+		require.ErrorIs(t, err, model.ErrEventCauseInvalid)
+	})
 }
 
 func TestSetSubscriptionsValidation(t *testing.T) {

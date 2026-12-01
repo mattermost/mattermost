@@ -40,10 +40,22 @@ func (b *Bus) SetSubscriptions(pluginID string, subs []model.EventSubscription, 
 		normalized = append(normalized, n)
 	}
 
-	b.subs.set(pluginID, normalized, func(prevDone <-chan struct{}) *queue {
-		return newQueue(pluginID, b.queueSize, prevDone, b.deliver)
+	qopts := queueOptions{
+		size:    b.clampOption(opts.QueueSize, b.queueSize, b.maxQueueSize()),
+		workers: b.clampOption(opts.Workers, 1, b.maxWorkers()),
+	}
+	b.subs.set(pluginID, normalized, qopts, func(prevDone <-chan struct{}) *queue {
+		return newQueue(pluginID, qopts, b.limits, prevDone, b.deliver)
 	})
 	return nil
+}
+
+// clampOption returns requested, or fallback when it is unset, capped at the admin maximum.
+func (b *Bus) clampOption(requested, fallback, maximum int) int {
+	if requested <= 0 {
+		requested = fallback
+	}
+	return min(requested, maximum)
 }
 
 // normalizeSubscription copies sub and checks its filters against the declared fields when the
@@ -86,6 +98,7 @@ func (b *Bus) normalizeSubscription(sub model.EventSubscription) (*model.EventSu
 type subscriber struct {
 	byID  map[string]*model.EventSubscription
 	queue *queue
+	opts  queueOptions
 }
 
 type subRef struct {
@@ -129,7 +142,7 @@ func (s *subscriptionSet) retire(pluginID string) {
 	s.rebuildIndex()
 }
 
-func (s *subscriptionSet) set(pluginID string, subs []*model.EventSubscription, newQueue func(prevDone <-chan struct{}) *queue) {
+func (s *subscriptionSet) set(pluginID string, subs []*model.EventSubscription, opts queueOptions, newQueue func(prevDone <-chan struct{}) *queue) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -138,6 +151,11 @@ func (s *subscriptionSet) set(pluginID string, subs []*model.EventSubscription, 
 		return
 	}
 	existing := s.subscribers[pluginID]
+	// New queue options replace the queue, dropping what is pending.
+	if existing != nil && existing.opts != opts {
+		s.retire(pluginID)
+		existing = nil
+	}
 
 	// A subscription kept unchanged keeps its pointer, which is how current tells it apart from
 	// one that was removed and then restored.
@@ -153,7 +171,7 @@ func (s *subscriptionSet) set(pluginID string, subs []*model.EventSubscription, 
 	if existing == nil {
 		prev := s.retired[pluginID]
 		delete(s.retired, pluginID)
-		existing = &subscriber{queue: newQueue(prev)}
+		existing = &subscriber{queue: newQueue(prev), opts: opts}
 		s.subscribers[pluginID] = existing
 	}
 	existing.byID = byID
@@ -292,6 +310,24 @@ func (b *Bus) dispatch(env *eventEnvelope) {
 		for i, sub := range m.matched {
 			ids[i] = sub.ID
 		}
+		cause, err := b.causes.mint(causeClaims{
+			Kind:         causeKindDelivery,
+			ID:           model.NewId(),
+			TraceID:      env.TraceID,
+			Hop:          env.Hop,
+			PluginID:     m.pluginID,
+			OriginUserID: env.OriginUserID,
+			ExpiresAt:    b.now().Add(b.limits.TokenTTL).UnixMilli(),
+			Path:         env.Path,
+		})
+		if err != nil {
+			b.logger.Error("Dropped event delivery because its cause could not be minted",
+				mlog.String("subscriber", m.pluginID),
+				mlog.String("event", env.fullName()),
+				mlog.Err(err),
+			)
+			continue
+		}
 		d := &model.EventDelivery{
 			ID:              env.ID + ":" + m.pluginID,
 			EnvelopeID:      env.ID,
@@ -303,11 +339,17 @@ func (b *Bus) dispatch(env *eventEnvelope) {
 			TraceID:         env.TraceID,
 			Hop:             env.Hop,
 			OriginUserID:    env.OriginUserID,
-			Cause:           env.Cause,
+			Cause:           cause,
 			EmittedAt:       env.EmittedAt,
 		}
-		if !m.queue.enqueue(&queuedDelivery{delivery: d, matched: m.matched}) {
+		reason := m.queue.tryEnqueue(&queuedDelivery{delivery: d, matched: m.matched, size: env.Size})
+		if reason != "" {
+			if m.queue.isStuck() {
+				reason = dropStuck
+			}
+			b.metrics.IncrementPluginEventDrop(d.Event, reason)
 			b.logger.Warn("Dropped event delivery because the subscriber queue is full",
+				mlog.String("reason", reason),
 				mlog.String("subscriber", m.pluginID),
 				mlog.String("event", d.Event),
 				mlog.String("delivery_id", d.ID),

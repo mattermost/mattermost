@@ -559,7 +559,10 @@
         "MarketplaceURL": "https://api.integrations.mattermost.com",
         "SignaturePublicKeyFiles": [],
         "ChimeraOAuthProxyURL": "",
-        "RestrictUnauthenticatedWebappPlugins": true
+        "RestrictUnauthenticatedWebappPlugins": true,
+        "EventBusActOnBehalfPluginIds": [],
+        "EventBusMaxQueueSize": 1000,
+        "EventBusMaxWorkers": 8
     },
     "DisplaySettings": {
         "CustomURLSchemes": [],

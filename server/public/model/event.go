@@ -34,22 +34,31 @@ func (e *EventBusError) Wrapf(format string, args ...any) *EventBusError {
 }
 
 var (
-	ErrEventBusDisabled         = &EventBusError{ID: "event_bus.disabled", Message: "the plugin event bus is disabled"}
-	ErrEventNotRegistered       = &EventBusError{ID: "event_bus.event_not_registered", Message: "event is not registered"}
-	ErrEventGroupNotRegistered  = &EventBusError{ID: "event_bus.group_not_registered", Message: "event group is not registered"}
-	ErrEventDescriptorInvalid   = &EventBusError{ID: "event_bus.descriptor_invalid", Message: "descriptor is invalid"}
-	ErrEventSubscriptionInvalid = &EventBusError{ID: "event_bus.subscription_invalid", Message: "subscriptions are invalid"}
-	ErrEventPayloadInvalid      = &EventBusError{ID: "event_bus.payload_invalid", Message: "event payload is invalid"}
-	ErrSubscriberHookMissing    = &EventBusError{ID: "event_bus.subscriber_hook_missing", Message: "plugin does not implement OnEvent"}
-	ErrActionHookMissing        = &EventBusError{ID: "event_bus.action_hook_missing", Message: "plugin does not implement OnActionCall"}
-	ErrActionNotFound           = &EventBusError{ID: "event_bus.action_not_found", Message: "action is not registered"}
-	ErrActionCallerNotAllowed   = &EventBusError{ID: "event_bus.action_caller_not_allowed", Message: "plugin is not allowed to call this action"}
-	ErrActionFieldsInvalid      = &EventBusError{ID: "event_bus.action_fields_invalid", Message: "action fields are invalid"}
-	ErrActionResultInvalid      = &EventBusError{ID: "event_bus.action_result_invalid", Message: "action result is invalid"}
-	ErrActionCallFailed         = &EventBusError{ID: "event_bus.action_call_failed", Message: "action call failed"}
-	ErrActingUserRequired       = &EventBusError{ID: "event_bus.acting_user_required", Message: "an acting user is required"}
-	ErrActingUserInvalid        = &EventBusError{ID: "event_bus.acting_user_invalid", Message: "acting user does not exist or is inactive"}
-	ErrPluginNotActive          = &EventBusError{ID: "event_bus.plugin_not_active", Message: "plugin is not active"}
+	ErrEventBusDisabled          = &EventBusError{ID: "event_bus.disabled", Message: "the plugin event bus is disabled"}
+	ErrEventNotRegistered        = &EventBusError{ID: "event_bus.event_not_registered", Message: "event is not registered"}
+	ErrEventGroupNotRegistered   = &EventBusError{ID: "event_bus.group_not_registered", Message: "event group is not registered"}
+	ErrEventDescriptorInvalid    = &EventBusError{ID: "event_bus.descriptor_invalid", Message: "descriptor is invalid"}
+	ErrEventSubscriptionInvalid  = &EventBusError{ID: "event_bus.subscription_invalid", Message: "subscriptions are invalid"}
+	ErrEventPayloadInvalid       = &EventBusError{ID: "event_bus.payload_invalid", Message: "event payload is invalid"}
+	ErrSubscriberHookMissing     = &EventBusError{ID: "event_bus.subscriber_hook_missing", Message: "plugin does not implement OnEvent"}
+	ErrActionHookMissing         = &EventBusError{ID: "event_bus.action_hook_missing", Message: "plugin does not implement OnActionCall"}
+	ErrActionNotFound            = &EventBusError{ID: "event_bus.action_not_found", Message: "action is not registered"}
+	ErrActionCallerNotAllowed    = &EventBusError{ID: "event_bus.action_caller_not_allowed", Message: "plugin is not allowed to call this action"}
+	ErrActionFieldsInvalid       = &EventBusError{ID: "event_bus.action_fields_invalid", Message: "action fields are invalid"}
+	ErrActionResultInvalid       = &EventBusError{ID: "event_bus.action_result_invalid", Message: "action result is invalid"}
+	ErrActionCallFailed          = &EventBusError{ID: "event_bus.action_call_failed", Message: "action call failed"}
+	ErrActingUserRequired        = &EventBusError{ID: "event_bus.acting_user_required", Message: "an acting user is required"}
+	ErrActingUserInvalid         = &EventBusError{ID: "event_bus.acting_user_invalid", Message: "acting user does not exist or is inactive"}
+	ErrEventCauseInvalid         = &EventBusError{ID: "event_bus.cause_invalid", Message: "event cause is invalid"}
+	ErrEventCauseExpired         = &EventBusError{ID: "event_bus.cause_expired", Message: "event cause has expired"}
+	ErrActionCauseRequired       = &EventBusError{ID: "event_bus.action_cause_required", Message: "an action call requires the delivery cause of the event being handled"}
+	ErrActionCallTokenNotAllowed = &EventBusError{ID: "event_bus.action_call_token_not_allowed", Message: "an action call cannot use the cause of another action call"}
+	ErrEventDepthExceeded        = &EventBusError{ID: "event_bus.depth_exceeded", Message: "event chain is too deep"}
+	ErrEventBudgetExhausted      = &EventBusError{ID: "event_bus.budget_exhausted", Message: "event trace budget is spent"}
+	ErrActionCallLimitExceeded   = &EventBusError{ID: "event_bus.action_call_limit_exceeded", Message: "action call limit of the delivery cause is reached"}
+	ErrEventRootRateLimited      = &EventBusError{ID: "event_bus.root_rate_limited", Message: "plugin starts event chains too fast"}
+	ErrActingUserNotAllowed      = &EventBusError{ID: "event_bus.acting_user_not_allowed", Message: "plugin may not act as that user"}
+	ErrPluginNotActive           = &EventBusError{ID: "event_bus.plugin_not_active", Message: "plugin is not active"}
 )
 
 // EventGroup is a palette heading that holds a publisher's events and actions.
@@ -302,7 +311,9 @@ type SubscriptionOptions struct {
 type EventCause string
 
 type EmitOptions struct {
-	// OriginUserID is the user whose action started the chain.
+	// OriginUserID is the user whose action started the chain. It applies only to emits that
+	// start a chain; an emit that continues one keeps the chain's origin. Only plugins listed in
+	// PluginSettings.EventBusActOnBehalfPluginIds may set it.
 	OriginUserID string `json:"origin_user_id,omitempty"`
 }
 
@@ -341,7 +352,10 @@ type ActionCall struct {
 	CallerPluginID string                `json:"caller_plugin_id"`
 	ActingUserID   string                `json:"acting_user_id"`
 	Cause          EventCause            `json:"cause"`
-	Attributes     map[string]string     `json:"attributes,omitempty"`
+	// TraceID and Hop identify the chain the call belongs to, for logging.
+	TraceID    string            `json:"trace_id"`
+	Hop        int               `json:"hop"`
+	Attributes map[string]string `json:"attributes,omitempty"`
 }
 
 type ActionResult struct {

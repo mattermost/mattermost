@@ -6,6 +6,7 @@ package app
 import (
 	"crypto/ecdsa"
 	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"net/url"
@@ -132,6 +133,42 @@ func (ch *Channels) ensurePostActionCookieSecret() error {
 	}
 
 	ch.postActionCookieSecret = secret.Secret
+	return nil
+}
+
+// ensurePluginEventBusCauseKey ensures that the key signing plugin event bus cause tokens exists
+// and is the same on all servers in the cluster.
+func (ch *Channels) ensurePluginEventBusCauseKey() error {
+	if ch.eventBusCauseKey.Load() != nil {
+		return nil
+	}
+
+	load := func() ([]byte, error) {
+		value, err := ch.srv.Store().System().GetByName(model.SystemPluginEventBusCauseKey)
+		if err != nil {
+			return nil, err
+		}
+		return hex.DecodeString(value.Value)
+	}
+
+	key, err := load()
+	if err != nil || len(key) == 0 {
+		newKey := make([]byte, 32)
+		if _, err := rand.Reader.Read(newKey); err != nil {
+			return err
+		}
+		system := &model.System{Name: model.SystemPluginEventBusCauseKey, Value: hex.EncodeToString(newKey)}
+		if err := ch.srv.Store().System().Save(system); err != nil {
+			// Another server saved a key first.
+			if key, err = load(); err != nil {
+				return err
+			}
+		} else {
+			key = newKey
+		}
+	}
+
+	ch.eventBusCauseKey.Store(&key)
 	return nil
 }
 

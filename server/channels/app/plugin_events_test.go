@@ -53,13 +53,17 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
+	"github.com/mattermost/mattermost/server/public/pluginapi"
+	"github.com/mattermost/mattermost/server/public/pluginapi/actions"
 )
 
 type MyPlugin struct {
 	plugin.MattermostPlugin
+	client *pluginapi.Client
 }
 ` + eventTestPluginRecorder + `
 func (p *MyPlugin) OnActivate() error {
+	p.client = pluginapi.NewClient(p.API, p.Driver)
 	if err := p.register(); err != nil {
 		recordError(p.API, err)
 	}
@@ -67,10 +71,10 @@ func (p *MyPlugin) OnActivate() error {
 }
 
 func (p *MyPlugin) register() error {
-	if err := p.API.RegisterEventGroup(model.EventGroup{Name: "items", Label: "Items"}); err != nil {
+	if err := p.client.Events.RegisterGroup(model.EventGroup{Name: "items", Label: "Items"}); err != nil {
 		return err
 	}
-	if err := p.API.RegisterEvent(model.EventDescriptor{
+	if err := p.client.Events.Register(model.EventDescriptor{
 		Name:    "item_created",
 		Group:   "items",
 		Label:   "Item created",
@@ -79,7 +83,7 @@ func (p *MyPlugin) register() error {
 	}); err != nil {
 		return err
 	}
-	return p.API.RegisterAction(model.ActionDescriptor{
+	return p.client.Actions.Register(model.ActionDescriptor{
 		Type:           "create_item",
 		Group:          "items",
 		Label:          "Create item",
@@ -87,23 +91,32 @@ func (p *MyPlugin) register() error {
 		Results:        []model.EventField{{Key: "item_id"}},
 		Emits:          []string{"item_created"},
 		AllowedCallers: []string{"SUBSCRIBER_ID"},
+	}, p.createItem)
+}
+
+func (p *MyPlugin) createItem(ctx *actions.Context, in actions.Fields) (actions.Fields, error) {
+	record(p.API, "action_call", model.ActionCall{
+		Action:         ctx.Action,
+		Fields:         in,
+		CallerPluginID: ctx.CallerPluginID,
+		ActingUserID:   ctx.ActingUserID,
+		TraceID:        ctx.TraceID,
+		Hop:            ctx.Hop,
 	})
+	if in.Text("title") == "fail" {
+		return nil, model.NewAppError("OnActionCall", "test.publisher.create_item.failed", nil, "", http.StatusConflict)
+	}
+	if err := ctx.Emit("item_created", actions.Fields{"item_id": actions.Text("created-by-action")}); err != nil {
+		record(p.API, "emit_error", err.Error())
+	}
+	return actions.Fields{
+		"item_id":    actions.Text("created-by-action"),
+		"undeclared": actions.Text("dropped"),
+	}, nil
 }
 
 func (p *MyPlugin) OnActionCall(c *plugin.Context, call *model.ActionCall) (*model.ActionResult, *model.AppError) {
-	record(p.API, "action_call", call)
-	if call.Fields["title"].Text == "fail" {
-		return nil, model.NewAppError("OnActionCall", "test.publisher.create_item.failed", nil, "", http.StatusConflict)
-	}
-	if err := p.API.EmitEvent("item_created", map[string]model.EventValue{
-		"item_id": model.EventTextValue("created-by-action"),
-	}, call.Cause, nil); err != nil {
-		record(p.API, "emit_error", err.Error())
-	}
-	return &model.ActionResult{Fields: map[string]model.EventValue{
-		"item_id":    model.EventTextValue("created-by-action"),
-		"undeclared": model.EventTextValue("dropped"),
-	}}, nil
+	return p.client.Actions.ServeActionCall(c, call)
 }
 
 func main() {
@@ -120,20 +133,26 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
+	"github.com/mattermost/mattermost/server/public/pluginapi"
+	"github.com/mattermost/mattermost/server/public/pluginapi/events"
 )
 
 type MyPlugin struct {
 	plugin.MattermostPlugin
+	client *pluginapi.Client
 }
 ` + eventTestPluginRecorder + `
 func (p *MyPlugin) OnActivate() error {
+	p.client = pluginapi.NewClient(p.API, p.Driver)
+	p.client.Events.Handle(p.onEvent)
+
 	botID, err := p.API.EnsureBotUser(&model.Bot{Username: "event-subscriber", DisplayName: "Event subscriber"})
 	if err != nil {
 		return err
 	}
 	record(p.API, "bot_id", botID)
 
-	if err := p.API.SetSubscriptions([]model.EventSubscription{
+	if err := p.client.Events.SetSubscriptions([]model.EventSubscription{
 		{ID: "created", Event: "PUBLISHER_ID/item_created"},
 		{ID: "group", Event: "PUBLISHER_ID/items/*"},
 	}, model.SubscriptionOptions{}); err != nil {
@@ -143,23 +162,26 @@ func (p *MyPlugin) OnActivate() error {
 }
 
 func (p *MyPlugin) OnEvent(c *plugin.Context, d *model.EventDelivery) {
+	p.client.Events.ServeEvent(c, d)
+}
+
+func (p *MyPlugin) onEvent(ctx *events.Context, d *model.EventDelivery) {
 	itemID := d.Payload["item_id"].Text
 	record(p.API, "delivery_"+itemID, d)
 	if itemID != "root" {
 		return
 	}
 
-	resp, err := p.API.ExecuteAction(&model.ActionRequest{
+	out, err := ctx.ExecuteAction(&model.ActionRequest{
 		PluginID:     "PUBLISHER_ID",
 		Action:       "create_item",
-		Fields:       map[string]model.EventValue{"title": model.EventTextValue("from subscriber")},
-		ActingUserID: "ignored",
-	}, d.Cause)
+		Fields:   map[string]model.EventValue{"title": model.EventTextValue("from subscriber")},
+	})
 	if err != nil {
 		record(p.API, "action_error", err.Error())
 		return
 	}
-	record(p.API, "action_response", resp)
+	record(p.API, "action_response", model.ActionResponse{Fields: out})
 }
 
 func main() {
@@ -262,10 +284,17 @@ func TestPluginEventBus(t *testing.T) {
 	})
 
 	t.Run("root emit, delivery, action call and chained emit", func(t *testing.T) {
-		cause := model.EventCause("opaque-root-cause")
+		err := publisherAPI.EmitEvent("item_created",
+			map[string]model.EventValue{"item_id": model.EventTextValue("ungranted")},
+			"", &model.EmitOptions{OriginUserID: th.BasicUser.Id})
+		require.ErrorIs(t, err, model.ErrActingUserNotAllowed, "naming an origin user needs the admin grant")
+
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.PluginSettings.EventBusActOnBehalfPluginIds = []string{eventPublisherID}
+		})
 		require.NoError(t, publisherAPI.EmitEvent("item_created",
 			map[string]model.EventValue{"item_id": model.EventTextValue("root")},
-			cause, &model.EmitOptions{OriginUserID: th.BasicUser.Id}))
+			"", &model.EmitOptions{OriginUserID: th.BasicUser.Id}))
 
 		root := waitForPluginRecord[model.EventDelivery](t, th, eventSubscriberID, "delivery_root")
 		assert.Equal(t, root.EnvelopeID+":"+eventSubscriberID, root.ID)
@@ -274,15 +303,17 @@ func TestPluginEventBus(t *testing.T) {
 		assert.Equal(t, 1, root.Version)
 		assert.Equal(t, []string{"created", "group"}, root.SubscriptionIDs, "overlapping subscriptions produce one delivery")
 		assert.Equal(t, th.BasicUser.Id, root.OriginUserID)
-		assert.Equal(t, cause, root.Cause)
+		assert.NotEmpty(t, root.Cause)
 		assert.NotEmpty(t, root.TraceID)
+		assert.Equal(t, 0, root.Hop)
 
 		botID := waitForPluginRecord[string](t, th, eventSubscriberID, "bot_id")
 		call := waitForPluginRecord[model.ActionCall](t, th, eventPublisherID, "action_call")
 		assert.Equal(t, "create_item", call.Action)
 		assert.Equal(t, eventSubscriberID, call.CallerPluginID)
 		assert.Equal(t, botID, call.ActingUserID, "the acting user is the caller's bot, not the requested user")
-		assert.Equal(t, cause, call.Cause)
+		assert.Equal(t, root.TraceID, call.TraceID, "the call continues the delivery's trace")
+		assert.Equal(t, 0, call.Hop)
 		assert.Equal(t, map[string]model.EventValue{"title": model.EventTextValue("from subscriber")}, call.Fields)
 
 		resp := waitForPluginRecord[model.ActionResponse](t, th, eventSubscriberID, "action_response")
@@ -291,7 +322,10 @@ func TestPluginEventBus(t *testing.T) {
 
 		chained := waitForPluginRecord[model.EventDelivery](t, th, eventSubscriberID, "delivery_created-by-action")
 		assert.NotEqual(t, root.EnvelopeID, chained.EnvelopeID)
-		assert.Equal(t, cause, chained.Cause)
+		assert.Equal(t, root.TraceID, chained.TraceID, "the emit from the action handler stays on the trace")
+		assert.Equal(t, 1, chained.Hop)
+		assert.Equal(t, th.BasicUser.Id, chained.OriginUserID)
+		assert.NotEqual(t, root.Cause, chained.Cause)
 		assert.Equal(t, []string{"created", "group"}, chained.SubscriptionIDs)
 
 		_, emitFailed := readPluginRecord[string](t, th, eventPublisherID, "emit_error")
@@ -306,13 +340,45 @@ func TestPluginEventBus(t *testing.T) {
 		require.ErrorIs(t, err, model.ErrEventPayloadInvalid)
 	})
 
-	t.Run("ExecuteAction enforces AllowedCallers", func(t *testing.T) {
-		_, err := outsiderAPI.ExecuteAction(&model.ActionRequest{
+	rootCause := func() model.EventCause {
+		return waitForPluginRecord[model.EventDelivery](t, th, eventSubscriberID, "delivery_root").Cause
+	}
+
+	t.Run("ExecuteAction requires a delivery cause", func(t *testing.T) {
+		req := &model.ActionRequest{
+			PluginID: eventPublisherID,
+			Action:   "create_item",
+			Fields:   map[string]model.EventValue{"title": model.EventTextValue("x")},
+		}
+		_, err := subscriberAPI.ExecuteAction(req, "")
+		require.ErrorIs(t, err, model.ErrActionCauseRequired)
+
+		_, err = outsiderAPI.ExecuteAction(req, rootCause())
+		require.ErrorIs(t, err, model.ErrEventCauseInvalid, "a delivery cause is bound to the plugin it was issued to")
+
+		_, err = subscriberAPI.ExecuteAction(req, rootCause())
+		require.NoError(t, err)
+	})
+
+	t.Run("a plugin calling outside a delivery is refused", func(t *testing.T) {
+		call := waitForPluginRecord[model.ActionCall](t, th, eventPublisherID, "action_call")
+		assert.NotEmpty(t, call.TraceID)
+		_, err := publisherAPI.ExecuteAction(&model.ActionRequest{
 			PluginID: eventPublisherID,
 			Action:   "create_item",
 			Fields:   map[string]model.EventValue{"title": model.EventTextValue("x")},
 		}, "")
-		require.ErrorIs(t, err, model.ErrActionCallerNotAllowed)
+		require.ErrorIs(t, err, model.ErrActionCauseRequired)
+	})
+
+	t.Run("ExecuteAction does not let a plugin act as an arbitrary user", func(t *testing.T) {
+		_, err := subscriberAPI.ExecuteAction(&model.ActionRequest{
+			PluginID:     eventPublisherID,
+			Action:       "create_item",
+			Fields:       map[string]model.EventValue{"title": model.EventTextValue("x")},
+			ActingUserID: th.BasicUser2.Id,
+		}, rootCause())
+		require.ErrorIs(t, err, model.ErrActingUserNotAllowed)
 	})
 
 	t.Run("ExecuteAction validates inputs", func(t *testing.T) {
@@ -320,7 +386,7 @@ func TestPluginEventBus(t *testing.T) {
 			PluginID: eventPublisherID,
 			Action:   "create_item",
 			Fields:   map[string]model.EventValue{"title": model.EventIntValue(1)},
-		}, "")
+		}, rootCause())
 		require.ErrorIs(t, err, model.ErrActionFieldsInvalid)
 	})
 
@@ -329,7 +395,7 @@ func TestPluginEventBus(t *testing.T) {
 			PluginID: eventPublisherID,
 			Action:   "create_item",
 			Fields:   map[string]model.EventValue{"title": model.EventTextValue("fail")},
-		}, "")
+		}, rootCause())
 		var appErr *model.AppError
 		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, "test.publisher.create_item.failed", appErr.Id)
@@ -415,4 +481,17 @@ func TestPluginEventBusDisabled(t *testing.T) {
 
 	_, called := readPluginRecord[model.ActionCall](t, th, disabledPublisherID, "action_call")
 	assert.False(t, called)
+}
+
+func TestPluginEventBusCauseKey(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := setupEventBus(t, true)
+
+	key := th.App.ch.eventBusCauseKey.Load()
+	require.NotNil(t, key)
+	assert.Len(t, *key, 32)
+
+	th.App.ch.eventBusCauseKey.Store(nil)
+	require.NoError(t, th.App.ch.ensurePluginEventBusCauseKey())
+	assert.Equal(t, *key, *th.App.ch.eventBusCauseKey.Load(), "every node loads the same stored key")
 }

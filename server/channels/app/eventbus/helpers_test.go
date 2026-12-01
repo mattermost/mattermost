@@ -36,6 +36,8 @@ type fakeHooks struct {
 	inactiveUsers map[string]bool
 	deliveries    map[string][]*model.EventDelivery
 	calls         map[string][]*model.ActionCall
+	grants        map[string]bool
+	audits        []string
 
 	// onEvent, if set, runs before the delivery is recorded. It may block.
 	onEvent      func(pluginID string, d *model.EventDelivery) error
@@ -54,6 +56,7 @@ func newFakeHooks() *fakeHooks {
 		inactiveUsers: map[string]bool{},
 		deliveries:    map[string][]*model.EventDelivery{},
 		calls:         map[string][]*model.ActionCall{},
+		grants:        map[string]bool{},
 	}
 }
 
@@ -133,6 +136,18 @@ func (f *fakeHooks) UserIsActive(userID string) bool {
 	return !f.inactiveUsers[userID]
 }
 
+func (f *fakeHooks) CanActOnBehalf(pluginID string) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.grants[pluginID]
+}
+
+func (f *fakeHooks) AuditActOnBehalf(pluginID, event, userID, traceID string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.audits = append(f.audits, pluginID+"/"+event+" as "+userID+" in "+traceID)
+}
+
 func (f *fakeHooks) setInactive(pluginID string, inactive bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -166,26 +181,105 @@ func (f *fakeHooks) actionCalls(pluginID string) []*model.ActionCall {
 	return append([]*model.ActionCall(nil), f.calls[pluginID]...)
 }
 
+// fakeMetrics counts what the bus reports.
+type fakeMetrics struct {
+	mu       sync.Mutex
+	counters map[string]int
+}
+
+func (m *fakeMetrics) inc(key string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.counters == nil {
+		m.counters = map[string]int{}
+	}
+	m.counters[key]++
+}
+
+func (m *fakeMetrics) count(key string) int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.counters[key]
+}
+
+func (m *fakeMetrics) IncrementPluginEventEmit(publisher string) { m.inc("emit:" + publisher) }
+func (m *fakeMetrics) IncrementPluginEventDelivery(subscriber string) {
+	m.inc("delivery:" + subscriber)
+}
+func (m *fakeMetrics) IncrementPluginEventDrop(event, reason string) { m.inc("drop:" + reason) }
+func (m *fakeMetrics) IncrementPluginEventTimeout(subscriber string) { m.inc("timeout:" + subscriber) }
+func (m *fakeMetrics) IncrementPluginEventRefusal(limit string)      { m.inc("refusal:" + limit) }
+
+// fakeClock is a settable clock.
+type fakeClock struct {
+	mu  sync.Mutex
+	now time.Time
+}
+
+func (c *fakeClock) Now() time.Time {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.now
+}
+
+func (c *fakeClock) advance(d time.Duration) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.now = c.now.Add(d)
+}
+
 type testBus struct {
 	*Bus
 	hooks   *fakeHooks
 	enabled *atomic.Bool
+	metrics *fakeMetrics
+	clock   *fakeClock
 }
 
 func newTestBus(t *testing.T, queueSize int) *testBus {
 	t.Helper()
+	return newTestBusWith(t, func(o *Options) { o.QueueSize = queueSize })
+}
+
+func newTestBusWith(t *testing.T, configure func(*Options)) *testBus {
+	t.Helper()
 	hooks := newFakeHooks()
 	enabled := &atomic.Bool{}
 	enabled.Store(true)
-	b, err := New(Options{
-		Hooks:     hooks,
-		Logger:    mlog.CreateConsoleTestLogger(t),
-		Enabled:   enabled.Load,
-		QueueSize: queueSize,
-	})
+	metrics := &fakeMetrics{}
+	clock := &fakeClock{now: time.Unix(1_700_000_000, 0)}
+	opts := Options{
+		Hooks:    hooks,
+		Logger:   mlog.CreateConsoleTestLogger(t),
+		Enabled:  enabled.Load,
+		Metrics:  metrics,
+		Now:      clock.Now,
+		CauseKey: func() []byte { return []byte("test-cause-key") },
+	}
+	if configure != nil {
+		configure(&opts)
+	}
+	b, err := New(opts)
 	require.NoError(t, err)
 	t.Cleanup(b.Close)
-	return &testBus{Bus: b, hooks: hooks, enabled: enabled}
+	return &testBus{Bus: b, hooks: hooks, enabled: enabled, metrics: metrics, clock: clock}
+}
+
+// deliveryCause mints a delivery cause for pluginID at the given hop, as a delivery would carry.
+func (tb *testBus) deliveryCause(t *testing.T, pluginID string, hop int, originUserID string) model.EventCause {
+	t.Helper()
+	cause, err := tb.causes.mint(causeClaims{
+		Kind:         causeKindDelivery,
+		ID:           model.NewId(),
+		TraceID:      model.NewId(),
+		Hop:          hop,
+		PluginID:     pluginID,
+		OriginUserID: originUserID,
+		ExpiresAt:    tb.clock.Now().Add(time.Hour).UnixMilli(),
+		Path:         []string{"test/root"},
+	})
+	require.NoError(t, err)
+	return cause
 }
 
 // registerItemEvents registers the items group with item_created and item_deleted for

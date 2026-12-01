@@ -23,10 +23,17 @@ func (b *Bus) ExecuteAction(callerID string, req *model.ActionRequest, cause mod
 		return nil, model.ErrActionNotFound.Wrapf("a plugin ID and an action are required")
 	}
 
+	// The call is admitted and charged first, so an unauthorized or untracked call never reaches
+	// the registry or the target.
+	inherited, err := b.admitCall(callerID, req.PluginID, req.Action, cause)
+	if err != nil {
+		return nil, err
+	}
+
 	if _, err := b.callableAction(callerID, req); err != nil {
 		return nil, err
 	}
-	actingUserID, err := b.resolveActingUser(callerID)
+	actingUserID, err := b.resolveActingUser(callerID, req, inherited)
 	if err != nil {
 		return nil, err
 	}
@@ -41,12 +48,28 @@ func (b *Bus) ExecuteAction(callerID string, req *model.ActionRequest, cause mod
 		return nil, model.ErrActionFieldsInvalid.Wrapf("%s/%s: %v", req.PluginID, req.Action, err)
 	}
 
+	callCause, err := b.causes.mint(causeClaims{
+		Kind:         causeKindCall,
+		ID:           model.NewId(),
+		TraceID:      inherited.TraceID,
+		Hop:          inherited.Hop,
+		PluginID:     req.PluginID,
+		OriginUserID: inherited.OriginUserID,
+		ExpiresAt:    inherited.ExpiresAt,
+		Path:         inherited.Path,
+	})
+	if err != nil {
+		return nil, model.ErrActionCallFailed.Wrapf("%v", err)
+	}
+
 	call := &model.ActionCall{
 		Action:         action.Type,
 		Fields:         fields,
 		CallerPluginID: callerID,
 		ActingUserID:   actingUserID,
-		Cause:          cause,
+		Cause:          callCause,
+		TraceID:        inherited.TraceID,
+		Hop:            inherited.Hop,
 		Attributes:     maps.Clone(req.Attributes),
 	}
 	encoded, err := json.Marshal(call)
@@ -99,17 +122,28 @@ func (b *Bus) callableAction(callerID string, req *model.ActionRequest) (model.A
 	return action, nil
 }
 
-// resolveActingUser returns the caller's bot user, which must exist and be active.
-func (b *Bus) resolveActingUser(callerID string) (string, error) {
+// resolveActingUser returns the user the target sees. That is the caller's bot, unless the
+// request names the chain's origin user. The user must exist and be active.
+func (b *Bus) resolveActingUser(callerID string, req *model.ActionRequest, claims causeClaims) (string, error) {
 	botUserID, err := b.hooks.BotUserID(callerID)
 	if err != nil {
 		return "", model.ErrActingUserRequired.Wrapf("%s: %v", callerID, err)
 	}
-	if botUserID == "" {
+
+	actingUserID := req.ActingUserID
+	switch {
+	case actingUserID == "" || actingUserID == botUserID:
+		actingUserID = botUserID
+	case actingUserID == claims.OriginUserID:
+	default:
+		return "", model.ErrActingUserNotAllowed.Wrapf("%s may not act as %s", callerID, actingUserID)
+	}
+
+	if actingUserID == "" {
 		return "", model.ErrActingUserRequired.Wrapf("%s has no bot", callerID)
 	}
-	if !b.hooks.UserIsActive(botUserID) {
-		return "", model.ErrActingUserInvalid.Wrapf("%s", botUserID)
+	if !b.hooks.UserIsActive(actingUserID) {
+		return "", model.ErrActingUserInvalid.Wrapf("%s", actingUserID)
 	}
-	return botUserID, nil
+	return actingUserID, nil
 }
