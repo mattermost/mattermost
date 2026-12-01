@@ -1,7 +1,7 @@
 # Releases use the Chainguard org images. Without org access, override with the public images (best-effort, unpinned):
 #   --build-arg BASE_IMAGE=cgr.dev/chainguard/static:latest-glibc --build-arg BUILDER_IMAGE=cgr.dev/chainguard/go:latest-dev
-ARG BASE_IMAGE=cgr.dev/mattermost.com/static:latest-glibc-tzdata@sha256:24b478e60886e5312178582a4e92c3279436f0fb27f77574d6dead1c7515f9ca
-ARG BUILDER_IMAGE=cgr.dev/mattermost.com/go:v1.27.4-dev@sha256:b6a19327050733f9428d8927d13c55338ebe699be0d9deab481208ad798f1c08
+ARG BASE_IMAGE=cgr.dev/mattermost.com/static:latest-glibc-tzdata@sha256:53586100cc122ca2f2c631c7e946378376bf4de72c1096679f7436033c157441
+ARG BUILDER_IMAGE=cgr.dev/mattermost.com/go:v1.27.4-dev@sha256:beb16d11281c4a429dfd38c4c1159ac620a19beb2f1d143e5e43ac59649d4875
 
 FROM ${BASE_IMAGE} AS base
 
