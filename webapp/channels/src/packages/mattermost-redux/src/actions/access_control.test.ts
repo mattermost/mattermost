@@ -95,6 +95,84 @@ describe('Actions.AccessControl', () => {
         });
     });
 
+    describe('searchTeamAccessControlPolicies', () => {
+        const route = '/access_control_policies/search';
+        const policies = [
+            {id: 'p1', name: 'Policy 1', type: 'parent'},
+            {id: 'p2', name: 'Policy 2', type: 'parent'},
+        ];
+
+        it('posts the search params with team_id, stores policies, and returns the data', async () => {
+            let body: any;
+            nock(Client4.getBaseRoute()).
+                post(route, (b) => {
+                    body = b;
+                    return true;
+                }).
+                reply(200, {policies, total: 2});
+
+            const result: any = await store.dispatch(AccessControlActions.searchTeamAccessControlPolicies('team1', 'foo', 'parent', 'cursor1', 7));
+
+            expect(result.error).toBeUndefined();
+            expect(result.data).toEqual({policies, total: 2});
+            expect(body).toMatchObject({term: 'foo', type: 'parent', cursor: {id: 'cursor1'}, limit: 7, team_id: 'team1'});
+            expect(Object.keys(store.getState().entities.admin.accessControlPolicies).sort()).toEqual(['p1', 'p2']);
+            expect(store.getState().entities.admin.accessControlPolicies.p1).toMatchObject({id: 'p1', name: 'Policy 1'});
+        });
+
+        it('dispatches the search-received action with the policies only', async () => {
+            nock(Client4.getBaseRoute()).
+                post(route).
+                query(true).
+                reply(200, {policies, total: 2});
+
+            const dispatched: any[] = [];
+            const dispatch = (action: any) => {
+                dispatched.push(action);
+                return action;
+            };
+            const result: any = await AccessControlActions.searchTeamAccessControlPolicies('team1', '', 'parent', '', 10)(dispatch as any, store.getState, undefined);
+
+            expect(dispatched).toEqual([{type: AdminTypes.RECEIVED_ACCESS_CONTROL_POLICIES_SEARCH, data: policies}]);
+            expect(result).toEqual({data: {policies, total: 2}});
+        });
+
+        it('rejects an empty teamId without calling the server or dispatching', async () => {
+            const scope = nock(Client4.getBaseRoute()).
+                post(route).
+                query(true).
+                reply(200, {policies, total: 2});
+
+            const dispatched: any[] = [];
+            const dispatch = (action: any) => {
+                dispatched.push(action);
+                return action;
+            };
+            const result: any = await AccessControlActions.searchTeamAccessControlPolicies('', 'foo', 'parent', '', 10)(dispatch as any, store.getState, undefined);
+
+            expect(result.data).toBeUndefined();
+            expect(result.error).toBeInstanceOf(Error);
+            expect(result.error.message).toBe('teamId is required for team-scoped policy search');
+            expect(scope.isDone()).toBe(false);
+            expect(dispatched).toEqual([]);
+            expect(store.getState().entities.admin.accessControlPolicies).toEqual({});
+            nock.cleanAll();
+        });
+
+        it('returns the error and stores nothing on a server failure', async () => {
+            nock(Client4.getBaseRoute()).
+                post(route).
+                query(true).
+                reply(403, {message: 'forbidden'});
+
+            const result: any = await store.dispatch(AccessControlActions.searchTeamAccessControlPolicies('team1', 'foo', 'parent', '', 10));
+
+            expect(result.error).toBeDefined();
+            expect(result.data).toBeUndefined();
+            expect(store.getState().entities.admin.accessControlPolicies).toEqual({});
+        });
+    });
+
     describe('simulatePolicyForUsers', () => {
         const route = '/access_control_policies/cel/simulate_users';
         const params = {
