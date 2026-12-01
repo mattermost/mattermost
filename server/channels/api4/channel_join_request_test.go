@@ -14,6 +14,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/v8/channels/testlib"
+	"github.com/mattermost/mattermost/server/v8/channels/web"
 )
 
 // setupDiscoverableTH spins up an api4 fixture with the discoverable channels
@@ -341,4 +344,188 @@ func TestHC_PatchJoinRequestWrongChannel(t *testing.T) {
 	_, _, err = th.SystemAdminClient.GetChannelMember(context.Background(), otherChannel.Id, requester.Id, "")
 	require.Error(t, err)
 	assert.Len(t, hcListJoinRequests(t, th, channel.Id, model.ChannelJoinRequestStatusPending), 1)
+}
+
+func hcWithdrawJoinRequest(t *testing.T, client *model.Client4, channelID string) (*http.Response, error) {
+	t.Helper()
+	return client.DoAPIRequestWithHeaders(context.Background(), http.MethodDelete,
+		"/channels/"+channelID+"/join_request", "", nil)
+}
+
+func TestHC_WithdrawMyJoinRequest(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := setupDiscoverableTH(t)
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	req, requester := hcPendingJoinRequest(t, th, channel)
+
+	resp, err := hcWithdrawJoinRequest(t, th.Client, channel.Id)
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+
+	var updated model.ChannelJoinRequest
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&updated))
+	assert.Equal(t, req.Id, updated.Id)
+	assert.Equal(t, requester.Id, updated.UserId)
+	assert.Equal(t, channel.Id, updated.ChannelId)
+	assert.Equal(t, model.ChannelJoinRequestStatusWithdrawn, updated.Status)
+	assert.Empty(t, updated.Message)
+
+	// A successful response write must not log a write-error warning.
+	require.NoError(t, th.TestLogger.Flush())
+	testlib.AssertNoLog(t, th.LogBuffer, mlog.LvlWarn.Name, "Error while writing response")
+
+	// No longer pending for the requester or the reviewers.
+	getResp, err := th.Client.DoAPIGet(context.Background(), "/channels/"+channel.Id+"/join_request", "")
+	defer closeBodyOrNil(getResp)
+	require.Error(t, err)
+	require.NotNil(t, getResp)
+	assert.Equal(t, http.StatusNotFound, getResp.StatusCode)
+	assert.Empty(t, hcListJoinRequests(t, th, channel.Id, model.ChannelJoinRequestStatusPending))
+	assert.Len(t, hcListJoinRequests(t, th, channel.Id, model.ChannelJoinRequestStatusWithdrawn), 1)
+
+	// Withdrawing again: nothing pending any more.
+	resp2, err := hcWithdrawJoinRequest(t, th.Client, channel.Id)
+	defer closeBodyOrNil(resp2)
+	require.Error(t, err)
+	require.NotNil(t, resp2)
+	assert.Equal(t, http.StatusNotFound, resp2.StatusCode)
+
+	_, _, err = th.SystemAdminClient.GetChannelMember(context.Background(), channel.Id, requester.Id, "")
+	require.Error(t, err, "withdrawing must not add the member")
+}
+
+func TestHC_WithdrawMyJoinRequestNonePending(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := setupDiscoverableTH(t)
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+
+	_, _, err := th.Client.Login(context.Background(), th.BasicUser2.Email, th.BasicUser2.Password)
+	require.NoError(t, err)
+
+	resp, err := hcWithdrawJoinRequest(t, th.Client, channel.Id)
+	defer closeBodyOrNil(resp)
+	require.Error(t, err)
+	require.NotNil(t, resp)
+	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
+}
+
+func TestHC_WithdrawMyJoinRequestOnlyOwn(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := setupDiscoverableTH(t)
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	req, _ := hcPendingJoinRequest(t, th, channel)
+
+	// A different user must not be able to withdraw someone else's request.
+	_, _, err := th.Client.Login(context.Background(), th.BasicUser2.Email, th.BasicUser2.Password)
+	require.NoError(t, err)
+	resp, err := hcWithdrawJoinRequest(t, th.Client, channel.Id)
+	defer closeBodyOrNil(resp)
+	require.Error(t, err)
+	require.NotNil(t, resp)
+	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
+
+	pending := hcListJoinRequests(t, th, channel.Id, model.ChannelJoinRequestStatusPending)
+	require.Len(t, pending, 1)
+	assert.Equal(t, req.Id, pending[0].Id)
+	assert.Equal(t, model.ChannelJoinRequestStatusPending, pending[0].Status)
+}
+
+func TestHC_WithdrawMyJoinRequestAfterReview(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := setupDiscoverableTH(t)
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	req, requester := hcPendingJoinRequest(t, th, channel)
+
+	r, err := hcPatchJoinRequest(t, th.SystemAdminClient, channel.Id, req.Id, `{"status":"denied"}`)
+	require.NoError(t, err)
+	closeBodyOrNil(r)
+
+	_, _, err = th.Client.Login(context.Background(), requester.Email, requester.Password)
+	require.NoError(t, err)
+	resp, err := hcWithdrawJoinRequest(t, th.Client, channel.Id)
+	defer closeBodyOrNil(resp)
+	require.Error(t, err)
+	require.NotNil(t, resp)
+	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
+	assert.Len(t, hcListJoinRequests(t, th, channel.Id, model.ChannelJoinRequestStatusDenied), 1)
+}
+
+func TestHC_WithdrawMyJoinRequestInvalidChannelId(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := setupDiscoverableTH(t)
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	req, _ := hcPendingJoinRequest(t, th, channel)
+
+	// Matches the route's id pattern but is not a valid 26-char id.
+	resp, err := hcWithdrawJoinRequest(t, th.Client, "abc")
+	defer closeBodyOrNil(resp)
+	require.Error(t, err)
+	require.NotNil(t, resp)
+	assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
+
+	// The real request is untouched.
+	pending := hcListJoinRequests(t, th, channel.Id, model.ChannelJoinRequestStatusPending)
+	require.Len(t, pending, 1)
+	assert.Equal(t, req.Id, pending[0].Id)
+}
+
+// hcFailingWriter is a ResponseWriter whose body writes always fail.
+type hcFailingWriter struct{ header http.Header }
+
+func (w *hcFailingWriter) Header() http.Header       { return w.header }
+func (w *hcFailingWriter) WriteHeader(int)           {}
+func (w *hcFailingWriter) Write([]byte) (int, error) { return 0, io.ErrClosedPipe }
+
+func TestHC_WithdrawMyJoinRequestResponseWriteFailure(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := setupDiscoverableTH(t)
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	req, requester := hcPendingJoinRequest(t, th, channel)
+
+	c := &Context{
+		App:        th.App,
+		AppContext: th.Context.WithSession(&model.Session{UserId: requester.Id}),
+		Logger:     th.TestLogger,
+		Params:     &web.Params{ChannelId: channel.Id},
+	}
+	r, err := http.NewRequest(http.MethodDelete, "/channels/"+channel.Id+"/join_request", nil)
+	require.NoError(t, err)
+
+	withdrawMyChannelJoinRequest(c, &hcFailingWriter{header: http.Header{}}, r)
+
+	// The withdrawal itself succeeded; only the response write failed and was logged.
+	require.Nil(t, c.Err)
+	require.NoError(t, th.TestLogger.Flush())
+	testlib.AssertLog(t, th.LogBuffer, mlog.LvlWarn.Name, "Error while writing response")
+
+	withdrawn := hcListJoinRequests(t, th, channel.Id, model.ChannelJoinRequestStatusWithdrawn)
+	require.Len(t, withdrawn, 1)
+	assert.Equal(t, req.Id, withdrawn[0].Id)
+}
+
+func TestHC_WithdrawMyJoinRequestFeatureDisabled(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := setupDiscoverableTH(t)
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	req, _ := hcPendingJoinRequest(t, th, channel)
+
+	setFlag := func(on bool) {
+		th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.DiscoverableChannels = on })
+	}
+	// Routes stay registered; the handler itself must reject the call.
+	setFlag(false)
+	resp, err := hcWithdrawJoinRequest(t, th.Client, channel.Id)
+	defer closeBodyOrNil(resp)
+	require.Error(t, err)
+	require.NotNil(t, resp)
+	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
+	var appErr *model.AppError
+	require.ErrorAs(t, err, &appErr)
+	assert.Equal(t, "api.channel.discoverable_join_request.feature_disabled.app_error", appErr.Id)
+
+	setFlag(true)
+	pending := hcListJoinRequests(t, th, channel.Id, model.ChannelJoinRequestStatusPending)
+	require.Len(t, pending, 1)
+	assert.Equal(t, req.Id, pending[0].Id)
 }
