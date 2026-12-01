@@ -434,6 +434,11 @@ func (a *App) finishImportMarkers(rctx request.CTX, runMarker string) *model.App
 		return model.NewAppError("BulkImport", "app.import.bulk_import.import_marker_cleanup.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
+	// The marker search takes no request context on this branch, so only this
+	// lock keeps it off a replica that may not have the run's latest markers yet.
+	a.Srv().Store().LockToMaster()
+	defer a.Srv().Store().UnlockFromMaster()
+
 	key := importMarkerCleanupKey(runMarker)
 	saveErr := a.Srv().Store().System().SaveOrUpdate(&model.System{Name: key, Value: "true"})
 	cleared, err := a.Srv().propertyService.ClearImportMarkers(rctx, a.ch.importMarkerGroupID, a.ch.importMarkerFieldID, runMarker)
