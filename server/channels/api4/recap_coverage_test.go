@@ -380,3 +380,88 @@ func TestHC_RecapMarkAsReadRejectedWhenDisabled(t *testing.T) {
 	require.Nil(t, appErr)
 	assert.Zero(t, stored.ReadAt)
 }
+
+func doRecapDelete(t *testing.T, th *TestHelper, id string) (int, string) {
+	t.Helper()
+	resp, err := th.Client.DoAPIDelete(context.Background(), "/recaps/"+id)
+	if resp != nil {
+		defer resp.Body.Close()
+	}
+	if err != nil {
+		require.NotNil(t, resp)
+		return resp.StatusCode, ""
+	}
+	data, rerr := io.ReadAll(resp.Body)
+	require.NoError(t, rerr)
+	return resp.StatusCode, string(data)
+}
+
+func TestHC_RecapDeleteRemovesOnlyTargetRecap(t *testing.T) {
+	th := setupRecapCreate(t)
+	keep := createRecapViaAPI(t, th)
+	target := createRecapViaAPI(t, th)
+	require.NoError(t, th.App.Srv().Store().Recap().SaveRecapChannel(&model.RecapChannel{
+		Id: model.NewId(), RecapId: target.Id, ChannelId: th.BasicChannel.Id, ChannelName: "c", CreateAt: model.GetMillis(),
+	}))
+
+	status, data := doRecapDelete(t, th, target.Id)
+	require.Equal(t, http.StatusOK, status)
+	assert.Contains(t, data, `"status":"OK"`)
+
+	_, appErr := th.App.GetRecap(th.Context, target.Id)
+	require.NotNil(t, appErr)
+	assert.Equal(t, http.StatusNotFound, appErr.StatusCode)
+
+	stored, appErr := th.App.GetRecap(th.Context, keep.Id)
+	require.Nil(t, appErr)
+	assert.Equal(t, keep.Id, stored.Id)
+
+	listed := listRecapsForClient(t, th)
+	require.Len(t, listed, 1)
+	assert.Equal(t, keep.Id, listed[0].Id)
+
+	// Deleting again is not found.
+	status, _ = doRecapDelete(t, th, target.Id)
+	assert.Equal(t, http.StatusNotFound, status)
+}
+
+func TestHC_RecapDeleteForbiddenForOtherUser(t *testing.T) {
+	th := setupRecapCreate(t)
+	recap := createRecapViaAPI(t, th)
+
+	th.LoginBasic2(t)
+	status, data := doRecapDelete(t, th, recap.Id)
+	assert.Equal(t, http.StatusForbidden, status)
+	assert.Empty(t, data)
+
+	stored, appErr := th.App.GetRecap(th.Context, recap.Id)
+	require.Nil(t, appErr)
+	assert.Equal(t, th.BasicUser.Id, stored.UserId)
+}
+
+func TestHC_RecapDeleteMissingAndInvalidID(t *testing.T) {
+	th := setupRecapCreate(t)
+	recap := createRecapViaAPI(t, th)
+
+	status, _ := doRecapDelete(t, th, model.NewId())
+	assert.Equal(t, http.StatusNotFound, status)
+
+	status, _ = doRecapDelete(t, th, "short")
+	assert.Equal(t, http.StatusBadRequest, status)
+
+	_, appErr := th.App.GetRecap(th.Context, recap.Id)
+	require.Nil(t, appErr)
+}
+
+func TestHC_RecapDeleteRejectedWhenDisabled(t *testing.T) {
+	th := setupRecapCreate(t)
+	recap := createRecapViaAPI(t, th)
+	setRecapGates(th, true, false)
+
+	status, _ := doRecapDelete(t, th, recap.Id)
+	assert.Equal(t, http.StatusNotImplemented, status)
+
+	setRecapGates(th, true, true)
+	_, appErr := th.App.GetRecap(th.Context, recap.Id)
+	require.Nil(t, appErr)
+}
