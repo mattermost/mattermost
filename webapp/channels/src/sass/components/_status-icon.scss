@@ -10,6 +10,11 @@
     margin: 0;
     line-height: 0;
 
+    &.user-status-badge--offset-n2 {
+        right: -2px;
+        bottom: -2px;
+    }
+
     &.user-status-badge--offset-n1 {
         right: -1px;
         bottom: -1px;

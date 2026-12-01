@@ -29,8 +29,6 @@ type Props = {
     overwriteIcon?: string;
     overwriteName?: string;
 
-    /** @deprecated Compass StatusBadge is used for all surfaces; prop is ignored. */
-    newStatusIcon?: boolean;
     statusClass?: string;
 };
 

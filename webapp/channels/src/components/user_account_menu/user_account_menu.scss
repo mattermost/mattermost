@@ -109,7 +109,7 @@
     margin-inline-start: 8px;
 
     &:hover, &[aria-expanded="true"] {
-        --status-badge-bg: color-mix(in srgb, var(--global-header-text) 8%, var(--global-header-background));
+        --status-badge-bg: color-mix(in srgb, var(--sidebar-text) 8%, var(--global-header-background));
 
         background: var(--sidebar-text-08);
     }
