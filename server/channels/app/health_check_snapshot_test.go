@@ -177,7 +177,7 @@ func TestBuildHealthSnapshotSectionFailureIsolationWithPartialStats(t *testing.T
 
 // Not parallel: it clears the latest-version cache that TestGetLatestVersion also uses.
 func TestBuildHealthSnapshotJobSummary(t *testing.T) {
-	th := Setup(t)
+	th := Setup(t, LatestVersionURL(latestVersionServer(t).URL))
 
 	license := model.NewTestLicense()
 	require.True(t, th.App.Srv().SetLicense(license))
@@ -209,7 +209,7 @@ func TestBuildHealthSnapshotJobSummary(t *testing.T) {
 	}
 
 	t.Run("the summary is read through JobSummaryFor", func(t *testing.T) {
-		snapshot, buildErr := th.App.buildHealthSnapshotWithLatestVersionURL(th.Context, latestVersionServer(t).URL)
+		snapshot, buildErr := th.App.BuildHealthSnapshot(th.Context)
 		require.NoError(t, buildErr)
 
 		summary, ok := snapshot.JobSummaryFor(model.JobTypeDataRetention)
@@ -227,7 +227,7 @@ func TestBuildHealthSnapshotJobSummary(t *testing.T) {
 	t.Run("a failed summary query does not hide the job lists from the job rules", func(t *testing.T) {
 		stubJobSummary(t, th, nil, errors.New("job summary query failed"))
 
-		snapshot, buildErr := th.App.buildHealthSnapshotWithLatestVersionURL(th.Context, latestVersionServer(t).URL)
+		snapshot, buildErr := th.App.BuildHealthSnapshot(th.Context)
 		require.NoError(t, buildErr)
 
 		ok, sectionErr := snapshot.SectionErr(model.SectionJobSummary)
