@@ -44,6 +44,9 @@ New setting options were added to ``config.json``. Below is a list of the additi
    - Under ``PluginSettings`` in ``config.json``, added ``RestrictUnauthenticatedWebappPlugins`` configuration setting to control whether unauthenticated requests to ``GET /api/v4/plugins/webapp`` only return plugins that set ``webapp.pre_auth``. Defaults to enabled for new installations; disabled on upgrade. See the [Web app plugins: Loading before login with preauth](https://docs.mattermost.com/developers/integrate/plugins/components/webapp#loading-before-login-with-pre_auth) documentation for details.
    - Under ``CloudSettings`` in ``config.json``, added ``PreviewLandingPath`` configuration setting for the path a cloud preview visitor lands on after the CWS login.
 
+#### Compatibility
+ - The **Enable Testing Commands** setting and the ``/test`` slash command sub-commands (other than ``help``) now require system admin permissions.
+
 #### Important Upgrade Notes
  - The client configuration returned by ``GET /api/v4/config/client`` to users who aren't logged in no longer includes settings that are only needed after login. The following settings are now returned only to logged-in users:
    - Build and environment details: ``BuildDate``, ``BuildHashEnterprise``, ``IsFipsEnabled``
@@ -247,6 +250,7 @@ See [this blog post](https://mattermost.com/blog/mattermost-v12-2-is-now-availab
  - Updated WebSocket reconnect handling.
  - Fixed an issue where recurring tasks such as scheduled post delivery were running concurrently on multiple nodes in High Availability clusters when nodes disagreed about the cluster leader.
  - Fixed an issue where rotated server log backups could be deleted if the logger was reconfigured while a backup was being compressed, such as during server startup.
+ - Fixed an issue where attribute-based access policy user listings duplicated users or incorrectly removed qualifying members when those users had property values in another group.
 
 ### API Changes
  - Added ``POST /api/v4/properties/groups/access_control/attributes/search`` (``searchGlobalAttributeListing``) API endpoint. The Global Attributes page now loads with a single request.
