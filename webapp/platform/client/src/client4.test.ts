@@ -966,6 +966,44 @@ describe('Client4 createUserAccessToken', () => {
     });
 });
 
+describe('Client4 getChannelsRoute', () => {
+    const makeClient = () => {
+        const client = new Client4();
+        client.setUrl('http://mattermost.example.com');
+        return client;
+    };
+
+    test('returns the channels collection route under the API base', () => {
+        expect(makeClient().getChannelsRoute()).toBe('http://mattermost.example.com/api/v4/channels');
+    });
+
+    test('follows the configured server URL', () => {
+        const client = makeClient();
+        client.setUrl('https://other.example.org');
+        expect(client.getChannelsRoute()).toBe('https://other.example.org/api/v4/channels');
+    });
+
+    test('is the prefix of the single-channel and members routes', () => {
+        const client = makeClient();
+        expect(client.getChannelRoute('abc')).toBe(`${client.getChannelsRoute()}/abc`);
+        expect(client.getChannelMembersRoute('abc')).toBe('http://mattermost.example.com/api/v4/channels/abc/members');
+    });
+
+    test('createChannel POSTs to the channels route', async () => {
+        const client = makeClient();
+        const spy = jest.spyOn(client, 'doFetch').mockResolvedValue({id: 'c1'} as any);
+        const channel = {name: 'n', display_name: 'N', type: 'O' as const, team_id: 't1'};
+
+        const result = await client.createChannel(channel);
+
+        expect(result).toEqual({id: 'c1'});
+        const [url, options] = spy.mock.calls[0] as [string, any];
+        expect(url).toBe('http://mattermost.example.com/api/v4/channels');
+        expect(options.method).toBe('post');
+        expect(JSON.parse(options.body)).toEqual(channel);
+    });
+});
+
 describe('ClientError', () => {
     test('standard fields should be enumerable', () => {
         const error = new ClientError('https://example.com', {
