@@ -737,6 +737,116 @@ func TestHC_ResumeScheduledRecapRequiresSession(t *testing.T) {
 	assert.False(t, stored.Enabled)
 }
 
+func TestHC_DeleteScheduledRecapSuccessSoftDeletesOnlyTarget(t *testing.T) {
+	th := setupHCRecapTH(t)
+	sr := hcSeedScheduledRecap(t, th, th.BasicUser.Id)
+	other := hcSeedScheduledRecap(t, th, th.BasicUser.Id)
+
+	resp, err := th.Client.DoAPIDelete(context.Background(), "/scheduled_recaps/"+sr.Id)
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	var status map[string]string
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&status))
+	assert.Equal(t, model.StatusOk, status["status"])
+
+	_, err = th.App.Srv().Store().ScheduledRecap().Get(sr.Id)
+	require.Error(t, err)
+
+	kept, err := th.App.Srv().Store().ScheduledRecap().Get(other.Id)
+	require.NoError(t, err)
+	assert.Equal(t, int64(0), kept.DeleteAt)
+	assert.True(t, kept.Enabled)
+
+	got := hcListRecaps(t, th, "")
+	require.Len(t, got, 1)
+	assert.Equal(t, other.Id, got[0].Id)
+}
+
+func TestHC_DeleteScheduledRecapForeignForbiddenKeepsRecap(t *testing.T) {
+	th := setupHCRecapTH(t)
+	sr := hcSeedScheduledRecap(t, th, th.SystemAdminUser.Id)
+
+	resp, err := th.Client.DoAPIDelete(context.Background(), "/scheduled_recaps/"+sr.Id)
+	require.Error(t, err)
+	defer resp.Body.Close()
+	assert.Equal(t, http.StatusForbidden, resp.StatusCode)
+	assert.Equal(t, "api.scheduled_recap.permission_denied", hcErrID(t, err))
+
+	stored, err := th.App.Srv().Store().ScheduledRecap().Get(sr.Id)
+	require.NoError(t, err)
+	assert.Equal(t, int64(0), stored.DeleteAt)
+	assert.Equal(t, th.SystemAdminUser.Id, stored.UserId)
+}
+
+func TestHC_DeleteScheduledRecapNotFoundAndAlreadyDeleted(t *testing.T) {
+	th := setupHCRecapTH(t)
+	ctx := context.Background()
+
+	resp, err := th.Client.DoAPIDelete(ctx, "/scheduled_recaps/"+model.NewId())
+	require.Error(t, err)
+	defer resp.Body.Close()
+	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
+	assert.Equal(t, "app.scheduled_recap.get.app_error", hcErrID(t, err))
+
+	sr := hcSeedScheduledRecap(t, th, th.BasicUser.Id)
+	resp2, err := th.Client.DoAPIDelete(ctx, "/scheduled_recaps/"+sr.Id)
+	require.NoError(t, err)
+	defer resp2.Body.Close()
+	require.Equal(t, http.StatusOK, resp2.StatusCode)
+
+	resp3, err := th.Client.DoAPIDelete(ctx, "/scheduled_recaps/"+sr.Id)
+	require.Error(t, err)
+	defer resp3.Body.Close()
+	assert.Equal(t, http.StatusNotFound, resp3.StatusCode)
+}
+
+func TestHC_DeleteScheduledRecapInvalidId(t *testing.T) {
+	th := setupHCRecapTH(t)
+	sr := hcSeedScheduledRecap(t, th, th.BasicUser.Id)
+
+	resp, err := th.Client.DoAPIDelete(context.Background(), "/scheduled_recaps/bad")
+	require.Error(t, err)
+	defer resp.Body.Close()
+	assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
+
+	_, err = th.App.Srv().Store().ScheduledRecap().Get(sr.Id)
+	require.NoError(t, err)
+}
+
+func TestHC_DeleteScheduledRecapDisabledFeature(t *testing.T) {
+	th := setupHCRecapTH(t)
+	sr := hcSeedScheduledRecap(t, th, th.BasicUser.Id)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.AIRecapSettings.Enable = model.NewPointer(false)
+	})
+
+	resp, err := th.Client.DoAPIDelete(context.Background(), "/scheduled_recaps/"+sr.Id)
+	require.Error(t, err)
+	defer resp.Body.Close()
+	assert.Equal(t, http.StatusNotImplemented, resp.StatusCode)
+
+	stored, err := th.App.Srv().Store().ScheduledRecap().Get(sr.Id)
+	require.NoError(t, err)
+	assert.Equal(t, int64(0), stored.DeleteAt)
+}
+
+func TestHC_DeleteScheduledRecapRequiresSession(t *testing.T) {
+	th := setupHCRecapTH(t)
+	sr := hcSeedScheduledRecap(t, th, th.BasicUser.Id)
+	_, err := th.Client.Logout(context.Background())
+	require.NoError(t, err)
+
+	resp, err := th.Client.DoAPIDelete(context.Background(), "/scheduled_recaps/"+sr.Id)
+	require.Error(t, err)
+	defer resp.Body.Close()
+	assert.Equal(t, http.StatusUnauthorized, resp.StatusCode)
+
+	stored, err := th.App.Srv().Store().ScheduledRecap().Get(sr.Id)
+	require.NoError(t, err)
+	assert.Equal(t, int64(0), stored.DeleteAt)
+}
+
 func TestHC_GetScheduledRecapsRequiresSession(t *testing.T) {
 	th := setupHCRecapTH(t)
 	_, err := th.Client.Logout(context.Background())
