@@ -728,6 +728,129 @@ describe('Client4', () => {
     });
 });
 
+describe('Client4 getOptions', () => {
+    const makeClient = () => {
+        const client = new Client4();
+        client.setUrl('http://mattermost.example.com');
+        return client;
+    };
+
+    afterEach(() => {
+        delete (globalThis as any).document;
+    });
+
+    test('defaults: requested-with header, cookies included, no auth/csrf/content-type, input not mutated', () => {
+        const client = makeClient();
+        const input = {method: 'get'};
+        const result = client.getOptions(input);
+
+        expect(result.headers).toEqual({'X-Requested-With': 'XMLHttpRequest'});
+        expect(result.credentials).toBe('include');
+        expect(result.method).toBe('get');
+        expect(input).toEqual({method: 'get'});
+    });
+
+    test('adds bearer auth header only when token is set and setAuthHeader is true', () => {
+        const client = makeClient();
+        expect(client.getOptions({method: 'get'}).headers.Authorization).toBeUndefined();
+
+        client.setToken('tok');
+        expect(client.getOptions({method: 'get'}).headers.Authorization).toBe('BEARER tok');
+
+        client.setAuthHeader = false;
+        expect(client.getOptions({method: 'get'}).headers.Authorization).toBeUndefined();
+    });
+
+    test('includes default headers', () => {
+        const client = makeClient();
+        client.setHeader('Accept-Language', 'fr');
+        expect(client.getOptions({method: 'get'}).headers).toEqual({
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept-Language': 'fr',
+        });
+    });
+
+    test('CSRF header is sent for non-GET methods only (case-insensitive) and requires a token', () => {
+        const client = makeClient();
+        expect(client.getOptions({method: 'post'}).headers['X-CSRF-Token']).toBeUndefined();
+
+        client.setCSRF('csrf-1');
+        expect(client.getOptions({method: 'post'}).headers['X-CSRF-Token']).toBe('csrf-1');
+        expect(client.getOptions({method: 'DELETE'}).headers['X-CSRF-Token']).toBe('csrf-1');
+        expect(client.getOptions({method: 'PUT'}).headers['X-CSRF-Token']).toBe('csrf-1');
+        expect(client.getOptions({method: 'get'}).headers['X-CSRF-Token']).toBeUndefined();
+        expect(client.getOptions({method: 'GET'}).headers['X-CSRF-Token']).toBeUndefined();
+        expect(client.getOptions({}).headers['X-CSRF-Token']).toBeUndefined();
+    });
+
+    test('CSRF token falls back to MMCSRF cookie, explicit token wins', () => {
+        const client = makeClient();
+        (globalThis as any).document = {cookie: 'other=1; MMCSRF=cookie-token'};
+        expect(client.getOptions({method: 'post'}).headers['X-CSRF-Token']).toBe('cookie-token');
+        expect(client.getOptions({method: 'get'}).headers['X-CSRF-Token']).toBeUndefined();
+
+        client.setCSRF('explicit');
+        expect(client.getOptions({method: 'post'}).headers['X-CSRF-Token']).toBe('explicit');
+    });
+
+    test('credentials only set when includeCookies is true', () => {
+        const client = makeClient();
+        client.setIncludeCookies(false);
+        const result = client.getOptions({method: 'get'});
+        expect(result.credentials).toBeUndefined();
+        expect('credentials' in result).toBe(false);
+
+        client.setIncludeCookies(true);
+        expect(client.getOptions({method: 'get'}).credentials).toBe('include');
+    });
+
+    test('User-Agent header only when set', () => {
+        const client = makeClient();
+        expect(client.getOptions({method: 'get'}).headers['User-Agent']).toBeUndefined();
+        client.setUserAgent('MyAgent/1.0');
+        expect(client.getOptions({method: 'get'}).headers['User-Agent']).toBe('MyAgent/1.0');
+    });
+
+    test('Content-Type json is set for string bodies, not without a body', () => {
+        const client = makeClient();
+        expect(client.getOptions({method: 'post', body: '{"a":1}'}).headers['Content-Type']).toBe('application/json');
+        expect(client.getOptions({method: 'post'}).headers['Content-Type']).toBeUndefined();
+    });
+
+    test('Content-Type is not set for FormData bodies', () => {
+        const client = makeClient();
+        const result = client.getOptions({method: 'post', body: new FormData()});
+        expect(result.headers['Content-Type']).toBeUndefined();
+    });
+
+    test('existing Content-Type default header is preserved', () => {
+        const client = makeClient();
+        client.setHeader('Content-Type', 'text/plain');
+        expect(client.getOptions({method: 'post', body: 'x'}).headers['Content-Type']).toBe('text/plain');
+    });
+
+    test('per-request headers override computed ones and are merged, body/method preserved', () => {
+        const client = makeClient();
+        client.setToken('tok');
+        client.setHeader('Accept-Language', 'fr');
+        const result = client.getOptions({
+            method: 'post',
+            body: 'raw',
+            headers: {Authorization: 'Custom', 'Content-Type': 'text/csv', 'X-Extra': 'y'},
+        });
+
+        expect(result.headers).toEqual({
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept-Language': 'fr',
+            Authorization: 'Custom',
+            'Content-Type': 'text/csv',
+            'X-Extra': 'y',
+        });
+        expect(result.body).toBe('raw');
+        expect(result.method).toBe('post');
+    });
+});
+
 describe('parseAndMergeNestedHeaders', () => {
     test('capitalizes each word of header keys and keeps plain values', () => {
         const result = parseAndMergeNestedHeaders(new Map([
