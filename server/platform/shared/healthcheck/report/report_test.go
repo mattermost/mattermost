@@ -188,7 +188,7 @@ func TestBuild(t *testing.T) {
 			SectionMuted:    {"Site URL is not HTTPS", "GOMAXPROCS exceeds the container CPU limit"},
 			SectionResolved: {"Site URL is empty"},
 		}, titles)
-		assert.Equal(t, "2 critical, 2 warnings, 1 info, 1 could not be evaluated", r.Summary)
+		assert.Equal(t, "2 critical, 2 warnings, 1 info, 1 couldn't run", r.Summary)
 	})
 
 	t.Run("does not reorder the caller's findings", func(t *testing.T) {
@@ -203,7 +203,7 @@ func TestBuild(t *testing.T) {
 		assert.Empty(t, Build(list, opts).Stale)
 
 		opts.GeneratedAt = opts.GeneratedAt.Add(time.Millisecond)
-		assert.Equal(t, "Evaluation appears to have stopped.", Build(list, opts).Stale)
+		assert.Equal(t, "Checks appear to have stopped running.", Build(list, opts).Stale)
 	})
 
 	t.Run("a server clock ahead of the generating host gives no age", func(t *testing.T) {
@@ -216,8 +216,8 @@ func TestBuild(t *testing.T) {
 
 	t.Run("counts the findings when no evaluation has completed", func(t *testing.T) {
 		r := Build(&model.HealthFindingList{Findings: everySectionFindings()}, testOptions())
-		assert.Equal(t, "2 critical, 2 warnings, 1 info, 1 could not be evaluated", r.Summary)
-		assert.Equal(t, "Not evaluated yet", r.EvaluatedAt.Value)
+		assert.Equal(t, "2 critical, 2 warnings, 1 info, 1 couldn't run", r.Summary)
+		assert.Equal(t, "Not checked yet", r.EvaluatedAt.Value)
 	})
 
 	t.Run("leaves out the remediation of a check that could not run", func(t *testing.T) {

@@ -192,7 +192,7 @@ func (s *MmctlUnitTestSuite) TestHealthCheckCmd() {
 		s.Require().NoError(err)
 
 		output := s.printedHealthFindings()
-		s.True(strings.HasPrefix(output, "Last evaluated: "), output)
+		s.True(strings.HasPrefix(output, "Last checked: "), output)
 		s.True(strings.HasSuffix(output, "\n\nNo open findings."), output)
 	})
 
@@ -243,7 +243,7 @@ func (s *MmctlUnitTestSuite) TestHealthRun() {
 		s.Require().NoError(err)
 
 		output := s.printedHealthFindings()
-		s.True(strings.HasPrefix(output, "Last evaluated: "), output)
+		s.True(strings.HasPrefix(output, "Last checked: "), output)
 		s.Contains(output, "Push notification server is not HTTPS")
 	})
 
@@ -348,7 +348,7 @@ func (s *MmctlUnitTestSuite) TestHealthRun() {
 
 func (s *MmctlUnitTestSuite) TestHealthPrintFindings() {
 	lastSeen := time.Date(2026, time.September, 24, 14, 2, 0, 0, time.Local)
-	evaluated := "Last evaluated: " + lastSeen.Format("2006-01-02 15:04 MST") + " (38 minutes ago)"
+	evaluated := "Last checked: " + lastSeen.Format("2006-01-02 15:04 MST") + " (38 minutes ago)"
 	opts := report.Options{GeneratedAt: lastSeen.Add(38 * time.Minute)}
 
 	s.Run("plain output", func() {
@@ -364,11 +364,11 @@ Critical
       The push server is http://push.example.com, so notifications are sent unencrypted.
       → Set Push Notification Server to an https:// URL.
 
-Could not evaluate
+Couldn't run
   Site URL is not HTTPS (Warning)
       Config section unavailable.
 
-1 critical, 1 could not be evaluated`, s.printedHealthFindings())
+1 critical, 1 couldn't run`, s.printedHealthFindings())
 	})
 
 	s.Run("plain output has no code, state or fingerprint", func() {
@@ -433,7 +433,7 @@ Muted
   Firing (Warning)
       Still a problem.
       → Fix it.
-  Unknown (Warning, Could not evaluate)
+  Unknown (Warning, Couldn't run)
       Was a problem.
 
 No open findings.`, s.printedHealthFindings())
@@ -471,7 +471,7 @@ No open findings.`, s.printedHealthFindings())
 
 		s.Require().NoError(printHealthFindings(&model.HealthFindingList{Findings: []*model.HealthFinding{}}, false, opts))
 
-		s.Equal("Last evaluated: Not evaluated yet\n\nNo health check has run yet.", s.printedHealthFindings())
+		s.Equal("Last checked: Not checked yet\n\nNo health check has run yet.", s.printedHealthFindings())
 	})
 
 	s.Run("evaluation time comes from the server, not the shown findings", func() {
@@ -490,7 +490,7 @@ No open findings.`, s.printedHealthFindings())
 
 		s.Require().NoError(printHealthFindings(healthTestList(lastSeen), false, report.Options{GeneratedAt: lastSeen.Add(2*time.Hour + time.Minute)}))
 
-		s.True(strings.HasPrefix(s.printedHealthFindings(), "Last evaluated: "+lastSeen.Format("2006-01-02 15:04 MST")+" (121 minutes ago). Evaluation appears to have stopped.\n"))
+		s.True(strings.HasPrefix(s.printedHealthFindings(), "Last checked: "+lastSeen.Format("2006-01-02 15:04 MST")+" (121 minutes ago). Checks appear to have stopped running.\n"))
 	})
 
 	s.Run("evaluation two hours old is not reported as stopped", func() {
@@ -499,7 +499,7 @@ No open findings.`, s.printedHealthFindings())
 
 		s.Require().NoError(printHealthFindings(healthTestList(lastSeen), false, report.Options{GeneratedAt: lastSeen.Add(2 * time.Hour)}))
 
-		s.NotContains(s.printedHealthFindings(), "Evaluation appears to have stopped")
+		s.NotContains(s.printedHealthFindings(), "Checks appear to have stopped running")
 	})
 
 	s.Run("json output when never evaluated has an empty list", func() {
@@ -714,7 +714,7 @@ Critical
       Running Mattermost 11.0.4. Support for this release line ended on 2026-01-15. No security patches ship for this release line. Upgrade to the latest release.
       → Plan a staged upgrade to a supported Extended Support Release or the latest release. Supported versions are listed at https://docs.mattermost.com/product-overview/mattermost-server-releases.html.
 
-Could not evaluate
+Couldn't run
   GOMAXPROCS exceeds the container CPU limit on mm.example.com (Warning)
       Server diagnostics unavailable.
   Host memory is running low on mm.example.com (Warning)
@@ -722,7 +722,7 @@ Could not evaluate
   Host load is high on mm.example.com (Info)
       Server diagnostics unavailable.
 
-2 critical, 3 could not be evaluated`, s.printedHealthFindings())
+2 critical, 3 couldn't run`, s.printedHealthFindings())
 	})
 
 	s.Run("plain output localizes a full filestore disk finding", func() {
@@ -758,7 +758,7 @@ Could not evaluate
 
 		err := healthCheckPacketCmdF(s.healthPacketTestCommand(packetPath, false, false), []string{})
 		s.Require().NoError(err)
-		s.NotContains(s.printedHealthFindings(), "Evaluation appears to have stopped")
+		s.NotContains(s.printedHealthFindings(), "Checks appear to have stopped running")
 	})
 
 	s.Run("--include-resolved finds nothing resolved in a single evaluation", func() {
