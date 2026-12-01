@@ -787,6 +787,71 @@ describe('Actions.AccessControl', () => {
         });
     });
 
+    describe('updateAccessControlPoliciesActive', () => {
+        const route = '/access_control_policies/activate';
+        const states = [{id: 'policy1', active: true}, {id: 'policy2', active: false}] as any;
+        const updated = [{id: 'policy1', active: true}, {id: 'policy2', active: false}];
+
+        it('puts the entries without team_id and returns the updated policies', async () => {
+            let body: any;
+            nock(Client4.getBaseRoute()).
+                put(route, (b) => {
+                    body = b;
+                    return true;
+                }).
+                reply(200, updated);
+
+            const result: any = await store.dispatch(AccessControlActions.updateAccessControlPoliciesActive(states));
+
+            expect(body).toEqual({entries: states});
+            expect(result.error).toBeUndefined();
+            expect(result.data).toEqual(updated);
+        });
+
+        it('includes team_id in the body when teamId is given', async () => {
+            let body: any;
+            nock(Client4.getBaseRoute()).
+                put(route, (b) => {
+                    body = b;
+                    return true;
+                }).
+                reply(200, updated);
+
+            const result: any = await store.dispatch(AccessControlActions.updateAccessControlPoliciesActive(states, 'team1'));
+
+            expect(body).toEqual({entries: states, team_id: 'team1'});
+            expect(result.data).toEqual(updated);
+        });
+
+        it('dispatches nothing on success', async () => {
+            nock(Client4.getBaseRoute()).
+                put(route).
+                reply(200, updated);
+
+            const dispatched: any[] = [];
+            const dispatch = (action: any) => {
+                dispatched.push(action);
+                return action;
+            };
+            const result: any = await AccessControlActions.updateAccessControlPoliciesActive(states)(dispatch as any, store.getState, undefined);
+
+            expect(dispatched).toEqual([]);
+            expect(result).toEqual({data: updated});
+        });
+
+        it('returns the error and no data on a server failure', async () => {
+            nock(Client4.getBaseRoute()).
+                put(route).
+                reply(403, {message: 'forbidden'});
+
+            const result: any = await store.dispatch(AccessControlActions.updateAccessControlPoliciesActive(states, 'team1'));
+
+            expect(result.data).toBeUndefined();
+            expect(result.error).toBeDefined();
+            expect(result.error.message).toBe('forbidden');
+        });
+    });
+
     describe('deleteAccessControlPolicy', () => {
         const policy = {id: 'policy1', name: 'Policy 1', type: 'team'} as AccessControlPolicy;
 
