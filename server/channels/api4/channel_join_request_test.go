@@ -745,3 +745,102 @@ func TestHC_WithdrawMyJoinRequestFeatureDisabled(t *testing.T) {
 	require.Len(t, pending, 1)
 	assert.Equal(t, req.Id, pending[0].Id)
 }
+
+func hcCountJoinRequests(t *testing.T, client *model.Client4, channelID string) (*http.Response, error) {
+	t.Helper()
+	return client.DoAPIGet(context.Background(), "/channels/"+channelID+"/join_requests/count", "")
+}
+
+func hcMustCount(t *testing.T, client *model.Client4, channelID string) int64 {
+	t.Helper()
+	resp, err := hcCountJoinRequests(t, client, channelID)
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	var body map[string]int64
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&body))
+	count, ok := body["count"]
+	require.True(t, ok, "response must carry a count field")
+	return count
+}
+
+func TestHC_CountPendingJoinRequests(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := setupDiscoverableTH(t)
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	otherChannel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+
+	assert.EqualValues(t, 0, hcMustCount(t, th.SystemAdminClient, channel.Id))
+
+	req1, _ := hcPendingJoinRequest(t, th, channel)
+	req2, _ := hcPendingJoinRequest(t, th, channel)
+	_, requester3 := hcPendingJoinRequest(t, th, channel)
+	hcPendingJoinRequest(t, th, otherChannel)
+	assert.EqualValues(t, 3, hcMustCount(t, th.SystemAdminClient, channel.Id), "other channels must not be counted")
+	assert.EqualValues(t, 1, hcMustCount(t, th.SystemAdminClient, otherChannel.Id))
+
+	// Approved and denied requests are no longer pending.
+	r, err := hcPatchJoinRequest(t, th.SystemAdminClient, channel.Id, req1.Id, `{"status":"approved"}`)
+	require.NoError(t, err)
+	closeBodyOrNil(r)
+	assert.EqualValues(t, 2, hcMustCount(t, th.SystemAdminClient, channel.Id))
+	r, err = hcPatchJoinRequest(t, th.SystemAdminClient, channel.Id, req2.Id, `{"status":"denied"}`)
+	require.NoError(t, err)
+	closeBodyOrNil(r)
+	assert.EqualValues(t, 1, hcMustCount(t, th.SystemAdminClient, channel.Id))
+
+	// Withdrawn requests are not pending either.
+	_, _, err = th.Client.Login(context.Background(), requester3.Email, requester3.Password)
+	require.NoError(t, err)
+	wr, err := hcWithdrawJoinRequest(t, th.Client, channel.Id)
+	require.NoError(t, err)
+	closeBodyOrNil(wr)
+	assert.EqualValues(t, 0, hcMustCount(t, th.SystemAdminClient, channel.Id))
+	assert.EqualValues(t, 1, hcMustCount(t, th.SystemAdminClient, otherChannel.Id))
+
+	require.NoError(t, th.TestLogger.Flush())
+	testlib.AssertNoLog(t, th.LogBuffer, mlog.LvlWarn.Name, "Error while writing response")
+
+	// Permission: th.Client (a non-member requester) cannot see the count.
+	hcPendingJoinRequest(t, th, channel)
+	resp, err := hcCountJoinRequests(t, th.Client, channel.Id)
+	require.Error(t, err)
+	require.NotNil(t, resp)
+	assert.Equal(t, http.StatusForbidden, resp.StatusCode)
+	closeBodyOrNil(resp)
+	assert.EqualValues(t, 1, hcMustCount(t, th.SystemAdminClient, channel.Id), "reviewer still sees it")
+
+	// Invalid channel id.
+	resp, err = hcCountJoinRequests(t, th.SystemAdminClient, "abc")
+	require.Error(t, err)
+	require.NotNil(t, resp)
+	assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
+	closeBodyOrNil(resp)
+
+	// Response write failure is logged; the handler itself succeeds.
+	c := &Context{
+		App:        th.App,
+		AppContext: th.Context.WithSession(&model.Session{UserId: th.SystemAdminUser.Id, Roles: model.SystemAdminRoleId}),
+		Logger:     th.TestLogger,
+		Params:     &web.Params{ChannelId: channel.Id},
+	}
+	httpReq, err := http.NewRequest(http.MethodGet, "/channels/"+channel.Id+"/join_requests/count", nil)
+	require.NoError(t, err)
+
+	countPendingChannelJoinRequests(c, &hcFailingWriter{header: http.Header{}}, httpReq)
+
+	require.Nil(t, c.Err)
+	require.NoError(t, th.TestLogger.Flush())
+	testlib.AssertLog(t, th.LogBuffer, mlog.LvlWarn.Name, "Error while writing response")
+
+	// Feature flag off (last: it changes shared config).
+	th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.DiscoverableChannels = false })
+	resp, err = hcCountJoinRequests(t, th.SystemAdminClient, channel.Id)
+	require.Error(t, err)
+	require.NotNil(t, resp)
+	defer closeBodyOrNil(resp)
+	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
+	var appErr *model.AppError
+	require.ErrorAs(t, err, &appErr)
+	assert.Equal(t, "api.channel.discoverable_join_request.feature_disabled.app_error", appErr.Id)
+}
