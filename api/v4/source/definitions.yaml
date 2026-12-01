@@ -5808,7 +5808,9 @@ components:
           enum: [critical, warning, info]
         state:
           type: string
-          description: Whether the rule's condition holds (`firing`), no longer holds (`resolved`), or could not be evaluated (`unknown`).
+          description: |
+            Whether the rule's condition holds (`firing`), no longer holds (`resolved`), or could not be evaluated (`unknown`).
+            A `resolved` finding with a `resolved_reason` was resolved for that reason, not because the condition stopped holding.
           enum: [firing, resolved, unknown]
         area:
           type: string
@@ -5842,6 +5844,15 @@ components:
           type: string
           description: The System Console path of the setting that resolves the finding. Omitted when the rule has none.
           example: /admin_console/environment/web_server
+        resolved_reason:
+          type: string
+          description: |
+            Why a `resolved` finding was resolved when its check did not pass. Omitted otherwise.
+            `node_left` means the server in `scope` is no longer part of the deployment, so the check no longer runs there.
+            It does not mean the problem was fixed.
+
+            __Minimum server version__: 12.3
+          enum: [node_left]
         first_seen_at:
           type: integer
           format: int64
