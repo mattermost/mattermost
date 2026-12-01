@@ -2102,3 +2102,52 @@ func TestHC_PublishTeamPolicyEnforcedUpdatesForTeamsContinuesAfterMissingTeam(t 
 	mockACPStore.AssertCalled(t, "GetActionsForPolicy", th.Context, present)
 	mockACPStore.AssertNotCalled(t, "GetActionsForPolicy", th.Context, missing)
 }
+
+func TestHC_ChildIDsFromPolicyPropsUnknownShapes(t *testing.T) {
+	cases := map[string]*model.AccessControlPolicy{
+		"nil policy":  nil,
+		"nil props":   {},
+		"missing key": {Props: map[string]any{"other": []string{"a"}}},
+		"wrong type":  {Props: map[string]any{"child_ids": "a"}},
+		"nil value":   {Props: map[string]any{"child_ids": nil}},
+		"int slice":   {Props: map[string]any{"child_ids": []int{1}}},
+	}
+	for name, p := range cases {
+		t.Run(name, func(t *testing.T) {
+			ids, ok := childIDsFromPolicyProps(p)
+			assert.False(t, ok)
+			assert.Nil(t, ids)
+		})
+	}
+}
+
+func TestHC_ChildIDsFromPolicyPropsStringSlice(t *testing.T) {
+	p := &model.AccessControlPolicy{Props: map[string]any{"child_ids": []string{"a", "b"}}}
+	ids, ok := childIDsFromPolicyProps(p)
+	require.True(t, ok)
+	assert.Equal(t, []string{"a", "b"}, ids)
+
+	p = &model.AccessControlPolicy{Props: map[string]any{"child_ids": []string{}}}
+	ids, ok = childIDsFromPolicyProps(p)
+	require.True(t, ok)
+	assert.Empty(t, ids)
+}
+
+func TestHC_ChildIDsFromPolicyPropsAnySlice(t *testing.T) {
+	p := &model.AccessControlPolicy{Props: map[string]any{"child_ids": []any{"a", 5, "b", nil, "c"}}}
+	ids, ok := childIDsFromPolicyProps(p)
+	require.True(t, ok)
+	assert.Equal(t, []string{"a", "b", "c"}, ids)
+
+	p = &model.AccessControlPolicy{Props: map[string]any{"child_ids": []any{}}}
+	ids, ok = childIDsFromPolicyProps(p)
+	require.True(t, ok)
+	assert.NotNil(t, ids)
+	assert.Empty(t, ids)
+
+	p = &model.AccessControlPolicy{Props: map[string]any{"child_ids": []any{1, 2}}}
+	ids, ok = childIDsFromPolicyProps(p)
+	require.True(t, ok)
+	assert.NotNil(t, ids)
+	assert.Empty(t, ids)
+}
