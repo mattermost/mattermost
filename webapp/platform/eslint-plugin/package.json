@@ -28,7 +28,7 @@
     "jsx-ast-utils": "^3.3.5"
   },
   "peerDependencies": {
-    "eslint": "^9.39.5"
+    "eslint": "^10.16.0"
   },
   "peerDependenciesMeta": {
     "eslint-plugin-react": {

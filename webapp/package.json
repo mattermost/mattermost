@@ -47,7 +47,7 @@
     "concurrently": "9.2.5",
     "cross-env": "7.0.3",
     "css-loader": "6.11.0",
-    "eslint": "9.39.5",
+    "eslint": "10.16.0",
     "mini-css-extract-plugin": "2.10.2",
     "patch-package": "8.0.1",
     "sass": "1.108.2",
