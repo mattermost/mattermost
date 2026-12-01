@@ -9,7 +9,7 @@ Synopsis
 ~~~~~~~~
 
 
-Report the findings of the server's latest health evaluation. By default only firing findings and findings that could not be evaluated are shown.
+Report the findings of the server's latest health evaluation. By default only open findings and checks that couldn't run are shown.
 
 With --packet, evaluate a Support Packet on this machine instead. No server connection is needed, and findings meant for support engineers are included.
 
@@ -34,7 +34,7 @@ Options
   -h, --help               help for check
       --include-muted      Include muted findings
       --include-resolved   Include resolved findings
-      --packet string      Path to a Support Packet zip to evaluate offline, without a server
+      --packet string      Path to a Support Packet zip to evaluate without a server
 
 Options inherited from parent commands
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

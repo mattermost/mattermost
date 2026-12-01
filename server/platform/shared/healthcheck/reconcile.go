@@ -4,6 +4,7 @@
 package healthcheck
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"time"
@@ -65,7 +66,11 @@ type Transition struct {
 	To      State
 }
 
-func (r *Reconciler) Reconcile(evals []Evaluation) ([]Transition, error) {
+// Reconcile applies one run's evaluations to the stored findings. nodes lists the hostnames of
+// the nodes that make up the deployment in this run; a node-scoped finding whose scope is not
+// among them belongs to a node that has left. Empty nodes means the inventory is unknown, as
+// [Snapshot.Hostnames] reports when it cannot name every node, never that every node left.
+func (r *Reconciler) Reconcile(evals []Evaluation, nodes []string) ([]Transition, error) {
 	if r == nil {
 		return nil, fmt.Errorf("reconciler is nil")
 	}
@@ -134,10 +139,7 @@ func (r *Reconciler) Reconcile(evals []Evaluation) ([]Transition, error) {
 		next := upsertableFinding(previous, eval, rule, timestampForEval(eval, nowUnixMilli))
 
 		prevState := findingState(previous)
-		nextState := eval.Result.State
-		if nextState == "" {
-			nextState = StateUnknown
-		}
+		nextState := cmp.Or(eval.Result.State, StateUnknown)
 		// Assigning the eval's own state keeps unknown distinct from resolved: an unknown
 		// result becomes unknown, never a clear of a firing finding.
 		next.State = string(nextState)
@@ -155,8 +157,14 @@ func (r *Reconciler) Reconcile(evals []Evaluation) ([]Transition, error) {
 		existingByFingerprint[next.Fingerprint] = next
 	}
 
-	// Step 4: age findings that were NOT evaluated this cycle (and aren't already unknown) to
-	// unknown once they have gone unevaluated longer than their rule's UnknownAfter.
+	// Step 4: findings that were NOT evaluated this cycle and have gone unevaluated longer than
+	// their rule's UnknownAfter are resolved if their node has left, and otherwise aged to
+	// unknown unless they already are.
+	inventoryKnown := len(nodes) > 0
+	current := make(map[string]bool, len(nodes))
+	for _, hostname := range nodes {
+		current[hostname] = true
+	}
 	for _, finding := range allFindings {
 		if finding == nil || finding.Fingerprint == "" {
 			continue
@@ -164,12 +172,23 @@ func (r *Reconciler) Reconcile(evals []Evaluation) ([]Transition, error) {
 		if _, ok := cycleSeen[finding.Fingerprint]; ok {
 			continue
 		}
-		if finding.State == string(StateUnknown) {
+
+		target := StateUnknown
+		switch {
+		case inventoryKnown && finding.Scope != "" && !current[finding.Scope]:
+			// Unknown would claim the check failed, and a plain resolve that a problem was fixed,
+			// when the node is simply gone. The row and its mute stay until retention removes them.
+			target = StateResolved
+		case !inventoryKnown && finding.Scope != "" && finding.State == string(StateResolved):
+			// Without a node inventory a resolved node finding may belong to a node that left, and
+			// aging would turn it into a check failure; a later run with the inventory settles it.
+			continue
+		case finding.Scope != "" && unreachable[finding.Scope]:
+			// The node-down finding already represents this scope; aging its dependents to unknown
+			// would resurrect the derived unknown step 1 suppressed.
 			continue
 		}
-		// The node-down finding already represents this scope; aging its dependents to unknown
-		// would resurrect the derived unknown step 1 suppressed.
-		if finding.Scope != "" && unreachable[finding.Scope] {
+		if finding.State == string(target) {
 			continue
 		}
 
@@ -183,19 +202,29 @@ func (r *Reconciler) Reconcile(evals []Evaluation) ([]Transition, error) {
 			continue
 		}
 
+		// A node missing from one run is not yet gone: servers that share a database without
+		// clustering each see only themselves, and would retire each other's findings every run.
 		lastSeen := time.UnixMilli(finding.LastSeenAt)
 		if now.Sub(lastSeen) < policy.UnknownAfter {
 			continue
 		}
 
-		aged := *finding
-		aged.State = string(StateUnknown)
-		aged.StateSince = nowUnixMilli
-		pending[aged.Fingerprint] = &aged
+		// The message and LastSeenAt are kept: a node-left finding still says what was wrong on the
+		// node, and retention still counts from when it was last evaluated.
+		next := cloneFinding(finding)
+		next.State = string(target)
+		next.StateSince = nowUnixMilli
+		if target == StateResolved {
+			if next.Details == nil {
+				next.Details = map[string]string{}
+			}
+			next.Details[model.HealthFindingDetailResolvedReason] = model.HealthFindingResolvedReasonNodeLeft
+		}
+		pending[next.Fingerprint] = next
 		transitions = append(transitions, Transition{
-			Finding: &aged,
+			Finding: next,
 			From:    findingState(finding),
-			To:      StateUnknown,
+			To:      target,
 		})
 	}
 
@@ -267,10 +296,7 @@ func upsertableFinding(previous *model.HealthFinding, eval Evaluation, rule Rule
 		maps.Copy(details, eval.Result.Details)
 	}
 
-	subject := eval.Result.Subject
-	if subject == "" {
-		subject = rule.Subject
-	}
+	subject := cmp.Or(eval.Result.Subject, rule.Subject)
 
 	scope := eval.Result.Scope
 	if previous != nil && scope == "" {
