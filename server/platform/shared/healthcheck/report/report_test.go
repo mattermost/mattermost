@@ -188,7 +188,7 @@ func TestBuild(t *testing.T) {
 			SectionMuted:    {"Site URL is not HTTPS", "GOMAXPROCS exceeds the container CPU limit"},
 			SectionResolved: {"Site URL is empty"},
 		}, titles)
-		assert.Equal(t, "2 critical, 2 warnings, 1 info, 1 could not be evaluated", r.Summary)
+		assert.Equal(t, "2 critical, 2 warnings, 1 info, 1 couldn't run", r.Summary)
 	})
 
 	t.Run("does not reorder the caller's findings", func(t *testing.T) {
@@ -203,7 +203,7 @@ func TestBuild(t *testing.T) {
 		assert.Empty(t, Build(list, opts).Stale)
 
 		opts.GeneratedAt = opts.GeneratedAt.Add(time.Millisecond)
-		assert.Equal(t, "Evaluation appears to have stopped.", Build(list, opts).Stale)
+		assert.Equal(t, "Checks appear to have stopped running.", Build(list, opts).Stale)
 	})
 
 	t.Run("a server clock ahead of the generating host gives no age", func(t *testing.T) {
@@ -216,8 +216,8 @@ func TestBuild(t *testing.T) {
 
 	t.Run("counts the findings when no evaluation has completed", func(t *testing.T) {
 		r := Build(&model.HealthFindingList{Findings: everySectionFindings()}, testOptions())
-		assert.Equal(t, "2 critical, 2 warnings, 1 info, 1 could not be evaluated", r.Summary)
-		assert.Equal(t, "Not evaluated yet", r.EvaluatedAt.Value)
+		assert.Equal(t, "2 critical, 2 warnings, 1 info, 1 couldn't run", r.Summary)
+		assert.Equal(t, "Not checked yet", r.EvaluatedAt.Value)
 	})
 
 	t.Run("leaves out the remediation of a check that could not run", func(t *testing.T) {
@@ -227,6 +227,40 @@ func TestBuild(t *testing.T) {
 		assert.Equal(t, "Serve Mattermost over HTTPS and update SiteURL.", muted.Findings[0].Remediation)
 		assert.True(t, muted.Findings[1].Unknown)
 		assert.Empty(t, muted.Findings[1].Remediation)
+	})
+
+	t.Run("a finding whose node left says so next to its own message, without the raw reason", func(t *testing.T) {
+		left := finding("NODE_CONTAINER_OOM_KILLS", "warning", "resolved", model.AreaPlatform, "A container process was killed for running out of memory")
+		left.Scope = "mattermost-7d9f8c6b5-x2k4q"
+		left.Message = "The container has recorded 3 out-of-memory kills since it started."
+		left.LastSeenAt = evaluatedAt.Add(-3 * time.Hour).UnixMilli()
+		left.Details = map[string]string{"kills": "3"}
+		left.ResolvedReason = model.HealthFindingResolvedReasonNodeLeft
+
+		r := Build(&model.HealthFindingList{EvaluatedAt: evaluatedAt.UnixMilli(), Findings: []*model.HealthFinding{left}}, testOptions())
+		require.Len(t, r.Sections, 1)
+		assert.Equal(t, SectionResolved, r.Sections[0].Kind)
+		got := r.Sections[0].Findings[0]
+		assert.Equal(t, left.Message, got.Message)
+		assert.Equal(t, "Server no longer present, last seen 2026-11-18 06:30 UTC. The check no longer runs there, so this does not mean the problem was fixed.", got.NodeLeft)
+		assert.Equal(t, []Field{{Label: "kills", Value: "3"}}, got.Details)
+
+		var html, markdown bytes.Buffer
+		require.NoError(t, r.WriteHTML(&html))
+		require.NoError(t, r.WriteMarkdown(&markdown))
+		assert.NotContains(t, html.String(), model.HealthFindingResolvedReasonNodeLeft)
+		assert.NotContains(t, markdown.String(), model.HealthFindingResolvedReasonNodeLeft)
+		assert.Contains(t, html.String(), `<span class="tag">Server no longer present, last seen 2026-11-18 06:30 UTC.`)
+		assert.Contains(t, markdown.String(), "- A container process was killed for running out of memory on mattermost-7d9f8c6b5-x2k4q `NODE_CONTAINER_OOM_KILLS`: Server no longer present, last seen 2026-11-18 06:30 UTC.")
+	})
+
+	t.Run("a finding resolved by its check has no node-left status", func(t *testing.T) {
+		fixed := finding("NODE_CONTAINER_OOM_KILLS", "warning", "resolved", model.AreaPlatform, "A container process was killed for running out of memory")
+		fixed.Scope = "app-1"
+		fixed.LastSeenAt = evaluatedAt.UnixMilli()
+
+		r := Build(&model.HealthFindingList{EvaluatedAt: evaluatedAt.UnixMilli(), Findings: []*model.HealthFinding{fixed}}, testOptions())
+		assert.Empty(t, r.Sections[0].Findings[0].NodeLeft)
 	})
 
 	t.Run("a nil Location shows times in UTC", func(t *testing.T) {

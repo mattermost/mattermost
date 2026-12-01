@@ -91,6 +91,7 @@
         "EnableHardenedMode": null,
         "ExperimentalStrictCSRFEnforcement": null,
         "EnableEmailInvitations": null,
+        "MaxEmailInvitationsPerUserPerHour": null,
         "DisableBotsWhenOwnerIsDeactivated": null,
         "EnableBotAccountCreation": null,
         "EnableSVGs": null,
@@ -615,6 +616,9 @@
         "RunScheduler": null,
         "CleanupJobsThresholdDays": null,
         "CleanupConfigThresholdDays": null
+    },
+    "SiteHealthSettings": {
+        "EnableAutomaticChecks": null
     },
     "PluginSettings": {
         "Enable": null,
