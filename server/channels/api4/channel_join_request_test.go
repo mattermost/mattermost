@@ -152,3 +152,193 @@ func closeBodyOrNil(resp *http.Response) {
 	_, _ = io.Copy(io.Discard, resp.Body)
 	_ = resp.Body.Close()
 }
+
+// hcPendingJoinRequest files a pending join request on `channel` as a fresh
+// team member and returns the request plus the requester.
+func hcPendingJoinRequest(t *testing.T, th *TestHelper, channel *model.Channel) (*model.ChannelJoinRequest, *model.User) {
+	t.Helper()
+	other := th.CreateUser(t)
+	th.LinkUserToTeam(t, other, th.BasicTeam)
+	_, _, err := th.Client.Login(context.Background(), other.Email, other.Password)
+	require.NoError(t, err)
+	resp, err := th.Client.DoAPIPost(context.Background(), "/channels/"+channel.Id+"/join_request", `{"message":"let me in"}`)
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	require.Equal(t, http.StatusCreated, resp.StatusCode)
+	var req model.ChannelJoinRequest
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&req))
+	require.Equal(t, model.ChannelJoinRequestStatusPending, req.Status)
+	return &req, other
+}
+
+func hcPatchJoinRequest(t *testing.T, client *model.Client4, channelID, requestID, body string) (*http.Response, error) {
+	t.Helper()
+	return client.DoAPIRequestWithHeaders(context.Background(), http.MethodPatch,
+		"/channels/"+channelID+"/join_requests/"+requestID, body, nil)
+}
+
+func hcListJoinRequests(t *testing.T, th *TestHelper, channelID, status string) []*model.ChannelJoinRequest {
+	t.Helper()
+	resp, err := th.SystemAdminClient.DoAPIGet(context.Background(), "/channels/"+channelID+"/join_requests?status="+status, "")
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	var list model.ChannelJoinRequestList
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&list))
+	return list.Requests
+}
+
+func TestHC_PatchJoinRequestApprove(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := setupDiscoverableTH(t)
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	req, requester := hcPendingJoinRequest(t, th, channel)
+
+	// A denial reason must be ignored on approval.
+	resp, err := hcPatchJoinRequest(t, th.SystemAdminClient, channel.Id, req.Id, `{"status":"approved","denial_reason":"nope"}`)
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+
+	var updated model.ChannelJoinRequest
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&updated))
+	assert.Equal(t, req.Id, updated.Id)
+	assert.Equal(t, model.ChannelJoinRequestStatusApproved, updated.Status)
+	assert.Equal(t, th.SystemAdminUser.Id, updated.ReviewedBy)
+	assert.NotZero(t, updated.ReviewedAt)
+	assert.Empty(t, updated.DenialReason)
+	assert.Empty(t, updated.Message)
+
+	member, _, err := th.SystemAdminClient.GetChannelMember(context.Background(), channel.Id, requester.Id, "")
+	require.NoError(t, err)
+	assert.Equal(t, requester.Id, member.UserId)
+
+	assert.Empty(t, hcListJoinRequests(t, th, channel.Id, model.ChannelJoinRequestStatusPending))
+}
+
+func TestHC_PatchJoinRequestDeny(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := setupDiscoverableTH(t)
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	req, requester := hcPendingJoinRequest(t, th, channel)
+	req2, requester2 := hcPendingJoinRequest(t, th, channel)
+
+	resp, err := hcPatchJoinRequest(t, th.SystemAdminClient, channel.Id, req.Id, `{"status":"denied","denial_reason":"not today"}`)
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	var updated model.ChannelJoinRequest
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&updated))
+	assert.Equal(t, model.ChannelJoinRequestStatusDenied, updated.Status)
+	assert.Equal(t, "not today", updated.DenialReason)
+	assert.Equal(t, th.SystemAdminUser.Id, updated.ReviewedBy)
+	assert.Empty(t, updated.Message)
+
+	_, _, err = th.SystemAdminClient.GetChannelMember(context.Background(), channel.Id, requester.Id, "")
+	require.Error(t, err, "denied requester must not become a member")
+
+	// Denial without a reason leaves it empty.
+	resp2, err := hcPatchJoinRequest(t, th.SystemAdminClient, channel.Id, req2.Id, `{"status":"denied"}`)
+	require.NoError(t, err)
+	defer resp2.Body.Close()
+	require.Equal(t, http.StatusOK, resp2.StatusCode)
+	var updated2 model.ChannelJoinRequest
+	require.NoError(t, json.NewDecoder(resp2.Body).Decode(&updated2))
+	assert.Equal(t, model.ChannelJoinRequestStatusDenied, updated2.Status)
+	assert.Empty(t, updated2.DenialReason)
+	_, _, err = th.SystemAdminClient.GetChannelMember(context.Background(), channel.Id, requester2.Id, "")
+	require.Error(t, err)
+
+	assert.Len(t, hcListJoinRequests(t, th, channel.Id, model.ChannelJoinRequestStatusDenied), 2)
+	assert.Empty(t, hcListJoinRequests(t, th, channel.Id, model.ChannelJoinRequestStatusPending))
+}
+
+func TestHC_PatchJoinRequestAlreadyReviewed(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := setupDiscoverableTH(t)
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	req, requester := hcPendingJoinRequest(t, th, channel)
+
+	resp, err := hcPatchJoinRequest(t, th.SystemAdminClient, channel.Id, req.Id, `{"status":"denied"}`)
+	require.NoError(t, err)
+	closeBodyOrNil(resp)
+
+	resp, err = hcPatchJoinRequest(t, th.SystemAdminClient, channel.Id, req.Id, `{"status":"approved"}`)
+	defer closeBodyOrNil(resp)
+	require.Error(t, err)
+	require.NotNil(t, resp)
+	assert.Equal(t, http.StatusConflict, resp.StatusCode)
+	_, _, err = th.SystemAdminClient.GetChannelMember(context.Background(), channel.Id, requester.Id, "")
+	require.Error(t, err, "second review must not add the member")
+}
+
+func TestHC_PatchJoinRequestInvalidInput(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := setupDiscoverableTH(t)
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	req, requester := hcPendingJoinRequest(t, th, channel)
+
+	cases := map[string]struct {
+		requestID string
+		body      string
+		status    int
+	}{
+		"malformed json":       {req.Id, `{not json`, http.StatusBadRequest},
+		"empty status":         {req.Id, `{}`, http.StatusBadRequest},
+		"pending status":       {req.Id, `{"status":"pending"}`, http.StatusBadRequest},
+		"unknown status":       {req.Id, `{"status":"bogus"}`, http.StatusBadRequest},
+		"malformed request id": {"abc", `{"status":"approved"}`, http.StatusBadRequest},
+		"unknown request id":   {model.NewId(), `{"status":"approved"}`, http.StatusNotFound},
+	}
+	for name, tc := range cases {
+		resp, err := hcPatchJoinRequest(t, th.SystemAdminClient, channel.Id, tc.requestID, tc.body)
+		require.Error(t, err, name)
+		require.NotNil(t, resp, name)
+		assert.Equal(t, tc.status, resp.StatusCode, name)
+		closeBodyOrNil(resp)
+	}
+
+	// Nothing above may have changed the request.
+	pending := hcListJoinRequests(t, th, channel.Id, model.ChannelJoinRequestStatusPending)
+	require.Len(t, pending, 1)
+	assert.Equal(t, req.Id, pending[0].Id)
+	_, _, err := th.SystemAdminClient.GetChannelMember(context.Background(), channel.Id, requester.Id, "")
+	require.Error(t, err)
+}
+
+func TestHC_PatchJoinRequestPermissionDenied(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := setupDiscoverableTH(t)
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	req, requester := hcPendingJoinRequest(t, th, channel)
+
+	// th.Client is currently logged in as the requester, who is not a member.
+	resp, err := hcPatchJoinRequest(t, th.Client, channel.Id, req.Id, `{"status":"approved"}`)
+	require.Error(t, err)
+	require.NotNil(t, resp)
+	assert.Equal(t, http.StatusForbidden, resp.StatusCode)
+	closeBodyOrNil(resp)
+
+	_, _, err = th.SystemAdminClient.GetChannelMember(context.Background(), channel.Id, requester.Id, "")
+	require.Error(t, err, "requester must not be able to self-approve")
+	pending := hcListJoinRequests(t, th, channel.Id, model.ChannelJoinRequestStatusPending)
+	require.Len(t, pending, 1)
+	assert.Equal(t, req.Id, pending[0].Id)
+}
+
+func TestHC_PatchJoinRequestWrongChannel(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := setupDiscoverableTH(t)
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	otherChannel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	req, requester := hcPendingJoinRequest(t, th, channel)
+
+	resp, err := hcPatchJoinRequest(t, th.SystemAdminClient, otherChannel.Id, req.Id, `{"status":"approved"}`)
+	require.Error(t, err)
+	require.NotNil(t, resp)
+	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
+	closeBodyOrNil(resp)
+
+	_, _, err = th.SystemAdminClient.GetChannelMember(context.Background(), otherChannel.Id, requester.Id, "")
+	require.Error(t, err)
+	assert.Len(t, hcListJoinRequests(t, th, channel.Id, model.ChannelJoinRequestStatusPending), 1)
+}
