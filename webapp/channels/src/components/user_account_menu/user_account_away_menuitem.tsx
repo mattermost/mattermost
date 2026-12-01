@@ -28,7 +28,7 @@ interface Props {
 export default function UserAccountAwayMenuItem(props: Props) {
     const dispatch = useDispatch();
     const {formatMessage} = useIntl();
-    const statusBadgeProps = getStatusBadgeProps(UserStatuses.AWAY, formatMessage, 'md');
+    const statusBadgeProps = getStatusBadgeProps(UserStatuses.AWAY, formatMessage, 'icon');
 
     function handleClick() {
         if (props.shouldConfirmBeforeStatusChange) {

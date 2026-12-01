@@ -1,24 +1,16 @@
 // Compass StatusBadge placed on the bottom-right corner of an avatar inside `.status-wrapper`.
-// Badge size comes from the StatusBadge `size` prop and the corner offset from the --offset-* modifier (the
-// right/bottom value in px; `n` means negative, i.e. outside the corner); both follow compass-ui UserAvatar
-// (see getStatusBadgeClassName in utils/status_badge.ts).
+// Badge size comes from the StatusBadge `size` prop; the corner offset (right/bottom in px), the ring and the
+// xx-small / medium box come from modifiers. All follow compass-ui UserAvatar (see getStatusBadgeClassName in
+// utils/status_badge.ts). The ring is a box-shadow in the surface colour (--status-badge-bg) that separates the
+// badge from the avatar.
 .status-wrapper .user-status-badge {
     position: absolute;
     top: auto;
-    right: -2px;
-    bottom: -2px;
+    right: 0;
+    bottom: 0;
     margin: 0;
+    box-shadow: 0 0 0 var(--user-status-badge-ring, 1px) var(--status-badge-bg, var(--center-channel-bg));
     line-height: 0;
-
-    &.user-status-badge--offset-n2 {
-        right: -2px;
-        bottom: -2px;
-    }
-
-    &.user-status-badge--offset-n1 {
-        right: -1px;
-        bottom: -1px;
-    }
 
     &.user-status-badge--offset-0 {
         right: 0;
@@ -30,12 +22,35 @@
         bottom: 2px;
     }
 
-    &.user-status-badge--offset-3 {
-        right: 3px;
-        bottom: 3px;
+    &.user-status-badge--offset-4 {
+        right: 4px;
+        bottom: 4px;
     }
 
-    // UserAvatar draws the medium badge at the 20px glyph size, without the 2px ring of its 24px box
+    &.user-status-badge--offset-7 {
+        right: 7px;
+        bottom: 7px;
+    }
+
+    &.user-status-badge--ring-1 {
+        --user-status-badge-ring: 1px;
+    }
+
+    &.user-status-badge--ring-1-5 {
+        --user-status-badge-ring: 1.5px;
+    }
+
+    &.user-status-badge--ring-2 {
+        --user-status-badge-ring: 2px;
+    }
+
+    // UserAvatar draws the xx-small badge as the 10px glyph, without the margin of its 12px box
+    &.user-status-badge--xx-small {
+        width: 10px;
+        height: 10px;
+    }
+
+    // ...and the medium badge at the 20px glyph size, without the 2px margin of its 24px box
     &.user-status-badge--medium {
         width: var(--icon-size-20);
         height: var(--icon-size-20);

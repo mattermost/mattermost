@@ -1179,14 +1179,18 @@ $sidebarOpacityAnimationDuration: 0.15s;
         margin-right: 9px;
 
         .DirectChannel__status-icon {
+            // 10px badge flush with the corner of the 20px avatar, with a 1px ring in the sidebar colour
             position: absolute;
-            top: 9px;
-            left: 9px;
+            top: 10px;
+            left: 10px;
             display: flex;
+            width: 10px;
+            height: 10px;
             align-items: center;
             justify-content: center;
             border-radius: 100%;
             background: var(--status-badge-bg, var(--sidebar-bg));
+            box-shadow: 0 0 0 1px var(--status-badge-bg, var(--sidebar-bg));
             font-size: 12px;
         }
     }

@@ -28,7 +28,7 @@ interface Props {
 export default function UserAccountOfflineMenuItem(props: Props) {
     const dispatch = useDispatch();
     const {formatMessage} = useIntl();
-    const statusBadgeProps = getStatusBadgeProps(UserStatuses.OFFLINE, formatMessage, 'md');
+    const statusBadgeProps = getStatusBadgeProps(UserStatuses.OFFLINE, formatMessage, 'icon');
 
     function handleClick() {
         if (props.shouldConfirmBeforeStatusChange) {

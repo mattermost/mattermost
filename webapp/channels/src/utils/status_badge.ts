@@ -17,44 +17,68 @@ const statusLabels = defineMessages({
 });
 
 /**
- * Avatar sizes a StatusBadge can be placed on: the Mattermost avatar size tokens plus the 120px profile popover
- * avatar, which has no token of its own.
+ * Avatar sizes a StatusBadge can be placed on: the Mattermost avatar size tokens, the 120px profile popover avatar
+ * (which has no token of its own) and `icon`, a standalone 16px badge that is not on an avatar (status pickers).
  */
-export type StatusBadgeAvatarSize = TAvatarSizeToken | '120';
+export type StatusBadgeAvatarSize = TAvatarSizeToken | '120' | 'icon';
 
-/**
- * Badge size and corner offset for each avatar size, mirroring compass-ui UserAvatar (avatar px -> StatusBadge
- * size, and its right/bottom offset). `offset` is the CSS right/bottom value in px, so negative values sit outside
- * the avatar's corner and positive values inset the badge:
- *   12-16px -> xx-small, 20-28px -> x-small (offset -1)
- *   32-50px -> small (offset -2)
- *   56-80px -> medium, drawn at 20px (offset 0; 1 at 80px)
- *   96px -> large (offset 0), 120px -> large (offset 3), 128px -> x-large (offset 2)
- */
-const avatarBadgePlacement: Record<StatusBadgeAvatarSize, {size: StatusBadgeSize; offset: -2 | -1 | 0 | 2 | 3}> = {
-    xxs: {size: 'xx-small', offset: -1}, // 16px
-    xs: {size: 'x-small', offset: -1}, // 20px
-    sm: {size: 'x-small', offset: -1}, // 24px
-    md: {size: 'small', offset: -2}, // 32px
-    lg: {size: 'small', offset: -2}, // 36px
-    xl: {size: 'small', offset: -2}, // 50px
-    'xl-custom-GM': {size: 'medium', offset: 0}, // 72px
-    'xl-custom-DM': {size: 'large', offset: 0}, // 96px
-    120: {size: 'large', offset: 3}, // 120px (profile popover)
-    xxl: {size: 'x-large', offset: 2}, // 128px
-    inherit: {size: 'small', offset: -2}, // compact posts: one size up from the default for readability
+type BadgePlacement = {
+
+    /** StatusBadge size prop */
+    size: StatusBadgeSize;
+
+    /** CSS right/bottom value in px; positive values inset the badge from the avatar's corner */
+    offset: 0 | 2 | 4 | 7;
+
+    /** Width in px of the ring (box-shadow) that separates the badge from the avatar */
+    ring: 1 | 1.5 | 2;
 };
 
 /**
- * Class names that place a StatusBadge on the corner of an avatar of the given size. Use inside a
- * `.status-wrapper` that wraps the avatar. See `.user-status-badge` in sass/components/_status-icon.scss.
+ * Badge size, corner offset and ring for each avatar size, mirroring compass-ui UserAvatar (0.1.0-alpha.37):
+ *   under 20px -> no badge
+ *   20-28px -> xx-small, drawn as a 10px box (ring 1px)
+ *   32-40px -> x-small (ring 1px)
+ *   48-72px -> small (ring 1.5px; offset 2 at 56-72px)
+ *   80-120px -> medium, drawn as a 20px box (ring 2px; offset 1 at 80px, 4 at 96px, 7 at 120px)
+ *   128px -> large (offset 4, ring 2px)
+ */
+const avatarBadgePlacement: Partial<Record<StatusBadgeAvatarSize, BadgePlacement>> = {
+
+    // xxs (16px): too small for a badge
+    xs: {size: 'xx-small', offset: 0, ring: 1}, // 20px
+    sm: {size: 'xx-small', offset: 0, ring: 1}, // 24px
+    md: {size: 'x-small', offset: 0, ring: 1}, // 32px
+    lg: {size: 'x-small', offset: 0, ring: 1}, // 36px
+    xl: {size: 'small', offset: 0, ring: 1.5}, // 50px
+    'xl-custom-GM': {size: 'small', offset: 2, ring: 1.5}, // 72px
+    'xl-custom-DM': {size: 'medium', offset: 4, ring: 2}, // 96px
+    120: {size: 'medium', offset: 7, ring: 2}, // 120px (profile popover)
+    xxl: {size: 'large', offset: 4, ring: 2}, // 128px
+    inherit: {size: 'x-small', offset: 0, ring: 1}, // compact posts
+    icon: {size: 'small', offset: 0, ring: 1},
+};
+
+/**
+ * Class names that place a StatusBadge on the corner of an avatar of the given size, with the ring that separates
+ * it from the avatar. Use inside a `.status-wrapper` that wraps the avatar. See `.user-status-badge` in
+ * sass/components/_status-icon.scss.
  */
 export function getStatusBadgeClassName(avatarSize: StatusBadgeAvatarSize = 'inherit', extraClassName?: string): string {
-    const {size, offset} = avatarBadgePlacement[avatarSize];
+    const placement = avatarBadgePlacement[avatarSize];
+    if (!placement) {
+        return classNames('user-status-badge', extraClassName);
+    }
+
+    const {size, offset, ring} = placement;
     return classNames(
         'user-status-badge',
-        `user-status-badge--offset-${offset < 0 ? `n${-offset}` : offset}`,
-        {'user-status-badge--medium': size === 'medium'},
+        `user-status-badge--offset-${offset}`,
+        `user-status-badge--ring-${String(ring).replace('.', '-')}`,
+        {
+            'user-status-badge--xx-small': size === 'xx-small',
+            'user-status-badge--medium': size === 'medium',
+        },
         extraClassName,
     );
 }
@@ -77,18 +101,19 @@ export function getStatusBadgeStatus(status: string): StatusBadgeStatus {
 
 /**
  * Returns the `status`, `size` and translated `label` props for a Compass StatusBadge shown on an avatar of
- * the given size, or undefined when there is no status to show (e.g. bots), so callers can render the badge
- * conditionally.
+ * the given size, or undefined when there is no status to show (e.g. bots) or the avatar is too small for a
+ * badge (16px), so callers can render the badge conditionally.
  */
 export function getStatusBadgeProps(status: string | undefined, formatMessage: IntlShape['formatMessage'], avatarSize: StatusBadgeAvatarSize = 'inherit') {
-    if (!status) {
+    const placement = avatarBadgePlacement[avatarSize];
+    if (!status || !placement) {
         return undefined;
     }
 
     const message = statusLabels[status as keyof typeof statusLabels] ?? statusLabels.offline;
     return {
         status: getStatusBadgeStatus(status),
-        size: avatarBadgePlacement[avatarSize].size,
+        size: placement.size,
         label: formatMessage(message),
     };
 }

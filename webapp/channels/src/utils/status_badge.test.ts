@@ -32,45 +32,50 @@ describe('utils/status_badge', () => {
             ['dnd', 'do-not-disturb', 'Do Not Disturb'],
             ['offline', 'offline', 'Offline'],
         ])('returns the badge status and translated label for %p', (status, badgeStatus, label) => {
-            expect(getStatusBadgeProps(status, formatMessage, 'md')).toEqual({status: badgeStatus, size: 'small', label});
+            expect(getStatusBadgeProps(status, formatMessage, 'icon')).toEqual({status: badgeStatus, size: 'small', label});
         });
 
         test('treats an unknown status as offline', () => {
-            expect(getStatusBadgeProps('unknown', formatMessage)).toEqual({status: 'offline', size: 'small', label: 'Offline'});
+            expect(getStatusBadgeProps('unknown', formatMessage)).toEqual({status: 'offline', size: 'x-small', label: 'Offline'});
         });
 
         test.each([
-            ['xxs', 'xx-small'],
-            ['xs', 'x-small'],
-            ['sm', 'x-small'],
-            ['md', 'small'],
-            ['lg', 'small'],
+            ['xs', 'xx-small'],
+            ['sm', 'xx-small'],
+            ['md', 'x-small'],
+            ['lg', 'x-small'],
             ['xl', 'small'],
-            ['xl-custom-GM', 'medium'],
-            ['xl-custom-DM', 'large'],
-            ['120', 'large'],
-            ['xxl', 'x-large'],
-            ['inherit', 'small'],
+            ['xl-custom-GM', 'small'],
+            ['xl-custom-DM', 'medium'],
+            ['120', 'medium'],
+            ['xxl', 'large'],
+            ['inherit', 'x-small'],
+            ['icon', 'small'],
         ] as const)('sizes the badge for a %p avatar as %p', (avatarSize, badgeSize) => {
             expect(getStatusBadgeProps('online', formatMessage, avatarSize)?.size).toBe(badgeSize);
+        });
+
+        test('returns undefined for a 16px avatar, which is too small for a badge', () => {
+            expect(getStatusBadgeProps('online', formatMessage, 'xxs')).toBeUndefined();
         });
     });
 
     describe('getStatusBadgeClassName', () => {
         test.each([
-            ['xs', 'user-status-badge user-status-badge--offset-n1'],
-            ['sm', 'user-status-badge user-status-badge--offset-n1'],
-            ['md', 'user-status-badge user-status-badge--offset-n2'],
-            ['xl-custom-GM', 'user-status-badge user-status-badge--offset-0 user-status-badge--medium'],
-            ['xl-custom-DM', 'user-status-badge user-status-badge--offset-0'],
-            ['120', 'user-status-badge user-status-badge--offset-3'],
-            ['xxl', 'user-status-badge user-status-badge--offset-2'],
-        ] as const)('uses the corner offset for a %p avatar', (avatarSize, expected) => {
+            ['xs', 'user-status-badge user-status-badge--offset-0 user-status-badge--ring-1 user-status-badge--xx-small'],
+            ['sm', 'user-status-badge user-status-badge--offset-0 user-status-badge--ring-1 user-status-badge--xx-small'],
+            ['md', 'user-status-badge user-status-badge--offset-0 user-status-badge--ring-1'],
+            ['xl', 'user-status-badge user-status-badge--offset-0 user-status-badge--ring-1-5'],
+            ['xl-custom-GM', 'user-status-badge user-status-badge--offset-2 user-status-badge--ring-1-5'],
+            ['xl-custom-DM', 'user-status-badge user-status-badge--offset-4 user-status-badge--ring-2 user-status-badge--medium'],
+            ['120', 'user-status-badge user-status-badge--offset-7 user-status-badge--ring-2 user-status-badge--medium'],
+            ['xxl', 'user-status-badge user-status-badge--offset-4 user-status-badge--ring-2'],
+        ] as const)('uses the offset, ring and box for a %p avatar', (avatarSize, expected) => {
             expect(getStatusBadgeClassName(avatarSize)).toBe(expected);
         });
 
         test('appends an extra class name', () => {
-            expect(getStatusBadgeClassName('md', 'extra')).toBe('user-status-badge user-status-badge--offset-n2 extra');
+            expect(getStatusBadgeClassName('md', 'extra')).toBe('user-status-badge user-status-badge--offset-0 user-status-badge--ring-1 extra');
         });
     });
 });

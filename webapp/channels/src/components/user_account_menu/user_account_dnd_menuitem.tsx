@@ -36,7 +36,7 @@ interface Props {
 
 export default function UserAccountDndMenuItem(props: Props) {
     const {formatMessage} = useIntl();
-    const statusBadgeProps = getStatusBadgeProps(UserStatuses.DND, formatMessage, 'md');
+    const statusBadgeProps = getStatusBadgeProps(UserStatuses.DND, formatMessage, 'icon');
     const dispatch = useDispatch();
 
     const dndEndTime = useSelector((state: GlobalState) => getDndEndTimeForUserId(state, props.userId));
