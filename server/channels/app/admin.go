@@ -35,6 +35,9 @@ const (
 	latestVersionFailureExpiry = 6 * time.Hour
 )
 
+// testSiteURLTimeout matches how long the webapp waits for the Site URL test before giving up.
+var testSiteURLTimeout = 10 * time.Second
+
 func (s *Server) GetLogs(rctx request.CTX, page, perPage int) ([]string, *model.AppError) {
 	var lines []string
 
@@ -205,14 +208,20 @@ func (a *App) RecycleDatabaseConnection(rctx request.CTX) {
 
 func (a *App) TestSiteURL(rctx request.CTX, siteURL string) *model.AppError {
 	url := fmt.Sprintf("%s/api/v4/system/ping", siteURL)
-	res, err := http.Get(url)
-	if err != nil || res.StatusCode != 200 {
-		return model.NewAppError("testSiteURL", "app.admin.test_site_url.failure", nil, "", http.StatusBadRequest)
+	client := &http.Client{Timeout: testSiteURLTimeout}
+	res, err := client.Get(url)
+	if err != nil {
+		return model.NewAppError("testSiteURL", "app.admin.test_site_url.failure", nil, "", http.StatusBadRequest).Wrap(err)
 	}
-	defer func() {
-		_, _ = io.Copy(io.Discard, res.Body)
+
+	// A non-200 body is closed without draining so a stalled body can't delay the error until the timeout.
+	if res.StatusCode != http.StatusOK {
 		_ = res.Body.Close()
-	}()
+		return model.NewAppError("testSiteURL", "app.admin.test_site_url.failure", nil, fmt.Sprintf("status_code=%d", res.StatusCode), http.StatusBadRequest)
+	}
+
+	_, _ = io.Copy(io.Discard, res.Body)
+	_ = res.Body.Close()
 
 	return nil
 }
@@ -220,6 +229,9 @@ func (a *App) TestSiteURL(rctx request.CTX, siteURL string) *model.AppError {
 func (a *App) TestEmail(rctx request.CTX, userID string, cfg *model.Config) *model.AppError {
 	if *cfg.EmailSettings.SMTPServer == "" {
 		return model.NewAppError("testEmail", "api.admin.test_email.missing_server", nil, i18n.T("api.context.invalid_param.app_error", map[string]any{"Name": "SMTPServer"}), http.StatusBadRequest)
+	}
+	if *cfg.EmailSettings.SMTPPort == "" {
+		return model.NewAppError("testEmail", "api.admin.test_email.missing_port", nil, i18n.T("api.context.invalid_param.app_error", map[string]any{"Name": "SMTPPort"}), http.StatusBadRequest)
 	}
 
 	// if the user hasn't changed their email settings, fill in the actual SMTP password so that

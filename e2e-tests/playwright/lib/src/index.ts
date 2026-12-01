@@ -11,6 +11,7 @@ export {
     exportUpgradePathProjectSelection,
     getUpgradeFromServerImage,
     getUpgradeToServerImage,
+    installedRestrictUnauthenticatedWebappPlugins,
     isUpgradeFromProjectSelected,
     isUpgradePathProjectSelected,
     isUpgradeToPhaseProjectSelected,

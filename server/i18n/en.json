@@ -285,6 +285,11 @@
     "description": "Body text of the test email sent when an admin clicks Test Connection in the System Console SMTP settings."
   },
   {
+    "id": "api.admin.test_email.missing_port",
+    "translation": "SMTP Server Port is required",
+    "description": "API error in the System Console email connection test when the SMTP server port is not configured; admin-facing."
+  },
+  {
     "id": "api.admin.test_email.missing_server",
     "translation": "SMTP Server is required",
     "description": "API error in the System Console email connection test when the SMTP server address is not configured; admin-facing."
@@ -2476,6 +2481,11 @@
     "description": "Display name of the /shrug slash command in the slash command autocomplete list."
   },
   {
+    "id": "api.command_test.permission.app_error",
+    "translation": "You don't have enough permissions to run this command.",
+    "description": "Ephemeral error when a user without system admin permission runs any /test slash command subcommand other than help. Only shown when testing commands are enabled."
+  },
+  {
     "id": "api.config.get_config.restricted_merge.app_error",
     "translation": "Failed to merge given config.",
     "description": "Admin API error when merging the stored configuration with restricted defaults fails while reading the config; 'config' is the server configuration."
@@ -3037,6 +3047,11 @@
     "id": "api.error_get_first_admin_visit_marketplace_status",
     "translation": "Error trying to retrieve the first admin visit marketplace status from the store.",
     "description": "API error when reading from the database whether the first admin has already visited the plugin Marketplace."
+  },
+  {
+    "id": "api.error_invalid_site_url_provided_for_onboarding",
+    "translation": "The Site URL provided for onboarding is invalid. It must be an http or https URL without a path, such as https://chat.example.com.",
+    "description": "API error during self-hosted onboarding when the Site URL sent by the onboarding wizard is not an http or https URL made of only a scheme, host, and optional port."
   },
   {
     "id": "api.error_no_organization_name_provided_for_self_hosted_onboarding",
@@ -4273,6 +4288,11 @@
     "id": "api.property.channel_attributes.license.app_error",
     "translation": "Channel attributes require an Enterprise Advanced license.",
     "description": "API error when managing channel attribute fields (custom fields defined for channels by admins) on a server without the required license. 'Enterprise Advanced' is a Mattermost license tier name; keep it in English."
+  },
+  {
+    "id": "api.property.post_attributes.license.app_error",
+    "translation": "Post attributes require an Enterprise license.",
+    "description": "API error when posts are read with the access_control property group (post attributes) on a server without an Enterprise license."
   },
   {
     "id": "api.property.session_attributes.license.app_error",
@@ -5908,56 +5928,6 @@
     "description": "Generic technical error when the server fails to parse JSON data; 'unmarshal' is a deserialization term, developer-facing."
   },
   {
-    "id": "api.upgrade_to_enterprise.already-done.app_error",
-    "translation": "You have already upgraded to Mattermost Enterprise Edition. Please restart the server to finish the upgrade.",
-    "description": "API error in the in-product upgrade flow when the Enterprise Edition binary was already downloaded and only a server restart is pending; admin-facing."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.already-enterprise.app_error",
-    "translation": "You cannot upgrade because you are already running Mattermost Enterprise Edition.",
-    "description": "API error when an admin triggers the in-product upgrade but the server is already running Enterprise Edition."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.app_error",
-    "translation": "An upgrade to Mattermost Enterprise Edition is already running.",
-    "description": "API error when an admin triggers the in-product Enterprise Edition upgrade while another upgrade is already in progress."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.generic_error.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition.",
-    "description": "Generic API error when the in-product upgrade to Mattermost Enterprise Edition fails; admin-facing."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.invalid-permission.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition. The Mattermost system user {{.MattermostUsername}} does not have write access to the necessary binary file. A system administrator can update the file permissions by executing the following command on the server where Mattermost is installed:\n\n```\nchmod +w \"{{.Path}}\"\n```\n\nAfter changing the file permissions, try to upgrade Mattermost again. When you have upgraded and restarted, remember to restore the original binary file permissions:\n\n```\nchmod -w \"{{.Path}}\"\n```",
-    "description": "Long admin-facing error for the in-product Enterprise upgrade when the server binary is not writable; {{.MattermostUsername}} is the OS account running Mattermost, {{.Path}} is the binary file path, and the fenced blocks contain literal shell commands that must not be translated."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.invalid-user-and-permission.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition. The Mattermost system user {{.MattermostUsername}} does not have write access to the necessary binary file. A system administrator can update the file permissions by executing the following command on the server where Mattermost is installed:\n\n```\nchown {{.MattermostUsername}} \"{{.Path}}\"\nchmod +w \"{{.Path}}\"\n```\n\nAfter changing the file permissions, try to upgrade Mattermost again. When you have upgraded and restarted, remember to restore the original binary file permissions:\n\n```\nchown {{.FileUsername}} \"{{.Path}}\"\nchmod -w \"{{.Path}}\"\n```",
-    "description": "Long admin-facing error for the in-product Enterprise upgrade when both file owner and permissions block writing the binary; {{.MattermostUsername}} and {{.FileUsername}} are OS account names, {{.Path}} is the binary path, and the fenced shell commands must not be translated."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.invalid-user.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition. The Mattermost system user {{.MattermostUsername}} does not have write access to the necessary binary file. A system administrator can update the file permissions by executing the following command on the server where Mattermost is installed:\n\n```\nchown {{.MattermostUsername}} \"{{.Path}}\"\n```\n\nAfter changing the file permissions, try to upgrade Mattermost again. When you have upgraded and restarted, remember to restore the original binary file permissions:\n\n```\nchown {{.FileUsername}} \"{{.Path}}\"\n```",
-    "description": "Long admin-facing error for the in-product Enterprise upgrade when the binary file is owned by a different OS user; {{.MattermostUsername}} and {{.FileUsername}} are OS account names, {{.Path}} is the binary path, and the fenced shell commands must not be translated."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.system_not_supported.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition. This feature will only work on Linux systems with x86-64 architecture.",
-    "description": "API error when the in-product Enterprise Edition upgrade is attempted on an unsupported platform; only Linux x86-64 is supported."
-  },
-  {
-    "id": "api.upgrade_to_enterprise_status.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition.",
-    "description": "API error reported when checking the status of an in-product Enterprise Edition upgrade shows it failed; admin-facing."
-  },
-  {
-    "id": "api.upgrade_to_enterprise_status.signature.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition. The digital signature of the downloaded binary file could not be verified.",
-    "description": "API error when the digital signature of the downloaded Enterprise Edition binary cannot be verified during the in-product upgrade; admin-facing."
-  },
-  {
     "id": "api.upload.create.check_directory.app_error",
     "translation": "An error occurred while checking the import directory configuration.",
     "description": "API error when the server cannot verify the configured import directory while creating an import file upload; admin-facing."
@@ -6618,6 +6588,11 @@
     "description": "API error when the password reset email fails to send."
   },
   {
+    "id": "api.user.send_password_reset.smtp_not_configured.app_error",
+    "translation": "Unable to send the password reset email because email is not configured on this server. Please contact your System Admin.",
+    "description": "Error shown on the password reset page when the server has no SMTP server or port set, so no email can be sent; 'System Admin' is the administrator role name."
+  },
+  {
     "id": "api.user.send_password_reset.sso.app_error",
     "translation": "Unable to reset password for SSO accounts.",
     "description": "API error when a password reset is requested for an account that signs in via SSO and has no Mattermost password."
@@ -7069,8 +7044,8 @@
   },
   {
     "id": "app.admin.get_latest_version.disabled.app_error",
-    "translation": "Checking for the latest Mattermost release is disabled. Turn on Enable Security Alerts to allow it.",
-    "description": "API error returned when an administrator asks for the latest Mattermost release while the 'Enable Security Alerts' System Console setting is off; that setting also stops the server fetching the latest release. Admin-facing."
+    "translation": "Checking for the latest Mattermost release is disabled. Turn on Check for Security and Release Updates to allow it.",
+    "description": "API error returned when an administrator asks for the latest Mattermost release while the 'Check for Security and Release Updates' System Console setting (Site Configuration > Notices) is off; that setting also stops the server fetching the latest release. Admin-facing."
   },
   {
     "id": "app.admin.saml.failure_decode_metadata_xml_from_idp.app_error",
@@ -7831,6 +7806,16 @@
     "id": "app.channel.user_belongs_to_channels.app_error",
     "translation": "Unable to determine if the user belongs to a list of channels.",
     "description": "API error when checking whether a user is a member of any of a given list of channels fails."
+  },
+  {
+    "id": "app.channel_attributes.new_admin_missing_value.dm",
+    "translation": "Channel attribute values are missing in:{{.ChannelList}}\n\nYou're a channel admin there. Open the channel and select **Add values**, or set them in **Channel Info**.",
+    "description": "Direct message from the system bot to a user who just became channel admin of channels that are missing required channel attribute values; {{.ChannelList}} is a Markdown bullet list with one line per channel. Keep the Markdown formatting. 'Add values' is the button shown in the channel and 'Channel Info' is the channel's info panel; match the labels used in the web app."
+  },
+  {
+    "id": "app.channel_attributes.new_admin_missing_value.dm_channel_line",
+    "translation": "\n- [{{.ChannelDisplayName}}]({{.ChannelLink}}) ({{.TeamDisplayName}}) needs: {{.AttributeNames}}",
+    "description": "One Markdown bullet line in the new-channel-admin direct message, linking to a channel that is missing required channel attribute values; {{.TeamDisplayName}} is the channel's team and {{.AttributeNames}} is the comma-separated list of attribute names to set, already in bold. Keep the leading newline, the dash and the [text](link) syntax."
   },
   {
     "id": "app.channel_attributes.notify_assignment_counts.app_error",
@@ -8772,6 +8757,11 @@
     "description": "API error returned when a plugin blocks saving a message draft; {{.Reason}} is the explanation supplied by the plugin."
   },
   {
+    "id": "app.email.invite_batch_exceeds_limit.app_error",
+    "translation": "You can invite at most {{.Limit}} people per hour, so these {{.Count}} invitations cannot be sent. Invite fewer people at a time.",
+    "description": "API error when a single invitation request includes more email addresses than one user may invite per hour; {{.Limit}} and {{.Count}} are numbers."
+  },
+  {
     "id": "app.email.no_rate_limiter.app_error",
     "translation": "Rate limiter is not set up.",
     "description": "Internal API error when the email invitation rate limiter component is not initialized; technical message."
@@ -9170,6 +9160,21 @@
     "id": "app.import.bulk_import.file_scan.error",
     "translation": "Error reading import data file.",
     "description": "Error reported by the bulk import tool (CLI/admin) when reading the import data file fails."
+  },
+  {
+    "id": "app.import.bulk_import.import_marker_cleanup.app_error",
+    "translation": "The import finished, but some temporary markers on the accounts it created couldn't be removed. Run the same import again to remove them. The data won't be imported again.",
+    "description": "Bulk import error shown to the admin when the import work completed but removing temporary per-account markers failed. Retrying the same import only removes the markers."
+  },
+  {
+    "id": "app.import.bulk_import.import_marker_cleanup_state.app_error",
+    "translation": "Unable to check whether an earlier attempt at this import still needs to remove its temporary markers.",
+    "description": "Bulk import error shown to the admin when the server can't read whether a previous attempt at the same import left temporary per-account markers to remove."
+  },
+  {
+    "id": "app.import.bulk_import.import_marker_cleanup_unrecorded.app_error",
+    "translation": "The import finished, but its temporary account markers couldn't be removed and its completion couldn't be recorded. Running the same import again sets up the accounts it created again, which overwrites any changes made to them since.",
+    "description": "Bulk import error shown to the admin when the import work completed but the server could neither record that nor remove temporary per-account markers. Retrying the same import re-applies the export data to the accounts it created."
   },
   {
     "id": "app.import.bulk_import.imported_users_choice_required.error",
@@ -10940,6 +10945,11 @@
     "id": "app.plugin.remove_bundle.app_error",
     "translation": "Unable to remove plugin bundle from file store.",
     "description": "Admin console error when deleting a plugin's bundle file from the file store fails."
+  },
+  {
+    "id": "app.plugin.reserved_id.app_error",
+    "translation": "Plugin ID {{.ID}} is reserved for the core server and cannot be installed or loaded.",
+    "description": "Returned when installing or reattaching a plugin that uses the core server caller identity."
   },
   {
     "id": "app.plugin.restart.app_error",
@@ -14739,7 +14749,7 @@
   },
   {
     "id": "health.reason.rule_panicked",
-    "translation": "The rule failed unexpectedly and could not be evaluated.",
+    "translation": "The check failed unexpectedly and couldn't finish.",
     "description": "Health dashboard reason shown when a health check crashed while running, so its status is unknown."
   },
   {
@@ -14798,6 +14808,11 @@
     "description": "Label of the server version and updates area tag on a finding in the shareable health report (Site health export and mmctl health check output); matches the area names on the System Console Site health page."
   },
   {
+    "id": "health.report.finding.node_left",
+    "translation": "Server no longer present, last seen {{.LastSeen}}. The check no longer runs there, so this does not mean the problem was fixed.",
+    "description": "Status of a finding in the Resolved section of the shareable health report (Site health export and mmctl health check output), shown next to the finding's own message when no running Mattermost server reports the finding's hostname any more, for example after a server is renamed, a Docker container or Kubernetes pod is replaced, or a server is removed. {{.LastSeen}} is when that server last reported, as a date and time such as 2026-11-28 14:02 UTC."
+  },
+  {
     "id": "health.report.finding.title_on_node",
     "translation": "{{.Title}} on {{.Node}}",
     "description": "Title of a finding that applies to one server node in the shareable health report (Site health export and mmctl health check output); {{.Title}} is the finding title and {{.Node}} the node's hostname."
@@ -14819,7 +14834,7 @@
   },
   {
     "id": "health.report.header.evaluated_at",
-    "translation": "Last evaluated",
+    "translation": "Last checked",
     "description": "Header label in the shareable health report (Site health export and mmctl health check output); followed by the date and time the health checks last ran."
   },
   {
@@ -14834,8 +14849,8 @@
   },
   {
     "id": "health.report.header.not_evaluated",
-    "translation": "Not evaluated yet",
-    "description": "Shown after 'Last evaluated' in the shareable health report (Site health export and mmctl health check output) when the health checks have never run."
+    "translation": "Not checked yet",
+    "description": "Shown after 'Last checked' in the shareable health report (Site health export and mmctl health check output) when the health checks have never run."
   },
   {
     "id": "health.report.header.server_version",
@@ -14849,8 +14864,8 @@
   },
   {
     "id": "health.report.header.stale",
-    "translation": "Evaluation appears to have stopped.",
-    "description": "Warning in the header of the shareable health report (Site health export and mmctl health check output) when the last evaluation is more than two hours old."
+    "translation": "Checks appear to have stopped running.",
+    "description": "Warning in the header of the shareable health report (Site health export and mmctl health check output) when the health checks last ran more than two hours ago."
   },
   {
     "id": "health.report.label.console",
@@ -14889,8 +14904,8 @@
   },
   {
     "id": "health.report.section.unknown",
-    "translation": "Could not evaluate",
-    "description": "Heading of the section of the shareable health report (Site health export and mmctl health check output) listing checks that could not run, each with the reason."
+    "translation": "Couldn't run",
+    "description": "Heading of the section of the shareable health report (Site health export and mmctl health check output) listing checks that could not run, each with the reason; same wording as the Couldn't run tab on the System Console Site health page."
   },
   {
     "id": "health.report.severity.critical",
@@ -14930,14 +14945,14 @@
   },
   {
     "id": "health.report.summary.not_evaluated",
-    "translation": "The first health check runs within an hour of enabling the feature.",
+    "translation": "No health check has run yet.",
     "description": "Summary of the shareable health report (Site health export and mmctl health check output) when the health checks have never completed and there are no findings."
   },
   {
     "id": "health.report.summary.unknown",
     "translation": {
-      "one": "{{.Count}} could not be evaluated",
-      "other": "{{.Count}} could not be evaluated"
+      "one": "{{.Count}} couldn't run",
+      "other": "{{.Count}} couldn't run"
     },
     "description": "Part of the comma-separated finding counts in the summary of the shareable health report (Site health export and mmctl health check output); {{.Count}} is the number of checks that could not run."
   },
@@ -15043,6 +15058,36 @@
     "id": "health.rule.cluster_lru_cache.title",
     "translation": "At scale, consider the Redis cache backend",
     "description": "Health dashboard finding title suggesting the Redis cache for a large high availability cluster; 'Redis' is a product name and should not be translated."
+  },
+  {
+    "id": "health.rule.cluster_not_enabled.message",
+    "translation": "With {{.users}} registered users, this server runs on a single node without high availability. Mattermost's reference architectures recommend high availability above 200 users, so plan for it before a node failure or upgrade takes the workspace offline.",
+    "description": "Health dashboard finding detail when a server with 200 to 1,999 registered users does not have high availability enabled; {{.users}} is the registered user count."
+  },
+  {
+    "id": "health.rule.cluster_not_enabled.remediation",
+    "translation": "Run at least two app nodes behind a load balancer, with a shared database and shared file storage, then enable ClusterSettings.Enable with the same ClusterName on every node.",
+    "description": "Health dashboard fix-it step when a server with 200 to 1,999 registered users does not have high availability enabled; 'ClusterSettings.Enable' and 'ClusterName' are config setting names and should not be translated."
+  },
+  {
+    "id": "health.rule.cluster_not_enabled.title",
+    "translation": "Consider setting up high availability",
+    "description": "Health dashboard finding title when a server with 200 to 1,999 registered users does not have high availability enabled."
+  },
+  {
+    "id": "health.rule.cluster_not_enabled_at_scale.message",
+    "translation": "With {{.users}} registered users, this server runs on a single node without high availability. Any node failure, restart or upgrade takes the whole workspace offline. Mattermost's reference architectures require high availability at this scale.",
+    "description": "Health dashboard finding detail when a server with 2,000 or more registered users does not have high availability enabled; {{.users}} is the registered user count."
+  },
+  {
+    "id": "health.rule.cluster_not_enabled_at_scale.remediation",
+    "translation": "Run at least two app nodes behind a load balancer, with a shared database and shared file storage, then enable ClusterSettings.Enable with the same ClusterName on every node.",
+    "description": "Health dashboard fix-it step when a server with 2,000 or more registered users does not have high availability enabled; 'ClusterSettings.Enable' and 'ClusterName' are config setting names and should not be translated."
+  },
+  {
+    "id": "health.rule.cluster_not_enabled_at_scale.title",
+    "translation": "High availability is not enabled at this scale",
+    "description": "Health dashboard finding title when a server with 2,000 or more registered users does not have high availability enabled."
   },
   {
     "id": "health.rule.cluster_single_node.message",
@@ -15283,6 +15328,21 @@
     "id": "health.rule.db_trace_on.title",
     "translation": "SqlSettings.Trace is enabled",
     "description": "Health dashboard finding title when SQL statement tracing is enabled. 'SqlSettings.Trace' is a setting name and should not be translated."
+  },
+  {
+    "id": "health.rule.developer_mode_on.message",
+    "translation": "ServiceSettings.EnableDeveloper is true, so detailed error information is shown to users and clients. This setting is intended for development only.",
+    "description": "Health dashboard finding detail when developer mode is on; 'ServiceSettings.EnableDeveloper' is a config setting path and should not be translated."
+  },
+  {
+    "id": "health.rule.developer_mode_on.remediation",
+    "translation": "Set ServiceSettings.EnableDeveloper to false.",
+    "description": "Health dashboard fix-it step when developer mode is on; 'ServiceSettings.EnableDeveloper' is a config setting path and 'false' is a setting value; do not translate them."
+  },
+  {
+    "id": "health.rule.developer_mode_on.title",
+    "translation": "ServiceSettings.EnableDeveloper is enabled",
+    "description": "Health dashboard finding title when developer mode is on; 'ServiceSettings.EnableDeveloper' is a config setting path and should not be translated."
   },
   {
     "id": "health.rule.env_unsupported_os.message",
@@ -16436,18 +16496,38 @@
   },
   {
     "id": "health.rule.site_url_http.message",
-    "translation": "SiteURL is {{.url}}. Session cookies and auth tokens travel over the network unencrypted.",
-    "description": "Health dashboard finding detail when the Site URL uses http://; {{.url}} is the configured Site URL."
+    "translation": "Site URL is {{.url}}. Session cookies and auth tokens travel over the network unencrypted.",
+    "description": "Health dashboard finding detail when the Site URL uses http://; Site URL is the name of the setting in the System Console, and {{.url}} is the configured Site URL."
   },
   {
     "id": "health.rule.site_url_http.remediation",
-    "translation": "Serve Mattermost over HTTPS and update SiteURL to the https:// address.",
-    "description": "Health dashboard fix-it step for a Site URL that uses http://; 'SiteURL' is a config setting name and should not be translated."
+    "translation": "Serve Mattermost over HTTPS and update Site URL to the https:// address.",
+    "description": "Health dashboard fix-it step for a Site URL that uses http://; Site URL is the name of the setting in the System Console; keep https:// as is."
   },
   {
     "id": "health.rule.site_url_http.title",
-    "translation": "SiteURL uses http:// (not https://)",
-    "description": "Health dashboard finding title when the Site URL starts with http:// instead of https://; 'SiteURL' is a config setting name and should not be translated."
+    "translation": "Site URL uses HTTP, not HTTPS",
+    "description": "Health dashboard finding title when the Site URL starts with http:// instead of https://; Site URL is the name of the setting in the System Console, and HTTP and HTTPS are protocol names."
+  },
+  {
+    "id": "health.rule.smtp_not_configured.message",
+    "translation": "Email isn't configured, so emails such as password resets and notifications won't be delivered.",
+    "description": "Health dashboard finding detail when email features are on but the SMTP server was never set up (it is empty, or still the default localhost:10025 and nothing answered there)."
+  },
+  {
+    "id": "health.rule.smtp_not_configured.message.partial",
+    "translation": "No mail server answers at the default SMTP address localhost:10025 on {{.nodes}}, so emails those nodes send, such as password resets and notifications, won't be delivered. The other nodes reach a mail server there. Error: {{.error}}",
+    "description": "Health dashboard finding detail when the SMTP server is still the default localhost:10025 and the connection test fails on some cluster nodes but not others; localhost:10025 should not be translated, {{.nodes}} is a comma-separated list of node hostnames and {{.error}} is the error the failing nodes reported."
+  },
+  {
+    "id": "health.rule.smtp_not_configured.remediation",
+    "translation": "Configure an SMTP server in the System Console. If this server should not send email, turn off email notifications, email invitations and email verification, then mute this finding. Keep sign-in with email or username on: without them, users who don't sign in through SSO can't sign in.",
+    "description": "Health dashboard fix-it step when the SMTP server was never set up; SSO stands for single sign-on."
+  },
+  {
+    "id": "health.rule.smtp_not_configured.title",
+    "translation": "SMTP server is not configured",
+    "description": "Health dashboard finding title when email features are on but no SMTP server was ever set up."
   },
   {
     "id": "health.rule.smtp_unreachable.message",
@@ -16470,14 +16550,44 @@
     "description": "Health dashboard finding title when the server could not connect to its SMTP server while email notifications are enabled."
   },
   {
+    "id": "health.rule.testing_mode_on.message",
+    "translation": "ServiceSettings.EnableTesting is true, so testing mode exposes test commands and endpoints that are intended for development only.",
+    "description": "Health dashboard finding detail when testing mode is on; 'ServiceSettings.EnableTesting' is a config setting path and should not be translated."
+  },
+  {
+    "id": "health.rule.testing_mode_on.remediation",
+    "translation": "Set ServiceSettings.EnableTesting to false, then restart the server. Some test endpoints are only removed on restart.",
+    "description": "Health dashboard fix-it step when testing mode is on; 'ServiceSettings.EnableTesting' is a config setting path and 'false' is a setting value; do not translate them."
+  },
+  {
+    "id": "health.rule.testing_mode_on.title",
+    "translation": "ServiceSettings.EnableTesting is enabled",
+    "description": "Health dashboard finding title when testing mode is on; 'ServiceSettings.EnableTesting' is a config setting path and should not be translated."
+  },
+  {
+    "id": "health.rule.tls_verify_outgoing_off.message",
+    "translation": "ServiceSettings.EnableInsecureOutgoingConnections is true, so the server does not verify TLS certificates on outgoing HTTPS connections such as outgoing webhooks, slash commands, OAuth token exchanges, link previews and plugin downloads. Anyone on the network path can read or change that traffic, including OAuth tokens.",
+    "description": "Health dashboard finding detail when the server skips TLS certificate verification on outgoing connections; 'ServiceSettings.EnableInsecureOutgoingConnections' is a config setting path and 'true' is a setting value; do not translate them."
+  },
+  {
+    "id": "health.rule.tls_verify_outgoing_off.remediation",
+    "translation": "Add the internal CA certificate to the system trust store on every Mattermost server, then set ServiceSettings.EnableInsecureOutgoingConnections to false.",
+    "description": "Health dashboard fix-it step when the server skips TLS certificate verification on outgoing connections; 'ServiceSettings.EnableInsecureOutgoingConnections' is a config setting path and 'false' is a setting value; do not translate them."
+  },
+  {
+    "id": "health.rule.tls_verify_outgoing_off.title",
+    "translation": "TLS certificate verification is off for outgoing connections",
+    "description": "Health dashboard finding title when the server skips TLS certificate verification on outgoing HTTPS connections."
+  },
+  {
     "id": "health.rule.version.unknown.latest",
     "translation": "Latest release unknown: it could not be fetched, or the packet does not record it.",
     "description": "Health dashboard reason shown when a version check could not run because the latest Mattermost release could not be fetched from GitHub or is not recorded in the Support Packet being evaluated, so the check's status is unknown."
   },
   {
     "id": "health.rule.version.unknown.latest_disabled",
-    "translation": "Latest release not checked: Enable Security Alerts is off, so the server does not fetch it.",
-    "description": "Health dashboard reason shown when a version check could not run because the administrator turned off the 'Enable Security Alerts' setting, which also stops the server fetching the latest Mattermost release, so the check's status is unknown. 'Enable Security Alerts' is the name of a System Console setting."
+    "translation": "Latest release not checked: Check for Security and Release Updates is off, so the server does not fetch it.",
+    "description": "Health dashboard reason shown when a version check could not run because the administrator turned off the 'Check for Security and Release Updates' setting, which also stops the server fetching the latest Mattermost release, so the check's status is unknown. 'Check for Security and Release Updates' is the name of a System Console setting under Site Configuration > Notices."
   },
   {
     "id": "health.rule.version.unknown.line",
@@ -18153,6 +18263,11 @@
     "id": "model.config.is_valid.max_channels.app_error",
     "translation": "Invalid maximum channels per team for team settings. Must be 0 (unlimited) or a positive number.",
     "description": "Config validation error shown to system admins for the maximum channels per team setting; must be 0, meaning no limit, or a positive number."
+  },
+  {
+    "id": "model.config.is_valid.max_email_invitations_per_user_per_hour.app_error",
+    "translation": "Invalid maximum email invitations per user per hour. Must be between 1 and {{.Max}}.",
+    "description": "Config validation error shown to system admins when the limit on how many invitation emails one user can send per hour is out of range; {{.Max}} is the largest allowed value."
   },
   {
     "id": "model.config.is_valid.max_file_size.app_error",
