@@ -69,8 +69,10 @@ Reviewers see each Medium and High finding as an inline comment, so its
 version of `file`. Keep ranges tight: the statement or block at risk, not the
 whole hunk. When the risk is in unchanged code, such as a caller of a changed
 function, anchor on the nearest changed line and put the other place in
-`relatedLocation` as `path:line`. Low findings are optional; leave them out
-unless a reviewer would want them.
+`relatedLocation` as `path:line`. For a deleted file, use its base path and
+line 1; it is shown in the summary. Low findings are optional; leave them out
+unless a reviewer would want them. If you have more than 25 findings, follow
+"More than 25 findings" in `POLICY.md`.
 
 Write `title`, `whatChanged` and `check` for a reviewer who has not read the
 diff: say what changed and exactly what to verify. Follow the text rules in

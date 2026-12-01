@@ -109,8 +109,8 @@ text fields have the maximum lengths shown, in characters.
 | `findings` | list, ≤ 25 | The changes a reviewer should look at. Every Medium or High area has at least one |
 | `findings[].areaId` | string | The area the finding belongs to; one of `areas[].areaId` |
 | `findings[].tier` | `low` \| `medium` \| `high` | The tier of the rule that fired |
-| `findings[].file` | string | Repository-relative path of the file in the PR's head commit |
-| `findings[].startLine` | integer ≥ 1 | First line of the range, in the head version of `file` |
+| `findings[].file` | string | Repository-relative path of the file in the PR's head commit, or in the base commit for a deleted file |
+| `findings[].startLine` | integer ≥ 1 | First line of the range, in the head version of `file`; 1 for a deleted file |
 | `findings[].endLine` | integer ≥ 1 | Last line of the range, not before `startLine` |
 | `findings[].rule` | string, ≤ 200 | The rule id from the area's rubric, or from the general rubric for `general` |
 | `findings[].title` | string, ≤ 120 | Short headline of the change, for example `CREATE INDEX on ChannelMembers` |
@@ -123,8 +123,14 @@ text fields have the maximum lengths shown, in characters.
 **Anchors.** A finding's range must be on lines the PR adds or changes in
 `file`, because reviewers see it as an inline comment there. When the risk sits
 in unchanged code, anchor on the nearest changed line and name the other place
-in `relatedLocation`. A finding that cannot be anchored, for example on a
-deleted file, is shown in the summary instead of inline.
+in `relatedLocation`. For a deleted file, set `file` to its path in the base
+commit and both lines to 1; such a finding, like any other that cannot be
+anchored, is shown in the summary instead of inline.
+
+**More than 25 findings.** Merge findings that cite the same rule in the same
+file into one range-spanning finding first. If that is still over 25, keep High
+findings, then Medium, then Low, and for each area whose findings were cut, name
+the files left out in that area's `why`.
 
 **Text fields** are shown to reviewers on the PR. Write plain sentences. Never
 include @-mentions, slash commands, HTML comments, links, secrets, or text copied
