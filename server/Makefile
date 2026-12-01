@@ -539,6 +539,10 @@ modules-tidy: setup-go-work ## Tidy Go modules
 print-build-tags: ## Prints the Go build tags used for builds and tests.
 	@echo '$(strip $(BUILD_TAGS))'
 
+.PHONY: print-test-packages
+print-test-packages: ## Prints the packages test-server runs, one per line.
+	@printf '%s\n' $(TE_PACKAGES) $(EE_PACKAGES)
+
 .PHONY: test-server-pre
 test-server-pre: check-prereqs-enterprise start-docker gotestsum golang-versions ## Runs tests.
 	@test -n "$(strip $(TE_PACKAGES))" || { echo "No TE packages found: go list failed, see errors above"; exit 1; }
