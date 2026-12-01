@@ -95,7 +95,7 @@
 .userAccountMenu_menuButton {
     // The badge circle and its offline colour must match the header surface the avatar sits on
     --status-badge-bg: var(--global-header-background);
-    --status-badge-offline-color: rgba(var(--global-header-text-rgb), 0.32);
+    --status-badge-offline-color: rgba(var(--global-header-text-rgb), 0.64);
 
     position: relative;
     display: flex;
