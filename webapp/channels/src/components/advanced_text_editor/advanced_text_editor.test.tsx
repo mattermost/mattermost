@@ -2463,6 +2463,262 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
     });
 
+    describe('agent mode', () => {
+        const agentChromeState = mergeObjects(initialState, {
+            entities: {
+                general: {
+                    config: {
+                        EnableEmojiPicker: 'true',
+                        EnableFileAttachments: 'true',
+                        PostPriority: 'true',
+                        ScheduledPosts: 'true',
+                        EnableBurnOnRead: 'true',
+                        FeatureFlagPostAttributes: 'true',
+                    },
+                    license: {
+                        IsLicensed: 'true',
+                        SkuShortName: 'advanced',
+                    },
+                },
+            },
+        });
+
+        const openMenu = async () => {
+            await userEvent.click(screen.getByRole('button', {name: 'Message options'}));
+        };
+
+        it('starts with formatting bar closed, hides scheduled send, and toggles formatting locally without saving preference', async () => {
+            const savePreferences = jest.spyOn(PreferenceActions, 'savePreferences');
+
+            renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                    agentMode={true}
+                />,
+                agentChromeState,
+            );
+
+            expect(screen.queryByTestId('formattingBarContainer')).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: 'Schedule message'})).not.toBeInTheDocument();
+            expect(screen.getByTestId('SendMessageButton')).toBeInTheDocument();
+
+            await openMenu();
+            await userEvent.click(screen.getByRole('menuitem', {name: 'Show formatting'}));
+
+            await waitFor(() => {
+                expect(screen.getByTestId('formattingBarContainer')).toBeInTheDocument();
+            });
+            expect(savePreferences).not.toHaveBeenCalledWith(currentUserId, expect.arrayContaining([
+                expect.objectContaining({category: Preferences.ADVANCED_TEXT_EDITOR}),
+            ]));
+            savePreferences.mockRestore();
+        });
+
+        it('opens the link popover from the keyboard while the formatting bar stays closed and closes it on channel switch', () => {
+            const rect = () => ({top: 0, right: 0, bottom: 0, left: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => {}}) as DOMRect;
+            const originalRects = Range.prototype.getClientRects;
+            const originalRect = Range.prototype.getBoundingClientRect;
+            Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+            Range.prototype.getBoundingClientRect = rect;
+
+            const {rerender} = renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                    agentMode={true}
+                />,
+                mergeObjects(agentChromeState, {
+                    entities: {
+                        general: {config: {FeatureFlagWysiwygEditor: 'true'}},
+                        preferences: {
+                            myPreferences: {
+                                [`${Preferences.CATEGORY_DISPLAY_SETTINGS}--${Preferences.WYSIWYG_EDITOR}`]: {
+                                    category: Preferences.CATEGORY_DISPLAY_SETTINGS,
+                                    name: Preferences.WYSIWYG_EDITOR,
+                                    user_id: currentUserId,
+                                    value: 'true',
+                                },
+                            },
+                        },
+                    },
+                }),
+            );
+
+            const editor = document.querySelector('.ProseMirror');
+            expect(editor).toBeInTheDocument();
+            fireEvent.keyDown(editor!, {key: 'k', keyCode: 75, ctrlKey: true, altKey: true});
+
+            expect(screen.getByPlaceholderText('Type or paste a link')).toBeInTheDocument();
+            expect(screen.queryByTestId('formattingBarContainer')).not.toBeInTheDocument();
+
+            rerender(
+                <AdvancedTextEditor
+                    {...baseProps}
+                    agentMode={true}
+                    channelId={otherChannelId}
+                />,
+            );
+            expect(screen.queryByPlaceholderText('Type or paste a link')).not.toBeInTheDocument();
+
+            Range.prototype.getClientRects = originalRects;
+            Range.prototype.getBoundingClientRect = originalRect;
+        });
+
+        it('omits channel-only controls (priority, burn-on-read, attributes, tour tips) in agent mode', async () => {
+            const groupId = 'agent_attr_group';
+            const alwaysField: PropertyField = {
+                id: 'f_agent_always',
+                group_id: groupId,
+                name: 'classification',
+                type: 'select',
+                object_type: 'post',
+                target_type: 'system',
+                target_id: '',
+                attrs: {
+                    options: [{id: 'opt_1', name: 'SECRET', color: 'red'}],
+                    display_name: 'Classification',
+                    visibility: 'always',
+                },
+                permission_values: 'member',
+                create_at: 1,
+                update_at: 1,
+                delete_at: 0,
+                created_by: currentUserId,
+                updated_by: currentUserId,
+            };
+
+            const stateWithControls = mergeObjects(agentChromeState, {
+                entities: {
+                    properties: {
+                        fields: {
+                            byId: {[alwaysField.id]: alwaysField},
+                            byObjectType: {post: {[groupId]: {[alwaysField.id]: alwaysField}}},
+                        },
+                        values: {byTargetId: {}, byFieldId: {}},
+                        groups: {
+                            byId: {[groupId]: {id: groupId, name: 'access_control'}},
+                            byName: {access_control: {id: groupId, name: 'access_control'}},
+                        },
+                    },
+                },
+                storage: {
+                    storage: {
+                        [StoragePrefixes.DRAFT + channelId]: {
+                            value: TestHelper.getPostDraftMock({
+                                message: 'priority draft',
+                                type: PostTypes.BURN_ON_READ as PostType,
+                                metadata: {priority: {priority: PostPriority.IMPORTANT}},
+                            }),
+                        },
+                    },
+                },
+            });
+
+            renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                    agentMode={true}
+                />,
+                stateWithControls,
+            );
+
+            expect(screen.queryByTestId('post-priority-label')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('burn-on-read-label')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('post-attribute-chip-classification')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('composer-plus-tour')).not.toBeInTheDocument();
+            await openMenu();
+            expect(screen.queryByRole('menuitem', {name: 'Message priority'})).not.toBeInTheDocument();
+            expect(screen.queryByRole('menuitem', {name: 'Burn-on-read'})).not.toBeInTheDocument();
+            expect(screen.queryByRole('menuitem', {name: 'Add attributes'})).not.toBeInTheDocument();
+        });
+
+        it('renders a host-owned Stop button when onStop is provided, suppresses Enter/Ctrl+Enter submit, and refocuses textbox on Stop', async () => {
+            const onStop = jest.fn();
+            const onSubmit = jest.fn();
+
+            const {rerender} = renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                    agentMode={true}
+                    onStop={onStop}
+                />,
+                mergeObjects(agentChromeState, {
+                    storage: {
+                        storage: {
+                            [StoragePrefixes.DRAFT + channelId]: {
+                                value: TestHelper.getPostDraftMock({message: 'hello'}),
+                            },
+                        },
+                    },
+                }),
+            );
+
+            const stopBtn = screen.getByTestId('StopGeneratingButton');
+            expect(stopBtn).toBeInTheDocument();
+            expect(screen.queryByTestId('SendMessageButton')).not.toBeInTheDocument();
+
+            const form = screen.getByTestId('create-post');
+            form.addEventListener('submit', onSubmit);
+            const textbox = screen.getByTestId('post_textbox');
+            const enterNotPrevented = fireEvent.keyPress(textbox, {key: 'Enter', charCode: 13, which: 13, keyCode: 13});
+            expect(enterNotPrevented).toBe(false);
+            fireEvent.keyDown(textbox, {key: 'Enter', keyCode: 13, ctrlKey: true});
+            expect(onSubmit).not.toHaveBeenCalled();
+            expect(textbox).toHaveValue('hello');
+
+            await userEvent.click(stopBtn);
+            expect(onStop).toHaveBeenCalledTimes(1);
+            expect(textbox).toHaveFocus();
+
+            // Ignored when agentMode is off.
+            rerender(
+                <AdvancedTextEditor
+                    {...baseProps}
+                    onStop={onStop}
+                />,
+            );
+            expect(screen.getByTestId('SendMessageButton')).toBeInTheDocument();
+            expect(screen.queryByTestId('StopGeneratingButton')).not.toBeInTheDocument();
+        });
+
+        it('ignores the preview keyboard shortcut in agent mode', () => {
+            renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                    agentMode={true}
+                />,
+                mergeObjects(agentChromeState, {
+                    storage: {
+                        storage: {
+                            [StoragePrefixes.DRAFT + channelId]: {
+                                value: TestHelper.getPostDraftMock({message: '**bold**'}),
+                            },
+                        },
+                    },
+                }),
+            );
+
+            const textbox = screen.getByTestId('post_textbox');
+            fireEvent.keyDown(textbox, {key: 'p', keyCode: 80, ctrlKey: true, altKey: true});
+            expect(document.querySelector('.textbox-preview-area')).not.toBeInTheDocument();
+        });
+
+        it.each([
+            ['marks an agent reply composer', {agentMode: true, location: Locations.RHS_COMMENT, rootId: 'root-post-id'}, true],
+            ['does not mark an agent new-chat composer', {agentMode: true}, false],
+            ['does not mark a non-agent composer', {location: Locations.RHS_COMMENT, rootId: 'root-post-id'}, false],
+        ])('%s', (_name, props, isReply) => {
+            renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                    {...props}
+                />,
+                agentChromeState,
+            );
+
+            expect(document.querySelector('.AdvancedTextEditor')?.classList.contains('AdvancedTextEditor--reply')).toBe(isReply);
+        });
+    });
+
     describe('staged post attributes', () => {
         const groupId = 'post_attributes_group';
         const options = [

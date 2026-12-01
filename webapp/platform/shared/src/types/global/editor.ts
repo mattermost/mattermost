@@ -160,4 +160,7 @@ export type PublishedEditorUtils = {
     SuggestionList: ComponentType<SuggestionListProps>;
     FormattingBar: ForwardRefExoticComponent<FormattingBarProps & RefAttributes<PublishedFormattingBarHandle>>;
     providers: PublishedSuggestionProviderConstructors;
+
+    // True when the host composer supports agentMode + host-owned onStop.
+    readonly supportsAgentComposerStop?: boolean;
 };

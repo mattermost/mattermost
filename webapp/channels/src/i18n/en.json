@@ -33531,6 +33531,10 @@
     "defaultMessage": ">quote",
     "description": "Markdown formatting hint under the message box; keep the literal > character before the translated word."
   },
+  "textbox.stop_generating": {
+    "defaultMessage": "Stop generating",
+    "description": "Tooltip and accessible label for the button in the agent composer that stops an in-progress AI response."
+  },
   "textbox.strike": {
     "defaultMessage": "strike",
     "description": "Sample word in the markdown formatting hint below the message textbox; rendered with strikethrough between literal '~~' characters to demonstrate the syntax."
