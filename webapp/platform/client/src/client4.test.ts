@@ -3,7 +3,7 @@
 
 import nock from 'nock';
 
-import Client4, {ClientError, HEADER_X_VERSION_ID} from './client4';
+import Client4, {ClientError, HEADER_X_VERSION_ID, parseAndMergeNestedHeaders} from './client4';
 import {buildQueryString} from './helpers';
 
 describe('Client4', () => {
@@ -585,6 +585,68 @@ describe('Client4', () => {
             expect(result.type).toEqual('application/zip');
             expect(await result.text()).toEqual('zip contents');
         });
+    });
+});
+
+describe('parseAndMergeNestedHeaders', () => {
+    test('capitalizes each word of header keys and keeps plain values', () => {
+        const result = parseAndMergeNestedHeaders(new Map([
+            ['content-type', 'text/plain'],
+            ['x-version-id', '5'],
+        ]));
+
+        expect(Array.from(result.entries())).toEqual([
+            ['Content-Type', 'text/plain'],
+            ['X-Version-Id', '5'],
+        ]);
+    });
+
+    test('empty values are kept as is and not parsed', () => {
+        const result = parseAndMergeNestedHeaders(new Map([['x-empty', '']]));
+
+        expect(Array.from(result.entries())).toEqual([['X-Empty', '']]);
+    });
+
+    test('values with newline but no nested header are not split', () => {
+        const result = parseAndMergeNestedHeaders(new Map([['x-multi', 'line1\nnot a header']]));
+
+        expect(Array.from(result.entries())).toEqual([['X-Multi', 'line1\nnot a header']]);
+    });
+
+    test('nested headers are extracted and merged, leaving first line as value', () => {
+        const result = parseAndMergeNestedHeaders(new Map([
+            ['content-type', 'text/plain\nX-Request-Id: abc123\nX-Other: def'],
+            ['x-plain', 'v'],
+        ]));
+
+        expect(result.get('Content-Type')).toEqual('text/plain');
+        expect(result.get('X-Request-Id')).toEqual('abc123');
+        expect(result.get('X-Other')).toEqual('def');
+        expect(result.get('X-Plain')).toEqual('v');
+        expect(result.size).toBe(4);
+    });
+
+    test('nested headers from multiple headers accumulate', () => {
+        const result = parseAndMergeNestedHeaders(new Map([
+            ['a', 'one\nX-A: 1'],
+            ['b', 'two\nX-B: 2'],
+        ]));
+
+        expect(result.get('A')).toEqual('one');
+        expect(result.get('B')).toEqual('two');
+        expect(result.get('X-A')).toEqual('1');
+        expect(result.get('X-B')).toEqual('2');
+        expect(result.size).toBe(4);
+    });
+
+    test('nested headers override top-level headers with the same key', () => {
+        const result = parseAndMergeNestedHeaders(new Map([
+            ['x-token', 'outer'],
+            ['other', 'val\nX-Token: inner'],
+        ]));
+
+        expect(result.get('X-Token')).toEqual('inner');
+        expect(result.get('Other')).toEqual('val');
     });
 });
 
