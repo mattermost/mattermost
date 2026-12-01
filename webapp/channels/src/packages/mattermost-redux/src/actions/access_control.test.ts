@@ -537,6 +537,84 @@ describe('Actions.AccessControl', () => {
         });
     });
 
+    describe('validateExpressionAgainstRequester', () => {
+        const route = '/access_control_policies/cel/validate_requester';
+
+        it('posts the expression with channelId and teamId and returns the server data', async () => {
+            let body: any;
+            nock(Client4.getBaseRoute()).
+                post(route, (b) => {
+                    body = b;
+                    return true;
+                }).
+                reply(200, {requester_matches: true});
+
+            const result: any = await store.dispatch(AccessControlActions.validateExpressionAgainstRequester('user.attributes.a == "b"', 'chan1', 'team1'));
+
+            expect(body).toEqual({expression: 'user.attributes.a == "b"', channelId: 'chan1', teamId: 'team1'});
+            expect(result.error).toBeUndefined();
+            expect(result.data).toEqual({requester_matches: true});
+        });
+
+        it('returns requester_matches false as data, not as an error', async () => {
+            nock(Client4.getBaseRoute()).
+                post(route).
+                reply(200, {requester_matches: false});
+
+            const result: any = await store.dispatch(AccessControlActions.validateExpressionAgainstRequester('expr'));
+
+            expect(result).toEqual({data: {requester_matches: false}});
+        });
+
+        it('omits channelId and teamId from the body when not given', async () => {
+            let body: any;
+            nock(Client4.getBaseRoute()).
+                post(route, (b) => {
+                    body = b;
+                    return true;
+                }).
+                reply(200, {requester_matches: true});
+
+            await store.dispatch(AccessControlActions.validateExpressionAgainstRequester('expr'));
+
+            expect(body).toEqual({expression: 'expr'});
+        });
+
+        it('dispatches nothing on success', async () => {
+            nock(Client4.getBaseRoute()).
+                post(route).
+                reply(200, {requester_matches: true});
+
+            const dispatched: any[] = [];
+            const dispatch = (action: any) => {
+                dispatched.push(action);
+                return action;
+            };
+            const result: any = await AccessControlActions.validateExpressionAgainstRequester('expr', 'chan1')(dispatch as any, store.getState, undefined);
+
+            expect(dispatched).toEqual([]);
+            expect(result).toEqual({data: {requester_matches: true}});
+        });
+
+        it('returns the error and no data on a server failure', async () => {
+            nock(Client4.getBaseRoute()).
+                post(route).
+                reply(403, {message: 'forbidden'});
+
+            const dispatched: any[] = [];
+            const dispatch = (action: any) => {
+                dispatched.push(action);
+                return action;
+            };
+            const result: any = await AccessControlActions.validateExpressionAgainstRequester('expr', 'chan1', 'team1')(dispatch as any, store.getState, undefined);
+
+            expect(result.error).toBeDefined();
+            expect(result.error.message).toBe('forbidden');
+            expect(result.data).toBeUndefined();
+            expect(dispatched).toEqual([]);
+        });
+    });
+
     describe('deleteAccessControlPolicy', () => {
         const policy = {id: 'policy1', name: 'Policy 1', type: 'team'} as AccessControlPolicy;
 
