@@ -10,9 +10,22 @@ import {renderWithContext} from 'tests/react_testing_utils';
 
 import EntityCardView from './entity_card';
 
-jest.mock('components/block_renderer', () => ({
-    BlockRenderer: () => <div data-testid='block-renderer'/>,
-}));
+jest.mock('components/block_renderer', () => {
+    const {useContext} = jest.requireActual('react');
+    const {MmBlocksFieldOpenContext} = jest.requireActual('components/block_renderer/context');
+    return {
+        BlockRenderer: () => {
+            const onOpen = useContext(MmBlocksFieldOpenContext);
+            return (
+                <button
+                    type='button'
+                    data-testid='block-renderer'
+                    onClick={() => onOpen?.({typeId: 'com.mattermost.cyberlens:cvss', value: 'CVSS:3.1/AV:N', label: 'Vector'})}
+                />
+            );
+        },
+    };
+});
 jest.mock('components/block_renderer/translation/mm_block', () => ({
     translateMMBlocks: (blocks: unknown[]) => blocks,
 }));
@@ -47,29 +60,19 @@ describe('EntityCardView', () => {
         expect(getByTestId('entity-card-link')).toHaveAttribute('href', 'https://example.com/time');
     });
 
-    it('opens a typed row value as another entity', async () => {
+    it('lets a typed field in the blocks body open another entity', async () => {
         const onOpen = jest.fn();
-        const card: EntityCard = {
-            type_id: 'com.mattermost.cyberlens:cve',
-            value: 'CVE-2021-44228',
-            title: 'Log4Shell',
-            rows: [{
-                label: 'CVSS 3.1 vector',
-                value: 'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H',
-                type_id: 'com.mattermost.cyberlens:cvss',
-            }],
-        };
-        const {getByRole} = renderWithContext(
+        const {getByTestId} = renderWithContext(
             <EntityCardView
-                card={card}
+                card={baseCard}
                 onOpen={onOpen}
             />,
         );
-        await userEvent.click(getByRole('button', {name: 'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H'}));
+        await userEvent.click(getByTestId('block-renderer'));
         expect(onOpen).toHaveBeenCalledWith({
             typeId: 'com.mattermost.cyberlens:cvss',
-            value: 'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H',
-            label: 'CVSS 3.1 vector',
+            value: 'CVSS:3.1/AV:N',
+            label: 'Vector',
         });
     });
 
@@ -140,24 +143,6 @@ describe('EntityCardView', () => {
         expect(html.indexOf('Related')).toBeGreaterThan(html.indexOf('Mitigations'));
         expect(getByText('Parent')).toBeInTheDocument();
         expect(getByText('CWE-913')).toBeInTheDocument();
-    });
-
-    it('renders section link labels with head and host', () => {
-        const card: EntityCard = {
-            type_id: 'com.mattermost.cyberlens:cwe',
-            value: 'CWE-502',
-            title: 'Deserialization of Untrusted Data',
-            sections: [{
-                title: 'Observed examples',
-                count: 1,
-                items: [{head: 'CVE-2021-44228', text: 'Log4Shell', url: 'https://www.cve.org/CVERecord?id=CVE-2021-44228'}],
-            }],
-        };
-        const {getByRole, getByText} = renderWithContext(
-            <EntityCardView card={card}/>,
-        );
-        expect(getByRole('link', {name: 'CVE-2021-44228 — www.cve.org'})).toBeInTheDocument();
-        expect(getByText('Log4Shell')).toBeInTheDocument();
     });
 
     it('uses FIRST CVSS qualitative colors for the severity chrome', () => {

@@ -368,12 +368,7 @@ export default function EntityMention({typeId, value, url, label: labelProp, tit
             {badge}
             <span style={mentionText}>{children}</span>
         </>
-    ) : (
-        <>
-            {badge}
-            {children}
-        </>
-    );
+    ) : children;
 
     if (!hasCard && safeURL) {
         const showTitle = Boolean(title && title !== value);

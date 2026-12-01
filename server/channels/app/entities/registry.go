@@ -693,12 +693,20 @@ func Present(entities []*model.PostEntity, ctx ReadContext) []*model.PostEntity 
 func (r *registry) typeBadge(typeIDs []string) *model.EntityBadge {
 	for _, typeID := range typeIDs {
 		t, ok := r.types[typeID]
-		if !ok || t.badge == nil || !t.badge.IsValid() {
+		if !ok || t.badge == nil {
 			continue
 		}
 		return cloneBadge(t.badge)
 	}
 	return nil
+}
+
+func cloneBadge(badge *model.EntityBadge) *model.EntityBadge {
+	if badge == nil {
+		return nil
+	}
+	cp := *badge
+	return &cp
 }
 
 // ReadFlags reports whether presenting these spans needs the channel or the author.

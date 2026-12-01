@@ -116,14 +116,6 @@ function hostOf(url: string) {
     }
 }
 
-function sectionItemLabel(item: {head?: string; url?: string}) {
-    const host = item.url ? hostOf(item.url) : '';
-    if (item.head && host) {
-        return `${item.head} — ${host}`;
-    }
-    return item.head || host;
-}
-
 function externalHref(value: string) {
     if (value.startsWith('https://') || value.startsWith('http://')) {
         return value;
@@ -145,25 +137,6 @@ function ValueText({value}: {value: string}) {
             location='entity_card'
         >{value}</ExternalLink>
     );
-}
-
-function RowValue({
-    row,
-    onOpen,
-}: {
-    row: NonNullable<EntityCard['rows']>[number];
-    onOpen?: (target: EntityOpenTarget) => void;
-}) {
-    if (row.type_id && row.value && onOpen) {
-        return (
-            <button
-                type='button'
-                onClick={() => onOpen({typeId: row.type_id!, value: row.value, label: row.label})}
-                style={{background: 'none', border: 'none', padding: 0, font: 'inherit', color: 'var(--link-color)', cursor: 'pointer', textAlign: 'left', overflowWrap: 'anywhere'}}
-            >{row.value}</button>
-        );
-    }
-    return <ValueText value={row.value}/>;
 }
 
 /** Prefer explicit hop Value; otherwise the leading id token in Text (CWE-502 Name → CWE-502). */
@@ -278,15 +251,6 @@ export default function EntityCardView({card, onOpen, reload}: {card: EntityCard
     const urlInRows = Boolean(!hasBlockBody && cardHref && card.rows?.some((row) => row.value === card.url));
     const localInstant = card.instant ? formatCardInstant(card.instant, timezone, military, intl) : '';
     const heading = localInstant || card.title;
-    const fieldOpen = useMemo(() => {
-        if (!onOpen) {
-            return undefined;
-        }
-        return (target: {typeId: string; value: string; label: string}) => {
-            onOpen({typeId: target.typeId, value: target.value, label: target.label});
-        };
-    }, [onOpen]);
-
     return (
         <div data-testid='entity-card'>
             <h3 style={title}>{heading}</h3>
@@ -320,7 +284,7 @@ export default function EntityCardView({card, onOpen, reload}: {card: EntityCard
                     style={{marginTop: 16}}
                     data-testid='entity-card-blocks'
                 >
-                    <MmBlocksFieldOpenContext.Provider value={fieldOpen}>
+                    <MmBlocksFieldOpenContext.Provider value={onOpen}>
                         <BlockRenderer
                             blocks={bodyBlocks}
                             postId=''
@@ -369,12 +333,7 @@ export default function EntityCardView({card, onOpen, reload}: {card: EntityCard
                                     scope='row'
                                     style={labelCell}
                                 >{row.label}</th>
-                                <td style={valueCell}>
-                                    <RowValue
-                                        row={row}
-                                        onOpen={onOpen}
-                                    />
-                                </td>
+                                <td style={valueCell}><ValueText value={row.value}/></td>
                             </tr>
                         ))}
                     </tbody>
@@ -401,7 +360,7 @@ export default function EntityCardView({card, onOpen, reload}: {card: EntityCard
                         {card.vector.map((metric) => (
                             <React.Fragment key={metric.metric}>
                                 <dt style={{margin: 0, opacity: 0.72}}>{metric.metric}</dt>
-                                <dd style={{margin: 0, textAlign: 'right'}}>{metric.value}</dd>
+                                <dd style={{margin: 0, textAlign: 'right', color: metric.severe ? 'var(--error-text, #d24b4e)' : undefined, fontWeight: metric.severe ? 600 : 400}}>{metric.value}</dd>
                             </React.Fragment>
                         ))}
                     </dl>
@@ -417,32 +376,20 @@ export default function EntityCardView({card, onOpen, reload}: {card: EntityCard
                         <span style={{marginLeft: 6, padding: '0 6px', borderRadius: 8, background: 'rgba(var(--center-channel-color-rgb), 0.08)'}}>{section.count}</span>
                     </summary>
                     <div style={{marginTop: 10, fontSize: 13}}>
-                        {section.items && section.items.length > 0 ? section.items.map((item, index) => {
-                            const label = sectionItemLabel(item);
-                            const textIsURL = Boolean(item.url && item.text && item.text === item.url);
-                            let heading: React.ReactNode = null;
-                            if (item.url && label) {
-                                heading = (
+                        {section.items && section.items.length > 0 ? section.items.map((item) => (
+                            <div
+                                key={item.url || item.head}
+                                style={{padding: '6px 0', borderBottom: '1px solid rgba(var(--center-channel-color-rgb), 0.04)'}}
+                            >
+                                {item.url ? (
                                     <ExternalLink
                                         href={item.url}
                                         location='entity_card'
-                                    >{label}</ExternalLink>
-                                );
-                            } else if (label) {
-                                heading = <span style={{fontWeight: 600}}>{label}</span>;
-                            }
-                            return (
-                                <div
-                                    key={`${item.url || ''}-${item.head || ''}-${index}`}
-                                    style={{padding: '6px 0', borderBottom: '1px solid rgba(var(--center-channel-color-rgb), 0.04)'}}
-                                >
-                                    {heading}
-                                    {item.text && !textIsURL && (
-                                        <div style={{opacity: 0.72, whiteSpace: 'pre-line', marginTop: label ? 2 : 0}}>{item.text}</div>
-                                    )}
-                                </div>
-                            );
-                        }) : section.url && (
+                                    >{hostOf(item.url)}</ExternalLink>
+                                ) : <span>{item.head}</span>}
+                                {item.text && <div style={{opacity: 0.64}}>{item.text}</div>}
+                            </div>
+                        )) : section.url && (
                             <ExternalLink
                                 href={section.url}
                                 location='entity_card'

@@ -23,12 +23,12 @@ export const MmBlocksImagesMetadataContext = createContext<Record<string, PostIm
 export const MmBlocksChildLayoutContext = createContext<'column' | 'row'>('column');
 
 /** Open an entity from a fields block `type_id` (entity cards); unset in posts. */
-export type MmBlocksFieldOpenTarget = {
+type MmBlocksFieldOpenTarget = {
     typeId: string;
     value: string;
     label: string;
 };
 
-export type MmBlocksFieldOpenHandler = (target: MmBlocksFieldOpenTarget) => void;
+type MmBlocksFieldOpenHandler = (target: MmBlocksFieldOpenTarget) => void;
 
 export const MmBlocksFieldOpenContext = createContext<MmBlocksFieldOpenHandler | undefined>(undefined);

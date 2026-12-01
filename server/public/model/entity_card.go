@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"slices"
 	"strings"
 )
 
@@ -139,13 +140,17 @@ func normalizeEntityCardMap(drawing *EntityCardMap) *EntityCardMap {
 const (
 	entityCardMaxBlocks     = 100
 	entityCardMaxBlockBytes = 32 * 1024
+	// Sanitizing drops unknown props, so input may exceed the output cap. Larger input is not parsed.
+	entityCardMaxRawBlockBytes = 4 * entityCardMaxBlockBytes
 )
+
+var entityBlockGaps = []string{"none", "small", "medium", "large", "xlarge"}
 
 func normalizeEntityCardBlocks(raw json.RawMessage) json.RawMessage {
 	if len(raw) == 0 || string(raw) == "null" {
 		return nil
 	}
-	if !json.Valid(raw) {
+	if len(raw) > entityCardMaxRawBlockBytes || !json.Valid(raw) {
 		return nil
 	}
 	var blocks []any
@@ -175,7 +180,7 @@ func marshalEntityBlocksWithinCap(blocks []any) json.RawMessage {
 }
 
 func sanitizeEntityBlocks(blocks []any, depth int, budget *int) []any {
-	if depth > 32 || budget == nil || *budget <= 0 {
+	if depth > 32 {
 		return nil
 	}
 	out := make([]any, 0, len(blocks))
@@ -197,73 +202,70 @@ func sanitizeEntityBlocks(blocks []any, depth int, budget *int) []any {
 				continue
 			}
 			*budget--
-			out = append(out, map[string]any{
-				"type": "text",
-				"text": text,
-			})
-			if subtle, ok := block["is_subtle"].(bool); ok && subtle {
-				out[len(out)-1].(map[string]any)["is_subtle"] = true
+			next := map[string]any{"type": "text", "text": text}
+			if subtle, _ := block["is_subtle"].(bool); subtle {
+				next["is_subtle"] = true
 			}
-			if size, ok := block["size"].(string); ok && (size == "small" || size == "default") {
-				out[len(out)-1].(map[string]any)["size"] = size
-			}
+			copyEntityBlockEnum(block, next, "size", "small", "default")
+			out = append(out, next)
 		case "divider":
 			*budget--
 			out = append(out, map[string]any{"type": "divider"})
 		case "image":
-			url, _ := block["url"].(string)
-			alt, _ := block["alt_text"].(string)
-			if url == "" || alt == "" {
+			src, _ := block["url"].(string)
+			if src = entityCardURL(src); src == "" {
 				continue
 			}
 			*budget--
-			next := map[string]any{"type": "image", "url": url, "alt_text": alt}
-			if title, ok := block["title"].(string); ok && title != "" {
-				next["title"] = title
-			}
+			next := map[string]any{"type": "image", "url": src}
+			copyEntityBlockString(block, next, "alt_text")
+			copyEntityBlockString(block, next, "title")
+			copyEntityBlockEnum(block, next, "size", "auto", "xsmall", "small", "medium", "large", "stretch")
+			copyEntityBlockPixels(block, next, "max_width")
+			copyEntityBlockPixels(block, next, "max_height")
+			copyEntityBlockEnum(block, next, "image_style", "default", "person")
+			copyEntityBlockEnum(block, next, "horizontal_alignment", "left", "center", "right")
 			out = append(out, next)
 		case "fields":
 			if next := sanitizeEntityFieldsBlock(block, budget); next != nil {
 				out = append(out, next)
 			}
-		case "container", "collapsible":
-			if *budget <= 0 {
-				break
-			}
+		case "container":
 			*budget--
-			next := map[string]any{"type": typ}
-			if content, ok := block["content"].([]any); ok {
-				next["content"] = sanitizeEntityBlocks(content, depth+1, budget)
+			content := sanitizeEntityChildBlocks(block, "content", depth, budget)
+			if len(content) == 0 {
+				continue
 			}
-			if header, ok := block["header"].([]any); ok {
-				next["header"] = sanitizeEntityBlocks(header, depth+1, budget)
+			next := map[string]any{"type": "container", "content": content}
+			if border, _ := block["border"].(bool); border {
+				next["border"] = true
 			}
-			if typ == "collapsible" {
-				header, _ := next["header"].([]any)
-				content, _ := next["content"].([]any)
-				if len(header) == 0 || len(content) == 0 {
-					continue
-				}
-				if collapsed, ok := block["collapsed"].(bool); ok {
-					next["collapsed"] = collapsed
-				}
-			} else {
-				content, _ := next["content"].([]any)
-				if len(content) == 0 {
-					continue
-				}
-				copyEntityBlockLayout(block, next)
+			copyEntityBlockString(block, next, "accent_color")
+			copyEntityBlockEnum(block, next, "flow", "horizontal", "vertical")
+			copyEntityBlockEnum(block, next, "gap", entityBlockGaps...)
+			copyEntityBlockEnum(block, next, "background", "none", "gray")
+			copyEntityBlockEnum(block, next, "max_height", "none", "small", "medium", "large")
+			out = append(out, next)
+		case "collapsible":
+			*budget--
+			header := sanitizeEntityChildBlocks(block, "header", depth, budget)
+			content := sanitizeEntityChildBlocks(block, "content", depth, budget)
+			if len(header) == 0 || len(content) == 0 {
+				continue
+			}
+			next := map[string]any{"type": "collapsible", "header": header, "content": content}
+			if collapsed, ok := block["collapsed"].(bool); ok {
+				next["collapsed"] = collapsed
 			}
 			out = append(out, next)
 		case "column_set":
-			if *budget <= 0 {
-				break
-			}
 			*budget--
-			next := map[string]any{"type": "column_set"}
 			cols, _ := block["columns"].([]any)
 			cleanedCols := make([]any, 0, len(cols))
 			for _, colRaw := range cols {
+				if *budget <= 0 {
+					break
+				}
 				col, ok := colRaw.(map[string]any)
 				if !ok {
 					continue
@@ -271,51 +273,43 @@ func sanitizeEntityBlocks(blocks []any, depth int, budget *int) []any {
 				if colType, _ := col["type"].(string); colType != "" && colType != "column" {
 					continue
 				}
-				if *budget <= 0 {
-					break
+				if next := sanitizeEntityColumn(col, depth, budget); next != nil {
+					cleanedCols = append(cleanedCols, next)
 				}
-				*budget--
-				colNext := map[string]any{"type": "column"}
-				if items, ok := col["items"].([]any); ok {
-					colNext["items"] = sanitizeEntityBlocks(items, depth+1, budget)
-				}
-				items, _ := colNext["items"].([]any)
-				if len(items) == 0 {
-					continue
-				}
-				if width, ok := col["width"].(string); ok && (width == "auto" || width == "stretch") {
-					colNext["width"] = width
-				}
-				cleanedCols = append(cleanedCols, colNext)
 			}
 			if len(cleanedCols) == 0 {
 				continue
 			}
-			next["columns"] = cleanedCols
+			next := map[string]any{"type": "column_set", "columns": cleanedCols}
+			copyEntityBlockEnum(block, next, "gap", entityBlockGaps...)
 			out = append(out, next)
 		case "column":
-			if *budget <= 0 {
-				break
+			if next := sanitizeEntityColumn(block, depth, budget); next != nil {
+				out = append(out, next)
 			}
-			*budget--
-			next := map[string]any{"type": "column"}
-			if items, ok := block["items"].([]any); ok {
-				next["items"] = sanitizeEntityBlocks(items, depth+1, budget)
-			}
-			items, _ := next["items"].([]any)
-			if len(items) == 0 {
-				continue
-			}
-			out = append(out, next)
 		}
 	}
 	return out
 }
 
-func sanitizeEntityFieldsBlock(block map[string]any, budget *int) map[string]any {
-	if budget == nil || *budget <= 0 {
+func sanitizeEntityChildBlocks(block map[string]any, key string, depth int, budget *int) []any {
+	children, _ := block[key].([]any)
+	return sanitizeEntityBlocks(children, depth+1, budget)
+}
+
+func sanitizeEntityColumn(col map[string]any, depth int, budget *int) map[string]any {
+	*budget--
+	items := sanitizeEntityChildBlocks(col, "items", depth, budget)
+	if len(items) == 0 {
 		return nil
 	}
+	next := map[string]any{"type": "column", "items": items}
+	copyEntityBlockEnum(col, next, "width", "auto", "stretch")
+	copyEntityBlockEnum(col, next, "gap", entityBlockGaps...)
+	return next
+}
+
+func sanitizeEntityFieldsBlock(block map[string]any, budget *int) map[string]any {
 	rawFields, ok := block["fields"].([]any)
 	if !ok {
 		return nil
@@ -359,28 +353,25 @@ func sanitizeEntityFieldsBlock(block map[string]any, budget *int) map[string]any
 	return map[string]any{"type": "fields", "fields": fields}
 }
 
-func copyEntityBlockLayout(src, dst map[string]any) {
-	if border, ok := src["border"].(bool); ok && border {
-		dst["border"] = true
+func copyEntityBlockString(src, dst map[string]any, key string) {
+	if value, _ := src[key].(string); value != "" {
+		dst[key] = value
 	}
-	if accent, ok := src["accent_color"].(string); ok && accent != "" {
-		dst["accent_color"] = accent
+}
+
+func copyEntityBlockEnum(src, dst map[string]any, key string, allowed ...string) {
+	if value, _ := src[key].(string); slices.Contains(allowed, value) {
+		dst[key] = value
 	}
-	if flow, ok := src["flow"].(string); ok && (flow == "horizontal" || flow == "vertical") {
-		dst["flow"] = flow
-	}
-	if gap, ok := src["gap"].(string); ok && gap != "" {
-		dst["gap"] = gap
-	}
-	if background, ok := src["background"].(string); ok && background != "" {
-		dst["background"] = background
+}
+
+func copyEntityBlockPixels(src, dst map[string]any, key string) {
+	if value, _ := src[key].(float64); value > 0 {
+		dst[key] = value
 	}
 }
 
 func migrateEntityCardBodyToBlocks(card *EntityCard) json.RawMessage {
-	if card == nil {
-		return nil
-	}
 	var parts []json.RawMessage
 	if card.Summary != "" && card.Summary != EntityCardFallbackSummary {
 		if text, err := MarshalMmTextBlock(card.Summary, false); err == nil && text != nil {

@@ -680,7 +680,7 @@ export function selectPost(post: Post, previousRhsState?: RhsState) {
 }
 
 // selectPostPreservingRhsStack restores a thread without pushing onto previousRhsStates.
-export function selectPostPreservingRhsStack(post: Post) {
+function selectPostPreservingRhsStack(post: Post) {
     performance.mark(Mark.PostSelected);
 
     return {
@@ -692,7 +692,7 @@ export function selectPostPreservingRhsStack(post: Post) {
     };
 }
 
-export function selectPostById(postId: string, opts?: {preservePreviousRhsStates?: boolean}): ActionFuncAsync {
+export function selectPostById(postId: string): ActionFuncAsync {
     return async (dispatch, getState) => {
         const state = getState();
         const post: Post | undefined = getPost(state, postId) ?? (await dispatch(fetchPost(postId))).data;
@@ -701,11 +701,7 @@ export function selectPostById(postId: string, opts?: {preservePreviousRhsStates
             if (!channel) {
                 await dispatch(getChannel(post.channel_id));
             }
-            if (opts?.preservePreviousRhsStates) {
-                dispatch(selectPostPreservingRhsStack(post));
-            } else {
-                dispatch(selectPost(post));
-            }
+            dispatch(selectPost(post));
             return {data: true};
         }
         return {data: false};

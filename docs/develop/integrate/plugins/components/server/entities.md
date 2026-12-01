@@ -47,7 +47,7 @@ A type's `Badge` is shown on every mention of that type. Set exactly one of `Tex
 | --- | --- |
 | `Text` | 1–4 runes; mutually exclusive with `Icon` |
 | `Icon` | Compass glyph allowlist: `shield-outline`, `shield-alert-outline`, `alert-outline`, `lock-outline` |
-| `Color` | Optional: `none`, `low`, `medium`, `high`, `critical` (empty is treated like none) |
+| `Color` | Optional severity fill, using the CVSS qualitative colors: `none` (green), `low`, `medium`, `high`, `critical`. Empty uses the neutral theme fill. |
 
 Per-value details, such as a severity or score, belong on the entity card returned by `EntityLookup`, not on the mention.
 
