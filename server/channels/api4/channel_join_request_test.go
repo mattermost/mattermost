@@ -470,6 +470,222 @@ func TestHC_WithdrawMyJoinRequestInvalidChannelId(t *testing.T) {
 	assert.Equal(t, req.Id, pending[0].Id)
 }
 
+func hcGetMyJoinRequests(t *testing.T, client *model.Client4, userID, query string) (*http.Response, error) {
+	t.Helper()
+	return client.DoAPIGet(context.Background(), "/users/"+userID+"/channel_join_requests"+query, "")
+}
+
+func hcDecodeJoinRequestList(t *testing.T, resp *http.Response) *model.ChannelJoinRequestList {
+	t.Helper()
+	var list model.ChannelJoinRequestList
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&list))
+	return &list
+}
+
+// hcFileJoinRequestAs files a request on `channel` as the currently logged-in th.Client user.
+func hcFileJoinRequestAs(t *testing.T, th *TestHelper, channel *model.Channel) *model.ChannelJoinRequest {
+	t.Helper()
+	resp, err := th.Client.DoAPIPost(context.Background(), "/channels/"+channel.Id+"/join_request", `{"message":"hi"}`)
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	require.Equal(t, http.StatusCreated, resp.StatusCode)
+	var req model.ChannelJoinRequest
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&req))
+	return &req
+}
+
+func TestHC_GetMyJoinRequestsListsOnlyOwn(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := setupDiscoverableTH(t)
+	ch1 := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	ch2 := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+
+	// Someone else's request on ch1 must never show up.
+	_, stranger := hcPendingJoinRequest(t, th, ch1)
+
+	req1, requester := hcPendingJoinRequest(t, th, ch1)
+	req2 := hcFileJoinRequestAs(t, th, ch2)
+
+	resp, err := hcGetMyJoinRequests(t, th.Client, requester.Id, "")
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	list := hcDecodeJoinRequestList(t, resp)
+
+	assert.EqualValues(t, 2, list.TotalCount)
+	require.Len(t, list.Requests, 2)
+	// Newest first.
+	assert.Equal(t, req2.Id, list.Requests[0].Id)
+	assert.Equal(t, ch2.Id, list.Requests[0].ChannelId)
+	assert.Equal(t, req1.Id, list.Requests[1].Id)
+	assert.Equal(t, ch1.Id, list.Requests[1].ChannelId)
+	for _, r := range list.Requests {
+		assert.Equal(t, requester.Id, r.UserId)
+		assert.NotEqual(t, stranger.Id, r.UserId)
+		assert.Equal(t, model.ChannelJoinRequestStatusPending, r.Status)
+	}
+
+	// "me" resolves to the session user.
+	respMe, err := hcGetMyJoinRequests(t, th.Client, "me", "")
+	require.NoError(t, err)
+	defer respMe.Body.Close()
+	assert.Len(t, hcDecodeJoinRequestList(t, respMe).Requests, 2)
+
+	// A user with no requests gets an empty list, not an error.
+	_, _, err = th.Client.Login(context.Background(), th.BasicUser2.Email, th.BasicUser2.Password)
+	require.NoError(t, err)
+	respEmpty, err := hcGetMyJoinRequests(t, th.Client, th.BasicUser2.Id, "")
+	require.NoError(t, err)
+	defer respEmpty.Body.Close()
+	empty := hcDecodeJoinRequestList(t, respEmpty)
+	assert.Empty(t, empty.Requests)
+	assert.EqualValues(t, 0, empty.TotalCount)
+}
+
+func TestHC_GetMyJoinRequestsStatusFilter(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := setupDiscoverableTH(t)
+	ch1 := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	ch2 := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+
+	req1, requester := hcPendingJoinRequest(t, th, ch1)
+	req2 := hcFileJoinRequestAs(t, th, ch2)
+
+	// Withdraw the one on ch1.
+	wr, err := hcWithdrawJoinRequest(t, th.Client, ch1.Id)
+	require.NoError(t, err)
+	closeBodyOrNil(wr)
+
+	get := func(query string) *model.ChannelJoinRequestList {
+		resp, err := hcGetMyJoinRequests(t, th.Client, requester.Id, query)
+		require.NoError(t, err, query)
+		defer resp.Body.Close()
+		return hcDecodeJoinRequestList(t, resp)
+	}
+
+	// Default and invalid status fall back to pending.
+	for _, q := range []string{"", "?status=pending", "?status=bogus"} {
+		l := get(q)
+		require.Len(t, l.Requests, 1, q)
+		assert.Equal(t, req2.Id, l.Requests[0].Id, q)
+		assert.EqualValues(t, 1, l.TotalCount, q)
+	}
+
+	l := get("?status=withdrawn")
+	require.Len(t, l.Requests, 1)
+	assert.Equal(t, req1.Id, l.Requests[0].Id)
+	assert.Equal(t, model.ChannelJoinRequestStatusWithdrawn, l.Requests[0].Status)
+	assert.EqualValues(t, 1, l.TotalCount)
+
+	assert.Empty(t, get("?status=denied").Requests)
+	assert.Empty(t, get("?status=approved").Requests)
+}
+
+func TestHC_GetMyJoinRequestsPagination(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := setupDiscoverableTH(t)
+	ch1 := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	ch2 := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	ch3 := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+
+	req1, requester := hcPendingJoinRequest(t, th, ch1)
+	req2 := hcFileJoinRequestAs(t, th, ch2)
+	req3 := hcFileJoinRequestAs(t, th, ch3)
+
+	page := func(query string) *model.ChannelJoinRequestList {
+		resp, err := hcGetMyJoinRequests(t, th.Client, requester.Id, query)
+		require.NoError(t, err, query)
+		defer resp.Body.Close()
+		return hcDecodeJoinRequestList(t, resp)
+	}
+
+	p0 := page("?per_page=2&page=0")
+	require.Len(t, p0.Requests, 2)
+	assert.Equal(t, req3.Id, p0.Requests[0].Id)
+	assert.Equal(t, req2.Id, p0.Requests[1].Id)
+	assert.EqualValues(t, 3, p0.TotalCount, "total counts all rows, not just the page")
+
+	p1 := page("?per_page=2&page=1")
+	require.Len(t, p1.Requests, 1)
+	assert.Equal(t, req1.Id, p1.Requests[0].Id)
+	assert.EqualValues(t, 3, p1.TotalCount)
+
+	assert.Empty(t, page("?per_page=2&page=2").Requests)
+}
+
+func TestHC_GetMyJoinRequestsOtherUserForbidden(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := setupDiscoverableTH(t)
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	_, requester := hcPendingJoinRequest(t, th, channel)
+
+	// Another regular user.
+	_, _, err := th.Client.Login(context.Background(), th.BasicUser2.Email, th.BasicUser2.Password)
+	require.NoError(t, err)
+	resp, err := hcGetMyJoinRequests(t, th.Client, requester.Id, "")
+	defer closeBodyOrNil(resp)
+	require.Error(t, err)
+	require.NotNil(t, resp)
+	assert.Equal(t, http.StatusForbidden, resp.StatusCode)
+
+	// Even a system admin must use the per-channel queue instead.
+	resp2, err := hcGetMyJoinRequests(t, th.SystemAdminClient, requester.Id, "")
+	defer closeBodyOrNil(resp2)
+	require.Error(t, err)
+	require.NotNil(t, resp2)
+	assert.Equal(t, http.StatusForbidden, resp2.StatusCode)
+}
+
+func TestHC_GetMyJoinRequestsInvalidUserId(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := setupDiscoverableTH(t)
+
+	resp, err := hcGetMyJoinRequests(t, th.Client, "abc", "")
+	defer closeBodyOrNil(resp)
+	require.Error(t, err)
+	require.NotNil(t, resp)
+	assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
+}
+
+func TestHC_GetMyJoinRequestsFeatureDisabled(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := setupDiscoverableTH(t)
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	_, requester := hcPendingJoinRequest(t, th, channel)
+
+	th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.DiscoverableChannels = false })
+	resp, err := hcGetMyJoinRequests(t, th.Client, requester.Id, "")
+	defer closeBodyOrNil(resp)
+	require.Error(t, err)
+	require.NotNil(t, resp)
+	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
+	var appErr *model.AppError
+	require.ErrorAs(t, err, &appErr)
+	assert.Equal(t, "api.channel.discoverable_join_request.feature_disabled.app_error", appErr.Id)
+}
+
+func TestHC_GetMyJoinRequestsResponseWriteFailure(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := setupDiscoverableTH(t)
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	_, requester := hcPendingJoinRequest(t, th, channel)
+
+	c := &Context{
+		App:        th.App,
+		AppContext: th.Context.WithSession(&model.Session{UserId: requester.Id}),
+		Logger:     th.TestLogger,
+		Params:     &web.Params{UserId: requester.Id},
+	}
+	r, err := http.NewRequest(http.MethodGet, "/users/"+requester.Id+"/channel_join_requests", nil)
+	require.NoError(t, err)
+
+	getMyChannelJoinRequests(c, &hcFailingWriter{header: http.Header{}}, r)
+
+	require.Nil(t, c.Err)
+	require.NoError(t, th.TestLogger.Flush())
+	testlib.AssertLog(t, th.LogBuffer, mlog.LvlWarn.Name, "Error while writing response")
+}
+
 // hcFailingWriter is a ResponseWriter whose body writes always fail.
 type hcFailingWriter struct{ header http.Header }
 
