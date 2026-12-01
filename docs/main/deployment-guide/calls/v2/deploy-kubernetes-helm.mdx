@@ -142,11 +142,12 @@ Enter the values without leading or trailing spaces. If the Mattermost server ru
 
 ## SIP outbound (optional)
 
-See [SIP outbound dialing](sip-outbound.mdx) for the plugin settings and verification. On Kubernetes:
+This section covers only the Kubernetes setup. Plugin configuration and testing are in [SIP outbound dialing](sip-outbound.mdx). On Kubernetes:
 
 1. Generate the configuration with `--sip` (step 2) and apply `secrets.yaml` again.
 2. Confirm Redis and LiveKit are running, then run `kubectl apply -f sip.yaml`. The bridge runs on the host network of a `role=calls` node, next to a LiveKit pod. If it stays `Pending`, the node has too little memory or CPU left. See Troubleshooting.
 3. Open `10000-10100/UDP` on that node.
+4. Continue in [SIP outbound dialing](sip-outbound.mdx) to [configure the Calls plugin](sip-outbound.mdx#configure-the-calls-plugin) and [verify that dialing works](sip-outbound.mdx#verify).
 
 ## Operations
 
