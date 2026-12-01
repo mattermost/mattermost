@@ -40,8 +40,14 @@ const (
 //
 // UserId is the post's author, carried so the hub can skip recording a delivery back to
 // whoever wrote the post.
+//
+// Mechanism, ViaPostId and ViaChannelId are optional. An empty Mechanism is recorded as
+// post_broadcast. The via fields name the post that carried a permalink preview.
 type PostDeliveryMarker struct {
-	PostId    string `json:"post_id"`
-	ChannelId string `json:"channel_id"`
-	UserId    string `json:"user_id"`
+	PostId       string `json:"post_id"`
+	ChannelId    string `json:"channel_id"`
+	UserId       string `json:"user_id"`
+	Mechanism    string `json:"mechanism,omitempty"`
+	ViaPostId    string `json:"via_post_id,omitempty"`
+	ViaChannelId string `json:"via_channel_id,omitempty"`
 }

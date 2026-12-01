@@ -149,11 +149,24 @@ func (a *App) RecordBroadcastDelivery(marker *model.PostDeliveryMarker, userID s
 		return
 	}
 
-	a.emitDeliveryRecord(userID, map[string]any{
+	mechanism := marker.Mechanism
+	if mechanism == "" {
+		mechanism = model.DeliveryMechanismPostBroadcast
+	}
+
+	meta := map[string]any{
 		model.PostDeliveryKeyPostID:    marker.PostId,
 		model.PostDeliveryKeyChannelID: marker.ChannelId,
-		model.PostDeliveryKeyMechanism: model.DeliveryMechanismPostBroadcast,
-	})
+		model.PostDeliveryKeyMechanism: mechanism,
+	}
+	if marker.ViaPostId != "" {
+		meta[model.PostDeliveryKeyViaPostID] = marker.ViaPostId
+	}
+	if marker.ViaChannelId != "" {
+		meta[model.PostDeliveryKeyViaChannelID] = marker.ViaChannelId
+	}
+
+	a.emitDeliveryRecord(userID, meta)
 }
 
 func (a *App) markPostDeliveryForBroadcast(rctx request.CTX, message *model.WebSocketEvent, post *model.Post) {
@@ -166,6 +179,26 @@ func (a *App) markPostDeliveryForBroadcast(rctx request.CTX, message *model.WebS
 		ChannelId: post.ChannelId,
 		UserId:    post.UserId,
 	}
+}
+
+// markPermalinkPreviewDeliveryForBroadcast attaches a marker for previewedPost so the hub
+// records a permalink preview delivery only when a connection actually receives the event.
+func (a *App) markPermalinkPreviewDeliveryForBroadcast(rctx request.CTX, message *model.WebSocketEvent, previewedPost, containingPost *model.Post) {
+	if message == nil || !a.deliveryTrackingEnabled() || !shouldTrackPost(previewedPost) || !a.shouldTrackChannel(rctx, previewedPost.ChannelId) {
+		return
+	}
+
+	marker := &model.PostDeliveryMarker{
+		PostId:    previewedPost.Id,
+		ChannelId: previewedPost.ChannelId,
+		UserId:    previewedPost.UserId,
+		Mechanism: model.DeliveryMechanismPermalinkPreview,
+	}
+	if containingPost != nil {
+		marker.ViaPostId = containingPost.Id
+		marker.ViaChannelId = containingPost.ChannelId
+	}
+	message.GetBroadcast().RecordPostDelivery = marker
 }
 
 // RecordPushDelivery records that a post's content reached a user inside a push notification

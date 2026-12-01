@@ -466,10 +466,10 @@ func removeEmbeddedPostsFromMetadata(post *model.Post) {
 }
 
 func (a *App) SanitizePostMetadataForUser(rctx request.CTX, post *model.Post, userID string) (*model.Post, bool, *model.AppError) {
-	return a.sanitizePostMetadataForUser(rctx, post, userID, newChannelMentionResolver(a.Srv().Store()))
+	return a.sanitizePostMetadataForUser(rctx, post, userID, newChannelMentionResolver(a.Srv().Store()), true)
 }
 
-func (a *App) sanitizePostMetadataForUser(rctx request.CTX, post *model.Post, userID string, mentions *channelMentionResolver) (*model.Post, bool, *model.AppError) {
+func (a *App) sanitizePostMetadataForUser(rctx request.CTX, post *model.Post, userID string, mentions *channelMentionResolver, recordPreviewDelivery bool) (*model.Post, bool, *model.AppError) {
 	isMemberForPreviews := true
 
 	// Sanitize permalink embeds based on permissions (only if present)
@@ -488,7 +488,7 @@ func (a *App) sanitizePostMetadataForUser(rctx request.CTX, post *model.Post, us
 					removePermalinkMetadataFromPost(post)
 					// Since we remove the permalink metadata, we return true for isMember
 					isMemberForPreviews = true
-				} else {
+				} else if recordPreviewDelivery {
 					a.RecordPermalinkPreviewDelivery(rctx, userID, previewPost.Post, post)
 				}
 			}
@@ -730,7 +730,7 @@ func (a *App) SanitizePostListMetadataForUser(rctx request.CTX, postList *model.
 	allPreviewsHaveMembership := true
 	mentions := newChannelMentionResolver(a.Srv().Store())
 	for postID, post := range clonedPostList.Posts {
-		sanitizedPost, isMember, err := a.sanitizePostMetadataForUser(rctx, post, userID, mentions)
+		sanitizedPost, isMember, err := a.sanitizePostMetadataForUser(rctx, post, userID, mentions, true)
 		if err != nil {
 			return nil, false, err
 		}

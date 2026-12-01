@@ -4669,7 +4669,9 @@ func (a *App) publishPostRevealedEventToAuthor(rctx request.CTX, post *model.Pos
 		authorPost.Metadata = &metadataCopy
 	}
 
-	if sanitized, _, sanitizeErr := a.SanitizePostMetadataForUser(rctx, authorPost, post.UserId); sanitizeErr != nil {
+	// Sanitizing records a preview delivery immediately. This event may never reach a
+	// connection, so skip that and let the broadcast marker record it on send.
+	if sanitized, _, sanitizeErr := a.sanitizePostMetadataForUser(rctx, authorPost, post.UserId, newChannelMentionResolver(a.Srv().Store()), false); sanitizeErr != nil {
 		rctx.Logger().Warn("Failed to prepare revealed post for author event",
 			mlog.String("post_id", post.Id),
 			mlog.String("user_id", post.UserId),
@@ -4678,6 +4680,9 @@ func (a *App) publishPostRevealedEventToAuthor(rctx request.CTX, post *model.Pos
 		removePermalinkMetadataFromPost(authorPost)
 	} else {
 		authorPost = sanitized
+		if preview := authorPost.GetPreviewPost(); preview != nil && preview.Post != nil {
+			a.markPermalinkPreviewDeliveryForBroadcast(rctx, event, preview.Post, authorPost)
+		}
 	}
 
 	postJSON, err := authorPost.ToJSON()
