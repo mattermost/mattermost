@@ -5,6 +5,8 @@ package web
 
 import (
 	"encoding/base64"
+	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -15,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/einterfaces"
@@ -439,4 +442,129 @@ func TestHC_OAuthSignupForwardsInviteId(t *testing.T) {
 	assert.Equal(t, "invid", state["invite_id"])
 	assert.NotContains(t, state, "invite_token")
 	assert.NotContains(t, state, "desktop_token")
+}
+
+type hcFailingWriter struct {
+	header http.Header
+	writes int
+}
+
+func (w *hcFailingWriter) Header() http.Header { return w.header }
+func (w *hcFailingWriter) WriteHeader(int)     {}
+func (w *hcFailingWriter) Write([]byte) (int, error) {
+	w.writes++
+	return 0, errors.New("write failed")
+}
+
+func hcMetadataCall(t *testing.T, th *TestHelper, enabled, dcr bool, siteURL string) (*Context, *httptest.ResponseRecorder) {
+	t.Helper()
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ServiceSettings.EnableOAuthServiceProvider = enabled
+		*cfg.ServiceSettings.EnableDynamicClientRegistration = dcr
+		*cfg.ServiceSettings.SiteURL = siteURL
+	})
+	c := &Context{App: th.App, Params: &Params{}, AppContext: request.EmptyContext(th.TestLogger), Logger: th.TestLogger}
+	rec := httptest.NewRecorder()
+	req, err := http.NewRequest(http.MethodGet, hcMagicSite+model.OAuthMetadataEndpoint, nil)
+	require.NoError(t, err)
+	getAuthorizationServerMetadata(c, rec, req)
+	return c, rec
+}
+
+func TestHC_AuthorizationServerMetadataDisabled(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	c, rec := hcMetadataCall(t, th, false, true, hcMagicSite)
+
+	require.NotNil(t, c.Err)
+	assert.Equal(t, "api.oauth.authorization_server_metadata.disabled.app_error", c.Err.Id)
+	assert.Equal(t, http.StatusNotImplemented, c.Err.StatusCode)
+	assert.Equal(t, 0, rec.Body.Len())
+}
+
+func TestHC_AuthorizationServerMetadataSiteURLRequired(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	c, rec := hcMetadataCall(t, th, true, false, "")
+
+	require.NotNil(t, c.Err)
+	assert.Equal(t, "api.oauth.authorization_server_metadata.site_url_required.app_error", c.Err.Id)
+	assert.Equal(t, http.StatusInternalServerError, c.Err.StatusCode)
+	assert.Equal(t, 0, rec.Body.Len())
+}
+
+func TestHC_AuthorizationServerMetadataSuccessWithoutRegistration(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	c, rec := hcMetadataCall(t, th, true, false, hcMagicSite)
+
+	require.Nil(t, c.Err)
+	var md model.AuthorizationServerMetadata
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &md))
+	assert.Equal(t, hcMagicSite, md.Issuer)
+	assert.Equal(t, hcMagicSite+"/oauth/authorize", md.AuthorizationEndpoint)
+	assert.Equal(t, hcMagicSite+"/oauth/access_token", md.TokenEndpoint)
+	assert.Equal(t, []string{"code"}, md.ResponseTypesSupported)
+	assert.Equal(t, []string{"authorization_code", "refresh_token"}, md.GrantTypesSupported)
+	assert.Equal(t, []string{"user"}, md.ScopesSupported)
+	assert.Empty(t, md.RegistrationEndpoint)
+	assert.NotContains(t, rec.Body.String(), "registration_endpoint")
+}
+
+func TestHC_AuthorizationServerMetadataIncludesRegistrationEndpoint(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	c, rec := hcMetadataCall(t, th, true, true, hcMagicSite)
+
+	require.Nil(t, c.Err)
+	var md model.AuthorizationServerMetadata
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &md))
+	assert.Equal(t, hcMagicSite+"/api/v4/oauth/apps/register", md.RegistrationEndpoint)
+	assert.Equal(t, hcMagicSite, md.Issuer)
+}
+
+func TestHC_AuthorizationServerMetadataWriteFailureDoesNotSetError(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ServiceSettings.EnableOAuthServiceProvider = true
+		*cfg.ServiceSettings.SiteURL = hcMagicSite
+	})
+	logger, buf := hcCapturingLogger(t)
+	c := &Context{App: th.App, Params: &Params{}, AppContext: request.EmptyContext(th.TestLogger), Logger: logger}
+	w := &hcFailingWriter{header: http.Header{}}
+	req, err := http.NewRequest(http.MethodGet, hcMagicSite+model.OAuthMetadataEndpoint, nil)
+	require.NoError(t, err)
+
+	getAuthorizationServerMetadata(c, w, req)
+	require.NoError(t, logger.Flush())
+
+	assert.Nil(t, c.Err)
+	assert.Equal(t, 1, w.writes)
+	assert.Contains(t, buf.String(), "Error writing authorization server metadata response")
+}
+
+func TestHC_AuthorizationServerMetadataSuccessLogsNothing(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ServiceSettings.EnableOAuthServiceProvider = true
+		*cfg.ServiceSettings.SiteURL = hcMagicSite
+	})
+	logger, buf := hcCapturingLogger(t)
+	c := &Context{App: th.App, Params: &Params{}, AppContext: request.EmptyContext(th.TestLogger), Logger: logger}
+	rec := httptest.NewRecorder()
+	req, err := http.NewRequest(http.MethodGet, hcMagicSite+model.OAuthMetadataEndpoint, nil)
+	require.NoError(t, err)
+
+	getAuthorizationServerMetadata(c, rec, req)
+	require.NoError(t, logger.Flush())
+
+	assert.Nil(t, c.Err)
+	assert.NotEmpty(t, rec.Body.String())
+	assert.Empty(t, buf.String())
+}
+
+func hcCapturingLogger(t *testing.T) (*mlog.Logger, *mlog.Buffer) {
+	t.Helper()
+	logger, err := mlog.NewLogger()
+	require.NoError(t, err)
+	buf := &mlog.Buffer{}
+	require.NoError(t, mlog.AddWriterTarget(logger, buf, false, mlog.LvlWarn))
+	t.Cleanup(func() { _ = logger.Shutdown() })
+	return logger, buf
 }
