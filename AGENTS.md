@@ -42,6 +42,10 @@ When creating a pull request, follow `.github/PULL_REQUEST_TEMPLATE.md` exactly:
 | New commits, not paused, no review after 20 minutes | `@coderabbitai review` |
 | Findings fixed, but CodeRabbit still requests changes | `@coderabbitai resolve` as a reply on each fixed finding's thread, not a top-level PR comment |
 
+## Review-risk policy
+
+Any edit under `.claude/skills/review-risk/` rates the PR High and needs a review from its maintainers in `CODEOWNERS`; see that folder's `README.md`.
+
 ## Cursor Cloud Agents
 
 Cursor Cloud Agents must follow `.cursor/AGENTS.md`, materialized by `.cursor/scripts/cloud-agent-start.sh`.
