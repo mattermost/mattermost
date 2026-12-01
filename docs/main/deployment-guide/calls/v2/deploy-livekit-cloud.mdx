@@ -50,11 +50,10 @@ Enter the values without leading or trailing spaces. Leave **LiveKit Private URL
 
 ## 4. Verify
 
-1. Start a call and join from a client outside your network.
-2. Share a screen and confirm the other participant sees it.
-3. Confirm the call appears in Mattermost as started and ended. If it does not, check that the webhook in step 2 is delivering. The LiveKit Cloud dashboard shows webhook delivery attempts.
-
-{/* TODO: confirm where webhook delivery is visible in the dashboard. */}
+1. Run the built-in diagnostic. In any channel, type `/call diag`. It checks your setup and your client's connection to LiveKit, and shows the result in a message that only you can see. See [Run the built-in diagnostic](calls-v2-overview.mdx#run-the-built-in-diagnostic).
+2. Start a call and join from a client outside your network.
+3. Share a screen and confirm the other participant sees it.
+4. Confirm the call appears in Mattermost as started and ended.
 
 ## Limitations and open questions
 

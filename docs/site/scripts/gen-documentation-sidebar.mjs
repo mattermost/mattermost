@@ -315,9 +315,9 @@ const DEPLOYMENT_GROUPS = {
         'calls/calls-metrics-monitoring',
       ]},
       {label: 'Calls v2', landing: 'calls/v2/calls-v2-overview', items: [
+        'calls/v2/deploy-livekit-cloud',
         'calls/v2/deploy-docker-compose',
         'calls/v2/deploy-kubernetes-helm',
-        'calls/v2/deploy-livekit-cloud',
         'calls/v2/networking',
         'calls/v2/sip-outbound',
       ]},
