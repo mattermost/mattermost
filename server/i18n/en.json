@@ -14714,7 +14714,7 @@
   },
   {
     "id": "health.reason.rule_panicked",
-    "translation": "The rule failed unexpectedly and could not be evaluated.",
+    "translation": "The check failed unexpectedly and couldn't finish.",
     "description": "Health dashboard reason shown when a health check crashed while running, so its status is unknown."
   },
   {
@@ -14794,7 +14794,7 @@
   },
   {
     "id": "health.report.header.evaluated_at",
-    "translation": "Last evaluated",
+    "translation": "Last checked",
     "description": "Header label in the shareable health report (Site health export and mmctl health check output); followed by the date and time the health checks last ran."
   },
   {
@@ -14809,8 +14809,8 @@
   },
   {
     "id": "health.report.header.not_evaluated",
-    "translation": "Not evaluated yet",
-    "description": "Shown after 'Last evaluated' in the shareable health report (Site health export and mmctl health check output) when the health checks have never run."
+    "translation": "Not checked yet",
+    "description": "Shown after 'Last checked' in the shareable health report (Site health export and mmctl health check output) when the health checks have never run."
   },
   {
     "id": "health.report.header.server_version",
@@ -14824,8 +14824,8 @@
   },
   {
     "id": "health.report.header.stale",
-    "translation": "Evaluation appears to have stopped.",
-    "description": "Warning in the header of the shareable health report (Site health export and mmctl health check output) when the last evaluation is more than two hours old."
+    "translation": "Checks appear to have stopped running.",
+    "description": "Warning in the header of the shareable health report (Site health export and mmctl health check output) when the health checks last ran more than two hours ago."
   },
   {
     "id": "health.report.label.console",
@@ -14864,8 +14864,8 @@
   },
   {
     "id": "health.report.section.unknown",
-    "translation": "Could not evaluate",
-    "description": "Heading of the section of the shareable health report (Site health export and mmctl health check output) listing checks that could not run, each with the reason."
+    "translation": "Couldn't run",
+    "description": "Heading of the section of the shareable health report (Site health export and mmctl health check output) listing checks that could not run, each with the reason; same wording as the Couldn't run tab on the System Console Site health page."
   },
   {
     "id": "health.report.severity.critical",
@@ -14911,8 +14911,8 @@
   {
     "id": "health.report.summary.unknown",
     "translation": {
-      "one": "{{.Count}} could not be evaluated",
-      "other": "{{.Count}} could not be evaluated"
+      "one": "{{.Count}} couldn't run",
+      "other": "{{.Count}} couldn't run"
     },
     "description": "Part of the comma-separated finding counts in the summary of the shareable health report (Site health export and mmctl health check output); {{.Count}} is the number of checks that could not run."
   },
@@ -16456,18 +16456,18 @@
   },
   {
     "id": "health.rule.site_url_http.message",
-    "translation": "SiteURL is {{.url}}. Session cookies and auth tokens travel over the network unencrypted.",
-    "description": "Health dashboard finding detail when the Site URL uses http://; {{.url}} is the configured Site URL."
+    "translation": "Site URL is {{.url}}. Session cookies and auth tokens travel over the network unencrypted.",
+    "description": "Health dashboard finding detail when the Site URL uses http://; Site URL is the name of the setting in the System Console, and {{.url}} is the configured Site URL."
   },
   {
     "id": "health.rule.site_url_http.remediation",
-    "translation": "Serve Mattermost over HTTPS and update SiteURL to the https:// address.",
-    "description": "Health dashboard fix-it step for a Site URL that uses http://; 'SiteURL' is a config setting name and should not be translated."
+    "translation": "Serve Mattermost over HTTPS and update Site URL to the https:// address.",
+    "description": "Health dashboard fix-it step for a Site URL that uses http://; Site URL is the name of the setting in the System Console; keep https:// as is."
   },
   {
     "id": "health.rule.site_url_http.title",
-    "translation": "SiteURL uses http:// (not https://)",
-    "description": "Health dashboard finding title when the Site URL starts with http:// instead of https://; 'SiteURL' is a config setting name and should not be translated."
+    "translation": "Site URL uses HTTP, not HTTPS",
+    "description": "Health dashboard finding title when the Site URL starts with http:// instead of https://; Site URL is the name of the setting in the System Console, and HTTP and HTTPS are protocol names."
   },
   {
     "id": "health.rule.smtp_not_configured.message",
