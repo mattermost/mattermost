@@ -97,7 +97,7 @@
     "redux-thunk": "3.1.0",
     "regenerator-runtime": "0.14.1",
     "semver": "7.8.6",
-    "serialize-error": "11.0.3",
+    "serialize-error": "13.1.0",
     "shallow-equals": "1.0.0",
     "simplebar-react": "3.3.2",
     "smooth-scroll-into-view-if-needed": "2.1.2",
