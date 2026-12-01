@@ -2253,10 +2253,10 @@ func TestSystemSettingPolicyValidation(t *testing.T) {
 		require.Nil(t, p.IsValid())
 	})
 
-	t.Run("default feature flag is enabled", func(t *testing.T) {
+	t.Run("default feature flag is disabled", func(t *testing.T) {
 		var flags FeatureFlags
 		flags.SetDefaults()
-		require.True(t, flags.SystemSettingPolicies)
+		require.False(t, flags.SystemSettingPolicies)
 	})
 
 	t.Run("requires name", func(t *testing.T) {
