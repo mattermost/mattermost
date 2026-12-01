@@ -6,6 +6,7 @@ package sqlstore
 import (
 	"database/sql"
 	"fmt"
+	"regexp"
 
 	"github.com/lib/pq"
 	sq "github.com/mattermost/squirrel"
@@ -15,6 +16,10 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
+
+const keyPrefixIndexName = "idx_propertyfields_key_prefix"
+
+var keyPrefixDetailRegexp = regexp.MustCompile(`=\([^,]*, (.*)\) already exists`)
 
 type SqlPropertyFieldStore struct {
 	*SqlStore
@@ -85,6 +90,9 @@ func (s *SqlPropertyFieldStore) Create(field *model.PropertyField) (*model.Prope
 		Values(field.ID, field.GroupID, field.Name, field.Type, storedFieldAttrs(field), field.TargetID, field.TargetType, field.ObjectType, projected.Protected, projected.PermissionField, projected.PermissionValues, projected.PermissionOptions, field.LinkedFieldID, field.CreateAt, field.UpdateAt, field.DeleteAt, field.CreatedBy, field.UpdatedBy, storedFieldPermissions(field))
 
 	if _, err = transaction.ExecBuilder(builder); err != nil {
+		if prefixErr := keyPrefixConflictError(err, field); prefixErr != nil {
+			return nil, prefixErr
+		}
 		return nil, errors.Wrap(err, "property_field_create_insert")
 	}
 
@@ -110,6 +118,79 @@ func (s *SqlPropertyFieldStore) Create(field *model.PropertyField) (*model.Prope
 	applyProjectedPermissionColumns([]*model.PropertyField{field})
 
 	return field, nil
+}
+
+// keyPrefixConflictError turns a violation of the unique key-prefix index into
+// an ErrInvalidInput naming the prefix, which the app layer reports as a bad
+// request. It returns nil for any other error. The prefix is read from the
+// violation's detail, falling back to the only key field written when Postgres
+// gives none.
+func keyPrefixConflictError(err error, fields ...*model.PropertyField) error {
+	var pqErr *pq.Error
+	if !errors.As(err, &pqErr) || pqErr.Code != "23505" || pqErr.Constraint != keyPrefixIndexName {
+		return nil
+	}
+
+	prefix := ""
+	if m := keyPrefixDetailRegexp.FindStringSubmatch(pqErr.Detail); m != nil {
+		prefix = m[1]
+	} else {
+		for _, f := range fields {
+			if f.Type != model.PropertyFieldTypeKey {
+				continue
+			}
+			if p, ok := f.Attrs[model.PropertyFieldAttrPrefix].(string); ok {
+				prefix = p
+				break
+			}
+		}
+	}
+
+	return store.NewErrInvalidInput("PropertyField", model.PropertyFieldAttrPrefix, prefix).
+		Wrap(errors.Errorf("the prefix %q is already used by another key field in this group", prefix))
+}
+
+// AllocateKeyNumbers reserves count numbers from the field's counter and
+// returns the last one, so concurrent callers get disjoint ranges. It always
+// writes to the master. The common path is a single UPDATE; a missing counter
+// row is seeded from the highest number already stored for the field.
+func (s *SqlPropertyFieldStore) AllocateKeyNumbers(fieldID string, count int) (int64, error) {
+	if !model.IsValidId(fieldID) {
+		return 0, store.NewErrInvalidInput("PropertyField", "id", fieldID)
+	}
+	if count < 1 {
+		return 0, store.NewErrInvalidInput("PropertyField", "count", count)
+	}
+
+	const update = `UPDATE PropertyFieldKeyCounters SET LastValue = LastValue + $2 WHERE FieldID = $1 RETURNING LastValue`
+
+	// The counter row can be missing for a field that already has numbers, for
+	// example after migration 000246 was rolled back (which drops the table) and
+	// the server upgraded again. Seeding from the stored values, soft-deleted
+	// ones included, keeps numbers that users already see from being reissued.
+	// Filtering by the field's group keeps the read to that group's rows and lets
+	// it use idx_propertyvalues_groupid_updateat_id, which unlike the
+	// (GroupID, FieldID) index also covers soft-deleted rows. ON CONFLICT covers
+	// a concurrent first allocation.
+	const seed = `INSERT INTO PropertyFieldKeyCounters (FieldID, LastValue)
+		SELECT $1::varchar, COALESCE(MAX(Value::text::bigint), 0) + $2::bigint
+		FROM PropertyValues
+		WHERE GroupID = (SELECT GroupID FROM PropertyFields WHERE ID = $1) AND FieldID = $1
+			AND jsonb_typeof(Value) = 'number' AND Value::text ~ '^[0-9]{1,18}$'
+		ON CONFLICT (FieldID) DO UPDATE SET LastValue = PropertyFieldKeyCounters.LastValue + $2::bigint
+		RETURNING LastValue`
+
+	master := s.GetMaster()
+	var last int64
+	err := master.Get(&last, update, fieldID, int64(count))
+	if errors.Is(err, sql.ErrNoRows) {
+		err = master.Get(&last, seed, fieldID, int64(count))
+	}
+	if err != nil {
+		return 0, errors.Wrap(err, "property_field_allocate_key_numbers")
+	}
+
+	return last, nil
 }
 
 func (s *SqlPropertyFieldStore) Get(rctx request.CTX, groupID, id string) (*model.PropertyField, error) {
@@ -619,6 +700,9 @@ func (s *SqlPropertyFieldStore) Update(groupID string, fields []*model.PropertyF
 
 	result, err := transaction.ExecBuilder(builder)
 	if err != nil {
+		if prefixErr := keyPrefixConflictError(err, fields...); prefixErr != nil {
+			return nil, prefixErr
+		}
 		return nil, errors.Wrap(err, "property_field_update_exec")
 	}
 
