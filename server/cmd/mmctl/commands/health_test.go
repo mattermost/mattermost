@@ -17,6 +17,7 @@ import (
 	"strconv"
 	"strings"
 	"sync/atomic"
+	"testing"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -191,7 +192,7 @@ func (s *MmctlUnitTestSuite) TestHealthCheckCmd() {
 		s.Require().NoError(err)
 
 		output := s.printedHealthFindings()
-		s.True(strings.HasPrefix(output, "Last evaluated: "), output)
+		s.True(strings.HasPrefix(output, "Last checked: "), output)
 		s.True(strings.HasSuffix(output, "\n\nNo open findings."), output)
 	})
 
@@ -242,7 +243,7 @@ func (s *MmctlUnitTestSuite) TestHealthRun() {
 		s.Require().NoError(err)
 
 		output := s.printedHealthFindings()
-		s.True(strings.HasPrefix(output, "Last evaluated: "), output)
+		s.True(strings.HasPrefix(output, "Last checked: "), output)
 		s.Contains(output, "Push notification server is not HTTPS")
 	})
 
@@ -347,7 +348,7 @@ func (s *MmctlUnitTestSuite) TestHealthRun() {
 
 func (s *MmctlUnitTestSuite) TestHealthPrintFindings() {
 	lastSeen := time.Date(2026, time.September, 24, 14, 2, 0, 0, time.Local)
-	evaluated := "Last evaluated: " + lastSeen.Format("2006-01-02 15:04 MST") + " (38 minutes ago)"
+	evaluated := "Last checked: " + lastSeen.Format("2006-01-02 15:04 MST") + " (38 minutes ago)"
 	opts := report.Options{GeneratedAt: lastSeen.Add(38 * time.Minute)}
 
 	s.Run("plain output", func() {
@@ -363,11 +364,11 @@ Critical
       The push server is http://push.example.com, so notifications are sent unencrypted.
       → Set Push Notification Server to an https:// URL.
 
-Could not evaluate
+Couldn't run
   Site URL is not HTTPS (Warning)
       Config section unavailable.
 
-1 critical, 1 could not be evaluated`, s.printedHealthFindings())
+1 critical, 1 couldn't run`, s.printedHealthFindings())
 	})
 
 	s.Run("plain output has no code, state or fingerprint", func() {
@@ -432,7 +433,7 @@ Muted
   Firing (Warning)
       Still a problem.
       → Fix it.
-  Unknown (Warning, Could not evaluate)
+  Unknown (Warning, Couldn't run)
       Was a problem.
 
 No open findings.`, s.printedHealthFindings())
@@ -470,7 +471,7 @@ No open findings.`, s.printedHealthFindings())
 
 		s.Require().NoError(printHealthFindings(&model.HealthFindingList{Findings: []*model.HealthFinding{}}, false, opts))
 
-		s.Equal("Last evaluated: Not evaluated yet\n\nThe first health check runs within an hour of enabling the feature.", s.printedHealthFindings())
+		s.Equal("Last checked: Not checked yet\n\nNo health check has run yet.", s.printedHealthFindings())
 	})
 
 	s.Run("evaluation time comes from the server, not the shown findings", func() {
@@ -489,7 +490,7 @@ No open findings.`, s.printedHealthFindings())
 
 		s.Require().NoError(printHealthFindings(healthTestList(lastSeen), false, report.Options{GeneratedAt: lastSeen.Add(2*time.Hour + time.Minute)}))
 
-		s.True(strings.HasPrefix(s.printedHealthFindings(), "Last evaluated: "+lastSeen.Format("2006-01-02 15:04 MST")+" (121 minutes ago). Evaluation appears to have stopped.\n"))
+		s.True(strings.HasPrefix(s.printedHealthFindings(), "Last checked: "+lastSeen.Format("2006-01-02 15:04 MST")+" (121 minutes ago). Checks appear to have stopped running.\n"))
 	})
 
 	s.Run("evaluation two hours old is not reported as stopped", func() {
@@ -498,7 +499,7 @@ No open findings.`, s.printedHealthFindings())
 
 		s.Require().NoError(printHealthFindings(healthTestList(lastSeen), false, report.Options{GeneratedAt: lastSeen.Add(2 * time.Hour)}))
 
-		s.NotContains(s.printedHealthFindings(), "Evaluation appears to have stopped")
+		s.NotContains(s.printedHealthFindings(), "Checks appear to have stopped running")
 	})
 
 	s.Run("json output when never evaluated has an empty list", func() {
@@ -565,6 +566,8 @@ func healthTestPacketConfig() string {
 	cfg.SetDefaults()
 	cfg.ServiceSettings.SiteURL = model.NewPointer("https://chat.example.com")
 	cfg.GuestAccountsSettings.Enable = model.NewPointer(true)
+	cfg.EmailSettings.SMTPServer = model.NewPointer("smtp.example.com")
+	cfg.EmailSettings.SMTPPort = model.NewPointer("587")
 	cfg.EmailSettings.SendPushNotifications = model.NewPointer(true)
 	cfg.EmailSettings.PushNotificationServer = model.NewPointer("http://push.example.com")
 	cfg.EmailSettings.PushNotificationContents = model.NewPointer(model.IdLoadedNotification)
@@ -614,7 +617,7 @@ func healthTestRelease(tag string) http.HandlerFunc {
 
 // serveLatestRelease points the --packet latest release fetch at handler until the test ends,
 // and counts the requests that reach it.
-func (s *MmctlUnitTestSuite) serveLatestRelease(handler http.HandlerFunc) *atomic.Int32 {
+func serveLatestRelease(t testing.TB, handler http.HandlerFunc) *atomic.Int32 {
 	var requests atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		requests.Add(1)
@@ -622,7 +625,7 @@ func (s *MmctlUnitTestSuite) serveLatestRelease(handler http.HandlerFunc) *atomi
 	}))
 	originalURL := healthLatestVersionURL
 	healthLatestVersionURL = server.URL
-	s.T().Cleanup(func() {
+	t.Cleanup(func() {
 		healthLatestVersionURL = originalURL
 		server.Close()
 	})
@@ -660,7 +663,7 @@ func healthTestFinding(findings []*model.HealthFinding, code string) *model.Heal
 }
 
 func (s *MmctlUnitTestSuite) TestHealthCheckPacket() {
-	s.serveLatestRelease(healthTestRelease("v12.4.0"))
+	serveLatestRelease(s.T(), healthTestRelease("v12.4.0"))
 	packetPath := s.writeHealthTestPacket(healthTestPacketFiles())
 	evaluatedAt := time.UnixMilli(healthTestPacketGeneratedAt).Format("2006-01-02 15:04 MST")
 	packetWithFilestoreDisk := func(totalMB, availableMB uint64) string {
@@ -711,7 +714,7 @@ Critical
       Running Mattermost 11.0.4. Support for this release line ended on 2026-01-15. No security patches ship for this release line. Upgrade to the latest release.
       → Plan a staged upgrade to a supported Extended Support Release or the latest release. Supported versions are listed at https://docs.mattermost.com/product-overview/mattermost-server-releases.html.
 
-Could not evaluate
+Couldn't run
   GOMAXPROCS exceeds the container CPU limit on mm.example.com (Warning)
       Server diagnostics unavailable.
   Host memory is running low on mm.example.com (Warning)
@@ -719,7 +722,7 @@ Could not evaluate
   Host load is high on mm.example.com (Info)
       Server diagnostics unavailable.
 
-2 critical, 3 could not be evaluated`, s.printedHealthFindings())
+2 critical, 3 couldn't run`, s.printedHealthFindings())
 	})
 
 	s.Run("plain output localizes a full filestore disk finding", func() {
@@ -755,7 +758,7 @@ Could not evaluate
 
 		err := healthCheckPacketCmdF(s.healthPacketTestCommand(packetPath, false, false), []string{})
 		s.Require().NoError(err)
-		s.NotContains(s.printedHealthFindings(), "Evaluation appears to have stopped")
+		s.NotContains(s.printedHealthFindings(), "Checks appear to have stopped running")
 	})
 
 	s.Run("--include-resolved finds nothing resolved in a single evaluation", func() {
@@ -815,7 +818,7 @@ Could not evaluate
 	supportedPacket := s.writeHealthTestPacket(supportedFiles)
 
 	s.Run("fetches the latest release the packet doesn't record", func() {
-		requests := s.serveLatestRelease(healthTestRelease("v" + latest))
+		requests := serveLatestRelease(s.T(), healthTestRelease("v"+latest))
 
 		findings := s.runHealthPacketJSON(supportedPacket)
 
@@ -837,7 +840,7 @@ Could not evaluate
 	}
 
 	s.Run("a failed fetch leaves version-behind findings unknown", func() {
-		s.serveLatestRelease(func(w http.ResponseWriter, _ *http.Request) {
+		serveLatestRelease(s.T(), func(w http.ResponseWriter, _ *http.Request) {
 			w.WriteHeader(http.StatusBadGateway)
 		})
 
@@ -848,7 +851,7 @@ Could not evaluate
 	})
 
 	s.Run("a timed out fetch leaves version-behind findings unknown", func() {
-		s.serveLatestRelease(func(_ http.ResponseWriter, r *http.Request) {
+		serveLatestRelease(s.T(), func(_ http.ResponseWriter, r *http.Request) {
 			select {
 			case <-r.Context().Done():
 			case <-time.After(5 * time.Second):
@@ -867,7 +870,7 @@ Could not evaluate
 	})
 
 	s.Run("an interrupted command stops the fetch", func() {
-		requests := s.serveLatestRelease(healthTestRelease("v" + latest))
+		requests := serveLatestRelease(s.T(), healthTestRelease("v"+latest))
 		printer.Clean()
 		printer.SetFormat(printer.FormatJSON)
 		cmd := s.healthPacketTestCommand(supportedPacket, false, false)
@@ -883,7 +886,7 @@ Could not evaluate
 	})
 
 	s.Run("a latest release the snapshot already records is not fetched", func() {
-		requests := s.serveLatestRelease(healthTestRelease("v99.0.0"))
+		requests := serveLatestRelease(s.T(), healthTestRelease("v99.0.0"))
 		snapshot := &healthcheck.Snapshot{}
 		snapshot.Version.Latest = "12.1.0"
 
@@ -1036,7 +1039,7 @@ func (s *MmctlUnitTestSuite) healthTestCommand(command *cobra.Command, flags ...
 }
 
 func (s *MmctlUnitTestSuite) TestHealthExport() {
-	s.serveLatestRelease(healthTestRelease("v12.4.0"))
+	serveLatestRelease(s.T(), healthTestRelease("v12.4.0"))
 	lastSeen := time.Now().Add(-5 * time.Minute)
 	exportList := func() *model.HealthFindingList {
 		list := healthTestList(lastSeen)

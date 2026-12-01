@@ -124,6 +124,9 @@ type Finding struct {
 	Message string
 	// Unknown is set when the check could not run.
 	Unknown bool
+	// NodeLeft says the finding's server is no longer part of the deployment and when it was last
+	// seen; it is empty otherwise. The finding is then resolved without its problem being fixed.
+	NodeLeft string
 	// Remediation is empty when the check could not run, as the problem is not currently detected.
 	Remediation string
 	DocsURL     string
@@ -189,7 +192,7 @@ func Build(list *model.HealthFindingList, opts Options) *Report {
 	bySection := map[SectionKind][]Finding{}
 	for _, finding := range findings {
 		kind := sectionOf(finding)
-		bySection[kind] = append(bySection[kind], newFinding(finding, T, opts.SiteURL))
+		bySection[kind] = append(bySection[kind], newFinding(finding, T, formatTime, opts.SiteURL))
 	}
 	for _, kind := range sectionOrder {
 		if len(bySection[kind]) > 0 {
@@ -244,7 +247,7 @@ func sectionOf(finding *model.HealthFinding) SectionKind {
 	}
 }
 
-func newFinding(finding *model.HealthFinding, T i18n.TranslateFunc, siteURL string) Finding {
+func newFinding(finding *model.HealthFinding, T i18n.TranslateFunc, formatTime func(time.Time) string, siteURL string) Finding {
 	title := finding.Title
 	if finding.Scope != "" {
 		title = T("health.report.finding.title_on_node", map[string]any{"Title": finding.Title, "Node": finding.Scope})
@@ -253,6 +256,11 @@ func newFinding(finding *model.HealthFinding, T i18n.TranslateFunc, siteURL stri
 	details := make([]Field, 0, len(finding.Details))
 	for _, key := range slices.Sorted(maps.Keys(finding.Details)) {
 		details = append(details, Field{Label: key, Value: finding.Details[key]})
+	}
+
+	var nodeLeft string
+	if finding.IsNodeLeft() {
+		nodeLeft = T("health.report.finding.node_left", map[string]any{"LastSeen": formatTime(time.UnixMilli(finding.LastSeenAt))})
 	}
 
 	unknown := finding.State == string(healthcheck.StateUnknown)
@@ -267,6 +275,7 @@ func newFinding(finding *model.HealthFinding, T i18n.TranslateFunc, siteURL stri
 		Severity:    severityLabel(finding.Severity, T),
 		Title:       title,
 		Message:     finding.Message,
+		NodeLeft:    nodeLeft,
 		Unknown:     unknown,
 		Remediation: remediation,
 		DocsURL:     finding.DocsURL,
