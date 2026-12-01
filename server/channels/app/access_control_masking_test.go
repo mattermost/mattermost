@@ -806,6 +806,133 @@ func TestClearEvaluationTreeLiterals(t *testing.T) {
 	})
 }
 
+func hcSimDecision(tag string) model.PolicySimulationActionDecision {
+	return model.PolicySimulationActionDecision{
+		Decision: true,
+		Blame: []model.PolicySimulationBlame{{
+			Source:     "this_rule",
+			PolicyID:   "pol-" + tag,
+			Expression: `user.attributes.x == "` + tag + `"`,
+			EvaluationTree: &model.PolicySimulationEvaluationNode{
+				Kind:          model.PolicySimulationEvaluationKindCompare,
+				Expression:    `user.attributes.x == "` + tag + `"`,
+				ExpectedValue: tag,
+			},
+			MergedRules: []model.PolicySimulationMergedRule{
+				{
+					Name:       "r1",
+					Expression: `user.attributes.y == "` + tag + `"`,
+					EvaluationTree: &model.PolicySimulationEvaluationNode{
+						Kind:          model.PolicySimulationEvaluationKindCompare,
+						Expression:    `user.attributes.y == "` + tag + `"`,
+						ExpectedValue: tag,
+					},
+				},
+				{Name: "r2", Expression: `user.attributes.z == "` + tag + `"`},
+			},
+		}},
+	}
+}
+
+func hcAssertDecisionCleared(t *testing.T, dec model.PolicySimulationActionDecision, tag string) {
+	t.Helper()
+	require.Len(t, dec.Blame, 1)
+	b := dec.Blame[0]
+	assert.True(t, dec.Decision, "decision verdict must be preserved")
+	assert.Equal(t, "", b.Expression)
+	assert.Equal(t, "pol-"+tag, b.PolicyID, "non-literal fields must be preserved")
+	require.NotNil(t, b.EvaluationTree)
+	assert.Equal(t, "", b.EvaluationTree.Expression)
+	assert.Equal(t, maskedTokenValue, b.EvaluationTree.ExpectedValue)
+	require.Len(t, b.MergedRules, 2)
+	assert.Equal(t, "r1", b.MergedRules[0].Name)
+	assert.Equal(t, "", b.MergedRules[0].Expression)
+	require.NotNil(t, b.MergedRules[0].EvaluationTree)
+	assert.Equal(t, "", b.MergedRules[0].EvaluationTree.Expression)
+	assert.Equal(t, maskedTokenValue, b.MergedRules[0].EvaluationTree.ExpectedValue)
+	assert.Equal(t, "r2", b.MergedRules[1].Name)
+	assert.Equal(t, "", b.MergedRules[1].Expression)
+	assert.Nil(t, b.MergedRules[1].EvaluationTree)
+}
+
+func TestHC_ClearAllSimulationLiteralsNilResponse(t *testing.T) {
+	clearAllSimulationLiterals(nil) // must not panic
+}
+
+func TestHC_ClearAllSimulationLiteralsEmptyResponse(t *testing.T) {
+	resp := &model.PolicySimulationResponse{Total: 3}
+	clearAllSimulationLiterals(resp)
+	assert.Empty(t, resp.Results)
+	assert.Equal(t, int64(3), resp.Total)
+
+	// Result without decisions or sessions is left alone.
+	resp = &model.PolicySimulationResponse{Results: []model.PolicySimulationUserResult{{
+		User: &model.User{Id: "u1"},
+	}}}
+	clearAllSimulationLiterals(resp)
+	assert.Nil(t, resp.Results[0].Decisions)
+	assert.Nil(t, resp.Results[0].Sessions)
+	assert.Equal(t, "u1", resp.Results[0].User.Id)
+}
+
+func TestHC_ClearAllSimulationLiteralsClearsUserAndSessionDecisions(t *testing.T) {
+	resp := &model.PolicySimulationResponse{
+		Total: 2,
+		Results: []model.PolicySimulationUserResult{
+			{
+				User: &model.User{Id: "u1"},
+				Decisions: map[string]model.PolicySimulationActionDecision{
+					"join": hcSimDecision("a"),
+					"view": hcSimDecision("b"),
+				},
+				Sessions: []model.PolicySimulationSession{
+					{ID: "s1", Decisions: map[string]model.PolicySimulationActionDecision{"join": hcSimDecision("c")}},
+					{ID: "s2", Decisions: map[string]model.PolicySimulationActionDecision{
+						"join": hcSimDecision("d"),
+						"view": hcSimDecision("e"),
+					}},
+				},
+			},
+			{
+				User:      &model.User{Id: "u2"},
+				Decisions: map[string]model.PolicySimulationActionDecision{"join": hcSimDecision("f")},
+			},
+			{
+				User: &model.User{Id: "u3"},
+				Sessions: []model.PolicySimulationSession{
+					{ID: "s3", Decisions: map[string]model.PolicySimulationActionDecision{"join": hcSimDecision("g")}},
+				},
+			},
+		},
+	}
+
+	clearAllSimulationLiterals(resp)
+
+	assert.Equal(t, int64(2), resp.Total)
+	require.Len(t, resp.Results, 3)
+
+	r0 := resp.Results[0]
+	require.Len(t, r0.Decisions, 2)
+	hcAssertDecisionCleared(t, r0.Decisions["join"], "a")
+	hcAssertDecisionCleared(t, r0.Decisions["view"], "b")
+	require.Len(t, r0.Sessions, 2)
+	assert.Equal(t, "s1", r0.Sessions[0].ID)
+	require.Len(t, r0.Sessions[0].Decisions, 1)
+	hcAssertDecisionCleared(t, r0.Sessions[0].Decisions["join"], "c")
+	assert.Equal(t, "s2", r0.Sessions[1].ID)
+	require.Len(t, r0.Sessions[1].Decisions, 2)
+	hcAssertDecisionCleared(t, r0.Sessions[1].Decisions["join"], "d")
+	hcAssertDecisionCleared(t, r0.Sessions[1].Decisions["view"], "e")
+
+	require.Len(t, resp.Results[1].Decisions, 1)
+	hcAssertDecisionCleared(t, resp.Results[1].Decisions["join"], "f")
+	assert.Nil(t, resp.Results[1].Sessions)
+
+	assert.Nil(t, resp.Results[2].Decisions)
+	require.Len(t, resp.Results[2].Sessions, 1)
+	hcAssertDecisionCleared(t, resp.Results[2].Sessions[0].Decisions["join"], "g")
+}
+
 // TestMaskSimulationPolicyLiteralsForCaller_FlagOff and
 // _GuardClauses pin the entry-point branches that short-circuit
 // without touching the response. Together they prove the function
