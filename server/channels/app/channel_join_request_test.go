@@ -9,9 +9,11 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	eMocks "github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 )
 
 // withDiscoverableChannelsFlag toggles the FeatureFlag for the duration of a
@@ -432,6 +434,77 @@ func TestFilterDiscoverableChannelsByPolicy_GuestHidden(t *testing.T) {
 	out, appErr := th.App.FilterDiscoverableChannelsByPolicy(th.Context, []*model.Channel{channel}, guest.Id)
 	require.Nil(t, appErr)
 	assert.Empty(t, out, "guests must never see discoverable + policy-enforced channels")
+}
+
+func hcWithMockACS(t *testing.T, th *TestHelper) *eMocks.AccessControlServiceInterface {
+	t.Helper()
+	mockACS := &eMocks.AccessControlServiceInterface{}
+	original := th.App.Srv().ch.AccessControl
+	th.App.Srv().ch.AccessControl = mockACS
+	t.Cleanup(func() { th.App.Srv().ch.AccessControl = original })
+	return mockACS
+}
+
+func TestHC_EvaluateChannelMembership_NoServiceDenies(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	require.Nil(t, th.App.Srv().Channels().AccessControl)
+
+	ok, appErr := th.App.evaluateChannelMembership(th.Context, th.BasicUser2, th.BasicChannel)
+	require.Nil(t, appErr)
+	assert.False(t, ok)
+}
+
+func TestHC_EvaluateChannelMembership_AllowAndDenyPassDecisionThrough(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	mockACS := hcWithMockACS(t, th)
+
+	matcher := mock.MatchedBy(func(r model.AccessRequest) bool {
+		return r.Subject.ID == th.BasicUser2.Id &&
+			r.Resource.Type == model.AccessControlPolicyTypeChannel &&
+			r.Resource.ID == th.BasicChannel.Id &&
+			r.Action == "membership"
+	})
+	mockACS.On("AccessEvaluation", mock.Anything, matcher).Return(model.AccessDecision{Decision: true}, nil).Once()
+
+	ok, appErr := th.App.evaluateChannelMembership(th.Context, th.BasicUser2, th.BasicChannel)
+	require.Nil(t, appErr)
+	assert.True(t, ok)
+
+	mockACS.On("AccessEvaluation", mock.Anything, matcher).Return(model.AccessDecision{Decision: false}, nil).Once()
+	ok, appErr = th.App.evaluateChannelMembership(th.Context, th.BasicUser2, th.BasicChannel)
+	require.Nil(t, appErr)
+	assert.False(t, ok)
+
+	mockACS.AssertNumberOfCalls(t, "AccessEvaluation", 2)
+}
+
+func TestHC_EvaluateChannelMembership_PDPErrorReturned(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	mockACS := hcWithMockACS(t, th)
+
+	pdpErr := model.NewAppError("pdp", "test.pdp.error", nil, "", http.StatusInternalServerError)
+	// Decision true alongside an error must still be reported as denied.
+	mockACS.On("AccessEvaluation", mock.Anything, mock.Anything).Return(model.AccessDecision{Decision: true}, pdpErr).Once()
+
+	ok, appErr := th.App.evaluateChannelMembership(th.Context, th.BasicUser2, th.BasicChannel)
+	require.NotNil(t, appErr)
+	assert.Equal(t, "test.pdp.error", appErr.Id)
+	assert.False(t, ok)
+}
+
+func TestHC_EvaluateChannelMembership_SubjectBuildErrorSkipsPDP(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	mockACS := hcWithMockACS(t, th)
+
+	ghost := &model.User{Id: model.NewId(), Roles: model.SystemUserRoleId}
+	ok, appErr := th.App.evaluateChannelMembership(th.Context, ghost, th.BasicChannel)
+	require.NotNil(t, appErr)
+	assert.False(t, ok)
+	mockACS.AssertNotCalled(t, "AccessEvaluation", mock.Anything, mock.Anything)
 }
 
 // markDiscoverableInMemory is a no-DB helper for visibility filter tests that
