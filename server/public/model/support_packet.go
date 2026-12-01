@@ -253,10 +253,10 @@ type SupportPacketJobTypeSummary struct {
 	LastRunID       string // job_id in the server logs
 	LastRunStatus   string
 	LastRunCreateAt int64
-	// LastRunError is truncated to 2000 runes; the full error may be in the server logs under LastRunID.
+	// LastRunError may be truncated; the full error may be in the server logs under LastRunID.
 	LastRunError  string
 	LastSuccessAt int64 // CreateAt of the newest success or warning; 0 = never
-	// RunsCreated counts runs of this type created in the 30 days before the packet was
+	// RunsCreated counts runs of this type created within the summary window before the packet was
 	// generated, whatever their status (pending, in_progress and canceled included).
 	RunsCreated int64
 	// RunsFailed counts those of RunsCreated that ended with status error.
