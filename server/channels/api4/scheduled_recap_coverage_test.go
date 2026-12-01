@@ -198,3 +198,99 @@ func TestHC_ScheduledRecapValidationAndDisabled(t *testing.T) {
 	defer resp2.Body.Close()
 	assert.Equal(t, http.StatusNotImplemented, resp2.StatusCode)
 }
+
+func hcCreateBody(th *TestHelper, mutate func(m map[string]any)) string {
+	m := map[string]any{
+		"title":        "Created Recap",
+		"days_of_week": 127,
+		"time_of_day":  "09:00",
+		"timezone":     "America/New_York",
+		"time_period":  "last_24h",
+		"channel_mode": "specific",
+		"channel_ids":  []string{th.BasicChannel.Id},
+		"agent_id":     "test-agent",
+		"is_recurring": true,
+	}
+	if mutate != nil {
+		mutate(m)
+	}
+	b, _ := json.Marshal(m)
+	return string(b)
+}
+
+func TestHC_CreateScheduledRecapSuccess(t *testing.T) {
+	th := setupHCRecapTH(t)
+	ctx := context.Background()
+
+	body := hcCreateBody(th, func(m map[string]any) {
+		m["enabled"] = false
+		m["user_id"] = th.SystemAdminUser.Id
+	})
+	resp, err := th.Client.DoAPIPost(ctx, "/scheduled_recaps", body)
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	require.Equal(t, http.StatusCreated, resp.StatusCode)
+
+	var got model.ScheduledRecap
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&got))
+	assert.NotEmpty(t, got.Id)
+	assert.Equal(t, "Created Recap", got.Title)
+	assert.Equal(t, "test-agent", got.AgentId)
+	assert.Equal(t, th.BasicUser.Id, got.UserId)
+	assert.True(t, got.Enabled)
+	assert.Greater(t, got.NextRunAt, model.GetMillis())
+
+	stored, err := th.App.Srv().Store().ScheduledRecap().Get(got.Id)
+	require.NoError(t, err)
+	assert.Equal(t, th.BasicUser.Id, stored.UserId)
+	assert.True(t, stored.Enabled)
+	assert.Equal(t, "Created Recap", stored.Title)
+}
+
+func TestHC_CreateScheduledRecapInvalidBody(t *testing.T) {
+	th := setupHCRecapTH(t)
+	resp, err := th.Client.DoAPIPost(context.Background(), "/scheduled_recaps", `{not json`)
+	require.Error(t, err)
+	defer resp.Body.Close()
+	assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
+}
+
+func TestHC_CreateScheduledRecapMissingRequiredFields(t *testing.T) {
+	th := setupHCRecapTH(t)
+	ctx := context.Background()
+
+	for _, field := range []string{"title", "days_of_week", "time_of_day", "timezone", "time_period", "channel_mode", "agent_id"} {
+		t.Run(field, func(t *testing.T) {
+			body := hcCreateBody(th, func(m map[string]any) { delete(m, field) })
+			resp, err := th.Client.DoAPIPost(ctx, "/scheduled_recaps", body)
+			require.Error(t, err)
+			defer resp.Body.Close()
+			assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
+			assert.Contains(t, err.Error(), field)
+		})
+	}
+
+	list, err := th.App.Srv().Store().ScheduledRecap().GetForUser(th.BasicUser.Id, 0, 100)
+	require.NoError(t, err)
+	assert.Empty(t, list)
+}
+
+func TestHC_CreateScheduledRecapDisabledFeature(t *testing.T) {
+	th := setupHCRecapTH(t)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.AIRecapSettings.Enable = model.NewPointer(false)
+	})
+	resp, err := th.Client.DoAPIPost(context.Background(), "/scheduled_recaps", hcCreateBody(th, nil))
+	require.Error(t, err)
+	defer resp.Body.Close()
+	assert.Equal(t, http.StatusNotImplemented, resp.StatusCode)
+}
+
+func TestHC_CreateScheduledRecapAppErrorPropagates(t *testing.T) {
+	th := setupHCRecapTH(t)
+	body := hcCreateBody(th, func(m map[string]any) { m["time_of_day"] = "99:99" })
+	resp, err := th.Client.DoAPIPost(context.Background(), "/scheduled_recaps", body)
+	require.Error(t, err)
+	defer resp.Body.Close()
+	assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
+}
