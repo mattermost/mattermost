@@ -248,6 +248,70 @@ func TestGetMyChannelJoinRequests(t *testing.T) {
 	assert.Len(t, list.Requests, 2)
 }
 
+func TestHC_GetMyChannelJoinRequest_ReturnsOwnPending(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	withDiscoverableChannelsFlag(t, th, true)
+
+	channelA := markDiscoverable(t, th, th.CreatePrivateChannel(t, th.BasicTeam))
+	channelB := markDiscoverable(t, th, th.CreatePrivateChannel(t, th.BasicTeam))
+
+	other := th.CreateUser(t)
+	th.LinkUserToTeam(t, other, th.BasicTeam)
+	_, reqA, appErr := th.App.RequestJoinChannel(th.Context, other.Id, channelA.Id, "msg a")
+	require.Nil(t, appErr)
+	require.NotNil(t, reqA)
+
+	got, appErr := th.App.GetMyChannelJoinRequest(th.Context, other.Id, channelA.Id)
+	require.Nil(t, appErr)
+	require.NotNil(t, got)
+	assert.Equal(t, reqA.Id, got.Id)
+	assert.Equal(t, other.Id, got.UserId)
+	assert.Equal(t, channelA.Id, got.ChannelId)
+	assert.Equal(t, model.ChannelJoinRequestStatusPending, got.Status)
+	assert.Equal(t, "msg a", got.Message)
+
+	// Different channel with no request: nil, nil.
+	got, appErr = th.App.GetMyChannelJoinRequest(th.Context, other.Id, channelB.Id)
+	require.Nil(t, appErr)
+	assert.Nil(t, got)
+
+	// Different user on the same channel: nil, nil.
+	stranger := th.CreateUser(t)
+	got, appErr = th.App.GetMyChannelJoinRequest(th.Context, stranger.Id, channelA.Id)
+	require.Nil(t, appErr)
+	assert.Nil(t, got)
+
+	// Unknown ids: nil, nil.
+	got, appErr = th.App.GetMyChannelJoinRequest(th.Context, model.NewId(), model.NewId())
+	require.Nil(t, appErr)
+	assert.Nil(t, got)
+}
+
+func TestHC_GetMyChannelJoinRequest_NilAfterWithdraw(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	withDiscoverableChannelsFlag(t, th, true)
+
+	channel := markDiscoverable(t, th, th.CreatePrivateChannel(t, th.BasicTeam))
+	other := th.CreateUser(t)
+	th.LinkUserToTeam(t, other, th.BasicTeam)
+	_, req, appErr := th.App.RequestJoinChannel(th.Context, other.Id, channel.Id, "")
+	require.Nil(t, appErr)
+	require.NotNil(t, req)
+
+	got, appErr := th.App.GetMyChannelJoinRequest(th.Context, other.Id, channel.Id)
+	require.Nil(t, appErr)
+	require.NotNil(t, got)
+
+	_, appErr = th.App.WithdrawChannelJoinRequest(th.Context, req.Id, other.Id)
+	require.Nil(t, appErr)
+
+	got, appErr = th.App.GetMyChannelJoinRequest(th.Context, other.Id, channel.Id)
+	require.Nil(t, appErr)
+	assert.Nil(t, got, "withdrawn request is no longer pending")
+}
+
 func TestCountPendingChannelJoinRequests(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
