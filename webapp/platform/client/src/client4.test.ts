@@ -913,6 +913,59 @@ describe('parseAndMergeNestedHeaders', () => {
     });
 });
 
+describe('Client4 createUserAccessToken', () => {
+    const makeClient = () => {
+        const client = new Client4();
+        client.setUrl('http://mattermost.example.com');
+        return client;
+    };
+
+    test('POSTs description only to the user tokens route when expiresAt is omitted', async () => {
+        const client = makeClient();
+        const token = {id: 't1', token: 'abc', user_id: 'user1', description: 'my token', is_active: true};
+        const spy = jest.spyOn(client, 'doFetch').mockResolvedValue(token as any);
+
+        const result = await client.createUserAccessToken('user1', 'my token');
+
+        expect(result).toBe(token);
+        expect(spy).toHaveBeenCalledTimes(1);
+        const [url, options] = spy.mock.calls[0] as [string, any];
+        expect(url).toBe('http://mattermost.example.com/api/v4/users/user1/tokens');
+        expect(options.method).toBe('post');
+        expect(JSON.parse(options.body)).toEqual({description: 'my token'});
+        expect('expires_at' in JSON.parse(options.body)).toBe(false);
+    });
+
+    test('includes expires_at when provided', async () => {
+        const client = makeClient();
+        const spy = jest.spyOn(client, 'doFetch').mockResolvedValue({} as any);
+
+        await client.createUserAccessToken('user2', 'desc', 1234567890);
+
+        const [url, options] = spy.mock.calls[0] as [string, any];
+        expect(url).toBe('http://mattermost.example.com/api/v4/users/user2/tokens');
+        expect(options.method).toBe('post');
+        expect(JSON.parse(options.body)).toEqual({description: 'desc', expires_at: 1234567890});
+    });
+
+    test('includes expires_at of 0 (falsy but defined)', async () => {
+        const client = makeClient();
+        const spy = jest.spyOn(client, 'doFetch').mockResolvedValue({} as any);
+
+        await client.createUserAccessToken('user3', 'desc', 0);
+
+        const [, options] = spy.mock.calls[0] as [string, any];
+        expect(JSON.parse(options.body)).toEqual({description: 'desc', expires_at: 0});
+    });
+
+    test('propagates errors from the request', async () => {
+        const client = makeClient();
+        jest.spyOn(client, 'doFetch').mockRejectedValue(new Error('forbidden'));
+
+        await expect(client.createUserAccessToken('user1', 'd')).rejects.toThrow('forbidden');
+    });
+});
+
 describe('ClientError', () => {
     test('standard fields should be enumerable', () => {
         const error = new ClientError('https://example.com', {
