@@ -20,6 +20,11 @@ import (
 	"github.com/mattermost/mattermost/server/v8/platform/services/cache"
 )
 
+const (
+	SessionAttributeAuditActionObserved = "observed"
+	SessionAttributeAuditActionChanged  = "changed"
+)
+
 func (a *App) sessionAttributesEnabled() bool {
 	if !a.Config().FeatureFlags.SessionAttributes {
 		return false
@@ -226,9 +231,27 @@ func (a *App) ProcessSessionAttributesRequest(rctx request.CTX, r *http.Request)
 	// Skip values that are unchanged and younger than half their TTL; the rest of
 	// the TTL plus the grace period covers a lost cluster broadcast.
 	now := model.GetMillis()
+	auditEnabled := a.accessControlAuditLoggingEnabled()
+	var priorState, resultState map[string]any
 	for name, value := range attrsToMerge {
-		if cached[name] == value && now-timestamps[name] < int64(fieldsByName[name].Attrs.TTLSeconds)*500 {
-			delete(attrsToMerge, name)
+		prev, existed := cached[name]
+		if existed && prev == value {
+			if now-timestamps[name] < int64(fieldsByName[name].Attrs.TTLSeconds)*500 {
+				delete(attrsToMerge, name)
+			}
+			continue
+		}
+		if auditEnabled {
+			if resultState == nil {
+				resultState = make(map[string]any)
+			}
+			resultState[name] = value
+			if existed {
+				if priorState == nil {
+					priorState = make(map[string]any)
+				}
+				priorState[name] = prev
+			}
 		}
 	}
 
@@ -238,6 +261,39 @@ func (a *App) ProcessSessionAttributesRequest(rctx request.CTX, r *http.Request)
 			rctx.Logger().Warn("Failed to refresh session attributes", mlog.Err(err))
 		} else {
 			a.broadcastSessionAttributes(rctx, rctx.Session().Id, attrsToMerge, refreshAt)
+			if len(resultState) > 0 {
+				action := SessionAttributeAuditActionObserved
+				if len(priorState) > 0 {
+					action = SessionAttributeAuditActionChanged
+				}
+				if priorState == nil {
+					priorState = map[string]any{}
+				}
+				rec := &model.AuditRecord{
+					EventName: model.AuditEventSessionAttributesChange,
+					Status:    model.AuditStatusSuccess,
+					Actor: model.AuditEventActor{
+						UserId:        rctx.Session().UserId,
+						SessionId:     rctx.Session().Id,
+						Client:        rctx.UserAgent(),
+						IpAddress:     rctx.IPAddress(),
+						XForwardedFor: rctx.XForwardedFor(),
+					},
+					Meta: map[string]any{
+						model.AuditKeyAPIPath:   rctx.Path(),
+						model.AuditKeyClusterID: a.GetClusterId(),
+						"group":                 model.SessionAttributesPropertyGroupName,
+						"action":                action,
+					},
+					EventData: model.AuditEventData{
+						Parameters:  map[string]any{},
+						PriorState:  priorState,
+						ResultState: resultState,
+						ObjectType:  model.PropertyFieldObjectTypeSession,
+					},
+				}
+				a.LogAuditRecWithLevel(rctx, rec, LevelContent, nil)
+			}
 		}
 	}
 }
