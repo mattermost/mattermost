@@ -267,6 +267,75 @@ describe('Actions.AccessControl', () => {
         });
     });
 
+    describe('createAccessControlPolicy', () => {
+        const policy = {id: 'policy1', name: 'Policy 1', type: 'parent'} as AccessControlPolicy;
+
+        it('puts the policy, stores it in state, and returns the server data', async () => {
+            let body: any;
+            nock(Client4.getBaseRoute()).
+                put('/access_control_policies', (b) => {
+                    body = b;
+                    return true;
+                }).
+                reply(200, {...policy, active: true});
+
+            const result: any = await store.dispatch(AccessControlActions.createAccessControlPolicy(policy));
+
+            expect(body).toEqual(policy);
+            expect(result.error).toBeUndefined();
+            expect(result.data).toEqual({...policy, active: true});
+            expect(store.getState().entities.admin.accessControlPolicies.policy1).toMatchObject({id: 'policy1', name: 'Policy 1', active: true});
+        });
+
+        it('dispatches exactly one success action carrying the data', async () => {
+            nock(Client4.getBaseRoute()).
+                put('/access_control_policies').
+                query(true).
+                reply(200, policy);
+
+            const dispatched: any[] = [];
+            const dispatch = (action: any) => {
+                dispatched.push(action);
+                return action;
+            };
+            const result: any = await AccessControlActions.createAccessControlPolicy(policy)(dispatch as any, store.getState, undefined);
+
+            expect(dispatched).toEqual([{type: AdminTypes.CREATE_ACCESS_CONTROL_POLICY_SUCCESS, data: policy}]);
+            expect(result).toEqual({data: policy});
+        });
+
+        it('passes team_id as a query param when teamId is given', async () => {
+            const scope = nock(Client4.getBaseRoute()).
+                put('/access_control_policies').
+                query({team_id: 'team1'}).
+                reply(200, policy);
+
+            const result: any = await store.dispatch(AccessControlActions.createAccessControlPolicy(policy, 'team1'));
+
+            expect(scope.isDone()).toBe(true);
+            expect(result.data).toEqual(policy);
+        });
+
+        it('returns the error, dispatches nothing and stores nothing on a server failure', async () => {
+            nock(Client4.getBaseRoute()).
+                put('/access_control_policies').
+                query(true).
+                reply(403, {message: 'forbidden'});
+
+            const dispatched: any[] = [];
+            const dispatch = (action: any) => {
+                dispatched.push(action);
+                return action;
+            };
+            const result: any = await AccessControlActions.createAccessControlPolicy(policy)(dispatch as any, store.getState, undefined);
+
+            expect(result.error).toBeDefined();
+            expect(result.data).toBeUndefined();
+            expect(dispatched).toEqual([]);
+            expect(store.getState().entities.admin.accessControlPolicies).toEqual({});
+        });
+    });
+
     describe('deleteAccessControlPolicy', () => {
         const policy = {id: 'policy1', name: 'Policy 1', type: 'team'} as AccessControlPolicy;
 
