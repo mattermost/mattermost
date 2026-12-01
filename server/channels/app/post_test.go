@@ -6466,6 +6466,80 @@ func TestFilterPostsByChannelPermissions(t *testing.T) {
 	})
 }
 
+func TestPublishPostRevealedEventToAuthorSanitizesAfterPreviewLookupFailure(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.PermissionPolicies = true
+	}).InitBasic(t)
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = true
+	})
+
+	mockACS := &eMocks.AccessControlServiceInterface{}
+	originalACS := th.App.Srv().ch.AccessControl
+	th.App.Srv().ch.AccessControl = mockACS
+	t.Cleanup(func() { th.App.Srv().ch.AccessControl = originalACS })
+	mockACS.On("AccessEvaluation", mock.Anything, mock.Anything).
+		Return(model.AccessDecision{Decision: false}, (*model.AppError)(nil))
+
+	privateChannel := th.CreatePrivateChannel(t, th.BasicTeam, func(channel *model.Channel) {
+		channel.CreatorId = th.BasicUser2.Id
+	})
+
+	fileID := model.NewId()
+	fileName := "secret-attachment-" + fileID + ".txt"
+	previewBody := "previewed-secret-" + model.NewId()
+
+	post := &model.Post{
+		Id:        model.NewId(),
+		UserId:    th.BasicUser.Id,
+		ChannelId: th.BasicChannel.Id,
+		Message:   "revealed body",
+		FileIds:   model.StringArray{fileID},
+		Metadata: &model.PostMetadata{
+			Files: []*model.FileInfo{{
+				Id:   fileID,
+				Name: fileName,
+			}},
+			Embeds: []*model.PostEmbed{{
+				Type: model.PostEmbedPermalink,
+				Data: &model.PreviewPost{
+					PostID: model.NewId(),
+					Post: &model.Post{
+						Id:        model.NewId(),
+						ChannelId: model.NewId(),
+						Message:   previewBody,
+					},
+				},
+			}},
+		},
+	}
+	post.AddProp(model.PostPropsChannelMentions, map[string]any{
+		privateChannel.Name: map[string]any{
+			"display_name": privateChannel.DisplayName,
+			"team_name":    th.BasicTeam.Name,
+		},
+	})
+
+	var published *model.WebSocketEvent
+	th.Server.Platform().SetPrePublishHook(func(message *model.WebSocketEvent) {
+		published = message
+	})
+
+	rctx := th.Context.WithSession(&model.Session{UserId: th.BasicUser.Id, Roles: th.BasicUser.Roles})
+	require.NoError(t, th.App.publishPostRevealedEventToAuthor(rctx, post, th.BasicUser2.Id, ""))
+	require.NotNil(t, published)
+
+	postJSON, ok := published.GetData()["post"].(string)
+	require.True(t, ok)
+	require.NotContains(t, postJSON, previewBody)
+	require.NotContains(t, postJSON, privateChannel.DisplayName)
+	require.NotContains(t, postJSON, privateChannel.Name)
+	require.NotContains(t, postJSON, fileName)
+	require.NotContains(t, postJSON, fileID)
+}
+
 func TestRevealPost(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 
