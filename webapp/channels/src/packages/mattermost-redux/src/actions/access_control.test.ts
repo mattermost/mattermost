@@ -669,6 +669,60 @@ describe('Actions.AccessControl', () => {
         });
     });
 
+    describe('createAccessControlTeamSyncJob', () => {
+        const route = '/jobs';
+
+        it('posts a team sync job with the job data and returns the created job as data', async () => {
+            let body: any;
+            nock(Client4.getBaseRoute()).
+                post(route, (b) => {
+                    body = b;
+                    return true;
+                }).
+                reply(201, {id: 'job1', type: 'access_control_team_sync'});
+
+            const result: any = await store.dispatch(AccessControlActions.createAccessControlTeamSyncJob({policy_id: 'policy1'}));
+
+            expect(body).toEqual({type: 'access_control_team_sync', data: {policy_id: 'policy1'}});
+            expect(result.error).toBeUndefined();
+            expect(result.data).toEqual({id: 'job1', type: 'access_control_team_sync'});
+        });
+
+        it('dispatches nothing on success', async () => {
+            nock(Client4.getBaseRoute()).
+                post(route).
+                reply(201, {id: 'job1'});
+
+            const dispatched: any[] = [];
+            const dispatch = (action: any) => {
+                dispatched.push(action);
+                return action;
+            };
+            const result: any = await AccessControlActions.createAccessControlTeamSyncJob({policy_id: 'policy1'})(dispatch as any, store.getState, undefined);
+
+            expect(dispatched).toEqual([]);
+            expect(result).toEqual({data: {id: 'job1'}});
+        });
+
+        it('returns the error and no data on a server failure', async () => {
+            nock(Client4.getBaseRoute()).
+                post(route).
+                reply(403, {message: 'forbidden'});
+
+            const dispatched: any[] = [];
+            const dispatch = (action: any) => {
+                dispatched.push(action);
+                return action;
+            };
+            const result: any = await AccessControlActions.createAccessControlTeamSyncJob({policy_id: 'policy1'})(dispatch as any, store.getState, undefined);
+
+            expect(result.error).toBeDefined();
+            expect(result.error.message).toBe('forbidden');
+            expect(result.data).toBeUndefined();
+            expect(dispatched).toEqual([]);
+        });
+    });
+
     describe('deleteAccessControlPolicy', () => {
         const policy = {id: 'policy1', name: 'Policy 1', type: 'team'} as AccessControlPolicy;
 
