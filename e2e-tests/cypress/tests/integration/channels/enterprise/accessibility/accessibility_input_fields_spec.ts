@@ -280,8 +280,8 @@ function verifySearchAutocomplete(index: number) {
     cy.get('#searchBox').find('.suggestion-list__item').eq(index).should('be.visible').
         and('have.class', 'suggestion--selected').
         invoke('attr', 'id').then((suggestionId) => {
-            cy.get('#searchBox').find('[role="searchbox"]').should('have.attr', 'aria-activedescendant', suggestionId);
-        });
+        cy.get('#searchBox').find('[role="searchbox"]').should('have.attr', 'aria-activedescendant', suggestionId);
+    });
 }
 
 function verifyMessageAutocomplete(index: number) {
