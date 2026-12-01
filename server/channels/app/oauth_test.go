@@ -688,7 +688,7 @@ func TestAuthorizeOAuthUser(t *testing.T) {
 		assert.NotContains(t, err.DetailedError, accessToken)
 		assert.NotContains(t, err.Error(), accessToken)
 		assert.Contains(t, err.DetailedError, "access_token=[REDACTED]")
-		assert.Contains(t, err.DetailedError, "scope=read")
+		assert.Contains(t, err.DetailedError, "token_type=bearer")
 	})
 
 	t.Run("with an empty token response", func(t *testing.T) {
@@ -2470,5 +2470,77 @@ func TestCompleteOAuthUserCreated(t *testing.T) {
 		require.NotNil(t, user)
 		assert.Equal(t, existing.Id, user.Id)
 		assert.False(t, userCreated)
+	})
+}
+
+func hcDecodeSignupState(t *testing.T, authURL string) map[string]string {
+	t.Helper()
+	u, err := url.Parse(authURL)
+	require.NoError(t, err)
+	raw, err := base64.StdEncoding.DecodeString(u.Query().Get("state"))
+	require.NoError(t, err)
+	props := map[string]string{}
+	require.NoError(t, json.Unmarshal(raw, &props))
+	return props
+}
+
+func TestHC_GetOAuthSignupEndpoint(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.GitLabSettings.Enable = true
+	})
+
+	call := func(service, desktop, inviteToken, inviteId string) (string, *model.AppError, *httptest.ResponseRecorder) {
+		req, err := http.NewRequest(http.MethodGet, "https://mattermost.example.com", nil)
+		require.NoError(t, err)
+		rec := httptest.NewRecorder()
+		authURL, appErr := th.App.GetOAuthSignupEndpoint(th.Context, rec, req, service, desktop, inviteToken, inviteId)
+		return authURL, appErr, rec
+	}
+
+	t.Run("plain signup sets action only", func(t *testing.T) {
+		authURL, appErr, rec := call(model.ServiceGitlab, "", "", "")
+		require.Nil(t, appErr)
+		props := hcDecodeSignupState(t, authURL)
+		assert.Equal(t, model.OAuthActionSignup, props["action"])
+		assert.NotEmpty(t, props["token"])
+		assert.NotContains(t, props, "invite_token")
+		assert.NotContains(t, props, "invite_id")
+		assert.NotContains(t, props, "desktop_token")
+		assert.Contains(t, rec.Header().Get("Set-Cookie"), "MMOAUTH=")
+		u, _ := url.Parse(authURL)
+		assert.Empty(t, u.Query().Get("login_hint"))
+	})
+
+	t.Run("invite token takes precedence over invite id", func(t *testing.T) {
+		authURL, appErr, _ := call(model.ServiceGitlab, "", "tok123", "inv456")
+		require.Nil(t, appErr)
+		props := hcDecodeSignupState(t, authURL)
+		assert.Equal(t, "tok123", props["invite_token"])
+		assert.NotContains(t, props, "invite_id")
+	})
+
+	t.Run("invite id used when no token", func(t *testing.T) {
+		authURL, appErr, _ := call(model.ServiceGitlab, "", "", "inv456")
+		require.Nil(t, appErr)
+		props := hcDecodeSignupState(t, authURL)
+		assert.Equal(t, "inv456", props["invite_id"])
+		assert.NotContains(t, props, "invite_token")
+	})
+
+	t.Run("desktop token included", func(t *testing.T) {
+		authURL, appErr, _ := call(model.ServiceGitlab, "desk789", "", "")
+		require.Nil(t, appErr)
+		props := hcDecodeSignupState(t, authURL)
+		assert.Equal(t, "desk789", props["desktop_token"])
+		assert.Equal(t, model.OAuthActionSignup, props["action"])
+	})
+
+	t.Run("unknown service returns error and empty url", func(t *testing.T) {
+		authURL, appErr, _ := call("nonexistent-service", "", "", "")
+		require.NotNil(t, appErr)
+		assert.Empty(t, authURL)
+		assert.Equal(t, "api.user.authorize_oauth_user.unsupported.app_error", appErr.Id)
 	})
 }
