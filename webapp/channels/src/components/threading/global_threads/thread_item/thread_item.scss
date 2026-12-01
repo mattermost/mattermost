@@ -141,16 +141,16 @@
         // Headings must keep the 20px line height so the preview fits exactly two lines
         .markdown__heading {
             margin: 0;
+            font-family: inherit;
             font-size: inherit;
             line-height: inherit;
 
             + * {
-                -webkit-line-clamp: 1;
-            }
-
-            + ul,
-            + ol {
+                padding-top: 0;
+                padding-bottom: 0;
                 margin-top: 0;
+                margin-bottom: 0;
+                -webkit-line-clamp: 1;
             }
         }
     }
