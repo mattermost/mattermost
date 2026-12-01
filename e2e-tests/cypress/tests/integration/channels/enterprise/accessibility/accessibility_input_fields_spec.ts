@@ -82,7 +82,7 @@ describe('Verify Accessibility Support in different input fields', () => {
         cy.uiGetSearchContainer().click();
 
         // * Verify Accessibility support in search input
-        cy.uiGetSearchBox().should('have.attr', 'aria-describedby', 'searchbar-help-popup').and('have.attr', 'aria-label', 'Search messages');
+        cy.uiGetSearchBox().should('have.attr', 'aria-describedby', 'searchbar-help-popup').and('have.attr', 'aria-label', 'Search messages by keyword');
         cy.uiGetSearchBox().focus();
         cy.get('#searchHints').should('be.visible');
 
@@ -280,8 +280,8 @@ function verifySearchAutocomplete(index: number) {
     cy.get('#searchBox').find('.suggestion-list__item').eq(index).should('be.visible').
         and('have.class', 'suggestion--selected').
         invoke('attr', 'id').then((suggestionId) => {
-            cy.get('#searchBox').find('[role="searchbox"]').should('have.attr', 'aria-activedescendant', suggestionId);
-        });
+        cy.get('#searchBox').find('[role="searchbox"]').should('have.attr', 'aria-activedescendant', suggestionId);
+    });
 }
 
 function verifyMessageAutocomplete(index: number) {
