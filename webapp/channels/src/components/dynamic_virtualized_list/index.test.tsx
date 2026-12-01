@@ -807,7 +807,8 @@ describe('DynamicVirtualizedList: centered item', () => {
     });
 
     test('stops re-centering after the user interacts with the list', () => {
-        const {getOuter, getScrollTop, scrollTopWrites, initialScrollTop, growRowAboveTarget} = setup();
+        const {listRef, getOuter, getScrollTop, initialScrollTop, growRowAboveTarget} = setup();
+        const recenterHeldItem = jest.spyOn(listRef.current!, '_recenterHeldItem');
 
         fireEvent.wheel(getOuter());
         growRowAboveTarget(rowHeight + 300);
@@ -815,12 +816,13 @@ describe('DynamicVirtualizedList: centered item', () => {
             jest.advanceTimersByTime(200);
         });
 
-        expect(getScrollTop()).toBe(initialScrollTop);
-        expect(scrollTopWrites).not.toContain(centeredOffset((rowHeight * (itemCount - 1 - targetIndex)) + 300));
+        expect(recenterHeldItem).not.toHaveBeenCalled();
+        expect(getScrollTop()).toBe(initialScrollTop + 300);
     });
 
     test('stops re-centering after the hold time has passed', () => {
-        const {getScrollTop, scrollTopWrites, initialScrollTop, growRowAboveTarget} = setup();
+        const {listRef, getScrollTop, initialScrollTop, growRowAboveTarget} = setup();
+        const recenterHeldItem = jest.spyOn(listRef.current!, '_recenterHeldItem');
 
         act(() => {
             jest.advanceTimersByTime(31000);
@@ -830,8 +832,8 @@ describe('DynamicVirtualizedList: centered item', () => {
             jest.advanceTimersByTime(200);
         });
 
-        expect(getScrollTop()).toBe(initialScrollTop);
-        expect(scrollTopWrites).not.toContain(centeredOffset((rowHeight * (itemCount - 1 - targetIndex)) + 300));
+        expect(recenterHeldItem).not.toHaveBeenCalled();
+        expect(getScrollTop()).toBe(initialScrollTop + 300);
     });
 
     test('the held item wins over keeping the bottom while it is held', () => {
