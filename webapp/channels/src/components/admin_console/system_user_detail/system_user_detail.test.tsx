@@ -53,6 +53,7 @@ describe('SystemUserDetail', () => {
         patchUser: jest.fn(),
         updateUserAuth: jest.fn(),
         updateUserMfa: jest.fn(),
+        verifyUserEmailWithoutToken: jest.fn(),
         getUser: getUserMock,
         updateUserActive: jest.fn(),
         setNavigationBlocked: jest.fn(),
@@ -100,6 +101,73 @@ describe('SystemUserDetail', () => {
 
         const activateButton = container.querySelector('button[disabled]');
         expect(activateButton).toHaveTextContent('Deactivate (Managed By LDAP)');
+    });
+
+    describe('email verification', () => {
+        const unverifiedUser = {...user, email_verified: false} as UserProfile;
+        const verifiedUser = {...user, email_verified: true} as UserProfile;
+
+        test('should show the Verified badge and no verify button for a verified user', async () => {
+            const props = {...defaultProps, getUser: jest.fn().mockResolvedValue({data: verifiedUser})};
+            renderWithContext(<SystemUserDetail {...props}/>);
+            await waitForLoadingToFinish();
+
+            expect(screen.getByText('Verified')).toBeInTheDocument();
+            expect(screen.queryByText('Not verified')).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: 'Verify email'})).not.toBeInTheDocument();
+        });
+
+        test('should show the Not verified badge and verify button for an unverified user', async () => {
+            const props = {...defaultProps, getUser: jest.fn().mockResolvedValue({data: unverifiedUser})};
+            renderWithContext(<SystemUserDetail {...props}/>);
+            await waitForLoadingToFinish();
+
+            expect(screen.getByText('Not verified')).toBeInTheDocument();
+            expect(screen.queryByText('Verified')).not.toBeInTheDocument();
+            expect(screen.getByRole('button', {name: 'Verify email'})).toBeInTheDocument();
+        });
+
+        test('should show neither the badge nor the verify button without permission', async () => {
+            // The server only includes email_verified for users with MANAGE_SYSTEM, so the field is always
+            // missing here and we can't tell whether the email is verified.
+            expect(user.email_verified).toBeUndefined();
+            const props = {...defaultProps, canEditAdminManaged: false, getUser: jest.fn().mockResolvedValue({data: user})};
+            renderWithContext(<SystemUserDetail {...props}/>);
+            await waitForLoadingToFinish();
+
+            expect(screen.queryByText('Not verified')).not.toBeInTheDocument();
+            expect(screen.queryByText('Verified')).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: 'Verify email'})).not.toBeInTheDocument();
+        });
+
+        test('should call the action and flip the UI when the verify button is clicked', async () => {
+            const verifyUserEmailWithoutToken = jest.fn().mockResolvedValue({data: verifiedUser});
+            const props = {...defaultProps, verifyUserEmailWithoutToken, getUser: jest.fn().mockResolvedValue({data: unverifiedUser})};
+            renderWithContext(<SystemUserDetail {...props}/>);
+            await waitForLoadingToFinish();
+
+            await userEvent.click(screen.getByRole('button', {name: 'Verify email'}));
+
+            expect(verifyUserEmailWithoutToken).toHaveBeenCalledWith(unverifiedUser.id);
+            await waitFor(() => expect(screen.getByText('Verified')).toBeInTheDocument());
+            expect(screen.queryByText('Not verified')).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: 'Verify email'})).not.toBeInTheDocument();
+        });
+
+        test('should show an error and keep the UI unchanged when verification fails', async () => {
+            const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+            const verifyUserEmailWithoutToken = jest.fn().mockResolvedValue({error: {message: 'Verify failed'}});
+            const props = {...defaultProps, verifyUserEmailWithoutToken, getUser: jest.fn().mockResolvedValue({data: unverifiedUser})};
+            renderWithContext(<SystemUserDetail {...props}/>);
+            await waitForLoadingToFinish();
+
+            await userEvent.click(screen.getByRole('button', {name: 'Verify email'}));
+
+            expect(await screen.findByText('Verify failed')).toBeInTheDocument();
+            expect(screen.getByText('Not verified')).toBeInTheDocument();
+            expect(screen.getByRole('button', {name: 'Verify email'})).toBeInTheDocument();
+            consoleSpy.mockRestore();
+        });
     });
 
     test('should not fetch CPA data if disabled', async () => {

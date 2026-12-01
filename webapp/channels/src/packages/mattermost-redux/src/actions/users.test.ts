@@ -1277,6 +1277,20 @@ describe('Actions.Users', () => {
         expect(data).toEqual(OK_RESPONSE);
     });
 
+    it('verifyUserEmailWithoutToken', async () => {
+        const user = TestHelper.basicUser!;
+        store.dispatch({type: UserTypes.RECEIVED_PROFILE, data: {...user, email_verified: false}});
+
+        nock(Client4.getBaseRoute()).
+            post(`/users/${user.id}/email/verify/member`).
+            reply(200, {...user, email_verified: true});
+
+        const {data} = await store.dispatch(Actions.verifyUserEmailWithoutToken(user.id));
+
+        expect(data?.email_verified).toBe(true);
+        expect(store.getState().entities.users.profiles[user.id].email_verified).toBe(true);
+    });
+
     it('sendVerificationEmail', async () => {
         nock(Client4.getBaseRoute()).
             post('/users/email/verify/send').

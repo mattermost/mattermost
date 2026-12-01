@@ -1156,6 +1156,23 @@ export function verifyUserEmail(token: string) {
     });
 }
 
+export function verifyUserEmailWithoutToken(userId: string): ActionFuncAsync<UserProfile> {
+    return async (dispatch, getState) => {
+        let data;
+        try {
+            data = await Client4.verifyUserEmailWithoutToken(userId);
+        } catch (error) {
+            dispatch(logError(error));
+            return {error};
+        }
+
+        const profile = getState().entities.users.profiles[userId];
+        dispatch({type: UserTypes.RECEIVED_PROFILE, data: {...profile, ...data, email_verified: true}});
+
+        return {data};
+    };
+}
+
 export function sendVerificationEmail(email: string) {
     return bindClientFunc({
         clientFunc: Client4.sendVerificationEmail,
@@ -1514,6 +1531,7 @@ export default {
     updateUserPassword,
     updateUserActive,
     verifyUserEmail,
+    verifyUserEmailWithoutToken,
     sendVerificationEmail,
     resetUserPassword,
     sendPasswordResetEmail,

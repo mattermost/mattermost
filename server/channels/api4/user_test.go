@@ -9028,6 +9028,11 @@ func TestVerifyUserEmailWithoutToken(t *testing.T) {
 		vuser, _, err := client.VerifyUserEmailWithoutToken(context.Background(), ruser.Id)
 		require.NoError(t, err)
 		require.Equal(t, ruser.Id, vuser.Id)
+		require.True(t, vuser.EmailVerified, "Returned user should be marked as email verified")
+
+		dbUser, appErr := th.App.GetUser(th.Context, ruser.Id)
+		require.Nil(t, appErr)
+		require.True(t, dbUser.EmailVerified)
 	}, "Should verify a new user")
 
 	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
