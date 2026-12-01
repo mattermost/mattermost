@@ -23,7 +23,7 @@
     "@mui/material": "5.18.0",
     "@mui/styled-engine-sc": "5.14.12",
     "@redux-devtools/extension": "4.0.1",
-    "@tanstack/react-table": "8.21.3",
+    "@tanstack/react-table": "9.3.1",
     "@tiptap/extension-code-block-lowlight": "3.35.1",
     "@tiptap/extension-link": "3.35.1",
     "@tiptap/extension-placeholder": "3.35.1",
