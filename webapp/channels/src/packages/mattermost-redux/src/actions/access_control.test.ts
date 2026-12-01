@@ -158,6 +158,68 @@ describe('Actions.AccessControl', () => {
         });
     });
 
+    describe('searchPermissionPolicies', () => {
+        const route = '/access_control_policies/search';
+        const policies = [
+            {id: 'p1', name: 'Policy 1', type: 'permission'},
+            {id: 'p2', name: 'Policy 2', type: 'permission'},
+        ];
+
+        it('posts a permission-typed search, stores policies, and returns the data', async () => {
+            let body: any;
+            nock(Client4.getBaseRoute()).
+                post(route, (b) => {
+                    body = b;
+                    return true;
+                }).
+                reply(200, {policies, total: 2});
+
+            const result: any = await store.dispatch(AccessControlActions.searchPermissionPolicies('foo', 'cursor1', 7));
+
+            expect(result.error).toBeUndefined();
+            expect(result.data).toEqual({policies, total: 2});
+            expect(body).toEqual({term: 'foo', type: 'permission', cursor: {id: 'cursor1'}, limit: 7});
+            expect(Object.keys(store.getState().entities.admin.accessControlPolicies).sort()).toEqual(['p1', 'p2']);
+            expect(store.getState().entities.admin.accessControlPolicies.p1).toMatchObject({id: 'p1', name: 'Policy 1'});
+        });
+
+        it('dispatches the search-received action with the policies only', async () => {
+            nock(Client4.getBaseRoute()).
+                post(route).
+                query(true).
+                reply(200, {policies, total: 2});
+
+            const dispatched: any[] = [];
+            const dispatch = (action: any) => {
+                dispatched.push(action);
+                return action;
+            };
+            const result: any = await AccessControlActions.searchPermissionPolicies('', '', 10)(dispatch as any, store.getState, undefined);
+
+            expect(dispatched).toEqual([{type: AdminTypes.RECEIVED_ACCESS_CONTROL_POLICIES_SEARCH, data: policies}]);
+            expect(result).toEqual({data: {policies, total: 2}});
+        });
+
+        it('returns the error, dispatches nothing and stores nothing on a server failure', async () => {
+            nock(Client4.getBaseRoute()).
+                post(route).
+                query(true).
+                reply(403, {message: 'forbidden'});
+
+            const dispatched: any[] = [];
+            const dispatch = (action: any) => {
+                dispatched.push(action);
+                return action;
+            };
+            const result: any = await AccessControlActions.searchPermissionPolicies('foo', '', 10)(dispatch as any, store.getState, undefined);
+
+            expect(result.error).toBeDefined();
+            expect(result.data).toBeUndefined();
+            expect(dispatched).toEqual([]);
+            expect(store.getState().entities.admin.accessControlPolicies).toEqual({});
+        });
+    });
+
     describe('searchTeamAccessControlPolicies', () => {
         const route = '/access_control_policies/search';
         const policies = [
