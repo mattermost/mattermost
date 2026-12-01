@@ -168,7 +168,7 @@
     "stylelint-config-recommended-scss": "17.0.1",
     "stylelint-order": "9.0.0",
     "stylelint-scss": "7.5.0",
-    "svgo": "2.8.4",
+    "svgo": "4.1.0",
     "typescript-eslint-language-service": "5.0.5",
     "webpack-pwa-manifest": "4.3.0",
     "yargs": "18.2.0"
