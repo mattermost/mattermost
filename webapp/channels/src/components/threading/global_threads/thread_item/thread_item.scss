@@ -147,6 +147,11 @@
             + * {
                 -webkit-line-clamp: 1;
             }
+
+            + ul,
+            + ol {
+                margin-top: 0;
+            }
         }
     }
 
