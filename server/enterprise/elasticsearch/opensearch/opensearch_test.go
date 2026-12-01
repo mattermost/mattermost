@@ -372,6 +372,13 @@ func (s *OpensearchInterfaceTestSuite) SetupSuite() {
 		})
 		return err
 	}
+	s.CommonTestSuite.CreateIndexWithBodyFn = func(index, body string) error {
+		_, err := s.client.Indices.Create(s.ctx, opensearchapi.IndicesCreateReq{
+			Index: index,
+			Body:  strings.NewReader(body),
+		})
+		return err
+	}
 	s.CommonTestSuite.GetIndexFn = func(indexPattern string) ([]string, error) {
 		res, err := s.client.Indices.Get(s.ctx, opensearchapi.IndicesGetReq{
 			Indices: []string{indexPattern},
