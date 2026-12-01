@@ -222,7 +222,7 @@ func TestEmailTest(t *testing.T) {
 		setSavedSMTP(inbucketHost, inbucketPort)
 
 		resp, err := th.SystemAdminClient.TestEmail(context.Background(), newEmailTestConfig("localhost", closedPort))
-		CheckErrorID(t, err, "app.admin.test_email.failure")
+		CheckErrorID(t, err, "app.admin.test_email.send_failure")
 		CheckInternalErrorStatus(t, resp)
 	})
 
@@ -247,7 +247,7 @@ func TestEmailTest(t *testing.T) {
 
 			setSavedSMTP("localhost", closedPort)
 			resp, err = postRaw(body)
-			CheckErrorID(t, err, "app.admin.test_email.failure")
+			CheckErrorID(t, err, "app.admin.test_email.send_failure")
 			CheckInternalErrorStatus(t, resp)
 		})
 	}

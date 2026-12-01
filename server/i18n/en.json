@@ -7108,9 +7108,9 @@
     "description": "Admin console error when the SAML Identity Provider's metadata endpoint returns an unreadable/invalid response."
   },
   {
-    "id": "app.admin.test_email.failure",
-    "translation": "Connection unsuccessful: {{.Error}}",
-    "description": "API error when the System Console SMTP test connection fails; {{.Error}} is the underlying SMTP error detail; admin-facing."
+    "id": "app.admin.test_email.send_failure",
+    "translation": "Couldn't send the test email: {{.Error}}",
+    "description": "API error when sending the System Console SMTP test email fails; {{.Error}} is the underlying SMTP error detail. The System Console shows it after its own \"Connection unsuccessful:\" prefix, so it must not repeat that phrase; admin-facing."
   },
   {
     "id": "app.admin.test_site_url.failure",

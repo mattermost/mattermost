@@ -260,7 +260,7 @@ func (a *App) TestEmail(rctx request.CTX, userID string, cfg *model.Config) *mod
 	// The site URL only names this server in the SMTP greeting; it isn't an SMTP setting under test.
 	mailConfig := mailServiceConfigFrom(cfg.EmailSettings, *saved.ServiceSettings.SiteURL)
 	if err := mail.SendMailUsingConfig(user.Email, T("api.admin.test_email.subject"), T("api.admin.test_email.body"), mailConfig, license != nil && *license.Features.Compliance, "", "", "", "", ""); err != nil {
-		return model.NewAppError("testEmail", "app.admin.test_email.failure", map[string]any{"Error": err.Error()}, "", http.StatusInternalServerError)
+		return model.NewAppError("testEmail", "app.admin.test_email.send_failure", map[string]any{"Error": err.Error()}, "", http.StatusInternalServerError)
 	}
 
 	return nil
