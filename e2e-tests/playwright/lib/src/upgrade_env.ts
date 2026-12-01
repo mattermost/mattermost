@@ -22,6 +22,7 @@ const UPGRADE_TO_PHASE_PROJECTS = new Set(['upgrade-swap-to', 'upgrade-to']);
 // the selection here; workers inherit it through their environment.
 const UPGRADE_FROM_PROJECT_ENV = 'PW_UPGRADE_FROM_PROJECT';
 const UPGRADE_TO_PHASE_PROJECT_ENV = 'PW_UPGRADE_TO_PHASE_PROJECT';
+const UPGRADE_PATH_PROJECT_ENV = 'PW_UPGRADE_PATH_PROJECT';
 
 function isProjectSelected(projectNames: Set<string>, argv: string[] = process.argv): boolean {
     for (let i = 0; i < argv.length; i++) {
@@ -74,18 +75,25 @@ export function isUpgradeToPhaseProjectActive(argv: string[] = process.argv): bo
     return process.env[UPGRADE_TO_PHASE_PROJECT_ENV] === 'true' || isUpgradeToPhaseProjectSelected(argv);
 }
 
-/** True for any upgrade-path Playwright project (from, swap-to, or to). */
+/** True for any upgrade-path Playwright project (from, swap-to, or to), in the runner or a worker. */
 export function isUpgradePathProjectSelected(argv: string[] = process.argv): boolean {
-    return isUpgradeFromProjectSelected(argv) || isUpgradeToPhaseProjectSelected(argv);
+    return (
+        process.env[UPGRADE_PATH_PROJECT_ENV] === 'true' ||
+        isUpgradeFromProjectSelected(argv) ||
+        isUpgradeToPhaseProjectSelected(argv)
+    );
 }
 
-/** Passes the runner's upgrade-from/upgrade-to-phase selection down to workers. Call once from the Playwright config. */
+/** Passes the runner's upgrade-path selection down to workers. Call once from the Playwright config. */
 export function exportUpgradeProjectSelection(): void {
     if (isUpgradeFromProjectSelected()) {
         process.env[UPGRADE_FROM_PROJECT_ENV] = 'true';
     }
     if (isUpgradeToPhaseProjectSelected()) {
         process.env[UPGRADE_TO_PHASE_PROJECT_ENV] = 'true';
+    }
+    if (isUpgradePathProjectSelected()) {
+        process.env[UPGRADE_PATH_PROJECT_ENV] = 'true';
     }
 }
 
