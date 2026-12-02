@@ -60,12 +60,27 @@ test.describe('Attribute-Value Masking - Admin Roles', {tag: ['@abac', '@abac_ma
             await navigateToABACPage(sysPage);
             await enableABAC(sysPage);
 
+            // Created with the team's scope (as Team Settings does) so the team can manage it there.
             const policyName = `MaskingPolicy ${pw.random.id()}`;
-            const policyId = await createPolicyWithCEL(
-                sysPage,
-                policyName,
-                `user.attributes.${fieldName} in ["Alpha", "Bravo"]`,
+            const policyResp = await (adminClient as any).doFetch(
+                `${(adminClient as any).getBaseRoute()}/access_control_policies?team_id=${team.id}`,
+                {
+                    method: 'PUT',
+                    body: JSON.stringify({
+                        name: policyName,
+                        type: 'parent',
+                        version: 'v0.3',
+                        revision: 1,
+                        rules: [
+                            {
+                                actions: ['membership'],
+                                expression: `user.attributes.${fieldName} in ["Alpha", "Bravo"]`,
+                            },
+                        ],
+                    }),
+                },
             );
+            const policyId = policyResp.id as string;
             policyIds.push(policyId);
 
             // Assign channel first so the attribute view can be primed before
@@ -177,7 +192,7 @@ test.describe('Attribute-Value Masking - Admin Roles', {tag: ['@abac', '@abac_ma
             const policyName = `MaskingPolicy ${pw.random.id()}`;
             const policyExpression = `user.attributes.${fieldName} in ["Alpha", "Bravo"]`;
             const policyResp = await (adminClient as any).doFetch(
-                `${(adminClient as any).getBaseRoute()}/access_control_policies`,
+                `${(adminClient as any).getBaseRoute()}/access_control_policies?team_id=${team.id}`,
                 {
                     method: 'PUT',
                     body: JSON.stringify({

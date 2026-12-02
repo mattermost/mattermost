@@ -59,8 +59,10 @@ export async function ensureDepartmentAttribute(client: Client4) {
     }
 }
 
-export async function createParentPolicy(client: Client4, name: string) {
-    return (client as any).doFetch(`${client.getBaseRoute()}/access_control_policies`, {
+// Pass teamId to create the policy with that team's scope; only then can the team manage it in Team Settings.
+export async function createParentPolicy(client: Client4, name: string, teamId?: string) {
+    const query = teamId ? `?team_id=${encodeURIComponent(teamId)}` : '';
+    return (client as any).doFetch(`${client.getBaseRoute()}/access_control_policies${query}`, {
         method: 'put',
         body: JSON.stringify({
             id: '',

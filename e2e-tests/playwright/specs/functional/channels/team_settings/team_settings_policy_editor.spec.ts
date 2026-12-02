@@ -115,7 +115,7 @@ test.describe('Team Settings Modal - Policy Editor', () => {
         await ensureDepartmentAttribute(adminClient);
 
         const channel = await createPrivateChannel(adminClient, team.id);
-        const policy = await createParentPolicy(adminClient, `TA Edit ${Date.now()}`);
+        const policy = await createParentPolicy(adminClient, `TA Edit ${Date.now()}`, team.id);
         await assignChannelsToPolicy(adminClient, policy.id, [channel.id]);
 
         const teamAdmin = await createTeamAdmin(adminClient, team.id);
@@ -155,7 +155,7 @@ test.describe('Team Settings Modal - Policy Editor', () => {
         await ensureDepartmentAttribute(adminClient);
 
         const channel = await createPrivateChannel(adminClient, team.id);
-        const policy = await createParentPolicy(adminClient, `TA Menu ${Date.now()}`);
+        const policy = await createParentPolicy(adminClient, `TA Menu ${Date.now()}`, team.id);
         await assignChannelsToPolicy(adminClient, policy.id, [channel.id]);
 
         const teamAdmin = await createTeamAdmin(adminClient, team.id);
@@ -186,7 +186,7 @@ test.describe('Team Settings Modal - Policy Editor', () => {
         await ensureDepartmentAttribute(adminClient);
 
         const channel = await createPrivateChannel(adminClient, team.id);
-        const policy = await createParentPolicy(adminClient, `TA Undo ${Date.now()}`);
+        const policy = await createParentPolicy(adminClient, `TA Undo ${Date.now()}`, team.id);
         await assignChannelsToPolicy(adminClient, policy.id, [channel.id]);
 
         const teamAdmin = await createTeamAdmin(adminClient, team.id);
@@ -221,7 +221,7 @@ test.describe('Team Settings Modal - Policy Editor', () => {
         await ensureDepartmentAttribute(adminClient);
 
         const channel = await createPrivateChannel(adminClient, team.id);
-        const policy = await createParentPolicy(adminClient, `TA BackUndo ${Date.now()}`);
+        const policy = await createParentPolicy(adminClient, `TA BackUndo ${Date.now()}`, team.id);
         await assignChannelsToPolicy(adminClient, policy.id, [channel.id]);
 
         const teamAdmin = await createTeamAdmin(adminClient, team.id);
@@ -285,7 +285,7 @@ test.describe('Team Settings Modal - Policy Editor', () => {
         await ensureDepartmentAttribute(adminClient);
 
         const channel = await createPrivateChannel(adminClient, team.id);
-        const policy = await createParentPolicy(adminClient, `Delete Test ${Date.now()}`);
+        const policy = await createParentPolicy(adminClient, `Delete Test ${Date.now()}`, team.id);
         await assignChannelsToPolicy(adminClient, policy.id, [channel.id]);
 
         const {page} = await pw.testBrowser.login(adminUser);
@@ -391,7 +391,7 @@ test.describe('Team Settings Modal - Policy Editor', () => {
         await ensureDepartmentAttribute(adminClient);
 
         const channel = await createPrivateChannel(adminClient, team.id);
-        const policy = await createParentPolicy(adminClient, `TA HasChannels ${Date.now()}`);
+        const policy = await createParentPolicy(adminClient, `TA HasChannels ${Date.now()}`, team.id);
         await assignChannelsToPolicy(adminClient, policy.id, [channel.id]);
 
         const teamAdmin = await createTeamAdmin(adminClient, team.id);
@@ -425,7 +425,7 @@ test.describe('Team Settings Modal - Policy Editor', () => {
         // # Create two channels and assign one to the policy via API
         const assignedChannel = await createPrivateChannel(adminClient, team.id);
         const unassignedChannel = await createPrivateChannel(adminClient, team.id);
-        const policy = await createParentPolicy(adminClient, `Duplicate Test ${Date.now()}`);
+        const policy = await createParentPolicy(adminClient, `Duplicate Test ${Date.now()}`, team.id);
         await assignChannelsToPolicy(adminClient, policy.id, [assignedChannel.id]);
 
         const teamAdmin = await createTeamAdmin(adminClient, team.id);
@@ -471,7 +471,7 @@ test.describe('Team Settings Modal - Policy Editor', () => {
         await ensureDepartmentAttribute(adminClient);
 
         const channel = await createPrivateChannel(adminClient, team.id);
-        const policy = await createParentPolicy(adminClient, `Toast Test ${Date.now()}`);
+        const policy = await createParentPolicy(adminClient, `Toast Test ${Date.now()}`, team.id);
         await assignChannelsToPolicy(adminClient, policy.id, [channel.id]);
 
         const teamAdmin = await createTeamAdmin(adminClient, team.id);
@@ -568,7 +568,7 @@ test.describe('Team Settings Modal - Policy Editor', () => {
         await ensureDepartmentAttribute(adminClient);
 
         const channel = await createPrivateChannel(adminClient, team.id);
-        const policy = await createParentPolicy(adminClient, `Sync Test ${Date.now()}`);
+        const policy = await createParentPolicy(adminClient, `Sync Test ${Date.now()}`, team.id);
         await assignChannelsToPolicy(adminClient, policy.id, [channel.id]);
 
         const teamAdmin = await createTeamAdmin(adminClient, team.id);
@@ -619,7 +619,7 @@ test.describe('Team Settings Modal - Policy Editor', () => {
         await ensureDepartmentAttribute(adminClient);
 
         const channel = await createPrivateChannel(adminClient, team.id);
-        const policy = await createParentPolicy(adminClient, `SysAdmin Sync ${Date.now()}`);
+        const policy = await createParentPolicy(adminClient, `SysAdmin Sync ${Date.now()}`, team.id);
         await assignChannelsToPolicy(adminClient, policy.id, [channel.id]);
 
         const {page} = await pw.testBrowser.login(adminUser);
@@ -656,7 +656,7 @@ test.describe('Team Settings Modal - Policy Editor', () => {
         // # Setup: create channel, policy, and assign via API (fast, non-flaky)
         const channel = await createPrivateChannel(adminClient, team.id);
         const policyName = `Scope Delete ${Date.now()}`;
-        const policy = await createParentPolicy(adminClient, policyName);
+        const policy = await createParentPolicy(adminClient, policyName, team.id);
         await assignChannelsToPolicy(adminClient, policy.id, [channel.id]);
 
         // # Create team admin and add to channel so they can see the policy
@@ -702,10 +702,10 @@ test.describe('Team Settings Modal - Policy Editor', () => {
         await teamSettings.close();
     });
 
-    test('MM-67594_2 System admin cross-team channel changes toggle team admin visibility', async ({pw}) => {
-        // Scenario: System admin creates policy with team A channels → team admin A sees it →
-        // system admin adds team B channel (cross-team) → team admin A no longer sees it →
-        // system admin removes team B channel → team admin A sees it again.
+    test('MM-67594_2 System admin cross-team channel permanently removes team admin visibility', async ({pw}) => {
+        // Scenario: System admin creates a team A policy with team A channels → team admin A sees it →
+        // system admin adds team B channel (cross-team), which clears the team scope → team admin A
+        // no longer sees it → system admin removes team B channel → the scope stays cleared.
         await pw.skipIfNoLicense();
         const {adminClient, team} = await pw.initSetup();
         await enableABACConfig(adminClient);
@@ -729,7 +729,7 @@ test.describe('Team Settings Modal - Policy Editor', () => {
 
         // # System admin creates policy and assigns team A channel
         const policyName = `Cross-Team Scope Test ${Date.now()}`;
-        const policy = await createParentPolicy(adminClient, policyName);
+        const policy = await createParentPolicy(adminClient, policyName, team.id);
         await assignChannelsToPolicy(adminClient, policy.id, [channelA.id]);
 
         // # Team admin logs in and opens team settings
@@ -758,11 +758,18 @@ test.describe('Team Settings Modal - Policy Editor', () => {
         // # Step 3: System admin removes team B channel (back to single-team)
         await unassignChannelsFromPolicy(adminClient, policy.id, [channelB.id]);
 
-        // # Team admin reopens team settings — policy should be visible again
+        // * Stored scope is still cleared
+        const stored = await (adminClient as any).doFetch(
+            `${adminClient.getBaseRoute()}/access_control_policies/${policy.id}`,
+            {method: 'get'},
+        );
+        expect(stored.scope ?? '').toBe('');
+
+        // # Team admin reopens team settings — policy stays hidden because the team scope was cleared
         const teamSettings3 = await channelsPage.openTeamSettings();
         await teamSettings3.openAccessPoliciesTab();
 
-        await expect(teamSettings3.container.getByText(policyName)).toBeVisible({timeout: 10000});
+        await expect(teamSettings3.container.getByText(policyName)).not.toBeVisible({timeout: 10000});
 
         await teamSettings3.close();
     });
