@@ -91,6 +91,7 @@ func (a *App) UpsertDraft(rctx request.CTX, draft *model.Draft, connectionID str
 		rctx.Logger().Warn("Failed to encode draft to JSON", mlog.Err(jsonErr))
 	}
 	message.Add("draft", string(draftJSON))
+	a.setupBroadcastHookForDirectAndGroupReadAccessByID(dt.ChannelId, message)
 	a.Publish(message)
 
 	return dt, nil
@@ -101,7 +102,8 @@ func (a *App) GetDraftsForUser(rctx request.CTX, userID, teamID string) ([]*mode
 		return nil, model.NewAppError("GetDraftsForUser", "app.draft.feature_disabled", nil, "", http.StatusNotImplemented)
 	}
 
-	drafts, err := a.Srv().Store().Draft().GetDraftsForUser(userID, teamID)
+	// A hidden conversation's drafts stay stored; they are only left out of the list.
+	drafts, err := a.Srv().Store().Draft().GetDraftsForUser(userID, teamID, a.DirectAndGroupHidden(rctx, userID))
 
 	if err != nil {
 		return nil, model.NewAppError("GetDraftsForUser", "app.draft.get_drafts.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -183,6 +185,7 @@ func (a *App) DeleteDraft(rctx request.CTX, draft *model.Draft, connectionID str
 
 	message := model.NewWebSocketEvent(model.WebsocketEventDraftDeleted, "", draft.ChannelId, draft.UserId, nil, connectionID)
 	message.Add("draft", string(draftJSON))
+	a.setupBroadcastHookForDirectAndGroupReadAccessByID(draft.ChannelId, message)
 	a.Publish(message)
 
 	return nil

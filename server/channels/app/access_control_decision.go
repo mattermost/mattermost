@@ -58,6 +58,23 @@ var renderableABACActions = map[string]renderableActionConfig{
 		DefaultWhenInactive: true,
 		FailClosedOnError:   true,
 	},
+	// The direct and group message actions are asked about the system resource
+	// {permission, ""}: their answer is the same for every conversation.
+	model.AccessControlPolicyActionDMGMStart: {
+		ResourceType:        model.AccessControlPolicyTypePermission,
+		DefaultWhenInactive: true,
+		FailClosedOnError:   true,
+	},
+	model.AccessControlPolicyActionDMGMReadAccess: {
+		ResourceType:        model.AccessControlPolicyTypePermission,
+		DefaultWhenInactive: true,
+		FailClosedOnError:   true,
+	},
+	model.AccessControlPolicyActionDMGMWriteAccess: {
+		ResourceType:        model.AccessControlPolicyTypePermission,
+		DefaultWhenInactive: true,
+		FailClosedOnError:   true,
+	},
 }
 
 // SearchAllowedActionsForCurrentUser computes non-authoritative, render-time ABAC
@@ -121,6 +138,10 @@ func (a *App) SearchAllowedActionsForCurrentUser(rctx request.CTX, req model.Act
 		}
 	}
 
+	if req.Resource.Type == model.AccessControlPolicyTypePermission {
+		a.searchAllowedDMGMActions(rctx, candidates, record)
+		return resp, nil
+	}
 	acs := a.Srv().Channels().AccessControl
 	active := acs != nil && a.attributeBasedAccessControlEnabled()
 
@@ -209,12 +230,38 @@ func (a *App) SearchAllowedActionsForCurrentUser(rctx request.CTX, req model.Act
 	return resp, nil
 }
 
+// searchAllowedDMGMActions renders the direct and group message actions with the
+// evaluation enforcement uses, so the render matches the gate by construction. It is
+// inactive under the same licence and config check as enforcement.
+func (a *App) searchAllowedDMGMActions(rctx request.CTX, candidates []string, record func(string, model.RenderPermissionDecision)) {
+	active := a.ChannelAccessEnforcementActive()
+	for _, action := range candidates {
+		if !active {
+			record(action, model.RenderPermissionDecision{
+				Allowed:   renderableABACActions[action].DefaultWhenInactive,
+				Evaluated: true,
+			})
+			continue
+		}
+
+		allowed, appErr := a.evaluateDMGMAccess(rctx, rctx.Session().UserId, action)
+		if appErr != nil {
+			record(action, renderDecisionOnError(action))
+			continue
+		}
+		record(action, model.RenderPermissionDecision{
+			Allowed:   allowed,
+			Evaluated: true,
+		})
+	}
+}
+
 func (a *App) channelAccessExemptByID(rctx request.CTX, channelID string) bool {
 	channel, appErr := a.GetChannel(rctx, channelID)
 	if appErr != nil {
 		return false
 	}
-	return channelAccessExempt(channel)
+	return channel.IsGroupOrDirect()
 }
 
 // renderDecisionOnError returns the conservative decision for an action whose

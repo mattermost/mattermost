@@ -18,7 +18,18 @@ func filterCategoryChannelsByReadAccess(c *Context, category *model.SidebarCateg
 
 	// Evaluated for the session, not the queried user, like getChannelsForUser: a
 	// requester acting for someone else must not learn of a channel their own policy denies.
-	category.Channels = c.App.FilterChannelIDsByReadAccess(c.AppContext, c.AppContext.Session().UserId, category.Channels)
+	sessionUserID := c.AppContext.Session().UserId
+
+	// The Direct Messages category only ever holds conversations, which share one
+	// decision, so it is answered once instead of loading every channel.
+	if category.Type == model.SidebarCategoryDirectMessages {
+		if c.App.DirectAndGroupHidden(c.AppContext, sessionUserID) {
+			category.Channels = []string{}
+		}
+		return
+	}
+
+	category.Channels = c.App.FilterChannelIDsByReadAccess(c.AppContext, sessionUserID, category.Channels)
 }
 
 func getCategoriesForTeamForUser(c *Context, w http.ResponseWriter, r *http.Request) {
