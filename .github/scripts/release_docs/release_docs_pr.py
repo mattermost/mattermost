@@ -13,7 +13,7 @@ need a person get a marked placeholder, filled in a later PR.
 import re
 from datetime import date, datetime, timedelta
 
-from . import schedule
+from . import requirements, schedule
 from .milestones import DESKTOP_REPO, MOBILE_REPO, SERVER_REPO
 from .result import TODO_MARKER, Result
 from .versions import (
@@ -40,7 +40,8 @@ PLAYBOOK_QUOTE = ("Draft a docs PR to update the UI & Accessibility changelog, I
 SERVER_RELEASES = "docs/main/product-overview/mattermost-server-releases.mdx"
 RELEASE_POLICY = "docs/main/product-overview/release-policy.mdx"
 DESKTOP_RELEASES = "docs/main/product-overview/mattermost-desktop-releases.mdx"
-REQUIREMENTS = "docs/main/deployment-guide/software-hardware-requirements.mdx"
+REQUIREMENTS = requirements.PAGE
+REQUIREMENTS_DATA = requirements.DATA
 DEPLOY_PAGES = (
     "docs/main/deployment-guide/server/linux/deploy-rhel.mdx",
     "docs/main/deployment-guide/server/linux/deploy-tar.mdx",
@@ -48,11 +49,10 @@ DEPLOY_PAGES = (
 UI_ADA_CHANGELOG = "docs/main/product-overview/ui-ada-changelog.mdx"
 UPGRADE_NOTES = "docs/main/administration-guide/upgrade/important-upgrade-notes.mdx"
 DEPRECATED_FEATURES = "docs/main/product-overview/deprecated-features.mdx"
-FILES = (SERVER_RELEASES, RELEASE_POLICY, DESKTOP_RELEASES, MOBILE_RELEASES, REQUIREMENTS, *DEPLOY_PAGES,
-         UI_ADA_CHANGELOG, UPGRADE_NOTES, DEPRECATED_FEATURES)
+FILES = (SERVER_RELEASES, RELEASE_POLICY, DESKTOP_RELEASES, MOBILE_RELEASES, REQUIREMENTS, REQUIREMENTS_DATA,
+         *DEPLOY_PAGES, UI_ADA_CHANGELOG, UPGRADE_NOTES, DEPRECATED_FEATURES)
 # Where the server's minimum PostgreSQL version is set; read on the release branch.
-POSTGRES_REQUIREMENT = "server/public/model/config.go"
-POSTGRES_CONSTANT = re.compile(r"(?m)^\s*MinimumPostgresMajorVersion\s*=\s*(\d+)\b")
+POSTGRES_REQUIREMENT = requirements.POSTGRES_CODE
 PLACEHOLDER_MARKER = "release-agent placeholder"
 GANTT_NAME_WIDTH = 23
 # The PR check fails from T-2 while Important Upgrade Notes or Deprecated Features keep a placeholder.
@@ -63,9 +63,7 @@ def _day(day: date | None, result: Result, what: str) -> str:
     return day.isoformat() if day else result.todo(f"no {what}: its vX.Y.0 milestone has no due date")
 
 
-def postgres_minimum(config_go: str | None) -> int | None:
-    match = POSTGRES_CONSTANT.search(config_go or "")
-    return int(match.group(1)) if match else None
+postgres_minimum = requirements.postgres_minimum
 
 
 # ── Server releases table ───────────────────────────────────────────────────────────
@@ -339,53 +337,59 @@ def add_desktop_compatibility(content: str, version: Version, esr_versions: str,
     return "".join(lines)
 
 
-# ── ESR / PostgreSQL table ──────────────────────────────────────────────────────────
+# ── Software requirements: the file and the tables generated from it ───────────────
 
-PG_ROW = re.compile(r"<tr>\s*<td><a href=\{useBaseUrl\('[^']*'\)\}>v(\d+)\.(\d+)[^<]*</a></td>\s*<td>[^<]*</td>\s*<td>([^<]*)</td>\s*</tr>\n?")
-
-
-def add_postgres_row(content: str, version: Version, esr_versions: str, release_day: date | None,
+def add_postgres_row(data_text: str, version: Version, esr_versions: str, release_day: date | None,
                      code_minimum: int | None, result: Result) -> str:
-    """An ESR gets a row, carrying the minimum forward unless the server's own minimum changed."""
-    intro = content.find("future PostgreSQL minimum version increases")
-    table_end = content.find("</tbody>", intro)
-    if intro < 0 or table_end < 0:
-        result.todo(f"{REQUIREMENTS} has no ESR/PostgreSQL table")
-        return content
-    rows = list(PG_ROW.finditer(content, intro, table_end))
-    own = next((r for r in rows if (int(r.group(1)), int(r.group(2))) == version.line), None)
-    if own and TODO_MARKER in own.group(0):
-        if code_minimum is None:
-            # Keep the placeholder row: removing it would leave nothing to show the missing input.
-            result.todo(f"MinimumPostgresMajorVersion not found in {POSTGRES_REQUIREMENT} on release-{version.major}.{version.minor}")
-            return content
-        content = content[:own.start()] + content[own.end():]
-        table_end = content.find("</tbody>", intro)
-        rows = list(PG_ROW.finditer(content, intro, table_end))
-    elif own:
-        return content
-    if not rows:
-        result.todo(f"{REQUIREMENTS} has no rows in the ESR/PostgreSQL table")
-        return content
-    last_cell = rows[-1].group(3).strip()
-    last_minimum = int(re.match(r"\d+", last_cell).group(0)) if re.match(r"\d+", last_cell) else None
-    esr = is_esr(version, esr_versions)
+    """An ESR gets a row in the file's ESR table, carrying the minimum forward unless the
+    server's own minimum changed; another release only when it changed it."""
+    data, problems = requirements.load(data_text)
+    if problems:
+        for problem in problems:
+            result.todo(problem)
+        return data_text
+    rows = data["postgresql"].get("esr_table") or []
+    own = next((r for r in rows if r["version"] == version.short), None)
+    if own and TODO_MARKER not in str(own):
+        return data_text
     if code_minimum is None:
         result.todo(f"MinimumPostgresMajorVersion not found in {POSTGRES_REQUIREMENT} on release-{version.major}.{version.minor}")
-        return content
-    if not esr and code_minimum == last_minimum:
-        return content
-    if last_minimum is not None and code_minimum < last_minimum:
-        result.todo(f"{POSTGRES_REQUIREMENT} lowers the minimum PostgreSQL to {code_minimum}, below the table's {last_minimum}")
-        return content
-    cell = last_cell if code_minimum == last_minimum else f"{code_minimum}.x"
-    released = f"{release_day.year}-{release_day.month}-{release_day.day}" if release_day \
-        else result.todo(f"no Release Day for {version.short}")
-    label = f"{version.short} ESR" if esr else version.short
-    row = (f"<tr>\n<td><a href={{useBaseUrl('/product-overview/{changelog_page(version)}#{changelog_anchor(version, esr_versions)}')}}>"
-           f"{label}</a></td>\n<td>{released}</td>\n<td>{cell}</td>\n</tr>\n")
-    at = rows[-1].end()
-    return content[:at] + row + content[at:]
+        return data_text
+    earlier = [r for r in rows if r["version"] != version.short]
+    if not earlier:
+        result.todo(f"{requirements.DATA} has no rows in postgresql.esr_table")
+        return data_text
+    last = earlier[-1]
+    esr = is_esr(version, esr_versions)
+    if not esr and code_minimum == last["minimum"] and not own:
+        return data_text
+    if code_minimum < last["minimum"]:
+        result.todo(f"{POSTGRES_REQUIREMENT} lowers the minimum PostgreSQL to {code_minimum}, below the table's {last['minimum']}")
+        return data_text
+    released = release_day or result.todo(f"no Release Day for {version.short}")
+    eol = last.get("eol") if code_minimum == last["minimum"] else None
+    link = f"/product-overview/{changelog_page(version)}#{changelog_anchor(version, esr_versions)}"
+    return requirements.add_esr_row(data_text, version.short, esr, released, code_minimum, eol, link)
+
+
+def update_requirements(page: str, data_text: str, version: Version, esr_versions: str, release_day: date | None,
+                        code_minimum: int | None, result: Result) -> tuple[str, str]:
+    """The "requirements" step: (page, file). The file gets this release's ESR row and its
+    pending "as of" dates; the page's tables between the requirements markers are generated
+    from it. Each changed row is listed in the PR body."""
+    data_text = add_postgres_row(data_text, version, esr_versions, release_day, code_minimum, result)
+    data_text, filled = requirements.fill_as_of(data_text, version.short, release_day)
+    if filled and not release_day:
+        result.todo(f"no Release Day for {version.short}, so the \"As of\" date in {requirements.DATA} is unknown")
+    data, problems = requirements.load(data_text)
+    if not problems:
+        generated, problems = requirements.generate(page, data)
+    for problem in problems:
+        result.todo(problem)
+    if problems:
+        return page, data_text
+    result.requirements = requirements.changed_rows(page, generated)
+    return generated, data_text
 
 
 # ── Delayed releases: the latest release's end date ──────────────────────────────────
@@ -516,17 +520,31 @@ def upgrade_lines(upgrade) -> list[str]:
     return lines
 
 
+def requirements_lines(changed: list[str], prs: list[str]) -> list[str]:
+    """The PR body's software requirements section: each row the generator changed."""
+    lines = [f"Software requirements: the tables on `{REQUIREMENTS.rsplit('/', 1)[-1]}` are generated from "
+             f"`{REQUIREMENTS_DATA}`. The ESR/PostgreSQL table gets a row for an ESR, carried forward unless "
+             "`MinimumPostgresMajorVersion` changed on the release branch.", ""]
+    lines += [f"- {row}" for row in changed] or ["- No row changed: the tables already match the file."]
+    if prs:
+        lines += ["", f"Changes to the file since the page was last generated: {', '.join(prs)}"]
+    return lines + [""]
+
+
 def build(version: Version, files: dict, esr_versions: str, release_day: date | None, code_minimum: int | None,
-          release_days: dict | None = None, upgrade=None, today: date | None = None) -> Result:
+          release_days: dict | None = None, upgrade=None, today: date | None = None,
+          requirements_data: str | None = None, requirements_prs: list[str] | None = None) -> Result:
     """``files`` maps each path in ``FILES`` to its text on the base branch (None if absent).
     ``release_days`` maps "Server", "Desktop" and "Mobile" to their ``vX.Y.0`` milestones' due
     dates by ``(major, minor)``. ``upgrade`` (upgrade_docs.UpgradeDocs) fills Important Upgrade
     Notes and Deprecated Features from the confirmed breaking changes; without it (no marker in
     the PR description yet) they get placeholders, a missing input from T-2 (``today`` on or
-    after it)."""
+    after it). ``requirements_data`` is the software requirements file on the base branch, so
+    changes merged since the PR opened are picked up (default: the PR's own copy in ``files``);
+    ``requirements_prs`` are the PRs that changed it since the page was last generated."""
     result = Result(TASK, version.tag, repo="mattermost/mattermost")
     release_days = release_days or {}
-    result.upcoming, result.delayed = [], []
+    result.upcoming, result.delayed, result.requirements = [], [], []
     updated = dict(files)
 
     def apply(path, fn):
@@ -545,7 +563,12 @@ def build(version: Version, files: dict, esr_versions: str, release_day: date | 
     apply(RELEASE_POLICY, lambda c: add_upcoming_lines(c, upcoming_releases(version, release_days.get("Server")),
                                                        esr_versions, result))
     apply(DESKTOP_RELEASES, lambda c: add_desktop_compatibility(c, version, esr_versions, release_day, result))
-    apply(REQUIREMENTS, lambda c: add_postgres_row(c, version, esr_versions, release_day, code_minimum, result))
+    if updated.get(REQUIREMENTS) is None:
+        result.todo(f"{REQUIREMENTS} does not exist")
+    else:
+        data_text = requirements_data if requirements_data is not None else updated.get(REQUIREMENTS_DATA)
+        updated[REQUIREMENTS], updated[REQUIREMENTS_DATA] = update_requirements(
+            updated[REQUIREMENTS], data_text or "", version, esr_versions, release_day, code_minimum, result)
     for path in DEPLOY_PAGES:
         apply(path, lambda c, path=path: update_deploy_page(c, version, esr_versions, result, path))
     for path, after, what in PLACEHOLDERS:
@@ -594,9 +617,9 @@ def build(version: Version, files: dict, esr_versions: str, release_day: date | 
         f"- {upcoming}",
         "- ESR chart on the release policy page" + (", including the next planned ESR" if esr_note else ""),
         "- Desktop compatibility: the newest supported Desktop App release",
-        "- ESR/PostgreSQL table: carried forward unless `MinimumPostgresMajorVersion` changed on the release branch",
         "- Version strings in `deploy-rhel.mdx` and `deploy-tar.mdx`",
         "",
+        *requirements_lines(result.requirements, requirements_prs or []),
         f"The chart lines follow the format of the last release docs PR made by hand: {EXAMPLE_PR}.",
         "",
         *(["Delayed releases (the next release's milestone is due later than the end date shown):", "",
