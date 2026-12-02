@@ -553,7 +553,7 @@ def requirements_lines(changed: list[str], prs: list[str], minimums: list[str] |
 def build(version: Version, files: dict, esr_versions: str, release_day: date | None, code_minimum: int | None,
           release_days: dict | None = None, upgrade=None, today: date | None = None,
           requirements_data: str | None = None, requirements_prs: list[str] | None = None,
-          minimums: list | None = None) -> Result:
+          minimums=None) -> Result:
     """``files`` maps each path in ``FILES`` to its text on the base branch (None if absent).
     ``release_days`` maps "Server", "Desktop" and "Mobile" to their ``vX.Y.0`` milestones' due
     dates by ``(major, minor)``. ``upgrade`` (upgrade_docs.UpgradeDocs) fills Important Upgrade
@@ -562,7 +562,8 @@ def build(version: Version, files: dict, esr_versions: str, release_day: date | 
     after it). ``requirements_data`` is the software requirements file on the base branch, so
     changes merged since the PR opened are picked up (default: the PR's own copy in ``files``);
     ``requirements_prs`` are the PRs that changed it since the page was last generated, and
-    ``minimums`` what the browser and mobile rules give (browsers.findings)."""
+    ``minimums`` gives what the browser and mobile rules give (browsers.findings) from the Desktop
+    releases page, once a late Desktop release's support has been extended on it."""
     result = Result(TASK, version.tag, repo="mattermost/mattermost")
     release_days = release_days or {}
     result.upcoming, result.delayed, result.requirements = [], [], []
@@ -590,7 +591,8 @@ def build(version: Version, files: dict, esr_versions: str, release_day: date | 
     else:
         data_text = requirements_data if requirements_data is not None else updated.get(REQUIREMENTS_DATA)
         updated[REQUIREMENTS], updated[REQUIREMENTS_DATA] = update_requirements(
-            updated[REQUIREMENTS], data_text or "", version, esr_versions, release_day, code_minimum, result, minimums)
+            updated[REQUIREMENTS], data_text or "", version, esr_versions, release_day, code_minimum, result,
+            minimums(updated.get(DESKTOP_RELEASES) or "") if minimums else None)
     for path in DEPLOY_PAGES:
         apply(path, lambda c, path=path: update_deploy_page(c, version, esr_versions, result, path))
     for path, after, what in PLACEHOLDERS:

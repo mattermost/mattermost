@@ -128,6 +128,11 @@ def kept_ticks(old_body: str | None, new_body: str) -> str:
                   lambda m: f"- [x] {m.group(1)}" if m.group(1) in ticked else m.group(0), new_body)
 
 
+def proposal_lines(body: str | None) -> list[str]:
+    """The browser minimum proposal lines in ``body``, ticked or not."""
+    return re.findall(rf"(?m)^- \[[ xX]\] (.*{re.escape(PROPOSAL)})[ \t]*$", body or "")
+
+
 def apply(gh, result: Result, target: Target, live: bool, reviewers: str = "") -> str:
     """Publish ``result`` (live) or describe what would happen (dry run). Returns that description."""
     pr = target.pr
@@ -136,7 +141,15 @@ def apply(gh, result: Result, target: Target, live: bool, reviewers: str = "") -
         return f"Nothing written: {target.blocked}."
     if not result.files:
         if pr:
-            return f"PR #{pr['number']} is already up to date."
+            # A run that committed but failed before updating the description left it without the
+            # proposals the check needs: rewrite the description only.
+            current = current_body(gh, target)
+            if proposal_lines(current) == proposal_lines(pr_body(result)):
+                return f"PR #{pr['number']} is already up to date."
+            if not live:
+                return f"{prefix}updated PR #{pr['number']}'s description (the browser minimum proposals), with no commit."
+            gh.update_pr(target.repo, pr["number"], result.title, kept_ticks(current, kept_markers(current, pr_body(result))))
+            return f"Updated PR #{pr['number']}'s description (the browser minimum proposals); its files were already up to date."
         if target.ref != target.branch or not target.ahead:
             return "Nothing to change."
         # The branch has only this workflow's commits and no PR (an earlier run stopped between the

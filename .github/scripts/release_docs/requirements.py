@@ -311,7 +311,7 @@ def set_value(text: str, section: str, row: str | None, key: str, value: str) ->
             continue
         item = re.match(r"^\s*-\s+(\w+):\s*(.*?)\s*$", line)
         if item:
-            in_row = row is not None and item.group(2).strip("\"'") == row
+            in_row = row is not None and re.sub(r"\s+#.*$", "", item.group(2)).strip("\"'") == row
             continue
         found = re.match(rf"^(\s+{re.escape(key)}:\s*)(\"?)([^\"\n#]*?)(\"?)(\s*(?:#.*)?)$", line.rstrip("\n"))
         if in_row and found:
@@ -376,7 +376,7 @@ def check_strings(data: dict, en_json: str | None, proposed: set | None = None) 
             continue
         message = (f"Server strings: `{key}` in {browsers.STRINGS} says {text!r}, but {DATA} says {name} "
                    f"{' / '.join(sorted(wanted))}")
-        if name in (proposed or set()):
+        if name in (proposed or set()) and len(wanted) == 1:
             pending.append(f"{message}. The server PR listed in this PR's description changes it after this PR merges")
         else:
             errors.append(f"{message}. Change them together")
@@ -385,6 +385,17 @@ def check_strings(data: dict, en_json: str | None, proposed: set | None = None) 
 
 def unticked_proposals(body: str | None) -> list[str]:
     return [m.group(1).strip() for m in re.finditer(rf"(?m)^- \[ \] (.*?)\s*{re.escape(browsers.PROPOSAL)}", body or "")]
+
+
+def stale_ticks(body: str | None, data: dict) -> list[str]:
+    """Each ticked proposal whose value the file no longer sets, as "Name → value (file says X)"."""
+    stale = []
+    for m in re.finditer(rf"(?m)^- \[[xX]\] ([^:\n]+): .*?→ (\S+) .*{re.escape(browsers.PROPOSAL)}", body or ""):
+        name, value = m.group(1).strip(), m.group(2)
+        current = [_row(data, s, r).get(k) for s, r, k in browsers.FIELDS.get(name, [])]
+        if current and any(browsers.number(c) != browsers.number(value) for c in current):
+            stale.append(f"{name} → {value} ({DATA} says {' / '.join(dict.fromkeys(str(c) for c in current))})")
+    return stale
 
 
 def check_page(page: str, data: dict) -> tuple[list[str], list[str]]:

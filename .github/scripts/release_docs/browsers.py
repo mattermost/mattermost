@@ -16,6 +16,8 @@ import re
 from dataclasses import dataclass, field
 from datetime import date
 
+from .github import GitHubError
+
 ELECTRON_RELEASES = "https://releases.electronjs.org/releases.json"
 FIREFOX_CYCLES = "https://endoflife.date/api/firefox.json"
 MACOS_CYCLES = "https://endoflife.date/api/macos.json"
@@ -29,6 +31,13 @@ STRING_TEXT = re.compile(r"^Version (\d+)\+$")
 # The server strings for the PC web browsers (STRING_ID), checked against the file.
 STRING_BROWSERS = ("Chrome", "Edge", "Firefox", "Safari")
 PROPOSAL = "<!-- browser-minimum -->"
+# Where each proposal's value goes in software-requirements.yaml: (section, row or None, key).
+FIELDS = {
+    **{name: [("browsers", name, "self_hosted"), ("browsers", name, "cloud")] for name in ("Chrome", "Edge", "Firefox", "Safari")},
+    "iOS": [("mobile_apps", None, "ios"), ("mobile_web", None, "ios")],
+    "Android": [("mobile_apps", None, "android"), ("mobile_web", None, "android")],
+    "Mobile Safari": [("mobile_web", None, "safari")],
+}
 
 DESKTOP_ROW = re.compile(r"^\| v(\d+)\.(\d+) \[Download\]\(https://github\.com/mattermost/desktop/releases/tag/(v[\d.]+)\)"
                          r".*Support Ends: (\d{4}-\d{2}-\d{2})", re.M)
@@ -155,17 +164,14 @@ def findings(gh, fetch, desktop_page: str, data: dict, day: date) -> list[Findin
     for names, rule, sources in rules:
         try:
             value, why = rule()
-        except (Unreadable, OSError, KeyError, TypeError, ValueError) as err:
+        except (Unreadable, GitHubError, OSError, KeyError, TypeError, ValueError) as err:
             value, why = None, str(err) if isinstance(err, Unreadable) else f"{type(err).__name__} reading the source"
-        found += [Finding(name, [("browsers", name, "self_hosted"), ("browsers", name, "cloud")], value, why, sources)
-                  for name in names]
+        found += [Finding(name, FIELDS[name], value, why, sources) for name in names]
     try:
         ios, android, why = mobile_minimums(gh)
         values = {"iOS": ios, "Android": android, "Mobile Safari": str(number(ios)[0])}
-    except (Unreadable, OSError, ValueError) as err:
+    except (Unreadable, GitHubError, OSError, ValueError) as err:
         values, why = {}, str(err) if isinstance(err, Unreadable) else f"{type(err).__name__} reading the source"
-    for name, fields in (("iOS", [("mobile_apps", None, "ios"), ("mobile_web", None, "ios")]),
-                         ("Android", [("mobile_apps", None, "android"), ("mobile_web", None, "android")]),
-                         ("Mobile Safari", [("mobile_web", None, "safari")])):
-        found.append(Finding(name, fields, values.get(name), why, mobile_sources))
+    for name in ("iOS", "Android", "Mobile Safari"):
+        found.append(Finding(name, FIELDS[name], values.get(name), why, mobile_sources))
     return found

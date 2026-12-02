@@ -378,8 +378,8 @@ def build_release_docs(version: Version, env: dict, gh, claude, target, read, fe
     files = {p: read(p) for p in release_docs_pr.FILES}
     data_text = gh.file(SERVER_REPO, requirements.DATA, target.base)
     data, _ = requirements.load(data_text)
-    minimums = browsers.findings(gh, fetch or http.fetch, files.get(release_docs_pr.DESKTOP_RELEASES) or "", data,
-                                 day or today_utc(env)) if data else None
+    minimums = (lambda desktop_page: browsers.findings(gh, fetch or http.fetch, desktop_page, data, day or today_utc(env))) \
+        if data else None
     built = release_docs_pr.build(version, files, env.get("ESR_VERSIONS", ""),
                                   day, code_minimum, days, upgrade, today_utc(env),
                                   requirements_data=data_text,
@@ -704,6 +704,8 @@ def requirements_check(files: dict, code_minimum: int | None, code_where: str, t
     if release_docs:
         check.errors += [f"Browser minimum proposal not approved: {p}. Tick it in the PR description, or remove its change "
                          f"from {requirements.DATA} and the line" for p in requirements.unticked_proposals(body)]
+        check.errors += [f"Browser minimum proposal approved for a value the file no longer sets: {s}. The next run of "
+                         "the release docs PR proposes the file's value again" for s in requirements.stale_ticks(body, data)]
     marker_problems, differ = requirements.check_page(files.get(requirements.PAGE) or "", data)
     check.errors += marker_problems
     page_blocks, _ = requirements.blocks(files.get(requirements.PAGE) or "")
