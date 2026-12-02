@@ -16985,6 +16985,21 @@
     "description": "API error when saving an attribute-based access policy whose rule contains an unknown extra setting (metadata key)."
   },
   {
+    "id": "model.access_policy.is_valid.rule_metadata_values.app_error",
+    "translation": "Rule metadata values can only be set on system setting policies.",
+    "description": "API validation error shown to system admins saving a non-system-setting access control policy whose rule metadata includes configuration override values."
+  },
+  {
+    "id": "model.access_policy.is_valid.rule_metadata_values_mismatch.app_error",
+    "translation": "Rule metadata values must match the rule's configured settings.",
+    "description": "API validation error shown to system admins saving a system setting policy whose rule metadata values map contains keys that are not listed in the rule's actions."
+  },
+  {
+    "id": "model.access_policy.is_valid.rule_metadata_values_type.app_error",
+    "translation": "Rule metadata values must map setting keys to text values.",
+    "description": "API validation error shown to system admins saving an attribute-based access control policy whose rule metadata values field is not a map of string setting keys to string values."
+  },
+  {
     "id": "model.access_policy.is_valid.rule_name.app_error",
     "translation": "Permission rules require a non-empty name within the policy max length.",
     "description": "API validation error shown to system admins saving an attribute-based access control policy; a permission rule's name is missing or exceeds the maximum length."
@@ -16998,11 +17013,6 @@
     "id": "model.access_policy.is_valid.rule_role.app_error",
     "translation": "Invalid role for the rule.",
     "description": "API validation error shown to system admins saving an attribute-based access control policy; 'rule' is a policy rule and 'role' is the user role the rule applies to."
-  },
-  {
-    "id": "model.access_policy.is_valid.rule_value.app_error",
-    "translation": "Rule value is only allowed on system setting policies.",
-    "description": "API validation error shown to system admins saving a non-system-setting access control policy whose rule carries a configuration override value."
   },
   {
     "id": "model.access_policy.is_valid.rules.app_error",
@@ -17036,8 +17046,8 @@
   },
   {
     "id": "model.access_policy.is_valid.system_setting_duplicate_key.app_error",
-    "translation": "System setting policy cannot contain multiple rules for {{.Key}}.",
-    "description": "API validation error shown to system admins saving a system setting policy that specifies the same ClientConfig setting key ({{.Key}}) in more than one rule."
+    "translation": "System setting policy cannot configure {{.Key}} more than once.",
+    "description": "API validation error shown to system admins saving a system setting policy that specifies the same ClientConfig setting key ({{.Key}}) more than once."
   },
   {
     "id": "model.access_policy.is_valid.system_setting_expression_mismatch.app_error",
