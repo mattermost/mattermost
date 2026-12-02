@@ -6,6 +6,7 @@ package app
 import (
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -1848,7 +1849,7 @@ func (a *App) UnassignPoliciesFromChannels(rctx request.CTX, policyID string, ch
 
 	for _, channelID := range channelIDs {
 		if _, ok := childPolicies[channelID]; !ok {
-			mlog.Warn("Policy is not assigned to the parent policy", mlog.String("channel_id", channelID), mlog.String("parent_policy_id", policyID))
+			rctx.Logger().Warn("Policy is not assigned to the parent policy", mlog.String("channel_id", channelID), mlog.String("parent_policy_id", policyID))
 			continue
 		}
 
@@ -1963,7 +1964,7 @@ func (a *App) UnassignPoliciesFromTeams(rctx request.CTX, policyID string, teamI
 
 	for _, teamID := range teamIDs {
 		if _, ok := childPolicies[teamID]; !ok {
-			mlog.Warn("Policy is not assigned to the parent policy", mlog.String("team_id", teamID), mlog.String("parent_policy_id", policyID))
+			rctx.Logger().Warn("Policy is not assigned to the parent policy", mlog.String("team_id", teamID), mlog.String("parent_policy_id", policyID))
 			continue
 		}
 
@@ -2014,7 +2015,7 @@ func (a *App) SearchAccessControlPolicies(rctx request.CTX, opts model.AccessCon
 
 		normlizedPolicy, appErr := acs.NormalizePolicy(rctx, policy)
 		if appErr != nil {
-			mlog.Error("Failed to normalize policy", mlog.String("policy_id", policy.ID), mlog.Err(appErr))
+			rctx.Logger().Error("Failed to normalize policy", mlog.String("policy_id", policy.ID), mlog.Err(appErr))
 			continue
 		}
 		policies[i] = normlizedPolicy
@@ -2968,17 +2969,36 @@ func (a *App) BuildAccessControlSubject(rctx request.CTX, userID string, roles s
 	return subject, nil
 }
 
+// BuildAccessControlSubjectForSession builds the subject for the request rctx
+// serves. Server-derived attributes and tls_device_id come only from that
+// request; their cached copies prove only what an earlier request had.
 func (a *App) BuildAccessControlSubjectForSession(rctx request.CTX, channelID string) (*model.Subject, *model.AppError) {
 	subject, appErr := a.BuildAccessControlSubject(rctx, rctx.Session().UserId, rctx.Session().Roles, channelID)
 	if appErr != nil {
 		return nil, appErr
 	}
 
+	if !a.sessionAttributesEnabled() {
+		return subject, nil
+	}
+
 	attrs, appErr := a.GetSessionAttributes(rctx, rctx.Session().Id)
 	if appErr != nil {
 		return nil, appErr
 	}
-	if attrs != nil {
+
+	requestAttrs, err := a.requestScopedSessionAttributes(rctx)
+	if err != nil {
+		return nil, model.AsAppError(err)
+	}
+	if len(requestAttrs) > 0 {
+		if attrs == nil {
+			attrs = make(map[string]any, len(requestAttrs))
+		}
+		maps.Copy(attrs, requestAttrs)
+	}
+
+	if len(attrs) > 0 {
 		subject.Session = attrs
 	}
 	return subject, nil
