@@ -29031,6 +29031,10 @@
     "defaultMessage": "Attributes",
     "description": "Heading of the hover card that appears over the attribute chips of a post, above the list of attribute names and values. Plural noun."
   },
+  "post_attributes.chip.options_more": {
+    "defaultMessage": "{name} <more>+ {count, number} more</more>",
+    "description": "Text of an attribute chip, under a post or in the composer, for an attribute with several selected options. {name} is the first option, which is cut short when it is long; <more> wraps the part that says how many others there are, which is always shown in full; {count} is how many others there are."
+  },
   "post_attributes.chip.post": {
     "defaultMessage": "Message",
     "description": "Text of an attribute chip under a post whose value is a link to another message, when that message is not loaded. Noun."

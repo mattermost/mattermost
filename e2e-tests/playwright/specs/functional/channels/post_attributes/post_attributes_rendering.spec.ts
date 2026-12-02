@@ -174,9 +174,13 @@ test(
 
             const onScreen = await channelsPage.centerView.getPostById(post.id);
 
-            // * Verify the multiselect is one chip with all three entries, and the select behind
-            // it took the second slot
-            await expect(onScreen.container.getByTestId(OPTION_CHIP)).toHaveText(['NOFORN, ORCON, RELIDO', 'SECRET']);
+            // * Verify the multiselect is one chip counting its three entries, with all three in its
+            // title, and the select behind it took the second slot
+            await expect(onScreen.container.getByTestId(OPTION_CHIP)).toHaveText(['NOFORN + 2 more', 'SECRET']);
+            await expect(onScreen.container.getByTestId(OPTION_CHIP).first()).toHaveAttribute(
+                'title',
+                'NOFORN, ORCON, RELIDO',
+            );
 
             // * Verify nothing overflowed: two attributes fit the budget of two
             await expect(onScreen.container.getByTestId(OVERFLOW)).toHaveCount(0);

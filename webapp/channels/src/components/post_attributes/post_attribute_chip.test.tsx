@@ -120,20 +120,58 @@ describe('PostAttributeChip', () => {
         expect(chip.style.color).toBe('');
     });
 
-    test('renders a multiselect as one chip with its options joined, and the same text as its title', () => {
+    test('renders a multiselect with two options as one chip with them joined, and the same text as its title', () => {
+        renderChip(makeField({type: 'multiselect'}), ['opt_secret', 'opt_open']);
+
+        const chips = screen.getAllByTestId('select-property');
+        expect(chips).toHaveLength(1);
+        expect(chips[0]).toHaveTextContent(/^SECRET, OPEN$/);
+        expect(chips[0]).toHaveAttribute('title', 'SECRET, OPEN');
+        expect(chips[0]).toHaveClass('PostAttributeChip--capped');
+        expect(chips[0].querySelector('.PostAttributeChip__usersMore')).toBeNull();
+    });
+
+    test('a multiselect with three options is one chip reading "first + 2 more", with every option in its title', () => {
         renderChip(makeField({type: 'multiselect'}), ['opt_secret', 'opt_open', 'opt_draft']);
 
         const chips = screen.getAllByTestId('select-property');
         expect(chips).toHaveLength(1);
-        expect(chips[0]).toHaveTextContent('SECRET, OPEN, DRAFT');
+        expect(chips[0]).toHaveTextContent('SECRET + 2 more');
         expect(chips[0]).toHaveAttribute('title', 'SECRET, OPEN, DRAFT');
         expect(chips[0]).toHaveClass('PostAttributeChip--capped');
+        expect(chips[0]).not.toHaveClass('PostAttributeChip--users');
+    });
+
+    test('a multiselect with four options counts the other three', () => {
+        const options = [...OPTIONS, {id: 'opt_final', name: 'FINAL', color: '#000'}];
+        renderChip(makeField({type: 'multiselect', attrs: {options}}), ['opt_secret', 'opt_open', 'opt_draft', 'opt_final']);
+
+        expect(screen.getByTestId('select-property')).toHaveTextContent('SECRET + 3 more');
+    });
+
+    test('a multiselect chip keeps the first option and the "+ N more" in their own elements, so only the option is cut short', () => {
+        renderChip(makeField({type: 'multiselect'}), ['opt_secret', 'opt_open', 'opt_draft']);
+
+        const chip = screen.getByTestId('select-property');
+        const name = chip.querySelector('.PostAttributeChip__userName');
+        const more = chip.querySelector('.PostAttributeChip__usersMore');
+        expect(name).toHaveTextContent(/^SECRET$/);
+        expect(more).toHaveTextContent(/^\+ 2 more$/);
+        expect(name).not.toContainElement(more as HTMLElement);
     });
 
     test('a multiselect entry naming a deleted option is left out of the joined chip', () => {
         renderChip(makeField({type: 'multiselect'}), ['opt_secret', 'opt_gone', 'opt_open']);
 
         expect(screen.getByTestId('select-property')).toHaveTextContent(/^SECRET, OPEN$/);
+    });
+
+    test('a deleted option is left out of the count too', () => {
+        renderChip(makeField({type: 'multiselect'}), ['opt_secret', 'opt_gone', 'opt_open', 'opt_draft']);
+
+        const chip = screen.getByTestId('select-property');
+        expect(chip).toHaveTextContent('SECRET + 2 more');
+        expect(chip).toHaveAttribute('title', 'SECRET, OPEN, DRAFT');
     });
 
     test('a multiselect whose options are all deleted renders nothing', () => {

@@ -9,6 +9,17 @@
     max-width: 124px;
 }
 
+// A several-people chip gets more room for the first name in the centre
+// channel and the composer, so it stays recognisable next to two avatars. The
+// thread sidebar keeps 124px for its one-line rule above.
+.PostAttributeChip--capped.PostAttributeChip--users {
+    max-width: 160px;
+}
+
+.post--thread .PostAttributeChip--capped.PostAttributeChip--users {
+    max-width: 124px;
+}
+
 // The people of a multi-user chip: two 16px avatars, the second overlapping the
 // first by 4px and ringed in the background colour so the overlap reads.
 // `Chip` draws a `leadingIcon` in a 10px glyph area and centres the child in it,
@@ -23,9 +34,10 @@
     height: 12px;
 }
 
-// The label of a several-people chip: the first name gives way (ellipsis) so that
-// "+ N more" is always shown whole and the chip still says there are several
-// people. `FormattedMessage` puts its text in a span of its own, which is the
+// The label of a several-people chip, or of a multiselect chip with three or
+// more options: the first name or option gives way (ellipsis) so that "+ N more"
+// is always shown whole and the chip still says there are several values.
+// `FormattedMessage` puts its text in a span of its own, which is the
 // flex container that holds the name and the rest. The gap stands for the space
 // between the two, which a flex container does not render.
 .PostAttributeChip__usersLabel {

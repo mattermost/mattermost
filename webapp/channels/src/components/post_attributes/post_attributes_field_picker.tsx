@@ -426,10 +426,12 @@ export default function PostAttributesFieldPicker({fields, onSelect, id = 'postA
             menuButtonTooltip={trigger && !disabledReason ? {text: trigger.label} : undefined}
             menuHeader={searchBox}
 
-            // An icon trigger sits in the composer's bottom action row, so the
-            // menu opens upward, as the other menus in that row do.
-            anchorOrigin={trigger ? UPWARD_ANCHOR : undefined}
-            transformOrigin={trigger ? UPWARD_TRANSFORM : undefined}
+            // Both composer triggers, the icon in the bottom action row and the
+            // compact "Add" after the chips, open upward, as the value menus
+            // do, so the menu doesn't cover the message box. The modal's
+            // trigger keeps the default and opens downward.
+            anchorOrigin={trigger || compact ? UPWARD_ANCHOR : undefined}
+            transformOrigin={trigger || compact ? UPWARD_TRANSFORM : undefined}
             menu={{
                 id: `${id}Menu`,
                 className: 'PostAttributesFieldPicker__menu',

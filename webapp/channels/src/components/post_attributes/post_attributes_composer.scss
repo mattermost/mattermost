@@ -22,7 +22,12 @@
     border: 1px solid transparent;
     border-radius: var(--radius-s);
     background: rgba(var(--center-channel-color-rgb), 0.08);
-    gap: var(--spacing-xxxs);
+
+    // Hovering anywhere on a chip with a value, the value or the ×, darkens
+    // the whole chip.
+    &:not(.PostAttributesComposerChip--empty):hover {
+        background: rgba(var(--center-channel-color-rgb), 0.16);
+    }
 
     // The wrapper's own 1px border is the chip's outline, so the chip inside
     // draws none: 20px of content plus that border is the 22px of a chip under
@@ -43,7 +48,6 @@
     // × does not make the chip taller.
     &__remove {
         flex-shrink: 0;
-        margin-inline-end: var(--spacing-xxxs);
     }
 
     // A chip that has no value yet: its field's name, measured like a small
@@ -64,8 +68,8 @@
     }
 
     // The option trigger, and a text or user chip at rest, hold the chip
-    // itself, so the button stays invisible until hover or focus rather than
-    // drawing a chip around a chip.
+    // itself, so the button stays invisible rather than drawing a chip around
+    // a chip; hover is on the wrapper, and only keyboard focus draws a ring.
     .PostAttributesModalRow__trigger,
     &__rest {
         display: inline-flex;
@@ -77,12 +81,6 @@
         border-radius: var(--radius-s);
         background: transparent;
         gap: var(--spacing-xxxs);
-
-        &:hover:not(:disabled),
-        &:focus-visible {
-            box-shadow: 0 0 0 1px rgba(var(--center-channel-color-rgb), 0.12);
-            outline: none;
-        }
 
         &:focus-visible {
             outline: 2px solid var(--button-bg);

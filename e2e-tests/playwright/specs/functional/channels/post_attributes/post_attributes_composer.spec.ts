@@ -619,8 +619,11 @@ test('hides both add controls when every settable field is staged', {tag: '@post
 
         const scope = channelsPage.centerView.postCreate.container;
 
-        // # Stage the first field: one is still left to offer
+        // # Stage the first field and give it a value, as an empty text chip is un-staged
+        // when focus leaves it: one is still left to offer
         await stageField(page, scope, one);
+        await composerInput(scope, one).fill('first');
+        await composerInput(scope, one).press('Enter');
 
         // * Verify both add controls are there
         await expect(composerPlus(scope)).toBeVisible();
@@ -629,7 +632,8 @@ test('hides both add controls when every settable field is staged', {tag: '@post
         // # Stage the second, which is the last
         await stageField(page, scope, two);
 
-        // * Verify neither add control is shown
+        // * Verify neither add control is shown, with both chips still staged
+        await expect(composerChip(scope, one)).toBeVisible();
         await expect(composerChip(scope, two)).toBeVisible();
         await expect(composerPlus(scope)).toHaveCount(0);
         await expect(composerInlineAdd(scope)).toHaveCount(0);
@@ -1652,7 +1656,11 @@ test(
             await adminClient.patchConfig({ServiceSettings: {CollapsedThreads: CollapsedThreads.DISABLED}});
 
             const level = await createField(adminClient, fieldName('level', suffix), {options: ['Low', 'High']});
-            created.push(level);
+
+            // A second field the post leaves unset, so the edit modal has one to offer and
+            // shows its add control
+            const area = await createField(adminClient, fieldName('area', suffix), {options: ['Core']});
+            created.push(level, area);
 
             const townSquare = await adminClient.getChannelByName(team.id, 'town-square');
             const root = await userClient.createTestPost({channel_id: townSquare.id, message: `root ${suffix}`});
@@ -1778,6 +1786,273 @@ test('draws every composer chip 22px tall', {tag: '@post_attributes'}, async ({p
         }
     } finally {
         await deleteFields(adminClient, created);
+    }
+});
+
+// The same colour as `background`, an `rgba()` the chip draws at rest, at another alpha.
+function atAlpha(background: string, alpha: number) {
+    const [r, g, b] = background.match(/[\d.]+/g)!;
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+/**
+ * @objective Verify a composer chip with a value has no space between the value and its ×,
+ * and none between the × and the chip's border.
+ *
+ * @precondition The PostAttributes feature flag is enabled.
+ */
+test('draws the × right against the value and the chip edge', {tag: '@post_attributes'}, async ({pw}) => {
+    await skipIfNoPostAttributesLicense();
+    await pw.ensureFeatureFlag('PostAttributes', true);
+
+    const {adminClient, user, team} = await pw.initSetup();
+    const suffix = pw.random.id();
+    const created: PropertyField[] = [];
+
+    try {
+        await purgeFields(adminClient);
+
+        const level = await createField(adminClient, fieldName('level', suffix), {options: ['Low', 'High']});
+        const note = await createField(adminClient, fieldName('note', suffix), {type: 'text'});
+        created.push(level, note);
+
+        const {page, channelsPage} = await pw.testBrowser.login(user);
+        await channelsPage.goto(team.name, 'town-square');
+        await channelsPage.toBeVisible();
+
+        const composer = channelsPage.centerView.postCreate;
+        const scope = composer.container;
+
+        // # Stage an option with a value, and a text value at rest
+        await stageField(page, scope, level);
+        await chooseOption(page, 'Low');
+        await stageField(page, scope, note);
+        await composerInput(scope, note).fill('Q3 planning');
+        await composerInput(scope, note).press('Enter');
+
+        // * Verify, for both, the × starts where the value ends and ends at the chip's 1px border
+        for (const [field, value] of [
+            [level, composerTrigger(scope, level)],
+            [note, composerRest(scope, note)],
+        ] as const) {
+            const chipBox = await composerChip(scope, field).boundingBox();
+            const valueBox = await value.boundingBox();
+            const removeBox = await composerRemove(scope, field).boundingBox();
+            expect(
+                Math.abs(removeBox!.x - (valueBox!.x + valueBox!.width)),
+                `${field.name}: value to ×`,
+            ).toBeLessThanOrEqual(0.5);
+            expect(
+                Math.abs(chipBox!.x + chipBox!.width - 1 - (removeBox!.x + removeBox!.width)),
+                `${field.name}: × to border`,
+            ).toBeLessThanOrEqual(0.5);
+        }
+    } finally {
+        await deleteFields(adminClient, created);
+    }
+});
+
+/**
+ * @objective Verify hovering a composer chip that has a value, on the value or on its ×,
+ * darkens the whole chip from 8% to 16% and draws no outline around the value, and that the
+ * chip goes back to 8% when the pointer leaves.
+ *
+ * @precondition The PostAttributes feature flag is enabled.
+ */
+test('darkens the whole composer chip on hover, with no outline', {tag: '@post_attributes'}, async ({pw}) => {
+    await skipIfNoPostAttributesLicense();
+    await pw.ensureFeatureFlag('PostAttributes', true);
+
+    const {adminClient, user, team} = await pw.initSetup();
+    const suffix = pw.random.id();
+    const created: PropertyField[] = [];
+
+    try {
+        await purgeFields(adminClient);
+
+        const level = await createField(adminClient, fieldName('level', suffix), {options: ['Low', 'High']});
+        const note = await createField(adminClient, fieldName('note', suffix), {type: 'text'});
+        created.push(level, note);
+
+        const {page, channelsPage} = await pw.testBrowser.login(user);
+        await channelsPage.goto(team.name, 'town-square');
+        await channelsPage.toBeVisible();
+
+        const composer = channelsPage.centerView.postCreate;
+        const scope = composer.container;
+
+        // # Stage an option with a value, and a text value at rest
+        await stageField(page, scope, level);
+        await chooseOption(page, 'Low');
+        await stageField(page, scope, note);
+        await composerInput(scope, note).fill('Q3 planning');
+        await composerInput(scope, note).press('Enter');
+
+        for (const [field, value] of [
+            [level, composerTrigger(scope, level)],
+            [note, composerRest(scope, note)],
+        ] as const) {
+            const chip = composerChip(scope, field);
+
+            // # Move the pointer away, then read the chip at rest
+            await page.mouse.move(0, 0);
+            const atRest = await chip.evaluate((element: Element) => getComputedStyle(element).backgroundColor);
+            expect(atRest, `${field.name} at rest`).toMatch(/, 0\.08\)$/);
+
+            // # Hover the value
+            await value.hover();
+
+            // * Verify the whole chip darkens and the value draws no outline of its own
+            await expect(chip).toHaveCSS('background-color', atAlpha(atRest, 0.16));
+            await expect(value).toHaveCSS('box-shadow', 'none');
+
+            // # Hover the ×
+            await composerRemove(scope, field).hover();
+
+            // * Verify the chip stays dark
+            await expect(chip).toHaveCSS('background-color', atAlpha(atRest, 0.16));
+
+            // # Move the pointer away
+            await page.mouse.move(0, 0);
+
+            // * Verify the chip is back at rest
+            await expect(chip).toHaveCSS('background-color', atRest);
+        }
+    } finally {
+        await deleteFields(adminClient, created);
+    }
+});
+
+/**
+ * @objective Verify a multiuser chip in the composer, like one under a post in the centre
+ * channel, may grow to 160px, wider than the 124px of other chips, before its first name is
+ * cut short, with both avatars and "+ N more" whole.
+ *
+ * @precondition The PostAttributes feature flag is enabled.
+ */
+test('gives a multiuser composer chip up to 160px', {tag: '@post_attributes'}, async ({pw}) => {
+    await skipIfNoPostAttributesLicense();
+    await pw.ensureFeatureFlag('PostAttributes', true);
+
+    const {adminClient, user, team} = await pw.initSetup();
+    const suffix = pw.random.id();
+    const created: PropertyField[] = [];
+
+    try {
+        await purgeFields(adminClient);
+
+        const reviewers = await createField(adminClient, fieldName('reviewers', suffix), {type: 'multiuser'});
+        created.push(reviewers);
+
+        const people = [];
+        for (const name of ['alexandrina', 'bob', 'carol']) {
+            const person = await adminClient.createUser(await pw.random.user(name), '', '');
+            await adminClient.addToTeam(team.id, person.id);
+            people.push(person);
+        }
+
+        const {page, channelsPage} = await pw.testBrowser.login(user);
+        await channelsPage.goto(team.name, 'town-square');
+        await channelsPage.toBeVisible();
+
+        const composer = channelsPage.centerView.postCreate;
+        const scope = composer.container;
+
+        // # Stage the multiuser and pick three people, the first with a long name
+        await stageField(page, scope, reviewers);
+        const input = composerChip(scope, reviewers).locator('input');
+        for (const person of people) {
+            await input.fill(person.username);
+            await page.getByRole('option', {name: new RegExp(person.username)}).click();
+        }
+        await composer.input.click();
+
+        // * Verify the chip is wider than 124px and at most 160px, the name cut short and "+ 2 more" whole
+        const chip = composerChip(scope, reviewers).getByTestId(MULTIUSER_CHIP);
+        await expect(chip.locator('img')).toHaveCount(2);
+        const box = await chip.boundingBox();
+        expect(box!.width).toBeGreaterThan(124.5);
+        expect(box!.width).toBeLessThanOrEqual(160.5);
+        await expect(chip.locator('.PostAttributeChip__usersMore')).toHaveText('+ 2 more');
+        expect(
+            await chip
+                .locator('.PostAttributeChip__userName')
+                .evaluate((element: Element) => element.scrollWidth > element.clientWidth),
+        ).toBe(true);
+    } finally {
+        await deleteFields(adminClient, created);
+    }
+});
+
+/**
+ * @objective Verify the "Add" control after the composer's chips opens its menu above itself,
+ * like the action row's `+` and the value menus, in the centre and the thread composer, with
+ * the whole menu inside the window.
+ *
+ * @precondition The PostAttributes feature flag is enabled.
+ */
+test('opens the composer\'s "Add" menu above it', {tag: '@post_attributes'}, async ({pw}) => {
+    await skipIfNoPostAttributesLicense();
+    await pw.ensureFeatureFlag('PostAttributes', true);
+
+    const {adminClient, user, userClient, team} = await pw.initSetup();
+    const suffix = pw.random.id();
+    const created: PropertyField[] = [];
+    const collapsedThreads = (await adminClient.getConfig()).ServiceSettings.CollapsedThreads;
+
+    try {
+        await purgeFields(adminClient);
+        await adminClient.patchConfig({ServiceSettings: {CollapsedThreads: CollapsedThreads.DISABLED}});
+
+        const level = await createField(adminClient, fieldName('level', suffix), {options: ['Low', 'High']});
+        const area = await createField(adminClient, fieldName('area', suffix), {options: ['Core']});
+        created.push(level, area);
+
+        const townSquare = await adminClient.getChannelByName(team.id, 'town-square');
+        const root = await userClient.createTestPost({channel_id: townSquare.id, message: `root ${suffix}`});
+
+        const {page, channelsPage} = await pw.testBrowser.login(user);
+        await page.setViewportSize({width: 1600, height: 1000});
+        await channelsPage.goto(team.name, 'town-square');
+        await channelsPage.toBeVisible();
+
+        const expectAddMenuAbove = async (scope: Locator) => {
+            // # Stage one field, so "Add" shows after its chip, and open "Add"
+            await stageField(page, scope, level);
+            await chooseOption(page, 'Low');
+            const add = composerInlineAdd(scope);
+            await add.click();
+
+            const menu = page.locator('.MuiPaper-root').filter({has: pickerItem(page, area)});
+            await expect(menu).toBeVisible();
+
+            // * Verify the menu ends at or above the top of "Add", which is still on screen, and
+            // the whole menu is inside the window
+            const addBox = await add.boundingBox();
+            const menuBox = await menu.boundingBox();
+            expect(menuBox!.y + menuBox!.height).toBeLessThanOrEqual(addBox!.y + 1);
+            await expect(add).toBeVisible();
+            const viewport = page.viewportSize()!;
+            expect(menuBox!.x).toBeGreaterThanOrEqual(0);
+            expect(menuBox!.y).toBeGreaterThanOrEqual(0);
+            expect(menuBox!.x + menuBox!.width).toBeLessThanOrEqual(viewport.width);
+
+            await page.keyboard.press('Escape');
+            await expect(menu).toHaveCount(0);
+            await composerRemove(scope, level).click();
+        };
+
+        // # The centre composer
+        await expectAddMenuAbove(channelsPage.centerView.postCreate.container);
+
+        // # The thread composer
+        const rootOnScreen = await channelsPage.centerView.getPostById(root.id);
+        await rootOnScreen.openAThread();
+        await channelsPage.sidebarRight.toBeVisible();
+        await expectAddMenuAbove(channelsPage.sidebarRight.postCreate.container);
+    } finally {
+        await deleteFields(adminClient, created);
+        await adminClient.patchConfig({ServiceSettings: {CollapsedThreads: collapsedThreads}});
     }
 });
 

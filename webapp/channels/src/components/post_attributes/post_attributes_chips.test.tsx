@@ -503,7 +503,7 @@ describe('PostAttributesChips', () => {
                 makeState(fields, values),
             );
 
-            expect(screen.getAllByTestId('select-property').map((chip) => chip.textContent)).toEqual(['ALPHA, BRAVO, CHARLIE, DELTA', 'SECRET']);
+            expect(screen.getAllByTestId('select-property').map((chip) => chip.textContent)).toEqual(['ALPHA + 3 more', 'SECRET']);
             expect(screen.queryByTestId('post-attributes-overflow')).not.toBeInTheDocument();
         });
 
@@ -551,7 +551,7 @@ describe('PostAttributesChips', () => {
                 makeState(fields, values),
             );
 
-            expect(screen.getAllByTestId('select-property').map((chip) => chip.textContent)).toEqual(['SECRET', 'ALPHA, BRAVO, CHARLIE']);
+            expect(screen.getAllByTestId('select-property').map((chip) => chip.textContent)).toEqual(['SECRET', 'ALPHA + 2 more']);
             expect(screen.queryByTestId('post-attributes-overflow')).not.toBeInTheDocument();
         });
 
@@ -966,7 +966,7 @@ describe('PostAttributesChips', () => {
             open(fields, values);
 
             expect(cardRows()).toEqual(['tagsALPHA, BRAVO, and CHARLIE']);
-            expect(chipLabels()).toEqual(['ALPHA, BRAVO, CHARLIE']);
+            expect(chipLabels()).toEqual(['ALPHA + 2 more']);
             expect(overflowCount()).toBe(0);
         });
 

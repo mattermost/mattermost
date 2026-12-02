@@ -109,11 +109,16 @@ export default function PostAttributeChip({field, value, interactive = true}: Pr
     }
 }
 
+// From this many options up, a multiselect chip reads "{first} + N more"
+// instead of the joined list, so the count survives the chip's maximum width.
+const OPTIONS_COUNT_THRESHOLD = 3;
+
 /**
- * The options joined into one chip, with the locale's own separator and no
- * "and". An entry naming an option that was deleted resolves to nothing and is
- * left out. The joined text is also the chip's title, as it is truncated at the
- * chip's maximum width.
+ * The options in one chip. Up to two are joined with the locale's own
+ * separator and no "and"; from three up, a multiselect shows the first and how
+ * many others, and only the first gives way when it is long. An entry naming an
+ * option that was deleted resolves to nothing and is left out of both. The
+ * joined text is the chip's title either way.
  */
 function OptionsChip({field, value}: {field: PropertyField; value: PropertyValue<unknown>}) {
     const {formatList} = useIntl();
@@ -123,6 +128,7 @@ function OptionsChip({field, value}: {field: PropertyField; value: PropertyValue
     }
 
     const joined = formatList(labels, {type: 'unit'});
+    const showCount = field.type === 'multiselect' && labels.length >= OPTIONS_COUNT_THRESHOLD;
 
     return (
         <Chip
@@ -131,7 +137,20 @@ function OptionsChip({field, value}: {field: PropertyField; value: PropertyValue
             data-testid='select-property'
             title={joined}
         >
-            {joined}
+            {showCount ? (
+                <span className='PostAttributeChip__usersLabel'>
+                    <FormattedMessage
+                        id='post_attributes.chip.options_more'
+                        defaultMessage='{name} <more>+ {count, number} more</more>'
+                        description='Text of an attribute chip, under a post or in the composer, for an attribute with several selected options. {name} is the first option, which is cut short when it is long; <more> wraps the part that says how many others there are, which is always shown in full; {count} is how many others there are.'
+                        values={{
+                            name: <span className='PostAttributeChip__userName'>{labels[0]}</span>,
+                            more: (chunks) => <span className='PostAttributeChip__usersMore'>{chunks}</span>,
+                            count: labels.length - 1,
+                        }}
+                    />
+                </span>
+            ) : joined}
         </Chip>
     );
 }

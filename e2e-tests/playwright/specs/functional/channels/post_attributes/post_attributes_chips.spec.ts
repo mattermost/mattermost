@@ -625,74 +625,101 @@ test('draws option chips in a neutral, whatever colour the option carries', {tag
 });
 
 /**
- * @objective Verify a multiselect with three values is one chip whose text joins them with
- * commas and no "and", whose title carries the same text, and that a long joined value is
- * capped in width like a text chip.
+ * @objective Verify a multiselect with two values is one chip whose text joins them with
+ * commas and no "and"; from three values up it reads "{first} + N more", with every value in
+ * the title, and only the first value gives way when it is long, so the count always shows.
  *
  * @precondition The PostAttributes feature flag is enabled.
  */
-test('joins the values of a multiselect into one chip', {tag: '@post_attributes'}, async ({pw}) => {
-    await skipIfNoPostAttributesLicense();
-    await pw.ensureFeatureFlag('PostAttributes', true);
+test(
+    'joins two multiselect values into one chip and counts the rest from three',
+    {tag: '@post_attributes'},
+    async ({pw}) => {
+        await skipIfNoPostAttributesLicense();
+        await pw.ensureFeatureFlag('PostAttributes', true);
 
-    // # Provision a multiselect and two posts that set three and five of its options
-    const {adminClient, user, userClient, team} = await pw.initSetup();
-    const suffix = pw.random.id();
-    const created: PropertyField[] = [];
+        // # Provision a multiselect and posts that set two, three and five of its options, the
+        // last one starting with a long option
+        const {adminClient, user, userClient, team} = await pw.initSetup();
+        const suffix = pw.random.id();
+        const created: PropertyField[] = [];
 
-    try {
-        await purgeFields(adminClient);
+        try {
+            await purgeFields(adminClient);
 
-        const tags = await createField(adminClient, fieldName('tags', suffix), {
-            type: 'multiselect',
-            options: ['API', 'Webapp', 'Search', 'A rather long option label', 'Another rather long option label'],
-        });
-        created.push(tags);
+            const tags = await createField(adminClient, fieldName('tags', suffix), {
+                type: 'multiselect',
+                options: ['API', 'Webapp', 'Search', 'A rather long option label', 'Another rather long option label'],
+            });
+            created.push(tags);
 
-        const channel = await adminClient.getChannelByName(team.id, 'town-square');
-        const short = await userClient.createTestPost({channel_id: channel.id, message: `three values ${suffix}`});
-        await setPostValues(adminClient, short.id, [
-            {field_id: tags.id, value: ['API', 'Webapp', 'Search'].map((name) => optionId(tags, name))},
-        ]);
-        const long = await userClient.createTestPost({channel_id: channel.id, message: `five values ${suffix}`});
-        await setPostValues(adminClient, long.id, [
-            {
-                field_id: tags.id,
-                value: [
-                    'API',
-                    'Webapp',
-                    'Search',
-                    'A rather long option label',
-                    'Another rather long option label',
-                ].map((name) => optionId(tags, name)),
-            },
-        ]);
+            const channel = await adminClient.getChannelByName(team.id, 'town-square');
+            const two = await userClient.createTestPost({channel_id: channel.id, message: `two values ${suffix}`});
+            await setPostValues(adminClient, two.id, [
+                {field_id: tags.id, value: ['API', 'Webapp'].map((name) => optionId(tags, name))},
+            ]);
+            const three = await userClient.createTestPost({channel_id: channel.id, message: `three values ${suffix}`});
+            await setPostValues(adminClient, three.id, [
+                {field_id: tags.id, value: ['API', 'Webapp', 'Search'].map((name) => optionId(tags, name))},
+            ]);
+            const long = await userClient.createTestPost({channel_id: channel.id, message: `five values ${suffix}`});
+            await setPostValues(adminClient, long.id, [
+                {
+                    field_id: tags.id,
+                    value: [
+                        'A rather long option label',
+                        'Another rather long option label',
+                        'API',
+                        'Webapp',
+                        'Search',
+                    ].map((name) => optionId(tags, name)),
+                },
+            ]);
 
-        // # Open the channel
-        const {channelsPage} = await pw.testBrowser.login(user);
-        await channelsPage.goto(team.name, channel.name);
-        await channelsPage.toBeVisible();
+            // # Open the channel
+            const {channelsPage} = await pw.testBrowser.login(user);
+            await channelsPage.goto(team.name, channel.name);
+            await channelsPage.toBeVisible();
 
-        // * Verify three values are one chip, joined with commas and no "and", and the title
-        // is the same text
-        const shortOnScreen = await channelsPage.centerView.getPostById(short.id);
-        const joined = shortOnScreen.container.getByTestId(CHIPS).getByTestId(OPTION_CHIP);
-        await expect(joined).toHaveCount(1);
-        await expect(joined).toHaveText('API, Webapp, Search');
-        await expect(joined).not.toContainText(' and ');
-        await expect(joined).toHaveAttribute('title', 'API, Webapp, Search');
+            // * Verify two values are one chip, joined with commas and no "and", and the title is
+            // the same text
+            const twoOnScreen = await channelsPage.centerView.getPostById(two.id);
+            const joined = twoOnScreen.container.getByTestId(CHIPS).getByTestId(OPTION_CHIP);
+            await expect(joined).toHaveCount(1);
+            await expect(joined).toHaveText('API, Webapp');
+            await expect(joined).not.toContainText(' and ');
+            await expect(joined).toHaveAttribute('title', 'API, Webapp');
+            await expect(joined.locator('.PostAttributeChip__usersMore')).toHaveCount(0);
 
-        // * Verify a joined value that does not fit is capped at 124px, with the full text in the title
-        const longOnScreen = await channelsPage.centerView.getPostById(long.id);
-        const capped = longOnScreen.container.getByTestId(CHIPS).getByTestId(OPTION_CHIP);
-        await expect(capped).toHaveCount(1);
-        await expect(capped).toHaveAttribute('title', /Another rather long option label/);
-        const box = await capped.boundingBox();
-        expect(box!.width).toBeLessThanOrEqual(124.5);
-    } finally {
-        await deleteFields(adminClient, created);
-    }
-});
+            // * Verify three values are one chip reading the first and a count, with all three in the title
+            const threeOnScreen = await channelsPage.centerView.getPostById(three.id);
+            const counted = threeOnScreen.container.getByTestId(CHIPS).getByTestId(OPTION_CHIP);
+            await expect(counted).toHaveCount(1);
+            await expect(counted).toHaveText('API + 2 more');
+            await expect(counted).toHaveAttribute('title', 'API, Webapp, Search');
+
+            // * Verify a long first value is cut short inside the 124px cap while "+ 4 more" is
+            // whole and inside the chip's right edge, with every value in the title
+            const longOnScreen = await channelsPage.centerView.getPostById(long.id);
+            const capped = longOnScreen.container.getByTestId(CHIPS).getByTestId(OPTION_CHIP);
+            await expect(capped).toHaveCount(1);
+            await expect(capped).toHaveAttribute('title', /Another rather long option label/);
+            await expect(capped).toHaveAttribute('title', /Search/);
+            const more = capped.locator('.PostAttributeChip__usersMore');
+            const name = capped.locator('.PostAttributeChip__userName');
+            await expect(more).toHaveText('+ 4 more');
+            await expect(name).toHaveText('A rather long option label');
+            const box = await capped.boundingBox();
+            expect(box!.width).toBeLessThanOrEqual(124.5);
+            const moreBox = await more.boundingBox();
+            expect(moreBox!.x + moreBox!.width).toBeLessThanOrEqual(box!.x + box!.width + 0.5);
+            expect(await more.evaluate((element: Element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+            expect(await name.evaluate((element: Element) => element.scrollWidth > element.clientWidth)).toBe(true);
+        } finally {
+            await deleteFields(adminClient, created);
+        }
+    },
+);
 
 /**
  * @objective Verify a multiuser attribute is one chip: the first person and a count of the
@@ -716,7 +743,7 @@ test('draws a multiuser attribute as one chip with a stack of avatars', {tag: '@
         created.push(reviewers);
 
         const people = [];
-        for (const name of ['alice', 'bob', 'carol']) {
+        for (const name of ['alexandrina', 'bob', 'carol']) {
             const person = await adminClient.createUser(await pw.random.user(name), '', '');
             await adminClient.addToTeam(team.id, person.id);
             people.push(person);
@@ -764,6 +791,86 @@ test('draws a multiuser attribute as one chip with a stack of avatars', {tag: '@
 });
 
 /**
+ * @objective Verify a several-people chip is capped at 160px in the centre channel, wider than
+ * the 124px of other chips, and at 124px in the thread sidebar, where two chips and the
+ * overflow badge must fit on one line; both avatars and "+ N more" show in either place.
+ *
+ * @precondition The PostAttributes feature flag is enabled.
+ */
+test(
+    'caps a multiuser chip at 160px in the centre and 124px in the thread sidebar',
+    {tag: '@post_attributes'},
+    async ({pw}) => {
+        await skipIfNoPostAttributesLicense();
+        await pw.ensureFeatureFlag('PostAttributes', true);
+
+        // # Provision a multiuser field, three people (the first with a long name) and a post naming them
+        const {adminClient, user, userClient, team} = await pw.initSetup();
+        const suffix = pw.random.id();
+        const created: PropertyField[] = [];
+        const collapsedThreads = (await adminClient.getConfig()).ServiceSettings.CollapsedThreads;
+
+        try {
+            await purgeFields(adminClient);
+            await adminClient.patchConfig({ServiceSettings: {CollapsedThreads: CollapsedThreads.DISABLED}});
+
+            const reviewers = await createField(adminClient, fieldName('reviewers', suffix), {type: 'multiuser'});
+            created.push(reviewers);
+
+            const people = [];
+            for (const name of ['alexandrina', 'bob', 'carol']) {
+                const person = await adminClient.createUser(await pw.random.user(name), '', '');
+                await adminClient.addToTeam(team.id, person.id);
+                people.push(person);
+            }
+
+            const channel = await adminClient.getChannelByName(team.id, 'town-square');
+            const post = await userClient.createTestPost({channel_id: channel.id, message: `three people ${suffix}`});
+            await setPostValues(adminClient, post.id, [{field_id: reviewers.id, value: people.map((p) => p.id)}]);
+
+            const {page, channelsPage} = await pw.testBrowser.login(user);
+            await page.setViewportSize({width: 1600, height: 1000});
+            await channelsPage.goto(team.name, channel.name);
+            await channelsPage.toBeVisible();
+
+            // * Verify the chip in the centre is wider than 124px and at most 160px, with the
+            // name cut short and "+ 2 more" whole
+            const onScreen = await channelsPage.centerView.getPostById(post.id);
+            const centreChip = onScreen.container.getByTestId(CHIPS).getByTestId(MULTIUSER_CHIP);
+            await expect(centreChip.locator('img')).toHaveCount(2);
+            const centreBox = await centreChip.boundingBox();
+            expect(centreBox!.width).toBeGreaterThan(124.5);
+            expect(centreBox!.width).toBeLessThanOrEqual(160.5);
+            await expect(centreChip.locator('.PostAttributeChip__usersMore')).toHaveText('+ 2 more');
+            expect(
+                await centreChip
+                    .locator('.PostAttributeChip__userName')
+                    .evaluate((element: Element) => element.scrollWidth > element.clientWidth),
+            ).toBe(true);
+
+            // # Open the post in the thread sidebar
+            await onScreen.openAThread();
+            await channelsPage.sidebarRight.toBeVisible();
+
+            // * Verify the same chip in the thread sidebar is at most 124px, still with both
+            // avatars and "+ 2 more" whole inside its right edge
+            const inRhs = await channelsPage.sidebarRight.getPostById(post.id);
+            const rhsChip = inRhs.container.getByTestId(CHIPS).getByTestId(MULTIUSER_CHIP);
+            await expect(rhsChip.locator('img')).toHaveCount(2);
+            const rhsBox = await rhsChip.boundingBox();
+            expect(rhsBox!.width).toBeLessThanOrEqual(124.5);
+            const rhsMore = rhsChip.locator('.PostAttributeChip__usersMore');
+            await expect(rhsMore).toHaveText('+ 2 more');
+            const rhsMoreBox = await rhsMore.boundingBox();
+            expect(rhsMoreBox!.x + rhsMoreBox!.width).toBeLessThanOrEqual(rhsBox!.x + rhsBox!.width + 0.5);
+        } finally {
+            await deleteFields(adminClient, created);
+            await adminClient.patchConfig({ServiceSettings: {CollapsedThreads: collapsedThreads}});
+        }
+    },
+);
+
+/**
  * @objective Verify the overflow badge counts attributes, not values: a post with four
  * visible attributes, the first a five-value multiselect, shows two chips and "+2", and the
  * badge's accessible name says attributes.
@@ -809,7 +916,7 @@ test('counts attributes, not values, in the overflow badge', {tag: '@post_attrib
         // * Verify two chips show, the multiselect as one, and the badge counts the two attributes after
         const onScreen = await channelsPage.centerView.getPostById(post.id);
         const chips = onScreen.container.getByTestId(CHIPS);
-        await expect(chips.getByTestId(OPTION_CHIP)).toHaveText(['One, Two, Three, Four, Five', 'Low']);
+        await expect(chips.getByTestId(OPTION_CHIP)).toHaveText(['One + 4 more', 'Low']);
         await expect(chips.getByTestId(OVERFLOW)).toHaveText('+2');
 
         // * Verify the badge's accessible name counts attributes
