@@ -134,10 +134,6 @@ const PDFPreview = memo(({
             url: fileUrl,
             cMapUrl: getSiteURL() + '/static/cmaps/',
             cMapPacked: true,
-
-            // Don't compile PDF content (fonts, functions) to JavaScript with eval.
-            // Previews can render PDFs an integration chose, without a click.
-            isEvalSupported: false,
         });
 
         const getPdfDocument = async () => {

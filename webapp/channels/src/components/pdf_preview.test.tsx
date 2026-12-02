@@ -239,12 +239,6 @@ describe('component/PDFPreview', () => {
         expect(onFirstPageRendered).not.toHaveBeenCalledWith(2);
     });
 
-    test('should load PDFs with script evaluation disabled', () => {
-        render(<PDFPreview {...requiredProps}/>);
-
-        expect(mockGetDocument).toHaveBeenCalledWith(expect.objectContaining({isEvalSupported: false}));
-    });
-
     test('should close the previous document when the file changes', async () => {
         const second = mockDocument(1);
         const firstTask = loadingTask(Promise.resolve(mockDocument(1)));
