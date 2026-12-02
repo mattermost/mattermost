@@ -14,8 +14,10 @@ import (
 	"github.com/mattermost/mattermost/server/v8/einterfaces"
 )
 
-func newEventBus(ch *Channels) (*eventbus.Bus, error) {
-	return eventbus.New(eventbus.Options{
+// newEventBus builds the server's event bus. Tests pass configure to override options such as
+// the limits or the clock.
+func newEventBus(ch *Channels, configure ...func(*eventbus.Options)) (*eventbus.Bus, error) {
+	opts := eventbus.Options{
 		Hooks:  &eventBusHooks{ch: ch},
 		Logger: ch.srv.Log(),
 		Enabled: func() bool {
@@ -33,8 +35,12 @@ func newEventBus(ch *Channels) (*eventbus.Bus, error) {
 		MaxWorkers: func() int {
 			return model.SafeDereference(ch.cfgSvc.Config().PluginSettings.EventBusMaxWorkers)
 		},
-		Metrics: &eventBusMetrics{ch: ch},
-	})
+		Metrics: &eventBusMetrics{metrics: ch.srv.GetMetrics},
+	}
+	for _, fn := range configure {
+		fn(&opts)
+	}
+	return eventbus.New(opts)
 }
 
 // eventBusHooks reaches plugins on behalf of the event bus.
@@ -126,11 +132,7 @@ func (h *eventBusHooks) AuditActOnBehalf(pluginID, event, userID, traceID string
 
 // eventBusMetrics reports to the server's metrics, which may not exist or may start later.
 type eventBusMetrics struct {
-	ch *Channels
-}
-
-func (m *eventBusMetrics) metrics() einterfaces.MetricsInterface {
-	return m.ch.srv.GetMetrics()
+	metrics func() einterfaces.MetricsInterface
 }
 
 func (m *eventBusMetrics) IncrementPluginEventEmit(publisher string) {
