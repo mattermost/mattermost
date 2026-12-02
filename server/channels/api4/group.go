@@ -719,7 +719,17 @@ func verifyLinkUnlinkPermission(c *Context, syncableType model.GroupSyncableType
 			}
 		}
 
+		var memberPermission *model.Permission
+		if channel.Type == model.ChannelTypePrivate {
+			memberPermission = model.PermissionManagePrivateChannelMembers
+		} else {
+			memberPermission = model.PermissionManagePublicChannelMembers
+		}
+
 		if !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionSysconsoleWriteUserManagementGroups) {
+			if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), syncableID, memberPermission); !ok {
+				return model.MakePermissionError(c.AppContext.Session(), []*model.Permission{memberPermission})
+			}
 			if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), syncableID, model.PermissionManageChannelRoles); !ok {
 				return model.MakePermissionError(c.AppContext.Session(), []*model.Permission{model.PermissionManageChannelRoles})
 			}
@@ -1179,11 +1189,22 @@ func getGroups(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	if NotAssociatedToChannelID != "" {
-		if _, appErr := c.App.GetChannel(c.AppContext, NotAssociatedToChannelID); appErr != nil {
+		channel, appErr := c.App.GetChannel(c.AppContext, NotAssociatedToChannelID)
+		if appErr != nil {
 			c.Err = appErr
 			return
 		}
+		var memberPermission *model.Permission
+		if channel.Type == model.ChannelTypePrivate {
+			memberPermission = model.PermissionManagePrivateChannelMembers
+		} else {
+			memberPermission = model.PermissionManagePublicChannelMembers
+		}
 		if !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionSysconsoleWriteUserManagementGroups) {
+			if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), NotAssociatedToChannelID, memberPermission); !ok {
+				c.SetPermissionError(memberPermission)
+				return
+			}
 			if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), NotAssociatedToChannelID, model.PermissionManageChannelRoles); !ok {
 				c.SetPermissionError(model.PermissionManageChannelRoles)
 				return
@@ -1204,14 +1225,7 @@ func getGroups(c *Context, w http.ResponseWriter, r *http.Request) {
 		} else {
 			permission = model.PermissionManagePublicChannelMembers
 		}
-		hasPerm := c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionSysconsoleWriteUserManagementGroups)
-		if !hasPerm {
-			hasPerm, _ = c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), ChannelIDForMemberCount, model.PermissionManageChannelRoles)
-		}
-		if !hasPerm {
-			hasPerm, _ = c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), ChannelIDForMemberCount, permission)
-		}
-		if !hasPerm {
+		if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), ChannelIDForMemberCount, permission); !ok {
 			c.SetPermissionError(permission)
 			return
 		}

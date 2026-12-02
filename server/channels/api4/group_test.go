@@ -4439,11 +4439,26 @@ func TestGetGroups_NotAssociatedToChannelPermissions(t *testing.T) {
 		assert.NotEmpty(t, groups)
 	})
 
-	t.Run("channel admin without manage_public_channel_members is allowed", func(t *testing.T) {
+	t.Run("channel admin without manage_public_channel_members is rejected", func(t *testing.T) {
 		_, appErr := th.App.UpdateChannelMemberSchemeRoles(th.Context, channel.Id, th.BasicUser.Id, false, true, true)
 		require.Nil(t, appErr)
 		th.RemovePermissionFromRole(t, model.PermissionManagePublicChannelMembers.Id, model.ChannelUserRoleId)
 		t.Cleanup(func() {
+			th.AddPermissionToRole(t, model.PermissionManagePublicChannelMembers.Id, model.ChannelUserRoleId)
+		})
+
+		_, response, err := th.Client.GetGroups(ctx, opts)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, response)
+	})
+
+	t.Run("channel admin with manage_public_channel_members on channel_admin is allowed", func(t *testing.T) {
+		_, appErr := th.App.UpdateChannelMemberSchemeRoles(th.Context, channel.Id, th.BasicUser.Id, false, true, true)
+		require.Nil(t, appErr)
+		th.RemovePermissionFromRole(t, model.PermissionManagePublicChannelMembers.Id, model.ChannelUserRoleId)
+		th.AddPermissionToRole(t, model.PermissionManagePublicChannelMembers.Id, model.ChannelAdminRoleId)
+		t.Cleanup(func() {
+			th.RemovePermissionFromRole(t, model.PermissionManagePublicChannelMembers.Id, model.ChannelAdminRoleId)
 			th.AddPermissionToRole(t, model.PermissionManagePublicChannelMembers.Id, model.ChannelUserRoleId)
 		})
 
@@ -4460,4 +4475,506 @@ func TestGetGroups_NotAssociatedToChannelPermissions(t *testing.T) {
 		}
 		assert.True(t, found)
 	})
+}
+
+func TestChannelGroupSyncableAccess(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	th.App.Srv().SetLicense(model.NewTestLicense("ldap"))
+
+	const (
+		actionLink   = "link"
+		actionPatch  = "patch"
+		actionUnlink = "unlink"
+	)
+
+	cases := []struct {
+		name                 string
+		channelType          model.ChannelType
+		action               string
+		isChannelMember      bool
+		asSystemAdmin        bool
+		asSystemManager      bool
+		asTeamSchemeAdmin    bool
+		asChannelSchemeAdmin bool
+		removeMemberPerm     bool
+		grantAdminMemberPerm bool
+		expectAllowed        bool
+	}{
+		{
+			name:              "team admin non-member link on private channel is rejected",
+			channelType:       model.ChannelTypePrivate,
+			action:            actionLink,
+			isChannelMember:   false,
+			asTeamSchemeAdmin: true,
+			expectAllowed:     false,
+		},
+		{
+			name:              "team admin non-member patch on private channel is rejected",
+			channelType:       model.ChannelTypePrivate,
+			action:            actionPatch,
+			isChannelMember:   false,
+			asTeamSchemeAdmin: true,
+			expectAllowed:     false,
+		},
+		{
+			name:              "team admin non-member unlink on private channel is rejected",
+			channelType:       model.ChannelTypePrivate,
+			action:            actionUnlink,
+			isChannelMember:   false,
+			asTeamSchemeAdmin: true,
+			expectAllowed:     false,
+		},
+		{
+			name:              "team admin member link on private channel is allowed",
+			channelType:       model.ChannelTypePrivate,
+			action:            actionLink,
+			isChannelMember:   true,
+			asTeamSchemeAdmin: true,
+			expectAllowed:     true,
+		},
+		{
+			name:              "team admin member patch on private channel is allowed",
+			channelType:       model.ChannelTypePrivate,
+			action:            actionPatch,
+			isChannelMember:   true,
+			asTeamSchemeAdmin: true,
+			expectAllowed:     true,
+		},
+		{
+			name:              "team admin member unlink on private channel is allowed",
+			channelType:       model.ChannelTypePrivate,
+			action:            actionUnlink,
+			isChannelMember:   true,
+			asTeamSchemeAdmin: true,
+			expectAllowed:     true,
+		},
+		{
+			name:              "team admin non-member link on public channel is rejected",
+			channelType:       model.ChannelTypeOpen,
+			action:            actionLink,
+			isChannelMember:   false,
+			asTeamSchemeAdmin: true,
+			expectAllowed:     false,
+		},
+		{
+			name:              "team admin member link on public channel is allowed",
+			channelType:       model.ChannelTypeOpen,
+			action:            actionLink,
+			isChannelMember:   true,
+			asTeamSchemeAdmin: true,
+			expectAllowed:     true,
+		},
+		{
+			name:            "channel member link on private channel is rejected",
+			channelType:     model.ChannelTypePrivate,
+			action:          actionLink,
+			isChannelMember: true,
+			expectAllowed:   false,
+		},
+		{
+			name:                 "channel admin link on private channel without member perm is rejected",
+			channelType:          model.ChannelTypePrivate,
+			action:               actionLink,
+			isChannelMember:      true,
+			asChannelSchemeAdmin: true,
+			removeMemberPerm:     true,
+			expectAllowed:        false,
+		},
+		{
+			name:                 "channel admin unlink on private channel without member perm is rejected",
+			channelType:          model.ChannelTypePrivate,
+			action:               actionUnlink,
+			isChannelMember:      true,
+			asChannelSchemeAdmin: true,
+			removeMemberPerm:     true,
+			expectAllowed:        false,
+		},
+		{
+			name:                 "channel admin link on private channel with admin member perm is allowed",
+			channelType:          model.ChannelTypePrivate,
+			action:               actionLink,
+			isChannelMember:      true,
+			asChannelSchemeAdmin: true,
+			removeMemberPerm:     true,
+			grantAdminMemberPerm: true,
+			expectAllowed:        true,
+		},
+		{
+			name:                 "channel admin unlink on private channel with admin member perm is allowed",
+			channelType:          model.ChannelTypePrivate,
+			action:               actionUnlink,
+			isChannelMember:      true,
+			asChannelSchemeAdmin: true,
+			removeMemberPerm:     true,
+			grantAdminMemberPerm: true,
+			expectAllowed:        true,
+		},
+		{
+			name:            "system admin non-member link on private channel is allowed",
+			channelType:     model.ChannelTypePrivate,
+			action:          actionLink,
+			isChannelMember: false,
+			asSystemAdmin:   true,
+			expectAllowed:   true,
+		},
+		{
+			name:            "system manager non-member link on private channel is allowed",
+			channelType:     model.ChannelTypePrivate,
+			action:          actionLink,
+			isChannelMember: false,
+			asSystemManager: true,
+			expectAllowed:   true,
+		},
+		{
+			name:            "system manager non-member unlink on private channel is allowed",
+			channelType:     model.ChannelTypePrivate,
+			action:          actionUnlink,
+			isChannelMember: false,
+			asSystemManager: true,
+			expectAllowed:   true,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			team := th.CreateTeamWithClient(t, th.SystemAdminClient)
+			th.LinkUserToTeam(t, th.BasicUser, team)
+
+			channel := th.CreateChannelWithClientAndTeam(t, th.SystemAdminClient, tc.channelType, team.Id)
+			if tc.isChannelMember {
+				th.AddUserToChannel(t, th.BasicUser, channel)
+				if tc.asChannelSchemeAdmin {
+					_, appErr := th.App.UpdateChannelMemberSchemeRoles(th.Context, channel.Id, th.BasicUser.Id, false, true, true)
+					require.Nil(t, appErr)
+				}
+			}
+
+			if tc.asTeamSchemeAdmin {
+				_, appErr := th.App.UpdateTeamMemberSchemeRoles(th.Context, team.Id, th.BasicUser.Id, false, true, true)
+				require.Nil(t, appErr)
+			}
+
+			if tc.removeMemberPerm {
+				perm := model.PermissionManagePublicChannelMembers.Id
+				if tc.channelType == model.ChannelTypePrivate {
+					perm = model.PermissionManagePrivateChannelMembers.Id
+				}
+				th.RemovePermissionFromRole(t, perm, model.ChannelUserRoleId)
+				if tc.grantAdminMemberPerm {
+					th.AddPermissionToRole(t, perm, model.ChannelAdminRoleId)
+				}
+				t.Cleanup(func() {
+					if tc.grantAdminMemberPerm {
+						th.RemovePermissionFromRole(t, perm, model.ChannelAdminRoleId)
+					}
+					th.AddPermissionToRole(t, perm, model.ChannelUserRoleId)
+				})
+			}
+
+			if !tc.asSystemAdmin && !tc.asSystemManager {
+				th.LoginBasic(t)
+			}
+
+			g := newSchemeAdminTestLdapGroup(t, th)
+			ctx := context.Background()
+
+			_, response, err := th.SystemAdminClient.LinkGroupSyncable(ctx, g.Id, team.Id, model.GroupSyncableTypeTeam, &model.GroupSyncablePatch{
+				AutoAdd: model.NewPointer(true),
+			})
+			require.NoError(t, err)
+			CheckCreatedStatus(t, response)
+
+			if tc.action != actionLink {
+				_, response, err = th.SystemAdminClient.LinkGroupSyncable(ctx, g.Id, channel.Id, model.GroupSyncableTypeChannel, &model.GroupSyncablePatch{
+					AutoAdd: model.NewPointer(true),
+				})
+				require.NoError(t, err)
+				CheckCreatedStatus(t, response)
+			}
+
+			client := th.Client
+			if tc.asSystemAdmin {
+				client = th.SystemAdminClient
+			} else if tc.asSystemManager {
+				th.LoginSystemManager(t)
+				client = th.SystemManagerClient
+			}
+
+			switch tc.action {
+			case actionLink:
+				_, response, err = client.LinkGroupSyncable(ctx, g.Id, channel.Id, model.GroupSyncableTypeChannel, &model.GroupSyncablePatch{
+					AutoAdd: model.NewPointer(true),
+				})
+			case actionPatch:
+				_, response, err = client.PatchGroupSyncable(ctx, g.Id, channel.Id, model.GroupSyncableTypeChannel, &model.GroupSyncablePatch{
+					AutoAdd: model.NewPointer(false),
+				})
+			case actionUnlink:
+				response, err = client.UnlinkGroupSyncable(ctx, g.Id, channel.Id, model.GroupSyncableTypeChannel)
+			default:
+				t.Fatalf("unknown action %s", tc.action)
+			}
+
+			persisted := findPersistedGroupSyncable(t, th, g.Id, channel.Id, model.GroupSyncableTypeChannel)
+			if tc.expectAllowed {
+				require.NoError(t, err)
+				switch tc.action {
+				case actionLink:
+					CheckCreatedStatus(t, response)
+					require.NotNil(t, persisted)
+				case actionPatch:
+					CheckOKStatus(t, response)
+					require.NotNil(t, persisted)
+					assert.False(t, persisted.AutoAdd)
+				case actionUnlink:
+					CheckOKStatus(t, response)
+					assert.Nil(t, persisted)
+				}
+				return
+			}
+
+			require.Error(t, err)
+			CheckForbiddenStatus(t, response)
+			switch tc.action {
+			case actionLink:
+				assert.Nil(t, persisted)
+			case actionPatch, actionUnlink:
+				require.NotNil(t, persisted)
+				assert.True(t, persisted.AutoAdd)
+				assert.Zero(t, persisted.DeleteAt)
+			}
+		})
+	}
+}
+
+func TestGetGroups_ChannelQueryPermissions(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	th.App.Srv().SetLicense(model.NewTestLicense("ldap"))
+
+	ctx := context.Background()
+	g := newSchemeAdminTestLdapGroup(t, th)
+
+	cases := []struct {
+		name                 string
+		channelType          model.ChannelType
+		includeMemberCount   bool
+		isChannelMember      bool
+		asSystemAdmin        bool
+		asSystemManager      bool
+		asTeamSchemeAdmin    bool
+		asChannelSchemeAdmin bool
+		removeMemberPerm     bool
+		grantAdminMemberPerm bool
+		expectAllowed        bool
+	}{
+		{
+			name:               "team admin non-member not_associated_to_channel on private channel is rejected",
+			channelType:        model.ChannelTypePrivate,
+			includeMemberCount: false,
+			isChannelMember:    false,
+			asTeamSchemeAdmin:  true,
+			expectAllowed:      false,
+		},
+		{
+			name:               "team admin non-member include_member_count on private channel is rejected",
+			channelType:        model.ChannelTypePrivate,
+			includeMemberCount: true,
+			isChannelMember:    false,
+			asTeamSchemeAdmin:  true,
+			expectAllowed:      false,
+		},
+		{
+			name:               "team admin member not_associated_to_channel on private channel is allowed",
+			channelType:        model.ChannelTypePrivate,
+			includeMemberCount: false,
+			isChannelMember:    true,
+			asTeamSchemeAdmin:  true,
+			expectAllowed:      true,
+		},
+		{
+			name:               "team admin member include_member_count on private channel is allowed",
+			channelType:        model.ChannelTypePrivate,
+			includeMemberCount: true,
+			isChannelMember:    true,
+			asTeamSchemeAdmin:  true,
+			expectAllowed:      true,
+		},
+		{
+			name:               "team admin non-member not_associated_to_channel on public channel is rejected",
+			channelType:        model.ChannelTypeOpen,
+			includeMemberCount: false,
+			isChannelMember:    false,
+			asTeamSchemeAdmin:  true,
+			expectAllowed:      false,
+		},
+		{
+			name:               "team admin non-member include_member_count on public channel is rejected",
+			channelType:        model.ChannelTypeOpen,
+			includeMemberCount: true,
+			isChannelMember:    false,
+			asTeamSchemeAdmin:  true,
+			expectAllowed:      false,
+		},
+		{
+			name:               "channel member not_associated_to_channel on private channel is rejected",
+			channelType:        model.ChannelTypePrivate,
+			includeMemberCount: false,
+			isChannelMember:    true,
+			expectAllowed:      false,
+		},
+		{
+			name:               "channel member include_member_count on private channel is allowed",
+			channelType:        model.ChannelTypePrivate,
+			includeMemberCount: true,
+			isChannelMember:    true,
+			expectAllowed:      true,
+		},
+		{
+			name:                 "channel admin not_associated_to_channel on private channel without member perm is rejected",
+			channelType:          model.ChannelTypePrivate,
+			includeMemberCount:   false,
+			isChannelMember:      true,
+			asChannelSchemeAdmin: true,
+			removeMemberPerm:     true,
+			expectAllowed:        false,
+		},
+		{
+			name:                 "channel admin include_member_count on private channel without member perm is rejected",
+			channelType:          model.ChannelTypePrivate,
+			includeMemberCount:   true,
+			isChannelMember:      true,
+			asChannelSchemeAdmin: true,
+			removeMemberPerm:     true,
+			expectAllowed:        false,
+		},
+		{
+			name:                 "channel admin not_associated_to_channel on private channel with admin member perm is allowed",
+			channelType:          model.ChannelTypePrivate,
+			includeMemberCount:   false,
+			isChannelMember:      true,
+			asChannelSchemeAdmin: true,
+			removeMemberPerm:     true,
+			grantAdminMemberPerm: true,
+			expectAllowed:        true,
+		},
+		{
+			name:                 "channel admin include_member_count on private channel with admin member perm is allowed",
+			channelType:          model.ChannelTypePrivate,
+			includeMemberCount:   true,
+			isChannelMember:      true,
+			asChannelSchemeAdmin: true,
+			removeMemberPerm:     true,
+			grantAdminMemberPerm: true,
+			expectAllowed:        true,
+		},
+		{
+			name:               "system manager non-member not_associated_to_channel on private channel is allowed",
+			channelType:        model.ChannelTypePrivate,
+			includeMemberCount: false,
+			isChannelMember:    false,
+			asSystemManager:    true,
+			expectAllowed:      true,
+		},
+		{
+			name:               "system manager non-member include_member_count on private channel is allowed",
+			channelType:        model.ChannelTypePrivate,
+			includeMemberCount: true,
+			isChannelMember:    false,
+			asSystemManager:    true,
+			expectAllowed:      true,
+		},
+		{
+			name:               "system admin non-member not_associated_to_channel on private channel is allowed",
+			channelType:        model.ChannelTypePrivate,
+			includeMemberCount: false,
+			isChannelMember:    false,
+			asSystemAdmin:      true,
+			expectAllowed:      true,
+		},
+		{
+			name:               "system admin non-member include_member_count on private channel is allowed",
+			channelType:        model.ChannelTypePrivate,
+			includeMemberCount: true,
+			isChannelMember:    false,
+			asSystemAdmin:      true,
+			expectAllowed:      true,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			team := th.CreateTeamWithClient(t, th.SystemAdminClient)
+			th.LinkUserToTeam(t, th.BasicUser, team)
+
+			channel := th.CreateChannelWithClientAndTeam(t, th.SystemAdminClient, tc.channelType, team.Id)
+			if tc.isChannelMember {
+				th.AddUserToChannel(t, th.BasicUser, channel)
+				if tc.asChannelSchemeAdmin {
+					_, appErr := th.App.UpdateChannelMemberSchemeRoles(th.Context, channel.Id, th.BasicUser.Id, false, true, true)
+					require.Nil(t, appErr)
+				}
+			}
+
+			if tc.asTeamSchemeAdmin {
+				_, appErr := th.App.UpdateTeamMemberSchemeRoles(th.Context, team.Id, th.BasicUser.Id, false, true, true)
+				require.Nil(t, appErr)
+			}
+
+			if tc.removeMemberPerm {
+				perm := model.PermissionManagePublicChannelMembers.Id
+				if tc.channelType == model.ChannelTypePrivate {
+					perm = model.PermissionManagePrivateChannelMembers.Id
+				}
+				th.RemovePermissionFromRole(t, perm, model.ChannelUserRoleId)
+				if tc.grantAdminMemberPerm {
+					th.AddPermissionToRole(t, perm, model.ChannelAdminRoleId)
+				}
+				t.Cleanup(func() {
+					if tc.grantAdminMemberPerm {
+						th.RemovePermissionFromRole(t, perm, model.ChannelAdminRoleId)
+					}
+					th.AddPermissionToRole(t, perm, model.ChannelUserRoleId)
+				})
+			}
+
+			client := th.Client
+			if tc.asSystemAdmin {
+				client = th.SystemAdminClient
+			} else if tc.asSystemManager {
+				th.LoginSystemManager(t)
+				client = th.SystemManagerClient
+			} else {
+				th.LoginBasic(t)
+			}
+
+			var opts model.GroupSearchOpts
+			if tc.includeMemberCount {
+				opts.IncludeChannelMemberCount = channel.Id
+			} else {
+				opts.NotAssociatedToChannel = channel.Id
+			}
+
+			groups, response, err := client.GetGroups(ctx, opts)
+			if !tc.expectAllowed {
+				require.Error(t, err)
+				CheckForbiddenStatus(t, response)
+				return
+			}
+
+			require.NoError(t, err)
+			CheckOKStatus(t, response)
+			var found bool
+			for _, grp := range groups {
+				if grp.Id == g.Id {
+					found = true
+					break
+				}
+			}
+			assert.True(t, found)
+		})
+	}
 }
