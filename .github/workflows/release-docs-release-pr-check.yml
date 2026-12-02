@@ -15,6 +15,10 @@ name: Release Docs PR Check
 # check the PR (and a required check) shows, which a workflow_dispatch run would not. Only when
 # there is no such run (or it can't be rerun) does it start this workflow on the PR's branch
 # (workflow_dispatch, also kept for manual runs) and say so in its summary.
+#
+# The requirements job is the "Software requirements" drift check (see
+# release-docs-requirements-check.yml) for the release docs PR: the page's tables must match
+# software-requirements.yaml, and the file's PostgreSQL minimum the release branch's.
 
 on:
   pull_request:
@@ -22,6 +26,8 @@ on:
     paths:
       - "docs/main/administration-guide/upgrade/important-upgrade-notes.mdx"
       - "docs/main/product-overview/deprecated-features.mdx"
+      - "docs/main/deployment-guide/software-requirements.yaml"
+      - "docs/main/deployment-guide/software-hardware-requirements.mdx"
   schedule:
     - cron: '23 6 * * 1-5'
   workflow_dispatch:
@@ -59,6 +65,39 @@ jobs:
           HEAD_REF: ${{ github.head_ref || github.ref_name }}
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 -m release_docs check release-docs
+
+  # The software requirements drift check (release-docs-requirements-check.yml), with the
+  # PostgreSQL minimum read on the release branch. mattermost/release-automation reads this
+  # check's result on the release docs PR.
+  requirements:
+    name: Software requirements
+    if: >-
+      (github.event_name == 'pull_request' && startsWith(github.head_ref, 'release-agent/') && endsWith(github.head_ref, '/release-docs')) ||
+      (github.event_name == 'workflow_dispatch' && startsWith(github.ref_name, 'release-agent/') && endsWith(github.ref_name, '/release-docs'))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install pyyaml==6.0.2 --quiet
+
+      - name: Check
+        working-directory: .github/scripts
+        env:
+          EVENT_NAME: pull_request
+          HEAD_REF: ${{ github.head_ref || github.ref_name }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -m release_docs check requirements
 
   recheck:
     name: Recheck open release docs PRs

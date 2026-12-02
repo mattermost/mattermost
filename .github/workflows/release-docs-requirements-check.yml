@@ -1,0 +1,64 @@
+name: Release Docs Requirements Check
+
+# The "Software requirements" check: docs/main/deployment-guide/software-requirements.yaml against
+# the tables generated from it on software-hardware-requirements.mdx, and against the server's
+# PostgreSQL minimum (MinimumPostgresMajorVersion in server/public/model/config.go). It fails on
+# drift: a PostgreSQL minimum that differs, or an edit between the requirements markers. A file
+# change the page doesn't show yet is reported as pending (the next release docs PR picks it up).
+# It reports in the run summary and the PR's checks only.
+#
+# Runs on PRs that change the file, the page or config.go, and weekly on master. The release docs
+# PR (release-agent/vX.Y.0/release-docs) gets the same job from release-docs-release-pr-check.yml,
+# where it reads the PostgreSQL minimum on the release branch.
+
+on:
+  pull_request:
+    paths:
+      - "docs/main/deployment-guide/software-requirements.yaml"
+      - "docs/main/deployment-guide/software-hardware-requirements.mdx"
+      - "server/public/model/config.go"
+      - ".github/scripts/release_docs/requirements.py"
+  schedule:
+    # Mondays.
+    - cron: '17 7 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release-docs-requirements-check-${{ github.event.pull_request.number || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Software requirements
+    if: >-
+      github.event_name != 'pull_request' ||
+      !(startsWith(github.head_ref, 'release-agent/') && endsWith(github.head_ref, '/release-docs'))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          # The PR's base commit, to tell an edit between the markers from a page left as it was.
+          fetch-depth: 2
+
+      - name: Set up Python
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install pyyaml==6.0.2 --quiet
+
+      - name: Check
+        working-directory: .github/scripts
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_REF: HEAD^1
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -m release_docs check requirements
