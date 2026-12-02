@@ -24,14 +24,18 @@ export default class RequiredAttributesForm {
     }
 
     /**
-     * Opens a select attribute's combobox and picks one of its options by its exact
-     * label. The menu is portaled outside the dialog, so it is reached through the
-     * input's aria-controls; the label span is matched rather than the option's
-     * accessible name, so a name that is a substring of another can't match both.
+     * Opens a select attribute's dropdown and picks one of its options by its exact
+     * label. field(name) is the DropdownInput wrapper, and the react-select input
+     * inside it is the combobox; that input holds search text, not the selection, so
+     * the picked value is checked on the wrapper. The menu is portaled outside the
+     * dialog, so it is reached through the input's aria-controls; the label span is
+     * matched rather than the option's accessible name, so a name that is a substring
+     * of another can't match both.
      */
     async select(name: string, option: string) {
-        const combobox = this.field(name);
-        await combobox.click();
+        const field = this.field(name);
+        const combobox = field.getByRole('combobox');
+        await field.click();
         await expect(combobox).toHaveAttribute('aria-expanded', 'true');
         const listboxId = await combobox.getAttribute('aria-controls');
         if (!listboxId) {
@@ -43,6 +47,6 @@ export default class RequiredAttributesForm {
             .filter({has: listbox.page().getByText(option, {exact: true})})
             .click();
         await expect(combobox).toHaveAttribute('aria-expanded', 'false');
-        await expect(combobox).toHaveValue(option);
+        await expect(field).toContainText(option);
     }
 }
