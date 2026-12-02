@@ -386,7 +386,7 @@ const AdminDefinition: AdminDefinitionType = {
         subsections: {
             site_health: {
                 url: 'reporting/site_health',
-                title: defineMessage({id: 'admin.sidebar.siteHealth', defaultMessage: 'Site health'}),
+                title: defineMessage({id: 'admin.sidebar.siteHealth', defaultMessage: 'Site Health'}),
                 schema: {
                     id: 'HealthDashboard',
                     component: HealthDashboard,
@@ -4564,6 +4564,18 @@ const AdminDefinition: AdminDefinitionType = {
                             label: defineMessage({id: 'admin.team.emailInvitationsTitle', defaultMessage: 'Enable Email Invitations: '}),
                             help_text: defineMessage({id: 'admin.team.emailInvitationsDescription', defaultMessage: 'When true, users can invite others to the system using email.'}),
                             isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.SIGNUP)),
+                            isHidden: it.licensedForFeature('Cloud'),
+                        },
+                        {
+                            type: 'number',
+                            key: 'ServiceSettings.MaxEmailInvitationsPerUserPerHour',
+                            label: defineMessage({id: 'admin.team.maxEmailInvitationsPerUserPerHourTitle', defaultMessage: 'Maximum Email Invitations Per User Per Hour:'}),
+                            help_text: defineMessage({id: 'admin.team.maxEmailInvitationsPerUserPerHourDescription', defaultMessage: 'The number of invitation emails each user can send per hour, from 1 to 1,000. A single invitation request cannot include more addresses than this. Reminders for invitations already sent do not count toward this limit.'}),
+                            placeholder: defineMessage({id: 'admin.team.maxEmailInvitationsPerUserPerHourExample', defaultMessage: 'E.g.: "20"'}),
+                            isDisabled: it.any(
+                                it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.SIGNUP)),
+                                it.stateIsFalse('ServiceSettings.EnableEmailInvitations'),
+                            ),
                             isHidden: it.licensedForFeature('Cloud'),
                         },
                         {

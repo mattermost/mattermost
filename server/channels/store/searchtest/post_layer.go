@@ -276,6 +276,11 @@ var searchPostStoreTests = []searchTest{
 		Tags: []string{EngineElasticSearch},
 	},
 	{
+		Name: "Should be able to search terms within links regardless of case",
+		Fn:   testSupportSearchTermsWithinLinksCaseInsensitive,
+		Tags: []string{EngineElasticSearch},
+	},
+	{
 		Name: "Should not return links that are embedded in markdown",
 		Fn:   testShouldNotReturnLinksEmbeddedInMarkdown,
 		Tags: []string{EnginePostgres, EngineElasticSearch},
@@ -2349,6 +2354,31 @@ func testSupportSearchTermsWithinLinks(t *testing.T, th *SearchTestHelper) {
 
 	require.Len(t, results.Posts, 1)
 	th.checkPostInSearchResults(t, p1.Id, results.Posts)
+}
+
+func testSupportSearchTermsWithinLinksCaseInsensitive(t *testing.T, th *SearchTestHelper) {
+	p1, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "see https://Docs.Example.org/Guides/GettingStarted for details", "", model.PostTypeDefault, 0, false)
+	require.NoError(t, err)
+	defer th.deleteUserPosts(th.User.Id)
+
+	for _, terms := range []string{"Docs", "docs", "DOCS"} {
+		t.Run("Should find the link when searching "+terms, func(t *testing.T) {
+			params := &model.SearchParams{Terms: terms}
+			results, err := th.Store.Post().SearchPostsForUser(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, 0, 20)
+			require.NoError(t, err)
+
+			require.Len(t, results.Posts, 1)
+			th.checkPostInSearchResults(t, p1.Id, results.Posts)
+		})
+
+		t.Run("Should exclude the link when excluding "+terms, func(t *testing.T) {
+			params := &model.SearchParams{Terms: "details", ExcludedTerms: terms}
+			results, err := th.Store.Post().SearchPostsForUser(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, 0, 20)
+			require.NoError(t, err)
+
+			require.Len(t, results.Posts, 0)
+		})
+	}
 }
 
 func testShouldNotReturnLinksEmbeddedInMarkdown(t *testing.T, th *SearchTestHelper) {
