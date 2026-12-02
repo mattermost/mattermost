@@ -589,7 +589,7 @@ func (os *OpensearchInterfaceImpl) SearchPosts(channels model.ChannelList, searc
 						},
 					}, {
 						Term: map[string]types.TermQuery{
-							"urls": {Value: params.Terms},
+							"urls": {Value: strings.ToLower(params.Terms), CaseInsensitive: new(true)},
 						},
 					},
 				}
@@ -635,7 +635,7 @@ func (os *OpensearchInterfaceImpl) SearchPosts(channels model.ChannelList, searc
 							},
 						}, {
 							Term: map[string]types.TermQuery{
-								"urls": {Value: params.ExcludedTerms},
+								"urls": {Value: strings.ToLower(params.ExcludedTerms), CaseInsensitive: new(true)},
 							},
 						},
 					}},
