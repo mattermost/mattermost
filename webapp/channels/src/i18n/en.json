@@ -5316,7 +5316,7 @@
     "description": "Setting label (ends with a colon) for the SMTP Server Port field on the SMTP page."
   },
   "admin.environment.smtp.smtpServer.description": {
-    "defaultMessage": "Location of SMTP email server.",
+    "defaultMessage": "Location of SMTP email server. Password reset, invitations and email notifications don't work until it is set.",
     "description": "Help text for the SMTP Server setting on the System Console SMTP page."
   },
   "admin.environment.smtp.smtpServer.placeholder": {
@@ -6134,6 +6134,10 @@
   "admin.global_attributes.attribute_details.definition.title": {
     "defaultMessage": "Definition",
     "description": "Heading of the first card on the attribute detail page, holding the display name, type and options fields. A noun."
+  },
+  "admin.global_attributes.attribute_details.display_name.copy_of": {
+    "defaultMessage": "Copy of {name}",
+    "description": "Prefill for Display name when duplicating an attribute into an unsaved create draft. {name} is the source attribute's display name (or unique name if it has none). Keep {name} as a placeholder."
   },
   "admin.global_attributes.attribute_details.display_name.label": {
     "defaultMessage": "Display name",
@@ -6999,6 +7003,10 @@
     "defaultMessage": "Delete attribute",
     "description": "Menu item in the per-row \"More actions\" menu of the attributes table. Verb phrase."
   },
+  "admin.global_attributes.table.actions.duplicate": {
+    "defaultMessage": "Duplicate attribute",
+    "description": "Menu item in the per-row \"More actions\" menu of the attributes table; opens the create-attribute page prefilled from this template without saving yet. Verb phrase."
+  },
   "admin.global_attributes.table.actions.edit": {
     "defaultMessage": "Edit attribute",
     "description": "Menu item in the per-row \"More actions\" menu of the attributes table (currently disabled). Verb phrase."
@@ -7512,8 +7520,8 @@
     "description": "Setting label for a text field on the Guest Access admin page; a list of email domains allowed for guest accounts. Ends with a colon."
   },
   "admin.health_dashboard.all_clear.body": {
-    "defaultMessage": "Nothing is firing and every check could be evaluated.",
-    "description": "Body of the empty Open tab on the System Console Site health page, shown when no health check is firing or unknown."
+    "defaultMessage": "Nothing is open and every check ran.",
+    "description": "Body of the empty Open tab on the System Console Site health page, shown when no finding is open and every health check could run."
   },
   "admin.health_dashboard.all_clear.title": {
     "defaultMessage": "All clear",
@@ -7607,6 +7615,10 @@
     "defaultMessage": "Node",
     "description": "Label in an expanded finding on the System Console Site health page; followed by the hostname of the cluster node the finding applies to."
   },
+  "admin.health_dashboard.detail.node_left": {
+    "defaultMessage": "No running server reports this hostname any more, for example because the server was renamed, replaced or removed. The check no longer runs here, so this does not mean the problem was fixed.",
+    "description": "Note at the top of an expanded finding on the System Console Site health page, shown when the finding was resolved because no running Mattermost server reports its hostname any more, not because the problem was fixed. The finding's own message above still describes the problem the server had. Applies to single servers and clusters alike."
+  },
   "admin.health_dashboard.detail.open_setting": {
     "defaultMessage": "Open this setting in the System Console",
     "description": "Link card in an expanded finding on the System Console Site health page that opens the related setting in the System Console."
@@ -7627,25 +7639,17 @@
     "defaultMessage": "Severity",
     "description": "Label in the details list of an expanded unknown or resolved finding on the System Console Site health page; the value is the severity the check has when firing (Critical, Warning or Info)."
   },
-  "admin.health_dashboard.duration.days": {
-    "defaultMessage": "{days}d",
-    "description": "Compact duration in days on the System Console Site health page, such as \"3d\"; d abbreviates days."
+  "admin.health_dashboard.duration.whole_days": {
+    "defaultMessage": "{days, plural, one {# day} other {# days}}",
+    "description": "Duration in whole days on the System Console Site health page, such as \"2 days\", used in \"Open for {duration}\" and \"Couldn't run for {duration}\"."
   },
-  "admin.health_dashboard.duration.days_hours": {
-    "defaultMessage": "{days}d {hours}h",
-    "description": "Compact duration in days and hours on the System Console Site health page, such as \"3d 4h\"; d abbreviates days and h hours."
+  "admin.health_dashboard.duration.whole_hours": {
+    "defaultMessage": "{hours, plural, one {# hour} other {# hours}}",
+    "description": "Duration in whole hours on the System Console Site health page, such as \"22 hours\", used in \"Open for {duration}\" and \"Couldn't run for {duration}\"."
   },
-  "admin.health_dashboard.duration.hours": {
-    "defaultMessage": "{hours}h",
-    "description": "Compact duration in hours on the System Console Site health page, such as \"5h\"; h abbreviates hours."
-  },
-  "admin.health_dashboard.duration.hours_minutes": {
-    "defaultMessage": "{hours}h {minutes}m",
-    "description": "Compact duration in hours and minutes on the System Console Site health page, such as \"2h 5m\"; h abbreviates hours and m minutes."
-  },
-  "admin.health_dashboard.duration.minutes": {
-    "defaultMessage": "{minutes}m",
-    "description": "Compact duration in minutes on the System Console Site health page, such as \"9m\"; m abbreviates minutes."
+  "admin.health_dashboard.duration.whole_minutes": {
+    "defaultMessage": "{minutes, plural, one {# minute} other {# minutes}}",
+    "description": "Duration in whole minutes on the System Console Site health page, such as \"45 minutes\", used in \"Open for {duration}\" and \"Couldn't run for {duration}\"."
   },
   "admin.health_dashboard.empty_tab.critical": {
     "defaultMessage": "No critical findings",
@@ -7672,16 +7676,16 @@
     "description": "Body of the empty Recently resolved tab on the System Console Site health page."
   },
   "admin.health_dashboard.empty_tab.severity_body": {
-    "defaultMessage": "Nothing at this severity is firing.",
-    "description": "Body of an empty Critical, Warning or Info tab on the System Console Site health page."
+    "defaultMessage": "Nothing at this severity is open.",
+    "description": "Body of an empty Critical, Warning or Info tab on the System Console Site health page; open means a finding that is still a problem."
   },
   "admin.health_dashboard.empty_tab.unknown": {
-    "defaultMessage": "Every check could be evaluated",
-    "description": "Title of the empty Unknown tab on the System Console Site health page, shown when every health check could be evaluated."
+    "defaultMessage": "Every check ran",
+    "description": "Title of the empty Couldn't run tab on the System Console Site health page, shown when every health check could run."
   },
   "admin.health_dashboard.empty_tab.unknown_body": {
-    "defaultMessage": "Checks that cannot run are listed here as unknown, never as healthy.",
-    "description": "Body of the empty Unknown tab on the System Console Site health page; stresses that an unknown check is never treated as healthy."
+    "defaultMessage": "Checks that can't run are listed here, never as healthy.",
+    "description": "Body of the empty Couldn't run tab on the System Console Site health page; stresses that a check that couldn't run is never treated as healthy."
   },
   "admin.health_dashboard.empty_tab.warning": {
     "defaultMessage": "No warning findings",
@@ -7692,8 +7696,8 @@
     "description": "Body of the System Console Site health page empty state shown before the first health check has run; Re-run checks is the label of the button above it."
   },
   "admin.health_dashboard.empty.title": {
-    "defaultMessage": "Not evaluated yet",
-    "description": "Title of the System Console Site health page empty state shown before the first health check has run."
+    "defaultMessage": "Not checked yet",
+    "description": "Title of the System Console Site health page empty state shown before the first health check has run; matches the \"Last checked\" line shown once a check has run."
   },
   "admin.health_dashboard.error.body": {
     "defaultMessage": "Reload the page to try again.",
@@ -7713,7 +7717,7 @@
   },
   "admin.health_dashboard.export.exporting": {
     "defaultMessage": "Exporting…",
-    "description": "Label of the Export menu button on the System Console Site health page while the export is being fetched from the server."
+    "description": "Screen reader name of the Export button on the System Console Site health page while the export is being fetched from the server; the visible label stays Export and a spinner shows instead."
   },
   "admin.health_dashboard.export.html": {
     "defaultMessage": "Download HTML",
@@ -7731,6 +7735,10 @@
     "defaultMessage": "Print / Save as PDF",
     "description": "Export menu item on the System Console Site health page that opens the browser print dialog for the health findings report, from which it can be saved as a PDF."
   },
+  "admin.health_dashboard.finding.node_left": {
+    "defaultMessage": "Server no longer present",
+    "description": "Badge on a finding row of the System Console Site health page, in place of 'Resolved', when the finding was resolved because no running Mattermost server reports its hostname any more (the server was renamed, replaced or removed), not because the problem was fixed. Applies to single servers and clusters alike."
+  },
   "admin.health_dashboard.finding.resolved": {
     "defaultMessage": "Resolved",
     "description": "Badge on a recently resolved finding row on the System Console Site health page when findings are grouped by category."
@@ -7740,11 +7748,11 @@
     "description": "Finding title on the System Console Site health page for a finding that applies to one cluster node; {title} is the already translated finding title and {node} is a hostname."
   },
   "admin.health_dashboard.finding.unknown": {
-    "defaultMessage": "Unknown",
-    "description": "Badge on a finding row of the System Console Site health page, when findings are grouped by category, for a check that could not be evaluated."
+    "defaultMessage": "Couldn't run",
+    "description": "Badge on a finding row of the System Console Site health page, when findings are grouped by category, for a check that couldn't run; same wording as the Couldn't run tab."
   },
   "admin.health_dashboard.finding.unknown_fallback": {
-    "defaultMessage": "This check could not run, so its result is unknown.",
+    "defaultMessage": "This check couldn't run, and the server didn't say why.",
     "description": "Cause shown on a finding row of the System Console Site health page when a check could not be evaluated and the server gave no reason."
   },
   "admin.health_dashboard.group_by.category": {
@@ -7761,11 +7769,11 @@
   },
   "admin.health_dashboard.just_now": {
     "defaultMessage": "just now",
-    "description": "Relative time on the System Console Site health page for a moment less than a minute ago, used inside sentences such as \"Last evaluated {time}\" and \"Muted by {name} {time}\"."
+    "description": "Relative time on the System Console Site health page for a moment less than a minute ago, used inside sentences such as \"Last checked {time}\" and \"Muted by {name} {time}\"."
   },
   "admin.health_dashboard.last_evaluated": {
-    "defaultMessage": "Last evaluated {time}",
-    "description": "Line at the top of the System Console Site health page; {time} is a relative time such as \"38 minutes ago\" of the latest health check run."
+    "defaultMessage": "Last checked {time}",
+    "description": "Line at the top of the System Console Site health page; {time} is a relative time such as \"19 hours ago\" of the latest health check run."
   },
   "admin.health_dashboard.mute.error": {
     "defaultMessage": "The finding could not be muted, so it is still in the open list. Try again.",
@@ -7844,8 +7852,8 @@
     "description": "Tab and section label on the System Console Site health page for findings that stopped firing in the last 7 days."
   },
   "admin.health_dashboard.state.unknown": {
-    "defaultMessage": "Unknown",
-    "description": "Tab label on the System Console Site health page for health checks that could not be evaluated."
+    "defaultMessage": "Couldn't run",
+    "description": "Tab label on the System Console Site health page for health checks that couldn't run, for example because a service they depend on can't be reached; compact space."
   },
   "admin.health_dashboard.tab.open": {
     "defaultMessage": "Open",
@@ -7856,28 +7864,32 @@
     "description": "Screen reader label for the tabs that filter findings on the System Console Site health page."
   },
   "admin.health_dashboard.title": {
-    "defaultMessage": "Site health",
+    "defaultMessage": "Site Health",
     "description": "Page header of the System Console Site health page, which lists health findings for the workspace."
   },
   "admin.health_dashboard.trend.firing": {
-    "defaultMessage": "Firing for {duration}",
-    "description": "Meta line on a finding row of the System Console Site health page; {duration} is a compact duration such as \"3d 4h\"."
+    "defaultMessage": "Open for {duration}",
+    "description": "Meta line on a finding row of the System Console Site health page for a finding that is still open; {duration} is how long it has been open, such as \"2 days\"."
+  },
+  "admin.health_dashboard.trend.node_left": {
+    "defaultMessage": "Last seen {time}",
+    "description": "Meta line on a finding row of the System Console Site health page, in place of 'Resolved {time}', when no running Mattermost server reports the finding's hostname any more; {time} is when that server last reported, as a relative time such as \"2 hours ago\"."
   },
   "admin.health_dashboard.trend.resolved": {
     "defaultMessage": "Resolved {time}",
     "description": "Meta line on a resolved finding row of the System Console Site health page; {time} is a relative time such as \"2 hours ago\"."
   },
   "admin.health_dashboard.trend.unknown": {
-    "defaultMessage": "Unevaluated for {duration}",
-    "description": "Meta line on a finding row of the System Console Site health page for a check that could not be evaluated; {duration} is a compact duration such as \"5h\"."
+    "defaultMessage": "Couldn't run for {duration}",
+    "description": "Meta line on a finding row of the System Console Site health page for a check that couldn't run; {duration} is how long it has been unable to run, such as \"22 hours\"."
   },
   "admin.health_dashboard.unknown.explanation": {
-    "defaultMessage": "These checks could not run, so their result is unknown. Unknown does not mean healthy: each one shows why it could not be checked.",
-    "description": "Explanation under the \"Could not be evaluated\" section of the System Console Site health page; unknown results must not be read as healthy."
+    "defaultMessage": "These checks couldn't run, so problems may be hidden.",
+    "description": "One-line explanation under the \"Couldn't run\" section of the System Console Site health page; a check that couldn't run may hide a problem, so it must not be read as healthy."
   },
   "admin.health_dashboard.unknown.title": {
-    "defaultMessage": "Could not be evaluated",
-    "description": "Heading of the section on the System Console Site health page listing health checks that could not be evaluated."
+    "defaultMessage": "Couldn't run",
+    "description": "Heading of the section on the System Console Site health page listing health checks that couldn't run; same wording as the Couldn't run tab."
   },
   "admin.health_dashboard.unmute.error": {
     "defaultMessage": "The finding could not be unmuted, so it is still muted. Try again.",
@@ -8586,6 +8598,10 @@
   "admin.jobTable.syncResults.noResultsSearchable": {
     "defaultMessage": "No channels match your search or filter.",
     "description": "Empty-state hint in the channels tab of the sync job details modal when the search/filter matches no channels."
+  },
+  "admin.jobTable.syncResults.noTeamChanges": {
+    "defaultMessage": "No teams were affected by this job.",
+    "description": "Empty-state headline in the teams tab of the sync job details modal when the job did not modify any team."
   },
   "admin.jobTable.syncResults.removed": {
     "defaultMessage": "Removed ({count, number})",
@@ -9359,21 +9375,9 @@
     "defaultMessage": "A license is required to unlock enterprise features",
     "description": "Subtitle on the right panel of the Edition and License page for Team Edition servers, explaining a license is needed for enterprise features."
   },
-  "admin.license.enterprise.restarting": {
-    "defaultMessage": "Restarting",
-    "description": "Button text while the Mattermost server is restarting after the Enterprise Edition binary upgrade."
-  },
   "admin.license.enterprise.upgrade": {
     "defaultMessage": "Upgrade to Enterprise Edition",
     "description": "Title and button label on the Edition and License page for Team Edition servers; the button starts an in-place upgrade of the server binary to Enterprise Edition."
-  },
-  "admin.license.enterprise.upgrade.eeLicenseLink": {
-    "defaultMessage": "Enterprise Edition License",
-    "description": "Link text within the license/trial banner in the System Console pointing to the Enterprise Edition License terms."
-  },
-  "admin.license.enterprise.upgrading": {
-    "defaultMessage": "Upgrading {percentage}%",
-    "description": "Button text while the Enterprise Edition server binary is downloading; {percentage} is the completion percentage."
   },
   "admin.license.enterpriseEdition.add.seats": {
     "defaultMessage": "+ Add seats",
@@ -9603,22 +9607,6 @@
     "defaultMessage": "Your free trial expires <b>Today at {time}</b>. Contact sales to purchase a license and continue using advanced features after the trial ends.",
     "description": "Body of the trial license banner when the trial ends today; <b> highlights the deadline and {time} is the expiry time including timezone."
   },
-  "admin.license.trialUpgradeAndRequest.submit": {
-    "defaultMessage": "Upgrade Server And Start trial",
-    "description": "Button on Team Edition servers that both upgrades the server binary to Enterprise Edition and starts an Enterprise Advanced trial."
-  },
-  "admin.license.upgrade-and-trial-request.accept-terms-final-part": {
-    "defaultMessage": "Also, I agree to the terms of the Mattermost {eeModalTerms}. Upgrading will download the binary and update your Team Edition instance.",
-    "description": "Second half of the legal-terms text below the upgrade-and-trial button; concatenated after the initial part, and {eeModalTerms} is the 'Enterprise Edition License' link."
-  },
-  "admin.license.upgrade-and-trial-request.accept-terms-initial-part": {
-    "defaultMessage": "By selecting <strong>Upgrade Server And Start trial</strong>, I agree to the <linkEvaluation>Mattermost Software Evaluation Agreement</linkEvaluation>, <linkPrivacy>Privacy Policy</linkPrivacy>, and receiving product emails. ",
-    "description": "First half of the legal-terms text below the upgrade-and-trial button; <strong> wraps the button name and the link tags wrap agreement names. Trailing space intentional."
-  },
-  "admin.license.upgrade-and-trial-request.title": {
-    "defaultMessage": "Upgrade to the Enterprise Edition to unlock a free 30-day trial of Mattermost Enterprise Advanced—our most powerful plan. No credit card required, no obligation to buy. ",
-    "description": "Body of the trial banner on Team Edition servers, promoting the binary upgrade plus 30-day Enterprise Advanced trial. Trailing space intentional."
-  },
   "admin.license.upgradeAdvantage.adLdapSync": {
     "defaultMessage": "AD/LDAP Group sync",
     "description": "Feature bullet in the Enterprise upgrade-advantages list on the Edition and License page; AD/LDAP is Active Directory/LDAP."
@@ -9723,33 +9711,9 @@
     "defaultMessage": "Your workspace has reached 90% of your licensed seats",
     "description": "Title of the alert banner shown to system admins when 90% of the licensed user seats are in use."
   },
-  "admin.licenseSettings.teamEdition.teamEditionRightPanel.acceptTermsFinal": {
-    "defaultMessage": ". Upgrading will download the binary and update your team edition.",
-    "description": "Final fragment of the upgrade legal-terms sentence; concatenated directly after the 'Enterprise Edition License' link, so the leading period is intentional."
-  },
-  "admin.licenseSettings.teamEdition.teamEditionRightPanel.acceptTermsInitial": {
-    "defaultMessage": "By clicking <b>Upgrade</b>, I agree to the terms of the Mattermost ",
-    "description": "First fragment of the upgrade legal-terms sentence, followed immediately by the 'Enterprise Edition License' link; <b> wraps the button name 'Upgrade'. Trailing space intentional."
-  },
-  "admin.licenseSettings.teamEdition.teamEditionRightPanel.eeLicenseLink": {
-    "defaultMessage": "Enterprise Edition License",
-    "description": "Link text in the middle of the upgrade legal-terms sentence; clicking it opens the Enterprise Edition license agreement modal."
-  },
   "admin.licenseSettings.teamEdition.teamEditionRightPanel.learnMore": {
     "defaultMessage": "Learn more",
     "description": "Link button shown on the Edition and License page when the quick server upgrade is unsupported; opens documentation on manual upgrading."
-  },
-  "admin.licenseSettings.teamEdition.teamEditionRightPanel.restart": {
-    "defaultMessage": "Restart Server",
-    "description": "Button on the Edition and License page that restarts the Mattermost server after the Enterprise Edition binary upgrade completes."
-  },
-  "admin.licenseSettings.teamEdition.teamEditionRightPanel.restarting": {
-    "defaultMessage": "Restarting",
-    "description": "Loading text on the restart-server button on the Edition and License page while the server restarts."
-  },
-  "admin.licenseSettings.teamEdition.teamEditionRightPanel.upgradedRestart": {
-    "defaultMessage": "You have upgraded your binary to Mattermost Enterprise. Please restart the server to start using the new binary. You can do it right here:",
-    "description": "Message shown after the server binary was upgraded to Enterprise Edition, prompting the admin to restart via the button below."
   },
   "admin.lockTeammateNameDisplay": {
     "defaultMessage": "Lock Teammate Name Display for all users: ",
@@ -11110,6 +11074,22 @@
   "admin.permission_policies.edit.notice.title": {
     "defaultMessage": "Please add user attributes and values to use Attribute-Based Access Control",
     "description": "Title of the notice on the permission policy edit page prompting the admin to configure user attributes first."
+  },
+  "admin.permission_policies.edit.notice.unverified.advice": {
+    "defaultMessage": "Consider including other limiting attributes to ensure that only intended users are granted the permission listed below.",
+    "description": "Closing sentence of the permission policy editor warning shown when the rules can pass using only unverified session or user-managed attributes."
+  },
+  "admin.permission_policies.edit.notice.unverified.session": {
+    "defaultMessage": "Session attributes reported by the device: {attributes}",
+    "description": "Bullet item in the permission policy editor warning naming the client-reported session attributes referenced by the rules; {attributes} is a comma-separated list of attribute names."
+  },
+  "admin.permission_policies.edit.notice.unverified.title": {
+    "defaultMessage": "Some attributes in these rules aren't verified",
+    "description": "Heading of the permission policy editor warning shown when the rules can pass using only unverified session or user-managed attributes."
+  },
+  "admin.permission_policies.edit.notice.unverified.user_managed": {
+    "defaultMessage": "User-managed attributes that users can change themselves: {attributes}",
+    "description": "Bullet item in the permission policy editor warning naming the user-managed attributes referenced by the rules; {attributes} is a comma-separated list of attribute names."
   },
   "admin.permission_policies.edit.permissions.add": {
     "defaultMessage": "Add permission",
@@ -15740,7 +15720,7 @@
     "description": "Category heading in the System Console left navigation sidebar, grouping site-wide configuration pages; compact space."
   },
   "admin.sidebar.siteHealth": {
-    "defaultMessage": "Site health",
+    "defaultMessage": "Site Health",
     "description": "Navigation item in the System Console sidebar under Reporting; opens the Site health page listing health findings; compact space."
   },
   "admin.sidebar.smtp": {
@@ -17523,6 +17503,18 @@
     "defaultMessage": "Max Channels Per Team:",
     "description": "Admin console number setting name under Site Configuration > Users and Teams; label ends with a colon before the input field."
   },
+  "admin.team.maxEmailInvitationsPerUserPerHourDescription": {
+    "defaultMessage": "The number of invitation emails each user can send per hour, from 1 to 1,000. A single invitation request cannot include more addresses than this. Reminders for invitations already sent do not count toward this limit.",
+    "description": "Admin console help text for the 'Maximum Email Invitations Per User Per Hour' number setting under Authentication > Signup."
+  },
+  "admin.team.maxEmailInvitationsPerUserPerHourExample": {
+    "defaultMessage": "E.g.: \"20\"",
+    "description": "Placeholder in the 'Maximum Email Invitations Per User Per Hour' number input showing an example value."
+  },
+  "admin.team.maxEmailInvitationsPerUserPerHourTitle": {
+    "defaultMessage": "Maximum Email Invitations Per User Per Hour:",
+    "description": "Admin console number setting name under Authentication > Signup, limiting how many invitation emails each user can send per hour; ends with a colon before the input field."
+  },
   "admin.team.maxNotificationsPerChannelDescription": {
     "defaultMessage": "The maximum number of users that can be mentioned using @here, @all, or @channel. Above this limit, mentions and typing indicators are disabled, and users will see a system message if they try to use them.",
     "description": "Admin console help text for the Large Channel Notification Threshold setting; @here, @all, @channel are literal mention keywords."
@@ -17666,10 +17658,6 @@
   "admin.trial_banner.trial-request.error": {
     "defaultMessage": "Trial license could not be retrieved. Visit <link>{trialInfoLink}</link> to request a license.",
     "description": "Error under the trial banner when the trial license request fails; {trialInfoLink} is a URL, also wrapped by <link> to make it clickable."
-  },
-  "admin.trial_banner.upgrade_unsupported": {
-    "defaultMessage": "Quick upgrade is only supported on Linux systems with x86-64 architecture. <link>Learn how to upgrade manually.</link>",
-    "description": "Error in the trial banner when the quick server upgrade is not supported on the current platform; <link> wraps the manual-upgrade documentation link text."
   },
   "admin.true": {
     "defaultMessage": "True",
@@ -19294,6 +19282,18 @@
   "billing.subscription.info.mostRecentPaymentFailed.description.mostRecentPaymentFailed": {
     "defaultMessage": "It looks like your most recent payment failed because the credit card on your account has expired. Please <link>update your payment information</link> to avoid any disruption.",
     "description": "Warning text on the Cloud billing/subscription admin page when the last payment failed due to an expired card; <link> wraps the clickable 'update your payment information' text."
+  },
+  "boards_empty_state.create": {
+    "defaultMessage": "Create a board",
+    "description": ""
+  },
+  "boards_empty_state.description": {
+    "defaultMessage": "Boards organize work as cards that you can group, filter and assign. Each board has its own members, and every card has a thread for discussing it.",
+    "description": ""
+  },
+  "boards_empty_state.title": {
+    "defaultMessage": "Plan and track work with boards",
+    "description": ""
   },
   "bot.add.default_token.expiry": {
     "defaultMessage": "Default token expires",
@@ -24479,9 +24479,17 @@
     "defaultMessage": "Search channels",
     "description": "Placeholder and accessibility label of the search input above a filterable channel list (browse channels and sync-job results)."
   },
+  "filtered_channels_list.search.board": {
+    "defaultMessage": "Search boards",
+    "description": ""
+  },
   "filtered_channels_list.search.label": {
     "defaultMessage": "Search Channels",
     "description": "Accessibility label for the channel search input in the Browse Channels dialog."
+  },
+  "filtered_channels_list.search.label.board": {
+    "defaultMessage": "Search Boards",
+    "description": ""
   },
   "filtered_user_list.countTotal": {
     "defaultMessage": "{count, number} {count, plural, one {member} other {members}} of {total, number} total",
@@ -27771,9 +27779,17 @@
     "defaultMessage": "Channel type filter",
     "description": "Accessibility label for the channel-type filter dropdown in the Browse Channels modal."
   },
+  "more_channels.channel_type_filter.board": {
+    "defaultMessage": "Board type filter",
+    "description": ""
+  },
   "more_channels.channel_type_filter.filter_type_set": {
     "defaultMessage": "Channel type filter set to {filterType}",
     "description": "Screen-reader-only announcement in the Browse Channels dialog when the channel type filter changes; {filterType} is the selected filter's name."
+  },
+  "more_channels.channel_type_filter.filter_type_set.board": {
+    "defaultMessage": "Board type filter set to {filterType}",
+    "description": ""
   },
   "more_channels.count": {
     "defaultMessage": "{count} Results",
@@ -27790,6 +27806,10 @@
   "more_channels.create": {
     "defaultMessage": "Create New Channel",
     "description": "Button label (and aria-label) in the Browse Channels modal; opens the create-channel flow. Also shown in the empty search results state."
+  },
+  "more_channels.create.board": {
+    "defaultMessage": "Create New Board",
+    "description": ""
   },
   "more_channels.discoverable": {
     "defaultMessage": "Discoverable",
@@ -27843,9 +27863,17 @@
     "defaultMessage": "No archived channels",
     "description": "Empty-state text in the Browse Channels modal when there are no archived channels to show."
   },
+  "more_channels.noArchived.board": {
+    "defaultMessage": "No archived boards",
+    "description": ""
+  },
   "more_channels.noChannels": {
     "defaultMessage": "No channels",
     "description": "Empty-state text in the Browse Channels modal when no channels are available."
+  },
+  "more_channels.noChannels.board": {
+    "defaultMessage": "No boards",
+    "description": ""
   },
   "more_channels.noDiscoverable": {
     "defaultMessage": "No discoverable private channels",
@@ -27863,9 +27891,17 @@
     "defaultMessage": "No private channels",
     "description": "Empty-state text in the Browse Channels modal when there are no private channels to show."
   },
+  "more_channels.noPrivate.board": {
+    "defaultMessage": "No private boards",
+    "description": ""
+  },
   "more_channels.noPublic": {
     "defaultMessage": "No public channels",
     "description": "Empty-state text in the Browse Channels modal when there are no public channels to show."
+  },
+  "more_channels.noPublic.board": {
+    "defaultMessage": "No public boards",
+    "description": ""
   },
   "more_channels.noRecommended": {
     "defaultMessage": "No recommended channels",
@@ -27895,9 +27931,17 @@
     "defaultMessage": "Channel Type: All",
     "description": "Selected-filter label in the Browse Channels modal's channel-type dropdown showing all channel types."
   },
+  "more_channels.show_all_channels.board": {
+    "defaultMessage": "Board Type: All",
+    "description": ""
+  },
   "more_channels.show_archived_channels": {
     "defaultMessage": "Channel Type: Archived",
     "description": "Selected-filter label in the Browse Channels modal's channel-type dropdown for archived channels."
+  },
+  "more_channels.show_archived_channels.board": {
+    "defaultMessage": "Board Type: Archived",
+    "description": ""
   },
   "more_channels.show_discoverable_channels": {
     "defaultMessage": "Discoverable private channels",
@@ -27911,9 +27955,17 @@
     "defaultMessage": "Channel Type: Private",
     "description": "Selected-filter label in the Browse Channels modal's channel-type dropdown for private channels."
   },
+  "more_channels.show_private_channels.board": {
+    "defaultMessage": "Board Type: Private",
+    "description": ""
+  },
   "more_channels.show_public_channels": {
     "defaultMessage": "Channel Type: Public",
     "description": "Selected-filter label in the Browse Channels modal's channel-type dropdown for public channels."
+  },
+  "more_channels.show_public_channels.board": {
+    "defaultMessage": "Board Type: Public",
+    "description": ""
   },
   "more_channels.show_recommended_channels": {
     "defaultMessage": "Recommended channels",
@@ -27922,6 +27974,10 @@
   "more_channels.title": {
     "defaultMessage": "Browse Channels",
     "description": "Title of the Browse Channels modal, which lists channels the user can join."
+  },
+  "more_channels.title.board": {
+    "defaultMessage": "Browse Boards",
+    "description": ""
   },
   "more_channels.view": {
     "defaultMessage": "View",
@@ -31975,6 +32031,10 @@
     "defaultMessage": "Browse channels",
     "description": "Menu item in the Add Channels dropdown that opens the channel browser."
   },
+  "sidebar_left.add_channel_dropdown.browseChannels.board": {
+    "defaultMessage": "Browse boards",
+    "description": ""
+  },
   "sidebar_left.add_channel_dropdown.createNewChannel": {
     "defaultMessage": "Create new channel",
     "description": "Menu item in the Add Channels dropdown that opens the create channel dialog."
@@ -32339,6 +32399,10 @@
     "defaultMessage": "Browse channels",
     "description": "Menu item in the sidebar's + (browse or create channels) menu that opens the channel browser."
   },
+  "sidebarLeft.browserOrCreateChannelMenu.browseChannelsMenuItem.primaryLabel.board": {
+    "defaultMessage": "Browse boards",
+    "description": ""
+  },
   "sidebarLeft.browserOrCreateChannelMenu.createCategoryMenuItem.primaryLabel": {
     "defaultMessage": "Create new category",
     "description": "Menu item in the sidebar's + menu that opens the create sidebar category dialog."
@@ -32643,9 +32707,17 @@
     "defaultMessage": "All channel types",
     "description": "Option in the Browse Channels channel-type filter dropdown that shows every channel type."
   },
+  "suggestion.all.board": {
+    "defaultMessage": "All board types",
+    "description": ""
+  },
   "suggestion.archive": {
     "defaultMessage": "Archived channels",
     "description": "Section heading and filter option in the Browse Channels modal for archived channels."
+  },
+  "suggestion.archive.board": {
+    "defaultMessage": "Archived boards",
+    "description": ""
   },
   "suggestion.archived_channel": {
     "defaultMessage": "Archived channel",
@@ -32735,6 +32807,10 @@
     "defaultMessage": "Private channel",
     "description": "Accessibility label for the private channel (lock) icon next to entries in autocomplete suggestion lists."
   },
+  "suggestion.private.board": {
+    "defaultMessage": "Private boards",
+    "description": ""
+  },
   "suggestion.public": {
     "defaultMessage": "Public channels",
     "description": "Section heading and filter option in the Browse Channels modal for public channels."
@@ -32742,6 +32818,10 @@
   "suggestion.public_channel": {
     "defaultMessage": "Public channel",
     "description": "Accessibility label for the public channel (globe) icon next to entries in autocomplete suggestion lists."
+  },
+  "suggestion.public.board": {
+    "defaultMessage": "Public boards",
+    "description": ""
   },
   "suggestion.recommended": {
     "defaultMessage": "Recommended channels",
@@ -36302,10 +36382,6 @@
   "widgets.channels_input.loading": {
     "defaultMessage": "Loading",
     "description": "Loading indicator text shown in the channel multi-select input while channel search results load."
-  },
-  "widgets.teams_input.empty": {
-    "defaultMessage": "No teams found",
-    "description": "Empty-state accessibility text in team pickers and the sync-job teams list when no teams are available."
   },
   "widgets.users_emails_input.loading": {
     "defaultMessage": "Loading",

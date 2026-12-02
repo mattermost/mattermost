@@ -331,10 +331,7 @@ func (ps *PlatformService) GetSupportPacketDiagnostics(rctx request.CTX) (*model
 	/* File store */
 	d.FileStore.Driver = ps.FileBackend().DriverName()
 	if d.FileStore.Driver == model.ImageDriverLocal {
-		dir := model.SafeDereference(ps.Config().FileSettings.Directory)
-		if dir == "" {
-			dir = model.FileSettingsDefaultDirectory
-		}
+		dir := cmp.Or(model.SafeDereference(ps.Config().FileSettings.Directory), model.FileSettingsDefaultDirectory)
 		di, diskErr := getDiskInfo(dir)
 		if diskErr != nil {
 			fail(model.SectionFilestoreDisk, errors.Wrap(diskErr, "error while getting disk space info"))
@@ -465,12 +462,14 @@ func (ps *PlatformService) networkProbes(rctx request.CTX, d *model.SupportPacke
 	})
 
 	// Invitations, verification and password reset emails go through SMTP even with notification emails off.
+	// Nothing to probe without a server. The old default localhost:10025 is still probed for SMTP_NOT_CONFIGURED.
 	mailCfg := supportPacketSMTPConfig(cfg)
-	add(model.SafeDereference(cfg.EmailSettings.SendEmailNotifications) ||
-		model.SafeDereference(cfg.EmailSettings.RequireEmailVerification) ||
-		model.SafeDereference(cfg.ServiceSettings.EnableEmailInvitations) ||
-		model.SafeDereference(cfg.EmailSettings.EnableSignInWithEmail) ||
-		model.SafeDereference(cfg.EmailSettings.EnableSignInWithUsername), networkProbe{
+	add(model.SafeDereference(cfg.EmailSettings.SMTPServer) != "" &&
+		(model.SafeDereference(cfg.EmailSettings.SendEmailNotifications) ||
+			model.SafeDereference(cfg.EmailSettings.RequireEmailVerification) ||
+			model.SafeDereference(cfg.ServiceSettings.EnableEmailInvitations) ||
+			model.SafeDereference(cfg.EmailSettings.EnableSignInWithEmail) ||
+			model.SafeDereference(cfg.EmailSettings.EnableSignInWithUsername)), networkProbe{
 		name: "smtp", section: model.SectionSMTPProbe, status: &d.Notifications.Email.Status, errMsg: &d.Notifications.Email.Error,
 		run: func(ctx context.Context) error { return mail.TestConnection(ctx, mailCfg) },
 	})
