@@ -723,14 +723,14 @@ func missingRequiredHint(c client.Client, resolver *channelAttributeResolver, er
 	for _, item := range sent {
 		held[item.FieldID] = true
 	}
+	// When the channel's values can't be read, a team admin refused them for
+	// example, every required field that wasn't sent is named.
 	if channelID != "" {
-		values, listErr := listChannelAttributeValues(c, channelID)
-		if listErr != nil {
-			return err
-		}
-		for _, value := range values {
-			if !model.IsEmptyPropertyValue(value.Value) {
-				held[value.FieldID] = true
+		if values, listErr := listChannelAttributeValues(c, channelID); listErr == nil {
+			for _, value := range values {
+				if !model.IsEmptyPropertyValue(value.Value) {
+					held[value.FieldID] = true
+				}
 			}
 		}
 		// The read can't show a value the server masks, so a masked field

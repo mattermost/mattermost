@@ -827,7 +827,7 @@ func (s *MmctlUnitTestSuite) TestMissingRequiredHint() {
 		s.Require().Equal(other, missingRequiredHint(s.client, resolver, other, nil, channelID))
 	})
 
-	s.Run("a failed read of the channel values leaves only the server message", func() {
+	s.Run("a failed read of the channel values names every required attribute that wasn't sent", func() {
 		resolver := newResolver()
 		s.client.
 			EXPECT().
@@ -835,7 +835,9 @@ func (s *MmctlUnitTestSuite) TestMissingRequiredHint() {
 			Return(nil, &model.Response{}, errors.New("boom")).
 			Times(1)
 
-		s.Require().Equal(missingRequired, missingRequiredHint(s.client, resolver, missingRequired, nil, channelID))
+		err := missingRequiredHint(s.client, resolver, missingRequired, nil, channelID)
+		s.Require().ErrorIs(err, missingRequired)
+		s.Require().Contains(err.Error(), "Required channel attributes that may be missing: Classification, Program\n")
 	})
 }
 
