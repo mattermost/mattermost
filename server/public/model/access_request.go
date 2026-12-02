@@ -285,11 +285,7 @@ func NewErrorAccessDecision(err error) AccessDecision {
 	ctx := map[string]any{
 		AccessDecisionContextKeyReason: string(AccessDecisionReasonError),
 	}
-	if appErr, ok := err.(*AppError); ok {
-		if appErr != nil {
-			ctx[AccessDecisionContextKeyError] = appErr.Error()
-		}
-	} else if err != nil {
+	if err != nil {
 		ctx[AccessDecisionContextKeyError] = err.Error()
 	}
 	return AccessDecision{

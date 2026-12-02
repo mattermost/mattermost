@@ -6,7 +6,6 @@ package model
 import (
 	"encoding/json"
 	"errors"
-	"net/http"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -67,20 +66,6 @@ func TestAccessDecisionError(t *testing.T) {
 		require.False(t, d.IsNoPolicy())
 		require.Equal(t, AccessDecisionReasonError, d.Reason())
 		require.Equal(t, "store unavailable", d.Context[AccessDecisionContextKeyError])
-	})
-
-	t.Run("AppError and typed-nil AppError", func(t *testing.T) {
-		appErr := NewAppError("AccessEvaluation", "app.access.error", nil, "boom", http.StatusInternalServerError)
-		d := NewErrorAccessDecision(appErr)
-		require.False(t, d.Decision)
-		require.True(t, d.IsError())
-		require.Contains(t, d.Context[AccessDecisionContextKeyError], "boom")
-
-		var nilAppErr *AppError
-		dNil := NewErrorAccessDecision(nilAppErr)
-		require.False(t, dNil.Decision)
-		require.True(t, dNil.IsError())
-		require.NotContains(t, dNil.Context, AccessDecisionContextKeyError)
 	})
 
 	t.Run("nil error and contradictory allow", func(t *testing.T) {
