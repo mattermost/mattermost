@@ -79,7 +79,7 @@ func TestContext_WithSession(t *testing.T) {
 }
 
 func TestContext_WithSubject(t *testing.T) {
-	t.Run("attaches subject without mutating original context", func(t *testing.T) {
+	t.Run("returns new context with subject", func(t *testing.T) {
 		originalCtx := TestContext(t)
 		require.Nil(t, originalCtx.Subject())
 
@@ -94,5 +94,20 @@ func TestContext_WithSubject(t *testing.T) {
 		assert.NotSame(t, originalCtx, newCtx)
 		assert.Same(t, subj, newCtx.Subject())
 		assert.Nil(t, originalCtx.Subject())
+	})
+
+	t.Run("returns new context with nil subject", func(t *testing.T) {
+		subj := &model.Subject{
+			ID:   "user-1",
+			Type: "user",
+		}
+		originalCtx := TestContext(t).WithSubject(subj).(*Context)
+
+		newCtx := originalCtx.WithSubject(nil)
+
+		require.NotNil(t, newCtx)
+		assert.NotSame(t, originalCtx, newCtx)
+		assert.Nil(t, newCtx.Subject())
+		assert.Same(t, subj, originalCtx.Subject())
 	})
 }
