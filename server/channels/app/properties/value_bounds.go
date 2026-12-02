@@ -317,6 +317,21 @@ func (h *BoundsHook) PreUpdatePropertyValues(rctx request.CTX, groupID string, v
 	return values, nil
 }
 
+// ValidateValueWrite runs the checks an upsert of values would, without writing, so a write that
+// has to follow another step (a group message becoming a channel) is refused before that step. It
+// returns what the write would: a refusal with Enterprise Advanced, nil during a lapse. Nothing is
+// audited, since no write follows; the write audits its own breaks. The write conditions it
+// records are discarded, and the write records its own.
+func (h *BoundsHook) ValidateValueWrite(rctx request.CTX, values []*model.PropertyValue) error {
+	if len(values) == 0 {
+		return nil
+	}
+	rctx, _ = withValueWriteConditions(rctx)
+	unaudited := *h
+	unaudited.valueAudit = nil
+	return unaudited.checkValueWrite(rctx, values[0].GroupID, values, false)
+}
+
 // A delete is a clear, so on a v3 group the delete hooks refuse what the write path refuses to
 // clear. A group that doesn't resolve is an error, as in checkValueWrite.
 
