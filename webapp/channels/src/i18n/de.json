@@ -1361,8 +1361,6 @@
   "admin.image.amazonS3StorageClassTitle": "Amazon S3 Storage Class:",
   "admin.image.amazonS3TraceDescription": "(Entwicklungsmodus)I Wenn wahr, werden zusätzliche Debugging-Informationen in den System-Logs gespeichert.",
   "admin.image.amazonS3TraceTitle": "Debugging von Amazon S3 aktivieren:",
-  "admin.image.archiveRecursionDescription": "Wenn wahr, wird auch der Inhalt von ZIP-Dateien bei den Suchergebnissen angezeigt. Das kann sich bei großen Dateien auf die Leistungsfähigkeit deines Servers auswirken.",
-  "admin.image.archiveRecursionTitle": "Durchsuchen des Inhalts von ZIP-Dateien aktivieren:",
   "admin.image.enableProxy": "Bild-Proxy aktivieren:",
   "admin.image.enableProxyDescription": "Wenn wahr, wird der Bild-Proxy zum Laden aller Markdown-Bilder aktiviert.",
   "admin.image.exportDirectoryDescription": "Verzeichnis, in das die Dateien geschrieben werden. Wenn das Feld leer ist, lautet der Standardwert ./data/.",

@@ -840,8 +840,6 @@
   "admin.image.amazonS3SecretTitle": "Amazon S3 Codul secret de access:",
   "admin.image.amazonS3TraceDescription": "(Mod de dezvoltare) Când este adevărat, accesați informațiile de depanare suplimentare în jurnalele de sistem.",
   "admin.image.amazonS3TraceTitle": "Activați Amazon S3 Debugging:",
-  "admin.image.archiveRecursionDescription": "Când este activată, conținutul documentelor din fișierele ZIP va fi returnat în rezultatele căutării. Acest lucru poate avea un impact asupra performanțelor serverului în cazul fișierelor mari.",
-  "admin.image.archiveRecursionTitle": "Permite căutarea în conținutul documentelor din fișierele ZIP:",
   "admin.image.enableProxy": "Activează Proxy Imagine:",
   "admin.image.enableProxyDescription": "Când este bifat, activează un proxy de imagine pentru încărcarea tuturor imaginilor Markdown.",
   "admin.image.extractContentDescription": "Atunci când este activată, tipurile de documente acceptate pot fi căutate în funcție de conținutul lor. Rezultatele căutării pentru documentele existente pot fi incomplete <link>până la executarea unei migrări de date</link>.",

@@ -1322,8 +1322,6 @@
   "admin.image.amazonS3StorageClassTitle": "Amazon S3 存储类别：",
   "admin.image.amazonS3TraceDescription": "(开发模式) 当设为是时，系统日志将记录额外的调试信息。",
   "admin.image.amazonS3TraceTitle": "开启 Amazon S3 调试：",
-  "admin.image.archiveRecursionDescription": "当启用时，ZIP 文件中的文档内容将在搜索结果中返回。这可能会让大文件对服务器性能产生影响。",
-  "admin.image.archiveRecursionTitle": "启用搜索 ZIP 文件中的文档的内容：",
   "admin.image.enableProxy": "启用图片代理：",
   "admin.image.enableProxyDescription": "当设为是时，加载 Markdown 图片时开启图片代理。",
   "admin.image.exportDirectoryDescription": "写入文件的目录。如果留空，则默认为 ./data/。",

@@ -1031,8 +1031,6 @@
   "admin.image.amazonS3SecretTitle": "Llave secreta de Amazon S3:",
   "admin.image.amazonS3TraceDescription": "(Modo de desarrollo) Cuando es verdadero, se registra información adicional de depuración en los registros del sistema.",
   "admin.image.amazonS3TraceTitle": "Habilitar Depuración de Amazon S3:",
-  "admin.image.archiveRecursionDescription": "Cuando se activa, el contenido de los documentos dentro de los archivos ZIP se devolverá en los resultados de la búsqueda. Esto puede tener un impacto en el rendimiento del servidor para los archivos grandes.",
-  "admin.image.archiveRecursionTitle": "Permite buscar el contenido de los documentos dentro de los archivos ZIP:",
   "admin.image.enableProxy": "Habilitar Proxy de Imágenes:",
   "admin.image.enableProxyDescription": "Cuando es verdadero, habilita el proxy de imágenes para cargar las imágenes en Markdown.",
   "admin.image.extractContentDescription": "Cuando se activa, los tipos de documentos soportados se pueden buscar por su contenido. Los resultados de búsqueda de los documentos existentes pueden estar incompletos <link>hasta que se ejecute una migración de datos</link>.",
