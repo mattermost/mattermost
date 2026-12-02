@@ -386,7 +386,7 @@ const AdminDefinition: AdminDefinitionType = {
         subsections: {
             site_health: {
                 url: 'reporting/site_health',
-                title: defineMessage({id: 'admin.sidebar.siteHealth', defaultMessage: 'Site health'}),
+                title: defineMessage({id: 'admin.sidebar.siteHealth', defaultMessage: 'Site Health'}),
                 schema: {
                     id: 'HealthDashboard',
                     component: HealthDashboard,
@@ -1393,16 +1393,6 @@ const AdminDefinition: AdminDefinitionType = {
                             help_text: defineMessage({id: 'admin.image.extractContentTimeoutDescription', defaultMessage: 'Maximum number of seconds spent extracting the searchable content of a single uploaded document. Extractions that exceed this limit are aborted to protect server performance. Set to 0 to disable the timeout.'}),
                             placeholder: defineMessage({id: 'admin.image.extractContentTimeoutExample', defaultMessage: '10'}),
                             validate: validators.minValue(0, defineMessage({id: 'admin.image.extractContentTimeout.minValue', defaultMessage: 'Timeout must be 0 or greater.'})),
-                            isDisabled: it.any(
-                                it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.FILE_STORAGE)),
-                                it.configIsFalse('FileSettings', 'ExtractContent'),
-                            ),
-                        },
-                        {
-                            type: 'bool',
-                            key: 'FileSettings.ArchiveRecursion',
-                            label: defineMessage({id: 'admin.image.archiveRecursionTitle', defaultMessage: 'Enable searching content of documents within ZIP files:'}),
-                            help_text: defineMessage({id: 'admin.image.archiveRecursionDescription', defaultMessage: 'When enabled, content of documents within ZIP files will be returned in search results. This may have an impact on server performance for large files.'}),
                             isDisabled: it.any(
                                 it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.FILE_STORAGE)),
                                 it.configIsFalse('FileSettings', 'ExtractContent'),
@@ -4564,6 +4554,18 @@ const AdminDefinition: AdminDefinitionType = {
                             label: defineMessage({id: 'admin.team.emailInvitationsTitle', defaultMessage: 'Enable Email Invitations: '}),
                             help_text: defineMessage({id: 'admin.team.emailInvitationsDescription', defaultMessage: 'When true, users can invite others to the system using email.'}),
                             isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.SIGNUP)),
+                            isHidden: it.licensedForFeature('Cloud'),
+                        },
+                        {
+                            type: 'number',
+                            key: 'ServiceSettings.MaxEmailInvitationsPerUserPerHour',
+                            label: defineMessage({id: 'admin.team.maxEmailInvitationsPerUserPerHourTitle', defaultMessage: 'Maximum Email Invitations Per User Per Hour:'}),
+                            help_text: defineMessage({id: 'admin.team.maxEmailInvitationsPerUserPerHourDescription', defaultMessage: 'The number of invitation emails each user can send per hour, from 1 to 1,000. A single invitation request cannot include more addresses than this. Reminders for invitations already sent do not count toward this limit.'}),
+                            placeholder: defineMessage({id: 'admin.team.maxEmailInvitationsPerUserPerHourExample', defaultMessage: 'E.g.: "20"'}),
+                            isDisabled: it.any(
+                                it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.SIGNUP)),
+                                it.stateIsFalse('ServiceSettings.EnableEmailInvitations'),
+                            ),
                             isHidden: it.licensedForFeature('Cloud'),
                         },
                         {

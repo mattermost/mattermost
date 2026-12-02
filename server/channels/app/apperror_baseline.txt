@@ -42,7 +42,6 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).AutocompleteUsers
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).AutocompleteUsersInTeam
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).BuildAccessControlSubject
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).BuildAccessControlSubjectForSession
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).BuildPostReactions
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).BuildPushNotificationMessage
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).BuildSamlMetadataObject
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).BulkExport
@@ -936,7 +935,6 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).authenticateUser
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).buildContentReviewYAML
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).buildFileDownloadSubject
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).buildPostPriorities
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).buildPostReplies
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).buildThreadContextForRewrite
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).buildUserChannelMemberships
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).buildUserTeamAndChannelMemberships
@@ -975,10 +973,8 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).enforceUserAccess
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).evaluateChannelMembership
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).evaluateTeamMembership
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).exportAllBots
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).exportAllChannels
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).exportAllDirectPosts
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).exportAllPosts
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).exportAllTeams
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).exportAllUsers
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).exportAttachments
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).exportCustomEmoji
@@ -1210,7 +1206,6 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*Server).QueryLogs
 github.com/mattermost/mattermost/server/v8/channels/app.(*Server).ReadFile
 github.com/mattermost/mattermost/server/v8/channels/app.(*Server).RemoveLicense
 github.com/mattermost/mattermost/server/v8/channels/app.(*Server).SaveLicense
-github.com/mattermost/mattermost/server/v8/channels/app.(*Server).SendRemoveExpiredLicenseEmail
 github.com/mattermost/mattermost/server/v8/channels/app.(*Server).doPermissionsMigration
 github.com/mattermost/mattermost/server/v8/channels/app.(*Server).exportFileExists
 github.com/mattermost/mattermost/server/v8/channels/app.(*Server).exportFileReader
@@ -1228,7 +1223,6 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*Server).listExportDire
 github.com/mattermost/mattermost/server/v8/channels/app.(*Server).mergeChannelHigherScopedPermissions
 github.com/mattermost/mattermost/server/v8/channels/app.(*Server).removeExportFile
 github.com/mattermost/mattermost/server/v8/channels/app.(*Server).removeFile
-github.com/mattermost/mattermost/server/v8/channels/app.(*Server).sendLicenseUpForRenewalEmail
 github.com/mattermost/mattermost/server/v8/channels/app.(*Server).writeExportFile
 github.com/mattermost/mattermost/server/v8/channels/app.(*Server).writeExportFileContext
 github.com/mattermost/mattermost/server/v8/channels/app.(*Server).writeFile
