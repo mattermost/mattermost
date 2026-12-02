@@ -73,19 +73,18 @@ func readPacket(z *budgetedZip) (*Packet, error) {
 		return nil, fmt.Errorf("the Support Packet has %d nodes, more than the %d this reader accepts", len(byNode), maxNodes)
 	}
 
-	nodes, warnings := readNodes(z, root, byNode)
-	// Packets written before nodes reported it fall back to the first node by hostname.
-	leader, reported := healthcheck.SelectLeader(nodes, nodes[0])
-	if len(nodes) > 1 && !reported {
-		warnings = append(warnings, fmt.Sprintf("The packet does not record which node is the leader, so the configuration was read from %s. Configuration findings may not match the leader's configuration.", leader.Hostname))
+	collected, warnings := readNodes(z, root, byNode)
+	nodes := healthcheck.BuildNodes(collected)
+	if len(nodes.Nodes) > 1 && !nodes.LeaderReported {
+		warnings = append(warnings, fmt.Sprintf("The packet does not record which node is the leader, so the configuration was read from %s. Configuration findings may not match the leader's configuration.", nodes.ConfigSource.Hostname))
 	}
 
-	snapshot := healthcheck.NewSnapshot(nodes)
+	snapshot := healthcheck.NewSnapshot(nodes.Nodes)
 	snapshot.Sections = map[model.WorkspaceSection]error{}
 
 	configFile := model.SupportPacketConfigFileName
 	if len(byNode) > 0 {
-		configFile = path.Join(leader.Hostname, configFile)
+		configFile = path.Join(nodes.ConfigSource.Hostname, configFile)
 	}
 	snapshot.Config = readSection[model.SupportPacketConfig](z, snapshot.Sections, model.SectionConfig, configFile, json.Unmarshal)
 	snapshot.Stats = readSection[model.SupportPacketStats](z, snapshot.Sections, model.SectionStats, model.SupportPacketStatsFileName, yaml.Unmarshal)
@@ -150,18 +149,19 @@ func splitNodeFiles(names []string) (root []string, byNode map[string][]string) 
 	return root, byNode
 }
 
-// readNodes returns one NodeSnapshot per node directory, sorted by hostname, or a single node
-// from the root files of a standalone packet. A node whose diagnostics.yaml does not parse
-// keeps nil Diagnostics and adds a warning; the other nodes are still read.
-func readNodes(z *budgetedZip, root []string, byNode map[string][]string) ([]*healthcheck.NodeSnapshot, []string) {
+// readNodes returns one node per node directory, or a single node from the root files of a
+// standalone packet. A node whose diagnostics.yaml does not parse keeps nil Diagnostics and
+// adds a warning; the other nodes are still read. Packets do not record which node generated
+// them, so no node is the collector.
+func readNodes(z *budgetedZip, root []string, byNode map[string][]string) ([]healthcheck.CollectedNode, []string) {
 	var (
-		nodes      []*healthcheck.NodeSnapshot
+		nodes      []healthcheck.CollectedNode
 		warnings   []string
 		newestSeen int
 	)
 
-	read := func(hostname, name string) *healthcheck.NodeSnapshot {
-		node := &healthcheck.NodeSnapshot{Hostname: hostname}
+	read := func(hostname, name string) healthcheck.CollectedNode {
+		node := healthcheck.CollectedNode{Hostname: hostname}
 		var diag model.SupportPacketDiagnostics
 		if _, err := z.readMember(name, &diag, yaml.Unmarshal); err != nil {
 			warnings = append(warnings, fmt.Sprintf("%s. The node's diagnostics are ignored.", err))
@@ -178,11 +178,7 @@ func readNodes(z *budgetedZip, root []string, byNode map[string][]string) ([]*he
 	}
 
 	if len(byNode) == 0 && slices.Contains(root, model.SupportPacketDiagnosticsFileName) {
-		node := read("", model.SupportPacketDiagnosticsFileName)
-		if diag, ok := node.Diag(); ok {
-			node.Hostname = model.SafeDereference(diag.Server.Hostname)
-		}
-		nodes = append(nodes, node)
+		nodes = append(nodes, read("", model.SupportPacketDiagnosticsFileName))
 	}
 
 	for _, hostname := range slices.Sorted(maps.Keys(byNode)) {

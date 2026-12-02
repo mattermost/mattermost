@@ -4,7 +4,6 @@
 package platform
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -75,16 +74,16 @@ func (ps *PlatformService) collectNodeDiagnostics(rctx request.CTX, localID stri
 }
 
 // healthNodes builds the snapshot's nodes from the cluster infos and the diagnostics collected
-// in this run, keyed by cluster ID. If the leader did not reply, the local node stands in.
+// in this run, keyed by cluster ID. The local node is the collector, so it stands in for a
+// leader that did not reply, and the snapshot reads its config.
 func healthNodes(infos []*model.ClusterInfo, localID string, collected map[string]*model.NodeDiagnostics) []*healthcheck.NodeSnapshot {
 	if len(infos) == 0 {
 		infos = []*model.ClusterInfo{nil}
 	}
 
-	nodes := make([]*healthcheck.NodeSnapshot, 0, len(infos))
-	var local *healthcheck.NodeSnapshot
+	nodes := make([]healthcheck.CollectedNode, 0, len(infos))
 	for _, info := range infos {
-		node := &healthcheck.NodeSnapshot{ClusterInfo: info}
+		node := healthcheck.CollectedNode{ClusterInfo: info}
 		id := localID
 		if info != nil {
 			node.Hostname = info.Hostname
@@ -96,18 +95,10 @@ func healthNodes(infos []*model.ClusterInfo, localID string, collected map[strin
 		} else {
 			node.CollectErr = healthcheck.ErrNodeNoReply
 		}
-
-		// A standalone node has no cluster hostname; the packet reader takes it from diagnostics too.
-		if diag, ok := node.Diag(); ok && node.Hostname == "" {
-			node.Hostname = model.SafeDereference(diag.Server.Hostname)
-		}
-		if id == localID {
-			local = node
-		}
+		node.Collector = id == localID
 
 		nodes = append(nodes, node)
 	}
 
-	healthcheck.SelectLeader(nodes, cmp.Or(local, nodes[0]))
-	return nodes
+	return healthcheck.BuildNodes(nodes).Nodes
 }

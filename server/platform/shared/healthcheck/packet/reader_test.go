@@ -402,6 +402,26 @@ func TestReadLeader(t *testing.T) {
 		assert.Contains(t, warnings, "The packet does not record which node is the leader, so the configuration was read from app-1.example.com. Configuration findings may not match the leader's configuration.")
 	})
 
+	t.Run("an older packet whose first node is unreadable falls back to the first node with diagnostics", func(t *testing.T) {
+		files := fixtureFiles(t, "ha")
+		name := "app-2.example.com/" + model.SupportPacketDiagnosticsFileName
+		files[name] = bytes.Replace(files[name], []byte("  is_leader: true\n"), nil, 1)
+		files["app-1.example.com/"+model.SupportPacketDiagnosticsFileName] = []byte("server: [unclosed\n")
+
+		p := readFiles(t, files)
+		leader, ok := p.Snapshot.Leader()
+		require.True(t, ok)
+		assert.Equal(t, "app-2.example.com", leader.Hostname)
+		assert.Contains(t, p.Warnings, "The packet does not record which node is the leader, so the configuration was read from app-2.example.com. Configuration findings may not match the leader's configuration.")
+
+		siteURL, ok := p.Snapshot.ConfigString(func(c *model.Config) *string { return c.ServiceSettings.SiteURL })
+		require.True(t, ok)
+		assert.Equal(t, "https://chat.example.com", siteURL)
+		findings := evaluate(t, p.Snapshot)
+		assert.Contains(t, findings, finding{Code: "LICENSE_EXPIRING", State: healthcheck.StateFiring, Subject: expiresAtSubject})
+		assert.Contains(t, findings, finding{Code: "SAML_ENCRYPT_OFF", State: healthcheck.StateFiring, Subject: "SamlSettings.Encrypt"})
+	})
+
 	t.Run("a standalone packet's only node leads", func(t *testing.T) {
 		leader, warnings := leaderOf(t, fixtureFiles(t, "standalone"))
 		assert.Equal(t, "mm.example.com", leader)
