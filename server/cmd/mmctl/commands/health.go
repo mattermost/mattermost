@@ -53,7 +53,7 @@ var (
 var HealthCheckCmd = &cobra.Command{
 	Use:   "check",
 	Short: "Report current health findings",
-	Long: "Report the findings of the server's latest health evaluation. By default only firing findings and findings that could not be evaluated are shown.\n\n" +
+	Long: "Report the findings of the server's latest health evaluation. By default only open findings and checks that couldn't run are shown.\n\n" +
 		"With --packet, evaluate a Support Packet on this machine instead. No server connection is needed, and findings meant for support engineers are included.",
 	Example: "  health check\n  health check --include-resolved --include-muted\n  health check --packet mm_support_packet.zip",
 	Args:    cobra.NoArgs,
@@ -255,7 +255,7 @@ func evaluateHealthPacket(ctx context.Context, packetPath string, filter model.H
 	store := healthcheck.NewMemoryStore()
 	engine := healthcheck.NewEngine(healthcheck.EngineOpts{Registry: registry, Now: now})
 	reconciler := healthcheck.NewReconciler(healthcheck.ReconcilerOpts{Store: store, Registry: registry, Now: now})
-	if _, err = reconciler.Reconcile(engine.Evaluate(p.Snapshot)); err != nil {
+	if _, err = reconciler.Reconcile(engine.Evaluate(p.Snapshot), p.Snapshot.Hostnames()); err != nil {
 		return nil, report.Options{}, fmt.Errorf("failed to evaluate Support Packet: %w", err)
 	}
 
