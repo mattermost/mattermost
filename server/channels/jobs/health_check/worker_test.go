@@ -43,7 +43,7 @@ func TestWorkers(t *testing.T) {
 	// The dedicated set's watcher asks for health_check jobs only.
 	mockStore.JobStore.On("GetAllByTypeAndStatus", mock.Anything, model.JobTypeHealthCheck, model.JobStatusPending).Return([]*model.Job{pending}, nil)
 
-	jobServer := jobs.NewJobServer(configService, mockStore, nil, mlog.CreateConsoleTestLogger(t), nil)
+	jobServer := jobs.NewJobServer(configService, mockStore, nil, mlog.CreateConsoleTestLogger(t), nil, nil)
 	jobServer.RegisterJobType(model.JobTypeHealthCheck, nil, MakeScheduler(jobServer, enterpriseLicense))
 
 	// The framework's own workers poll the pending job but have no worker to hand it to. A
@@ -95,7 +95,7 @@ func TestWorkersWatcherSkipsPolling(t *testing.T) {
 
 			// The mock has no expectations, so any job query fails the test.
 			mockStore := &storetest.Store{}
-			jobServer := jobs.NewJobServer(configService, mockStore, nil, mlog.CreateConsoleTestLogger(t), nil)
+			jobServer := jobs.NewJobServer(configService, mockStore, nil, mlog.CreateConsoleTestLogger(t), nil, nil)
 			worker := MakeWorker(jobServer, func(request.CTX) error { return nil })
 			workers := MakeWorkers(jobServer, worker, func() *model.License { return tc.license })
 

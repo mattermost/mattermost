@@ -33,13 +33,20 @@ const (
 	targetAccessBotManager     targetAccessPath = "bot_manager"
 )
 
+// propertyRoutesEnabled reports whether any feature stored through the generic
+// Properties API is on. The session and local routers both gate on it, so the
+// local routes are never served when the session ones are not.
+func propertyRoutesEnabled(flags *model.FeatureFlags) bool {
+	return flags.IntegratedBoards ||
+		flags.ManagedChannelCategories ||
+		flags.ClassificationMarkings ||
+		flags.SessionAttributes ||
+		flags.PostAttributes ||
+		flags.ChannelAttributes
+}
+
 func (api *API) InitProperties() {
-	if api.srv.Config().FeatureFlags.IntegratedBoards ||
-		api.srv.Config().FeatureFlags.ManagedChannelCategories ||
-		api.srv.Config().FeatureFlags.ClassificationMarkings ||
-		api.srv.Config().FeatureFlags.SessionAttributes ||
-		api.srv.Config().FeatureFlags.PostAttributes ||
-		api.srv.Config().FeatureFlags.ChannelAttributes {
+	if propertyRoutesEnabled(api.srv.Config().FeatureFlags) {
 		api.BaseRoutes.PropertyFields.Handle("", api.APISessionRequired(getPropertyFields)).Methods(http.MethodGet)
 		api.BaseRoutes.PropertyFieldsSearch.Handle("", api.APISessionRequired(searchPropertyFields)).Methods(http.MethodPost)
 		api.BaseRoutes.GlobalAttributesSearch.Handle("", api.APISessionRequired(searchGlobalAttributeListing)).Methods(http.MethodPost)
@@ -234,6 +241,11 @@ func createPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 	// permission levels it replaces.
 	if field.Permissions != nil && !servesV3(c, group) {
 		c.Err = model.NewAppError("createPropertyField", "api.property_field.patch.permissions_not_supported.app_error", nil, "", http.StatusBadRequest)
+		return
+	}
+
+	if (len(field.Bounds) > 0 || field.Mutability != "") && !servesV3(c, group) {
+		c.Err = model.NewAppError("createPropertyField", "api.property_field.bounds_not_supported.app_error", nil, "", http.StatusBadRequest)
 		return
 	}
 
@@ -746,6 +758,32 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 		permissionsChanged = !model.PermissionsEqual(existingField.Permissions, applied)
 	}
 
+	// Bounds and mutability are the field's definition, so a change to either
+	// takes field.write, never option.write. Keyed on effect like
+	// permissionsChanged, so a v3 client sending back what it was served
+	// alongside an option change is still options-only. Absent or null keeps
+	// the stored value; [] removes every rule. Held back and assigned only once
+	// the caller has been gated.
+	patchedBounds := existingField.Bounds
+	patchedMutability := existingField.Mutability
+	boundsChanged := false
+	if patch.Bounds != nil || patch.Mutability != nil {
+		if !servesV3(c, group) {
+			c.Err = model.NewAppError("patchPropertyField", "api.property_field.bounds_not_supported.app_error", nil, "", http.StatusBadRequest)
+			return
+		}
+		if patch.Bounds != nil {
+			patchedBounds = *patch.Bounds
+			boundsChanged = !model.PropertyBoundsEqual(existingField.Bounds, patchedBounds)
+		}
+		if patch.Mutability != nil {
+			// An empty mutability means mutable, as on a stored field; keeping ""
+			// would read as "not stated" downstream and leave the stored lock.
+			patchedMutability = patch.Mutability.OrMutable()
+			boundsChanged = boundsChanged || patchedMutability != existingField.Mutability.OrMutable()
+		}
+	}
+
 	// Mirrors permissionsChanged above: an options-only patch is gated on
 	// option.write only when the submitted option list actually differs from
 	// what is stored, not merely because it is the only attr present.
@@ -758,7 +796,7 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	// Permission branching (session-bound): options-only patches use a
 	// narrower permission than full edits.
-	isOptionsOnly := isOptionsOnlyPatch(patch, permissionsChanged, optionsChanged)
+	isOptionsOnly := isOptionsOnlyPatch(patch, permissionsChanged || boundsChanged, optionsChanged)
 	if isOptionsOnly && !existingField.Type.SupportsOptions() {
 		isOptionsOnly = false
 	}
@@ -817,6 +855,8 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	existingField.Permissions = patchedPermissions
+	existingField.Bounds = patchedBounds
+	existingField.Mutability = patchedMutability
 	existingField.Patch(patch, true)
 
 	// Anti-lockout, as on create: field.write was checked against the stored
@@ -1146,6 +1186,8 @@ func patchPropertyValuesCore(c *Context, w http.ResponseWriter, r *http.Request,
 		}
 	}
 
+	// A local session has no user, so CreatedBy and UpdatedBy stay empty there;
+	// hooks identify the caller through rctx instead.
 	userID := c.AppContext.Session().UserId
 	values := make([]*model.PropertyValue, len(items))
 	for i, item := range items {
@@ -1269,6 +1311,7 @@ func userTargetAccess(c *Context, groupName, targetID string, write bool) (targe
 	if targetID == session.UserId {
 		return targetAccessSelf, true
 	}
+	// A local session has no user to check against and acts as a system admin.
 	if session.IsUnrestricted() {
 		return targetAccessLocal, true
 	}
@@ -1360,8 +1403,9 @@ func sessionCallerID(c *Context) string {
 // service may redefine is set up through the plugin API, which does not come
 // through here; a field that does end up at none is recovered through the
 // plugin API too. The local-mode exemption is defensive only, matching the
-// field.write decision itself: these routes are registered for session
-// callers alone, so local mode never reaches this check.
+// field.write decision itself: the field create and patch routes, its only
+// callers, are registered for session callers alone, so local mode never
+// reaches this check.
 func permissionsLockOutSystemAdmins(session model.Session, permissions *model.Permissions) bool {
 	if session.IsUnrestricted() || permissions == nil {
 		return false

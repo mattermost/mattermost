@@ -401,11 +401,24 @@ func NewServer(options ...Option) (*Server, error) {
 	}
 
 	directChannelChecker := func(rctx request.CTX, channelID string) (bool, error) {
+		if store.HasMaster(rctx.Context()) {
+			return app.isDirectChannelOnMaster(rctx, channelID)
+		}
 		channel, appErr := app.GetChannel(rctx, channelID)
 		if appErr != nil {
 			return false, appErr
 		}
 		return channel.IsGroupOrDirect(), nil
+	}
+
+	postChannelResolver := func(rctx request.CTX, postID string) (string, error) {
+		// Read the row directly: GetSinglePost answers for the writer's session
+		// (burn-on-read, cloud limits), and bounds compare against the real data.
+		post, postErr := s.Store().Post().GetSingle(rctx, postID, false)
+		if postErr != nil {
+			return "", postErr
+		}
+		return post.ChannelId, nil
 	}
 
 	attrValidationHook := properties.NewAccessControlAttributeValidationHook(s.propertyService,
@@ -421,6 +434,13 @@ func NewServer(options ...Option) (*Server, error) {
 			},
 		}, cpaGroup.ID)
 	s.propertyService.AddHook(attrValidationHook)
+
+	// Registered for every group, acting on v3 groups only, as the access control
+	// hook does. After the CPA hook, so it judges the field as that hook leaves it.
+	s.propertyService.AddHook(properties.NewBoundsHook(s.propertyService, func() bool {
+		ff := s.Config().FeatureFlags
+		return ff.PropertyFieldBounds && ff.PropertyFieldPermissionsV3
+	}, postChannelResolver))
 
 	// Generic property value audit hook — groups opt in with RegisterGroup.
 	// The CPA group registers a content-level audit sink here.
@@ -1335,19 +1355,21 @@ func (s *Server) Start() error {
 				tlsConfig.CipherSuites = cipherSuites
 			}
 
-			certFile := ""
-			keyFile := ""
-
 			if *s.platform.Config().ServiceSettings.UseLetsEncrypt {
 				tlsConfig.GetCertificate = m.GetCertificate
 				tlsConfig.NextProtos = append(tlsConfig.NextProtos, "h2")
 			} else {
-				certFile = *s.platform.Config().ServiceSettings.TLSCertFile
-				keyFile = *s.platform.Config().ServiceSettings.TLSKeyFile
+				// Loaded here rather than by ServeTLS so that the Support Packet can report the certificate being served.
+				var cert tls.Certificate
+				cert, err = tls.LoadX509KeyPair(*s.platform.Config().ServiceSettings.TLSCertFile, *s.platform.Config().ServiceSettings.TLSKeyFile)
+				tlsConfig.Certificates = []tls.Certificate{cert}
+				s.platform.SetTLSCertificate(cert.Leaf)
 			}
 
-			s.Server.TLSConfig = tlsConfig
-			err = s.Server.ServeTLS(listener, certFile, keyFile)
+			if err == nil {
+				s.Server.TLSConfig = tlsConfig
+				err = s.Server.ServeTLS(listener, "", "")
+			}
 		} else {
 			err = s.Server.Serve(listener)
 		}
@@ -1726,7 +1748,7 @@ func (ch *Channels) ClientConfigHash() string {
 }
 
 func (s *Server) initJobs() {
-	s.Jobs = jobs.NewJobServer(s.platform, s.Store(), s.GetMetrics(), s.Log(), s.platform.Publish)
+	s.Jobs = jobs.NewJobServer(s.platform, s.Store(), s.GetMetrics(), s.Log(), s.platform.Publish, jobReadPermission)
 
 	if jobsDataRetentionJobInterface != nil {
 		builder := jobsDataRetentionJobInterface(s)
