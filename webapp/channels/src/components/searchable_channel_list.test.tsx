@@ -55,7 +55,7 @@ describe('components/SearchableChannelList', () => {
         canShowArchivedChannels: false,
         rememberHideJoinedChannelsChecked: false,
         rememberHideArchivedChannelsChecked: true,
-        noResultsText: <>{'no channel found'}</>,
+        noResultsDescription: 'no channel found',
         filter: Filter.All,
         intl: {
             formatMessage: ({defaultMessage}: {defaultMessage: string}) => defaultMessage,
@@ -72,14 +72,6 @@ describe('components/SearchableChannelList', () => {
             },
         },
     };
-
-    test('should match init snapshot', () => {
-        const {container} = renderWithContext(
-            <SearchableChannelList {...baseProps}/>,
-            initialState,
-        );
-        expect(container).toMatchSnapshot();
-    });
 
     test('should set page to 0 when starting search', () => {
         const {rerender} = renderWithContext(
@@ -99,6 +91,42 @@ describe('components/SearchableChannelList', () => {
         // We verify this by checking the search prop was called correctly
         // and the component renders without errors
         expect(baseProps.search).toBeDefined();
+    });
+
+    test('renders the no-results description and action in the empty state', async () => {
+        const onClick = jest.fn();
+        renderWithContext(
+            <SearchableChannelList
+                {...baseProps}
+                loading={false}
+                noResultsDescription='Try different keywords'
+                noResultsAction={{
+                    type: 'button',
+                    emphasis: 'primary',
+                    onClick,
+                    children: 'Create something',
+                }}
+            />,
+            initialState,
+        );
+
+        expect(screen.getByText('Try different keywords')).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', {name: 'Create something'}));
+        expect(onClick).toHaveBeenCalledTimes(1);
+    });
+
+    test('renders no action in the empty state when noResultsAction is omitted', () => {
+        renderWithContext(
+            <SearchableChannelList
+                {...baseProps}
+                loading={false}
+                noResultsDescription='Try different keywords'
+            />,
+            initialState,
+        );
+
+        expect(screen.getByText('Try different keywords')).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Create something'})).not.toBeInTheDocument();
     });
 
     test('renders the Hide Archived checkbox reflecting the persisted preference', () => {
@@ -341,5 +369,37 @@ describe('components/SearchableChannelList', () => {
         expect(boardRow.querySelector('#channelPurposeContainer')).toHaveAttribute('aria-label', 'Board Information: Membership Indicator: Joined, Member count 0, Purpose: plans');
         expect(channelRow.querySelector('#channelPurposeContainer')).toHaveAttribute('aria-label', 'Channel Information: Membership Indicator: Joined, Member count 0, Purpose: chat');
         expect(screen.getByTestId('discoverable-indicator')).toHaveAttribute('aria-label', 'Discoverable private board');
+    });
+
+    test('offers Request to join on a discoverable private board while the discoverable filters are hidden', async () => {
+        const board = {
+            id: 'board1',
+            name: 'roadmap',
+            display_name: 'Roadmap',
+            type: 'P',
+            delete_at: 0,
+            team_id: 'team1',
+            purpose: 'plans',
+            discoverable: true,
+        } as Channel;
+
+        renderWithContext(
+            <ConnectedSearchableChannelList
+                {...baseProps}
+                channels={[board]}
+                loading={false}
+                kind='board'
+                showDiscoverableFilters={false}
+                discoverableEnabled={true}
+                myChannelMemberships={{}}
+            />,
+            {...initialState, ...boardChannelsState('board1')},
+        );
+
+        expect(screen.getByRole('button', {name: 'Request to join'})).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Join'})).not.toBeInTheDocument();
+
+        await userEvent.click(screen.getByText('Board Type: All'));
+        expect(screen.queryByText('Discoverable private channels')).not.toBeInTheDocument();
     });
 });

@@ -231,8 +231,7 @@ func (s *PropertySyncer) SyncUser(rctx request.CTX, userID string, attrs map[str
 			outcome.Reason = err.Error()
 			// Unlinked since this syncer loaded it: the field is the admin's
 			// again, so its value is left alone and it is not synced again.
-			var appErr *model.AppError
-			if errors.As(err, &appErr) && appErr.Id == propertyFieldSyncSourceUnlinkedErrorID {
+			if appErr, ok := errors.AsType[*model.AppError](err); ok && appErr.Id == propertyFieldSyncSourceUnlinkedErrorID {
 				s.forget(rctx, sf, "it is no longer synced from this source")
 				result.Fields = append(result.Fields, outcome)
 				continue
@@ -811,7 +810,7 @@ func normalizeSourceValues(raw []string) []string {
 
 // propertyValueChanged reports whether writing desired would change what the
 // user holds. Empty forms (missing row, null, "", []) are all "unset";
-// multiselect values compare as sets.
+// multiselect and graph values compare as sets.
 func propertyValueChanged(fieldType model.PropertyFieldType, current *model.PropertyValue, desired json.RawMessage) bool {
 	var currentRaw json.RawMessage
 	if current != nil {
@@ -822,7 +821,7 @@ func propertyValueChanged(fieldType model.PropertyFieldType, current *model.Prop
 		return currentEmpty != desiredEmpty
 	}
 
-	if fieldType == model.PropertyFieldTypeMultiselect {
+	if fieldType == model.PropertyFieldTypeMultiselect || fieldType == model.PropertyFieldTypeGraph {
 		currentIDs, err1 := optionIDsFromValue(currentRaw)
 		desiredIDs, err2 := optionIDsFromValue(desired)
 		if err1 != nil || err2 != nil {

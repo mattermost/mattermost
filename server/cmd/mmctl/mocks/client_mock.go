@@ -236,6 +236,22 @@ func (mr *MockClientMockRecorder) CreateChannel(ctx, channel any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateChannel", reflect.TypeOf((*MockClient)(nil).CreateChannel), ctx, channel)
 }
 
+// CreateChannelWithPropertyValues mocks base method.
+func (m *MockClient) CreateChannelWithPropertyValues(ctx context.Context, req *model.ChannelCreateRequest) (*model.Channel, *model.Response, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CreateChannelWithPropertyValues", ctx, req)
+	ret0, _ := ret[0].(*model.Channel)
+	ret1, _ := ret[1].(*model.Response)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// CreateChannelWithPropertyValues indicates an expected call of CreateChannelWithPropertyValues.
+func (mr *MockClientMockRecorder) CreateChannelWithPropertyValues(ctx, req any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateChannelWithPropertyValues", reflect.TypeOf((*MockClient)(nil).CreateChannelWithPropertyValues), ctx, req)
+}
+
 // CreateCommand mocks base method.
 func (m *MockClient) CreateCommand(ctx context.Context, cmd *model.Command) (*model.Command, *model.Response, error) {
 	m.ctrl.T.Helper()
@@ -910,6 +926,22 @@ func (mr *MockClientMockRecorder) GetConfig(ctx any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetConfig", reflect.TypeOf((*MockClient)(nil).GetConfig), ctx)
 }
 
+// GetConfigHistory mocks base method.
+func (m *MockClient) GetConfigHistory(ctx context.Context, page, perPage int) ([]*model.ConfigHistoryEntry, *model.Response, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetConfigHistory", ctx, page, perPage)
+	ret0, _ := ret[0].([]*model.ConfigHistoryEntry)
+	ret1, _ := ret[1].(*model.Response)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// GetConfigHistory indicates an expected call of GetConfigHistory.
+func (mr *MockClientMockRecorder) GetConfigHistory(ctx, page, perPage any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetConfigHistory", reflect.TypeOf((*MockClient)(nil).GetConfigHistory), ctx, page, perPage)
+}
+
 // GetConfigWithOptions mocks base method.
 func (m *MockClient) GetConfigWithOptions(ctx context.Context, options model.GetConfigOptions) (map[string]any, *model.Response, error) {
 	m.ctrl.T.Helper()
@@ -1470,6 +1502,38 @@ func (m *MockClient) GetPrivateChannelsForTeam(ctx context.Context, teamID strin
 func (mr *MockClientMockRecorder) GetPrivateChannelsForTeam(ctx, teamID, page, perPage, etag any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetPrivateChannelsForTeam", reflect.TypeOf((*MockClient)(nil).GetPrivateChannelsForTeam), ctx, teamID, page, perPage, etag)
+}
+
+// GetPropertyFieldOptions mocks base method.
+func (m *MockClient) GetPropertyFieldOptions(ctx context.Context, groupName, objectType, fieldID string, cursorCreateAt int64, cursorID string, perPage int) (*model.PropertyFieldOptionPage, *model.Response, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetPropertyFieldOptions", ctx, groupName, objectType, fieldID, cursorCreateAt, cursorID, perPage)
+	ret0, _ := ret[0].(*model.PropertyFieldOptionPage)
+	ret1, _ := ret[1].(*model.Response)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// GetPropertyFieldOptions indicates an expected call of GetPropertyFieldOptions.
+func (mr *MockClientMockRecorder) GetPropertyFieldOptions(ctx, groupName, objectType, fieldID, cursorCreateAt, cursorID, perPage any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetPropertyFieldOptions", reflect.TypeOf((*MockClient)(nil).GetPropertyFieldOptions), ctx, groupName, objectType, fieldID, cursorCreateAt, cursorID, perPage)
+}
+
+// GetPropertyValues mocks base method.
+func (m *MockClient) GetPropertyValues(ctx context.Context, groupName, objectType, targetID string, search model.PropertyValueSearch) ([]*model.PropertyValue, *model.Response, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetPropertyValues", ctx, groupName, objectType, targetID, search)
+	ret0, _ := ret[0].([]*model.PropertyValue)
+	ret1, _ := ret[1].(*model.Response)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// GetPropertyValues indicates an expected call of GetPropertyValues.
+func (mr *MockClientMockRecorder) GetPropertyValues(ctx, groupName, objectType, targetID, search any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetPropertyValues", reflect.TypeOf((*MockClient)(nil).GetPropertyValues), ctx, groupName, objectType, targetID, search)
 }
 
 // GetPublicChannelsForTeam mocks base method.
@@ -2074,6 +2138,22 @@ func (mr *MockClientMockRecorder) PatchConfig(arg0, arg1 any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PatchConfig", reflect.TypeOf((*MockClient)(nil).PatchConfig), arg0, arg1)
 }
 
+// PatchPropertyValues mocks base method.
+func (m *MockClient) PatchPropertyValues(ctx context.Context, groupName, objectType, targetID string, items []model.PropertyValuePatchItem) ([]*model.PropertyValue, *model.Response, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PatchPropertyValues", ctx, groupName, objectType, targetID, items)
+	ret0, _ := ret[0].([]*model.PropertyValue)
+	ret1, _ := ret[1].(*model.Response)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// PatchPropertyValues indicates an expected call of PatchPropertyValues.
+func (mr *MockClientMockRecorder) PatchPropertyValues(ctx, groupName, objectType, targetID, items any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PatchPropertyValues", reflect.TypeOf((*MockClient)(nil).PatchPropertyValues), ctx, groupName, objectType, targetID, items)
+}
+
 // PatchRole mocks base method.
 func (m *MockClient) PatchRole(ctx context.Context, roleID string, patch *model.RolePatch) (*model.Role, *model.Response, error) {
 	m.ctrl.T.Helper()
@@ -2194,6 +2274,22 @@ func (m *MockClient) PromoteGuestToUser(ctx context.Context, userID string) (*mo
 func (mr *MockClientMockRecorder) PromoteGuestToUser(ctx, userID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PromoteGuestToUser", reflect.TypeOf((*MockClient)(nil).PromoteGuestToUser), ctx, userID)
+}
+
+// QueryLogs mocks base method.
+func (m *MockClient) QueryLogs(ctx context.Context, page, perPage int, filter *model.LogFilter) (map[string][]json.RawMessage, *model.Response, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "QueryLogs", ctx, page, perPage, filter)
+	ret0, _ := ret[0].(map[string][]json.RawMessage)
+	ret1, _ := ret[1].(*model.Response)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// QueryLogs indicates an expected call of QueryLogs.
+func (mr *MockClientMockRecorder) QueryLogs(ctx, page, perPage, filter any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "QueryLogs", reflect.TypeOf((*MockClient)(nil).QueryLogs), ctx, page, perPage, filter)
 }
 
 // RegenOutgoingHookToken mocks base method.
@@ -2319,6 +2415,22 @@ func (mr *MockClientMockRecorder) RestoreChannel(ctx, channelID any) *gomock.Cal
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RestoreChannel", reflect.TypeOf((*MockClient)(nil).RestoreChannel), ctx, channelID)
 }
 
+// RestoreChannelWithPropertyValues mocks base method.
+func (m *MockClient) RestoreChannelWithPropertyValues(ctx context.Context, channelId string, values []model.PropertyValuePatchItem) (*model.Channel, *model.Response, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RestoreChannelWithPropertyValues", ctx, channelId, values)
+	ret0, _ := ret[0].(*model.Channel)
+	ret1, _ := ret[1].(*model.Response)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// RestoreChannelWithPropertyValues indicates an expected call of RestoreChannelWithPropertyValues.
+func (mr *MockClientMockRecorder) RestoreChannelWithPropertyValues(ctx, channelId, values any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RestoreChannelWithPropertyValues", reflect.TypeOf((*MockClient)(nil).RestoreChannelWithPropertyValues), ctx, channelId, values)
+}
+
 // RestoreGroup mocks base method.
 func (m *MockClient) RestoreGroup(ctx context.Context, groupID, etag string) (*model.Group, *model.Response, error) {
 	m.ctrl.T.Helper()
@@ -2333,6 +2445,22 @@ func (m *MockClient) RestoreGroup(ctx context.Context, groupID, etag string) (*m
 func (mr *MockClientMockRecorder) RestoreGroup(ctx, groupID, etag any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RestoreGroup", reflect.TypeOf((*MockClient)(nil).RestoreGroup), ctx, groupID, etag)
+}
+
+// RestoreHistoricalConfig mocks base method.
+func (m *MockClient) RestoreHistoricalConfig(ctx context.Context, configID string, dryRun bool) ([]*model.ConfigChange, *model.Response, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RestoreHistoricalConfig", ctx, configID, dryRun)
+	ret0, _ := ret[0].([]*model.ConfigChange)
+	ret1, _ := ret[1].(*model.Response)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// RestoreHistoricalConfig indicates an expected call of RestoreHistoricalConfig.
+func (mr *MockClientMockRecorder) RestoreHistoricalConfig(ctx, configID, dryRun any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RestoreHistoricalConfig", reflect.TypeOf((*MockClient)(nil).RestoreHistoricalConfig), ctx, configID, dryRun)
 }
 
 // RestoreTeam mocks base method.
@@ -2396,6 +2524,22 @@ func (m *MockClient) RotateUserAccessToken(ctx context.Context, tokenID string, 
 func (mr *MockClientMockRecorder) RotateUserAccessToken(ctx, tokenID, expiresAt any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RotateUserAccessToken", reflect.TypeOf((*MockClient)(nil).RotateUserAccessToken), ctx, tokenID, expiresAt)
+}
+
+// SearchPropertyFields mocks base method.
+func (m *MockClient) SearchPropertyFields(ctx context.Context, groupName string, search model.PropertyFieldSearch) ([]*model.PropertyField, *model.Response, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SearchPropertyFields", ctx, groupName, search)
+	ret0, _ := ret[0].([]*model.PropertyField)
+	ret1, _ := ret[1].(*model.Response)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// SearchPropertyFields indicates an expected call of SearchPropertyFields.
+func (mr *MockClientMockRecorder) SearchPropertyFields(ctx, groupName, search any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SearchPropertyFields", reflect.TypeOf((*MockClient)(nil).SearchPropertyFields), ctx, groupName, search)
 }
 
 // SearchTeams mocks base method.
@@ -2488,6 +2632,22 @@ func (m *MockClient) UpdateChannelPrivacy(ctx context.Context, channelID string,
 func (mr *MockClientMockRecorder) UpdateChannelPrivacy(ctx, channelID, privacy any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateChannelPrivacy", reflect.TypeOf((*MockClient)(nil).UpdateChannelPrivacy), ctx, channelID, privacy)
+}
+
+// UpdateChannelPrivacyWithPropertyValues mocks base method.
+func (m *MockClient) UpdateChannelPrivacyWithPropertyValues(ctx context.Context, channelId string, privacy model.ChannelType, values []model.PropertyValuePatchItem) (*model.Channel, *model.Response, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdateChannelPrivacyWithPropertyValues", ctx, channelId, privacy, values)
+	ret0, _ := ret[0].(*model.Channel)
+	ret1, _ := ret[1].(*model.Response)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// UpdateChannelPrivacyWithPropertyValues indicates an expected call of UpdateChannelPrivacyWithPropertyValues.
+func (mr *MockClientMockRecorder) UpdateChannelPrivacyWithPropertyValues(ctx, channelId, privacy, values any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateChannelPrivacyWithPropertyValues", reflect.TypeOf((*MockClient)(nil).UpdateChannelPrivacyWithPropertyValues), ctx, channelId, privacy, values)
 }
 
 // UpdateCommand mocks base method.

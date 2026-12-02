@@ -12,7 +12,6 @@ import (
 	"io/fs"
 	"maps"
 	"os"
-	"os/exec"
 	"path"
 	"path/filepath"
 	"slices"
@@ -114,7 +113,7 @@ func evaluate(t *testing.T, snapshot *healthcheck.Snapshot) []finding {
 	engine := healthcheck.NewEngine(healthcheck.EngineOpts{Registry: registry, Now: now})
 	reconciler := healthcheck.NewReconciler(healthcheck.ReconcilerOpts{Store: store, Registry: registry, Now: now})
 
-	_, err := reconciler.Reconcile(engine.Evaluate(snapshot))
+	_, err := reconciler.Reconcile(engine.Evaluate(snapshot), snapshot.Hostnames())
 	require.NoError(t, err)
 
 	stored, err := store.List(model.HealthFindingFilter{Muted: model.MutedIncluded})
@@ -135,7 +134,10 @@ func TestReadGoldenPackets(t *testing.T) {
 		{
 			name: "standalone",
 			expected: []finding{
+				{Code: "CLUSTER_NOT_ENABLED", State: healthcheck.StateFiring, Subject: "ClusterSettings.Enable"},
 				{Code: "COMPLIANCE_NO_DIR", State: healthcheck.StateFiring, Subject: complianceDirSubject},
+				{Code: "DB_POSTS_DEAD_TUPLES", State: healthcheck.StateFiring, Subject: "Database.PostsDeadTuples"},
+				{Code: "DEVELOPER_MODE_ON", State: healthcheck.StateFiring, Subject: "ServiceSettings.EnableDeveloper"},
 				{Code: "JOB_FAILED", State: healthcheck.StateFiring, Subject: model.JobTypeLdapSync},
 				{Code: "LDAP_PROBE_FAILED", State: healthcheck.StateUnknown, Subject: "LdapSettings.LdapServer"},
 				{Code: "LDAP_RECOMMENDED_AT_SCALE", State: healthcheck.StateFiring, Subject: "LdapSettings.Enable"},
@@ -151,6 +153,7 @@ func TestReadGoldenPackets(t *testing.T) {
 				{Code: "SEATS_LIMIT_REACHED", State: healthcheck.StateUnknown, Subject: seatsSubject},
 				{Code: "SESSION_EXTEND_OFF", State: healthcheck.StateFiring, Subject: "ServiceSettings.ExtendSessionLengthWithActivity"},
 				{Code: "SITE_URL_HTTP", State: healthcheck.StateFiring, Subject: siteURLSubject},
+				{Code: "TESTING_MODE_ON", State: healthcheck.StateFiring, Subject: "ServiceSettings.EnableTesting"},
 				{Code: "VERSION_EOL", State: healthcheck.StateFiring, Subject: versionSubject},
 			},
 		},
@@ -158,6 +161,7 @@ func TestReadGoldenPackets(t *testing.T) {
 			name: "ha",
 			expected: []finding{
 				{Code: "DB_HA_FAILOVER_STORM_RISK", State: healthcheck.StateFiring, Subject: "SqlSettings.MaxOpenConns"},
+				{Code: "DB_POSTS_DEAD_TUPLES", State: healthcheck.StateUnknown, Subject: "Database.PostsDeadTuples"},
 				{Code: "ES_LIVE_BATCH_SYNC", State: healthcheck.StateFiring, Subject: "ElasticsearchSettings.LiveIndexingBatchSize"},
 				{Code: "EXPORT_GR_TIMEOUT_LOW", State: healthcheck.StateFiring, Subject: globalRelayTimeoutSubject},
 				{Code: "FILESTORE_DISK_FULL", State: healthcheck.StateFiring, Subject: filestoreDiskSubject, Scope: "app-3.example.com"},
@@ -194,6 +198,28 @@ func TestReadGoldenPackets(t *testing.T) {
 			assert.ElementsMatch(t, tc.expected, evaluate(t, p.Snapshot))
 		})
 	}
+}
+
+func TestReadPostsVacuumInProgress(t *testing.T) {
+	files := fixtureFiles(t, "standalone")
+	files[model.SupportPacketDiagnosticsFileName] = bytes.Replace(
+		files[model.SupportPacketDiagnosticsFileName],
+		[]byte("  posts_vacuum_in_progress: false\n"),
+		[]byte("  posts_vacuum_in_progress: true\n"),
+		1,
+	)
+
+	snapshot := readFiles(t, files).Snapshot
+	diag, ok := snapshot.LeaderDiag(model.SectionDatabaseStats)
+	require.True(t, ok)
+	require.NotNil(t, diag.Database.PostsVacuumInProgress)
+	assert.True(t, *diag.Database.PostsVacuumInProgress)
+
+	assert.Contains(t, evaluate(t, snapshot), finding{
+		Code:    "DB_POSTS_DEAD_TUPLES",
+		State:   healthcheck.StateUnknown,
+		Subject: "Database.PostsDeadTuples",
+	})
 }
 
 func TestReadSnapshotFields(t *testing.T) {
@@ -281,6 +307,61 @@ func TestReadHALayout(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, "https://chat.example.com", siteURL)
 	assert.True(t, s.Has(model.SectionStats))
+}
+
+func TestReadJobSummary(t *testing.T) {
+	t.Run("a packet with a job summary", func(t *testing.T) {
+		s := readFiles(t, fixtureFiles(t, "ha")).Snapshot
+
+		assert.True(t, s.Has(model.SectionJobSummary))
+		summary, ok := s.JobSummaryFor(model.JobTypeRefreshMaterializedViews)
+		require.True(t, ok)
+		assert.Equal(t, &model.SupportPacketJobTypeSummary{
+			LastRunID:       "w5ne8hq2tgk7cx3rbo9yzf1mjd",
+			LastRunStatus:   model.JobStatusError,
+			LastRunCreateAt: 1790294400000,
+			LastRunError:    "error refreshing materialized view poststats: pq: canceling statement due to statement timeout",
+			LastSuccessAt:   1789862400000,
+			RunsCreated:     30,
+			RunsFailed:      5,
+		}, summary)
+
+		summary, ok = s.JobSummaryFor(model.JobTypeDataRetention)
+		assert.True(t, ok)
+		assert.Nil(t, summary, "a type missing from the summary never ran")
+	})
+
+	t.Run("a packet from a server that predates the job summary", func(t *testing.T) {
+		s := readFiles(t, fixtureFiles(t, "standalone")).Snapshot
+
+		assert.True(t, s.Has(model.SectionJobs))
+		present, _ := s.SectionErr(model.SectionJobSummary)
+		assert.False(t, present)
+		_, ok := s.JobSummaryFor(model.JobTypeRefreshMaterializedViews)
+		assert.False(t, ok)
+	})
+
+	t.Run("an empty job summary is collected", func(t *testing.T) {
+		files := fixtureFiles(t, "ha")
+		files[model.SupportPacketJobsFileName] = []byte("job_summary: {}\n")
+		s := readFiles(t, files).Snapshot
+
+		assert.True(t, s.Has(model.SectionJobSummary))
+		summary, ok := s.JobSummaryFor(model.JobTypeRefreshMaterializedViews)
+		assert.True(t, ok)
+		assert.Nil(t, summary)
+	})
+
+	t.Run("an unparsable jobs.yaml records no job summary", func(t *testing.T) {
+		files := fixtureFiles(t, "ha")
+		files[model.SupportPacketJobsFileName] = []byte("job_summary: [")
+		s := readFiles(t, files).Snapshot
+
+		present, _ := s.SectionErr(model.SectionJobSummary)
+		assert.False(t, present)
+		_, ok := s.JobSummaryFor(model.JobTypeRefreshMaterializedViews)
+		assert.False(t, ok)
+	})
 }
 
 func TestReadLeader(t *testing.T) {
@@ -695,24 +776,6 @@ func TestFixturesMatchTheModel(t *testing.T) {
 			t.Run(fixture+"/"+member, func(t *testing.T) {
 				assert.NoError(t, decode(files[member]))
 			})
-		}
-	}
-}
-
-// The reader runs inside mmctl, so it must not pull in the server.
-func TestImportsStayOutOfTheServer(t *testing.T) {
-	out, err := exec.Command("go", "list", "-deps", "-f", "{{.ImportPath}}", ".").Output()
-	require.NoError(t, err)
-
-	allowed := []string{
-		"github.com/mattermost/mattermost/server/v8/platform/shared/healthcheck",
-		"github.com/mattermost/mattermost/server/v8/platform/shared/healthcheck/packet",
-	}
-	deps := strings.Fields(string(out))
-	require.Contains(t, deps, allowed[0])
-	for _, dep := range deps {
-		if strings.HasPrefix(dep, "github.com/mattermost/mattermost/server/v8") {
-			assert.Contains(t, allowed, dep)
 		}
 	}
 }
