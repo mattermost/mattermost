@@ -18,9 +18,6 @@ const (
 	AccessControlPolicyTypeChannel    = "channel"
 	AccessControlPolicyTypePermission = "permission"
 	AccessControlPolicyTypeTeam       = "team"
-	// AccessControlPolicyTypeSystem identifies system-scoped resources in
-	// AccessRequest and ActionEntry; system policies are stored as Type "permission".
-	AccessControlPolicyTypeSystem = "system"
 
 	MaxPolicyNameLength = 128
 

@@ -21,7 +21,7 @@ func TestActionRegistry(t *testing.T) {
 			RegisterActionsForTest(t,
 				ActionEntry{
 					Name:         "compliance_export",
-					ResourceType: AccessControlPolicyTypeSystem,
+					ResourceType: AccessControlPolicyTypePermission,
 					Grantable:    true,
 					Permissions: []string{
 						PermissionSysconsoleReadComplianceComplianceExport.Id,
@@ -48,11 +48,11 @@ func TestActionRegistry(t *testing.T) {
 			require.Equal(t, PermissionSysconsoleReadComplianceComplianceExport.Id, again.Permissions[0])
 
 			require.Len(t, RegisteredActions(""), 2)
-			sysActions := RegisteredActions(AccessControlPolicyTypeSystem)
+			sysActions := RegisteredActions(AccessControlPolicyTypePermission)
 			require.Len(t, sysActions, 1)
 			require.Equal(t, "compliance_export", sysActions[0].Name)
 			sysActions[0].Permissions[0] = "mutated"
-			require.Equal(t, PermissionSysconsoleReadComplianceComplianceExport.Id, RegisteredActions(AccessControlPolicyTypeSystem)[0].Permissions[0])
+			require.Equal(t, PermissionSysconsoleReadComplianceComplianceExport.Id, RegisteredActions(AccessControlPolicyTypePermission)[0].Permissions[0])
 
 			require.True(t, isRegisteredSystemAction("compliance_export"))
 			require.False(t, isRegisteredSystemAction(AccessControlPolicyActionUploadFileAttachment))
@@ -68,7 +68,7 @@ func TestActionRegistry(t *testing.T) {
 		require.Panics(t, func() {
 			setRegisteredActions([]ActionEntry{{
 				Name:         "Invalid-Action!",
-				ResourceType: AccessControlPolicyTypeSystem,
+				ResourceType: AccessControlPolicyTypePermission,
 				Permissions:  []string{PermissionManageSystem.Id},
 			}})
 		})
@@ -83,29 +83,29 @@ func TestActionRegistry(t *testing.T) {
 		require.Panics(t, func() {
 			setRegisteredActions([]ActionEntry{{
 				Name:         "valid_action",
-				ResourceType: AccessControlPolicyTypeSystem,
+				ResourceType: AccessControlPolicyTypePermission,
 			}})
 		})
 
 		require.Panics(t, func() {
 			setRegisteredActions([]ActionEntry{{
 				Name:         "valid_action",
-				ResourceType: AccessControlPolicyTypeSystem,
+				ResourceType: AccessControlPolicyTypePermission,
 				Permissions:  []string{""},
 			}})
 		})
 
 		require.Panics(t, func() {
 			setRegisteredActions([]ActionEntry{
-				{Name: "dup_action", ResourceType: AccessControlPolicyTypeSystem, Permissions: []string{"perm_a"}},
-				{Name: "dup_action", ResourceType: AccessControlPolicyTypeSystem, Permissions: []string{"perm_b"}},
+				{Name: "dup_action", ResourceType: AccessControlPolicyTypePermission, Permissions: []string{"perm_a"}},
+				{Name: "dup_action", ResourceType: AccessControlPolicyTypePermission, Permissions: []string{"perm_b"}},
 			})
 		})
 
 		require.Panics(t, func() {
 			setRegisteredActions([]ActionEntry{
-				{Name: "action_a", ResourceType: AccessControlPolicyTypeSystem, Permissions: []string{"shared_perm"}},
-				{Name: "action_b", ResourceType: AccessControlPolicyTypeSystem, Permissions: []string{"shared_perm"}},
+				{Name: "action_a", ResourceType: AccessControlPolicyTypePermission, Permissions: []string{"shared_perm"}},
+				{Name: "action_b", ResourceType: AccessControlPolicyTypePermission, Permissions: []string{"shared_perm"}},
 			})
 		})
 	})

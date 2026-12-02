@@ -107,7 +107,7 @@ func isRegisteredSystemAction(action string) bool {
 	actionRegistryMu.RLock()
 	entry, ok := actionByName[action]
 	actionRegistryMu.RUnlock()
-	return ok && entry.ResourceType == AccessControlPolicyTypeSystem
+	return ok && entry.ResourceType == AccessControlPolicyTypePermission
 }
 
 // RegisterActionsForTest temporarily replaces the registered action table for

@@ -2259,7 +2259,7 @@ func TestRegisteredSystemActionValidation(t *testing.T) {
 
 	RegisterActionsForTest(t, ActionEntry{
 		Name:         testAction,
-		ResourceType: AccessControlPolicyTypeSystem,
+		ResourceType: AccessControlPolicyTypePermission,
 		Grantable:    true,
 		Permissions:  []string{PermissionSysconsoleWriteComplianceComplianceExport.Id},
 	})
@@ -2289,12 +2289,6 @@ func TestRegisteredSystemActionValidation(t *testing.T) {
 			require.Equal(t, "model.access_policy.is_valid.actions.system_action_type.app_error", appErr.Id)
 		})
 	}
-
-	t.Run("system resource constant is not a stored policy type", func(t *testing.T) {
-		appErr := permissionPolicy(AccessControlPolicyTypeSystem, SystemUserRoleId, "", testAction).IsValid()
-		require.NotNil(t, appErr)
-		require.Equal(t, "model.access_policy.is_valid.type.app_error", appErr.Id)
-	})
 
 	t.Run("rejected on v0.4 channel policy", func(t *testing.T) {
 		policy := &AccessControlPolicy{
