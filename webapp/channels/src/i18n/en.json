@@ -18747,6 +18747,14 @@
     "defaultMessage": "Times in {timezone}",
     "description": "Hint below a date-time field in an apps form telling the user which timezone applies; {timezone} is the timezone name."
   },
+  "apps_form.header.scrollableTable": {
+    "defaultMessage": "Scrollable table",
+    "description": "Screen reader label for a table in an interactive dialog's introduction text that can be scrolled because it is wider or taller than the dialog."
+  },
+  "apps_form.header.scrollHint": {
+    "defaultMessage": "Scroll horizontally to see more columns.",
+    "description": "Hint shown above a table in an interactive dialog's introduction text when the table is wider than the dialog."
+  },
   "apps.error": {
     "defaultMessage": "Error: {error}",
     "description": "Generic error wrapper for responses from the Apps framework (interactive integrations); {error} is the error detail text returned by the app or server."
