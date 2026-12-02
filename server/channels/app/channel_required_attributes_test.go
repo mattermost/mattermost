@@ -1477,7 +1477,6 @@ func TestSetOnCreateChannelAttributeWrites(t *testing.T) {
 		require.Nil(t, appErr)
 		assert.JSONEq(t, `"ALPHA"`, storedValue(t, th, field, channel.Id))
 
-		// Afterwards an ordinary write can't change it.
 		_, appErr = th.App.UpsertPropertyValues(requiredAttributesSessionCtx(th, admin, model.SystemUserRoleId), []*model.PropertyValue{{
 			GroupID: field.GroupID, FieldID: field.ID, TargetID: channel.Id, TargetType: model.PropertyValueTargetTypeChannel, Value: json.RawMessage(`"BRAVO"`),
 		}}, model.PropertyFieldObjectTypeChannel, channel.Id, "")
