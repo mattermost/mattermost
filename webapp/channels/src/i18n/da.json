@@ -1500,6 +1500,8 @@
   "admin.image.amazonS3StorageClassTitle": "Amazon S3 lagerklasse:",
   "admin.image.amazonS3TraceDescription": "(Udvikling-Tilstand), Når true, log yderligere fejlfindingsoplysninger til systemets logfiler.",
   "admin.image.amazonS3TraceTitle": "Aktiver Amazon S3 Debugging:",
+  "admin.image.archiveRecursionDescription": "Når aktiveret, returneres indholdet af dokumenter i ZIP-filer i søgeresultater. Dette kan have indvirkning på serverens ydeevne ved store filer.",
+  "admin.image.archiveRecursionTitle": "Aktivér søgning i indhold af dokumenter i ZIP-filer:",
   "admin.image.enableProxy": "Aktiverer Billede-Proxy:",
   "admin.image.enableProxyDescription": "Når sandt, giver et billede proxy for alle Markdown billeder.",
   "admin.image.exportDirectoryDescription": "Mappe som filer skrives til. Hvis tom, bruges standardværdien ./data/.",

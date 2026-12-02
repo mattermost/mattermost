@@ -903,6 +903,8 @@
   "admin.image.amazonS3SecretTitle": "کلید دسترسی مخفی آمازون S3:",
   "admin.image.amazonS3TraceDescription": "(حالت توسعه) هنگامی که درست است، اطلاعات رفع اشکال اضافی را در گزارش های سیستم ثبت کنید.",
   "admin.image.amazonS3TraceTitle": "فعال کردن Amazon S3 Debugging:",
+  "admin.image.archiveRecursionDescription": "وقتی فعال باشد، محتوای اسناد درون فایل‌های ZIP در نتایج جستجو برگردانده می‌شود. این ممکن است بر عملکرد سرور برای فایل های حجیم تأثیر بگذارد.",
+  "admin.image.archiveRecursionTitle": "فعال کردن جستجوی محتوای اسناد در فایل های ZIP:",
   "admin.image.enableProxy": "فعال کردن پروکسی تصویر:",
   "admin.image.enableProxyDescription": "وقتی درست است، یک پراکسی تصویر را برای بارگیری همه تصاویر Markdown فعال می کند.",
   "admin.image.extractContentDescription": "وقتی فعال باشد، انواع سند پشتیبانی شده بر اساس محتوایشان قابل جستجو هستند. نتایج جستجو برای اسناد موجود ممکن است <link>تا زمانی که انتقال داده اجرا نشود</link> ناقص باشد .",

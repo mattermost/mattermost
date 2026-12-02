@@ -976,6 +976,8 @@
   "admin.image.amazonS3SecretTitle": "Amazon S3 titkos hozzáférési kulcs:",
   "admin.image.amazonS3TraceDescription": "(Fejlesztő mód) Ha igaz, akkor további hibakeresési információkat naplóz a rendszernaplókba.",
   "admin.image.amazonS3TraceTitle": "Amazon S3 hibakeresés engedélyezése:",
+  "admin.image.archiveRecursionDescription": "Ha engedélyezve van, a ZIP fájlokban lévő dokumentumok tartalma visszatér a keresési eredmények közé. Ez hatással lehet a nagy fájlok kiszolgálóinak teljesítményére.",
+  "admin.image.archiveRecursionTitle": "ZIP fájlokban lévő dokumentumok tartalmában történő keresés engedélyezése:",
   "admin.image.enableProxy": "Kép proxy engedélyezése:",
   "admin.image.enableProxyDescription": "Ha igaz, akkor engedélyez egy kép proxyt az összes Markdown kép betöltéséhez.",
   "admin.image.extractContentDescription": "Ha engedélyezve van, a támogatott dokumentumtípusok tartalmuk alapján kereshetők. A meglévő dokumentumok keresési eredményei hiányosak lehetnek <link>az adatok migrálásáig</link>.",

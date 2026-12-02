@@ -1270,6 +1270,8 @@
   "admin.image.amazonS3StorageClassTitle": "Клас зберігання даних Amazon S3:",
   "admin.image.amazonS3TraceDescription": "(Режим розробки) Якщо увімкнено, записувати додаткову налагоджувальну інформацію до системних журналів.",
   "admin.image.amazonS3TraceTitle": "Увімкнути налагодження Amazon S3:",
+  "admin.image.archiveRecursionDescription": "Якщо увімкнено, вміст документів у ZIP-файлах буде повертатися в результатах пошуку. Це може вплинути на продуктивність сервера для великих файлів.",
+  "admin.image.archiveRecursionTitle": "Увімкнути пошук вмісту документів у ZIP-файлах:",
   "admin.image.enableProxy": "Увімкнути проксі-сервер зображень:",
   "admin.image.enableProxyDescription": "Якщо увімкнено, вмикає проксі-зображення для завантаження всіх зображень Markdown.",
   "admin.image.exportDirectoryDescription": "Каталог, до якого записуються файли. Якщо порожній, за замовчуванням використовується ./data/.",
