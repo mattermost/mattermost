@@ -6,7 +6,6 @@ package model
 import (
 	"fmt"
 	"slices"
-	"sync"
 	"testing"
 )
 
@@ -22,7 +21,6 @@ type ActionEntry struct {
 var registeredActions = []ActionEntry{}
 
 var (
-	actionRegistryMu        sync.RWMutex
 	activeRegisteredActions []ActionEntry
 	actionByPermission      map[string]ActionEntry
 	actionByName            map[string]ActionEntry
@@ -67,18 +65,14 @@ func setRegisteredActions(entries []ActionEntry) {
 		normalized = append(normalized, cloned)
 	}
 
-	actionRegistryMu.Lock()
 	activeRegisteredActions = normalized
 	actionByPermission = byPerm
 	actionByName = byName
-	actionRegistryMu.Unlock()
 }
 
 // ActionForPermission returns the registered action governing permissionID, if any.
 func ActionForPermission(permissionID string) (ActionEntry, bool) {
-	actionRegistryMu.RLock()
 	entry, ok := actionByPermission[permissionID]
-	actionRegistryMu.RUnlock()
 	if !ok {
 		return ActionEntry{}, false
 	}
@@ -89,9 +83,6 @@ func ActionForPermission(permissionID string) (ActionEntry, bool) {
 // RegisteredActions returns registered actions matching resourceType, or all
 // registered actions when resourceType is empty.
 func RegisteredActions(resourceType string) []ActionEntry {
-	actionRegistryMu.RLock()
-	defer actionRegistryMu.RUnlock()
-
 	out := make([]ActionEntry, 0, len(activeRegisteredActions))
 	for _, entry := range activeRegisteredActions {
 		if resourceType == "" || entry.ResourceType == resourceType {
@@ -104,9 +95,7 @@ func RegisteredActions(resourceType string) []ActionEntry {
 }
 
 func isRegisteredSystemAction(action string) bool {
-	actionRegistryMu.RLock()
 	entry, ok := actionByName[action]
-	actionRegistryMu.RUnlock()
 	return ok && entry.ResourceType == AccessControlPolicyTypePermission
 }
 
