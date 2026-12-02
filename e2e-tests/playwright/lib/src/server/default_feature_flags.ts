@@ -43,6 +43,7 @@ export const defaultFeatureFlags: Record<string, string> = {
     PostAttributes: 'false',
     PostDeliveryTracking: 'false',
     ProductRail: 'false',
+    PropertyFieldBounds: 'false',
     PropertyFieldGraph: 'true',
     PropertyFieldPermissionsV3: 'true',
     PropertyFieldRank: 'true',

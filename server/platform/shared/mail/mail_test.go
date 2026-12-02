@@ -5,6 +5,7 @@ package mail
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -16,6 +17,7 @@ import (
 	"net/textproto"
 	"os"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -26,14 +28,8 @@ import (
 const embeddedFileMinSize = 1500
 
 func getConfig() *SMTPConfig {
-	server := os.Getenv("MM_EMAILSETTINGS_SMTPSERVER")
-	if server == "" {
-		server = "localhost"
-	}
-	port := os.Getenv("MM_EMAILSETTINGS_SMTPPORT")
-	if port == "" {
-		port = "10025"
-	}
+	server := cmp.Or(os.Getenv("MM_EMAILSETTINGS_SMTPSERVER"), "localhost")
+	port := cmp.Or(os.Getenv("MM_EMAILSETTINGS_SMTPPORT"), "10025")
 
 	return &SMTPConfig{
 		ConnectionSecurity:                "",
@@ -1014,6 +1010,32 @@ func TestConnectionTimeouts(t *testing.T) {
 
 		require.NoError(t, TestConnection(context.Background(), cfg))
 	})
+}
+
+func TestSMTPNotConfigured(t *testing.T) {
+	for name, blank := range map[string]func(cfg *SMTPConfig){
+		"empty server":          func(cfg *SMTPConfig) { cfg.Server = "" },
+		"empty port":            func(cfg *SMTPConfig) { cfg.Port = "" },
+		"empty server and port": func(cfg *SMTPConfig) { cfg.Server, cfg.Port = "", "" },
+	} {
+		t.Run(name, func(t *testing.T) {
+			var dialed atomic.Bool
+			cfg := fakeSMTPServer(t, func(conn net.Conn) { dialed.Store(true) })
+			blank(cfg)
+
+			_, err := connectToSMTPServer(context.Background(), cfg)
+			assert.ErrorIs(t, err, ErrSMTPNotConfigured)
+
+			err = TestConnection(context.Background(), cfg)
+			assert.ErrorIs(t, err, ErrSMTPNotConfigured)
+
+			err = SendMailUsingConfig("test@example.com", "subject", "body", cfg, false, "", "", "", "", "")
+			assert.ErrorIs(t, err, ErrSMTPNotConfigured)
+
+			// An empty server would otherwise dial the fake server's port on localhost.
+			assert.False(t, dialed.Load(), "should not dial the SMTP server")
+		})
+	}
 }
 
 func TestNewSMTPClientAdvancedCallerCancels(t *testing.T) {

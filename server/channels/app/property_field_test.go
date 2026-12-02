@@ -868,6 +868,47 @@ func TestPublishPropertyFieldEvent_OptionsWithheld(t *testing.T) {
 	})
 }
 
+// TestPublishPropertyFieldEvent_BoundsWithheld covers the bounds and mutability
+// a field broadcast carries: neither, because the event reaches every connected
+// client, v2 included, and has no caller to shape the payload for.
+func TestPublishPropertyFieldEvent_BoundsWithheld(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	groupID := registerTestPropertyGroup(t, th)
+
+	field := &model.PropertyField{
+		ID:         model.NewId(),
+		GroupID:    groupID,
+		Name:       "broadcast_" + model.NewId(),
+		Type:       model.PropertyFieldTypeText,
+		ObjectType: model.PropertyFieldObjectTypeUser,
+		TargetType: string(model.PropertyFieldTargetLevelSystem),
+		Bounds:     model.PropertyBounds{{Operator: model.PropertyBoundsOperatorAtOrBelow, Reference: model.PropertyBoundsReferenceParent}},
+		Mutability: model.PropertyFieldMutabilityWriteOnce,
+	}
+
+	messages, closeWS := connectFakeWebSocket(t, th, th.BasicUser2.Id, "", []model.WebsocketEventType{model.WebsocketEventPropertyFieldUpdated})
+	defer closeWS()
+
+	th.App.publishPropertyFieldEvent(th.Context, model.WebsocketEventPropertyFieldUpdated, field, "")
+
+	select {
+	case event := <-messages:
+		raw, ok := event.GetData()["property_field"].(string)
+		require.True(t, ok, "event carries no property_field payload")
+		var payload map[string]any
+		require.NoError(t, json.Unmarshal([]byte(raw), &payload))
+		require.Equal(t, field.ID, payload["id"])
+		assert.NotContains(t, payload, "bounds")
+		assert.NotContains(t, payload, "mutability")
+	case <-time.After(5 * time.Second):
+		require.Fail(t, "the property_field_updated event was not published")
+	}
+
+	assert.NotNil(t, field.Bounds, "publishing must not mutate the field passed in")
+	assert.Equal(t, model.PropertyFieldMutabilityWriteOnce, field.Mutability)
+}
+
 func TestGetPropertyField(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
@@ -2112,4 +2153,47 @@ func TestCheckRequiredAttributeTransitionStaleRequiredRead(t *testing.T) {
 	var conflict *model.AppError
 	require.ErrorAs(t, err, &conflict)
 	assert.Equal(t, "api.property_field.required.channels_missing_values.app_error", conflict.Id)
+}
+
+// The per-target cap for post attributes is configured in server.go, and nothing in the
+// properties package covers that wiring: a limit registered against the wrong group, or
+// added to the hook after AddHook, would leave every test there passing. This exercises the
+// real group and the real constant through the app layer.
+func TestCreatePropertyField_PostAttributesPerTargetLimit(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	group, appErr := th.App.GetPropertyGroup(th.Context, model.PostAttributesPropertyGroupName)
+	require.Nil(t, appErr)
+
+	makeField := func(targetID string) *model.PropertyField {
+		return &model.PropertyField{
+			GroupID:    group.ID,
+			Name:       "attr-" + model.NewId(),
+			Type:       model.PropertyFieldTypeText,
+			ObjectType: model.PropertyFieldObjectTypePost,
+			TargetType: string(model.PropertyFieldTargetLevelChannel),
+			TargetID:   targetID,
+		}
+	}
+
+	channelID := model.NewId()
+	for i := range model.PostAttributesMaxFieldsPerTarget {
+		_, appErr = th.App.CreatePropertyField(th.Context, makeField(channelID), false, "")
+		require.Nil(t, appErr, "field %d of %d should be allowed", i+1, model.PostAttributesMaxFieldsPerTarget)
+	}
+
+	t.Run("rejects the field past the cap", func(t *testing.T) {
+		_, appErr := th.App.CreatePropertyField(th.Context, makeField(channelID), false, "")
+		require.NotNil(t, appErr)
+		assert.Equal(t, "app.property_field.create.target_limit_reached.app_error", appErr.Id)
+		// Not 500: the caller asked for something the server can explain, so the sentinel
+		// must be mapped in mapPropertyServiceError.
+		assert.Equal(t, http.StatusUnprocessableEntity, appErr.StatusCode)
+	})
+
+	t.Run("a full channel does not consume another channel's allowance", func(t *testing.T) {
+		_, appErr := th.App.CreatePropertyField(th.Context, makeField(model.NewId()), false, "")
+		require.Nil(t, appErr)
+	})
 }
