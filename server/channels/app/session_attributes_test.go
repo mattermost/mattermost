@@ -699,25 +699,7 @@ func TestProcessSessionAttributesRequestAuditLogging(t *testing.T) {
 		return session
 	}
 
-	setAuditEnabled := func(enabled bool) {
-		th.App.UpdateConfig(func(cfg *model.Config) {
-			cfg.AccessControlSettings.EnableAccessControlAuditLogging = model.NewPointer(enabled)
-		})
-	}
-
-	t.Run("emits nothing when access control audit logging is disabled", func(t *testing.T) {
-		setAuditEnabled(false)
-		before := len(capture.recordsFor(model.AuditEventSessionAttributesChange))
-
-		session := newSession(t)
-		rctx := th.Context.WithSession(session)
-		th.App.ProcessSessionAttributesRequest(rctx, newSessionAttributesRequest(t, testUserAgentChrome, "192.0.2.10:1234"))
-
-		require.Len(t, capture.recordsFor(model.AuditEventSessionAttributesChange), before)
-	})
-
 	t.Run("logs initial observation, skips TTL refreshes, and logs batched diffs on change", func(t *testing.T) {
-		setAuditEnabled(true)
 		session := newSession(t)
 		rctx := th.Context.WithSession(session).WithPath("/api/v4/posts").WithIPAddress("192.0.2.10").WithUserAgent(testUserAgentDesktop)
 
@@ -816,7 +798,6 @@ func TestProcessSessionAttributesRequestAuditLogging(t *testing.T) {
 	})
 
 	t.Run("cluster replication does not emit duplicate audit records", func(t *testing.T) {
-		setAuditEnabled(true)
 		before := len(capture.recordsFor(model.AuditEventSessionAttributesChange))
 
 		data, err := json.Marshal(model.SessionAttributesClusterPayload{
@@ -835,7 +816,6 @@ func TestProcessSessionAttributesRequestAuditLogging(t *testing.T) {
 	})
 
 	t.Run("device ID mismatch revocation does not emit sessionAttributesChange", func(t *testing.T) {
-		setAuditEnabled(true)
 		setSessionAttributesAccessControlSettings(t, th, false, true)
 		t.Cleanup(func() {
 			setSessionAttributesAccessControlSettings(t, th, false, false)

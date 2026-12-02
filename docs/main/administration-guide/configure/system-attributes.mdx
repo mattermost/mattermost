@@ -107,7 +107,7 @@ Access the following configuration settings in the System Console by going to **
 
 #### What gets recorded
 
-Each membership record covers one user and one channel or team. Mattermost records these events:
+Each record covers one user and one channel or team. Mattermost records these events:
 
 | Event | When it's recorded |
 |----|----|
@@ -116,11 +116,10 @@ Each membership record covers one user and one channel or team. Mattermost recor
 | `teamMembershipAdded` | A sync job added a user to a team because they match its policy. |
 | `teamMembershipRemoved` | A sync job removed a user from a team because they no longer match its policy. |
 | `teamCascadedChannelRemoval` | A user removed from a team by its policy was also removed from one of the team's channels. One record is written for each channel. |
-| `sessionAttributesChange` | One or more session attributes were first observed or changed during a session (batched per request; TTL refreshes aren't recorded). |
 
-Every membership record includes the reason for the change: `matches-policy` for an addition, `no-longer-matches` for a removal, or `team-removal-cascade` for a channel removal that followed a team removal. The channel records that follow a team removal point back to the team removal record, so you can trace them together. See [Access control membership events](/administration-guide/comply/embedded-json-audit-log-schema#access-control-membership-events) and [Session attributes events](/administration-guide/comply/embedded-json-audit-log-schema#session-attributes-events) for every field in these records.
+Every record includes the reason for the change: `matches-policy` for an addition, `no-longer-matches` for a removal, or `team-removal-cascade` for a channel removal that followed a team removal. The channel records that follow a team removal point back to the team removal record, so you can trace them together. See [Access control membership events](/administration-guide/comply/embedded-json-audit-log-schema#access-control-membership-events) for every field in the record.
 
-Only policy-driven membership changes and session attribute changes are recorded. Individual permission decisions, such as whether a user may upload or download a file, aren't written to the audit log.
+Only membership changes are recorded. Individual permission decisions, such as whether a user may upload or download a file, aren't written to the audit log.
 
 ### Sync job interval \{#sync-job-interval-seconds}
 

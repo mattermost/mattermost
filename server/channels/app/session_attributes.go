@@ -231,7 +231,7 @@ func (a *App) ProcessSessionAttributesRequest(rctx request.CTX, r *http.Request)
 	// Skip values that are unchanged and younger than half their TTL; the rest of
 	// the TTL plus the grace period covers a lost cluster broadcast.
 	now := model.GetMillis()
-	auditEnabled := a.accessControlAuditLoggingEnabled()
+	auditEnabled := a.Srv().Audit != nil && a.Srv().Audit.IsLevelEnabled(LevelContent)
 	var priorState, resultState map[string]any
 	for name, value := range attrsToMerge {
 		prev, existed := cached[name]
