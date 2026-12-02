@@ -60,6 +60,7 @@ import {SendMessageTour} from 'components/tours/onboarding_tour';
 import {useLatest} from 'hooks/useLatest';
 import Constants, {
     Locations,
+    PostTypes,
     StoragePrefixes,
     Preferences,
     AdvancedTextEditor as AdvancedTextEditorConst,
@@ -334,7 +335,11 @@ const AdvancedTextEditor = ({
     const [draft, setDraft] = useState(draftFromStore);
     const [serverError, setServerError] = useState<(ServerError & {submittedMessage?: string}) | null>(null);
     const [postError, setPostError] = useState<React.ReactNode>(null);
-    const [showPreview, setShowPreview] = useState(false);
+    const [showPreviewState, setShowPreview] = useState(false);
+    if (agentMode && showPreviewState) {
+        setShowPreview(false);
+    }
+    const showPreview = !agentMode && showPreviewState;
     const [isMessageLong, setIsMessageLong] = useState(false);
     const [renderScrollbar, setRenderScrollbar] = useState(false);
     const [keepEditorInFocus, setKeepEditorInFocus] = useState(false);
@@ -614,8 +619,25 @@ const AdvancedTextEditor = ({
         defaultMessage: 'Burn-on-read messages can’t have attributes',
         description: 'Tooltip on the disabled button for adding attributes in the message composer while the message being written is set to burn-on-read.',
     }) : undefined;
+    const sanitizeDraftForSubmit = useCallback((d: PostDraft): PostDraft => {
+        if (!agentMode || (!d.metadata?.priority && d.type !== PostTypes.BURN_ON_READ)) {
+            return d;
+        }
+        const nextMetadata = d.metadata?.priority ? {...d.metadata} : d.metadata;
+        if (nextMetadata) {
+            delete nextMetadata.priority;
+        }
+        return {
+            ...d,
+            type: d.type === PostTypes.BURN_ON_READ ? undefined : d.type,
+            metadata: nextMetadata,
+        };
+    }, [agentMode]);
+
+    const submitDraft = useMemo(() => sanitizeDraftForSubmit(draft), [draft, sanitizeDraftForSubmit]);
+
     const [handleSubmit, errorClass] = useSubmit(
-        draft,
+        submitDraft,
         postError,
         channelId,
         rootId,
@@ -647,7 +669,8 @@ const AdvancedTextEditor = ({
             }
         };
 
-        const result = handleSubmit(submittingDraft, schedulingInfo, options);
+        const sanitizedSubmittingDraft = submittingDraft ? sanitizeDraftForSubmit(submittingDraft) : undefined;
+        const result = handleSubmit(sanitizedSubmittingDraft, schedulingInfo, options);
         if (errorClass) {
             return result;
         }
@@ -663,7 +686,7 @@ const AdvancedTextEditor = ({
             }
             return response;
         });
-    }, [errorClass, handleSubmit]);
+    }, [errorClass, handleSubmit, sanitizeDraftForSubmit]);
 
     const handleCancel = useCallback(() => {
         handleDraftChange({

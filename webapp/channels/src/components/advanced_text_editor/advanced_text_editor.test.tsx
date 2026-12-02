@@ -2588,6 +2588,12 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
 
             const stateWithControls = mergeObjects(agentChromeState, {
                 entities: {
+                    general: {
+                        config: {
+                            FeatureFlagPostAttributes: 'true',
+                        },
+                        license: {IsLicensed: 'true', SkuShortName: 'enterprise'},
+                    },
                     properties: {
                         fields: {
                             byId: {[alwaysField.id]: alwaysField},
@@ -2605,7 +2611,6 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                         [StoragePrefixes.DRAFT + channelId]: {
                             value: TestHelper.getPostDraftMock({
                                 message: 'priority draft',
-                                type: PostTypes.BURN_ON_READ as PostType,
                                 metadata: {priority: {priority: PostPriority.IMPORTANT}},
                             }),
                         },
@@ -2613,12 +2618,26 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                 },
             });
 
-            renderWithContext(
+            // Verify channel-only controls and staged attributes actually render when agentMode is off.
+            const {rerender} = renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                    agentMode={false}
+                />,
+                stateWithControls,
+            );
+
+            expect(screen.getByTestId('post-priority-label')).toBeInTheDocument();
+            await openAttributesPicker();
+            await userEvent.click(screen.getByTestId('post-attribute-add-classification'));
+            await userEvent.click(await screen.findByRole('menuitemradio', {name: /^SECRET/}));
+            expect(screen.getByTestId('post-attribute-chip-classification')).toBeInTheDocument();
+
+            rerender(
                 <AdvancedTextEditor
                     {...baseProps}
                     agentMode={true}
                 />,
-                stateWithControls,
             );
 
             expect(screen.queryByTestId('post-priority-label')).not.toBeInTheDocument();
@@ -2631,60 +2650,124 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             expect(screen.queryByRole('menuitem', {name: 'Add attributes'})).not.toBeInTheDocument();
         });
 
-        it('renders a host-owned Stop button when onStop is provided, suppresses Enter/Ctrl+Enter submit, and refocuses textbox on Stop', async () => {
-            const onStop = jest.fn();
-            const onSubmit = jest.fn();
+        it('hides burn-on-read label and strips hidden priority and burn-on-read metadata from restored drafts on submit in agent mode', async () => {
+            const stateWithHiddenMetadata = mergeObjects(agentChromeState, {
+                storage: {
+                    storage: {
+                        [StoragePrefixes.DRAFT + channelId]: {
+                            value: TestHelper.getPostDraftMock({
+                                message: 'hello agent',
+                                type: PostTypes.BURN_ON_READ as PostType,
+                                metadata: {
+                                    priority: {
+                                        priority: PostPriority.URGENT,
+                                        requested_ack: true,
+                                        persistent_notifications: true,
+                                    },
+                                },
+                            }),
+                        },
+                    },
+                },
+            });
 
             const {rerender} = renderWithContext(
                 <AdvancedTextEditor
                     {...baseProps}
-                    agentMode={true}
-                    onStop={onStop}
+                    agentMode={false}
                 />,
-                mergeObjects(agentChromeState, {
-                    storage: {
-                        storage: {
-                            [StoragePrefixes.DRAFT + channelId]: {
-                                value: TestHelper.getPostDraftMock({message: 'hello'}),
-                            },
-                        },
-                    },
-                }),
+                stateWithHiddenMetadata,
             );
+            expect(screen.getByTestId('burn-on-read-label')).toBeInTheDocument();
 
-            const stopBtn = screen.getByTestId('StopGeneratingButton');
-            expect(stopBtn).toBeInTheDocument();
-            expect(screen.queryByTestId('SendMessageButton')).not.toBeInTheDocument();
-
-            const form = screen.getByTestId('create-post');
-            form.addEventListener('submit', onSubmit);
-            const textbox = screen.getByTestId('post_textbox');
-            const enterNotPrevented = fireEvent.keyPress(textbox, {key: 'Enter', charCode: 13, which: 13, keyCode: 13});
-            expect(enterNotPrevented).toBe(false);
-            fireEvent.keyDown(textbox, {key: 'Enter', keyCode: 13, ctrlKey: true});
-            expect(onSubmit).not.toHaveBeenCalled();
-            expect(textbox).toHaveValue('hello');
-
-            await userEvent.click(stopBtn);
-            expect(onStop).toHaveBeenCalledTimes(1);
-            expect(textbox).toHaveFocus();
-
-            // Ignored when agentMode is off.
             rerender(
                 <AdvancedTextEditor
                     {...baseProps}
-                    onStop={onStop}
+                    agentMode={true}
                 />,
             );
-            expect(screen.getByTestId('SendMessageButton')).toBeInTheDocument();
-            expect(screen.queryByTestId('StopGeneratingButton')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('burn-on-read-label')).not.toBeInTheDocument();
+
+            await userEvent.click(screen.getByTestId('SendMessageButton'));
+
+            expect(mockedOnSubmit).toHaveBeenCalledTimes(1);
+            const submittedDraft = mockedOnSubmit.mock.calls[0][2];
+            expect(submittedDraft.message).toBe('hello agent');
+            expect(submittedDraft.type).toBeUndefined();
+            expect(submittedDraft.metadata?.priority).toBeUndefined();
         });
 
-        it('ignores the preview keyboard shortcut in agent mode', () => {
-            renderWithContext(
+        it('renders a host-owned Stop button when onStop is provided, suppresses Enter/Ctrl+Enter submit, and refocuses textbox on Stop', async () => {
+            const onStop = jest.fn();
+            const baseNow = Date.now();
+            const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(baseNow);
+
+            try {
+                const {rerender} = renderWithContext(
+                    <AdvancedTextEditor
+                        {...baseProps}
+                        agentMode={true}
+                        onStop={onStop}
+                    />,
+                    mergeObjects(agentChromeState, {
+                        storage: {
+                            storage: {
+                                [StoragePrefixes.DRAFT + channelId]: {
+                                    value: TestHelper.getPostDraftMock({message: 'hello'}),
+                                },
+                            },
+                        },
+                    }),
+                );
+
+                // Advance past useKeyHandler's 500ms channel-switch debounce so Enter would submit if unsuppressed.
+                nowSpy.mockReturnValue(baseNow + 1000);
+
+                const stopBtn = screen.getByTestId('StopGeneratingButton');
+                expect(stopBtn).toBeInTheDocument();
+                expect(screen.queryByTestId('SendMessageButton')).not.toBeInTheDocument();
+
+                const textbox = screen.getByTestId('post_textbox');
+                const enterNotPrevented = fireEvent.keyPress(textbox, {key: 'Enter', charCode: 13, which: 13, keyCode: 13});
+                expect(enterNotPrevented).toBe(false);
+                fireEvent.keyDown(textbox, {key: 'Enter', keyCode: 13, ctrlKey: true});
+                expect(mockedOnSubmit).not.toHaveBeenCalled();
+                expect(textbox).toHaveValue('hello');
+
+                await userEvent.click(stopBtn);
+                expect(onStop).toHaveBeenCalledTimes(1);
+                expect(textbox).toHaveFocus();
+
+                // Removing onStop restores normal Enter submission.
+                rerender(
+                    <AdvancedTextEditor
+                        {...baseProps}
+                        agentMode={true}
+                    />,
+                );
+                expect(screen.getByTestId('SendMessageButton')).toBeInTheDocument();
+                fireEvent.keyPress(textbox, {key: 'Enter', charCode: 13, which: 13, keyCode: 13});
+                expect(mockedOnSubmit).toHaveBeenCalledTimes(1);
+
+                // Ignored when agentMode is off.
+                rerender(
+                    <AdvancedTextEditor
+                        {...baseProps}
+                        onStop={onStop}
+                    />,
+                );
+                expect(screen.getByTestId('SendMessageButton')).toBeInTheDocument();
+                expect(screen.queryByTestId('StopGeneratingButton')).not.toBeInTheDocument();
+            } finally {
+                nowSpy.mockRestore();
+            }
+        });
+
+        it('ignores the preview keyboard shortcut in agent mode and closes an open preview when agent mode turns on', () => {
+            const {rerender} = renderWithContext(
                 <AdvancedTextEditor
                     {...baseProps}
-                    agentMode={true}
+                    agentMode={false}
                 />,
                 mergeObjects(agentChromeState, {
                     storage: {
@@ -2698,6 +2781,17 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             );
 
             const textbox = screen.getByTestId('post_textbox');
+            fireEvent.keyDown(textbox, {key: 'p', keyCode: 80, ctrlKey: true, altKey: true});
+            expect(document.querySelector('.textarea-wrapper-preview')).toBeInTheDocument();
+
+            rerender(
+                <AdvancedTextEditor
+                    {...baseProps}
+                    agentMode={true}
+                />,
+            );
+            expect(document.querySelector('.textarea-wrapper-preview')).not.toBeInTheDocument();
+
             fireEvent.keyDown(textbox, {key: 'p', keyCode: 80, ctrlKey: true, altKey: true});
             expect(document.querySelector('.textarea-wrapper-preview')).not.toBeInTheDocument();
         });
