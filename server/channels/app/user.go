@@ -364,8 +364,9 @@ func (a *App) createUserOrGuest(rctx request.CTX, user *model.User, guest bool) 
 	}
 
 	if err := a.isUniqueToUserIDs(rctx, user.Username); err != nil {
-		err.Where = "createUserOrGuest"
-		return nil, err
+		appErr := model.AsAppError(err)
+		appErr.Where = "createUserOrGuest"
+		return nil, appErr
 	}
 
 	ruser, nErr := a.ch.srv.userService.CreateUser(rctx, user, users.UserCreateOptions{Guest: guest})
@@ -1569,7 +1570,7 @@ func (a *App) isUniqueToGroupNames(val string) *model.AppError {
 	return nil
 }
 
-func (a *App) isUniqueToUserIDs(rctx request.CTX, val string) *model.AppError {
+func (a *App) isUniqueToUserIDs(rctx request.CTX, val string) error {
 	normalized := model.NormalizeUsername(model.SanitizeUnicode(val))
 	if normalized == "" || !model.IsValidId(normalized) {
 		return nil
@@ -1607,9 +1608,10 @@ func (a *App) UpdateUser(rctx request.CTX, user *model.User, sendNotifications b
 			return nil, err
 		}
 
-		if err := a.isUniqueToUserIDs(rctx, user.Username); err != nil {
-			err.Where = "UpdateUser"
-			return nil, err
+		if err = a.isUniqueToUserIDs(rctx, user.Username); err != nil {
+			appErr := model.AsAppError(err)
+			appErr.Where = "UpdateUser"
+			return nil, appErr
 		}
 
 		// Blocks renaming a bot's user into a protected username; see CreateBot/PatchBot.
