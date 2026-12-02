@@ -70,6 +70,11 @@
     "description": "API error when a render-time access control decision is requested for a resource type that has no decision support."
   },
   {
+    "id": "api.access_control_policy.channel_permission_actions.feature_disabled",
+    "translation": "Channel permission actions feature is not enabled.",
+    "description": "API error for admins saving an access control policy that uses a channel permission action (such as channel read access) while that feature is not enabled on the server."
+  },
+  {
     "id": "api.access_control_policy.channel_permission_policies.feature_disabled",
     "translation": "Channel-level permission policies feature is not enabled.",
     "description": "API error for admins when channel-level permission policies (attribute-based access control) are not enabled on the server."
@@ -240,6 +245,11 @@
     "description": "Admin console error when generating the Mattermost Service Provider metadata for SAML setup fails; 'Service Provider' is a SAML role term."
   },
   {
+    "id": "api.admin.saml.mismatched_sp_key_pair.app_error",
+    "translation": "The uploaded file doesn't match the stored Service Provider certificate or private key. Disable encryption to replace them one at a time.",
+    "description": "Admin console error when an uploaded SAML Service Provider certificate or private key doesn't belong to the other half of the key pair while SAML encryption is enabled; 'Service Provider' is a SAML role term."
+  },
+  {
     "id": "api.admin.saml.not_available.app_error",
     "translation": "SAML 2.0 is not configured or supported on this server.",
     "description": "API error when a SAML operation is attempted but SAML 2.0 is not configured or supported on the server; admin-facing."
@@ -273,6 +283,11 @@
     "id": "api.admin.test_email.body",
     "translation": "It appears your Mattermost email is setup correctly!",
     "description": "Body text of the test email sent when an admin clicks Test Connection in the System Console SMTP settings."
+  },
+  {
+    "id": "api.admin.test_email.missing_port",
+    "translation": "SMTP Server Port is required",
+    "description": "API error in the System Console email connection test when the SMTP server port is not configured; admin-facing."
   },
   {
     "id": "api.admin.test_email.missing_server",
@@ -490,9 +505,24 @@
     "description": "System message posted in a channel when it is converted from public to private."
   },
   {
+    "id": "api.channel.channel_management_access.abac_denied.app_error",
+    "translation": "You do not currently have permission to manage this channel.",
+    "description": "Error shown when an attribute-based channel policy currently denies the user permission to manage the channel (change its settings, members or policies). Also returned as the response text of slash commands such as /header, /purpose, /rename, /kick and /share. 'currently' signals the denial may lift when the user's attributes or session change."
+  },
+  {
     "id": "api.channel.channel_member_counts_by_group.license.error",
     "translation": "Your license does not support groups",
     "description": "API error when requesting member counts by group without a license that includes user groups; 'groups' are user groups."
+  },
+  {
+    "id": "api.channel.channel_read_access.abac_denied.app_error",
+    "translation": "You do not currently have access to this channel.",
+    "description": "Error shown when an attribute-based channel policy currently denies the user access to read the channel, for example when opening, joining or loading posts from it. 'currently' signals the denial may lift when the user's attributes or session (such as network or device) change."
+  },
+  {
+    "id": "api.channel.channel_write_access.abac_denied.app_error",
+    "translation": "You do not currently have permission to write in this channel.",
+    "description": "Error shown when an attribute-based channel policy currently denies the user permission to post, react, edit, upload files or run commands in the channel. 'currently' signals the denial may lift when the user's attributes or session change."
   },
   {
     "id": "api.channel.create_channel.attribute_no_permission.app_error",
@@ -2451,9 +2481,19 @@
     "description": "Display name of the /shrug slash command in the slash command autocomplete list."
   },
   {
+    "id": "api.command_test.permission.app_error",
+    "translation": "You don't have enough permissions to run this command.",
+    "description": "Ephemeral error when a user without system admin permission runs any /test slash command subcommand other than help. Only shown when testing commands are enabled."
+  },
+  {
     "id": "api.config.get_config.restricted_merge.app_error",
     "translation": "Failed to merge given config.",
     "description": "Admin API error when merging the stored configuration with restricted defaults fails while reading the config; 'config' is the server configuration."
+  },
+  {
+    "id": "api.config.get_config_history.diff.app_error",
+    "translation": "Failed to compare the saved configurations.",
+    "description": "Admin API error when listing saved server configurations fails while working out which settings changed between two of them."
   },
   {
     "id": "api.config.migrate_config.app_error",
@@ -2474,6 +2514,11 @@
     "id": "api.config.reload_config.app_error",
     "translation": "Failed to reload config.",
     "description": "Admin API error when reloading the server configuration from disk fails; 'config' is the server configuration."
+  },
+  {
+    "id": "api.config.restore_historical_config.diff.app_error",
+    "translation": "Failed to compare the saved configuration with the current one.",
+    "description": "Admin API error when restoring a saved server configuration fails while working out which settings it changes."
   },
   {
     "id": "api.config.update.elasticsearch.autocomplete_cannot_be_enabled_error",
@@ -3004,6 +3049,11 @@
     "description": "API error when reading from the database whether the first admin has already visited the plugin Marketplace."
   },
   {
+    "id": "api.error_invalid_site_url_provided_for_onboarding",
+    "translation": "The Site URL provided for onboarding is invalid. It must be an http or https URL without a path, such as https://chat.example.com.",
+    "description": "API error during self-hosted onboarding when the Site URL sent by the onboarding wizard is not an http or https URL made of only a scheme, host, and optional port."
+  },
+  {
     "id": "api.error_no_organization_name_provided_for_self_hosted_onboarding",
     "translation": "Error no organization name provided for self hosted onboarding.",
     "description": "API error during self-hosted onboarding when the request omits the organization name."
@@ -3294,14 +3344,19 @@
     "description": "API error when the server's own Site URL is not configured and cannot be determined; needed for shared channels / secure connection operations."
   },
   {
+    "id": "api.health_finding.export.app_error",
+    "translation": "Unable to export the health report.",
+    "description": "API error when the server fails to render the Site health report that an admin is exporting as HTML or Markdown."
+  },
+  {
     "id": "api.health_finding.feature_disabled.app_error",
     "translation": "The health dashboard is not enabled.",
     "description": "API error when a health dashboard endpoint is called while the health dashboard feature flag is off."
   },
   {
     "id": "api.health_finding.license.app_error",
-    "translation": "The health dashboard requires an Enterprise license.",
-    "description": "API error when a health dashboard endpoint is called on a server without an Enterprise license."
+    "translation": "The health dashboard requires a Professional license or higher.",
+    "description": "API error when a health dashboard endpoint is called on a server without at least a Professional license."
   },
   {
     "id": "api.image.get.app_error",
@@ -3337,6 +3392,11 @@
     "id": "api.io_error",
     "translation": "input/output error",
     "description": "Generic lowercase API error for a low-level input/output failure; developer/log audience."
+  },
+  {
+    "id": "api.job.cancel.not_supported",
+    "translation": "Jobs of this type can't be canceled.",
+    "description": "Admin API error when a request tries to cancel a background job whose type does not support cancellation, such as a health check run."
   },
   {
     "id": "api.job.retrieve.nopermissions",
@@ -3829,6 +3889,21 @@
     "description": "Ephemeral system message to the poster when an @-mentioned user is not a team member; {{.Username}} is that user's username, rendered after a literal @."
   },
   {
+    "id": "api.post.create_post.attribute_no_permission.app_error",
+    "translation": "You do not have permission to set one or more of the requested post attribute values.",
+    "description": "API error when a post is created with a value for a post attribute the author is not allowed to set; the attribute is deliberately not named. 'Post attributes' are custom fields admins define for posts."
+  },
+  {
+    "id": "api.post.create_post.attributes_burn_on_read.app_error",
+    "translation": "Burn-on-read posts can't have post attributes.",
+    "description": "API error when a burn-on-read post is created with post attribute values. 'Burn-on-read' is the self-destructing message feature name; 'post attributes' are custom fields admins define for posts."
+  },
+  {
+    "id": "api.post.create_post.attributes_feature_disabled.app_error",
+    "translation": "Post attributes are not enabled on this server.",
+    "description": "API error when a post is created with post attribute values while the post attributes feature is turned off on the server. 'Post attributes' are custom fields admins define for posts."
+  },
+  {
     "id": "api.post.create_post.burn_on_read.abac_denied.app_error",
     "translation": "You do not have permission to send burn-on-read messages in this channel.",
     "description": "API error when a user does not have permission to send a burn-on-read message in a channel due to an attribute-based-access-control (ABAC) permission policy."
@@ -3857,6 +3932,11 @@
     "id": "api.post.create_post.channel_root_id.app_error",
     "translation": "Invalid ChannelId for RootId parameter.",
     "description": "API error when a reply's root post belongs to a different channel than the one being posted to; 'ChannelId'/'RootId' are API parameter names."
+  },
+  {
+    "id": "api.post.create_post.invalid_attribute.app_error",
+    "translation": "One or more post attribute values could not be applied.",
+    "description": "API error when a post is created with post attribute values that are unknown, repeated, not available in the post's channel, or that set fields the server assigns itself; the attribute is deliberately not named."
   },
   {
     "id": "api.post.create_post.root_id.app_error",
@@ -4210,6 +4290,11 @@
     "description": "API error when managing channel attribute fields (custom fields defined for channels by admins) on a server without the required license. 'Enterprise Advanced' is a Mattermost license tier name; keep it in English."
   },
   {
+    "id": "api.property.post_attributes.license.app_error",
+    "translation": "Post attributes require an Enterprise license.",
+    "description": "API error when posts are read with the access_control property group (post attributes) on a server without an Enterprise license."
+  },
+  {
     "id": "api.property.session_attributes.license.app_error",
     "translation": "Session attributes require an Enterprise Advanced license.",
     "description": "API error when the session attributes (user property) feature is used without the required license; 'Enterprise Advanced' is a license tier name."
@@ -4218,6 +4303,11 @@
     "id": "api.property.v2_group_not_found.app_error",
     "translation": "The specified property group was not found.",
     "description": "API error when the requested custom property group does not exist; 'property group' is part of the custom profile attributes / properties system."
+  },
+  {
+    "id": "api.property_field.bounds_not_supported.app_error",
+    "translation": "Bounds and mutability can only be set through the version 3 property field format.",
+    "description": "API error (400) when a request to create or patch a property field carries bounds or a mutability for a property group that is not served in the version 3 format, such as custom profile attributes."
   },
   {
     "id": "api.property_field.create.creator_cannot_edit.app_error",
@@ -4290,6 +4380,39 @@
     "description": "API error when the JSON patch body for updating a custom property field is invalid; 'patch' is a partial-update noun."
   },
   {
+    "id": "api.property_field.missing_values.deleted_field.app_error",
+    "translation": "This attribute has been deleted.",
+    "description": "API error when the System Console asks for the channels missing a value for a channel attribute, or tries to notify their admins, but the attribute was deleted, for example from another tab."
+  },
+  {
+    "id": "api.property_field.missing_values.legacy_field.app_error",
+    "translation": "Cannot look up compliance data for a v1 property field via this API.",
+    "description": "API error when the System Console asks which channels are missing a value for a channel attribute, but the attribute is a legacy (v1) property field that this compliance lookup does not support."
+  },
+  {
+    "id": "api.property_field.missing_values.no_permission.app_error",
+    "translation": "You do not have permission to view this property field's compliance data.",
+    "description": "API error when a user without permission asks which channels are missing a value for a channel attribute (the list of non-compliant channels and their admins is admin-only)."
+  },
+  {
+    "id": "api.property_field.missing_values.not_system_scoped.app_error",
+    "translation": "Only attributes that apply to every team can list or notify channels missing a value.",
+    "description": "API error when the System Console asks for the channels missing a value for a channel attribute scoped to a single team; Required is enforced only on attributes that apply server-wide."
+  },
+  {
+    "id": "api.property_field.notify_missing_values.throttled.app_error",
+    "translation": {
+      "one": "The notifications were not sent since channel admins were recently notified about this. You can send another notification in {{.Count}} minute.",
+      "other": "The notifications were not sent since channel admins were recently notified about this. You can send another notification in {{.Count}} minutes."
+    },
+    "description": "API error when an admin clicks Notify to remind channel admins about a missing channel attribute value, but a reminder for the same attribute was already sent within the one-hour cooldown; {{.Count}} is the number of minutes until another reminder can be sent."
+  },
+  {
+    "id": "api.property_field.notify_missing_values.throttled_unknown_wait.app_error",
+    "translation": "The notifications were not sent since channel admins were recently notified about this. Please try again later.",
+    "description": "API error when an admin clicks Notify to remind channel admins about a missing channel attribute value, but a reminder for the same attribute was already sent within the cooldown period and the remaining wait could not be determined."
+  },
+  {
     "id": "api.property_field.object_type_mismatch.app_error",
     "translation": "Property field object type does not match URL.",
     "description": "API error when the property field's object type differs from the type segment in the request URL; developer-leaning register."
@@ -4358,6 +4481,11 @@
     "id": "api.property_field.permissions.field_write_none.app_error",
     "translation": "The permissions object must let system administrators edit the field, so its field write level cannot be none.",
     "description": "API error (400) when a request to create or update a custom property field (e.g. a channel attribute) submits permissions whose field write level is none, which would leave no system administrator able to edit or delete the field."
+  },
+  {
+    "id": "api.property_field.required.channels_missing_values.app_error",
+    "translation": "This attribute can't be marked as required yet because some active channels don't have a value for it. Notify the channel admins, then try again.",
+    "description": "API error when an admin tries to mark a channel attribute as Required while some active channels have no value for it; the admin must notify the channel admins and wait for values to be set first."
   },
   {
     "id": "api.property_field.update.no_field_permission.app_error",
@@ -5800,56 +5928,6 @@
     "description": "Generic technical error when the server fails to parse JSON data; 'unmarshal' is a deserialization term, developer-facing."
   },
   {
-    "id": "api.upgrade_to_enterprise.already-done.app_error",
-    "translation": "You have already upgraded to Mattermost Enterprise Edition. Please restart the server to finish the upgrade.",
-    "description": "API error in the in-product upgrade flow when the Enterprise Edition binary was already downloaded and only a server restart is pending; admin-facing."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.already-enterprise.app_error",
-    "translation": "You cannot upgrade because you are already running Mattermost Enterprise Edition.",
-    "description": "API error when an admin triggers the in-product upgrade but the server is already running Enterprise Edition."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.app_error",
-    "translation": "An upgrade to Mattermost Enterprise Edition is already running.",
-    "description": "API error when an admin triggers the in-product Enterprise Edition upgrade while another upgrade is already in progress."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.generic_error.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition.",
-    "description": "Generic API error when the in-product upgrade to Mattermost Enterprise Edition fails; admin-facing."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.invalid-permission.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition. The Mattermost system user {{.MattermostUsername}} does not have write access to the necessary binary file. A system administrator can update the file permissions by executing the following command on the server where Mattermost is installed:\n\n```\nchmod +w \"{{.Path}}\"\n```\n\nAfter changing the file permissions, try to upgrade Mattermost again. When you have upgraded and restarted, remember to restore the original binary file permissions:\n\n```\nchmod -w \"{{.Path}}\"\n```",
-    "description": "Long admin-facing error for the in-product Enterprise upgrade when the server binary is not writable; {{.MattermostUsername}} is the OS account running Mattermost, {{.Path}} is the binary file path, and the fenced blocks contain literal shell commands that must not be translated."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.invalid-user-and-permission.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition. The Mattermost system user {{.MattermostUsername}} does not have write access to the necessary binary file. A system administrator can update the file permissions by executing the following command on the server where Mattermost is installed:\n\n```\nchown {{.MattermostUsername}} \"{{.Path}}\"\nchmod +w \"{{.Path}}\"\n```\n\nAfter changing the file permissions, try to upgrade Mattermost again. When you have upgraded and restarted, remember to restore the original binary file permissions:\n\n```\nchown {{.FileUsername}} \"{{.Path}}\"\nchmod -w \"{{.Path}}\"\n```",
-    "description": "Long admin-facing error for the in-product Enterprise upgrade when both file owner and permissions block writing the binary; {{.MattermostUsername}} and {{.FileUsername}} are OS account names, {{.Path}} is the binary path, and the fenced shell commands must not be translated."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.invalid-user.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition. The Mattermost system user {{.MattermostUsername}} does not have write access to the necessary binary file. A system administrator can update the file permissions by executing the following command on the server where Mattermost is installed:\n\n```\nchown {{.MattermostUsername}} \"{{.Path}}\"\n```\n\nAfter changing the file permissions, try to upgrade Mattermost again. When you have upgraded and restarted, remember to restore the original binary file permissions:\n\n```\nchown {{.FileUsername}} \"{{.Path}}\"\n```",
-    "description": "Long admin-facing error for the in-product Enterprise upgrade when the binary file is owned by a different OS user; {{.MattermostUsername}} and {{.FileUsername}} are OS account names, {{.Path}} is the binary path, and the fenced shell commands must not be translated."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.system_not_supported.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition. This feature will only work on Linux systems with x86-64 architecture.",
-    "description": "API error when the in-product Enterprise Edition upgrade is attempted on an unsupported platform; only Linux x86-64 is supported."
-  },
-  {
-    "id": "api.upgrade_to_enterprise_status.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition.",
-    "description": "API error reported when checking the status of an in-product Enterprise Edition upgrade shows it failed; admin-facing."
-  },
-  {
-    "id": "api.upgrade_to_enterprise_status.signature.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition. The digital signature of the downloaded binary file could not be verified.",
-    "description": "API error when the digital signature of the downloaded Enterprise Edition binary cannot be verified during the in-product upgrade; admin-facing."
-  },
-  {
     "id": "api.upload.create.check_directory.app_error",
     "translation": "An error occurred while checking the import directory configuration.",
     "description": "API error when the server cannot verify the configured import directory while creating an import file upload; admin-facing."
@@ -6510,6 +6588,11 @@
     "description": "API error when the password reset email fails to send."
   },
   {
+    "id": "api.user.send_password_reset.smtp_not_configured.app_error",
+    "translation": "Unable to send the password reset email because email is not configured on this server. Please contact your System Admin.",
+    "description": "Error shown on the password reset page when the server has no SMTP server or port set, so no email can be sent; 'System Admin' is the administrator role name."
+  },
+  {
     "id": "api.user.send_password_reset.sso.app_error",
     "translation": "Unable to reset password for SSO accounts.",
     "description": "API error when a password reset is requested for an account that signs in via SSO and has no Mattermost password."
@@ -6870,6 +6953,11 @@
     "description": "API error when the caller lacks permission to manage an attribute-based access control policy; admin-facing."
   },
   {
+    "id": "app.access_control.plugin.batch_too_large.app_error",
+    "translation": "Too many resources in one access control evaluation; the limit is {{.Max}}.",
+    "description": "API error (400) returned to a plugin when a batch access control evaluation asks for decisions on more distinct resource IDs than the server allows in one call. {{.Max}} is the maximum number of resource IDs."
+  },
+  {
     "id": "app.access_control.plugin.evaluation_unavailable.app_error",
     "translation": "Access control could not be evaluated for this resource.",
     "description": "API error (503) returned to a plugin when the Access Control / Policy Enforcement Point is not available to decide whether the requested resource may be accessed. The underlying reason is carried in the untranslated error detail."
@@ -6953,6 +7041,11 @@
     "id": "app.acknowledgement.save.save.app_error",
     "translation": "Unable to save acknowledgement for post.",
     "description": "API error when saving a user's acknowledgement of a post fails."
+  },
+  {
+    "id": "app.admin.get_latest_version.disabled.app_error",
+    "translation": "Checking for the latest Mattermost release is disabled. Turn on Check for Security and Release Updates to allow it.",
+    "description": "API error returned when an administrator asks for the latest Mattermost release while the 'Check for Security and Release Updates' System Console setting (Site Configuration > Notices) is off; that setting also stops the server fetching the latest release. Admin-facing."
   },
   {
     "id": "app.admin.saml.failure_decode_metadata_xml_from_idp.app_error",
@@ -7315,6 +7408,11 @@
     "description": "API error returned when listing the channels that use a given permissions scheme fails; 'scheme' is the permissions-scheme feature term."
   },
   {
+    "id": "app.channel.get_channel_admins.app_error",
+    "translation": "Unable to look up channel admins.",
+    "description": "Server error when looking up the channel admins of channels that are missing a value for a channel attribute fails."
+  },
+  {
     "id": "app.channel.get_channels.get.app_error",
     "translation": "Unable to get the channels.",
     "description": "API error returned when fetching a user's channel list fails due to a server error."
@@ -7505,6 +7603,36 @@
     "description": "Error from the advanced-permissions migration job when reading a batch of channel members from the database fails; visible in the jobs table/logs."
   },
   {
+    "id": "app.channel.missing_property_values.app_error",
+    "translation": "Unable to look up channels missing a value for this attribute.",
+    "description": "Server error when checking whether any active channel is missing a value for a channel attribute fails, e.g. while marking the attribute as Required."
+  },
+  {
+    "id": "app.channel.missing_property_values.count.app_error",
+    "translation": "Unable to count channels missing a value for this attribute.",
+    "description": "Server error when counting the channels that are missing a value for a channel attribute fails."
+  },
+  {
+    "id": "app.channel.missing_property_values.count_all.app_error",
+    "translation": "Unable to count all channels missing a value for this attribute.",
+    "description": "Server error when counting all channels (local and shared) that are missing a value for a channel attribute fails."
+  },
+  {
+    "id": "app.channel.missing_property_values.count_local.app_error",
+    "translation": "Unable to count local channels missing a value for this attribute.",
+    "description": "Server error when counting the local (non-shared) channels that are missing a value for a channel attribute fails."
+  },
+  {
+    "id": "app.channel.missing_property_values.list.app_error",
+    "translation": "Unable to list channels missing a value for this attribute.",
+    "description": "Server error when listing the channels that are missing a value for a channel attribute fails, e.g. in the System Console channel list modal."
+  },
+  {
+    "id": "app.channel.missing_property_values.remote_channels.app_error",
+    "translation": "Unable to look up remote channels missing a value for this attribute.",
+    "description": "Server error when looking up which of the channels missing a value for a channel attribute are shared (remote) channels fails."
+  },
+  {
     "id": "app.channel.move_channel.members_do_not_match.error",
     "translation": "Unable to move a channel unless all its members are already members of the destination team.",
     "description": "API error returned when moving a channel to another team is blocked because some channel members are not members of the destination team."
@@ -7678,6 +7806,54 @@
     "id": "app.channel.user_belongs_to_channels.app_error",
     "translation": "Unable to determine if the user belongs to a list of channels.",
     "description": "API error when checking whether a user is a member of any of a given list of channels fails."
+  },
+  {
+    "id": "app.channel_attributes.new_admin_missing_value.dm",
+    "translation": "Channel attribute values are missing in:{{.ChannelList}}\n\nYou're a channel admin there. Open the channel and select **Add values**, or set them in **Channel Info**.",
+    "description": "Direct message from the system bot to a user who just became channel admin of channels that are missing required channel attribute values; {{.ChannelList}} is a Markdown bullet list with one line per channel. Keep the Markdown formatting. 'Add values' is the button shown in the channel and 'Channel Info' is the channel's info panel; match the labels used in the web app."
+  },
+  {
+    "id": "app.channel_attributes.new_admin_missing_value.dm_channel_line",
+    "translation": "\n- [{{.ChannelDisplayName}}]({{.ChannelLink}}) ({{.TeamDisplayName}}) needs: {{.AttributeNames}}",
+    "description": "One Markdown bullet line in the new-channel-admin direct message, linking to a channel that is missing required channel attribute values; {{.TeamDisplayName}} is the channel's team and {{.AttributeNames}} is the comma-separated list of attribute names to set, already in bold. Keep the leading newline, the dash and the [text](link) syntax."
+  },
+  {
+    "id": "app.channel_attributes.notify_assignment_counts.app_error",
+    "translation": "Unable to count the channel admins and channels affected by this attribute.",
+    "description": "Server error when counting the channel admins and channels to notify about a missing channel attribute value fails."
+  },
+  {
+    "id": "app.channel_attributes.notify_assignments.app_error",
+    "translation": "Unable to look up the channel admins to notify about this attribute.",
+    "description": "Server error when looking up which channel admins to send a direct-message reminder to about a missing channel attribute value fails."
+  },
+  {
+    "id": "app.channel_attributes.notify_missing_value.dm_channel_line",
+    "translation": "\n- [{{.ChannelDisplayName}}]({{.ChannelLink}})",
+    "description": "One Markdown bullet line in the channel-admin reminder direct message, linking to a channel that is missing a channel attribute value; keep the leading newline, the dash and the [text](link) syntax."
+  },
+  {
+    "id": "app.channel_attributes.notify_missing_value.dm_more",
+    "translation": "\n- _and {{.Count}} more channels_",
+    "description": "Last Markdown bullet line in the channel-admin reminder direct message when there are too many channels to list; {{.Count}} is the number of channels not shown. Keep the leading newline, the dash and the underscores (italics)."
+  },
+  {
+    "id": "app.channel_attributes.notify_missing_value.not_required",
+    "translation": "Please set a value for **{{.AttributeName}}** on these channels you manage. The system administrator needs every channel to have a value before this attribute can be made required.",
+    "description": "Direct message from the system bot to a channel admin whose channels have no value for a channel attribute that is not required yet, followed by a Markdown bullet list of those channels; also shown to the system admin as the preview before sending. {{.AttributeName}} is the attribute's name. Keep the Markdown bold markers."
+  },
+  {
+    "id": "app.channel_attributes.notify_missing_value.required",
+    "translation": {
+      "one": "You're a channel admin for a channel that is missing a required channel attribute. Please set a **{{.AttributeName}}** value.",
+      "other": "You're a channel admin for channels that are missing a required channel attribute. Please set a **{{.AttributeName}}** value."
+    },
+    "description": "Direct message from the system bot to a channel admin whose channels have no value for a required channel attribute, followed by a Markdown bullet list of those channels; also shown to the system admin as the preview before sending. The count is the number of the admin's channels missing the value; {{.AttributeName}} is the attribute's name. Keep the Markdown bold markers."
+  },
+  {
+    "id": "app.channel_attributes.notify_throttle_claim.app_error",
+    "translation": "Unable to claim the notification cooldown for this attribute.",
+    "description": "Server error when reserving the cooldown that prevents reminders about a missing channel attribute value from being sent too often fails."
   },
   {
     "id": "app.channel_guard.invalid_channel.app_error",
@@ -7863,6 +8039,21 @@
     "id": "app.compliance.save.saving.app_error",
     "translation": "We encountered an error saving the compliance report.",
     "description": "Admin-facing API error when saving a compliance report job fails."
+  },
+  {
+    "id": "app.config.history.app_error",
+    "translation": "Unable to get the saved configurations.",
+    "description": "Admin API and mmctl error when reading the history of saved server configurations from the database fails."
+  },
+  {
+    "id": "app.config.history.not_found.app_error",
+    "translation": "No saved configuration has this ID.",
+    "description": "Admin API and mmctl error when the ID given for a saved server configuration doesn't match any configuration in the history."
+  },
+  {
+    "id": "app.config.history.not_supported.app_error",
+    "translation": "Configuration history is only available when the configuration is stored in the database.",
+    "description": "Admin API and mmctl error when the configuration history is requested but the server reads its configuration from a file, which keeps no history; 'database' is the database the server's configuration is stored in."
   },
   {
     "id": "app.create_basic_user.save_member.app_error",
@@ -8566,6 +8757,11 @@
     "description": "API error returned when a plugin blocks saving a message draft; {{.Reason}} is the explanation supplied by the plugin."
   },
   {
+    "id": "app.email.invite_batch_exceeds_limit.app_error",
+    "translation": "You can invite at most {{.Limit}} people per hour, so these {{.Count}} invitations cannot be sent. Invite fewer people at a time.",
+    "description": "API error when a single invitation request includes more email addresses than one user may invite per hour; {{.Limit}} and {{.Count}} are numbers."
+  },
+  {
     "id": "app.email.no_rate_limiter.app_error",
     "translation": "Rate limiter is not set up.",
     "description": "Internal API error when the email invitation rate limiter component is not initialized; technical message."
@@ -8619,6 +8815,21 @@
     "id": "app.emoji.get_list.internal_error",
     "translation": "Unable to get the emoji.",
     "description": "API error returned when listing custom emojis fails."
+  },
+  {
+    "id": "app.entities.core.timestamp_as_written",
+    "translation": "As written: {{.Value}}",
+    "description": "Subtle line on the core mm:time entity card repeating the timestamp token as the author wrote it."
+  },
+  {
+    "id": "app.entities.core.timestamp_title",
+    "translation": "Timestamp",
+    "description": "Title shown on the core mm:time entity card when a reader opens a recognized timestamp."
+  },
+  {
+    "id": "app.entities.core.timestamp_utc",
+    "translation": "**UTC:** {{.Time}}",
+    "description": "Primary line on the core mm:time entity card showing the value converted to UTC."
   },
   {
     "id": "app.export.channel_requires_team.error",
@@ -8861,6 +9072,16 @@
     "description": "API error returned when a group operation conflicts with an existing account; {{.Username}} is the already-taken username."
   },
   {
+    "id": "app.health_check.start_run.app_error",
+    "translation": "Unable to start a health check run.",
+    "description": "Server error when a system admin asked to run the health check now and the server could neither create a run nor find the one already running."
+  },
+  {
+    "id": "app.health_check.start_run.conflict.app_error",
+    "translation": "A health check run is already starting. Try again in a moment.",
+    "description": "Error when a system admin asked to run the health check now and the run already in the way finished at that moment, so the server could neither start a run nor return the active one."
+  },
+  {
     "id": "app.health_finding.get.app_error",
     "translation": "Unable to get health finding.",
     "description": "Server error when a single health dashboard finding could not be loaded from the database."
@@ -8939,6 +9160,21 @@
     "id": "app.import.bulk_import.file_scan.error",
     "translation": "Error reading import data file.",
     "description": "Error reported by the bulk import tool (CLI/admin) when reading the import data file fails."
+  },
+  {
+    "id": "app.import.bulk_import.import_marker_cleanup.app_error",
+    "translation": "The import finished, but some temporary markers on the accounts it created couldn't be removed. Run the same import again to remove them. The data won't be imported again.",
+    "description": "Bulk import error shown to the admin when the import work completed but removing temporary per-account markers failed. Retrying the same import only removes the markers."
+  },
+  {
+    "id": "app.import.bulk_import.import_marker_cleanup_state.app_error",
+    "translation": "Unable to check whether an earlier attempt at this import still needs to remove its temporary markers.",
+    "description": "Bulk import error shown to the admin when the server can't read whether a previous attempt at the same import left temporary per-account markers to remove."
+  },
+  {
+    "id": "app.import.bulk_import.import_marker_cleanup_unrecorded.app_error",
+    "translation": "The import finished, but its temporary account markers couldn't be removed and its completion couldn't be recorded. Running the same import again sets up the accounts it created again, which overwrites any changes made to them since.",
+    "description": "Bulk import error shown to the admin when the import work completed but the server could neither record that nor remove temporary per-account markers. Retrying the same import re-applies the export data to the accounts it created."
   },
   {
     "id": "app.import.bulk_import.imported_users_choice_required.error",
@@ -9473,7 +9709,7 @@
   {
     "id": "app.import.validate_reaction_import_data.emoji_name_invalid.error",
     "translation": "Reaction EmojiName property is invalid. It must be 1 to 64 ASCII letters and numbers, +, -, or _.",
-    "description": ""
+    "description": "Bulk-import validation error for an emoji reaction entry whose emoji name is empty, longer than 64 characters, or contains characters other than A–Z, a–z, 0–9, '+', '-' and '_'. 'Reaction' and 'EmojiName' are literal names from the import file format: keep them in English. Keep '+', '-' and '_' exactly as written. Shown to the administrator running the import."
   },
   {
     "id": "app.import.validate_reaction_import_data.emoji_name_missing.error",
@@ -10516,6 +10752,16 @@
     "description": "Error when the server fails to evaluate a permission policy while checking a user's access."
   },
   {
+    "id": "app.pdp.action_has_permission_policy.app_error",
+    "translation": "Failed to determine if action has a permission policy",
+    "description": "Internal server error when the server cannot look up whether any permission policy governs a given action. Shown to administrators and in logs."
+  },
+  {
+    "id": "app.pdp.resource_policy_governs_action.app_error",
+    "translation": "Failed to determine if the resource's access policy governs the action.",
+    "description": "Internal error when the server cannot tell whether a channel's attribute-based access policy, or a policy it imports, declares a given action; the server then evaluates the policy anyway. Logged for admins, not shown to end users."
+  },
+  {
     "id": "app.plugin.add_public_key.file_exists.app_error",
     "translation": "A configuration file named {{.Name}} already exists.",
     "description": "Error when adding a plugin-signing public key would overwrite an existing configuration file of the same name."
@@ -10699,6 +10945,11 @@
     "id": "app.plugin.remove_bundle.app_error",
     "translation": "Unable to remove plugin bundle from file store.",
     "description": "Admin console error when deleting a plugin's bundle file from the file store fails."
+  },
+  {
+    "id": "app.plugin.reserved_id.app_error",
+    "translation": "Plugin ID {{.ID}} is reserved for the core server and cannot be installed or loaded.",
+    "description": "Returned when installing or reattaching a plugin that uses the core server caller identity."
   },
   {
     "id": "app.plugin.restart.app_error",
@@ -11131,6 +11382,26 @@
     "description": "API error when editing a property field whose values are controlled by an external sync source (e.g. LDAP) and thus read-only."
   },
   {
+    "id": "app.property_field.bounds_disabled.app_error",
+    "translation": "Bounds and a locking mutability can't be added to a field unless the PropertyFieldBounds and PropertyFieldPermissionsV3 feature flags are both on.",
+    "description": "API error (400) when a property field is given a new bounds rule or made write_once unless the PropertyFieldBounds and PropertyFieldPermissionsV3 feature flags are both on."
+  },
+  {
+    "id": "app.property_field.bounds_parent_field.app_error",
+    "translation": "A parent rule needs exactly one {{.ObjectType}} field linked to the same template.",
+    "description": "API error (400) when a property field with a parent bounds rule is saved but the parent's side doesn't have exactly one field linked to the same template."
+  },
+  {
+    "id": "app.property_field.bounds_parent_field_taken.app_error",
+    "translation": "A {{.ObjectType}} field is already linked to this template, and a parent rule depends on it. Remove the parent rule first.",
+    "description": "API error (400) when a second field of an object type is linked to a template while another field's parent bounds rule depends on the first one."
+  },
+  {
+    "id": "app.property_field.bounds_requires_v3_group.app_error",
+    "translation": "Only fields in a version 3 property group can have bounds or a mutability other than mutable.",
+    "description": "API error when a property field in a property group older than version 3 is saved with bounds or a write_once or set_on_create mutability; only version 3 groups enforce them."
+  },
+  {
     "id": "app.property_field.count_for_group.app_error",
     "translation": "Unable to count property fields for group.",
     "description": "Internal error when counting the property fields defined in a group fails; developer/log-facing."
@@ -11234,6 +11505,11 @@
     "id": "app.property_field.delete.not_found.app_error",
     "translation": "Property field not found.",
     "description": "API error when the property field targeted for deletion does not exist."
+  },
+  {
+    "id": "app.property_field.delete.parent_rule_dependents.app_error",
+    "translation": "Cannot delete this field while a parent rule on another field depends on it. Remove the parent rule first.",
+    "description": "API error (409) when deleting the only field of its object type linked to a template while another field's parent bounds rule compares against it."
   },
   {
     "id": "app.property_field.delete.protected.app_error",
@@ -11351,6 +11627,11 @@
     "description": "API error when an admin or integration saves a property field that its masked template reads each person's own values ('holdings') from, with a value write level that lets regular members edit it. ValueWrite is a permission level such as 'member' or 'everyone'."
   },
   {
+    "id": "app.property_field.set_on_create_unsupported.app_error",
+    "translation": "Set-on-create mutability is not supported yet.",
+    "description": "API error (400) when a property field is saved with the set_on_create mutability, which nothing enforces yet."
+  },
+  {
     "id": "app.property_field.sync_source_exclusive.app_error",
     "translation": "An attribute synced from OpenID Connect can't also be synced from AD/LDAP or SAML.",
     "description": "API error (400) when an admin links one custom attribute to both an OpenID Connect claim and an AD/LDAP or SAML attribute. 'OpenID Connect', 'AD/LDAP' and 'SAML' should stay as-is."
@@ -11456,6 +11737,11 @@
     "description": "API error when unlinking a property field from its template while that masked template names it as the field holding each person's own values ('holdings'); masking shows a reader only the values that overlap their own."
   },
   {
+    "id": "app.property_field.update.unlink_parent_rule_dependents.app_error",
+    "translation": "Cannot unlink this field while a parent rule on another field depends on it. Remove the parent rule first.",
+    "description": "API error (409) when unlinking the only field of its object type linked to a template while another field's parent bounds rule compares against it."
+  },
+  {
     "id": "app.property_field.version_mismatch.app_error",
     "translation": "The property field and group versions are incompatible.",
     "description": "API error when a property field's schema version does not match its property group's version; developer-facing."
@@ -11489,6 +11775,16 @@
     "id": "app.property_sync.referenced_options.app_error",
     "translation": "Unable to determine which options of the synced attribute are in use.",
     "description": "Server error when the attribute sync cannot determine which options of a synced attribute users still hold, so unused options cannot be removed; admin/log audience."
+  },
+  {
+    "id": "app.property_value.bounds_check_failed.app_error",
+    "translation": "This value couldn't be checked against the field's rules.",
+    "description": "API error (409) when a bounds rule on a property value can't be checked because the data it depends on is missing or broken, such as a stored option that no longer exists; the write is refused instead of skipping the rule."
+  },
+  {
+    "id": "app.property_value.bounds_violated.app_error",
+    "translation": "This value isn't allowed for this field.",
+    "description": "API error (403) when a property value write breaks one of the field's bounds rules, such as lowering a raise-only value; the message never says what the limit is."
   },
   {
     "id": "app.property_value.change_policy.lower_only.app_error",
@@ -11566,6 +11862,11 @@
     "description": "API error returned when a search query over property values fails."
   },
   {
+    "id": "app.property_value.set_on_create.app_error",
+    "translation": "This value can only be set when the object is created.",
+    "description": "API error (403) when a user tries to set an attribute value whose field allows it to be set only when the object is created."
+  },
+  {
     "id": "app.property_value.template_no_values.app_error",
     "translation": "Template fields cannot have values.",
     "description": "API error when someone tries to store a value against a template property field; templates only define fields and hold no values."
@@ -11619,6 +11920,16 @@
     "id": "app.property_value.validate.app_error",
     "translation": "Property value failed validation.",
     "description": "Validation error when a value supplied for a custom property field doesn't satisfy the field's rules."
+  },
+  {
+    "id": "app.property_value.write_conflict.app_error",
+    "translation": "This value was changed while your change was being saved. Reload it and try again.",
+    "description": "API error (409) when a property value changed between the moment its rules were checked and the moment the write was saved, so the write was refused instead of overwriting the other change."
+  },
+  {
+    "id": "app.property_value.write_once.app_error",
+    "translation": "This value has already been set and can't be changed.",
+    "description": "API error (403) when a user tries to change or clear an attribute value whose field allows it to be set only once, and it has already been set."
   },
   {
     "id": "app.reaction.delete_all_with_emoji_name.get_reactions.app_error",
@@ -14483,13 +14794,225 @@
   },
   {
     "id": "health.reason.rule_panicked",
-    "translation": "The rule failed unexpectedly and could not be evaluated.",
+    "translation": "The check failed unexpectedly and couldn't finish.",
     "description": "Health dashboard reason shown when a health check crashed while running, so its status is unknown."
   },
   {
     "id": "health.reason.stats_unavailable",
     "translation": "Usage statistics unavailable.",
     "description": "Health dashboard reason shown when a health check could not run because the usage statistics it inspects (for example user or post counts) were not collected, so the check's status is unknown."
+  },
+  {
+    "id": "health.report.area.auth",
+    "translation": "Authentication",
+    "description": "Label of the authentication area tag on a finding in the shareable health report (Site health export and mmctl health check output); matches the area names on the System Console Site health page."
+  },
+  {
+    "id": "health.report.area.cluster",
+    "translation": "High availability",
+    "description": "Label of the high availability cluster area tag on a finding in the shareable health report (Site health export and mmctl health check output); matches the area names on the System Console Site health page."
+  },
+  {
+    "id": "health.report.area.compliance",
+    "translation": "Compliance",
+    "description": "Label of the compliance area tag on a finding in the shareable health report (Site health export and mmctl health check output); matches the area names on the System Console Site health page."
+  },
+  {
+    "id": "health.report.area.database",
+    "translation": "Database",
+    "description": "Label of the database area tag on a finding in the shareable health report (Site health export and mmctl health check output); matches the area names on the System Console Site health page."
+  },
+  {
+    "id": "health.report.area.jobs",
+    "translation": "Jobs",
+    "description": "Label of the background jobs area tag on a finding in the shareable health report (Site health export and mmctl health check output); matches the area names on the System Console Site health page."
+  },
+  {
+    "id": "health.report.area.license",
+    "translation": "Licensing",
+    "description": "Label of the licensing area tag on a finding in the shareable health report (Site health export and mmctl health check output); matches the area names on the System Console Site health page."
+  },
+  {
+    "id": "health.report.area.notifications",
+    "translation": "Notifications",
+    "description": "Label of the notifications area tag on a finding in the shareable health report (Site health export and mmctl health check output); matches the area names on the System Console Site health page."
+  },
+  {
+    "id": "health.report.area.platform",
+    "translation": "Platform",
+    "description": "Label of the platform (host and runtime) area tag on a finding in the shareable health report (Site health export and mmctl health check output); matches the area names on the System Console Site health page."
+  },
+  {
+    "id": "health.report.area.search",
+    "translation": "Search",
+    "description": "Label of the search area tag on a finding in the shareable health report (Site health export and mmctl health check output); matches the area names on the System Console Site health page."
+  },
+  {
+    "id": "health.report.area.version",
+    "translation": "Updates",
+    "description": "Label of the server version and updates area tag on a finding in the shareable health report (Site health export and mmctl health check output); matches the area names on the System Console Site health page."
+  },
+  {
+    "id": "health.report.finding.node_left",
+    "translation": "Server no longer present, last seen {{.LastSeen}}. The check no longer runs there, so this does not mean the problem was fixed.",
+    "description": "Status of a finding in the Resolved section of the shareable health report (Site health export and mmctl health check output), shown next to the finding's own message when no running Mattermost server reports the finding's hostname any more, for example after a server is renamed, a Docker container or Kubernetes pod is replaced, or a server is removed. {{.LastSeen}} is when that server last reported, as a date and time such as 2026-11-28 14:02 UTC."
+  },
+  {
+    "id": "health.report.finding.title_on_node",
+    "translation": "{{.Title}} on {{.Node}}",
+    "description": "Title of a finding that applies to one server node in the shareable health report (Site health export and mmctl health check output); {{.Title}} is the finding title and {{.Node}} the node's hostname."
+  },
+  {
+    "id": "health.report.header.collected_at",
+    "translation": "Data collected",
+    "description": "Header label in the shareable health report (Site health export and mmctl health check output) for a one-off evaluation such as a Support Packet; followed by the date and time the evaluated data was collected, which can be long before the report was made."
+  },
+  {
+    "id": "health.report.header.collected_unknown",
+    "translation": "Unknown",
+    "description": "Shown after 'Data collected' in the shareable health report (Site health export and mmctl health check output) when a one-off evaluation, such as of a Support Packet, does not record when its data was collected."
+  },
+  {
+    "id": "health.report.header.company",
+    "translation": "Licensed to",
+    "description": "Header label in the shareable health report (Site health export and mmctl health check output); followed by the name of the company the Mattermost license is issued to."
+  },
+  {
+    "id": "health.report.header.evaluated_at",
+    "translation": "Last checked",
+    "description": "Header label in the shareable health report (Site health export and mmctl health check output); followed by the date and time the health checks last ran."
+  },
+  {
+    "id": "health.report.header.generated_at",
+    "translation": "Generated",
+    "description": "Header label in the shareable health report (Site health export and mmctl health check output); followed by the date and time the report was generated."
+  },
+  {
+    "id": "health.report.header.license",
+    "translation": "License",
+    "description": "Header label in the shareable health report (Site health export and mmctl health check output); followed by the license tier, such as Enterprise."
+  },
+  {
+    "id": "health.report.header.not_evaluated",
+    "translation": "Not checked yet",
+    "description": "Shown after 'Last checked' in the shareable health report (Site health export and mmctl health check output) when the health checks have never run."
+  },
+  {
+    "id": "health.report.header.server_version",
+    "translation": "Server version",
+    "description": "Header label in the shareable health report (Site health export and mmctl health check output); followed by the Mattermost server version."
+  },
+  {
+    "id": "health.report.header.site_url",
+    "translation": "Site URL",
+    "description": "Header label in the shareable health report (Site health export and mmctl health check output); followed by the server's Site URL."
+  },
+  {
+    "id": "health.report.header.stale",
+    "translation": "Checks appear to have stopped running.",
+    "description": "Warning in the header of the shareable health report (Site health export and mmctl health check output) when the health checks last ran more than two hours ago."
+  },
+  {
+    "id": "health.report.label.console",
+    "translation": "Open this setting in the System Console",
+    "description": "Link text in the shareable health report (Site health export and mmctl health check output) that opens the System Console page where the finding's setting is changed."
+  },
+  {
+    "id": "health.report.label.details",
+    "translation": "Details",
+    "description": "Label of the collapsible block listing a finding's raw details in the shareable health report (Site health export and mmctl health check output)."
+  },
+  {
+    "id": "health.report.label.documentation",
+    "translation": "Read the documentation",
+    "description": "Link text to a finding's documentation in the shareable health report (Site health export and mmctl health check output)."
+  },
+  {
+    "id": "health.report.label.remediation",
+    "translation": "How to fix it",
+    "description": "Label before a finding's remediation steps in the shareable health report (Site health export and mmctl health check output)."
+  },
+  {
+    "id": "health.report.label.summary",
+    "translation": "Summary",
+    "description": "Heading of the summary section of the shareable health report (Site health export and mmctl health check output), which counts the findings."
+  },
+  {
+    "id": "health.report.section.muted",
+    "translation": "Muted",
+    "description": "Heading of the section of the shareable health report (Site health export and mmctl health check output) listing findings an admin muted."
+  },
+  {
+    "id": "health.report.section.resolved",
+    "translation": "Resolved",
+    "description": "Heading of the section of the shareable health report (Site health export and mmctl health check output) listing findings that are no longer firing."
+  },
+  {
+    "id": "health.report.section.unknown",
+    "translation": "Couldn't run",
+    "description": "Heading of the section of the shareable health report (Site health export and mmctl health check output) listing checks that could not run, each with the reason; same wording as the Couldn't run tab on the System Console Site health page."
+  },
+  {
+    "id": "health.report.severity.critical",
+    "translation": "Critical",
+    "description": "Severity label and section heading in the shareable health report (Site health export and mmctl health check output)."
+  },
+  {
+    "id": "health.report.severity.info",
+    "translation": "Info",
+    "description": "Severity label and section heading in the shareable health report (Site health export and mmctl health check output); short for informational."
+  },
+  {
+    "id": "health.report.severity.warning",
+    "translation": "Warning",
+    "description": "Severity label and section heading in the shareable health report (Site health export and mmctl health check output)."
+  },
+  {
+    "id": "health.report.summary.critical",
+    "translation": {
+      "one": "{{.Count}} critical",
+      "other": "{{.Count}} critical"
+    },
+    "description": "Part of the comma-separated finding counts in the summary of the shareable health report (Site health export and mmctl health check output); {{.Count}} is the number of critical findings."
+  },
+  {
+    "id": "health.report.summary.info",
+    "translation": {
+      "one": "{{.Count}} info",
+      "other": "{{.Count}} info"
+    },
+    "description": "Part of the comma-separated finding counts in the summary of the shareable health report (Site health export and mmctl health check output); {{.Count}} is the number of informational findings."
+  },
+  {
+    "id": "health.report.summary.none",
+    "translation": "No open findings.",
+    "description": "Summary of the shareable health report (Site health export and mmctl health check output) when the critical, warning, info and could-not-evaluate sections are all empty. Muted and resolved findings can still be listed below it."
+  },
+  {
+    "id": "health.report.summary.not_evaluated",
+    "translation": "No health check has run yet.",
+    "description": "Summary of the shareable health report (Site health export and mmctl health check output) when the health checks have never completed and there are no findings."
+  },
+  {
+    "id": "health.report.summary.unknown",
+    "translation": {
+      "one": "{{.Count}} couldn't run",
+      "other": "{{.Count}} couldn't run"
+    },
+    "description": "Part of the comma-separated finding counts in the summary of the shareable health report (Site health export and mmctl health check output); {{.Count}} is the number of checks that could not run."
+  },
+  {
+    "id": "health.report.summary.warning",
+    "translation": {
+      "one": "{{.Count}} warning",
+      "other": "{{.Count}} warnings"
+    },
+    "description": "Part of the comma-separated finding counts in the summary of the shareable health report (Site health export and mmctl health check output); {{.Count}} is the number of warning findings."
+  },
+  {
+    "id": "health.report.title",
+    "translation": "Health report",
+    "description": "Title of the shareable health report (Site health export and mmctl health check output)."
   },
   {
     "id": "health.rule.audit_log_off.message",
@@ -14580,6 +15103,36 @@
     "id": "health.rule.cluster_lru_cache.title",
     "translation": "At scale, consider the Redis cache backend",
     "description": "Health dashboard finding title suggesting the Redis cache for a large high availability cluster; 'Redis' is a product name and should not be translated."
+  },
+  {
+    "id": "health.rule.cluster_not_enabled.message",
+    "translation": "With {{.users}} registered users, this server runs on a single node without high availability. Mattermost's reference architectures recommend high availability above 200 users, so plan for it before a node failure or upgrade takes the workspace offline.",
+    "description": "Health dashboard finding detail when a server with 200 to 1,999 registered users does not have high availability enabled; {{.users}} is the registered user count."
+  },
+  {
+    "id": "health.rule.cluster_not_enabled.remediation",
+    "translation": "Run at least two app nodes behind a load balancer, with a shared database and shared file storage, then enable ClusterSettings.Enable with the same ClusterName on every node.",
+    "description": "Health dashboard fix-it step when a server with 200 to 1,999 registered users does not have high availability enabled; 'ClusterSettings.Enable' and 'ClusterName' are config setting names and should not be translated."
+  },
+  {
+    "id": "health.rule.cluster_not_enabled.title",
+    "translation": "Consider setting up high availability",
+    "description": "Health dashboard finding title when a server with 200 to 1,999 registered users does not have high availability enabled."
+  },
+  {
+    "id": "health.rule.cluster_not_enabled_at_scale.message",
+    "translation": "With {{.users}} registered users, this server runs on a single node without high availability. Any node failure, restart or upgrade takes the whole workspace offline. Mattermost's reference architectures require high availability at this scale.",
+    "description": "Health dashboard finding detail when a server with 2,000 or more registered users does not have high availability enabled; {{.users}} is the registered user count."
+  },
+  {
+    "id": "health.rule.cluster_not_enabled_at_scale.remediation",
+    "translation": "Run at least two app nodes behind a load balancer, with a shared database and shared file storage, then enable ClusterSettings.Enable with the same ClusterName on every node.",
+    "description": "Health dashboard fix-it step when a server with 2,000 or more registered users does not have high availability enabled; 'ClusterSettings.Enable' and 'ClusterName' are config setting names and should not be translated."
+  },
+  {
+    "id": "health.rule.cluster_not_enabled_at_scale.title",
+    "translation": "High availability is not enabled at this scale",
+    "description": "Health dashboard finding title when a server with 2,000 or more registered users does not have high availability enabled."
   },
   {
     "id": "health.rule.cluster_single_node.message",
@@ -14733,8 +15286,8 @@
   },
   {
     "id": "health.rule.db_postgres_unsupported.message",
-    "translation": "PostgreSQL {{.version}} is below the minimum supported version. Mattermost requires PostgreSQL {{.minimum}} or later.",
-    "description": "Health dashboard finding detail when the database runs an unsupported PostgreSQL version; {{.version}} is the reported server version and {{.minimum}} is the minimum major version. 'PostgreSQL' is a product name and should not be translated."
+    "translation": "PostgreSQL {{.version}} is below the minimum supported version, {{.minimum}}. Mattermost still starts on it, but unsupported versions may lead to unexpected behavior. Upgrade to PostgreSQL {{.minimum}} or later.",
+    "description": "Health dashboard finding detail when the database runs an unsupported PostgreSQL version. Mattermost keeps running on it, so the text explains the risk rather than saying the version is required; {{.version}} is the reported server version and {{.minimum}} is the minimum major version. 'PostgreSQL' is a product name and should not be translated."
   },
   {
     "id": "health.rule.db_postgres_unsupported.remediation",
@@ -14820,6 +15373,21 @@
     "id": "health.rule.db_trace_on.title",
     "translation": "SqlSettings.Trace is enabled",
     "description": "Health dashboard finding title when SQL statement tracing is enabled. 'SqlSettings.Trace' is a setting name and should not be translated."
+  },
+  {
+    "id": "health.rule.developer_mode_on.message",
+    "translation": "ServiceSettings.EnableDeveloper is true, so detailed error information is shown to users and clients. This setting is intended for development only.",
+    "description": "Health dashboard finding detail when developer mode is on; 'ServiceSettings.EnableDeveloper' is a config setting path and should not be translated."
+  },
+  {
+    "id": "health.rule.developer_mode_on.remediation",
+    "translation": "Set ServiceSettings.EnableDeveloper to false.",
+    "description": "Health dashboard fix-it step when developer mode is on; 'ServiceSettings.EnableDeveloper' is a config setting path and 'false' is a setting value; do not translate them."
+  },
+  {
+    "id": "health.rule.developer_mode_on.title",
+    "translation": "ServiceSettings.EnableDeveloper is enabled",
+    "description": "Health dashboard finding title when developer mode is on; 'ServiceSettings.EnableDeveloper' is a config setting path and should not be translated."
   },
   {
     "id": "health.rule.env_unsupported_os.message",
@@ -15107,6 +15675,11 @@
     "description": "Health dashboard finding detail for a background job that is still marked in progress but has stopped reporting activity; {{.job_type}} is the job type identifier (such as ldap_sync) and {{.job_id}} is the job's ID, neither should be translated; {{.hours}} is a whole number of hours."
   },
   {
+    "id": "health.rule.job_stuck.message.days",
+    "translation": "The {{.job_type}} job {{.job_id}} is in progress but has recorded no activity for {{.days}} days. This usually means the worker died mid-run or the scheduler is wedged.",
+    "description": "Health dashboard finding detail for a background job that is still marked in progress but has stopped reporting activity for two days or more; {{.job_type}} is the job type identifier (such as ldap_sync) and {{.job_id}} is the job's ID, neither should be translated; {{.days}} is a whole number of days, at least 2."
+  },
+  {
     "id": "health.rule.job_stuck.remediation",
     "translation": "Cancel the stuck job from its System Console page, with mmctl job cancel, or through the API. Check the server logs around the job's last activity, then run it again.",
     "description": "Health dashboard fix-it step for a background job stuck in progress; 'mmctl job cancel' is a command and should not be translated."
@@ -15347,6 +15920,21 @@
     "description": "Health dashboard finding title when the server does not write a log file."
   },
   {
+    "id": "health.rule.log_webhook_payloads.message",
+    "translation": "LogSettings.EnableWebhookDebugging is true, so failed incoming webhook requests are logged with their payload, which can contain message text.",
+    "description": "Health dashboard finding detail when webhook debugging logs incoming webhook payloads; 'LogSettings.EnableWebhookDebugging' is a config setting path and should not be translated."
+  },
+  {
+    "id": "health.rule.log_webhook_payloads.remediation",
+    "translation": "Set LogSettings.EnableWebhookDebugging to false unless you are troubleshooting a webhook.",
+    "description": "Health dashboard fix-it step for webhook payload logging; 'LogSettings.EnableWebhookDebugging' is a config setting path and 'false' is a setting value; do not translate them."
+  },
+  {
+    "id": "health.rule.log_webhook_payloads.title",
+    "translation": "Webhook payloads are logged",
+    "description": "Health dashboard finding title when failed incoming webhook requests are logged with their payload, which can include message content."
+  },
+  {
     "id": "health.rule.max_notifications_per_channel.message",
     "translation": "TeamSettings.MaxNotificationsPerChannel is {{.limit}}, so @channel, @all and @here still work in channels with thousands of members. A single channel-wide mention there fans out thousands of notifications at once, which causes latency spikes.",
     "description": "Health dashboard finding detail when the per-channel notification limit is above 5000; {{.limit}} is the configured limit, 'TeamSettings.MaxNotificationsPerChannel' is the config setting path and '@channel', '@all' and '@here' are Mattermost mentions, none should be translated."
@@ -15363,18 +15951,18 @@
   },
   {
     "id": "health.rule.metrics_off.message",
-    "translation": "MetricsSettings.Enable is false. Metrics are optional, and many deployments do not run Prometheus. If you want runtime visibility into database connections, HTTP latency and goroutine counts, enabling metrics provides it.",
-    "description": "Health dashboard finding detail when Prometheus metrics are turned off, which is a valid choice; 'MetricsSettings.Enable' is a config setting path and 'Prometheus' is a product name; do not translate them."
+    "translation": "Mattermost isn't recording performance metrics, such as database connections, request latency and server load. Without them, there's no history to look back on when users report slowness, and nothing to share with Mattermost Support.",
+    "description": "Health dashboard finding detail when performance monitoring (MetricsSettings.Enable) is turned off, so no performance history is available for troubleshooting or for Mattermost Support; 'Mattermost Support' is a team name."
   },
   {
     "id": "health.rule.metrics_off.remediation",
-    "translation": "If you use Prometheus, set MetricsSettings.Enable to true and scrape the metrics listener (port 8067 by default).",
-    "description": "Health dashboard fix-it step for disabled Prometheus metrics; 'MetricsSettings.Enable' is a config setting path and 'scrape' is the Prometheus term for collecting metrics."
+    "translation": "Turn on Performance Monitoring in the System Console, and check that the Metrics plugin is enabled under Plugins > Plugin Management. The plugin keeps 15 days of metrics on the server, with no Prometheus needed. If you run Prometheus, point it at the metrics listener (port 8067 by default).",
+    "description": "Health dashboard fix-it step for disabled performance monitoring; 'Performance Monitoring' is the System Console setting name, 'Metrics plugin' is a Mattermost plugin and 'Prometheus' is a product name; do not translate them."
   },
   {
     "id": "health.rule.metrics_off.title",
-    "translation": "Prometheus metrics disabled (optional)",
-    "description": "Health dashboard finding title when Prometheus performance metrics are turned off; the finding is informational because metrics are optional."
+    "translation": "Performance monitoring is turned off",
+    "description": "Health dashboard finding title when performance monitoring (MetricsSettings.Enable) is turned off, so Mattermost records no performance metrics."
   },
   {
     "id": "health.rule.node_container_memory_pressure.message",
@@ -15530,6 +16118,26 @@
     "id": "health.rule.oauth_probe_failed.title",
     "translation": "OAuth/OIDC provider connectivity probe failed",
     "description": "Health dashboard finding title when an enabled OAuth or OpenID Connect provider connectivity probe fails."
+  },
+  {
+    "id": "health.rule.open_signup_unverified.message",
+    "translation": "Open server and email signup are enabled while email verification is off, so anyone who can reach this server can create an account with a made-up email address and join open teams. If open signup is intended, mute this finding.",
+    "description": "Health dashboard finding detail when anyone can create an account with an email address they don't have to verify."
+  },
+  {
+    "id": "health.rule.open_signup_unverified.message.restricted",
+    "translation": "Open server and email signup are enabled while email verification is off. TeamSettings.RestrictCreationToDomains limits signup to some domains, but Mattermost only checks that the address ends in an allowed domain, not that the person owns it. Anyone who can reach this server can sign up under an allowed domain and appear to be a colleague. If open signup is intended, mute this finding.",
+    "description": "Health dashboard finding detail when anyone can create an account with an unverified email address and the signup domain restriction can therefore be bypassed. 'TeamSettings.RestrictCreationToDomains' is a config setting path and should not be translated."
+  },
+  {
+    "id": "health.rule.open_signup_unverified.remediation",
+    "translation": "Set EmailSettings.RequireEmailVerification to true. Confirm that SMTP works first: existing users who never verified their email address must verify it at their next login. If you don't want open signup, set TeamSettings.EnableOpenServer to false; users can still join through team invite links, so email verification is still recommended. To limit signup to your organization, set TeamSettings.RestrictCreationToDomains together with email verification; without verification it can be bypassed.",
+    "description": "Health dashboard fix-it step when anyone can create an account with an unverified email address. 'EmailSettings.RequireEmailVerification', 'TeamSettings.EnableOpenServer', 'TeamSettings.RestrictCreationToDomains' and 'SMTP' are config or product names, and 'true' and 'false' are setting values; do not translate them."
+  },
+  {
+    "id": "health.rule.open_signup_unverified.title",
+    "translation": "Anyone can sign up with an unverified email address",
+    "description": "Health dashboard finding title when open server and email signup are enabled while email verification is off."
   },
   {
     "id": "health.rule.plugin_health_off.message",
@@ -15933,18 +16541,38 @@
   },
   {
     "id": "health.rule.site_url_http.message",
-    "translation": "SiteURL is {{.url}}. Session cookies and auth tokens travel over the network unencrypted.",
-    "description": "Health dashboard finding detail when the Site URL uses http://; {{.url}} is the configured Site URL."
+    "translation": "Site URL is {{.url}}. Session cookies and auth tokens travel over the network unencrypted.",
+    "description": "Health dashboard finding detail when the Site URL uses http://; Site URL is the name of the setting in the System Console, and {{.url}} is the configured Site URL."
   },
   {
     "id": "health.rule.site_url_http.remediation",
-    "translation": "Serve Mattermost over HTTPS and update SiteURL to the https:// address.",
-    "description": "Health dashboard fix-it step for a Site URL that uses http://; 'SiteURL' is a config setting name and should not be translated."
+    "translation": "Serve Mattermost over HTTPS and update Site URL to the https:// address.",
+    "description": "Health dashboard fix-it step for a Site URL that uses http://; Site URL is the name of the setting in the System Console; keep https:// as is."
   },
   {
     "id": "health.rule.site_url_http.title",
-    "translation": "SiteURL uses http:// (not https://)",
-    "description": "Health dashboard finding title when the Site URL starts with http:// instead of https://; 'SiteURL' is a config setting name and should not be translated."
+    "translation": "Site URL uses HTTP, not HTTPS",
+    "description": "Health dashboard finding title when the Site URL starts with http:// instead of https://; Site URL is the name of the setting in the System Console, and HTTP and HTTPS are protocol names."
+  },
+  {
+    "id": "health.rule.smtp_not_configured.message",
+    "translation": "Email isn't configured, so emails such as password resets and notifications won't be delivered.",
+    "description": "Health dashboard finding detail when email features are on but the SMTP server was never set up (it is empty, or still the default localhost:10025 and nothing answered there)."
+  },
+  {
+    "id": "health.rule.smtp_not_configured.message.partial",
+    "translation": "No mail server answers at the default SMTP address localhost:10025 on {{.nodes}}, so emails those nodes send, such as password resets and notifications, won't be delivered. The other nodes reach a mail server there. Error: {{.error}}",
+    "description": "Health dashboard finding detail when the SMTP server is still the default localhost:10025 and the connection test fails on some cluster nodes but not others; localhost:10025 should not be translated, {{.nodes}} is a comma-separated list of node hostnames and {{.error}} is the error the failing nodes reported."
+  },
+  {
+    "id": "health.rule.smtp_not_configured.remediation",
+    "translation": "Configure an SMTP server in the System Console. If this server should not send email, turn off email notifications, email invitations and email verification, then mute this finding. Keep sign-in with email or username on: without them, users who don't sign in through SSO can't sign in.",
+    "description": "Health dashboard fix-it step when the SMTP server was never set up; SSO stands for single sign-on."
+  },
+  {
+    "id": "health.rule.smtp_not_configured.title",
+    "translation": "SMTP server is not configured",
+    "description": "Health dashboard finding title when email features are on but no SMTP server was ever set up."
   },
   {
     "id": "health.rule.smtp_unreachable.message",
@@ -15967,9 +16595,44 @@
     "description": "Health dashboard finding title when the server could not connect to its SMTP server while email notifications are enabled."
   },
   {
+    "id": "health.rule.testing_mode_on.message",
+    "translation": "ServiceSettings.EnableTesting is true, so testing mode exposes test commands and endpoints that are intended for development only.",
+    "description": "Health dashboard finding detail when testing mode is on; 'ServiceSettings.EnableTesting' is a config setting path and should not be translated."
+  },
+  {
+    "id": "health.rule.testing_mode_on.remediation",
+    "translation": "Set ServiceSettings.EnableTesting to false, then restart the server. Some test endpoints are only removed on restart.",
+    "description": "Health dashboard fix-it step when testing mode is on; 'ServiceSettings.EnableTesting' is a config setting path and 'false' is a setting value; do not translate them."
+  },
+  {
+    "id": "health.rule.testing_mode_on.title",
+    "translation": "ServiceSettings.EnableTesting is enabled",
+    "description": "Health dashboard finding title when testing mode is on; 'ServiceSettings.EnableTesting' is a config setting path and should not be translated."
+  },
+  {
+    "id": "health.rule.tls_verify_outgoing_off.message",
+    "translation": "ServiceSettings.EnableInsecureOutgoingConnections is true, so the server does not verify TLS certificates on outgoing HTTPS connections such as outgoing webhooks, slash commands, OAuth token exchanges, link previews and plugin downloads. Anyone on the network path can read or change that traffic, including OAuth tokens.",
+    "description": "Health dashboard finding detail when the server skips TLS certificate verification on outgoing connections; 'ServiceSettings.EnableInsecureOutgoingConnections' is a config setting path and 'true' is a setting value; do not translate them."
+  },
+  {
+    "id": "health.rule.tls_verify_outgoing_off.remediation",
+    "translation": "Add the internal CA certificate to the system trust store on every Mattermost server, then set ServiceSettings.EnableInsecureOutgoingConnections to false.",
+    "description": "Health dashboard fix-it step when the server skips TLS certificate verification on outgoing connections; 'ServiceSettings.EnableInsecureOutgoingConnections' is a config setting path and 'false' is a setting value; do not translate them."
+  },
+  {
+    "id": "health.rule.tls_verify_outgoing_off.title",
+    "translation": "TLS certificate verification is off for outgoing connections",
+    "description": "Health dashboard finding title when the server skips TLS certificate verification on outgoing HTTPS connections."
+  },
+  {
     "id": "health.rule.version.unknown.latest",
     "translation": "Latest release unknown: it could not be fetched, or the packet does not record it.",
     "description": "Health dashboard reason shown when a version check could not run because the latest Mattermost release could not be fetched from GitHub or is not recorded in the Support Packet being evaluated, so the check's status is unknown."
+  },
+  {
+    "id": "health.rule.version.unknown.latest_disabled",
+    "translation": "Latest release not checked: Check for Security and Release Updates is off, so the server does not fetch it.",
+    "description": "Health dashboard reason shown when a version check could not run because the administrator turned off the 'Check for Security and Release Updates' setting, which also stops the server fetching the latest Mattermost release, so the check's status is unknown. 'Check for Security and Release Updates' is the name of a System Console setting under Site Configuration > Notices."
   },
   {
     "id": "health.rule.version.unknown.line",
@@ -16275,6 +16938,31 @@
     "id": "model.access_policy.is_valid.actions.app_error",
     "translation": "Action(s) is not valid.",
     "description": "Validation error for an access control policy rule whose action list is invalid; 'action' is what the rule allows (e.g. join, view)."
+  },
+  {
+    "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
+    "translation": "Channel access actions on a permission policy can only apply to the System User, System Guest or System Admin role.",
+    "description": "Validation error when saving a system permission policy whose rules use the Channel Read Access, Channel Write Access or Manage Channel action, but whose role is a custom role. Such a policy would never apply, because channel access is evaluated against the user's built-in system role."
+  },
+  {
+    "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
+    "translation": "A channel access rule on a permission policy can't specify its own role. The policy's role applies.",
+    "description": "Validation error when saving a system permission policy with a Channel Read Access, Channel Write Access or Manage Channel rule that sets its own role, as channel policy rules do. The role of a permission policy is set on the policy, not on each rule."
+  },
+  {
+    "id": "model.access_policy.is_valid.actions.channel_management_access_type.app_error",
+    "translation": "The Manage Channel action is only allowed on permission and channel policies.",
+    "description": "Validation error when saving an access policy that uses the Manage Channel action on a policy type other than a permission policy or a channel policy. 'Manage Channel' is the name of the action in the System Console."
+  },
+  {
+    "id": "model.access_policy.is_valid.actions.channel_read_access_type.app_error",
+    "translation": "The Channel Read Access action is only allowed on permission and channel policies.",
+    "description": "Validation error when saving an access policy that uses the Channel Read Access action on a policy type other than a permission policy or a channel policy. 'Channel Read Access' is the name of the action in the System Console."
+  },
+  {
+    "id": "model.access_policy.is_valid.actions.channel_write_access_type.app_error",
+    "translation": "The Channel Write Access action is only allowed on permission and channel policies.",
+    "description": "Validation error when saving an access policy that uses the Channel Write Access action on a policy type other than a permission policy or a channel policy. 'Channel Write Access' is the name of the action in the System Console."
   },
   {
     "id": "model.access_policy.is_valid.actions.membership_combined.app_error",
@@ -17620,6 +18308,11 @@
     "id": "model.config.is_valid.max_channels.app_error",
     "translation": "Invalid maximum channels per team for team settings. Must be 0 (unlimited) or a positive number.",
     "description": "Config validation error shown to system admins for the maximum channels per team setting; must be 0, meaning no limit, or a positive number."
+  },
+  {
+    "id": "model.config.is_valid.max_email_invitations_per_user_per_hour.app_error",
+    "translation": "Invalid maximum email invitations per user per hour. Must be between 1 and {{.Max}}.",
+    "description": "Config validation error shown to system admins when the limit on how many invitation emails one user can send per hour is out of range; {{.Max}} is the largest allowed value."
   },
   {
     "id": "model.config.is_valid.max_file_size.app_error",
