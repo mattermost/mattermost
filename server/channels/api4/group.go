@@ -1049,7 +1049,7 @@ func getGroupsByChannelCommon(c *Context, r *http.Request) ([]byte, *model.AppEr
 		opts.PageOpts = &model.PageOpts{Page: c.Params.Page, PerPage: c.Params.PerPage}
 	}
 
-	groups, totalCount, appErr := c.App.GetGroupsByChannel(c.Params.ChannelId, opts)
+	groups, totalCount, appErr := c.App.GetGroupsByChannel(c.AppContext, c.Params.ChannelId, opts)
 	if appErr != nil {
 		return nil, appErr
 	}

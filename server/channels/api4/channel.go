@@ -488,10 +488,10 @@ func updateChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// requireLinkedGroupsToConstrain refuses to make a channel group constrained
-// while no groups are linked to it, since doing so would remove every member.
+// requireLinkedGroupsToConstrain reads from the master so that groups linked just before the
+// request, as the System Console does when it saves, are counted.
 func requireLinkedGroupsToConstrain(c *Context, channelID, where string) *model.AppError {
-	_, groupCount, appErr := c.App.GetGroupsByChannel(channelID, model.GroupSearchOpts{})
+	_, groupCount, appErr := c.App.GetGroupsByChannel(c.AppContext.With(app.RequestContextWithMaster), channelID, model.GroupSearchOpts{})
 	if appErr != nil {
 		return appErr
 	}

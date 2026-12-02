@@ -6587,11 +6587,11 @@ func (s *RetryLayerGroupStore) CountChannelMembersMinusGroupMembers(channelID st
 
 }
 
-func (s *RetryLayerGroupStore) CountGroupsByChannel(channelID string, opts model.GroupSearchOpts) (int64, error) {
+func (s *RetryLayerGroupStore) CountGroupsByChannel(rctx request.CTX, channelID string, opts model.GroupSearchOpts) (int64, error) {
 
 	tries := 0
 	for {
-		result, err := s.GroupStore.CountGroupsByChannel(channelID, opts)
+		result, err := s.GroupStore.CountGroupsByChannel(rctx, channelID, opts)
 		if err == nil {
 			return result, nil
 		}
