@@ -294,16 +294,32 @@ func TestBoundsHookFlag(t *testing.T) {
 		requireAppError(t, err, disabledErrID)
 	})
 
-	t.Run("set_on_create is refused whatever the flag says", func(t *testing.T) {
-		for _, enabled := range []bool{false, true} {
-			boundsEnabled = enabled
-			_, createErr := th.service.CreatePropertyField(rctx, newField(model.PropertyFieldTypeText, func(f *model.PropertyField) {
-				f.ObjectType = model.PropertyFieldObjectTypeChannel
-				f.Mutability = model.PropertyFieldMutabilitySetOnCreate
-			}))
-			requireAppError(t, createErr, "app.property_field.set_on_create_unsupported.app_error")
+	t.Run("set_on_create is gated like write_once", func(t *testing.T) {
+		setOnCreate := func(f *model.PropertyField) {
+			f.ObjectType = model.PropertyFieldObjectTypeChannel
+			f.Mutability = model.PropertyFieldMutabilitySetOnCreate
 		}
-		boundsEnabled = false
+		_, createErr := th.service.CreatePropertyField(rctx, newField(model.PropertyFieldTypeText, setOnCreate))
+		requireAppError(t, createErr, disabledErrID)
+
+		locked := create(t, newField(model.PropertyFieldTypeText, setOnCreate))
+		assert.Equal(t, model.PropertyFieldMutabilitySetOnCreate, stored(t, locked.ID).Mutability)
+
+		// Off: a write_once field can't become set_on_create, but a set_on_create one can be unlocked.
+		once := create(t, newField(model.PropertyFieldTypeText, func(f *model.PropertyField) {
+			f.ObjectType = model.PropertyFieldObjectTypeChannel
+			f.Mutability = model.PropertyFieldMutabilityWriteOnce
+		}))
+		tighter := stored(t, once.ID)
+		tighter.Mutability = model.PropertyFieldMutabilitySetOnCreate
+		_, _, updateErr := th.service.UpdatePropertyField(rctx, group.ID, tighter)
+		requireAppError(t, updateErr, disabledErrID)
+
+		unlocked := stored(t, locked.ID)
+		unlocked.Mutability = model.PropertyFieldMutabilityMutable
+		_, _, updateErr = th.service.UpdatePropertyField(rctx, group.ID, unlocked)
+		require.NoError(t, updateErr)
+		assert.Empty(t, stored(t, locked.ID).Mutability)
 	})
 
 	t.Run("a v2 group's field passes the hook untouched", func(t *testing.T) {

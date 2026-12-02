@@ -9904,8 +9904,8 @@ func TestPatchPropertyFieldBoundsPermission(t *testing.T) {
 	})
 }
 
-// A v3 group other than access_control carries bounds too, so the flag gate and
-// the set_on_create refusal must reach it through the server's registered hooks.
+// A v3 group other than access_control carries bounds too, so the flag gate
+// must reach it through the server's registered hooks.
 func TestBoundsHookCoversEveryV3Group(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := SetupConfig(t, func(cfg *model.Config) {
@@ -9953,12 +9953,23 @@ func TestBoundsHookCoversEveryV3Group(t *testing.T) {
 		require.Equal(t, "app.property_field.bounds_disabled.app_error", appErr.Id)
 	})
 
-	t.Run("set_on_create is refused", func(t *testing.T) {
+	t.Run("with the flag off, set_on_create is refused", func(t *testing.T) {
 		field := newField("channel", model.PropertyFieldTypeText)
 		field.Mutability = model.PropertyFieldMutabilitySetOnCreate
 		_, appErr := th.App.CreatePropertyField(th.Context, field, false, "")
 		require.NotNil(t, appErr)
-		require.Equal(t, "app.property_field.set_on_create_unsupported.app_error", appErr.Id)
+		require.Equal(t, "app.property_field.bounds_disabled.app_error", appErr.Id)
+	})
+
+	t.Run("with the flag on, set_on_create is stored", func(t *testing.T) {
+		th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.PropertyFieldBounds = true })
+		defer th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.PropertyFieldBounds = false })
+
+		field := newField("channel", model.PropertyFieldTypeText)
+		field.Mutability = model.PropertyFieldMutabilitySetOnCreate
+		created, appErr := th.App.CreatePropertyField(th.Context, field, false, "")
+		require.Nil(t, appErr)
+		require.Equal(t, model.PropertyFieldMutabilitySetOnCreate, created.Mutability)
 	})
 
 	t.Run("with the flag on, a rule on create is stored", func(t *testing.T) {

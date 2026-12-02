@@ -15,7 +15,7 @@ import (
 
 // PropertyFieldBoundsProvider reports whether both the PropertyFieldBounds and
 // PropertyFieldPermissionsV3 flags are on, which lets a field gain a bounds rule
-// or a write_once lock. With permissions v3 off the REST API serves the group as
+// or a write_once or set_on_create lock. With permissions v3 off the REST API serves the group as
 // v2 and hides bounds, so a rule added then could not be seen or removed by an
 // admin. Backed by a closure over live config, like
 // RequiredAttributeEnforcementProvider.
@@ -64,14 +64,6 @@ func (h *BoundsHook) isGroupV3(groupID string) (bool, error) {
 	return group.IsPSAv3(), nil
 }
 
-// check runs the field-level checks. existing is nil for a new field.
-func (h *BoundsHook) check(rctx request.CTX, field, existing *model.PropertyField) error {
-	if err := refuseSetOnCreate(field); err != nil {
-		return err
-	}
-	return h.validateBoundsChange(rctx, field, existing)
-}
-
 func (h *BoundsHook) PreCreatePropertyField(rctx request.CTX, field *model.PropertyField) (*model.PropertyField, error) {
 	v3, err := h.isGroupV3(field.GroupID)
 	if err != nil {
@@ -80,7 +72,7 @@ func (h *BoundsHook) PreCreatePropertyField(rctx request.CTX, field *model.Prope
 	if !v3 {
 		return field, nil
 	}
-	if err := h.check(rctx, field, nil); err != nil {
+	if err := h.validateBoundsChange(rctx, field, nil); err != nil {
 		return nil, err
 	}
 	return field, nil
@@ -98,7 +90,7 @@ func (h *BoundsHook) PreUpdatePropertyField(rctx request.CTX, groupID string, fi
 	if err != nil {
 		return nil, err
 	}
-	if err := h.check(rctx, field, existing); err != nil {
+	if err := h.validateBoundsChange(rctx, field, existing); err != nil {
 		return nil, err
 	}
 	return field, nil
@@ -130,7 +122,7 @@ func (h *BoundsHook) PreUpdatePropertyFields(rctx request.CTX, groupID string, f
 	}
 
 	for _, field := range fields {
-		if err := h.check(rctx, field, existingByID[field.ID]); err != nil {
+		if err := h.validateBoundsChange(rctx, field, existingByID[field.ID]); err != nil {
 			return nil, fmt.Errorf("field %s: %w", field.ID, err)
 		}
 	}
@@ -143,18 +135,6 @@ func (h *BoundsHook) PreUpdatePropertyFields(rctx request.CTX, groupID string, f
 // quietly let rules in.
 func (h *BoundsHook) propertyFieldBoundsEnabled() bool {
 	return h.enabled != nil && h.enabled()
-}
-
-// refuseSetOnCreate refuses a field whose mutability is set_on_create, flag on or
-// off: that lock allows a write only from the request that creates the object, and
-// no write path checks that, so a field must not carry a lock that isn't enforced.
-// TODO: remove once writes enforce set_on_create.
-func refuseSetOnCreate(field *model.PropertyField) error {
-	if field.Mutability != model.PropertyFieldMutabilitySetOnCreate {
-		return nil
-	}
-	details := fmt.Sprintf("field %s: set_on_create mutability is not supported yet", field.ID)
-	return model.NewAppError("UpsertPropertyField", "app.property_field.set_on_create_unsupported.app_error", nil, details, http.StatusBadRequest)
 }
 
 // changePolicyWrites is what the change_policy translation in a field write's
@@ -210,7 +190,7 @@ func (c *changePolicyWrites) translated(fieldID string) bool {
 }
 
 // validateBoundsChange refuses a new bounds rule, or a mutability that newly
-// becomes write_once, judged against the stored settings (changePolicyBaseline
+// becomes write_once or set_on_create, judged against the stored settings (changePolicyBaseline
 // when the change_policy translation saw the field). Unless the
 // PropertyFieldBounds and PropertyFieldPermissionsV3 flags are both on it is
 // refused whatever the license, except what an old-format write's translation
@@ -250,12 +230,14 @@ func (h *BoundsHook) validateBoundsChange(rctx request.CTX, field, existing *mod
 			flagGated = desc
 		}
 	}
-	if field.Mutability == model.PropertyFieldMutabilityWriteOnce && prevMutability != field.Mutability {
+	locking := field.Mutability == model.PropertyFieldMutabilityWriteOnce || field.Mutability == model.PropertyFieldMutabilitySetOnCreate
+	if locking && prevMutability != field.Mutability {
 		desc := fmt.Sprintf("make the field %s", field.Mutability)
 		if adding == "" {
 			adding = desc
 		}
-		if flagGated == "" && !oldFormat {
+		// An old-format write's translation only ever adds write_once, so set_on_create is always gated.
+		if flagGated == "" && (!oldFormat || field.Mutability != model.PropertyFieldMutabilityWriteOnce) {
 			flagGated = desc
 		}
 	}
