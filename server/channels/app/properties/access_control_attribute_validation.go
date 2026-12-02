@@ -1198,13 +1198,29 @@ func (h *AccessControlAttributeValidationHook) validateValues(rctx request.CTX, 
 	if !h.isGroupManaged(groupID) {
 		return nil
 	}
-	callerID := h.propertyService.extractCallerID(rctx)
 
 	// Authorization precedes validation, and refusing here avoids the field
 	// round trip below.
 	if err := h.refuseDirectChannelValueWrite(rctx, values); err != nil {
 		return err
 	}
+
+	return h.validateValueContents(rctx, values)
+}
+
+// ValidateValueWrite runs the content checks of a value write without writing.
+// The direct-channel refusal is left to the write: it is what a caller
+// converting a group message has to change the channel for first.
+func (h *AccessControlAttributeValidationHook) ValidateValueWrite(rctx request.CTX, values []*model.PropertyValue) error {
+	if len(values) == 0 || !h.isGroupManaged(values[0].GroupID) {
+		return nil
+	}
+	return h.validateValueContents(rctx, values)
+}
+
+func (h *AccessControlAttributeValidationHook) validateValueContents(rctx request.CTX, values []*model.PropertyValue) error {
+	groupID := values[0].GroupID
+	callerID := h.propertyService.extractCallerID(rctx)
 
 	// Collect unique field IDs
 	fieldIDSet := make(map[string]struct{})
