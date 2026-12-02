@@ -3,8 +3,6 @@
 
 package model
 
-import "slices"
-
 // AccessControlSubjectScope* enumerates the supported scopes for ScopedRole.
 const (
 	AccessControlSubjectScopeSystem  = "system"
@@ -163,19 +161,6 @@ func (s *Subject) SetScopedRole(scope, role string) {
 		out = append(out, ScopedRole{Scope: scope, Role: role})
 	}
 	s.ScopedRoles = out
-}
-
-// WithResourceScope returns a copy of s with non-system ScopedRoles from scoped
-// merged in, keeping all caller identity and attribute fields from s intact.
-func (s Subject) WithResourceScope(scoped Subject) Subject {
-	merged := s
-	merged.ScopedRoles = slices.Clone(s.ScopedRoles)
-	for _, sr := range scoped.ScopedRoles {
-		if sr.Scope != "" && sr.Scope != AccessControlSubjectScopeSystem {
-			merged.SetScopedRole(sr.Scope, sr.Role)
-		}
-	}
-	return merged
 }
 
 type SubjectSearchOptions struct {
