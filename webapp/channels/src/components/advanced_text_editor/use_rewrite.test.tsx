@@ -779,5 +779,60 @@ describe('useRewrite', () => {
             expect(handleDraftChange).not.toHaveBeenCalled();
             expect(result.current.isProcessing).toBe(false);
         });
+
+        it('applies regenerated response when regenerateMessage restores originalMessage before rewrite completes', async () => {
+            let resolveSecond!: (v: string) => void;
+            (Client4.getAIRewrittenMessage as jest.Mock).
+                mockResolvedValueOnce('First rewrite').
+                mockReturnValueOnce(new Promise<string>((r) => {
+                    resolveSecond = r;
+                }));
+
+            let currentDraft: PostDraft = {...mockDraft, message: 'Original text'};
+            const handleDraftChange = jest.fn((next: PostDraft) => {
+                currentDraft = next;
+            });
+            const {result, rerender} = renderHookWithContext(
+                () => useRewrite(
+                    currentDraft,
+                    handleDraftChange,
+                    mockTextboxRef,
+                    mockFocusTextbox,
+                    mockSetServerError,
+                ),
+                getBaseState(),
+            );
+
+            await act(async () => {
+                result.current.rewriteMenuProps.onMenuAction(RewriteAction.IMPROVE_WRITING)();
+            });
+            rerender();
+
+            expect(currentDraft.message).toBe('First rewrite');
+
+            // Clicking Regenerate restores originalMessage and starts a new request in the same tick.
+            act(() => {
+                result.current.rewriteMenuProps.onRegenerateMessage();
+            });
+            rerender();
+
+            expect(currentDraft.message).toBe('Original text');
+            expect(Client4.getAIRewrittenMessage).toHaveBeenLastCalledWith(
+                'agent1',
+                'Original text',
+                RewriteAction.IMPROVE_WRITING,
+                undefined,
+                '',
+            );
+
+            await act(async () => {
+                resolveSecond('Second rewrite');
+            });
+
+            expect(handleDraftChange).toHaveBeenLastCalledWith(
+                expect.objectContaining({message: 'Second rewrite'}),
+                {instant: true},
+            );
+        });
     });
 });

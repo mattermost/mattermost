@@ -49,12 +49,13 @@ const useRewrite = (
     const latestMessageRef = useRef(draft.message);
     latestMessageRef.current = draft.message;
 
-    const handleRewrite = useCallback(async (action?: RewriteAction, prompt?: string) => {
+    const handleRewrite = useCallback(async (action?: RewriteAction, prompt?: string, messageOverride?: string) => {
         if (isProcessing) {
             return;
         }
 
-        const startedMessage = draft.message;
+        const startedMessage = messageOverride ?? draft.message;
+        latestMessageRef.current = startedMessage;
         setServerError(null);
         setIsProcessing(true);
         setOriginalMessage(startedMessage);
@@ -116,7 +117,7 @@ const useRewrite = (
             message: originalMessage,
         }, {instant: true});
         if (lastAction) {
-            handleRewrite(lastAction, lastAction === RewriteAction.CUSTOM ? lastPrompt : undefined);
+            handleRewrite(lastAction, lastAction === RewriteAction.CUSTOM ? lastPrompt : undefined, originalMessage);
         }
     }, [draft, handleDraftChange, handleRewrite, lastAction, lastPrompt, originalMessage]);
 

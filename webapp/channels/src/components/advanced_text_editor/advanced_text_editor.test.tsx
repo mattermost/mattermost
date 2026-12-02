@@ -714,13 +714,14 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             // Text width (310) + base horizontal padding (32) = 342 < roomBesideButtons (350),
             // whereas text width (310) + plus-overlay padding (46 + 16 = 62) = 372 >= 350.
             // Without invariant padding measurement, toggling --plus-overlay oscillates.
+            let mockedRangeWidth = 310;
             Range.prototype.getBoundingClientRect = () => ({
-                width: 310,
+                width: mockedRangeWidth,
                 height: 20,
                 top: 0,
                 left: 0,
                 bottom: 20,
-                right: 310,
+                right: mockedRangeWidth,
                 x: 0,
                 y: 0,
                 toJSON: () => ({}),
@@ -762,21 +763,24 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                                 },
                             },
                         },
+                        storage: {
+                            storage: {
+                                [StoragePrefixes.DRAFT + channelId]: {
+                                    value: TestHelper.getPostDraftMock({message: 'short line near threshold'}),
+                                },
+                            },
+                        },
                     }),
                 );
 
                 const editorRoot = result.container.querySelector('.AdvancedTextEditor') as HTMLElement;
-                const body = result.container.querySelector('.AdvancedTextEditor__body') as HTMLElement;
-                const actions = result.getByTestId('SendMessageButton').parentElement as HTMLElement;
+                const cell = result.container.querySelector('.AdvancedTextEditor__cell') as HTMLElement;
+                const sendButton = result.getByTestId('SendMessageButton');
+                const actions = Array.from(cell.children).find((el) => el.contains(sendButton)) as HTMLElement;
 
-                // body (500) - actions (104) - PLUS_ROW_CLEARANCE (46) = 350 roomBesideButtons
-                Object.defineProperty(body, 'offsetWidth', {configurable: true, value: 500});
+                // cell (500) - actions (104) - PLUS_ROW_CLEARANCE (46) = 350 roomBesideButtons
+                Object.defineProperty(cell, 'offsetWidth', {configurable: true, value: 500});
                 Object.defineProperty(actions, 'offsetWidth', {configurable: true, value: 104});
-
-                act(() => {
-                    const editor = (result.container.querySelector('.ProseMirror') as HTMLElement & {editor: Editor}).editor;
-                    editor.view.dispatch(editor.state.tr.insertText('short line near threshold'));
-                });
 
                 // Trigger ResizeObserver measurements multiple times to verify stability.
                 for (let i = 0; i < 3; i++) {
@@ -785,6 +789,13 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                     });
                     expect(editorRoot).toHaveClass('AdvancedTextEditor--plus-overlay');
                 }
+
+                // Confirm the 350px threshold is genuinely exercised: 330 + 32 = 362 >= 350 drops --plus-overlay.
+                mockedRangeWidth = 330;
+                act(() => {
+                    observers.forEach((cb) => cb());
+                });
+                expect(editorRoot).not.toHaveClass('AdvancedTextEditor--plus-overlay');
             } finally {
                 jest.restoreAllMocks();
                 Range.prototype.getBoundingClientRect = origGetBoundingClientRect;
