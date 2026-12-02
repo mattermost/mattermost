@@ -1044,6 +1044,12 @@ func (ps *PropertyService) updatePropertyFieldsIfUnchanged(rctx request.CTX, gro
 			return nil, nil, nil, err
 		}
 
+		// And a template gaining masking must not leave a required channel
+		// field linked to it unfillable by channel creators.
+		if err := ps.validateDependentRequiredFillable(field, existing, incoming); err != nil {
+			return nil, nil, nil, err
+		}
+
 		// Any change to Name or identity fields (TargetType/TargetID/ObjectType)
 		// can shift the uniqueness domain. The DB unique index catches same-level
 		// collisions, but cross-level hierarchy conflicts (system ↔ team ↔ channel)

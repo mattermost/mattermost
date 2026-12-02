@@ -11722,6 +11722,11 @@
     "description": "API error returned when a request tries to modify a property field that is marked protected (system-managed) and cannot be edited."
   },
   {
+    "id": "app.property_field.update.required_unfillable_dependents.app_error",
+    "translation": "Cannot update: the required channel attribute \"{{.DependentName}}\" links to this attribute, and channel creators couldn't set it under this masking. Make it optional first.",
+    "description": "API error, shown in the System Console when an admin adds or changes masking on a shared attribute template while a required channel attribute linked to it would then be impossible for channel creators to set. DependentName is the linked channel attribute's name."
+  },
+  {
     "id": "app.property_field.update.self_writable_holdings_dependents.app_error",
     "translation": "Cannot update: linked field {{.DependentID}} would supply its own holdings under this masking, but its value write level is '{{.ValueWrite}}'. Lower that field's value write level to admin or below first.",
     "description": "API error returned when an admin or integration adds masking to a shared property template while a field linked to it can be edited by regular members. DependentID is a field ID; ValueWrite is a permission level such as 'member' or 'everyone'."

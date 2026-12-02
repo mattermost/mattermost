@@ -218,6 +218,63 @@ func TestAccessControlAttributeValidationRequiredUnfillable(t *testing.T) {
 		}
 	})
 
+	// seedLinked stores an unmasked select template and an admin-level channel
+	// field linking to it, fillable by channel creators until the template is
+	// masked.
+	seedLinked := func(t *testing.T, attrs model.StringInterface) (*model.PropertyField, *model.PropertyField) {
+		t.Helper()
+		template := newField(model.PropertyFieldObjectTypeTemplate, level(model.PermissionLevelSysadmin), nil)
+		template.Type = model.PropertyFieldTypeSelect
+		template = seed(t, template)
+
+		linked := newField(model.PropertyFieldObjectTypeChannel, level(model.PermissionLevelAdmin), attrs)
+		linked.Type = model.PropertyFieldTypeSelect
+		linked.LinkedFieldID = &template.ID
+		linked.Permissions = model.PermissionsFromLegacy(linked, model.LegacyConversionOpts{ConvertAttrs: true, Template: template.Permissions})
+		linked, storeErr := th.dbStore.PropertyField().Create(linked)
+		require.NoError(t, storeErr)
+		return template, linked
+	}
+	masked := func(template *model.PropertyField) *model.PropertyField {
+		next := clone(template)
+		permissions := *template.Permissions
+		permissions.Masking = &model.Masking{}
+		next.Permissions = &permissions
+		return next
+	}
+
+	t.Run("masking a template a required channel field links to is refused", func(t *testing.T) {
+		template, _ := seedLinked(t, required())
+
+		_, _, updateErr := th.service.UpdatePropertyField(th.Context, group.ID, masked(template))
+		require.Error(t, updateErr)
+		var appErr *model.AppError
+		require.ErrorAs(t, updateErr, &appErr)
+		assert.Equal(t, "app.property_field.update.required_unfillable_dependents.app_error", appErr.Id)
+
+		stored, getErr := th.dbStore.PropertyField().Get(th.Context, group.ID, template.ID)
+		require.NoError(t, getErr)
+		assert.Nil(t, stored.Permissions.Masking)
+	})
+
+	t.Run("masking a template only optional channel fields link to is allowed", func(t *testing.T) {
+		template, _ := seedLinked(t, nil)
+
+		updated, _, updateErr := th.service.UpdatePropertyField(th.Context, group.ID, masked(template))
+		require.NoError(t, updateErr)
+		assert.NotNil(t, updated.Permissions.Masking)
+	})
+
+	t.Run("masking a template while enforcement is off is allowed", func(t *testing.T) {
+		template, _ := seedLinked(t, required())
+
+		enforced = false
+		defer func() { enforced = true }()
+
+		_, _, updateErr := th.service.UpdatePropertyField(th.Context, group.ID, masked(template))
+		require.NoError(t, updateErr)
+	})
+
 	t.Run("no rule while enforcement is off", func(t *testing.T) {
 		field, createErr := th.service.CreatePropertyField(th.Context, newField(model.PropertyFieldObjectTypeChannel, level(model.PermissionLevelAdmin), required()))
 		require.NoError(t, createErr)

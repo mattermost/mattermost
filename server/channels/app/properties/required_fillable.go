@@ -6,6 +6,7 @@ package properties
 import (
 	"fmt"
 	"net/http"
+	"reflect"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/request"
@@ -103,7 +104,12 @@ func (ps *PropertyService) isFillableByCreators(rctx request.CTX, field *model.P
 	if err != nil {
 		return false, fmt.Errorf("failed to resolve template %q for field %q: %w", templateID, field.ID, err)
 	}
+	return fillableUnderTemplateMasking(field, template), nil
+}
 
+// fillableUnderTemplateMasking judges a linked field with template's masking in
+// place of its own.
+func fillableUnderTemplateMasking(field, template *model.PropertyField) bool {
 	permissions := *model.ChannelFieldEffectivePermissions(field)
 	permissions.Masking = nil
 	if template.Permissions != nil {
@@ -111,5 +117,54 @@ func (ps *PropertyService) isFillableByCreators(rctx request.CTX, field *model.P
 	}
 	judged := *field
 	judged.Permissions = &permissions
-	return model.IsChannelFieldFillableByCreators(&judged), nil
+	return model.IsChannelFieldFillableByCreators(&judged)
+}
+
+// validateDependentRequiredFillable refuses a template update whose new
+// masking would leave a required channel field linked to it unfillable by
+// channel creators. A linked field takes its masking from the template, so
+// CheckRequiredChannelFieldFillable never sees this change on the field's own
+// save. A dependent that was already unfillable is grandfathered, as there.
+// incoming holds every field in the same UpdatePropertyFields call, keyed by
+// ID, so a dependent this call also updates is judged as the call leaves it.
+func (ps *PropertyService) validateDependentRequiredFillable(field, existing *model.PropertyField, incoming map[string]*model.PropertyField) error {
+	if !ps.requiredFillableEnforced() || field.Permissions == nil || field.Permissions.Masking == nil {
+		return nil
+	}
+	if existing.Permissions != nil && reflect.DeepEqual(existing.Permissions.Masking, field.Permissions.Masking) {
+		return nil
+	}
+
+	dependents, err := ps.fieldStore.GetLinkedFields([]string{field.ID}, nil)
+	if err != nil {
+		return fmt.Errorf("failed to get linked fields for required fillable check: %w", err)
+	}
+
+	for _, stored := range dependents {
+		dependent := stored
+		if inc, ok := incoming[stored.ID]; ok {
+			if inc.LinkedFieldID == nil || *inc.LinkedFieldID == "" {
+				continue
+			}
+			dependent = inc
+		}
+		if stored.ObjectType != model.PropertyFieldObjectTypeChannel || !isRequiredEnforcedOn(dependent) {
+			continue
+		}
+		if isRequiredEnforcedOn(stored) && !fillableUnderTemplateMasking(stored, existing) {
+			continue
+		}
+		if fillableUnderTemplateMasking(dependent, field) {
+			continue
+		}
+		return model.NewAppError(
+			"UpdatePropertyFields",
+			"app.property_field.update.required_unfillable_dependents.app_error",
+			map[string]any{"DependentName": stored.Name},
+			fmt.Sprintf("required channel field %q links to template %q and channel creators couldn't set it under this masking", stored.ID, field.ID),
+			http.StatusConflict,
+		)
+	}
+
+	return nil
 }

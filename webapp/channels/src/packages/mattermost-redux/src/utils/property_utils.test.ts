@@ -476,7 +476,8 @@ describe('channel field fillability', () => {
         });
 
         it('is not fillable when masked', () => {
-            const masked = withRestrictions({read: 'everyone', write: 'sysadmin'}, 'everyone', {mask_by_field_id: 'x'});
+            expect(isChannelFieldFillableByCreators(withRestrictions({read: 'everyone', write: 'admin'}))).toBe(true);
+            const masked = withRestrictions({read: 'everyone', write: 'admin'}, 'everyone', {mask_by_field_id: 'x'});
             expect(isChannelFieldFillableByCreators(masked)).toBe(false);
         });
     });
