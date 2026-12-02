@@ -245,10 +245,6 @@ const AccessDecisionContextKeyReason = "reason"
 // error AccessDecision, when available.
 const AccessDecisionContextKeyError = "error"
 
-// AccessDecisionContextKeyIsMember carries the RBAC channel-membership bool on
-// channel-scoped AccessDecisions.
-const AccessDecisionContextKeyIsMember = "is_member"
-
 // AccessDecisionReason enumerates the well-known reasons the PDP reports in
 // the decision context.
 type AccessDecisionReason string
