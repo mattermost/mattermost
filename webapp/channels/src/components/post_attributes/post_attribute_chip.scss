@@ -3,8 +3,9 @@
 
 // A text value's chip is capped so two chips and the `+N` badge fit on one
 // line in the thread sidebar; the label ellipsises and the hover card has the
-// rest.
-.PostAttributeChip--text {
+// rest. Two classes, so the cap outranks Compass's own `max-width: 100%`,
+// which a plugin bundling Compass may inject again after this sheet.
+.PostAttributeChip.PostAttributeChip--text {
     max-width: 160px;
 }
 
