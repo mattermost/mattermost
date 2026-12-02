@@ -133,7 +133,8 @@ func (a *App) createCommandPost(rctx request.CTX, post *model.Post, response *mo
 	}
 
 	if (response.ResponseType == "" || response.ResponseType == model.CommandResponseTypeEphemeral) && (response.Text != "" || response.Attachments != nil) {
-		a.SendEphemeralPost(rctx, post.UserId, post)
+		sent, _ := a.sendEphemeralPost(rctx, post.UserId, post, fromPlugin)
+		return sent, nil
 	}
 
 	return post, nil
@@ -758,8 +759,12 @@ func (a *App) handleCommandResponsePost(rctx request.CTX, command *model.Command
 		response.Attachments = a.ProcessMessageAttachments(rctx, response.Attachments)
 	}
 
-	if _, err := a.createCommandPost(rctx, post, response, response.SkipSlackParsing, fromPlugin); err != nil {
+	created, err := a.createCommandPost(rctx, post, response, response.SkipSlackParsing, fromPlugin)
+	if err != nil {
 		return post, err
+	}
+	if created != nil && created.Type == model.PostTypeEphemeral {
+		return created, nil
 	}
 
 	return post, nil
