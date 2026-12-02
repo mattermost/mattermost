@@ -420,6 +420,8 @@ export default function PostAttributesFieldPicker({fields, onSelect, id = 'postA
         items = renderFieldItems({fields, search, onSelect, ...ids});
     }
 
+    const opensUpward = Boolean(trigger || compact);
+
     const menu = (
         <Menu.Container
             menuButton={{...menuButton, disabled: Boolean(disabledReason)}}
@@ -430,8 +432,8 @@ export default function PostAttributesFieldPicker({fields, onSelect, id = 'postA
             // compact "Add" after the chips, open upward, as the value menus
             // do, so the menu doesn't cover the message box. The modal's
             // trigger keeps the default and opens downward.
-            anchorOrigin={trigger || compact ? UPWARD_ANCHOR : undefined}
-            transformOrigin={trigger || compact ? UPWARD_TRANSFORM : undefined}
+            anchorOrigin={opensUpward ? UPWARD_ANCHOR : undefined}
+            transformOrigin={opensUpward ? UPWARD_TRANSFORM : undefined}
             menu={{
                 id: `${id}Menu`,
                 className: 'PostAttributesFieldPicker__menu',
