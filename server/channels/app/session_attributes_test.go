@@ -816,6 +816,7 @@ func TestProcessSessionAttributesRequestAuditLogging(t *testing.T) {
 		model.SessionAttributesPropertyFieldVPNActive,
 		model.SessionAttributesPropertyFieldSSID,
 		model.SessionAttributesPropertyFieldHardwareID,
+		model.SessionAttributesPropertyFieldOSVersion,
 	)
 	capture := startPluginAuditCapture(t, th)
 
@@ -832,8 +833,17 @@ func TestProcessSessionAttributesRequestAuditLogging(t *testing.T) {
 
 		before := len(capture.recordsFor(model.AuditEventSessionAttributesChange))
 
-		// First request: server-derived attributes arrive.
+		// Request with only server-derived attributes (request-scoped, not cached): no audit record.
 		th.App.ProcessSessionAttributesRequest(rctx, newSessionAttributesRequest(t, testUserAgentDesktop, "192.0.2.10:1234"))
+		require.Len(t, capture.recordsFor(model.AuditEventSessionAttributesChange), before)
+
+		// First client attributes arrive: single "observed" batch.
+		firstReq := newSessionAttributesRequest(t, testUserAgentDesktop, "192.0.2.10:1234")
+		firstReq.Header.Set(model.SessionAttributeHeaderClientAttributes, encodeClientSessionAttributesHeader(t, map[string]any{
+			model.SessionAttributesPropertyFieldVPNActive:  "false",
+			model.SessionAttributesPropertyFieldHardwareID: "hw-1",
+		}))
+		th.App.ProcessSessionAttributesRequest(rctx, firstReq)
 
 		records := capture.recordsFor(model.AuditEventSessionAttributesChange)
 		require.Len(t, records, before+1)
@@ -853,12 +863,13 @@ func TestProcessSessionAttributesRequestAuditLogging(t *testing.T) {
 		event := rec[model.AuditKeyEvent].(map[string]any)
 		assert.Equal(t, model.PropertyFieldObjectTypeSession, event["object_type"])
 		assert.Empty(t, event["prior_state"])
-		resultState := event["resulting_state"].(map[string]any)
-		assert.Equal(t, "192.0.2.10", resultState[model.SessionAttributesPropertyFieldIPAddress])
-		assert.Equal(t, "Desktop App", resultState[model.SessionAttributesPropertyFieldUserAgentBrowserName])
+		assert.Equal(t, map[string]any{
+			model.SessionAttributesPropertyFieldVPNActive:  "false",
+			model.SessionAttributesPropertyFieldHardwareID: "hw-1",
+		}, event["resulting_state"])
 
 		// Identical request within half-TTL: no audit record.
-		th.App.ProcessSessionAttributesRequest(rctx, newSessionAttributesRequest(t, testUserAgentDesktop, "192.0.2.10:1234"))
+		th.App.ProcessSessionAttributesRequest(rctx, firstReq)
 		require.Len(t, capture.recordsFor(model.AuditEventSessionAttributesChange), before+1)
 
 		// Identical request past half-TTL (TTL refresh write): still no audit record.
@@ -869,15 +880,17 @@ func TestProcessSessionAttributesRequestAuditLogging(t *testing.T) {
 		pastHalfTTL := model.GetMillis() - int64(model.SessionAttributeDefaultTTLIdentity)*1000
 		require.NoError(t, saStore.Refresh(session.Id, seeded, pastHalfTTL))
 
-		th.App.ProcessSessionAttributesRequest(rctx, newSessionAttributesRequest(t, testUserAgentDesktop, "192.0.2.10:1234"))
+		th.App.ProcessSessionAttributesRequest(rctx, firstReq)
 		require.Len(t, capture.recordsFor(model.AuditEventSessionAttributesChange), before+1)
 
-		// Client attributes arrive for the first time: single "observed" batch with only new keys.
-		clientReq := newSessionAttributesRequest(t, testUserAgentDesktop, "192.0.2.10:1234")
-		clientReq.Header.Set(model.SessionAttributeHeaderClientAttributes, encodeClientSessionAttributesHeader(t, map[string]any{
-			model.SessionAttributesPropertyFieldVPNActive: "false",
+		// New client attribute arrives alongside unchanged ones: single "observed" batch with only new key.
+		addReq := newSessionAttributesRequest(t, testUserAgentDesktop, "192.0.2.10:1234")
+		addReq.Header.Set(model.SessionAttributeHeaderClientAttributes, encodeClientSessionAttributesHeader(t, map[string]any{
+			model.SessionAttributesPropertyFieldVPNActive:  "false",
+			model.SessionAttributesPropertyFieldHardwareID: "hw-1",
+			model.SessionAttributesPropertyFieldSSID:       "CorpWiFi",
 		}))
-		th.App.ProcessSessionAttributesRequest(rctx, clientReq)
+		th.App.ProcessSessionAttributesRequest(rctx, addReq)
 
 		records = capture.recordsFor(model.AuditEventSessionAttributesChange)
 		require.Len(t, records, before+2)
@@ -886,14 +899,16 @@ func TestProcessSessionAttributesRequestAuditLogging(t *testing.T) {
 		event = rec[model.AuditKeyEvent].(map[string]any)
 		assert.Empty(t, event["prior_state"])
 		assert.Equal(t, map[string]any{
-			model.SessionAttributesPropertyFieldVPNActive: "false",
+			model.SessionAttributesPropertyFieldSSID: "CorpWiFi",
 		}, event["resulting_state"])
 
-		// Mixed change (IP and vpn_active mutate, ssid newly added, UA unchanged): single "changed" batch.
+		// Mixed change (vpn_active and ssid mutate, os_version newly added, hardware_id unchanged): single "changed" batch.
 		changeReq := newSessionAttributesRequest(t, testUserAgentDesktop, "192.0.2.99:1234")
 		changeReq.Header.Set(model.SessionAttributeHeaderClientAttributes, encodeClientSessionAttributesHeader(t, map[string]any{
-			model.SessionAttributesPropertyFieldVPNActive: "true",
-			model.SessionAttributesPropertyFieldSSID:      "CorpWiFi",
+			model.SessionAttributesPropertyFieldVPNActive:  "true",
+			model.SessionAttributesPropertyFieldHardwareID: "hw-1",
+			model.SessionAttributesPropertyFieldSSID:       "CoffeeShopWiFi",
+			model.SessionAttributesPropertyFieldOSVersion:  "15.0",
 		}))
 		th.App.ProcessSessionAttributesRequest(rctx, changeReq)
 
@@ -903,13 +918,13 @@ func TestProcessSessionAttributesRequestAuditLogging(t *testing.T) {
 		assert.Equal(t, SessionAttributeAuditActionChanged, auditMeta(t, rec, "action"))
 		event = rec[model.AuditKeyEvent].(map[string]any)
 		assert.Equal(t, map[string]any{
-			model.SessionAttributesPropertyFieldIPAddress: "192.0.2.10",
 			model.SessionAttributesPropertyFieldVPNActive: "false",
+			model.SessionAttributesPropertyFieldSSID:      "CorpWiFi",
 		}, event["prior_state"])
 		assert.Equal(t, map[string]any{
-			model.SessionAttributesPropertyFieldIPAddress: "192.0.2.99",
 			model.SessionAttributesPropertyFieldVPNActive: "true",
-			model.SessionAttributesPropertyFieldSSID:      "CorpWiFi",
+			model.SessionAttributesPropertyFieldSSID:      "CoffeeShopWiFi",
+			model.SessionAttributesPropertyFieldOSVersion: "15.0",
 		}, event["resulting_state"])
 
 		// After cache eviction/restart, re-observation is tagged "observed" rather than "changed".
@@ -929,7 +944,7 @@ func TestProcessSessionAttributesRequestAuditLogging(t *testing.T) {
 
 		data, err := json.Marshal(model.SessionAttributesClusterPayload{
 			SessionID: model.NewId(),
-			Attrs:     map[string]any{model.SessionAttributesPropertyFieldIPAddress: "192.0.2.10"},
+			Attrs:     map[string]any{model.SessionAttributesPropertyFieldVPNActive: "true"},
 			Timestamp: model.GetMillis(),
 		})
 		require.NoError(t, err)

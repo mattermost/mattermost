@@ -1717,7 +1717,7 @@ Each record carries these values in `event.parameters`:
 
 <PlanAvailability slug="entry-adv" />
 
-When audit logging is enabled, Mattermost writes one batched record per request on the originating node whenever session attributes are first observed for a session or a cached value changes. Repeated requests that only refresh TTLs aren't recorded.
+When audit logging is enabled, Mattermost writes one batched record per request on the originating node whenever cached session attributes (client-reported attributes and, when trusted, `tls_device_id`) are first observed for a session or a cached value changes. Repeated requests that only refresh TTLs aren't recorded. Request-scoped server-derived attributes (IP address and user agent) aren't cached and aren't logged by this event.
 
 These records are written at the `audit-content` level. If you use an advanced audit logging target, include that level in the target.
 
