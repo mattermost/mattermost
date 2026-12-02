@@ -473,6 +473,9 @@ func testAttributesStoreDeletedOptions(t *testing.T, rctx request.CTX, ss store.
 
 	gone, kept := opt("gone"), opt("kept")
 	selectField := newField(t, model.PropertyFieldTypeSelect, model.PropertyFieldObjectTypeUser, nil, gone, kept)
+	// Option IDs are unique only within a field, so an unrelated field's live option can carry
+	// gone's ID without keeping gone live.
+	newField(t, model.PropertyFieldTypeSelect, model.PropertyFieldObjectTypeUser, nil, map[string]any{"id": id(gone), "name": "gone"})
 	low, high := opt("Low", "rank", 1), opt("High", "rank", 2)
 	rankField := newField(t, model.PropertyFieldTypeRank, model.PropertyFieldObjectTypeUser, nil, low, high)
 	blue, green := opt("blue"), opt("green")

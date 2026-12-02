@@ -2215,6 +2215,38 @@ func TestRemovingOptionsRefreshesAttributeViews(t *testing.T) {
 		assert.False(t, ok, "the attribute holding the dropped option should be gone from the user view")
 	})
 
+	t.Run("a type change to text that clears the held value", func(t *testing.T) {
+		field, ids := newSelectField(t, model.PropertyFieldObjectTypeUser)
+		user := th.CreateUser(t)
+		hold(t, field, user.Id, ids[1])
+		value, ok := projected(t, field, user.Id)
+		require.True(t, ok)
+		require.Equal(t, "removed", value)
+
+		field.Type = model.PropertyFieldTypeText
+		delete(field.Attrs, model.PropertyFieldAttributeOptions)
+		_, cleared, appErr := th.App.UpdatePropertyFields(th.Context, groupID, []*model.PropertyField{field}, false, "")
+		require.Nil(t, appErr)
+		require.Equal(t, []string{field.ID}, cleared)
+
+		_, ok = projected(t, field, user.Id)
+		assert.False(t, ok, "the cleared attribute should be gone from the user view")
+	})
+
+	t.Run("a type change that keeps the options but clears the held value", func(t *testing.T) {
+		field, ids := newSelectField(t, model.PropertyFieldObjectTypeChannel)
+		channel := th.CreateChannel(t, th.BasicTeam)
+		hold(t, field, channel.Id, ids[1])
+
+		field.Type = model.PropertyFieldTypeMultiselect
+		_, cleared, appErr := th.App.UpdatePropertyFields(th.Context, groupID, []*model.PropertyField{field}, false, "")
+		require.Nil(t, appErr)
+		require.Equal(t, []string{field.ID}, cleared)
+
+		_, ok := projected(t, field, channel.Id)
+		assert.False(t, ok, "the cleared attribute should be gone from the channel view")
+	})
+
 	t.Run("deleting a held option of a channel field", func(t *testing.T) {
 		field, ids := newSelectField(t, model.PropertyFieldObjectTypeChannel)
 		hold(t, field, th.BasicChannel.Id, ids[1])

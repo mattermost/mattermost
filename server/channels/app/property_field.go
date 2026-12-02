@@ -8,6 +8,7 @@ import (
 	"maps"
 	"net/http"
 	"reflect"
+	"slices"
 	"strings"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -594,11 +595,10 @@ func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*m
 		for _, field := range updated {
 			updatedByID[field.ID] = field
 		}
-		for _, f := range fields {
-			if dropsOptions(f, existingByID[f.ID], updatedByID[f.ID]) {
-				a.refreshAttributeViewsAfterOptionRemoval(rctx)
-				break
-			}
+		if clearsOptionValues(clearedFieldIDs, existingByID) || slices.ContainsFunc(fields, func(f *model.PropertyField) bool {
+			return dropsOptions(f, existingByID[f.ID], updatedByID[f.ID])
+		}) {
+			a.refreshAttributeViewsAfterOptionRemoval(rctx)
 		}
 	}
 
@@ -657,6 +657,18 @@ func anyUserObjectType(fields []*model.PropertyField) bool {
 func anyAttributeViewObjectType(fields []*model.PropertyField) bool {
 	for _, f := range fields {
 		if f != nil && (f.ObjectType == model.PropertyFieldObjectTypeUser || f.ObjectType == model.PropertyFieldObjectTypeChannel) {
+			return true
+		}
+	}
+	return false
+}
+
+// clearsOptionValues reports whether a type change deleted the values of a field the attribute
+// views read and that served options before the write, such as a select turned into text. Until
+// they are refreshed, the views keep projecting each deleted value's option by name.
+func clearsOptionValues(clearedFieldIDs []string, before map[string]*model.PropertyField) bool {
+	for _, id := range clearedFieldIDs {
+		if f := before[id]; f != nil && f.Type.SupportsOptions() && anyAttributeViewObjectType([]*model.PropertyField{f}) {
 			return true
 		}
 	}
