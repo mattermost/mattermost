@@ -131,7 +131,7 @@ func (ps *PropertyService) ClearImportMarkers(rctx request.CTX, groupID, fieldID
 			if cleared[v.TargetID] {
 				return len(cleared), fmt.Errorf("ClearImportMarkers: marker for %s was not deleted", v.TargetID)
 			}
-			if err := ps.deletePropertyValuesForTarget(groupID, v.TargetType, v.TargetID); err != nil {
+			if err := ps.deletePropertyValuesForTarget(rctx, groupID, v.TargetType, v.TargetID); err != nil {
 				return len(cleared), fmt.Errorf("ClearImportMarkers: %w", err)
 			}
 			cleared[v.TargetID] = true
