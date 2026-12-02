@@ -12,6 +12,7 @@ import FileDropZone from './file_drop_zone';
 import {FileDropTargetContext} from './file_drop_zone_context';
 
 function ConnectedFileUpload({
+    postType = 'post',
     canUploadFiles = true,
     disabledByPolicy = false,
     centerChannelPostBeingEdited = false,
@@ -19,6 +20,7 @@ function ConnectedFileUpload({
     uploadFile = jest.fn(),
     onUploadError = jest.fn(),
 }: {
+    postType?: 'post' | 'comment' | 'thread' | 'edit_post';
     canUploadFiles?: boolean;
     disabledByPolicy?: boolean;
     centerChannelPostBeingEdited?: boolean;
@@ -32,7 +34,7 @@ function ConnectedFileUpload({
         <FileUpload
             channelId='channel_id'
             rootId=''
-            postType='post'
+            postType={postType}
             fileCount={0}
             getTarget={() => null}
             onClick={jest.fn()}
@@ -117,12 +119,17 @@ describe('FileDropZone', () => {
         document.body.appendChild(centerMain);
 
         const uploadFile = jest.fn();
+        const editUploadFile = jest.fn();
 
         try {
             const {container} = renderWithContext(
                 <FileDropZone id='zone'>
                     <div className='post--editing'>
                         <textarea data-testid='edit-box'/>
+                        <ConnectedFileUpload
+                            postType='edit_post'
+                            uploadFile={editUploadFile}
+                        />
                     </div>
                     <ConnectedFileUpload
                         centerChannelPostBeingEdited={true}
@@ -136,18 +143,22 @@ describe('FileDropZone', () => {
             fireEvent.dragEnter(centerBody, fileDrag);
             fireEvent.drop(centerBody, fileDrag);
             expect(uploadFile).not.toHaveBeenCalled();
+            expect(editUploadFile).not.toHaveBeenCalled();
 
-            // Dropping inside an inline .post--editing inside the zone must be ignored by the zone's composer.
+            // Dropping inside an inline .post--editing inside the zone must upload to the edit
+            // composer (postType='edit_post') and be ignored by the zone's outer composer.
             const editBox = container.querySelector('[data-testid="edit-box"]')!;
             fireEvent.dragEnter(editBox, fileDrag);
             fireEvent.drop(editBox, fileDrag);
+            expect(editUploadFile).toHaveBeenCalledTimes(1);
             expect(uploadFile).not.toHaveBeenCalled();
 
-            // Dropping on the zone outside .post--editing still uploads cleanly.
+            // Dropping on the zone outside .post--editing still uploads cleanly to the outer composer.
             const zone = container.querySelector('#zone')!;
             fireEvent.dragEnter(zone, fileDrag);
             fireEvent.drop(zone, fileDrag);
             expect(uploadFile).toHaveBeenCalledTimes(1);
+            expect(editUploadFile).toHaveBeenCalledTimes(1);
         } finally {
             centerMain.remove();
         }

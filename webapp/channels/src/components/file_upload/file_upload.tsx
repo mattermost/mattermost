@@ -462,6 +462,7 @@ export class FileUpload extends PureComponent<Props, State> {
 
         const isInsideInlineEdit = (e: CustomEvent) => (
             this.props.dropTarget !== undefined &&
+            this.props.postType !== 'edit_post' &&
             Boolean((e.detail?.target as Element | null)?.closest?.('.post--editing'))
         );
 
