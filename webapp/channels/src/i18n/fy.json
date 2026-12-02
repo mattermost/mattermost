@@ -932,8 +932,6 @@
   "admin.image.amazonS3SecretTitle": "Amazon S3 geheime toegangs sleutel:",
   "admin.image.amazonS3TraceDescription": "(Ontwikkelingsmodus) Als dit waar is, schrijf aanvullende foutopsporingsinformatie in de systeemlogboeken.",
   "admin.image.amazonS3TraceTitle": "Amazon S3-foutopsporing inschakelen:",
-  "admin.image.archiveRecursionDescription": "Indien ingeschakeld, zal de inhoud van documenten in ZIP-bestanden worden weergegeven in zoekresultaten. Dit kan invloed hebben op de serverprestaties voor grote bestanden.",
-  "admin.image.archiveRecursionTitle": "Het zoeken in de inhoud van documenten binnen ZIP-bestanden inschakelen:",
   "admin.image.enableProxy": "Afbeeldingsproxy inschakelen:",
   "admin.image.enableProxyDescription": "Als dit waar is, schakelt u een afbeeldingsproxy in voor het laden van alle Markdown-afbeeldingen.",
   "admin.image.extractContentDescription": "Indien ingeschakeld, kunnen ondersteunde documenttypes worden doorzocht op hun inhoud. Zoekresultaten voor bestaande documenten kunnen onvolledig zijn <link>totdat een gegevensmigratie is uitgevoerd</link>.",

@@ -1085,8 +1085,6 @@
   "admin.image.amazonS3SecretTitle": "Clé d'accès secrète d'Amazon S3 :",
   "admin.image.amazonS3TraceDescription": "(Mode développement) Si activé, ajoute des informations de débogage supplémentaires aux journaux du système.",
   "admin.image.amazonS3TraceTitle": "Activer le débogage d'Amazon S3 :",
-  "admin.image.archiveRecursionDescription": "Si activé, le contenu des documents se trouvant dans des archives ZIP seront retournés dans les résultats de recherche. Ceci peut avoir un impact sur la performance du serveur pour les gros fichiers.",
-  "admin.image.archiveRecursionTitle": "Activer la recherche à l'intérieur des fichiers contenu dans une archive ZIP :",
   "admin.image.enableProxy": "Activer le proxy d'images :",
   "admin.image.enableProxyDescription": "Si activé, un proxy d'images pour charger toutes les images Markdown est utilisé.",
   "admin.image.extractContentDescription": "Si activé, la recherche porte aussi dans le contenu pour les types de documents supportés. Les résultats de la recherche pour les documents existants peuvent être incomplets <link>tant qu'une migration des données n'a pas été exécutée</link>.",

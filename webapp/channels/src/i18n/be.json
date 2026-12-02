@@ -1316,8 +1316,6 @@
   "admin.image.amazonS3StorageClassTitle": "Клас сховішча Amazon S3:",
   "admin.image.amazonS3TraceDescription": "(Рэжым распрацоўкі) Калі ўключана, запісваць дадатковую інфармацыю аб адладцы ў сістэмныя журналы.",
   "admin.image.amazonS3TraceTitle": "Уключыць адладку Amazon S3:",
-  "admin.image.archiveRecursionDescription": "Калі ўключана, змест дакументаў у ZIP-файлах будзе вернуты ў выніках пошуку. Гэта можа паўплываць на прадукцыйнасць сервера для вялікіх файлаў.",
-  "admin.image.archiveRecursionTitle": "Уключыць пошук зместу дакументаў у ZIP-файлах:",
   "admin.image.enableProxy": "Уключыць проксі малюнкаў:",
   "admin.image.enableProxyDescription": "Калі ўключана, уключае проксі малюнкаў для загрузкі ўсіх малюнкаў Markdown.",
   "admin.image.exportDirectoryDescription": "Каталог, у які запісваюцца файлы. Калі пустое, па змаўчанні выкарыстоўваецца ./data/.",

@@ -934,8 +934,6 @@
   "admin.image.amazonS3SecretTitle": "अमेज़न S3 सीक्रेट एक्सेस की:",
   "admin.image.amazonS3TraceDescription": "(डेवलपमेंट मोड) जब सही हो, सिस्टम लॉग में अतिरिक्त डिबगिंग जानकारी लॉग करें।",
   "admin.image.amazonS3TraceTitle": "Amazon S3 डिबगिंग सक्षम करें:",
-  "admin.image.archiveRecursionDescription": "सक्षम होने पर, ज़िप फ़ाइलों में दस्तावेज़ों की सामग्री खोज परिणामों में वापस कर दी जाएगी। यह बड़ी फ़ाइलों के लिए सर्वर के प्रदर्शन पर प्रभाव डाल सकता है।",
-  "admin.image.archiveRecursionTitle": "ज़िप फ़ाइलों के भीतर दस्तावेज़ों की सामग्री खोजना सक्षम करें:",
   "admin.image.enableProxy": "छवि प्रॉक्सी सक्षम करें:",
   "admin.image.enableProxyDescription": "सही होने पर, सभी मार्कडाउन छवियों को लोड करने के लिए एक छवि प्रॉक्सी को सक्षम करता है।",
   "admin.image.extractContentDescription": "सक्षम होने पर, समर्थित दस्तावेज़ प्रकार उनकी सामग्री द्वारा खोजे जा सकते हैं। मौजूदा दस्तावेज़ों के लिए खोज परिणाम अपूर्ण हो सकते हैं [जब तक डेटा माइग्रेशन निष्पादित नहीं हो जाता](!https://www.mattermost.com/file-content-extraction)।",

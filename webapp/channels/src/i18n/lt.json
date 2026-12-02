@@ -974,8 +974,6 @@
   "admin.image.amazonS3SecretTitle": "Amazon S3 slaptasis prieigos raktas:",
   "admin.image.amazonS3TraceDescription": "(Kūrimo režimas) Kai tiesa, sistemos žurnaluose registruojama papildoma derinimo informacija.",
   "admin.image.amazonS3TraceTitle": "Įgalinti Amazon S3 derinimą:",
-  "admin.image.archiveRecursionDescription": "Kai įjungta, ZIP failų dokumentų turinys bus grąžintas paieškos rezultatuose. Tai gali turėti įtakos didelių failų serverio veikimui.",
-  "admin.image.archiveRecursionTitle": "Įgalinti dokumentų turinio paiešką ZIP failuose:",
   "admin.image.enableProxy": "Įgalinti vaizdo tarpinį serverį:",
   "admin.image.enableProxyDescription": "Kai tiesa, įgalinamas vaizdo tarpinis serveris, skirtas įkelti visus Markdown vaizdus.",
   "admin.image.extractContentDescription": "Kai įjungta, palaikomų dokumentų tipų galima ieškoti pagal jų turinį. Esamų dokumentų paieškos rezultatai gali būti neišsamūs<link> kol bus atliktas duomenų perkėlimas</link>.",
