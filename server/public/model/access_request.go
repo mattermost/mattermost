@@ -3,6 +3,8 @@
 
 package model
 
+import "slices"
+
 // AccessControlSubjectScope* enumerates the supported scopes for ScopedRole.
 const (
 	AccessControlSubjectScopeSystem  = "system"
@@ -163,6 +165,19 @@ func (s *Subject) SetScopedRole(scope, role string) {
 	s.ScopedRoles = out
 }
 
+// WithResourceScope returns a copy of s with non-system ScopedRoles from scoped
+// merged in, keeping all caller identity and attribute fields from s intact.
+func (s Subject) WithResourceScope(scoped Subject) Subject {
+	merged := s
+	merged.ScopedRoles = slices.Clone(s.ScopedRoles)
+	for _, sr := range scoped.ScopedRoles {
+		if sr.Scope != "" && sr.Scope != AccessControlSubjectScopeSystem {
+			merged.SetScopedRole(sr.Scope, sr.Role)
+		}
+	}
+	return merged
+}
+
 type SubjectSearchOptions struct {
 	Term   string `json:"term"`
 	TeamID string `json:"team_id"`
@@ -226,6 +241,14 @@ type AccessRequest struct {
 // which the PDP reports an AccessDecisionReason.
 const AccessDecisionContextKeyReason = "reason"
 
+// AccessDecisionContextKeyError records the underlying failure message on an
+// error AccessDecision, when available.
+const AccessDecisionContextKeyError = "error"
+
+// AccessDecisionContextKeyIsMember carries the RBAC channel-membership bool on
+// channel-scoped AccessDecisions.
+const AccessDecisionContextKeyIsMember = "is_member"
+
 // AccessDecisionReason enumerates the well-known reasons the PDP reports in
 // the decision context.
 type AccessDecisionReason string
@@ -234,6 +257,10 @@ type AccessDecisionReason string
 // the request, so callers may apply their own defaults instead of treating the
 // allow as an explicit grant.
 const AccessDecisionReasonNoPolicy AccessDecisionReason = "no_policy"
+
+// AccessDecisionReasonError marks a deny caused by an evaluation error rather
+// than a policy rule denying access.
+const AccessDecisionReasonError AccessDecisionReason = "error"
 
 // AccessDecision is the PDP's answer to an AccessRequest. It follows the
 // OpenID AuthZEN evaluation response: a boolean Decision plus an optional
@@ -252,6 +279,25 @@ func NewNoPolicyAccessDecision() AccessDecision {
 	}
 }
 
+// NewErrorAccessDecision returns a fail-closed deny tagged with the error
+// reason so callers can distinguish an evaluation failure from a policy deny.
+func NewErrorAccessDecision(err error) AccessDecision {
+	ctx := map[string]any{
+		AccessDecisionContextKeyReason: string(AccessDecisionReasonError),
+	}
+	if appErr, ok := err.(*AppError); ok {
+		if appErr != nil {
+			ctx[AccessDecisionContextKeyError] = appErr.Error()
+		}
+	} else if err != nil {
+		ctx[AccessDecisionContextKeyError] = err.Error()
+	}
+	return AccessDecision{
+		Decision: false,
+		Context:  ctx,
+	}
+}
+
 // Reason returns the well-known reason recorded in the decision context, or
 // the empty reason when the context carries none.
 func (d AccessDecision) Reason() AccessDecisionReason {
@@ -265,6 +311,12 @@ func (d AccessDecision) Reason() AccessDecisionReason {
 // (decision false carrying the no_policy reason) stays a deny.
 func (d AccessDecision) IsNoPolicy() bool {
 	return d.Decision && d.Reason() == AccessDecisionReasonNoPolicy
+}
+
+// IsError reports whether the decision failed closed due to an evaluation
+// error. An allow is never treated as an error decision.
+func (d AccessDecision) IsError() bool {
+	return !d.Decision && d.Reason() == AccessDecisionReasonError
 }
 
 type QueryExpressionParams struct {

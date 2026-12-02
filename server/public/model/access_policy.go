@@ -18,6 +18,9 @@ const (
 	AccessControlPolicyTypeChannel    = "channel"
 	AccessControlPolicyTypePermission = "permission"
 	AccessControlPolicyTypeTeam       = "team"
+	// AccessControlPolicyTypeSystem identifies system-scoped resources in
+	// AccessRequest and ActionEntry; system policies are stored as Type "permission".
+	AccessControlPolicyTypeSystem = "system"
 
 	MaxPolicyNameLength = 128
 
@@ -733,9 +736,17 @@ func (p *AccessControlPolicy) accessPolicyVersionV0_3() *AppError {
 			return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.actions.app_error", nil, "actions must not be empty", 400)
 		}
 		for _, action := range rule.Actions {
-			if !allowedActionsV0_3[action] {
+			isSystemAction := isRegisteredSystemAction(action)
+			if !allowedActionsV0_3[action] && !isSystemAction {
 				return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.actions.app_error", nil, fmt.Sprintf("unrecognized action: %s", action), 400)
 			}
+			if isSystemAction && p.Type != AccessControlPolicyTypePermission {
+				return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.actions.system_action_type.app_error", nil, fmt.Sprintf("%s is not allowed on %s policies", action, p.Type), 400)
+			}
+		}
+		hasRegisteredSystemAction := slices.ContainsFunc(rule.Actions, isRegisteredSystemAction)
+		if slices.Contains(rule.Actions, AccessControlPolicyActionMembership) && hasRegisteredSystemAction {
+			return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.actions.membership_combined.app_error", nil, "membership cannot be combined with other actions in the same rule", 400)
 		}
 		if slices.Contains(rule.Actions, AccessControlPolicyActionMembership) && strings.Contains(rule.Expression, "user.session") {
 			return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.session_attribute_on_membership.app_error", nil, "", 400)
@@ -770,6 +781,14 @@ func (p *AccessControlPolicy) accessPolicyVersionV0_3() *AppError {
 			}
 			if rule.Role != "" {
 				return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.actions.channel_access_rule_role.app_error", nil, "a channel access rule on a permission policy must not carry a rule role", 400)
+			}
+		}
+		if p.Type == AccessControlPolicyTypePermission && hasRegisteredSystemAction {
+			if len(p.Roles) != 1 || !slices.Contains([]string{SystemAdminRoleId, SystemGuestRoleId, SystemUserRoleId, AccessControlPolicyRoleSystemBot}, p.Roles[0]) {
+				return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.actions.system_action_policy_role.app_error", nil, fmt.Sprintf("system permission actions require a %s, %s, %s or %s policy role", SystemUserRoleId, SystemGuestRoleId, SystemAdminRoleId, AccessControlPolicyRoleSystemBot), 400)
+			}
+			if rule.Role != "" {
+				return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.rule_role.app_error", nil, "a system action rule on a permission policy must not carry a rule role", 400)
 			}
 		}
 

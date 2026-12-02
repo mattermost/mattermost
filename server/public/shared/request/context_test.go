@@ -77,3 +77,41 @@ func TestContext_WithSession(t *testing.T) {
 		assert.Empty(t, originalCtx.Session().Id)
 	})
 }
+
+func TestContext_WithSubject(t *testing.T) {
+	t.Run("attaches subject without mutating original context", func(t *testing.T) {
+		originalCtx := TestContext(t)
+		require.Nil(t, originalCtx.Subject())
+
+		subj := &model.Subject{
+			ID:   "user-1",
+			Type: "user",
+			Role: model.SystemUserRoleId,
+		}
+		newCtx := originalCtx.WithSubject(subj)
+
+		require.NotNil(t, newCtx)
+		assert.NotSame(t, originalCtx, newCtx)
+		assert.Same(t, subj, newCtx.Subject())
+		assert.Nil(t, originalCtx.Subject())
+	})
+
+	t.Run("WithSession preserves matching subject and clears mismatched or nil session subject", func(t *testing.T) {
+		subj := &model.Subject{
+			ID:   "user-1",
+			Type: "user",
+		}
+		ctxWithSubj := TestContext(t).
+			WithSession(&model.Session{Id: "s1", UserId: "user-1"}).
+			WithSubject(subj)
+
+		sameUserCtx := ctxWithSubj.WithSession(&model.Session{Id: "s2", UserId: "user-1"})
+		assert.Same(t, subj, sameUserCtx.Subject())
+
+		differentUserCtx := ctxWithSubj.WithSession(&model.Session{Id: "s3", UserId: "user-2"})
+		assert.Nil(t, differentUserCtx.Subject())
+
+		clearedSessionCtx := ctxWithSubj.WithSession(nil)
+		assert.Nil(t, clearedSessionCtx.Subject())
+	})
+}

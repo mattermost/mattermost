@@ -16975,6 +16975,16 @@
     "description": "Validation error for an access control policy; permission-action rules are only valid on channel-scoped policies."
   },
   {
+    "id": "model.access_policy.is_valid.actions.system_action_policy_role.app_error",
+    "translation": "System actions on a permission policy can only apply to the System User, System Guest, System Admin or System Bot role.",
+    "description": "Validation error when saving a system permission policy whose rules use a system-scoped action, but whose role is a custom role rather than one of the built-in system roles evaluated by the permission policy engine."
+  },
+  {
+    "id": "model.access_policy.is_valid.actions.system_action_type.app_error",
+    "translation": "System actions are only allowed on permission policies.",
+    "description": "Validation error when saving an access control policy that uses a system-scoped action on a policy type other than a permission policy."
+  },
+  {
     "id": "model.access_policy.is_valid.id.app_error",
     "translation": "Invalid policy id.",
     "description": "Validation error when an access control policy's ID is malformed."
