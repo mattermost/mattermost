@@ -5570,14 +5570,18 @@ func TestPublishPostRevealedEventToAuthorSanitizesAfterPreviewLookupFailure(t *t
 		},
 	})
 
-	var published *model.WebSocketEvent
-	th.Server.Platform().SetPrePublishHook(func(message *model.WebSocketEvent) {
-		published = message
-	})
+	messages, closeWS := connectFakeWebSocket(t, th, th.BasicUser.Id, "", []model.WebsocketEventType{model.WebsocketEventPostRevealed})
+	defer closeWS()
 
 	rctx := th.Context.WithSession(&model.Session{UserId: th.BasicUser.Id, Roles: th.BasicUser.Roles})
-	require.NoError(t, th.App.publishPostRevealedEventToAuthor(rctx, post, th.BasicUser2.Id, ""))
-	require.NotNil(t, published)
+	require.Nil(t, th.App.publishPostRevealedEventToAuthor(rctx, post, th.BasicUser2.Id, ""))
+
+	var published *model.WebSocketEvent
+	select {
+	case published = <-messages:
+	case <-time.After(5 * time.Second):
+		require.FailNow(t, "timed out waiting for post revealed event")
+	}
 
 	postJSON, ok := published.GetData()["post"].(string)
 	require.True(t, ok)
