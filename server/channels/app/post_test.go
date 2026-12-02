@@ -6528,7 +6528,7 @@ func TestPublishPostRevealedEventToAuthorSanitizesAfterPreviewLookupFailure(t *t
 	})
 
 	rctx := th.Context.WithSession(&model.Session{UserId: th.BasicUser.Id, Roles: th.BasicUser.Roles})
-	require.NoError(t, th.App.publishPostRevealedEventToAuthor(rctx, post, th.BasicUser2.Id, ""))
+	require.Nil(t, th.App.publishPostRevealedEventToAuthor(rctx, post, th.BasicUser2.Id, ""))
 	require.NotNil(t, published)
 
 	postJSON, ok := published.GetData()["post"].(string)
