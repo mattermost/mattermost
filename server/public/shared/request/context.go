@@ -138,9 +138,6 @@ func (c *Context) WithSession(s *model.Session) CTX {
 	} else {
 		rctx.session = *s
 	}
-	if rctx.subject != nil && rctx.subject.ID != rctx.session.UserId {
-		rctx.subject = nil
-	}
 	return rctx
 }
 

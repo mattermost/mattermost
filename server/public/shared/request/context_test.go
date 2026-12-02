@@ -95,23 +95,4 @@ func TestContext_WithSubject(t *testing.T) {
 		assert.Same(t, subj, newCtx.Subject())
 		assert.Nil(t, originalCtx.Subject())
 	})
-
-	t.Run("WithSession preserves matching subject and clears mismatched or nil session subject", func(t *testing.T) {
-		subj := &model.Subject{
-			ID:   "user-1",
-			Type: "user",
-		}
-		ctxWithSubj := TestContext(t).
-			WithSession(&model.Session{Id: "s1", UserId: "user-1"}).
-			WithSubject(subj)
-
-		sameUserCtx := ctxWithSubj.WithSession(&model.Session{Id: "s2", UserId: "user-1"})
-		assert.Same(t, subj, sameUserCtx.Subject())
-
-		differentUserCtx := ctxWithSubj.WithSession(&model.Session{Id: "s3", UserId: "user-2"})
-		assert.Nil(t, differentUserCtx.Subject())
-
-		clearedSessionCtx := ctxWithSubj.WithSession(nil)
-		assert.Nil(t, clearedSessionCtx.Subject())
-	})
 }
