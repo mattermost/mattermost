@@ -2042,6 +2042,10 @@ func (ps *PropertyService) UpdatePropertyFieldsIfUnchanged(rctx request.CTX, gro
 		return nil, nil, nil, errors.New("UpdatePropertyFieldsIfUnchanged: readUpdateAts is required")
 	}
 
+	if err = ps.pinStoredObjectTypes(rctx, groupID, fields); err != nil {
+		return nil, nil, nil, fmt.Errorf("UpdatePropertyFieldsIfUnchanged: %w", err)
+	}
+
 	fields, err = ps.runPreUpdatePropertyFields(rctx, groupID, fields)
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("UpdatePropertyFieldsIfUnchanged: %w", err)
