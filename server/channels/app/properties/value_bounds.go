@@ -704,8 +704,9 @@ func checkMutability(field *model.PropertyField, kind WriteKind, stored, next js
 			return nil
 		}
 	case model.PropertyFieldMutabilitySetOnCreate:
-		// A kind this server doesn't recognise falls through to the refusal, as a standard write.
-		if kind == WriteCreate || (kind == WriteFillMissing && stored == nil) {
+		// Never looser than write_once: a creation write sets a value, it doesn't replace one. A kind
+		// this server doesn't recognise falls through to the refusal, as a standard write.
+		if (kind == WriteCreate || kind == WriteFillMissing) && stored == nil {
 			return nil
 		}
 	}

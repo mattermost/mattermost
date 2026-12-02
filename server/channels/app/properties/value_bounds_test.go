@@ -562,6 +562,9 @@ func TestEnforceMutability(t *testing.T) {
 		}{
 			"create sets a first value":                       {kind: WriteCreate, write: `"a"`, allowed: true},
 			"create on another object is a standard write":    {kind: WriteCreate, otherObj: true, write: `"a"`},
+			"create can't change a set value":                 {kind: WriteCreate, seed: `"a"`, write: `"b"`},
+			"create can't clear a set value":                  {kind: WriteCreate, seed: `"a"`, write: `null`},
+			"create re-sending the set value passes":          {kind: WriteCreate, seed: `"a"`, write: `"a"`, allowed: true},
 			"fill_missing fills a required field's value":     {kind: WriteFillMissing, required: true, requiredOn: true, write: `"a"`, allowed: true},
 			"fill_missing fills a null row":                   {kind: WriteFillMissing, required: true, requiredOn: true, seed: `null`, write: `"a"`, allowed: true},
 			"fill_missing can't change a set value":           {kind: WriteFillMissing, required: true, requiredOn: true, seed: `"a"`, write: `"b"`},

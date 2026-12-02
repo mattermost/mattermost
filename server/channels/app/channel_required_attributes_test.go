@@ -1504,6 +1504,31 @@ func TestSetOnCreateChannelAttributeWrites(t *testing.T) {
 		assert.JSONEq(t, `"ALPHA"`, storedValue(t, th, field, gm.Id))
 	})
 
+	t.Run("converting a group message can't change a value it already holds", func(t *testing.T) {
+		th := setupMissingAttributes(t)
+		other1, other2 := th.CreateUser(t), th.CreateUser(t)
+		th.LinkUserToTeam(t, other1, th.BasicTeam)
+		th.LinkUserToTeam(t, other2, th.BasicTeam)
+		gm := th.CreateGroupChannel(t, other1, other2)
+		field := setOnCreateField(t, th)
+		// As a sysadmin or a plugin can write it before conversion.
+		setChannelPropertyValue(t, th, field.GroupID, field.ID, gm.Id, `"ALPHA"`)
+
+		converted, appErr := th.App.ConvertGroupMessageToChannel(requiredAttributesSessionCtx(th, th.BasicUser, model.SystemUserRoleId), th.BasicUser.Id, &model.GroupMessageConversionRequestBody{
+			ChannelID:      gm.Id,
+			TeamID:         th.BasicTeam.Id,
+			Name:           "converted-" + model.NewId(),
+			DisplayName:    "Converted",
+			PropertyValues: []model.PropertyValuePatchItem{item(field, `"BRAVO"`)},
+		})
+		assert.Nil(t, converted)
+		requireRefusedNaming(t, appErr, field)
+		current, getErr := th.App.GetChannel(th.Context, gm.Id)
+		require.Nil(t, getErr)
+		assert.Equal(t, model.ChannelTypeGroup, current.Type)
+		assert.JSONEq(t, `"ALPHA"`, storedValue(t, th, field, gm.Id))
+	})
+
 	// newArchived returns a channel administered by admin, archived, holding
 	// stored for field when it isn't "".
 	newArchived := func(t *testing.T, th *TestHelper, field *model.PropertyField, stored string) (*model.Channel, *model.User) {

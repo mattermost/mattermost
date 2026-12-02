@@ -4647,8 +4647,9 @@ func (a *App) ConvertGroupMessageToChannel(rctx request.CTX, convertedByUserId s
 		return nil, appErr
 	}
 
-	// Conversion is the channel's creation as far as its attribute values go:
-	// nobody could give the group message any.
+	// Conversion is the channel's creation as far as its attribute values go. A
+	// sysadmin or plugin may already have given the group message a value; the
+	// marker sets only values that aren't there yet.
 	createCtx := properties.WithWriteMarker(RequestContextWithMaster(rctx), properties.WriteMarker{Kind: properties.WriteCreate, ObjectID: originalChannel.Id})
 
 	// The write has to follow the type change, so a value the write would refuse
