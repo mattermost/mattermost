@@ -136,8 +136,8 @@ func (a *App) SearchTeamAccessPolicies(rctx request.CTX, teamID, requesterID str
 }
 
 // ValidateTeamAdminPolicyOwnership reports whether a parent policy belongs to teamID.
-// A parent belongs to a team only when its first stored revision has scope=team
-// and scope_id equal to that team.
+// A parent belongs to a team only when both its current stored scope and its
+// first stored revision have scope=team and scope_id equal to that team.
 // Returns (true, nil) when it does, (false, nil) when it does not,
 // or (false, err) when the lookup fails.
 func (a *App) ValidateTeamAdminPolicyOwnership(rctx request.CTX, teamID, policyID string) (bool, *model.AppError) {

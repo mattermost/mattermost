@@ -44,6 +44,20 @@ func preserveSystemManagedFields(c *Context, policy *model.AccessControlPolicy) 
 	return nil
 }
 
+func preserveStoredScope(c *Context, policy *model.AccessControlPolicy) *model.AppError {
+	stored, appErr := c.App.GetAccessControlPolicy(c.AppContext, policy.ID)
+	if appErr != nil {
+		if appErr.StatusCode == http.StatusNotFound {
+			return nil
+		}
+		return appErr
+	}
+
+	policy.Scope = stored.Scope
+	policy.ScopeID = stored.ScopeID
+	return nil
+}
+
 func (api *API) InitAccessControlPolicy() {
 	api.BaseRoutes.AccessControlPolicies.Handle("", api.APISessionRequired(createAccessControlPolicy)).Methods(http.MethodPut)
 	api.BaseRoutes.AccessControlPolicies.Handle("/search", api.APISessionRequired(searchAccessControlPolicies)).Methods(http.MethodPost)
@@ -172,12 +186,19 @@ func createAccessControlPolicy(c *Context, w http.ResponseWriter, r *http.Reques
 		// override from the authenticated query param so a crafted request cannot assign
 		// the policy to a different team. For system admins, inject only when the body
 		// did not supply scope (preserves the existing sysadmin-sets-scope-explicitly path).
+		// A system admin update with neither scope nor team_id (the System Console editor)
+		// keeps the stored scope, since team ownership depends on it.
 		if !hasManageSystem {
 			policy.Scope = model.AccessControlPolicyScopeTeam
 			policy.ScopeID = teamID
 		} else if teamID != "" && model.IsValidId(teamID) && policy.Scope == "" {
 			policy.Scope = model.AccessControlPolicyScopeTeam
 			policy.ScopeID = teamID
+		} else if policy.Scope == "" && policy.ID != "" {
+			if appErr := preserveStoredScope(c, &policy); appErr != nil {
+				c.Err = appErr
+				return
+			}
 		}
 	case model.AccessControlPolicyTypePermission:
 		if !hasManageSystem {

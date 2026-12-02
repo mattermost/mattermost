@@ -401,6 +401,8 @@ func TestCreateAccessControlPolicy(t *testing.T) {
 			mockAccessControlService := &mocks.AccessControlServiceInterface{}
 			th.App.Srv().Channels().AccessControl = mockAccessControlService
 			mockAccessControlService.On("SavePolicy", mock.AnythingOfType("*request.Context"), mock.AnythingOfType("*model.AccessControlPolicy")).Return(policy, nil).Times(1)
+			mockAccessControlService.On("GetPolicy", mock.AnythingOfType("*request.Context"), policy.ID).
+				Return(nil, model.NewAppError("GetPolicy", "app.pap.get_policy.app_error", nil, "", http.StatusNotFound)).Maybe()
 
 			_, resp, err := th.SystemAdminClient.CreateAccessControlPolicy(context.Background(), policy)
 			require.NoError(t, err, "system admin should create a %s policy", policyType)
@@ -2552,6 +2554,88 @@ func TestCreateAccessControlPolicyTeamAdmin(t *testing.T) {
 		defer r.Body.Close()
 		require.Equal(t, 200, r.StatusCode)
 		mockACS.AssertExpectations(t)
+	})
+
+	// The System Console editor sends {id, name, rules, type} with no scope and no team_id.
+	systemConsoleSave := func(t *testing.T, saved *model.AccessControlPolicy) {
+		t.Helper()
+		r, err := th.SystemAdminClient.DoAPIPutJSON(context.Background(), "/access_control_policies", &model.AccessControlPolicy{
+			ID:   saved.ID,
+			Name: saved.Name,
+			Type: model.AccessControlPolicyTypeParent,
+			Rules: []model.AccessControlPolicyRule{
+				{
+					Expression: "user.attributes.department == 'sales'",
+					Actions:    []string{model.AccessControlPolicyActionMembership},
+				},
+			},
+		})
+		require.NoError(t, err)
+		defer r.Body.Close()
+		require.Equal(t, http.StatusOK, r.StatusCode)
+	}
+
+	t.Run("system admin save without team_id keeps the team scope and team ownership", func(t *testing.T) {
+		wirePolicyStore(t, th)
+		updateTestFeatureFlags(t, th, maskingOffTestConfig)
+
+		saved, err := th.App.Srv().Store().AccessControlPolicy().Save(th.Context, newParentPolicy(th.BasicTeam.Id))
+		require.NoError(t, err)
+
+		systemConsoleSave(t, saved)
+
+		reloaded, err := th.App.Srv().Store().AccessControlPolicy().Get(th.Context, saved.ID)
+		require.NoError(t, err)
+		require.Greater(t, reloaded.Revision, saved.Revision)
+		require.Equal(t, model.AccessControlPolicyScopeTeam, reloaded.Scope)
+		require.Equal(t, th.BasicTeam.Id, reloaded.ScopeID)
+
+		owned, appErr := th.App.ValidateTeamAdminPolicyOwnership(th.Context, th.BasicTeam.Id, saved.ID)
+		require.Nil(t, appErr)
+		require.True(t, owned)
+	})
+
+	t.Run("system admin save without team_id keeps an empty scope empty", func(t *testing.T) {
+		wirePolicyStore(t, th)
+		updateTestFeatureFlags(t, th, maskingOffTestConfig)
+
+		policy := newParentPolicy(th.BasicTeam.Id)
+		policy.Scope = ""
+		policy.ScopeID = ""
+		saved, err := th.App.Srv().Store().AccessControlPolicy().Save(th.Context, policy)
+		require.NoError(t, err)
+
+		systemConsoleSave(t, saved)
+
+		reloaded, err := th.App.Srv().Store().AccessControlPolicy().Get(th.Context, saved.ID)
+		require.NoError(t, err)
+		require.Empty(t, reloaded.Scope)
+		require.Empty(t, reloaded.ScopeID)
+	})
+
+	t.Run("system admin save without team_id does not give a team a parent whose first save had no scope", func(t *testing.T) {
+		wirePolicyStore(t, th)
+		updateTestFeatureFlags(t, th, maskingOffTestConfig)
+
+		policy := newParentPolicy(th.BasicTeam.Id)
+		policy.Scope = ""
+		policy.ScopeID = ""
+		saved, err := th.App.Srv().Store().AccessControlPolicy().Save(th.Context, policy)
+		require.NoError(t, err)
+		saved.Scope = model.AccessControlPolicyScopeTeam
+		saved.ScopeID = th.BasicTeam.Id
+		saved, err = th.App.Srv().Store().AccessControlPolicy().Save(th.Context, saved)
+		require.NoError(t, err)
+
+		systemConsoleSave(t, saved)
+
+		reloaded, err := th.App.Srv().Store().AccessControlPolicy().Get(th.Context, saved.ID)
+		require.NoError(t, err)
+		require.Equal(t, th.BasicTeam.Id, reloaded.ScopeID)
+
+		owned, appErr := th.App.ValidateTeamAdminPolicyOwnership(th.Context, th.BasicTeam.Id, saved.ID)
+		require.Nil(t, appErr)
+		require.False(t, owned)
 	})
 }
 
