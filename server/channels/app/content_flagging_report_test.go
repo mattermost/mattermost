@@ -744,6 +744,43 @@ func TestNotifyReviewersOfReportGeneration(t *testing.T) {
 		require.Contains(t, messages, expectedMessage("@"+th.BasicUser.Username+" downloaded an exposure report for the quarantined message."))
 	})
 
+	t.Run("logs the file name and checksum when a reviewer thread can't be posted to", func(t *testing.T) {
+		appErr := setBaseConfig(th)
+		require.Nil(t, appErr)
+
+		post := setupFlaggedPost(t, th)
+
+		groupID, appErr := th.App.ContentFlaggingGroupId()
+		require.Nil(t, appErr)
+		mappedFields, appErr := th.App.GetContentFlaggingMappedFields(th.Context, groupID)
+		require.Nil(t, appErr)
+		rootPostIDs, appErr := th.App.getReviewerPostsForFlaggedPost(th.Context, groupID, post.Id, mappedFields[contentFlaggingPropertyNameFlaggedPostId].ID)
+		require.Nil(t, appErr)
+		require.NotEmpty(t, rootPostIDs)
+
+		// A deleted review post makes that reviewer's thread fail while the call still succeeds.
+		require.NoError(t, th.App.Srv().Store().Post().Delete(th.Context, rootPostIDs[0], model.GetMillis(), th.BasicUser.Id))
+
+		err := th.App.NotifyReviewersOfFlaggedPostReportGeneration(th.Context, post.Id, th.BasicUser.Id, fileName, checksum)
+		require.NoError(t, err)
+
+		require.NoError(t, th.TestLogger.Flush())
+		found := false
+		dec := json.NewDecoder(strings.NewReader(th.LogBuffer.String()))
+		for dec.More() {
+			var entry map[string]any
+			require.NoError(t, dec.Decode(&entry))
+			if entry["level"] != "error" || entry["post_id"] != rootPostIDs[0] {
+				continue
+			}
+			require.Equal(t, post.Id, entry["flagged_post_id"])
+			require.Equal(t, fileName, entry["filename"])
+			require.Equal(t, checksum, entry["sha256"])
+			found = true
+		}
+		require.True(t, found, "expected an error log for the reviewer thread that could not be posted to")
+	})
+
 	t.Run("returns an error when the generating user does not exist", func(t *testing.T) {
 		appErr := setBaseConfig(th)
 		require.Nil(t, appErr)

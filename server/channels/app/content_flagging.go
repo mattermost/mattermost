@@ -1340,9 +1340,8 @@ func (a *App) postMessageToReporter(rctx request.CTX, contentFlaggingGroupId str
 
 // postReviewerMessage replies on the content review thread of every reviewer that has
 // one for flaggedPostId, or only on targetReviewerId's thread when that is non-empty.
-// postReviewerMessage replies on each reviewer's content review thread for the flagged post.
-// renderMessage is called with the reviewer's translations so each reviewer reads the message
-// in their own locale.
+// renderMessage is called with the reviewer's translations so each reviewer reads the
+// message in their own locale.
 func (a *App) postReviewerMessage(rctx request.CTX, renderMessage func(T i18n.TranslateFunc) string, contentFlaggingGroupId, flaggedPostId string, report *model.PostDeletionReport, reportFileName, targetReviewerId string) ([]*model.Post, *model.AppError) {
 	mappedFields, appErr := a.GetContentFlaggingMappedFields(rctx, contentFlaggingGroupId)
 	if appErr != nil {

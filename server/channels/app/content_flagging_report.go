@@ -520,8 +520,16 @@ func (a *App) notifyReviewersOfReportGeneration(rctx request.CTX, flaggedPostID,
 		})
 	}
 
+	// postReviewerMessage logs and skips a reviewer thread it can't post to, so tag its
+	// logs with the file name and checksum: they then record what that reviewer missed.
+	logCtx := rctx.WithLogFields(
+		mlog.String("flagged_post_id", flaggedPostID),
+		mlog.String("filename", fileName),
+		mlog.String("sha256", sha256Hex),
+	)
+
 	// Return a literal nil on success: a nil *model.AppError returned as error is non-nil.
-	if _, appErr := a.postReviewerMessage(rctx, renderMessage, groupID, flaggedPostID, nil, "", ""); appErr != nil {
+	if _, appErr := a.postReviewerMessage(logCtx, renderMessage, groupID, flaggedPostID, nil, "", ""); appErr != nil {
 		return appErr
 	}
 	return nil
