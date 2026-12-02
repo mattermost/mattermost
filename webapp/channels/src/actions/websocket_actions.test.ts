@@ -2124,16 +2124,20 @@ describe('handleCustomAttributeCRUD', () => {
         test.each([
             ['created', () => handleCustomAttributesCreated({data: {field: withheld({})}} as unknown as WebSocketMessages.CPAFieldCreated)],
             ['updated', () => handleCustomAttributesUpdated({data: {field: withheld({})}} as unknown as WebSocketMessages.CPAFieldUpdated)],
-        ])('%s event keeps the cached options and takes the new name', (_, action) => {
+        ])('%s event keeps the cached options, takes the new name and refetches', (_, action) => {
             const testStore = seeded();
 
+            // The default mock's payload-less action would crash the real reducer.
+            jest.mocked(getCustomProfileAttributeFields).mockReturnValueOnce({type: 'NOOP'} as unknown as ReturnType<typeof getCustomProfileAttributeFields>);
             testStore.dispatch(action());
 
             const stored = getCustomProfileAttributes(testStore.getState())[0];
             expect(stored.name).toEqual('Renamed');
             expect(stored.attrs?.options).toEqual(options);
             expect(stored.attrs?.options_count).toEqual(2);
-            expect(getCustomProfileAttributeFields).not.toHaveBeenCalled();
+
+            // A non-admin client too: the cached list may lack an option added since.
+            expect(getCustomProfileAttributeFields).toHaveBeenCalledTimes(1);
         });
 
         test.each([

@@ -2947,19 +2947,31 @@ func TestPropertyFieldOptionsChanged(t *testing.T) {
 		assert.True(t, PropertyFieldOptionsChanged(old, updated))
 	})
 
-	t.Run("non-[]any option slice returns nil (treated as no options)", func(t *testing.T) {
-		// Producers in this codebase normalize attrs["options"] to []any of
-		// map[string]any (see EnsureOptionIDs, AccessControlAttributeValidationHook.
-		// sanitizeAndValidateOptions). If a non-canonical shape ever sneaks in,
-		// PropertyFieldInlineOptions returns nil, which makes PropertyFieldOptionsChanged report "changed"
-		// against any populated side — the safe failure mode that surfaces the
-		// contract violation instead of silently passing.
-		dbForm := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A"}]}`)
-		nonCanonical := StringInterface{
-			PropertyFieldAttributeOptions: PropertyOptions[*CustomProfileAttributesSelectOption]{
-				{ID: optID1, Name: "A"},
-			},
+	t.Run("a typed option slice compares as its canonical form", func(t *testing.T) {
+		// A plugin can pass a typed slice, and options are compared before the
+		// validation hook canonicalizes it. Read as empty, a changed typed list
+		// would match an empty view and be taken for an echo.
+		dbForm := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A", "color": ""}]}`)
+		typed := func(name string) StringInterface {
+			return StringInterface{
+				PropertyFieldAttributeOptions: PropertyOptions[*CustomProfileAttributesSelectOption]{
+					{ID: optID1, Name: name},
+				},
+			}
 		}
-		assert.True(t, PropertyFieldOptionsChanged(dbForm, nonCanonical))
+		assert.False(t, PropertyFieldOptionsChanged(dbForm, typed("A")))
+		assert.True(t, PropertyFieldOptionsChanged(dbForm, typed("B")))
+		assert.True(t, PropertyFieldOptionsChanged(attrsFromJSON(t, `{"options": []}`), typed("A")))
 	})
+}
+
+func TestPropertyFieldOptionsEqualInOrder(t *testing.T) {
+	a := map[string]any{"id": NewId(), "name": "A"}
+	b := map[string]any{"id": NewId(), "name": "B"}
+	opts := func(o ...any) StringInterface { return StringInterface{PropertyFieldAttributeOptions: o} }
+
+	assert.True(t, PropertyFieldOptionsEqualInOrder(opts(a, b), opts(a, b)))
+	assert.False(t, PropertyFieldOptionsEqualInOrder(opts(a, b), opts(b, a)), "a reorder is a difference")
+	assert.False(t, PropertyFieldOptionsEqualInOrder(opts(a, b), opts(a)))
+	assert.True(t, PropertyFieldOptionsEqualInOrder(nil, opts()), "an absent list equals an empty one")
 }

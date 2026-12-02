@@ -985,11 +985,12 @@ func PropertyFieldSuppliesOptions(attrs StringInterface) bool {
 }
 
 // PropertyFieldInlineOptions extracts the options from an attrs map as
-// []map[string]any via direct type assertion. By the time options reach the
-// service layer, they are always []any containing map[string]any elements
-// (from JSON deserialization, EnsureOptionIDs, or the attribute validation
-// hook's option sanitizing -- all of which normalize to this shape). Any other
-// shape yields nil.
+// []map[string]any. The canonical shape is []any of map[string]any (from JSON
+// deserialization, EnsureOptionIDs, or the attribute validation hook's option
+// sanitizing). A plugin can still pass a typed slice, and the access hook and
+// the app layer compare options before the validation hook canonicalizes it, so
+// any other shape is canonicalized here through JSON. One that does not
+// round-trip yields nil.
 func PropertyFieldInlineOptions(attrs StringInterface) []map[string]any {
 	if attrs == nil {
 		return nil
@@ -1000,7 +1001,10 @@ func PropertyFieldInlineOptions(attrs StringInterface) []map[string]any {
 	}
 	slice, ok := raw.([]any)
 	if !ok {
-		return nil
+		b, err := json.Marshal(raw)
+		if err != nil || json.Unmarshal(b, &slice) != nil {
+			return nil
+		}
 	}
 	result := make([]map[string]any, 0, len(slice))
 	for _, item := range slice {
@@ -1044,6 +1048,15 @@ func PropertyFieldOptionsChanged(oldAttrs, newAttrs StringInterface) bool {
 		}
 	}
 	return false
+}
+
+// PropertyFieldOptionsEqualInOrder reports whether two attrs maps carry the same
+// option list in the same order. Unlike PropertyFieldOptionsChanged it counts a
+// reorder as a difference, which a masked caller is refused. An absent list and
+// an empty one are equal.
+func PropertyFieldOptionsEqualInOrder(a, b StringInterface) bool {
+	aOpts, bOpts := PropertyFieldInlineOptions(a), PropertyFieldInlineOptions(b)
+	return len(aOpts) == len(bOpts) && (len(aOpts) == 0 || reflect.DeepEqual(aOpts, bOpts))
 }
 
 // PropertyFieldChangeIsOptionsOnly reports whether updated differs from existing

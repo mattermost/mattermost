@@ -4396,8 +4396,9 @@ func requireMaskedPatchKeepsHiddenOptions(t *testing.T, th *TestHelper, groupID 
 	})
 
 	// reorderServed renames the field so the caller has a served view, then
-	// sends that view back in reverse order, with or without a rename.
-	reorderServed := func(t *testing.T, optionWrite model.PermissionLevel, withRename bool) (*model.PropertyField, *model.Response, error) {
+	// sends that view back in reverse order, with or without a rename. Every
+	// case is refused, so it also checks that nothing was stored.
+	reorderServed := func(t *testing.T, optionWrite model.PermissionLevel, withRename bool) (*model.Response, error) {
 		t.Helper()
 		field := createMaskedOptionsField(t, th, groupID, newName(), model.PropertyFieldTypeMultiselect, optionWrite, []string{"Alpha", "Beta", "Gamma"}, []string{"Alpha", "Beta"})
 		first := newName()
@@ -4411,23 +4412,44 @@ func requireMaskedPatchKeepsHiddenOptions(t *testing.T, th *TestHelper, groupID 
 			renamed := newName()
 			p.Name = &renamed
 		}
-		patched, resp, err := patch(field.ID, p)
+		_, resp, err = patch(field.ID, p)
 		stored, storeErr := th.Store.PropertyField().Get(th.Context, groupID, field.ID)
 		require.NoError(t, storeErr)
+		require.Equal(t, first, stored.Name)
 		require.Equal(t, []string{"Alpha", "Beta", "Gamma"}, inlineOptionNames(t, stored))
-		return patched, resp, err
+		return resp, err
 	}
 
-	t.Run("a reorder of the served list with a rename keeps the stored list", func(t *testing.T) {
-		_, resp, err := reorderServed(t, model.PermissionLevelSysadmin, true)
-		require.NoError(t, err)
-		CheckOKStatus(t, resp)
-	})
-
-	t.Run("a reorder of the served list alone needs option.write", func(t *testing.T) {
-		_, resp, err := reorderServed(t, model.PermissionLevelNone, false)
+	t.Run("a reorder of the served list with a rename is refused", func(t *testing.T) {
+		resp, err := reorderServed(t, model.PermissionLevelSysadmin, true)
 		require.Error(t, err)
 		CheckForbiddenStatus(t, resp)
+	})
+
+	t.Run("a reorder of the served list alone is refused even with option.write", func(t *testing.T) {
+		resp, err := reorderServed(t, model.PermissionLevelSysadmin, false)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+	})
+
+	t.Run("a caller who sees every option is refused a reorder with a rename", func(t *testing.T) {
+		// The view matches the stored list, so nothing is restored and the hook
+		// alone has to see the reorder.
+		field := createMaskedOptionsField(t, th, groupID, newName(), model.PropertyFieldTypeMultiselect, model.PermissionLevelSysadmin, []string{"Alpha", "Beta"}, []string{"Alpha", "Beta"})
+		first := newName()
+		served, resp, err := patch(field.ID, &model.PropertyFieldPatch{Name: &first})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		renamed := newName()
+		_, resp, err = patch(field.ID, &model.PropertyFieldPatch{Name: &renamed, Attrs: options(servedOption(t, served, "Beta"), servedOption(t, served, "Alpha"))})
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		stored, storeErr := th.Store.PropertyField().Get(th.Context, groupID, field.ID)
+		require.NoError(t, storeErr)
+		require.Equal(t, first, stored.Name)
+		require.Equal(t, []string{"Alpha", "Beta"}, inlineOptionNames(t, stored))
 	})
 
 	t.Run("a console save of the served attrs with a new name keeps the hidden options", func(t *testing.T) {

@@ -18,8 +18,9 @@ import (
 // restoreEchoedOptions replaces f's option list with the stored one when f only
 // sends back the list its caller was served (the view). A masked caller's view
 // lists just the options they may see, so a read-modify-write of it would
-// otherwise read as deleting the rest. Any other difference from the view is a
-// change and is left as sent.
+// otherwise read as deleting the rest. Any other difference from the view,
+// a reorder included, is a change and is left as sent, so the access hook
+// refuses it.
 //
 // A view that carries no list (withheld, options_omitted) is never an echo, and
 // neither is one that matches the stored list, where there is nothing to restore.
@@ -27,7 +28,7 @@ func restoreEchoedOptions(f, view, stored *model.PropertyField) {
 	if !view.Type.SupportsOptions() ||
 		model.PropertyFieldOptionsOmitted(view.Attrs) || model.PropertyFieldOptionsOmitted(stored.Attrs) ||
 		!model.PropertyFieldOptionsChanged(stored.Attrs, view.Attrs) ||
-		model.PropertyFieldOptionsChanged(view.Attrs, f.Attrs) {
+		!model.PropertyFieldOptionsEqualInOrder(view.Attrs, f.Attrs) {
 		return
 	}
 	// A copy: f.Attrs may be a map the caller still holds.

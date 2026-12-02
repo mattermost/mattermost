@@ -1734,6 +1734,25 @@ func TestPluginAPIUpdatePropertyFieldReturnsCallerView(t *testing.T) {
 		require.ElementsMatch(t, []string{"Alpha", "Beta"}, optionNames(after))
 	})
 
+	t.Run("a changed option list sent as a typed slice with a rename is refused", func(t *testing.T) {
+		// The plugin's view lists no options. A typed slice read as empty would
+		// match it, so the change would be taken for an echo and dropped while
+		// the rename was saved.
+		stored := newMaskedField()
+
+		update := renamed(stored)
+		update.Attrs = model.StringInterface{model.PropertyFieldAttributeOptions: model.PropertyOptions[*model.CustomProfileAttributesSelectOption]{
+			{ID: model.NewId(), Name: "Gamma"},
+		}}
+		_, err := api.UpdatePropertyField(group.ID, update)
+		require.Error(t, err)
+
+		after, storeErr := th.Store.PropertyField().Get(th.Context, group.ID, stored.ID)
+		require.NoError(t, storeErr)
+		require.Equal(t, stored.Name, after.Name)
+		require.ElementsMatch(t, []string{"Alpha", "Beta"}, optionNames(after))
+	})
+
 	t.Run("UpdatePropertyField reads the update back from the primary database", func(t *testing.T) {
 		lagging.Store(true)
 		t.Cleanup(func() { lagging.Store(false) })
