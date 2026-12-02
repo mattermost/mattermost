@@ -218,6 +218,13 @@ func TestBuildNodes(t *testing.T) {
 		assert.Equal(t, "host-a", set.Nodes[0].Hostname)
 		assert.True(t, set.Nodes[0].IsLeader)
 	})
+
+	t.Run("a node's own hostname wins over its diagnostics", func(t *testing.T) {
+		set := BuildNodes([]CollectedNode{{Hostname: "10.0.0.1", Diagnostics: reporting("node-1", false)}})
+
+		require.Len(t, set.Nodes, 1)
+		assert.Equal(t, "10.0.0.1", set.Nodes[0].Hostname)
+	})
 }
 
 func TestNodeSectionAvailability(t *testing.T) {

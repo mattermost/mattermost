@@ -422,6 +422,21 @@ func TestReadLeader(t *testing.T) {
 		assert.Contains(t, findings, finding{Code: "SAML_ENCRYPT_OFF", State: healthcheck.StateFiring, Subject: "SamlSettings.Encrypt"})
 	})
 
+	t.Run("no node leads when no node's diagnostics are readable, but the config is still read", func(t *testing.T) {
+		files := fixtureFiles(t, "ha")
+		for _, hostname := range []string{"app-1.example.com", "app-2.example.com", "app-3.example.com"} {
+			files[hostname+"/"+model.SupportPacketDiagnosticsFileName] = []byte("server: [unclosed\n")
+		}
+
+		p := readFiles(t, files)
+		_, ok := p.Snapshot.Leader()
+		assert.False(t, ok)
+		assert.Contains(t, p.Warnings, "The packet does not record which node is the leader, so the configuration was read from app-1.example.com. Configuration findings may not match the leader's configuration.")
+		siteURL, ok := p.Snapshot.ConfigString(func(c *model.Config) *string { return c.ServiceSettings.SiteURL })
+		require.True(t, ok)
+		assert.Equal(t, "http://app-1.internal.example.com", siteURL)
+	})
+
 	t.Run("a standalone packet's only node leads", func(t *testing.T) {
 		leader, warnings := leaderOf(t, fixtureFiles(t, "standalone"))
 		assert.Equal(t, "mm.example.com", leader)

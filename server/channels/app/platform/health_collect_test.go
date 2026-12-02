@@ -257,6 +257,14 @@ func TestHealthNodes(t *testing.T) {
 		assert.Nil(t, nodes[2].Diagnostics)
 		assert.ErrorIs(t, nodes[2].CollectErr, healthcheck.ErrNodeNoReply)
 	})
+
+	t.Run("the local node stands in even when it is not first by hostname", func(t *testing.T) {
+		nodes := healthNodes(infos, "id-2", map[string]*model.NodeDiagnostics{
+			"id-1": diagnostics("node-1", false),
+			"id-2": diagnostics("node-2", false),
+		})
+		assert.Equal(t, []string{"node-2"}, leaders(nodes))
+	})
 }
 
 // A snapshot built from every node's reply evaluates like the Support Packet of the same
