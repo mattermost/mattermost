@@ -42,12 +42,16 @@ type BoundsHook struct {
 	// mutability refuses, or would refuse without Enterprise Advanced. Without
 	// it nothing is audited.
 	valueAudit *PropertyValueAuditHook
+	// requiredEnabled reports whether a field marked required must have a value,
+	// which is what lets a fill_missing write set a set_on_create value. Nil is
+	// off: fill_missing then unlocks nothing.
+	requiredEnabled RequiredAttributeEnforcementProvider
 }
 
 var _ PropertyHook = (*BoundsHook)(nil)
 
-func NewBoundsHook(ps *PropertyService, enabled PropertyFieldBoundsProvider, postChannelResolver PostChannelResolver, valueAudit *PropertyValueAuditHook) *BoundsHook {
-	return &BoundsHook{propertyService: ps, enabled: enabled, postChannelResolver: postChannelResolver, valueAudit: valueAudit}
+func NewBoundsHook(ps *PropertyService, enabled PropertyFieldBoundsProvider, postChannelResolver PostChannelResolver, valueAudit *PropertyValueAuditHook, requiredEnabled RequiredAttributeEnforcementProvider) *BoundsHook {
+	return &BoundsHook{propertyService: ps, enabled: enabled, postChannelResolver: postChannelResolver, valueAudit: valueAudit, requiredEnabled: requiredEnabled}
 }
 
 // isGroupV3 reports whether groupID names a v3 group. A group ID that fails to

@@ -70,7 +70,7 @@ func TestBoundsParent(t *testing.T) {
 
 	postChannels := map[string]string{}
 	newHook := func(resolver PostChannelResolver) *BoundsHook {
-		return NewBoundsHook(th.service, func() bool { return true }, resolver, nil)
+		return NewBoundsHook(th.service, func() bool { return true }, resolver, nil, nil)
 	}
 	mapResolver := func(_ request.CTX, postID string) (string, error) { return postChannels[postID], nil }
 
@@ -240,7 +240,7 @@ func TestCheckParentRule(t *testing.T) {
 			postID:    model.NewId(),
 		}
 		postChannels[c.postID] = c.channelID
-		c.hook = NewBoundsHook(th.service, func() bool { return true }, resolver, nil)
+		c.hook = NewBoundsHook(th.service, func() bool { return true }, resolver, nil, nil)
 		return c
 	}
 	// set stores a value straight through the service; no hooks are registered, so nothing validates it.
@@ -333,7 +333,7 @@ func TestCheckParentRule(t *testing.T) {
 			createDirect(model.PropertyFieldObjectTypeSystem)
 			channelID, postID := model.NewId(), model.NewId()
 			postChannels[postID] = channelID
-			hook := NewBoundsHook(th.service, func() bool { return true }, resolver, nil)
+			hook := NewBoundsHook(th.service, func() bool { return true }, resolver, nil, nil)
 
 			err := hook.checkParentRule(rctx, post, below, &model.PropertyValue{FieldID: post.ID, TargetID: postID, Value: opt("optlow")})
 			require.ErrorIs(t, err, errBoundsCheckFailed)
@@ -413,10 +413,11 @@ func TestEnforceMutability(t *testing.T) {
 	th := Setup(t)
 	rctx := th.Context
 	groupID, create, createDirect := boundsSetup(t, th, rctx)
-	create(model.PropertyFieldObjectTypeSystem, nil)
+	systemField := create(model.PropertyFieldObjectTypeSystem, nil)
 	parentRuleField := create(model.PropertyFieldObjectTypeChannel, model.PropertyBounds{{Operator: model.PropertyBoundsOperatorAtOrBelow, Reference: model.PropertyBoundsReferenceParent}})
 	noRuleField := createDirect(model.PropertyFieldObjectTypeChannel)
-	hook := NewBoundsHook(th.service, func() bool { return true }, nil, nil)
+	requiredOn := true
+	hook := NewBoundsHook(th.service, func() bool { return true }, nil, nil, func() bool { return requiredOn })
 	th.service.AddHook(hook)
 	// Registered after the bounds hook, so it sees what the hook recorded.
 	recorder := &recordingHook{}
@@ -456,6 +457,7 @@ func TestEnforceMutability(t *testing.T) {
 		return string(vals[0].Value)
 	}
 	const writeOnceID = "app.property_value.write_once.app_error"
+	const setOnCreateID = "app.property_value.set_on_create_channel.app_error"
 
 	t.Run("write-once takes a first write and refuses a change", func(t *testing.T) {
 		f, target := writeOnce(), model.NewId()
@@ -528,8 +530,97 @@ func TestEnforceMutability(t *testing.T) {
 		f, target := newField(model.PropertyFieldTypeText, model.PropertyFieldMutabilitySetOnCreate, nil), model.NewId()
 
 		_, err := th.service.UpsertPropertyValue(rctx, value(f, target, `"a"`))
-		requireAppErrorID(t, err, "app.property_value.set_on_create.app_error", http.StatusForbidden)
+		requireAppErrorID(t, err, setOnCreateID, http.StatusForbidden)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, f.Name, appErr.SystemMessage(func(_ string, args ...any) string {
+			name, _ := args[0].(map[string]any)["FieldName"].(string)
+			return name
+		}))
 		assert.Equal(t, "", stored(f, target))
+	})
+
+	t.Run("set-on-create follows the write marker on the value's own target", func(t *testing.T) {
+		setOnCreate := func(required bool) *model.PropertyField {
+			f := newField(model.PropertyFieldTypeText, model.PropertyFieldMutabilitySetOnCreate, nil)
+			if required {
+				f.Attrs = model.StringInterface{model.PropertyFieldAttrRequired: true}
+				_, err := th.dbStore.PropertyField().Update(groupID, []*model.PropertyField{f}, nil)
+				require.NoError(t, err)
+			}
+			return f
+		}
+
+		cases := map[string]struct {
+			kind       WriteKind
+			required   bool
+			requiredOn bool
+			otherObj   bool   // the marker names another object
+			seed       string // the stored value, "" for none
+			write      string
+			allowed    bool
+		}{
+			"create sets a first value":                       {kind: WriteCreate, write: `"a"`, allowed: true},
+			"create on another object is a standard write":    {kind: WriteCreate, otherObj: true, write: `"a"`},
+			"fill_missing fills a required field's value":     {kind: WriteFillMissing, required: true, requiredOn: true, write: `"a"`, allowed: true},
+			"fill_missing fills a null row":                   {kind: WriteFillMissing, required: true, requiredOn: true, seed: `null`, write: `"a"`, allowed: true},
+			"fill_missing can't change a set value":           {kind: WriteFillMissing, required: true, requiredOn: true, seed: `"a"`, write: `"b"`},
+			"fill_missing can't clear a set value":            {kind: WriteFillMissing, required: true, requiredOn: true, seed: `"a"`, write: `null`},
+			"fill_missing can't fill an optional field":       {kind: WriteFillMissing, requiredOn: true, write: `"a"`},
+			"fill_missing can't fill with required attrs off": {kind: WriteFillMissing, required: true, write: `"a"`},
+			"fill_missing on another object is standard":      {kind: WriteFillMissing, required: true, requiredOn: true, otherObj: true, write: `"a"`},
+			"an unknown kind is a standard write":             {kind: "restore", write: `"a"`},
+			"a standard write re-saving the value passes":     {kind: WriteStandard, seed: `"a"`, write: `"a"`, allowed: true},
+		}
+		for name, tc := range cases {
+			t.Run(name, func(t *testing.T) {
+				requiredOn = tc.requiredOn
+				t.Cleanup(func() { requiredOn = true })
+				f, target := setOnCreate(tc.required), model.NewId()
+				if tc.seed != "" {
+					seed(f, target, tc.seed)
+				}
+				objectID := target
+				if tc.otherObj {
+					objectID = model.NewId()
+				}
+
+				_, err := th.service.UpsertPropertyValue(WithWriteMarker(rctx, WriteMarker{Kind: tc.kind, ObjectID: objectID}), value(f, target, tc.write))
+				if tc.allowed {
+					require.NoError(t, err)
+					assert.JSONEq(t, tc.write, stored(f, target))
+					return
+				}
+				requireAppErrorID(t, err, setOnCreateID, http.StatusForbidden)
+				assert.Equal(t, tc.seed, stored(f, target))
+			})
+		}
+	})
+
+	t.Run("a create marker doesn't unlock write-once or skip bounds", func(t *testing.T) {
+		target := model.NewId()
+		create := WithWriteMarker(rctx, WriteMarker{Kind: WriteCreate, ObjectID: target})
+
+		once := writeOnce()
+		seed(once, target, `"a"`)
+		_, err := th.service.UpsertPropertyValue(create, value(once, target, `"b"`))
+		requireAppErrorID(t, err, writeOnceID, http.StatusForbidden)
+
+		// The ceiling: the server's level is LOW.
+		_, err = th.dbStore.PropertyValue().Create(&model.PropertyValue{GroupID: groupID, FieldID: systemField.ID, TargetType: model.PropertyValueTargetTypeSystem, TargetID: model.PropertyValueSystemTargetID, Value: json.RawMessage(`"optlow"`)})
+		require.NoError(t, err)
+		t.Cleanup(func() { require.NoError(t, th.dbStore.PropertyValue().DeleteForField(groupID, systemField.ID)) })
+		capped := *parentRuleField
+		capped.Mutability = model.PropertyFieldMutabilitySetOnCreate
+		_, err = th.dbStore.PropertyField().Update(groupID, []*model.PropertyField{&capped}, nil)
+		require.NoError(t, err)
+		t.Cleanup(func() {
+			_, restoreErr := th.dbStore.PropertyField().Update(groupID, []*model.PropertyField{parentRuleField}, nil)
+			require.NoError(t, restoreErr)
+		})
+		_, err = th.service.UpsertPropertyValue(create, value(&capped, target, `"opthigh"`))
+		requireAppErrorID(t, err, "app.property_value.bounds_violated.app_error", http.StatusForbidden)
+		assert.Equal(t, "", stored(&capped, target))
 	})
 
 	t.Run("an update that soft-deletes a set write-once value is refused", func(t *testing.T) {
@@ -649,7 +740,7 @@ func TestEnforceSelfRules(t *testing.T) {
 	create(model.PropertyFieldObjectTypeSystem, nil)
 	raiseOnly := create(model.PropertyFieldObjectTypeChannel, model.PropertyBounds{{Operator: model.PropertyBoundsOperatorAtOrAbove, Reference: model.PropertyBoundsReferenceSelf}})
 	lowerOnly := create(model.PropertyFieldObjectTypeChannel, model.PropertyBounds{{Operator: model.PropertyBoundsOperatorAtOrBelow, Reference: model.PropertyBoundsReferenceSelf}})
-	hook := NewBoundsHook(th.service, func() bool { return true }, nil, nil)
+	hook := NewBoundsHook(th.service, func() bool { return true }, nil, nil, nil)
 	th.service.AddHook(hook)
 	injector := &injectingHook{}
 	th.service.AddHook(injector)
@@ -788,7 +879,7 @@ func TestEnforceParentRules(t *testing.T) {
 		}
 		return "", errors.New("no such post")
 	}
-	th.service.AddHook(NewBoundsHook(th.service, func() bool { return true }, resolver, nil))
+	th.service.AddHook(NewBoundsHook(th.service, func() bool { return true }, resolver, nil, nil))
 	// Registered after the bounds hook, so it sees what the hook recorded.
 	recorder := &recordingHook{}
 	th.service.AddHook(recorder)
@@ -895,7 +986,7 @@ func TestBoundsHookValidateValueWrite(t *testing.T) {
 	var events []ValueAuditEvent
 	audit := NewPropertyValueAuditHook()
 	audit.RegisterGroup(groupID, func(_ request.CTX, e ValueAuditEvent) { events = append(events, e) })
-	th.service.AddHook(NewBoundsHook(th.service, func() bool { return true }, nil, audit))
+	th.service.AddHook(NewBoundsHook(th.service, func() bool { return true }, nil, audit, nil))
 
 	opt := func(id string) string { return `"` + id + `"` }
 	// seed writes straight to the store, past the hooks.
@@ -1019,7 +1110,7 @@ func TestRefuseLockedDeletes(t *testing.T) {
 	parentOnlyChannel := create(model.PropertyFieldObjectTypeChannel, parentRule)
 	mutableChannel := createDirect(model.PropertyFieldObjectTypeChannel)
 	th.service.AddHook(NewAccessControlAttributeValidationHook(th.service, AccessControlAttributeValidationHookConfig{}, groupID))
-	th.service.AddHook(NewBoundsHook(th.service, func() bool { return true }, nil, nil))
+	th.service.AddHook(NewBoundsHook(th.service, func() bool { return true }, nil, nil, nil))
 	// Registered after the bounds hook, so it runs once that hook has judged the delete.
 	injector := &deleteInjectingHook{}
 	th.service.AddHook(injector)
@@ -1198,7 +1289,7 @@ func TestRefuseMisaddressedUpdate(t *testing.T) {
 	rctx := th.Context
 	groupID, create, _ := boundsSetup(t, th, rctx)
 	create(model.PropertyFieldObjectTypeSystem, nil)
-	th.service.AddHook(NewBoundsHook(th.service, func() bool { return true }, nil, nil))
+	th.service.AddHook(NewBoundsHook(th.service, func() bool { return true }, nil, nil, nil))
 
 	newField := func(mutability model.PropertyFieldMutability) *model.PropertyField {
 		return th.CreatePropertyFieldDirect(t, &model.PropertyField{
@@ -1302,7 +1393,7 @@ func TestRefuseMisaddressedUpdate(t *testing.T) {
 func TestBoundsHookValueGate(t *testing.T) {
 	th := Setup(t)
 	rctx := th.Context
-	hook := NewBoundsHook(th.service, func() bool { return true }, nil, nil)
+	hook := NewBoundsHook(th.service, func() bool { return true }, nil, nil, nil)
 
 	// run calls every value pre-hook on one value and returns what each gave back.
 	type outcome struct {
@@ -1406,7 +1497,7 @@ func TestRefuseContainedValuesOutOfBounds(t *testing.T) {
 		}
 		// The service is shared, so take the hook back off: a later subtest would otherwise run it too.
 		hooks := th.service.hooks
-		th.service.AddHook(NewBoundsHook(th.service, func() bool { return true }, nil, nil))
+		th.service.AddHook(NewBoundsHook(th.service, func() bool { return true }, nil, nil, nil))
 		t.Cleanup(func() { th.service.hooks = hooks })
 		return f
 	}
@@ -1809,7 +1900,7 @@ func TestBoundsEnforcementByLicense(t *testing.T) {
 		hooks := th.service.hooks
 		t.Cleanup(func() { th.service.hooks = hooks })
 		th.service.AddHook(NewAccessControlAttributeValidationHook(th.service, AccessControlAttributeValidationHookConfig{}, groupID))
-		th.service.AddHook(NewBoundsHook(th.service, func() bool { return true }, nil, audit))
+		th.service.AddHook(NewBoundsHook(th.service, func() bool { return true }, nil, audit, nil))
 		// Registered after the bounds hook, so it sees what the hook recorded.
 		th.service.AddHook(&recordingHook{record: func(c *valueWriteConditions) { *f.recorded += len(c.read) }})
 

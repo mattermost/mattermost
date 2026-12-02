@@ -11903,8 +11903,13 @@
   },
   {
     "id": "app.property_value.set_on_create.app_error",
-    "translation": "This value can only be set when the object is created.",
-    "description": "API error (403) when a user tries to set an attribute value whose field allows it to be set only when the object is created."
+    "translation": "{{.FieldName}} can only be set when the object is created.",
+    "description": "API error (403) when a write tries to set, change or clear a value of a field, other than a channel field, that allows its value to be set only by the request that creates the object; FieldName is the field's name."
+  },
+  {
+    "id": "app.property_value.set_on_create_channel.app_error",
+    "translation": "{{.FieldName}} can only be set when a channel is created.",
+    "description": "API error (403) when a write tries to set, change or clear a channel attribute value whose field allows it to be set only when the channel is created (or, for a required field with no value, when it is restored), for example when making a channel private; FieldName is the attribute's name."
   },
   {
     "id": "app.property_value.template_no_values.app_error",
