@@ -1608,7 +1608,7 @@ func (a *App) UpdateUser(rctx request.CTX, user *model.User, sendNotifications b
 			return nil, err
 		}
 
-		if err := a.isUniqueToUserIDs(rctx, user.Username); err != nil {
+		if err = a.isUniqueToUserIDs(rctx, user.Username); err != nil {
 			appErr := model.AsAppError(err)
 			appErr.Where = "UpdateUser"
 			return nil, appErr
