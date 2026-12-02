@@ -129,6 +129,7 @@ func (s *MmctlUnitTestSuite) SetupTest() {
 	viper.Reset()
 	printer.Clean()
 	printer.SetFormat(printer.FormatJSON)
+	readBackDelay = 0
 
 	s.mockCtrl = gomock.NewController(s.T())
 	s.client = mocks.NewMockClient(s.mockCtrl)
