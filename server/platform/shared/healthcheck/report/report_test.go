@@ -82,7 +82,8 @@ func everySectionFindings() []*model.HealthFinding {
 
 	load := finding("NODE_HOST_LOAD_HIGH", "info", "unknown", model.AreaPlatform, "Host load is high")
 	load.Scope = "app-2.example.com"
-	load.Message = "Server diagnostics unavailable."
+	load.Message = "The server couldn't collect the diagnostics this check needs. Check the server logs for errors from that time. If this keeps happening, it's likely a bug."
+	load.Details = map[string]string{"error": "error while getting CPU statistics: open /proc/loadavg: permission denied"}
 
 	muted := finding("SITE_URL_HTTP", "warning", "firing", model.AreaCluster, "Site URL is not HTTPS")
 	muted.Message = "SiteURL http://chat.example.com does not use https://."
@@ -229,6 +230,29 @@ func TestBuild(t *testing.T) {
 		assert.Empty(t, muted.Findings[1].Remediation)
 	})
 
+	t.Run("shows the error of a check that could not run, muted or not, and no details of a muted firing finding", func(t *testing.T) {
+		unknown := finding("NODE_CONTAINER_OOM_KILLS", "warning", "unknown", model.AreaPlatform, "A container process was killed for running out of memory")
+		unknown.Details = map[string]string{"error": "failed to get vm.page_purgeable_count: cannot allocate memory"}
+		mutedUnknown := finding("NODE_FD_EXHAUSTION", "critical", "unknown", model.AreaPlatform, "File descriptors are nearly exhausted")
+		mutedUnknown.Details = map[string]string{"error": "error while getting open file descriptor count"}
+		mutedUnknown.MutedAt = evaluatedAt.UnixMilli()
+		muted := finding("SITE_URL_HTTP", "warning", "firing", model.AreaCluster, "Site URL is not HTTPS")
+		muted.Details = map[string]string{"url": "http://chat.example.com"}
+		muted.MutedAt = evaluatedAt.UnixMilli()
+
+		r := Build(&model.HealthFindingList{EvaluatedAt: evaluatedAt.UnixMilli(), Findings: []*model.HealthFinding{unknown, mutedUnknown, muted}}, testOptions())
+
+		var html, markdown bytes.Buffer
+		require.NoError(t, r.WriteHTML(&html))
+		require.NoError(t, r.WriteMarkdown(&markdown))
+		assert.Contains(t, html.String(), "<dt><code>error</code></dt><dd>failed to get vm.page_purgeable_count: cannot allocate memory</dd>")
+		assert.Contains(t, markdown.String(), "  - `error`: failed to get vm.page\\_purgeable\\_count: cannot allocate memory\n")
+		assert.Contains(t, html.String(), "<dt><code>error</code></dt><dd>error while getting open file descriptor count</dd>")
+		assert.Contains(t, markdown.String(), "  - `error`: error while getting open file descriptor count\n")
+		assert.NotContains(t, html.String(), "http://chat.example.com")
+		assert.NotContains(t, markdown.String(), "http://chat.example.com")
+	})
+
 	t.Run("a finding whose node left says so next to its own message, without the raw reason", func(t *testing.T) {
 		left := finding("NODE_CONTAINER_OOM_KILLS", "warning", "resolved", model.AreaPlatform, "A container process was killed for running out of memory")
 		left.Scope = "mattermost-7d9f8c6b5-x2k4q"
@@ -344,6 +368,7 @@ func TestEscaping(t *testing.T) {
 	unknown := finding("EVIL_UNKNOWN", "warning", "unknown", model.AreaAuth, "1. "+hostile)
 	unknown.Message = "+ " + hostile
 	unknown.Code = "EVIL`CODE"
+	unknown.Details = map[string]string{"<b>`key`</b>": hostile}
 
 	opts := testOptions()
 	opts.Company = hostile
@@ -369,7 +394,8 @@ func TestEscaping(t *testing.T) {
 		out := b.String()
 
 		escaped := `\<script\>alert(1)\</script\> \*\*bold\*\* \[link\](javascript:alert(1)) \` + "`" + `code\` + "`" + ` \# \| \~ \_x\_ \&amp; - item`
-		assert.Equal(t, 7, strings.Count(out, escaped), "every hostile value renders escaped")
+		assert.Equal(t, 8, strings.Count(out, escaped), "every hostile value renders escaped")
+		assert.Contains(t, out, "  - \\<b\\>\\`key\\`\\</b\\>: "+escaped, "a backtick in a detail key cannot open a code span")
 		assert.Contains(t, out, `on \<img src=x onerror=alert(1)\>`)
 		assert.Contains(t, out, `- **1\. `+escaped)
 		assert.Contains(t, out, "** EVIL\\`CODE (Warning): \\+ "+escaped, "a backtick in a rule code cannot open a code span")

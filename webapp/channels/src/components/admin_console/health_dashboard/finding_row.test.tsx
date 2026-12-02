@@ -304,19 +304,19 @@ describe('components/admin_console/health_dashboard/finding_row', () => {
     });
 
     describe('go to setting', () => {
-        test.each([
-            ['firing' as const],
-            ['unknown' as const],
-        ])('is offered for a %s finding with a console path and navigates within the app', async (state) => {
-            renderRow(makeFinding({state, console_path: consolePath}), {expanded: true});
+        test('is offered for a firing finding with a console path and navigates within the app', async () => {
+            renderRow(makeFinding({console_path: consolePath}), {expanded: true});
 
             await userEvent.click(screen.getByRole('button', {name: 'Go to setting'}));
 
             expect(getHistory().push).toHaveBeenCalledWith(consolePath);
         });
 
-        test('is not offered for a resolved finding', () => {
-            renderRow(makeFinding({state: 'resolved', console_path: consolePath}), {expanded: true});
+        test.each([
+            ['resolved' as const],
+            ['unknown' as const],
+        ])('is not offered for a %s finding', (state) => {
+            renderRow(makeFinding({state, console_path: consolePath}), {expanded: true});
 
             expect(screen.queryByRole('button', {name: 'Go to setting'})).not.toBeInTheDocument();
         });

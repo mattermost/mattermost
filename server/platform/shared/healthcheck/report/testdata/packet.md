@@ -46,4 +46,5 @@ Shown under its raw area name. Pasting `@channel` stays inert, and https://examp
 
 ## Couldn't run
 
-- **Host load is high on app-2.example.com** `NODE_HOST_LOAD_HIGH` (Info): Server diagnostics unavailable.
+- **Host load is high on app-2.example.com** `NODE_HOST_LOAD_HIGH` (Info): The server couldn't collect the diagnostics this check needs. Check the server logs for errors from that time. If this keeps happening, it's likely a bug.
+  - `error`: error while getting CPU statistics: open /proc/loadavg: permission denied

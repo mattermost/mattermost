@@ -66,6 +66,11 @@ func (r *Report) WriteMarkdown(w io.Writer) error {
 				if f.Remediation != "" {
 					fmt.Fprintf(&b, "  - **%s:** %s\n", escapeMarkdown(r.Labels.Remediation), escapeMarkdown(f.Remediation))
 				}
+				if f.Unknown {
+					for _, field := range f.Details {
+						fmt.Fprintf(&b, "  -%s: %s\n", codeSuffix(field.Label), escapeMarkdown(field.Value))
+					}
+				}
 			}
 		case SectionResolved:
 			b.WriteString("\n")

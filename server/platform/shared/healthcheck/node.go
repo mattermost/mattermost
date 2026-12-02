@@ -13,6 +13,8 @@ import (
 // ErrNodeNoReply marks a node whose diagnostics were not collected in time.
 var ErrNodeNoReply = errors.New("the node did not reply in time")
 
+const detailKeyError = "error"
+
 type NodeSnapshot struct {
 	Hostname    string
 	IsLeader    bool
@@ -90,6 +92,16 @@ func (n *NodeSnapshot) sectionOK(section model.NodeSection) bool {
 func (n *NodeSnapshot) Has(section model.NodeSection) bool {
 	ok, err := n.SectionErr(section)
 	return ok && err == nil
+}
+
+// Unavailable is the unknown result of a rule that cannot use section's data. It carries the
+// error the section recorded, if any, as the error detail; a missing field records none.
+func (n *NodeSnapshot) Unavailable(section model.NodeSection) Result {
+	result := Unknown(ReasonDiagnosticsUnavailable)
+	if _, err := n.SectionErr(section); err != nil {
+		result = result.WithDetail(detailKeyError, err.Error())
+	}
+	return result
 }
 
 func (n *NodeSnapshot) SectionErr(section model.NodeSection) (bool, error) {

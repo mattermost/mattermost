@@ -198,8 +198,14 @@ ul.findings .title { font-size: 14px; }
 <ul class="findings card">
 <li><svg class="icon"><use href="#icon-unknown"/></svg><div class="body">
 <p class="title">Host load is high on app-2.example.com</p>
-<p class="message">Server diagnostics unavailable.</p>
+<p class="message">The server couldn&#39;t collect the diagnostics this check needs. Check the server logs for errors from that time. If this keeps happening, it&#39;s likely a bug.</p>
 <div class="meta"><span class="tag">Info</span><code class="code">NODE_HOST_LOAD_HIGH</code></div>
+<details>
+<summary>Details</summary>
+<dl>
+<dt><code>error</code></dt><dd>error while getting CPU statistics: open /proc/loadavg: permission denied</dd>
+</dl>
+</details>
 </div></li>
 </ul>
 </section>

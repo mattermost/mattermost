@@ -26,6 +26,13 @@ var (
 	diagUnknown   = want{state: healthcheck.StateUnknown, messageID: healthcheck.ReasonDiagnosticsUnavailable}
 )
 
+// diagError is the unknown result of a rule whose section recorded err.
+func diagError(err string) want {
+	w := diagUnknown
+	w.details = map[string]string{"error": err}
+	return w
+}
+
 func firing(messageID string, details map[string]string) want {
 	return want{state: healthcheck.StateFiring, messageID: messageID, details: details}
 }

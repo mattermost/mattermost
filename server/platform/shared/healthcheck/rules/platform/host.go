@@ -131,12 +131,12 @@ func evalBindPrivilegedPort(s *healthcheck.Snapshot) healthcheck.Result {
 func evalNodeFDExhaustion(_ *healthcheck.Snapshot, n *healthcheck.NodeSnapshot) healthcheck.Result {
 	diag, ok := n.Diag()
 	if !ok || !n.Has(model.SectionServerFDs) {
-		return healthcheck.Unknown(healthcheck.ReasonDiagnosticsUnavailable)
+		return n.Unavailable(model.SectionServerFDs)
 	}
 
 	open, limit := diag.Server.OpenFileDescriptors, diag.Server.MaxFileDescriptors
 	if open == nil || limit == nil || *open < 0 || *limit <= 0 {
-		return healthcheck.Unknown(healthcheck.ReasonDiagnosticsUnavailable)
+		return n.Unavailable(model.SectionServerFDs)
 	}
 
 	ratio := float64(*open) / float64(*limit)

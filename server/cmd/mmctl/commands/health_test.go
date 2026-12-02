@@ -716,11 +716,11 @@ Critical
 
 Couldn't run
   GOMAXPROCS exceeds the container CPU limit on mm.example.com (Warning)
-      Server diagnostics unavailable.
+      The server couldn't collect the diagnostics this check needs. Check the server logs for errors from that time. If this keeps happening, it's likely a bug.
   Host memory is running low on mm.example.com (Warning)
-      Server diagnostics unavailable.
+      The server couldn't collect the diagnostics this check needs. Check the server logs for errors from that time. If this keeps happening, it's likely a bug.
   Host load is high on mm.example.com (Info)
-      Server diagnostics unavailable.
+      The server couldn't collect the diagnostics this check needs. Check the server logs for errors from that time. If this keeps happening, it's likely a bug.
 
 2 critical, 3 couldn't run`, s.printedHealthFindings())
 	})
@@ -1043,7 +1043,13 @@ func (s *MmctlUnitTestSuite) TestHealthExport() {
 	lastSeen := time.Now().Add(-5 * time.Minute)
 	exportList := func() *model.HealthFindingList {
 		list := healthTestList(lastSeen)
-		list.Findings = append(list.Findings, &model.HealthFinding{Severity: "warning", State: "firing", Area: model.AreaPlatform, Title: "Muted finding", MutedAt: 1, LastSeenAt: lastSeen.UnixMilli()})
+		list.Findings = append(list.Findings,
+			&model.HealthFinding{Severity: "warning", State: "firing", Area: model.AreaPlatform, Title: "Muted finding", MutedAt: 1, LastSeenAt: lastSeen.UnixMilli()},
+			&model.HealthFinding{
+				Severity: "warning", State: "unknown", Area: model.AreaPlatform, Title: "A container process was killed for running out of memory",
+				Details:    map[string]string{"error": "failed to get vm.page_purgeable_count: cannot allocate memory"},
+				LastSeenAt: lastSeen.UnixMilli(),
+			})
 		return list
 	}
 	expectFindings := func() {
@@ -1070,10 +1076,12 @@ func (s *MmctlUnitTestSuite) TestHealthExport() {
 		format string
 		want   []string
 	}{
-		{"html", []string{"<!DOCTYPE html>", "<title>mm_site_health_Acme_Corp_", "<dt>Site URL</dt>", "<dt>Licensed to</dt>"}},
-		{"md", []string{"# Health report\n", "- **Site URL:** https://chat.example.com\n", "- **License:** Enterprise Advanced Gov\n", "- **Licensed to:** Acme Corp\n"}},
+		{"html", []string{"<!DOCTYPE html>", "<title>mm_site_health_Acme_Corp_", "<dt>Site URL</dt>", "<dt>Licensed to</dt>",
+			"<dt><code>error</code></dt><dd>failed to get vm.page_purgeable_count: cannot allocate memory</dd>"}},
+		{"md", []string{"# Health report\n", "- **Site URL:** https://chat.example.com\n", "- **License:** Enterprise Advanced Gov\n", "- **Licensed to:** Acme Corp\n",
+			"  - `error`: failed to get vm.page\\_purgeable\\_count: cannot allocate memory\n"}},
 	} {
-		s.Run("online "+tc.format+" export includes resolved and muted findings", func() {
+		s.Run("online "+tc.format+" export includes resolved, muted and unknown findings with their error", func() {
 			printer.Clean()
 			printer.SetFormat(printer.FormatPlain)
 			expectFindings()

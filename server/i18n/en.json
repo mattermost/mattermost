@@ -14758,19 +14758,19 @@
     "description": "API error for LDAP group sync when the target type is neither team nor channel; {{.Value}} is the invalid type string and 'syncable' is the internal term for a team/channel that groups can sync to."
   },
   {
-    "id": "health.reason.collected_at_unknown",
-    "translation": "Collection time unknown.",
-    "description": "Health dashboard reason shown when a health check could not run because the time its data was collected is unknown. Without it, ages and durations cannot be measured, so the check's status is unknown."
+    "id": "health.reason.collection_time_unknown",
+    "translation": "The time this data was collected is unknown, so ages and durations can't be measured. For a Support Packet, generate a new one. On a running server, check the server logs for errors.",
+    "description": "Health dashboard reason shown when a health check could not run because the time its data was collected is unknown, so ages and durations cannot be measured. It tells the admin to generate a new Support Packet when checking one, or to look in the server logs on a running server."
   },
   {
-    "id": "health.reason.config_unavailable",
-    "translation": "Config section unavailable.",
-    "description": "Health dashboard reason shown when a health check could not run because the server configuration it inspects could not be read, so the check's status is unknown."
+    "id": "health.reason.config_not_collected",
+    "translation": "The server couldn't collect its configuration for this check. Check the server logs for errors from that time. If this keeps happening, it's likely a bug.",
+    "description": "Health dashboard reason shown when a health check could not run because the server configuration it inspects could not be collected, so the check's status is unknown. It tells the admin to look in the server logs, and that a failure that keeps happening is likely a bug."
   },
   {
-    "id": "health.reason.diagnostics_unavailable",
-    "translation": "Server diagnostics unavailable.",
-    "description": "Health dashboard reason shown when a health check could not run because the server diagnostics it inspects (for example a connection test result) were not collected, so the check's status is unknown."
+    "id": "health.reason.diagnostics_not_collected",
+    "translation": "The server couldn't collect the diagnostics this check needs. Check the server logs for errors from that time. If this keeps happening, it's likely a bug.",
+    "description": "Health dashboard reason shown when a health check could not run because the server diagnostics it inspects (for example memory, CPU, disk or database statistics) were not collected, so the check's status is unknown. It tells the admin to look in the server logs, and that a failure that keeps happening is likely a bug."
   },
   {
     "id": "health.reason.job_runs_unfinished",
@@ -14778,29 +14778,29 @@
     "description": "Health dashboard reason shown when every collected run of a background job is still queued, running or was canceled, so an older run that may matter was not collected and the check's status is unknown."
   },
   {
-    "id": "health.reason.jobs_unavailable",
-    "translation": "Job history unavailable.",
-    "description": "Health dashboard reason shown when a health check could not run because the background job history it inspects was not collected, so the check's status is unknown."
+    "id": "health.reason.jobs_not_collected",
+    "translation": "The server couldn't collect the background job history this check needs. Check the server logs for errors from that time. If this keeps happening, it's likely a bug.",
+    "description": "Health dashboard reason shown when a health check could not run because the background job history it inspects was not collected, so the check's status is unknown. It tells the admin to look in the server logs, and that a failure that keeps happening is likely a bug."
   },
   {
-    "id": "health.reason.license_unavailable",
-    "translation": "License details unavailable.",
-    "description": "Health dashboard reason shown when a health check could not run because the license details it inspects were not collected, so the check's status is unknown."
+    "id": "health.reason.license_not_collected",
+    "translation": "The server couldn't collect the license details this check needs. Check the server logs for errors from that time. If this keeps happening, it's likely a bug.",
+    "description": "Health dashboard reason shown when a health check could not run because the license details it inspects were not collected, so the check's status is unknown. It tells the admin to look in the server logs, and that a failure that keeps happening is likely a bug."
   },
   {
-    "id": "health.reason.plugins_unavailable",
-    "translation": "Plugin list unavailable.",
-    "description": "Health dashboard reason shown when a health check could not run because the plugin list it inspects was not collected, so the check's status is unknown."
+    "id": "health.reason.plugins_not_collected",
+    "translation": "The server couldn't collect the plugin list this check needs. Check the server logs for errors from that time. If this keeps happening, it's likely a bug.",
+    "description": "Health dashboard reason shown when a health check could not run because the plugin list it inspects was not collected, so the check's status is unknown. It tells the admin to look in the server logs, and that a failure that keeps happening is likely a bug."
   },
   {
-    "id": "health.reason.rule_panicked",
-    "translation": "The check failed unexpectedly and couldn't finish.",
-    "description": "Health dashboard reason shown when a health check crashed while running, so its status is unknown."
+    "id": "health.reason.rule_crashed",
+    "translation": "The check failed unexpectedly and couldn't finish. This is a bug: report it to Mattermost with the server logs from that time.",
+    "description": "Health dashboard reason shown when a health check crashed while running, so its status is unknown. It tells the admin this is a bug to report to Mattermost together with the server logs."
   },
   {
-    "id": "health.reason.stats_unavailable",
-    "translation": "Usage statistics unavailable.",
-    "description": "Health dashboard reason shown when a health check could not run because the usage statistics it inspects (for example user or post counts) were not collected, so the check's status is unknown."
+    "id": "health.reason.stats_not_collected",
+    "translation": "The server couldn't collect the usage statistics this check needs, such as user or post counts. Check the server logs for errors from that time. If this keeps happening, it's likely a bug.",
+    "description": "Health dashboard reason shown when a health check could not run because the usage statistics it inspects were not collected, so the check's status is unknown. It tells the admin to look in the server logs, and that a failure that keeps happening is likely a bug."
   },
   {
     "id": "health.report.area.auth",

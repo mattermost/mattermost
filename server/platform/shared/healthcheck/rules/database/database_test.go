@@ -46,6 +46,8 @@ type want struct {
 	state     healthcheck.State
 	messageID string
 	value     *float64
+	// err is the error detail; empty when the result must have none.
+	err string
 }
 
 var (
@@ -76,6 +78,11 @@ func (w want) withValue(v float64) want {
 	return w
 }
 
+func (w want) withError(err string) want {
+	w.err = err
+	return w
+}
+
 func assertResult(t *testing.T, rule healthcheck.Rule, s *healthcheck.Snapshot, expected want) {
 	t.Helper()
 	assertResults(t, rule.Eval(s), expected, rule.Code)
@@ -88,6 +95,7 @@ func assertResults(t *testing.T, results []healthcheck.Result, expected want, ms
 	assert.Equal(t, expected.state, results[0].State, msgAndArgs...)
 	assert.Equal(t, expected.messageID, results[0].MessageID, msgAndArgs...)
 	assert.Equal(t, expected.value, results[0].Value, msgAndArgs...)
+	assert.Equal(t, expected.err, results[0].Details["error"], msgAndArgs...)
 }
 
 func TestRegistered(t *testing.T) {

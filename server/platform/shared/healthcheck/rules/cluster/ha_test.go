@@ -217,7 +217,11 @@ func TestClusterSingleNode(t *testing.T) {
 			diag.Cluster.NumberOfNodes = new(3)
 			diag.Cluster.NumberOfConnectedNodes = nil
 		})), diagUnknown},
-		{"cluster section failed", configSnapshot(haEnabled, clusterFailed()), diagUnknown},
+		{"cluster section failed", configSnapshot(haEnabled, clusterFailed()), want{
+			state:     healthcheck.StateUnknown,
+			messageID: healthcheck.ReasonDiagnosticsUnavailable,
+			details:   map[string]string{"error": "error while getting cluster infos"},
+		}},
 		{"cluster section unrecorded in an older packet", configSnapshot(haEnabled, func() *healthcheck.NodeSnapshot {
 			node := leaderNode(nodes(1))
 			delete(node.Diagnostics.Errors, model.SectionCluster)
