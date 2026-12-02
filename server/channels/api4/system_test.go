@@ -269,6 +269,26 @@ func TestEmailTest(t *testing.T) {
 		CheckBadRequestStatus(t, resp)
 	})
 
+	t.Run("as system manager, tests the saved SMTP settings", func(t *testing.T) {
+		th.LoginSystemManager(t)
+		setSavedSMTP(inbucketHost, inbucketPort)
+
+		cfg, _, err := th.SystemManagerClient.GetConfig(context.Background())
+		require.NoError(t, err)
+		resp, err := th.SystemManagerClient.TestEmail(context.Background(), cfg)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		resp, err = th.SystemManagerClient.TestEmail(context.Background(), newEmailTestConfig("localhost", closedPort))
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		setSavedSMTP("localhost", closedPort)
+		resp, err = th.SystemManagerClient.TestEmail(context.Background(), newEmailTestConfig(inbucketHost, inbucketPort))
+		CheckErrorID(t, err, "app.admin.test_email.send_failure")
+		CheckInternalErrorStatus(t, resp)
+	})
+
 	t.Run("as restricted system admin", func(t *testing.T) {
 		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ExperimentalSettings.RestrictSystemAdmin = true })
 

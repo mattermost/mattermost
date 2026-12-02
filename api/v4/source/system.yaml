@@ -474,6 +474,10 @@
         the saved password only when the SMTP server, port, username and
         `SkipServerCertificateVerification` are unchanged.
 
+        Settings the caller can't save keep their saved values. Saving the SMTP
+        connection settings requires `manage_system`, so callers without it,
+        such as system managers, always test the saved SMTP settings.
+
         ##### Permissions
 
         Must have `test_email` permission.
