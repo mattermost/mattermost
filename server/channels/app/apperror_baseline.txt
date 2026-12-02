@@ -42,7 +42,6 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).AutocompleteUsers
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).AutocompleteUsersInTeam
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).BuildAccessControlSubject
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).BuildAccessControlSubjectForSession
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).BuildPostReactions
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).BuildPushNotificationMessage
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).BuildSamlMetadataObject
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).BulkExport
@@ -936,7 +935,6 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).authenticateUser
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).buildContentReviewYAML
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).buildFileDownloadSubject
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).buildPostPriorities
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).buildPostReplies
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).buildThreadContextForRewrite
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).buildUserChannelMemberships
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).buildUserTeamAndChannelMemberships
@@ -975,10 +973,8 @@ github.com/mattermost/mattermost/server/v8/channels/app.(*App).enforceUserAccess
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).evaluateChannelMembership
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).evaluateTeamMembership
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).exportAllBots
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).exportAllChannels
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).exportAllDirectPosts
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).exportAllPosts
-github.com/mattermost/mattermost/server/v8/channels/app.(*App).exportAllTeams
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).exportAllUsers
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).exportAttachments
 github.com/mattermost/mattermost/server/v8/channels/app.(*App).exportCustomEmoji
