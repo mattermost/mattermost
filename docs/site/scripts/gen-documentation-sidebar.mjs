@@ -1237,7 +1237,8 @@ function buildCategory(absDir, docsRelDir) {
     const abs = join(absDir, name);
     const st = statSync(abs);
     if (st.isDirectory()) subDirs.push(name);
-    else if (st.isFile() && /\.(md|mdx)$/.test(name) && !isHidden(abs)) leafDocs.push(name);
+    // Docusaurus never publishes files starting with "_", so they get no sidebar entry.
+    else if (st.isFile() && /\.(md|mdx)$/.test(name) && !name.startsWith('_') && !isHidden(abs)) leafDocs.push(name);
   }
 
   function key(name, abs) {
