@@ -139,6 +139,9 @@ func getChannelFromArg(c client.Client, arg string) (*model.Channel, error) {
 		}
 		if channel == nil {
 			channel, response, err = c.GetChannelByNameIncludeDeleted(context.TODO(), channelArg, team.Id, "")
+			if err != nil && response == nil {
+				return nil, err
+			}
 			if err != nil {
 				err = ExtractErrorFromResponse(response, err)
 				var nfErr *NotFoundError

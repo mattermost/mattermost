@@ -594,4 +594,31 @@ func (s *MmctlUnitTestSuite) TestGetChannelFromArg_PrefersIdWhenChannelPartLooks
 		s.Require().Nil(channel)
 		s.Require().EqualError(err, "connection refused")
 	})
+
+	s.Run("getChannelFromArg returns the error without panicking when the name lookup has no response", func() {
+		teamID := model.NewId()
+		channelArg := model.NewId()
+		team := &model.Team{Id: teamID}
+		transportErr := errors.New("connection refused")
+
+		s.client.
+			EXPECT().
+			GetTeam(context.TODO(), teamID, "").
+			Return(team, &model.Response{StatusCode: http.StatusOK}, nil).
+			Times(1)
+		s.client.
+			EXPECT().
+			GetChannel(context.TODO(), channelArg).
+			Return(&model.Channel{Id: channelArg, TeamId: model.NewId()}, &model.Response{StatusCode: http.StatusOK}, nil).
+			Times(1)
+		s.client.
+			EXPECT().
+			GetChannelByNameIncludeDeleted(context.TODO(), channelArg, teamID, "").
+			Return(nil, nil, transportErr).
+			Times(1)
+
+		channel, err := getChannelFromArg(s.client, fmt.Sprintf("%s:%s", teamID, channelArg))
+		s.Require().Nil(channel)
+		s.Require().EqualError(err, "connection refused")
+	})
 }
