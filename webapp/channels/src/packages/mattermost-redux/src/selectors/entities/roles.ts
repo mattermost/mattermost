@@ -229,7 +229,7 @@ function isChannelActionDenied(state: GlobalState, channelId: string, action: st
 export function isChannelWriteDenied(state: GlobalState, channelId: string): boolean {
     const channelType = state.entities.channels.channels[channelId]?.type;
     if (channelType === General.DM_CHANNEL || channelType === General.GM_CHANNEL) {
-        return isDmGmWriteDenied(state);
+        return isDmGmWriteDenied(state, channelId);
     }
 
     return isChannelActionDenied(state, channelId, ACCESS_CONTROL_ACTION_CHANNEL_WRITE_ACCESS);

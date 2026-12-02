@@ -695,9 +695,19 @@
     "description": "API error (403) when a permission policy denies the user the Start Direct and Group Messages action, so they cannot create a new direct or group message."
   },
   {
+    "id": "api.channel.dm_gm_start.recipient_denied.app_error",
+    "translation": "You can't start a conversation with these people.",
+    "description": "API error (403) when a permission policy rule about the other people in a new direct or group message denies the Start Direct and Group Messages action, so the user cannot create a conversation with those particular people."
+  },
+  {
     "id": "api.channel.dm_gm_write_access.abac_denied.app_error",
     "translation": "You do not have permission to send direct or group messages.",
     "description": "API error (403) when a permission policy denies the user the Write Direct and Group Messages action, so they cannot post in, react in or change the content of a direct or group message."
+  },
+  {
+    "id": "api.channel.dm_gm_write_access.recipient_denied.app_error",
+    "translation": "You can't send messages to the people in this conversation.",
+    "description": "API error (403) when a permission policy rule about the other people in a direct or group message denies the Write Direct and Group Messages action, so the user cannot post in, react in or change the content of that particular conversation."
   },
   {
     "id": "api.channel.get_channel.flagged_post_mismatch.app_error",
@@ -16873,6 +16883,11 @@
     "id": "model.access_control_decision.is_valid.actions_too_many.app_error",
     "translation": "Too many actions requested.",
     "description": "Validation error when an access control decision request asks about more actions than are allowed in one call."
+  },
+  {
+    "id": "model.access_control_decision.is_valid.context.app_error",
+    "translation": "Invalid decision context.",
+    "description": "Validation error when an access control decision request names whom the user would act with in a way that isn't allowed: on a resource other than permissions, with both or neither of users and a conversation, with too many users, or with malformed ids."
   },
   {
     "id": "model.access_control_decision.is_valid.resource_id.app_error",

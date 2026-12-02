@@ -1809,12 +1809,15 @@ func TestNotificationEmailWithholdsContentsUnderReadAccessPolicy(t *testing.T) {
 
 	t.Run("full in a group message, which the action never governs", func(t *testing.T) {
 		h := setupChannelReadAccessTest(t)
+		// Created before the mock: a bare mock panics on the broadcast hooks it runs.
+		channel := h.th.CreateGroupChannel(t, h.th.BasicUser2, h.th.CreateUser(t))
 		mockACS := h.mockACS(t)
 		governed(mockACS)
+		// Posting to the conversation hooks its events on dm_gm_read_access.
+		dmGmReadUngoverned(mockACS)
 
-		channel := h.th.CreateGroupChannel(t, h.th.BasicUser2, h.th.CreateUser(t))
 		requireFull(t, buildFor(t, h, channel))
-		mockACS.AssertNotCalled(t, "ActionHasPermissionPolicy", mock.Anything, mock.Anything)
+		mockACS.AssertNotCalled(t, "ActionHasPermissionPolicy", mock.Anything, model.AccessControlPolicyActionChannelReadAccess)
 	})
 
 	t.Run("a batched email carries the decision to the batch", func(t *testing.T) {
@@ -2007,6 +2010,8 @@ func TestPublishAttachesTheReadAccessHook(t *testing.T) {
 		h.th.AddUserToChannel(t, h.th.BasicUser2, h.th.BasicChannel)
 		mockACS := h.mockACS(t)
 		governed(mockACS)
+		// The push badge asks whether the recipient's conversations are hidden.
+		dmGmReadUngoverned(mockACS)
 		// The push path evaluates the recipient's access before the event is published.
 		decides(mockACS, true)
 

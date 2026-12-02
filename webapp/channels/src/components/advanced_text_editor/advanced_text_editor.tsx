@@ -6,6 +6,7 @@ import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
+import {ACCESS_CONTROL_ACTION_DM_GM_WRITE_ACCESS} from '@mattermost/types/access_control';
 import type {ServerError} from '@mattermost/types/errors';
 import type {SchedulingInfo} from '@mattermost/types/schedule_post';
 
@@ -37,6 +38,7 @@ import AutoHeightSwitcher from 'components/common/auto_height_switcher';
 import {useChannelManagementAccess} from 'components/common/hooks/useChannelManagementAccess';
 import {useChannelWriteAccess} from 'components/common/hooks/useChannelWriteAccess';
 import useDidUpdate from 'components/common/hooks/useDidUpdate';
+import {useDmGmDecisionWith} from 'components/common/hooks/useDmGmDecisionWith';
 import useGetAgentsBridgeEnabled from 'components/common/hooks/useGetAgentsBridgeEnabled';
 import DeletePostModal from 'components/delete_post_modal';
 import {
@@ -226,7 +228,11 @@ const AdvancedTextEditor = ({
     const writeAllowedByPolicy = useChannelWriteAccess(channelId);
 
     // Already folded into canPost; read here only to name the cause in the placeholder.
-    const dmGmWriteDenied = useSelector((state: GlobalState) => (channelType === Constants.DM_CHANNEL || channelType === Constants.GM_CHANNEL) && isDmGmWriteDenied(state));
+    const isConversation = channelType === Constants.DM_CHANNEL || channelType === Constants.GM_CHANNEL;
+
+    // A Write rule about the other members decides each conversation on its own.
+    useDmGmDecisionWith(ACCESS_CONTROL_ACTION_DM_GM_WRITE_ACCESS, isConversation ? channelId : undefined);
+    const dmGmWriteDenied = useSelector((state: GlobalState) => isConversation && isDmGmWriteDenied(state, channelId));
 
     // Fetched here, alongside the write decision, only so it is cached: the management
     // controls around the channel (members, bookmarks, header menu, Channel Settings)

@@ -107,9 +107,12 @@ func (*groupmsgProvider) DoCommand(a *app.App, rctx request.CTX, args *model.Com
 	}
 
 	// Refuse a message that couldn't be posted before opening or starting anything.
-	if parsedMessage != "" && rctx.Session().UserId == args.UserId &&
-		!a.HasDMGMAccess(rctx, args.UserId, model.AccessControlPolicyActionDMGMWriteAccess) {
-		return &model.CommandResponse{Text: args.T("api.channel.dm_gm_write_access.abac_denied.app_error"), ResponseType: model.CommandResponseTypeEphemeral}
+	if parsedMessage != "" && rctx.Session().UserId == args.UserId {
+		if allowed, byOtherUser := a.DMGMAccessWithUsers(rctx, args.UserId, model.AccessControlPolicyActionDMGMWriteAccess, targetUsersSlice); byOtherUser {
+			return &model.CommandResponse{Text: args.T("api.channel.dm_gm_write_access.recipient_denied.app_error"), ResponseType: model.CommandResponseTypeEphemeral}
+		} else if !allowed {
+			return &model.CommandResponse{Text: args.T("api.channel.dm_gm_write_access.abac_denied.app_error"), ResponseType: model.CommandResponseTypeEphemeral}
+		}
 	}
 
 	// An existing group message is used as is; only creating one needs the permission
@@ -128,7 +131,9 @@ func (*groupmsgProvider) DoCommand(a *app.App, rctx request.CTX, args *model.Com
 		if !a.HasPermissionTo(rctx, args.UserId, model.PermissionCreateGroupChannel) {
 			return &model.CommandResponse{Text: args.T("api.command_groupmsg.permission.app_error"), ResponseType: model.CommandResponseTypeEphemeral}
 		}
-		if !a.DMGMStartAllowedForSession(rctx, args.UserId) {
+		if allowed, byOtherUser := a.DMGMStartAllowedForSession(rctx, args.UserId, targetUsersSlice); byOtherUser {
+			return &model.CommandResponse{Text: args.T("api.channel.dm_gm_start.recipient_denied.app_error"), ResponseType: model.CommandResponseTypeEphemeral}
+		} else if !allowed {
 			return &model.CommandResponse{Text: args.T("api.channel.dm_gm_start.abac_denied.app_error"), ResponseType: model.CommandResponseTypeEphemeral}
 		}
 		groupChannel, channelErr = a.CreateGroupChannel(rctx, targetUsersSlice, args.UserId)

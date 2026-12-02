@@ -83,6 +83,31 @@ describe('reducers.entities.renderPermissions', () => {
         });
     });
 
+    describe('decisions for particular conversations or people', () => {
+        const permission = (resourceId: string, actions: Record<string, {allowed: boolean; evaluated: boolean}>, generation: number) => ({
+            type: RenderPermissionTypes.RECEIVED_RENDER_DECISIONS,
+            data: {resourceType: 'permission', resourceId, actions, generation},
+        });
+
+        test('are stored beside the session decisions', () => {
+            let state = reducer(undefined, permission('', {dm_gm_write_access: {allowed: true, evaluated: true}}, 1));
+            state = reducer(state, permission('dm1', {dm_gm_write_access: {allowed: false, evaluated: true}}, 2));
+
+            expect(state.byResource.permission[''].dm_gm_write_access.allowed).toBe(true);
+            expect(state.byResource.permission.dm1.dm_gm_write_access.allowed).toBe(false);
+        });
+
+        test('a session refresh drops the older ones and keeps newer ones', () => {
+            let state = reducer(undefined, permission('dm1', {dm_gm_write_access: {allowed: false, evaluated: true}}, 1));
+            state = reducer(state, permission('users:u1', {dm_gm_start: {allowed: false, evaluated: true}}, 4));
+            state = reducer(state, permission('', {dm_gm_write_access: {allowed: true, evaluated: true}}, 3));
+
+            expect(state.byResource.permission.dm1).toBeUndefined();
+            expect(state.byResource.permission['users:u1'].dm_gm_start.allowed).toBe(false);
+            expect(state.byResource.permission[''].dm_gm_write_access.allowed).toBe(true);
+        });
+    });
+
     describe('a completion that lands after an invalidation is discarded', () => {
         test('after a clear', () => {
             let state = reducer(undefined, {type: RenderPermissionTypes.CLEAR_RENDER_DECISIONS, data: {generation: 5}});

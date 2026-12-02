@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {ACCESS_CONTROL_RESOURCE_TYPE_PERMISSION} from '@mattermost/types/access_control';
+import {ACCESS_CONTROL_RESOURCE_TYPE_PERMISSION, ACCESS_CONTROL_SYSTEM_RESOURCE_ID} from '@mattermost/types/access_control';
 import type {RenderPermissionsState, RenderPermissionEntry} from '@mattermost/types/render_permissions';
 
 import {RenderPermissionTypes, UserTypes} from 'mattermost-redux/action_types';
@@ -70,7 +70,12 @@ export function byResource(
             return state;
         }
 
-        const existingForType = state[resourceType] ?? {};
+        // The session's decisions are refetched whenever an input changes, so the decisions for
+        // particular conversations or people cached beside them, if older, are stale by then:
+        // drop them, and whoever shows one asks again.
+        const sessionRefresh = resourceType === ACCESS_CONTROL_RESOURCE_TYPE_PERMISSION && resourceId === ACCESS_CONTROL_SYSTEM_RESOURCE_ID;
+        const currentForType = state[resourceType];
+        const existingForType = (sessionRefresh && currentForType ? withoutOlderContextDecisions(currentForType, generation) : currentForType) ?? {};
         const existingForResource = existingForType[resourceId] ?? {};
 
         const nextForResource: {[action: string]: RenderPermissionEntry} = {...existingForResource};
@@ -88,7 +93,7 @@ export function byResource(
             changed = true;
         }
 
-        if (!changed) {
+        if (!changed && (!currentForType || existingForType === currentForType)) {
             return state;
         }
 
@@ -129,6 +134,21 @@ export function byResource(
     default:
         return state;
     }
+}
+
+// Keeps the session's own decisions, and those for particular conversations or people that are
+// newer than generation, such as a denial a request recorded since.
+function withoutOlderContextDecisions(forType: ByResource[string], generation: number): ByResource[string] {
+    let pruned = false;
+    const kept: ByResource[string] = {};
+    for (const [id, decisions] of Object.entries(forType)) {
+        if (id === ACCESS_CONTROL_SYSTEM_RESOURCE_ID || Object.values(decisions).some((decision) => decision.generation > generation)) {
+            kept[id] = decisions;
+        } else {
+            pruned = true;
+        }
+    }
+    return pruned ? kept : forType;
 }
 
 // Composed by hand rather than with combineReducers, which gives a child no access to its

@@ -63,9 +63,12 @@ func (*msgProvider) DoCommand(a *app.App, rctx request.CTX, args *model.CommandA
 	}
 
 	// Refuse a message that couldn't be posted before opening or starting anything.
-	if parsedMessage != "" && rctx.Session().UserId == args.UserId &&
-		!a.HasDMGMAccess(rctx, args.UserId, model.AccessControlPolicyActionDMGMWriteAccess) {
-		return &model.CommandResponse{Text: args.T("api.channel.dm_gm_write_access.abac_denied.app_error"), ResponseType: model.CommandResponseTypeEphemeral}
+	if parsedMessage != "" && rctx.Session().UserId == args.UserId {
+		if allowed, byOtherUser := a.DMGMAccessWithUsers(rctx, args.UserId, model.AccessControlPolicyActionDMGMWriteAccess, []string{userProfile.Id}); byOtherUser {
+			return &model.CommandResponse{Text: args.T("api.channel.dm_gm_write_access.recipient_denied.app_error"), ResponseType: model.CommandResponseTypeEphemeral}
+		} else if !allowed {
+			return &model.CommandResponse{Text: args.T("api.channel.dm_gm_write_access.abac_denied.app_error"), ResponseType: model.CommandResponseTypeEphemeral}
+		}
 	}
 
 	// Find the channel based on this user
@@ -77,7 +80,9 @@ func (*msgProvider) DoCommand(a *app.App, rctx request.CTX, args *model.CommandA
 			if !a.HasPermissionTo(rctx, args.UserId, model.PermissionCreateDirectChannel) {
 				return &model.CommandResponse{Text: args.T("api.command_msg.permission.app_error"), ResponseType: model.CommandResponseTypeEphemeral}
 			}
-			if !a.DMGMStartAllowedForSession(rctx, args.UserId) {
+			if allowed, byOtherUser := a.DMGMStartAllowedForSession(rctx, args.UserId, []string{userProfile.Id}); byOtherUser {
+				return &model.CommandResponse{Text: args.T("api.channel.dm_gm_start.recipient_denied.app_error"), ResponseType: model.CommandResponseTypeEphemeral}
+			} else if !allowed {
 				return &model.CommandResponse{Text: args.T("api.channel.dm_gm_start.abac_denied.app_error"), ResponseType: model.CommandResponseTypeEphemeral}
 			}
 

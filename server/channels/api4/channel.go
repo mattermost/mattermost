@@ -864,7 +864,7 @@ func createDirectChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !requireConversationOpenOrStart(c, model.GetDMNameFromIds(userIds[0], userIds[1]), model.PermissionCreateDirectChannel) {
+	if !requireConversationOpenOrStart(c, model.GetDMNameFromIds(userIds[0], userIds[1]), userIds, model.PermissionCreateDirectChannel) {
 		return
 	}
 
@@ -1001,7 +1001,7 @@ func createGroupChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	// Outside the size bounds CreateGroupChannel refuses with its own 400.
 	if len(userIds) >= model.ChannelGroupMinUsers && len(userIds) <= model.ChannelGroupMaxUsers {
 		// GetGroupNameFromUserIds sorts in place.
-		if !requireConversationOpenOrStart(c, model.GetGroupNameFromUserIds(slices.Clone(userIds)), model.PermissionCreateGroupChannel) {
+		if !requireConversationOpenOrStart(c, model.GetGroupNameFromUserIds(slices.Clone(userIds)), userIds, model.PermissionCreateGroupChannel) {
 			return
 		}
 	}
@@ -1178,9 +1178,9 @@ func requireChannelManagementAccessByID(c *Context, channelID string) bool {
 	return false
 }
 
-// requireDMGMAccess gates a direct and group message action for the session user. The
-// action is the same for every conversation, so no channel is needed; rbacPermission is
-// what SetPermissionError reports if no denial was recorded.
+// requireDMGMAccess gates a direct and group message action for the session user on
+// their own, such as Read, which is the same for every conversation, so no channel is
+// needed; rbacPermission is what SetPermissionError reports if no denial was recorded.
 func requireDMGMAccess(c *Context, action string, rbacPermission *model.Permission) bool {
 	if c.App.EnforceDMGMAccess(c.AppContext, c.AppContext.Session().UserId, action) {
 		return true
@@ -1189,10 +1189,11 @@ func requireDMGMAccess(c *Context, action string, rbacPermission *model.Permissi
 	return false
 }
 
-// requireConversationOpenOrStart gates opening the conversation with the given name.
-// Reopening an existing conversation is reading it; only creating one is starting it.
+// requireConversationOpenOrStart gates opening the conversation with the given name and
+// members. Reopening an existing conversation is reading it; only creating one is
+// starting it, with the members other than the session user as context.other_user.
 // Both are evaluated on the session, whoever the conversation is for.
-func requireConversationOpenOrStart(c *Context, name string, rbacPermission *model.Permission) bool {
+func requireConversationOpenOrStart(c *Context, name string, memberIDs []string, rbacPermission *model.Permission) bool {
 	existing, appErr := c.App.GetDirectOrGroupChannelByName(c.AppContext, name)
 	if appErr != nil {
 		c.Err = appErr
@@ -1201,7 +1202,11 @@ func requireConversationOpenOrStart(c *Context, name string, rbacPermission *mod
 	if existing != nil {
 		return requireChannelReadAccess(c, existing)
 	}
-	return requireDMGMAccess(c, model.AccessControlPolicyActionDMGMStart, rbacPermission)
+	if c.App.EnforceDMGMStart(c.AppContext, c.AppContext.Session().UserId, memberIDs) {
+		return true
+	}
+	c.SetPermissionError(rbacPermission)
+	return false
 }
 
 func requireChannelReadAccessForIDs(c *Context, channelIDs []string) (kept []string, ok bool) {

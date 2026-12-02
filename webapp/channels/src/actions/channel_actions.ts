@@ -34,6 +34,12 @@ export const startDeniedMessage = defineMessage({
     defaultMessage: 'You can\'t start a conversation with this person.',
 });
 
+// Shown instead when a rule about the people picked, rather than the user, refuses it.
+export const startDeniedForUsersMessage = defineMessage({
+    id: 'direct_channels.start_denied_for_users',
+    defaultMessage: 'You can\'t start a conversation with these people.',
+});
+
 export function openDirectChannelToUserId(userId: UserProfile['id']): ActionFuncAsync<Channel> {
     return async (dispatch, getState) => {
         const state = getState();
@@ -44,7 +50,7 @@ export function openDirectChannelToUserId(userId: UserProfile['id']): ActionFunc
         if (!channel) {
             // Checked here rather than left to the server, which would create the DM when only
             // Read is denied: one the user then couldn't see.
-            if (!canStartDmGm(state)) {
+            if (!canStartDmGm(state, [userId])) {
                 return {error: START_DENIED_ERROR};
             }
 

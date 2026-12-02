@@ -16,6 +16,8 @@ import Markdown from 'components/markdown';
 import ProfilePicture from 'components/profile_picture';
 import UserProfileElement from 'components/user_profile';
 
+import type {GlobalState} from 'types/store';
+
 import EditableArea from './components/editable_area';
 import LineLimiter from './components/linelimiter';
 
@@ -75,7 +77,7 @@ interface Props {
 
 const AboutAreaGM = ({channel, gmUsers, actions}: Props) => {
     const {formatMessage} = useIntl();
-    const canEditHeader = useSelector(canWriteDmGm);
+    const canEditHeader = useSelector((state: GlobalState) => canWriteDmGm(state, channel.id));
 
     return (
         <>

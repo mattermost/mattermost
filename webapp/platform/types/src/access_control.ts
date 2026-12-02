@@ -127,6 +127,13 @@ export const ACCESS_CONTROL_RESOURCE_TYPE_PERMISSION = 'permission';
 export const ACCESS_CONTROL_SYSTEM_RESOURCE_ID = '';
 
 // The 403 a request gets when one of the DM/GM actions denies it, keyed to that action.
+// Denials by a rule about the other people in a conversation. They concern that conversation or
+// those people only, never the session as a whole.
+export const ACCESS_CONTROL_DM_GM_RECIPIENT_DENIAL_ERROR_IDS: Record<string, string> = {
+    'api.channel.dm_gm_start.recipient_denied.app_error': ACCESS_CONTROL_ACTION_DM_GM_START,
+    'api.channel.dm_gm_write_access.recipient_denied.app_error': ACCESS_CONTROL_ACTION_DM_GM_WRITE_ACCESS,
+};
+
 export const ACCESS_CONTROL_DM_GM_DENIAL_ERROR_IDS: Record<string, string> = {
     'api.channel.dm_gm_start.abac_denied.app_error': ACCESS_CONTROL_ACTION_DM_GM_START,
     'api.channel.dm_gm_read_access.abac_denied.app_error': ACCESS_CONTROL_ACTION_DM_GM_READ_ACCESS,

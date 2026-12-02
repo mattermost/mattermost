@@ -57,7 +57,7 @@ const ChannelHeaderGroupMenu = ({channel, user, isMuted, isMobile, isFavorite, p
     const canAccessChannelSettingsForChannel = useSelector((state: GlobalState) => canAccessChannelSettings(state, channel.id));
 
     // Editing the header and converting the conversation both change it, which is writing.
-    const writeDenied = useSelector(isDmGmWriteDenied);
+    const writeDenied = useSelector((state: GlobalState) => isDmGmWriteDenied(state, channel.id));
 
     return (
         <>

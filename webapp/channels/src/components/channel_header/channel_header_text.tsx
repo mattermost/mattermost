@@ -25,6 +25,8 @@ import {
 } from 'utils/constants';
 import {isChannelNamesMap} from 'utils/text_formatting';
 
+import type {GlobalState} from 'types/store';
+
 import {ChannelHeaderTextPopover} from './channel_header_text_popover';
 
 interface Props {
@@ -41,7 +43,7 @@ export default function ChannelHeaderText(props: Props) {
     const isPrivateChannel = props.channel.type === Constants.PRIVATE_CHANNEL;
     const headerText = isBotDMChannel ? props.dmUser?.bot_description ?? '' : props.channel?.header ?? '';
     const hasHeaderText = headerText.trim().length > 0;
-    const dmGmWriteDenied = useSelector(isDmGmWriteDenied);
+    const dmGmWriteDenied = useSelector((state: GlobalState) => isDmGmWriteDenied(state, props.channel.id));
 
     // If it has a channel then show the channel irrespective of the channel type/state etc
     if (hasHeaderText) {

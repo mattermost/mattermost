@@ -112,6 +112,23 @@ func searchAccessControlDecisionActions(c *Context, w http.ResponseWriter, r *ht
 			c.Err = model.NewAppError("searchAccessControlDecisionActions", "api.access_control.decision.unsupported_resource_type.app_error", map[string]any{"Type": req.Resource.Type}, "", http.StatusBadRequest)
 			return
 		}
+		// A conversation named as context must be one the session user can read, and
+		// a direct or group message: its members become context.other_user.
+		if req.Context != nil && req.Context.ChannelID != "" {
+			if hasPermission, _ := c.App.SessionHasPermissionToChannelRBACOnly(c.AppContext, *c.AppContext.Session(), req.Context.ChannelID, model.PermissionReadChannel); !hasPermission {
+				c.SetPermissionError(model.PermissionReadChannel)
+				return
+			}
+			channel, appErr := c.App.GetChannel(c.AppContext, req.Context.ChannelID)
+			if appErr != nil {
+				c.Err = appErr
+				return
+			}
+			if !channel.IsGroupOrDirect() {
+				c.Err = model.NewAppError("searchAccessControlDecisionActions", "model.access_control_decision.is_valid.context.app_error", nil, "", http.StatusBadRequest)
+				return
+			}
+		}
 	default:
 		c.Err = model.NewAppError("searchAccessControlDecisionActions", "api.access_control.decision.unsupported_resource_type.app_error", map[string]any{"Type": req.Resource.Type}, "", http.StatusBadRequest)
 		return

@@ -2555,7 +2555,9 @@ func (a *App) parseAndFetchChannelIdByNameFromInFilter(rctx request.CTX, channel
 			return nil, model.NewAppError("parseAndFetchChannelIdByNameFromInFilter", "api.context.permissions.app_error", nil, "", http.StatusForbidden)
 		}
 		// Searching a conversation that doesn't exist yet would start it.
-		if !a.DMGMStartAllowedForSession(rctx, userID) {
+		if allowed, byOtherUser := a.DMGMStartAllowedForSession(rctx, userID, []string{user.Id}); byOtherUser {
+			return nil, model.NewAppError("parseAndFetchChannelIdByNameFromInFilter", "api.channel.dm_gm_start.recipient_denied.app_error", nil, "", http.StatusForbidden)
+		} else if !allowed {
 			return nil, model.NewAppError("parseAndFetchChannelIdByNameFromInFilter", "api.channel.dm_gm_start.abac_denied.app_error", nil, "", http.StatusForbidden)
 		}
 		channel, err = a.GetOrCreateDirectChannel(rctx, userID, user.Id)

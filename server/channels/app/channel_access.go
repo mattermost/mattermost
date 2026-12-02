@@ -20,13 +20,18 @@ type channelAccessKey struct {
 	userID    string
 	channelID string
 	action    string
+	// otherUserIDs is the sorted, comma-joined set of users a direct and group
+	// message action was evaluated with, when it was not a conversation's members.
+	otherUserIDs string
 }
 
 // channelAccessDenial is the channel and action an *enforcement* gate denied for
-// the requesting session.
+// the requesting session. byOtherUser is set when a rule about the conversation's
+// other members denied it, rather than one about the session user alone.
 type channelAccessDenial struct {
-	channelID string
-	action    string
+	channelID   string
+	action      string
+	byOtherUser bool
 }
 
 // channelActionGovernedKey is the channel and action a governance answer was computed for.
@@ -62,6 +67,13 @@ type channelAccessMemo struct {
 	// one query, so evaluating each channel does not read its member row again.
 	// An empty role is a fetched answer: the user is not a member.
 	channelRoles map[channelRoleKey]string
+
+	// otherUserDenials holds the direct and group message decisions a rule about
+	// the other users denied.
+	otherUserDenials map[channelAccessKey]bool
+
+	// conversationMembers holds each conversation's member ids, read once per request.
+	conversationMembers map[string][]string
 
 	enforcementDenial channelAccessDenial
 }
@@ -129,6 +141,37 @@ func (m *channelAccessMemo) setChannelRole(key channelRoleKey, role string) {
 	m.channelRoles[key] = role
 }
 
+func (m *channelAccessMemo) setOtherUserDenial(key channelAccessKey) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.otherUserDenials == nil {
+		m.otherUserDenials = map[channelAccessKey]bool{}
+	}
+	m.otherUserDenials[key] = true
+}
+
+func (m *channelAccessMemo) isOtherUserDenial(key channelAccessKey) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.otherUserDenials[key]
+}
+
+func (m *channelAccessMemo) getConversationMembers(channelID string) ([]string, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	members, ok := m.conversationMembers[channelID]
+	return members, ok
+}
+
+func (m *channelAccessMemo) setConversationMembers(channelID string, members []string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.conversationMembers == nil {
+		m.conversationMembers = map[string][]string{}
+	}
+	m.conversationMembers[channelID] = members
+}
+
 func (m *channelAccessMemo) noteEnforcementDenial(denial channelAccessDenial) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -164,6 +207,17 @@ func ChannelAccessEnforcementDenial(rctx request.CTX) (channelID string, action 
 	}
 	denial := memo.getEnforcementDenial()
 	return denial.channelID, denial.action
+}
+
+// ChannelAccessEnforcementDeniedByOtherUser reports whether the denial recorded for
+// the session came from a rule about a conversation's other members, so the handler
+// reports the action's recipient error instead.
+func ChannelAccessEnforcementDeniedByOtherUser(rctx request.CTX) bool {
+	memo := getChannelAccessMemo(rctx)
+	if memo == nil {
+		return false
+	}
+	return memo.getEnforcementDenial().byOtherUser
 }
 
 func isChannelReadPermission(permission *model.Permission) bool {
@@ -291,12 +345,21 @@ func (a *App) enforceChannelAccessByID(rctx request.CTX, userID, channelID, acti
 // and group message action is the same for every conversation, so it may be recorded
 // without a channel.
 func (a *App) noteChannelAccessEnforcementDenial(rctx request.CTX, userID, channelID, action string) {
-	if (channelID == "" && !model.IsDMGMAction(action)) || userID != rctx.Session().UserId {
+	a.noteEnforcementDenial(rctx, channelAccessKey{userID: userID, channelID: channelID, action: action})
+}
+
+// noteEnforcementDenial records the denial of the decision memoised under key.
+func (a *App) noteEnforcementDenial(rctx request.CTX, key channelAccessKey) {
+	if (key.channelID == "" && !model.IsDMGMAction(key.action)) || key.userID != rctx.Session().UserId {
 		return
 	}
 
 	if memo := getChannelAccessMemo(rctx); memo != nil {
-		memo.noteEnforcementDenial(channelAccessDenial{channelID: channelID, action: action})
+		memo.noteEnforcementDenial(channelAccessDenial{
+			channelID:   key.channelID,
+			action:      key.action,
+			byOtherUser: memo.isOtherUserDenial(key),
+		})
 	}
 }
 
@@ -409,7 +472,7 @@ func (a *App) channelWriteAccessDecision(rctx request.CTX, userID string, channe
 	}
 
 	if channel.IsGroupOrDirect() {
-		return a.HasDMGMAccess(rctx, userID, model.AccessControlPolicyActionDMGMWriteAccess)
+		return a.hasConversationAccess(rctx, userID, channel, model.AccessControlPolicyActionDMGMWriteAccess)
 	}
 
 	if !a.channelActionGoverned(rctx, channel, model.AccessControlPolicyActionChannelWriteAccess) {
@@ -428,7 +491,7 @@ func (a *App) channelManagementAccessDecision(rctx request.CTX, userID string, c
 	}
 
 	if channel.IsGroupOrDirect() {
-		return a.HasDMGMAccess(rctx, userID, model.AccessControlPolicyActionDMGMWriteAccess)
+		return a.hasConversationAccess(rctx, userID, channel, model.AccessControlPolicyActionDMGMWriteAccess)
 	}
 
 	if !a.channelActionGoverned(rctx, channel, model.AccessControlPolicyActionChannelManagementAccess) {
@@ -533,7 +596,7 @@ func (a *App) hasChannelAccess(rctx request.CTX, userID string, channel *model.C
 	// Channel policies never apply to a conversation; the system-level direct and
 	// group message action does.
 	if channel.IsGroupOrDirect() {
-		return a.HasDMGMAccess(rctx, userID, conversationAction(action))
+		return a.hasConversationAccess(rctx, userID, channel, conversationAction(action))
 	}
 
 	memo := getChannelAccessMemo(rctx)

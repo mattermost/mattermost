@@ -6,12 +6,13 @@ import {
     ACCESS_CONTROL_RESOURCE_TYPE_PERMISSION,
     ACCESS_CONTROL_SYSTEM_RESOURCE_ID,
 } from '@mattermost/types/access_control';
-import type {ActionSearchResponse, RenderDecisionIdentifier, RenderPermissionDecision} from '@mattermost/types/render_permissions';
+import type {ActionSearchContext, ActionSearchResponse, RenderDecisionIdentifier, RenderPermissionDecision} from '@mattermost/types/render_permissions';
 
 import {RenderPermissionTypes} from 'mattermost-redux/action_types';
 import {forceLogoutIfNecessary} from 'mattermost-redux/actions/helpers';
 import {currentRenderDecisionGeneration, nextRenderDecisionGeneration} from 'mattermost-redux/actions/render_permissions_generation';
 import {Client4} from 'mattermost-redux/client';
+import {dmGmContextResourceId} from 'mattermost-redux/selectors/entities/render_permissions';
 import type {ActionFuncAsync} from 'mattermost-redux/types/actions';
 import {DelayedDataLoader} from 'mattermost-redux/utils/data_loader';
 
@@ -122,6 +123,43 @@ export function fetchSessionRenderDecisions(): ActionFuncAsync<ActionSearchRespo
                 generation,
             },
         });
+
+        return {data};
+    };
+}
+
+// One direct and group message action for the session with particular people: a conversation's
+// members or the people a new one would be with. Cached apart from the session's own decisions,
+// which say only whether the answer depends on the people.
+export function fetchDmGmDecisionWith(action: string, context: ActionSearchContext): ActionFuncAsync<ActionSearchResponse> {
+    return async (dispatch, getState) => {
+        const generation = nextRenderDecisionGeneration();
+
+        let data: ActionSearchResponse;
+        try {
+            data = await Client4.searchAccessControlDecisionActions(
+                ACCESS_CONTROL_RESOURCE_TYPE_PERMISSION,
+                ACCESS_CONTROL_SYSTEM_RESOURCE_ID,
+                [action],
+                context,
+            );
+        } catch (error) {
+            forceLogoutIfNecessary(error, dispatch, getState);
+            return {error};
+        }
+
+        const decision = data.decisions[action];
+        if (decision && !decision.reason) {
+            dispatch({
+                type: RenderPermissionTypes.RECEIVED_RENDER_DECISIONS,
+                data: {
+                    resourceType: ACCESS_CONTROL_RESOURCE_TYPE_PERMISSION,
+                    resourceId: dmGmContextResourceId(context),
+                    actions: {[action]: decision},
+                    generation,
+                },
+            });
+        }
 
         return {data};
     };

@@ -98,7 +98,7 @@ export const getHaveIChannelBookmarkPermission = (state: GlobalState, channelId:
 
     if (type === GM_CHANNEL || type === DM_CHANNEL) {
         const myMembership = getMyChannelMember(state, channelId);
-        return myMembership?.channel_id === channelId && !isDmGmWriteDenied(state);
+        return myMembership?.channel_id === channelId && !isDmGmWriteDenied(state, channelId);
     }
 
     const permission = BOOKMARK_PERMISSION[key(action, type)];

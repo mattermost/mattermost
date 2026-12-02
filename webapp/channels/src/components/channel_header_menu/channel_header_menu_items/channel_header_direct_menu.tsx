@@ -45,7 +45,7 @@ const ChannelHeaderDirectMenu = ({channel, user, isMuted, isMobile, isFavorite, 
     const canAccessChannelSettingsForChannel = useSelector((state: GlobalState) => canAccessChannelSettings(state, channel.id));
 
     // Editing the header changes the conversation, which is writing.
-    const writeDenied = useSelector(isDmGmWriteDenied);
+    const writeDenied = useSelector((state: GlobalState) => isDmGmWriteDenied(state, channel.id));
 
     return (
         <>

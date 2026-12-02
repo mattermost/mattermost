@@ -61,7 +61,7 @@ function mapStateToProps(state: GlobalState) {
         channelMember,
         isMobileView: getIsMobileView(state),
         channelKind: getChannelKind(state, channel),
-        canEditConversationHeader: canWriteDmGm(state),
+        canEditConversationHeader: canWriteDmGm(state, channel?.id),
     };
 }
 

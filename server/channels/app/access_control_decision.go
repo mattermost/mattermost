@@ -139,7 +139,7 @@ func (a *App) SearchAllowedActionsForCurrentUser(rctx request.CTX, req model.Act
 	}
 
 	if req.Resource.Type == model.AccessControlPolicyTypePermission {
-		a.searchAllowedDMGMActions(rctx, candidates, record)
+		a.searchAllowedDMGMActions(rctx, req.Context, candidates, record)
 		return resp, nil
 	}
 	acs := a.Srv().Channels().AccessControl
@@ -150,12 +150,23 @@ func (a *App) SearchAllowedActionsForCurrentUser(rctx request.CTX, req model.Act
 		channelID = req.Resource.ID
 	}
 
-	exempt := active && slices.ContainsFunc(candidates, isChannelAccessAction) && a.channelAccessExemptByID(rctx, req.Resource.ID)
+	// Channel policies never apply to a conversation: its channel-access actions are
+	// rendered by the direct and group message action that governs each at its gate.
+	var conversation *model.Channel
+	if active && slices.ContainsFunc(candidates, isChannelAccessAction) {
+		conversation = a.conversationByID(rctx, req.Resource.ID)
+	}
 	managementExempt := active && slices.Contains(candidates, model.AccessControlPolicyActionChannelManagementAccess) &&
 		a.SessionHasPermissionTo(*rctx.Session(), model.PermissionManageSystem)
 	recordIfExempt := func(action string) bool {
-		if !(exempt && isChannelAccessAction(action)) &&
-			!(managementExempt && action == model.AccessControlPolicyActionChannelManagementAccess) {
+		if conversation != nil && isChannelAccessAction(action) {
+			record(action, model.RenderPermissionDecision{
+				Allowed:   a.hasConversationAccess(rctx, rctx.Session().UserId, conversation, conversationAction(action)),
+				Evaluated: true,
+			})
+			return true
+		}
+		if !(managementExempt && action == model.AccessControlPolicyActionChannelManagementAccess) {
 			return false
 		}
 		record(action, model.RenderPermissionDecision{Allowed: true, Evaluated: true})
@@ -233,7 +244,28 @@ func (a *App) SearchAllowedActionsForCurrentUser(rctx request.CTX, req model.Act
 // searchAllowedDMGMActions renders the direct and group message actions with the
 // evaluation enforcement uses, so the render matches the gate by construction. It is
 // inactive under the same licence and config check as enforcement.
-func (a *App) searchAllowedDMGMActions(rctx request.CTX, candidates []string, record func(string, model.RenderPermissionDecision)) {
+//
+// An action whose rules may read context.other_user is evaluated with the users or
+// the conversation members searchContext names. Without them, a deny only for want of
+// other users renders as allowed with DependsOnOtherUsers: the client asks again per
+// conversation or recipient, and enforcement evaluates live with the real ones.
+func (a *App) searchAllowedDMGMActions(rctx request.CTX, searchContext *model.ActionSearchContext, candidates []string, record func(string, model.RenderPermissionDecision)) {
+	userID := rctx.Session().UserId
+	var otherUserIDs func(request.CTX) ([]string, *model.AppError)
+	switch {
+	case searchContext == nil:
+	case searchContext.ChannelID != "":
+		otherUserIDs = func(rctx request.CTX) ([]string, *model.AppError) {
+			channel, appErr := a.GetChannel(rctx, searchContext.ChannelID)
+			if appErr != nil {
+				return nil, appErr
+			}
+			return a.conversationOtherUserIDs(rctx, userID, channel)
+		}
+	default:
+		otherUserIDs = func(request.CTX) ([]string, *model.AppError) { return searchContext.OtherUserIDs, nil }
+	}
+
 	active := a.ChannelAccessEnforcementActive()
 	for _, action := range candidates {
 		if !active {
@@ -244,24 +276,30 @@ func (a *App) searchAllowedDMGMActions(rctx request.CTX, candidates []string, re
 			continue
 		}
 
-		allowed, appErr := a.evaluateDMGMAccess(rctx, rctx.Session().UserId, action)
+		decision, appErr := a.evaluateDMGMDecision(rctx, userID, action, otherUserIDs)
 		if appErr != nil {
 			record(action, renderDecisionOnError(action))
 			continue
 		}
+		if dependsOnOtherUsers(decision) {
+			record(action, model.RenderPermissionDecision{Allowed: true, Evaluated: true, DependsOnOtherUsers: true})
+			continue
+		}
 		record(action, model.RenderPermissionDecision{
-			Allowed:   allowed,
+			Allowed:   decision.Decision,
 			Evaluated: true,
 		})
 	}
 }
 
-func (a *App) channelAccessExemptByID(rctx request.CTX, channelID string) bool {
+// conversationByID returns the channel when it is a direct or group message, and nil
+// otherwise or when it can't be loaded.
+func (a *App) conversationByID(rctx request.CTX, channelID string) *model.Channel {
 	channel, appErr := a.GetChannel(rctx, channelID)
-	if appErr != nil {
-		return false
+	if appErr != nil || !channel.IsGroupOrDirect() {
+		return nil
 	}
-	return channel.IsGroupOrDirect()
+	return channel
 }
 
 // renderDecisionOnError returns the conservative decision for an action whose

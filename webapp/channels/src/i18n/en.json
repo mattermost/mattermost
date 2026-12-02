@@ -23543,6 +23543,10 @@
     "defaultMessage": "You can't start a conversation with this person.",
     "description": "Error shown when a permission policy stops the user starting direct and group messages and the people they picked have no conversation with them yet. Shown in the Direct Messages modal after selecting people, and under the hint of the Find Channels switcher after picking a person."
   },
+  "direct_channels.start_denied_for_users": {
+    "defaultMessage": "You can't start a conversation with these people.",
+    "description": "Error shown in the Direct Messages modal when a permission policy rule about the people the user picked, rather than about the user, stops them starting a direct or group message with those people. Other people may still be messaged."
+  },
   "discard_changes_modal.leave": {
     "defaultMessage": "Yes, Discard",
     "description": "Confirm button of the discard-unsaved-changes dialog; confirms abandoning the edits."

@@ -45,28 +45,97 @@ func governingAction(channel *model.Channel, action string) string {
 }
 
 // HasDMGMAccess reports whether a direct and group message action is allowed
-// for userID. The answer is the same for every conversation, so it is memoised
-// per user and action: one evaluation per request, however many conversations
-// it touches. Like HasChannelReadAccess it records nothing for the error
-// contract; enforcement gates use EnforceDMGMAccess.
+// for userID on their own, with no conversation in view. It is memoised per user
+// and action: one evaluation per request, however many conversations it touches.
+// A rule that reads context.other_user denies here, so Start and Write gates use
+// DMGMAccessWithUsers or the channel gates instead. Like HasChannelReadAccess it
+// records nothing for the error contract; enforcement gates use EnforceDMGMAccess.
 func (a *App) HasDMGMAccess(rctx request.CTX, userID, action string) bool {
-	if userID == "" || !a.ChannelAccessEnforcementActive() {
+	return a.hasDMGMAccess(rctx, channelAccessKey{userID: userID, action: action}, nil)
+}
+
+// DMGMAccessWithUsers reports whether userID may take a direct and group message
+// action with the given other users, such as starting a conversation with them or
+// posting to one before it exists. byOtherUser is set when a rule about one of
+// those users denied it. It records nothing for the error contract.
+func (a *App) DMGMAccessWithUsers(rctx request.CTX, userID, action string, otherUserIDs []string) (allowed, byOtherUser bool) {
+	key := dmGmUsersKey(userID, action, otherUserIDs)
+	allowed = a.hasDMGMAccess(rctx, key, func(request.CTX) ([]string, *model.AppError) { return otherUserIDs, nil })
+	if !allowed {
+		if memo := getChannelAccessMemo(rctx); memo != nil {
+			byOtherUser = memo.isOtherUserDenial(key)
+		}
+	}
+	return allowed, byOtherUser
+}
+
+func dmGmUsersKey(userID, action string, otherUserIDs []string) channelAccessKey {
+	ids := slices.Clone(otherUserIDs)
+	slices.Sort(ids)
+	return channelAccessKey{userID: userID, action: action, otherUserIDs: strings.Join(slices.Compact(ids), ",")}
+}
+
+// hasConversationAccess evaluates a direct and group message action in channel. An
+// action whose rules may read context.other_user is evaluated with the conversation's
+// other members, and memoised per conversation.
+func (a *App) hasConversationAccess(rctx request.CTX, userID string, channel *model.Channel, action string) bool {
+	if !model.ActionAllowsContextOtherUser(action) {
+		return a.HasDMGMAccess(rctx, userID, action)
+	}
+	return a.hasDMGMAccess(rctx, channelAccessKey{userID: userID, channelID: channel.Id, action: action}, func(rctx request.CTX) ([]string, *model.AppError) {
+		return a.conversationOtherUserIDs(rctx, userID, channel)
+	})
+}
+
+// hasDMGMAccess memoises a direct and group message decision under key. otherUserIDs,
+// when set, supplies whom context.other_user is paired with; it is called only when a
+// policy governs the action.
+func (a *App) hasDMGMAccess(rctx request.CTX, key channelAccessKey, otherUserIDs func(request.CTX) ([]string, *model.AppError)) bool {
+	if key.userID == "" || !a.ChannelAccessEnforcementActive() {
 		return true
 	}
 
 	memo := getChannelAccessMemo(rctx)
-	key := channelAccessKey{userID: userID, action: action}
 	if memo != nil {
 		if allowed, ok := memo.get(key); ok {
 			return allowed
 		}
 	}
 
-	allowed, _ := a.evaluateDMGMAccess(rctx, userID, action)
+	decision, _ := a.evaluateDMGMDecision(rctx, key.userID, key.action, otherUserIDs)
 	if memo != nil {
-		memo.set(key, allowed)
+		memo.set(key, decision.Decision)
+		if !decision.Decision && decision.Reason() == model.AccessDecisionReasonOtherUserDenied {
+			memo.setOtherUserDenial(key)
+		}
 	}
-	return allowed
+	return decision.Decision
+}
+
+// conversationOtherUserIDs returns the members of channel other than userID: the other
+// user of a DM, userID itself for a self-DM, and every other member of a GM. The PDP
+// drops userID and any deactivated GM member itself.
+func (a *App) conversationOtherUserIDs(rctx request.CTX, userID string, channel *model.Channel) ([]string, *model.AppError) {
+	if channel.Type == model.ChannelTypeDirect {
+		if other := channel.GetOtherUserIdForDM(userID); other != "" {
+			return []string{other}, nil
+		}
+	}
+
+	memo := getChannelAccessMemo(rctx)
+	if memo != nil {
+		if members, ok := memo.getConversationMembers(channel.Id); ok {
+			return members, nil
+		}
+	}
+	members, err := a.Srv().Store().Channel().GetAllChannelMemberIdsByChannelId(channel.Id)
+	if err != nil {
+		return nil, model.NewAppError("conversationOtherUserIDs", "app.channel.get_members.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	if memo != nil {
+		memo.setConversationMembers(channel.Id, members)
+	}
+	return members, nil
 }
 
 // EnforceDMGMAccess is HasDMGMAccess for an enforcement gate: a denial is
@@ -80,14 +149,27 @@ func (a *App) EnforceDMGMAccess(rctx request.CTX, userID, action string) bool {
 	return false
 }
 
-// DMGMStartAllowedForSession reports whether userID may start a new conversation.
-// Start is evaluated only for the session user: plugins, system bots, webhooks, import
-// and shared channels create conversations on nobody's behalf and are never refused.
-func (a *App) DMGMStartAllowedForSession(rctx request.CTX, userID string) bool {
-	if userID == "" || userID != rctx.Session().UserId {
+// EnforceDMGMStart is DMGMStartAllowedForSession for an enforcement gate: a denial is
+// recorded so the handler reports Start's error id, or its recipient error id when a
+// rule about one of otherUserIDs denied it.
+func (a *App) EnforceDMGMStart(rctx request.CTX, userID string, otherUserIDs []string) bool {
+	if allowed, _ := a.DMGMStartAllowedForSession(rctx, userID, otherUserIDs); allowed {
 		return true
 	}
-	return a.HasDMGMAccess(rctx, userID, model.AccessControlPolicyActionDMGMStart)
+
+	a.noteEnforcementDenial(rctx, dmGmUsersKey(userID, model.AccessControlPolicyActionDMGMStart, otherUserIDs))
+	return false
+}
+
+// DMGMStartAllowedForSession reports whether userID may start a new conversation with
+// otherUserIDs. Start is evaluated only for the session user: plugins, system bots,
+// webhooks, import and shared channels create conversations on nobody's behalf and are
+// never refused. byOtherUser is set when a rule about one of otherUserIDs denied it.
+func (a *App) DMGMStartAllowedForSession(rctx request.CTX, userID string, otherUserIDs []string) (allowed, byOtherUser bool) {
+	if userID == "" || userID != rctx.Session().UserId {
+		return true, false
+	}
+	return a.DMGMAccessWithUsers(rctx, userID, model.AccessControlPolicyActionDMGMStart, otherUserIDs)
 }
 
 // GetDirectOrGroupChannelByName returns the conversation with the given name, or nil
@@ -271,14 +353,37 @@ func (a *App) dmGmActionGoverned(rctx request.CTX, action string) bool {
 	return governed
 }
 
-// evaluateDMGMAccess evaluates a direct and group message action for userID
+// evaluateDMGMAccess evaluates a direct and group message action for userID on their
+// own; see evaluateDMGMDecision.
+func (a *App) evaluateDMGMAccess(rctx request.CTX, userID, action string) (bool, *model.AppError) {
+	decision, appErr := a.evaluateDMGMDecision(rctx, userID, action, nil)
+	return decision.Decision, appErr
+}
+
+// evaluateDMGMDecision evaluates a direct and group message action for userID
 // against the system permission resource, never the conversation. It expects
 // enforcement to be active. Session attributes are included only when userID is
 // the session user; anyone else, such as a push recipient, is evaluated without
-// a session. A subject-build or PDP error denies and is returned.
-func (a *App) evaluateDMGMAccess(rctx request.CTX, userID, action string) (bool, *model.AppError) {
+// a session. otherUserIDs, when set and the action's rules may read
+// context.other_user, supplies whom it is paired with. A subject-build, member
+// read or PDP error denies and is returned.
+func (a *App) evaluateDMGMDecision(rctx request.CTX, userID, action string, otherUserIDs func(request.CTX) ([]string, *model.AppError)) (model.AccessDecision, *model.AppError) {
 	if !a.dmGmActionGoverned(rctx, action) {
-		return true, nil
+		return model.AccessDecision{Decision: true}, nil
+	}
+
+	var requestContext *model.AccessRequestContext
+	if otherUserIDs != nil && model.ActionAllowsContextOtherUser(action) {
+		ids, appErr := otherUserIDs(rctx)
+		if appErr != nil {
+			rctx.Logger().Info("Failed to read the other users of a direct and group message evaluation; denying",
+				mlog.String("action", action),
+				mlog.String("user_id", userID),
+				mlog.Err(appErr),
+			)
+			return model.AccessDecision{Decision: false}, appErr
+		}
+		requestContext = &model.AccessRequestContext{OtherUserIDs: ids}
 	}
 
 	subject, err := a.channelAccessBaseSubject(rctx, userID)
@@ -292,22 +397,24 @@ func (a *App) evaluateDMGMAccess(rctx request.CTX, userID, action string) (bool,
 		if !errors.As(err, &appErr) {
 			appErr = model.NewAppError("evaluateDMGMAccess", model.NoTranslation, nil, "", http.StatusInternalServerError).Wrap(err)
 		}
-		return false, appErr
+		return model.AccessDecision{Decision: false}, appErr
 	}
 
-	return a.evaluateDMGMSubject(rctx, *subject, action)
+	return a.evaluateDMGMSubject(rctx, *subject, action, requestContext)
 }
 
 // evaluateDMGMSubject evaluates a direct and group message action for subject against the
-// system permission resource. A PDP error denies and is returned.
-func (a *App) evaluateDMGMSubject(rctx request.CTX, subject model.Subject, action string) (bool, *model.AppError) {
+// system permission resource, with requestContext naming the other users when there are
+// any. A PDP error denies and is returned.
+func (a *App) evaluateDMGMSubject(rctx request.CTX, subject model.Subject, action string, requestContext *model.AccessRequestContext) (model.AccessDecision, *model.AppError) {
 	decision, appErr := a.Srv().Channels().AccessControl.AccessEvaluation(rctx, model.AccessRequest{
 		Subject: subject,
 		Resource: model.Resource{
 			Type: model.AccessControlPolicyTypePermission,
 			ID:   "",
 		},
-		Action: action,
+		Action:         action,
+		RequestContext: requestContext,
 	})
 	if appErr != nil {
 		rctx.Logger().Warn("ABAC direct and group message evaluation failed; denying",
@@ -315,10 +422,10 @@ func (a *App) evaluateDMGMSubject(rctx request.CTX, subject model.Subject, actio
 			mlog.String("user_id", subject.ID),
 			mlog.Err(appErr),
 		)
-		return false, appErr
+		return model.AccessDecision{Decision: false}, appErr
 	}
 
-	return decision.Decision, nil
+	return decision, nil
 }
 
 // dmGmPolicySearchPageSize is the page size for listing the permission policies. The store's
@@ -407,7 +514,9 @@ func (a *App) notifySessionIfDMGMDecisionsChanged(rctx request.CTX, before map[s
 
 // dmGmDecisionsChanged reports whether any governed direct and group message action is decided
 // differently for the session in rctx with the before and after session attributes. An error
-// counts as a change.
+// counts as a change, and so does a decision that depends on the other users: the session's
+// decisions for each conversation or recipient may have changed, and only the client knows
+// which ones it holds.
 func (a *App) dmGmDecisionsChanged(rctx request.CTX, before, after map[string]any) bool {
 	session := rctx.Session()
 	subject, appErr := a.BuildAccessControlSubject(rctx, session.UserId, session.Roles, "")
@@ -428,14 +537,20 @@ func (a *App) dmGmDecisionsChanged(rctx request.CTX, before, after map[string]an
 		if !a.dmGmActionGoverned(rctx, action) {
 			continue
 		}
-		was, appErr := a.evaluateDMGMSubject(rctx, withSession(before), action)
-		if appErr != nil {
+		was, appErr := a.evaluateDMGMSubject(rctx, withSession(before), action, nil)
+		if appErr != nil || dependsOnOtherUsers(was) {
 			return true
 		}
-		is, appErr := a.evaluateDMGMSubject(rctx, withSession(after), action)
-		if appErr != nil || was != is {
+		is, appErr := a.evaluateDMGMSubject(rctx, withSession(after), action, nil)
+		if appErr != nil || dependsOnOtherUsers(is) || was.Decision != is.Decision {
 			return true
 		}
 	}
 	return false
+}
+
+// dependsOnOtherUsers reports whether decision was denied only because a rule reads
+// context.other_user and the request named no one.
+func dependsOnOtherUsers(decision model.AccessDecision) bool {
+	return !decision.Decision && decision.Reason() == model.AccessDecisionReasonOtherUsersRequired
 }

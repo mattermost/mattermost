@@ -172,7 +172,7 @@ export function hasDirectChannelWithUser(state: GlobalState, userId: string): bo
 // Whether the user may open the DM (one other user) or GM (several) with these users, the current
 // user aside. While starting one is blocked, that is only an existing conversation the user can read.
 export function canOpenDmOrGmWithUsers(state: GlobalState, userIds: string[]): boolean {
-    if (canStartDmGm(state)) {
+    if (canStartDmGm(state, userIds)) {
         return true;
     }
 

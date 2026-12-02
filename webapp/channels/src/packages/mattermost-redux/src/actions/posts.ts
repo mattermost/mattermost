@@ -308,7 +308,7 @@ export function createPost(
                 };
                 actions = [{type: PostTypes.CREATE_POST_FAILURE, error}];
 
-                const dmGmDenial = dmGmDenialFromError(error);
+                const dmGmDenial = dmGmDenialFromError(error, newPost.channel_id);
                 if (dmGmDenial) {
                     actions.push(dmGmDenial);
                 }

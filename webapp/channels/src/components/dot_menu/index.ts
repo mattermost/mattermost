@@ -148,7 +148,7 @@ function makeMapStateToProps() {
         // A conversation post can only be forwarded back into its own conversation, and the
         // forward modal doesn't check write permission for that.
         const isConversation = channel?.type === General.DM_CHANNEL || channel?.type === General.GM_CHANNEL;
-        const forwardDenied = isConversation && isDmGmWriteDenied(state);
+        const forwardDenied = isConversation && isDmGmWriteDenied(state, channel?.id);
 
         return {
             channelIsArchived: isArchivedChannel(channel),

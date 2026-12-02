@@ -5,13 +5,16 @@ import React, {useCallback, useMemo} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 import {useDispatch, useSelector, useStore} from 'react-redux';
 
+import {ACCESS_CONTROL_ACTION_DM_GM_START} from '@mattermost/types/access_control';
 import type {UserProfile} from '@mattermost/types/users';
 
 import {canOpenDmOrGmWithUsers} from 'mattermost-redux/selectors/entities/channels';
+import {isDmGmStartDeniedForUsers} from 'mattermost-redux/selectors/entities/render_permissions';
 
-import {startDeniedMessage} from 'actions/channel_actions';
+import {startDeniedForUsersMessage, startDeniedMessage} from 'actions/channel_actions';
 import {openModal} from 'actions/views/modals';
 
+import {useDmGmDecisionWith} from 'components/common/hooks/useDmGmDecisionWith';
 import MultiSelect from 'components/multiselect/multiselect';
 import NewChannelModal from 'components/new_channel_modal/new_channel_modal';
 
@@ -74,7 +77,12 @@ const List = React.forwardRef((props: Props, ref?: React.Ref<MultiSelect<OptionV
 
     const dispatch = useDispatch();
     const store = useStore<GlobalState>();
+
+    // A Start rule about the people picked decides each selection on its own.
+    const selectedIds = useMemo(() => props.values.map((value) => value.id), [props.values]);
+    useDmGmDecisionWith(ACCESS_CONTROL_ACTION_DM_GM_START, undefined, selectedIds);
     const startDenied = useSelector((state: GlobalState) => isStartDenied(state, props.values));
+    const deniedForUsers = useSelector((state: GlobalState) => startDenied && isDmGmStartDeniedForUsers(state, selectedIds));
 
     const {handleSubmit, values} = props;
     const submitIfAllowed = useCallback((submitted: OptionValue[] = values) => {
@@ -170,7 +178,7 @@ const List = React.forwardRef((props: Props, ref?: React.Ref<MultiSelect<OptionV
             handleAdd={props.addValue}
             handleSubmit={submitIfAllowed}
             noteText={note}
-            errorText={startDenied ? <FormattedMessage {...startDeniedMessage}/> : undefined}
+            errorText={startDenied ? <FormattedMessage {...(deniedForUsers ? startDeniedForUsersMessage : startDeniedMessage)}/> : undefined}
             maxValues={MAX_SELECTABLE_VALUES}
             numRemainingText={remainingText}
             buttonSubmitText={

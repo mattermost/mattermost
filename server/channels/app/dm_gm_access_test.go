@@ -531,10 +531,13 @@ func TestDMGMStartAllowedForSession(t *testing.T) {
 	allDMGMGoverned(mockACS)
 	decidesDMGM(mockACS, map[string]bool{model.AccessControlPolicyActionDMGMStart: false})
 
-	require.False(t, f.th.App.DMGMStartAllowedForSession(f.rctx, f.th.BasicUser.Id))
-	require.True(t, f.th.App.DMGMStartAllowedForSession(f.rctx, f.th.BasicUser2.Id),
-		"a conversation started on someone else's behalf, such as by a system bot, is never refused")
-	require.True(t, f.th.App.DMGMStartAllowedForSession(f.rctx, ""))
+	others := []string{f.th.BasicUser2.Id}
+	allowed, _ := f.th.App.DMGMStartAllowedForSession(f.rctx, f.th.BasicUser.Id, others)
+	require.False(t, allowed)
+	allowed, _ = f.th.App.DMGMStartAllowedForSession(f.rctx, f.th.BasicUser2.Id, others)
+	require.True(t, allowed, "a conversation started on someone else's behalf, such as by a system bot, is never refused")
+	allowed, _ = f.th.App.DMGMStartAllowedForSession(f.rctx, "", others)
+	require.True(t, allowed)
 	mockACS.AssertNumberOfCalls(t, "AccessEvaluation", 1)
 }
 

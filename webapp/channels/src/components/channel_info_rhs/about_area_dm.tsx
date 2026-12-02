@@ -16,6 +16,8 @@ import ProfilePicture from 'components/profile_picture';
 import BotTag from 'components/widgets/tag/bot_tag';
 import GuestTag from 'components/widgets/tag/guest_tag';
 
+import type {GlobalState} from 'types/store';
+
 import type {DMUser} from './channel_info_rhs';
 import EditableArea from './components/editable_area';
 import LineLimiter from './components/linelimiter';
@@ -88,7 +90,7 @@ interface Props {
 
 const AboutAreaDM = ({channel, dmUser, actions}: Props) => {
     const {formatMessage} = useIntl();
-    const canEditHeader = useSelector(canWriteDmGm);
+    const canEditHeader = useSelector((state: GlobalState) => canWriteDmGm(state, channel.id));
 
     return (
         <>

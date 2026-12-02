@@ -222,7 +222,7 @@ function ChannelSettingsModalBody({channel, isOpen, onExited, focusOriginElement
     // DMs and GMs reach the modal when auto-translation is on. Management there is governed by
     // dm_gm_write_access rather than channel_management_access.
     const isReadOnly = useSelector((state: GlobalState) =>
-        isChannelManagementDenied(state, channel.id) || (isDMorGM && isDmGmWriteDenied(state)),
+        isChannelManagementDenied(state, channel.id) || (isDMorGM && isDmGmWriteDenied(state, channel.id)),
     );
 
     const basePath = useSelector(getBasePath);

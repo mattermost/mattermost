@@ -2229,8 +2229,12 @@ func TestCreateBurnOnReadPostAction(t *testing.T) {
 }
 
 func TestActionAllowsContextOtherUser(t *testing.T) {
+	allowed := map[string]bool{
+		AccessControlPolicyActionDMGMStart:       true,
+		AccessControlPolicyActionDMGMWriteAccess: true,
+	}
 	for action := range allowedActionsV0_3 {
-		require.False(t, ActionAllowsContextOtherUser(action), action)
+		require.Equal(t, allowed[action], ActionAllowsContextOtherUser(action), action)
 	}
 	require.False(t, ActionAllowsContextOtherUser(""))
 }
