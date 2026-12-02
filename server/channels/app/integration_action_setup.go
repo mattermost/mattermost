@@ -78,6 +78,9 @@ type postActionSetup struct {
 	pluginOrigin bool
 	// post is set when the action was read from a stored post.
 	post *model.Post
+	// pluginRouteKey identifies the resolved action for the plugin-route
+	// allowlist on post.
+	pluginRouteKey string
 }
 
 func (a *App) resolvePostActionSetup(
@@ -358,6 +361,7 @@ func (a *App) resolvePostActionSetupFromPost(
 			originalHasReactions: preserve.OriginalHasReactions,
 			rootPostId:           preserve.RootPostId,
 			post:                 post,
+			pluginRouteKey:       mmBlocksPluginRouteKey(mmSpec),
 		}, "", nil
 
 	case model.PostActionIntegrationFormatAttachment:
@@ -385,6 +389,7 @@ func (a *App) resolvePostActionSetupFromPost(
 			originalHasReactions: preserve.OriginalHasReactions,
 			rootPostId:           preserve.RootPostId,
 			post:                 post,
+			pluginRouteKey:       attachmentPluginRouteKey(action),
 		}, "", nil
 	}
 

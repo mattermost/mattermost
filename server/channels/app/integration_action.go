@@ -60,7 +60,7 @@ func (a *App) DoPostActionWithCookie(rctx request.CTX, postID, actionId, userID,
 	// Plugin routes are dispatched for a bot, incoming webhook, or plugin post,
 	// for an action a plugin added, and for an ephemeral action a plugin created.
 	// The check runs before DoActionRequest.
-	if err := a.pluginActionRouteError(rctx, setup, actionId); err != nil {
+	if err := a.pluginActionRouteError(rctx, setup); err != nil {
 		return "", "", model.AsAppError(err)
 	}
 
@@ -144,7 +144,7 @@ func (a *App) DoPostActionWithCookie(rctx request.CTX, postID, actionId, userID,
 // pluginActionRouteError reports when an action URL is a plugin route and the
 // action was not created by a bot, incoming webhook, or plugin. An ephemeral
 // action has no stored post; it is dispatched only when a plugin sealed it.
-func (a *App) pluginActionRouteError(rctx request.CTX, setup *postActionSetup, actionID string) error {
+func (a *App) pluginActionRouteError(rctx request.CTX, setup *postActionSetup) error {
 	if setup == nil || !a.actionURLIsPluginRoute(setup.upstreamURL) {
 		return nil
 	}
@@ -159,7 +159,7 @@ func (a *App) pluginActionRouteError(rctx request.CTX, setup *postActionSetup, a
 	if err != nil {
 		return err
 	}
-	if dispatch || a.pluginRouteActionAllowed(setup.post, actionID) {
+	if dispatch || pluginRouteActionAllowed(setup.post, setup.pluginRouteKey) {
 		return nil
 	}
 
@@ -197,8 +197,7 @@ func postPropIsTrue(post *model.Post, key string) bool {
 
 // actionURLIsPluginRoute reports whether rawURL is a plugin route handled by
 // DoActionRequest in-process (a relative /plugins/ or plugins/ path) or by the
-// SiteURL client in getPostActionClient (same host, path under the plugin
-// prefix, including a configured subpath).
+// SiteURL client in getPostActionClient (isSitePluginActionURL).
 func (a *App) actionURLIsPluginRoute(rawURL string) bool {
 	cleaned := path.Clean(rawURL)
 	if strings.HasPrefix(cleaned, "/plugins/") || strings.HasPrefix(cleaned, "plugins/") {
@@ -209,12 +208,12 @@ func (a *App) actionURLIsPluginRoute(rawURL string) bool {
 	if err != nil || inURL == nil {
 		return false
 	}
-	siteURL, _ := url.Parse(*a.Config().ServiceSettings.SiteURL)
-	if siteURL == nil || inURL.Hostname() != siteURL.Hostname() {
+	siteURL, err := url.Parse(*a.Config().ServiceSettings.SiteURL)
+	if err != nil {
 		return false
 	}
 	subpath, _ := utils.GetSubpathFromConfig(a.Config())
-	return strings.HasPrefix(path.Clean(inURL.Path), path.Join(subpath, "plugins"))
+	return isSitePluginActionURL(siteURL, inURL, subpath)
 }
 
 // CheckPostEditPluginRouteActions rejects a client edit that adds or changes a
@@ -351,12 +350,8 @@ func (a *App) recordPluginRouteActions(post, oldPost *model.Post, beforeHook []s
 	}
 }
 
-func (a *App) pluginRouteActionAllowed(post *model.Post, actionID string) bool {
-	if post == nil || post.IsRemote() {
-		return false
-	}
-	key, ok := a.pluginRouteActionKey(post, actionID)
-	if !ok {
+func pluginRouteActionAllowed(post *model.Post, key string) bool {
+	if post == nil || post.IsRemote() || key == "" {
 		return false
 	}
 	_, allowed := pluginRouteActionAllowlist(post)[pluginRouteActionHash(key)]
@@ -376,7 +371,7 @@ func (a *App) pluginRouteActionKeys(post *model.Post) []string {
 			if action == nil || action.Integration == nil || !a.actionURLIsPluginRoute(action.Integration.URL) {
 				continue
 			}
-			keys = append(keys, canonicalPluginRouteKey(action.Integration.URL, action.Integration.Context))
+			keys = append(keys, attachmentPluginRouteKey(action))
 		}
 	}
 
@@ -395,43 +390,65 @@ func (a *App) pluginRouteActionKeys(post *model.Post) []string {
 	for id := range entries {
 		spec := post.GetMmBlocksActionSpec(id)
 		if spec != nil && spec.Type == model.MmBlocksActionTypeExternal && a.actionURLIsPluginRoute(spec.URL) {
-			keys = append(keys, canonicalPluginRouteKey(spec.URL, spec.Context))
+			keys = append(keys, mmBlocksPluginRouteKey(spec))
 		}
 	}
 	return keys
 }
 
-func (a *App) pluginRouteActionKey(post *model.Post, actionID string) (string, bool) {
-	if post == nil || actionID == "" {
-		return "", false
-	}
-	if action := post.GetAction(actionID); action != nil && action.Integration != nil && a.actionURLIsPluginRoute(action.Integration.URL) {
-		return canonicalPluginRouteKey(action.Integration.URL, action.Integration.Context), true
-	}
-	spec := post.GetMmBlocksActionSpec(actionID)
-	if spec != nil && spec.Type == model.MmBlocksActionTypeExternal && a.actionURLIsPluginRoute(spec.URL) {
-		return canonicalPluginRouteKey(spec.URL, spec.Context), true
-	}
-	return "", false
+// attachmentPluginRouteKey identifies an attachment action by every field that
+// shapes the callback request, so an edit to any of them drops the plugin's
+// authorization for that action.
+func attachmentPluginRouteKey(action *model.PostAction) string {
+	return canonicalPluginRouteKey(struct {
+		Format        string
+		Type          string                     `json:",omitempty"`
+		DataSource    string                     `json:",omitempty"`
+		Options       []*model.PostActionOptions `json:",omitempty"`
+		DefaultOption string                     `json:",omitempty"`
+		URL           string
+		Context       map[string]any `json:",omitempty"`
+	}{
+		Format:        model.PostActionIntegrationFormatAttachment,
+		Type:          action.Type,
+		DataSource:    action.DataSource,
+		Options:       action.Options,
+		DefaultOption: action.DefaultOption,
+		URL:           action.Integration.URL,
+		Context:       action.Integration.Context,
+	})
 }
 
-func canonicalPluginRouteKey(actionURL string, context map[string]any) string {
-	if context == nil {
-		context = map[string]any{}
-	}
-	encoded, err := json.Marshal(context)
+func mmBlocksPluginRouteKey(spec *model.MmBlocksActionSpec) string {
+	return canonicalPluginRouteKey(struct {
+		Format  string
+		URL     string
+		Query   map[string]string `json:",omitempty"`
+		Context map[string]any    `json:",omitempty"`
+	}{
+		Format:  model.PostActionIntegrationFormatMmBlock,
+		URL:     spec.URL,
+		Query:   spec.Query,
+		Context: spec.Context,
+	})
+}
+
+// canonicalPluginRouteKey re-encodes v through JSON so a key computed from a
+// post read back from the store matches one computed before it was saved.
+func canonicalPluginRouteKey(v any) string {
+	encoded, err := json.Marshal(v)
 	if err != nil {
-		return actionURL + "\n"
+		return ""
 	}
 	var decoded any
-	if json.Unmarshal(encoded, &decoded) != nil || decoded == nil {
-		decoded = map[string]any{}
+	if json.Unmarshal(encoded, &decoded) != nil {
+		return string(encoded)
 	}
 	canonical, err := json.Marshal(decoded)
 	if err != nil {
-		return actionURL + "\n" + string(encoded)
+		return string(encoded)
 	}
-	return actionURL + "\n" + string(canonical)
+	return string(canonical)
 }
 
 func pluginRouteActionHash(key string) string {

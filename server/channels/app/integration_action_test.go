@@ -1506,6 +1506,9 @@ func TestDoPostActionPluginRouteAuthor(t *testing.T) {
 		author     string
 		urlKind    string
 		expectCall bool
+		// ordinary marks a URL the dispatcher sends as a plain HTTP request
+		// without the clicker's session, not as a plugin route.
+		ordinary bool
 	}{
 		{
 			name:       "ordinary user relative plugin route",
@@ -1587,10 +1590,10 @@ func TestDoPostActionPluginRouteAuthor(t *testing.T) {
 			expectCall: false,
 		},
 		{
-			name:       "siteurl plugin route on another port",
-			author:     "user",
-			urlKind:    "port",
-			expectCall: false,
+			name:     "siteurl plugin path on another port is an ordinary request",
+			author:   "user",
+			urlKind:  "port",
+			ordinary: true,
 		},
 		{
 			name:       "siteurl plugin route with userinfo",
@@ -1605,10 +1608,10 @@ func TestDoPostActionPluginRouteAuthor(t *testing.T) {
 			expectCall: false,
 		},
 		{
-			name:       "siteurl path with plugins prefix",
-			author:     "user",
-			urlKind:    "prefix",
-			expectCall: false,
+			name:     "siteurl path with plugins prefix is an ordinary request",
+			author:   "user",
+			urlKind:  "prefix",
+			ordinary: true,
 		},
 		{
 			name:       "siteurl plugin route with uppercase scheme",
@@ -1875,6 +1878,14 @@ func TestDoPostActionPluginRouteAuthor(t *testing.T) {
 				return
 			}
 
+			if tc.ordinary {
+				assert.Empty(t, hits, "plugin route calls")
+				assert.EqualValues(t, 1, httpHits.Load(), "outbound requests")
+				gotAuth, _ := authValue.Load().(string)
+				assert.NotContains(t, gotAuth, clickerSession.Token, "session token sent to a non-plugin URL")
+				return
+			}
+
 			// The plugin route is not called, and a SiteURL plugin path is not requested.
 			if n := httpHits.Load(); n != 0 {
 				t.Errorf("siteurl plugin route requests = %d, want 0", n)
@@ -1894,6 +1905,10 @@ func TestDoPostActionPluginRouteAuthor(t *testing.T) {
 			}
 			if appErr == nil {
 				t.Errorf("DoPostActionWithCookie returned no error")
+			} else {
+				assert.Equal(t, "api.post.do_action.action_integration.app_error", appErr.Id)
+				assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+				assert.Empty(t, appErr.DetailedError, "a dispatch failure, not the plugin-route gate")
 			}
 		})
 	}
@@ -2315,6 +2330,65 @@ func TestPluginRouteActionsFromPlugins(t *testing.T) {
 		require.Nil(t, updateErr)
 		require.NotNil(t, saved.GetAction("hookaction"))
 		requireNotCalled(t, click(t, saved.Id, "hookaction", nil))
+	})
+
+	t.Run("hook action edited to another request shape", func(t *testing.T) {
+		created, _, createErr := th.App.CreatePostAsUser(th.Context, attachmentPost(
+			"add-button",
+			pluginAction("useraction", "/plugins/myplugin/myaction?source=user"),
+		), "", true)
+		require.Nil(t, createErr)
+
+		hookAction := func(mutate func(*model.PostAction)) model.StringInterface {
+			action := pluginAction("hookaction", "/plugins/myplugin/myaction?source=button")
+			mutate(action)
+			return model.StringInterface{
+				model.PostPropsAttachments: []*model.MessageAttachment{{
+					Text:    "from hook",
+					Actions: []*model.PostAction{action},
+				}},
+			}
+		}
+		editWith := func(t *testing.T, id string, message string, props model.StringInterface) *model.Post {
+			t.Helper()
+			current, getErr := th.App.GetSinglePost(th.Context, id, false)
+			require.Nil(t, getErr)
+			edited := current.Clone()
+			edited.Message = message
+			edited.SetProps(props)
+			saved, _, updateErr := th.App.UpdatePost(th.Context, edited, model.DefaultUpdatePostOptions())
+			require.Nil(t, updateErr)
+			require.NotNil(t, saved.GetAction("hookaction"))
+			return saved
+		}
+
+		saved := editWith(t, created.Id, "renamed", hookAction(func(action *model.PostAction) { action.Name = "renamed" }))
+		requireCalled(t, click(t, saved.Id, "hookaction", nil))
+
+		saved = editWith(t, created.Id, "select", hookAction(func(action *model.PostAction) {
+			action.Type = model.PostActionTypeSelect
+			action.Options = []*model.PostActionOptions{{Text: "a", Value: "b"}}
+		}))
+		requireNotCalled(t, click(t, saved.Id, "hookaction", nil))
+	})
+
+	t.Run("duplicate action id across formats", func(t *testing.T) {
+		attachmentAction := pluginAction("dup", "/plugins/myplugin/attachment")
+		mmSpec := &model.MmBlocksActionSpec{Type: model.MmBlocksActionTypeExternal, URL: "/plugins/myplugin/block"}
+		post := attachmentPost("duplicate", attachmentAction)
+		post.Id = model.NewId()
+		post.AddProp(model.PostPropsMmBlocksActions, buildMmBlocksActionsProp("dup", mmSpec.URL, nil))
+		post.AddProp(model.PostPropsPluginRouteActions, []string{pluginRouteActionHash(mmBlocksPluginRouteKey(mmSpec))})
+
+		resolve := func(format string) *postActionSetup {
+			setup, gotoURL, resolveErr := th.App.resolvePostActionSetupFromPost(post, th.BasicChannel, "dup", nil, format, &model.PostActionIntegrationRequest{})
+			require.Nil(t, resolveErr)
+			require.Empty(t, gotoURL)
+			return setup
+		}
+
+		require.NoError(t, th.App.pluginActionRouteError(th.Context, resolve(model.PostActionIntegrationFormatMmBlock)))
+		require.Error(t, th.App.pluginActionRouteError(th.Context, resolve(model.PostActionIntegrationFormatAttachment)))
 	})
 
 	t.Run("action added by the plugin update api", func(t *testing.T) {
