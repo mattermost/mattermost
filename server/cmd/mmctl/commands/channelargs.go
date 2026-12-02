@@ -167,6 +167,9 @@ func getChannelFromArg(c client.Client, arg string) (*model.Channel, error) {
 	} else {
 		channel, response, err = c.GetChannel(context.TODO(), channelArg)
 	}
+	if err != nil && response == nil {
+		return nil, err
+	}
 	if err != nil {
 		nErr := ExtractErrorFromResponse(response, err)
 		var nfErr *NotFoundError
@@ -196,6 +199,9 @@ func getChannelByIDArg(c client.Client, channelArg string) (*model.Channel, *mod
 		channel, response, err = c.GetChannel(context.TODO(), id)
 		if err == nil && channel != nil {
 			return channel, response, nil
+		}
+		if err != nil && response == nil {
+			return nil, nil, err
 		}
 		if err != nil {
 			nErr := ExtractErrorFromResponse(response, err)

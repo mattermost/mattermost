@@ -579,4 +579,19 @@ func (s *MmctlUnitTestSuite) TestGetChannelFromArg_PrefersIdWhenChannelPartLooks
 		s.Require().Error(err)
 		s.Require().EqualError(err, "channel forbidden")
 	})
+
+	s.Run("getChannelFromArg returns the error without panicking when the id lookup has no response", func() {
+		channelArg := model.NewId()
+		transportErr := errors.New("connection refused")
+
+		s.client.
+			EXPECT().
+			GetChannel(context.TODO(), channelArg).
+			Return(nil, nil, transportErr).
+			Times(1)
+
+		channel, err := getChannelFromArg(s.client, channelArg)
+		s.Require().Nil(channel)
+		s.Require().EqualError(err, "connection refused")
+	})
 }
