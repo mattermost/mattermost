@@ -2313,6 +2313,7 @@ func TestPluginRouteActionsFromPlugins(t *testing.T) {
 		})
 		saved, _, updateErr := th.App.UpdatePost(th.Context, edited, model.DefaultUpdatePostOptions())
 		require.Nil(t, updateErr)
+		require.NotNil(t, saved.GetAction("hookaction"))
 		requireNotCalled(t, click(t, saved.Id, "hookaction", nil))
 	})
 
