@@ -15,6 +15,9 @@
 /docs/main/administration-guide/upgrade/open-source-components.mdx @mattermost/release-eng @mattermost/release-managers
 /docs/main/administration-guide/upgrade/prepare-to-upgrade-mattermost.mdx @mattermost/release-eng @mattermost/release-managers
 /docs/main/deployment-guide/software-hardware-requirements.mdx @mattermost/release-eng @mattermost/release-managers
+# The minimums the page is generated from: a release manager approves every change, ahead of time.
+/docs/main/deployment-guide/software-requirements.yaml @mattermost/release-managers
+/docs/main/deployment-guide/_software-requirements.README.md @mattermost/release-managers
 /docs/main/deployment-guide/desktop/*install.mdx @mattermost/release-eng @mattermost/release-managers
 /docs/main/deployment-guide/server/linux/deploy-rhel.mdx @mattermost/release-eng @mattermost/release-managers
 /docs/main/deployment-guide/server/linux/deploy-tar.mdx @mattermost/release-eng @mattermost/release-managers
