@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useCallback, useState, memo, useMemo, useEffect} from 'react';
+import React, {useCallback, useState, memo, useMemo} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
@@ -82,13 +82,15 @@ function PostPriorityPicker({
         }
     }, [onApply, handleClose, postAcknowledgementsEnabled]);
 
-    const handleAck = useCallback(() => {
-        setRequestedAck(!requestedAck);
-    }, [requestedAck]);
+    const handleAck = useCallback((e?: React.SyntheticEvent) => {
+        e?.stopPropagation();
+        setRequestedAck((prev) => !prev);
+    }, []);
 
-    const handlePersistentNotifications = useCallback(() => {
-        setPersistentNotifications(!persistentNotifications);
-    }, [persistentNotifications]);
+    const handlePersistentNotifications = useCallback((e?: React.SyntheticEvent) => {
+        e?.stopPropagation();
+        setPersistentNotifications((prev) => !prev);
+    }, []);
 
     const handleApply = useCallback(() => {
         onApply({
@@ -234,18 +236,18 @@ function PostPriorityPicker({
             </Footer>
         </div>, [handleApply, handleClose, handleFooterButtonAction, postAcknowledgementsEnabled]);
 
-    useEffect(() => {
-        if ((presentation === 'button' && pickerOpen) || (presentation === 'popover' && popoverOpen)) {
+    const isPopover = presentation === 'popover';
+    const isOpen = isPopover ? popoverOpen : pickerOpen;
+    const [prevOpen, setPrevOpen] = useState(isOpen);
+    if (isOpen !== prevOpen) {
+        setPrevOpen(isOpen);
+        if (isOpen) {
             setPriority(settings?.priority || '');
             setPersistentNotifications(settings?.persistent_notifications || false);
             setRequestedAck(settings?.requested_ack || false);
         }
+    }
 
-        // settings is read when the panel opens.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [pickerOpen, popoverOpen, presentation]);
-
-    const isPopover = presentation === 'popover';
     if (isPopover && !popoverAnchor) {
         return null;
     }

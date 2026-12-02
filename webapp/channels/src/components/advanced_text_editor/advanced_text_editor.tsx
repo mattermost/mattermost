@@ -157,8 +157,12 @@ function measureWysiwygUsesFullWidth(body: HTMLElement, roomBesideButtons: numbe
     }
     const rect = range.getBoundingClientRect();
     const style = window.getComputedStyle(editor);
-    const horizontalPadding = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
-    return (rect.width + horizontalPadding) >= roomBesideButtons;
+
+    // Use invariant base horizontal padding (paddingRight is not toggled by
+    // AdvancedTextEditor--plus-overlay, unlike paddingLeft) so toggling the
+    // overlay cannot oscillate isMessageLong via ResizeObserver.
+    const baseHorizontalPadding = (parseFloat(style.paddingRight) || 16) * 2;
+    return (rect.width + baseHorizontalPadding) >= roomBesideButtons;
 }
 
 const AdvancedTextEditor = ({

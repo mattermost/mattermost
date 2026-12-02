@@ -693,6 +693,104 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                 undefined,
             );
         });
+
+        it('does not flip closed-bar WYSIWYG layout when plus-overlay padding changes', () => {
+            const origGetComputedStyle = window.getComputedStyle;
+            const origGetBoundingClientRect = Range.prototype.getBoundingClientRect;
+            const origResizeObserver = global.ResizeObserver;
+
+            const observers: Array<() => void> = [];
+            global.ResizeObserver = class {
+                private cb: ResizeObserverCallback;
+                constructor(cb: ResizeObserverCallback) {
+                    this.cb = cb;
+                    observers.push(() => this.cb([], this as unknown as ResizeObserver));
+                }
+                observe() {}
+                unobserve() {}
+                disconnect() {}
+            } as unknown as typeof ResizeObserver;
+
+            // Text width (310) + base horizontal padding (32) = 342 < roomBesideButtons (350),
+            // whereas text width (310) + plus-overlay padding (46 + 16 = 62) = 372 >= 350.
+            // Without invariant padding measurement, toggling --plus-overlay oscillates.
+            Range.prototype.getBoundingClientRect = () => ({
+                width: 310,
+                height: 20,
+                top: 0,
+                left: 0,
+                bottom: 20,
+                right: 310,
+                x: 0,
+                y: 0,
+                toJSON: () => ({}),
+            });
+
+            jest.spyOn(window, 'getComputedStyle').mockImplementation((el: Element) => {
+                const real = origGetComputedStyle(el);
+                if (el.classList?.contains('ProseMirror')) {
+                    const hasOverlay = Boolean(el.closest('.AdvancedTextEditor--plus-overlay'));
+                    return {
+                        ...real,
+                        paddingLeft: hasOverlay ? '46px' : '16px',
+                        paddingRight: '16px',
+                    } as CSSStyleDeclaration;
+                }
+                return real;
+            });
+
+            try {
+                const result = renderWithContext(
+                    <AdvancedTextEditor {...baseProps}/>,
+                    mergeObjects(initialState, {
+                        entities: {
+                            general: {config: {FeatureFlagWysiwygEditor: 'true'}},
+                            preferences: {
+                                myPreferences: {
+                                    [`${Preferences.CATEGORY_DISPLAY_SETTINGS}--${Preferences.WYSIWYG_EDITOR}`]: {
+                                        category: Preferences.CATEGORY_DISPLAY_SETTINGS,
+                                        name: Preferences.WYSIWYG_EDITOR,
+                                        user_id: currentUserId,
+                                        value: 'true',
+                                    },
+                                    [`${Preferences.ADVANCED_TEXT_EDITOR}--post`]: {
+                                        category: Preferences.ADVANCED_TEXT_EDITOR,
+                                        name: 'post',
+                                        user_id: currentUserId,
+                                        value: 'true',
+                                    },
+                                },
+                            },
+                        },
+                    }),
+                );
+
+                const editorRoot = result.container.querySelector('.AdvancedTextEditor') as HTMLElement;
+                const body = result.container.querySelector('.AdvancedTextEditor__body') as HTMLElement;
+                const actions = result.getByTestId('SendMessageButton').parentElement as HTMLElement;
+
+                // body (500) - actions (104) - PLUS_ROW_CLEARANCE (46) = 350 roomBesideButtons
+                Object.defineProperty(body, 'offsetWidth', {configurable: true, value: 500});
+                Object.defineProperty(actions, 'offsetWidth', {configurable: true, value: 104});
+
+                act(() => {
+                    const editor = (result.container.querySelector('.ProseMirror') as HTMLElement & {editor: Editor}).editor;
+                    editor.view.dispatch(editor.state.tr.insertText('short line near threshold'));
+                });
+
+                // Trigger ResizeObserver measurements multiple times to verify stability.
+                for (let i = 0; i < 3; i++) {
+                    act(() => {
+                        observers.forEach((cb) => cb());
+                    });
+                    expect(editorRoot).toHaveClass('AdvancedTextEditor--plus-overlay');
+                }
+            } finally {
+                jest.restoreAllMocks();
+                Range.prototype.getBoundingClientRect = origGetBoundingClientRect;
+                global.ResizeObserver = origResizeObserver;
+            }
+        });
     });
 
     it('should save a new draft when changing channels', async () => {

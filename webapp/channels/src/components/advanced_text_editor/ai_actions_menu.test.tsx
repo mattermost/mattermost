@@ -196,6 +196,49 @@ describe('AIActionsMenu', () => {
         });
     });
 
+    test('clicking an interactive control inside a plugin submenu does not close the parent menu', async () => {
+        const onPluginControlClick = jest.fn();
+        const MockPluginComponent = () => (
+            <div data-testid='plugin-submenu'>
+                <button
+                    type='button'
+                    onClick={onPluginControlClick}
+                >
+                    {'Select agent'}
+                </button>
+            </div>
+        );
+
+        renderWithContext(
+            <Menu.Container
+                menuButton={{id: 'plus-btn', children: '+'}}
+                menu={{id: 'plus-menu', 'aria-label': 'Message options'}}
+            >
+                <AIActionsMenu
+                    {...getBaseProps()}
+                    embedded={true}
+                    aiRewriteEnabled={false}
+                />
+            </Menu.Container>,
+            stateWithPluginItems([
+                {
+                    ...hoverMeItem,
+                    component: MockPluginComponent,
+                },
+            ]),
+        );
+
+        await userEvent.click(screen.getByRole('button', {name: '+'}));
+        fireEvent.mouseEnter(await screen.findByRole('menuitem', {name: /Hover Me/}));
+
+        const innerButton = await screen.findByRole('button', {name: 'Select agent'});
+        await userEvent.click(innerButton);
+
+        expect(onPluginControlClick).toHaveBeenCalledTimes(1);
+        expect(document.getElementById('plus-menu')).toBeInTheDocument();
+        expect(screen.getByTestId('plugin-submenu')).toBeInTheDocument();
+    });
+
     testPluginComponentErrorHandling((pluginComponent) => {
         renderWithContext(
             <ul role='menu'>

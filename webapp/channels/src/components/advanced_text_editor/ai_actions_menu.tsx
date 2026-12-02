@@ -87,15 +87,20 @@ const AIActionsMenu = ({
                         labels={<span>{item.text}</span>}
                         trailingElements={<ChevronRightIcon size={18}/>}
                     >
-                        <PluggableErrorBoundary pluginId={item.pluginId}>
-                            <PluginComponent
-                                draft={draft}
-                                getSelectedText={getSelectedText}
-                                updateText={updateText}
-                                channelId={channelId}
-                                isRHS={isRHS}
-                            />
-                        </PluggableErrorBoundary>
+                        <div
+                            role='presentation'
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <PluggableErrorBoundary pluginId={item.pluginId}>
+                                <PluginComponent
+                                    draft={draft}
+                                    getSelectedText={getSelectedText}
+                                    updateText={updateText}
+                                    channelId={channelId}
+                                    isRHS={isRHS}
+                                />
+                            </PluggableErrorBoundary>
+                        </div>
                     </Menu.SubMenu>
                 );
             }

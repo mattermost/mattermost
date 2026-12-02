@@ -46,27 +46,30 @@ const useRewrite = (
 
     const currentPromiseRef = useRef<Promise<string>>(undefined);
     const customPromptRef = useRef<HTMLInputElement | null>(null);
+    const latestMessageRef = useRef(draft.message);
+    latestMessageRef.current = draft.message;
 
     const handleRewrite = useCallback(async (action?: RewriteAction, prompt?: string) => {
         if (isProcessing) {
             return;
         }
 
+        const startedMessage = draft.message;
         setServerError(null);
         setIsProcessing(true);
-        setOriginalMessage(draft.message);
+        setOriginalMessage(startedMessage);
         setLastPrompt(prompt || '');
         if (action) {
             setLastAction(action);
         }
 
-        const promise = Client4.getAIRewrittenMessage(selectedAgentId, draft.message, action, prompt, draft.rootId);
+        const promise = Client4.getAIRewrittenMessage(selectedAgentId, startedMessage, action, prompt, draft.rootId);
         currentPromiseRef.current = promise;
 
         try {
             const response = await promise;
 
-            if (currentPromiseRef.current === promise) {
+            if (currentPromiseRef.current === promise && latestMessageRef.current === startedMessage) {
                 const updatedDraft = {
                     ...draft,
                     message: response,

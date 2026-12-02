@@ -731,5 +731,53 @@ describe('useRewrite', () => {
             });
             view.unmount();
         });
+
+        it('does not overwrite newer draft edits when an in-flight rewrite resolves', async () => {
+            let resolveRewrite!: (v: string) => void;
+            (Client4.getAIRewrittenMessage as jest.Mock).mockReturnValue(
+                new Promise<string>((r) => {
+                    resolveRewrite = r;
+                }),
+            );
+
+            let currentDraft: PostDraft = {...mockDraft, message: 'Original text'};
+            const handleDraftChange = jest.fn();
+            const {result, rerender} = renderHookWithContext(
+                () => useRewrite(
+                    currentDraft,
+                    handleDraftChange,
+                    mockTextboxRef,
+                    mockFocusTextbox,
+                    mockSetServerError,
+                ),
+                getBaseState(),
+            );
+
+            act(() => {
+                result.current.rewriteMenuProps.openMenu(null);
+            });
+
+            act(() => {
+                result.current.rewriteMenuProps.onMenuAction(RewriteAction.IMPROVE_WRITING)();
+            });
+
+            await waitFor(() => {
+                expect(result.current.isProcessing).toBe(true);
+            });
+
+            // User closes popover and keeps editing the draft while the request is still in flight.
+            act(() => {
+                result.current.rewritePopover.props.onClose();
+            });
+            currentDraft = {...currentDraft, message: 'User kept typing something newer'};
+            rerender();
+
+            await act(async () => {
+                resolveRewrite('Stale rewritten text');
+            });
+
+            expect(handleDraftChange).not.toHaveBeenCalled();
+            expect(result.current.isProcessing).toBe(false);
+        });
     });
 });

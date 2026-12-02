@@ -201,12 +201,16 @@ describe('Verify Accessibility Support in different input fields', () => {
             // * Verify if the focus is on the bulleted list button
             cy.get('#FormattingControl_ul').should('be.focused').and('have.attr', 'aria-label', 'bulleted list').tab();
 
-            // * Verify if the focus is on the numbered list button
+            // * Verify if the focus is on the numbered list button, then tab past any trailing
+            // * toolbar controls (emoji, priority, etc.) to reach the + button by keyboard.
             cy.get('#FormattingControl_ol').should('be.focused').and('have.attr', 'aria-label', 'numbered list');
-
-            // # Attach, emoji, priority, burn-on-read, and formatting are rows in the + menu.
-            // # The old formatting toggle is not in this tab order.
-            cy.findByTestId('agent-composer-menu-button').focus();
+            for (let i = 0; i < 6; i++) {
+                cy.focused().then(($el) => {
+                    if ($el.attr('data-testid') !== 'agent-composer-menu-button') {
+                        cy.focused().tab();
+                    }
+                });
+            }
 
             // * Verify if the focus is on the + button
             cy.findByTestId('agent-composer-menu-button').should('be.focused').and('have.attr', 'aria-label', 'Message options').tab();
@@ -252,9 +256,15 @@ describe('Verify Accessibility Support in different input fields', () => {
             cy.get('#FormattingControl_ul').should('exist').and('have.attr', 'aria-label', 'bulleted list');
             cy.get('#FormattingControl_ol').should('exist').and('have.attr', 'aria-label', 'numbered list');
 
-            // # Close the overflow popover. Attach, emoji, burn-on-read, and formatting are rows in the + menu.
+            // # Close the overflow popover, then tab past any trailing toolbar controls to the + button.
             cy.get('#HiddenControlsButtonRHS_COMMENT').focus().type('{esc}');
-            cy.findByTestId('agent-composer-menu-button').focus();
+            for (let i = 0; i < 6; i++) {
+                cy.focused().then(($el) => {
+                    if ($el.attr('data-testid') !== 'agent-composer-menu-button') {
+                        cy.focused().tab();
+                    }
+                });
+            }
 
             // * Verify if the focus is on the + button
             cy.findByTestId('agent-composer-menu-button').should('be.focused').and('have.attr', 'aria-label', 'Message options').tab();

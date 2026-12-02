@@ -5,7 +5,10 @@ import React from 'react';
 
 import {PostPriority} from '@mattermost/types/posts';
 
+import ModalController from 'components/modal_controller';
+
 import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
+import {WindowSizes} from 'utils/constants';
 
 import PostPriorityPicker from './post_priority_picker';
 
@@ -65,5 +68,65 @@ describe('PostPriorityPicker popover presentation', () => {
         );
 
         expect(screen.queryByText('Message priority')).not.toBeInTheDocument();
+    });
+
+    it('submits updated priority and acknowledgement selections on mobile when postAcknowledgementsEnabled is true', async () => {
+        const onApply = jest.fn();
+        const onClose = jest.fn();
+        const anchor = document.createElement('div');
+        document.body.appendChild(anchor);
+
+        const mobileState = {
+            ...stateWithUser,
+            entities: {
+                ...stateWithUser.entities,
+                general: {
+                    config: {
+                        PostPriority: 'true',
+                        PostAcknowledgements: 'true',
+                    },
+                },
+            },
+            views: {
+                browser: {
+                    windowSize: WindowSizes.MOBILE_VIEW,
+                },
+                modals: {
+                    modalState: {},
+                    showLaunchingWorkspace: false,
+                },
+            },
+        };
+
+        try {
+            renderWithContext(
+                <>
+                    <ModalController/>
+                    <PostPriorityPicker
+                        presentation='popover'
+                        popoverOpen={true}
+                        popoverAnchor={anchor}
+                        onApply={onApply}
+                        onClose={onClose}
+                        disabled={false}
+                    />
+                </>,
+                mobileState,
+            );
+
+            await userEvent.click(await screen.findByText('Important'));
+            await userEvent.click(screen.getByText('Request acknowledgement'));
+            await userEvent.click(screen.getByRole('button', {name: 'Apply'}));
+
+            await waitFor(() => {
+                expect(onApply).toHaveBeenCalledWith({
+                    priority: PostPriority.IMPORTANT,
+                    requested_ack: true,
+                    persistent_notifications: false,
+                });
+            });
+        } finally {
+            anchor.remove();
+        }
     });
 });
