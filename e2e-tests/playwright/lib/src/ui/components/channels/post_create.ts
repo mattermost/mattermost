@@ -55,7 +55,7 @@ export default class ChannelsPostCreate {
 
         this.plusButton = container.getByTestId('agent-composer-menu-button');
         this.plusMenu = container.page().getByRole('menu', {name: 'Message options'});
-        this.attachFilesItem = this.plusMenu.getByRole('menuitem', {name: 'Attach files', exact: true});
+        this.attachFilesItem = this.plusMenu.getByRole('menuitem', {name: /^Attach files/});
         this.emojiMenuItem = this.plusMenu.getByRole('menuitem', {name: 'Emoji', exact: true});
         this.emojiButton = container.locator('#emojiPickerButton');
         this.formattingBar = container.getByTestId('formattingBarContainer');

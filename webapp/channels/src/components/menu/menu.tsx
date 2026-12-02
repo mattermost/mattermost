@@ -405,8 +405,6 @@ export function Menu(props: Props) {
         setHoverSession(false);
 
         if (isMobileView) {
-            mobileModalOpenedRef.current = true;
-            setIsMenuOpen(true);
             openMenuModal();
         } else if (props.menu.allowTriggerInteraction) {
             setIsMenuOpen((open) => !open);
@@ -497,13 +495,21 @@ export function Menu(props: Props) {
         }
     }, [isMenuOpen]);
 
-    // On mobile, mirror controlled open state and keep open MenuModal dialogProps
-    // synced when stateful menu children/footer (e.g. PostPriorityPicker) re-render.
+    // For button-less externally controlled menus (e.g. PostPriorityPicker popover),
+    // mirror open state to MenuModal on mobile and keep dialogProps synced when stateful
+    // children/footer re-render.
     useEffect(() => {
-        if (!isMobileView) {
+        if (props.menuButton) {
             return;
         }
-        if (isMenuOpen && !mobileModalOpenedRef.current && !props.menuButton) {
+        if (!isMobileView) {
+            if (mobileModalOpenedRef.current) {
+                mobileModalOpenedRef.current = false;
+                dispatch(closeModal(props.menu.id));
+            }
+            return;
+        }
+        if (isMenuOpen && !mobileModalOpenedRef.current) {
             mobileModalOpenedRef.current = true;
             openMenuModal();
         } else if (isMenuOpen && mobileModalOpenedRef.current) {

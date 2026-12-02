@@ -676,3 +676,43 @@ describe('Menu with openOnHover', () => {
         expect(teamsButton()).not.toHaveFocus();
     });
 });
+
+describe('mobile button-triggered menu', () => {
+    test('opens MenuModal without setting desktop popover open state or triggering onToggle(true)', async () => {
+        const onToggle = jest.fn();
+        const mobileState = {
+            views: {
+                browser: {
+                    windowSize: WindowSizes.MOBILE_VIEW,
+                },
+                modals: {
+                    modalState: {},
+                    showLaunchingWorkspace: false,
+                },
+            },
+        };
+
+        renderWithContext(
+            <>
+                <ModalController/>
+                <Menu
+                    menuButton={{id: 'mobile-dot-btn', children: 'More'}}
+                    menu={{id: 'mobile-dot-menu', 'aria-label': 'Post options', onToggle}}
+                >
+                    <MenuItem
+                        id='delete-item'
+                        labels={<span>{'Delete'}</span>}
+                    />
+                </Menu>
+            </>,
+            mobileState,
+        );
+
+        onToggle.mockClear();
+        await userEvent.click(screen.getByRole('button', {name: 'More'}));
+
+        expect(await screen.findByText('Delete')).toBeInTheDocument();
+        expect(onToggle).not.toHaveBeenCalledWith(true);
+        expect(document.getElementById('backdropForMenuComponent')).toBeNull();
+    });
+});

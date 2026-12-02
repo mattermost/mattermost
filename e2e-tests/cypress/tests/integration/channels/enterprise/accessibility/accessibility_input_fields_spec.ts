@@ -256,8 +256,11 @@ describe('Verify Accessibility Support in different input fields', () => {
             cy.get('#FormattingControl_ul').should('exist').and('have.attr', 'aria-label', 'bulleted list');
             cy.get('#FormattingControl_ol').should('exist').and('have.attr', 'aria-label', 'numbered list');
 
-            // # Close the overflow popover, then tab past any trailing toolbar controls to the + button.
+            // # Close the overflow popover and wait for its 250ms exit transition to unmount
+            // # before tabbing past any trailing toolbar controls to the + button.
             cy.get('#HiddenControlsButtonRHS_COMMENT').focus().type('{esc}');
+            cy.get('#FormattingControl_italic').should('not.exist');
+            cy.get('#HiddenControlsButtonRHS_COMMENT').focus();
             for (let i = 0; i < 6; i++) {
                 cy.focused().then(($el) => {
                     if ($el.attr('data-testid') !== 'agent-composer-menu-button') {
