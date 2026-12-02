@@ -1,0 +1,115 @@
+.UploadLicenseModal {
+    .modal-dialog {
+        width: 720px;
+        max-width: 90vw;
+    }
+
+    .modal-header {
+        min-height: 48px;
+        padding-bottom: 0;
+        border-bottom: none !important;
+        background: none !important;
+
+        button.close {
+            span {
+                color: rgba(63, 67, 80, 0.75) !important;
+            }
+        }
+    }
+
+    .modal-body {
+        padding-top: 0 !important;
+        padding-bottom: 40px !important;
+    }
+
+    .content-body {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+
+        .svg-image {
+            margin-bottom:15px;
+        }
+
+        .hands-svg {
+            margin-top: 0;
+            margin-bottom: 15px;
+        }
+
+        .title {
+            margin: 0 0 10px 0;
+            color: #3f4350;
+            font-family: Metropolis;
+            font-size: 22px;
+            font-weight: 600;
+            line-height: 28px;
+        }
+
+        .subtitle {
+            width: 90%;
+            margin-bottom: 16px;
+            color: #3f4350;
+            font-size: 14px;
+            font-style: normal;
+            font-weight: normal;
+            line-height: 20px;
+            text-align: center;
+        }
+
+        .serverError {
+            display: flex;
+            width: 90%;
+            margin-top: 5px;
+            color: var(--error-text);
+            float: left;
+
+            i {
+                display: inline;
+                margin-right: 5px;
+            }
+
+            span.server-error-text {
+                display: inline-flex;
+            }
+        }
+    }
+
+    .content-footer {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        margin-top: 20px;
+
+        button {
+            height: 48px;
+            padding: 5px 24px;
+            border: 0 !important;
+            border-radius: 4px;
+            margin-top: 15px !important;
+            font-size: 16px;
+            font-weight: 600;
+            line-height: 18px;
+        }
+
+        &.preview-footer {
+            flex-direction: row;
+
+            // The 8px between Cancel and Apply used to come from the global
+            // `.btn + .btn` rule in _buttons.scss, which the Compass buttons
+            // no longer match. This footer is not a .modal-footer, so it does
+            // not pick up that gap either.
+            gap: 8px;
+
+            button {
+                margin-top: 0 !important;
+            }
+        }
+    }
+
+    .modal-footer {
+        border-top: none !important;
+        background: none !important;
+    }
+}
