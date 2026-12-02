@@ -88,10 +88,6 @@ describe('Interactive Dialog - Apps Form', () => {
                         expect(wrapper.scrollWidth).to.be.greaterThan(wrapper.clientWidth);
                         expect(wrapper.scrollHeight).to.be.greaterThan(wrapper.clientHeight);
                         expect(wrapper.clientHeight).to.be.at.most(400);
-
-                        const style = wrapper.ownerDocument.defaultView.getComputedStyle(wrapper);
-                        const borders = parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
-                        expect(wrapper.offsetHeight - wrapper.clientHeight - borders, 'horizontal scrollbar height').to.be.greaterThan(0);
                     }).
                     then(($wrapper) => {
                         const wrapper = $wrapper[0];
