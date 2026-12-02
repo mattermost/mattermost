@@ -4561,6 +4561,9 @@ func TestPatchMaskedFieldAuditPriorState(t *testing.T) {
 type replicaLagFieldStore struct {
 	store.PropertyFieldStore
 	lagging *atomic.Bool
+	// stalePermissions, with lagging, also serves a value read level the
+	// field no longer has, as if a permissions change had not replicated yet.
+	stalePermissions atomic.Bool
 }
 
 func (s *replicaLagFieldStore) stale(rctx request.CTX, field *model.PropertyField) *model.PropertyField {
@@ -4569,6 +4572,13 @@ func (s *replicaLagFieldStore) stale(rctx request.CTX, field *model.PropertyFiel
 	}
 	c := *field
 	c.Name = "stale_" + field.Name
+	if s.stalePermissions.Load() && field.Permissions != nil && field.Permissions.Restrictions != nil {
+		p := *field.Permissions
+		r := *p.Restrictions
+		r.Value.Read = model.PermissionLevelSysadmin
+		p.Restrictions = &r
+		c.Permissions = &p
+	}
 	return &c
 }
 
@@ -4636,6 +4646,33 @@ func TestMaskedPatchResponseReadsFromPrimary(t *testing.T) {
 		requireRenameServedFromPrimary(t, func(fieldID string, patch *model.PropertyFieldPatch) (*model.PropertyField, *model.Response, error) {
 			return th.SystemAdminClient.PatchPropertyField(context.Background(), group.Name, model.PropertyFieldObjectTypeUser, fieldID, patch)
 		}, group.ID, model.NewId)
+	})
+
+	t.Run("a rename does not write back a replica's stale permissions", func(t *testing.T) {
+		// The handler carries the permissions of the view it read onto the
+		// field it writes, so a view read from a lagging replica would put the
+		// old permissions back.
+		group, appErr := th.App.RegisterPropertyGroup(th.Context, &model.PropertyGroup{Name: "test_properties_patch_stale_permissions", Version: model.PropertyGroupVersionV3})
+		require.Nil(t, appErr)
+		field, _ := createMaskedSelectField(t, th, group.ID, model.NewId())
+		require.Equal(t, model.PermissionLevelMember, field.Permissions.Restrictions.Value.Read)
+
+		lagging.Store(true)
+		wrapped.fields.stalePermissions.Store(true)
+		t.Cleanup(func() {
+			lagging.Store(false)
+			wrapped.fields.stalePermissions.Store(false)
+		})
+
+		renamed := model.NewId()
+		_, resp, err := th.SystemAdminClient.PatchPropertyField(context.Background(), group.Name, model.PropertyFieldObjectTypeUser, field.ID, &model.PropertyFieldPatch{Name: &renamed})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		stored, storeErr := th.Store.PropertyField().Get(sqlstore.RequestContextWithMaster(th.Context), group.ID, field.ID)
+		require.NoError(t, storeErr)
+		require.Equal(t, renamed, stored.Name)
+		require.Equal(t, model.PermissionLevelMember, stored.Permissions.Restrictions.Value.Read)
 	})
 
 	t.Run("custom profile attribute endpoint", func(t *testing.T) {

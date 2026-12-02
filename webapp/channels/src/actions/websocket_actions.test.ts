@@ -2136,7 +2136,8 @@ describe('handleCustomAttributeCRUD', () => {
             expect(stored.attrs?.options).toEqual(options);
             expect(stored.attrs?.options_count).toEqual(2);
 
-            // A non-admin client too: the cached list may lack an option added since.
+            // The seeded store has no roles, so this is a non-admin client. It
+            // refetches anyway: the cached list may lack an option added since.
             expect(getCustomProfileAttributeFields).toHaveBeenCalledTimes(1);
         });
 

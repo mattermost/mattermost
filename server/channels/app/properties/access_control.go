@@ -1435,8 +1435,8 @@ func (h *AccessControlHook) enforceFieldUpdateAccess(rctx request.CTX, existing,
 
 	// A masked caller's view of the field omits options, so an update that
 	// changes the list alongside anything else must be refused just as an
-	// options-only one is. In order, as PropertyFieldChangeIsOptionsOnly
-	// compares, so a reorder is refused with a rename as it is without one.
+	// options-only one is. Compared in order, as PropertyFieldChangeIsOptionsOnly
+	// compares, so a reorder is refused with a rename just as it is without one.
 	if !model.PropertyFieldOptionsEqualInOrder(existing.Attrs, updated.Attrs) {
 		return h.refuseMaskedOptionWrite(rctx, existing, callerID)
 	}

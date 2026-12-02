@@ -1566,12 +1566,13 @@ function isUserAttributeField(state: GlobalState, field: PropertyField): boolean
  * (options_omitted). Caching the stripped definition would blank the options
  * for every reader, so the cached options from the field's own custom profile
  * attribute entry ride along until the refetch brings this client's own list,
- * which may hold options the cached copy lacks. With no cached copy,
- * storeIfUncached puts the event's field in that slice before the refetch
- * lands. The custom_profile_attributes_*
- * socket events pass it because they are the only thing that writes the field
- * there; the property field event does not, because it already stored the field
- * in the properties slice and leaves this one to the refetch.
+ * which may hold options the cached copy lacks.
+ *
+ * With no cached copy, storeIfUncached puts the event's field in that slice
+ * before the refetch lands. The custom_profile_attributes_* socket events pass
+ * it because they are the only thing that writes the field there; the property
+ * field event does not, because it already stored the field in the properties
+ * slice and leaves this one to the refetch.
  */
 function keepCachedCustomAttributeOptions(field: PropertyField, storeIfUncached = false): ThunkActionFunc<void> {
     return (doDispatch, doGetState) => {

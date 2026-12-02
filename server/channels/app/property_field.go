@@ -353,8 +353,11 @@ func (a *App) GetPropertyField(rctx request.CTX, groupID, fieldID string) (*mode
 // filters a masked caller's option list. It is for a caller that edits the field
 // and must patch the whole stored field, not the caller's view of it. Never
 // return the result to a caller; serve GetPropertyField's view instead.
+//
+// Read from the primary: the caller patches this copy and writes all of it, so
+// a replica's stale copy would write back older values the patch never named.
 func (a *App) GetStoredPropertyField(rctx request.CTX, groupID, fieldID string) (*model.PropertyField, error) {
-	field, err := a.Srv().Store().PropertyField().Get(rctx, groupID, fieldID)
+	field, err := a.Srv().Store().PropertyField().Get(RequestContextWithMaster(rctx), groupID, fieldID)
 	if err != nil {
 		if appErr := mapPropertyServiceError("GetStoredPropertyField", err); appErr != nil {
 			return nil, appErr
@@ -503,7 +506,10 @@ func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*m
 	// Load existing fields once. Used for: protected-check (gated by
 	// bypassProtectedCheck), linked-field diff invariants (always-on).
 
-	existingFields, err := a.Srv().propertyService.GetPropertyFields(rctx, groupID, ids)
+	// From the primary, like storedFields below: restoreEchoedOptions takes any
+	// difference between the two for masking, so replica lag would turn an
+	// unmasked caller's option change into an echo.
+	existingFields, err := a.Srv().propertyService.GetPropertyFields(RequestContextWithMaster(rctx), groupID, ids)
 	if err != nil {
 		if appErr := mapPropertyServiceError("UpdatePropertyFields", err); appErr != nil {
 			return nil, nil, appErr

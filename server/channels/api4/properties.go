@@ -678,7 +678,12 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	rctx := app.RequestContextWithCallerID(c.AppContext, sessionCallerID(c))
 
-	existingField, appErr := c.App.GetPropertyField(rctx, group.ID, c.Params.FieldId)
+	// From the primary: this view's permissions, bounds and mutability are
+	// written back onto the stored field whether or not the patch names them,
+	// so a replica's copy would restore stale values. The permission checks
+	// below also compare the patch against this view, while the enforcement
+	// hook judges the same write against the primary.
+	existingField, appErr := c.App.GetPropertyField(rctx.With(app.RequestContextWithMaster), group.ID, c.Params.FieldId)
 	if appErr != nil {
 		c.Err = appErr
 		return

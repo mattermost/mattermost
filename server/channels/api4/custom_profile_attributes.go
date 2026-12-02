@@ -209,7 +209,10 @@ func patchCPAField(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	rctx := app.RequestContextWithCallerID(c.AppContext, sessionCallerID(c))
 
-	existingField, appErr := c.App.GetPropertyField(rctx, group.ID, c.Params.FieldId)
+	// From the primary: the permission checks below compare the patch against
+	// this view, and the enforcement hook judges the same write against the
+	// primary, so a replica's copy would leave the two disagreeing.
+	existingField, appErr := c.App.GetPropertyField(rctx.With(app.RequestContextWithMaster), group.ID, c.Params.FieldId)
 	if appErr != nil {
 		c.Err = appErr
 		return

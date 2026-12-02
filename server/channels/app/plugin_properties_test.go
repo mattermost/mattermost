@@ -4,6 +4,9 @@
 package app
 
 import (
+	"errors"
+	"maps"
+	"net/http"
 	"sync/atomic"
 	"testing"
 
@@ -17,10 +20,12 @@ import (
 
 // staleNameFieldStore simulates a read replica that has not yet received an
 // update: while lagging is set, a field read not pinned to the primary database
-// returns the field with a stale name.
+// returns the field with a stale name. With dropLastOption also set, the stale
+// copy lacks the field's last option too, as if that option were just added.
 type staleNameFieldStore struct {
 	store.PropertyFieldStore
-	lagging *atomic.Bool
+	lagging        *atomic.Bool
+	dropLastOption atomic.Bool
 }
 
 func (s *staleNameFieldStore) stale(rctx request.CTX, field *model.PropertyField) *model.PropertyField {
@@ -29,6 +34,10 @@ func (s *staleNameFieldStore) stale(rctx request.CTX, field *model.PropertyField
 	}
 	c := *field
 	c.Name = "stale_" + field.Name
+	if opts, ok := field.Attrs[model.PropertyFieldAttributeOptions].([]any); ok && len(opts) > 0 && s.dropLastOption.Load() {
+		c.Attrs = maps.Clone(field.Attrs)
+		c.Attrs[model.PropertyFieldAttributeOptions] = opts[:len(opts)-1]
+	}
 	return &c
 }
 
@@ -1745,12 +1754,72 @@ func TestPluginAPIUpdatePropertyFieldReturnsCallerView(t *testing.T) {
 			{ID: model.NewId(), Name: "Gamma"},
 		}}
 		_, err := api.UpdatePropertyField(group.ID, update)
-		require.Error(t, err)
+		var appErr *model.AppError
+		require.True(t, errors.As(err, &appErr), "want an AppError, got %v", err)
+		require.Equal(t, http.StatusForbidden, appErr.StatusCode)
 
 		after, storeErr := th.Store.PropertyField().Get(th.Context, group.ID, stored.ID)
 		require.NoError(t, storeErr)
 		require.Equal(t, stored.Name, after.Name)
 		require.ElementsMatch(t, []string{"Alpha", "Beta"}, optionNames(after))
+	})
+
+	t.Run("GetStoredPropertyField reads the primary database", func(t *testing.T) {
+		stored := newMaskedField()
+		lagging.Store(true)
+		t.Cleanup(func() { lagging.Store(false) })
+
+		field, err := th.App.GetStoredPropertyField(th.Context, group.ID, stored.ID)
+		require.NoError(t, err)
+		require.Equal(t, stored.Name, field.Name, "a PATCH applied over a replica's copy would write its stale values back")
+	})
+
+	t.Run("a lagging replica does not undo an unmasked option deletion", func(t *testing.T) {
+		// A replica that lacks Beta serves a view that differs from the stored
+		// field just as a masked view does. Read from there, the deletion of
+		// Beta would look like an echo and Beta would be put back.
+		lagging.Store(true)
+		wrapped.fields.dropLastOption.Store(true)
+		t.Cleanup(func() {
+			lagging.Store(false)
+			wrapped.fields.dropLastOption.Store(false)
+		})
+
+		created, appErr := th.App.CreatePropertyField(th.Context, &model.PropertyField{
+			GroupID:    group.ID,
+			Name:       "unmasked_" + model.NewId(),
+			Type:       model.PropertyFieldTypeSelect,
+			ObjectType: model.PropertyFieldObjectTypeUser,
+			TargetType: "system",
+			Attrs: model.StringInterface{model.PropertyFieldAttributeOptions: []any{
+				map[string]any{"id": model.NewId(), "name": "Alpha"},
+				map[string]any{"id": model.NewId(), "name": "Beta"},
+			}},
+			Permissions: &model.Permissions{
+				Restrictions: &model.Restrictions{
+					Field:  model.WriteOnly{Write: model.PermissionLevelNone},
+					Value:  model.ReadWrite{Read: model.PermissionLevelEveryone, Write: model.PermissionLevelNone},
+					Option: model.ReadWrite{Read: model.PermissionLevelEveryone, Write: model.PermissionLevelNone},
+				},
+				Grants: []model.Grant{{
+					Identity: model.Identity{Type: model.PropertyOwnerTypePlugin, ID: api.manifest.Id},
+					Allow:    []string{model.PropertyActionFieldWrite, model.PropertyActionOptionRead, model.PropertyActionOptionWrite},
+				}},
+			},
+		}, false, "")
+		require.Nil(t, appErr)
+		stored, err := th.Store.PropertyField().Get(sqlstore.RequestContextWithMaster(th.Context), group.ID, created.ID)
+		require.NoError(t, err)
+
+		update := renamed(stored)
+		update.Attrs = maps.Clone(stored.Attrs)
+		update.Attrs[model.PropertyFieldAttributeOptions] = stored.Attrs[model.PropertyFieldAttributeOptions].([]any)[:1]
+		_, err = api.UpdatePropertyField(group.ID, update)
+		require.NoError(t, err)
+
+		after, err := th.Store.PropertyField().Get(sqlstore.RequestContextWithMaster(th.Context), group.ID, stored.ID)
+		require.NoError(t, err)
+		require.Equal(t, []string{"Alpha"}, optionNames(after))
 	})
 
 	t.Run("UpdatePropertyField reads the update back from the primary database", func(t *testing.T) {
