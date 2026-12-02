@@ -50,6 +50,8 @@ func TestBuiltinRegistry(t *testing.T) {
 		"CLUSTER_SINGLE_NODE",
 		"CLUSTER_BAD_ADVERTISE",
 		"CLUSTER_CONFIG_WRITABLE",
+		"CLUSTER_NOT_ENABLED",
+		"CLUSTER_NOT_ENABLED_AT_SCALE",
 		"CLUSTER_VERSION_SKEW",
 		"NODE_NOT_RESPONDING",
 
@@ -87,6 +89,7 @@ func TestBuiltinRegistry(t *testing.T) {
 		// notifications
 		"PUSH_ID_ONLY",
 		"MAX_NOTIFICATIONS_PER_CHANNEL",
+		"SMTP_NOT_CONFIGURED",
 		"SMTP_UNREACHABLE",
 		"PUSH_EMPTY_URL",
 		"PUSH_BAD_SCHEME",
@@ -94,6 +97,7 @@ func TestBuiltinRegistry(t *testing.T) {
 		"PUSH_PROXY_UNREACHABLE",
 
 		// platform
+		"DEVELOPER_MODE_ON",
 		"FILESTORE_LOCAL_IN_CLUSTER",
 		"FILESTORE_S3_NO_BUCKET",
 		"FILESTORE_S3_SSL_OFF",
@@ -121,6 +125,7 @@ func TestBuiltinRegistry(t *testing.T) {
 		"RATELIMIT_STORE_SMALL",
 		"SITE_URL_EMPTY",
 		"SITE_URL_HTTP",
+		"TESTING_MODE_ON",
 		"TLS_VERIFY_OUTGOING_OFF",
 
 		// search
@@ -221,7 +226,7 @@ func TestNodeNotRespondingSuppressesNodeUnknowns(t *testing.T) {
 
 	store := healthcheck.NewMemoryStore()
 	reconciler := healthcheck.NewReconciler(healthcheck.ReconcilerOpts{Store: store, Now: func() time.Time { return now }})
-	_, err := reconciler.Reconcile(evaluations)
+	_, err := reconciler.Reconcile(evaluations, s.Hostnames())
 	require.NoError(t, err)
 
 	findings, err := store.List(model.HealthFindingFilter{Muted: model.MutedIncluded})

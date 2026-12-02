@@ -106,6 +106,28 @@ func TestHealthFindingRender(t *testing.T) {
 		assert.Empty(t, f.DocsURL)
 		assert.Empty(t, f.ConsolePath)
 	})
+
+	t.Run("moves the resolved reason out of the details", func(t *testing.T) {
+		f := &HealthFinding{
+			State:   "resolved",
+			Details: map[string]string{"kills": "3", HealthFindingDetailResolvedReason: HealthFindingResolvedReasonNodeLeft},
+		}
+
+		rendered := f.Render(nil, text)
+
+		assert.Equal(t, HealthFindingResolvedReasonNodeLeft, rendered.ResolvedReason)
+		assert.Equal(t, map[string]string{"kills": "3"}, rendered.Details)
+		assert.True(t, rendered.IsNodeLeft())
+		assert.Equal(t, HealthFindingResolvedReasonNodeLeft, f.Details[HealthFindingDetailResolvedReason], "the stored finding keeps its details")
+		assert.True(t, f.IsNodeLeft())
+	})
+
+	t.Run("leaves details without a resolved reason alone", func(t *testing.T) {
+		rendered := (&HealthFinding{Details: map[string]string{"kills": "3"}}).Render(nil, text)
+
+		assert.Empty(t, rendered.ResolvedReason)
+		assert.Equal(t, map[string]string{"kills": "3"}, rendered.Details)
+	})
 }
 
 func TestMutedFilterIsValid(t *testing.T) {

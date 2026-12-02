@@ -18,7 +18,7 @@ import {localizeMessage} from 'utils/utils';
 
 import type {GlobalState} from 'types/store';
 import type {PostDraft} from 'types/store/draft';
-import type {RhsState, FakePost, MentionFilters, SearchType} from 'types/store/rhs';
+import type {RhsState, FakePost, MentionFilters, PendingChannelAttributeEdit, SearchType} from 'types/store/rhs';
 
 export function getSelectedEntity(state: GlobalState) {
     return state.views.rhs.selectedEntity;
@@ -26,6 +26,14 @@ export function getSelectedEntity(state: GlobalState) {
 
 export function getSelectedPostId(state: GlobalState): Post['id'] {
     return state.views.rhs.selectedPostId;
+}
+
+export function getPreviousSelectedPostId(state: GlobalState): Post['id'] {
+    return state.views.rhs.previousSelectedPostId;
+}
+
+export function getPreviousPluggableId(state: GlobalState): string {
+    return state.views.rhs.previousPluggableId;
 }
 
 export function getRhsSize(state: GlobalState): SidebarSize {
@@ -264,4 +272,8 @@ export function getIsRhsExpanded(state: GlobalState): boolean {
 
 export function getIsEditingMembers(state: GlobalState): boolean {
     return state.views.rhs.editChannelMembers === true;
+}
+
+export function getPendingChannelAttributeEdit(state: GlobalState): PendingChannelAttributeEdit | null {
+    return state.views.rhs.pendingChannelAttributeEdit;
 }

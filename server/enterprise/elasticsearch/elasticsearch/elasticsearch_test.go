@@ -66,6 +66,10 @@ func (s *ElasticsearchInterfaceTestSuite) SetupSuite() {
 		_, err := s.client.Indices.Create(index).Do(s.ctx)
 		return err
 	}
+	s.CommonTestSuite.CreateIndexWithBodyFn = func(index, body string) error {
+		_, err := s.client.Indices.Create(index).Raw(strings.NewReader(body)).Do(s.ctx)
+		return err
+	}
 	s.CommonTestSuite.GetIndexFn = func(indexPattern string) ([]string, error) {
 		res, err := s.client.Indices.Get(indexPattern).Do(s.ctx)
 		if err != nil {
