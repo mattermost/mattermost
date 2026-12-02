@@ -256,6 +256,51 @@
           $ref: "#/components/responses/NotFound"
         "501":
           $ref: "#/components/responses/NotImplemented"
+  "/api/v4/plugins/{plugin_id}/revert":
+    post:
+      tags:
+        - plugins
+      summary: Revert plugin to its prepackaged version
+      description: >
+        Remove a plugin installed by upload, from a URL or from the Marketplace,
+        and install the version prepackaged with the server in its place, on
+        every server in the cluster. The plugin stays enabled or disabled as it
+        was. Only available when the plugin's bundle is in the file store, a
+        version of it is prepackaged with the server, and
+        `PluginSettings.AutomaticPrepackagedPlugins` is enabled. A plugin that
+        can be reverted reports the prepackaged version in the
+        `revert_version` field of its plugin status.
+
+
+        ##### Permissions
+
+        Must have `sysconsole_write_plugins` permission.
+
+
+        __Minimum server version__: 12.2
+      operationId: RevertPlugin
+      parameters:
+        - name: plugin_id
+          description: Id of the plugin to be reverted
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Plugin reverted successfully. Returns the manifest of the installed version.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PluginManifest"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
   /api/v4/plugins/webapp:
     get:
       tags:

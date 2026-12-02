@@ -339,6 +339,7 @@ const (
 	AuditEventLocalAddPluginPublicKey             = "localAddPluginPublicKey"             // add plugin signature public key locally
 	AuditEventLocalDeletePluginPublicKey          = "localDeletePluginPublicKey"          // delete plugin signature public key locally
 	AuditEventRemovePlugin                        = "removePlugin"                        // delete plugin
+	AuditEventRevertPlugin                        = "revertPlugin"                        // revert uploaded plugin to its prepackaged version
 	AuditEventSetFirstAdminVisitMarketplaceStatus = "setFirstAdminVisitMarketplaceStatus" // set first admin visit status
 	AuditEventUploadPlugin                        = "uploadPlugin"                        // upload plugin file to server for installation
 )

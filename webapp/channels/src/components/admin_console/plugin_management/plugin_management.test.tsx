@@ -98,6 +98,7 @@ describe('components/PluginManagement', () => {
             uploadPlugin: jest.fn(),
             installPluginFromUrl: jest.fn(),
             removePlugin: jest.fn(),
+            revertPlugin: jest.fn(),
             getPlugins: jest.fn().mockResolvedValue([]),
             getPluginStatuses: jest.fn().mockResolvedValue([]),
             enablePlugin: jest.fn(),
@@ -575,6 +576,92 @@ describe('components/PluginManagement', () => {
             renderWithLogs(canReadLogs, restrictSystemAdmin, fileJson);
 
             expect(screen.queryByRole('link', {name: 'View logs'})).not.toBeInTheDocument();
+        });
+    });
+
+    describe('reverting to the bundled version', () => {
+        const renderWithRevertable = (revertPlugin: jest.Mock) => {
+            const getPlugins = jest.fn().mockResolvedValue({data: []});
+            const getPluginStatuses = jest.fn().mockResolvedValue({data: []});
+            const props = {
+                ...defaultProps,
+                pluginStatuses: {
+                    ...defaultProps.pluginStatuses,
+                    plugin_0: {
+                        ...defaultProps.pluginStatuses.plugin_0,
+                        revert_version: '0.0.9',
+                    },
+                },
+                actions: {
+                    ...defaultProps.actions,
+                    revertPlugin,
+                    getPlugins,
+                    getPluginStatuses,
+                },
+            };
+            const ref = React.createRef<InstanceType<typeof PluginManagement>>();
+            renderWithContext(
+                <PluginManagement
+                    {...props}
+                    ref={ref}
+                />,
+            );
+            act(() => {
+                ref.current!.setState({loading: false} as any);
+            });
+
+            return {getPlugins, getPluginStatuses};
+        };
+
+        test('offers to revert only plugins with a bundled version', () => {
+            renderWithRevertable(jest.fn());
+
+            expect(within(screen.getByTestId('plugin_0')).getByText('Revert to bundled v0.0.9')).toBeInTheDocument();
+            expect(within(screen.getByTestId('plugin_1')).queryByText(/Revert to bundled/)).not.toBeInTheDocument();
+        });
+
+        test('reverts the plugin once confirmed', async () => {
+            const revertPlugin = jest.fn().mockResolvedValue({data: {id: 'plugin_0', version: '0.0.9'}});
+            const {getPlugins, getPluginStatuses} = renderWithRevertable(revertPlugin);
+
+            await userEvent.click(screen.getByText('Revert to bundled v0.0.9'));
+            expect(screen.getByText('Revert to bundled version?')).toBeInTheDocument();
+            expect(screen.getByText(/Plugin 0 v0.1.0 will be removed and replaced with v0.0.9/)).toBeInTheDocument();
+            expect(revertPlugin).not.toHaveBeenCalled();
+
+            await userEvent.click(screen.getByRole('button', {name: 'Revert'}));
+
+            expect(revertPlugin).toHaveBeenCalledWith('plugin_0');
+            await waitFor(() => {
+                expect(screen.getByText('Reverted plugin: Plugin 0 to bundled v0.0.9')).toBeInTheDocument();
+            });
+            expect(getPlugins).toHaveBeenCalled();
+            expect(getPluginStatuses).toHaveBeenCalled();
+        });
+
+        test('does not revert when cancelled', async () => {
+            const revertPlugin = jest.fn();
+            renderWithRevertable(revertPlugin);
+
+            await userEvent.click(screen.getByText('Revert to bundled v0.0.9'));
+            await userEvent.click(screen.getByRole('button', {name: 'Cancel'}));
+
+            expect(revertPlugin).not.toHaveBeenCalled();
+            expect(screen.getByText('Revert to bundled v0.0.9')).toBeInTheDocument();
+        });
+
+        test('shows the server error when the revert fails', async () => {
+            const revertPlugin = jest.fn().mockResolvedValue({error: {message: 'Unable to revert the plugin.'}});
+            renderWithRevertable(revertPlugin);
+
+            await userEvent.click(screen.getByText('Revert to bundled v0.0.9'));
+            await userEvent.click(screen.getByRole('button', {name: 'Revert'}));
+
+            await waitFor(() => {
+                // The page shows serverError both by the upload control and in the save bar.
+                expect(screen.getAllByText('Unable to revert the plugin.').length).toBeGreaterThan(0);
+            });
+            expect(screen.getByText('Revert to bundled v0.0.9')).toBeInTheDocument();
         });
     });
 });

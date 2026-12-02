@@ -6861,6 +6861,18 @@ func (c *Client4) RemovePlugin(ctx context.Context, id string) (*Response, error
 	return BuildResponse(r), nil
 }
 
+// RevertPlugin removes the copy of a plugin installed by upload, from a URL or from the
+// Marketplace, and installs the version prepackaged with the server in its place. It returns the
+// manifest of the installed version.
+func (c *Client4) RevertPlugin(ctx context.Context, id string) (*Manifest, *Response, error) {
+	r, err := c.doAPIPost(ctx, c.pluginRoute(id).Join("revert"), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*Manifest](r)
+}
+
 // GetPluginPublicKeys returns the names of the configured plugin signature public keys.
 // Only available in local mode.
 func (c *Client4) GetPluginPublicKeys(ctx context.Context) ([]string, *Response, error) {

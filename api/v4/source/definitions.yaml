@@ -3606,6 +3606,12 @@ components:
         plugin_path:
           type: string
           description: Path to the plugin on the server
+        revert_version:
+          type: string
+          description: >
+            The prepackaged version the plugin can be reverted to with
+            `POST /api/v4/plugins/{plugin_id}/revert`. Omitted if it cannot be.
+            Minimum server version 12.2.
         state:
           type: number
           description: State of the plugin

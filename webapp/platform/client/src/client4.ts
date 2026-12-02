@@ -4424,6 +4424,13 @@ export default class Client4 {
         );
     };
 
+    revertPlugin = (pluginId: string) => {
+        return this.doFetch<PluginManifest>(
+            `${this.getPluginRoute(pluginId)}/revert`,
+            {method: 'post'},
+        );
+    };
+
     getWebappPlugins = () => {
         return this.doFetch<ClientPluginManifest[]>(
             `${this.getPluginsRoute()}/webapp`,

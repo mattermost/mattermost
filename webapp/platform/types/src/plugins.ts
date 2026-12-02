@@ -92,6 +92,10 @@ export type PluginStatus = {
     name: string;
     description: string;
     version: string;
+
+    // The prepackaged version the plugin can be reverted to, if it was installed by upload, from a
+    // URL or from the Marketplace and the server ships a version of it.
+    revert_version?: string;
 };
 
 type PluginInstance = {
@@ -109,6 +113,7 @@ export type PluginStatusRedux = {
     state: number;
     error?: string;
     instances: PluginInstance[];
+    revert_version?: string;
 };
 
 export type ClientPluginManifest = {

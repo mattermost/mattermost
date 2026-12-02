@@ -45,4 +45,5 @@ SEE ALSO
 * `mmctl plugin keys <mmctl_plugin_keys.rst>`_ 	 - List plugin signature public keys
 * `mmctl plugin list <mmctl_plugin_list.rst>`_ 	 - List plugins
 * `mmctl plugin marketplace <mmctl_plugin_marketplace.rst>`_ 	 - Management of marketplace plugins
+* `mmctl plugin revert <mmctl_plugin_revert.rst>`_ 	 - Revert plugins to their prepackaged versions
 
