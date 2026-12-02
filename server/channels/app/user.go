@@ -1453,7 +1453,7 @@ func (a *App) isUniqueToUserIDs(rctx request.CTX, val string) *model.AppError {
 		return nil
 	}
 	var notFoundErr *store.ErrNotFound
-	user, err := a.Srv().Store().User().Get(rctx, normalized)
+	user, err := a.Srv().Store().User().Get(rctx.Context(), normalized)
 	if err != nil && !errors.As(err, &notFoundErr) {
 		return model.NewAppError("isUniqueToUserIDs", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
