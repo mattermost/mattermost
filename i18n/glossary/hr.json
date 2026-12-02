@@ -528,5 +528,17 @@
   "release line": {
     "target": "linija izdanja",
     "note": "No precedent; built from the catalog's 'izdanje' for release. Feminine; plural 'linije izdanja', genitive plural 'linija izdanja'."
+  },
+  "bounds": {
+    "target": "ograničenja",
+    "note": "Plural of the catalog's 'ograničenje' (limit). Neuter plural; genitive 'ograničenja'. A bounds rule is 'pravilo ograničenja'. Not 'granice', which the catalog barely uses."
+  },
+  "mutability": {
+    "target": "promjenjivost",
+    "note": "No precedent; built on the catalog's 'promijeniti' and the System Console label 'Promjena vrijednosti', which is how the UI names this setting. Feminine; genitive 'promjenjivosti'."
+  },
+  "parent rule": {
+    "target": "pravilo nadređenog polja",
+    "note": "No precedent; built from 'pravilo', 'polje' (field) and the catalog's 'nadređen' for parent. Neuter; plural 'pravila nadređenog polja'; decline 'pravilo' only. Not 'nadređeno pravilo', which the server catalog already uses for a parent policy."
   }
 }

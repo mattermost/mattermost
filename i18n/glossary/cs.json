@@ -535,5 +535,17 @@
   "release line": {
     "target": "řada vydání",
     "note": "No precedent in the catalogs; 'release' follows 'poznámky k vydání'. Feminine ('řady vydání', 'v řadě vydání 10.5')."
+  },
+  "bounds": {
+    "target": "omezení hodnot",
+    "note": "No precedent. Built on the catalog's 'omezení'; 'hodnot' keeps it apart from mutability ('měnitelnost'), which also restricts changes. Neuter, the head noun is the same in most cases ('s omezeními hodnot'). A bounds rule: 'pravidlo omezení hodnot'."
+  },
+  "mutability": {
+    "target": "měnitelnost",
+    "note": "No precedent as a noun. The System Console shows this setting as 'Změna hodnoty'; use that label when referring to the UI, and 'měnitelnost' in API and server errors. Feminine ('měnitelnosti')."
+  },
+  "parent rule": {
+    "target": "nadřazené pravidlo",
+    "note": "Follows the catalog's 'nadřazená zásada' (parent policy) and 'nadřazená hodnota', with 'pravidlo' for rule. Neuter ('nadřazeného pravidla', plural 'nadřazená pravidla')."
   }
 }

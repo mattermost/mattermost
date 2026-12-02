@@ -487,5 +487,17 @@
   "release line": {
     "target": "릴리스 라인",
     "note": "No precedent. Use 릴리스, not 릴리즈, as for Extended Support Release."
+  },
+  "bounds": {
+    "target": "값 제약",
+    "note": "No precedent. 제약 follows the catalog's 그룹 제약 (group constraints); not 제한, which the catalog uses for size and count limits. A bounds rule is 제약 규칙."
+  },
+  "mutability": {
+    "target": "값 변경 방식",
+    "note": "The System Console label for this setting, 'Changing the value', is already 값 변경 방식 (admin.global_attributes.applies_to.channels.change_policy.label); use it for the noun too."
+  },
+  "parent rule": {
+    "target": "상위 규칙",
+    "note": "From the catalog's 상위 정책 (parent policy) and 규칙 (rule)."
   }
 }

@@ -525,5 +525,17 @@
   "release line": {
     "target": "serie de versiuni",
     "note": "No precedent. Plural 'serii de versiuni', articulated 'seria de versiuni' (e.g. 'seria de versiuni 10.5')."
+  },
+  "bounds": {
+    "target": "limite",
+    "note": "No precedent; 'limite' is the catalog's usual word for limits. Always plural; articulated 'limitele'. A single bounds rule is 'regulă de limitare' (plural 'reguli de limitare')."
+  },
+  "mutability": {
+    "target": "modificabilitate",
+    "note": "No precedent. Articulated 'modificabilitatea'. In the System Console the same setting is labeled 'Modificarea valorii'; keep that label where the UI names the setting."
+  },
+  "parent rule": {
+    "target": "regulă părinte",
+    "note": "Follows 'politică părinte' for parent policy. Plural 'reguli părinte', articulated 'regula părinte'."
   }
 }

@@ -491,5 +491,17 @@
   "release line": {
     "target": "dòng phát hành",
     "note": "No precedent; built on release = \"bản phát hành\". Put the version after it: \"dòng phát hành 10.5\"."
+  },
+  "bounds": {
+    "target": "giới hạn giá trị",
+    "note": "No precedent. \"Giới hạn\" follows \"giới hạn độ dài cho phép\" for length constraints; \"giá trị\" tells it from other limits. A bounds rule is \"quy tắc giới hạn giá trị\"."
+  },
+  "mutability": {
+    "target": "khả năng thay đổi",
+    "note": "No precedent. Appears in server errors only; the System Console shows the setting as \"Changing the value\", translated with its own string."
+  },
+  "parent rule": {
+    "target": "quy tắc cấp trên",
+    "note": "Follows \"chính sách cấp trên\" for parent policy and \"quy tắc truy cập\" for access rule."
   }
 }

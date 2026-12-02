@@ -421,5 +421,14 @@
   },
   "release line": {
     "target": "release line"
+  },
+  "bounds": {
+    "target": "bounds"
+  },
+  "mutability": {
+    "target": "mutability"
+  },
+  "parent rule": {
+    "target": "parent rule"
   }
 }

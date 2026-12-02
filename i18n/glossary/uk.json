@@ -513,5 +513,17 @@
   "release line": {
     "target": "лінійка випусків",
     "note": "No precedent. Feminine: genitive \"лінійки випусків\", e.g. \"підтримку цієї лінійки випусків завершено\". Uses \"випуск\" for release, as in Extended Support Release; the catalogs never use \"реліз\"."
+  },
+  "bounds": {
+    "target": "обмеження значень",
+    "note": "No precedent. \"Обмеження\" follows \"обмеженням за довжиною\" and \"групові обмеження\" for constraints; add \"значень\" to tell it from other restrictions. Decline \"обмеження\" only. A bounds rule is \"правило обмеження значень\"."
+  },
+  "mutability": {
+    "target": "змінюваність",
+    "note": "No precedent. Appears in server errors only; the System Console shows the setting as \"Changing the value\", translated with its own string. Feminine: genitive \"змінюваності\"."
+  },
+  "parent rule": {
+    "target": "батьківське правило",
+    "note": "Follows \"батьківська політика\" for parent policy and \"правило доступу\" for access rule. Neuter: genitive \"батьківського правила\"."
   }
 }

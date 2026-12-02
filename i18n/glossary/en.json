@@ -1132,5 +1132,32 @@
     "aliases": [
       "release lines"
     ]
+  },
+  "bounds": {
+    "definition": "The rules on a property field that limit which values its property values may take or how they may change, such as raise-only, lower-only or a parent rule that compares against a linked field. A write that breaks them is refused. Distinct from mutability, which controls whether a value can be changed at all.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": false,
+    "aliases": [
+      "Bounds",
+      "bounds rule",
+      "bounds rules"
+    ]
+  },
+  "mutability": {
+    "definition": "The setting on a property field that controls whether and when its values can be changed: mutable (any time), write once (locked once set) or set on create (only when the object is created). The System Console shows it as the 'Changing the value' setting of an attribute.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": false,
+    "aliases": [
+      "Mutability"
+    ]
+  },
+  "parent rule": {
+    "definition": "A bounds rule on a property field that checks its values against another field of a different object type that is linked to the same template, for example a channel's value against its team's value. While a parent rule depends on that other field, the field can't be deleted or unlinked.",
+    "partOfSpeech": "noun",
+    "doNotTranslate": false,
+    "aliases": [
+      "parent rules",
+      "Parent rule"
+    ]
   }
 }

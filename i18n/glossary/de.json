@@ -511,5 +511,17 @@
   "release line": {
     "target": "Versionsreihe",
     "note": "Feminine: die Versionsreihe, Plural Versionsreihen. No precedent in the catalogs."
+  },
+  "bounds": {
+    "target": "Wertbeschränkungen",
+    "note": "Feminine plural: die Wertbeschränkungen. No precedent; built like the catalog's Exportbeschränkungen and Gruppenbeschränkungen. Wert- keeps it apart from mutability (Änderbarkeit), which also restricts changes. A bounds rule: Regel zur Wertbeschränkung."
+  },
+  "mutability": {
+    "target": "Änderbarkeit",
+    "note": "Feminine: die Änderbarkeit. No precedent. The System Console shows this setting as „Änderung des Werts“; use that label when referring to the UI, and Änderbarkeit in API and server errors."
+  },
+  "parent rule": {
+    "target": "übergeordnete Regel",
+    "note": "Feminine: die übergeordnete Regel, Plural übergeordnete Regeln. Follows the catalog's übergeordnete Richtlinie (parent policy) and übergeordneter Wert, with Regel for rule."
   }
 }

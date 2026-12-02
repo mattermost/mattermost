@@ -464,5 +464,17 @@
   "release line": {
     "target": "リリース系列",
     "note": "No precedent. A major.minor series such as 10.5 with its patch releases."
+  },
+  "bounds": {
+    "target": "値の制約",
+    "note": "No precedent. 制約 follows the catalog's グループ制約 (group constraints); not 制限, which the catalog uses for size and count limits. A bounds rule is 制約ルール."
+  },
+  "mutability": {
+    "target": "変更可否",
+    "note": "No precedent for the noun. Where the System Console setting itself is meant, use its label 値の変更 (admin.global_attributes.applies_to.channels.change_policy.label)."
+  },
+  "parent rule": {
+    "target": "親ルール",
+    "note": "From the catalog's 親ポリシー (parent policy) and ルール (rule)."
   }
 }

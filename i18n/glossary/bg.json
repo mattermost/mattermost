@@ -513,5 +513,17 @@
   "release line": {
     "target": "серия издания",
     "note": "No precedent. A major.minor series such as 10.5 and its patch releases; release = издание as elsewhere in the catalog. Plural: серии издания; definite: серията издания. Avoid the calque линия."
+  },
+  "bounds": {
+    "target": "ограничения на стойностите",
+    "note": "No precedent. Built on the catalog's ограничения; „на стойностите“ keeps it apart from mutability (изменяемост), which also restricts changes. Plural, like the English. A bounds rule: правило за ограничение на стойностите."
+  },
+  "mutability": {
+    "target": "изменяемост",
+    "note": "No precedent as a noun. The System Console shows this setting as „Промяна на стойността“; use that label when referring to the UI, and изменяемост in API and server errors. Feminine: изменяемостта."
+  },
+  "parent rule": {
+    "target": "родителско правило",
+    "note": "Follows the catalog's „родителска политика“ (parent policy) and правило for rule. Neuter: родителското правило, plural родителски правила."
   }
 }

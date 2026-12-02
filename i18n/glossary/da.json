@@ -531,5 +531,17 @@
   "release line": {
     "target": "udgivelsesserie",
     "note": "No precedent. Built on \"udgivelse\" as the catalog renders release. Common gender: udgivelsesserien, plural udgivelsesserier."
+  },
+  "bounds": {
+    "target": "værdibegrænsninger",
+    "note": "No precedent. Compound built like the catalog's længdebegrænsninger and adgangsbegrænsninger; \"værdi-\" keeps it apart from mutability (foranderlighed), which also restricts changes. Plural, like the English. A bounds rule: regel for værdibegrænsning."
+  },
+  "mutability": {
+    "target": "foranderlighed",
+    "note": "No precedent. The System Console shows this setting as \"Ændring af værdien\"; use that label when referring to the UI, and foranderlighed in API and server errors. Common gender: foranderligheden."
+  },
+  "parent rule": {
+    "target": "overordnet regel",
+    "note": "Follows the catalog's \"overordnet politik\" (parent policy) and \"overordnede værdier\", with regel for rule. Definite: den overordnede regel; plural: overordnede regler."
   }
 }

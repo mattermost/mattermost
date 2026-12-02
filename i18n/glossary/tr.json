@@ -496,5 +496,17 @@
   "release line": {
     "target": "sürüm serisi",
     "note": "No precedent. Plural 'sürüm serileri'; e.g. '10.5 sürüm serisi'. Do not use 'sürüm hattı'."
+  },
+  "bounds": {
+    "target": "sınırlar",
+    "note": "No precedent; 'sınır' is the catalog's usual word for a limit. Always plural. A single bounds rule is 'sınır kuralı'."
+  },
+  "mutability": {
+    "target": "değiştirilebilirlik",
+    "note": "No precedent. In the System Console the same setting is labeled 'Değerin değiştirilmesi'; keep that label where the UI names the setting."
+  },
+  "parent rule": {
+    "target": "üst kural",
+    "note": "Follows 'üst ilke' for parent policy. Plural 'üst kurallar'; possessive 'üst kuralı'."
   }
 }

@@ -514,5 +514,17 @@
   "release line": {
     "target": "versionsserie",
     "note": "en versionsserie, versionsserien, versionsserier. No precedent; release is rendered version in the catalog."
+  },
+  "bounds": {
+    "target": "begränsningar",
+    "note": "No precedent; begränsningar is the catalog’s usual word for limits. Always plural. A single bounds rule is en begränsningsregel."
+  },
+  "mutability": {
+    "target": "ändringsbarhet",
+    "note": "No precedent. In the System Console the same setting is labeled Ändring av värdet; keep that label where the UI names the setting."
+  },
+  "parent rule": {
+    "target": "överordnad regel",
+    "note": "Follows överordnad policy for parent policy. Definite den överordnade regeln, plural överordnade regler."
   }
 }

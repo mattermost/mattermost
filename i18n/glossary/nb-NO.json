@@ -527,5 +527,17 @@
   "release line": {
     "target": "versjonsserie",
     "note": "No precedent. Masculine: en versjonsserie, versjonsserien, versjonsserier. Matches 'versjon' for release in the catalog and in Extended Support Release."
+  },
+  "bounds": {
+    "target": "verdibegrensninger",
+    "note": "No precedent; built like the catalog's 'gruppebegrensninger' and 'lengdebegrensninger' (constraints). Plural noun; definite 'verdibegrensningene'. A bounds rule is 'begrensningsregel'. Not 'grense', which the catalog uses for size and count limits."
+  },
+  "mutability": {
+    "target": "endrbarhet",
+    "note": "No precedent for the noun. Where the System Console setting itself is meant, use its label 'Endring av verdien' (admin.global_attributes.applies_to.channels.change_policy.label)."
+  },
+  "parent rule": {
+    "target": "overordnet regel",
+    "note": "From the catalog's 'overordnet policy' (parent policy) and 'regel' (rule). Definite 'den overordnede regelen', plural 'overordnede regler'."
   }
 }

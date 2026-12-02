@@ -471,5 +471,17 @@
   "release line": {
     "target": "版本系列",
     "note": "No precedent in the zh-TW catalogs; a major.minor series such as 10.5 is 10.5 版本系列."
+  },
+  "bounds": {
+    "target": "取值限制",
+    "note": "No precedent. 限制 follows the catalog rendering of constraints (群組限制); 取值 ties it to the field's values. Not 範圍: bounds include raise-only and lower-only rules, not just a range. A bounds rule is 取值限制規則."
+  },
+  "mutability": {
+    "target": "可變性",
+    "note": "No precedent. Appears in server errors only; the System Console shows the setting as \"Changing the value\", translated with its own string."
+  },
+  "parent rule": {
+    "target": "父層規則",
+    "note": "Follows 父層政策 for parent policy and 規則 for rule (存取規則)."
   }
 }

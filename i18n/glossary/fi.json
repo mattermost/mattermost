@@ -538,5 +538,17 @@
   "release line": {
     "target": "julkaisusarja",
     "note": "No precedent; release = julkaisu as in 'julkaisutiedot' and 'tulevassa julkaisussa'. With a version number: '10.5-julkaisusarja'. Plural 'julkaisusarjat'."
+  },
+  "bounds": {
+    "target": "rajat",
+    "note": "No precedent; raja as in 'Rajaa ei voi nostaa'. Plural noun; a single bounds rule is 'rajasääntö'. Keep distinct from 'rajoitus' (restriction) and from 'muutettavuus'."
+  },
+  "mutability": {
+    "target": "muutettavuus",
+    "note": "No precedent; from 'Arvon muuttaminen' and 'muokattavissa'. The System Console labels the same setting 'Arvon muuttaminen'; keep that label there. Inflect: 'muutettavuuden'."
+  },
+  "parent rule": {
+    "target": "yläsääntö",
+    "note": "Compounded like the catalog's 'yläkäytäntö' (parent policy) from 'sääntö' (rule). It is a rule on the lower-level field that compares against the upper-level one. Plural 'yläsäännöt'."
   }
 }

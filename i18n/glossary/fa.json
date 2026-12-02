@@ -503,5 +503,17 @@
   "release line": {
     "target": "سری نسخه",
     "note": "No precedent. Plural: سری‌های نسخه. Example: سری نسخه 10.5."
+  },
+  "bounds": {
+    "target": "محدودیت‌ها",
+    "note": "No precedent; built from محدودیت as in محدودیت‌های دسترسی. A single bounds rule is قاعدهٔ محدودیت. Do not use حد, which the catalog keeps for a numeric limit."
+  },
+  "mutability": {
+    "target": "تغییرپذیری",
+    "note": "No precedent; built from تغییر as in تغییر مقدار and قابل تغییر. The System Console labels the same setting تغییر مقدار; keep that label there."
+  },
+  "parent rule": {
+    "target": "قاعدهٔ والد",
+    "note": "From the catalog’s قاعده for rule and سیاست والد for parent policy. Plural: قواعد والد."
   }
 }

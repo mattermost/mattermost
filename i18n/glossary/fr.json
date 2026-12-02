@@ -512,5 +512,17 @@
   "release line": {
     "target": "branche de version",
     "note": "Feminine; plural \"branches de version\". No precedent. A major.minor series such as 10.5: \"la branche 10.5\". Not \"ligne de version\"."
+  },
+  "bounds": {
+    "target": "limites",
+    "note": "Feminine plural, built on the catalog’s \"limites\". A bounds rule is \"une règle de limites\"; \"Bounds and mutability\" is \"les limites et la modifiabilité\". Not \"bornes\", which the catalog never uses."
+  },
+  "mutability": {
+    "target": "modifiabilité",
+    "note": "Feminine. No precedent; built on the catalog’s \"modifiable\" and on the System Console label « Modification de la valeur », which is how the UI names this setting. Its values: mutable = modifiable, write once = modifiable une seule fois, set on create = définie à la création."
+  },
+  "parent rule": {
+    "target": "règle de champ parent",
+    "note": "Feminine; plural \"règles de champ parent\". No precedent; built from \"règle\" and \"champ\" (field) with the catalog’s \"parent\". Not \"règle parente\": that reads as a rule that is itself a parent, and mirrors \"politique parente\" (parent policy)."
   }
 }

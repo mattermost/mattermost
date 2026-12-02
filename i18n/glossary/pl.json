@@ -522,5 +522,17 @@
   "release line": {
     "target": "linia wydań",
     "note": "No precedent in the catalog. Feminine; plural 'linie wydań', genitive 'linii wydań'. Not 'wersja', which is a single version rather than the series."
+  },
+  "bounds": {
+    "target": "ograniczenia",
+    "note": "No precedent. Plural only: ograniczenia pola, genitive ograniczeń. A bounds rule is reguła ograniczenia. Not limit, which the catalog uses for count limits (przekracza obsługiwany limit)."
+  },
+  "mutability": {
+    "target": "możliwość zmiany",
+    "note": "No precedent. The System Console shows this setting as Zmiana wartości; use możliwość zmiany where the source names the property itself, e.g. ograniczenia i możliwość zmiany. Feminine; inflect only możliwość. Not zmienność, which reads as variability."
+  },
+  "parent rule": {
+    "target": "reguła nadrzędna",
+    "note": "Nadrzędny follows the catalog (wartość nadrzędna, nadrzędna polityka członkostwa). Feminine; plural reguły nadrzędne, genitive reguły nadrzędnej."
   }
 }

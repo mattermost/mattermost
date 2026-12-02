@@ -497,5 +497,17 @@
   "release line": {
     "target": "kiadási sorozat",
     "note": "No precedent; \"kiadás\" as for release. Example: \"a 10.5-ös kiadási sorozat\"."
+  },
+  "bounds": {
+    "target": "korlátok",
+    "note": "Plural of the catalog's \"korlát\" (limit). A bounds rule is \"korlátozási szabály\"; \"Bounds and mutability\" is \"korlátok és módosíthatóság\". Not \"határok\"."
+  },
+  "mutability": {
+    "target": "módosíthatóság",
+    "note": "No precedent; built on the catalog's \"módosítható\" and the System Console label \"Az érték módosítása\", which is how the UI names this setting."
+  },
+  "parent rule": {
+    "target": "szülőmező-szabály",
+    "note": "No precedent; built from \"szülő\", \"mező\" (field) and \"szabály\", hyphenated like the shipped \"tábla-attribútum\". Suffixes go on the end: \"szülőmező-szabályok\", \"szülőmező-szabályt\". Not \"szülő szabály\", which the catalog uses for a parent policy."
   }
 }

@@ -468,5 +468,17 @@
   "release line": {
     "target": "版本系列",
     "note": "No precedent. A release is 版本; for example 10.5 版本系列. Do not use 发布线."
+  },
+  "bounds": {
+    "target": "取值限制",
+    "note": "No precedent. 限制 follows the catalog rendering of constraints (组限制); 取值 ties it to the field's values. Not 范围: bounds include raise-only and lower-only rules, not just a range. A bounds rule is 取值限制规则."
+  },
+  "mutability": {
+    "target": "可变性",
+    "note": "No precedent. Appears in server errors only; the System Console shows the setting as \"Changing the value\", translated with its own string."
+  },
+  "parent rule": {
+    "target": "父规则",
+    "note": "Follows 父策略 for parent policy (成员资格父策略) and 规则 for rule (访问规则)."
   }
 }

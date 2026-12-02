@@ -513,5 +513,17 @@
   "release line": {
     "target": "serie di versioni",
     "note": "No precedent; the catalog renders a release as 'versione'. Feminine, invariable: 'la serie di versioni 10.5', 'le serie di versioni'."
+  },
+  "bounds": {
+    "target": "limiti",
+    "note": "Plural of the catalog's 'limite'. Masculine plural: 'i limiti del campo'. A bounds rule is 'regola sui limiti'. Not 'vincoli'."
+  },
+  "mutability": {
+    "target": "modificabilità",
+    "note": "No precedent; built on the catalog's 'modificabile' and the System Console label 'Modifica del valore', which is how the UI names this setting. Feminine, invariable."
+  },
+  "parent rule": {
+    "target": "regola sul campo padre",
+    "note": "No precedent; built from 'regola', 'campo' (field) and the catalog's 'padre'. Feminine; plural 'regole sul campo padre'. Not 'regola padre', which reads as a rule that is itself a parent and mirrors 'politica padre' (parent policy)."
   }
 }
