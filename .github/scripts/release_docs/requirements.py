@@ -7,12 +7,14 @@ left as it is. The release docs PR runs the generator (the "requirements" step),
 "Software requirements" check compares the file, the page and the server's PostgreSQL minimum.
 """
 
+import json
 import re
 from dataclasses import dataclass, field
 from datetime import date
 
 import yaml
 
+from . import browsers
 from .result import TODO_MARKER
 
 DATA = "docs/main/deployment-guide/software-requirements.yaml"
@@ -287,6 +289,102 @@ def check_postgres(data: dict, code_minimum: int | None, where: str, today: date
     if TODO_MARKER in str(rows):
         errors.append(f"PostgreSQL: {DATA} esr_table has a {TODO_MARKER} marker")
     return errors
+
+
+def _row(data: dict, section: str, row: str | None) -> dict:
+    found = data.get(section)
+    if row is None:
+        return found if isinstance(found, dict) else {}
+    return next((r for r in found or [] if isinstance(r, dict) and row in (r.get("browser"), r.get("os"))), {})
+
+
+def set_value(text: str, section: str, row: str | None, key: str, value: str) -> str:
+    """The file with ``section`` (``row``'s entry in it, for a list) ``key`` set to ``value``,
+    written the way the old value was (quoted or not). Comments and order stay as they are."""
+    lines = text.splitlines(keepends=True)
+    in_section, in_row = False, row is None
+    for i, line in enumerate(lines):
+        if re.match(r"^\S", line) and not line.startswith("#"):
+            in_section, in_row = line.split(":", 1)[0] == section, row is None
+            continue
+        if not in_section:
+            continue
+        item = re.match(r"^\s*-\s+(\w+):\s*(.*?)\s*$", line)
+        if item:
+            in_row = row is not None and item.group(2).strip("\"'") == row
+            continue
+        found = re.match(rf"^(\s+{re.escape(key)}:\s*)(\"?)([^\"\n#]*?)(\"?)(\s*(?:#.*)?)$", line.rstrip("\n"))
+        if in_row and found:
+            quote = found.group(2)
+            lines[i] = f"{found.group(1)}{quote}{value}{quote}{found.group(5)}" + ("\n" if line.endswith("\n") else "")
+            return "".join(lines)
+    return text
+
+
+def propose(text: str, data: dict, findings: list) -> tuple[str, list[str], list[str]]:
+    """(the file with each higher minimum the rules give, the PR body's lines, the server strings
+    to change in a separate PR). A lower value is never proposed, and an unchecked one changes nothing."""
+    lines, strings = [], []
+    for found in findings:
+        current = [_row(data, section, row).get(key) for section, row, key in found.fields]
+        shown = " / ".join(dict.fromkeys(str(c) for c in current))
+        if found.value is None:
+            lines.append(f"- {found.name}: couldn't check ({found.why}). Nothing proposed; the file keeps {shown}.")
+        elif all(browsers.number(c) == browsers.number(found.value) for c in current):
+            lines.append(f"- {found.name}: {found.value}, no change ({found.why}).")
+        elif any(browsers.number(c) > browsers.number(found.value) for c in current if c is not None):
+            lines.append(f"- {found.name}: no change. The rule gives {found.value} ({found.why}), below the file's {shown}; "
+                         "a minimum is never lowered by a proposal.")
+        else:
+            changed = text
+            for section, row, key in found.fields:
+                changed = set_value(changed, section, row, key, found.value)
+            check, _ = load(changed)
+            if check is None or any(str(_row(check, s, r).get(k)) != found.value for s, r, k in found.fields):
+                lines.append(f"- {found.name}: the rule gives {found.value} ({found.why}), but {DATA} couldn't be "
+                             "edited to say so. Nothing proposed.")
+                continue
+            text, data = changed, check
+            lines.append(f"- [ ] {found.name}: {shown} → {found.value} ({found.why}) {browsers.PROPOSAL}")
+            if found.name in browsers.STRING_BROWSERS:
+                strings.append(f"`{browsers.STRING_ID.format(found.name.lower())}`: \"Version {found.value}+\"")
+    return text, lines, strings
+
+
+def server_strings(en_json: str | None) -> dict[str, str] | None:
+    """The unsupported-browser page's minimum version strings, by browser; None if unreadable."""
+    try:
+        entries = json.loads(en_json or "")
+    except ValueError:
+        return None
+    by_id = {e.get("id"): e.get("translation", "") for e in entries if isinstance(e, dict)}
+    return {name: by_id.get(browsers.STRING_ID.format(name.lower())) for name in browsers.STRING_BROWSERS}
+
+
+def check_strings(data: dict, en_json: str | None, proposed: set | None = None) -> tuple[list[str], list[str]]:
+    """(errors, pending): each browser's minimum against the server's string for it. ``proposed``
+    names the browsers the release docs PR raises: their strings change in a server PR after it."""
+    strings = server_strings(en_json)
+    if strings is None:
+        return [f"Server strings: {browsers.STRINGS} couldn't be read"], []
+    errors, pending = [], []
+    for name, text in strings.items():
+        key = browsers.STRING_ID.format(name.lower())
+        wanted = {str(_row(data, "browsers", name).get(k)) for k in ("self_hosted", "cloud")}
+        found = browsers.STRING_TEXT.match(text or "")
+        if found and wanted == {found.group(1)}:
+            continue
+        message = (f"Server strings: `{key}` in {browsers.STRINGS} says {text!r}, but {DATA} says {name} "
+                   f"{' / '.join(sorted(wanted))}")
+        if name in (proposed or set()):
+            pending.append(f"{message}. The server PR listed in this PR's description changes it after this PR merges")
+        else:
+            errors.append(f"{message}. Change them together")
+    return errors, pending
+
+
+def unticked_proposals(body: str | None) -> list[str]:
+    return [m.group(1).strip() for m in re.finditer(rf"(?m)^- \[ \] (.*?)\s*{re.escape(browsers.PROPOSAL)}", body or "")]
 
 
 def check_page(page: str, data: dict) -> tuple[list[str], list[str]]:

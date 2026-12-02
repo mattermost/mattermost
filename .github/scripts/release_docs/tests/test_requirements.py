@@ -1,6 +1,7 @@
 """Software requirements: the file, the tables generated from it, and the drift check."""
 
 import io
+import json
 import os
 import tempfile
 import unittest
@@ -8,7 +9,7 @@ from contextlib import redirect_stdout
 from datetime import date
 
 from release_docs import __main__ as cli
-from release_docs import release_docs_pr, requirements
+from release_docs import browsers, release_docs_pr, requirements
 from release_docs.result import Result
 from release_docs.versions import Version
 
@@ -21,6 +22,13 @@ TODAY = date(2026, 12, 2)
 def docs():
     files = real_docs()
     return files[requirements.PAGE], files[requirements.DATA]
+
+
+def strings(**values):
+    """server/i18n/en.json with the unsupported-browser minimums (the file's by default)."""
+    versions = {"chrome": 156, "edge": 156, "firefox": 153, "safari": 27, **values}
+    return json.dumps([{"id": browsers.STRING_ID.format(k), "translation": f"Version {v}+"} for k, v in versions.items()]
+                      + [{"id": "other", "translation": "x"}])
 
 
 def data_of(text):
@@ -201,7 +209,7 @@ class CheckCommandTest(unittest.TestCase):
         gh = FakeGitHub()
         gh.add_repo(cli.SERVER_REPO, {requirements.DATA: text})
         gh.path_commits[(cli.SERVER_REPO, requirements.PAGE)] = gh.branch_sha(cli.SERVER_REPO, "master")
-        files = {requirements.PAGE: page, requirements.DATA: text,
+        files = {requirements.PAGE: page, requirements.DATA: text, browsers.STRINGS: strings(),
                  requirements.POSTGRES_CODE: "\tMinimumPostgresMajorVersion = 15\n"}
         code, out = self.run_check(files, {"EVENT_NAME": "schedule"}, gh)
         self.assertEqual(code, 0)

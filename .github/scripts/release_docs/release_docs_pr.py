@@ -13,7 +13,7 @@ need a person get a marked placeholder, filled in a later PR.
 import re
 from datetime import date, datetime, timedelta
 
-from . import requirements, schedule
+from . import browsers, requirements, schedule
 from .milestones import DESKTOP_REPO, MOBILE_REPO, SERVER_REPO
 from .result import TODO_MARKER, Result
 from .versions import (
@@ -373,15 +373,19 @@ def add_postgres_row(data_text: str, version: Version, esr_versions: str, releas
 
 
 def update_requirements(page: str, data_text: str, version: Version, esr_versions: str, release_day: date | None,
-                        code_minimum: int | None, result: Result) -> tuple[str, str]:
-    """The "requirements" step: (page, file). The file gets this release's ESR row and its
-    pending "as of" dates; the page's tables between the requirements markers are generated
-    from it. Each changed row is listed in the PR body."""
+                        code_minimum: int | None, result: Result, minimums: list | None = None) -> tuple[str, str]:
+    """The "requirements" step: (page, file). The file gets this release's ESR row, its pending
+    "as of" dates and each higher browser or mobile minimum the rules give (``minimums``:
+    browsers.findings), proposed in the PR body; the page's tables between the requirements
+    markers are generated from it. Each changed row is listed in the PR body."""
     data_text = add_postgres_row(data_text, version, esr_versions, release_day, code_minimum, result)
     data_text, filled = requirements.fill_as_of(data_text, version.short, release_day)
     if filled and not release_day:
         result.todo(f"no Release Day for {version.short}, so the \"As of\" date in {requirements.DATA} is unknown")
     data, problems = requirements.load(data_text)
+    if not problems and minimums is not None:
+        data_text, result.minimums, result.server_strings = requirements.propose(data_text, data, minimums)
+        data, problems = requirements.load(data_text)
     if not problems:
         generated, problems = requirements.generate(page, data)
     for problem in problems:
@@ -520,20 +524,36 @@ def upgrade_lines(upgrade) -> list[str]:
     return lines
 
 
-def requirements_lines(changed: list[str], prs: list[str]) -> list[str]:
-    """The PR body's software requirements section: each row the generator changed."""
+def requirements_lines(changed: list[str], prs: list[str], minimums: list[str] | None = None,
+                       strings: list[str] | None = None) -> list[str]:
+    """The PR body's software requirements section: each row the generator changed, then the
+    browser and mobile minimums the rules give, each raise an unticked proposal."""
     lines = [f"Software requirements: the tables on `{REQUIREMENTS.rsplit('/', 1)[-1]}` are generated from "
              f"`{REQUIREMENTS_DATA}`. The ESR/PostgreSQL table gets a row for an ESR, carried forward unless "
              "`MinimumPostgresMajorVersion` changed on the release branch.", ""]
     lines += [f"- {row}" for row in changed] or ["- No row changed: the tables already match the file."]
     if prs:
         lines += ["", f"Changes to the file since the page was last generated: {', '.join(prs)}"]
+    if minimums is not None:
+        lines += ["", "Browser and mobile minimums, from the rules the page follows. Each unticked line is a proposal "
+                      f"already made in this PR's change to `{REQUIREMENTS_DATA}`: tick it to approve it, or remove its "
+                      "change and the line. The \"Software requirements\" check fails while one is unticked.", ""]
+        lines += minimums
+        if strings:
+            lines += ["", f"After this PR merges, open a separate server PR setting these strings in "
+                          f"`{browsers.STRINGS}` (this PR doesn't change them):", ""]
+            lines += [f"- {s}" for s in strings]
+        lines += ["", "Sources: " + ", ".join([
+            "the Desktop releases page", f"`{browsers.DESKTOP_REPO}` package.json at that release's tag",
+            browsers.ELECTRON_RELEASES, browsers.FIREFOX_CYCLES, browsers.MACOS_CYCLES,
+            f"`{browsers.MOBILE_REPO}` {browsers.IOS_PROPERTIES} and {browsers.ANDROID_GRADLE} on {browsers.MOBILE_BRANCH}"])]
     return lines + [""]
 
 
 def build(version: Version, files: dict, esr_versions: str, release_day: date | None, code_minimum: int | None,
           release_days: dict | None = None, upgrade=None, today: date | None = None,
-          requirements_data: str | None = None, requirements_prs: list[str] | None = None) -> Result:
+          requirements_data: str | None = None, requirements_prs: list[str] | None = None,
+          minimums: list | None = None) -> Result:
     """``files`` maps each path in ``FILES`` to its text on the base branch (None if absent).
     ``release_days`` maps "Server", "Desktop" and "Mobile" to their ``vX.Y.0`` milestones' due
     dates by ``(major, minor)``. ``upgrade`` (upgrade_docs.UpgradeDocs) fills Important Upgrade
@@ -541,10 +561,12 @@ def build(version: Version, files: dict, esr_versions: str, release_day: date | 
     the PR description yet) they get placeholders, a missing input from T-2 (``today`` on or
     after it). ``requirements_data`` is the software requirements file on the base branch, so
     changes merged since the PR opened are picked up (default: the PR's own copy in ``files``);
-    ``requirements_prs`` are the PRs that changed it since the page was last generated."""
+    ``requirements_prs`` are the PRs that changed it since the page was last generated, and
+    ``minimums`` what the browser and mobile rules give (browsers.findings)."""
     result = Result(TASK, version.tag, repo="mattermost/mattermost")
     release_days = release_days or {}
     result.upcoming, result.delayed, result.requirements = [], [], []
+    result.minimums, result.server_strings = None, []
     updated = dict(files)
 
     def apply(path, fn):
@@ -568,7 +590,7 @@ def build(version: Version, files: dict, esr_versions: str, release_day: date | 
     else:
         data_text = requirements_data if requirements_data is not None else updated.get(REQUIREMENTS_DATA)
         updated[REQUIREMENTS], updated[REQUIREMENTS_DATA] = update_requirements(
-            updated[REQUIREMENTS], data_text or "", version, esr_versions, release_day, code_minimum, result)
+            updated[REQUIREMENTS], data_text or "", version, esr_versions, release_day, code_minimum, result, minimums)
     for path in DEPLOY_PAGES:
         apply(path, lambda c, path=path: update_deploy_page(c, version, esr_versions, result, path))
     for path, after, what in PLACEHOLDERS:
@@ -619,7 +641,7 @@ def build(version: Version, files: dict, esr_versions: str, release_day: date | 
         "- Desktop compatibility: the newest supported Desktop App release",
         "- Version strings in `deploy-rhel.mdx` and `deploy-tar.mdx`",
         "",
-        *requirements_lines(result.requirements, requirements_prs or []),
+        *requirements_lines(result.requirements, requirements_prs or [], result.minimums, result.server_strings),
         f"The chart lines follow the format of the last release docs PR made by hand: {EXAMPLE_PR}.",
         "",
         *(["Delayed releases (the next release's milestone is due later than the end date shown):", "",

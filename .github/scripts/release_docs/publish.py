@@ -4,6 +4,7 @@ import os
 import re
 from dataclasses import dataclass
 
+from .browsers import PROPOSAL
 from .github import GitHubError
 from .result import LABEL as OPTIONAL_LABEL, TODO_MARKER, Result, branch_name
 
@@ -120,6 +121,13 @@ def kept_markers(old_body: str | None, new_body: str) -> str:
     return new_body.rstrip() + "\n\n" + "\n".join(missing) + "\n" if missing else new_body
 
 
+def kept_ticks(old_body: str | None, new_body: str) -> str:
+    """``new_body`` with each browser minimum proposal ticked that ``old_body`` has ticked, word for word."""
+    ticked = {m.group(1) for m in re.finditer(rf"(?m)^- \[x\] (.*{re.escape(PROPOSAL)})[ \t]*$", old_body or "", re.I)}
+    return re.sub(rf"(?m)^- \[ \] (.*{re.escape(PROPOSAL)})[ \t]*$",
+                  lambda m: f"- [x] {m.group(1)}" if m.group(1) in ticked else m.group(0), new_body)
+
+
 def apply(gh, result: Result, target: Target, live: bool, reviewers: str = "") -> str:
     """Publish ``result`` (live) or describe what would happen (dry run). Returns that description."""
     pr = target.pr
@@ -168,7 +176,7 @@ def write(gh, target: Target, files: dict, message: str, title: str, body: str, 
     ``optional_labels`` that already exists in the repo (never created; the ones skipped are
     returned). The ref only ever moves forward. A PR this opens asks ``reviewers``
     (RELEASE_DOCS_REVIEWERS) for review; the last value returned says how that went. An updated
-    PR keeps the hidden markers its body has just before the update."""
+    PR keeps the hidden markers its body has just before the update, and the proposals ticked in it."""
     if files:
         if target.ref != target.branch and not target.branch_exists:
             gh.create_branch(target.repo, target.branch, target.sha)
@@ -178,7 +186,8 @@ def write(gh, target: Target, files: dict, message: str, title: str, body: str, 
         # Re-read just before the PATCH, so a marker written since locate() is kept. A change in the
         # moment between this read and the PATCH could still be lost, but release-automation
         # rewrites a missing or changed marker every hour, so that race heals itself.
-        gh.update_pr(target.repo, target.pr["number"], title, kept_markers(current_body(gh, target), body))
+        current = current_body(gh, target)
+        gh.update_pr(target.repo, target.pr["number"], title, kept_ticks(current, kept_markers(current, body)))
         number, action = target.pr["number"], "Updated"
     else:
         number, action = gh.create_pr(target.repo, target.branch, target.base, title, body)["number"], "Opened draft"

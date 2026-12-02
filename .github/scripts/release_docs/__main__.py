@@ -16,6 +16,7 @@ from datetime import date, datetime, timezone
 from changelog_release import MIGRATIONS_DIR, changelog_path, parse_ls_remote, unreleased_branches
 
 from . import (
+    browsers,
     changelog,
     changelog_run,
     docker_env,
@@ -327,7 +328,7 @@ def run_task(task: str, raw_version: str, env: dict, gh, claude, fetch=None, sle
                     built.notes = result.notes + built.notes
                     result = built
         else:
-            result = build_release_docs(version, env, gh, claude, target, read)
+            result = build_release_docs(version, env, gh, claude, target, read, fetch)
         if result.skipped:
             blocked = f" {target.blocked[0].upper()}{target.blocked[1:]}." if target.blocked else ""
             return Run(result, f"Skipped: {result.skipped}.{blocked}", highlights)
@@ -363,7 +364,7 @@ def run_task(task: str, raw_version: str, env: dict, gh, claude, fetch=None, sle
 
 # ── The release docs PR ─────────────────────────────────────────────────────────────
 
-def build_release_docs(version: Version, env: dict, gh, claude, target, read) -> Result:
+def build_release_docs(version: Version, env: dict, gh, claude, target, read, fetch=None) -> Result:
     result = Result(release_docs_pr.TASK, version.tag)
     days = release_days(gh, result)
     day = days["Server"].get(version.line)
@@ -374,10 +375,15 @@ def build_release_docs(version: Version, env: dict, gh, claude, target, read) ->
         gh.file(SERVER_REPO, release_docs_pr.POSTGRES_REQUIREMENT, branch)
         if gh.branch_sha(SERVER_REPO, branch) else gh.file(SERVER_REPO, release_docs_pr.POSTGRES_REQUIREMENT, target.base))
     upgrade = upgrade_from_marker(env, gh, claude, version, target, result)
-    built = release_docs_pr.build(version, {p: read(p) for p in release_docs_pr.FILES}, env.get("ESR_VERSIONS", ""),
+    files = {p: read(p) for p in release_docs_pr.FILES}
+    data_text = gh.file(SERVER_REPO, requirements.DATA, target.base)
+    data, _ = requirements.load(data_text)
+    minimums = browsers.findings(gh, fetch or http.fetch, files.get(release_docs_pr.DESKTOP_RELEASES) or "", data,
+                                 day or today_utc(env)) if data else None
+    built = release_docs_pr.build(version, files, env.get("ESR_VERSIONS", ""),
                                   day, code_minimum, days, upgrade, today_utc(env),
-                                  requirements_data=gh.file(SERVER_REPO, requirements.DATA, target.base),
-                                  requirements_prs=requirements_prs(gh, target.base, result))
+                                  requirements_data=data_text,
+                                  requirements_prs=requirements_prs(gh, target.base, result), minimums=minimums)
     built.todos = result.todos + [t for t in built.todos if t not in result.todos]
     built.notes = result.notes + built.notes
     return built
@@ -668,20 +674,36 @@ def check_release_docs_pr(env: dict, gh=None) -> int:
 
 
 def requirements_check(files: dict, code_minimum: int | None, code_where: str, today: date, release_docs: bool = False,
-                       base_page: str | None = None, generated_from: str | None = None) -> requirements.Check:
+                       base_page: str | None = None, generated_from: str | None = None, body: str | None = None,
+                       base_data: str | None = None) -> requirements.Check:
     """The "Software requirements" check on ``files`` (the file and the page, by path).
 
     A table that doesn't match the file is an error in the release docs PR (its requirements
     step generated it), and in a PR that edits it by hand (``base_page``: the page on the base
     branch). A PR that only changes the file leaves the page for the release docs PR: pending.
     On master (``generated_from``: the file as it was when the page last changed), a table that
-    still matches that older file is pending; anything else was edited by hand."""
+    still matches that older file is pending; anything else was edited by hand.
+
+    The PC web minimums must match the server's unsupported-browser strings (``files`` has
+    browsers.STRINGS). In the release docs PR (``body``: its description, ``base_data``: the file
+    on master), a browser it raises is pending until the server PR after it, and an unticked
+    proposal fails the check."""
     check = requirements.Check()
     data, problems = requirements.load(files.get(requirements.DATA))
     if problems:
         check.errors += problems
         return check
     check.errors += requirements.check_postgres(data, code_minimum, code_where, today)
+    if browsers.STRINGS in files:
+        old = requirements.load(base_data)[0] if base_data else None
+        raised = {name for name in browsers.STRING_BROWSERS
+                  if old and requirements._row(old, "browsers", name) != requirements._row(data, "browsers", name)}
+        errors, pending = requirements.check_strings(data, files[browsers.STRINGS], raised if release_docs else set())
+        check.errors += errors
+        check.pending += pending
+    if release_docs:
+        check.errors += [f"Browser minimum proposal not approved: {p}. Tick it in the PR description, or remove its change "
+                         f"from {requirements.DATA} and the line" for p in requirements.unticked_proposals(body)]
     marker_problems, differ = requirements.check_page(files.get(requirements.PAGE) or "", data)
     check.errors += marker_problems
     page_blocks, _ = requirements.blocks(files.get(requirements.PAGE) or "")
@@ -721,10 +743,10 @@ def check_requirements(env: dict, gh=None) -> int:
         with open(full, encoding="utf-8") as f:
             return f.read()
 
-    files = {p: on_disk(p) for p in (requirements.DATA, requirements.PAGE)}
+    files = {p: on_disk(p) for p in (requirements.DATA, requirements.PAGE, browsers.STRINGS)}
     match = RELEASE_DOCS_BRANCH.match(env.get("HEAD_REF", ""))
     code, where = on_disk(requirements.POSTGRES_CODE), "this branch"
-    base_page = generated_from = None
+    base_page = generated_from = body = base_data = None
     pull_request = env.get("EVENT_NAME") == "pull_request"
     if match or not pull_request:
         gh = gh or GitHub(env.get("GITHUB_TOKEN", ""))
@@ -733,6 +755,9 @@ def check_requirements(env: dict, gh=None) -> int:
         branch = f"release-{version.major}.{version.minor}"
         if gh.branch_sha(SERVER_REPO, branch):
             code, where = gh.file(SERVER_REPO, requirements.POSTGRES_CODE, branch), branch
+        pulls = [p for p in gh.pulls_for_branch(SERVER_REPO, env["HEAD_REF"]) if p.get("state") == "open"]
+        body = pulls[0].get("body") or "" if pulls else ""
+        base_data = gh.file(SERVER_REPO, requirements.DATA, gh.default_branch(SERVER_REPO))
     elif pull_request:
         shown = subprocess.run(["git", "-C", root, "show", f"{env.get('BASE_REF') or 'HEAD^1'}:{requirements.PAGE}"],
                                capture_output=True, text=True)
@@ -742,11 +767,12 @@ def check_requirements(env: dict, gh=None) -> int:
         sha = gh.last_commit_for_path(repo, requirements.PAGE, env.get("GITHUB_REF_NAME") or "master")
         generated_from = gh.file(repo, requirements.DATA, sha) if sha else None
     check = requirements_check(files, requirements.postgres_minimum(code), where, today_utc(env), bool(match),
-                               base_page, generated_from)
+                               base_page, generated_from, body, base_data)
     lines = [f"## Software requirements: {check.status}", ""]
     lines += [f"- Drift: {e}" for e in check.errors] + [f"- Pending: {p}" for p in check.pending]
     if not check.errors and not check.pending:
-        lines.append(f"- The page matches `{requirements.DATA}`, and the PostgreSQL minimum matches the server.")
+        lines.append(f"- The page matches `{requirements.DATA}`, and the PostgreSQL minimum and browser strings "
+                     "match the server.")
     text = "\n".join(lines) + "\n"
     print(text)
     if env.get("GITHUB_STEP_SUMMARY"):
