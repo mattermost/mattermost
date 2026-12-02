@@ -167,6 +167,7 @@ See [this blog post](https://mattermost.com/blog/mattermost-v12-2-is-now-availab
  - Improved validation of cluster support packet requests.
  - Improved handling of plugin state values in the server configuration.
  - Improved audience matching for outgoing OAuth connections.
+ - Updated [team and channel scoped import handling of existing accounts](https://docs.mattermost.com/administration-guide/onboard/bulk-loading-data).
 
 #### mmctl
  - ``mmctl system`` commands now propagate context, so Ctrl+C and SIGTERM cancel in-flight API calls cleanly.
@@ -269,6 +270,7 @@ See [this blog post](https://mattermost.com/blog/mattermost-v12-2-is-now-availab
  - Removed ``GET /api/v4/usage/teams`` (``getTeamsUsage``) API endpoint.
  - Removed ``GET /api/v4/hosted_customer/signup_available`` (``handleSignupAvailable``) API endpoint.
  - Removed the ``First-Inaccessible-File-Time`` response header from file and post endpoints.
+ - Added the ``GetPublicChannelsByIdsForTeamForUser`` plugin API method.
 
 ### Audit Log Event Changes
  - Added ``AuditEventGetPropertyFieldComplianceSummary`` audit log event.
