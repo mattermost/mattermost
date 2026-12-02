@@ -19,7 +19,9 @@ desktop_apps:
     self_hosted: Ubuntu LTS releases 22.04 or later
     cloud: Ubuntu LTS releases 22.04 or later
 
-# PC web table: the minimum browser versions (shown as "v156+").
+# PC web table: the minimum browser versions (shown as "v156+"). These must match the server's
+# web.error.unsupported_browser.min_browser_version.* strings in server/i18n/en.json. The release
+# docs PR proposes higher browser and mobile minimums from public sources (rules in the README).
 browsers:
   - browser: Chrome
     self_hosted: 156

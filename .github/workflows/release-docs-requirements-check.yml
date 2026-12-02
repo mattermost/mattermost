@@ -1,13 +1,15 @@
 name: Release Docs Requirements Check
 
 # The "Software requirements" check: docs/main/deployment-guide/software-requirements.yaml against
-# the tables generated from it on software-hardware-requirements.mdx, and against the server's
-# PostgreSQL minimum (MinimumPostgresMajorVersion in server/public/model/config.go). It fails on
-# drift: a PostgreSQL minimum that differs, or an edit between the requirements markers. A file
-# change the page doesn't show yet is reported as pending (the next release docs PR picks it up).
-# It reports in the run summary and the PR's checks only.
+# the tables generated from it on software-hardware-requirements.mdx, against the server's
+# PostgreSQL minimum (MinimumPostgresMajorVersion in server/public/model/config.go), and against
+# the server's unsupported-browser strings (web.error.unsupported_browser.min_browser_version.* in
+# server/i18n/en.json). It fails on drift: a PostgreSQL minimum or browser string that differs, or
+# an edit between the requirements markers. A file change the page doesn't show yet is reported
+# as pending (the next release docs PR picks it up). It reports in the run summary and the PR's
+# checks only.
 #
-# Runs on PRs that change the file, the page or config.go, and weekly on master. The release docs
+# Runs on PRs that change the file, the page, config.go or en.json, and weekly on master. The release docs
 # PR (release-agent/vX.Y.0/release-docs) gets the same job from release-docs-release-pr-check.yml,
 # where it reads the PostgreSQL minimum on the release branch.
 
@@ -17,7 +19,9 @@ on:
       - "docs/main/deployment-guide/software-requirements.yaml"
       - "docs/main/deployment-guide/software-hardware-requirements.mdx"
       - "server/public/model/config.go"
+      - "server/i18n/en.json"
       - ".github/scripts/release_docs/requirements.py"
+      - ".github/scripts/release_docs/browsers.py"
   schedule:
     # Mondays.
     - cron: '17 7 * * 1'

@@ -36,16 +36,33 @@ Rules for particular rows:
 - **OpenSearch**: when you change `search.opensearch_minimum`, set
   `search.opensearch_minimum_as_of` to `pending`. The release docs PR fills in its release and
   date, which the page shows as "As of Mattermost Server vX.Y (Month YYYY)".
+- **Browsers and mobile**: the release docs PR works these out for its Release Day and proposes
+  each higher one. It never lowers a minimum.
+  - Chrome and Edge: the Chromium in the Electron of the oldest Desktop app still supported.
+  - Firefox: the ESR after the newest ESR whose end of life has passed.
+  - Safari: the newest Safari that runs on the Desktop app's minimum macOS.
+  - iOS, Android and mobile Safari: the mobile app's minimums (its iOS deployment target and
+    Android `minSdkVersion`).
+
+  A proposal is an unticked line in the release docs PR's description, plus the change to this
+  file in that PR. Tick it to approve it, or remove the change and the line. A source that
+  can't be read says "couldn't check" and proposes nothing. The PR lists its sources.
+- **PC web browsers** must match the server's unsupported-browser strings
+  (`web.error.unsupported_browser.min_browser_version.*` in `server/i18n/en.json`). The release
+  docs PR lists the new strings; change them in a separate server PR after it merges.
 
 ## The check
 
-The **Software requirements** check runs on PRs that change the file, the page or
-`server/public/model/config.go`, in every release docs PR, and weekly on master. It fails when:
+The **Software requirements** check runs on PRs that change the file, the page,
+`server/public/model/config.go` or `server/i18n/en.json`, in every release docs PR, and weekly
+on master. It fails when:
 
 - the server's PostgreSQL minimum differs from `postgresql.minimum`, or that differs from the
   ESR table;
+- a PC web browser's minimum differs from its server string (in the release docs PR, a browser
+  that PR raises is pending until the server PR after it);
 - a table between the markers was edited by hand, or a marker is missing or broken;
-- in the release docs PR, any table doesn't match the file.
+- in the release docs PR, any table doesn't match the file, or a proposal is unticked.
 
 A file change that the page doesn't show yet is reported as pending, not a failure: the next
 release docs PR picks it up.

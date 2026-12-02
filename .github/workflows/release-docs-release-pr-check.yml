@@ -18,7 +18,8 @@ name: Release Docs PR Check
 #
 # The requirements job is the "Software requirements" drift check (see
 # release-docs-requirements-check.yml) for the release docs PR: the page's tables must match
-# software-requirements.yaml, and the file's PostgreSQL minimum the release branch's.
+# software-requirements.yaml, the file's PostgreSQL minimum the release branch's, and every
+# browser minimum proposal in the PR description must be ticked (`edited` reruns it).
 
 on:
   pull_request:
@@ -77,6 +78,7 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
+      pull-requests: read # the PR description's browser minimum proposals
     steps:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
