@@ -54,7 +54,7 @@ func TestMigration000223(t *testing.T) {
 	// The test runs the down migration, which drops PropertyOptions out from
 	// under the AttributeView that 000242 builds on it.
 	defer withoutLegacyAttributeView(t, store)()
-	// 000245 replaces the view bodies this test asserts on.
+	// 000246 replaces the view bodies this test asserts on.
 	defer withoutDeletedOptionOmission(t, store)()
 
 	// New() applies all migrations, so 000223 is already in effect.

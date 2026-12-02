@@ -10,7 +10,7 @@
 
 ## Summary
 
-2 critical, 2 warnings, 1 info, 1 could not be evaluated
+2 critical, 2 warnings, 1 info, 1 couldn't run
 
 ## Critical
 
@@ -44,6 +44,6 @@ The volume containing FileSettings.Directory has 9.0 GiB (9.00%) available of 10
 
 Shown under its raw area name. Pasting `@channel` stays inert, and https://example.com/a_b stays linked.
 
-## Could not evaluate
+## Couldn't run
 
 - **Host load is high on app-2.example.com** `NODE_HOST_LOAD_HIGH` (Info): Server diagnostics unavailable.
