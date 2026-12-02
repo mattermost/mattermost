@@ -81,6 +81,7 @@
         "EnableHardenedMode": false,
         "ExperimentalStrictCSRFEnforcement": false,
         "EnableEmailInvitations": true,
+        "MaxEmailInvitationsPerUserPerHour": 20,
         "DisableBotsWhenOwnerIsDeactivated": true,
         "EnableBotAccountCreation": true,
         "EnableSVGs": true,
@@ -414,7 +415,8 @@
         "RequirePluginSignature": false,
         "MarketplaceURL": "https://api.integrations.mattermost.com",
         "SignaturePublicKeyFiles": [],
-        "ChimeraOAuthProxyURL": ""
+        "ChimeraOAuthProxyURL": "",
+        "RestrictUnauthenticatedWebappPlugins": true
     },
     "DisplaySettings": {
         "CustomURLSchemes": [],

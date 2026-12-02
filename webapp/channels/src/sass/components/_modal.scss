@@ -206,7 +206,7 @@
         .error-text {
             margin: 10px;
             float: left;
-            font-weight: bold;
+            font-weight: 600;
             text-align: left;
         }
     }
@@ -320,10 +320,14 @@
             top: -2px;
         }
 
-        .close {
+        .close,
+        .GenericModal__close {
             position: absolute;
             top: 18px;
             right: 18px;
+        }
+
+        .close {
             width: 40px;
             height: 40px;
             border-radius: var(--radius-s);
@@ -970,7 +974,7 @@
         opacity: 0.6;
 
         time {
-            font-weight: bold;
+            font-weight: 600;
             white-space: nowrap;
         }
     }

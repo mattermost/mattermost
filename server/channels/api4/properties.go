@@ -42,6 +42,7 @@ func (api *API) InitProperties() {
 		api.srv.Config().FeatureFlags.ChannelAttributes {
 		api.BaseRoutes.PropertyFields.Handle("", api.APISessionRequired(getPropertyFields)).Methods(http.MethodGet)
 		api.BaseRoutes.PropertyFieldsSearch.Handle("", api.APISessionRequired(searchPropertyFields)).Methods(http.MethodPost)
+		api.BaseRoutes.GlobalAttributesSearch.Handle("", api.APISessionRequired(searchGlobalAttributeListing)).Methods(http.MethodPost)
 		api.BaseRoutes.PropertyValues.Handle("", api.APISessionRequired(getPropertyValues)).Methods(http.MethodGet)
 		api.BaseRoutes.PropertySystemValues.Handle("", api.APISessionRequired(getSystemPropertyValues)).Methods(http.MethodGet)
 
@@ -56,6 +57,17 @@ func (api *API) InitProperties() {
 
 		api.BaseRoutes.PropertyValues.Handle("", api.APISessionRequired(patchPropertyValues)).Methods(http.MethodPatch)
 		api.BaseRoutes.PropertySystemValues.Handle("", api.APISessionRequired(patchSystemPropertyValues)).Methods(http.MethodPatch)
+	}
+
+	// Required-channel-attribute compliance: reporting and remediation for the
+	// Global Attributes "Required" toggle (MM-70717). Channel-attributes-only,
+	// so gated on its own flag rather than the broader OR-of-six-flags block
+	// above.
+	if api.srv.Config().FeatureFlags.ChannelAttributes {
+		api.BaseRoutes.PropertyFields.Handle("/missing_values/summary", api.APISessionRequired(getPropertyFieldsComplianceSummary)).Methods(http.MethodGet)
+		api.BaseRoutes.PropertyField.Handle("/missing_values", api.APISessionRequired(getPropertyFieldMissingValues)).Methods(http.MethodGet)
+		api.BaseRoutes.PropertyField.Handle("/missing_values/summary", api.APISessionRequired(getPropertyFieldComplianceSummary)).Methods(http.MethodGet)
+		api.BaseRoutes.PropertyField.Handle("/missing_values/notify", api.APISessionRequired(notifyPropertyFieldMissingValues)).Methods(http.MethodPost)
 	}
 }
 
@@ -154,6 +166,14 @@ func resolvePropertyGroupParam(c *Context, r *http.Request) string {
 		return ""
 	}
 
+	// The licence hook refuses every access_control read without an Enterprise
+	// licence, so hydrating would mark every post property_values_unavailable.
+	// Refuse the request once, with a clear status, instead.
+	if group.Name == model.AccessControlPropertyGroupName && !model.MinimumEnterpriseLicense(c.App.License()) {
+		c.Err = model.NewAppError("resolvePropertyGroupParam", "api.property.post_attributes.license.app_error", nil, "", http.StatusNotImplemented)
+		return ""
+	}
+
 	return group.ID
 }
 
@@ -217,6 +237,11 @@ func createPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if (len(field.Bounds) > 0 || field.Mutability != "") && !servesV3(c, group) {
+		c.Err = model.NewAppError("createPropertyField", "api.property_field.bounds_not_supported.app_error", nil, "", http.StatusBadRequest)
+		return
+	}
+
 	// Pre-canonicalize system objects so the scope check below cannot be
 	// bypassed by submitting ObjectType=system with TargetType=channel. The
 	// App layer re-canonicalizes defensively for plugin/internal callers.
@@ -236,9 +261,14 @@ func createPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 			c.Err = model.NewAppError("createPropertyField", "api.property_field.create.target_id_required.app_error", nil, "", http.StatusBadRequest)
 			return
 		}
-		hasPermission, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), field.TargetID, model.PermissionCreatePost)
+		// RBAC only: a field definition is channel schema, so the channel's
+		// management rules govern it rather than its write rules.
+		hasPermission, _ := c.App.SessionHasPermissionToChannelRBACOnly(c.AppContext, *c.AppContext.Session(), field.TargetID, model.PermissionCreatePost)
 		if !hasPermission {
 			c.SetPermissionError(model.PermissionCreatePost)
+			return
+		}
+		if !requireChannelManagementAccessByID(c, field.TargetID) {
 			return
 		}
 	case "team":
@@ -664,6 +694,10 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !requireFieldTargetChannelManagementAccess(c, existingField) {
+		return
+	}
+
 	// PermissionValues is only patchable on a linked field (any object type),
 	// and only to Member or Sysadmin. Requiring LinkedFieldID keeps this off
 	// standalone fields, which can have a weaker (Member-level) PermissionField
@@ -717,6 +751,32 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 		permissionsChanged = !model.PermissionsEqual(existingField.Permissions, applied)
 	}
 
+	// Bounds and mutability are the field's definition, so a change to either
+	// takes field.write, never option.write. Keyed on effect like
+	// permissionsChanged, so a v3 client sending back what it was served
+	// alongside an option change is still options-only. Absent or null keeps
+	// the stored value; [] removes every rule. Held back and assigned only once
+	// the caller has been gated.
+	patchedBounds := existingField.Bounds
+	patchedMutability := existingField.Mutability
+	boundsChanged := false
+	if patch.Bounds != nil || patch.Mutability != nil {
+		if !servesV3(c, group) {
+			c.Err = model.NewAppError("patchPropertyField", "api.property_field.bounds_not_supported.app_error", nil, "", http.StatusBadRequest)
+			return
+		}
+		if patch.Bounds != nil {
+			patchedBounds = *patch.Bounds
+			boundsChanged = !model.PropertyBoundsEqual(existingField.Bounds, patchedBounds)
+		}
+		if patch.Mutability != nil {
+			// An empty mutability means mutable, as on a stored field; keeping ""
+			// would read as "not stated" downstream and leave the stored lock.
+			patchedMutability = patch.Mutability.OrMutable()
+			boundsChanged = boundsChanged || patchedMutability != existingField.Mutability.OrMutable()
+		}
+	}
+
 	// Mirrors permissionsChanged above: an options-only patch is gated on
 	// option.write only when the submitted option list actually differs from
 	// what is stored, not merely because it is the only attr present.
@@ -729,7 +789,7 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	// Permission branching (session-bound): options-only patches use a
 	// narrower permission than full edits.
-	isOptionsOnly := isOptionsOnlyPatch(patch, permissionsChanged, optionsChanged)
+	isOptionsOnly := isOptionsOnlyPatch(patch, permissionsChanged || boundsChanged, optionsChanged)
 	if isOptionsOnly && !existingField.Type.SupportsOptions() {
 		isOptionsOnly = false
 	}
@@ -788,6 +848,8 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	existingField.Permissions = patchedPermissions
+	existingField.Bounds = patchedBounds
+	existingField.Mutability = patchedMutability
 	existingField.Patch(patch, true)
 
 	// Anti-lockout, as on create: field.write was checked against the stored
@@ -852,6 +914,10 @@ func deletePropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	if !requireChannelAttributeLicenseForTemplate(c, rctx, group, existingField, "deletePropertyField") {
+		return
+	}
+
+	if !requireFieldTargetChannelManagementAccess(c, existingField) {
 		return
 	}
 
@@ -1140,6 +1206,16 @@ func patchPropertyValuesCore(c *Context, w http.ResponseWriter, r *http.Request,
 	if err := json.NewEncoder(w).Encode(upserted); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
+}
+
+// requireFieldTargetChannelManagementAccess gates a channel-scoped field definition and its
+// options on the channel's management rules: both are the channel's schema.
+func requireFieldTargetChannelManagementAccess(c *Context, field *model.PropertyField) bool {
+	if field.TargetType != string(model.PropertyFieldTargetLevelChannel) || field.TargetID == "" {
+		return true
+	}
+
+	return requireChannelManagementAccessByID(c, field.TargetID)
 }
 
 // hasTargetAccess checks that the caller has access to the target entity
