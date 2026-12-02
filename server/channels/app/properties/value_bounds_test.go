@@ -540,6 +540,26 @@ func TestEnforceMutability(t *testing.T) {
 		assert.Equal(t, "", stored(f, target))
 	})
 
+	t.Run("set-on-create names the field by its display name", func(t *testing.T) {
+		f := th.CreatePropertyFieldDirect(t, &model.PropertyField{
+			GroupID:    groupID,
+			ObjectType: model.PropertyFieldObjectTypeChannel,
+			TargetType: string(model.PropertyFieldTargetLevelSystem),
+			Type:       model.PropertyFieldTypeText,
+			Name:       "f " + model.NewId(),
+			Mutability: model.PropertyFieldMutabilitySetOnCreate,
+			Attrs:      model.StringInterface{model.PropertyFieldAttrDisplayName: " Program "},
+		})
+
+		_, err := th.service.UpsertPropertyValue(rctx, value(f, model.NewId(), `"a"`))
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, "Program", appErr.SystemMessage(func(_ string, args ...any) string {
+			name, _ := args[0].(map[string]any)["FieldName"].(string)
+			return name
+		}))
+	})
+
 	t.Run("set-on-create follows the write marker on the value's own target", func(t *testing.T) {
 		setOnCreate := func(required bool) *model.PropertyField {
 			f := newField(model.PropertyFieldTypeText, model.PropertyFieldMutabilitySetOnCreate, nil)

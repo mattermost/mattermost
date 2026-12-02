@@ -1452,12 +1452,13 @@ func TestSetOnCreateChannelAttributeWrites(t *testing.T) {
 		return model.PropertyValuePatchItem{FieldID: field.ID, Value: json.RawMessage(raw)}
 	}
 
-	requireRefusedNaming := func(t *testing.T, appErr *model.AppError, field *model.PropertyField) {
+	// requireRefusedNaming requires the set_on_create refusal, naming the field by its display name.
+	requireRefusedNaming := func(t *testing.T, appErr *model.AppError) {
 		t.Helper()
 		require.NotNil(t, appErr)
 		assert.Equal(t, "app.property_value.set_on_create_channel.app_error", appErr.Id)
 		assert.Equal(t, http.StatusForbidden, appErr.StatusCode)
-		assert.Equal(t, field.Name, appErr.SystemMessage(func(_ string, args ...any) string {
+		assert.Equal(t, "Program", appErr.SystemMessage(func(_ string, args ...any) string {
 			name, _ := args[0].(map[string]any)["FieldName"].(string)
 			return name
 		}))
@@ -1480,7 +1481,7 @@ func TestSetOnCreateChannelAttributeWrites(t *testing.T) {
 		_, appErr = th.App.UpsertPropertyValues(requiredAttributesSessionCtx(th, admin, model.SystemUserRoleId), []*model.PropertyValue{{
 			GroupID: field.GroupID, FieldID: field.ID, TargetID: channel.Id, TargetType: model.PropertyValueTargetTypeChannel, Value: json.RawMessage(`"BRAVO"`),
 		}}, model.PropertyFieldObjectTypeChannel, channel.Id, "")
-		requireRefusedNaming(t, appErr, field)
+		requireRefusedNaming(t, appErr)
 		assert.JSONEq(t, `"ALPHA"`, storedValue(t, th, field, channel.Id))
 	})
 
@@ -1522,7 +1523,7 @@ func TestSetOnCreateChannelAttributeWrites(t *testing.T) {
 			PropertyValues: []model.PropertyValuePatchItem{item(field, `"BRAVO"`)},
 		})
 		assert.Nil(t, converted)
-		requireRefusedNaming(t, appErr, field)
+		requireRefusedNaming(t, appErr)
 		current, getErr := th.App.GetChannel(th.Context, gm.Id)
 		require.Nil(t, getErr)
 		assert.Equal(t, model.ChannelTypeGroup, current.Type)
@@ -1564,7 +1565,7 @@ func TestSetOnCreateChannelAttributeWrites(t *testing.T) {
 		restored, appErr := th.App.RestoreChannel(requiredAttributesSessionCtx(th, admin, model.SystemUserRoleId), channel, admin.Id,
 			RestoreChannelOptions{PropertyValues: []model.PropertyValuePatchItem{item(field, `"BRAVO"`)}, ByPerson: true})
 		assert.Nil(t, restored)
-		requireRefusedNaming(t, appErr, field)
+		requireRefusedNaming(t, appErr)
 		current, getErr := th.App.GetChannel(th.Context, channel.Id)
 		require.Nil(t, getErr)
 		assert.NotZero(t, current.DeleteAt)
@@ -1582,7 +1583,7 @@ func TestSetOnCreateChannelAttributeWrites(t *testing.T) {
 		toUpdate.Type = model.ChannelTypePrivate
 		_, appErr = th.App.UpdateChannelPrivacy(requiredAttributesSessionCtx(th, admin, model.SystemUserRoleId), toUpdate, admin,
 			UpdateChannelPrivacyOptions{PropertyValues: []model.PropertyValuePatchItem{item(field, `"ALPHA"`)}, ByPerson: true})
-		requireRefusedNaming(t, appErr, field)
+		requireRefusedNaming(t, appErr)
 		assert.Equal(t, "", storedValue(t, th, field, channel.Id))
 		current, appErr := th.App.GetChannel(th.Context, channel.Id)
 		require.Nil(t, appErr)

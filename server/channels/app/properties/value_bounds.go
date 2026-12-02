@@ -748,8 +748,8 @@ func sortedElements(arr []any) []string {
 }
 
 // newMutabilityError returns the refusal for a write a field's mutability forbids. Details name the
-// field only, never a value or option. The set_on_create refusal names the field so the writer knows
-// which value only creating the object can set.
+// field only, never a value or option. The set_on_create refusal names the field, by its display
+// name when it has one, so the writer knows which value only creating the object can set.
 //
 // Each key is written inline: i18n-extract only sees IDs passed literally to NewAppError.
 func newMutabilityError(field *model.PropertyField) error {
@@ -758,7 +758,12 @@ func newMutabilityError(field *model.PropertyField) error {
 	if mutability == model.PropertyFieldMutabilityWriteOnce {
 		return model.NewAppError("UpsertPropertyValues", "app.property_value.write_once.app_error", nil, details, http.StatusForbidden)
 	}
-	params := map[string]any{"FieldName": field.Name}
+	dn, _ := field.Attrs[model.PropertyFieldAttrDisplayName].(string)
+	name := strings.TrimSpace(dn)
+	if name == "" {
+		name = field.Name
+	}
+	params := map[string]any{"FieldName": name}
 	if field.ObjectType == model.PropertyFieldObjectTypeChannel {
 		return model.NewAppError("UpsertPropertyValues", "app.property_value.set_on_create_channel.app_error", params, details, http.StatusForbidden)
 	}
