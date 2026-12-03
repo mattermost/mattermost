@@ -4479,6 +4479,49 @@ describe('AttributeDetails', () => {
             }));
         });
 
+        // Channels isn't offered below Enterprise Advanced, so only the post
+        // field can carry rules into an unlicensed duplicate.
+        it('starts an unlicensed duplicate\'s post field with no rules', async () => {
+            mockSourceField(makeTemplate({type: 'select', attrs: {display_name: 'Department', options: [{id: 'opt-1', name: 'Engineering'}]}}), [
+                makeLinked('channel', 'channel-field', {type: 'select', mutability: 'write_once'}),
+                makeLinked('post', 'post-field', {type: 'select', mutability: 'write_once', bounds: [{operator: 'at_or_above', reference: 'self'}]}),
+            ]);
+            const createPropertyField = jest.spyOn(Client4, 'createPropertyField').mockImplementation((_group, objectType) => (
+                Promise.resolve({id: `new-${objectType}`} as PropertyField)
+            ));
+
+            renderFrom(FIELD_ID, {entities: {general: {
+                config: {FeatureFlagPropertyFieldBounds: 'true', FeatureFlagPropertyFieldPermissionsV3: 'true'},
+                license: {IsLicensed: 'true', SkuShortName: 'enterprise'},
+            }}});
+            await waitForForm();
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            await waitFor(() => expect(mockHistoryPush).toHaveBeenCalled());
+            expect(createPropertyField.mock.calls.map((call) => call[1])).toEqual(['template', 'post']);
+            expect(createPropertyField).toHaveBeenCalledWith('access_control', 'post', expect.objectContaining({bounds: [], mutability: 'mutable'}));
+        });
+
+        it('copies the source\'s rules into a duplicate with Enterprise Advanced', async () => {
+            mockSourceField(makeTemplate({type: 'select', attrs: {display_name: 'Department', options: [{id: 'opt-1', name: 'Engineering'}]}}), [
+                makeLinked('channel', 'channel-field', {type: 'select', mutability: 'write_once'}),
+                makeLinked('post', 'post-field', {type: 'select', bounds: [{operator: 'at_or_above', reference: 'self'}]}),
+            ]);
+            const createPropertyField = jest.spyOn(Client4, 'createPropertyField').mockImplementation((_group, objectType) => (
+                Promise.resolve({id: `new-${objectType}`} as PropertyField)
+            ));
+
+            renderFrom(FIELD_ID, {entities: {general: {
+                config: {FeatureFlagPropertyFieldBounds: 'true', FeatureFlagPropertyFieldPermissionsV3: 'true'},
+            }}});
+            await waitForForm();
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            await waitFor(() => expect(mockHistoryPush).toHaveBeenCalled());
+            expect(createPropertyField).toHaveBeenCalledWith('access_control', 'channel', expect.objectContaining({bounds: [], mutability: 'write_once'}));
+            expect(createPropertyField).toHaveBeenCalledWith('access_control', 'post', expect.objectContaining({bounds: [{operator: 'at_or_above', reference: 'self'}], mutability: 'mutable'}));
+        });
+
         it('redirects to the listing when ?from= is not a duplicable template', async () => {
             mockSourceField(makeTemplate({
                 attrs: {display_name: 'Plugin field', source_plugin_id: 'com.example.plugin', protected: true},

@@ -18,7 +18,7 @@ import type {FieldVisibility, PropertyField, PropertyFieldOption, PropertyPermis
 import {supportsHierarchy, supportsOptions} from '@mattermost/types/properties';
 import type {PropertyFieldOwner} from '@mattermost/types/properties_user';
 
-import {isPropertyValueRulesEnabled} from 'mattermost-redux/selectors/entities/general';
+import {getLicense, isPropertyValueRulesEnabled} from 'mattermost-redux/selectors/entities/general';
 import {formatPropertyFieldLabel} from 'mattermost-redux/utils/property_utils';
 
 import {setNavigationBlocked} from 'actions/admin_actions';
@@ -36,6 +36,7 @@ import Input from 'components/widgets/inputs/input/input';
 
 import {getHistory} from 'utils/browser_history';
 import Constants from 'utils/constants';
+import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
 import {allOwnersAreUninstalledPlugins, CPA_FIELD_NAME_MAX_RUNES, filterCELIdentifier, slugifyForCEL, validateCPAFieldName} from 'utils/properties';
 import type {CPAFieldNameValidationError} from 'utils/properties';
 
@@ -509,6 +510,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     // Whether linked fields are saved with bounds and mutability rather than
     // change_policy. The server accepts them only while both flags are on.
     const rulesEnabled = useSelector(isPropertyValueRulesEnabled);
+    const rulesLicensed = isMinimumEnterpriseAdvancedLicense(useSelector(getLicense));
 
     // Pending Applies-to selection -- insertion order, not fixed Users/Channels/
     // Posts order (that fixed order only governs the picker's own offer list).
@@ -793,7 +795,12 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                 } else {
                     setChannelResource({...DEFAULT_CHANNEL_RESOURCE_CONFIG});
                 }
-                setPostRules(linkedByType.post ? parseValueRules(linkedByType.post) : DEFAULT_VALUE_RULES);
+
+                // Without Enterprise Advanced the server refuses creating a field
+                // with any rule or lock, and the disabled rows can't clear one.
+                // Channels needs that license to be offered at all, so only Posts
+                // can bring rules here.
+                setPostRules(linkedByType.post && rulesLicensed ? parseValueRules(linkedByType.post) : DEFAULT_VALUE_RULES);
 
                 setIsDirty(true);
                 dispatch(setNavigationBlocked(true));
@@ -810,7 +817,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         return () => {
             cancelled = true;
         };
-    }, [fieldId, fromFieldId, allowedResourceTypes, isGraphEnabled, dispatch, formatMessage]);
+    }, [fieldId, fromFieldId, allowedResourceTypes, isGraphEnabled, rulesLicensed, dispatch, formatMessage]);
 
     const autoSlugDisplay = useMemo(() => computeAutoSlugDisplay(displayName), [displayName]);
     const currentName = (isEditingName || isNameManuallyEdited) ? manualName : (autoSlugDisplay ?? '');
