@@ -37,6 +37,20 @@
         background: transparent;
     }
 
+    // A chip showing one option with a colour: the wrapper draws it, at rest
+    // and on hover, with the text and the × in the matching black or white.
+    // The variables are set inline by the composer; the class is doubled to
+    // out-rank the hover rule above.
+    &.PostAttributesComposerChip--colored,
+    &.PostAttributesComposerChip--colored:hover {
+        background: var(--post-attribute-chip-bg);
+        color: var(--post-attribute-chip-color);
+    }
+
+    &--colored &__remove {
+        color: var(--post-attribute-chip-color);
+    }
+
     // No value yet: the field's name in a dashed outline, with no ×.
     &--empty {
         border-style: dashed;

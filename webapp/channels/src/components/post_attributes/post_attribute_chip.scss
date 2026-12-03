@@ -85,3 +85,11 @@
         letter-spacing: inherit;
     }
 }
+
+// An option chip coloured by its option. The variables are set inline by
+// PostAttributeChip; the text colour is derived from the background, so the
+// pair is opaque and readable in every theme.
+.PostAttributeChip--colored {
+    background: var(--post-attribute-chip-bg);
+    color: var(--post-attribute-chip-color);
+}
