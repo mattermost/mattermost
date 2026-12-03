@@ -6867,6 +6867,18 @@
     "defaultMessage": "Stop applying Classification to channels?",
     "description": "Title of the confirmation dialog shown when an admin removes Channels from the resources the Classification attribute applies to, in the System Console. 'Classification' is the attribute's name."
   },
+  "admin.global_attributes.classification.remove_posts.body": {
+    "defaultMessage": "This deletes the classification value on every post that has one. It cannot be undone from Mattermost.",
+    "description": "Body of the confirmation dialog shown when an admin removes Posts from the resources the Classification attribute applies to, in the System Console. Warns that every post's classification value will be deleted permanently."
+  },
+  "admin.global_attributes.classification.remove_posts.confirm": {
+    "defaultMessage": "Remove and delete values",
+    "description": "Destructive confirm button in the dialog that stops applying Classification to posts, in the System Console. It removes the Posts resource and deletes the stored post values."
+  },
+  "admin.global_attributes.classification.remove_posts.title": {
+    "defaultMessage": "Stop applying Classification to posts?",
+    "description": "Title of the confirmation dialog shown when an admin removes Posts from the resources the Classification attribute applies to, in the System Console. 'Classification' is the attribute's name."
+  },
   "admin.global_attributes.classification.save": {
     "defaultMessage": "Save",
     "description": "Button in the footer of the Classification attribute page in the System Console that saves changes."
