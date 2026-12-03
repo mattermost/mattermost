@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useEffect, useState, type JSX} from 'react';
-import {defineMessage, useIntl} from 'react-intl';
+import {useIntl} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 import styled from 'styled-components';
 
@@ -21,6 +21,7 @@ import {useChannelKind} from 'hooks/useChannelKind';
 import type {KindMessages} from 'utils/channel_kind';
 import {channelKindMessages} from 'utils/channel_kind_messages';
 import {Constants, ModalIdentifiers} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 import {canSearchFiles} from 'utils/file_utils';
 
 import type {GlobalState} from 'types/store';

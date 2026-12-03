@@ -3,7 +3,7 @@
 
 import type {ReactNode, JSX} from 'react';
 import React, {useCallback} from 'react';
-import {defineMessage, FormattedMessage, useIntl} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 import {useSelector, useDispatch} from 'react-redux';
 
 import {GlobeIcon, PlusIcon} from '@mattermost/compass-icons/components';
@@ -26,6 +26,7 @@ import {useProductRailKind} from 'hooks/useProductRailKind';
 import type {KindMessages} from 'utils/channel_kind';
 import {channelKindMessages} from 'utils/channel_kind_messages';
 import {ModalIdentifiers, Preferences, Touched} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 
 import type {GlobalState} from 'types/store';
 

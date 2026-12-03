@@ -2,8 +2,6 @@
 // See LICENSE.txt for license information.
 
 import React, {useMemo} from 'react';
-import {defineMessage} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 import {useSelector} from 'react-redux';
 import {useParams} from 'react-router-dom';
 
@@ -11,11 +9,12 @@ import LoadingScreen from 'components/loading_screen';
 import SearchResultsHeader from 'components/search_results_header';
 
 import Pluggable from 'plugins/pluggable';
+import {defineMessage} from 'utils/define_message';
 import usePopoutTitle from 'utils/popouts/use_popout_title';
 
 import type {GlobalState} from 'types/store';
 
-export const RHS_PLUGIN_TITLE = defineMessage<{readonly pluginDisplayName: MessageValue; readonly serverName: MessageValue}>({
+export const RHS_PLUGIN_TITLE = defineMessage({
     id: 'rhs_plugin_popout.title',
     // eslint-disable-next-line formatjs/enforce-placeholders -- provided later
     defaultMessage: '{pluginDisplayName} - {serverName}',

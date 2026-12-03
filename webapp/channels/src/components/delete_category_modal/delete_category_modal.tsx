@@ -2,11 +2,12 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback} from 'react';
-import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
-import type {NoMessageValues} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 
 import {GenericModal} from '@mattermost/components';
 import type {ChannelCategory} from '@mattermost/types/channel_categories';
+
+import {defineMessages} from 'utils/define_message';
 
 import '../category_modal.scss';
 
@@ -62,7 +63,7 @@ export default function DeleteCategoryModal(props: Props) {
 
 // TODO MM-52680 These strings are properly defined in @mattermost/components, but the i18n tooling currently can't
 // find them there, so we've had to redefine them here
-defineMessages<{readonly cancel: NoMessageValues; readonly confirm: NoMessageValues; readonly paginationCount: {readonly endCount: number | bigint; readonly startCount: number | bigint; readonly total: number | bigint}; readonly paginationNext: NoMessageValues; readonly paginationPrev: NoMessageValues}>({
+defineMessages({
     cancel: {
         id: 'generic_modal.cancel',
         defaultMessage: 'Cancel',

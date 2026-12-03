@@ -2,10 +2,12 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 
 import * as Menu from 'components/menu';
 import Input from 'components/widgets/inputs/input/input';
+
+import {defineMessages} from 'utils/define_message';
 
 const messages = defineMessages({
     label: {id: 'admin.logs.logFormatTitle', defaultMessage: 'Log format'},

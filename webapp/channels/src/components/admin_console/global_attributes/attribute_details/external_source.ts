@@ -1,12 +1,12 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {defineMessages} from 'react-intl';
-
 import type {PropertyField} from '@mattermost/types/properties';
 
 import {PROPERTY_SYNC_SOURCES} from 'mattermost-redux/utils/property_utils';
 import type {PropertySyncSource} from 'mattermost-redux/utils/property_utils';
+
+import {defineMessages} from 'utils/define_message';
 
 export type ExternalSource = PropertySyncSource;
 

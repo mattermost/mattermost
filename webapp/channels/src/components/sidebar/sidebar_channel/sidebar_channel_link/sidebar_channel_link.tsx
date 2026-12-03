@@ -3,7 +3,6 @@
 
 import classNames from 'classnames';
 import React, {type JSX} from 'react';
-import {defineMessages} from 'react-intl';
 import {Link} from 'react-router-dom';
 
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
@@ -17,6 +16,7 @@ import {ChannelsAndDirectMessagesTour} from 'components/tours/onboarding_tour';
 
 import Pluggable from 'plugins/pluggable';
 import Constants, {RHSStates} from 'utils/constants';
+import {defineMessages} from 'utils/define_message';
 import {wrapEmojis} from 'utils/emoji_utils';
 import {injectIntl} from 'utils/inject_intl';
 import type {WrappedComponentProps} from 'utils/inject_intl';

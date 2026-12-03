@@ -2,9 +2,11 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {FormattedMessage, defineMessage, defineMessages} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import type {AdminConfig, ClientLicense, ServiceSettings} from '@mattermost/types/config';
+
+import {defineMessage, defineMessages} from 'utils/define_message';
 
 import BooleanSetting from './boolean_setting';
 import OLDAdminSettings from './old_admin_settings';

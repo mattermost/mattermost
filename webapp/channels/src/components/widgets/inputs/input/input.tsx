@@ -4,7 +4,7 @@
 import classNames from 'classnames';
 import React, {useState, useEffect, type JSX} from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageDescriptor, MessageValue} from 'react-intl';
+import type {MessageDescriptor} from 'react-intl';
 
 import {CloseCircleIcon} from '@mattermost/compass-icons/components';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
@@ -177,14 +177,14 @@ const Input = React.forwardRef((
         if (limitExceeded > 0) {
             setValidationLabel({
                 type: ItemStatus.ERROR,
-                value: formatMessage<{readonly limit: MessageValue}>(
+                value: formatMessage(
                     {id: 'widget.input.max_length', defaultMessage: 'Must be no more than {limit} characters'},
                     {limit},
                 )});
         } else if (minLengthNotMet > 0) {
             setValidationLabel({
                 type: ItemStatus.ERROR,
-                value: formatMessage<{readonly minLength: MessageValue}>(
+                value: formatMessage(
                     {id: 'widget.input.min_length', defaultMessage: 'Must be at least {minLength} characters'},
                     {minLength},
                 ),

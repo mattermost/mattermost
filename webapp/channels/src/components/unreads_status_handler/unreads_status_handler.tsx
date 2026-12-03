@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import type {IntlShape, MessageValue} from 'react-intl';
+import type {IntlShape} from 'react-intl';
 
 import * as UserAgent from '@mattermost/shared/utils/user_agent';
 import type {Channel} from '@mattermost/types/channels';
@@ -111,7 +111,7 @@ export class UnreadsStatusHandlerClass extends React.PureComponent<Props> {
             }
             document.title = `${mentionTitle}${unreadTitle}${currentChannelName} - ${currentTeam.display_name} ${currentSiteName}`;
         } else if (currentTeam && inGlobalThreads) {
-            document.title = formatMessage<{readonly displayName: MessageValue; readonly prefix: MessageValue; readonly siteName: MessageValue}>({
+            document.title = formatMessage({
                 id: 'globalThreads.title',
                 defaultMessage: '{prefix}Threads - {displayName} {siteName}',
             }, {
@@ -120,7 +120,7 @@ export class UnreadsStatusHandlerClass extends React.PureComponent<Props> {
                 siteName: currentSiteName,
             });
         } else if (currentTeam && inDrafts) {
-            document.title = formatMessage<{readonly displayName: MessageValue; readonly prefix: MessageValue; readonly siteName: MessageValue}>({
+            document.title = formatMessage({
                 id: 'drafts.title',
                 defaultMessage: '{prefix}Drafts - {displayName} {siteName}',
             }, {
@@ -129,7 +129,7 @@ export class UnreadsStatusHandlerClass extends React.PureComponent<Props> {
                 siteName: currentSiteName,
             });
         } else if (currentTeam && inScheduledPosts) {
-            document.title = formatMessage<{readonly displayName: MessageValue; readonly prefix: MessageValue; readonly siteName: MessageValue}>({
+            document.title = formatMessage({
                 id: 'scheduledPosts.title',
                 defaultMessage: '{prefix}Scheduled - {displayName} {siteName}',
             }, {
@@ -138,7 +138,7 @@ export class UnreadsStatusHandlerClass extends React.PureComponent<Props> {
                 siteName: currentSiteName,
             });
         } else {
-            document.title = formatMessage<{readonly siteName: MessageValue}>({id: 'sidebar.team_select', defaultMessage: '{siteName} - Join a team'}, {siteName: currentSiteName || 'Mattermost'});
+            document.title = formatMessage({id: 'sidebar.team_select', defaultMessage: '{siteName} - Join a team'}, {siteName: currentSiteName || 'Mattermost'});
         }
     };
 

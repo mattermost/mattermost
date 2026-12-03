@@ -2,7 +2,6 @@
 // See LICENSE.txt for license information.
 
 import React, {useState, type JSX} from 'react';
-import {defineMessages} from 'react-intl';
 import {useHistory} from 'react-router-dom';
 
 import type {OutgoingWebhook} from '@mattermost/types/integrations';
@@ -11,6 +10,8 @@ import type {Team} from '@mattermost/types/teams';
 import type {ActionResult} from 'mattermost-redux/types/actions';
 
 import AbstractOutgoingWebhook from 'components/integrations/abstract_outgoing_webhook';
+
+import {defineMessages} from 'utils/define_message';
 
 const messages = defineMessages({
     footer: {

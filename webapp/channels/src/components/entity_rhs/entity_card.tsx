@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useMemo, useState} from 'react';
-import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import type {EntityCard} from '@mattermost/types/posts';
@@ -15,6 +15,8 @@ import {BlockRenderer} from 'components/block_renderer';
 import {MmBlocksFieldOpenContext} from 'components/block_renderer/context';
 import {translateMMBlocks} from 'components/block_renderer/translation/mm_block';
 import ExternalLink from 'components/external_link';
+
+import {defineMessages} from 'utils/define_message';
 
 import type {GlobalState} from 'types/store';
 

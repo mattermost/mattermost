@@ -3,7 +3,7 @@
 
 import classNames from 'classnames';
 import React, {forwardRef, memo} from 'react';
-import {defineMessages, useIntl} from 'react-intl';
+import {useIntl} from 'react-intl';
 import type {MessageDescriptor} from 'react-intl';
 
 import {
@@ -28,6 +28,7 @@ import KeyboardShortcutSequence, {
 import type {
     KeyboardShortcutDescriptor} from 'components/keyboard_shortcuts/keyboard_shortcuts_sequence';
 
+import {defineMessages} from 'utils/define_message';
 import type {MarkdownMode} from 'utils/markdown/apply_markdown';
 
 interface FormattingIconProps {

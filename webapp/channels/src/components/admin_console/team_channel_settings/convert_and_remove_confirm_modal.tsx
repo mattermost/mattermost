@@ -2,12 +2,13 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {FormattedMessage, defineMessages} from 'react-intl';
-import type {MessageValue} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import type {ChannelPropertyValuePatchItems} from '@mattermost/types/channels';
 
 import ConfirmModal from 'components/confirm_modal';
+
+import {defineMessages} from 'utils/define_message';
 
 import ConvertRequiredAttributes from './convert_required_attributes';
 import type {PendingChannelAttributeValues} from './convert_required_attributes';
@@ -172,7 +173,7 @@ const ConvertAndRemoveConfirmModal = ({channelId, pendingValues, ...props}: Prop
     );
 };
 
-const messages = defineMessages<{readonly toPrivateConfirm: {readonly amount: number | bigint}; readonly toPrivateMessage: {readonly displayName: MessageValue}; readonly toPrivateMessageSecondLine: {readonly displayName: MessageValue}; readonly toPrivateTitle: {readonly amount: number | bigint}; readonly toPublicConfirm: {readonly amount: number | bigint}; readonly toPublicMessage: {readonly displayName: MessageValue}; readonly toPublicMessageSecondLine: {readonly displayName: MessageValue}; readonly toPublicTitle: {readonly amount: number | bigint}}>({
+const messages = defineMessages({
     toPrivateConfirm: {
         id: 'admin.team_channel_settings.convertAndRemoveConfirmModal.toPrivateConfirm',
         defaultMessage:

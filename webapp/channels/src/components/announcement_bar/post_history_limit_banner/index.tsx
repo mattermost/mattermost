@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback, useMemo} from 'react';
-import {FormattedMessage, defineMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
 import {savePreferences} from 'mattermost-redux/actions/preferences';
@@ -15,6 +15,7 @@ import useGetServerLimits from 'components/common/hooks/useGetServerLimits';
 import useOpenPricingModal from 'components/common/hooks/useOpenPricingModal';
 
 import {Preferences, AnnouncementBarTypes} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 
 import './post_history_limit_banner.scss';
 

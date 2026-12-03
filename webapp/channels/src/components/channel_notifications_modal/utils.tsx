@@ -2,13 +2,14 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {defineMessage, FormattedMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import type {FieldsetCheckbox} from 'components/widgets/modals/components/checkbox_setting_item';
 import type {FieldsetRadio} from 'components/widgets/modals/components/radio_setting_item';
 import type {FieldsetReactSelect} from 'components/widgets/modals/components/react_select_item';
 
 import {NotificationLevels} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 import {optionsOfMessageNotificationSoundsSelect} from 'utils/notification_sounds';
 
 const MuteChannelInputFieldData: FieldsetCheckbox = {

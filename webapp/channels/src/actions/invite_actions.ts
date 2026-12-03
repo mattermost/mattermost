@@ -1,9 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {defineMessage} from 'react-intl';
-import type {MessageTag} from 'react-intl';
-
 import type {Channel, ChannelMembership} from '@mattermost/types/channels';
 import type {TeamMemberWithError, TeamInviteWithError, MemberInviteProfile} from '@mattermost/types/teams';
 import type {UserProfile} from '@mattermost/types/users';
@@ -24,6 +21,7 @@ import type {InviteResult} from 'components/invitation_modal/result_table';
 import type {InviteResults} from 'components/invitation_modal/result_view';
 
 import {ConsolePages} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 import {filterProfilesForEmails} from 'utils/member_invite_profiles';
 
 import type {DispatchFunc, ActionFuncAsync} from 'types/store';
@@ -123,7 +121,7 @@ export function sendMembersInvites(teamId: string, users: UserProfile[], emails:
                     if (inviteWithError && inviteWithError.error.id === 'api.team.invite_members.unable_to_send_email_with_defaults.app_error' && isCurrentUserSystemAdmin(state)) {
                         notSent.push({
                             email,
-                            reason: defineMessage<{readonly a: MessageTag}>({
+                            reason: defineMessage({
                                 id: 'admin.environment.smtp.smtpFailure',
                                 // eslint-disable-next-line formatjs/enforce-placeholders -- a placeholder provided via messageWithLink when path is set
                                 defaultMessage: 'SMTP is not configured in System Console. Can be configured <a>here</a>.',
@@ -237,7 +235,7 @@ export async function sendGuestInviteForUser(
         sent: {
             user,
             reason: {
-                ...defineMessage<{readonly count: number | bigint}>({
+                ...defineMessage({
                     id: 'invite.guests.new-member',
                     // eslint-disable-next-line formatjs/enforce-placeholders -- count provided via values property, consumed by FormattedMessage in result_table
                     defaultMessage: 'This guest has been added to the team and {count, plural, one {channel} other {channels}}.',
@@ -312,7 +310,7 @@ export function sendGuestsInvites(
                         if (res.error.id === 'api.team.invite_members.unable_to_send_email_with_defaults.app_error' && isCurrentUserSystemAdmin(state)) {
                             notSent.push({
                                 email: res.email,
-                                reason: defineMessage<{readonly a: MessageTag}>({
+                                reason: defineMessage({
                                     id: 'admin.environment.smtp.smtpFailure',
                                     // eslint-disable-next-line formatjs/enforce-placeholders -- a placeholder provided via messageWithLink when path is set
                                     defaultMessage: 'SMTP is not configured in System Console. Can be configured <a>here</a>.',
@@ -459,7 +457,7 @@ export function sendMembersInvitesToChannels(
                         if (inviteWithError.error.id === 'api.team.invite_members.unable_to_send_email_with_defaults.app_error' && isCurrentUserSystemAdmin(state)) {
                             notSent.push({
                                 email,
-                                reason: defineMessage<{readonly a: MessageTag}>({
+                                reason: defineMessage({
                                     id: 'admin.environment.smtp.smtpFailure',
                                     // eslint-disable-next-line formatjs/enforce-placeholders -- a placeholder provided via messageWithLink when path is set
                                     defaultMessage: 'SMTP is not configured in System Console. Can be configured <a>here</a>.',

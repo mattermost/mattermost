@@ -5,7 +5,6 @@ import classNames from 'classnames';
 import React, {memo, forwardRef} from 'react';
 import type {HTMLAttributes, RefObject, SyntheticEvent} from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 
 import {Client4} from 'mattermost-redux/client';
 
@@ -95,7 +94,7 @@ const Avatar = forwardRef<HTMLElement, Props & Attrs>(({
             {...attrs}
             ref={ref as RefObject<HTMLImageElement | null>}
             className={classes}
-            alt={alt ?? formatMessage<{readonly username: MessageValue}>({id: 'avatar.alt', defaultMessage: '{username} profile image'}, {
+            alt={alt ?? formatMessage({id: 'avatar.alt', defaultMessage: '{username} profile image'}, {
                 username: username || 'user',
             })}
 

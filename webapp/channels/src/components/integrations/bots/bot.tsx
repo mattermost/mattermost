@@ -3,7 +3,7 @@
 
 import React from 'react';
 import type {ChangeEvent, JSX, ReactNode, SyntheticEvent} from 'react';
-import {defineMessage, FormattedDate, FormattedMessage, FormattedTime} from 'react-intl';
+import {FormattedDate, FormattedMessage, FormattedTime} from 'react-intl';
 import {Link} from 'react-router-dom';
 
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -34,6 +34,7 @@ import Markdown from 'components/markdown';
 import SaveButton from 'components/save_button';
 import WarningIcon from 'components/widgets/icons/fa_warning_icon';
 
+import {defineMessage} from 'utils/define_message';
 import * as Utils from 'utils/utils';
 
 const copyTokenMessage = defineMessage({id: 'integrations.copy_token', defaultMessage: 'Copy Token'});

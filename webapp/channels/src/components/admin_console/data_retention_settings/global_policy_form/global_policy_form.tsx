@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {type JSX} from 'react';
-import {defineMessages, FormattedMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
 import type {AdminConfig, EnvironmentConfig} from '@mattermost/types/config';
@@ -19,6 +19,7 @@ import AdminPanel from 'components/widgets/admin_console/admin_panel';
 import DropdownInputHybrid from 'components/widgets/inputs/dropdown_input_hybrid';
 
 import {getHistory} from 'utils/browser_history';
+import {defineMessages} from 'utils/define_message';
 
 import './global_policy_form.scss';
 

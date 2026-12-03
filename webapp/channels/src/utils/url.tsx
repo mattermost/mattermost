@@ -2,11 +2,12 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {FormattedMessage, defineMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import type {IntlShape, MessageDescriptor} from 'react-intl';
 
 import {getModule} from 'module_registry';
 import Constants from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 import {latinise} from 'utils/latinise';
 
 import {unescapeHtmlEntities} from './markdown/renderer';

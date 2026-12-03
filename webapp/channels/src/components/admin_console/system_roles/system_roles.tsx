@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {memo, useMemo} from 'react';
-import {FormattedMessage, defineMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import {Link} from 'react-router-dom';
 
 import type {Role} from '@mattermost/types/roles';
@@ -13,8 +13,10 @@ import AdminHeader from 'components/widgets/admin_console/admin_header';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
 
 import {getHistory} from 'utils/browser_history';
+import {defineMessage} from 'utils/define_message';
 
 import './system_roles.scss';
+
 import {rolesStrings} from './strings';
 
 type Props = {

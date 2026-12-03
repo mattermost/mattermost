@@ -2,14 +2,15 @@
 // See LICENSE.txt for license information.
 
 import React, {type JSX} from 'react';
-import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
-import type {MessageValue, NoMessageValues} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 import {Link} from 'react-router-dom';
 
 import {OpenInNewIcon, PowerPlugOutlineIcon} from '@mattermost/compass-icons/components';
 
 import {getPluginDisplayName} from 'selectors/plugins';
+
+import {defineMessages} from 'utils/define_message';
 
 import type {GlobalState} from 'types/store';
 
@@ -87,7 +88,7 @@ function AttributePluginSource({pluginId, isOrphaned, pluginInventoryLoaded}: Pr
 
 export default AttributePluginSource;
 
-const messages = defineMessages<{readonly managedBy: {readonly pluginName: MessageValue}; readonly managedByOrphaned: {readonly pluginName: MessageValue}; readonly pluginSettingsLink: NoMessageValues; readonly helperText: NoMessageValues}>({
+const messages = defineMessages({
     managedBy: {
         id: 'admin.global_attributes.attribute_details.plugin_source.managed_by',
         defaultMessage: 'Managed by {pluginName}',

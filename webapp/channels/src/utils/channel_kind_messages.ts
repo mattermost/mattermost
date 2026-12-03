@@ -1,10 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {defineMessage} from 'react-intl';
-import type {MessageValue, MessageTag} from 'react-intl';
-
 import type {KindMessages} from 'utils/channel_kind';
+import {defineMessage} from 'utils/define_message';
 
 /** Channel/board message pairs that more than one component shows, defined once. */
 /* eslint-disable formatjs/enforce-placeholders -- values are passed where each message is rendered */
@@ -60,21 +58,21 @@ export const channelKindMessages = {
         }),
     },
     confirmArchive: {
-        channel: defineMessage<{readonly display_name: MessageValue; readonly strong: MessageTag}>({
+        channel: defineMessage({
             id: 'deleteChannelModal.confirmArchive',
             defaultMessage: 'Are you sure you wish to archive the <strong>{display_name}</strong> channel?',
         }),
-        board: defineMessage<{readonly display_name: MessageValue; readonly strong: MessageTag}>({
+        board: defineMessage({
             id: 'deleteChannelModal.confirmArchive.board',
             defaultMessage: 'Are you sure you wish to archive the <strong>{display_name}</strong> board?',
         }),
     },
     headerLengthError: {
-        channel: defineMessage<{readonly maxLength: MessageValue}>({
+        channel: defineMessage({
             id: 'edit_channel_header_modal.error',
             defaultMessage: 'The text entered exceeds the character limit. The channel header is limited to {maxLength} characters.',
         }),
-        board: defineMessage<{readonly maxLength: MessageValue}>({
+        board: defineMessage({
             id: 'edit_channel_header_modal.error.board',
             defaultMessage: 'The text entered exceeds the character limit. The board header is limited to {maxLength} characters.',
         }),

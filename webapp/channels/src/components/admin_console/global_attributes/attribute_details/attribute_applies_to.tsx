@@ -4,7 +4,7 @@
 import classNames from 'classnames';
 import type {ComponentType, JSX, ReactNode} from 'react';
 import React, {useMemo} from 'react';
-import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 
 import {PlusIcon} from '@mattermost/compass-icons/components';
 import {EmptyState} from '@mattermost/compass-ui/components/empty-state';
@@ -13,6 +13,8 @@ import type {FieldVisibility} from '@mattermost/types/properties';
 
 import * as Menu from 'components/menu';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
+
+import {defineMessages} from 'utils/define_message';
 
 import AttributeAppliesToChannelItem from './attribute_applies_to_channel_item';
 import {ALL_RESOURCE_TYPES, ATTRIBUTE_APPLIES_TO_ADD_HEADER_TRIGGER_ID, resourceTypeLabels} from './attribute_applies_to_constants';

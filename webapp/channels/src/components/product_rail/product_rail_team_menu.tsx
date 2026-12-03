@@ -3,8 +3,7 @@
 
 import classNames from 'classnames';
 import React from 'react';
-import {defineMessages, useIntl} from 'react-intl';
-import type {NoMessageValues} from 'react-intl';
+import {useIntl} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
 import {CheckIcon} from '@mattermost/compass-icons/components';
@@ -21,13 +20,14 @@ import * as Menu from 'components/menu';
 import {getTeamSwitchURL} from 'components/team_sidebar/team_sidebar';
 
 import {Preferences} from 'utils/constants';
+import {defineMessages} from 'utils/define_message';
 import {isTeamScopedProduct, useCurrentProduct} from 'utils/products';
 import {filterAndSortTeamsByDisplayName} from 'utils/team_utils';
 import {imageURLForTeam} from 'utils/utils';
 
 import type {GlobalState} from 'types/store';
 
-const messages = defineMessages<{readonly buttonLabel: NoMessageValues; readonly buttonLabelWithMentions: {readonly count: number | bigint}; readonly buttonLabelWithUnreads: NoMessageValues; readonly menuLabel: NoMessageValues}>({
+const messages = defineMessages({
     buttonLabel: {
         id: 'product_rail.teamMenu.buttonLabel',
         defaultMessage: 'Switch teams',

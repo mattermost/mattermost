@@ -2,8 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {type JSX} from 'react';
-import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 import {Link} from 'react-router-dom';
 
@@ -13,6 +12,8 @@ import type {PropertyFieldOwner} from '@mattermost/types/properties_user';
 import {getPluginDisplayName} from 'selectors/plugins';
 
 import {useInstalledPluginIds} from 'components/common/hooks/use_field_orphaned';
+
+import {defineMessages} from 'utils/define_message';
 
 import type {GlobalState} from 'types/store';
 
@@ -88,7 +89,7 @@ function AttributeOwnersSource({owners, pluginInventoryLoaded}: Props): JSX.Elem
 
 export default AttributeOwnersSource;
 
-const messages = defineMessages<{readonly managedBy: {readonly owners: MessageValue}; readonly settingsLink: {readonly pluginName: MessageValue}; readonly helperText: {readonly owners: MessageValue}}>({
+const messages = defineMessages({
     managedBy: {
         id: 'admin.global_attributes.attribute_details.owners_source.managed_by',
         defaultMessage: 'Managed by {owners}',

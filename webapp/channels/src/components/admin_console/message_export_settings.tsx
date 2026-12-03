@@ -3,8 +3,8 @@
 
 import React from 'react';
 import type {ReactNode} from 'react';
-import {FormattedMessage, defineMessage, defineMessages} from 'react-intl';
-import type {MessageDescriptor, NoMessageValues, MessageTag} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
+import type {MessageDescriptor} from 'react-intl';
 import {Link} from 'react-router-dom';
 
 import type {AdminConfig} from '@mattermost/types/config';
@@ -13,6 +13,7 @@ import type {Job} from '@mattermost/types/jobs';
 import ExternalLink from 'components/external_link';
 
 import {DocLinks, JobTypes, exportFormats} from 'utils/constants';
+import {defineMessage, defineMessages} from 'utils/define_message';
 import {injectIntl} from 'utils/inject_intl';
 import type {WrappedComponentProps} from 'utils/inject_intl';
 
@@ -41,7 +42,7 @@ interface State extends BaseState {
     globalRelaySenderAddress: AdminConfig['MessageExportSettings']['GlobalRelaySettings']['SenderAddress'];
 }
 
-const messages = defineMessages<{readonly globalRelayCustomerType_title: NoMessageValues; readonly globalRelayCustomerType_description: NoMessageValues; readonly globalRelaySMTPUsername_title: NoMessageValues; readonly globalRelaySMTPUsername_description: NoMessageValues; readonly globalRelaySMTPPassword_title: NoMessageValues; readonly globalRelaySMTPPassword_description: NoMessageValues; readonly globalRelayEmailAddress_title: NoMessageValues; readonly globalRelayEmailAddress_description: NoMessageValues; readonly globalRelaySenderAddress_title: NoMessageValues; readonly globalRelaySenderAddress_description: NoMessageValues; readonly complianceExportTitle: NoMessageValues; readonly complianceExportDesc: {readonly link: MessageTag}; readonly exportJobStartTime_title: NoMessageValues; readonly exportJobStartTime_description: NoMessageValues; readonly exportFormat_title: NoMessageValues; readonly exportFormat_description_intro: NoMessageValues; readonly exportFormat_description_details: {readonly a: MessageTag}; readonly createJob_title: NoMessageValues; readonly createJob_help: NoMessageValues}>({
+const messages = defineMessages({
     globalRelayCustomerType_title: {id: 'admin.complianceExport.globalRelayCustomerType.title', defaultMessage: 'Customer Type:'},
     globalRelayCustomerType_description: {id: 'admin.complianceExport.globalRelayCustomerType.description', defaultMessage: 'The type of GlobalRelay customer account that your organization has.'},
     globalRelaySMTPUsername_title: {id: 'admin.complianceExport.globalRelaySMTPUsername.title', defaultMessage: 'SMTP Username:'},

@@ -3,7 +3,7 @@
 
 import React, {createRef} from 'react';
 import type {ChangeEvent, ClipboardEvent, JSX, MouseEvent, RefObject} from 'react';
-import {defineMessages, FormattedMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import type {IntlShape, MessageDescriptor} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -13,13 +13,13 @@ import type {Theme} from 'mattermost-redux/selectors/entities/preferences';
 import {setThemeDefaults} from 'mattermost-redux/utils/theme_utils';
 
 import Constants from 'utils/constants';
+import {defineMessages} from 'utils/define_message';
 import {injectIntl} from 'utils/inject_intl';
 
 import ColorChooser from '../color_chooser/color_chooser';
 
 const COPY_SUCCESS_INTERVAL = 3000;
 
-// eslint-disable-next-line formatjs/enforce-message-types -- looked up by arbitrary string keys; none of these messages take values
 const messages: Record<string, MessageDescriptor> = defineMessages({
     sidebarBg: {
         id: 'user.settings.custom_theme.sidebarBg',

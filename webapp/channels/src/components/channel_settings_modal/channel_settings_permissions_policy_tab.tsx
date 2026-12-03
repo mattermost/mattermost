@@ -2,8 +2,8 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback, useEffect, useMemo, useState, useRef} from 'react';
-import {defineMessage, defineMessages, FormattedMessage, useIntl} from 'react-intl';
-import type {MessageDescriptor, MessageValue} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
+import type {MessageDescriptor} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import {DotsHorizontalIcon, PlusIcon} from '@mattermost/compass-icons/components';
@@ -49,6 +49,7 @@ import {useChannelKind} from 'hooks/useChannelKind';
 import {useChannelSystemPolicies} from 'hooks/useChannelSystemPolicies';
 import {useEnabledSessionAttributeFields} from 'hooks/useEnabledSessionAttributeFields';
 import type {KindMessages} from 'utils/channel_kind';
+import {defineMessage, defineMessages} from 'utils/define_message';
 
 import type {GlobalState} from 'types/store';
 
@@ -229,11 +230,11 @@ const messages = {
         }),
     },
     nameUnique: {
-        channel: defineMessage<{readonly name: MessageValue}>({
+        channel: defineMessage({
             id: 'channel_settings.permissions_policy.error.name_unique',
             defaultMessage: 'Rule name "{name}" is used more than once. Names must be unique within this channel.',
         }),
-        board: defineMessage<{readonly name: MessageValue}>({
+        board: defineMessage({
             id: 'channel_settings.permissions_policy.error.name_unique.board',
             defaultMessage: 'Rule name "{name}" is used more than once. Names must be unique within this board.',
         }),

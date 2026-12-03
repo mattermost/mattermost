@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {memo} from 'react';
-import {FormattedMessage, defineMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
 import type {Channel} from '@mattermost/types/channels';
@@ -14,6 +14,7 @@ import UnarchiveChannelModal from 'components/unarchive_channel_modal';
 
 import type {KindMessages} from 'utils/channel_kind';
 import {ModalIdentifiers} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 
 import type {ChannelKind} from 'types/store/plugins';
 

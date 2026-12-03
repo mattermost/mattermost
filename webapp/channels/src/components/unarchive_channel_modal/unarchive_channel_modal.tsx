@@ -2,8 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback, useMemo, useState} from 'react';
-import {FormattedMessage, defineMessage, useIntl} from 'react-intl';
-import type {MessageValue, MessageTag} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 
 import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 import {GenericModal} from '@mattermost/components';
@@ -19,6 +18,7 @@ import useRequiredChannelAttributesToAsk from 'components/common/hooks/useRequir
 
 import type {KindMessages} from 'utils/channel_kind';
 import Constants from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 
 import type {ChannelKind} from 'types/store/plugins';
 
@@ -103,7 +103,7 @@ export default function UnarchiveChannelModal({onExited, channel, channelKind = 
 
     let errorText: string | undefined = serverError;
     if (serverError !== undefined && asking) {
-        errorText = formatMessage<{readonly message: MessageValue}>({
+        errorText = formatMessage({
             id: 'unarchive_channel.error',
             defaultMessage: 'We couldn\'t unarchive the channel. {message}',
         }, {message: serverError});
@@ -204,11 +204,11 @@ const messages = {
         }),
     },
     question: {
-        channel: defineMessage<{readonly b: MessageTag; readonly display_name: MessageValue}>({
+        channel: defineMessage({
             id: 'unarchiveChannelModal.viewArchived.question',
             defaultMessage: 'Are you sure you wish to unarchive the <b>{display_name}</b> channel?',
         }),
-        board: defineMessage<{readonly b: MessageTag; readonly display_name: MessageValue}>({
+        board: defineMessage({
             id: 'unarchiveChannelModal.viewArchived.question.board',
             defaultMessage: 'Are you sure you wish to unarchive the <b>{display_name}</b> board?',
         }),

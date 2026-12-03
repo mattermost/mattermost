@@ -4,7 +4,7 @@
 import classNames from 'classnames';
 import React, {useCallback, type ReactNode} from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageDescriptor, MessageValue} from 'react-intl';
+import type {MessageDescriptor} from 'react-intl';
 
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
@@ -61,7 +61,7 @@ const RestrictedIndicator = ({
 
     const getTooltipMessageBlocked = useCallback(() => {
         if (!tooltipMessageBlocked) {
-            return formatMessage<{readonly trialLength: MessageValue}>(
+            return formatMessage(
                 {
                     id: 'restricted_indicator.tooltip.message.blocked',
                     defaultMessage: 'This is a paid feature, available with a free {trialLength}-day trial',
@@ -91,7 +91,7 @@ const RestrictedIndicator = ({
                 title={
                     <div className='RestrictedIndicator__icon-tooltip'>
                         <span className='title'>
-                            {tooltipTitle || formatMessage<{readonly minimumPlanRequiredForFeature: MessageValue}>({id: 'restricted_indicator.tooltip.title', defaultMessage: '{minimumPlanRequiredForFeature} feature'}, {minimumPlanRequiredForFeature: capitalizeFirstLetter(minimumPlanRequiredForFeature!)})}
+                            {tooltipTitle || formatMessage({id: 'restricted_indicator.tooltip.title', defaultMessage: '{minimumPlanRequiredForFeature} feature'}, {minimumPlanRequiredForFeature: capitalizeFirstLetter(minimumPlanRequiredForFeature!)})}
                         </span>
                         <span className='message'>
                             {blocked ? (

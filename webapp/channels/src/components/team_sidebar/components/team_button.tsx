@@ -4,8 +4,7 @@
 import {Draggable} from '@hello-pangea/dnd';
 import classNames from 'classnames';
 import React, {useCallback, useMemo, type JSX} from 'react';
-import {defineMessages, useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
+import {useIntl} from 'react-intl';
 import {Link} from 'react-router-dom';
 
 import {ShortcutKeys} from '@mattermost/shared/components/shortcut_key';
@@ -15,6 +14,7 @@ import {mark} from 'actions/telemetry_actions';
 
 import TeamIcon from 'components/widgets/team_icon/team_icon';
 
+import {defineMessages} from 'utils/define_message';
 import {Mark} from 'utils/performance_telemetry';
 
 const messages = defineMessages({
@@ -77,7 +77,7 @@ export default function TeamButton({
 
     let badge: JSX.Element | undefined;
 
-    let ariaLabel = formatMessage<{readonly teamName: MessageValue}>({
+    let ariaLabel = formatMessage({
         id: 'team.button.ariaLabel',
         defaultMessage: '{teamName} team',
     },
@@ -103,7 +103,7 @@ export default function TeamButton({
 
         // Only update ariaLabel for actual team buttons with unread status, not for create/join team buttons
         if (unread && isNotCreateTeamButton && !otherProps.isInProduct) {
-            ariaLabel = formatMessage<{readonly teamName: MessageValue}>({
+            ariaLabel = formatMessage({
                 id: 'team.button.unread.ariaLabel',
                 defaultMessage: '{teamName} team unread',
             },
@@ -113,14 +113,14 @@ export default function TeamButton({
         }
 
         if (mentions && isNotCreateTeamButton) {
-            ariaLabel = otherProps.hasUrgent ? formatMessage<{readonly mentionCount: MessageValue; readonly teamName: MessageValue}>({
+            ariaLabel = otherProps.hasUrgent ? formatMessage({
                 id: 'team.button.mentions.urgent.ariaLabel',
                 defaultMessage: '{teamName} team, {mentionCount} mentions, including an urgent mention',
             },
             {
                 teamName: displayName,
                 mentionCount: mentions,
-            }) : formatMessage<{readonly mentionCount: MessageValue; readonly teamName: MessageValue}>({
+            }) : formatMessage({
                 id: 'team.button.mentions.ariaLabel',
                 defaultMessage: '{teamName} team, {mentionCount} mentions',
             },

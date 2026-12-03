@@ -2,18 +2,19 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {FormattedMessage, defineMessages} from 'react-intl';
-import type {NoMessageValues, MessageTag} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import ExternalLink from 'components/external_link';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
+
+import {defineMessages} from 'utils/define_message';
 
 type Props = {
     filterToggle: boolean;
     setFilterToggle: (value: boolean) => void;
 };
 
-const messages = defineMessages<{readonly title: NoMessageValues; readonly subtitle: {readonly learnmore: MessageTag}}>({
+const messages = defineMessages({
     title: {id: 'admin.ip_filtering.enable_ip_filtering', defaultMessage: 'Enable IP Filtering'},
     subtitle: {
         id: 'admin.ip_filtering.enable_ip_filtering_description',

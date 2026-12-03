@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {defineMessage, FormattedMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
@@ -17,6 +17,7 @@ import Tag from 'components/widgets/tag/tag';
 
 import {getHistory} from 'utils/browser_history';
 import Constants, {ModalIdentifiers} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 import {getSiteURL} from 'utils/url';
 import {fileSizeToString, copyToClipboard, localizeMessage} from 'utils/utils';
 

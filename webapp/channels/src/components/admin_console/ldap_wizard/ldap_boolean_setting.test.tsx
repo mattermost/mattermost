@@ -2,11 +2,11 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {defineMessage} from 'react-intl';
 
 import type {AdminConfig} from '@mattermost/types/config';
 
 import {renderWithContext, screen} from 'tests/react_testing_utils';
+import {defineMessage} from 'utils/define_message';
 
 import LDAPBooleanSetting from './ldap_boolean_setting';
 

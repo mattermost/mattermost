@@ -2,7 +2,6 @@
 // See LICENSE.txt for license information.
 
 import type {ComponentType} from 'react';
-import {defineMessage} from 'react-intl';
 import type {MessageDescriptor, TypedMessageDescriptor} from 'react-intl';
 
 import {ChevronDownCircleOutlineIcon, EmailOutlineIcon, FormatListBulletedIcon, LinkVariantIcon, MenuVariantIcon, PoundIcon, SitemapIcon, SortAscendingIcon} from '@mattermost/compass-icons/components';
@@ -10,6 +9,8 @@ import type IconProps from '@mattermost/compass-icons/components/props';
 import type {FieldValueType, PropertyField} from '@mattermost/types/properties';
 import {supportsExternalSync} from '@mattermost/types/properties';
 import type {IDMappedObjects} from '@mattermost/types/utilities';
+
+import {defineMessage} from 'utils/define_message';
 
 // Server-persisted field.type values Global Attributes can create or edit.
 export type AttributeFieldType = 'text' | 'select' | 'multiselect' | 'rank' | 'graph';

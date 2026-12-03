@@ -2,8 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useState, useMemo, useEffect, useRef} from 'react';
-import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 import {CSSTransition} from 'react-transition-group';
 
 import type {UserProfile} from '@mattermost/types/users';
@@ -11,6 +10,7 @@ import type {UserProfile} from '@mattermost/types/users';
 import UsersEmailsInput from 'components/widgets/inputs/users_emails_input';
 
 import {Constants} from 'utils/constants';
+import {defineMessages} from 'utils/define_message';
 
 import Description from './description';
 import InviteMembersLink from './invite_members_link';
@@ -241,7 +241,7 @@ const InviteMembers = (props: Props) => {
     );
 };
 
-const messages = defineMessages<{readonly exceededMaxBatch: {readonly text: MessageValue}; readonly validAddress: {readonly email: MessageValue}}>({
+const messages = defineMessages({
     exceededMaxBatch: {
         id: 'invitation_modal.invite_members.exceeded_max_add_members_batch',
         defaultMessage: 'No more than **{text}** people can be invited at once',

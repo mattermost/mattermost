@@ -3,7 +3,7 @@
 
 import React, {useCallback, useEffect, useState} from 'react';
 import type {MessageDescriptor} from 'react-intl';
-import {FormattedMessage, defineMessages} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import type {
@@ -28,6 +28,8 @@ import ContentFlaggingNotificationSettingsSection
     from 'components/admin_console/content_flagging/notificatin_settings/notification_settings';
 import SaveChangesPanel from 'components/admin_console/save_changes_panel';
 import AdminHeader from 'components/widgets/admin_console/admin_header';
+
+import {defineMessages} from 'utils/define_message';
 
 import './content_flagging_settings.scss';
 

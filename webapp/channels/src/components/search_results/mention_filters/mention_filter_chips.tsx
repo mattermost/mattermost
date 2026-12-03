@@ -3,7 +3,6 @@
 
 import React, {useCallback} from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
 import {CalendarOutlineIcon} from '@mattermost/compass-icons/components';
@@ -65,7 +64,7 @@ export default function MentionFilterChips() {
 
         // Without a team filter the chips can span teams, where a channel name alone is ambiguous.
         if (!teamId && channel.team_id && teamNames[channel.team_id]) {
-            return formatMessage<{readonly channel: MessageValue; readonly team: MessageValue}>(
+            return formatMessage(
                 {id: 'search_results.mention_filters.channel_on_team', defaultMessage: '{channel} ({team})'},
                 {channel: channel.display_name, team: teamNames[channel.team_id]},
             );
@@ -74,7 +73,7 @@ export default function MentionFilterChips() {
         return channel.display_name;
     };
 
-    const removeLabel = (label: string) => formatMessage<{readonly filter: MessageValue}>(
+    const removeLabel = (label: string) => formatMessage(
         {id: 'search_results.mention_filters.remove_filter', defaultMessage: 'Remove {filter} filter'},
         {filter: label},
     );

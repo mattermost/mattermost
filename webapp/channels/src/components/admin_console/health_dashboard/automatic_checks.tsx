@@ -2,13 +2,15 @@
 // See LICENSE.txt for license information.
 
 import React, {useId} from 'react';
-import {defineMessage, defineMessages, FormattedMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import type {MessageDescriptor} from 'react-intl';
 
 import {Switch} from '@mattermost/compass-ui/components/switch';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
 import AlertBanner from 'components/alert_banner';
+
+import {defineMessage, defineMessages} from 'utils/define_message';
 
 export type AutomaticChecksDisabledReason = 'set_by_env' | 'restricted' | 'not_allowed';
 

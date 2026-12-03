@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback, useEffect, useMemo} from 'react';
-import {defineMessage} from 'react-intl';
+import type {MessageDescriptor} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 import {useLocation, useParams} from 'react-router-dom';
 
@@ -34,24 +34,23 @@ import UnreadsStatusHandler from 'components/unreads_status_handler';
 
 import {getHistory} from 'utils/browser_history';
 import {Constants} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 import usePopoutFocus from 'utils/popouts/use_popout_focus';
 import usePopoutTitle from 'utils/popouts/use_popout_title';
 
 import type {GlobalState} from 'types/store';
 
-// eslint-disable-next-line formatjs/enforce-message-types -- the placeholders are filled in by the popout, not by formatMessage
 const THREAD_POPOUT_TITLE = defineMessage({
     id: 'thread_popout.title',
     // eslint-disable-next-line formatjs/enforce-placeholders -- provided later
     defaultMessage: 'Thread - {channelName} - {teamName} - {serverName}',
 });
-// eslint-disable-next-line formatjs/enforce-message-types -- the placeholders are filled in by the popout, not by formatMessage
 const THREAD_POPOUT_TITLE_DM = defineMessage({
     id: 'thread_popout.title.dm',
     // eslint-disable-next-line formatjs/enforce-placeholders -- provided later
     defaultMessage: 'Thread - {channelName} - {serverName}',
 });
-export function getThreadPopoutTitle(channel?: Channel) {
+export function getThreadPopoutTitle(channel?: Channel): MessageDescriptor {
     return channel?.type === 'D' || channel?.type === 'G' ? THREAD_POPOUT_TITLE_DM : THREAD_POPOUT_TITLE;
 }
 

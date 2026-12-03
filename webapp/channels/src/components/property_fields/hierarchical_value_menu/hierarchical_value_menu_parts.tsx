@@ -4,8 +4,8 @@
 import classNames from 'classnames';
 import React from 'react';
 import type {MouseEvent, ReactNode} from 'react';
-import {defineMessages, useIntl} from 'react-intl';
-import type {MessageDescriptor, NoMessageValues, MessageValue} from 'react-intl';
+import {useIntl} from 'react-intl';
+import type {MessageDescriptor} from 'react-intl';
 
 import {AlertOutlineIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -15,9 +15,11 @@ import AttributeChip, {AttributeChipRemoveButton} from 'components/channel_attri
 import Input from 'components/widgets/inputs/input/input';
 import LoadingSpinner from 'components/widgets/loading/loading_spinner';
 
+import {defineMessages} from 'utils/define_message';
+
 import type {GraphFieldRef} from '../graph/page_all_access_control_field_options';
 
-const messages = defineMessages<{readonly searchPlaceholder: NoMessageValues; readonly loading: NoMessageValues; readonly error: NoMessageValues; readonly retry: NoMessageValues; readonly withheld: NoMessageValues; readonly empty: NoMessageValues; readonly noResults: NoMessageValues; readonly removeValue: {readonly name: MessageValue}; readonly removeUnnamedValue: NoMessageValues}>({
+const messages = defineMessages({
     searchPlaceholder: {
         id: 'property_fields.hierarchical_value_menu.search',
         defaultMessage: 'Search values',

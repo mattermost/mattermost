@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {type JSX} from 'react';
-import {FormattedMessage, defineMessages} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import {Link} from 'react-router-dom';
 
 import type {ChannelWithTeamData, ChannelSearchOpts} from '@mattermost/types/channels';
@@ -18,6 +18,7 @@ import {PAGE_SIZE} from 'components/admin_console/team_channel_settings/abstract
 import {ChannelIcon} from 'components/channel_type_icon';
 
 import {getHistory} from 'utils/browser_history';
+import {defineMessages} from 'utils/define_message';
 
 import AdminChannelSharedIndicator from './admin_channel_shared_indicator';
 

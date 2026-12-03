@@ -5,7 +5,7 @@ import classNames from 'classnames';
 import React from 'react';
 import type {ComponentProps, RefObject} from 'react';
 import type {MessageDescriptor} from 'react-intl';
-import {FormattedMessage, defineMessages} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import {components} from 'react-select';
 import type {
     InputActionMeta,
@@ -26,6 +26,7 @@ import PrivateChannelIcon from 'components/widgets/icons/lock_icon';
 import LoadingSpinner from 'components/widgets/loading/loading_spinner';
 
 import {Constants} from 'utils/constants';
+import {defineMessages} from 'utils/define_message';
 
 import './channels_input.scss';
 

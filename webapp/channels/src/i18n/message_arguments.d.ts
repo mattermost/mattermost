@@ -102,7 +102,6 @@ declare global {
             'admin.billing.subscription.freeTrial.lessThan3Days.description': {readonly daysLeftOnTrial: number | bigint};
             'admin.billing.subscription.planDetails.userCount': {readonly userCount: MessageValue};
             'admin.billing.subscription.privateCloudCard.cloudProfessional.description': {readonly pricingLink: MessageValue};
-            'admin.board_attributes.values.delete_option': {readonly name: MessageValue};
             'admin.channel_settings.channel_detail.attributes.remove_value': {readonly value: MessageValue};
             'admin.channel_settings.channel_detail.attributes.required_missing': {readonly attributes: MessageValue; readonly count: number | bigint};
             'admin.channel_settings.channel_details.isPublicDescr': {readonly br: MessageValue};
@@ -424,7 +423,6 @@ declare global {
             'admin.permissions.teamOverrideSchemesInProgress': {readonly link: MessageTag};
             'admin.permissions.teamOverrideSchemesNoJobsEnabled': {readonly link: MessageTag};
             'admin.permissions.teamScheme.introBanner': {readonly linkOverrideTeam: MessageTag; readonly linkSystemScheme: MessageTag};
-            'admin.plugin.state.failed_to_start.description': {readonly error: MessageValue};
             'admin.plugin.upload.selected_file': {readonly fileName: MessageValue};
             'admin.plugin.upload.success': {readonly pluginName: MessageValue};
             'admin.plugin.upload.success_downgraded': {readonly pluginName: MessageValue; readonly previousVersion: MessageValue; readonly version: MessageValue};
@@ -653,6 +651,7 @@ declare global {
             'apps.error.responses.unknown_field_error': {readonly error: MessageValue; readonly field: MessageValue};
             'apps.error.responses.unknown_type': {readonly type: MessageValue};
             'apps_form.datetime_field.timezone_hint': {readonly timezone: MessageValue};
+            'apps_form.preview.open': {readonly name: MessageValue};
             'apps_form_file_upload.max_files': {readonly count: number | bigint};
             'audit_table.attemptedRegisterApp': {readonly id: MessageValue};
             'audit_table.by': {readonly username: MessageValue};
@@ -677,10 +676,14 @@ declare global {
             'billing.subscription.info.mostRecentPaymentFailed.description.mostRecentPaymentFailed': {readonly link: MessageTag};
             'bots.emptySearch': {readonly b: MessageTag; readonly searchTerm: MessageValue};
             'bots.help2': {readonly a: MessageTag};
+            'bots.manage.count': {readonly total: number | bigint};
+            'bots.manage.count_filtered': {readonly matching: number | bigint; readonly total: number | bigint};
             'bots.manage.created.text': {readonly botname: MessageValue; readonly link: MessageTag; readonly strong: MessageTag};
+            'bots.manage.disabled_count': {readonly count: number | bigint};
             'bots.manage.edit.attributes_failed': {readonly error: MessageValue};
             'bots.manage.edit.image_failed': {readonly error: MessageValue};
             'bots.manage.edit.roles_failed': {readonly error: MessageValue};
+            'bots.manage.enabled_count': {readonly count: number | bigint};
             'bots.manage.help1': {readonly botAccounts: MessageValue};
             'bots.managed_by.plugin': {readonly pluginId: MessageValue};
             'bots.managed_by.plugin_named': {readonly pluginName: MessageValue};

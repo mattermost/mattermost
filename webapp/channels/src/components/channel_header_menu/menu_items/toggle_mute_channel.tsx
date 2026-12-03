@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {FormattedMessage, defineMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
 import {BellOffOutlineIcon} from '@mattermost/compass-icons/components';
@@ -15,6 +15,7 @@ import * as Menu from 'components/menu';
 import {useChannelKind} from 'hooks/useChannelKind';
 import type {KindMessages} from 'utils/channel_kind';
 import {Constants, NotificationLevels} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 
 type Props = {
     userID: string;

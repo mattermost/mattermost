@@ -5,7 +5,7 @@ import {createColumnHelper, getCoreRowModel, getSortedRowModel, useReactTable, t
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import type {SelectCallback} from 'react-bootstrap';
 import {Tabs, Tab} from 'react-bootstrap';
-import {useIntl, FormattedMessage, defineMessages} from 'react-intl';
+import {useIntl, FormattedMessage} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 import {useHistory, useParams, useLocation} from 'react-router-dom';
 import styled from 'styled-components';
@@ -29,6 +29,7 @@ import AdminHeader from 'components/widgets/admin_console/admin_header';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
 
 import {getChannelIconComponent} from 'utils/channel_utils';
+import {defineMessages} from 'utils/define_message';
 
 import type {GlobalState} from 'types/store';
 

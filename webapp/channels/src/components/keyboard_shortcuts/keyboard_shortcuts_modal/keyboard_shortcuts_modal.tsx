@@ -3,7 +3,7 @@
 
 import React, {useCallback, useEffect, useRef, useState, type JSX} from 'react';
 import {Modal} from 'react-bootstrap';
-import {defineMessages, useIntl} from 'react-intl';
+import {useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import * as UserAgent from '@mattermost/shared/utils/user_agent';
@@ -16,6 +16,8 @@ import KeyboardShortcutSequence, {
 } from 'components/keyboard_shortcuts/keyboard_shortcuts_sequence';
 import type {
     KeyboardShortcutDescriptor} from 'components/keyboard_shortcuts/keyboard_shortcuts_sequence';
+
+import {defineMessages} from 'utils/define_message';
 
 import './keyboard_shortcuts_modal.scss';
 

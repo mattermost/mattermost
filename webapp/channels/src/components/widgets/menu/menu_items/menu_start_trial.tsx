@@ -3,7 +3,6 @@
 
 import React, {type JSX} from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageTag} from 'react-intl';
 import {useSelector} from 'react-redux';
 import styled from 'styled-components';
 
@@ -60,7 +59,7 @@ const MenuStartTrial = (props: Props): JSX.Element | null => {
             <FreeVersionBadge>{badgeText}</FreeVersionBadge>
             <div className='editionText'>
                 {isEntryLicense ? (
-                    formatMessage<{readonly link: MessageTag}>({
+                    formatMessage({
                         id: 'navbar_dropdown.entryVersionText',
                         defaultMessage: 'Entry offers Enterprise Advanced capabilities <link>with limits</link> designed to support evaluation.',
                     },
@@ -75,7 +74,7 @@ const MenuStartTrial = (props: Props): JSX.Element | null => {
                         ),
                     })
                 ) : (
-                    formatMessage<{readonly link: MessageTag}>(
+                    formatMessage(
                         {
                             id: 'navbar_dropdown.versionText',
                             defaultMessage: 'This is the free <link>unsupported</link> edition of Mattermost.',

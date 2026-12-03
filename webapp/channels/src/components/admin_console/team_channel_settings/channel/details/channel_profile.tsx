@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {type JSX} from 'react';
-import {FormattedMessage, defineMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import {ArchiveArrowUpOutlineIcon, ArchiveOutlineIcon} from '@mattermost/compass-icons/components';
 import {AdminPanelFooter} from '@mattermost/compass-ui/components/admin-panel-footer';
@@ -13,6 +13,8 @@ import type {Team} from '@mattermost/types/teams';
 
 import SharedChannelIndicator from 'components/shared_channel_indicator';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
+
+import {defineMessage} from 'utils/define_message';
 
 import './channel_profile.scss';
 interface ChannelProfileProps {

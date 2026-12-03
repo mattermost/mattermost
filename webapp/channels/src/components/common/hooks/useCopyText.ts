@@ -2,8 +2,8 @@
 // See LICENSE.txt for license information.
 
 import {useCallback, useEffect, useRef, useState} from 'react';
-import {defineMessages} from 'react-intl';
 
+import {defineMessages} from 'utils/define_message';
 import {copyToClipboard} from 'utils/utils';
 
 type CopyOptions = {

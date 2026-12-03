@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {type ChangeEvent, useCallback, useMemo} from 'react';
-import {FormattedMessage, defineMessages} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import type {OnChangeValue} from 'react-select';
 import CreatableReactSelect from 'react-select/creatable';
 
@@ -12,6 +12,8 @@ import type {ContentFlaggingAdditionalSettings} from '@mattermost/types/config';
 import type {SystemConsoleCustomSettingChangeHandler} from 'components/admin_console/schema_admin_settings';
 import {CreatableReactSelectInput} from 'components/user_settings/notifications/user_settings_notifications';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
+
+import {defineMessages} from 'utils/define_message';
 
 import {ReasonOption} from './reason_option';
 

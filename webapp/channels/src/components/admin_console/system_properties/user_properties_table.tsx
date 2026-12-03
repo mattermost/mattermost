@@ -4,8 +4,8 @@
 import {createColumnHelper, getCoreRowModel, getSortedRowModel, useReactTable, type ColumnDef} from '@tanstack/react-table';
 import type {ReactNode} from 'react';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
-import type {MessageDescriptor, NoMessageValues} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
+import type {MessageDescriptor} from 'react-intl';
 import styled, {css} from 'styled-components';
 
 import {AlertOutlineIcon, InformationOutlineIcon, PlusIcon} from '@mattermost/compass-icons/components';
@@ -19,6 +19,7 @@ import {useIsFieldOrphaned} from 'components/common/hooks/use_field_orphaned';
 import LoadingScreen from 'components/loading_screen';
 
 import Constants from 'utils/constants';
+import {defineMessages} from 'utils/define_message';
 import {CPA_FIELD_NAME_RESERVED_WORDS, filterCELIdentifier, slugifyForCEL} from 'utils/properties';
 
 import {BorderlessInput, LinkButton} from './controls';
@@ -629,7 +630,7 @@ const nameBannerTitles = defineMessages({
     },
 });
 
-const nameBannerBodies = defineMessages<{readonly [ValidationWarningNameRequired]: {readonly count: number | bigint}; readonly [ValidationWarningNameUnique]: {readonly count: number | bigint}; readonly [ValidationWarningNameTaken]: NoMessageValues; readonly [ValidationWarningNameInvalidCEL]: NoMessageValues}>({
+const nameBannerBodies = defineMessages({
     [ValidationWarningNameRequired]: {
         id: 'admin.system_properties.user_properties.table.validation.banner.name_required',
         defaultMessage: '{count, plural, one {# attribute is} other {# attributes are}} missing a Name. Enter a Name to continue.',

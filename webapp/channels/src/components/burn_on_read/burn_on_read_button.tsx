@@ -3,7 +3,6 @@
 
 import React, {memo} from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 
 import {FireIcon} from '@mattermost/compass-icons/components';
 import {Icon} from '@mattermost/compass-ui/components/icon';
@@ -46,7 +45,7 @@ const BurnOnReadButton = ({enabled, onToggle, disabled, durationMinutes, blocked
         },
     );
 
-    const tooltipHint = formatMessage<{readonly duration: MessageValue}>(
+    const tooltipHint = formatMessage(
         {
             id: 'burn_on_read.button.tooltip.hint',
             defaultMessage: 'Message will be deleted for a recipient {duration} minutes after they open it',

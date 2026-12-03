@@ -3,12 +3,14 @@
 
 import type {Editor} from '@tiptap/react';
 import React, {memo, useCallback, useEffect, useState} from 'react';
-import {useIntl, defineMessages} from 'react-intl';
+import {useIntl} from 'react-intl';
 import styled from 'styled-components';
 
 import {CheckIcon, ChevronDownIcon} from '@mattermost/compass-icons/components';
 
 import * as Menu from 'components/menu';
+
+import {defineMessages} from 'utils/define_message';
 
 const TRIGGER_CLASS = 'WysiwygTextStyleDropdown__trigger';
 

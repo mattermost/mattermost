@@ -2,8 +2,8 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {FormattedMessage, defineMessage, defineMessages} from 'react-intl';
-import type {MessageDescriptor, NoMessageValues, MessageValue, MessageTag} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
+import type {MessageDescriptor} from 'react-intl';
 
 import type {AdminConfig} from '@mattermost/types/config';
 
@@ -12,6 +12,7 @@ import {recycleDatabaseConnection, ping} from 'actions/admin_actions';
 import ExternalLink from 'components/external_link';
 
 import {DocLinks} from 'utils/constants';
+import {defineMessage, defineMessages} from 'utils/define_message';
 
 import BooleanSetting from './boolean_setting';
 import MigrationsTable from './database';
@@ -44,7 +45,7 @@ interface State extends BaseState {
     driverName: string;
 }
 
-const messages = defineMessages<{readonly title: NoMessageValues; readonly recycleDescription: {readonly featureName: MessageValue; readonly reloadConfiguration: MessageValue}; readonly featureName: NoMessageValues; readonly reloadConfiguration: NoMessageValues; readonly button: NoMessageValues; readonly noteDescription: NoMessageValues; readonly disableDatabaseSearchTitle: NoMessageValues; readonly disableDatabaseSearchDescription: {readonly link: MessageTag}; readonly driverName: NoMessageValues; readonly driverNameDescription: NoMessageValues; readonly dataSource: NoMessageValues; readonly dataSourceDescription: NoMessageValues; readonly maxConnectionsTitle: NoMessageValues; readonly maxConnectionsDescription: NoMessageValues; readonly maxOpenTitle: NoMessageValues; readonly maxOpenDescription: NoMessageValues; readonly queryTimeoutTitle: NoMessageValues; readonly queryTimeoutDescription: NoMessageValues; readonly analyticsQueryTimeoutTitle: NoMessageValues; readonly analyticsQueryTimeoutDescription: NoMessageValues; readonly connMaxLifetimeTitle: NoMessageValues; readonly connMaxLifetimeDescription: NoMessageValues; readonly connMaxIdleTimeTitle: NoMessageValues; readonly connMaxIdleTimeDescription: NoMessageValues; readonly minimumHashtagLengthTitle: NoMessageValues; readonly minimumHashtagLengthDescription: NoMessageValues; readonly traceTitle: NoMessageValues; readonly traceDescription: NoMessageValues}>({
+const messages = defineMessages({
     title: {id: 'admin.database.title', defaultMessage: 'Database'},
     recycleDescription: {id: 'admin.recycle.recycleDescription', defaultMessage: 'Deployments using multiple databases can switch from one master database to another without restarting the Mattermost server by updating "config.json" to the new desired configuration and using the {reloadConfiguration} feature to load the new settings while the server is running. The administrator should then use {featureName} feature to recycle the database connections based on the new settings.'},
     featureName: {id: 'admin.recycle.recycleDescription.featureName', defaultMessage: 'Recycle Database Connections'},
@@ -192,7 +193,7 @@ export default class DatabaseSettings extends OLDAdminSettings<Props, State> {
                         <FormattedMessage {...messages.button}/>
                     }
                     showSuccessMessage={false}
-                    errorMessage={defineMessage<{readonly error: MessageValue}>({
+                    errorMessage={defineMessage({
                         id: 'admin.recycle.reloadFail',
                         // eslint-disable-next-line formatjs/enforce-placeholders -- error provided by RequestButton
                         defaultMessage: 'Recycling unsuccessful: {error}',

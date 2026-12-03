@@ -3,7 +3,6 @@
 
 import React from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
@@ -68,7 +67,7 @@ const AppBarBinding = (props: BindingComponentProps) => {
         case AppCallResponseTypes.NAVIGATE:
             return;
         default: {
-            const errorMessage = intl.formatMessage<{readonly type: MessageValue}>({
+            const errorMessage = intl.formatMessage({
                 id: 'apps.error.responses.unknown_type',
                 defaultMessage: 'App response type not supported. Response type: {type}.',
             }, {

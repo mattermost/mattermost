@@ -2,12 +2,14 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {defineMessage, defineMessages, useIntl} from 'react-intl';
+import {useIntl} from 'react-intl';
 
 import {AlertOutlineIcon, InformationOutlineIcon} from '@mattermost/compass-icons/components';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
 import StatisticCount from 'components/analytics/statistic_count';
+
+import {defineMessage, defineMessages} from 'utils/define_message';
 
 export const messages = defineMessages({
     singleChannelGuests: {id: 'analytics.system.singleChannelGuests', defaultMessage: 'Single-channel Guests'},

@@ -3,7 +3,6 @@
 
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
 import {GlobeIcon, LockOutlineIcon, OpenInNewIcon} from '@mattermost/compass-icons/components';
@@ -103,7 +102,7 @@ function ChannelsWithoutValueModal({fieldId, attributeDisplayName, totalCount: s
         defaultMessage: 'Channels without a value',
     });
 
-    const subtitle = formatMessage<{readonly attribute: MessageValue; readonly count: number | bigint}>({
+    const subtitle = formatMessage({
         id: 'admin.global_attributes.applies_to.channels.without_value.subtitle',
         defaultMessage: '{count, plural, one {# channel} other {# channels}} still need a {attribute} value',
     }, {count: totalCount, attribute});
@@ -209,21 +208,21 @@ function ChannelsWithoutValueModal({fieldId, attributeDisplayName, totalCount: s
                         className={filter === 'all' ? 'active' : ''}
                         onClick={() => setFilter('all')}
                     >
-                        {formatMessage<{readonly count: MessageValue}>({id: 'admin.global_attributes.applies_to.channels.without_value.filter.all', defaultMessage: 'All ({count})'}, {count: totalCount})}
+                        {formatMessage({id: 'admin.global_attributes.applies_to.channels.without_value.filter.all', defaultMessage: 'All ({count})'}, {count: totalCount})}
                     </button>
                     <button
                         type='button'
                         className={filter === 'local' ? 'active' : ''}
                         onClick={() => setFilter('local')}
                     >
-                        {formatMessage<{readonly count: MessageValue}>({id: 'admin.global_attributes.applies_to.channels.without_value.filter.local', defaultMessage: 'Local ({count})'}, {count: localCount})}
+                        {formatMessage({id: 'admin.global_attributes.applies_to.channels.without_value.filter.local', defaultMessage: 'Local ({count})'}, {count: localCount})}
                     </button>
                     <button
                         type='button'
                         className={filter === 'shared' ? 'active' : ''}
                         onClick={() => setFilter('shared')}
                     >
-                        {formatMessage<{readonly count: MessageValue}>({id: 'admin.global_attributes.applies_to.channels.without_value.filter.shared', defaultMessage: 'Shared ({count})'}, {count: sharedCount})}
+                        {formatMessage({id: 'admin.global_attributes.applies_to.channels.without_value.filter.shared', defaultMessage: 'Shared ({count})'}, {count: sharedCount})}
                     </button>
                 </div>
             )}
@@ -294,7 +293,7 @@ function ChannelsWithoutValueModal({fieldId, attributeDisplayName, totalCount: s
                                         <ExternalLink
                                             href={`${getSiteURL()}/admin_console/user_management/channels/${ch.channel_id}`}
                                             location='channels_without_value_modal'
-                                            aria-label={formatMessage<{readonly channel: MessageValue}>({
+                                            aria-label={formatMessage({
                                                 id: 'admin.global_attributes.applies_to.channels.without_value.open_channel_aria',
                                                 defaultMessage: 'Open {channel} in a new tab',
                                             }, {channel: ch.channel_display_name})}

@@ -5,8 +5,7 @@ import {DragDropContext, Draggable, Droppable} from '@hello-pangea/dnd';
 import type {DropResult} from '@hello-pangea/dnd';
 import classNames from 'classnames';
 import React, {forwardRef, useEffect, useRef, useState} from 'react';
-import {defineMessages, useIntl} from 'react-intl';
-import type {NoMessageValues, MessageValue} from 'react-intl';
+import {useIntl} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 import {Link, matchPath, useHistory, useLocation} from 'react-router-dom';
 
@@ -43,6 +42,7 @@ import * as Menu from 'components/menu';
 import type {MenuButtonComponentProps} from 'components/menu';
 
 import Pluggable from 'plugins/pluggable';
+import {defineMessages} from 'utils/define_message';
 import {isBackstagePath, TEAM_NAME_PATH_PATTERN} from 'utils/path';
 import {getProductSwitcherLinkURL, useCurrentProduct} from 'utils/products';
 
@@ -54,7 +54,7 @@ import ProductRailTeamMenu from './product_rail_team_menu';
 
 import './product_rail.scss';
 
-const messages = defineMessages<{readonly ariaLabel: NoMessageValues; readonly channels: NoMessageValues; readonly boards: NoMessageValues; readonly more: NoMessageValues; readonly moreMenuLabel: NoMessageValues; readonly moreLabelWithMentions: {readonly count: number | bigint}; readonly moreLabelWithUnreads: NoMessageValues; readonly itemMenuLabel: NoMessageValues; readonly unpin: NoMessageValues; readonly pin: NoMessageValues; readonly showTeamSidebar: NoMessageValues; readonly pinProduct: {readonly name: MessageValue}}>({
+const messages = defineMessages({
     ariaLabel: {
         id: 'product_rail.ariaLabel',
         defaultMessage: 'Product navigation',

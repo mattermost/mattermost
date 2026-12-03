@@ -4,13 +4,14 @@
 import classNames from 'classnames';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import type {ReactNode} from 'react';
-import {defineMessages, useIntl} from 'react-intl';
-import type {NoMessageValues, MessageValue} from 'react-intl';
+import {useIntl} from 'react-intl';
 
 import {ChevronDownIcon} from '@mattermost/compass-icons/components';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 
 import * as Menu from 'components/menu';
+
+import {defineMessages} from 'utils/define_message';
 
 import {
     HierarchicalMenuSearch,
@@ -37,7 +38,7 @@ import './hierarchical_value_menu.scss';
 
 export type {GraphFieldRef};
 
-const messages = defineMessages<{readonly selectValues: NoMessageValues; readonly alsoUnder: {readonly names: MessageValue}; readonly unavailableValue: NoMessageValues; readonly searchTruncated: {readonly count: MessageValue}}>({
+const messages = defineMessages({
     selectValues: {
         id: 'property_fields.hierarchical_value_menu.select_values',
         defaultMessage: 'Select values…',

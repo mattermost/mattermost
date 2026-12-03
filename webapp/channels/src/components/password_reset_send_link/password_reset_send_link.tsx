@@ -2,8 +2,8 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {defineMessage, FormattedMessage} from 'react-intl';
-import type {IntlShape, MessageValue} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
+import type {IntlShape} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
 import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
@@ -14,6 +14,7 @@ import {isEmail} from 'mattermost-redux/utils/helpers';
 import BackButton from 'components/common/back_button';
 import Input from 'components/widgets/inputs/input/input';
 
+import {defineMessage} from 'utils/define_message';
 import {injectIntl} from 'utils/inject_intl';
 
 export interface Props {
@@ -39,7 +40,7 @@ export class PasswordResetSendLink extends React.PureComponent<Props, State> {
 
     componentDidMount() {
         const {intl, siteName} = this.props;
-        document.title = intl.formatMessage<{readonly siteName: MessageValue}>(
+        document.title = intl.formatMessage(
             {
                 id: 'password_form.pageTitle',
                 defaultMessage: 'Password Reset | {siteName}',

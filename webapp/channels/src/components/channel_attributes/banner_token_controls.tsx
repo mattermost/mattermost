@@ -2,8 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useMemo} from 'react';
-import {FormattedMessage, defineMessage, useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 
 import {PlusIcon} from '@mattermost/compass-icons/components';
 
@@ -12,6 +11,7 @@ import type {ResolvedChannelAttribute} from 'mattermost-redux/selectors/entities
 import * as Menu from 'components/menu';
 
 import type {KindMessages} from 'utils/channel_kind';
+import {defineMessage} from 'utils/define_message';
 
 import type {ChannelKind} from 'types/store/plugins';
 
@@ -125,11 +125,11 @@ const messages = {
         }),
     },
     valueSet: {
-        channel: defineMessage<{readonly value: MessageValue}>({
+        channel: defineMessage({
             id: 'channel_attributes.banner.token_value_set',
             defaultMessage: 'Value on this channel: {value}',
         }),
-        board: defineMessage<{readonly value: MessageValue}>({
+        board: defineMessage({
             id: 'channel_attributes.banner.token_value_set.board',
             defaultMessage: 'Value on this board: {value}',
         }),

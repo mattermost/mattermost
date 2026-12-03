@@ -2,8 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useRef} from 'react';
-import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
-import type {NoMessageValues} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 
 import {
     ChevronRightIcon,
@@ -16,6 +15,7 @@ import * as Menu from 'components/menu';
 import Input from 'components/widgets/inputs/input/input';
 
 import Constants from 'utils/constants';
+import {defineMessages} from 'utils/define_message';
 
 import {duplicateNameMessage} from './draft_forms';
 
@@ -178,7 +178,7 @@ export function NodeMenu({
     );
 }
 
-const messages = defineMessages<{readonly parents: NoMessageValues; readonly children: NoMessageValues; readonly topLevel: NoMessageValues; readonly none: NoMessageValues; readonly parentCount: {readonly n: number | bigint}; readonly valueName: NoMessageValues; readonly deleteThisValue: NoMessageValues}>({
+const messages = defineMessages({
     parents: {
         id: 'admin.global_attributes.attribute_details.options.graph.parents_pane.parents',
         defaultMessage: 'Parents',

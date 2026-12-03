@@ -3,7 +3,6 @@
 
 import classNames from 'classnames';
 import React from 'react';
-import {defineMessages} from 'react-intl';
 import type {IntlShape} from 'react-intl';
 
 import {
@@ -18,6 +17,7 @@ import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import * as Menu from 'components/menu';
 
 import Constants from 'utils/constants';
+import {defineMessages} from 'utils/define_message';
 import {injectIntl} from 'utils/inject_intl';
 import * as Keyboard from 'utils/keyboard';
 

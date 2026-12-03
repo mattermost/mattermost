@@ -3,7 +3,6 @@
 
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 import type {ListChildComponentProps} from 'react-window';
 import {VariableSizeList} from 'react-window';
 import InfiniteLoader from 'react-window-infinite-loader';
@@ -121,7 +120,7 @@ const UserGroupsList = (props: Props) => {
                 return null;
             }
 
-            const menuLabel = formatMessage<{readonly group_name: MessageValue}>({id: 'user_groups_list.menuAriaLabel', defaultMessage: '{group_name} actions'}, {group_name: group.display_name});
+            const menuLabel = formatMessage({id: 'user_groups_list.menuAriaLabel', defaultMessage: '{group_name} actions'}, {group_name: group.display_name});
 
             return (
                 <button
@@ -131,7 +130,7 @@ const UserGroupsList = (props: Props) => {
                     onClick={() => {
                         goToViewGroupModal(group);
                     }}
-                    aria-label={formatMessage<{readonly group_name: MessageValue}>({id: 'user_groups_list.groupAriaLabel', defaultMessage: '{group_name} group'}, {group_name: group.display_name})}
+                    aria-label={formatMessage({id: 'user_groups_list.groupAriaLabel', defaultMessage: '{group_name} group'}, {group_name: group.display_name})}
                 >
                     <span className='group-display-name'>
                         {

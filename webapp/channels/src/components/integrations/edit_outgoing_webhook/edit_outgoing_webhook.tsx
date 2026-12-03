@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {type JSX} from 'react';
-import {defineMessage, FormattedMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import type {OutgoingWebhook} from '@mattermost/types/integrations';
 import type {Team} from '@mattermost/types/teams';
@@ -14,6 +14,7 @@ import AbstractOutgoingWebhook from 'components/integrations/abstract_outgoing_w
 import LoadingScreen from 'components/loading_screen';
 
 import {getHistory} from 'utils/browser_history';
+import {defineMessage} from 'utils/define_message';
 
 const HEADER = {id: 'integrations.edit', defaultMessage: 'Edit'};
 const FOOTER = {id: 'update_outgoing_webhook.update', defaultMessage: 'Update'};

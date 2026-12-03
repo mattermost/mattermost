@@ -3,7 +3,6 @@
 
 import React, {useCallback, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 
 import {GenericModal} from '@mattermost/components';
 import type {UserProfile} from '@mattermost/types/users';
@@ -115,7 +114,7 @@ export default function ResetEmailModal({
 
     const displayName = getFullName(user) || user.username;
 
-    const title = formatMessage<{readonly name: MessageValue}>({
+    const title = formatMessage({
         id: 'admin.reset_email.titleResetFor',
         defaultMessage: 'Update email for {name}',
     }, {name: displayName});

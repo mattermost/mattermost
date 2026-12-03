@@ -2,8 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback, useMemo, useState} from 'react';
-import {defineMessages, FormattedMessage} from 'react-intl';
-import type {NoMessageValues, MessageTag} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import type {LocalizationSettings} from '@mattermost/types/config';
 
@@ -12,6 +11,7 @@ import MultiSelectSetting from 'components/admin_console/multiselect_settings';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
 
 import * as I18n from 'i18n/i18n';
+import {defineMessages} from 'utils/define_message';
 
 import type {SystemConsoleCustomSettingsComponentProps} from '../schema_admin_settings';
 import type {SearchableStrings} from '../types';
@@ -19,7 +19,7 @@ import './localization.scss';
 
 const locales = I18n.getAllLanguages();
 
-const messages = defineMessages<{readonly langTitle: NoMessageValues; readonly langDescription: NoMessageValues; readonly serverLocaleTitle: NoMessageValues; readonly serverLocaleDescription: NoMessageValues; readonly clientLocaleTitle: NoMessageValues; readonly clientLocaleDescription: NoMessageValues; readonly availableLocalesTitle: NoMessageValues; readonly availableLocalesDescription: {readonly strong: MessageTag}; readonly availableLocalesNoResults: NoMessageValues}>({
+const messages = defineMessages({
     langTitle: {
         id: 'admin.site.localization.languages.title',
         defaultMessage: 'Languages',

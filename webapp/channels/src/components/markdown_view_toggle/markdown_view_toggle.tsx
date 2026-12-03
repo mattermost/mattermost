@@ -3,7 +3,7 @@
 
 import classNames from 'classnames';
 import React from 'react';
-import {defineMessages, useIntl} from 'react-intl';
+import {useIntl} from 'react-intl';
 
 import CodeTagsIcon from '@mattermost/compass-icons/components/code-tags';
 import EyeOutlineIcon from '@mattermost/compass-icons/components/eye-outline';
@@ -13,6 +13,7 @@ import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
 import {MarkdownViews} from 'utils/constants';
 import type {MarkdownView} from 'utils/constants';
+import {defineMessages} from 'utils/define_message';
 
 import './markdown_view_toggle.scss';
 

@@ -1,9 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {defineMessage} from 'react-intl';
-
 import type {PreviewModalContentData} from '@mattermost/types/cloud';
+
+import {defineMessage} from 'utils/define_message';
 
 export type {PreviewModalContentData};
 

@@ -3,7 +3,7 @@
 
 import classNames from 'classnames';
 import React from 'react';
-import {FormattedList, FormattedMessage, defineMessages, useIntl} from 'react-intl';
+import {FormattedList, FormattedMessage, useIntl} from 'react-intl';
 import type {MessageValue, TypedMessageDescriptor} from 'react-intl';
 import {useSelector} from 'react-redux';
 
@@ -21,6 +21,7 @@ import {asGraphValueIds} from 'components/property_fields/graph';
 import {AssignmentGraphPicker} from 'components/property_fields/hierarchical_value_menu';
 import {propertyFieldMessages} from 'components/property_fields/messages';
 
+import {defineMessages} from 'utils/define_message';
 import {getUserPropertyFieldLabel} from 'utils/properties';
 
 import type {GlobalState} from 'types/store';
@@ -40,7 +41,7 @@ const PluginDisplayName: React.FC<PluginDisplayNameProps> = ({pluginId}) => {
     return <>{displayName}</>;
 };
 
-const syncSourceChipMessages: {readonly ldap: TypedMessageDescriptor<{readonly propertyName: MessageValue}>; readonly saml: TypedMessageDescriptor<{readonly propertyName: MessageValue}>; readonly openid: TypedMessageDescriptor<{readonly propertyName: MessageValue}>} = defineMessages<{readonly ldap: {readonly propertyName: MessageValue}; readonly saml: {readonly propertyName: MessageValue}; readonly openid: {readonly propertyName: MessageValue}}>({
+const syncSourceChipMessages: {readonly ldap: TypedMessageDescriptor<{readonly propertyName: MessageValue}>; readonly saml: TypedMessageDescriptor<{readonly propertyName: MessageValue}>; readonly openid: TypedMessageDescriptor<{readonly propertyName: MessageValue}>} = defineMessages({
     ldap: {id: 'admin.userManagement.userDetail.ldap', defaultMessage: 'AD/LDAP: {propertyName}'},
     saml: {id: 'admin.userManagement.userDetail.saml', defaultMessage: 'SAML: {propertyName}'},
     openid: {id: 'admin.userManagement.userDetail.openid', defaultMessage: 'OpenID Connect: {propertyName}'},

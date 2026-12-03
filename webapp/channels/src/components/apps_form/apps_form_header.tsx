@@ -2,9 +2,11 @@
 // See LICENSE.txt for license information.
 
 import React, {useEffect, useId, useRef, useState} from 'react';
-import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 
 import Markdown from 'components/markdown';
+
+import {defineMessages} from 'utils/define_message';
 
 import './apps_form_header.scss';
 

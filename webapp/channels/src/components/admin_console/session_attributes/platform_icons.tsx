@@ -3,12 +3,13 @@
 
 import type {ComponentType} from 'react';
 import React from 'react';
-import {defineMessages, useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
+import {useIntl} from 'react-intl';
 
 import {MonitorIcon, CellphoneIcon, GlobeIcon} from '@mattermost/compass-icons/components';
 import type IconProps from '@mattermost/compass-icons/components/props';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
+
+import {defineMessages} from 'utils/define_message';
 
 import {SESSION_PLATFORMS, type SessionPlatform} from './utils';
 
@@ -100,7 +101,7 @@ export default function PlatformIcons({
 
 // Icons only differ by styling, so the active/inactive state must be spelled out
 // in the accessible name for screen-reader users.
-const platformStateLabels = defineMessages<{readonly active: {readonly platform: MessageValue}; readonly inactive: {readonly platform: MessageValue}}>({
+const platformStateLabels = defineMessages({
     active: {id: 'admin.session_attributes.platform.active', defaultMessage: '{platform} (active)'},
     inactive: {id: 'admin.session_attributes.platform.inactive', defaultMessage: '{platform} (inactive)'},
 });

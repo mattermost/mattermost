@@ -3,7 +3,6 @@
 
 import React, {useCallback, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 
 import {GenericModal} from '@mattermost/components';
 import type {UserProfile} from '@mattermost/types/users';
@@ -109,11 +108,11 @@ export default function ResetPasswordModal({
     const isAuthUser = Boolean(user.auth_service);
 
     const title = isAuthUser ?
-        formatMessage<{readonly name: MessageValue}>({
+        formatMessage({
             id: 'admin.reset_password.titleSwitchFor',
             defaultMessage: 'Switch account to Email/Password for {name}',
         }, {name: displayName}) :
-        formatMessage<{readonly name: MessageValue}>({
+        formatMessage({
             id: 'admin.reset_password.titleResetFor',
             defaultMessage: 'Reset password for {name}',
         }, {name: displayName});

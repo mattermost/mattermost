@@ -3,7 +3,7 @@
 
 import type {ReactNode} from 'react';
 import React, {forwardRef} from 'react';
-import {useIntl, FormattedMessage, defineMessages} from 'react-intl';
+import {useIntl, FormattedMessage} from 'react-intl';
 import {useHistory} from 'react-router-dom';
 import styled from 'styled-components';
 
@@ -19,6 +19,8 @@ import * as Menu from 'components/menu';
 import type {MenuButtonComponentProps} from 'components/menu';
 import AdminHeader from 'components/widgets/admin_console/admin_header';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
+
+import {defineMessages} from 'utils/define_message';
 
 import {useRemoteClusterAcceptInvite} from './modals/modal_utils';
 import SecureConnectionRow from './secure_connection_row';

@@ -2,11 +2,13 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {FormattedMessage, defineMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import GroupProfile from 'components/admin_console/group_settings/group_details/group_profile';
 import AdminSettingsSwitch from 'components/admin_console/team_channel_settings/admin_settings_switch';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
+
+import {defineMessage} from 'utils/define_message';
 
 type GroupSettingsToggleProps = {
     isDefault: boolean;

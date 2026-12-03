@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useState, useEffect, type JSX} from 'react';
-import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import {PlusIcon} from '@mattermost/compass-icons/components';
@@ -20,6 +20,7 @@ import Markdown from 'components/markdown';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
 
 import {JobTypes} from 'utils/constants';
+import {defineMessages} from 'utils/define_message';
 
 import JobDetailsModal from '../modals/job_details/job_details_modal';
 

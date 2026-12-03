@@ -3,7 +3,6 @@
 
 import React from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 
 import PluggableErrorBoundary from 'plugins/pluggable/error_boundary';
 
@@ -32,7 +31,7 @@ const PluginTab = ({
 }: Props) => {
     const intl = useIntl();
 
-    const headerText = intl.formatMessage<{readonly pluginName: MessageValue}>(
+    const headerText = intl.formatMessage(
         {id: 'user.settings.plugins.title', defaultMessage: '{pluginName} Settings'},
         {pluginName: settings.uiName},
     );

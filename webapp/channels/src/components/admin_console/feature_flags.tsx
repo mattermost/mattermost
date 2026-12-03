@@ -2,11 +2,13 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {FormattedMessage, defineMessages} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import type {AdminConfig} from '@mattermost/types/config';
 
 import AdminHeader from 'components/widgets/admin_console/admin_header';
+
+import {defineMessages} from 'utils/define_message';
 
 type Props = {
     config: AdminConfig;

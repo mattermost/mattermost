@@ -7,7 +7,7 @@
 
 import React, {useEffect, useState, type JSX} from 'react';
 import './custom_profile_attributes.scss';
-import {FormattedList, FormattedMessage, defineMessage} from 'react-intl';
+import {FormattedList, FormattedMessage} from 'react-intl';
 import {useSelector} from 'react-redux';
 import {Link} from 'react-router-dom';
 
@@ -25,6 +25,7 @@ import {GLOBAL_ATTRIBUTES_GROUP_NAME, GLOBAL_ATTRIBUTES_OBJECT_TYPE} from 'compo
 import SettingsGroup from 'components/admin_console/settings_group';
 import TextSetting from 'components/admin_console/text_setting';
 
+import {defineMessage} from 'utils/define_message';
 import {getUserPropertyFieldLabel} from 'utils/properties';
 
 import type {GlobalState} from 'types/store';

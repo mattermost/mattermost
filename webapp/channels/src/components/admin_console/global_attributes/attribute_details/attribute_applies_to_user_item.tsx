@@ -3,13 +3,15 @@
 
 import classNames from 'classnames';
 import React, {useState, type JSX} from 'react';
-import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
-import type {MessageDescriptor, MessageValue, NoMessageValues} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
+import type {MessageDescriptor} from 'react-intl';
 
 import {ChevronDownIcon, SyncIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import type {FieldVisibility} from '@mattermost/types/properties';
+
+import {defineMessages} from 'utils/define_message';
 
 import {resourceTypeLabels, type AttributeAppliesToItemProps} from './attribute_applies_to_constants';
 import AttributeSelect from './attribute_select';
@@ -233,7 +235,7 @@ function AttributeAppliesToUserItem({
 
 export default AttributeAppliesToUserItem;
 
-const messages = defineMessages<{readonly expandLabel: {readonly label: MessageValue}; readonly collapseLabel: {readonly label: MessageValue}; readonly removeLabel: NoMessageValues; readonly managedByLabel: NoMessageValues; readonly managedByAriaLabel: {readonly value: MessageValue}; readonly managedByHelp: NoMessageValues; readonly profileDisplayLabel: NoMessageValues; readonly whoCanSetLabel: NoMessageValues; readonly whoCanSetMemberLabel: NoMessageValues; readonly whoCanSetAdminLabel: NoMessageValues; readonly whoCanSetHelp: NoMessageValues}>({
+const messages = defineMessages({
     expandLabel: {id: 'admin.global_attributes.attribute_details.applies_to.item.expand', defaultMessage: 'Expand {label}'},
     collapseLabel: {id: 'admin.global_attributes.attribute_details.applies_to.item.collapse', defaultMessage: 'Collapse {label}'},
     removeLabel: {id: 'admin.global_attributes.attribute_details.applies_to.item.remove', defaultMessage: 'Remove resource'},
