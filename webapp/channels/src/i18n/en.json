@@ -12987,6 +12987,10 @@
     "defaultMessage": "Disable plugin",
     "description": "Menu item in System Console > Plugin Management that disables an enabled plugin."
   },
+  "admin.plugin.disabled_by_feature_flag": {
+    "defaultMessage": "Plugin disabled by feature flag",
+    "description": "Shown in System Console > Plugin Management in place of the Enable button for a plugin that is turned off by a server feature flag, so an admin cannot enable it here."
+  },
   "admin.plugin.disabled.toggle": {
     "defaultMessage": "Disabled",
     "description": "State label on a plugin's toggle in System Console > Plugin Management when the plugin is not running."
@@ -18196,8 +18200,8 @@
     "description": "Warning above the message box when the DM recipient's status is Do Not Disturb; {displayName} is that user's name and <b> wraps 'Do Not Disturb'."
   },
   "advanced_create_post.outOfOfficeWarning": {
-    "defaultMessage": "{displayName} is Out of Office.",
-    "description": "Warning shown above the message box in a direct message when the other person's status is out of office (automatic replies on). {displayName} is that person's display name. 'Out of Office' is the status name; match the translation of the 'Out of office' status in the account menu."
+    "defaultMessage": "{displayName} is out of office.",
+    "description": "Warning shown above the message box in a direct message when the other person's status is out of office (automatic replies on). {displayName} is that person's display name. 'out of office' is the status; match the translation of the 'Out of office' status in the account menu."
   },
   "advanced_text_editor.help_link": {
     "defaultMessage": "Help",
@@ -25150,6 +25154,14 @@
   "globalHeader.productSwitcherMenu.editionMenuitem.entry": {
     "defaultMessage": "Entry offers Enterprise Advanced capabilities <b>with limits</b> designed to support evaluation. Learn more.",
     "description": "Clickable item at the bottom of the product menu on servers with an Entry license, next to an 'ENTRY EDITION' badge. The whole item opens a page about Entry's limits; 'Learn more.' is not a separate link. 'Entry' and 'Enterprise Advanced' are edition names. <b> marks bold text."
+  },
+  "globalHeader.productSwitcherMenu.editionMenuitem.entryEditionBadge": {
+    "defaultMessage": "Entry Edition",
+    "description": "Badge in the product switcher menu footer naming the server's edition when it runs a Mattermost Entry license. 'Entry' is the license plan's name; it is shown in capital letters by styling."
+  },
+  "globalHeader.productSwitcherMenu.editionMenuitem.teamEditionBadge": {
+    "defaultMessage": "Team Edition",
+    "description": "Badge in the product switcher menu footer naming the server's edition when it is unlicensed. 'Team Edition' is the edition's name; it is shown in capital letters by styling."
   },
   "globalHeader.productSwitcherMenu.editionMenuitem.unsupported": {
     "defaultMessage": "This is the free <b>unsupported</b> edition of Mattermost. See pricing.",
