@@ -73,8 +73,8 @@ type Props = {
     channelResource: ChannelResourceConfig;
     onChannelResourceChange: (next: ChannelResourceConfig) => void;
 
-    // Posts only: the bounds and mutability its row edits, held by the page for
-    // the same reason.
+    // Posts only: the bounds and mutability its row edits, held by the page
+    // because the linked post field is saved with them.
     postRules: ValueRules;
     onPostRulesChange: (next: ValueRules) => void;
 

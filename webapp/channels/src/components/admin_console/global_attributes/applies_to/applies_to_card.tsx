@@ -53,8 +53,7 @@ type Props = {
     // the missing-values count.
     channelFieldUpdateAt?: number;
 
-    // What "Add resource" starts the Channels row with. Defaults to the
-    // configuration of a field with nothing set.
+    // What "Add resource" starts the Channels row with.
     newChannelResource?: ChannelResourceConfig;
 
     // See ChannelsResourceSettings.

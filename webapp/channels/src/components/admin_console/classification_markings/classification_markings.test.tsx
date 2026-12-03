@@ -1510,9 +1510,9 @@ describe('Channel classification linked field branches', () => {
         ['caps', true, [{operator: 'at_or_below', reference: 'parent'}]],
         ['does not cap', false, undefined],
     ])('%s the channel-linked field at the server level when value rules are on: %s', async (_label, rulesOn, expectedBounds) => {
-        // A channel can then never be marked above the server it lives on, which is
-        // the point of having a server level; without value rules the server would
-        // refuse the bounds, so they are left off.
+        // The cap keeps a channel from being marked above its server, which is the
+        // point of a server level. Without value rules the server refuses bounds,
+        // so none are sent.
         mockFieldsByObjectType({});
 
         const createdTemplate = makePropertyField({

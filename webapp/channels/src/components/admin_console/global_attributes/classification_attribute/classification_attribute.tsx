@@ -204,8 +204,9 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
         };
     }, [allowedResourceTypes, template]);
 
-    // Also kept out of the page load: a failed lookup only leaves the Limit
-    // unoffered, and the server still refuses a limit with nothing to compare.
+    // Kept out of the page load, whose catch replaces the page with an error
+    // screen: a failed lookup only leaves the Limit unoffered, and the server
+    // still refuses a limit with nothing to compare.
     useEffect(() => {
         if (!template || !rulesEnabled) {
             return undefined;

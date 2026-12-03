@@ -109,8 +109,9 @@ export function parseChannelFieldConfig(field: PropertyField): ChannelResourceCo
  * attribute locked however the policy reads.
  *
  * With rulesEnabled, change_policy and editable are left out: the merge keeps the
- * stored pair, which matches the stored settings, so the server reads the patch as
- * new-format and rewrites the pair from the bounds and mutability it carries.
+ * stored pair, which matches the stored settings, so the server does not take the
+ * patch as setting change_policy and derives the pair from the bounds and
+ * mutability it carries.
  */
 export function buildChannelFieldPatch(config: ChannelResourceConfig, rulesEnabled: boolean): Partial<PropertyField> & Record<string, unknown> {
     if (rulesEnabled) {

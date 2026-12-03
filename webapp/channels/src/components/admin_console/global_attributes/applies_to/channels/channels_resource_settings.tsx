@@ -88,7 +88,8 @@ const ChannelsResourceSettings = ({value, onChange, ordered, disabled, channelFi
     // does nothing until the flag is enabled.
     const requiredEnforcementEnabled = useSelector(isChannelAttributesRequiredEnabled);
 
-    // With either flag off, the change_policy menu stays exactly as it was.
+    // With either flag off, bounds and mutability can't be set, so the
+    // change_policy menu edits how the value may change.
     const rulesEnabled = useSelector(isPropertyValueRulesEnabled);
 
     // This component only mounts while its host's Channels row is expanded,

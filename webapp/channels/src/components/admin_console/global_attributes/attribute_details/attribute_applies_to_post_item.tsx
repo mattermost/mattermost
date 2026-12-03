@@ -42,7 +42,7 @@ function AttributeAppliesToPostItem({
     const {formatMessage} = useIntl();
     const [isOpen, setIsOpen] = useState(false);
 
-    // Posts have no settings of their own until bounds and mutability can be set.
+    // Without bounds and mutability to set, Posts has no settings of its own.
     const rulesEnabled = useSelector(isPropertyValueRulesEnabled);
 
     const label = formatMessage(resourceTypeLabels.post);

@@ -517,7 +517,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     // reset the configuration.
     const [channelResource, setChannelResource] = useState<ChannelResourceConfig>({...DEFAULT_CHANNEL_RESOURCE_CONFIG});
 
-    // What the Posts row edits, kept the same way.
+    // What the Posts row edits, likewise kept while Posts is not in appliesTo.
     const [postRules, setPostRules] = useState<ValueRules>(DEFAULT_VALUE_RULES);
 
     // Loaded linked fields, keyed by resource type. Add/Remove only mutate

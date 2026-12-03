@@ -13,7 +13,7 @@ import {
 // 'custom' is any stored set of parent rules the menu can't show.
 export type LimitChoice = 'none' | 'at_or_below_parent' | 'custom';
 
-// "Changing the value" folds mutability and the self rules into one single choice,
+// "Changing the value" combines mutability and the self rules into one choice,
 // so the combinations the server refuses (raise-only with write-once, raise-only
 // with lower-only) can't be picked. 'custom' is anything else that is stored.
 export type ChangeChoice = 'mutable' | 'raise_only' | 'lower_only' | 'write_once' | 'set_on_create' | 'custom';
