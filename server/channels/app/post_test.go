@@ -7884,3 +7884,102 @@ func TestHC_ParseChannelFromInFilter(t *testing.T) {
 		assert.Nil(t, ch)
 	})
 }
+
+func TestHC_GetPostIdBeforeTime(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	channel := th.CreateChannel(t, th.BasicTeam)
+	base := model.GetMillis() - 100000
+	at := func(v int64) PostOptions { return func(p *model.Post) { p.CreateAt = v } }
+
+	p1 := th.CreatePost(t, channel, at(base+1000))
+	p2 := th.CreatePost(t, channel, at(base+2000))
+	reply := th.CreatePost(t, channel, at(base+3000), func(p *model.Post) { p.RootId = p1.Id })
+
+	t.Run("returns the latest post strictly before the time", func(t *testing.T) {
+		id, appErr := th.App.GetPostIdBeforeTime(channel.Id, base+2500, false)
+		require.Nil(t, appErr)
+		assert.Equal(t, p2.Id, id)
+
+		id, appErr = th.App.GetPostIdBeforeTime(channel.Id, base+1500, false)
+		require.Nil(t, appErr)
+		assert.Equal(t, p1.Id, id)
+	})
+
+	t.Run("time is exclusive", func(t *testing.T) {
+		id, appErr := th.App.GetPostIdBeforeTime(channel.Id, base+2000, false)
+		require.Nil(t, appErr)
+		assert.Equal(t, p1.Id, id)
+	})
+
+	t.Run("no earlier post returns empty id", func(t *testing.T) {
+		id, appErr := th.App.GetPostIdBeforeTime(channel.Id, base+1000, false)
+		require.Nil(t, appErr)
+		assert.Empty(t, id)
+	})
+
+	t.Run("collapsed threads skips replies", func(t *testing.T) {
+		id, appErr := th.App.GetPostIdBeforeTime(channel.Id, base+4000, false)
+		require.Nil(t, appErr)
+		assert.Equal(t, reply.Id, id)
+
+		id, appErr = th.App.GetPostIdBeforeTime(channel.Id, base+4000, true)
+		require.Nil(t, appErr)
+		assert.Equal(t, p2.Id, id)
+	})
+
+	t.Run("other channel posts are ignored", func(t *testing.T) {
+		other := th.CreateChannel(t, th.BasicTeam)
+		id, appErr := th.App.GetPostIdBeforeTime(other.Id, base+4000, false)
+		require.Nil(t, appErr)
+		assert.Empty(t, id)
+	})
+}
+
+func TestHC_GetPostIdBeforeTimeErrors(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	setup := func(t *testing.T, chErr error) (*TestHelper, *storemocks.PostStore) {
+		th := SetupWithStoreMock(t)
+		mockStore := th.App.Srv().Store().(*storemocks.Store)
+		mockChannelStore := &storemocks.ChannelStore{}
+		mockPostStore := &storemocks.PostStore{}
+		if chErr == nil {
+			mockChannelStore.On("Get", "chid", true).Return(&model.Channel{Id: "chid", Type: model.ChannelTypeOpen}, nil)
+		} else {
+			mockChannelStore.On("Get", "chid", true).Return(nil, chErr)
+		}
+		mockStore.On("Channel").Return(mockChannelStore)
+		mockStore.On("Post").Return(mockPostStore)
+		return th, mockPostStore
+	}
+
+	t.Run("channel lookup failure is returned and post store is not queried", func(t *testing.T) {
+		th, postStore := setup(t, errors.New("db down"))
+		id, appErr := th.App.GetPostIdBeforeTime("chid", 1000, false)
+		require.NotNil(t, appErr)
+		assert.Equal(t, http.StatusInternalServerError, appErr.StatusCode)
+		assert.Equal(t, "app.channel.get.find.app_error", appErr.Id)
+		assert.Empty(t, id)
+		postStore.AssertNotCalled(t, "GetPostIdBeforeTime", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
+	})
+
+	t.Run("post store failure is wrapped as internal error", func(t *testing.T) {
+		th, postStore := setup(t, nil)
+		postStore.On("GetPostIdBeforeTime", "chid", int64(1000), true, false).Return("", errors.New("boom"))
+		id, appErr := th.App.GetPostIdBeforeTime("chid", 1000, true)
+		require.NotNil(t, appErr)
+		assert.Equal(t, http.StatusInternalServerError, appErr.StatusCode)
+		assert.Equal(t, "app.post.get_post_id_around.app_error", appErr.Id)
+		assert.Empty(t, id)
+	})
+
+	t.Run("channel not found is tolerated and store result is returned", func(t *testing.T) {
+		th, postStore := setup(t, store.NewErrNotFound("Channel", "chid"))
+		postStore.On("GetPostIdBeforeTime", "chid", int64(1000), false, false).Return("postid", nil)
+		id, appErr := th.App.GetPostIdBeforeTime("chid", 1000, false)
+		require.Nil(t, appErr)
+		assert.Equal(t, "postid", id)
+	})
+}
