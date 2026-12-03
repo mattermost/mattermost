@@ -921,6 +921,10 @@ func (a *App) GetUsersByGroupChannelIds(rctx request.CTX, channelIDs []string, a
 	if a.DirectAndGroupHidden(rctx, rctx.Session().UserId) {
 		return map[string][]*model.User{}, nil
 	}
+	channelIDs = a.FilterReadableConversationIDs(rctx, rctx.Session().UserId, channelIDs)
+	if len(channelIDs) == 0 {
+		return map[string][]*model.User{}, nil
+	}
 
 	usersByChannelId, err := a.Srv().Store().User().GetProfileByGroupChannelIdsForUser(rctx.Session().UserId, channelIDs)
 	if err != nil {

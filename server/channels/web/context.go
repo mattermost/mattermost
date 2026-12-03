@@ -314,6 +314,9 @@ func (c *Context) SetPermissionError(permissions ...*model.Permission) {
 		case action == model.AccessControlPolicyActionDMGMWriteAccess && byOtherUser:
 			c.Err = model.NewAppError("Permissions", "api.channel.dm_gm_write_access.recipient_denied.app_error", nil,
 				details, http.StatusForbidden)
+		case action == model.AccessControlPolicyActionDMGMReadAccess && byOtherUser:
+			c.Err = model.NewAppError("Permissions", "api.channel.dm_gm_read_access.recipient_denied.app_error", nil,
+				details, http.StatusForbidden)
 		case action == model.AccessControlPolicyActionDMGMStart:
 			c.Err = model.NewAppError("Permissions", "api.channel.dm_gm_start.abac_denied.app_error", nil,
 				details, http.StatusForbidden)

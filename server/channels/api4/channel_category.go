@@ -20,12 +20,15 @@ func filterCategoryChannelsByReadAccess(c *Context, category *model.SidebarCateg
 	// requester acting for someone else must not learn of a channel their own policy denies.
 	sessionUserID := c.AppContext.Session().UserId
 
-	// The Direct Messages category only ever holds conversations, which share one
-	// decision, so it is answered once instead of loading every channel.
+	// The Direct Messages category only ever holds conversations. They usually share one
+	// decision, answered once instead of loading every channel; a rule about the other
+	// members decides each one instead.
 	if category.Type == model.SidebarCategoryDirectMessages {
 		if c.App.DirectAndGroupHidden(c.AppContext, sessionUserID) {
 			category.Channels = []string{}
+			return
 		}
+		category.Channels = c.App.FilterReadableConversationIDs(c.AppContext, sessionUserID, category.Channels)
 		return
 	}
 

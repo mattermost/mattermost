@@ -2231,6 +2231,7 @@ func TestCreateBurnOnReadPostAction(t *testing.T) {
 func TestActionAllowsContextOtherUser(t *testing.T) {
 	allowed := map[string]bool{
 		AccessControlPolicyActionDMGMStart:       true,
+		AccessControlPolicyActionDMGMReadAccess:  true,
 		AccessControlPolicyActionDMGMWriteAccess: true,
 	}
 	for action := range allowedActionsV0_3 {

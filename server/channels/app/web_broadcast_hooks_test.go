@@ -1453,7 +1453,7 @@ func TestDMGMReadAccessBroadcastHook_Process(t *testing.T) {
 	makeWebConn := func(t *testing.T, allowed bool, withSession bool) (*platform.WebConn, *platform_mocks.SuiteIFace) {
 		t.Helper()
 		mockSuite := &platform_mocks.SuiteIFace{}
-		mockSuite.On("HasDirectAndGroupReadAccessForSession", mock.Anything).Return(allowed).Maybe()
+		mockSuite.On("HasDirectAndGroupReadAccessForSession", mock.Anything, mock.Anything).Return(allowed).Maybe()
 		wc := &platform.WebConn{
 			UserId:   userID,
 			Platform: &platform.PlatformService{},
@@ -1488,7 +1488,7 @@ func TestDMGMReadAccessBroadcastHook_Process(t *testing.T) {
 		wc, mockSuite := makeWebConn(t, true, false)
 		require.NoError(t, hook.Process(msg, wc, map[string]any{}))
 		assert.True(t, msg.IsRejected())
-		mockSuite.AssertNotCalled(t, "HasDirectAndGroupReadAccessForSession", mock.Anything)
+		mockSuite.AssertNotCalled(t, "HasDirectAndGroupReadAccessForSession", mock.Anything, mock.Anything)
 	})
 }
 

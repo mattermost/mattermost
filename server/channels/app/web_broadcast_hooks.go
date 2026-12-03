@@ -768,12 +768,16 @@ func (h *channelReadAccessBroadcastHook) Process(msg *platform.HookedWebSocketEv
 }
 
 // dmGmReadAccessBroadcastHook drops an event about direct or group messages for any session
-// the dm_gm_read_access policy denies. The decision is the same for every conversation, so
-// it is taken once per session and cached; see HasDirectAndGroupReadAccessForSession.
+// the dm_gm_read_access policy denies. The decision is taken once per session and cached,
+// and per conversation only when a rule about its other members decides it; see
+// HasDirectAndGroupReadAccessForSession. channel_id names the conversation, and is empty
+// for an event about several.
 type dmGmReadAccessBroadcastHook struct{}
 
-func useDMGMReadAccessHook(message *model.WebSocketEvent) {
-	message.GetBroadcast().AddHook(broadcastDMGMReadAccess, map[string]any{})
+func useDMGMReadAccessHook(message *model.WebSocketEvent, channelID string) {
+	message.GetBroadcast().AddHook(broadcastDMGMReadAccess, map[string]any{
+		"channel_id": channelID,
+	})
 }
 
 func (h *dmGmReadAccessBroadcastHook) Process(msg *platform.HookedWebSocketEvent, webConn *platform.WebConn, args map[string]any) error {
@@ -785,8 +789,12 @@ func (h *dmGmReadAccessBroadcastHook) Process(msg *platform.HookedWebSocketEvent
 		return nil
 	}
 
+	// A hook from a node that predates the argument carries none; it is checked like an
+	// event about several conversations.
+	channelID, _ := getTypedArg[string](args, "channel_id")
+
 	rctx := request.EmptyContext(webConn.Platform.Log()).WithSession(session)
-	if !webConn.Suite.HasDirectAndGroupReadAccessForSession(rctx) {
+	if !webConn.Suite.HasDirectAndGroupReadAccessForSession(rctx, channelID) {
 		msg.Reject()
 	}
 	return nil

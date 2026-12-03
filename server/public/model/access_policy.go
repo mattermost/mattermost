@@ -150,11 +150,12 @@ var allowedPermissionActionsV0_4 = map[string]bool{
 }
 
 // actionsAllowingContextOtherUser is the set of actions whose rules may
-// reference context.other_user. Only permission policies may use it. Starting
-// and writing to a conversation involve its other members; reading it is about
-// the reader alone.
+// reference context.other_user. Only permission policies may use it, and only
+// for the direct and group message actions: a conversation has other members to
+// pair with, and a channel does not.
 var actionsAllowingContextOtherUser = map[string]bool{
 	AccessControlPolicyActionDMGMStart:       true,
+	AccessControlPolicyActionDMGMReadAccess:  true,
 	AccessControlPolicyActionDMGMWriteAccess: true,
 }
 

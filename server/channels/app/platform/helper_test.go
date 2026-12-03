@@ -76,7 +76,7 @@ func (ms *mockSuite) HasChannelReadAccessByID(rctx request.CTX, userID string, c
 	return true
 }
 
-func (ms *mockSuite) HasDirectAndGroupReadAccessForSession(rctx request.CTX) bool {
+func (ms *mockSuite) HasDirectAndGroupReadAccessForSession(rctx request.CTX, channelID string) bool {
 	return true
 }
 

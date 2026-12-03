@@ -372,7 +372,9 @@ func TestDMGMReadAccessHookOnlyForConversations(t *testing.T) {
 		require.Empty(t, hooks(t, func(m *model.WebSocketEvent) {
 			f.th.App.setupBroadcastHookForDirectAndGroupReadAccessByID(f.dm.Id, m)
 		}))
-		require.Empty(t, hooks(t, f.th.App.setupBroadcastHookForConversationReadAccess))
+		require.Empty(t, hooks(t, func(m *model.WebSocketEvent) {
+			f.th.App.setupBroadcastHookForConversationReadAccess(m, "")
+		}))
 	})
 
 	t.Run("not for a channel", func(t *testing.T) {
@@ -411,7 +413,7 @@ func TestDMGMReadDecisionCache(t *testing.T) {
 	// read asks with a context that has the session and no per-request memo, as the
 	// WebSocket hook's has.
 	read := func(f *dmGmFixture, s *model.Session) bool {
-		return f.th.App.HasDirectAndGroupReadAccessForSession(f.th.Context.WithSession(s))
+		return f.th.App.HasDirectAndGroupReadAccessForSession(f.th.Context.WithSession(s), "")
 	}
 
 	t.Run("reuses a decision while its inputs are unchanged", func(t *testing.T) {

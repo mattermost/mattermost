@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -3732,7 +3733,7 @@ func (a *App) SearchGroupChannels(rctx request.CTX, userID, term string) (model.
 	if err != nil {
 		return nil, model.NewAppError("SearchGroupChannels", "app.channel.search_group_channels.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
-	return channelList, nil
+	return FilterReadableConversations(rctx, a, userID, channelList, func(c *model.Channel) string { return c.Id }), nil
 }
 
 func (a *App) SearchChannelsUserNotIn(rctx request.CTX, teamID string, userID string, term string) (model.ChannelList, *model.AppError) {
@@ -3829,6 +3830,22 @@ func (a *App) MarkAllDirectAndGroupMessagesViewed(rctx request.CTX, userID strin
 		return nil, model.NewAppError("MarkAllDirectAndGroupMessagesViewed", "app.channel.get_channels_by_team_with_unreads_and_with_mentions.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
+	// When a rule about the other members decides each conversation, only the ones the
+	// user may read are marked; the rest keep their unread state, as they would if the
+	// user opened them one by one.
+	rctx = WithChannelAccessMemo(rctx)
+	if a.DirectAndGroupReadPerConversation(rctx, userID) {
+		readable := a.FilterReadableConversationIDs(rctx, userID, slices.Collect(maps.Keys(times)))
+		readableTimes := make(map[string]int64, len(readable))
+		for _, channelID := range readable {
+			readableTimes[channelID] = times[channelID]
+		}
+		times = readableTimes
+		isReadable := func(channelID string) bool { _, ok := times[channelID]; return ok }
+		messagesToView = slices.DeleteFunc(messagesToView, func(id string) bool { return !isReadable(id) })
+		messagesToClearPushNotifications = slices.DeleteFunc(messagesToClearPushNotifications, func(id string) bool { return !isReadable(id) })
+	}
+
 	// times already contains every DM/GM the user belongs to, including fully-read
 	// ones. We pass the full set to the thread store because a CRT-enabled user can
 	// have unread thread replies in a channel whose channel-level counters are
@@ -3858,7 +3875,7 @@ func (a *App) MarkAllDirectAndGroupMessagesViewed(rctx request.CTX, userID strin
 		if *a.Config().ServiceSettings.EnableChannelViewedMessages {
 			message := model.NewWebSocketEvent(model.WebsocketEventMultipleChannelsViewed, "", "", userID, nil, "")
 			message.Add("channel_times", times)
-			a.setupBroadcastHookForConversationReadAccess(message)
+			a.setupBroadcastHookForConversationReadAccess(message, "")
 			a.Publish(message)
 		}
 	}
@@ -3875,7 +3892,7 @@ func (a *App) MarkAllDirectAndGroupMessagesViewed(rctx request.CTX, userID strin
 		for _, channelID := range allChannelIDs {
 			message := model.NewWebSocketEvent(model.WebsocketEventThreadReadChanged, "", channelID, userID, nil, "")
 			message.Add("timestamp", timestamp)
-			a.setupBroadcastHookForConversationReadAccess(message)
+			a.setupBroadcastHookForConversationReadAccess(message, channelID)
 			a.Publish(message)
 		}
 	}

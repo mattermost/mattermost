@@ -98,17 +98,17 @@ func (_m *SuiteIFace) HasChannelReadAccessByID(rctx request.CTX, userID string, 
 	return r0
 }
 
-// HasDirectAndGroupReadAccessForSession provides a mock function with given fields: rctx
-func (_m *SuiteIFace) HasDirectAndGroupReadAccessForSession(rctx request.CTX) bool {
-	ret := _m.Called(rctx)
+// HasDirectAndGroupReadAccessForSession provides a mock function with given fields: rctx, channelID
+func (_m *SuiteIFace) HasDirectAndGroupReadAccessForSession(rctx request.CTX, channelID string) bool {
+	ret := _m.Called(rctx, channelID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for HasDirectAndGroupReadAccessForSession")
 	}
 
 	var r0 bool
-	if rf, ok := ret.Get(0).(func(request.CTX) bool); ok {
-		r0 = rf(rctx)
+	if rf, ok := ret.Get(0).(func(request.CTX, string) bool); ok {
+		r0 = rf(rctx, channelID)
 	} else {
 		r0 = ret.Get(0).(bool)
 	}

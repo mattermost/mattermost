@@ -34,28 +34,40 @@ func pairedWith(req model.AccessRequest) []string {
 
 func allowAll(model.AccessRequest) model.AccessDecision { return model.AccessDecision{Decision: true} }
 
+// needsOtherUsers answers like the PDP for a rule that reads context.other_user: with no
+// other users it denies because it needs them, and with them it answers paired.
+func needsOtherUsers(paired func(model.AccessRequest) model.AccessDecision) func(model.AccessRequest) model.AccessDecision {
+	return func(req model.AccessRequest) model.AccessDecision {
+		if len(pairedWith(req)) == 0 {
+			return model.NewDenyAccessDecision(model.AccessDecisionReasonOtherUsersRequired)
+		}
+		return paired(req)
+	}
+}
+
 func TestDMGMWriteWithOtherUsers(t *testing.T) {
 	t.Run("a DM pairs with its other member", func(t *testing.T) {
 		f := setupDMGMAccessTest(t)
 		mockACS := f.mockACS(t)
 		allDMGMGoverned(mockACS)
-		requests := answersDMGM(mockACS, allowAll)
+		requests := answersDMGM(mockACS, needsOtherUsers(allowAll))
 
 		require.True(t, f.th.App.HasChannelWriteAccess(f.rctx, f.th.BasicUser.Id, f.dm))
-		require.Len(t, *requests, 1)
-		require.Equal(t, []string{f.th.BasicUser2.Id}, pairedWith((*requests)[0]))
+		require.Len(t, *requests, 2)
+		require.Nil(t, pairedWith((*requests)[0]), "the user is evaluated alone first")
+		require.Equal(t, []string{f.th.BasicUser2.Id}, pairedWith((*requests)[1]))
 	})
 
 	t.Run("a GM pairs with its members", func(t *testing.T) {
 		f := setupDMGMAccessTest(t)
 		mockACS := f.mockACS(t)
 		allDMGMGoverned(mockACS)
-		requests := answersDMGM(mockACS, allowAll)
+		requests := answersDMGM(mockACS, needsOtherUsers(allowAll))
 
 		require.True(t, f.th.App.HasChannelWriteAccess(f.rctx, f.th.BasicUser.Id, f.gm))
-		require.Len(t, *requests, 1)
+		require.Len(t, *requests, 2)
 		// The PDP drops the subject itself.
-		require.ElementsMatch(t, []string{f.th.BasicUser.Id, f.th.BasicUser2.Id, f.th.SystemAdminUser.Id}, pairedWith((*requests)[0]))
+		require.ElementsMatch(t, []string{f.th.BasicUser.Id, f.th.BasicUser2.Id, f.th.SystemAdminUser.Id}, pairedWith((*requests)[1]))
 	})
 
 	t.Run("a self-DM pairs with the user", func(t *testing.T) {
@@ -64,34 +76,57 @@ func TestDMGMWriteWithOtherUsers(t *testing.T) {
 		require.Nil(t, appErr)
 		mockACS := f.mockACS(t)
 		allDMGMGoverned(mockACS)
-		requests := answersDMGM(mockACS, allowAll)
+		requests := answersDMGM(mockACS, needsOtherUsers(allowAll))
 
 		require.True(t, f.th.App.HasChannelWriteAccess(f.rctx, f.th.BasicUser.Id, self))
-		require.Len(t, *requests, 1)
-		require.Equal(t, []string{f.th.BasicUser.Id}, pairedWith((*requests)[0]))
+		require.Len(t, *requests, 2)
+		require.Equal(t, []string{f.th.BasicUser.Id}, pairedWith((*requests)[1]))
 	})
 
 	t.Run("each conversation is evaluated once per request", func(t *testing.T) {
 		f := setupDMGMAccessTest(t)
 		mockACS := f.mockACS(t)
 		allDMGMGoverned(mockACS)
-		requests := answersDMGM(mockACS, allowAll)
+		requests := answersDMGM(mockACS, needsOtherUsers(allowAll))
 
 		require.True(t, f.th.App.HasChannelWriteAccess(f.rctx, f.th.BasicUser.Id, f.dm))
 		require.True(t, f.th.App.HasChannelWriteAccess(f.rctx, f.th.BasicUser.Id, f.dm))
 		require.True(t, f.th.App.HasChannelWriteAccess(f.rctx, f.th.BasicUser.Id, f.gm))
-		require.Len(t, *requests, 2)
+		// The user alone once, then each conversation once.
+		require.Len(t, *requests, 3)
 	})
 
-	t.Run("reading never carries other users", func(t *testing.T) {
+	t.Run("a decision about the user alone settles every conversation without reading members", func(t *testing.T) {
+		for name, answer := range map[string]model.AccessDecision{
+			"allowed": {Decision: true},
+			"denied":  {Decision: false},
+		} {
+			t.Run(name, func(t *testing.T) {
+				f := setupDMGMAccessTest(t)
+				mockACS := f.mockACS(t)
+				allDMGMGoverned(mockACS)
+				requests := answersDMGM(mockACS, func(model.AccessRequest) model.AccessDecision { return answer })
+
+				require.Equal(t, answer.Decision, f.th.App.HasChannelWriteAccess(f.rctx, f.th.BasicUser.Id, f.gm))
+				require.Equal(t, answer.Decision, f.th.App.HasChannelWriteAccess(f.rctx, f.th.BasicUser.Id, f.dm))
+				require.Len(t, *requests, 1)
+				require.Nil(t, pairedWith((*requests)[0]))
+				_, read := getChannelAccessMemo(f.rctx).getConversationMembers(f.gm.Id)
+				require.False(t, read)
+			})
+		}
+	})
+
+	t.Run("reading pairs with the members when a rule needs them", func(t *testing.T) {
 		f := setupDMGMAccessTest(t)
 		mockACS := f.mockACS(t)
 		allDMGMGoverned(mockACS)
-		requests := answersDMGM(mockACS, allowAll)
+		requests := answersDMGM(mockACS, needsOtherUsers(allowAll))
 
 		require.True(t, f.th.App.HasChannelReadAccess(f.rctx, f.th.BasicUser.Id, f.gm))
-		require.Len(t, *requests, 1)
-		require.Nil(t, (*requests)[0].RequestContext)
+		require.Len(t, *requests, 2)
+		require.Equal(t, model.AccessControlPolicyActionDMGMReadAccess, (*requests)[1].Action)
+		require.ElementsMatch(t, []string{f.th.BasicUser.Id, f.th.BasicUser2.Id, f.th.SystemAdminUser.Id}, pairedWith((*requests)[1]))
 	})
 
 	t.Run("members are not read while writing is ungoverned", func(t *testing.T) {
@@ -117,7 +152,12 @@ func TestDMGMWriteWithOtherUsers(t *testing.T) {
 			f := setupDMGMAccessTest(t)
 			mockACS := f.mockACS(t)
 			allDMGMGoverned(mockACS)
-			answersDMGM(mockACS, func(model.AccessRequest) model.AccessDecision { return tc.decision })
+			answersDMGM(mockACS, func(req model.AccessRequest) model.AccessDecision {
+				if tc.byOtherUser && len(pairedWith(req)) == 0 {
+					return model.NewDenyAccessDecision(model.AccessDecisionReasonOtherUsersRequired)
+				}
+				return tc.decision
+			})
 
 			require.False(t, f.th.App.EnforceChannelWriteAccess(f.rctx, f.th.BasicUser.Id, f.gm))
 			channelID, action := ChannelAccessEnforcementDenial(f.rctx)
@@ -250,16 +290,20 @@ func TestDMGMDecisionSearchWithOtherUsers(t *testing.T) {
 		require.ElementsMatch(t, []string{f.th.BasicUser.Id, f.th.BasicUser2.Id, f.th.SystemAdminUser.Id}, pairedWith((*requests)[len(*requests)-1]))
 	})
 
-	t.Run("Read ignores the context", func(t *testing.T) {
+	t.Run("a conversation's members decide Read", func(t *testing.T) {
 		f := setupDMGMAccessTest(t)
 		mockACS := f.mockACS(t)
 		allDMGMGoverned(mockACS)
-		requests := answersDMGM(mockACS, allowAll)
+		answersDMGM(mockACS, pdp(f))
 
-		decisions := search(t, f, &model.ActionSearchContext{ChannelID: f.gm.Id}, model.AccessControlPolicyActionDMGMReadAccess)
+		decisions := search(t, f, nil, model.AccessControlPolicyActionDMGMReadAccess)
+		require.Equal(t, model.RenderPermissionDecision{Allowed: true, Evaluated: true, DependsOnOtherUsers: true}, decisions[model.AccessControlPolicyActionDMGMReadAccess])
+
+		decisions = search(t, f, &model.ActionSearchContext{ChannelID: f.dm.Id}, model.AccessControlPolicyActionDMGMReadAccess)
 		require.True(t, decisions[model.AccessControlPolicyActionDMGMReadAccess].Allowed)
-		require.Len(t, *requests, 1)
-		require.Nil(t, (*requests)[0].RequestContext)
+
+		decisions = search(t, f, &model.ActionSearchContext{ChannelID: f.gm.Id}, model.AccessControlPolicyActionDMGMReadAccess)
+		require.False(t, decisions[model.AccessControlPolicyActionDMGMReadAccess].Allowed)
 	})
 }
 

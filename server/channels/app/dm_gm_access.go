@@ -75,13 +75,72 @@ func dmGmUsersKey(userID, action string, otherUserIDs []string) channelAccessKey
 	return channelAccessKey{userID: userID, action: action, otherUserIDs: strings.Join(slices.Compact(ids), ",")}
 }
 
+// dmGmScope is how a user's own decision for a direct and group message action applies
+// to their conversations.
+type dmGmScope int
+
+const (
+	// dmGmAllowedEverywhere: no rule denies the user, whoever the conversation is with.
+	dmGmAllowedEverywhere dmGmScope = iota
+	// dmGmDeniedEverywhere: a rule about the user alone denies them, or the evaluation failed.
+	dmGmDeniedEverywhere
+	// dmGmPerConversation: the user passes every rule about themselves, and a rule about
+	// context.other_user decides each conversation by its other members.
+	dmGmPerConversation
+)
+
+// dmGmScopeOf classifies a decision evaluated with no other users. An error denies.
+func dmGmScopeOf(decision model.AccessDecision) dmGmScope {
+	switch {
+	case decision.Decision:
+		return dmGmAllowedEverywhere
+	case dependsOnOtherUsers(decision):
+		return dmGmPerConversation
+	default:
+		return dmGmDeniedEverywhere
+	}
+}
+
+// dmGmUserScope evaluates action for userID with no other user, memoised per request. Its
+// answer settles every conversation unless it is dmGmPerConversation, so the members of a
+// conversation are read only when a rule actually reads context.other_user.
+func (a *App) dmGmUserScope(rctx request.CTX, userID, action string) dmGmScope {
+	if userID == "" || !a.ChannelAccessEnforcementActive() {
+		return dmGmAllowedEverywhere
+	}
+
+	key := channelAccessKey{userID: userID, action: action}
+	memo := getChannelAccessMemo(rctx)
+	if memo != nil {
+		if scope, ok := memo.getUserScope(key); ok {
+			return scope
+		}
+	}
+
+	decision, _ := a.evaluateDMGMDecision(rctx, userID, action, nil)
+	scope := dmGmScopeOf(decision)
+	if memo != nil {
+		memo.setUserScope(key, scope)
+	}
+	return scope
+}
+
 // hasConversationAccess evaluates a direct and group message action in channel. An
-// action whose rules may read context.other_user is evaluated with the conversation's
-// other members, and memoised per conversation.
+// action whose rules may read context.other_user is first evaluated for the user alone;
+// only when a rule needs the other members is it evaluated with the conversation's, and
+// memoised per conversation.
 func (a *App) hasConversationAccess(rctx request.CTX, userID string, channel *model.Channel, action string) bool {
 	if !model.ActionAllowsContextOtherUser(action) {
 		return a.HasDMGMAccess(rctx, userID, action)
 	}
+
+	switch a.dmGmUserScope(rctx, userID, action) {
+	case dmGmAllowedEverywhere:
+		return true
+	case dmGmDeniedEverywhere:
+		return false
+	}
+
 	return a.hasDMGMAccess(rctx, channelAccessKey{userID: userID, channelID: channel.Id, action: action}, func(rctx request.CTX) ([]string, *model.AppError) {
 		return a.conversationOtherUserIDs(rctx, userID, channel)
 	})
@@ -128,9 +187,22 @@ func (a *App) conversationOtherUserIDs(rctx request.CTX, userID string, channel 
 			return members, nil
 		}
 	}
-	members, err := a.Srv().Store().Channel().GetAllChannelMemberIdsByChannelId(channel.Id)
-	if err != nil {
-		return nil, model.NewAppError("conversationOtherUserIDs", "app.channel.get_members.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+
+	// A group message's members never change: adding someone makes a new conversation.
+	// So they are cached across requests, which keeps the WebSocket hook off the store.
+	var members []string
+	cached := channel.Type == model.ChannelTypeGroup && a.ch.dmGmConversationMembers.Get(channel.Id, &members) == nil
+	if !cached {
+		var err error
+		members, err = a.Srv().Store().Channel().GetAllChannelMemberIdsByChannelId(channel.Id)
+		if err != nil {
+			return nil, model.NewAppError("conversationOtherUserIDs", "app.channel.get_members.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		}
+		if channel.Type == model.ChannelTypeGroup {
+			if err := a.ch.dmGmConversationMembers.SetWithDefaultExpiry(channel.Id, members); err != nil {
+				rctx.Logger().Debug("Failed to cache the members of a group message", mlog.String("channel_id", channel.Id), mlog.Err(err))
+			}
+		}
 	}
 	if memo != nil {
 		memo.setConversationMembers(channel.Id, members)
@@ -187,11 +259,57 @@ func (a *App) GetDirectOrGroupChannelByName(rctx request.CTX, name string) (*mod
 	return channel, nil
 }
 
-// DirectAndGroupHidden reports whether the user's direct and group messages are
-// hidden from them, which is what list predicates exclude.
+// DirectAndGroupHidden reports whether all of the user's direct and group messages are
+// hidden from them, which is what list predicates exclude. It is false when a rule about
+// the other members decides each conversation: see DirectAndGroupReadPerConversation.
 func (a *App) DirectAndGroupHidden(rctx request.CTX, userID string) bool {
-	return userID != "" && a.ChannelAccessEnforcementActive() &&
-		!a.HasDMGMAccess(rctx, userID, model.AccessControlPolicyActionDMGMReadAccess)
+	return a.dmGmUserScope(rctx, userID, model.AccessControlPolicyActionDMGMReadAccess) == dmGmDeniedEverywhere
+}
+
+// FilterReadableConversations drops the items whose channel is a direct or group message
+// userID may not read. It does nothing unless DirectAndGroupReadPerConversation: when
+// DirectAndGroupHidden, callers leave every conversation out of the query instead, and
+// otherwise every conversation is readable. A channel that can't be loaded is dropped. It
+// is for lists returned whole; a paged list fills its page with putils.FetchUntil.
+func FilterReadableConversations[T any](rctx request.CTX, a *App, userID string, items []T, channelIDOf func(T) string) []T {
+	if len(items) == 0 {
+		return items
+	}
+	rctx = WithChannelAccessMemo(rctx)
+	if !a.DirectAndGroupReadPerConversation(rctx, userID) {
+		return items
+	}
+
+	kept := make([]T, 0, len(items))
+	for _, item := range items {
+		channelID := channelIDOf(item)
+		channel, err := a.Srv().getChannel(rctx, channelID)
+		if err != nil {
+			rctx.Logger().Debug("Failed to load a channel to check direct and group message read access; leaving it out",
+				mlog.String("channel_id", channelID),
+				mlog.Err(err),
+			)
+			continue
+		}
+		if !channel.IsGroupOrDirect() ||
+			a.hasConversationAccess(rctx, userID, channel, model.AccessControlPolicyActionDMGMReadAccess) {
+			kept = append(kept, item)
+		}
+	}
+	return kept
+}
+
+// FilterReadableConversationIDs is FilterReadableConversations for a list of channel ids.
+func (a *App) FilterReadableConversationIDs(rctx request.CTX, userID string, channelIDs []string) []string {
+	return FilterReadableConversations(rctx, a, userID, channelIDs, func(id string) string { return id })
+}
+
+// DirectAndGroupReadPerConversation reports whether a rule about the other members decides,
+// conversation by conversation, which of the user's direct and group messages they may read.
+// A list that DirectAndGroupHidden doesn't empty must then drop each denied conversation,
+// and fill its page past them.
+func (a *App) DirectAndGroupReadPerConversation(rctx request.CTX, userID string) bool {
+	return a.dmGmUserScope(rctx, userID, model.AccessControlPolicyActionDMGMReadAccess) == dmGmPerConversation
 }
 
 // conversationPreviewWithheld reports whether a permalink preview of a post in channel
@@ -206,19 +324,29 @@ func (a *App) conversationPreviewWithheld(rctx request.CTX, channel *model.Chann
 // invalidations core can't see, such as a change made inside the policy engine.
 const dmGmReadDecisionTTL = time.Minute
 
+// dmGmConversationMembersTTL bounds how long a group message's members stay cached. They
+// never change, so this only ages out entries for conversations nobody uses any more.
+const dmGmConversationMembersTTL = time.Hour
+
 // dmGmReadDecision is a session's cached dm_gm_read_access decision and a digest of
-// the inputs it was evaluated from.
+// the inputs it was evaluated from. Under a session key, PerConversation means the
+// session passes every rule about itself and each conversation is decided on its own,
+// under a session and conversation key.
 type dmGmReadDecision struct {
-	Inputs  string
-	Allowed bool
+	Inputs          string
+	Allowed         bool
+	PerConversation bool
 }
 
 // HasDirectAndGroupReadAccessForSession reports whether the session in rctx may read
-// direct and group messages. Only the WebSocket hook uses it: it runs for every
-// recipient of every conversation event, so the decision is cached per session and
-// reused while the inputs it was evaluated from are unchanged. REST requests always
-// evaluate live, through HasDMGMAccess.
-func (a *App) HasDirectAndGroupReadAccessForSession(rctx request.CTX) bool {
+// the direct or group message channelID, or conversations at large when channelID is
+// empty. Only the WebSocket hook uses it: it runs for every recipient of every
+// conversation event, so the decision is cached per session and reused while the
+// inputs it was evaluated from are unchanged. When a rule about the other members
+// decides each conversation, that decision is cached per session and conversation.
+// The other members' own attributes are not among the inputs, so a change to them is
+// seen within dmGmReadDecisionTTL. REST requests always evaluate live.
+func (a *App) HasDirectAndGroupReadAccessForSession(rctx request.CTX, channelID string) bool {
 	session := rctx.Session()
 	if session.UserId == "" || !a.ChannelAccessEnforcementActive() {
 		return true
@@ -230,24 +358,84 @@ func (a *App) HasDirectAndGroupReadAccessForSession(rctx request.CTX) bool {
 			mlog.String("user_id", session.UserId),
 			mlog.Err(err),
 		)
-		allowed, _ := a.evaluateDMGMAccess(rctx, session.UserId, model.AccessControlPolicyActionDMGMReadAccess)
-		return allowed
+		inputs = ""
 	}
 
+	scope, appErr := a.sessionDMGMReadScope(rctx, inputs)
+	if appErr != nil {
+		return false
+	}
+	switch scope {
+	case dmGmAllowedEverywhere:
+		return true
+	case dmGmDeniedEverywhere:
+		return false
+	}
+
+	// An event about several conversations at once can't be checked against each of
+	// them, so it is withheld.
+	if channelID == "" {
+		return false
+	}
+
+	key := session.Id + ":" + channelID
 	var cached dmGmReadDecision
-	if a.ch.dmGmReadDecisions.Get(session.Id, &cached) == nil && cached.Inputs == inputs {
+	if inputs != "" && a.ch.dmGmReadDecisions.Get(key, &cached) == nil && cached.Inputs == inputs {
 		return cached.Allowed
 	}
 
-	allowed, appErr := a.evaluateDMGMAccess(rctx, session.UserId, model.AccessControlPolicyActionDMGMReadAccess)
+	channel, err := a.Srv().getChannel(rctx, channelID)
+	if err != nil {
+		rctx.Logger().Debug("Failed to load the conversation for its read decision; denying",
+			mlog.String("channel_id", channelID),
+			mlog.Err(err),
+		)
+		return false
+	}
+	decision, appErr := a.evaluateDMGMDecision(rctx, session.UserId, model.AccessControlPolicyActionDMGMReadAccess, func(rctx request.CTX) ([]string, *model.AppError) {
+		return a.conversationOtherUserIDs(rctx, session.UserId, channel)
+	})
 	if appErr != nil {
 		// Denied, and not cached, so the next event evaluates again.
 		return false
 	}
-	if err := a.ch.dmGmReadDecisions.SetWithDefaultExpiry(session.Id, dmGmReadDecision{Inputs: inputs, Allowed: allowed}); err != nil {
-		rctx.Logger().Debug("Failed to cache the direct and group message decision", mlog.Err(err))
+	if inputs != "" {
+		if err := a.ch.dmGmReadDecisions.SetWithDefaultExpiry(key, dmGmReadDecision{Inputs: inputs, Allowed: decision.Decision}); err != nil {
+			rctx.Logger().Debug("Failed to cache the direct and group message decision", mlog.Err(err))
+		}
 	}
-	return allowed
+	return decision.Decision
+}
+
+// sessionDMGMReadScope is the session's own dm_gm_read_access decision, cached under the
+// session id while inputs are unchanged. Empty inputs skip the cache. An evaluation error
+// is returned and not cached.
+func (a *App) sessionDMGMReadScope(rctx request.CTX, inputs string) (dmGmScope, *model.AppError) {
+	session := rctx.Session()
+	var cached dmGmReadDecision
+	if inputs != "" && a.ch.dmGmReadDecisions.Get(session.Id, &cached) == nil && cached.Inputs == inputs {
+		switch {
+		case cached.Allowed:
+			return dmGmAllowedEverywhere, nil
+		case cached.PerConversation:
+			return dmGmPerConversation, nil
+		default:
+			return dmGmDeniedEverywhere, nil
+		}
+	}
+
+	decision, appErr := a.evaluateDMGMDecision(rctx, session.UserId, model.AccessControlPolicyActionDMGMReadAccess, nil)
+	if appErr != nil {
+		return dmGmDeniedEverywhere, appErr
+	}
+	scope := dmGmScopeOf(decision)
+	if inputs != "" {
+		entry := dmGmReadDecision{Inputs: inputs, Allowed: scope == dmGmAllowedEverywhere, PerConversation: scope == dmGmPerConversation}
+		if err := a.ch.dmGmReadDecisions.SetWithDefaultExpiry(session.Id, entry); err != nil {
+			rctx.Logger().Debug("Failed to cache the direct and group message decision", mlog.Err(err))
+		}
+	}
+	return scope, nil
 }
 
 // dmGmReadDecisionInputs digests what a session's direct and group message decision
@@ -291,7 +479,7 @@ func (a *App) dmGmReadDecisionInputs(rctx request.CTX) (string, error) {
 // conversations. It does nothing for any other channel.
 func (a *App) setupBroadcastHookForDirectAndGroupReadAccess(channel *model.Channel, message *model.WebSocketEvent) {
 	if channel.IsGroupOrDirect() {
-		a.setupBroadcastHookForConversationReadAccess(message)
+		a.setupBroadcastHookForConversationReadAccess(message, channel.Id)
 	}
 }
 
@@ -312,14 +500,15 @@ func (a *App) setupBroadcastHookForDirectAndGroupReadAccessByID(channelID string
 }
 
 // setupBroadcastHookForConversationReadAccess registers dmGmReadAccessBroadcastHook on an
-// event that only concerns direct and group messages. The hook is left off while no policy
-// governs reading them, so the event costs nothing then.
-func (a *App) setupBroadcastHookForConversationReadAccess(message *model.WebSocketEvent) {
+// event that only concerns direct and group messages: the conversation channelID, or
+// several when it is empty. The hook is left off while no policy governs reading them, so
+// the event costs nothing then.
+func (a *App) setupBroadcastHookForConversationReadAccess(message *model.WebSocketEvent, channelID string) {
 	if !a.ChannelAccessEnforcementActive() ||
 		!a.dmGmActionGoverned(request.EmptyContext(a.Log()), model.AccessControlPolicyActionDMGMReadAccess) {
 		return
 	}
-	useDMGMReadAccessHook(message)
+	useDMGMReadAccessHook(message, channelID)
 }
 
 // HasChannelWriteAccess reports whether the user may write in channel, without

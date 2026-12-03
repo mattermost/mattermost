@@ -75,7 +75,27 @@ type channelAccessMemo struct {
 	// conversationMembers holds each conversation's member ids, read once per request.
 	conversationMembers map[string][]string
 
+	// userScopes holds each user's own decision for a direct and group message action,
+	// evaluated with no other user. See dmGmUserScope.
+	userScopes map[channelAccessKey]dmGmScope
+
 	enforcementDenial channelAccessDenial
+}
+
+func (m *channelAccessMemo) getUserScope(key channelAccessKey) (dmGmScope, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	scope, ok := m.userScopes[key]
+	return scope, ok
+}
+
+func (m *channelAccessMemo) setUserScope(key channelAccessKey, scope dmGmScope) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.userScopes == nil {
+		m.userScopes = map[channelAccessKey]dmGmScope{}
+	}
+	m.userScopes[key] = scope
 }
 
 func (m *channelAccessMemo) get(key channelAccessKey) (allowed bool, ok bool) {
@@ -436,7 +456,7 @@ func (a *App) attachChannelReadAccessHook(message *model.WebSocketEvent) {
 
 	// Channel policies never apply to a conversation; dm_gm_read_access does.
 	if channelAccessExempt(channel) {
-		a.setupBroadcastHookForConversationReadAccess(message)
+		a.setupBroadcastHookForConversationReadAccess(message, channel.Id)
 		return
 	}
 

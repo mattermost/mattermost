@@ -904,7 +904,10 @@ func readAllMessages(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !requireDMGMAccess(c, model.AccessControlPolicyActionDMGMReadAccess, model.PermissionReadChannel) {
+	// A rule about the other members decides each conversation; the app marks only the
+	// readable ones, so the gate applies only to a decision about the user alone.
+	if !c.App.DirectAndGroupReadPerConversation(c.AppContext, c.AppContext.Session().UserId) &&
+		!requireDMGMAccess(c, model.AccessControlPolicyActionDMGMReadAccess, model.PermissionReadChannel) {
 		return
 	}
 

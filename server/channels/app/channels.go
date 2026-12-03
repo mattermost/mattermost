@@ -93,6 +93,9 @@ type Channels struct {
 	// dmGmReadDecisions caches each session's dm_gm_read_access decision for the
 	// WebSocket hook, keyed by session id. See HasDirectAndGroupReadAccessForSession.
 	dmGmReadDecisions cache.Cache
+	// dmGmConversationMembers caches each group message's member ids, which never change.
+	// See conversationOtherUserIDs.
+	dmGmConversationMembers cache.Cache
 	// dmGmSessionReferences caches whether the direct and group message rules reference
 	// session attributes. See dmGmPoliciesReferenceSessionAttributes.
 	dmGmSessionReferences atomic.Pointer[dmGmSessionReferences]
@@ -134,6 +137,11 @@ func NewChannels(s *Server) (*Channels, error) {
 			Name:          "dm_gm_read_decisions",
 			Size:          model.SessionCacheSize,
 			DefaultExpiry: dmGmReadDecisionTTL,
+		}),
+		dmGmConversationMembers: cache.NewLRU(&cache.CacheOptions{
+			Name:          "dm_gm_conversation_members",
+			Size:          model.ChannelCacheSize,
+			DefaultExpiry: dmGmConversationMembersTTL,
 		}),
 	}
 	ch.guardCache.Store(&sync.Map{})

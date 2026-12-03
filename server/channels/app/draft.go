@@ -108,6 +108,7 @@ func (a *App) GetDraftsForUser(rctx request.CTX, userID, teamID string) ([]*mode
 	if err != nil {
 		return nil, model.NewAppError("GetDraftsForUser", "app.draft.get_drafts.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
+	drafts = FilterReadableConversations(rctx, a, userID, drafts, func(d *model.Draft) string { return d.ChannelId })
 
 	for _, draft := range drafts {
 		a.prepareDraftWithFileInfos(rctx, userID, draft)

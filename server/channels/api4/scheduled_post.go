@@ -164,7 +164,8 @@ func getTeamScheduledPosts(c *Context, w http.ResponseWriter, r *http.Request) {
 				return
 			}
 
-			response["directChannels"] = directChannelScheduledPosts
+			response["directChannels"] = app.FilterReadableConversations(c.AppContext, c.App, userId, directChannelScheduledPosts,
+				func(p *model.ScheduledPost) string { return p.ChannelId })
 		}
 	}
 
