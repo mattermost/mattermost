@@ -2958,6 +2958,18 @@ func TestImportUserChannelsReadOnly(t *testing.T) {
 				assert.Equal(t, model.ChannelGuestRoleId, member.Roles)
 			})
 
+			t.Run("read-only guest is saved read-only even when the scheme role update fails", func(t *testing.T) {
+				guest := newTeamMember(t, true)
+
+				// Without channel_guest the scheme role update asks for a user scheme on a guest
+				// and is rejected, so only the membership save can have set the flag.
+				member := importMembership(t, guest, th.BasicChannel, "channel_read_only")
+				assert.True(t, member.SchemeReadOnly)
+				assert.True(t, member.SchemeGuest)
+				assert.False(t, member.SchemeUser)
+				assert.Equal(t, model.ChannelReadOnlyRoleId, member.Roles)
+			})
+
 			t.Run("read-only token together with channel admin does not make an admin read-only", func(t *testing.T) {
 				user := newTeamMember(t, false)
 

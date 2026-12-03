@@ -1774,12 +1774,13 @@ func (a *App) importUserChannels(rctx request.CTX, user *model.User, sourceUsern
 		}
 
 		member := &model.ChannelMember{
-			ChannelId:   channel.Id,
-			UserId:      user.Id,
-			NotifyProps: model.GetDefaultChannelNotifyProps(),
-			SchemeGuest: user.IsGuest(),
-			SchemeUser:  !user.IsGuest(),
-			SchemeAdmin: false,
+			ChannelId:      channel.Id,
+			UserId:         user.Id,
+			NotifyProps:    model.GetDefaultChannelNotifyProps(),
+			SchemeGuest:    user.IsGuest(),
+			SchemeUser:     !user.IsGuest(),
+			SchemeAdmin:    false,
+			SchemeReadOnly: isReadOnlyByChannelId[channel.Id] && !isAdminByChannelId[channel.Id],
 		}
 		if !user.IsGuest() {
 			var userShouldBeAdmin bool
@@ -1788,6 +1789,9 @@ func (a *App) importUserChannels(rctx request.CTX, user *model.User, sourceUsern
 				return err
 			}
 			member.SchemeAdmin = userShouldBeAdmin
+			if userShouldBeAdmin {
+				member.SchemeReadOnly = false
+			}
 		}
 
 		if cdata.MentionCount != nil && cdata.MentionCountRoot != nil {
