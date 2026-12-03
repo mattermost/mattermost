@@ -23,16 +23,16 @@ import (
 	"github.com/mattermost/mattermost/server/v8/einterfaces"
 )
 
-const hcMagicSite = "http://localhost:8065"
+const testSiteURL = "http://localhost:8065"
 
-func hcMagicLinkCall(t *testing.T, th *TestHelper, query string, session *model.Session) (*Context, *httptest.ResponseRecorder) {
+func callMagicLinkLogin(t *testing.T, th *TestHelper, query string, session *model.Session) (*Context, *httptest.ResponseRecorder) {
 	t.Helper()
 	var rctx request.CTX = request.EmptyContext(th.TestLogger)
 	if session != nil {
 		rctx = rctx.WithSession(session)
 	}
 	c := &Context{App: th.App, Params: &Params{}, AppContext: rctx}
-	c.SetSiteURLHeader(hcMagicSite)
+	c.SetSiteURLHeader(testSiteURL)
 	rec := httptest.NewRecorder()
 	req, err := http.NewRequest(http.MethodGet, th.App.GetSiteURL()+"/login/one_time_link?"+query, nil)
 	require.NoError(t, err)
@@ -40,28 +40,29 @@ func hcMagicLinkCall(t *testing.T, th *TestHelper, query string, session *model.
 	return c, rec
 }
 
-func hcSaveMagicToken(t *testing.T, th *TestHelper, tokenType, email string) *model.Token {
+func saveMagicLinkToken(t *testing.T, th *TestHelper, tokenType, email string) *model.Token {
 	t.Helper()
 	token := model.NewToken(tokenType, model.MapToJSON(map[string]string{"email": email}))
 	require.NoError(t, th.App.Srv().Store().Token().Save(token))
 	return token
 }
 
-func hcEnableMagicLink(th *TestHelper, enabled bool) {
+func setMagicLinkEnabled(th *TestHelper, enabled bool) {
 	th.App.UpdateConfig(func(cfg *model.Config) {
-		cfg.GuestAccountsSettings.EnableGuestMagicLink = model.NewPointer(enabled)	})
+		cfg.GuestAccountsSettings.EnableGuestMagicLink = model.NewPointer(enabled)
+	})
 }
 
-func TestHC_MagicLinkDisabledRedirectsWithError(t *testing.T) {
+func TestMagicLinkDisabledRedirectsWithError(t *testing.T) {
 	th := Setup(t).InitBasic(t)
-	hcEnableMagicLink(th, false)
-	token := hcSaveMagicToken(t, th, model.TokenTypeGuestMagicLink, th.BasicUser.Email)
+	setMagicLinkEnabled(th, false)
+	token := saveMagicLinkToken(t, th, model.TokenTypeGuestMagicLink, th.BasicUser.Email)
 
-	c, rec := hcMagicLinkCall(t, th, "t="+token.Token, nil)
+	c, rec := callMagicLinkLogin(t, th, "t="+token.Token, nil)
 
 	require.Equal(t, http.StatusFound, rec.Code)
 	loc := rec.Header().Get("Location")
-	assert.Equal(t, hcMagicSite+"/login?extra=login_error&message=Magic link is disabled", loc)
+	assert.Equal(t, testSiteURL+"/login?extra=login_error&message=Magic link is disabled", loc)
 	assert.Empty(t, rec.Result().Cookies())
 	assert.Nil(t, c.Err)
 	// token must not have been consumed
@@ -69,35 +70,44 @@ func TestHC_MagicLinkDisabledRedirectsWithError(t *testing.T) {
 	assert.NoError(t, err)
 }
 
-func TestHC_MagicLinkAlreadyLoggedIn(t *testing.T) {
+func TestMagicLinkAlreadyLoggedIn(t *testing.T) {
 	th := Setup(t).InitBasic(t)
-	hcEnableMagicLink(th, true)
-	token := hcSaveMagicToken(t, th, model.TokenTypeGuestMagicLink, th.BasicUser.Email)
+	setMagicLinkEnabled(th, true)
+	token := saveMagicLinkToken(t, th, model.TokenTypeGuestMagicLink, th.BasicUser.Email)
 
-	_, rec := hcMagicLinkCall(t, th, "t="+token.Token, &model.Session{UserId: th.BasicUser.Id})
+	_, rec := callMagicLinkLogin(t, th, "t="+token.Token, &model.Session{UserId: th.BasicUser.Id})
 
 	require.Equal(t, http.StatusFound, rec.Code)
-	assert.Equal(t, hcMagicSite+"/error?type=magic_link_already_logged_in", rec.Header().Get("Location"))
+	assert.Equal(t, testSiteURL+"/error?type=magic_link_already_logged_in", rec.Header().Get("Location"))
 	_, err := th.App.Srv().Store().Token().GetByToken(token.Token)
 	assert.NoError(t, err)
 }
 
-func TestHC_MagicLinkEmptySessionUserIdIsNotLoggedIn(t *testing.T) {
+func TestMagicLinkEmptySessionUserIdIsNotLoggedIn(t *testing.T) {
 	th := Setup(t).InitBasic(t)
-	hcEnableMagicLink(th, true)
-	token := hcSaveMagicToken(t, th, model.TokenTypeGuestMagicLink, th.BasicUser.Email)
+	setMagicLinkEnabled(th, true)
+	token := saveMagicLinkToken(t, th, model.TokenTypeGuestMagicLink, th.BasicUser.Email)
 
-	_, rec := hcMagicLinkCall(t, th, "t="+token.Token, &model.Session{UserId: ""})
+	c, rec := callMagicLinkLogin(t, th, "t="+token.Token, &model.Session{UserId: ""})
 
 	require.Equal(t, http.StatusFound, rec.Code)
-	assert.Equal(t, hcMagicSite, rec.Header().Get("Location"))
+	assert.Equal(t, testSiteURL, rec.Header().Get("Location"))
+	// A session with no user id is treated as anonymous, so a new session is created.
+	assert.Equal(t, th.BasicUser.Id, c.AppContext.Session().UserId)
+	var found bool
+	for _, ck := range rec.Result().Cookies() {
+		if ck.Name == model.SessionCookieToken {
+			found = true
+		}
+	}
+	assert.True(t, found, "session cookie must be set")
 }
 
-func TestHC_MagicLinkMissingToken(t *testing.T) {
+func TestMagicLinkMissingToken(t *testing.T) {
 	th := Setup(t).InitBasic(t)
-	hcEnableMagicLink(th, true)
+	setMagicLinkEnabled(th, true)
 
-	c, rec := hcMagicLinkCall(t, th, "", nil)
+	c, rec := callMagicLinkLogin(t, th, "", nil)
 
 	require.NotNil(t, c.Err)
 	assert.Equal(t, "api.user.guest_magic_link.missing_token.app_error", c.Err.Id)
@@ -105,9 +115,9 @@ func TestHC_MagicLinkMissingToken(t *testing.T) {
 	assert.Empty(t, rec.Header().Get("Location"))
 }
 
-func TestHC_MagicLinkRateLimited(t *testing.T) {
+func TestMagicLinkRateLimited(t *testing.T) {
 	th := Setup(t).InitBasic(t)
-	hcEnableMagicLink(th, true)
+	setMagicLinkEnabled(th, true)
 	rl, err := app.NewRateLimiter(&model.RateLimitSettings{
 		Enable:           model.NewPointer(true),
 		PerSec:           model.NewPointer(1),
@@ -118,17 +128,18 @@ func TestHC_MagicLinkRateLimited(t *testing.T) {
 		VaryByHeader:     "X-Test-Key",
 	}, nil)
 	require.NoError(t, err)
+	originalRateLimiter := th.App.Srv().RateLimiter
 	th.App.Srv().RateLimiter = rl
-	t.Cleanup(func() { th.App.Srv().RateLimiter = nil })
+	t.Cleanup(func() { th.App.Srv().RateLimiter = originalRateLimiter })
 
-	token := hcSaveMagicToken(t, th, model.TokenTypeGuestMagicLink, th.BasicUser.Email)
+	token := saveMagicLinkToken(t, th, model.TokenTypeGuestMagicLink, th.BasicUser.Email)
 
 	// First request consumes the allowance (invalid token → login error redirect).
-	_, rec1 := hcMagicLinkCall(t, th, "t="+model.NewId(), nil)
+	_, rec1 := callMagicLinkLogin(t, th, "t="+model.NewId(), nil)
 	require.Equal(t, http.StatusFound, rec1.Code)
 
 	// Second request is throttled before the token is looked up.
-	c, rec2 := hcMagicLinkCall(t, th, "t="+token.Token, nil)
+	c, rec2 := callMagicLinkLogin(t, th, "t="+token.Token, nil)
 	assert.Equal(t, http.StatusTooManyRequests, rec2.Code)
 	assert.Empty(t, rec2.Header().Get("Location"))
 	assert.Nil(t, c.Err)
@@ -137,28 +148,28 @@ func TestHC_MagicLinkRateLimited(t *testing.T) {
 	assert.NoError(t, err, "throttled request must not consume the token")
 }
 
-func TestHC_MagicLinkInvalidToken(t *testing.T) {
+func TestMagicLinkInvalidToken(t *testing.T) {
 	th := Setup(t).InitBasic(t)
-	hcEnableMagicLink(th, true)
+	setMagicLinkEnabled(th, true)
 
-	c, rec := hcMagicLinkCall(t, th, "t="+model.NewId(), nil)
+	c, rec := callMagicLinkLogin(t, th, "t="+model.NewId(), nil)
 
 	require.Equal(t, http.StatusFound, rec.Code)
 	assert.Nil(t, c.Err)
 	loc := rec.Header().Get("Location")
-	assert.Contains(t, loc, hcMagicSite+"/login?extra=login_error&message=")
+	assert.Contains(t, loc, testSiteURL+"/login?extra=login_error&message=")
 	assert.Empty(t, rec.Result().Cookies())
 }
 
-func TestHC_MagicLinkSuccessCreatesSessionAndRedirectsToRoot(t *testing.T) {
+func TestMagicLinkSuccessCreatesSessionAndRedirectsToRoot(t *testing.T) {
 	th := Setup(t).InitBasic(t)
-	hcEnableMagicLink(th, true)
-	token := hcSaveMagicToken(t, th, model.TokenTypeGuestMagicLink, th.BasicUser.Email)
+	setMagicLinkEnabled(th, true)
+	token := saveMagicLinkToken(t, th, model.TokenTypeGuestMagicLink, th.BasicUser.Email)
 
-	c, rec := hcMagicLinkCall(t, th, "t="+token.Token, nil)
+	c, rec := callMagicLinkLogin(t, th, "t="+token.Token, nil)
 
 	require.Equal(t, http.StatusFound, rec.Code)
-	assert.Equal(t, hcMagicSite, rec.Header().Get("Location"))
+	assert.Equal(t, testSiteURL, rec.Header().Get("Location"))
 	require.NotNil(t, c.AppContext.Session())
 	assert.Equal(t, th.BasicUser.Id, c.AppContext.Session().UserId)
 	assert.NotEmpty(t, c.AppContext.Session().Token)
@@ -175,72 +186,81 @@ func TestHC_MagicLinkSuccessCreatesSessionAndRedirectsToRoot(t *testing.T) {
 	// token is single use
 	_, err := th.App.Srv().Store().Token().GetByToken(token.Token)
 	assert.Error(t, err)
-	_, rec2 := hcMagicLinkCall(t, th, "t="+token.Token, nil)
+	_, rec2 := callMagicLinkLogin(t, th, "t="+token.Token, nil)
 	assert.Contains(t, rec2.Header().Get("Location"), "/login?extra=login_error")
 }
 
-func TestHC_MagicLinkSuccessWithRedirectTo(t *testing.T) {
+func TestMagicLinkSuccessWithRedirectTo(t *testing.T) {
 	th := Setup(t).InitBasic(t)
-	hcEnableMagicLink(th, true)
-	token := hcSaveMagicToken(t, th, model.TokenTypeGuestMagicLink, th.BasicUser.Email)
+	setMagicLinkEnabled(th, true)
+	token := saveMagicLinkToken(t, th, model.TokenTypeGuestMagicLink, th.BasicUser.Email)
 
-	_, rec := hcMagicLinkCall(t, th, "t="+token.Token+"&redirect_to="+url.QueryEscape("/team/channels/town-square"), nil)
+	_, rec := callMagicLinkLogin(t, th, "t="+token.Token+"&redirect_to="+url.QueryEscape("/team/channels/town-square"), nil)
 
 	require.Equal(t, http.StatusFound, rec.Code)
-	assert.Equal(t, hcMagicSite+"/team/channels/town-square", rec.Header().Get("Location"))
+	assert.Equal(t, testSiteURL+"/team/channels/town-square", rec.Header().Get("Location"))
 }
 
-func TestHC_MagicLinkRedirectToExternalIsRejected(t *testing.T) {
+func TestMagicLinkRedirectToExternalIsRejected(t *testing.T) {
 	th := Setup(t).InitBasic(t)
-	hcEnableMagicLink(th, true)
-	token := hcSaveMagicToken(t, th, model.TokenTypeGuestMagicLink, th.BasicUser.Email)
+	setMagicLinkEnabled(th, true)
+	token := saveMagicLinkToken(t, th, model.TokenTypeGuestMagicLink, th.BasicUser.Email)
 
-	_, rec := hcMagicLinkCall(t, th, "t="+token.Token+"&redirect_to="+url.QueryEscape("https://evil.example.com/x"), nil)
+	_, rec := callMagicLinkLogin(t, th, "t="+token.Token+"&redirect_to="+url.QueryEscape("https://evil.example.com/x"), nil)
 
 	require.Equal(t, http.StatusFound, rec.Code)
 	loc, err := url.Parse(rec.Header().Get("Location"))
 	require.NoError(t, err)
-	site, err := url.Parse(hcMagicSite)
+	site, err := url.Parse(testSiteURL)
 	require.NoError(t, err)
 	assert.Equal(t, site.Host, loc.Host)
 }
 
-func TestHC_MagicLinkDeactivatedUserRendersErrorWithoutSession(t *testing.T) {
+func TestMagicLinkDeactivatedUserRendersErrorWithoutSession(t *testing.T) {
 	th := Setup(t).InitBasic(t)
-	hcEnableMagicLink(th, true)
+	setMagicLinkEnabled(th, true)
 	_, appErr := th.App.UpdateActive(request.EmptyContext(th.TestLogger), th.BasicUser, false)
 	require.Nil(t, appErr)
-	token := hcSaveMagicToken(t, th, model.TokenTypeGuestMagicLink, th.BasicUser.Email)
+	token := saveMagicLinkToken(t, th, model.TokenTypeGuestMagicLink, th.BasicUser.Email)
 
-	c, rec := hcMagicLinkCall(t, th, "t="+token.Token, nil)
+	c, rec := callMagicLinkLogin(t, th, "t="+token.Token, nil)
 
-	assert.NotEqual(t, http.StatusFound, rec.Code)
+	assert.Nil(t, c.Err)
+	assert.Equal(t, http.StatusUnauthorized, rec.Code)
 	assert.Empty(t, rec.Header().Get("Location"))
-	for _, ck := range rec.Result().Cookies() {
-		assert.NotEqual(t, model.SessionCookieToken, ck.Name)
-	}
+	assert.Contains(t, rec.Body.String(), "Login+failed+because+your+account+has+been+deactivated.")
+	assert.Empty(t, rec.Result().Cookies(), "no session cookie may be set")
 	assert.Empty(t, c.AppContext.Session().UserId)
 }
 
-func hcOAuthLoginCall(t *testing.T, th *TestHelper, service, query string) (*Context, *httptest.ResponseRecorder) {
+// registerTestGitLabProvider registers the test OAuth provider for GitLab and
+// restores whatever was registered before when the test ends.
+func registerTestGitLabProvider(t *testing.T) {
+	t.Helper()
+	previous := einterfaces.GetOAuthProvider(model.ServiceGitlab)
+	einterfaces.RegisterOAuthProvider(model.ServiceGitlab, &MattermostTestProvider{})
+	t.Cleanup(func() { einterfaces.RegisterOAuthProvider(model.ServiceGitlab, previous) })
+}
+
+func callOAuthLogin(t *testing.T, th *TestHelper, service, query string) (*Context, *httptest.ResponseRecorder) {
 	t.Helper()
 	th.App.UpdateConfig(func(cfg *model.Config) {
-		*cfg.ServiceSettings.SiteURL = hcMagicSite
+		*cfg.ServiceSettings.SiteURL = testSiteURL
 		*cfg.GitLabSettings.Enable = true
 		*cfg.GitLabSettings.Id = "hc-client-id"
 		*cfg.GitLabSettings.Scope = "hcscope"
 		*cfg.GitLabSettings.AuthEndpoint = "http://idp.example.com/oauth/authorize"
 	})
-	einterfaces.RegisterOAuthProvider(model.ServiceGitlab, &MattermostTestProvider{})
+	registerTestGitLabProvider(t)
 	c := &Context{App: th.App, Params: &Params{Service: service}, AppContext: request.EmptyContext(th.TestLogger)}
 	rec := httptest.NewRecorder()
-	req, err := http.NewRequest(http.MethodGet, hcMagicSite+"/oauth/"+service+"/login?"+query, nil)
+	req, err := http.NewRequest(http.MethodGet, testSiteURL+"/oauth/"+service+"/login?"+query, nil)
 	require.NoError(t, err)
 	loginWithOAuth(c, rec, req)
 	return c, rec
 }
 
-func hcDecodeOAuthState(t *testing.T, loc string) map[string]string {
+func decodeOAuthState(t *testing.T, loc string) map[string]string {
 	t.Helper()
 	u, err := url.Parse(loc)
 	require.NoError(t, err)
@@ -249,9 +269,9 @@ func hcDecodeOAuthState(t *testing.T, loc string) map[string]string {
 	return model.MapFromJSON(strings.NewReader(string(raw)))
 }
 
-func TestHC_OAuthLoginMissingService(t *testing.T) {
+func TestOAuthLoginMissingService(t *testing.T) {
 	th := Setup(t).InitBasic(t)
-	c, rec := hcOAuthLoginCall(t, th, "", "")
+	c, rec := callOAuthLogin(t, th, "", "")
 
 	require.NotNil(t, c.Err)
 	assert.Equal(t, http.StatusBadRequest, c.Err.StatusCode)
@@ -259,9 +279,9 @@ func TestHC_OAuthLoginMissingService(t *testing.T) {
 	assert.Empty(t, rec.Result().Cookies())
 }
 
-func TestHC_OAuthLoginInvalidRedirectRejected(t *testing.T) {
+func TestOAuthLoginInvalidRedirectRejected(t *testing.T) {
 	th := Setup(t).InitBasic(t)
-	c, rec := hcOAuthLoginCall(t, th, "gitlab", "redirect_to="+url.QueryEscape("https://evil.example.com/x"))
+	c, rec := callOAuthLogin(t, th, "gitlab", "redirect_to="+url.QueryEscape("https://evil.example.com/x"))
 
 	require.NotNil(t, c.Err)
 	assert.Equal(t, "api.invalid_redirect_url", c.Err.Id)
@@ -270,28 +290,30 @@ func TestHC_OAuthLoginInvalidRedirectRejected(t *testing.T) {
 	assert.Empty(t, rec.Result().Cookies())
 }
 
-func TestHC_OAuthLoginUnknownServiceFails(t *testing.T) {
+func TestOAuthLoginUnknownServiceFails(t *testing.T) {
 	th := Setup(t).InitBasic(t)
-	c, rec := hcOAuthLoginCall(t, th, "nosuchservice", "")
+	c, rec := callOAuthLogin(t, th, "nosuchservice", "")
 
 	require.NotNil(t, c.Err)
+	assert.Equal(t, "api.user.authorize_oauth_user.unsupported.app_error", c.Err.Id)
+	assert.Equal(t, http.StatusNotImplemented, c.Err.StatusCode)
 	assert.Empty(t, rec.Header().Get("Location"))
-	assert.Equal(t, http.StatusOK, rec.Code)
+	assert.Empty(t, rec.Result().Cookies())
 }
 
-func TestHC_OAuthLoginRedirectsToProvider(t *testing.T) {
+func TestOAuthLoginRedirectsToProvider(t *testing.T) {
 	th := Setup(t).InitBasic(t)
-	c, rec := hcOAuthLoginCall(t, th, "gitlab", "")
+	c, rec := callOAuthLogin(t, th, "gitlab", "")
 
 	require.Nil(t, c.Err)
 	require.Equal(t, http.StatusFound, rec.Code)
 	loc := rec.Header().Get("Location")
 	assert.True(t, strings.HasPrefix(loc, "http://idp.example.com/oauth/authorize?response_type=code&client_id=hc-client-id"), loc)
-	assert.Contains(t, loc, "redirect_uri="+url.QueryEscape(hcMagicSite+"/signup/gitlab/complete"))
+	assert.Contains(t, loc, "redirect_uri="+url.QueryEscape(testSiteURL+"/signup/gitlab/complete"))
 	assert.Contains(t, loc, "&scope=hcscope")
 	assert.NotContains(t, loc, "login_hint")
 
-	state := hcDecodeOAuthState(t, loc)
+	state := decodeOAuthState(t, loc)
 	assert.Equal(t, model.OAuthActionLogin, state["action"])
 	assert.Equal(t, "false", state[model.UserAuthServiceIsMobile])
 	assert.NotEmpty(t, state["token"])
@@ -310,7 +332,7 @@ func TestHC_OAuthLoginRedirectsToProvider(t *testing.T) {
 	assert.True(t, found, "oauth cookie must be set")
 }
 
-func TestHC_OAuthLoginForwardsParameters(t *testing.T) {
+func TestOAuthLoginForwardsParameters(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 	q := url.Values{}
 	q.Set("login_hint", "bob@example.com")
@@ -318,54 +340,54 @@ func TestHC_OAuthLoginForwardsParameters(t *testing.T) {
 	q.Set("desktop_token", "dtok123")
 	q.Set("t", "invtok")
 	q.Set("id", "invid")
-	c, rec := hcOAuthLoginCall(t, th, "gitlab", q.Encode())
+	c, rec := callOAuthLogin(t, th, "gitlab", q.Encode())
 
 	require.Nil(t, c.Err)
 	require.Equal(t, http.StatusFound, rec.Code)
 	loc := rec.Header().Get("Location")
 	assert.Contains(t, loc, "&login_hint="+url.QueryEscape("bob@example.com"))
 
-	state := hcDecodeOAuthState(t, loc)
+	state := decodeOAuthState(t, loc)
 	assert.Equal(t, "/team/channels/town-square", state["redirect_to"])
 	assert.Equal(t, "dtok123", state["desktop_token"])
 	assert.Equal(t, "invtok", state["invite_token"])
 	assert.NotContains(t, state, "invite_id", "invite token takes precedence over invite id")
 }
 
-func TestHC_OAuthLoginInviteIdUsedWithoutToken(t *testing.T) {
+func TestOAuthLoginInviteIdUsedWithoutToken(t *testing.T) {
 	th := Setup(t).InitBasic(t)
-	c, rec := hcOAuthLoginCall(t, th, "gitlab", "id=invid&redirect_to="+url.QueryEscape(hcMagicSite+"/x"))
+	c, rec := callOAuthLogin(t, th, "gitlab", "id=invid&redirect_to="+url.QueryEscape(testSiteURL+"/x"))
 
 	require.Nil(t, c.Err)
 	require.Equal(t, http.StatusFound, rec.Code)
-	state := hcDecodeOAuthState(t, rec.Header().Get("Location"))
+	state := decodeOAuthState(t, rec.Header().Get("Location"))
 	assert.Equal(t, "invid", state["invite_id"])
 	assert.NotContains(t, state, "invite_token")
-	assert.Equal(t, hcMagicSite+"/x", state["redirect_to"])
+	assert.Equal(t, testSiteURL+"/x", state["redirect_to"])
 }
 
-func hcOAuthSignupCall(t *testing.T, th *TestHelper, service, query string, userCreation bool) (*Context, *httptest.ResponseRecorder) {
+func callOAuthSignup(t *testing.T, th *TestHelper, service, query string, userCreation bool) (*Context, *httptest.ResponseRecorder) {
 	t.Helper()
 	th.App.UpdateConfig(func(cfg *model.Config) {
-		*cfg.ServiceSettings.SiteURL = hcMagicSite
+		*cfg.ServiceSettings.SiteURL = testSiteURL
 		*cfg.TeamSettings.EnableUserCreation = userCreation
 		*cfg.GitLabSettings.Enable = true
 		*cfg.GitLabSettings.Id = "hc-client-id"
 		*cfg.GitLabSettings.Scope = "hcscope"
 		*cfg.GitLabSettings.AuthEndpoint = "http://idp.example.com/oauth/authorize"
 	})
-	einterfaces.RegisterOAuthProvider(model.ServiceGitlab, &MattermostTestProvider{})
+	registerTestGitLabProvider(t)
 	c := &Context{App: th.App, Params: &Params{Service: service}, AppContext: request.EmptyContext(th.TestLogger)}
 	rec := httptest.NewRecorder()
-	req, err := http.NewRequest(http.MethodGet, hcMagicSite+"/oauth/"+service+"/signup?"+query, nil)
+	req, err := http.NewRequest(http.MethodGet, testSiteURL+"/oauth/"+service+"/signup?"+query, nil)
 	require.NoError(t, err)
 	signupWithOAuth(c, rec, req)
 	return c, rec
 }
 
-func TestHC_OAuthSignupMissingService(t *testing.T) {
+func TestOAuthSignupMissingService(t *testing.T) {
 	th := Setup(t).InitBasic(t)
-	c, rec := hcOAuthSignupCall(t, th, "", "", true)
+	c, rec := callOAuthSignup(t, th, "", "", true)
 
 	require.NotNil(t, c.Err)
 	assert.Equal(t, http.StatusBadRequest, c.Err.StatusCode)
@@ -373,9 +395,9 @@ func TestHC_OAuthSignupMissingService(t *testing.T) {
 	assert.Empty(t, rec.Result().Cookies())
 }
 
-func TestHC_OAuthSignupUserCreationDisabled(t *testing.T) {
+func TestOAuthSignupUserCreationDisabled(t *testing.T) {
 	th := Setup(t).InitBasic(t)
-	c, rec := hcOAuthSignupCall(t, th, "gitlab", "", false)
+	c, rec := callOAuthSignup(t, th, "gitlab", "", false)
 
 	assert.Nil(t, c.Err)
 	assert.Equal(t, http.StatusBadRequest, rec.Code)
@@ -383,26 +405,28 @@ func TestHC_OAuthSignupUserCreationDisabled(t *testing.T) {
 	assert.Empty(t, rec.Result().Cookies())
 }
 
-func TestHC_OAuthSignupUnknownServiceFails(t *testing.T) {
+func TestOAuthSignupUnknownServiceFails(t *testing.T) {
 	th := Setup(t).InitBasic(t)
-	c, rec := hcOAuthSignupCall(t, th, "nosuchservice", "", true)
+	c, rec := callOAuthSignup(t, th, "nosuchservice", "", true)
 
 	require.NotNil(t, c.Err)
+	assert.Equal(t, "api.user.authorize_oauth_user.unsupported.app_error", c.Err.Id)
+	assert.Equal(t, http.StatusNotImplemented, c.Err.StatusCode)
 	assert.Empty(t, rec.Header().Get("Location"))
 	assert.Empty(t, rec.Result().Cookies())
 }
 
-func TestHC_OAuthSignupRedirectsToProvider(t *testing.T) {
+func TestOAuthSignupRedirectsToProvider(t *testing.T) {
 	th := Setup(t).InitBasic(t)
-	c, rec := hcOAuthSignupCall(t, th, "gitlab", "", true)
+	c, rec := callOAuthSignup(t, th, "gitlab", "", true)
 
 	require.Nil(t, c.Err)
 	require.Equal(t, http.StatusFound, rec.Code)
 	loc := rec.Header().Get("Location")
 	assert.True(t, strings.HasPrefix(loc, "http://idp.example.com/oauth/authorize?response_type=code&client_id=hc-client-id"), loc)
-	assert.Contains(t, loc, "redirect_uri="+url.QueryEscape(hcMagicSite+"/signup/gitlab/complete"))
+	assert.Contains(t, loc, "redirect_uri="+url.QueryEscape(testSiteURL+"/signup/gitlab/complete"))
 
-	state := hcDecodeOAuthState(t, loc)
+	state := decodeOAuthState(t, loc)
 	assert.Equal(t, model.OAuthActionSignup, state["action"])
 	assert.NotEmpty(t, state["token"])
 	assert.NotContains(t, state, "desktop_token")
@@ -419,44 +443,44 @@ func TestHC_OAuthSignupRedirectsToProvider(t *testing.T) {
 	assert.True(t, found, "oauth cookie must be set")
 }
 
-func TestHC_OAuthSignupForwardsInviteTokenAndDesktopToken(t *testing.T) {
+func TestOAuthSignupForwardsInviteTokenAndDesktopToken(t *testing.T) {
 	th := Setup(t).InitBasic(t)
-	c, rec := hcOAuthSignupCall(t, th, "gitlab", "t=invtok&id=invid&desktop_token=dtok123", true)
+	c, rec := callOAuthSignup(t, th, "gitlab", "t=invtok&id=invid&desktop_token=dtok123", true)
 
 	require.Nil(t, c.Err)
 	require.Equal(t, http.StatusFound, rec.Code)
-	state := hcDecodeOAuthState(t, rec.Header().Get("Location"))
+	state := decodeOAuthState(t, rec.Header().Get("Location"))
 	assert.Equal(t, model.OAuthActionSignup, state["action"])
 	assert.Equal(t, "invtok", state["invite_token"])
 	assert.Equal(t, "dtok123", state["desktop_token"])
 	assert.NotContains(t, state, "invite_id", "invite token takes precedence over invite id")
 }
 
-func TestHC_OAuthSignupForwardsInviteId(t *testing.T) {
+func TestOAuthSignupForwardsInviteId(t *testing.T) {
 	th := Setup(t).InitBasic(t)
-	c, rec := hcOAuthSignupCall(t, th, "gitlab", "id=invid", true)
+	c, rec := callOAuthSignup(t, th, "gitlab", "id=invid", true)
 
 	require.Nil(t, c.Err)
 	require.Equal(t, http.StatusFound, rec.Code)
-	state := hcDecodeOAuthState(t, rec.Header().Get("Location"))
+	state := decodeOAuthState(t, rec.Header().Get("Location"))
 	assert.Equal(t, "invid", state["invite_id"])
 	assert.NotContains(t, state, "invite_token")
 	assert.NotContains(t, state, "desktop_token")
 }
 
-type hcFailingWriter struct {
+type failingResponseWriter struct {
 	header http.Header
 	writes int
 }
 
-func (w *hcFailingWriter) Header() http.Header { return w.header }
-func (w *hcFailingWriter) WriteHeader(int)     {}
-func (w *hcFailingWriter) Write([]byte) (int, error) {
+func (w *failingResponseWriter) Header() http.Header { return w.header }
+func (w *failingResponseWriter) WriteHeader(int)     {}
+func (w *failingResponseWriter) Write([]byte) (int, error) {
 	w.writes++
 	return 0, errors.New("write failed")
 }
 
-func hcMetadataCall(t *testing.T, th *TestHelper, enabled, dcr bool, siteURL string) (*Context, *httptest.ResponseRecorder) {
+func callAuthorizationServerMetadata(t *testing.T, th *TestHelper, enabled, dcr bool, siteURL string) (*Context, *httptest.ResponseRecorder) {
 	t.Helper()
 	th.App.UpdateConfig(func(cfg *model.Config) {
 		*cfg.ServiceSettings.EnableOAuthServiceProvider = enabled
@@ -465,15 +489,15 @@ func hcMetadataCall(t *testing.T, th *TestHelper, enabled, dcr bool, siteURL str
 	})
 	c := &Context{App: th.App, Params: &Params{}, AppContext: request.EmptyContext(th.TestLogger), Logger: th.TestLogger}
 	rec := httptest.NewRecorder()
-	req, err := http.NewRequest(http.MethodGet, hcMagicSite+model.OAuthMetadataEndpoint, nil)
+	req, err := http.NewRequest(http.MethodGet, testSiteURL+model.OAuthMetadataEndpoint, nil)
 	require.NoError(t, err)
 	getAuthorizationServerMetadata(c, rec, req)
 	return c, rec
 }
 
-func TestHC_AuthorizationServerMetadataDisabled(t *testing.T) {
+func TestAuthorizationServerMetadataDisabled(t *testing.T) {
 	th := Setup(t).InitBasic(t)
-	c, rec := hcMetadataCall(t, th, false, true, hcMagicSite)
+	c, rec := callAuthorizationServerMetadata(t, th, false, true, testSiteURL)
 
 	require.NotNil(t, c.Err)
 	assert.Equal(t, "api.oauth.authorization_server_metadata.disabled.app_error", c.Err.Id)
@@ -481,9 +505,9 @@ func TestHC_AuthorizationServerMetadataDisabled(t *testing.T) {
 	assert.Equal(t, 0, rec.Body.Len())
 }
 
-func TestHC_AuthorizationServerMetadataSiteURLRequired(t *testing.T) {
+func TestAuthorizationServerMetadataSiteURLRequired(t *testing.T) {
 	th := Setup(t).InitBasic(t)
-	c, rec := hcMetadataCall(t, th, true, false, "")
+	c, rec := callAuthorizationServerMetadata(t, th, true, false, "")
 
 	require.NotNil(t, c.Err)
 	assert.Equal(t, "api.oauth.authorization_server_metadata.site_url_required.app_error", c.Err.Id)
@@ -491,16 +515,16 @@ func TestHC_AuthorizationServerMetadataSiteURLRequired(t *testing.T) {
 	assert.Equal(t, 0, rec.Body.Len())
 }
 
-func TestHC_AuthorizationServerMetadataSuccessWithoutRegistration(t *testing.T) {
+func TestAuthorizationServerMetadataSuccessWithoutRegistration(t *testing.T) {
 	th := Setup(t).InitBasic(t)
-	c, rec := hcMetadataCall(t, th, true, false, hcMagicSite)
+	c, rec := callAuthorizationServerMetadata(t, th, true, false, testSiteURL)
 
 	require.Nil(t, c.Err)
 	var md model.AuthorizationServerMetadata
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &md))
-	assert.Equal(t, hcMagicSite, md.Issuer)
-	assert.Equal(t, hcMagicSite+"/oauth/authorize", md.AuthorizationEndpoint)
-	assert.Equal(t, hcMagicSite+"/oauth/access_token", md.TokenEndpoint)
+	assert.Equal(t, testSiteURL, md.Issuer)
+	assert.Equal(t, testSiteURL+"/oauth/authorize", md.AuthorizationEndpoint)
+	assert.Equal(t, testSiteURL+"/oauth/access_token", md.TokenEndpoint)
 	assert.Equal(t, []string{"code"}, md.ResponseTypesSupported)
 	assert.Equal(t, []string{"authorization_code", "refresh_token"}, md.GrantTypesSupported)
 	assert.Equal(t, []string{"user"}, md.ScopesSupported)
@@ -508,27 +532,27 @@ func TestHC_AuthorizationServerMetadataSuccessWithoutRegistration(t *testing.T) 
 	assert.NotContains(t, rec.Body.String(), "registration_endpoint")
 }
 
-func TestHC_AuthorizationServerMetadataIncludesRegistrationEndpoint(t *testing.T) {
+func TestAuthorizationServerMetadataIncludesRegistrationEndpoint(t *testing.T) {
 	th := Setup(t).InitBasic(t)
-	c, rec := hcMetadataCall(t, th, true, true, hcMagicSite)
+	c, rec := callAuthorizationServerMetadata(t, th, true, true, testSiteURL)
 
 	require.Nil(t, c.Err)
 	var md model.AuthorizationServerMetadata
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &md))
-	assert.Equal(t, hcMagicSite+"/api/v4/oauth/apps/register", md.RegistrationEndpoint)
-	assert.Equal(t, hcMagicSite, md.Issuer)
+	assert.Equal(t, testSiteURL+"/api/v4/oauth/apps/register", md.RegistrationEndpoint)
+	assert.Equal(t, testSiteURL, md.Issuer)
 }
 
-func TestHC_AuthorizationServerMetadataWriteFailureDoesNotSetError(t *testing.T) {
+func TestAuthorizationServerMetadataWriteFailureDoesNotSetError(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 	th.App.UpdateConfig(func(cfg *model.Config) {
 		*cfg.ServiceSettings.EnableOAuthServiceProvider = true
-		*cfg.ServiceSettings.SiteURL = hcMagicSite
+		*cfg.ServiceSettings.SiteURL = testSiteURL
 	})
-	logger, buf := hcCapturingLogger(t)
+	logger, buf := newCapturingLogger(t)
 	c := &Context{App: th.App, Params: &Params{}, AppContext: request.EmptyContext(th.TestLogger), Logger: logger}
-	w := &hcFailingWriter{header: http.Header{}}
-	req, err := http.NewRequest(http.MethodGet, hcMagicSite+model.OAuthMetadataEndpoint, nil)
+	w := &failingResponseWriter{header: http.Header{}}
+	req, err := http.NewRequest(http.MethodGet, testSiteURL+model.OAuthMetadataEndpoint, nil)
 	require.NoError(t, err)
 
 	getAuthorizationServerMetadata(c, w, req)
@@ -539,16 +563,16 @@ func TestHC_AuthorizationServerMetadataWriteFailureDoesNotSetError(t *testing.T)
 	assert.Contains(t, buf.String(), "Error writing authorization server metadata response")
 }
 
-func TestHC_AuthorizationServerMetadataSuccessLogsNothing(t *testing.T) {
+func TestAuthorizationServerMetadataSuccessLogsNothing(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 	th.App.UpdateConfig(func(cfg *model.Config) {
 		*cfg.ServiceSettings.EnableOAuthServiceProvider = true
-		*cfg.ServiceSettings.SiteURL = hcMagicSite
+		*cfg.ServiceSettings.SiteURL = testSiteURL
 	})
-	logger, buf := hcCapturingLogger(t)
+	logger, buf := newCapturingLogger(t)
 	c := &Context{App: th.App, Params: &Params{}, AppContext: request.EmptyContext(th.TestLogger), Logger: logger}
 	rec := httptest.NewRecorder()
-	req, err := http.NewRequest(http.MethodGet, hcMagicSite+model.OAuthMetadataEndpoint, nil)
+	req, err := http.NewRequest(http.MethodGet, testSiteURL+model.OAuthMetadataEndpoint, nil)
 	require.NoError(t, err)
 
 	getAuthorizationServerMetadata(c, rec, req)
@@ -559,7 +583,7 @@ func TestHC_AuthorizationServerMetadataSuccessLogsNothing(t *testing.T) {
 	assert.Empty(t, buf.String())
 }
 
-func hcCapturingLogger(t *testing.T) (*mlog.Logger, *mlog.Buffer) {
+func newCapturingLogger(t *testing.T) (*mlog.Logger, *mlog.Buffer) {
 	t.Helper()
 	logger, err := mlog.NewLogger()
 	require.NoError(t, err)
