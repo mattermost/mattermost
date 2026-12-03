@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {PropertyField, PropertyPermissionLevel} from '@mattermost/types/properties';
+import type {PropertyChangePolicy, PropertyField, PropertyPermissionLevel} from '@mattermost/types/properties';
 
 import {getPropertyFieldChangePolicy, isPropertyFieldRequired} from 'mattermost-redux/utils/property_utils';
 
@@ -9,6 +9,7 @@ import type {ChannelDisplayLocation, ChannelResourceConfig} from './types';
 import {CHANNEL_DISPLAY_LOCATIONS} from './types';
 
 import {buildValueRulesPayload, parseValueRules} from '../value_rules';
+import type {ChangeChoice, ValueRules} from '../value_rules';
 
 /**
  * Who may set a channel attribute's value. Not configurable: the control is held
@@ -78,6 +79,24 @@ export function buildChannelFieldPayload(
     };
 }
 
+const CHANGE_FROM_POLICY: Record<Exclude<PropertyChangePolicy, 'any'>, ChangeChoice> = {
+    never: 'write_once',
+    raise_only: 'raise_only',
+    lower_only: 'lower_only',
+};
+
+// A field an older server wrote with change_policy alone (during a rolling
+// upgrade, until the next startup converts it) is still locked, so it reads as
+// that lock: a save then sends the lock back instead of an explicit unlock.
+function parseChannelValueRules(field: PropertyField, changePolicy: PropertyChangePolicy): ValueRules {
+    const rules = parseValueRules(field);
+    const hasRules = rules.storedBounds.length > 0 || rules.storedMutability !== 'mutable';
+    if (hasRules || changePolicy === 'any') {
+        return rules;
+    }
+    return {...rules, change: CHANGE_FROM_POLICY[changePolicy]};
+}
+
 /**
  * The inverse of buildChannelFieldPayload, so a field it wrote round-trips unchanged.
  *
@@ -89,10 +108,12 @@ export function parseChannelFieldConfig(field: PropertyField): ChannelResourceCo
     const rawActions = field.attrs?.actions;
     const actions = Array.isArray(rawActions) ? rawActions : [];
 
+    const changePolicy = getPropertyFieldChangePolicy(field);
+
     return {
         required: isPropertyFieldRequired(field),
-        changePolicy: getPropertyFieldChangePolicy(field),
-        rules: parseValueRules(field),
+        changePolicy,
+        rules: parseChannelValueRules(field, changePolicy),
         displayLocations: CHANNEL_DISPLAY_LOCATIONS.filter((location) => actions.includes(location)) as ChannelDisplayLocation[],
     };
 }

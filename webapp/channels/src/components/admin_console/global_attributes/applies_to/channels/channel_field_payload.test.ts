@@ -156,8 +156,8 @@ describe('parseChannelFieldConfig', () => {
     it('round-trips whatever buildChannelFieldPayload wrote', () => {
         const configs: ChannelResourceConfig[] = [
             DEFAULT_CHANNEL_RESOURCE_CONFIG,
-            {...DEFAULT_CHANNEL_RESOURCE_CONFIG, required: true, changePolicy: 'never', displayLocations: [DISPLAY_LABEL_HEADER]},
-            {...DEFAULT_CHANNEL_RESOURCE_CONFIG, required: false, changePolicy: 'raise_only', displayLocations: [DISPLAY_LABEL_HEADER, DISPLAY_BANNER_TOP]},
+            {...DEFAULT_CHANNEL_RESOURCE_CONFIG, required: true, changePolicy: 'never', rules: {...DEFAULT_VALUE_RULES, change: 'write_once'}, displayLocations: [DISPLAY_LABEL_HEADER]},
+            {...DEFAULT_CHANNEL_RESOURCE_CONFIG, required: false, changePolicy: 'raise_only', rules: {...DEFAULT_VALUE_RULES, change: 'raise_only'}, displayLocations: [DISPLAY_LABEL_HEADER, DISPLAY_BANNER_TOP]},
             {...DEFAULT_CHANNEL_RESOURCE_CONFIG, required: false, changePolicy: 'any', displayLocations: [DISPLAY_LABEL_INFO]},
             {...DEFAULT_CHANNEL_RESOURCE_CONFIG, required: false, changePolicy: 'any', displayLocations: [DISPLAY_LABEL_HEADER, DISPLAY_LABEL_INFO]},
         ];
@@ -245,6 +245,40 @@ describe('with value rules enabled', () => {
 
         expect(patch.bounds).toEqual(field.bounds);
         expect(patch.mutability).toBe('mutable');
+    });
+
+    describe('a field locked only by change_policy', () => {
+        const legacyField = (attrs: Record<string, unknown>, rest: Record<string, unknown> = {}) => ({
+            ...template,
+            object_type: 'channel',
+            attrs,
+            ...rest,
+        } as unknown as PropertyField);
+
+        it.each([
+            ['change_policy never', {change_policy: 'never'}, 'write_once'],
+            ['a stale editable false', {editable: false}, 'write_once'],
+            ['change_policy raise_only', {change_policy: 'raise_only'}, 'raise_only'],
+            ['change_policy lower_only', {change_policy: 'lower_only'}, 'lower_only'],
+        ])('reads %s as its lock', (_name, attrs, change) => {
+            for (const rest of [{}, {bounds: [], mutability: ''}, {mutability: 'mutable'}]) {
+                const config = parseChannelFieldConfig(legacyField(attrs, rest));
+
+                expect(config.rules.change).toBe(change);
+                expect(config.rules.storedBounds).toEqual([]);
+                expect(config.rules.storedMutability).toBe('mutable');
+            }
+        });
+
+        it('sends the lock back on save rather than an unlock', () => {
+            expect(buildChannelFieldPatch(parseChannelFieldConfig(legacyField({change_policy: 'never'})), true).mutability).toBe('write_once');
+            expect(buildChannelFieldPatch(parseChannelFieldConfig(legacyField({change_policy: 'lower_only'})), true).bounds).toEqual([{operator: 'at_or_below', reference: 'self'}]);
+        });
+
+        it('ignores change_policy on a field that carries bounds or mutability', () => {
+            expect(parseChannelFieldConfig(legacyField({change_policy: 'never'}, {bounds: [{operator: 'at_or_below', reference: 'parent'}]})).rules).toMatchObject({limit: 'at_or_below_parent', change: 'mutable'});
+            expect(parseChannelFieldConfig(legacyField({change_policy: 'raise_only'}, {mutability: 'write_once'})).rules.change).toBe('write_once');
+        });
     });
 
     it('round-trips every choice through a saved field', () => {
