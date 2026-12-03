@@ -330,6 +330,9 @@ test('writes a text attribute on Enter and on blur', {tag: '@post_attributes'}, 
         await openModalFromPostMenu(channelsPage, postOnScreen);
         await addAttribute(page, note);
 
+        // * Verify the new row's input took the focus, so typing reaches it
+        await expect(modalInput(page, note)).toBeFocused();
+
         // # Type a value and press Enter
         await modalInput(page, note).fill('first draft');
         let written = waitForWrite(page, post.id);
@@ -499,9 +502,23 @@ test('writes select, rank and multiselect attributes', {tag: '@post_attributes'}
         const chips = postOnScreen.container.getByTestId(CHIPS).getByTestId(OPTION_CHIP);
         const loads = countLoads(page);
 
-        // # Add the rank field and pick an option
+        // # Add the rank field
         await openModalFromPostMenu(channelsPage, postOnScreen);
         await addAttribute(page, rank);
+
+        // * Verify its value menu opened by itself
+        await expect(page.getByRole('menuitemradio', {name: 'Second', exact: true})).toBeVisible();
+
+        // # Close the menu without picking
+        await page.keyboard.press('Escape');
+
+        // * Verify the row shows a placeholder where the value goes, so there is something
+        // to click
+        await expect(page.getByRole('menuitemradio', {name: 'Second', exact: true})).toHaveCount(0);
+        await expect(modalTrigger(page, rank)).toBeVisible();
+        await expect(modalTrigger(page, rank)).toHaveText('Select a value');
+
+        // # Reopen the menu from the placeholder and pick an option
         await modalTrigger(page, rank).click();
 
         let write = waitForWrite(page, post.id);
@@ -511,9 +528,9 @@ test('writes select, rank and multiselect attributes', {tag: '@post_attributes'}
         // * Verify the rank value is on the post
         await expect(chips).toHaveText('Second');
 
-        // # Add the multiselect and tick two options. The menu stays open between picks.
+        // # Add the multiselect, whose menu opens by itself, and tick two options. The menu
+        // stays open between picks.
         await addAttribute(page, colours);
-        await modalTrigger(page, colours).click();
 
         write = waitForWrite(page, post.id);
         await page.getByRole('menuitemcheckbox', {name: 'Red', exact: true}).click();
@@ -748,7 +765,7 @@ test(
             // * Verify the `always` field kept an empty row it can be filled in from, the
             // `when_set` one is gone, and the one with a value is still there
             await expect(modalRow(page, always)).toBeVisible();
-            await expect(modalTrigger(page, always)).toHaveText('');
+            await expect(modalTrigger(page, always)).toHaveText('Select a value');
             await expect(modalRow(page, whenSet)).toHaveCount(0);
             await expect(modalRow(page, kept)).toBeVisible();
             await expect(modalTrigger(page, kept)).toHaveText('ORCON');

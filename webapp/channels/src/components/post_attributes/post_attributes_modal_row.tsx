@@ -2,9 +2,9 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback} from 'react';
-import {useIntl} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 
-import {LockOutlineIcon, TrashCanOutlineIcon} from '@mattermost/compass-icons/components';
+import {ChevronDownIcon, LockOutlineIcon, TrashCanOutlineIcon} from '@mattermost/compass-icons/components';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {IconButton} from '@mattermost/compass-ui/components/icon-button';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
@@ -21,6 +21,9 @@ type Props = {
     canEdit: boolean;
     writing: boolean;
     onChange: (fieldId: string, next: unknown) => void;
+
+    // Set on the row the picker just added, so its control opens right away.
+    autoOpen?: boolean;
 };
 
 /**
@@ -33,14 +36,14 @@ type Props = {
  * | Case | Label | Value | Trash |
  * |---|---|---|---|
  * | Writable, set | plain text | control | yes, revealed on row hover or its own focus |
- * | Writable, unset (`always`) | plain text | empty control | no — nothing to clear |
+ * | Writable, unset | plain text | control with a placeholder | no — nothing to clear |
  * | Locked | plain text + padlock | read-only text | no |
  * | Writing | plain text | control, disabled | disabled |
  *
  * Omitted rather than disabled in the locked and unset cases: a disabled button
  * on half the rows is a control the user has to learn to ignore.
  */
-export default function PostAttributesModalRow({field, value, canEdit, writing, onChange}: Props) {
+export default function PostAttributesModalRow({field, value, canEdit, writing, onChange, autoOpen}: Props) {
     const {formatMessage} = useIntl();
 
     const label = getPropertyFieldLabel(field);
@@ -64,6 +67,19 @@ export default function PostAttributesModalRow({field, value, canEdit, writing, 
         defaultMessage: "You don't have permission to modify this attribute.",
         description: 'Tooltip on an attribute row in the post attributes modal that is read-only for the current user, explaining that they cannot change it.',
     });
+
+    // Drawn by the option menu while the field has no value; the text and user
+    // controls ignore it.
+    const placeholder = (
+        <span className='PostAttributesModalRow__placeholder'>
+            <FormattedMessage
+                id='post_attributes.modal.select_value'
+                defaultMessage='Select a value'
+                description='Placeholder in the post attributes modal on an attribute row that has no value yet. Selecting it opens the list of values to choose from.'
+            />
+            <ChevronDownIcon size={12}/>
+        </span>
+    );
 
     return (
         <div
@@ -93,6 +109,8 @@ export default function PostAttributesModalRow({field, value, canEdit, writing, 
                         value={value}
                         disabled={writing}
                         onChange={onChange}
+                        autoOpen={autoOpen}
+                        pendingLabel={placeholder}
                     />
                 ) : value && (
                     <span className='PostAttributesModalRow__readOnly'>
