@@ -8260,3 +8260,12 @@ func TestHC_DeleteDraftsAssociatedWithPost(t *testing.T) {
 	th.App.deleteDraftsAssociatedWithPost(th.Context, th.BasicChannel, post)
 	assert.True(t, exists(th.BasicUser.Id, th.BasicChannel.Id, otherPost.Id))
 }
+
+func TestHC_MakePostLinkFormat(t *testing.T) {
+	assert.Equal(t, "https://site.example.com/team-a/pl/post123", makePostLink("https://site.example.com", "team-a", "post123"))
+	// Argument order matters: site URL, team name, then post ID.
+	assert.Equal(t, "B/C/pl/D", makePostLink("B", "C", "D"))
+	assert.Equal(t, "http://localhost:8065/x/pl/y", makePostLink("http://localhost:8065", "x", "y"))
+	// Empty values are not substituted or dropped.
+	assert.Equal(t, "//pl/", makePostLink("", "", ""))
+}
