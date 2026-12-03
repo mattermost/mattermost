@@ -434,6 +434,9 @@ func NewServer(options ...Option) (*Server, error) {
 			},
 		}, cpaGroup.ID)
 	s.propertyService.AddHook(attrValidationHook)
+	s.propertyService.SetRequiredFillableEnforcement(func() bool {
+		return s.Config().FeatureFlags.IsChannelAttributesRequiredEnabled() && model.MinimumEnterpriseAdvancedLicense(s.License())
+	})
 
 	// Registered for every group, acting on v3 groups only, as the access control
 	// hook does. After the CPA hook, so it judges the field as that hook leaves it.

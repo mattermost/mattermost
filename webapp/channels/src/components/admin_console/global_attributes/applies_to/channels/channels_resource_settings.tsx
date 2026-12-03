@@ -7,8 +7,10 @@ import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import {Checkbox} from '@mattermost/compass-ui/components/checkbox';
+import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 
 import {isChannelAttributesRequiredEnabled} from 'mattermost-redux/selectors/entities/general';
+import {isChannelFieldFillableByCreators, isPropertyFieldRequired} from 'mattermost-redux/utils/property_utils';
 
 import * as Menu from 'components/menu';
 
@@ -19,6 +21,7 @@ import {useNotifyChannelAdmins} from './notify_channel_admins_modal';
 import {changePolicyLabelFor, displayLocationLabel} from './summary';
 import type {ChannelChangePolicy, ChannelDisplayLocation, ChannelResourceConfig} from './types';
 import {CHANNEL_CHANGE_POLICIES, CHANNEL_DISPLAY_LOCATIONS, CHANNEL_DISPLAY_LOCATION_OPTIONS, isOrderedChangePolicy} from './types';
+import useChannelField from './use_channel_field';
 import useChannelMissingValues from './use_channel_missing_values';
 
 import {notifyChannelAdminsOfMissingValue} from '../../utils';
@@ -87,6 +90,8 @@ const ChannelsResourceSettings = ({value, onChange, ordered, disabled, channelFi
     // the kill switch is off the Required field (and its banner) don't render
     // at all, so there is nothing for this fetch to feed.
     const missingValues = useChannelMissingValues({fieldId: channelFieldId, enabled: requiredEnforcementEnabled, revision: channelFieldUpdateAt});
+    const {field: savedField} = useChannelField({fieldId: channelFieldId, enabled: requiredEnforcementEnabled, revision: channelFieldUpdateAt});
+    const showUnfillableWarning = savedField !== null && isPropertyFieldRequired(savedField) && !isChannelFieldFillableByCreators(savedField);
     const openChannelsWithoutValueModal = useChannelsWithoutValueModal();
     const promptNotifyChannelAdmins = useNotifyChannelAdmins();
 
@@ -329,6 +334,18 @@ const ChannelsResourceSettings = ({value, onChange, ordered, disabled, channelFi
                                 />
                             )}
                         </div>
+                        {showUnfillableWarning && (
+                            <div
+                                className='ChannelsResourceSettings__unfillable'
+                                data-testid='requiredUnfillableWarning'
+                            >
+                                <SectionNotice
+                                    type='warning'
+                                    title={formatMessage(messages.unfillableTitle)}
+                                    description={formatMessage(messages.unfillableText)}
+                                />
+                            </div>
+                        )}
                     </div>
                 </div>
             )}
@@ -424,6 +441,8 @@ const messages = defineMessages({
     requiredLabel: {id: 'admin.global_attributes.applies_to.channels.required.label', defaultMessage: 'Required'},
     requiredOnHelp: {id: 'admin.global_attributes.applies_to.channels.required.help_on', defaultMessage: 'Required — the channel must have a value for this attribute before it can be created.'},
     requiredOffHelp: {id: 'admin.global_attributes.applies_to.channels.required.help_off', defaultMessage: 'Optional — this attribute can still be added to a channel after it is created.'},
+    unfillableTitle: {id: 'admin.global_attributes.applies_to.channels.required.unfillable_title', defaultMessage: "Channel creators can't set this attribute"},
+    unfillableText: {id: 'admin.global_attributes.applies_to.channels.required.unfillable_text', defaultMessage: "It's required, but channel creators can't set its value, so new channels are created without it and flagged. Turn Required off, or ask whoever set up this attribute to let channel creators set it."},
     changePolicyLabel: {id: 'admin.global_attributes.applies_to.channels.change_policy.label', defaultMessage: 'Changing the value'},
     changePolicyAriaLabel: {id: 'admin.global_attributes.applies_to.channels.change_policy.aria_label', defaultMessage: 'Changing the value, currently {value}'},
     changePolicyUnorderedHelp: {id: 'admin.global_attributes.applies_to.channels.change_policy.unordered_help', defaultMessage: 'Raising and lowering need ranked values, so they are only offered on a Rank attribute.'},
