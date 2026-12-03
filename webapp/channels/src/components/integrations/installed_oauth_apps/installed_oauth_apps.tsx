@@ -188,7 +188,7 @@ export default class InstalledOAuthApps extends React.PureComponent<Props, State
                         id='installed_oauth_apps.emptySearch'
 
                         // searchTerm injected internally
-                        // eslint-disable-next-line formatjs/enforce-placeholders
+                        // eslint-disable-next-line formatjs/enforce-placeholders, formatjs/enforce-message-types
                         defaultMessage='No OAuth 2.0 Applications match <strong>{searchTerm}</strong>'
                         values={{
                             strong: (chunks) => <strong>{chunks}</strong>,

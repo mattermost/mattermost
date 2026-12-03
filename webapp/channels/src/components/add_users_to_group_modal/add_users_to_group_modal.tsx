@@ -123,7 +123,7 @@ const AddUsersToGroupModal = (props: Props) => {
                         >
                             <FormattedMessage
                                 id='user_groups_modal.addPeopleTitle'
-                                // eslint-disable-next-line formatjs/enforce-placeholders -- group provided via titleValue memoized value
+                                // eslint-disable-next-line formatjs/enforce-placeholders, formatjs/enforce-message-types -- group provided via titleValue memoized value
                                 defaultMessage='Add people to {group}'
                                 values={titleValue}
                             />
