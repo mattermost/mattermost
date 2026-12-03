@@ -500,8 +500,9 @@
 }
 
 .bot-list__notice {
-    // Inset the notice to line up with the padded .bot-list__item rows
+    // Inset the notice and match the .bot-list__item row background
     padding: 8px 12px;
+    background: rgba(var(--center-channel-color-rgb), 0.04);
 }
 
 .bot-list__item {
