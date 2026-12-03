@@ -4269,6 +4269,52 @@ describe('AttributeDetails', () => {
                 expect(await screen.findByText(refusal)).toBeInTheDocument();
                 expect(mockHistoryPush).not.toHaveBeenCalled();
             });
+
+            const removeChannels = async () => {
+                await userEvent.click(screen.getByTestId('attributeAppliesToRow-channel-toggle'));
+                await userEvent.click(screen.getByTestId('attributeAppliesToRow-channel-remove'));
+                await waitFor(() => expect(screen.queryByTestId('attributeAppliesToRow-channel')).not.toBeInTheDocument());
+                await userEvent.click(screen.getByTestId('saveSetting'));
+                await userEvent.click(await screen.findByRole('button', {name: /remove and save/i}));
+            };
+
+            it('drops a post\'s channel limit before deleting the channel field it compares with', async () => {
+                mockLoadedField(rankTemplate(), [
+                    makeLinked('channel', 'channel-field', {type: 'rank'}),
+                    makeLinked('post', 'post-field', {type: 'rank', bounds: [{operator: 'at_or_below', reference: 'parent'}]}),
+                ]);
+                const calls: string[] = [];
+                const patchPropertyField = jest.spyOn(Client4, 'patchPropertyField').mockImplementation((_group, objectType, id) => {
+                    calls.push(`patch ${objectType}`);
+                    return Promise.resolve(objectType === 'template' ? rankTemplate() : makeLinked(objectType as 'post', id, {type: 'rank'}));
+                });
+                jest.spyOn(Client4, 'deletePropertyField').mockImplementation((_group, objectType) => {
+                    calls.push(`delete ${objectType}`);
+                    return Promise.resolve({status: 'OK'});
+                });
+
+                renderEdit(rulesState);
+                await waitForForm();
+                await removeChannels();
+
+                await waitFor(() => expect(mockHistoryPush).toHaveBeenCalled());
+                expect(patchPropertyField).toHaveBeenCalledWith('access_control', 'post', 'post-field', {bounds: [], mutability: 'mutable'});
+                expect(calls).toEqual(['patch template', 'patch post', 'delete channel']);
+            });
+
+            it('shows the server\'s message when a limit still depends on a removed channel field', async () => {
+                mockLoadedField(rankTemplate(), [makeLinked('channel', 'channel-field', {type: 'rank'})]);
+                const refusal = 'Cannot delete this field while a parent rule on another field depends on it. Remove the parent rule first.';
+                jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue(rankTemplate());
+                jest.spyOn(Client4, 'deletePropertyField').mockRejectedValue(makeClientError('app.property_field.delete.parent_rule_dependents.app_error', refusal));
+
+                renderEdit(rulesState);
+                await waitForForm();
+                await removeChannels();
+
+                expect(await screen.findByText(refusal)).toBeInTheDocument();
+                expect(mockHistoryPush).not.toHaveBeenCalled();
+            });
         });
     });
 
