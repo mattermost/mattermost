@@ -604,6 +604,16 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
 
             expect(container.querySelector('.WysiwygEditorTourTipAnchor')).not.toBeInTheDocument();
         });
+
+        it('should not show while message preview is active', async () => {
+            const {container} = renderWithContext(<AdvancedTextEditor {...baseProps}/>, stateWithPostPermission);
+
+            await userEvent.type(screen.getByPlaceholderText('Write to Test Channel'), 'some text');
+            expect(container.querySelector('.WysiwygEditorTourTipAnchor')).toBeInTheDocument();
+
+            await userEvent.click(screen.getByRole('button', {name: 'preview'}));
+            expect(container.querySelector('.WysiwygEditorTourTipAnchor')).not.toBeInTheDocument();
+        });
     });
 
     describe('with the rich text editor', () => {

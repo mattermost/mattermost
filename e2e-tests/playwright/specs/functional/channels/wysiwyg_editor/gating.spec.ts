@@ -88,6 +88,18 @@ test('tour tip invites markdown users to try the rich text editor', TAGS, async 
     await expect(page.locator('.WysiwygEditor .ProseMirror')).toHaveCount(1);
     await expect(anchor).toHaveCount(0);
 
+    // * The tip is stored as seen, independently of the editor switch hiding it
+    await expect
+        .poll(async () => {
+            const prefs = (await userClient.getMyPreferences()) as unknown as Array<{
+                category: string;
+                name: string;
+                value: string;
+            }>;
+            return prefs.find((p) => p.category === WYSIWYG_EDITOR_TOUR_TIP_CATEGORY && p.name === user.id)?.value;
+        })
+        .toBe('1');
+
     // * The choice and the dismissal persist across reloads
     await page.reload();
     await expect(page.locator('.WysiwygEditor .ProseMirror')).toHaveCount(1);

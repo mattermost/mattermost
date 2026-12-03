@@ -3678,7 +3678,7 @@ const AdminDefinition: AdminDefinitionType = {
                                     type: 'dropdown',
                                     key: 'ServiceSettings.DefaultMessageEditor',
                                     label: defineMessage({id: 'admin.posts.defaultMessageEditor.title', defaultMessage: 'Default message editor for new users:'}),
-                                    help_text: defineMessage({id: 'admin.posts.defaultMessageEditor.desc', defaultMessage: 'Sets the message editor for users created after this setting is saved. Rich text shows formatting as users type; Markdown shows plain markdown syntax. Existing users keep their current editor, and everyone can change their own in Settings > Display.'}),
+                                    help_text: defineMessage({id: 'admin.posts.defaultMessageEditor.desc', defaultMessage: 'Sets the message editor for users who sign up or are created after this setting is saved. Rich text shows formatting as users type; Markdown shows plain markdown syntax. Existing users keep their current editor, and imported or shared-channel users start with Markdown. Everyone can change their own editor in Settings > Display.'}),
                                     help_text_markdown: false,
                                     options: [
                                         {

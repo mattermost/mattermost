@@ -13368,7 +13368,7 @@
     "description": "Setting label for a dropdown on the Posts admin page; time to live is how long an unread burn-on-read message may exist before forced deletion."
   },
   "admin.posts.defaultMessageEditor.desc": {
-    "defaultMessage": "Sets the message editor for users created after this setting is saved. Rich text shows formatting as users type; Markdown shows plain markdown syntax. Existing users keep their current editor, and everyone can change their own in Settings > Display.",
+    "defaultMessage": "Sets the message editor for users who sign up or are created after this setting is saved. Rich text shows formatting as users type; Markdown shows plain markdown syntax. Existing users keep their current editor, and imported or shared-channel users start with Markdown. Everyone can change their own editor in Settings > Display.",
     "description": "Admin console help text under the Default message editor dropdown on the Posts page; explains it only applies to users created after saving. \"Settings > Display\" is a navigation path in the user Settings modal."
   },
   "admin.posts.defaultMessageEditor.markdown": {

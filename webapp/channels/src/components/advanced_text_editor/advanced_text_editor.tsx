@@ -953,7 +953,7 @@ const AdvancedTextEditor = ({
             disabled={showPreview}
         />
     );
-    const showWysiwygTourTip = !wysiwygEnabled && !rootId && !isInEditMode && !showSendTutorialTip;
+    const showWysiwygTourTip = !wysiwygEnabled && !rootId && !isInEditMode && !showSendTutorialTip && !showPreview;
 
     const showFormattingSpacer = isMessageLong || showPreview || attachmentPreview || isRHS || isThreadView;
 

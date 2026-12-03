@@ -263,4 +263,12 @@ function resetUserPreference(userId) {
     cy.apiSaveSkipStepsPreference(userId, 'true');
     cy.apiSaveStartTrialModal(userId, 'true');
     cy.apiSaveUnreadScrollPositionPreference(userId, 'start_from_left_off');
+
+    // The sysadmin can be created before the config pins DefaultMessageEditor to markdown.
+    cy.apiSaveUserPreference([{
+        user_id: userId,
+        category: 'display_settings',
+        name: 'wysiwyg_editor',
+        value: 'false',
+    }], userId);
 }
