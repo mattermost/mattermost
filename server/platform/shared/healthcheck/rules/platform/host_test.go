@@ -195,7 +195,7 @@ func TestNodeFDExhaustion(t *testing.T) {
 		{"open not collected", fdNode(nil, new(int64(1000))), diagUnknown},
 		{"max not collected", fdNode(new(int64(100)), nil), diagUnknown},
 		{"server_fds absent", withoutSection(fdNode(new(int64(950)), new(int64(1000))), model.SectionServerFDs), diagUnknown},
-		{"server_fds failed", fdsFailed, diagUnknown},
+		{"server_fds failed", fdsFailed, diagError("error while getting open file descriptor count")},
 		{"nil diagnostics", &healthcheck.NodeSnapshot{Hostname: "app-1"}, diagUnknown},
 	}
 

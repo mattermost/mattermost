@@ -148,6 +148,14 @@ ul.findings .title { font-size: 14px; }
 {{- template "code" .}}</div>
 {{with .Remediation}}<p class="remediation"><span class="label">{{$.Labels.Remediation}}</span> {{.}}</p>
 {{end -}}
+{{if .Unknown}}{{with .Details}}<details>
+<summary>{{$.Labels.Details}}</summary>
+<dl>
+{{range .}}<dt><code>{{.Label}}</code></dt><dd>{{.Value}}</dd>
+{{end -}}
+</dl>
+</details>
+{{end -}}{{end -}}
 </div></li>
 {{end -}}
 </ul>

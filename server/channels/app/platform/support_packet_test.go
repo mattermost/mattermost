@@ -25,6 +25,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/hashicorp/go-multierror"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -1405,6 +1406,19 @@ func TestGetSupportPacketDiagnosticsSectionErrors(t *testing.T) {
 		requireSectionErrors(t, map[model.NodeSection][]string{
 			model.SectionDatabaseIdentity: {"schema down", "version down"},
 		})
+
+		nodeDiagnostics, _ := th.Service.GetSupportPacketDiagnostics(th.Context)
+		assert.EqualError(t, nodeDiagnostics.Errors[model.SectionDatabaseIdentity],
+			"error while getting DB type and schema version: schema down; error while getting DB version: version down",
+			"a section's errors are on one line")
+	})
+
+	t.Run("a wrapped multierror stays on one line", func(t *testing.T) {
+		setStore(t, &failingDiagnosticsStore{diagnosticsErr: multierror.Append(errors.New("pg_stat_database failed"), errors.New("pg_stat_activity failed"))})
+
+		nodeDiagnostics, _ := th.Service.GetSupportPacketDiagnostics(th.Context)
+		assert.EqualError(t, nodeDiagnostics.Errors[model.SectionDatabaseStats],
+			"error while collecting support packet database diagnostics: 2 errors occurred: * pg_stat_database failed * pg_stat_activity failed")
 	})
 
 	t.Run("store diagnostics fail", func(t *testing.T) {
