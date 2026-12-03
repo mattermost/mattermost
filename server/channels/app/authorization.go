@@ -772,7 +772,7 @@ func (a *App) AccessEvaluation(rctx request.CTX, req model.AccessRequest) (model
 		return withDecisionMembership(model.NewErrorAccessDecision(missingErr), rbac), missingErr
 	}
 
-	req.Subject = ctxSubject.WithResourceScope(req.Subject)
+	req.Subject = ctxSubject.WithResourceScope(req.Subject.ResourceScopedRoles())
 	req.Action = entry.Name
 
 	abac, appErr := a.Srv().Channels().AccessControl.AccessEvaluation(rctx, req)

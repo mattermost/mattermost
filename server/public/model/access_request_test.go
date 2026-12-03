@@ -156,7 +156,11 @@ func TestSubjectWithResourceScope(t *testing.T) {
 		},
 	}
 
-	merged := base.WithResourceScope(scoped)
+	roles := scoped.ResourceScopedRoles()
+	require.Equal(t, map[string]string{AccessControlSubjectScopeChannel: ChannelAdminRoleId}, roles)
+	require.Nil(t, base.ResourceScopedRoles())
+
+	merged := base.WithResourceScope(roles)
 	require.Equal(t, "user-1", merged.ID)
 	require.Equal(t, SystemUserRoleId, merged.Role)
 	require.Equal(t, SystemUserRoleId, merged.RoleForScope(AccessControlSubjectScopeSystem))
