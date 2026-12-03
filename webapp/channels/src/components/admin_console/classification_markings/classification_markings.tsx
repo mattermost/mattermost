@@ -15,7 +15,7 @@ import type {PropertyField} from '@mattermost/types/properties';
 import PropertyTypes from 'mattermost-redux/action_types/properties';
 import {DISPLAY_BANNER_TOP} from 'mattermost-redux/constants/properties';
 import {getAccessControlSettings} from 'mattermost-redux/selectors/entities/access_control';
-import {isChannelAttributesRequiredEnabled} from 'mattermost-redux/selectors/entities/general';
+import {isChannelAttributesRequiredEnabled, isPostAttributesEnabled} from 'mattermost-redux/selectors/entities/general';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 
 import {setNavigationBlocked} from 'actions/admin_actions';
@@ -23,6 +23,7 @@ import {setNavigationBlocked} from 'actions/admin_actions';
 import BooleanSetting from 'components/admin_console/boolean_setting';
 import {useOptionRemovalGuard} from 'components/admin_console/global_attributes/attribute_details/use_option_removal_guard';
 import type {OptionUsageCheck} from 'components/admin_console/global_attributes/attribute_details/use_option_removal_guard';
+import {CLASSIFICATION_ATTRIBUTE_ROUTE} from 'components/admin_console/global_attributes/constants';
 import {findNameConflicts} from 'components/admin_console/global_attributes/utils';
 import Setting from 'components/admin_console/setting';
 import ConfirmModal from 'components/confirm_modal';
@@ -55,6 +56,7 @@ import {
     fetchClassificationField,
     fetchLinkedClassificationField,
     fetchSystemClassificationValue,
+    fetchPostLinkedFields,
     fetchUserLinkedFields,
     listLiveFields,
     processClassificationField,
@@ -65,6 +67,7 @@ import {
     saveDeleteChannelLinkedField,
     saveDeleteField,
     saveDeleteLinkedField,
+    saveDeletePostLinkedField,
     saveDeleteUserLinkedField,
     savePatchField,
     savePatchLinkedField,
@@ -88,6 +91,11 @@ const msg = defineMessages({
     clearanceTitle: {id: 'admin.classification_markings.enforcement.clearance.title', defaultMessage: 'Clearance attribute'},
     clearanceCheckbox: {id: 'admin.classification_markings.enforcement.clearance.checkbox', defaultMessage: 'Enable clearance attribute'},
     clearanceHelp: {id: 'admin.classification_markings.enforcement.clearance.help', defaultMessage: 'Creates a ranked "Classification clearance" user attribute linked to these classification levels. Channel membership can then be managed with a corresponding <link>membership policy</link>.'},
+    postsHint: {
+        id: 'admin.classification_markings.posts_hint',
+        defaultMessage: 'To let users classify individual posts, apply the Classification attribute to Posts in <link>Attribute Management</link>.',
+        description: 'Help text under the Enable Classification Markings setting in System Console > Classification Markings, shown only when post attributes are available. <link>…</link> wraps the words that link to the Classification attribute page in System Console > Attribute Management. "Classification" is the attribute\'s name and "Posts" is the resource it can be applied to.',
+    },
     levelsTitle: {id: 'admin.classification_markings.levels.title', defaultMessage: 'Classification levels'},
     levelsDescription: {id: 'admin.classification_markings.levels.description', defaultMessage: 'Text and colors for different classification levels that will be used in the system'},
     levelsAdd: {id: 'admin.classification_markings.levels.add', defaultMessage: 'Add level'},
@@ -138,6 +146,7 @@ export default function ClassificationMarkings({disabled}: Props) {
     const {formatMessage} = useIntl();
     const dispatch = useDispatch();
     const currentUserId = useSelector(getCurrentUserId);
+    const postAttributesEnabled = useSelector(isPostAttributesEnabled);
     const abacEnabled = Boolean(useSelector(getAccessControlSettings)?.EnableAttributeBasedAccessControl);
     const requiredEnforcementEnabled = useSelector(isChannelAttributesRequiredEnabled);
 
@@ -359,6 +368,18 @@ export default function ClassificationMarkings({disabled}: Props) {
             onClick={(e) => {
                 e.preventDefault();
                 getHistory().push(MEMBERSHIP_POLICIES_URL);
+            }}
+        >
+            {chunks}
+        </a>
+    ), []);
+
+    const attributeManagementLink = useCallback((chunks: React.ReactNode) => (
+        <a
+            href={CLASSIFICATION_ATTRIBUTE_ROUTE}
+            onClick={(e) => {
+                e.preventDefault();
+                getHistory().push(CLASSIFICATION_ATTRIBUTE_ROUTE);
             }}
         >
             {chunks}
@@ -638,7 +659,15 @@ export default function ClassificationMarkings({disabled}: Props) {
             setInitialEnabled(true);
         } else if (templateField) {
             // Linked fields must be deleted before the template (deletion protection).
-            // Order: channel field -> clearance user field -> system field -> template.
+            // Order: post fields -> channel field -> clearance user field -> system field -> template.
+            // Not gated on post attributes: a post field applied while they were on
+            // outlives the flag or licence, and would block the template delete below.
+            const postFields = await fetchPostLinkedFields(templateField.id);
+            for (const pf of postFields) {
+                await saveDeletePostLinkedField(pf.id); // eslint-disable-line no-await-in-loop
+                dispatch({type: PropertyTypes.PROPERTY_FIELD_DELETED, data: {fieldId: pf.id}});
+            }
+
             const channelField = (await fetchChannelClassificationField(templateField.id)).field;
             if (channelField) {
                 await saveDeleteChannelLinkedField(channelField.id);
@@ -780,7 +809,19 @@ export default function ClassificationMarkings({disabled}: Props) {
                         onChange={handleClassificationEnabledChange}
                         disabled={readOnly}
                         setByEnv={false}
-                        helpText={<FormattedMessage {...msg.enableDescription}/>}
+                        helpText={(
+                            <>
+                                <FormattedMessage {...msg.enableDescription}/>
+                                {postAttributesEnabled && (
+                                    <div data-testid='classificationPostsHint'>
+                                        <FormattedMessage
+                                            {...msg.postsHint}
+                                            values={{link: attributeManagementLink}}
+                                        />
+                                    </div>
+                                )}
+                            </>
+                        )}
                         trueText={(
                             <FormattedMessage
                                 id='admin.classification_markings.enable.true'

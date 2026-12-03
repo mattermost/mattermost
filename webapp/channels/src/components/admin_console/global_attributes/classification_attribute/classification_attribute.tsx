@@ -39,13 +39,13 @@ import AppliesToCard from '../applies_to/applies_to_card';
 import {buildChannelFieldPatch, buildChannelFieldPayload, parseChannelFieldConfig} from '../applies_to/channels';
 import type {ChannelResourceConfig} from '../applies_to/channels';
 import type {ResourceObjectType} from '../attribute_details/attribute_applies_to_constants';
-import {GLOBAL_ATTRIBUTES_LIST_ROUTE} from '../constants';
+import {CLASSIFICATION_ATTRIBUTE_ROUTE, GLOBAL_ATTRIBUTES_LIST_ROUTE} from '../constants';
 import useAllowedResourceTypes from '../use_allowed_resource_types';
 import {fetchLinkedFieldsForTemplate, isResourceObjectType} from '../utils';
 
 import './classification_attribute.scss';
 
-export const CLASSIFICATION_ATTRIBUTE_ROUTE = `${GLOBAL_ATTRIBUTES_LIST_ROUTE}/classification`;
+export {CLASSIFICATION_ATTRIBUTE_ROUTE};
 
 type LoadState = 'loading' | 'ready' | 'missing' | 'failed' | 'conflict';
 

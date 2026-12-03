@@ -3407,6 +3407,10 @@
     "defaultMessage": "Classification markings are informational only",
     "description": "Title of the informational notice explaining that classification markings do not enforce access control."
   },
+  "admin.classification_markings.posts_hint": {
+    "defaultMessage": "To let users classify individual posts, apply the Classification attribute to Posts in <link>Attribute Management</link>.",
+    "description": "Help text under the Enable Classification Markings setting in System Console > Classification Markings, shown only when post attributes are available. <link>…</link> wraps the words that link to the Classification attribute page in System Console > Attribute Management. \"Classification\" is the attribute's name and \"Posts\" is the resource it can be applied to."
+  },
   "admin.classification_markings.preset_switch.confirm": {
     "defaultMessage": "Change preset",
     "description": "Confirm button of the destructive confirmation modal shown when switching to a different classification preset."

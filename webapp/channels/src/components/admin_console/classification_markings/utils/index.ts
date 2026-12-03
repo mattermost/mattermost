@@ -62,6 +62,11 @@ export const CLASSIFICATIONS_SYSTEM_VALUE_TARGET_ID = 'system';
 export const CLASSIFICATIONS_CHANNEL_OBJECT_TYPE = 'channel';
 export const CLASSIFICATIONS_CHANNEL_FIELD_NAME = 'classification';
 
+// Post field — applied by hand from the Classification attribute page, never
+// created by this page.
+export const CLASSIFICATIONS_POST_OBJECT_TYPE = 'post';
+export const CLASSIFICATIONS_POST_FIELD_NAME = 'classification';
+
 export type GlobalBannerPlacement = 'top' | 'top_and_bottom';
 
 export type GlobalBannerConfig = {
@@ -422,6 +427,49 @@ export type ClearanceFieldLookup = {
      */
     conflict?: PropertyField;
 };
+
+// Every live post field linked to the template, whether or not post attributes
+// are enabled: disabling must delete them all before the template, or the
+// template delete fails on its dependents.
+export async function fetchPostLinkedFields(templateFieldId: string): Promise<PropertyField[]> {
+    const maxItems = 500;
+    let fetched = 0;
+    let cursorId: string | undefined;
+    let cursorCreateAt: number | undefined;
+    const result: PropertyField[] = [];
+
+    while (fetched < maxItems) {
+        const fields = await Client4.getPropertyFields( // eslint-disable-line no-await-in-loop
+            ACCESS_CONTROL_PROPERTY_GROUP,
+            CLASSIFICATIONS_POST_OBJECT_TYPE,
+            {
+                targetType: CLASSIFICATIONS_FIELD_TARGET_TYPE,
+                targetId: CLASSIFICATIONS_FIELD_TARGET_ID,
+                cursorId,
+                cursorCreateAt,
+            },
+        );
+        for (const f of fields) {
+            if (f.delete_at === 0 && isLinkedTo(f, templateFieldId)) {
+                result.push(f);
+            }
+        }
+        if (fields.length === 0) {
+            return result;
+        }
+
+        fetched += fields.length;
+        const last = fields[fields.length - 1];
+        cursorId = last.id;
+        cursorCreateAt = last.create_at;
+    }
+
+    return result;
+}
+
+export async function saveDeletePostLinkedField(fieldId: string): Promise<void> {
+    await Client4.deletePropertyField(ACCESS_CONTROL_PROPERTY_GROUP, CLASSIFICATIONS_POST_OBJECT_TYPE, fieldId);
+}
 
 export async function fetchUserLinkedFields(templateFieldId: string): Promise<ClearanceFieldLookup> {
     const maxItems = 500;
