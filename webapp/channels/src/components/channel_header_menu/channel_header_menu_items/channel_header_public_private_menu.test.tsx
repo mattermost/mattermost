@@ -16,6 +16,8 @@ import type {GlobalState} from 'types/store';
 
 import ChannelHeaderPublicMenu from './channel_header_public_private_menu';
 
+jest.mock('components/channel_header_menu/menu_items/toggle_info', () => () => null);
+
 const CHANNEL_ID = 'channel_id';
 const TEAM_ID = 'team_id';
 const CURRENT_USER_ID = 'user_id';
@@ -37,6 +39,7 @@ describe('components/ChannelHeaderMenu/ChannelHeaderPublicMenu', () => {
         isMobile: false,
         isFavorite: false,
         isLicensedForLDAPGroups: true,
+        isReadonly: false,
         pluginItems: [],
         isChannelBookmarksEnabled: false,
         isChannelAutotranslated: false,
