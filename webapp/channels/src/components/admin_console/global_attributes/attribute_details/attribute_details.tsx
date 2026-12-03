@@ -233,7 +233,8 @@ function errorKindFromError(error: unknown): ErrorKind {
     case 'app.property_field.delete.parent_rule_dependents.app_error':
         return 'value_rules_refused';
     default:
-        if (serverErrorId?.startsWith('app.property_field.bounds_') || serverErrorId?.startsWith('app.property_field.mutability_')) {
+        // option_* refuses a rank change or option delete that stored values or a rule depend on.
+        if (['app.property_field.bounds_', 'app.property_field.mutability_', 'app.property_field.option_'].some((prefix) => serverErrorId?.startsWith(prefix))) {
             return 'value_rules_refused';
         }
         return 'generic';

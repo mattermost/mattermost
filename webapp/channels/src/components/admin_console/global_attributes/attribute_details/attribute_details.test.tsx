@@ -4270,6 +4270,28 @@ describe('AttributeDetails', () => {
                 expect(mockHistoryPush).not.toHaveBeenCalled();
             });
 
+            it.each([
+                'app.property_field.option_ranks_stored_values.app_error',
+                'app.property_field.option_delete_container_values.app_error',
+                'app.property_field.option_delete_locked_values.app_error',
+                'app.property_field.option_delete_self_rule_values.app_error',
+            ])('shows the server\'s refusal when the template\'s options are refused with %s', async (serverErrorId) => {
+                mockLoadedField(rankTemplate(), [makeLinked('channel', 'channel-field', {type: 'rank'})]);
+                const refusal = '2 values of Department hold the options being deleted, for example on channel abc.';
+                jest.spyOn(Client4, 'patchPropertyField').mockImplementation((_group, objectType, id) => (
+                    objectType === 'template' ? Promise.reject(makeClientError(serverErrorId, refusal)) : Promise.resolve(makeLinked('channel', id, {type: 'rank'}))
+                ));
+
+                renderEdit(rulesState);
+                await waitForForm();
+
+                await userEvent.type(screen.getByTestId('attributeDisplayNameInput'), ' 2');
+                await userEvent.click(screen.getByTestId('saveSetting'));
+
+                expect(await screen.findByTestId('attributeSaveError')).toHaveTextContent(refusal);
+                expect(mockHistoryPush).not.toHaveBeenCalled();
+            });
+
             const removeChannels = async () => {
                 await userEvent.click(screen.getByTestId('attributeAppliesToRow-channel-toggle'));
                 await userEvent.click(screen.getByTestId('attributeAppliesToRow-channel-remove'));
