@@ -391,7 +391,9 @@ func (ps *PlatformService) GetSupportPacketDiagnostics(rctx request.CTX) (*model
 
 	collectProbes()
 
-	return &model.NodeDiagnostics{Diagnostics: &d, Errors: sectionErrors}, rErr.ErrorOrNil()
+	spConfig, _ := ps.GetSupportPacketConfig(rctx)
+
+	return &model.NodeDiagnostics{Diagnostics: &d, Errors: sectionErrors, Config: spConfig}, rErr.ErrorOrNil()
 }
 
 // formatSectionErrors puts a section's errors on one line, as the health check shows them in a
