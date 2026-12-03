@@ -155,7 +155,7 @@ export default class InstalledIncomingWebhooks extends React.PureComponent<Props
                 emptyTextSearch={
                     <FormattedMessage
                         id='installed_incoming_webhooks.emptySearch'
-                        // eslint-disable-next-line formatjs/enforce-placeholders -- searchTerm provided by BackstageList
+                        // eslint-disable-next-line formatjs/enforce-placeholders, formatjs/enforce-message-types -- searchTerm provided by BackstageList
                         defaultMessage='No incoming webhooks match <strong>{searchTerm}</strong>'
                         values={{
                             strong: (chunks) => <strong>{chunks}</strong>,
