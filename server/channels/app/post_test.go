@@ -2906,6 +2906,102 @@ func TestUpdateEphemeralPost(t *testing.T) {
 	})
 }
 
+func TestHC_DeleteEphemeralPostPublishesPostDeletedToUser(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	messages, closeWS := connectFakeWebSocket(t, th, th.BasicUser.Id, "", []model.WebsocketEventType{model.WebsocketEventPostDeleted})
+	defer closeWS()
+	otherMessages, closeOtherWS := connectFakeWebSocket(t, th, th.BasicUser2.Id, "", []model.WebsocketEventType{model.WebsocketEventPostDeleted})
+	defer closeOtherWS()
+
+	postID := model.NewId()
+	before := model.GetMillis()
+	th.App.DeleteEphemeralPost(th.Context, th.BasicUser.Id, postID)
+	after := model.GetMillis()
+
+	select {
+	case ev := <-messages:
+		require.Equal(t, model.WebsocketEventPostDeleted, ev.EventType())
+		assert.Equal(t, th.BasicUser.Id, ev.GetBroadcast().UserId)
+		assert.Empty(t, ev.GetBroadcast().ChannelId)
+		assert.Empty(t, ev.GetBroadcast().TeamId)
+
+		postStr, ok := ev.GetData()["post"].(string)
+		require.True(t, ok, "post should be a JSON string")
+		var got model.Post
+		require.NoError(t, json.Unmarshal([]byte(postStr), &got))
+		assert.Equal(t, postID, got.Id)
+		assert.Equal(t, th.BasicUser.Id, got.UserId)
+		assert.Equal(t, model.PostTypeEphemeral, got.Type)
+		assert.GreaterOrEqual(t, got.DeleteAt, before)
+		assert.LessOrEqual(t, got.DeleteAt, after)
+		assert.GreaterOrEqual(t, got.UpdateAt, before)
+		assert.LessOrEqual(t, got.UpdateAt, after)
+	case <-time.After(5 * time.Second):
+		require.Fail(t, "timed out waiting for post_deleted event")
+	}
+
+	select {
+	case ev := <-otherMessages:
+		require.Fail(t, "other user must not receive the event", "got %v", ev.EventType())
+	case <-time.After(500 * time.Millisecond):
+	}
+}
+
+type hcWarnRecorder struct {
+	mlog.LoggerIFace
+	warns []string
+}
+
+func (r *hcWarnRecorder) Warn(msg string, _ ...mlog.Field) {
+	r.warns = append(r.warns, msg)
+}
+
+func TestHC_DeleteEphemeralPostDoesNotLogOnSuccess(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	rec := &hcWarnRecorder{}
+	rctx := th.Context.WithLogger(rec)
+
+	th.App.DeleteEphemeralPost(rctx, th.BasicUser.Id, model.NewId())
+
+	assert.Empty(t, rec.warns)
+}
+
+func TestHC_DeleteEphemeralPostTargetsGivenUser(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	messages, closeWS := connectFakeWebSocket(t, th, th.BasicUser.Id, "", []model.WebsocketEventType{model.WebsocketEventPostDeleted})
+	defer closeWS()
+	otherMessages, closeOtherWS := connectFakeWebSocket(t, th, th.BasicUser2.Id, "", []model.WebsocketEventType{model.WebsocketEventPostDeleted})
+	defer closeOtherWS()
+
+	postID := model.NewId()
+	th.App.DeleteEphemeralPost(th.Context, th.BasicUser2.Id, postID)
+
+	select {
+	case ev := <-otherMessages:
+		assert.Equal(t, th.BasicUser2.Id, ev.GetBroadcast().UserId)
+		postStr, ok := ev.GetData()["post"].(string)
+		require.True(t, ok)
+		var got model.Post
+		require.NoError(t, json.Unmarshal([]byte(postStr), &got))
+		assert.Equal(t, postID, got.Id)
+		assert.Equal(t, th.BasicUser2.Id, got.UserId)
+	case <-time.After(5 * time.Second):
+		require.Fail(t, "timed out waiting for post_deleted event")
+	}
+
+	select {
+	case <-messages:
+		require.Fail(t, "first user must not receive the event")
+	case <-time.After(500 * time.Millisecond):
+	}
+}
+
 func TestUpdatePost(t *testing.T) {
 	mainHelper.Parallel(t)
 	t.Run("call PreparePostForClient before returning", func(t *testing.T) {
