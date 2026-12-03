@@ -386,7 +386,7 @@ const AdminDefinition: AdminDefinitionType = {
         subsections: {
             site_health: {
                 url: 'reporting/site_health',
-                title: defineMessage({id: 'admin.sidebar.siteHealth', defaultMessage: 'Site health'}),
+                title: defineMessage({id: 'admin.sidebar.siteHealth', defaultMessage: 'Site Health'}),
                 schema: {
                     id: 'HealthDashboard',
                     component: HealthDashboard,
@@ -1399,16 +1399,6 @@ const AdminDefinition: AdminDefinitionType = {
                             ),
                         },
                         {
-                            type: 'bool',
-                            key: 'FileSettings.ArchiveRecursion',
-                            label: defineMessage({id: 'admin.image.archiveRecursionTitle', defaultMessage: 'Enable searching content of documents within ZIP files:'}),
-                            help_text: defineMessage({id: 'admin.image.archiveRecursionDescription', defaultMessage: 'When enabled, content of documents within ZIP files will be returned in search results. This may have an impact on server performance for large files.'}),
-                            isDisabled: it.any(
-                                it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.FILE_STORAGE)),
-                                it.configIsFalse('FileSettings', 'ExtractContent'),
-                            ),
-                        },
-                        {
                             type: 'text',
                             key: 'FileSettings.AmazonS3Bucket',
                             label: defineMessage({id: 'admin.image.amazonS3BucketTitle', defaultMessage: 'Amazon S3 Bucket:'}),
@@ -1851,6 +1841,7 @@ const AdminDefinition: AdminDefinitionType = {
                             type: 'button',
                             action: testSmtp,
                             key: 'TestSmtpConnection',
+                            skipSaveNeeded: true,
                             label: defineMessage({id: 'admin.environment.smtp.connectionSmtpTest', defaultMessage: 'Test Connection'}),
                             loading: defineMessage({id: 'admin.environment.smtp.testing', defaultMessage: 'Testing...'}),
                             error_message: defineMessage({id: 'admin.environment.smtp.smtpFail', defaultMessage: 'Connection unsuccessful: {error}'}), // eslint-disable-line formatjs/enforce-placeholders -- placeholders provided

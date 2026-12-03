@@ -1960,8 +1960,7 @@ type FileSettings struct {
 	Directory                          *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"`
 	EnablePublicLink                   *bool   `access:"site_public_links,cloud_restrictable"`
 	ExtractContent                     *bool   `access:"environment_file_storage,write_restrictable"`
-	ExtractContentTimeout              *int    `access:"environment_file_storage,write_restrictable"` // In seconds. 0 disables the timeout.
-	ArchiveRecursion                   *bool   `access:"environment_file_storage,write_restrictable"`
+	ExtractContentTimeout              *int    `access:"environment_file_storage,write_restrictable"`                    // In seconds. 0 disables the timeout.
 	PublicLinkSalt                     *string `access:"site_public_links,cloud_restrictable"`                           // telemetry: none
 	InitialFont                        *string `access:"environment_file_storage,cloud_restrictable"`                    // telemetry: none
 	AmazonS3AccessKeyId                *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
@@ -2059,10 +2058,6 @@ func (s *FileSettings) SetDefaults(isUpdate bool) {
 
 	if s.ExtractContentTimeout == nil {
 		s.ExtractContentTimeout = new(10)
-	}
-
-	if s.ArchiveRecursion == nil {
-		s.ArchiveRecursion = new(false)
 	}
 
 	if isUpdate {
@@ -5815,7 +5810,7 @@ func (o *Config) Sanitize(pluginManifests []*Manifest, opts *SanitizeOptions) {
 		*o.SqlSettings.DataSource = sanitizeDataSourceField(*o.SqlSettings.DataSource, "SqlSettings.DataSource")
 	}
 
-	if o.ElasticsearchSettings.Password != nil {
+	if o.ElasticsearchSettings.Password != nil && *o.ElasticsearchSettings.Password != "" {
 		*o.ElasticsearchSettings.Password = FakeSetting
 	}
 
@@ -5840,7 +5835,7 @@ func (o *Config) Sanitize(pluginManifests []*Manifest, opts *SanitizeOptions) {
 		*o.MessageExportSettings.GlobalRelaySettings.SMTPPassword = FakeSetting
 	}
 
-	if o.ServiceSettings.SplitKey != nil {
+	if o.ServiceSettings.SplitKey != nil && *o.ServiceSettings.SplitKey != "" {
 		*o.ServiceSettings.SplitKey = FakeSetting
 	}
 
@@ -5852,7 +5847,7 @@ func (o *Config) Sanitize(pluginManifests []*Manifest, opts *SanitizeOptions) {
 		*o.ServiceSettings.GiphySdkKey = FakeSetting
 	}
 
-	if o.CacheSettings.RedisPassword != nil {
+	if o.CacheSettings.RedisPassword != nil && *o.CacheSettings.RedisPassword != "" {
 		*o.CacheSettings.RedisPassword = FakeSetting
 	}
 

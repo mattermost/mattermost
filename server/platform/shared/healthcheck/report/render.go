@@ -30,8 +30,8 @@ func (r *Report) WriteHTML(w io.Writer) error {
 	return htmlTemplate.Execute(w, r)
 }
 
-// WriteMarkdown writes the report as Markdown for pasting into Mattermost. Finding
-// details are left out to keep it short.
+// WriteMarkdown writes the report as Markdown for pasting into Mattermost. To keep it short,
+// it writes the details only of findings that could not run, as they say why.
 func (r *Report) WriteMarkdown(w io.Writer) error {
 	var b strings.Builder
 
@@ -66,11 +66,20 @@ func (r *Report) WriteMarkdown(w io.Writer) error {
 				if f.Remediation != "" {
 					fmt.Fprintf(&b, "  - **%s:** %s\n", escapeMarkdown(r.Labels.Remediation), escapeMarkdown(f.Remediation))
 				}
+				if f.Unknown {
+					for _, field := range f.Details {
+						fmt.Fprintf(&b, "  -%s: %s\n", codeSuffix(field.Label), escapeMarkdown(field.Value))
+					}
+				}
 			}
 		case SectionResolved:
 			b.WriteString("\n")
 			for _, f := range section.Findings {
-				fmt.Fprintf(&b, "- %s%s\n", escapeMarkdown(f.Title), codeSuffix(f.Code))
+				fmt.Fprintf(&b, "- %s%s", escapeMarkdown(f.Title), codeSuffix(f.Code))
+				if f.NodeLeft != "" {
+					fmt.Fprintf(&b, ": %s", escapeMarkdown(f.NodeLeft))
+				}
+				b.WriteString("\n")
 			}
 		default:
 			for _, f := range section.Findings {

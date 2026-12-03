@@ -7,15 +7,6 @@
 .ResultModal__small {
     .modal-header {
         .close {
-            &:hover,
-            &:active,
-            &:focus,
-            &:active:focus {
-                background-color: rgba(var(--center-channel-color-rgb), 0.08);
-                color: rgba(var(--center-channel-color-rgb), 0.8);
-                opacity: 1;
-            }
-
             top: 26px;
             right: 26px;
             width: 24px;
@@ -27,6 +18,15 @@
                 sans-serif;
             font-size: 32px;
             font-weight: 400;
+
+            &:hover,
+            &:active,
+            &:focus,
+            &:active:focus {
+                background-color: rgba(var(--center-channel-color-rgb), 0.08);
+                color: rgba(var(--center-channel-color-rgb), 0.8);
+                opacity: 1;
+            }
         }
     }
 
