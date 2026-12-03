@@ -112,3 +112,56 @@ func TestSubjectClone(t *testing.T) {
 	require.Equal(t, "security", orig.Attributes["department"])
 	require.Equal(t, true, orig.Session["mdm_enrolled"])
 }
+
+func TestAccessDecisionIsMember(t *testing.T) {
+	isMember, ok := (AccessDecision{Decision: true}).IsMember()
+	require.False(t, ok)
+	require.False(t, isMember)
+
+	isMember, ok = (AccessDecision{
+		Decision: false,
+		Context:  map[string]any{AccessDecisionContextKeyIsMember: true},
+	}).IsMember()
+	require.True(t, ok)
+	require.True(t, isMember)
+
+	isMember, ok = (AccessDecision{
+		Decision: true,
+		Context:  map[string]any{AccessDecisionContextKeyIsMember: "not-a-bool"},
+	}).IsMember()
+	require.False(t, ok)
+	require.False(t, isMember)
+}
+
+func TestSubjectWithResourceScope(t *testing.T) {
+	base := Subject{
+		ID:         "user-1",
+		Type:       "user",
+		Role:       SystemUserRoleId,
+		Attributes: map[string]any{"department": "security"},
+		Session:    map[string]any{"device_managed": true},
+		ScopedRoles: []ScopedRole{
+			{Scope: AccessControlSubjectScopeSystem, Role: SystemUserRoleId},
+		},
+	}
+
+	scoped := Subject{
+		ID:         "spoofed-user",
+		Role:       SystemAdminRoleId,
+		Attributes: map[string]any{"department": "spoofed"},
+		Session:    map[string]any{"device_managed": false},
+		ScopedRoles: []ScopedRole{
+			{Scope: AccessControlSubjectScopeSystem, Role: SystemAdminRoleId},
+			{Scope: AccessControlSubjectScopeChannel, Role: ChannelAdminRoleId},
+		},
+	}
+
+	merged := base.WithResourceScope(scoped)
+	require.Equal(t, "user-1", merged.ID)
+	require.Equal(t, SystemUserRoleId, merged.Role)
+	require.Equal(t, SystemUserRoleId, merged.RoleForScope(AccessControlSubjectScopeSystem))
+	require.Equal(t, ChannelAdminRoleId, merged.RoleForScope(AccessControlSubjectScopeChannel))
+	require.Equal(t, "security", merged.Attributes["department"])
+	require.Equal(t, true, merged.Session["device_managed"])
+	require.Empty(t, base.RoleForScope(AccessControlSubjectScopeChannel))
+}

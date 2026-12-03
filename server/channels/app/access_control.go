@@ -36,6 +36,47 @@ func (a *App) attributeBasedAccessControlEnabled() bool {
 	return attributeBasedAccessControlEnabled(a.Config())
 }
 
+// AttributeBasedAccessControlActive reports whether runtime attribute-based
+// access evaluation is ready to run: the enterprise service is installed, the
+// feature and config toggles are enabled, and the server holds at least an
+// Enterprise Advanced license.
+func (a *App) AttributeBasedAccessControlActive() bool {
+	return a.Srv().Channels().AccessControl != nil &&
+		a.attributeBasedAccessControlEnabled() &&
+		model.MinimumEnterpriseAdvancedLicense(a.License())
+}
+
+// hasStoredPolicy checks the policy store directly for any core policy
+// governing action, regardless of Active, so registered actions fail closed
+// when the PDP cannot evaluate them. Plugin policies are excluded so plugin
+// action names cannot collide with core permissions.
+func (a *App) hasStoredPolicy(rctx request.CTX, action string, resource model.Resource) (bool, *model.AppError) {
+	policies, _, err := a.Srv().Store().AccessControlPolicy().SearchPolicies(rctx, model.AccessControlPolicySearch{
+		Type:    model.AccessControlPolicyTypePermission,
+		Actions: []string{action},
+		Limit:   1,
+	})
+	if err != nil {
+		return false, model.NewAppError("hasStoredPolicy", "app.pap.search_access_control_policies.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	if len(policies) > 0 {
+		return true, nil
+	}
+
+	if resource.ID != "" && (resource.Type == model.AccessControlPolicyTypeChannel || resource.Type == model.AccessControlPolicyTypeTeam) {
+		actions, err := a.Srv().Store().AccessControlPolicy().GetActionsForPolicy(rctx, resource.ID)
+		if err != nil {
+			if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
+				return false, nil
+			}
+			return false, model.NewAppError("hasStoredPolicy", "app.pap.get_all_access_control_policies.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		}
+		return actions[action], nil
+	}
+
+	return false, nil
+}
+
 // clearABACRenderCachesOnFlip drops both render-ETag epoch caches when ABAC is toggled: they are
 // only invalidated while ABAC is active, so a change made while it was off would leave a stale
 // epoch for the switch back on to serve.
