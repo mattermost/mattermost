@@ -32,7 +32,7 @@ import EmojiPickerTabs from './emoji_picker_tabs';
 export const useEmojiPickerOffset = 4;
 
 // The edge of the picker that stays against its reference while it scales in and out.
-function getTransformOrigin(placement: string): string {
+export function getTransformOrigin(placement: string): string {
     const [side, alignment] = placement.split('-');
     let crossAxis = 'center';
     if (alignment === 'start') {
@@ -95,6 +95,12 @@ export default function useEmojiPicker({
 
     // Keeps the picker mounted while Compass plays its exit transition. Mobile is fullscreen and doesn't animate.
     const {present, onExited} = useCompassMenuPresence(showEmojiPicker);
+
+    // Mobile never renders PopoverMenu, so nothing reports its exit. Reset here, or a stale `present` would mount a
+    // closed picker (and its focus manager) if the window later resizes to desktop.
+    if (isMobileView && !showEmojiPicker && present) {
+        onExited();
+    }
 
     const hideEmojiPicker = useCallback(() => setShowEmojiPicker(false), [setShowEmojiPicker]);
 
