@@ -18,7 +18,7 @@ export type AttributeControlValue = string | string[] | null;
 
 type Props = {
     id: string;
-    field: Pick<PropertyField, 'id' | 'name' | 'type' | 'object_type' | 'attrs'>;
+    field: Pick<PropertyField, 'id' | 'type' | 'object_type' | 'attrs'>;
     value: unknown;
     onChange: (value: AttributeControlValue) => void;
     label: string;

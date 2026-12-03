@@ -101,7 +101,7 @@ export type AttributeAppliesToChannelItemProps = AttributeAppliesToItemProps & {
 
 // System edits the server's own value, written on Save with the rest of the page.
 export type AttributeAppliesToSystemItemProps = AttributeAppliesToItemProps & {
-    field: Pick<PropertyField, 'id' | 'name' | 'type' | 'object_type' | 'attrs'>;
+    field: Pick<PropertyField, 'id' | 'type' | 'object_type' | 'attrs'>;
     value: unknown;
     onValueChange: (next: AttributeControlValue) => void;
 

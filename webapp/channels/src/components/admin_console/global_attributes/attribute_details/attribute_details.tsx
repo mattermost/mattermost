@@ -1223,7 +1223,6 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     const systemValueDeferred = !isEditMode && serverFieldType !== 'text';
     const systemEditorField = {
         id: persistedSystemField?.id ?? fieldId ?? '',
-        name: currentName,
         type: serverFieldType,
         object_type: persistedSystemField ? 'system' : GLOBAL_ATTRIBUTES_OBJECT_TYPE,
         attrs: {options: options.filter((option) => option.id)},
