@@ -227,3 +227,156 @@ func TestSearchAccessControlDecisionActionsChannelManagementAccess(t *testing.T)
 	require.NoError(t, err)
 	require.Contains(t, discovered.Decisions, model.AccessControlPolicyActionChannelManagementAccess)
 }
+
+func TestGetDelegatedAdminActions(t *testing.T) {
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.PermissionPolicies = true
+		cfg.FeatureFlags.SessionAttributes = true
+	}).InitBasic(t)
+
+	setActions := func(t *testing.T, entries []model.ActionEntry) {
+		t.Helper()
+		prev := append([]model.ActionEntry(nil), model.AccessControlActions...)
+		model.AccessControlActions = entries
+		t.Cleanup(func() {
+			model.AccessControlActions = prev
+		})
+	}
+
+	t.Run("requires a session", func(t *testing.T) {
+		unauthClient := th.CreateClient()
+		_, resp, err := unauthClient.GetDelegatedAdminActions(context.Background())
+		require.Error(t, err)
+		CheckUnauthorizedStatus(t, resp)
+	})
+
+	t.Run("empty registry returns empty results slice", func(t *testing.T) {
+		setActions(t, nil)
+
+		out, resp, err := th.Client.GetDelegatedAdminActions(context.Background())
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, model.Resource{Type: model.AccessControlPolicyTypePermission, ID: ""}, out.Resource)
+		require.NotNil(t, out.Results)
+		require.Empty(t, out.Results)
+	})
+
+	t.Run("ABAC inactive returns only RBAC-permitted admin actions and permissions", func(t *testing.T) {
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = false
+		})
+
+		// Grant BasicUser only ReadJobs (not ManageJobs) via system_user role temporarily.
+		sysUserRole, appErr := th.App.GetRoleByName(th.Context, model.SystemUserRoleId)
+		require.Nil(t, appErr)
+		origPerms := append([]string(nil), sysUserRole.Permissions...)
+		sysUserRole.Permissions = append(append([]string(nil), origPerms...), model.PermissionReadJobs.Id)
+		_, appErr = th.App.UpdateRole(sysUserRole)
+		require.Nil(t, appErr)
+		t.Cleanup(func() {
+			r, err := th.App.GetRoleByName(th.Context, model.SystemUserRoleId)
+			require.Nil(t, err)
+			r.Permissions = origPerms
+			_, err = th.App.UpdateRole(r)
+			require.Nil(t, err)
+		})
+
+		setActions(t, []model.ActionEntry{
+			{
+				Name:         "delegable_jobs",
+				ResourceType: model.AccessControlPolicyTypePermission,
+				Grantable:    true,
+				Admin:        true,
+				Permissions:  []string{model.PermissionReadJobs.Id, model.PermissionManageJobs.Id},
+			},
+			{
+				Name:         "non_admin_action",
+				ResourceType: model.AccessControlPolicyTypePermission,
+				Grantable:    true,
+				Admin:        false,
+				Permissions:  []string{model.PermissionReadJobs.Id},
+			},
+		})
+
+		// Refresh session roles after role update by logging in a fresh client.
+		userOut, resp, err := th.Client.GetDelegatedAdminActions(context.Background())
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, []model.DelegatedAction{
+			{
+				Name:        "delegable_jobs",
+				Permissions: []string{model.PermissionReadJobs.Id},
+			},
+		}, userOut.Results)
+
+		adminOut, resp, err := th.SystemAdminClient.GetDelegatedAdminActions(context.Background())
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, []model.DelegatedAction{
+			{
+				Name:        "delegable_jobs",
+				Permissions: []string{model.PermissionReadJobs.Id, model.PermissionManageJobs.Id},
+			},
+		}, adminOut.Results)
+	})
+
+	t.Run("ABAC active uses ServeHTTP Subject middleware to delegate and restrict", func(t *testing.T) {
+		require.True(t, th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced)))
+		t.Cleanup(func() { _ = th.App.Srv().RemoveLicense() })
+
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = true
+		})
+
+		mockACS := &mocks.AccessControlServiceInterface{}
+		originalACS := th.App.Srv().Channels().AccessControl
+		th.App.Srv().Channels().AccessControl = mockACS
+		t.Cleanup(func() { th.App.Srv().Channels().AccessControl = originalACS })
+
+		setActions(t, []model.ActionEntry{
+			{
+				Name:         "run_compliance_export",
+				ResourceType: model.AccessControlPolicyTypePermission,
+				Grantable:    true,
+				Admin:        true,
+				Permissions: []string{
+					model.PermissionCreateComplianceExportJob.Id,
+					model.PermissionReadComplianceExportJob.Id,
+				},
+			},
+		})
+
+		var capturedSubject model.Subject
+		mockACS.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
+			return req.Action == "run_compliance_export" && req.Subject.ID == th.BasicUser.Id
+		})).Run(func(args mock.Arguments) {
+			capturedSubject = args.Get(1).(model.AccessRequest).Subject
+		}).Return(model.AccessDecision{Decision: true}, (*model.AppError)(nil))
+
+		// Policy denies SystemAdminUser even though RBAC grants the permissions.
+		mockACS.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
+			return req.Action == "run_compliance_export" && req.Subject.ID == th.SystemAdminUser.Id
+		})).Return(model.AccessDecision{Decision: false}, (*model.AppError)(nil))
+
+		delegatedOut, resp, err := th.Client.GetDelegatedAdminActions(context.Background())
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, []model.DelegatedAction{
+			{
+				Name: "run_compliance_export",
+				Permissions: []string{
+					model.PermissionCreateComplianceExportJob.Id,
+					model.PermissionReadComplianceExportJob.Id,
+				},
+			},
+		}, delegatedOut.Results)
+		require.Equal(t, th.BasicUser.Id, capturedSubject.ID)
+		require.Equal(t, th.BasicUser.Email, capturedSubject.Email)
+		require.Equal(t, model.SystemUserRoleId, capturedSubject.RoleForScope(model.AccessControlSubjectScopeSystem))
+
+		restrictedAdminOut, resp, err := th.SystemAdminClient.GetDelegatedAdminActions(context.Background())
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Empty(t, restrictedAdminOut.Results)
+	})
+}

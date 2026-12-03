@@ -3212,10 +3212,8 @@ func (a *App) refreshAttributeViewIfStale(rctx request.CTX) {
 		return
 	}
 
+	ch.attributeViewRefreshLast = time.Now()
 	if err := a.Srv().Store().Attributes().RefreshAttributes(); err != nil {
 		rctx.Logger().Warn("Failed to refresh attribute materialized view", mlog.Err(err))
-		return
 	}
-
-	ch.attributeViewRefreshLast = time.Now()
 }

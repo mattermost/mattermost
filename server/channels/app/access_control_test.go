@@ -6672,6 +6672,19 @@ func TestInvalidateAttributeViewCache(t *testing.T) {
 	ch.attributeViewRefreshMut.Unlock()
 	require.False(t, ch.attributeViewRefreshLast.IsZero())
 	require.True(t, ch.attributeViewNeedsRefresh.Load(), "a write during a refresh should flag a follow-up")
+
+	// A failed refresh still advances attributeViewRefreshLast so subsequent requests back off.
+	mockStore := th.App.Srv().Store().(*storemocks.Store)
+	mockAttrStore := &storemocks.AttributesStore{}
+	mockAttrStore.On("RefreshAttributes").Return(errors.New("db unavailable")).Once()
+	mockStore.On("Attributes").Return(mockAttrStore)
+
+	ch.attributeViewNeedsRefresh.Store(false)
+	ch.attributeViewRefreshLast = time.Time{}
+	th.App.refreshAttributeViewIfStale(th.Context)
+	require.False(t, ch.attributeViewRefreshLast.IsZero(), "failed refresh must advance backoff timestamp")
+	th.App.refreshAttributeViewIfStale(th.Context)
+	mockAttrStore.AssertExpectations(t)
 }
 
 func TestAttributeBasedAccessControlEnabled(t *testing.T) {

@@ -79,6 +79,24 @@ func (api *API) InitAccessControlPolicy() {
 	api.BaseRoutes.AccessControlPolicy.Handle("/resources/channels/search", api.APISessionRequired(searchChannelsForAccessControlPolicy)).Methods(http.MethodPost)
 
 	api.BaseRoutes.AccessControlDecisions.Handle("/actions/search", api.APISessionRequired(searchAccessControlDecisionActions)).Methods(http.MethodPost)
+	api.BaseRoutes.AccessControlDecisions.Handle("/actions/admin", api.APISessionRequired(getDelegatedAdminActions)).Methods(http.MethodGet)
+}
+
+func getDelegatedAdminActions(c *Context, w http.ResponseWriter, r *http.Request) {
+	resp, appErr := c.App.GetDelegatedAdminActionsForCurrentUser(c.AppContext)
+	if appErr != nil {
+		c.Err = appErr
+		return
+	}
+
+	js, err := json.Marshal(resp)
+	if err != nil {
+		c.Err = model.NewAppError("getDelegatedAdminActions", "api.marshal_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		return
+	}
+	if _, err := w.Write(js); err != nil {
+		c.Logger.Warn("Error while writing response", mlog.Err(err))
+	}
 }
 
 // searchAccessControlDecisionActions returns non-authoritative, render-time ABAC

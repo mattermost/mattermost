@@ -24,6 +24,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/channels/store/storetest/mocks"
+	eMocks "github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 )
 
 func handlerForHTTPErrors(c *Context, w http.ResponseWriter, r *http.Request) {
@@ -1526,4 +1527,106 @@ type userLookupOuterStore struct {
 
 func (s *userLookupOuterStore) User() store.UserStore {
 	return s.users
+}
+
+type failingAttributesStore struct {
+	store.AttributesStore
+	err error
+}
+
+func (s *failingAttributesStore) GetSubject(_ request.CTX, _, _, _ string) (*model.Subject, error) {
+	return nil, s.err
+}
+
+type attributesOuterStore struct {
+	store.Store
+	attrs *failingAttributesStore
+}
+
+func (s *attributesOuterStore) Attributes() store.AttributesStore {
+	return s.attrs
+}
+
+func TestServeHTTPSubjectMiddleware(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.FeatureFlags.PermissionPolicies = true
+		cfg.FeatureFlags.SessionAttributes = true
+		*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = true
+	})
+
+	session, appErr := th.App.CreateSession(th.Context, &model.Session{
+		UserId: th.BasicUser.Id,
+		Roles:  model.SystemUserRoleId,
+		Props:  model.StringMap{},
+	})
+	require.Nil(t, appErr)
+
+	var observed *model.Subject
+	w := New(th.Server)
+	handler := w.NewHandler(func(c *Context, rw http.ResponseWriter, r *http.Request) {
+		observed = c.AppContext.Subject()
+		rw.WriteHeader(http.StatusOK)
+	})
+
+	t.Run("skips subject when ABAC is inactive (no license or service)", func(t *testing.T) {
+		observed = nil
+		req := httptest.NewRequest(http.MethodGet, "/api/v4/test", nil)
+		req.Header.Set(model.HeaderAuth, model.HeaderBearer+" "+session.Token)
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		require.Equal(t, http.StatusOK, rec.Code)
+		require.Nil(t, observed)
+	})
+
+	require.True(t, th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced)))
+	t.Cleanup(func() { _ = th.App.Srv().RemoveLicense() })
+
+	mockACS := &eMocks.AccessControlServiceInterface{}
+	originalACS := th.App.Srv().Channels().AccessControl
+	th.App.Srv().Channels().AccessControl = mockACS
+	t.Cleanup(func() { th.App.Srv().Channels().AccessControl = originalACS })
+
+	t.Run("unauthenticated request builds no subject", func(t *testing.T) {
+		observed = nil
+		req := httptest.NewRequest(http.MethodGet, "/api/v4/test", nil)
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		require.Equal(t, http.StatusOK, rec.Code)
+		require.Nil(t, observed)
+	})
+
+	t.Run("authenticated request attaches subject with user and session attributes", func(t *testing.T) {
+		observed = nil
+		req := httptest.NewRequest(http.MethodGet, "/api/v4/test", nil)
+		req.Header.Set(model.HeaderAuth, model.HeaderBearer+" "+session.Token)
+		req.Header.Set("User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)")
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		require.Equal(t, http.StatusOK, rec.Code)
+		require.NotNil(t, observed)
+		require.Equal(t, th.BasicUser.Id, observed.ID)
+		require.Equal(t, th.BasicUser.Email, observed.Email)
+		require.Equal(t, model.SystemUserRoleId, observed.RoleForScope(model.AccessControlSubjectScopeSystem))
+	})
+
+	t.Run("subject build failure leaves Subject nil without failing unrelated route", func(t *testing.T) {
+		observed = nil
+		origStore := th.App.Srv().Store()
+		th.App.Srv().SetStore(&attributesOuterStore{
+			Store: origStore,
+			attrs: &failingAttributesStore{
+				AttributesStore: origStore.Attributes(),
+				err:             errors.New("attribute view unavailable"),
+			},
+		})
+		t.Cleanup(func() { th.App.Srv().SetStore(origStore) })
+
+		req := httptest.NewRequest(http.MethodGet, "/api/v4/test", nil)
+		req.Header.Set(model.HeaderAuth, model.HeaderBearer+" "+session.Token)
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		require.Equal(t, http.StatusOK, rec.Code)
+		require.Nil(t, observed)
+	})
 }
