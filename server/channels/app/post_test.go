@@ -66,7 +66,7 @@ func saveHCTranslation(t *testing.T, th *TestHelper, postID, lang, text string) 
 	}))
 }
 
-func hcCreatePost(t *testing.T, th *TestHelper, rootID string) *model.Post {
+func createPostCov(t *testing.T, th *TestHelper, rootID string) *model.Post {
 	t.Helper()
 	p, _, appErr := th.App.CreatePost(th.Context, &model.Post{
 		UserId:    th.BasicUser.Id,
@@ -78,14 +78,14 @@ func hcCreatePost(t *testing.T, th *TestHelper, rootID string) *model.Post {
 	return p
 }
 
-func TestHC_SupplementTranslationUpdatedPosts(t *testing.T) {
+func TestSupplementTranslationUpdatedPosts(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 	th.Context.Session().UserId = th.BasicUser.Id
 
-	root := hcCreatePost(t, th, "")
-	reply := hcCreatePost(t, th, root.Id)
-	deleted := hcCreatePost(t, th, "")
-	inList := hcCreatePost(t, th, "")
+	root := createPostCov(t, th, "")
+	reply := createPostCov(t, th, root.Id)
+	deleted := createPostCov(t, th, "")
+	inList := createPostCov(t, th, "")
 	saveHCTranslation(t, th, root.Id, "es", "hola")
 	saveHCTranslation(t, th, reply.Id, "es", "respuesta")
 	saveHCTranslation(t, th, deleted.Id, "es", "borrado")
@@ -2908,7 +2908,7 @@ func TestUpdateEphemeralPost(t *testing.T) {
 	})
 }
 
-func TestHC_DeleteEphemeralPostPublishesPostDeletedToUser(t *testing.T) {
+func TestDeleteEphemeralPostPublishesPostDeletedToUser(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
 
@@ -2951,20 +2951,20 @@ func TestHC_DeleteEphemeralPostPublishesPostDeletedToUser(t *testing.T) {
 	}
 }
 
-type hcWarnRecorder struct {
+type warnRecorder struct {
 	mlog.LoggerIFace
 	warns []string
 }
 
-func (r *hcWarnRecorder) Warn(msg string, _ ...mlog.Field) {
+func (r *warnRecorder) Warn(msg string, _ ...mlog.Field) {
 	r.warns = append(r.warns, msg)
 }
 
-func TestHC_DeleteEphemeralPostDoesNotLogOnSuccess(t *testing.T) {
+func TestDeleteEphemeralPostDoesNotLogOnSuccess(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
 
-	rec := &hcWarnRecorder{}
+	rec := &warnRecorder{}
 	rctx := th.Context.WithLogger(rec)
 
 	th.App.DeleteEphemeralPost(rctx, th.BasicUser.Id, model.NewId())
@@ -2972,7 +2972,7 @@ func TestHC_DeleteEphemeralPostDoesNotLogOnSuccess(t *testing.T) {
 	assert.Empty(t, rec.warns)
 }
 
-func TestHC_DeleteEphemeralPostTargetsGivenUser(t *testing.T) {
+func TestDeleteEphemeralPostTargetsGivenUser(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
 
@@ -7635,7 +7635,7 @@ func TestPostMutationsReadFromMaster(t *testing.T) {
 	})
 }
 
-func hcReminderDMs(t *testing.T, th *TestHelper, userID string) []*model.Post {
+func reminderDMs(t *testing.T, th *TestHelper, userID string) []*model.Post {
 	t.Helper()
 	bot, appErr := th.App.GetSystemBot(th.Context)
 	require.Nil(t, appErr)
@@ -7654,7 +7654,7 @@ func hcReminderDMs(t *testing.T, th *TestHelper, userID string) []*model.Post {
 	return out
 }
 
-func TestHC_CheckPostRemindersSendsDueReminders(t *testing.T) {
+func TestCheckPostRemindersSendsDueReminders(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
 	ss := th.App.Srv().Store()
@@ -7672,7 +7672,7 @@ func TestHC_CheckPostRemindersSendsDueReminders(t *testing.T) {
 
 	th.App.CheckPostReminders(th.Context)
 
-	dms := hcReminderDMs(t, th, th.BasicUser.Id)
+	dms := reminderDMs(t, th, th.BasicUser.Id)
 	require.Len(t, dms, 2, "only the due reminders of the user are delivered")
 	got := map[string]*model.Post{}
 	for _, p := range dms {
@@ -7691,7 +7691,7 @@ func TestHC_CheckPostRemindersSendsDueReminders(t *testing.T) {
 		assert.Contains(t, p.Message, team.Name)
 	}
 
-	dms2 := hcReminderDMs(t, th, th.BasicUser2.Id)
+	dms2 := reminderDMs(t, th, th.BasicUser2.Id)
 	require.Len(t, dms2, 1)
 	assert.Equal(t, post1.Id, dms2[0].GetProp("post_id"))
 
@@ -7702,7 +7702,7 @@ func TestHC_CheckPostRemindersSendsDueReminders(t *testing.T) {
 	assert.Equal(t, futurePost.Id, remaining[0].PostId)
 }
 
-func TestHC_CheckPostRemindersDoesNotResend(t *testing.T) {
+func TestCheckPostRemindersDoesNotResend(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
 	ss := th.App.Srv().Store()
@@ -7711,30 +7711,30 @@ func TestHC_CheckPostRemindersDoesNotResend(t *testing.T) {
 	require.NoError(t, ss.Post().SetPostReminder(&model.PostReminder{PostId: post.Id, UserId: th.BasicUser.Id, TargetTime: model.GetMillis()/1000 - 5}))
 
 	th.App.CheckPostReminders(th.Context)
-	require.Len(t, hcReminderDMs(t, th, th.BasicUser.Id), 1)
+	require.Len(t, reminderDMs(t, th, th.BasicUser.Id), 1)
 
 	th.App.CheckPostReminders(th.Context)
-	require.Len(t, hcReminderDMs(t, th, th.BasicUser.Id), 1, "a delivered reminder must not be sent again")
+	require.Len(t, reminderDMs(t, th, th.BasicUser.Id), 1, "a delivered reminder must not be sent again")
 }
 
-type hcFailingReminderPostStore struct {
+type failingReminderPostStore struct {
 	store.PostStore
 	calls *int
 }
 
-func (s hcFailingReminderPostStore) GetPostReminders(int64) ([]*model.PostReminder, error) {
+func (s failingReminderPostStore) GetPostReminders(int64) ([]*model.PostReminder, error) {
 	*s.calls++
 	return nil, errors.New("reminders unavailable")
 }
 
-type hcReminderStore struct {
+type reminderStore struct {
 	store.Store
 	post store.PostStore
 }
 
-func (s hcReminderStore) Post() store.PostStore { return s.post }
+func (s reminderStore) Post() store.PostStore { return s.post }
 
-func TestHC_CheckPostRemindersStoreErrorSendsNothing(t *testing.T) {
+func TestCheckPostRemindersStoreErrorSendsNothing(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
 	ss := th.App.Srv().Store()
@@ -7744,20 +7744,20 @@ func TestHC_CheckPostRemindersStoreErrorSendsNothing(t *testing.T) {
 	require.NoError(t, ss.Post().SetPostReminder(&model.PostReminder{PostId: post.Id, UserId: th.BasicUser.Id, TargetTime: now - 5}))
 
 	calls := 0
-	th.App.Srv().SetStore(hcReminderStore{Store: ss, post: hcFailingReminderPostStore{PostStore: ss.Post(), calls: &calls}})
+	th.App.Srv().SetStore(reminderStore{Store: ss, post: failingReminderPostStore{PostStore: ss.Post(), calls: &calls}})
 	t.Cleanup(func() { th.App.Srv().SetStore(ss) })
 
 	th.App.CheckPostReminders(th.Context)
 	assert.Equal(t, 1, calls)
 
 	th.App.Srv().SetStore(ss)
-	assert.Empty(t, hcReminderDMs(t, th, th.BasicUser.Id), "nothing is sent when reminders cannot be loaded")
+	assert.Empty(t, reminderDMs(t, th, th.BasicUser.Id), "nothing is sent when reminders cannot be loaded")
 	remaining, err := ss.Post().GetPostReminders(now + 1000)
 	require.NoError(t, err)
 	require.Len(t, remaining, 1, "the reminder is untouched when loading fails")
 }
 
-func TestHC_CheckPostRemindersUnknownUserSendsNothing(t *testing.T) {
+func TestCheckPostRemindersUnknownUserSendsNothing(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
 	ss := th.App.Srv().Store()
@@ -7766,14 +7766,14 @@ func TestHC_CheckPostRemindersUnknownUserSendsNothing(t *testing.T) {
 	require.NoError(t, ss.Post().SetPostReminder(&model.PostReminder{PostId: post.Id, UserId: model.NewId(), TargetTime: model.GetMillis()/1000 - 5}))
 
 	require.NotPanics(t, func() { th.App.CheckPostReminders(th.Context) })
-	assert.Empty(t, hcReminderDMs(t, th, th.BasicUser.Id))
+	assert.Empty(t, reminderDMs(t, th, th.BasicUser.Id))
 
 	remaining, err := ss.Post().GetPostReminders(model.GetMillis()/1000 + 1000)
 	require.NoError(t, err)
 	assert.Empty(t, remaining, "reminder was consumed even though the DM channel could not be created")
 }
 
-func TestHC_CheckPostRemindersFutureSendsNothing(t *testing.T) {
+func TestCheckPostRemindersFutureSendsNothing(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
 	ss := th.App.Srv().Store()
@@ -7782,10 +7782,10 @@ func TestHC_CheckPostRemindersFutureSendsNothing(t *testing.T) {
 	require.NoError(t, ss.Post().SetPostReminder(&model.PostReminder{PostId: post.Id, UserId: th.BasicUser.Id, TargetTime: model.GetMillis()/1000 + 100000}))
 
 	th.App.CheckPostReminders(th.Context)
-	assert.Empty(t, hcReminderDMs(t, th, th.BasicUser.Id))
+	assert.Empty(t, reminderDMs(t, th, th.BasicUser.Id))
 }
 
-func TestHC_CheckPostRemindersSkipsMissingMetadata(t *testing.T) {
+func TestCheckPostRemindersSkipsMissingMetadata(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
 	ss := th.App.Srv().Store()
@@ -7799,12 +7799,12 @@ func TestHC_CheckPostRemindersSkipsMissingMetadata(t *testing.T) {
 
 	th.App.CheckPostReminders(th.Context)
 
-	dms := hcReminderDMs(t, th, th.BasicUser.Id)
+	dms := reminderDMs(t, th, th.BasicUser.Id)
 	require.Len(t, dms, 1, "reminder for a nonexistent post is skipped, others still delivered")
 	assert.Equal(t, post.Id, dms[0].GetProp("post_id"))
 }
 
-func TestHC_ParseChannelFromInFilter(t *testing.T) {
+func TestParseChannelFromInFilter(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
 
@@ -7887,7 +7887,7 @@ func TestHC_ParseChannelFromInFilter(t *testing.T) {
 	})
 }
 
-func TestHC_GetPostIdBeforeTime(t *testing.T) {
+func TestGetPostIdBeforeTime(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
 
@@ -7939,7 +7939,7 @@ func TestHC_GetPostIdBeforeTime(t *testing.T) {
 	})
 }
 
-func TestHC_GetPostIdBeforeTimeErrors(t *testing.T) {
+func TestGetPostIdBeforeTimeErrors(t *testing.T) {
 	mainHelper.Parallel(t)
 
 	setup := func(t *testing.T, chErr error) (*TestHelper, *storemocks.PostStore) {
@@ -7986,7 +7986,7 @@ func TestHC_GetPostIdBeforeTimeErrors(t *testing.T) {
 	})
 }
 
-func TestHC_GetPostAfterTime(t *testing.T) {
+func TestGetPostAfterTime(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
 
@@ -8046,7 +8046,7 @@ func TestHC_GetPostAfterTime(t *testing.T) {
 	})
 }
 
-func TestHC_GetPostAfterTimeAppliesConsumedHook(t *testing.T) {
+func TestGetPostAfterTimeAppliesConsumedHook(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
 
@@ -8089,7 +8089,7 @@ func TestHC_GetPostAfterTimeAppliesConsumedHook(t *testing.T) {
 	assert.Equal(t, "mwbc_plugin:hello", post.Message)
 }
 
-func TestHC_GetPostAfterTimeStoreError(t *testing.T) {
+func TestGetPostAfterTimeStoreError(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := SetupWithStoreMock(t)
 	mockStore := th.App.Srv().Store().(*storemocks.Store)
@@ -8105,7 +8105,7 @@ func TestHC_GetPostAfterTimeStoreError(t *testing.T) {
 	mockPostStore.AssertCalled(t, "GetPostAfterTime", "chid", int64(1000), true)
 }
 
-func TestHC_DeleteFlaggedPostsRemovesOnlyTargetPostFlags(t *testing.T) {
+func TestDeleteFlaggedPostsRemovesOnlyTargetPostFlags(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
 
@@ -8130,7 +8130,7 @@ func TestHC_DeleteFlaggedPostsRemovesOnlyTargetPostFlags(t *testing.T) {
 	require.NoError(t, th.TestLogger.Flush())
 	assert.NotContains(t, th.LogBuffer.String(), "Unable to delete flagged post preference")
 
-	_, err :=th.App.Srv().Store().Preference().Get(u1.Id, model.PreferenceCategoryFlaggedPost, target)
+	_, err := th.App.Srv().Store().Preference().Get(u1.Id, model.PreferenceCategoryFlaggedPost, target)
 	require.Error(t, err)
 	_, err = th.App.Srv().Store().Preference().Get(u2.Id, model.PreferenceCategoryFlaggedPost, target)
 	require.Error(t, err)
@@ -8144,7 +8144,7 @@ func TestHC_DeleteFlaggedPostsRemovesOnlyTargetPostFlags(t *testing.T) {
 	assert.Equal(t, "keep", pref.Value)
 }
 
-func TestHC_DeleteFlaggedPostsStoreErrorIsSwallowed(t *testing.T) {
+func TestDeleteFlaggedPostsStoreErrorIsSwallowed(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := SetupWithStoreMock(t)
 	mockStore := th.App.Srv().Store().(*storemocks.Store)
@@ -8159,7 +8159,7 @@ func TestHC_DeleteFlaggedPostsStoreErrorIsSwallowed(t *testing.T) {
 	assert.Contains(t, th.LogBuffer.String(), "Unable to delete flagged post preference when deleting post.")
 }
 
-func TestHC_DeletePostRemovesFlaggedPreference(t *testing.T) {
+func TestDeletePostRemovesFlaggedPreference(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
 
@@ -8178,16 +8178,16 @@ func TestHC_DeletePostRemovesFlaggedPreference(t *testing.T) {
 	}, 5*time.Second, 50*time.Millisecond)
 }
 
-type hcErrorRecorder struct {
+type errorRecorder struct {
 	mlog.LoggerIFace
 	errors []string
 }
 
-func (r *hcErrorRecorder) Error(msg string, _ ...mlog.Field) {
+func (r *errorRecorder) Error(msg string, _ ...mlog.Field) {
 	r.errors = append(r.errors, msg)
 }
 
-func TestHC_DeleteDraftsAssociatedWithPostStoreError(t *testing.T) {
+func TestDeleteDraftsAssociatedWithPostStoreError(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := SetupWithStoreMock(t)
 
@@ -8201,7 +8201,7 @@ func TestHC_DeleteDraftsAssociatedWithPostStoreError(t *testing.T) {
 			mockStore := th.App.Srv().Store().(*storemocks.Store)
 			mockStore.On("Draft").Return(&mockDraftStore).Once()
 
-			rec := &hcErrorRecorder{}
+			rec := &errorRecorder{}
 			rctx := th.Context.WithLogger(rec)
 			assert.NotPanics(t, func() {
 				th.App.deleteDraftsAssociatedWithPost(rctx, channel, post)
@@ -8217,7 +8217,7 @@ func TestHC_DeleteDraftsAssociatedWithPostStoreError(t *testing.T) {
 	}
 }
 
-func TestHC_DeleteDraftsAssociatedWithPost(t *testing.T) {
+func TestDeleteDraftsAssociatedWithPost(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
 
@@ -8256,12 +8256,12 @@ func TestHC_DeleteDraftsAssociatedWithPost(t *testing.T) {
 	assert.True(t, exists(th.BasicUser.Id, otherChannel.Id, post.Id))
 
 	// Nothing left to delete: must not touch unrelated drafts.
-	// (see also TestHC_DeleteDraftsAssociatedWithPostStoreError)
+	// (see also TestDeleteDraftsAssociatedWithPostStoreError)
 	th.App.deleteDraftsAssociatedWithPost(th.Context, th.BasicChannel, post)
 	assert.True(t, exists(th.BasicUser.Id, th.BasicChannel.Id, otherPost.Id))
 }
 
-func TestHC_MakePostLinkFormat(t *testing.T) {
+func TestMakePostLinkFormat(t *testing.T) {
 	assert.Equal(t, "https://site.example.com/team-a/pl/post123", makePostLink("https://site.example.com", "team-a", "post123"))
 	// Argument order matters: site URL, team name, then post ID.
 	assert.Equal(t, "B/C/pl/D", makePostLink("B", "C", "D"))
