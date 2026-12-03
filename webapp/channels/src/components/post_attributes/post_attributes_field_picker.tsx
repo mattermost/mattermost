@@ -49,8 +49,10 @@ type Props = {
         label: string;
     };
 
-    // Draws the labelled `+ Add attribute` at the composer's chip row size
-    // (`x-small`, 24px) rather than the modal's (`small` compact, 28px).
+    // Draws the labelled button at the composer's chip row size (`x-small`,
+    // 24px) rather than the modal's (`small` compact, 28px), and reads `+ Add`
+    // there where the modal reads `+ Add attribute`: the row of attribute
+    // chips next to it already says what is being added.
     compact?: boolean;
 
     // Why no attribute can be added right now, such as the message being
@@ -345,11 +347,17 @@ export default function PostAttributesFieldPicker({fields, onSelect, id = 'postA
     // menu renders in the body as usual. The same as `hierarchical_value_menu`.
     const getPopoverContainer = useCallback(() => document.getElementById(id)?.closest<HTMLElement>('[role="dialog"]') ?? null, [id]);
 
-    const addLabel = (
+    const addLabel = compact ? (
+        <FormattedMessage
+            id='post_attributes.composer.add_short'
+            defaultMessage='Add'
+            description='Button text (after a + icon) after the attribute chips in the message composer. It opens a menu listing the attributes that can be added to the post. Verb.'
+        />
+    ) : (
         <FormattedMessage
             id='post_attributes.modal.add'
             defaultMessage='Add attribute'
-            description='Button text (after a + icon), at the bottom of the post attributes modal and after the attribute chips in the message composer. It opens a menu listing the attributes that can be added to the post. Verb.'
+            description='Button text (after a + icon) at the bottom of the post attributes modal. It opens a menu listing the attributes that can be added to the post. Verb.'
         />
     );
 
@@ -412,16 +420,20 @@ export default function PostAttributesFieldPicker({fields, onSelect, id = 'postA
         items = renderFieldItems({fields, search, onSelect, ...ids});
     }
 
+    const opensUpward = Boolean(trigger || compact);
+
     const menu = (
         <Menu.Container
             menuButton={{...menuButton, disabled: Boolean(disabledReason)}}
             menuButtonTooltip={trigger && !disabledReason ? {text: trigger.label} : undefined}
             menuHeader={searchBox}
 
-            // An icon trigger sits in the composer's bottom action row, so the
-            // menu opens upward, as the other menus in that row do.
-            anchorOrigin={trigger ? UPWARD_ANCHOR : undefined}
-            transformOrigin={trigger ? UPWARD_TRANSFORM : undefined}
+            // Both composer triggers, the icon in the bottom action row and the
+            // compact "Add" after the chips, open upward, as the value menus
+            // do, so the menu doesn't cover the message box. The modal's
+            // trigger keeps the default and opens downward.
+            anchorOrigin={opensUpward ? UPWARD_ANCHOR : undefined}
+            transformOrigin={opensUpward ? UPWARD_TRANSFORM : undefined}
             menu={{
                 id: `${id}Menu`,
                 className: 'PostAttributesFieldPicker__menu',
