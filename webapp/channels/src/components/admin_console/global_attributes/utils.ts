@@ -10,6 +10,7 @@ import {Client4} from 'mattermost-redux/client';
 
 import {clearGraphOptionNamesForField, commitGraphOptionNames} from 'components/property_fields/graph/use_graph_option_names';
 
+import type {ValueRulesPayload} from './applies_to/value_rules';
 import {ALL_RESOURCE_TYPES} from './attribute_details/attribute_applies_to_constants';
 import type {ResourceObjectType} from './attribute_details/attribute_applies_to_constants';
 import {ALL_EXTERNAL_SOURCES} from './attribute_details/external_source';
@@ -278,6 +279,9 @@ export type UpdateAttributeFieldPatch = {
     externalLinks: ExternalSourceLinks;
     resourceAttrs?: Record<string, unknown>;
     permissionValues?: PropertyPermissionLevel;
+
+    // A non-template field's own bounds and mutability (top-level, not attrs).
+    resourceRules?: ValueRulesPayload;
 };
 
 // Attrs are merge-patched (mergeAttrs=true on the server): each sync source
@@ -304,6 +308,7 @@ export function updateAttributeField(
             ...patch.resourceAttrs,
         },
         ...(patch.permissionValues ? {permission_values: patch.permissionValues} : {}),
+        ...patch.resourceRules,
     });
 }
 
@@ -335,6 +340,10 @@ export function deleteAttributeField(objectType: string, fieldId: string): Promi
 // whatever the caller picked; passing it explicitly here is honored for a
 // linked field (see server/channels/app/properties/property_field.go).
 // Omitting it takes the server's own per-object-type default.
+//
+// `rules` is the field's bounds and mutability, also top-level. The server
+// accepts them only while it serves the v3 field format, so callers pass them
+// only while value rules are enabled.
 export function createLinkedAttributeField(
     objectType: ResourceObjectType,
     name: string,
@@ -343,6 +352,7 @@ export function createLinkedAttributeField(
     linkedFieldId: string,
     attrs?: Record<string, unknown>,
     permissionValues?: PropertyPermissionLevel,
+    rules?: ValueRulesPayload,
 ): Promise<PropertyField> {
     const fieldType = toServerFieldType(typeId);
     const valueType = toValueType(typeId);
@@ -353,6 +363,7 @@ export function createLinkedAttributeField(
         target_id: '',
         linked_field_id: linkedFieldId,
         ...(permissionValues ? {permission_values: permissionValues} : {}),
+        ...rules,
         attrs: {
             display_name: displayName.trim() || undefined,
             ...(valueType ? {value_type: valueType} : {}),
@@ -383,10 +394,12 @@ export function patchLinkedAttributeField(
     fieldId: string,
     attrs?: Record<string, unknown>,
     permissionValues?: PropertyPermissionLevel,
+    rules?: ValueRulesPayload,
 ): Promise<PropertyField> {
     return Client4.patchPropertyField(GLOBAL_ATTRIBUTES_GROUP_NAME, objectType, fieldId, {
         ...(attrs ? {attrs} : {}),
         ...(permissionValues ? {permission_values: permissionValues} : {}),
+        ...rules,
     });
 }
 

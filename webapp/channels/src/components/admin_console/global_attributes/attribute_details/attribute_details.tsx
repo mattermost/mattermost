@@ -5,7 +5,7 @@ import classNames from 'classnames';
 import React, {useCallback, useEffect, useMemo, useRef, useState, type JSX, type ReactNode} from 'react';
 import type {IntlShape, MessageDescriptor} from 'react-intl';
 import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
-import {useDispatch} from 'react-redux';
+import {useDispatch, useSelector} from 'react-redux';
 import {useLocation, useParams} from 'react-router-dom';
 import type {Dispatch} from 'redux';
 
@@ -18,6 +18,7 @@ import type {FieldVisibility, PropertyField, PropertyFieldOption, PropertyPermis
 import {supportsHierarchy, supportsOptions} from '@mattermost/types/properties';
 import type {PropertyFieldOwner} from '@mattermost/types/properties_user';
 
+import {isPropertyValueRulesEnabled} from 'mattermost-redux/selectors/entities/general';
 import {formatPropertyFieldLabel} from 'mattermost-redux/utils/property_utils';
 
 import {setNavigationBlocked} from 'actions/admin_actions';
@@ -55,6 +56,8 @@ import {GraphValues, hasBlankTrimmedOptionName, hasCaseInsensitiveDuplicateNames
 import {CHANNEL_VALUE_SETTER, DEFAULT_CHANNEL_RESOURCE_CONFIG, buildChannelFieldAttrs, buildChannelFieldPatch, isOrderedChangePolicy, parseChannelFieldConfig} from '../applies_to/channels';
 import type {ChannelResourceConfig} from '../applies_to/channels';
 import {POST_VALUE_SETTER} from '../applies_to/posts';
+import {buildValueRulesPayload, withoutRankRules} from '../applies_to/value_rules';
+import type {ValueRulesPayload} from '../applies_to/value_rules';
 import {ATTRIBUTE_TYPE_DESCRIPTOR, canSyncAttributeType, getAttributeTypeDescriptor, toServerFieldType} from '../attribute_type';
 import {ATTRIBUTE_DETAILS_FROM_QUERY, GLOBAL_ATTRIBUTES_LIST_ROUTE, GLOBAL_ATTRIBUTES_OBJECT_TYPE} from '../constants';
 import {getSourceKind, getTypeIcon, getTypeLabel, isClassificationMarkingsField} from '../global_attributes_table';
@@ -493,6 +496,10 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     const [externalLinks, setExternalLinks] = useState<ExternalSourceLinks>(NO_EXTERNAL_SOURCE_LINKS);
 
     const allowedResourceTypes = useAllowedResourceTypes();
+
+    // Whether linked fields are saved with bounds and mutability rather than
+    // change_policy. The server accepts them only while both flags are on.
+    const rulesEnabled = useSelector(isPropertyValueRulesEnabled);
 
     // Pending Applies-to selection -- insertion order, not fixed Users/Channels/
     // Posts order (that fixed order only governs the picker's own offer list).
@@ -1017,7 +1024,11 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         // Raise-only and lower-only compare ranks, so they cannot survive a move off
         // Rank: left in place they would save a policy the server can never evaluate.
         if (newType !== 'rank') {
-            setChannelResource((prev) => (isOrderedChangePolicy(prev.changePolicy) ? {...prev, changePolicy: 'any'} : prev));
+            setChannelResource((prev) => ({
+                ...prev,
+                changePolicy: isOrderedChangePolicy(prev.changePolicy) ? 'any' : prev.changePolicy,
+                rules: withoutRankRules(prev.rules),
+            }));
         }
         setFieldType(newType);
     }, [fieldType, markDirty]);
@@ -1249,7 +1260,18 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
             case 'user':
                 return userConfigAttrs;
             case 'channel':
-                return buildChannelFieldAttrs(channelResource);
+                return buildChannelFieldAttrs(channelResource, rulesEnabled);
+            default:
+                return undefined;
+            }
+        };
+        const newResourceRulesFor = (type: ResourceObjectType): ValueRulesPayload | undefined => {
+            if (!rulesEnabled) {
+                return undefined;
+            }
+            switch (type) {
+            case 'channel':
+                return buildValueRulesPayload(channelResource.rules);
             default:
                 return undefined;
             }
@@ -1290,7 +1312,8 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                     patch.resourceAttrs = userConfigAttrs;
                     patch.permissionValues = userConfigPermissionValues;
                 } else if (objectType === 'channel') {
-                    patch.resourceAttrs = buildChannelFieldPatch(channelResource).attrs;
+                    patch.resourceAttrs = buildChannelFieldPatch(channelResource, rulesEnabled).attrs as Record<string, unknown>;
+                    patch.resourceRules = newResourceRulesFor('channel');
                 }
                 try {
                     const updatedField = await updateAttributeField(objectType, fieldId, patch);
@@ -1410,6 +1433,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                         fieldId,
                         newResourceAttrsFor(type),
                         newResourcePermissionValuesFor(type),
+                        newResourceRulesFor(type),
                     );
                     persistedLinkedFieldsRef.current[type] = linkedField;
                     syncUserAttributeFieldUpsert(dispatch, linkedField, true);
@@ -1516,9 +1540,11 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                         'channel',
                         persistedChannelField.id,
                         {
-                            ...buildChannelFieldPatch(channelResource).attrs,
+                            ...buildChannelFieldPatch(channelResource, rulesEnabled).attrs,
                             ...(shouldCascadeLinkedDisplayName(persistedChannelField) ? displayNamePatchAttrs : {}),
                         },
+                        undefined,
+                        newResourceRulesFor('channel'),
                     );
                     persistedLinkedFieldsRef.current.channel = patchedChannelField;
                 } catch (error) {
@@ -1589,6 +1615,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                     templateField.id,
                     newResourceAttrsFor(type),
                     newResourcePermissionValuesFor(type),
+                    newResourceRulesFor(type),
                 );
                 createdLinkedFields.push({type, field: linkedField});
                 syncUserAttributeFieldUpsert(dispatch, linkedField, true);
@@ -1600,7 +1627,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         }
 
         finalizeSave(outcome);
-    }, [dispatch, canSave, isEditMode, fieldId, objectType, nameUnchanged, displayName, currentName, fieldType, typeChanged, options, optionsOwnedBySync, wasSyncedWhenLoaded, externalLinks, appliesTo, channelResource, finalizeSave, confirmRemoveAppliesTo, userVisibility, userManaged, userRemoveLocked, allowedResourceTypes]);
+    }, [dispatch, canSave, isEditMode, fieldId, objectType, nameUnchanged, displayName, currentName, fieldType, typeChanged, options, optionsOwnedBySync, wasSyncedWhenLoaded, externalLinks, appliesTo, channelResource, rulesEnabled, finalizeSave, confirmRemoveAppliesTo, userVisibility, userManaged, userRemoveLocked, allowedResourceTypes]);
 
     const handleChannelResourceChange = useCallback((next: ChannelResourceConfig) => {
         setChannelResource(next);

@@ -3,7 +3,7 @@
 
 import React, {type JSX, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
-import {useDispatch} from 'react-redux';
+import {useDispatch, useSelector} from 'react-redux';
 import {Link} from 'react-router-dom';
 
 import type {ClientError} from '@mattermost/client';
@@ -14,6 +14,7 @@ import type {PropertyField, PropertyFieldOption} from '@mattermost/types/propert
 
 import {Client4} from 'mattermost-redux/client';
 import {ACCESS_CONTROL_PROPERTY_GROUP, CHANNEL_OBJECT_TYPE} from 'mattermost-redux/constants/properties';
+import {isPropertyValueRulesEnabled} from 'mattermost-redux/selectors/entities/general';
 import {formatPropertyFieldLabel} from 'mattermost-redux/utils/property_utils';
 import {getContrastingSimpleColor} from 'mattermost-redux/utils/theme_utils';
 
@@ -77,6 +78,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
     const {formatMessage} = useIntl();
     const {promptRemove} = useChannelResourceRemove();
     const allowedResourceTypes = useAllowedResourceTypes();
+    const rulesEnabled = useSelector(isPropertyValueRulesEnabled);
 
     const [loadState, setLoadState] = useState<LoadState>('loading');
     const [template, setTemplate] = useState<PropertyField | null>(null);
@@ -261,7 +263,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                     ACCESS_CONTROL_PROPERTY_GROUP,
                     CHANNEL_OBJECT_TYPE,
                     channelField.id,
-                    buildChannelFieldPatch(channelResource),
+                    buildChannelFieldPatch(channelResource, rulesEnabled),
                 );
                 if (!isMountedRef.current) {
                     return;
@@ -272,7 +274,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                 const created = await Client4.createPropertyField(
                     ACCESS_CONTROL_PROPERTY_GROUP,
                     CHANNEL_OBJECT_TYPE,
-                    buildChannelFieldPayload(template, channelResource),
+                    buildChannelFieldPayload(template, channelResource, rulesEnabled),
                 );
                 if (!isMountedRef.current) {
                     return;
@@ -295,7 +297,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                 setSaving(false);
             }
         }
-    }, [canSave, channelField, channelResource, markClean, template]);
+    }, [canSave, channelField, channelResource, markClean, rulesEnabled, template]);
 
     const displayName = (template?.attrs?.display_name as string | undefined)?.trim() ||
         formatPropertyFieldLabel(template?.name ?? formatMessage(messages.nameFallback));
