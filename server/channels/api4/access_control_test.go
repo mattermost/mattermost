@@ -3654,7 +3654,7 @@ func TestCreateAccessControlPolicyBurnOnRead(t *testing.T) {
 	CheckErrorID(t, err, "api.access_control_policy.channel_permission_policies.feature_disabled")
 }
 
-func hcSaveChannelPolicy(t *testing.T, th *TestHelper, id string) {
+func saveChannelPolicy(t *testing.T, th *TestHelper, id string) {
 	t.Helper()
 	_, err := th.App.Srv().Store().AccessControlPolicy().Save(th.Context, &model.AccessControlPolicy{
 		ID:       id,
@@ -3668,14 +3668,14 @@ func hcSaveChannelPolicy(t *testing.T, th *TestHelper, id string) {
 	require.NoError(t, err)
 }
 
-func hcAutoAdd(t *testing.T, th *TestHelper, id string) bool {
+func channelAutoAdd(t *testing.T, th *TestHelper, id string) bool {
 	t.Helper()
 	p, err := th.App.Srv().Store().AccessControlPolicy().Get(th.Context, id)
 	require.NoError(t, err)
 	return p.AutoAddMembers()
 }
 
-func hcMockGetPolicy(t *testing.T, th *TestHelper, ids ...string) {
+func mockGetPolicy(t *testing.T, th *TestHelper, ids ...string) {
 	t.Helper()
 	m := &mocks.AccessControlServiceInterface{}
 	for _, id := range ids {
@@ -3683,12 +3683,12 @@ func hcMockGetPolicy(t *testing.T, th *TestHelper, ids ...string) {
 		require.NoError(t, err)
 		m.On("GetPolicy", mock.AnythingOfType("*request.Context"), id).Return(p, nil)
 	}
-	hcSwapAccessControl(t, th, m)
+	swapAccessControl(t, th, m)
 }
 
-// hcSwapAccessControl installs svc (nil allowed) and restores the previous
+// swapAccessControl installs svc (nil allowed) and restores the previous
 // service when the (sub)test ends.
-func hcSwapAccessControl(t *testing.T, th *TestHelper, svc *mocks.AccessControlServiceInterface) {
+func swapAccessControl(t *testing.T, th *TestHelper, svc *mocks.AccessControlServiceInterface) {
 	t.Helper()
 	prev := th.App.Srv().Channels().AccessControl
 	if svc == nil {
@@ -3699,22 +3699,22 @@ func hcSwapAccessControl(t *testing.T, th *TestHelper, svc *mocks.AccessControlS
 	t.Cleanup(func() { th.App.Srv().Channels().AccessControl = prev })
 }
 
-func TestHC_UpdateActiveStatus(t *testing.T) {
-	th := hcSetupLegacyActivate(t)
+func TestUpdateActiveStatus(t *testing.T) {
+	th := setupLegacyActivate(t)
 
-	t.Run("toggles auto-add, headers and body", func(t *testing.T) { hcCaseToggles(t, th) })
-	t.Run("invalid active param", func(t *testing.T) { hcCaseInvalidActive(t, th) })
-	t.Run("invalid policy id route", func(t *testing.T) { hcCaseInvalidPolicyId(t, th) })
-	t.Run("cookie and no credentials", func(t *testing.T) { hcCaseCookie(t, th) })
-	t.Run("regular user forbidden", func(t *testing.T) { hcCaseRegularUser(t, th) })
-	t.Run("channel admin scope", func(t *testing.T) { hcCaseChannelAdmin(t, th) })
-	t.Run("direct response", func(t *testing.T) { hcCaseDirectResponse(t, th) })
-	t.Run("direct write failure logged", func(t *testing.T) { hcCaseWriteFailure(t, th) })
-	t.Run("direct invalid policy id", func(t *testing.T) { hcCaseDirectInvalidPolicyId(t, th) })
-	t.Run("nil service not implemented", func(t *testing.T) { hcCaseNilService(t, th) })
+	t.Run("toggles auto-add, headers and body", func(t *testing.T) { activateCaseToggles(t, th) })
+	t.Run("invalid active param", func(t *testing.T) { activateCaseInvalidActive(t, th) })
+	t.Run("invalid policy id route", func(t *testing.T) { activateCaseInvalidPolicyId(t, th) })
+	t.Run("cookie and no credentials", func(t *testing.T) { activateCaseCookie(t, th) })
+	t.Run("regular user forbidden", func(t *testing.T) { activateCaseRegularUser(t, th) })
+	t.Run("channel admin scope", func(t *testing.T) { activateCaseChannelAdmin(t, th) })
+	t.Run("direct response", func(t *testing.T) { activateCaseDirectResponse(t, th) })
+	t.Run("direct write failure logged", func(t *testing.T) { activateCaseWriteFailure(t, th) })
+	t.Run("direct invalid policy id", func(t *testing.T) { activateCaseDirectInvalidPolicyId(t, th) })
+	t.Run("nil service not implemented", func(t *testing.T) { activateCaseNilService(t, th) })
 }
 
-func hcSetupLegacyActivate(t *testing.T) *TestHelper {
+func setupLegacyActivate(t *testing.T) *TestHelper {
 	th := SetupConfig(t, maskingOffTestConfig).InitBasic(t)
 	require.True(t, th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced)))
 	th.App.UpdateConfig(func(cfg *model.Config) {
@@ -3724,10 +3724,10 @@ func hcSetupLegacyActivate(t *testing.T) *TestHelper {
 	return th
 }
 
-func hcCaseToggles(t *testing.T, th *TestHelper) {
+func activateCaseToggles(t *testing.T, th *TestHelper) {
 	id := th.CreatePrivateChannel(t).Id
-	hcSaveChannelPolicy(t, th, id)
-	require.False(t, hcAutoAdd(t, th, id))
+	saveChannelPolicy(t, th, id)
+	require.False(t, channelAutoAdd(t, th, id))
 
 	resp, err := th.SystemAdminClient.DoAPIGet(context.Background(), "/access_control_policies/"+id+"/activate?active=true", "")
 	require.NoError(t, err)
@@ -3739,41 +3739,45 @@ func hcCaseToggles(t *testing.T, th *TestHelper) {
 	var body map[string]any
 	require.NoError(t, json.NewDecoder(resp.Body).Decode(&body))
 	require.Equal(t, map[string]any{"status": "OK"}, body)
-	require.True(t, hcAutoAdd(t, th, id))
+	require.True(t, channelAutoAdd(t, th, id))
 
 	resp2, err := th.SystemAdminClient.DoAPIGet(context.Background(), "/access_control_policies/"+id+"/activate?active=false", "")
 	require.NoError(t, err)
 	defer resp2.Body.Close()
 	require.Equal(t, http.StatusOK, resp2.StatusCode)
-	require.False(t, hcAutoAdd(t, th, id))
+	require.False(t, channelAutoAdd(t, th, id))
 }
 
-func hcCaseInvalidActive(t *testing.T, th *TestHelper) {
+func activateCaseInvalidActive(t *testing.T, th *TestHelper) {
 	id := th.CreatePrivateChannel(t).Id
-	hcSaveChannelPolicy(t, th, id)
+	saveChannelPolicy(t, th, id)
 	_, appErr := th.App.UpdateAccessControlPoliciesAutoAdd(th.Context, []model.AccessControlPolicyAutoAddUpdate{{ID: id, AutoAdd: model.AccessControlAutoAddAlways}})
 	require.Nil(t, appErr)
-	require.True(t, hcAutoAdd(t, th, id))
+	require.True(t, channelAutoAdd(t, th, id))
 
 	for _, q := range []string{"", "?active=", "?active=yes", "?active=1", "?active=TRUE"} {
 		resp, err := th.SystemAdminClient.DoAPIGet(context.Background(), "/access_control_policies/"+id+"/activate"+q, "")
 		require.Error(t, err, q)
 		require.Equal(t, http.StatusBadRequest, resp.StatusCode, q)
 		require.Equal(t, "", resp.Header.Get("Deprecation"), q)
-		require.True(t, hcAutoAdd(t, th, id), q)
+		require.True(t, channelAutoAdd(t, th, id), q)
 	}
 }
 
-func hcCaseInvalidPolicyId(t *testing.T, th *TestHelper) {
+func activateCaseInvalidPolicyId(t *testing.T, th *TestHelper) {
 	resp, err := th.SystemAdminClient.DoAPIGet(context.Background(), "/access_control_policies/not-an-id/activate?active=true", "")
 	require.Error(t, err)
 	require.Equal(t, http.StatusNotFound, resp.StatusCode)
 }
 
-func hcCaseCookie(t *testing.T, th *TestHelper) {
+func activateCaseCookie(t *testing.T, th *TestHelper) {
 	id := th.CreatePrivateChannel(t).Id
-	hcSaveChannelPolicy(t, th, id)
+	saveChannelPolicy(t, th, id)
 
+	// Intended behaviour, enforced deliberately by the handler as a CSRF barrier
+	// (updateActiveStatus rejects cookie sessions): this GET changes state, so only
+	// header-based auth is accepted. A valid admin session sent as a cookie must be a
+	// 401 with the cookie-specific error and must not toggle the policy.
 	req, err := http.NewRequest(http.MethodGet, th.SystemAdminClient.APIURL+"/access_control_policies/"+id+"/activate?active=true", nil)
 	require.NoError(t, err)
 	req.AddCookie(&http.Cookie{Name: model.SessionCookieToken, Value: th.SystemAdminClient.AuthToken})
@@ -3781,29 +3785,32 @@ func hcCaseCookie(t *testing.T, th *TestHelper) {
 	require.NoError(t, err)
 	defer resp.Body.Close()
 	require.Equal(t, http.StatusUnauthorized, resp.StatusCode)
-	require.False(t, hcAutoAdd(t, th, id))
+	appErr := model.AppErrorFromJSON(resp.Body).(*model.AppError)
+	require.Equal(t, "api.context.session_cookie_not_allowed.app_error", appErr.Id)
+	require.False(t, channelAutoAdd(t, th, id))
 
 	// No credentials at all is rejected too.
 	resp2, err := th.CreateClient().DoAPIGet(context.Background(), "/access_control_policies/"+id+"/activate?active=true", "")
 	require.Error(t, err)
 	require.Equal(t, http.StatusUnauthorized, resp2.StatusCode)
-	require.False(t, hcAutoAdd(t, th, id))
+	require.False(t, channelAutoAdd(t, th, id))
 }
 
-func hcCaseRegularUser(t *testing.T, th *TestHelper) {
+func activateCaseRegularUser(t *testing.T, th *TestHelper) {
 	// Created by the system admin so the basic user holds no channel-admin role on it.
 	id := th.CreateChannelWithClient(t, th.SystemAdminClient, model.ChannelTypePrivate).Id
-	hcSaveChannelPolicy(t, th, id)
-	hcMockGetPolicy(t, th, id)
+	saveChannelPolicy(t, th, id)
+	mockGetPolicy(t, th, id)
 
 	resp, err := th.Client.DoAPIGet(context.Background(), "/access_control_policies/"+id+"/activate?active=true", "")
 	require.Error(t, err)
 	require.Equal(t, http.StatusForbidden, resp.StatusCode)
-	require.False(t, hcAutoAdd(t, th, id))
+	require.False(t, channelAutoAdd(t, th, id))
 }
 
-func hcCaseChannelAdmin(t *testing.T, th *TestHelper) {
+func activateCaseChannelAdmin(t *testing.T, th *TestHelper) {
 	th.AddPermissionToRole(t, model.PermissionManageChannelAccessRules.Id, model.ChannelAdminRoleId)
+	defer th.RemovePermissionFromRole(t, model.PermissionManageChannelAccessRules.Id, model.ChannelAdminRoleId)
 
 	own := th.CreatePrivateChannel(t)
 	other := th.CreatePrivateChannel(t)
@@ -3811,9 +3818,9 @@ func hcCaseChannelAdmin(t *testing.T, th *TestHelper) {
 	th.LinkUserToTeam(t, admin, th.BasicTeam)
 	th.AddUserToChannel(t, admin, own)
 	th.MakeUserChannelAdmin(t, admin, own)
-	hcSaveChannelPolicy(t, th, own.Id)
-	hcSaveChannelPolicy(t, th, other.Id)
-	hcMockGetPolicy(t, th, own.Id, other.Id)
+	saveChannelPolicy(t, th, own.Id)
+	saveChannelPolicy(t, th, other.Id)
+	mockGetPolicy(t, th, own.Id, other.Id)
 	client := th.CreateClient()
 	_, _, err := client.Login(context.Background(), admin.Email, admin.Password)
 	require.NoError(t, err)
@@ -3821,23 +3828,23 @@ func hcCaseChannelAdmin(t *testing.T, th *TestHelper) {
 	resp, err := client.DoAPIGet(context.Background(), "/access_control_policies/"+other.Id+"/activate?active=true", "")
 	require.Error(t, err)
 	require.Equal(t, http.StatusForbidden, resp.StatusCode)
-	require.False(t, hcAutoAdd(t, th, other.Id))
+	require.False(t, channelAutoAdd(t, th, other.Id))
 
 	resp, err = client.DoAPIGet(context.Background(), "/access_control_policies/"+own.Id+"/activate?active=true", "")
 	require.NoError(t, err)
 	defer resp.Body.Close()
 	require.Equal(t, http.StatusOK, resp.StatusCode)
-	require.True(t, hcAutoAdd(t, th, own.Id))
-	require.False(t, hcAutoAdd(t, th, other.Id))
+	require.True(t, channelAutoAdd(t, th, own.Id))
+	require.False(t, channelAutoAdd(t, th, other.Id))
 }
 
-type hcFailingWriter struct{ header http.Header }
+type failingWriter struct{ header http.Header }
 
-func (w *hcFailingWriter) Header() http.Header         { return w.header }
-func (w *hcFailingWriter) Write([]byte) (int, error)   { return 0, errors.New("hc write failure") }
-func (w *hcFailingWriter) WriteHeader(statusCode int) {}
+func (w *failingWriter) Header() http.Header        { return w.header }
+func (w *failingWriter) Write([]byte) (int, error)  { return 0, errors.New("hc write failure") }
+func (w *failingWriter) WriteHeader(statusCode int) {}
 
-func hcDirectActivateCtx(th *TestHelper, policyID string) (*Context, *http.Request) {
+func directActivateCtx(th *TestHelper, policyID string) (*Context, *http.Request) {
 	c := &Context{
 		App: th.App,
 		AppContext: th.Context.WithSession(&model.Session{
@@ -3852,36 +3859,36 @@ func hcDirectActivateCtx(th *TestHelper, policyID string) (*Context, *http.Reque
 	return c, r
 }
 
-func hcCaseDirectResponse(t *testing.T, th *TestHelper) {
+func activateCaseDirectResponse(t *testing.T, th *TestHelper) {
 	id := th.CreatePrivateChannel(t).Id
-	hcSaveChannelPolicy(t, th, id)
+	saveChannelPolicy(t, th, id)
 
-	c, r := hcDirectActivateCtx(th, id)
+	c, r := directActivateCtx(th, id)
 	w := httptest.NewRecorder()
 	updateActiveStatus(c, w, r)
 	require.Nil(t, c.Err)
 	require.Equal(t, "application/json", w.Header().Get("Content-Type"))
 	require.Equal(t, "true", w.Header().Get("Deprecation"))
 	require.JSONEq(t, `{"status":"OK"}`, w.Body.String())
-	require.True(t, hcAutoAdd(t, th, id))
+	require.True(t, channelAutoAdd(t, th, id))
 	require.NoError(t, th.TestLogger.Flush())
 	require.NotContains(t, th.LogBuffer.String(), "Error while writing response")
 }
 
-func hcCaseWriteFailure(t *testing.T, th *TestHelper) {
+func activateCaseWriteFailure(t *testing.T, th *TestHelper) {
 	id := th.CreatePrivateChannel(t).Id
-	hcSaveChannelPolicy(t, th, id)
+	saveChannelPolicy(t, th, id)
 
-	c, r := hcDirectActivateCtx(th, id)
-	updateActiveStatus(c, &hcFailingWriter{header: http.Header{}}, r)
+	c, r := directActivateCtx(th, id)
+	updateActiveStatus(c, &failingWriter{header: http.Header{}}, r)
 	require.Nil(t, c.Err)
-	require.True(t, hcAutoAdd(t, th, id))
+	require.True(t, channelAutoAdd(t, th, id))
 	require.NoError(t, th.TestLogger.Flush())
 	require.Contains(t, th.LogBuffer.String(), "Error while writing response")
 }
 
-func hcCaseDirectInvalidPolicyId(t *testing.T, th *TestHelper) {
-	c, r := hcDirectActivateCtx(th, "short")
+func activateCaseDirectInvalidPolicyId(t *testing.T, th *TestHelper) {
+	c, r := directActivateCtx(th, "short")
 	w := httptest.NewRecorder()
 	updateActiveStatus(c, w, r)
 	require.NotNil(t, c.Err)
@@ -3890,20 +3897,20 @@ func hcCaseDirectInvalidPolicyId(t *testing.T, th *TestHelper) {
 	require.Equal(t, 0, w.Body.Len())
 }
 
-func hcCaseNilService(t *testing.T, th *TestHelper) {
+func activateCaseNilService(t *testing.T, th *TestHelper) {
 	id := th.CreatePrivateChannel(t).Id
-	hcSaveChannelPolicy(t, th, id)
-	hcSwapAccessControl(t, th, nil)
+	saveChannelPolicy(t, th, id)
+	swapAccessControl(t, th, nil)
 
 	resp, err := th.SystemAdminClient.DoAPIGet(context.Background(), "/access_control_policies/"+id+"/activate?active=true", "")
 	require.Error(t, err)
 	require.Equal(t, http.StatusNotImplemented, resp.StatusCode)
 	require.Equal(t, "", resp.Header.Get("Deprecation"))
-	require.False(t, hcAutoAdd(t, th, id))
+	require.False(t, channelAutoAdd(t, th, id))
 }
 
-// hcPostVisualAST posts to the visual_ast endpoint; the response is non-nil on HTTP errors.
-func hcPostVisualAST(t *testing.T, client *model.Client4, body any) (*http.Response, error) {
+// postVisualAST posts to the visual_ast endpoint; the response is non-nil on HTTP errors.
+func postVisualAST(t *testing.T, client *model.Client4, body any) (*http.Response, error) {
 	t.Helper()
 	r, err := client.DoAPIPostJSON(context.Background(), "/access_control_policies/cel/visual_ast", body)
 	if r != nil {
@@ -3912,7 +3919,7 @@ func hcPostVisualAST(t *testing.T, client *model.Client4, body any) (*http.Respo
 	return r, err
 }
 
-func TestHC_ConvertToVisualAST(t *testing.T) {
+func TestConvertToVisualAST(t *testing.T) {
 	th := SetupConfig(t, maskingOffTestConfig).InitBasic(t)
 
 	expr := "user.attributes.team == 'engineering'"
@@ -3940,7 +3947,7 @@ func TestHC_ConvertToVisualAST(t *testing.T) {
 		mockACS.On("ExpressionToVisualAST", mock.AnythingOfType("*request.Context"), expr).Return(ast, nil)
 
 		th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
-			r, err := hcPostVisualAST(t, client, map[string]string{"expression": expr})
+			r, err := postVisualAST(t, client, map[string]string{"expression": expr})
 			require.NoError(t, err)
 			require.Equal(t, http.StatusOK, r.StatusCode)
 			var got model.VisualExpression
@@ -3958,7 +3965,7 @@ func TestHC_ConvertToVisualAST(t *testing.T) {
 		empty := &model.VisualExpression{Conditions: []model.Condition{}}
 		mockACS.On("ExpressionToVisualAST", mock.Anything, "true").Return(empty, nil).Once()
 
-		r, err := hcPostVisualAST(t, th.SystemAdminClient, map[string]string{"expression": "true"})
+		r, err := postVisualAST(t, th.SystemAdminClient, map[string]string{"expression": "true"})
 		require.NoError(t, err)
 		require.Equal(t, http.StatusOK, r.StatusCode)
 		var got model.VisualExpression
@@ -3972,7 +3979,7 @@ func TestHC_ConvertToVisualAST(t *testing.T) {
 		mockACS.On("ExpressionToVisualAST", mock.Anything, "bad").
 			Return(nil, model.NewAppError("ExpressionToVisualAST", "x.y", nil, "", http.StatusBadRequest)).Once()
 
-		r, err := hcPostVisualAST(t, th.SystemAdminClient, map[string]string{"expression": "bad"})
+		r, err := postVisualAST(t, th.SystemAdminClient, map[string]string{"expression": "bad"})
 		require.Error(t, err)
 		require.Equal(t, http.StatusBadRequest, r.StatusCode)
 		mockACS.AssertExpectations(t)
@@ -3980,34 +3987,34 @@ func TestHC_ConvertToVisualAST(t *testing.T) {
 
 	t.Run("malformed body is a bad request", func(t *testing.T) {
 		mockACS := setup(t)
-		r, err := hcPostVisualAST(t, th.SystemAdminClient, "not an object")
+		r, err := postVisualAST(t, th.SystemAdminClient, "not an object")
 		require.Error(t, err)
 		require.Equal(t, http.StatusBadRequest, r.StatusCode)
-		mockACS.AssertNotCalled(t, "ExpressionToVisualAST")
+		mockACS.AssertNotCalled(t, "ExpressionToVisualAST", mock.Anything, mock.Anything)
 	})
 
 	t.Run("invalid channel id is a bad request even for system admin", func(t *testing.T) {
 		mockACS := setup(t)
-		r, err := hcPostVisualAST(t, th.SystemAdminClient, map[string]string{"expression": expr, "channelId": "bogus"})
+		r, err := postVisualAST(t, th.SystemAdminClient, map[string]string{"expression": expr, "channelId": "bogus"})
 		require.Error(t, err)
 		require.Equal(t, http.StatusBadRequest, r.StatusCode)
-		mockACS.AssertNotCalled(t, "ExpressionToVisualAST")
+		mockACS.AssertNotCalled(t, "ExpressionToVisualAST", mock.Anything, mock.Anything)
 	})
 
 	t.Run("regular user without context is forbidden", func(t *testing.T) {
 		mockACS := setup(t)
-		r, err := hcPostVisualAST(t, th.Client, map[string]string{"expression": expr})
+		r, err := postVisualAST(t, th.Client, map[string]string{"expression": expr})
 		require.Error(t, err)
 		require.Equal(t, http.StatusForbidden, r.StatusCode)
-		mockACS.AssertNotCalled(t, "ExpressionToVisualAST")
+		mockACS.AssertNotCalled(t, "ExpressionToVisualAST", mock.Anything, mock.Anything)
 	})
 
 	t.Run("regular user with team id but no team permission is forbidden", func(t *testing.T) {
 		mockACS := setup(t)
-		r, err := hcPostVisualAST(t, th.Client, map[string]string{"expression": expr, "teamId": th.BasicTeam.Id})
+		r, err := postVisualAST(t, th.Client, map[string]string{"expression": expr, "teamId": th.BasicTeam.Id})
 		require.Error(t, err)
 		require.Equal(t, http.StatusForbidden, r.StatusCode)
-		mockACS.AssertNotCalled(t, "ExpressionToVisualAST")
+		mockACS.AssertNotCalled(t, "ExpressionToVisualAST", mock.Anything, mock.Anything)
 	})
 
 	t.Run("regular user with channel permission and no system permission is allowed", func(t *testing.T) {
@@ -4016,14 +4023,14 @@ func TestHC_ConvertToVisualAST(t *testing.T) {
 		th.AddPermissionToRole(t, model.PermissionManageChannelAccessRules.Id, model.ChannelUserRoleId)
 		defer th.RemovePermissionFromRole(t, model.PermissionManageChannelAccessRules.Id, model.ChannelUserRoleId)
 
-		r, err := hcPostVisualAST(t, th.Client, map[string]string{"expression": expr, "channelId": th.BasicChannel.Id})
+		r, err := postVisualAST(t, th.Client, map[string]string{"expression": expr, "channelId": th.BasicChannel.Id})
 		require.NoError(t, err)
 		require.Equal(t, http.StatusOK, r.StatusCode)
 		mockACS.AssertExpectations(t)
 
 		// A channel the user is not a member of stays forbidden.
 		other := th.CreateChannelWithClient(t, th.SystemAdminClient, model.ChannelTypePrivate)
-		r, err = hcPostVisualAST(t, th.Client, map[string]string{"expression": expr, "channelId": other.Id})
+		r, err = postVisualAST(t, th.Client, map[string]string{"expression": expr, "channelId": other.Id})
 		require.Error(t, err)
 		require.Equal(t, http.StatusForbidden, r.StatusCode)
 		mockACS.AssertNumberOfCalls(t, "ExpressionToVisualAST", 1)
@@ -4037,17 +4044,17 @@ func TestHC_ConvertToVisualAST(t *testing.T) {
 		defer th.LoginBasic(t)
 
 		mockACS.On("ExpressionToVisualAST", mock.Anything, expr).Return(ast, nil).Twice()
-		r, err := hcPostVisualAST(t, th.Client, map[string]string{"expression": expr, "teamId": th.BasicTeam.Id})
+		r, err := postVisualAST(t, th.Client, map[string]string{"expression": expr, "teamId": th.BasicTeam.Id})
 		require.NoError(t, err)
 		require.Equal(t, http.StatusOK, r.StatusCode)
 
-		r, err = hcPostVisualAST(t, th.Client, map[string]string{"expression": expr, "teamId": th.BasicTeam.Id, "channelId": th.BasicChannel.Id})
+		r, err = postVisualAST(t, th.Client, map[string]string{"expression": expr, "teamId": th.BasicTeam.Id, "channelId": th.BasicChannel.Id})
 		require.NoError(t, err)
 		require.Equal(t, http.StatusOK, r.StatusCode)
 		mockACS.AssertExpectations(t)
 
 		// No team id: not a team-scoped context and no channel -> forbidden.
-		r, err = hcPostVisualAST(t, th.Client, map[string]string{"expression": expr})
+		r, err = postVisualAST(t, th.Client, map[string]string{"expression": expr})
 		require.Error(t, err)
 		require.Equal(t, http.StatusForbidden, r.StatusCode)
 
@@ -4055,7 +4062,7 @@ func TestHC_ConvertToVisualAST(t *testing.T) {
 		// Team created by the system admin so the team admin holds no role there.
 		otherTeam := th.CreateTeamWithClient(t, th.SystemAdminClient)
 		otherChannel := th.CreateChannelWithClientAndTeam(t, th.SystemAdminClient, model.ChannelTypePrivate, otherTeam.Id)
-		r, err = hcPostVisualAST(t, th.Client, map[string]string{"expression": expr, "teamId": th.BasicTeam.Id, "channelId": otherChannel.Id})
+		r, err = postVisualAST(t, th.Client, map[string]string{"expression": expr, "teamId": th.BasicTeam.Id, "channelId": otherChannel.Id})
 		require.Error(t, err)
 		require.Equal(t, http.StatusForbidden, r.StatusCode)
 		mockACS.AssertNumberOfCalls(t, "ExpressionToVisualAST", 2)
@@ -4079,7 +4086,7 @@ func hcDecodeRequesterMatches(t *testing.T, r *http.Response) bool {
 	return got["requester_matches"]
 }
 
-func TestHC_ValidateExpressionAgainstRequester(t *testing.T) {
+func TestValidateExpressionAgainstRequester(t *testing.T) {
 	th := SetupConfig(t, maskingOffTestConfig).InitBasic(t)
 
 	expr := "user.attributes.team == 'engineering'"
