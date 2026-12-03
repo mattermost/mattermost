@@ -1692,6 +1692,8 @@ func (a *App) importUserChannels(rctx request.CTX, user *model.User, sourceUsern
 		isUserByChannelId        = map[string]bool{}
 		isAdminByChannelId       = map[string]bool{}
 		isReadOnlyByChannelId    = map[string]bool{}
+		teamAdminChecked         bool
+		userIsTeamAdmin          bool
 	)
 
 	existingMemberships, nErr := a.Srv().Store().Channel().GetMembersForUser(team.Id, user.Id)
@@ -1771,6 +1773,21 @@ func (a *App) importUserChannels(rctx request.CTX, user *model.User, sourceUsern
 				Name:     channel.Id,
 				Value:    "true",
 			})
+		}
+
+		// A team admin can't be read-only in a channel of the team, so the flag is dropped on import.
+		if isReadOnlyByChannelId[channel.Id] {
+			if !teamAdminChecked {
+				teamMember, teamMemberErr := a.GetTeamMember(rctx, team.Id, user.Id)
+				if teamMemberErr != nil && teamMemberErr.StatusCode != http.StatusNotFound {
+					return teamMemberErr
+				}
+				userIsTeamAdmin = teamMemberErr == nil && teamMemberIsAdmin(teamMember)
+				teamAdminChecked = true
+			}
+			if userIsTeamAdmin {
+				isReadOnlyByChannelId[channel.Id] = false
+			}
 		}
 
 		member := &model.ChannelMember{

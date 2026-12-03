@@ -389,6 +389,10 @@ type ChannelStore interface {
 	// It returns the list of userIDs whose roles got updated.
 	UpdateMembersRole(channelID string, userIDs []string) ([]*model.ChannelMember, error)
 
+	// ClearReadOnlyForUserInTeam clears SchemeReadOnly on the user's memberships of the team's channels.
+	// It returns the IDs of the channels whose membership changed.
+	ClearReadOnlyForUserInTeam(teamID string, userID string) ([]string, error)
+
 	// GroupSyncedChannelCount returns the count of non-deleted group-constrained channels.
 	GroupSyncedChannelCount() (int64, error)
 

@@ -1883,8 +1883,11 @@
         explicit role. Omitting `channel_read_only` clears the read-only state.
         `channel_read_only` cannot be combined with `channel_admin`
         (`400`), cannot be applied to members of direct or group message
-        channels (`400`), and can only be added while the read-only channel
+        channels (`400`), cannot be applied to a team admin of the channel's
+        team (`400`), and can only be added while the read-only channel
         members feature flag (`ReadOnlyChannelMembers`) is enabled (`403`).
+        Making a user a team admin clears the read-only state of their
+        memberships in the team's channels.
 
         ##### Permissions
 
@@ -1949,7 +1952,10 @@
         `scheme_admin=true` clears it, since a channel admin is never
         read-only. Setting `scheme_read_only=true` together with
         `scheme_admin=true` is rejected with a `400`, as is using it on a
-        member of a direct or group message channel. Setting it to `true`
+        member of a direct or group message channel or on a team admin of the
+        channel's team, since there is no such thing as a read-only team admin.
+        Making a user a team admin clears the read-only state of their
+        memberships in the team's channels. Setting it to `true`
         requires the read-only channel members feature flag
         (`ReadOnlyChannelMembers`) to be enabled and returns `403` otherwise;
         setting it to `false` is always allowed.
@@ -1999,7 +2005,8 @@
                     when omitted the current value is kept, and
                     `scheme_admin=true` clears it. Cannot be `true` together
                     with `scheme_admin=true`, and cannot be set on direct or
-                    group message channels. Setting it to `true` requires the
+                    group message channels or on a team admin of the channel's
+                    team. Setting it to `true` requires the
                     `ReadOnlyChannelMembers` feature flag.
         description: Scheme properties.
         required: true

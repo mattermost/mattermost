@@ -240,12 +240,20 @@ func (a *App) SyncSyncableRoles(rctx request.CTX, syncableID string, syncableTyp
 			return model.NewAppError("App.SyncSyncableRoles", "app.update_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
 
+		var clearReadOnlyErr *model.AppError
 		for _, member := range updatedMembers {
 			a.ClearSessionCacheForUser(member.UserId)
+
+			if appErr := a.clearReadOnlyChannelMembershipsOfTeamAdmin(rctx, member); appErr != nil && clearReadOnlyErr == nil {
+				clearReadOnlyErr = appErr
+			}
 
 			if appErr := a.sendUpdatedTeamMemberEvent(member); appErr != nil {
 				rctx.Logger().Warn("Error sending channel member updated websocket event", mlog.Err(appErr))
 			}
+		}
+		if clearReadOnlyErr != nil {
+			return clearReadOnlyErr
 		}
 	case model.GroupSyncableTypeChannel:
 		var updatedMembers []*model.ChannelMember

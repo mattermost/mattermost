@@ -4888,6 +4888,25 @@ func (s SqlChannelStore) UpdateMembersRole(channelID string, adminIDs []string) 
 	return updatedMembers, nil
 }
 
+// ClearReadOnlyForUserInTeam clears SchemeReadOnly on the user's memberships of the team's channels.
+// It returns the IDs of the channels whose membership changed.
+func (s SqlChannelStore) ClearReadOnlyForUserInTeam(teamID string, userID string) ([]string, error) {
+	query := s.getQueryBuilder().
+		Update("ChannelMembers").
+		Set("SchemeReadOnly", false).
+		Set("LastUpdateAt", model.GetMillis()).
+		Where(sq.Eq{"UserId": userID, "SchemeReadOnly": true}).
+		Where(sq.Expr("ChannelId IN (SELECT Id FROM Channels WHERE TeamId = ?)", teamID)).
+		Suffix("RETURNING ChannelId")
+
+	var channelIDs []string
+	if err := s.GetMaster().SelectBuilder(&channelIDs, query); err != nil {
+		return nil, errors.Wrapf(err, "failed to clear SchemeReadOnly for userId=%s in teamId=%s", userID, teamID)
+	}
+
+	return channelIDs, nil
+}
+
 func (s SqlChannelStore) GroupSyncedChannelCount() (int64, error) {
 	query := s.getQueryBuilder().
 		Select("COUNT(*)").

@@ -1860,6 +1860,83 @@ func TestUpdateTeamMemberRolesChangingGuest(t *testing.T) {
 	})
 }
 
+func TestTeamAdminPromotionClearsChannelReadOnly(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.ReadOnlyChannelMembers = true
+	}).InitBasic(t)
+
+	otherTeam := th.CreateTeam(t)
+	otherChannel := th.CreateChannel(t, otherTeam)
+
+	// newReadOnlyMember returns a user who is read-only in two channels of the team and in a channel of another team.
+	newReadOnlyMember := func(t *testing.T) (*model.User, *model.Channel) {
+		t.Helper()
+		user := th.CreateUser(t)
+		th.LinkUserToTeam(t, user, th.BasicTeam)
+		th.LinkUserToTeam(t, user, otherTeam)
+		secondChannel := th.CreateChannel(t, th.BasicTeam)
+
+		for _, channel := range []*model.Channel{th.BasicChannel, secondChannel, otherChannel} {
+			th.AddUserToChannel(t, user, channel)
+			member, appErr := th.App.UpdateChannelMemberSchemeRoles(th.Context, channel.Id, user.Id, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: new(true)})
+			require.Nil(t, appErr)
+			require.True(t, member.SchemeReadOnly)
+		}
+		return user, secondChannel
+	}
+
+	requireReadOnly := func(t *testing.T, channelID, userID string, expected bool) {
+		t.Helper()
+		member, appErr := th.App.GetChannelMember(th.Context, channelID, userID)
+		require.Nil(t, appErr)
+		assert.Equal(t, expected, member.SchemeReadOnly)
+		if expected {
+			assert.Equal(t, model.ChannelReadOnlyRoleId, member.Roles)
+		} else {
+			assert.Equal(t, model.ChannelUserRoleId, member.Roles)
+		}
+	}
+
+	requireCleared := func(t *testing.T, user *model.User, secondChannel *model.Channel) {
+		t.Helper()
+		requireReadOnly(t, th.BasicChannel.Id, user.Id, false)
+		requireReadOnly(t, secondChannel.Id, user.Id, false)
+		requireReadOnly(t, otherChannel.Id, user.Id, true)
+	}
+
+	t.Run("UpdateTeamMemberSchemeRoles clears read-only in the team's channels only", func(t *testing.T) {
+		user, secondChannel := newReadOnlyMember(t)
+
+		_, appErr := th.App.UpdateTeamMemberSchemeRoles(th.Context, th.BasicTeam.Id, user.Id, false, true, true)
+		require.Nil(t, appErr)
+
+		requireCleared(t, user, secondChannel)
+	})
+
+	t.Run("UpdateTeamMemberRoles clears read-only in the team's channels only", func(t *testing.T) {
+		user, secondChannel := newReadOnlyMember(t)
+
+		_, appErr := th.App.UpdateTeamMemberRoles(th.Context, th.BasicTeam.Id, user.Id, "team_user team_admin")
+		require.Nil(t, appErr)
+
+		requireCleared(t, user, secondChannel)
+	})
+
+	t.Run("a role change that doesn't make a team admin keeps read-only", func(t *testing.T) {
+		user, secondChannel := newReadOnlyMember(t)
+
+		_, appErr := th.App.UpdateTeamMemberSchemeRoles(th.Context, th.BasicTeam.Id, user.Id, false, true, false)
+		require.Nil(t, appErr)
+		_, appErr = th.App.UpdateTeamMemberRoles(th.Context, th.BasicTeam.Id, user.Id, "team_user")
+		require.Nil(t, appErr)
+
+		requireReadOnly(t, th.BasicChannel.Id, user.Id, true)
+		requireReadOnly(t, secondChannel.Id, user.Id, true)
+		requireReadOnly(t, otherChannel.Id, user.Id, true)
+	})
+}
+
 func TestUpdateTeamMemberRolesRequireUser(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
