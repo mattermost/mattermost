@@ -13081,11 +13081,11 @@
   },
   "admin.plugin.state.failed_to_start.check_logs": {
     "defaultMessage": "Check your system logs for errors.",
-    "description": "Sentence appended to the failed-to-start plugin status description advising the admin to check server logs."
+    "description": "Subtext of the failed-to-start and crashed plugin notices advising the admin to check server logs."
   },
-  "admin.plugin.state.failed_to_start.description": {
-    "defaultMessage": "This plugin failed to start. {error}",
-    "description": "Status description in System Console Plugin Management for a plugin that failed to start; {error} is the error message returned by the plugin."
+  "admin.plugin.state.failed_to_start.title": {
+    "defaultMessage": "This plugin failed to start.",
+    "description": "Title of the warning notice in System Console Plugin Management for a plugin that failed to start. Followed by a subtext with the plugin's error message or advice to check the logs."
   },
   "admin.plugin.state.failed_to_stay_running": {
     "defaultMessage": "Crashing",
@@ -13094,6 +13094,10 @@
   "admin.plugin.state.failed_to_stay_running.description": {
     "defaultMessage": "This plugin crashed multiple times and is no longer running. Check your system logs for errors.",
     "description": "Status description in System Console Plugin Management for a plugin that crashed repeatedly and stopped."
+  },
+  "admin.plugin.state.failed_to_stay_running.title": {
+    "defaultMessage": "This plugin crashed multiple times and is no longer running.",
+    "description": "Title of the warning notice in System Console Plugin Management for a plugin that crashed repeatedly and stopped. Followed by a subtext advising the admin to check the logs."
   },
   "admin.plugin.state.not_running": {
     "defaultMessage": "Not running",

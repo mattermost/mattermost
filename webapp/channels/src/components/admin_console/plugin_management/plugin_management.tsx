@@ -146,13 +146,11 @@ const PluginItemStateDescription = ({state, error}: {state: number; error?: stri
                 type='warning'
                 title={
                     <FormattedMessage
-                        id='admin.plugin.state.failed_to_start.description'
-                        defaultMessage='This plugin failed to start. {error}'
-                        values={{
-                            error: errorMessage,
-                        }}
+                        id='admin.plugin.state.failed_to_start.title'
+                        defaultMessage='This plugin failed to start.'
                     />
                 }
+                description={errorMessage}
             />
         );
     }
@@ -162,8 +160,14 @@ const PluginItemStateDescription = ({state, error}: {state: number; error?: stri
                 type='warning'
                 title={
                     <FormattedMessage
-                        id='admin.plugin.state.failed_to_stay_running.description'
-                        defaultMessage='This plugin crashed multiple times and is no longer running. Check your system logs for errors.'
+                        id='admin.plugin.state.failed_to_stay_running.title'
+                        defaultMessage='This plugin crashed multiple times and is no longer running.'
+                    />
+                }
+                description={
+                    <FormattedMessage
+                        id='admin.plugin.state.failed_to_start.check_logs'
+                        defaultMessage='Check your system logs for errors.'
                     />
                 }
             />
