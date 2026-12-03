@@ -159,8 +159,8 @@ export default function useEmojiPicker({
                 style={{...floatingStyles}}
                 {...getFloatingProps()}
 
-                // While the picker is only mounted for its exit transition, hide it from assistive tech
-                aria-hidden={showEmojiPicker ? undefined : true}
+                // While the picker is only mounted for its exit transition, take it out of the tab order and accessibility tree.
+                // Not aria-hidden: that clashes with the aria-hidden Floating UI sets on everything outside the picker.
                 inert={!showEmojiPicker}
             >
                 <PopoverMenu
