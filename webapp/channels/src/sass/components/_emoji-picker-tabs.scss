@@ -33,14 +33,14 @@
             svg,
             div {
                 color: var(--button-bg);
-                fill: var(--mention-bg);
+                fill: var(--button-bg);
             }
 
             &:hover {
                 svg,
                 div {
                     color: var(--button-bg);
-                    fill: var(--mention-bg);
+                    fill: var(--button-bg);
                 }
             }
         }
