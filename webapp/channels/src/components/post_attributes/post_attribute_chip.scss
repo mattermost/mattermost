@@ -88,8 +88,12 @@
 
 // An option chip coloured by its option. The variables are set inline by
 // PostAttributeChip; the text colour is derived from the background, so the
-// pair is opaque and readable in every theme.
-.PostAttributeChip--colored {
+// pair is opaque and readable in every theme. Compass `Chip` sets a background
+// on `:hover` and `:focus-within`, so those states are listed here, with the
+// class doubled to out-rank them, to keep the option colour.
+.PostAttributeChip--colored,
+.PostAttributeChip--colored.PostAttributeChip--colored:hover,
+.PostAttributeChip--colored.PostAttributeChip--colored:focus-within:not(:focus-visible) {
     background: var(--post-attribute-chip-bg);
     color: var(--post-attribute-chip-color);
 }
