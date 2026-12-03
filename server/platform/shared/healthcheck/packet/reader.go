@@ -74,7 +74,6 @@ func readPacket(z *budgetedZip) (*Packet, error) {
 	}
 
 	nodes, warnings := readNodes(z, root, byNode)
-	// Packets do not record which node generated them, so there is no collector.
 	snapshot := healthcheck.NewCollectedSnapshot(nodes, nil)
 	snapshot.Sections = map[model.WorkspaceSection]error{}
 
@@ -84,7 +83,8 @@ func readPacket(z *budgetedZip) (*Packet, error) {
 	if !ok {
 		configNode = snapshot.Nodes()[0]
 	}
-	if diag, reported := configNode.Diag(); len(nodes) > 1 && (!reported || !diag.Cluster.IsLeader) {
+	diag, ok := configNode.Diag()
+	if leaderReported := ok && diag.Cluster.IsLeader; len(nodes) > 1 && !leaderReported {
 		warnings = append(warnings, fmt.Sprintf("The packet does not record which node is the leader, so the configuration was read from %s. Configuration findings may not match the leader's configuration.", configNode.Hostname))
 	}
 

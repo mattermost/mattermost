@@ -366,7 +366,7 @@ func TestReadJobSummary(t *testing.T) {
 
 func TestReadLeader(t *testing.T) {
 	const unknownLeaderWarning = "The packet does not record which node is the leader"
-	leaderOf := func(t *testing.T, files map[string][]byte) (string, []string) {
+	leaderOf := func(t *testing.T, files map[string][]byte) (string, *Packet) {
 		t.Helper()
 
 		p := readFiles(t, files)
@@ -382,13 +382,13 @@ func TestReadLeader(t *testing.T) {
 		}
 		assert.Equal(t, 1, leaders)
 
-		return leader.Hostname, p.Warnings
+		return leader.Hostname, p
 	}
 
 	t.Run("the node that reports is_leader leads", func(t *testing.T) {
-		leader, warnings := leaderOf(t, fixtureFiles(t, "ha"))
+		leader, p := leaderOf(t, fixtureFiles(t, "ha"))
 		assert.Equal(t, "app-2.example.com", leader)
-		assert.NotContains(t, strings.Join(warnings, "\n"), unknownLeaderWarning)
+		assert.NotContains(t, strings.Join(p.Warnings, "\n"), unknownLeaderWarning)
 	})
 
 	t.Run("an older packet without is_leader falls back to the first hostname", func(t *testing.T) {
@@ -397,9 +397,9 @@ func TestReadLeader(t *testing.T) {
 		require.Contains(t, string(files[name]), "  is_leader: true\n")
 		files[name] = bytes.Replace(files[name], []byte("  is_leader: true\n"), nil, 1)
 
-		leader, warnings := leaderOf(t, files)
+		leader, p := leaderOf(t, files)
 		assert.Equal(t, "app-1.example.com", leader)
-		assert.Contains(t, warnings, "The packet does not record which node is the leader, so the configuration was read from app-1.example.com. Configuration findings may not match the leader's configuration.")
+		assert.Contains(t, p.Warnings, "The packet does not record which node is the leader, so the configuration was read from app-1.example.com. Configuration findings may not match the leader's configuration.")
 	})
 
 	t.Run("an older packet whose first node is unreadable falls back to the first node with diagnostics", func(t *testing.T) {
@@ -408,10 +408,8 @@ func TestReadLeader(t *testing.T) {
 		files[name] = bytes.Replace(files[name], []byte("  is_leader: true\n"), nil, 1)
 		files["app-1.example.com/"+model.SupportPacketDiagnosticsFileName] = []byte("server: [unclosed\n")
 
-		p := readFiles(t, files)
-		leader, ok := p.Snapshot.Leader()
-		require.True(t, ok)
-		assert.Equal(t, "app-2.example.com", leader.Hostname)
+		leader, p := leaderOf(t, files)
+		assert.Equal(t, "app-2.example.com", leader)
 		assert.Contains(t, p.Warnings, "The packet does not record which node is the leader, so the configuration was read from app-2.example.com. Configuration findings may not match the leader's configuration.")
 
 		siteURL, ok := p.Snapshot.ConfigString(func(c *model.Config) *string { return c.ServiceSettings.SiteURL })
@@ -438,9 +436,9 @@ func TestReadLeader(t *testing.T) {
 	})
 
 	t.Run("a standalone packet's only node leads", func(t *testing.T) {
-		leader, warnings := leaderOf(t, fixtureFiles(t, "standalone"))
+		leader, p := leaderOf(t, fixtureFiles(t, "standalone"))
 		assert.Equal(t, "mm.example.com", leader)
-		assert.NotContains(t, strings.Join(warnings, "\n"), unknownLeaderWarning)
+		assert.NotContains(t, strings.Join(p.Warnings, "\n"), unknownLeaderWarning)
 	})
 }
 

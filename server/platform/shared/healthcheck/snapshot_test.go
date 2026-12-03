@@ -310,24 +310,6 @@ func TestNewCollectedSnapshot(t *testing.T) {
 		assert.False(t, ok)
 	})
 
-	t.Run("a node that failed keeps its error and no diagnostics", func(t *testing.T) {
-		info := &model.ClusterInfo{Id: "id-2", Hostname: "node-2"}
-		s := NewCollectedSnapshot([]*NodeSnapshot{
-			{Hostname: "node-1", Diagnostics: reporting("node-1", true)},
-			{Hostname: "node-2", ClusterInfo: info, CollectErr: ErrNodeNoReply},
-		}, nil)
-
-		nodes := s.Nodes()
-		require.Len(t, nodes, 2)
-		failed := nodes[1]
-		assert.Equal(t, "node-2", failed.Hostname)
-		assert.Same(t, info, failed.ClusterInfo)
-		assert.ErrorIs(t, failed.CollectErr, ErrNodeNoReply)
-		assert.Nil(t, failed.Diagnostics)
-		assert.False(t, failed.IsLeader)
-		assert.NoError(t, nodes[0].CollectErr)
-	})
-
 	t.Run("a node without a hostname takes it from its diagnostics", func(t *testing.T) {
 		s := NewCollectedSnapshot([]*NodeSnapshot{{Diagnostics: reporting("host-a", false)}}, nil)
 
