@@ -16,6 +16,8 @@ jest.mock('@mattermost/compass-icons/components', () => ({
 import type {Channel, ChannelType} from '@mattermost/types/channels';
 import type {UserProfile} from '@mattermost/types/users';
 
+import {Permissions} from 'mattermost-redux/constants';
+
 import {compassIconForName} from 'components/channel_type_icon';
 
 import {renderWithContext, screen} from 'tests/react_testing_utils';
