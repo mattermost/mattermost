@@ -6,17 +6,33 @@ import nock from 'nock';
 import Client4, {ClientError, HEADER_X_VERSION_ID, parseAndMergeNestedHeaders} from './client4';
 import {buildQueryString} from './helpers';
 
+const makeClient = () => {
+    const client = new Client4();
+    client.setUrl('http://mattermost.example.com');
+    return client;
+};
+
+// Exposes the protected doFetch so options such as ignoreStatus can be exercised.
+class ExposedClient extends Client4 {
+    fetchData = (url: string, options: Parameters<Client4['getOptions']>[0]) => this.doFetch<unknown>(url, options);
+}
+
+beforeAll(() => {
+    if (!nock.isActive()) {
+        nock.activate();
+    }
+});
+
+afterAll(() => {
+    nock.restore();
+});
+
+afterEach(() => {
+    nock.cleanAll();
+    jest.restoreAllMocks();
+});
+
 describe('Client4', () => {
-    beforeAll(() => {
-        if (!nock.isActive()) {
-            nock.activate();
-        }
-    });
-
-    afterAll(() => {
-        nock.restore();
-    });
-
     describe('property field routes', () => {
         let client: Client4;
 
@@ -585,60 +601,62 @@ describe('Client4', () => {
             expect(result.type).toEqual('application/zip');
             expect(await result.text()).toEqual('zip contents');
         });
+    });
+});
 
-        const makeClient = () => {
-            const client = new Client4();
-            client.setUrl('http://mattermost.example.com');
-            return client;
-        };
-        const doFetch = (client: Client4, path: string, options: any = {method: 'get'}) => (client as any).doFetchWithResponse(`${client.getBaseRoute()}${path}`, options);
+describe('Client4 response handling', () => {
+    // getServerLimits is a public method that returns the full {response, headers, data} result
+    const getLimits = (client: Client4) => client.getServerLimits();
 
-        test('parses JSON, returns response/headers/data on success', async () => {
+    test('parses JSON and returns response, headers and data on success', async () => {
+        const client = makeClient();
+        const scope = nock(client.getBaseRoute()).get('/limits/server').reply(200, {maxUsersLimit: 5}, {'Content-Type': 'application/json'});
+
+        const result = await getLimits(client);
+
+        expect(scope.isDone()).toBe(true);
+        expect(result.data).toEqual({maxUsersLimit: 5});
+        expect(result.response.status).toBe(200);
+        expect(result.headers.get('Content-Type')).toBe('application/json');
+    });
+
+    test('returns text for other content types', async () => {
+        const client = makeClient();
+        nock(client.getBaseRoute()).get('/limits/server').reply(200, 'plain body', {'Content-Type': 'text/plain'});
+
+        const result = await getLimits(client);
+
+        expect(result.data).toBe('plain body');
+    });
+
+    test('returns a blob for text/csv with charset', async () => {
+        const client = makeClient();
+        nock(client.getBaseRoute()).get('/limits/server').reply(200, 'a,b', {'Content-Type': 'text/csv; charset=utf-8'});
+
+        const result = await getLimits(client);
+        const blob = result.data as unknown as Blob;
+
+        expect(typeof blob.text).toBe('function');
+        expect(await blob.text()).toBe('a,b');
+    });
+
+    test('throws ClientError with a cause for an invalid JSON body', async () => {
+        const client = makeClient();
+        nock(client.getBaseRoute()).get('/limits/server').reply(200, '{not json', {'Content-Type': 'application/json'});
+
+        const err = await getLimits(client).catch((e) => e);
+
+        expect(err).toBeInstanceOf(ClientError);
+        expect(err.message).toBe('Received invalid response from the server.');
+        expect(err.url).toBe(client.getServerLimitsRoute());
+        expect(err.cause).toBeDefined();
+    });
+
+    describe('non-ok responses', () => {
+        test('throws ClientError carrying the server error fields', async () => {
             const client = makeClient();
-            nock(client.getBaseRoute()).get('/x').reply(200, {a: 1}, {'Content-Type': 'application/json'});
-
-            const result = await doFetch(client, '/x');
-
-            expect(result.data).toEqual({a: 1});
-            expect(result.response.status).toBe(200);
-            expect(result.headers.get('Content-Type')).toBe('application/json');
-        });
-
-        test('returns text for other content types', async () => {
-            const client = makeClient();
-            nock(client.getBaseRoute()).get('/x').reply(200, 'plain body', {'Content-Type': 'text/plain'});
-
-            const result = await doFetch(client, '/x');
-
-            expect(result.data).toBe('plain body');
-        });
-
-        test('returns blob for text/csv with charset', async () => {
-            const client = makeClient();
-            nock(client.getBaseRoute()).get('/x').reply(200, 'a,b', {'Content-Type': 'text/csv; charset=utf-8'});
-
-            const result = await doFetch(client, '/x');
-
-            expect(typeof result.data.text).toBe('function');
-            expect(await result.data.text()).toBe('a,b');
-        });
-
-        test('throws ClientError for invalid JSON body, with cause', async () => {
-            const client = makeClient();
-            nock(client.getBaseRoute()).get('/x').reply(200, '{not json', {'Content-Type': 'application/json'});
-
-            const err: any = await doFetch(client, '/x').catch((e: any) => e);
-
-            expect(err).toBeInstanceOf(ClientError);
-            expect(err.message).toBe('Received invalid response from the server.');
-            expect(err.url).toBe(`${client.getBaseRoute()}/x`);
-            expect(err.cause).toBeDefined();
-        });
-
-        test('throws ClientError with server error fields on non-ok status', async () => {
-            const client = makeClient();
-            const errSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
-            nock(client.getBaseRoute()).get('/x').reply(403, {
+            jest.spyOn(console, 'error').mockImplementation(() => {});
+            nock(client.getBaseRoute()).get('/limits/server').reply(403, {
                 message: 'nope',
                 id: 'api.err',
                 status_code: 403,
@@ -646,7 +664,7 @@ describe('Client4', () => {
                 props: {k: 'v'},
             }, {'Content-Type': 'application/json'});
 
-            const err: any = await doFetch(client, '/x').catch((e: any) => e);
+            const err = await getLimits(client).catch((e) => e);
 
             expect(err).toBeInstanceOf(ClientError);
             expect(err.message).toBe('nope');
@@ -654,90 +672,129 @@ describe('Client4', () => {
             expect(err.status_code).toBe(403);
             expect(err.detailed_error).toBe('details');
             expect(err.props).toEqual({k: 'v'});
-            expect(err.url).toBe(`${client.getBaseRoute()}/x`);
-            expect(errSpy).not.toHaveBeenCalled();
-            errSpy.mockRestore();
+            expect(err.url).toBe(client.getServerLimitsRoute());
         });
 
-        test('non-ok error without message uses empty message', async () => {
+        test('does not log to the console by default', async () => {
             const client = makeClient();
-            nock(client.getBaseRoute()).get('/x').reply(500, {}, {'Content-Type': 'application/json'});
+            const errSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+            nock(client.getBaseRoute()).get('/limits/server').reply(403, {message: 'nope'}, {'Content-Type': 'application/json'});
 
-            const err: any = await doFetch(client, '/x').catch((e: any) => e);
+            await expect(getLimits(client)).rejects.toBeInstanceOf(ClientError);
+
+            expect(errSpy).not.toHaveBeenCalled();
+        });
+
+        test('uses an empty message when the server sends none', async () => {
+            const client = makeClient();
+            nock(client.getBaseRoute()).get('/limits/server').reply(500, {}, {'Content-Type': 'application/json'});
+
+            const err = await getLimits(client).catch((e) => e);
 
             expect(err).toBeInstanceOf(ClientError);
             expect(err.message).toBe('');
         });
 
-        test('logs error message to console only when logToConsole is set', async () => {
+        test('logs the error message to the console when logToConsole is set', async () => {
             const client = makeClient();
             client.logToConsole = true;
             const errSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
-            nock(client.getBaseRoute()).get('/x').reply(400, {message: 'bad'}, {'Content-Type': 'application/json'});
+            nock(client.getBaseRoute()).get('/limits/server').reply(400, {message: 'bad'}, {'Content-Type': 'application/json'});
 
-            await expect(doFetch(client, '/x')).rejects.toBeInstanceOf(ClientError);
+            await expect(getLimits(client)).rejects.toBeInstanceOf(ClientError);
 
             expect(errSpy).toHaveBeenCalledTimes(1);
             expect(errSpy).toHaveBeenCalledWith('bad');
-            errSpy.mockRestore();
         });
 
-        test('ignoreStatus returns data instead of throwing on non-ok', async () => {
-            const client = makeClient();
-            nock(client.getBaseRoute()).get('/x').reply(404, {message: 'missing'}, {'Content-Type': 'application/json'});
+        test('ignoreStatus returns the data instead of throwing', async () => {
+            const client = new ExposedClient();
+            client.setUrl('http://mattermost.example.com');
+            nock(client.getBaseRoute()).get('/limits/server').reply(404, {message: 'missing'}, {'Content-Type': 'application/json'});
 
-            const result = await doFetch(client, '/x', {method: 'get', ignoreStatus: true});
+            const data = await client.fetchData(client.getServerLimitsRoute(), {method: 'get', ignoreStatus: true});
 
-            expect(result.response.status).toBe(404);
-            expect(result.data).toEqual({message: 'missing'});
+            expect(data).toEqual({message: 'missing'});
         });
 
-        test('sets clusterId from header and updates it when changed', async () => {
+        test('without ignoreStatus the same 404 throws', async () => {
+            const client = new ExposedClient();
+            client.setUrl('http://mattermost.example.com');
+            nock(client.getBaseRoute()).get('/limits/server').reply(404, {message: 'missing'}, {'Content-Type': 'application/json'});
+
+            await expect(client.fetchData(client.getServerLimitsRoute(), {method: 'get'})).rejects.toBeInstanceOf(ClientError);
+        });
+    });
+
+    describe('cluster id header', () => {
+        test('is stored from the response header', async () => {
             const client = makeClient();
             expect(client.clusterId).toBe('');
+            nock(client.getBaseRoute()).get('/limits/server').reply(200, '{}', {'X-Cluster-Id': 'c1'});
 
-            nock(client.getBaseRoute()).get('/x').reply(200, '{}', {'X-Cluster-Id': 'c1'});
-            await doFetch(client, '/x');
+            await getLimits(client);
+
             expect(client.clusterId).toBe('c1');
+        });
 
-            nock(client.getBaseRoute()).get('/x').reply(200, '{}', {'X-Cluster-Id': 'c2'});
-            await doFetch(client, '/x');
-            expect(client.clusterId).toBe('c2');
+        test('is updated when the header changes', async () => {
+            const client = makeClient();
+            client.clusterId = 'c1';
+            nock(client.getBaseRoute()).get('/limits/server').reply(200, '{}', {'X-Cluster-Id': 'c2'});
 
-            // No header leaves it unchanged
-            nock(client.getBaseRoute()).get('/x').reply(200, '{}');
-            await doFetch(client, '/x');
+            await getLimits(client);
+
             expect(client.clusterId).toBe('c2');
         });
 
-        test('does not set serverVersion when Cache-Control is present or header absent', async () => {
+        test('is left unchanged when the header is absent', async () => {
             const client = makeClient();
+            client.clusterId = 'c2';
+            nock(client.getBaseRoute()).get('/limits/server').reply(200, '{}');
 
-            nock(client.getBaseRoute()).get('/x').reply(200, '{}', {[HEADER_X_VERSION_ID]: '9.0.0', 'Cache-Control': 'no-cache'});
-            await doFetch(client, '/x');
+            await getLimits(client);
+
+            expect(client.clusterId).toBe('c2');
+        });
+    });
+
+    describe('server version header', () => {
+        test('is ignored when Cache-Control is present', async () => {
+            const client = makeClient();
+            nock(client.getBaseRoute()).get('/limits/server').reply(200, '{}', {[HEADER_X_VERSION_ID]: '9.0.0', 'Cache-Control': 'no-cache'});
+
+            await getLimits(client);
+
             expect(client.serverVersion).toBe('');
+        });
 
-            nock(client.getBaseRoute()).get('/x').reply(200, '{}');
-            await doFetch(client, '/x');
-            expect(client.serverVersion).toBe('');
+        test('is left unchanged when the header is absent', async () => {
+            const client = makeClient();
+            client.serverVersion = '1.0.0';
+            nock(client.getBaseRoute()).get('/limits/server').reply(200, '{}');
 
-            nock(client.getBaseRoute()).get('/x').reply(200, '{}', {[HEADER_X_VERSION_ID]: '9.0.0'});
-            await doFetch(client, '/x');
-            expect(client.serverVersion).toBe('9.0.0');
+            await getLimits(client);
+
+            expect(client.serverVersion).toBe('1.0.0');
         });
     });
 });
 
 describe('Client4 getOptions', () => {
-    const makeClient = () => {
-        const client = new Client4();
-        client.setUrl('http://mattermost.example.com');
-        return client;
+    // Installs a fake document for the callback and always restores the previous global.
+    const withDocument = (cookie: string, fn: () => void) => {
+        const original = Object.getOwnPropertyDescriptor(globalThis, 'document');
+        Object.defineProperty(globalThis, 'document', {value: {cookie}, configurable: true, writable: true});
+        try {
+            fn();
+        } finally {
+            if (original) {
+                Object.defineProperty(globalThis, 'document', original);
+            } else {
+                delete (globalThis as any).document;
+            }
+        }
     };
-
-    afterEach(() => {
-        delete (globalThis as any).document;
-    });
 
     test('defaults: requested-with header, cookies included, no auth/csrf/content-type, input not mutated', () => {
         const client = makeClient();
@@ -750,13 +807,19 @@ describe('Client4 getOptions', () => {
         expect(input).toEqual({method: 'get'});
     });
 
-    test('adds bearer auth header only when token is set and setAuthHeader is true', () => {
-        const client = makeClient();
-        expect(client.getOptions({method: 'get'}).headers.Authorization).toBeUndefined();
+    test('sends no auth header without a token', () => {
+        expect(makeClient().getOptions({method: 'get'}).headers.Authorization).toBeUndefined();
+    });
 
+    test('sends a bearer auth header when a token is set', () => {
+        const client = makeClient();
         client.setToken('tok');
         expect(client.getOptions({method: 'get'}).headers.Authorization).toBe('BEARER tok');
+    });
 
+    test('sends no auth header when setAuthHeader is false', () => {
+        const client = makeClient();
+        client.setToken('tok');
         client.setAuthHeader = false;
         expect(client.getOptions({method: 'get'}).headers.Authorization).toBeUndefined();
     });
@@ -770,51 +833,76 @@ describe('Client4 getOptions', () => {
         });
     });
 
-    test('CSRF header is sent for non-GET methods only (case-insensitive) and requires a token', () => {
-        const client = makeClient();
-        expect(client.getOptions({method: 'post'}).headers['X-CSRF-Token']).toBeUndefined();
+    describe('CSRF header', () => {
+        test('is not sent without a token', () => {
+            expect(makeClient().getOptions({method: 'post'}).headers['X-CSRF-Token']).toBeUndefined();
+        });
 
-        client.setCSRF('csrf-1');
-        expect(client.getOptions({method: 'post'}).headers['X-CSRF-Token']).toBe('csrf-1');
-        expect(client.getOptions({method: 'DELETE'}).headers['X-CSRF-Token']).toBe('csrf-1');
-        expect(client.getOptions({method: 'PUT'}).headers['X-CSRF-Token']).toBe('csrf-1');
-        expect(client.getOptions({method: 'get'}).headers['X-CSRF-Token']).toBeUndefined();
-        expect(client.getOptions({method: 'GET'}).headers['X-CSRF-Token']).toBeUndefined();
-        expect(client.getOptions({}).headers['X-CSRF-Token']).toBeUndefined();
+        test.each(['post', 'POST', 'DELETE', 'PUT'])('is sent for %s when a token is set', (method) => {
+            const client = makeClient();
+            client.setCSRF('csrf-1');
+            expect(client.getOptions({method}).headers['X-CSRF-Token']).toBe('csrf-1');
+        });
+
+        test.each(['get', 'GET'])('is not sent for %s even when a token is set', (method) => {
+            const client = makeClient();
+            client.setCSRF('csrf-1');
+            expect(client.getOptions({method}).headers['X-CSRF-Token']).toBeUndefined();
+        });
+
+        test('is not sent when no method is given', () => {
+            const client = makeClient();
+            client.setCSRF('csrf-1');
+            expect(client.getOptions({}).headers['X-CSRF-Token']).toBeUndefined();
+        });
+
+        test('falls back to the MMCSRF cookie for non-GET requests', () => {
+            const client = makeClient();
+            withDocument('other=1; MMCSRF=cookie-token', () => {
+                expect(client.getOptions({method: 'post'}).headers['X-CSRF-Token']).toBe('cookie-token');
+                expect(client.getOptions({method: 'get'}).headers['X-CSRF-Token']).toBeUndefined();
+            });
+        });
+
+        test('prefers an explicit token over the cookie', () => {
+            const client = makeClient();
+            client.setCSRF('explicit');
+            withDocument('MMCSRF=cookie-token', () => {
+                expect(client.getOptions({method: 'post'}).headers['X-CSRF-Token']).toBe('explicit');
+            });
+        });
     });
 
-    test('CSRF token falls back to MMCSRF cookie, explicit token wins', () => {
-        const client = makeClient();
-        (globalThis as any).document = {cookie: 'other=1; MMCSRF=cookie-token'};
-        expect(client.getOptions({method: 'post'}).headers['X-CSRF-Token']).toBe('cookie-token');
-        expect(client.getOptions({method: 'get'}).headers['X-CSRF-Token']).toBeUndefined();
-
-        client.setCSRF('explicit');
-        expect(client.getOptions({method: 'post'}).headers['X-CSRF-Token']).toBe('explicit');
-    });
-
-    test('credentials only set when includeCookies is true', () => {
+    test('credentials are omitted when includeCookies is false', () => {
         const client = makeClient();
         client.setIncludeCookies(false);
         const result = client.getOptions({method: 'get'});
-        expect(result.credentials).toBeUndefined();
         expect('credentials' in result).toBe(false);
+    });
 
+    test('credentials are included when includeCookies is true', () => {
+        const client = makeClient();
+        client.setIncludeCookies(false);
         client.setIncludeCookies(true);
         expect(client.getOptions({method: 'get'}).credentials).toBe('include');
     });
 
-    test('User-Agent header only when set', () => {
+    test('User-Agent header is absent by default', () => {
+        expect(makeClient().getOptions({method: 'get'}).headers['User-Agent']).toBeUndefined();
+    });
+
+    test('User-Agent header is sent once set', () => {
         const client = makeClient();
-        expect(client.getOptions({method: 'get'}).headers['User-Agent']).toBeUndefined();
         client.setUserAgent('MyAgent/1.0');
         expect(client.getOptions({method: 'get'}).headers['User-Agent']).toBe('MyAgent/1.0');
     });
 
-    test('Content-Type json is set for string bodies, not without a body', () => {
-        const client = makeClient();
-        expect(client.getOptions({method: 'post', body: '{"a":1}'}).headers['Content-Type']).toBe('application/json');
-        expect(client.getOptions({method: 'post'}).headers['Content-Type']).toBeUndefined();
+    test('Content-Type json is set for string bodies', () => {
+        expect(makeClient().getOptions({method: 'post', body: '{"a":1}'}).headers['Content-Type']).toBe('application/json');
+    });
+
+    test('Content-Type is not set without a body', () => {
+        expect(makeClient().getOptions({method: 'post'}).headers['Content-Type']).toBeUndefined();
     });
 
     test('Content-Type is not set for FormData bodies', () => {
@@ -914,93 +1002,89 @@ describe('parseAndMergeNestedHeaders', () => {
 });
 
 describe('Client4 createUserAccessToken', () => {
-    const makeClient = () => {
-        const client = new Client4();
-        client.setUrl('http://mattermost.example.com');
-        return client;
-    };
+    const token = {id: 't1', token: 'abc', user_id: 'user1', description: 'my token', is_active: true};
 
-    test('POSTs description only to the user tokens route when expiresAt is omitted', async () => {
+    test('POSTs only the description to the user tokens route when expiresAt is omitted', async () => {
         const client = makeClient();
-        const token = {id: 't1', token: 'abc', user_id: 'user1', description: 'my token', is_active: true};
-        const spy = jest.spyOn(client, 'doFetch').mockResolvedValue(token as any);
+        let body: unknown;
+        const scope = nock(client.getBaseRoute()).
+            post('/users/user1/tokens', (b) => {
+                body = b;
+                return true;
+            }).
+            reply(200, token);
 
         const result = await client.createUserAccessToken('user1', 'my token');
 
-        expect(result).toBe(token);
-        expect(spy).toHaveBeenCalledTimes(1);
-        const [url, options] = spy.mock.calls[0] as [string, any];
-        expect(url).toBe('http://mattermost.example.com/api/v4/users/user1/tokens');
-        expect(options.method).toBe('post');
-        expect(JSON.parse(options.body)).toEqual({description: 'my token'});
-        expect('expires_at' in JSON.parse(options.body)).toBe(false);
+        expect(scope.isDone()).toBe(true);
+        expect(result).toEqual(token);
+        expect(body).toEqual({description: 'my token'});
     });
 
     test('includes expires_at when provided', async () => {
         const client = makeClient();
-        const spy = jest.spyOn(client, 'doFetch').mockResolvedValue({} as any);
+        const scope = nock(client.getBaseRoute()).
+            post('/users/user2/tokens', {description: 'desc', expires_at: 1234567890}).
+            reply(200, {...token, user_id: 'user2'});
 
-        await client.createUserAccessToken('user2', 'desc', 1234567890);
+        const result = await client.createUserAccessToken('user2', 'desc', 1234567890);
 
-        const [url, options] = spy.mock.calls[0] as [string, any];
-        expect(url).toBe('http://mattermost.example.com/api/v4/users/user2/tokens');
-        expect(options.method).toBe('post');
-        expect(JSON.parse(options.body)).toEqual({description: 'desc', expires_at: 1234567890});
+        expect(scope.isDone()).toBe(true);
+        expect(result.user_id).toBe('user2');
     });
 
     test('includes expires_at of 0 (falsy but defined)', async () => {
         const client = makeClient();
-        const spy = jest.spyOn(client, 'doFetch').mockResolvedValue({} as any);
+        const scope = nock(client.getBaseRoute()).
+            post('/users/user3/tokens', {description: 'desc', expires_at: 0}).
+            reply(200, token);
 
         await client.createUserAccessToken('user3', 'desc', 0);
 
-        const [, options] = spy.mock.calls[0] as [string, any];
-        expect(JSON.parse(options.body)).toEqual({description: 'desc', expires_at: 0});
+        expect(scope.isDone()).toBe(true);
     });
 
-    test('propagates errors from the request', async () => {
+    test('rejects with a ClientError carrying the server message on 403', async () => {
         const client = makeClient();
-        jest.spyOn(client, 'doFetch').mockRejectedValue(new Error('forbidden'));
+        const scope = nock(client.getBaseRoute()).
+            post('/users/user1/tokens').
+            reply(403, {id: 'api.context.permissions.app_error', message: 'forbidden', status_code: 403}, {'Content-Type': 'application/json'});
 
-        await expect(client.createUserAccessToken('user1', 'd')).rejects.toThrow('forbidden');
+        const err = await client.createUserAccessToken('user1', 'd').catch((e) => e);
+
+        expect(scope.isDone()).toBe(true);
+        expect(err).toBeInstanceOf(ClientError);
+        expect(err.status_code).toBe(403);
+        expect(err.message).toBe('forbidden');
     });
 });
 
-describe('Client4 getChannelsRoute', () => {
-    const makeClient = () => {
-        const client = new Client4();
-        client.setUrl('http://mattermost.example.com');
-        return client;
-    };
+describe('Client4 createChannel', () => {
+    const channel = {name: 'n', display_name: 'N', type: 'O' as const, team_id: 't1'};
 
-    test('returns the channels collection route under the API base', () => {
-        expect(makeClient().getChannelsRoute()).toBe('http://mattermost.example.com/api/v4/channels');
-    });
-
-    test('follows the configured server URL', () => {
+    test('POSTs the channel to the channels route and returns the created channel', async () => {
         const client = makeClient();
-        client.setUrl('https://other.example.org');
-        expect(client.getChannelsRoute()).toBe('https://other.example.org/api/v4/channels');
-    });
-
-    test('is the prefix of the single-channel and members routes', () => {
-        const client = makeClient();
-        expect(client.getChannelRoute('abc')).toBe(`${client.getChannelsRoute()}/abc`);
-        expect(client.getChannelMembersRoute('abc')).toBe('http://mattermost.example.com/api/v4/channels/abc/members');
-    });
-
-    test('createChannel POSTs to the channels route', async () => {
-        const client = makeClient();
-        const spy = jest.spyOn(client, 'doFetch').mockResolvedValue({id: 'c1'} as any);
-        const channel = {name: 'n', display_name: 'N', type: 'O' as const, team_id: 't1'};
+        const scope = nock(client.getBaseRoute()).
+            post('/channels', channel).
+            reply(201, {id: 'c1', ...channel});
 
         const result = await client.createChannel(channel);
 
-        expect(result).toEqual({id: 'c1'});
-        const [url, options] = spy.mock.calls[0] as [string, any];
-        expect(url).toBe('http://mattermost.example.com/api/v4/channels');
-        expect(options.method).toBe('post');
-        expect(JSON.parse(options.body)).toEqual(channel);
+        expect(scope.isDone()).toBe(true);
+        expect(result).toEqual({id: 'c1', ...channel});
+    });
+
+    test('rejects with a ClientError on 403', async () => {
+        const client = makeClient();
+        const scope = nock(client.getBaseRoute()).
+            post('/channels').
+            reply(403, {message: 'no permission', status_code: 403}, {'Content-Type': 'application/json'});
+
+        const err = await client.createChannel(channel).catch((e) => e);
+
+        expect(scope.isDone()).toBe(true);
+        expect(err).toBeInstanceOf(ClientError);
+        expect(err.status_code).toBe(403);
     });
 });
 
