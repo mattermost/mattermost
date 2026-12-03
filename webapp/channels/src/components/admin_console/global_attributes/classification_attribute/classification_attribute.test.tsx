@@ -551,6 +551,14 @@ describe('ClassificationAttribute', () => {
             );
         }
 
+        // Add stays disabled until the server-field lookup settles, and a click
+        // on a disabled button does nothing, so wait for it.
+        async function clickAdd() {
+            const add = await screen.findByTestId('appliesToAddResource');
+            await waitFor(() => expect(add).toBeEnabled());
+            await userEvent.click(add);
+        }
+
         it('starts a new Channels binding capped by the server, and saves the cap', async () => {
             mockLoadWithServer(SYSTEM_FIELD, 'lvl2');
             const createSpy = jest.spyOn(Client4, 'createPropertyField').mockResolvedValue(channelField());
@@ -558,7 +566,7 @@ describe('ClassificationAttribute', () => {
             renderWithRules();
             await waitFor(() => expect(Client4.getSystemPropertyValues).toHaveBeenCalled());
 
-            await userEvent.click(await screen.findByTestId('appliesToAddResource'));
+            await clickAdd();
 
             expect(screen.getByTestId('channelValueLimitButton')).toHaveTextContent('Can\'t be higher than the server');
             expect(screen.getByText(/A channel can't be set above the server level/)).toBeInTheDocument();
@@ -577,7 +585,7 @@ describe('ClassificationAttribute', () => {
 
             renderWithRules();
             await waitFor(() => expect(Client4.getSystemPropertyValues).toHaveBeenCalled());
-            await userEvent.click(await screen.findByTestId('appliesToAddResource'));
+            await clickAdd();
             await userEvent.click(screen.getByTestId('channelValueLimitButton'));
             await userEvent.click(screen.getByRole('menuitemradio', {name: 'No limit'}));
 
@@ -588,9 +596,56 @@ describe('ClassificationAttribute', () => {
             mockLoadWithServer(undefined);
 
             renderWithRules();
-            await userEvent.click(await screen.findByTestId('appliesToAddResource'));
+            await clickAdd();
 
             expect(screen.queryByTestId('channelValueLimitButton')).not.toBeInTheDocument();
         });
+
+        it('keeps Add disabled until the server-field lookup settles, so the row starts capped', async () => {
+            let resolveValues: (values: never) => void = () => {};
+            mockLoadWithServer(SYSTEM_FIELD);
+            jest.spyOn(Client4, 'getSystemPropertyValues').mockReturnValue(new Promise((resolve) => {
+                resolveValues = resolve;
+            }) as never);
+
+            renderWithRules();
+            await waitFor(() => expect(Client4.getSystemPropertyValues).toHaveBeenCalled());
+            expect(screen.getByTestId('appliesToAddResource')).toBeDisabled();
+
+            await act(async () => resolveValues([{field_id: SYSTEM_FIELD.id, value: 'lvl2'}] as never));
+            await clickAdd();
+
+            expect(screen.getByTestId('channelValueLimitButton')).toHaveTextContent('Can\'t be higher than the server');
+        });
+
+        it('enables Add uncapped when the server-field lookup fails', async () => {
+            jest.spyOn(console, 'error').mockImplementation(() => {});
+            mockLoadWithServer(SYSTEM_FIELD);
+            jest.spyOn(Client4, 'getSystemPropertyValues').mockRejectedValue(new Error('boom'));
+
+            renderWithRules();
+            await clickAdd();
+
+            expect(screen.queryByTestId('channelValueLimitButton')).not.toBeInTheDocument();
+        });
+
+        it('doesn\'t wait for the lookup without an Enterprise Advanced license', async () => {
+            mockLoadWithServer(SYSTEM_FIELD);
+            jest.spyOn(Client4, 'getSystemPropertyValues').mockReturnValue(new Promise(() => {}) as never);
+
+            renderWithRules('professional');
+
+            expect(await screen.findByTestId('appliesToAddResource')).toBeEnabled();
+        });
+    });
+
+    it('doesn\'t wait for a server-field lookup with value rules off', async () => {
+        mockLoad();
+        const getSystemPropertyValues = jest.spyOn(Client4, 'getSystemPropertyValues');
+
+        render();
+
+        expect(await screen.findByTestId('appliesToAddResource')).toBeEnabled();
+        expect(getSystemPropertyValues).not.toHaveBeenCalled();
     });
 });

@@ -224,6 +224,9 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                 }
             } catch (error) {
                 console.error('ClassificationAttribute-load-server-level: ', error); // eslint-disable-line no-console
+                if (!cancelled) {
+                    setServerField(null);
+                }
             }
         })();
 
@@ -247,6 +250,10 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
             rules: {...DEFAULT_CHANNEL_RESOURCE_CONFIG.rules, limit: 'at_or_below_parent'},
         } : DEFAULT_CHANNEL_RESOURCE_CONFIG
     ), [licensed, serverField]);
+
+    // Until the lookup settles, Add would start the row uncapped and the result
+    // would only reach rows added later.
+    const serverFieldPending = rulesEnabled && licensed && serverField === undefined;
 
     const markDirty = useCallback(() => {
         setDirty(true);
@@ -548,6 +555,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                                 onChannelResourceChange={handleChannelResourceChange}
                                 onChannelResourceRemove={handleChannelResourceRemove}
                                 disabled={saving || disabled}
+                                addDisabled={serverFieldPending}
                                 channelFieldId={channelField?.id}
                                 attributeDisplayName={displayName}
                                 channelFieldUpdateAt={channelField?.update_at}

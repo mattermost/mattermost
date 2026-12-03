@@ -42,6 +42,10 @@ type Props = {
 
     disabled?: boolean;
 
+    // Disables only "Add resource", e.g. while what it starts the row with is
+    // still being looked up.
+    addDisabled?: boolean;
+
     // The persisted linked channel field's ID (undefined in create mode) and
     // the attribute's display name, forwarded to the Required toggle's
     // missing-values banner (MM-70717).
@@ -74,6 +78,7 @@ const AppliesToCard = ({
     readOnlyResources = [],
     ordered,
     disabled,
+    addDisabled,
     channelFieldId,
     attributeDisplayName,
     channelFieldUpdateAt,
@@ -138,7 +143,7 @@ const AppliesToCard = ({
                         emphasis='tertiary'
                         className='AppliesToCard__addResource'
                         onClick={() => onChannelResourceChange({...newChannelResource})}
-                        disabled={disabled}
+                        disabled={disabled || addDisabled}
                         data-testid='appliesToAddResource'
                         leadingIcon={<Icon glyph={<PlusIcon/>}/>}
                     >
