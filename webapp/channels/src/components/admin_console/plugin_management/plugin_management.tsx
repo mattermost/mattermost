@@ -411,6 +411,7 @@ const PluginItem = ({
         notices.push(
             <SectionNotice
                 key='multiple-versions'
+                className='mb-2'
                 type='warning'
                 title={
                     <FormattedMessage
@@ -527,7 +528,7 @@ const PluginItem = ({
                 {settingsButton}
                 {logsButton}
             </div>
-            <div>
+            <div className='mt-3'>
                 {notices}
             </div>
             <div>
