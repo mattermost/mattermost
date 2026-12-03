@@ -1722,7 +1722,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                         config: {
                             FeatureFlagPostAttributes: flag,
                         },
-                        license: {IsLicensed: 'true', SkuShortName: 'enterprise'},
+                        license: {IsLicensed: 'true', SkuShortName: 'advanced'},
                     },
                     properties: {
                         fields: {
@@ -2051,9 +2051,13 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             // The same text field is picked in both composers. A text chip is
             // an input only while it is being edited, and picking in the
             // thread composer moves focus out of the centre one, so the two
-            // inputs are read one after the other.
+            // inputs are read one after the other. The centre one is given a
+            // value first: a text chip left empty is un-staged when it loses
+            // focus.
             await pickFromActionRow('reference', 0);
-            const centreId = screen.getByTestId('post-attribute-input-reference').id;
+            const centreInput = screen.getByTestId('post-attribute-input-reference');
+            const centreId = centreInput.id;
+            await userEvent.type(centreInput, 'centre value');
 
             await pickFromActionRow('reference', 1);
             const inputs = screen.getAllByTestId('post-attribute-input-reference');
@@ -2498,7 +2502,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                     config: {
                         FeatureFlagPostAttributes: 'true',
                     },
-                    license: {IsLicensed: 'true', SkuShortName: 'enterprise'},
+                    license: {IsLicensed: 'true', SkuShortName: 'advanced'},
                 },
                 properties: {
                     fields: {

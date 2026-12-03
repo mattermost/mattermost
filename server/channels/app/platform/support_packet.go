@@ -189,7 +189,9 @@ func (ps *PlatformService) GetSupportPacketDiagnostics(rctx request.CTX) (*model
 	}
 	fail := func(section model.NodeSection, failure error) {
 		rErr = multierror.Append(rErr, failure)
-		sectionErrors[section] = multierror.Append(sectionErrors[section], failure)
+		sectionErr := multierror.Append(sectionErrors[section], failure)
+		sectionErr.ErrorFormat = formatSectionErrors
+		sectionErrors[section] = sectionErr
 	}
 	// Start the network probes first so that they overlap with the local collection below.
 	collectProbes := startNetworkProbes(rctx.Context(), ps.networkProbes(rctx, &d), fail)
@@ -366,7 +368,8 @@ func (ps *PlatformService) GetSupportPacketDiagnostics(rctx request.CTX) (*model
 		d.SAML.ProviderType = detectSAMLProviderType(idpDescriptorURL)
 	}
 	if samlDiagnostic := ps.SamlDiagnostic(); samlDiagnostic != nil && model.SafeDereference(ps.Config().SamlSettings.Enable) {
-		if err = samlDiagnostic.RunSupportPacketTest(rctx, ps.Config().SamlSettings); err != nil {
+		d.SAML.IdpCertificate, d.SAML.SPCertificate, err = samlDiagnostic.RunSupportPacketTest(rctx, ps.Config().SamlSettings)
+		if err != nil {
 			d.SAML.Status = model.StatusFail
 			d.SAML.Error = err.Error()
 		} else {
@@ -375,6 +378,9 @@ func (ps *PlatformService) GetSupportPacketDiagnostics(rctx request.CTX) (*model
 	} else {
 		d.SAML.Status = model.StatusDisabled
 	}
+
+	/* TLS */
+	d.TLS.Certificate = model.NewSupportPacketCertificate(ps.tlsCertificate.Load(), nil)
 
 	/* Elastic Search */
 	if se := ps.SearchEngine.ElasticsearchEngine; se != nil {
@@ -386,6 +392,17 @@ func (ps *PlatformService) GetSupportPacketDiagnostics(rctx request.CTX) (*model
 	collectProbes()
 
 	return &model.NodeDiagnostics{Diagnostics: &d, Errors: sectionErrors}, rErr.ErrorOrNil()
+}
+
+// formatSectionErrors puts a section's errors on one line, as the health check shows them in a
+// finding's details. Whitespace inside each error is collapsed too, since a wrapped multierror
+// formats as a list.
+func formatSectionErrors(errs []error) string {
+	messages := make([]string, len(errs))
+	for i, err := range errs {
+		messages[i] = strings.Join(strings.Fields(err.Error()), " ")
+	}
+	return strings.Join(messages, "; ")
 }
 
 // networkProbe checks one external service on its own goroutine, so that a service that doesn't answer
@@ -425,10 +442,13 @@ func (ps *PlatformService) networkProbes(rctx request.CTX, d *model.SupportPacke
 	ldap := ps.LdapDiagnostic()
 	var serverName, serverVersion string
 	var vendorErr error
+	var clientCert *model.SupportPacketCertificate
 	add(ldap != nil && (model.SafeDereference(cfg.LdapSettings.Enable) || model.SafeDereference(cfg.LdapSettings.EnableSync)), networkProbe{
 		name: "ldap", section: model.SectionLDAPProbe, status: &d.LDAP.Status, errMsg: &d.LDAP.Error,
 		run: func(context.Context) error {
-			if appErr := ldap.RunTest(rctx); appErr != nil {
+			var appErr *model.AppError
+			clientCert, appErr = ldap.RunSupportPacketTest(rctx)
+			if appErr != nil {
 				return appErr
 			}
 			// Only if the LDAP test was successful, try to get the LDAP server info
@@ -436,6 +456,7 @@ func (ps *PlatformService) networkProbes(rctx request.CTX, d *model.SupportPacke
 			return nil
 		},
 		record: func() error {
+			d.LDAP.ClientCertificate = clientCert
 			d.LDAP.ServerName = cmp.Or(serverName, unknownDataPoint)
 			d.LDAP.ServerVersion = cmp.Or(serverVersion, unknownDataPoint)
 			return errors.Wrap(vendorErr, "error while getting LDAP vendor info")
@@ -454,12 +475,14 @@ func (ps *PlatformService) networkProbes(rctx request.CTX, d *model.SupportPacke
 	})
 
 	// Invitations, verification and password reset emails go through SMTP even with notification emails off.
+	// Nothing to probe without a server. The old default localhost:10025 is still probed for SMTP_NOT_CONFIGURED.
 	mailCfg := supportPacketSMTPConfig(cfg)
-	add(model.SafeDereference(cfg.EmailSettings.SendEmailNotifications) ||
-		model.SafeDereference(cfg.EmailSettings.RequireEmailVerification) ||
-		model.SafeDereference(cfg.ServiceSettings.EnableEmailInvitations) ||
-		model.SafeDereference(cfg.EmailSettings.EnableSignInWithEmail) ||
-		model.SafeDereference(cfg.EmailSettings.EnableSignInWithUsername), networkProbe{
+	add(model.SafeDereference(cfg.EmailSettings.SMTPServer) != "" &&
+		(model.SafeDereference(cfg.EmailSettings.SendEmailNotifications) ||
+			model.SafeDereference(cfg.EmailSettings.RequireEmailVerification) ||
+			model.SafeDereference(cfg.ServiceSettings.EnableEmailInvitations) ||
+			model.SafeDereference(cfg.EmailSettings.EnableSignInWithEmail) ||
+			model.SafeDereference(cfg.EmailSettings.EnableSignInWithUsername)), networkProbe{
 		name: "smtp", section: model.SectionSMTPProbe, status: &d.Notifications.Email.Status, errMsg: &d.Notifications.Email.Error,
 		run: func(ctx context.Context) error { return mail.TestConnection(ctx, mailCfg) },
 	})

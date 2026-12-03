@@ -7,6 +7,7 @@
 package timerlayer
 
 import (
+	"encoding/json"
 	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -1774,6 +1775,22 @@ func (s *TimerLayerChannelStore) GetAllChannelMemberIdsByChannelId(id string) ([
 	return result, err
 }
 
+func (s *TimerLayerChannelStore) GetAllChannelMemberIdsByChannelIds(channelIDs []string) (map[string][]string, error) {
+	start := time.Now()
+
+	result, err := s.ChannelStore.GetAllChannelMemberIdsByChannelIds(channelIDs)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("ChannelStore.GetAllChannelMemberIdsByChannelIds", success, elapsed)
+	}
+	return result, err
+}
+
 func (s *TimerLayerChannelStore) GetAllChannelMembersForUser(rctx request.CTX, userID string, allowFromCache bool, includeDeleted bool) (map[string]string, error) {
 	start := time.Now()
 
@@ -2746,6 +2763,22 @@ func (s *TimerLayerChannelStore) GetTeamMembersForChannel(rctx request.CTX, chan
 			success = "true"
 		}
 		s.Root.Metrics.ObserveStoreMethodDuration("ChannelStore.GetTeamMembersForChannel", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerChannelStore) GetTeamMembersForTeams(rctx request.CTX, teamIDs []string) (map[string][]string, error) {
+	start := time.Now()
+
+	result, err := s.ChannelStore.GetTeamMembersForTeams(rctx, teamIDs)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("ChannelStore.GetTeamMembersForTeams", success, elapsed)
 	}
 	return result, err
 }
@@ -6498,6 +6531,22 @@ func (s *TimerLayerJobStore) GetNewestJobByStatusesAndType(statuses []string, jo
 	return result, err
 }
 
+func (s *TimerLayerJobStore) GetTypeSummaries(rctx request.CTX, since int64) ([]*store.JobTypeSummary, error) {
+	start := time.Now()
+
+	result, err := s.JobStore.GetTypeSummaries(rctx, since)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("JobStore.GetTypeSummaries", success, elapsed)
+	}
+	return result, err
+}
+
 func (s *TimerLayerJobStore) Save(job *model.Job) (*model.Job, error) {
 	start := time.Now()
 
@@ -9728,6 +9777,22 @@ func (s *TimerLayerPropertyValueStore) DeleteForTarget(groupID string, targetTyp
 	return err
 }
 
+func (s *TimerLayerPropertyValueStore) DeleteForTargetExceptFields(groupID string, targetType string, targetID string, keepFieldIDs []string) error {
+	start := time.Now()
+
+	err := s.PropertyValueStore.DeleteForTargetExceptFields(groupID, targetType, targetID, keepFieldIDs)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("PropertyValueStore.DeleteForTargetExceptFields", success, elapsed)
+	}
+	return err
+}
+
 func (s *TimerLayerPropertyValueStore) Get(groupID string, id string) (*model.PropertyValue, error) {
 	start := time.Now()
 
@@ -9792,6 +9857,22 @@ func (s *TimerLayerPropertyValueStore) SearchPropertyValues(rctx request.CTX, op
 	return result, err
 }
 
+func (s *TimerLayerPropertyValueStore) SelectOptionIDsInUse(groupID string, fieldIDs []string, optionIDs []string) ([]string, error) {
+	start := time.Now()
+
+	result, err := s.PropertyValueStore.SelectOptionIDsInUse(groupID, fieldIDs, optionIDs)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("PropertyValueStore.SelectOptionIDsInUse", success, elapsed)
+	}
+	return result, err
+}
+
 func (s *TimerLayerPropertyValueStore) Update(groupID string, values []*model.PropertyValue) ([]*model.PropertyValue, error) {
 	start := time.Now()
 
@@ -9808,6 +9889,22 @@ func (s *TimerLayerPropertyValueStore) Update(groupID string, values []*model.Pr
 	return result, err
 }
 
+func (s *TimerLayerPropertyValueStore) UpdateIfUnchanged(groupID string, values []*model.PropertyValue, read map[store.PropertyValueKey]json.RawMessage) ([]*model.PropertyValue, error) {
+	start := time.Now()
+
+	result, err := s.PropertyValueStore.UpdateIfUnchanged(groupID, values, read)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("PropertyValueStore.UpdateIfUnchanged", success, elapsed)
+	}
+	return result, err
+}
+
 func (s *TimerLayerPropertyValueStore) Upsert(values []*model.PropertyValue) ([]*model.PropertyValue, error) {
 	start := time.Now()
 
@@ -9820,6 +9917,22 @@ func (s *TimerLayerPropertyValueStore) Upsert(values []*model.PropertyValue) ([]
 			success = "true"
 		}
 		s.Root.Metrics.ObserveStoreMethodDuration("PropertyValueStore.Upsert", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerPropertyValueStore) UpsertIfUnchanged(values []*model.PropertyValue, read map[store.PropertyValueKey]json.RawMessage) ([]*model.PropertyValue, error) {
+	start := time.Now()
+
+	result, err := s.PropertyValueStore.UpsertIfUnchanged(values, read)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("PropertyValueStore.UpsertIfUnchanged", success, elapsed)
 	}
 	return result, err
 }

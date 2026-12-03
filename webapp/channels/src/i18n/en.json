@@ -3299,6 +3299,10 @@
     "defaultMessage": "A global classification level must be selected when the global banner is enabled.",
     "description": "Validation error when the admin enables the global classification banner without choosing a classification level for it."
   },
+  "admin.classification_markings.error.level_in_use": {
+    "defaultMessage": "A level you removed is applied to channels and can't be deleted. The levels were reloaded; remove only levels no channel uses.",
+    "description": "Error shown next to Save on the Classification Markings page when the server refuses to delete a classification level because channels have it set."
+  },
   "admin.classification_markings.error.no_levels": {
     "defaultMessage": "At least one classification level is required when classification markings are enabled.",
     "description": "Validation error when the admin enables classification markings but the levels list is empty."
@@ -5308,7 +5312,7 @@
     "description": "Setting label (ends with a colon) for the SMTP Server Port field on the SMTP page."
   },
   "admin.environment.smtp.smtpServer.description": {
-    "defaultMessage": "Location of SMTP email server.",
+    "defaultMessage": "Location of SMTP email server. Password reset, invitations and email notifications don't work until it is set.",
     "description": "Help text for the SMTP Server setting on the System Console SMTP page."
   },
   "admin.environment.smtp.smtpServer.placeholder": {
@@ -5871,6 +5875,14 @@
     "defaultMessage": "Required",
     "description": "Field label (adjective) for the toggle that makes a value for this attribute mandatory when creating a channel, in an attribute's Channels settings in the System Console. Also used as the toggle's screen-reader label."
   },
+  "admin.global_attributes.applies_to.channels.required.unfillable_text": {
+    "defaultMessage": "It's required, but channel creators can't set its value, so new channels are created without it and flagged. Turn Required off, or ask whoever set up this attribute to let channel creators set it.",
+    "description": "Body of the warning shown for a required channel attribute whose value channel creators can't set, explaining that new channels are created without a value and flagged, and the two ways to fix it: turning Required off or asking whoever configured the attribute to change it."
+  },
+  "admin.global_attributes.applies_to.channels.required.unfillable_title": {
+    "defaultMessage": "Channel creators can't set this attribute",
+    "description": "Title of the warning shown in an attribute's Channels settings when the attribute is required but channel creators can't set its value."
+  },
   "admin.global_attributes.applies_to.channels.summary.display": {
     "defaultMessage": "Display: {locations}",
     "description": "Segment of the one-line summary on the collapsed/header Channels row of an attribute's 'Applies to' settings, e.g. 'Optional · Display: Header + Channel Info'. {locations} is the already-translated display location names joined with ' + '."
@@ -6126,6 +6138,10 @@
   "admin.global_attributes.attribute_details.definition.title": {
     "defaultMessage": "Definition",
     "description": "Heading of the first card on the attribute detail page, holding the display name, type and options fields. A noun."
+  },
+  "admin.global_attributes.attribute_details.display_name.copy_of": {
+    "defaultMessage": "Copy of {name}",
+    "description": "Prefill for Display name when duplicating an attribute into an unsaved create draft. {name} is the source attribute's display name (or unique name if it has none). Keep {name} as a placeholder."
   },
   "admin.global_attributes.attribute_details.display_name.label": {
     "defaultMessage": "Display name",
@@ -6487,6 +6503,14 @@
     "defaultMessage": "Text attributes have no preset values — a value is typed in per resource.",
     "description": "Help text shown under the Options area on the attribute detail page when the attribute Type is Text, explaining why there are no options to configure. The em dash separates two clauses."
   },
+  "admin.global_attributes.attribute_details.options.in_use": {
+    "defaultMessage": "This option is applied to channels and can't be deleted.",
+    "description": "Inline error shown beside an attribute option when the admin tries to remove it but channels have it set as their value."
+  },
+  "admin.global_attributes.attribute_details.options.in_use_check_failed": {
+    "defaultMessage": "Couldn't check whether channels use this option. Please try again.",
+    "description": "Inline error shown beside an attribute option when checking whether channels use it failed, so the option was not removed."
+  },
   "admin.global_attributes.attribute_details.options.invalid": {
     "defaultMessage": "There's a problem with one or more options — check for a duplicate or overly long name, or a missing/duplicate rank.",
     "description": "Inline validation error shown under the Options area on the attribute detail page when one or more option chips are malformed. 'Rank' refers to the ordering number on ranked options."
@@ -6635,9 +6659,17 @@
     "defaultMessage": "An attribute with this name already exists. Please choose a different name.",
     "description": "Red error banner on the New attribute page (System Console > System Attributes > Attribute Management) when another attribute already uses the same unique name."
   },
+  "admin.global_attributes.attribute_details.save_error.option_in_use": {
+    "defaultMessage": "An option you removed is applied to channels and can't be deleted. The options were reloaded; remove only options no channel uses.",
+    "description": "Error shown next to Save on the attribute page when the server refuses to delete an option because channels have it set."
+  },
   "admin.global_attributes.attribute_details.save_error.required_channels_missing_values": {
     "defaultMessage": "This attribute can't be made required while some channels have no value for it. Notify their channel admins, then try again.",
     "description": "Red error banner on the attribute page (System Console > System Attributes > Attribute Management) when saving Required is refused because some channels have no value yet; shown only if the server sent no message of its own."
+  },
+  "admin.global_attributes.attribute_details.save_error.required_unfillable": {
+    "defaultMessage": "Channel creators can't set this attribute, so it can't be required.",
+    "description": "Fallback error shown next to the Save button when the server refuses to make a channel attribute Required because channel creators can't set its value. The server's own message is shown when present."
   },
   "admin.global_attributes.attribute_details.save_error.reserved_word": {
     "defaultMessage": "This name is a reserved word and cannot be used. Please choose a different name.",
@@ -6990,6 +7022,10 @@
   "admin.global_attributes.table.actions.delete": {
     "defaultMessage": "Delete attribute",
     "description": "Menu item in the per-row \"More actions\" menu of the attributes table. Verb phrase."
+  },
+  "admin.global_attributes.table.actions.duplicate": {
+    "defaultMessage": "Duplicate attribute",
+    "description": "Menu item in the per-row \"More actions\" menu of the attributes table; opens the create-attribute page prefilled from this template without saving yet. Verb phrase."
   },
   "admin.global_attributes.table.actions.edit": {
     "defaultMessage": "Edit attribute",
@@ -7504,8 +7540,8 @@
     "description": "Setting label for a text field on the Guest Access admin page; a list of email domains allowed for guest accounts. Ends with a colon."
   },
   "admin.health_dashboard.all_clear.body": {
-    "defaultMessage": "Nothing is firing and every check could be evaluated.",
-    "description": "Body of the empty Open tab on the System Console Site health page, shown when no health check is firing or unknown."
+    "defaultMessage": "Nothing is open and every check ran.",
+    "description": "Body of the empty Open tab on the System Console Site health page, shown when no finding is open and every health check could run."
   },
   "admin.health_dashboard.all_clear.title": {
     "defaultMessage": "All clear",
@@ -7599,6 +7635,10 @@
     "defaultMessage": "Node",
     "description": "Label in an expanded finding on the System Console Site health page; followed by the hostname of the cluster node the finding applies to."
   },
+  "admin.health_dashboard.detail.node_left": {
+    "defaultMessage": "No running server reports this hostname any more, for example because the server was renamed, replaced or removed. The check no longer runs here, so this does not mean the problem was fixed.",
+    "description": "Note at the top of an expanded finding on the System Console Site health page, shown when the finding was resolved because no running Mattermost server reports its hostname any more, not because the problem was fixed. The finding's own message above still describes the problem the server had. Applies to single servers and clusters alike."
+  },
   "admin.health_dashboard.detail.open_setting": {
     "defaultMessage": "Open this setting in the System Console",
     "description": "Link card in an expanded finding on the System Console Site health page that opens the related setting in the System Console."
@@ -7619,25 +7659,17 @@
     "defaultMessage": "Severity",
     "description": "Label in the details list of an expanded unknown or resolved finding on the System Console Site health page; the value is the severity the check has when firing (Critical, Warning or Info)."
   },
-  "admin.health_dashboard.duration.days": {
-    "defaultMessage": "{days}d",
-    "description": "Compact duration in days on the System Console Site health page, such as \"3d\"; d abbreviates days."
+  "admin.health_dashboard.duration.whole_days": {
+    "defaultMessage": "{days, plural, one {# day} other {# days}}",
+    "description": "Duration in whole days on the System Console Site health page, such as \"2 days\", used in \"Open for {duration}\" and \"Couldn't run for {duration}\"."
   },
-  "admin.health_dashboard.duration.days_hours": {
-    "defaultMessage": "{days}d {hours}h",
-    "description": "Compact duration in days and hours on the System Console Site health page, such as \"3d 4h\"; d abbreviates days and h hours."
+  "admin.health_dashboard.duration.whole_hours": {
+    "defaultMessage": "{hours, plural, one {# hour} other {# hours}}",
+    "description": "Duration in whole hours on the System Console Site health page, such as \"22 hours\", used in \"Open for {duration}\" and \"Couldn't run for {duration}\"."
   },
-  "admin.health_dashboard.duration.hours": {
-    "defaultMessage": "{hours}h",
-    "description": "Compact duration in hours on the System Console Site health page, such as \"5h\"; h abbreviates hours."
-  },
-  "admin.health_dashboard.duration.hours_minutes": {
-    "defaultMessage": "{hours}h {minutes}m",
-    "description": "Compact duration in hours and minutes on the System Console Site health page, such as \"2h 5m\"; h abbreviates hours and m minutes."
-  },
-  "admin.health_dashboard.duration.minutes": {
-    "defaultMessage": "{minutes}m",
-    "description": "Compact duration in minutes on the System Console Site health page, such as \"9m\"; m abbreviates minutes."
+  "admin.health_dashboard.duration.whole_minutes": {
+    "defaultMessage": "{minutes, plural, one {# minute} other {# minutes}}",
+    "description": "Duration in whole minutes on the System Console Site health page, such as \"45 minutes\", used in \"Open for {duration}\" and \"Couldn't run for {duration}\"."
   },
   "admin.health_dashboard.empty_tab.critical": {
     "defaultMessage": "No critical findings",
@@ -7664,16 +7696,16 @@
     "description": "Body of the empty Recently resolved tab on the System Console Site health page."
   },
   "admin.health_dashboard.empty_tab.severity_body": {
-    "defaultMessage": "Nothing at this severity is firing.",
-    "description": "Body of an empty Critical, Warning or Info tab on the System Console Site health page."
+    "defaultMessage": "Nothing at this severity is open.",
+    "description": "Body of an empty Critical, Warning or Info tab on the System Console Site health page; open means a finding that is still a problem."
   },
   "admin.health_dashboard.empty_tab.unknown": {
-    "defaultMessage": "Every check could be evaluated",
-    "description": "Title of the empty Unknown tab on the System Console Site health page, shown when every health check could be evaluated."
+    "defaultMessage": "Every check ran",
+    "description": "Title of the empty Couldn't run tab on the System Console Site health page, shown when every health check could run."
   },
   "admin.health_dashboard.empty_tab.unknown_body": {
-    "defaultMessage": "Checks that cannot run are listed here as unknown, never as healthy.",
-    "description": "Body of the empty Unknown tab on the System Console Site health page; stresses that an unknown check is never treated as healthy."
+    "defaultMessage": "Checks that can't run are listed here, never as healthy.",
+    "description": "Body of the empty Couldn't run tab on the System Console Site health page; stresses that a check that couldn't run is never treated as healthy."
   },
   "admin.health_dashboard.empty_tab.warning": {
     "defaultMessage": "No warning findings",
@@ -7684,8 +7716,8 @@
     "description": "Body of the System Console Site health page empty state shown before the first health check has run; Re-run checks is the label of the button above it."
   },
   "admin.health_dashboard.empty.title": {
-    "defaultMessage": "Not evaluated yet",
-    "description": "Title of the System Console Site health page empty state shown before the first health check has run."
+    "defaultMessage": "Not checked yet",
+    "description": "Title of the System Console Site health page empty state shown before the first health check has run; matches the \"Last checked\" line shown once a check has run."
   },
   "admin.health_dashboard.error.body": {
     "defaultMessage": "Reload the page to try again.",
@@ -7705,7 +7737,7 @@
   },
   "admin.health_dashboard.export.exporting": {
     "defaultMessage": "Exporting…",
-    "description": "Label of the Export menu button on the System Console Site health page while the export is being fetched from the server."
+    "description": "Screen reader name of the Export button on the System Console Site health page while the export is being fetched from the server; the visible label stays Export and a spinner shows instead."
   },
   "admin.health_dashboard.export.html": {
     "defaultMessage": "Download HTML",
@@ -7723,6 +7755,10 @@
     "defaultMessage": "Print / Save as PDF",
     "description": "Export menu item on the System Console Site health page that opens the browser print dialog for the health findings report, from which it can be saved as a PDF."
   },
+  "admin.health_dashboard.finding.node_left": {
+    "defaultMessage": "Server no longer present",
+    "description": "Badge on a finding row of the System Console Site health page, in place of 'Resolved', when the finding was resolved because no running Mattermost server reports its hostname any more (the server was renamed, replaced or removed), not because the problem was fixed. Applies to single servers and clusters alike."
+  },
   "admin.health_dashboard.finding.resolved": {
     "defaultMessage": "Resolved",
     "description": "Badge on a recently resolved finding row on the System Console Site health page when findings are grouped by category."
@@ -7732,11 +7768,11 @@
     "description": "Finding title on the System Console Site health page for a finding that applies to one cluster node; {title} is the already translated finding title and {node} is a hostname."
   },
   "admin.health_dashboard.finding.unknown": {
-    "defaultMessage": "Unknown",
-    "description": "Badge on a finding row of the System Console Site health page, when findings are grouped by category, for a check that could not be evaluated."
+    "defaultMessage": "Couldn't run",
+    "description": "Badge on a finding row of the System Console Site health page, when findings are grouped by category, for a check that couldn't run; same wording as the Couldn't run tab."
   },
   "admin.health_dashboard.finding.unknown_fallback": {
-    "defaultMessage": "This check could not run, so its result is unknown.",
+    "defaultMessage": "This check couldn't run, and the server didn't say why.",
     "description": "Cause shown on a finding row of the System Console Site health page when a check could not be evaluated and the server gave no reason."
   },
   "admin.health_dashboard.group_by.category": {
@@ -7753,11 +7789,11 @@
   },
   "admin.health_dashboard.just_now": {
     "defaultMessage": "just now",
-    "description": "Relative time on the System Console Site health page for a moment less than a minute ago, used inside sentences such as \"Last evaluated {time}\" and \"Muted by {name} {time}\"."
+    "description": "Relative time on the System Console Site health page for a moment less than a minute ago, used inside sentences such as \"Last checked {time}\" and \"Muted by {name} {time}\"."
   },
   "admin.health_dashboard.last_evaluated": {
-    "defaultMessage": "Last evaluated {time}",
-    "description": "Line at the top of the System Console Site health page; {time} is a relative time such as \"38 minutes ago\" of the latest health check run."
+    "defaultMessage": "Last checked {time}",
+    "description": "Line at the top of the System Console Site health page; {time} is a relative time such as \"19 hours ago\" of the latest health check run."
   },
   "admin.health_dashboard.mute.error": {
     "defaultMessage": "The finding could not be muted, so it is still in the open list. Try again.",
@@ -7805,7 +7841,7 @@
   },
   "admin.health_dashboard.run.not_allowed": {
     "defaultMessage": "Only system admins can run checks.",
-    "description": ""
+    "description": "Tooltip on the disabled Re-run checks button in the summary header of the System Console Site health page. It shows only to a delegated admin who can view the page but lacks the system-wide manage permission, so the page is read-only for them. 'checks' are the site health checks that the button runs right away, the same checks the hourly automatic run performs. They are not checks a user writes or edits. 'Run' is a verb. 'system admins' means users with Mattermost's System Admin role, and the term should be translated the way the catalog already renders System Admin. No placeholders."
   },
   "admin.health_dashboard.run.reload_error": {
     "defaultMessage": "The health check results could not be loaded. Reload the page to see them.",
@@ -7836,8 +7872,8 @@
     "description": "Tab and section label on the System Console Site health page for findings that stopped firing in the last 7 days."
   },
   "admin.health_dashboard.state.unknown": {
-    "defaultMessage": "Unknown",
-    "description": "Tab label on the System Console Site health page for health checks that could not be evaluated."
+    "defaultMessage": "Couldn't run",
+    "description": "Tab label on the System Console Site health page for health checks that couldn't run, for example because a service they depend on can't be reached; compact space."
   },
   "admin.health_dashboard.tab.open": {
     "defaultMessage": "Open",
@@ -7848,28 +7884,32 @@
     "description": "Screen reader label for the tabs that filter findings on the System Console Site health page."
   },
   "admin.health_dashboard.title": {
-    "defaultMessage": "Site health",
+    "defaultMessage": "Site Health",
     "description": "Page header of the System Console Site health page, which lists health findings for the workspace."
   },
   "admin.health_dashboard.trend.firing": {
-    "defaultMessage": "Firing for {duration}",
-    "description": "Meta line on a finding row of the System Console Site health page; {duration} is a compact duration such as \"3d 4h\"."
+    "defaultMessage": "Open for {duration}",
+    "description": "Meta line on a finding row of the System Console Site health page for a finding that is still open; {duration} is how long it has been open, such as \"2 days\"."
+  },
+  "admin.health_dashboard.trend.node_left": {
+    "defaultMessage": "Last seen {time}",
+    "description": "Meta line on a finding row of the System Console Site health page, in place of 'Resolved {time}', when no running Mattermost server reports the finding's hostname any more; {time} is when that server last reported, as a relative time such as \"2 hours ago\"."
   },
   "admin.health_dashboard.trend.resolved": {
     "defaultMessage": "Resolved {time}",
     "description": "Meta line on a resolved finding row of the System Console Site health page; {time} is a relative time such as \"2 hours ago\"."
   },
   "admin.health_dashboard.trend.unknown": {
-    "defaultMessage": "Unevaluated for {duration}",
-    "description": "Meta line on a finding row of the System Console Site health page for a check that could not be evaluated; {duration} is a compact duration such as \"5h\"."
+    "defaultMessage": "Couldn't run for {duration}",
+    "description": "Meta line on a finding row of the System Console Site health page for a check that couldn't run; {duration} is how long it has been unable to run, such as \"22 hours\"."
   },
   "admin.health_dashboard.unknown.explanation": {
-    "defaultMessage": "These checks could not run, so their result is unknown. Unknown does not mean healthy: each one shows why it could not be checked.",
-    "description": "Explanation under the \"Could not be evaluated\" section of the System Console Site health page; unknown results must not be read as healthy."
+    "defaultMessage": "These checks couldn't run, so problems may be hidden.",
+    "description": "One-line explanation under the \"Couldn't run\" section of the System Console Site health page; a check that couldn't run may hide a problem, so it must not be read as healthy."
   },
   "admin.health_dashboard.unknown.title": {
-    "defaultMessage": "Could not be evaluated",
-    "description": "Heading of the section on the System Console Site health page listing health checks that could not be evaluated."
+    "defaultMessage": "Couldn't run",
+    "description": "Heading of the section on the System Console Site health page listing health checks that couldn't run; same wording as the Couldn't run tab."
   },
   "admin.health_dashboard.unmute.error": {
     "defaultMessage": "The finding could not be unmuted, so it is still muted. Try again.",
@@ -7982,14 +8022,6 @@
   "admin.image.amazonS3TraceTitle": {
     "defaultMessage": "Enable Amazon S3 Debugging:",
     "description": "Setting label (toggle) on the File Storage admin page enabling verbose S3 logging; ends with a colon."
-  },
-  "admin.image.archiveRecursionDescription": {
-    "defaultMessage": "When enabled, content of documents within ZIP files will be returned in search results. This may have an impact on server performance for large files.",
-    "description": "Admin console help text under the toggle for searching document content inside ZIP archives on the File Storage page."
-  },
-  "admin.image.archiveRecursionTitle": {
-    "defaultMessage": "Enable searching content of documents within ZIP files:",
-    "description": "Setting label (toggle) on the File Storage admin page; controls whether documents inside ZIP files are indexed for search. Ends with a colon."
   },
   "admin.image.azureAccessKeyDescription": {
     "defaultMessage": "The shared key for your Azure Storage account.",
@@ -8425,11 +8457,11 @@
   },
   "admin.ip_filtering.off": {
     "defaultMessage": "Off",
-    "description": ""
+    "description": "State label beside the 'Enable IP Filtering' toggle switch in System Console > IP Filtering, shown while the switch is off. Adjective describing the switch's current state, not a command."
   },
   "admin.ip_filtering.on": {
     "defaultMessage": "On",
-    "description": ""
+    "description": "State label beside the 'Enable IP Filtering' toggle switch in System Console > IP Filtering, shown while the switch is on. Adjective describing the switch's current state, not a command."
   },
   "admin.ip_filtering.rule_name_placeholder": {
     "defaultMessage": "Enter a name for this rule",
@@ -8578,6 +8610,10 @@
   "admin.jobTable.syncResults.noResultsSearchable": {
     "defaultMessage": "No channels match your search or filter.",
     "description": "Empty-state hint in the channels tab of the sync job details modal when the search/filter matches no channels."
+  },
+  "admin.jobTable.syncResults.noTeamChanges": {
+    "defaultMessage": "No teams were affected by this job.",
+    "description": "Empty-state headline in the teams tab of the sync job details modal when the job did not modify any team."
   },
   "admin.jobTable.syncResults.removed": {
     "defaultMessage": "Removed ({count, number})",
@@ -9351,21 +9387,9 @@
     "defaultMessage": "A license is required to unlock enterprise features",
     "description": "Subtitle on the right panel of the Edition and License page for Team Edition servers, explaining a license is needed for enterprise features."
   },
-  "admin.license.enterprise.restarting": {
-    "defaultMessage": "Restarting",
-    "description": "Button text while the Mattermost server is restarting after the Enterprise Edition binary upgrade."
-  },
   "admin.license.enterprise.upgrade": {
     "defaultMessage": "Upgrade to Enterprise Edition",
     "description": "Title and button label on the Edition and License page for Team Edition servers; the button starts an in-place upgrade of the server binary to Enterprise Edition."
-  },
-  "admin.license.enterprise.upgrade.eeLicenseLink": {
-    "defaultMessage": "Enterprise Edition License",
-    "description": "Link text within the license/trial banner in the System Console pointing to the Enterprise Edition License terms."
-  },
-  "admin.license.enterprise.upgrading": {
-    "defaultMessage": "Upgrading {percentage}%",
-    "description": "Button text while the Enterprise Edition server binary is downloading; {percentage} is the completion percentage."
   },
   "admin.license.enterpriseEdition.add.seats": {
     "defaultMessage": "+ Add seats",
@@ -9595,22 +9619,6 @@
     "defaultMessage": "Your free trial expires <b>Today at {time}</b>. Contact sales to purchase a license and continue using advanced features after the trial ends.",
     "description": "Body of the trial license banner when the trial ends today; <b> highlights the deadline and {time} is the expiry time including timezone."
   },
-  "admin.license.trialUpgradeAndRequest.submit": {
-    "defaultMessage": "Upgrade Server And Start trial",
-    "description": "Button on Team Edition servers that both upgrades the server binary to Enterprise Edition and starts an Enterprise Advanced trial."
-  },
-  "admin.license.upgrade-and-trial-request.accept-terms-final-part": {
-    "defaultMessage": "Also, I agree to the terms of the Mattermost {eeModalTerms}. Upgrading will download the binary and update your Team Edition instance.",
-    "description": "Second half of the legal-terms text below the upgrade-and-trial button; concatenated after the initial part, and {eeModalTerms} is the 'Enterprise Edition License' link."
-  },
-  "admin.license.upgrade-and-trial-request.accept-terms-initial-part": {
-    "defaultMessage": "By selecting <strong>Upgrade Server And Start trial</strong>, I agree to the <linkEvaluation>Mattermost Software Evaluation Agreement</linkEvaluation>, <linkPrivacy>Privacy Policy</linkPrivacy>, and receiving product emails. ",
-    "description": "First half of the legal-terms text below the upgrade-and-trial button; <strong> wraps the button name and the link tags wrap agreement names. Trailing space intentional."
-  },
-  "admin.license.upgrade-and-trial-request.title": {
-    "defaultMessage": "Upgrade to the Enterprise Edition to unlock a free 30-day trial of Mattermost Enterprise Advanced—our most powerful plan. No credit card required, no obligation to buy. ",
-    "description": "Body of the trial banner on Team Edition servers, promoting the binary upgrade plus 30-day Enterprise Advanced trial. Trailing space intentional."
-  },
   "admin.license.upgradeAdvantage.adLdapSync": {
     "defaultMessage": "AD/LDAP Group sync",
     "description": "Feature bullet in the Enterprise upgrade-advantages list on the Edition and License page; AD/LDAP is Active Directory/LDAP."
@@ -9715,33 +9723,9 @@
     "defaultMessage": "Your workspace has reached 90% of your licensed seats",
     "description": "Title of the alert banner shown to system admins when 90% of the licensed user seats are in use."
   },
-  "admin.licenseSettings.teamEdition.teamEditionRightPanel.acceptTermsFinal": {
-    "defaultMessage": ". Upgrading will download the binary and update your team edition.",
-    "description": "Final fragment of the upgrade legal-terms sentence; concatenated directly after the 'Enterprise Edition License' link, so the leading period is intentional."
-  },
-  "admin.licenseSettings.teamEdition.teamEditionRightPanel.acceptTermsInitial": {
-    "defaultMessage": "By clicking <b>Upgrade</b>, I agree to the terms of the Mattermost ",
-    "description": "First fragment of the upgrade legal-terms sentence, followed immediately by the 'Enterprise Edition License' link; <b> wraps the button name 'Upgrade'. Trailing space intentional."
-  },
-  "admin.licenseSettings.teamEdition.teamEditionRightPanel.eeLicenseLink": {
-    "defaultMessage": "Enterprise Edition License",
-    "description": "Link text in the middle of the upgrade legal-terms sentence; clicking it opens the Enterprise Edition license agreement modal."
-  },
   "admin.licenseSettings.teamEdition.teamEditionRightPanel.learnMore": {
     "defaultMessage": "Learn more",
     "description": "Link button shown on the Edition and License page when the quick server upgrade is unsupported; opens documentation on manual upgrading."
-  },
-  "admin.licenseSettings.teamEdition.teamEditionRightPanel.restart": {
-    "defaultMessage": "Restart Server",
-    "description": "Button on the Edition and License page that restarts the Mattermost server after the Enterprise Edition binary upgrade completes."
-  },
-  "admin.licenseSettings.teamEdition.teamEditionRightPanel.restarting": {
-    "defaultMessage": "Restarting",
-    "description": "Loading text on the restart-server button on the Edition and License page while the server restarts."
-  },
-  "admin.licenseSettings.teamEdition.teamEditionRightPanel.upgradedRestart": {
-    "defaultMessage": "You have upgraded your binary to Mattermost Enterprise. Please restart the server to start using the new binary. You can do it right here:",
-    "description": "Message shown after the server binary was upgraded to Enterprise Edition, prompting the admin to restart via the button below."
   },
   "admin.lockTeammateNameDisplay": {
     "defaultMessage": "Lock Teammate Name Display for all users: ",
@@ -10897,7 +10881,7 @@
   },
   "admin.panel.untitled": {
     "defaultMessage": "Settings",
-    "description": ""
+    "description": "Fallback heading of a System Console settings panel, used only when the panel was given neither a title nor a subtitle, so the heading is never empty. Noun (a generic name for a group of settings)."
   },
   "admin.password.enableForgotLink.description": {
     "defaultMessage": "When true, “Forgot password” link appears on the Mattermost login page, which allows users to reset their password. When false, the link is hidden from users. This link can be customized to redirect to a URL of your choice from <a>Site Configuration > Customization.</a>",
@@ -10945,43 +10929,43 @@
   },
   "admin.permission_policies.channel_management_access_confirm.body_effect": {
     "defaultMessage": "Anyone who does not meet the conditions will no longer be able to change the settings, bookmarks, members or access rules of channels covered by this policy. System admins are not affected.",
-    "description": ""
+    "description": "Body paragraph of the confirmation dialog shown before a permission policy containing the 'Manage Channel' action is saved, in the System Console or in Channel Settings > permission policy tab. It explains what users lose when they do not meet the policy's attribute conditions. 'System admins' means the System Admin role."
   },
   "admin.permission_policies.channel_management_access_confirm.body_scope_channel": {
     "defaultMessage": "This policy controls Manage Channel for this channel only.",
-    "description": ""
+    "description": "Body paragraph of the confirmation dialog shown before a permission policy containing the 'Manage Channel' action is saved, when the policy applies to a single channel. 'Manage Channel' is the name of the policy action: translate it exactly as admin.permission_policies.permission.channel_management_access.label."
   },
   "admin.permission_policies.channel_management_access_confirm.body_scope_workspace": {
     "defaultMessage": "This policy controls Manage Channel across every channel in the workspace, except direct messages and group messages.",
-    "description": ""
+    "description": "Body paragraph of the confirmation dialog shown before a permission policy containing the 'Manage Channel' action is saved, when the policy applies to every channel in the workspace. 'Manage Channel' is the name of the policy action: translate it exactly as admin.permission_policies.permission.channel_management_access.label."
   },
   "admin.permission_policies.channel_read_access_confirm.body_effect": {
     "defaultMessage": "Any session that does not meet the conditions will lose access to channels covered by this policy.",
-    "description": ""
+    "description": "Body paragraph of the confirmation dialog shown before a permission policy containing the 'Channel Read Access' action is saved. It warns that users whose current session does not meet the policy's attribute conditions will stop seeing the channels the policy covers. 'Session' is a user's login session."
   },
   "admin.permission_policies.channel_read_access_confirm.body_scope_channel": {
     "defaultMessage": "This policy controls Channel Read Access for this channel only.",
-    "description": ""
+    "description": "Body paragraph of the confirmation dialog shown before a permission policy containing the 'Channel Read Access' action is saved, when the policy applies to a single channel. 'Channel Read Access' is the name of the policy action: translate it exactly as admin.permission_policies.permission.channel_read_access.label."
   },
   "admin.permission_policies.channel_read_access_confirm.body_scope_workspace": {
     "defaultMessage": "This policy controls Channel Read Access across every channel in the workspace, except direct messages and group messages.",
-    "description": ""
+    "description": "Body paragraph of the confirmation dialog shown before a permission policy containing the 'Channel Read Access' action is saved, when the policy applies to every channel in the workspace. 'Channel Read Access' is the name of the policy action: translate it exactly as admin.permission_policies.permission.channel_read_access.label."
   },
   "admin.permission_policies.channel_read_access_confirm.body_simulate": {
     "defaultMessage": "Run Simulate rules first if you have not confirmed who this affects.",
-    "description": ""
+    "description": "Last paragraph of the confirmation dialog shown before saving a permission policy that contains the 'Channel Read Access' or 'Manage Channel' action, whichever is present. 'Simulate rules' is the name of a button in the rule editor: translate it exactly as admin.permission_policies.editor.simulate_rules."
   },
   "admin.permission_policies.channel_read_access_confirm.cancel": {
     "defaultMessage": "Cancel",
-    "description": ""
+    "description": "Cancel button of the confirmation dialog shown before saving a permission policy that contains the 'Channel Read Access' or 'Manage Channel' action. Closes the dialog without saving and returns to editing the policy."
   },
   "admin.permission_policies.channel_read_access_confirm.confirm": {
     "defaultMessage": "Save policy",
-    "description": ""
+    "description": "Confirm button, styled as destructive, of the confirmation dialog shown before saving a permission policy that contains the 'Channel Read Access' or 'Manage Channel' action. Imperative verb phrase: saves the policy."
   },
   "admin.permission_policies.channel_read_access_confirm.title": {
     "defaultMessage": "Save this policy?",
-    "description": ""
+    "description": "Title of the confirmation dialog shown before saving a permission policy that contains the 'Channel Read Access' or 'Manage Channel' action. It opens from the System Console policy editor or from Channel Settings."
   },
   "admin.permission_policies.delete": {
     "defaultMessage": "Delete",
@@ -11102,6 +11086,22 @@
   "admin.permission_policies.edit.notice.title": {
     "defaultMessage": "Please add user attributes and values to use Attribute-Based Access Control",
     "description": "Title of the notice on the permission policy edit page prompting the admin to configure user attributes first."
+  },
+  "admin.permission_policies.edit.notice.unverified.advice": {
+    "defaultMessage": "Consider including other limiting attributes to ensure that only intended users are granted the permission listed below.",
+    "description": "Closing sentence of the permission policy editor warning shown when the rules can pass using only unverified session or user-managed attributes."
+  },
+  "admin.permission_policies.edit.notice.unverified.session": {
+    "defaultMessage": "Session attributes reported by the device: {attributes}",
+    "description": "Bullet item in the permission policy editor warning naming the client-reported session attributes referenced by the rules; {attributes} is a comma-separated list of attribute names."
+  },
+  "admin.permission_policies.edit.notice.unverified.title": {
+    "defaultMessage": "Some attributes in these rules aren't verified",
+    "description": "Heading of the permission policy editor warning shown when the rules can pass using only unverified session or user-managed attributes."
+  },
+  "admin.permission_policies.edit.notice.unverified.user_managed": {
+    "defaultMessage": "User-managed attributes that users can change themselves: {attributes}",
+    "description": "Bullet item in the permission policy editor warning naming the user-managed attributes referenced by the rules; {attributes} is a comma-separated list of attribute names."
   },
   "admin.permission_policies.edit.permissions.add": {
     "defaultMessage": "Add permission",
@@ -11233,27 +11233,27 @@
   },
   "admin.permission_policies.permission.channel_management_access.description": {
     "defaultMessage": "Allow users to change the channel's settings, bookmarks, members and access rules",
-    "description": ""
+    "description": "Description under the 'Manage Channel' option in the permission picker of the System Console permission policy editor. Explains what the action grants."
   },
   "admin.permission_policies.permission.channel_management_access.label": {
     "defaultMessage": "Manage Channel",
-    "description": ""
+    "description": "Name of a permission policy action in the System Console permission policy editor, shown as a picker option and in rule summaries. A feature name in Title Case: 'Manage' is a verb, so it means 'manage the channel'. The policy confirmation dialog quotes this name, so keep the two consistent."
   },
   "admin.permission_policies.permission.channel_read_access.description": {
     "defaultMessage": "Allow users to read the channel and its content",
-    "description": ""
+    "description": "Description under the 'Channel Read Access' option in the permission picker of the System Console permission policy editor. Explains what the action grants."
   },
   "admin.permission_policies.permission.channel_read_access.label": {
     "defaultMessage": "Channel Read Access",
-    "description": ""
+    "description": "Name of a permission policy action in the System Console permission policy editor, shown as a picker option and in rule summaries. A feature name in Title Case (a noun phrase). The policy confirmation dialog quotes this name, so keep the two consistent."
   },
   "admin.permission_policies.permission.channel_write_access.description": {
     "defaultMessage": "Allow users to post in the channel and change its content",
-    "description": ""
+    "description": "Description under the 'Channel Write Access' option in the permission picker of the System Console permission policy editor. Explains what the action grants."
   },
   "admin.permission_policies.permission.channel_write_access.label": {
     "defaultMessage": "Channel Write Access",
-    "description": ""
+    "description": "Name of a permission policy action in the System Console permission policy editor, shown as a picker option and in rule summaries. A feature name in Title Case (a noun phrase)."
   },
   "admin.permission_policies.permission.create_bor.description": {
     "defaultMessage": "Allow users to send burn-on-read messages",
@@ -15732,7 +15732,7 @@
     "description": "Category heading in the System Console left navigation sidebar, grouping site-wide configuration pages; compact space."
   },
   "admin.sidebar.siteHealth": {
-    "defaultMessage": "Site health",
+    "defaultMessage": "Site Health",
     "description": "Navigation item in the System Console sidebar under Reporting; opens the Site health page listing health findings; compact space."
   },
   "admin.sidebar.smtp": {
@@ -16911,6 +16911,10 @@
     "defaultMessage": "No, cancel",
     "description": "Cancel button of the admin console confirmation modal for converting a channel between public and private."
   },
+  "admin.team_channel_settings.convertConfirmModal.missingRequiredAttributes": {
+    "defaultMessage": "This channel has no value for these required attributes:",
+    "description": "Shown in the confirmation dialog for converting a public channel to a private one (System Console channel page and Channel Settings > Info), above the fields to fill in for required channel attributes the channel has no value for yet."
+  },
   "admin.team_channel_settings.convertConfirmModal.toPrivateConfirm": {
     "defaultMessage": "Yes, convert to private channel",
     "description": "Confirm button of the admin console modal that converts a channel to private."
@@ -17515,6 +17519,18 @@
     "defaultMessage": "Max Channels Per Team:",
     "description": "Admin console number setting name under Site Configuration > Users and Teams; label ends with a colon before the input field."
   },
+  "admin.team.maxEmailInvitationsPerUserPerHourDescription": {
+    "defaultMessage": "The number of invitation emails each user can send per hour, from 1 to 1,000. A single invitation request cannot include more addresses than this. Reminders for invitations already sent do not count toward this limit.",
+    "description": "Admin console help text for the 'Maximum Email Invitations Per User Per Hour' number setting under Authentication > Signup."
+  },
+  "admin.team.maxEmailInvitationsPerUserPerHourExample": {
+    "defaultMessage": "E.g.: \"20\"",
+    "description": "Placeholder in the 'Maximum Email Invitations Per User Per Hour' number input showing an example value."
+  },
+  "admin.team.maxEmailInvitationsPerUserPerHourTitle": {
+    "defaultMessage": "Maximum Email Invitations Per User Per Hour:",
+    "description": "Admin console number setting name under Authentication > Signup, limiting how many invitation emails each user can send per hour; ends with a colon before the input field."
+  },
   "admin.team.maxNotificationsPerChannelDescription": {
     "defaultMessage": "The maximum number of users that can be mentioned using @here, @all, or @channel. Above this limit, mentions and typing indicators are disabled, and users will see a system message if they try to use them.",
     "description": "Admin console help text for the Large Channel Notification Threshold setting; @here, @all, @channel are literal mention keywords."
@@ -17658,10 +17674,6 @@
   "admin.trial_banner.trial-request.error": {
     "defaultMessage": "Trial license could not be retrieved. Visit <link>{trialInfoLink}</link> to request a license.",
     "description": "Error under the trial banner when the trial license request fails; {trialInfoLink} is a URL, also wrapped by <link> to make it clickable."
-  },
-  "admin.trial_banner.upgrade_unsupported": {
-    "defaultMessage": "Quick upgrade is only supported on Linux systems with x86-64 architecture. <link>Learn how to upgrade manually.</link>",
-    "description": "Error in the trial banner when the quick server upgrade is not supported on the current platform; <link> wraps the manual-upgrade documentation link text."
   },
   "admin.true": {
     "defaultMessage": "True",
@@ -18755,6 +18767,14 @@
     "defaultMessage": "Times in {timezone}",
     "description": "Hint below a date-time field in an apps form telling the user which timezone applies; {timezone} is the timezone name."
   },
+  "apps_form.header.scrollableTable": {
+    "defaultMessage": "Scrollable table",
+    "description": "Screen reader label for a table in an interactive dialog's introduction text that can be scrolled because it is wider or taller than the dialog."
+  },
+  "apps_form.header.scrollHint": {
+    "defaultMessage": "Scroll horizontally to see more columns.",
+    "description": "Hint shown above a table in an interactive dialog's introduction text when the table is wider than the dialog."
+  },
   "apps.error": {
     "defaultMessage": "Error: {error}",
     "description": "Generic error wrapper for responses from the Apps framework (interactive integrations); {error} is the error detail text returned by the app or server."
@@ -19289,15 +19309,15 @@
   },
   "boards_empty_state.create": {
     "defaultMessage": "Create a board",
-    "description": ""
+    "description": "Primary button in the center panel shown when the user opens the Boards item of the product rail and belongs to no board in the team. It runs the board plugin's own create action, which makes a new board. A verb phrase. \"board\" is the ordinary noun (a channel shown as a board), not the product name Boards. Shown only to users allowed to create public or private channels."
   },
   "boards_empty_state.description": {
     "defaultMessage": "Boards organize work as cards that you can group, filter and assign. Each board has its own members, and every card has a thread for discussing it.",
-    "description": ""
+    "description": "Body text under the heading of the center panel shown when the user opens the Boards item of the product rail and belongs to no board in the team. It explains to end users what boards are. The \"Boards\" that starts the first sentence is the ordinary plural noun (channels shown as boards), capitalized only because it starts the sentence. It is not the product name Boards. A \"card\" is an item on a board, and its \"thread\" is the reply thread used to discuss that card."
   },
   "boards_empty_state.title": {
     "defaultMessage": "Plan and track work with boards",
-    "description": ""
+    "description": "Heading of the center panel shown when the user opens the Boards item of the product rail and belongs to no board in the team. An invitation to end users. \"boards\" is the ordinary plural noun (channels shown as boards), not the product name Boards."
   },
   "bot.add.default_token.expiry": {
     "defaultMessage": "Default token expires",
@@ -19773,19 +19793,19 @@
   },
   "channel_access_denied.body": {
     "defaultMessage": "You no longer have access to {channel}. Your membership has not changed, and the channel will reappear if you regain access.",
-    "description": ""
+    "description": "Body of the dialog shown to an end user who opens a channel that an access policy no longer lets them read. {channel} is the channel's display name or, when that is unknown, the phrase from channel_access_denied.channelName. It is shown in bold. 'Membership' means the user is still a member of the channel."
   },
   "channel_access_denied.channelName": {
     "defaultMessage": "this channel",
-    "description": ""
+    "description": "Fallback inserted as {channel} in channel_access_denied.body when the channel's name is unknown. It must read naturally as the object of 'no longer have access to'."
   },
   "channel_access_denied.okay": {
     "defaultMessage": "Okay",
-    "description": ""
+    "description": "Only button of the dialog telling an end user that they lost access to a channel; acknowledges the message and closes the dialog."
   },
   "channel_access_denied.title": {
     "defaultMessage": "No longer available",
-    "description": ""
+    "description": "Title of the dialog shown to an end user who opens a channel that an access policy no longer lets them read. The unstated subject is the channel."
   },
   "channel_attributes.banner.empty_notice": {
     "defaultMessage": "There's nothing to display until the attributes in the banner text have values.",
@@ -21481,39 +21501,39 @@
   },
   "channel_settings.permissions_policy.action.channel_management_access": {
     "defaultMessage": "Manage channel",
-    "description": ""
+    "description": "Name of a permission action in the permission policy rule editor of the Channel Settings modal, shown as a picker option and in rule summaries. Sentence case. 'Manage' is a verb. The self-exclusion error message quotes this name, so keep the two consistent."
   },
   "channel_settings.permissions_policy.action.channel_management_access.description": {
     "defaultMessage": "Allow users to change this channel's settings, bookmarks, members and access rules",
-    "description": ""
+    "description": "Description under the 'Manage channel' option in the permission picker of the channel permission rule editor. This wording is used when the channel is an ordinary channel; the .board variant is used for boards."
   },
   "channel_settings.permissions_policy.action.channel_management_access.description.board": {
     "defaultMessage": "Allow users to change this board's settings, bookmarks, members and access rules",
-    "description": ""
+    "description": "Description under the 'Manage channel' option in the permission picker of the channel permission rule editor. This wording is used when the channel is a board."
   },
   "channel_settings.permissions_policy.action.channel_read_access": {
     "defaultMessage": "Channel read access",
-    "description": ""
+    "description": "Name of a permission action in the permission policy rule editor of the Channel Settings modal, shown as a picker option and in rule summaries. Sentence case, noun phrase. The self-exclusion error message quotes this name, so keep the two consistent."
   },
   "channel_settings.permissions_policy.action.channel_read_access.description": {
     "defaultMessage": "Allow users to read the channel and its content",
-    "description": ""
+    "description": "Description under the 'Channel read access' option in the permission picker of the channel permission rule editor. This wording is used when the channel is an ordinary channel; the .board variant is used for boards."
   },
   "channel_settings.permissions_policy.action.channel_read_access.description.board": {
     "defaultMessage": "Allow users to read the board and its content",
-    "description": ""
+    "description": "Description under the 'Channel read access' option in the permission picker of the channel permission rule editor. This wording is used when the channel is a board."
   },
   "channel_settings.permissions_policy.action.channel_write_access": {
     "defaultMessage": "Channel write access",
-    "description": ""
+    "description": "Name of a permission action in the permission policy rule editor of the Channel Settings modal, shown as a picker option and in rule summaries. Sentence case, noun phrase."
   },
   "channel_settings.permissions_policy.action.channel_write_access.description": {
     "defaultMessage": "Allow users to post in this channel and change its content",
-    "description": ""
+    "description": "Description under the 'Channel write access' option in the permission picker of the channel permission rule editor. This wording is used when the channel is an ordinary channel; the .board variant is used for boards."
   },
   "channel_settings.permissions_policy.action.channel_write_access.description.board": {
     "defaultMessage": "Allow users to post in this board and change its content",
-    "description": ""
+    "description": "Description under the 'Channel write access' option in the permission picker of the channel permission rule editor. This wording is used when the channel is a board."
   },
   "channel_settings.permissions_policy.action.create_bor": {
     "defaultMessage": "Create burn-on-read message",
@@ -21601,7 +21621,7 @@
   },
   "channel_settings.permissions_policy.error.back_to_editing": {
     "defaultMessage": "Back to editing",
-    "description": ""
+    "description": "Only button of the 'Cannot save permission rules' dialog in the Channel Settings permission policy tab. Closes the dialog and returns the user to the unsaved rules."
   },
   "channel_settings.permissions_policy.error.expression_required": {
     "defaultMessage": "Each rule needs an attribute expression.",
@@ -21621,19 +21641,19 @@
   },
   "channel_settings.permissions_policy.error.self_exclusion_check_failed": {
     "defaultMessage": "Could not confirm that you would keep access to this channel. Please try again.",
-    "description": ""
+    "description": "Message of the 'Cannot save permission rules' dialog in the Channel Settings permission policy tab. Shown when the server check of whether the rules would lock the editing user out of the channel failed with an error, so the save was blocked."
   },
   "channel_settings.permissions_policy.error.self_exclusion_management_message": {
     "defaultMessage": "You cannot save these rules because they would remove your own ability to manage this channel. Update the Manage channel rules so that you still satisfy them, then try again.",
-    "description": ""
+    "description": "Message of the 'Cannot save permission rules' dialog in the Channel Settings permission policy tab. Shown when the rules being saved would deny the editing user the 'Manage channel' action. 'Manage channel' is the action name: translate it as channel_settings.permissions_policy.action.channel_management_access."
   },
   "channel_settings.permissions_policy.error.self_exclusion_message": {
     "defaultMessage": "You cannot save these rules because they would remove your own access to this channel. Update the Channel read access rules so that you still satisfy them, then try again.",
-    "description": ""
+    "description": "Message of the 'Cannot save permission rules' dialog in the Channel Settings permission policy tab. Shown when the rules being saved would deny the editing user read access to the channel. 'Channel read access' is the action name: translate it as channel_settings.permissions_policy.action.channel_read_access."
   },
   "channel_settings.permissions_policy.error.self_exclusion_title": {
     "defaultMessage": "Cannot save permission rules",
-    "description": ""
+    "description": "Title of the dialog in the Channel Settings permission policy tab that blocks a save because the rules would lock the editing user out of the channel, or because that could not be checked."
   },
   "channel_settings.permissions_policy.field.actions": {
     "defaultMessage": "Permissions",
@@ -21837,11 +21857,11 @@
   },
   "channel_settings.read_only.message": {
     "defaultMessage": "An access policy prevents you from making changes in this channel.",
-    "description": ""
+    "description": "Body of the info banner at the top of the Channel Settings modal. Shown when an attribute-based access policy denies the user the 'Manage channel' action, which disables every control in the modal. Never shown to system admins."
   },
   "channel_settings.read_only.title": {
     "defaultMessage": "Editing is restricted",
-    "description": ""
+    "description": "Title of the info banner at the top of the Channel Settings modal. Shown when an access policy makes all of the channel's settings read-only for the current user."
   },
   "channel_settings.remove_sharing_confirm.cancel": {
     "defaultMessage": "Cancel",
@@ -23041,7 +23061,7 @@
   },
   "create_post.write_access_denied": {
     "defaultMessage": "You do not have permission to post in this channel.",
-    "description": ""
+    "description": "Placeholder text in the message box at the bottom of a channel or thread, which is disabled because an access policy denies the user write access to the channel."
   },
   "create_team.display_name.create": {
     "defaultMessage": "Create",
@@ -24481,7 +24501,7 @@
   },
   "filtered_channels_list.search.board": {
     "defaultMessage": "Search boards",
-    "description": ""
+    "description": "Placeholder of the search input at the top of the Browse Boards modal, which lists boards the user can join. A verb phrase. \"boards\" is the ordinary plural noun (channels shown as boards), not the product name Boards. Board version of filtered_channels_list.search."
   },
   "filtered_channels_list.search.label": {
     "defaultMessage": "Search Channels",
@@ -24489,7 +24509,7 @@
   },
   "filtered_channels_list.search.label.board": {
     "defaultMessage": "Search Boards",
-    "description": ""
+    "description": "Accessibility label (aria-label) for the search input in the Browse Boards modal. A verb phrase that is capitalized like a title, but \"Boards\" is the ordinary plural noun (channels shown as boards), not the product name Boards. Translate it as a common noun. Board version of filtered_channels_list.search.label."
   },
   "filtered_user_list.countTotal": {
     "defaultMessage": "{count, number} {count, plural, one {member} other {members}} of {total, number} total",
@@ -24957,7 +24977,7 @@
   },
   "generic_modal.close": {
     "defaultMessage": "Close",
-    "description": ""
+    "description": "Tooltip and accessible label of the X close button in the header of the shared generic modal used throughout the app; also the label of the close button in the Invite People dialog. Imperative verb."
   },
   "generic_modal.confirm": {
     "defaultMessage": "Confirm",
@@ -27777,7 +27797,7 @@
   },
   "more_channels.channel_type_filter.board": {
     "defaultMessage": "Board type filter",
-    "description": ""
+    "description": "Accessibility label (aria-label) for the board-type filter dropdown in the Browse Boards modal. The dropdown limits the list to all, public, private or archived boards. \"board\" is the ordinary noun (a channel shown as a board), not the product name Boards."
   },
   "more_channels.channel_type_filter.filter_type_set": {
     "defaultMessage": "Channel type filter set to {filterType}",
@@ -27785,7 +27805,7 @@
   },
   "more_channels.channel_type_filter.filter_type_set.board": {
     "defaultMessage": "Board type filter set to {filterType}",
-    "description": ""
+    "description": "Screen-reader-only announcement in the Browse Boards modal when the board-type filter changes. {filterType} is the selected filter's internal value, which is inserted unlocalized in English: All, Public, Private, Archived, Recommended, Discoverable or MyPendingRequests. \"Board\" is the ordinary noun (a channel shown as a board), not the product name Boards."
   },
   "more_channels.count": {
     "defaultMessage": "{count} Results",
@@ -27805,7 +27825,7 @@
   },
   "more_channels.create.board": {
     "defaultMessage": "Create New Board",
-    "description": ""
+    "description": "Button label, also used as its aria-label, in the Browse Boards modal and in the modal's empty-results state. It runs the board plugin's create action, which makes a new board. A verb phrase in title case. \"Board\" is the ordinary noun (a channel shown as a board), not the product name Boards. Board version of more_channels.create."
   },
   "more_channels.discoverable": {
     "defaultMessage": "Discoverable",
@@ -27861,7 +27881,7 @@
   },
   "more_channels.noArchived.board": {
     "defaultMessage": "No archived boards",
-    "description": ""
+    "description": "Empty-state text in the Browse Boards modal when the Archived filter is selected and there are no archived boards to show. \"boards\" is the ordinary plural noun (channels shown as boards)."
   },
   "more_channels.noChannels": {
     "defaultMessage": "No channels",
@@ -27869,7 +27889,7 @@
   },
   "more_channels.noChannels.board": {
     "defaultMessage": "No boards",
-    "description": ""
+    "description": "Empty-state text in the Browse Boards modal when the All filter is selected and no boards are available to join. \"boards\" is the ordinary plural noun (channels shown as boards)."
   },
   "more_channels.noDiscoverable": {
     "defaultMessage": "No discoverable private channels",
@@ -27889,7 +27909,7 @@
   },
   "more_channels.noPrivate.board": {
     "defaultMessage": "No private boards",
-    "description": ""
+    "description": "Empty-state text in the Browse Boards modal when the Private filter is selected and there are no private boards to show. \"boards\" is the ordinary plural noun (channels shown as boards)."
   },
   "more_channels.noPublic": {
     "defaultMessage": "No public channels",
@@ -27897,7 +27917,7 @@
   },
   "more_channels.noPublic.board": {
     "defaultMessage": "No public boards",
-    "description": ""
+    "description": "Empty-state text in the Browse Boards modal when the Public filter is selected and there are no public boards to show. \"boards\" is the ordinary plural noun (channels shown as boards)."
   },
   "more_channels.noRecommended": {
     "defaultMessage": "No recommended channels",
@@ -27929,7 +27949,7 @@
   },
   "more_channels.show_all_channels.board": {
     "defaultMessage": "Board Type: All",
-    "description": ""
+    "description": "Label of the board-type dropdown button in the Browse Boards modal while it shows all board types. The text after the colon is the selected filter. \"Board\" is the ordinary noun (a channel shown as a board), not the product name Boards."
   },
   "more_channels.show_archived_channels": {
     "defaultMessage": "Channel Type: Archived",
@@ -27937,7 +27957,7 @@
   },
   "more_channels.show_archived_channels.board": {
     "defaultMessage": "Board Type: Archived",
-    "description": ""
+    "description": "Label of the board-type dropdown button in the Browse Boards modal while it shows only archived boards. The text after the colon is the selected filter. \"Board\" is the ordinary noun (a channel shown as a board), not the product name Boards."
   },
   "more_channels.show_discoverable_channels": {
     "defaultMessage": "Discoverable private channels",
@@ -27953,7 +27973,7 @@
   },
   "more_channels.show_private_channels.board": {
     "defaultMessage": "Board Type: Private",
-    "description": ""
+    "description": "Label of the board-type dropdown button in the Browse Boards modal while it shows only private boards. The text after the colon is the selected filter. \"Board\" is the ordinary noun (a channel shown as a board), not the product name Boards."
   },
   "more_channels.show_public_channels": {
     "defaultMessage": "Channel Type: Public",
@@ -27961,7 +27981,7 @@
   },
   "more_channels.show_public_channels.board": {
     "defaultMessage": "Board Type: Public",
-    "description": ""
+    "description": "Label of the board-type dropdown button in the Browse Boards modal while it shows only public boards. The text after the colon is the selected filter. \"Board\" is the ordinary noun (a channel shown as a board), not the product name Boards."
   },
   "more_channels.show_recommended_channels": {
     "defaultMessage": "Recommended channels",
@@ -27973,7 +27993,7 @@
   },
   "more_channels.title.board": {
     "defaultMessage": "Browse Boards",
-    "description": ""
+    "description": "Title of the modal that lists the boards in the team that the user can join. Users open it from the sidebar while the Boards item of the product rail is selected. A verb phrase capitalized like a title, but \"Boards\" is the ordinary plural noun (channels shown as boards), not the product name Boards. Translate it as a common noun. Board version of more_channels.title."
   },
   "more_channels.view": {
     "defaultMessage": "View",
@@ -29015,6 +29035,10 @@
     "defaultMessage": "Attributes",
     "description": "Heading of the hover card that appears over the attribute chips of a post, above the list of attribute names and values. Plural noun."
   },
+  "post_attributes.chip.options_more": {
+    "defaultMessage": "{name} <more>+ {count, number} more</more>",
+    "description": "Text of an attribute chip, under a post or in the composer, for an attribute with several selected options. {name} is the first option, which is cut short when it is long; <more> wraps the part that says how many others there are, which is always shown in full; {count} is how many others there are."
+  },
   "post_attributes.chip.post": {
     "defaultMessage": "Message",
     "description": "Text of an attribute chip under a post whose value is a link to another message, when that message is not loaded. Noun."
@@ -29022,6 +29046,10 @@
   "post_attributes.chip.post_in_channel": {
     "defaultMessage": "Message in ~{channel}",
     "description": "Text of an attribute chip under a post whose value is a link to another message. {channel} is the name of the channel that message is in."
+  },
+  "post_attributes.chip.users_more": {
+    "defaultMessage": "{name} <more>+ {count, number} more</more>",
+    "description": "Text of an attribute chip, under a post or in the composer, for an attribute that names several people. {name} is the first person, which is cut short when it is long; <more> wraps the part that says how many others there are, which is always shown in full; {count} is how many others there are."
   },
   "post_attributes.chips.overflow": {
     "defaultMessage": "+{count, number}",
@@ -29034,6 +29062,10 @@
   "post_attributes.composer.add": {
     "defaultMessage": "Add attributes",
     "description": "Tooltip and accessible label of the button in the message composer formatting bar, and the label of the matching row in the composer + menu, that opens a menu of attributes to add to the message being written. Plural noun after a verb."
+  },
+  "post_attributes.composer.add_short": {
+    "defaultMessage": "Add",
+    "description": "Button text (after a + icon) after the attribute chips in the message composer. It opens a menu listing the attributes that can be added to the post. Verb."
   },
   "post_attributes.composer.cannot_add_burn_on_read": {
     "defaultMessage": "Burn-on-read messages can’t have attributes",
@@ -29073,7 +29105,7 @@
   },
   "post_attributes.modal.add": {
     "defaultMessage": "Add attribute",
-    "description": "Button text (after a + icon), at the bottom of the post attributes modal and after the attribute chips in the message composer. It opens a menu listing the attributes that can be added to the post. Verb."
+    "description": "Button text (after a + icon) at the bottom of the post attributes modal. It opens a menu listing the attributes that can be added to the post. Verb."
   },
   "post_attributes.modal.clear": {
     "defaultMessage": "Clear {attribute}",
@@ -30913,7 +30945,7 @@
   },
   "saveChangesPanel.dismiss": {
     "defaultMessage": "Dismiss",
-    "description": ""
+    "description": "Tooltip and accessible label of the X icon button on the 'Settings saved' panel at the bottom of settings modals. Hides the confirmation panel; it does not discard anything. Imperative verb."
   },
   "saveChangesPanel.error": {
     "defaultMessage": "There was an error saving your settings",
@@ -32029,7 +32061,7 @@
   },
   "sidebar_left.add_channel_dropdown.browseChannels.board": {
     "defaultMessage": "Browse boards",
-    "description": ""
+    "description": "Menu item in the add button's dropdown at the bottom of the left sidebar while the Boards item of the product rail is selected. It opens the Browse Boards modal. A verb phrase. \"boards\" is the ordinary plural noun (channels shown as boards), not the product name Boards."
   },
   "sidebar_left.add_channel_dropdown.createNewChannel": {
     "defaultMessage": "Create new channel",
@@ -32397,7 +32429,7 @@
   },
   "sidebarLeft.browserOrCreateChannelMenu.browseChannelsMenuItem.primaryLabel.board": {
     "defaultMessage": "Browse boards",
-    "description": ""
+    "description": "Menu item in the + (browse or create) menu in the left sidebar's header while the Boards item of the product rail is selected. It opens the Browse Boards modal. A verb phrase. \"boards\" is the ordinary plural noun (channels shown as boards), not the product name Boards."
   },
   "sidebarLeft.browserOrCreateChannelMenu.createCategoryMenuItem.primaryLabel": {
     "defaultMessage": "Create new category",
@@ -32705,7 +32737,7 @@
   },
   "suggestion.all.board": {
     "defaultMessage": "All board types",
-    "description": ""
+    "description": "Option in the board-type filter dropdown of the Browse Boards modal, also used as its aria-label. It shows boards of every type. \"board\" is the ordinary noun (a channel shown as a board)."
   },
   "suggestion.archive": {
     "defaultMessage": "Archived channels",
@@ -32713,7 +32745,7 @@
   },
   "suggestion.archive.board": {
     "defaultMessage": "Archived boards",
-    "description": ""
+    "description": "Option in the board-type filter dropdown of the Browse Boards modal, also used as its aria-label. It shows only archived boards. \"boards\" is the ordinary plural noun (channels shown as boards)."
   },
   "suggestion.archived_channel": {
     "defaultMessage": "Archived channel",
@@ -32805,7 +32837,7 @@
   },
   "suggestion.private.board": {
     "defaultMessage": "Private boards",
-    "description": ""
+    "description": "Option in the board-type filter dropdown of the Browse Boards modal, also used as its aria-label. It shows only private boards. \"boards\" is the ordinary plural noun (channels shown as boards)."
   },
   "suggestion.public": {
     "defaultMessage": "Public channels",
@@ -32817,7 +32849,7 @@
   },
   "suggestion.public.board": {
     "defaultMessage": "Public boards",
-    "description": ""
+    "description": "Option in the board-type filter dropdown of the Browse Boards modal, also used as its aria-label. It shows only public boards. \"boards\" is the ordinary plural noun (channels shown as boards)."
   },
   "suggestion.recommended": {
     "defaultMessage": "Recommended channels",
@@ -33879,17 +33911,21 @@
     "defaultMessage": "Unarchive",
     "description": "Confirm button (verb) of the unarchive channel modal; restores an archived channel."
   },
-  "unarchive_channel.missing_attributes.body": {
-    "defaultMessage": "This channel has no value for {attributes}. {count, plural, one {That attribute is} other {Those attributes are}} required. You can set the {count, plural, one {value} other {values}} after restoring the channel.",
-    "description": "Warning banner body in the unarchive channel modal when the channel lacks values for required channel attributes; {attributes} is a comma-separated list of attribute names, {count} is how many."
+  "unarchive_channel.error": {
+    "defaultMessage": "We couldn't unarchive the channel. {message}",
+    "description": "Inline error in the unarchive channel modal when restoring a channel fails after the person was asked for required channel attribute values; {message} is the server's reason."
   },
-  "unarchive_channel.missing_attributes.confirm": {
-    "defaultMessage": "Unarchive anyway",
-    "description": "Confirm button of the unarchive channel modal shown instead of 'Unarchive' when required channel attribute values are missing; restoring is still allowed."
+  "unarchive_channel.flagged_notice": {
+    "defaultMessage": "You can't set some required attributes on this channel. Channel admins who can set them will be notified after you unarchive it.",
+    "description": "Info notice in the unarchive channel modal when the channel lacks required attribute values the person restoring it can't set; channel admins who can set them are notified after the restore."
   },
-  "unarchive_channel.missing_attributes.title": {
-    "defaultMessage": "Missing required attribute values",
-    "description": "Title of the warning banner in the unarchive channel modal when the channel is missing values for required channel attributes."
+  "unarchive_channel.required_attributes.intro": {
+    "defaultMessage": "This channel has no value for these required attributes:",
+    "description": "Lead-in above the attribute fields in the unarchive channel modal, listing required channel attributes the channel has no value for."
+  },
+  "unarchive_channel.set_and_unarchive": {
+    "defaultMessage": "Set and unarchive",
+    "description": "Confirm button of the unarchive channel modal when the person must set required channel attribute values first; sets them and restores the channel."
   },
   "unarchiveChannelModal.viewArchived.question": {
     "defaultMessage": "Are you sure you wish to unarchive the <b>{display_name}</b> channel?",
@@ -36414,10 +36450,6 @@
   "widgets.channels_input.loading": {
     "defaultMessage": "Loading",
     "description": "Loading indicator text shown in the channel multi-select input while channel search results load."
-  },
-  "widgets.teams_input.empty": {
-    "defaultMessage": "No teams found",
-    "description": "Empty-state accessibility text in team pickers and the sync-job teams list when no teams are available."
   },
   "widgets.users_emails_input.loading": {
     "defaultMessage": "Loading",
