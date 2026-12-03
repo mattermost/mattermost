@@ -954,27 +954,40 @@ To let users add rows, pair the grid with a [field refresh](#dynamic-field-refre
 
 Preview elements show a file inside the dialog, such as a load plan or a photo the user should review before submitting. They are display-only: the user can look at the file and click it to open it full-size in the standard file preview, but a preview holds no value and is never submitted. Below is an example of a `preview` element that shows a PDF.
 
+![image](interactive-dialog-preview.png)
+
 ```json
 {
     "display_name": "Load plan",
     "name": "load_plan",
     "type": "preview",
-    "default": "<file ID>",
+    "preview_config": {
+        "file_id": "<file ID>",
+        "max_height": 340
+    },
     "help_text": "Click to open the full load plan."
 }
 ```
 
 The full list of supported fields is included below:
 
-| Field          | Type    | Description |
-|----------------|---------|-------------|
-| `display_name` | String  | (Optional) Label shown above the preview. Maximum 24 characters. Omit it to show the preview without a label, for example when it is the only element in a [collapsible](#collapsible-elements) section whose heading already names it. |
-| `name`         | String  | Name of the element. Maximum 300 characters. You should use unique `name` fields in the same dialog. |
-| `type`         | String  | Set this value to `preview` for a preview element. |
-| `default`      | String  | ID of the file to show. If empty, the preview isn't shown, for example until a [field refresh](#dynamic-field-refresh) supplies a file. |
-| `subtype`      | String  | (Optional) How the file is shown. See the table below. |
-| `max_height`   | Integer | (Optional) Height in pixels. See the table below. Not allowed with the `file` subtype. |
-| `help_text`    | String  | (Optional) Set help text shown below the preview. Maximum 150 characters. |
+| Field            | Type    | Description |
+|------------------|---------|-------------|
+| `display_name`   | String  | (Optional) Label shown above the preview. Maximum 24 characters. Omit it to show the preview without a label, for example when it is the only element in a [collapsible](#collapsible-elements) section whose heading already names it. |
+| `name`           | String  | Name of the element. Maximum 300 characters. You should use unique `name` fields in the same dialog. |
+| `type`           | String  | Set this value to `preview` for a preview element. |
+| `preview_config` | Object  | The file to show and its height. See the fields below. |
+| `subtype`        | String  | (Optional) How the file is shown. See the table below. |
+| `help_text`      | String  | (Optional) Set help text shown below the preview. Maximum 150 characters. |
+
+The `preview_config` object supports these fields:
+
+| Field        | Type    | Description |
+|--------------|---------|-------------|
+| `file_id`    | String  | ID of the file to show. If empty or omitted, the preview isn't shown, for example until a [field refresh](#dynamic-field-refresh) supplies a file. |
+| `max_height` | Integer | (Optional) Height in pixels. See the table below. Not allowed with the `file` subtype. |
+
+A preview doesn't use `default`: put the file ID in `preview_config.file_id`.
 
 How the file is shown depends on its type and the `subtype`:
 
@@ -988,7 +1001,7 @@ How the file is shown depends on its type and the `subtype`:
 
 #### Providing the file
 
-The file is fetched with the session of the user viewing the dialog, so that user must be able to read it: the file must belong to a channel the user can read, such as the channel the dialog was opened from. If the user can't read the file, or `default` is not a valid file ID, the preview shows **Preview unavailable** and the rest of the dialog works normally.
+The file is fetched with the session of the user viewing the dialog, so that user must be able to read it: the file must belong to a channel the user can read, such as the channel the dialog was opened from. If the user can't read the file, or `file_id` is not a valid file ID, the preview shows **Preview unavailable** and the rest of the dialog works normally.
 
 To show a file that isn't already in a post, upload it to the channel the dialog is opened from with `POST /api/v4/files` (see the [Files API](https://api.mattermost.com/#tag/files)), and use the returned file ID. The file doesn't need to be posted. Keep in mind:
 

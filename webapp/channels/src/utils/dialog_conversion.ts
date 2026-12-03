@@ -576,11 +576,13 @@ export function convertElement(element: DialogElement, options: ConversionOption
     }
 
     if (element.type === DialogElementTypes.PREVIEW) {
-        if (element.default) {
-            appField.preview_file_id = String(element.default);
+        const fileId = element.preview_config?.file_id;
+        if (fileId) {
+            appField.preview_file_id = String(fileId);
         }
-        if (element.max_height && element.max_height > 0) {
-            appField.preview_max_height = element.max_height;
+        const maxHeight = element.preview_config?.max_height;
+        if (maxHeight && maxHeight > 0) {
+            appField.preview_max_height = maxHeight;
         }
         if (element.subtype) {
             appField.subtype = element.subtype;

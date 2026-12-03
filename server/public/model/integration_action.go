@@ -547,9 +547,8 @@ type DialogElement struct {
 	MatrixConfig  *DialogMatrixConfig `json:"matrix_config,omitempty"`
 	// Action button configuration (type "action_button")
 	ActionButton *DialogActionButton `json:"action_button,omitempty"`
-	// MaxHeight is a "preview" element's height in pixels: the crop for an image or a PDF's
-	// first page (0 shows it whole), or the scrollable PDF viewer's height (0 uses the default).
-	MaxHeight int `json:"max_height,omitempty"`
+	// Preview configuration (type "preview")
+	PreviewConfig *DialogPreviewConfig `json:"preview_config,omitempty"`
 }
 
 // EffectiveDateTimeConfig returns the resolved date/datetime configuration,
@@ -574,6 +573,15 @@ func (e *DialogElement) EffectiveMatrixConfig() DialogMatrixConfig {
 type DialogActionButton struct {
 	URL     string            `json:"url"`
 	Context map[string]string `json:"context,omitempty"`
+}
+
+// DialogPreviewConfig groups preview specific configuration.
+type DialogPreviewConfig struct {
+	// FileID is the file to show; empty shows nothing, for example until a field refresh supplies one.
+	FileID string `json:"file_id,omitempty"`
+	// MaxHeight is the height in pixels: the crop for an image or a PDF's first page (0 shows it
+	// whole), or the scrollable PDF viewer's height (0 uses the default).
+	MaxHeight int `json:"max_height,omitempty"`
 }
 
 type DialogElementCollapsibleConfig struct {
@@ -880,8 +888,8 @@ func (e *DialogElement) isValid(seen map[string]bool) error {
 		multiErr = multierror.Append(multiErr, errors.Errorf("allow_multiple can only be used with file elements, got type %q", e.Type))
 	}
 
-	if e.MaxHeight != 0 && e.Type != "preview" {
-		multiErr = multierror.Append(multiErr, errors.Errorf("max_height can only be used with preview elements, got type %q", e.Type))
+	if e.PreviewConfig != nil && e.Type != "preview" {
+		multiErr = multierror.Append(multiErr, errors.Errorf("preview_config can only be used with preview elements, got type %q", e.Type))
 	}
 
 	switch e.Type {
@@ -1042,18 +1050,20 @@ func (e *DialogElement) isValid(seen map[string]bool) error {
 		}
 
 	case "preview":
-		// Display-only. Default is a file ID; empty renders nothing until a field refresh supplies one.
-		if e.Default != "" && !IsValidId(e.Default) {
-			multiErr = multierror.Append(multiErr, errors.Errorf("preview element default must be a valid file ID, got %q", e.Default))
-		}
+		// Display-only. Without a file ID it renders nothing until a field refresh supplies one.
 		if e.SubType != "" && e.SubType != "file" && e.SubType != "first_page" {
 			multiErr = multierror.Append(multiErr, errors.Errorf("invalid preview subtype %q", e.SubType))
 		}
-		if e.MaxHeight < 0 {
-			multiErr = multierror.Append(multiErr, errors.Errorf("max_height cannot be negative, got %d", e.MaxHeight))
-		}
-		if e.MaxHeight != 0 && e.SubType == "file" {
-			multiErr = multierror.Append(multiErr, errors.New("max_height cannot be used with the file preview subtype"))
+		if cfg := e.PreviewConfig; cfg != nil {
+			if cfg.FileID != "" && !IsValidId(cfg.FileID) {
+				multiErr = multierror.Append(multiErr, errors.Errorf("preview_config file_id must be a valid file ID, got %q", cfg.FileID))
+			}
+			if cfg.MaxHeight < 0 {
+				multiErr = multierror.Append(multiErr, errors.Errorf("preview_config max_height cannot be negative, got %d", cfg.MaxHeight))
+			}
+			if cfg.MaxHeight != 0 && e.SubType == "file" {
+				multiErr = multierror.Append(multiErr, errors.New("preview_config max_height cannot be used with the file preview subtype"))
+			}
 		}
 		if len(e.Options) > 0 {
 			multiErr = multierror.Append(multiErr, errors.New("preview elements cannot have options"))

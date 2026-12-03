@@ -2384,7 +2384,7 @@ describe('dialog_conversion', () => {
         it('should return null default value for preview elements', () => {
             const element = {
                 type: DialogElementTypes.PREVIEW,
-                default: 'file_id_1',
+                preview_config: {file_id: 'file_id_1'},
             } as DialogElement;
             expect(getDefaultValue(element)).toBeNull();
         });
@@ -2394,7 +2394,7 @@ describe('dialog_conversion', () => {
                 name: 'my_preview',
                 display_name: 'My Preview',
                 type: DialogElementTypes.PREVIEW,
-                default: 'file_id_1',
+                preview_config: {file_id: 'file_id_1'},
                 optional: false,
             } as DialogElement;
 
@@ -2407,18 +2407,30 @@ describe('dialog_conversion', () => {
             expect(field?.value).toBeNull();
         });
 
-        it('should not set preview_file_id when default is missing', () => {
-            const element = {
+        it('should not set preview_file_id when preview_config or its file_id is missing', () => {
+            const base = {
                 name: 'my_preview',
                 display_name: 'My Preview',
                 type: DialogElementTypes.PREVIEW,
                 optional: true,
             } as DialogElement;
 
-            const {field} = convertElement(element, legacyOptions);
-
+            const {field} = convertElement(base, legacyOptions);
             expect(field?.type).toBe('preview');
             expect(field?.preview_file_id).toBeUndefined();
+
+            expect(convertElement({...base, preview_config: {}}, legacyOptions).field?.preview_file_id).toBeUndefined();
+        });
+
+        it('should not read the file ID from default', () => {
+            const element = {
+                name: 'my_preview',
+                display_name: 'My Preview',
+                type: DialogElementTypes.PREVIEW,
+                default: 'file_id_1',
+            } as DialogElement;
+
+            expect(convertElement(element, legacyOptions).field?.preview_file_id).toBeUndefined();
         });
 
         it('should pass a positive max_height through as preview_max_height', () => {
@@ -2426,8 +2438,7 @@ describe('dialog_conversion', () => {
                 name: 'my_preview',
                 display_name: 'My Preview',
                 type: DialogElementTypes.PREVIEW,
-                default: 'file_id_1',
-                max_height: 300,
+                preview_config: {file_id: 'file_id_1', max_height: 300},
             } as DialogElement;
 
             const {field} = convertElement(element, legacyOptions);
@@ -2440,10 +2451,10 @@ describe('dialog_conversion', () => {
                 name: 'my_preview',
                 display_name: 'My Preview',
                 type: DialogElementTypes.PREVIEW,
-                default: 'file_id_1',
+                preview_config: {file_id: 'file_id_1'},
             } as DialogElement;
 
-            expect(convertElement({...base, max_height: 0}, legacyOptions).field?.preview_max_height).toBeUndefined();
+            expect(convertElement({...base, preview_config: {file_id: 'file_id_1', max_height: 0}}, legacyOptions).field?.preview_max_height).toBeUndefined();
             expect(convertElement(base, legacyOptions).field?.preview_max_height).toBeUndefined();
         });
 
@@ -2452,7 +2463,7 @@ describe('dialog_conversion', () => {
                 name: 'my_preview',
                 display_name: 'My Preview',
                 type: DialogElementTypes.PREVIEW,
-                default: 'file_id_1',
+                preview_config: {file_id: 'file_id_1'},
             } as DialogElement;
 
             expect(convertElement({...base, subtype: 'file'}, legacyOptions).field?.subtype).toBe('file');
@@ -2465,7 +2476,7 @@ describe('dialog_conversion', () => {
                 display_name: 'My Preview',
                 type: DialogElementTypes.PREVIEW,
                 subtype: 'first_page',
-                default: 'file_id_1',
+                preview_config: {file_id: 'file_id_1'},
             } as DialogElement;
 
             expect(convertElement(element, legacyOptions).field?.subtype).toBe('first_page');
@@ -2475,7 +2486,7 @@ describe('dialog_conversion', () => {
             const element = {
                 name: 'my_preview',
                 type: DialogElementTypes.PREVIEW,
-                default: 'file_id_1',
+                preview_config: {file_id: 'file_id_1'},
             } as DialogElement;
 
             expect(validateDialogElement(element, 0, enhancedOptions)).toHaveLength(0);
@@ -2492,7 +2503,7 @@ describe('dialog_conversion', () => {
                     name: 'my_preview',
                     display_name: 'My Preview',
                     type: DialogElementTypes.PREVIEW,
-                    default: 'file_id_1',
+                    preview_config: {file_id: 'file_id_1'},
                     optional: false,
                 } as DialogElement,
                 {
