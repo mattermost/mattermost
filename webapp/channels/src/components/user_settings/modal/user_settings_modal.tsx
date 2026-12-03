@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {FormattedMessage, injectIntl} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import type {IntlShape} from 'react-intl';
 
 import {GenericModal} from '@mattermost/components';
@@ -19,6 +19,7 @@ import SmartLoader from 'components/widgets/smart_loader';
 
 import {focusElement} from 'utils/a11y_utils';
 import Constants from 'utils/constants';
+import {injectIntl} from 'utils/inject_intl';
 import {cmdOrCtrlPressed, isKeyPressed} from 'utils/keyboard';
 import {stopTryNotificationRing} from 'utils/notification_sounds';
 import {getDisplayName} from 'utils/utils';
