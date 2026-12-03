@@ -14,7 +14,7 @@ import type {PropertyField, PropertyFieldOption} from '@mattermost/types/propert
 
 import {Client4} from 'mattermost-redux/client';
 import {ACCESS_CONTROL_PROPERTY_GROUP, CHANNEL_OBJECT_TYPE} from 'mattermost-redux/constants/properties';
-import {isPropertyValueRulesEnabled} from 'mattermost-redux/selectors/entities/general';
+import {getLicense, isPropertyValueRulesEnabled} from 'mattermost-redux/selectors/entities/general';
 import {formatPropertyFieldLabel} from 'mattermost-redux/utils/property_utils';
 import {getContrastingSimpleColor} from 'mattermost-redux/utils/theme_utils';
 
@@ -25,6 +25,8 @@ import {
     CLASSIFICATIONS_MARKINGS_ADMIN_URL,
     fetchChannelClassificationField,
     fetchClassificationField,
+    fetchLinkedClassificationField,
+    fetchSystemClassificationValue,
     optionsToLevels,
     saveDeleteChannelLinkedField,
 } from 'components/admin_console/classification_markings/utils';
@@ -34,10 +36,12 @@ import AdminHeader from 'components/widgets/admin_console/admin_header';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
 import Input from 'components/widgets/inputs/input/input';
 
+import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
+
 import {useChannelResourceRemove} from './remove_channel_resource_modal';
 
 import AppliesToCard from '../applies_to/applies_to_card';
-import {buildChannelFieldPatch, buildChannelFieldPayload, parseChannelFieldConfig} from '../applies_to/channels';
+import {DEFAULT_CHANNEL_RESOURCE_CONFIG, buildChannelFieldPatch, buildChannelFieldPayload, parseChannelFieldConfig} from '../applies_to/channels';
 import type {ChannelResourceConfig} from '../applies_to/channels';
 import type {ResourceObjectType} from '../attribute_details/attribute_applies_to_constants';
 import {GLOBAL_ATTRIBUTES_LIST_ROUTE} from '../constants';
@@ -79,6 +83,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
     const {promptRemove} = useChannelResourceRemove();
     const allowedResourceTypes = useAllowedResourceTypes();
     const rulesEnabled = useSelector(isPropertyValueRulesEnabled);
+    const licensed = isMinimumEnterpriseAdvancedLicense(useSelector(getLicense));
 
     const [loadState, setLoadState] = useState<LoadState>('loading');
     const [template, setTemplate] = useState<PropertyField | null>(null);
@@ -99,6 +104,11 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
     // Management lists no row for a linked field, so this page is the only
     // place that name can be found.
     const [otherLinkedResources, setOtherLinkedResources] = useState<Array<{type: ResourceObjectType; name: string}>>([]);
+
+    // The system field linked to the template, which holds the server's level:
+    // what the channel Limit compares with. undefined until looked up.
+    const [serverField, setServerField] = useState<PropertyField | null | undefined>(undefined);
+    const [serverLevelId, setServerLevelId] = useState<string | undefined>(undefined);
 
     const [saving, setSaving] = useState(false);
     const [saveFailed, setSaveFailed] = useState(false);
@@ -194,10 +204,48 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
         };
     }, [allowedResourceTypes, template]);
 
+    // Also kept out of the page load: a failed lookup only leaves the Limit
+    // unoffered, and the server still refuses a limit with nothing to compare.
+    useEffect(() => {
+        if (!template || !rulesEnabled) {
+            return undefined;
+        }
+
+        let cancelled = false;
+
+        (async () => {
+            try {
+                const field = (await fetchLinkedClassificationField(template.id).catch(rethrowUnlessNotFound))?.field ?? null;
+                const levelId = field ? await fetchSystemClassificationValue(field.id) : undefined;
+                if (!cancelled) {
+                    setServerField(field);
+                    setServerLevelId(levelId);
+                }
+            } catch (error) {
+                console.error('ClassificationAttribute-load-server-level: ', error); // eslint-disable-line no-console
+            }
+        })();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [rulesEnabled, template]);
+
     const levels = useMemo(() => {
         const options = (template?.attrs?.options ?? []) as PropertyFieldOption[];
         return optionsToLevels(options);
     }, [template]);
+
+    const serverLevelName = levels.find((level) => level.id === serverLevelId)?.name;
+
+    // Classification's channels start capped by the server, where the server
+    // has a level field to cap them and a licence that lets the cap be added.
+    const newChannelResource = useMemo<ChannelResourceConfig>(() => (
+        serverField && licensed ? {
+            ...DEFAULT_CHANNEL_RESOURCE_CONFIG,
+            rules: {...DEFAULT_CHANNEL_RESOURCE_CONFIG.rules, limit: 'at_or_below_parent'},
+        } : DEFAULT_CHANNEL_RESOURCE_CONFIG
+    ), [licensed, serverField]);
 
     const markDirty = useCallback(() => {
         setDirty(true);
@@ -502,6 +550,9 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                                 channelFieldId={channelField?.id}
                                 attributeDisplayName={displayName}
                                 channelFieldUpdateAt={channelField?.update_at}
+                                newChannelResource={newChannelResource}
+                                serverField={Boolean(serverField)}
+                                serverLevelName={serverLevelName}
                             />
                         </>
                     )}

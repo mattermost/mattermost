@@ -15,6 +15,7 @@ import type {PropertyField} from '@mattermost/types/properties';
 import PropertyTypes from 'mattermost-redux/action_types/properties';
 import {DISPLAY_BANNER_TOP} from 'mattermost-redux/constants/properties';
 import {getAccessControlSettings} from 'mattermost-redux/selectors/entities/access_control';
+import {getLicense, isPropertyValueRulesEnabled} from 'mattermost-redux/selectors/entities/general';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 
 import {setNavigationBlocked} from 'actions/admin_actions';
@@ -30,6 +31,7 @@ import AdminHeader from 'components/widgets/admin_console/admin_header';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
 
 import {getHistory} from 'utils/browser_history';
+import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
 
 import {
     AddLevelButton,
@@ -134,6 +136,12 @@ export default function ClassificationMarkings({disabled}: Props) {
     const dispatch = useDispatch();
     const currentUserId = useSelector(getCurrentUserId);
     const abacEnabled = Boolean(useSelector(getAccessControlSettings)?.EnableAttributeBasedAccessControl);
+
+    // Whether the channel field this page creates can carry the server limit:
+    // the server adds a rule only with both flags on and Enterprise Advanced.
+    const rulesEnabled = useSelector(isPropertyValueRulesEnabled);
+    const license = useSelector(getLicense);
+    const channelLimitAvailable = rulesEnabled && isMinimumEnterpriseAdvancedLicense(license);
 
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState<string>();
@@ -564,7 +572,7 @@ export default function ClassificationMarkings({disabled}: Props) {
             const existingChannelField = (await fetchChannelClassificationField(savedTemplate.id)).field;
             let channelField = existingChannelField;
             if (!channelField && !initialEnabled) {
-                channelField = await saveCreateChannelLinkedField(savedTemplate.id);
+                channelField = await saveCreateChannelLinkedField(savedTemplate.id, channelLimitAvailable);
             }
             dispatch({
                 type: PropertyTypes.RECEIVED_PROPERTY_FIELDS,
@@ -637,7 +645,7 @@ export default function ClassificationMarkings({disabled}: Props) {
             setGlobalBanner({...DEFAULT_GLOBAL_BANNER});
             setInitialGlobalBanner({...DEFAULT_GLOBAL_BANNER});
         }
-    }, [enabled, initialEnabled, abacEnabled, clearanceEnabled, existingField, existingLinkedField, levels, globalBanner, dispatch]);
+    }, [enabled, initialEnabled, abacEnabled, channelLimitAvailable, clearanceEnabled, existingField, existingLinkedField, levels, globalBanner, dispatch]);
 
     const handleSave = useCallback(async () => {
         setSaveError(undefined);

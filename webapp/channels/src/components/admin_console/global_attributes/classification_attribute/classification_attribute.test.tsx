@@ -509,4 +509,88 @@ describe('ClassificationAttribute', () => {
         expect(await screen.findByTestId('classificationAttributeSaveError')).toBeInTheDocument();
         expect(screen.getByTestId('channelsResourceRow')).toBeInTheDocument();
     });
+
+    describe('with value rules enabled', () => {
+        const SYSTEM_FIELD = {
+            ...TEMPLATE,
+            id: 'system_field_id_1234567890',
+            object_type: 'system',
+            linked_field_id: TEMPLATE.id,
+            attrs: {},
+        } as unknown as PropertyField;
+
+        function mockLoadWithServer(systemField: PropertyField | undefined, levelId?: string) {
+            jest.spyOn(Client4, 'getSystemPropertyValues').mockResolvedValue(
+                levelId && systemField ? [{field_id: systemField.id, value: levelId}] as never : [],
+            );
+            return jest.spyOn(Client4, 'getPropertyFields').mockImplementation(async (_group, objectType) => {
+                if (objectType === 'template') {
+                    return [TEMPLATE];
+                }
+                if (objectType === 'system') {
+                    return systemField ? [systemField] : [];
+                }
+                return [];
+            });
+        }
+
+        function renderWithRules(license = 'advanced') {
+            return renderWithContext(
+                <>
+                    <ClassificationAttribute/>
+                    <ModalController/>
+                </>,
+                {entities: {general: {
+                    config: {
+                        FeatureFlagChannelAttributes: 'true',
+                        FeatureFlagPropertyFieldBounds: 'true',
+                        FeatureFlagPropertyFieldPermissionsV3: 'true',
+                    },
+                    license: {IsLicensed: 'true', SkuShortName: license},
+                }}},
+            );
+        }
+
+        it('starts a new Channels binding capped by the server, and saves the cap', async () => {
+            mockLoadWithServer(SYSTEM_FIELD, 'lvl2');
+            const createSpy = jest.spyOn(Client4, 'createPropertyField').mockResolvedValue(channelField());
+
+            renderWithRules();
+            await waitFor(() => expect(Client4.getSystemPropertyValues).toHaveBeenCalled());
+
+            await userEvent.click(await screen.findByTestId('appliesToAddResource'));
+
+            expect(screen.getByTestId('channelValueLimitButton')).toHaveTextContent('Can\'t be higher than the server');
+            expect(screen.getByText(/Levels above the server level aren't offered/)).toBeInTheDocument();
+
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            await waitFor(() => expect(createSpy).toHaveBeenCalledWith('access_control', 'channel', expect.objectContaining({
+                bounds: [{operator: 'at_or_below', reference: 'parent'}],
+                mutability: 'mutable',
+            })));
+            expect(createSpy.mock.calls[0][2]).not.toHaveProperty('attrs.change_policy');
+        });
+
+        it('names the server level when the limit is removed', async () => {
+            mockLoadWithServer(SYSTEM_FIELD, 'lvl2');
+
+            renderWithRules();
+            await waitFor(() => expect(Client4.getSystemPropertyValues).toHaveBeenCalled());
+            await userEvent.click(await screen.findByTestId('appliesToAddResource'));
+            await userEvent.click(screen.getByTestId('channelValueLimitButton'));
+            await userEvent.click(screen.getByRole('menuitemradio', {name: 'No limit'}));
+
+            expect(screen.getByText(/higher than SECRET, the highest level/)).toBeInTheDocument();
+        });
+
+        it('starts with no limit, and offers none, when the server has no level field', async () => {
+            mockLoadWithServer(undefined);
+
+            renderWithRules();
+            await userEvent.click(await screen.findByTestId('appliesToAddResource'));
+
+            expect(screen.queryByTestId('channelValueLimitButton')).not.toBeInTheDocument();
+        });
+    });
 });

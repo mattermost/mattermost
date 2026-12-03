@@ -1506,6 +1506,73 @@ describe('Channel classification linked field branches', () => {
         }
     });
 
+    test.each([
+        ['caps', true, [{operator: 'at_or_below', reference: 'parent'}]],
+        ['does not cap', false, undefined],
+    ])('%s the channel-linked field at the server level when value rules are on: %s', async (_label, rulesOn, expectedBounds) => {
+        // A channel can then never be marked above the server it lives on, which is
+        // the point of having a server level; without value rules the server would
+        // refuse the bounds, so they are left off.
+        mockFieldsByObjectType({});
+
+        const createdTemplate = makePropertyField({
+            attrs: {options: [{id: 'lvl1', name: 'NEW', color: '#007A33', rank: 1}]},
+        });
+        const createSpy = jest.spyOn(Client4, 'createPropertyField').
+            mockResolvedValueOnce(createdTemplate).
+            mockResolvedValueOnce(makeLinkedField({attrs: {actions: []}})).
+            mockResolvedValueOnce(makeChannelLinkedField());
+
+        const origError = console.error;
+        console.error = (...args: Parameters<typeof console.error>) => {
+            if (typeof args[0] === 'string' && args[0].includes('not configured to support act')) {
+                return;
+            }
+            origError(...args);
+        };
+
+        const state = rulesOn ? {
+            entities: {
+                ...BASE_STATE.entities,
+                general: {
+                    config: {FeatureFlagPropertyFieldPermissionsV3: 'true', FeatureFlagPropertyFieldBounds: 'true'},
+                    license: {IsLicensed: 'true', SkuShortName: 'advanced'},
+                },
+            },
+        } : BASE_STATE;
+
+        try {
+            renderWithContext(<ClassificationMarkings/>, state);
+            await screen.findByText('True');
+
+            const user = userEvent.setup();
+            await act(async () => {
+                await user.click(screen.getByRole('radio', {name: /True/i}));
+            });
+            await act(async () => {
+                await user.click(screen.getByText('Add level'));
+            });
+            await user.type(screen.getByRole('textbox', {name: /Classification level name/i}), 'NEW');
+            await user.tab();
+            await act(async () => {
+                await user.click(screen.getByText('Save'));
+            });
+
+            await waitFor(() => {
+                expect(createSpy).toHaveBeenCalledWith(
+                    ACCESS_CONTROL_PROPERTY_GROUP,
+                    CLASSIFICATIONS_CHANNEL_OBJECT_TYPE,
+                    expect.objectContaining({name: CLASSIFICATIONS_CHANNEL_FIELD_NAME}),
+                );
+            });
+            const channelCreate = createSpy.mock.calls.find((call) => call[1] === CLASSIFICATIONS_CHANNEL_OBJECT_TYPE)!;
+            expect(channelCreate[2].bounds).toEqual(expectedBounds);
+            await act(async () => {});
+        } finally {
+            console.error = origError;
+        }
+    });
+
     test('should patch rather than duplicate a system field the initial load missed', async () => {
         // The load-time lookup can race a field that was already there, which is
         // why save re-fetches. That re-fetch has to recognise the field as ours,
