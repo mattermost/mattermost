@@ -93,12 +93,13 @@ func IsValidAccessControlAutoAddMode(mode string) bool {
 	return slices.Contains(AccessControlAutoAddModes, mode)
 }
 
-// Registered actions merge into allowedActionsV0_3 without separate type or role
-// checks in IsValid: SavePolicy and PermissionPolicyCache already handle version
-// upgrades, membership rules, and the four built-in system roles, leaving raw API
-// saves on other roles or policy types as harmless no-ops (matching existing file
-// actions). As hardcoded actions migrate to registeredActions, allowedActionsV0_3
-// backed by the registry will be the sole check governing permission policy actions.
+// AccessControlActions entries merge into allowedActionsV0_3 without separate
+// type or role checks in IsValid: SavePolicy and PermissionPolicyCache already
+// handle version upgrades, membership rules, and the four built-in system roles,
+// leaving raw API saves on other roles or policy types as harmless no-ops
+// (matching existing file actions). As hardcoded actions migrate to
+// AccessControlActions, allowedActionsV0_3 backed by that list will be the sole
+// check governing permission policy actions.
 var allowedActionsV0_3 = map[string]bool{
 	AccessControlPolicyActionMembership:              true,
 	AccessControlPolicyActionUploadFileAttachment:    true,

@@ -8,8 +8,8 @@ import (
 	"slices"
 )
 
-// ActionEntry registers an ABAC-governed capability on a resource type and
-// maps the RBAC permission IDs it covers onto that action.
+// ActionEntry maps an ABAC policy action on a resource type to the RBAC
+// permission IDs it governs.
 type ActionEntry struct {
 	Name         string
 	ResourceType string
@@ -17,73 +17,41 @@ type ActionEntry struct {
 	Permissions  []string
 }
 
-var registeredActions = []ActionEntry{}
-
-var actionByPermission map[string]ActionEntry
-
-func init() {
-	registerActions(registeredActions)
+func (e ActionEntry) IsValid() error {
+	if !IsValidPolicyAction(e.Name) {
+		return fmt.Errorf("invalid action name %q", e.Name)
+	}
+	if e.ResourceType == "" {
+		return fmt.Errorf("action %q: resource type must not be empty", e.Name)
+	}
+	if len(e.Permissions) == 0 {
+		return fmt.Errorf("action %q: permissions must not be empty", e.Name)
+	}
+	if slices.Contains(e.Permissions, "") {
+		return fmt.Errorf("action %q: permissions must not contain an empty ID", e.Name)
+	}
+	return nil
 }
 
-func registerActions(entries []ActionEntry) {
-	byPerm := make(map[string]ActionEntry)
-	seenNames := make(map[string]struct{}, len(entries))
+// AccessControlActions lists the server's ABAC-governed actions and the RBAC
+// permissions each one covers. Populated in initializeAccessControlActions
+// after Permission* globals are initialized in permission.go.
+var AccessControlActions []ActionEntry
 
-	for _, entry := range entries {
-		if !IsValidPolicyAction(entry.Name) {
-			panic(fmt.Sprintf("invalid registered action name %q", entry.Name))
-		}
-		if entry.ResourceType == "" {
-			panic(fmt.Sprintf("registered action %q must specify a resource type", entry.Name))
-		}
-		if len(entry.Permissions) == 0 {
-			panic(fmt.Sprintf("registered action %q must list at least one permission", entry.Name))
-		}
-		if _, dup := seenNames[entry.Name]; dup {
-			panic(fmt.Sprintf("duplicate registered action %q", entry.Name))
-		}
+func initializeAccessControlActions() {
+	AccessControlActions = []ActionEntry{}
 
-		cloned := entry
-		cloned.Permissions = slices.Clone(entry.Permissions)
-		for _, permID := range cloned.Permissions {
-			if permID == "" {
-				panic(fmt.Sprintf("registered action %q contains an empty permission ID", entry.Name))
-			}
-			if prev, dup := byPerm[permID]; dup {
-				panic(fmt.Sprintf("permission %q registered under both %q and %q", permID, prev.Name, entry.Name))
-			}
-			byPerm[permID] = cloned
-		}
-
-		seenNames[entry.Name] = struct{}{}
+	for _, entry := range AccessControlActions {
+		allowedActionsV0_3[entry.Name] = true
 	}
-
-	for name := range seenNames {
-		allowedActionsV0_3[name] = true
-	}
-	actionByPermission = byPerm
 }
 
-// ActionForPermission returns the registered action governing permissionID, if any.
+// ActionForPermission returns the action entry governing permissionID, if any.
 func ActionForPermission(permissionID string) (ActionEntry, bool) {
-	entry, ok := actionByPermission[permissionID]
-	if !ok {
-		return ActionEntry{}, false
-	}
-	entry.Permissions = slices.Clone(entry.Permissions)
-	return entry, true
-}
-
-// GetRegisteredActions returns registered actions matching resourceType, or all
-// registered actions when resourceType is empty.
-func GetRegisteredActions(resourceType string) []ActionEntry {
-	out := make([]ActionEntry, 0, len(registeredActions))
-	for _, entry := range registeredActions {
-		if resourceType == "" || entry.ResourceType == resourceType {
-			cloned := entry
-			cloned.Permissions = slices.Clone(entry.Permissions)
-			out = append(out, cloned)
+	for _, entry := range AccessControlActions {
+		if slices.Contains(entry.Permissions, permissionID) {
+			return entry, true
 		}
 	}
-	return out
+	return ActionEntry{}, false
 }
