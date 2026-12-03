@@ -264,6 +264,8 @@ func newFinding(finding *model.HealthFinding, T i18n.TranslateFunc, formatTime f
 	}
 
 	unknown := finding.State == string(healthcheck.StateUnknown)
+	// Render already leaves it empty, but mmctl also builds reports from findings that an older
+	// server sends with their remediation.
 	remediation := finding.Remediation
 	if unknown {
 		remediation = ""

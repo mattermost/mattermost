@@ -29,21 +29,20 @@ export const VALUES_ROUTE = `/api/v4/properties/groups/${GROUP}/${OBJECT_TYPE}/v
 // The query parameter that asks a posts endpoint to hydrate.
 export const HYDRATION_PARAM = `propertyGroup=${GROUP}`;
 
-// The SKUs the webapp's `isPostAttributesEnabled` accepts. `hasEnterpriseLicense` is not
-// used because it also accepts the legacy E20 SKU, which the webapp rejects.
-const POST_ATTRIBUTES_SKUS = ['enterprise', 'advanced', 'entry'];
+// The SKUs the webapp's `isPostAttributesEnabled` accepts.
+const POST_ATTRIBUTES_SKUS = ['advanced', 'entry'];
 
 /**
  * Skips unless the server's licence enables post attributes. Mirrors the webapp's
- * `isPostAttributesEnabled`, so a Professional or E20 server skips instead of timing out
- * on a chip that never renders.
+ * `isPostAttributesEnabled`, so a Professional, Enterprise or E20 server skips instead of
+ * timing out on a chip that never renders.
  */
 export async function skipIfNoPostAttributesLicense() {
     const {adminClient} = await getAdminClient();
     const license = await adminClient.getClientLicenseOld();
     test.skip(
         license.IsLicensed !== 'true' || !POST_ATTRIBUTES_SKUS.includes(license.SkuShortName),
-        'Skipping test - server needs an Enterprise, Enterprise Advanced or Entry licence',
+        'Skipping test - server needs an Enterprise Advanced or Entry licence',
     );
 }
 
@@ -506,9 +505,28 @@ export function composerRemove(scope: Locator, field: PropertyField) {
     return scope.getByTestId(`post-attribute-remove-${field.name}`);
 }
 
-// The `+` in the action row, and the `Add attribute` control that follows the chips.
+// The picker's trigger. In the action row it is invisible, over the composer's + button,
+// so it is only there or not: the `Add attributes` row in the + menu is what a person
+// uses. The `+ Add` control that follows the chips shares this test id.
 export function composerPlus(scope: Locator) {
     return scope.getByTestId('post-attributes-composer-add');
+}
+
+// The `Add attributes` row of the composer's + menu, once that menu is open.
+export function addAttributesRow(scope: Locator) {
+    return scope.page().getByRole('menuitem', {name: /^Add attributes/});
+}
+
+/**
+ * Opens the + menu if it is closed, and chooses `Add attributes`, which opens the
+ * picker from the + button.
+ */
+export async function openAttributesPicker(scope: Locator) {
+    const plus = scope.getByTestId('agent-composer-menu-button');
+    if ((await plus.getAttribute('aria-expanded')) !== 'true') {
+        await plus.click();
+    }
+    await addAttributesRow(scope).click();
 }
 
 export function composerInlineAdd(scope: Locator) {
@@ -521,12 +539,12 @@ export function pickerItem(page: Page, field: PropertyField) {
 }
 
 /**
- * Stages a field by opening the `+` in the action row and choosing it from the
- * picker. A select field's value menu opens by itself afterwards, and a text or user
+ * Stages a field by opening the picker from the + menu's `Add attributes` row and
+ * choosing it from the picker. A select field's value menu opens by itself afterwards, and a text or user
  * field's control takes focus.
  */
 export async function stageField(page: Page, scope: Locator, field: PropertyField) {
-    await composerPlus(scope).click();
+    await openAttributesPicker(scope);
     await pickerItem(page, field).click();
 }
 

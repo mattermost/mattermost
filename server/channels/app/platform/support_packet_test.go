@@ -25,6 +25,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/hashicorp/go-multierror"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -39,6 +40,7 @@ import (
 	emocks "github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 	semocks "github.com/mattermost/mattermost/server/v8/platform/services/searchengine/mocks"
 	fmocks "github.com/mattermost/mattermost/server/v8/platform/shared/filestore/mocks"
+	"github.com/mattermost/mattermost/server/v8/platform/shared/healthcheck"
 )
 
 type fixedDBStatsStore struct {
@@ -1306,6 +1308,38 @@ func TestGetSupportPacketDiagnostics(t *testing.T) {
 	})
 }
 
+func TestSupportPacketDiagnosticsConfig(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	settings := func(t *testing.T) map[string]string {
+		t.Helper()
+
+		d, _ := th.Service.GetSupportPacketDiagnostics(th.Context)
+		require.NotNil(t, d)
+		require.NotNil(t, d.Config)
+		packetConfig, err := th.Service.GetSupportPacketConfig(th.Context)
+		require.NoError(t, err)
+		require.Equal(t, healthcheck.FlattenConfig(packetConfig), healthcheck.FlattenConfig(d.Config), "the same config the packet holds")
+		return healthcheck.FlattenConfig(d.Config)
+	}
+
+	// Sanitizing keeps an empty secret empty, so whether one is set still counts; its value does not.
+	th.Service.UpdateConfig(func(cfg *model.Config) { *cfg.EmailSettings.SMTPPassword = "secret" })
+	before := settings(t)
+
+	th.Service.UpdateConfig(func(cfg *model.Config) {
+		*cfg.JobSettings.RunJobs = !*cfg.JobSettings.RunJobs
+		*cfg.EmailSettings.SMTPPassword = "a different secret"
+	})
+	assert.Equal(t, before, settings(t), "node-local settings and secret values do not differ")
+
+	th.Service.UpdateConfig(func(cfg *model.Config) { *cfg.TeamSettings.SiteName += " renamed" })
+	paths := map[string]bool{}
+	healthcheck.DifferingSettings(paths, before, settings(t))
+	assert.Equal(t, []string{"TeamSettings.SiteName"}, healthcheck.SortedSettings(paths))
+}
+
 func TestGetSupportPacketDiagnosticsSectionErrors(t *testing.T) {
 	th := Setup(t)
 
@@ -1405,6 +1439,19 @@ func TestGetSupportPacketDiagnosticsSectionErrors(t *testing.T) {
 		requireSectionErrors(t, map[model.NodeSection][]string{
 			model.SectionDatabaseIdentity: {"schema down", "version down"},
 		})
+
+		nodeDiagnostics, _ := th.Service.GetSupportPacketDiagnostics(th.Context)
+		assert.EqualError(t, nodeDiagnostics.Errors[model.SectionDatabaseIdentity],
+			"error while getting DB type and schema version: schema down; error while getting DB version: version down",
+			"a section's errors are on one line")
+	})
+
+	t.Run("a wrapped multierror stays on one line", func(t *testing.T) {
+		setStore(t, &failingDiagnosticsStore{diagnosticsErr: multierror.Append(errors.New("pg_stat_database failed"), errors.New("pg_stat_activity failed"))})
+
+		nodeDiagnostics, _ := th.Service.GetSupportPacketDiagnostics(th.Context)
+		assert.EqualError(t, nodeDiagnostics.Errors[model.SectionDatabaseStats],
+			"error while collecting support packet database diagnostics: 2 errors occurred: * pg_stat_database failed * pg_stat_activity failed")
 	})
 
 	t.Run("store diagnostics fail", func(t *testing.T) {

@@ -296,8 +296,8 @@
   },
   {
     "id": "api.admin.test_email.reenter_password",
-    "translation": "The SMTP server, port, or username has changed. Please re-enter the SMTP password to test connection.",
-    "description": "API error in the System Console email connection test asking the admin to re-enter the SMTP password after changing server, port, or username."
+    "translation": "The SMTP server, port, username, or certificate verification setting has changed. Please re-enter the SMTP password to test connection.",
+    "description": "API error in the System Console email connection test asking the admin to re-enter the SMTP password after changing server, port, username, or the Skip Server Certificate Verification setting."
   },
   {
     "id": "api.admin.test_email.subject",
@@ -4291,8 +4291,8 @@
   },
   {
     "id": "api.property.post_attributes.license.app_error",
-    "translation": "Post attributes require an Enterprise license.",
-    "description": "API error when posts are read with the access_control property group (post attributes) on a server without an Enterprise license."
+    "translation": "Post attributes require an Enterprise Advanced license.",
+    "description": "API error when post attributes (custom fields admins define for posts) are read, written or managed on a server without the required license. 'Enterprise Advanced' is a Mattermost license tier name; keep it in English."
   },
   {
     "id": "api.property.session_attributes.license.app_error",
@@ -4416,6 +4416,11 @@
     "id": "api.property_field.object_type_mismatch.app_error",
     "translation": "Property field object type does not match URL.",
     "description": "API error when the property field's object type differs from the type segment in the request URL; developer-leaning register."
+  },
+  {
+    "id": "api.property_field.options.delete.in_use.app_error",
+    "translation": "This option is applied to channels and can't be deleted.",
+    "description": "Error returned when an attempt is made to delete, or remove through a field update, an option of a channel attribute (e.g. a select-type attribute) that is currently applied to one or more channels."
   },
   {
     "id": "api.property_field.options.empty_body.app_error",
@@ -7063,9 +7068,9 @@
     "description": "Admin console error when the SAML Identity Provider's metadata endpoint returns an unreadable/invalid response."
   },
   {
-    "id": "app.admin.test_email.failure",
-    "translation": "Connection unsuccessful: {{.Error}}",
-    "description": "API error when the System Console SMTP test connection fails; {{.Error}} is the underlying SMTP error detail; admin-facing."
+    "id": "app.admin.test_email.send_failure",
+    "translation": "Couldn't send the test email: {{.Error}}",
+    "description": "API error when sending the System Console SMTP test email fails; {{.Error}} is the underlying SMTP error detail. The System Console shows it after its own \"Connection unsuccessful:\" prefix, so it must not repeat that phrase; admin-facing."
   },
   {
     "id": "app.admin.test_site_url.failure",
@@ -9709,7 +9714,7 @@
   {
     "id": "app.import.validate_reaction_import_data.emoji_name_invalid.error",
     "translation": "Reaction EmojiName property is invalid. It must be 1 to 64 ASCII letters and numbers, +, -, or _.",
-    "description": ""
+    "description": "Bulk-import validation error for an emoji reaction entry whose emoji name is empty, longer than 64 characters, or contains characters other than A–Z, a–z, 0–9, '+', '-' and '_'. 'Reaction' and 'EmojiName' are literal names from the import file format: keep them in English. Keep '+', '-' and '_' exactly as written. Shown to the administrator running the import."
   },
   {
     "id": "app.import.validate_reaction_import_data.emoji_name_missing.error",
@@ -11587,6 +11592,11 @@
     "description": "Server error when reading the selectable options of a custom property field fails in the database."
   },
   {
+    "id": "app.property_field.options.in_use.app_error",
+    "translation": "Unable to determine which property field options are in use.",
+    "description": "Server error returned by the endpoint the System Console calls before removing a channel attribute option, when looking up which of the given options channels hold as values fails."
+  },
+  {
     "id": "app.property_field.options.invalid.app_error",
     "translation": "The property field options were rejected: {{.Reason}}.",
     "description": "API error when a request to change a property field's options is rejected as a whole. {{.Reason}} is an untranslated English explanation (e.g. 'field X has been deleted')."
@@ -11610,6 +11620,11 @@
     "id": "app.property_field.required_disabled.app_error",
     "translation": "This attribute cannot be marked required while required-attribute enforcement is disabled.",
     "description": "API error when an admin tries to mark a channel attribute as required while the server feature that enforces required attributes is turned off."
+  },
+  {
+    "id": "app.property_field.required_unfillable.app_error",
+    "translation": "Channel creators can't set this attribute, so it can't be required.",
+    "description": "API error, shown in the System Console under the Required toggle, when an admin tries to make a channel attribute required (or change who can set a required one) while the people creating channels can't set its value, because only system admins, nobody, a plugin or a sync source can set it, or its values are hidden from channel members."
   },
   {
     "id": "app.property_field.search.app_error",
@@ -11720,6 +11735,11 @@
     "id": "app.property_field.update.protected.app_error",
     "translation": "Cannot update a protected property field.",
     "description": "API error returned when a request tries to modify a property field that is marked protected (system-managed) and cannot be edited."
+  },
+  {
+    "id": "app.property_field.update.required_unfillable_dependents.app_error",
+    "translation": "Cannot update: the required channel attribute \"{{.DependentName}}\" links to this attribute, and channel creators couldn't set it under this masking. Make it optional first.",
+    "description": "API error, shown in the System Console when an admin adds or changes masking on a shared attribute template while a required channel attribute linked to it would then be impossible for channel creators to set. DependentName is the linked channel attribute's name."
   },
   {
     "id": "app.property_field.update.self_writable_holdings_dependents.app_error",
@@ -14759,18 +14779,23 @@
   },
   {
     "id": "health.reason.collected_at_unknown",
-    "translation": "Collection time unknown.",
-    "description": "Health dashboard reason shown when a health check could not run because the time its data was collected is unknown. Without it, ages and durations cannot be measured, so the check's status is unknown."
+    "translation": "The time this data was collected is unknown, so ages and durations can't be measured. For a Support Packet, generate a new one. On a running server, check the server logs for errors.",
+    "description": "Health dashboard reason shown when a health check could not run because the time its data was collected is unknown, so ages and durations cannot be measured. It tells the admin to generate a new Support Packet when checking one, or to look in the server logs on a running server."
   },
   {
     "id": "health.reason.config_unavailable",
-    "translation": "Config section unavailable.",
-    "description": "Health dashboard reason shown when a health check could not run because the server configuration it inspects could not be read, so the check's status is unknown."
+    "translation": "This server didn't report its configuration for this check. A Support Packet from an older version may not include it. On a running server, check the server logs from that time.",
+    "description": "Health dashboard reason shown when a health check could not run because the server configuration it inspects was not reported, so the check's status is unknown. It tells the admin that a Support Packet from an older version may not include it, and to look in the server logs on a running server."
+  },
+  {
+    "id": "health.reason.diagnostics_failed",
+    "translation": "The server tried to collect the diagnostics this check needs, and failed. The error in the details says why, such as a missing permission or an unreadable path. Check the server logs from that time. If the error doesn't point to a cause on this server, report it with the logs.",
+    "description": "Health dashboard reason shown when a health check could not run because collecting the server diagnostics it inspects (for example memory, CPU, disk or database statistics) failed. It appears only when the finding's details carry the collector's error, which the admin can read to find the cause; it tells them to check the server logs and to report the error with the logs if it doesn't point to a cause on their server."
   },
   {
     "id": "health.reason.diagnostics_unavailable",
-    "translation": "Server diagnostics unavailable.",
-    "description": "Health dashboard reason shown when a health check could not run because the server diagnostics it inspects (for example a connection test result) were not collected, so the check's status is unknown."
+    "translation": "This server didn't report the diagnostics this check needs. A Support Packet from an older version may not include them. On a running server, check the server logs from that time.",
+    "description": "Health dashboard reason shown when a health check could not run because the server diagnostics it inspects (for example memory, CPU, disk or database statistics) were not reported and no collection error was recorded, so the check's status is unknown. It tells the admin that a Support Packet from an older version may not include them, and to look in the server logs on a running server."
   },
   {
     "id": "health.reason.job_runs_unfinished",
@@ -14779,28 +14804,28 @@
   },
   {
     "id": "health.reason.jobs_unavailable",
-    "translation": "Job history unavailable.",
-    "description": "Health dashboard reason shown when a health check could not run because the background job history it inspects was not collected, so the check's status is unknown."
+    "translation": "This server didn't report its background job history for this check. A Support Packet from an older version may not include it. On a running server, check the server logs from that time.",
+    "description": "Health dashboard reason shown when a health check could not run because the background job history it inspects was not reported, so the check's status is unknown. It tells the admin that a Support Packet from an older version may not include it, and to look in the server logs on a running server."
   },
   {
     "id": "health.reason.license_unavailable",
-    "translation": "License details unavailable.",
-    "description": "Health dashboard reason shown when a health check could not run because the license details it inspects were not collected, so the check's status is unknown."
+    "translation": "This server didn't report its license details for this check. A Support Packet from an older version may not include them. On a running server, check the server logs from that time.",
+    "description": "Health dashboard reason shown when a health check could not run because the license details it inspects were not reported, so the check's status is unknown. It tells the admin that a Support Packet from an older version may not include them, and to look in the server logs on a running server."
   },
   {
     "id": "health.reason.plugins_unavailable",
-    "translation": "Plugin list unavailable.",
-    "description": "Health dashboard reason shown when a health check could not run because the plugin list it inspects was not collected, so the check's status is unknown."
+    "translation": "This server didn't report its plugin list for this check. A Support Packet from an older version may not include it. On a running server, check the server logs from that time.",
+    "description": "Health dashboard reason shown when a health check could not run because the plugin list it inspects was not reported, so the check's status is unknown. It tells the admin that a Support Packet from an older version may not include it, and to look in the server logs on a running server."
   },
   {
     "id": "health.reason.rule_panicked",
-    "translation": "The check failed unexpectedly and couldn't finish.",
-    "description": "Health dashboard reason shown when a health check crashed while running, so its status is unknown."
+    "translation": "The check failed unexpectedly and couldn't finish. This is a bug: report it to Mattermost with the server logs from that time.",
+    "description": "Health dashboard reason shown when a health check crashed while running, so its status is unknown. It tells the admin this is a bug to report to Mattermost together with the server logs."
   },
   {
     "id": "health.reason.stats_unavailable",
-    "translation": "Usage statistics unavailable.",
-    "description": "Health dashboard reason shown when a health check could not run because the usage statistics it inspects (for example user or post counts) were not collected, so the check's status is unknown."
+    "translation": "This server didn't report its usage statistics for this check. A Support Packet from an older version may not include them. On a running server, check the server logs from that time.",
+    "description": "Health dashboard reason shown when a health check could not run because the usage statistics it inspects (for example user or post counts) were not reported, so the check's status is unknown. It tells the admin that a Support Packet from an older version may not include them, and to look in the server logs on a running server."
   },
   {
     "id": "health.report.area.auth",
@@ -15060,6 +15085,36 @@
     "description": "Health dashboard finding title when the cluster advertise address is a loopback, unspecified or localhost address; 'ClusterSettings.AdvertiseAddress' is the config setting path and should not be translated."
   },
   {
+    "id": "health.rule.cluster_config_drift.message",
+    "translation": "These nodes run with a different configuration from the majority of the cluster: {{.nodes}}. Settings that differ ({{.count}}): {{.settings}}.",
+    "description": "Health dashboard finding detail when some cluster nodes run with a different configuration from most nodes; {{.nodes}} is a comma-separated list of the hostnames of the nodes that differ, {{.settings}} is a comma-separated list of up to 10 config setting paths such as TeamSettings.SiteName, which should not be translated, and {{.count}} is the total number of settings that differ."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.mixed_builds",
+    "translation": "Nodes are running different builds; config drift is checked once all nodes match.",
+    "description": "Health dashboard reason shown when cluster nodes run different Mattermost builds, for example during a rolling upgrade, so configuration drift cannot be checked and the status is unknown."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.no_majority",
+    "translation": "The nodes are split between configurations, with none more common than the others, so it is not clear which nodes differ. Nodes with the same configuration are grouped together: {{.groups}}. Settings that differ ({{.count}}): {{.settings}}.",
+    "description": "Health dashboard finding detail, and the reason a cluster node's status is unknown, when cluster nodes run with different configurations and two or more configurations are tied for the most common; {{.groups}} lists the hostnames grouped by configuration, with groups separated by ' | ', {{.settings}} is a comma-separated list of up to 10 config setting paths such as TeamSettings.SiteName, which should not be translated, and {{.count}} is the total number of settings that differ."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.node",
+    "translation": "{{.node}} runs with a different configuration from the {{.majority}} nodes that share the most common configuration. Settings that differ ({{.count}}): {{.settings}}.",
+    "description": "Health dashboard finding detail for one cluster node whose configuration differs from most nodes; {{.node}} is the node's hostname, {{.majority}} is the number of nodes that share the most common configuration, {{.settings}} is a comma-separated list of up to 10 config setting paths such as TeamSettings.SiteName, which should not be translated, and {{.count}} is the total number of settings that differ."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.remediation",
+    "translation": "Compare the listed settings in config.json and the MM_* environment variable overrides on the named nodes, make them match, then reload the configuration on every node. Secret values such as passwords are not compared, and settings that nodes set differently on purpose, such as JobSettings.RunJobs and ClusterSettings.AdvertiseAddress, are ignored.",
+    "description": "Health dashboard fix-it step for cluster nodes running with different configurations; 'config.json' is the configuration file name, 'MM_*' is the prefix of Mattermost environment variables, and 'JobSettings.RunJobs' and 'ClusterSettings.AdvertiseAddress' are config setting paths, none of which should be translated."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.title",
+    "translation": "Cluster nodes are running with different configurations",
+    "description": "Health dashboard finding title when nodes in a high availability cluster run with different effective configurations."
+  },
+  {
     "id": "health.rule.cluster_config_writable.message",
     "translation": "The configuration is stored in a file on each node and can be changed in the System Console. A change is saved on one node and pushed to the others on a best-effort basis; a node that misses the push keeps its own file, so the nodes' configurations can drift apart.",
     "description": "Health dashboard finding detail when a high availability cluster uses file-based configuration that the System Console can change; 'System Console' is the Mattermost admin UI."
@@ -15251,12 +15306,12 @@
   },
   {
     "id": "health.rule.db_no_search_replica.message",
-    "translation": "With {{.posts}} posts and database search, the primary and replicas absorb full-text scans. This causes CPU pressure and search timeouts at this scale.",
+    "translation": "With about {{.posts}} posts and database search, the primary and replicas absorb full-text scans. This causes CPU pressure and search timeouts at this scale.",
     "description": "Health dashboard finding detail when search runs on the database without a search replica on a large deployment; {{.posts}} is the number of posts."
   },
   {
     "id": "health.rule.db_no_search_replica.message.elasticsearch",
-    "translation": "With {{.posts}} posts and database search, the primary and replicas absorb full-text scans. This causes CPU pressure and search timeouts at this scale. Your license includes Elasticsearch, which takes search off the database entirely.",
+    "translation": "With about {{.posts}} posts and database search, the primary and replicas absorb full-text scans. This causes CPU pressure and search timeouts at this scale. Your license includes Elasticsearch, which takes search off the database entirely.",
     "description": "Health dashboard finding detail when search runs on the database without a search replica on a large deployment whose license includes Elasticsearch; {{.posts}} is the number of posts. 'Elasticsearch' is a product name and should not be translated."
   },
   {
@@ -16416,7 +16471,7 @@
   },
   {
     "id": "health.rule.scale_es_recommended.message",
-    "translation": "The workspace has {{.posts}} posts and search runs against the database. Elasticsearch is recommended above 2,500,000 posts and required above 5,000,000.",
+    "translation": "The workspace has about {{.posts}} posts and search runs against the database. Elasticsearch is recommended above 2,500,000 posts and required above 5,000,000.",
     "description": "Health dashboard finding detail when database search is used at more than 2,500,000 and at most 5,000,000 posts; {{.posts}} is the post count."
   },
   {
@@ -16431,7 +16486,7 @@
   },
   {
     "id": "health.rule.scale_es_required.message",
-    "translation": "The workspace has {{.posts}} posts and search runs against the database. At this scale, expect slow searches, timeouts, and database CPU spikes.",
+    "translation": "The workspace has about {{.posts}} posts and search runs against the database. At this scale, expect slow searches, timeouts, and database CPU spikes.",
     "description": "Health dashboard finding detail when database search is used at more than 5,000,000 posts; {{.posts}} is the post count."
   },
   {

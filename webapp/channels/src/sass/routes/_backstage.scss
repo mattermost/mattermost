@@ -663,6 +663,10 @@
 }
 
 .outgoing-oauth-connection-validation-message {
+    display: flex;
+    font-size: 13px;
+    font-weight: 600;
+
     &.validation-success {
         color: var(--online-indicator);
     }
@@ -675,10 +679,6 @@
         margin-right: 5px;
         // margin-top: 2px;
     }
-
-    display: flex;
-    font-size: 13px;
-    font-weight: 600;
 }
 
 .outgoing-oauth-connections-docs-link {
