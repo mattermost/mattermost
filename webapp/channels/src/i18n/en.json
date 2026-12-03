@@ -6011,6 +6011,14 @@
     "defaultMessage": "Resources this attribute applies to, and how it behaves on each.",
     "description": "Subtitle under the 'Applies to' card heading on the Classification attribute page in the System Console. 'Resources' means object types such as channels."
   },
+  "admin.global_attributes.applies_to.system_resource": {
+    "defaultMessage": "Applied to {resource}, set to {level} on {link}",
+    "description": "Read-only line in the 'Applies to' card on the Classification attribute page in System Console. {resource} is the resource name 'System', {level} is the name of the server-wide classification level (e.g. \"Secret\"), and {link} is a link to the Classification Markings page, where that level is set."
+  },
+  "admin.global_attributes.applies_to.system_resource_no_level": {
+    "defaultMessage": "Applied to {resource}, with no level set on {link}",
+    "description": "Read-only line in the 'Applies to' card on the Classification attribute page in System Console, when no server-wide classification level is set. {resource} is the resource name 'System', and {link} is a link to the Classification Markings page, where the level is set."
+  },
   "admin.global_attributes.applies_to.title": {
     "defaultMessage": "Applies to",
     "description": "Heading of the card on the Classification attribute page in the System Console that lists which resource types (such as channels) the attribute applies to."
@@ -6038,6 +6046,10 @@
   "admin.global_attributes.applies_to.value_rules.hint.channel_limit": {
     "defaultMessage": "A channel can't be set above the server level. The server level is set on Classification Markings.",
     "description": "Hint under the \"Limit\" menu on a channel attribute's Channels row in System Console > Attributes; \"server level\" is the server-wide classification level, and \"Classification Markings\" is the name of another System Console page."
+  },
+  "admin.global_attributes.applies_to.value_rules.hint.channel_limit_system": {
+    "defaultMessage": "A channel can't be set above the server level, {level}. The server level is set in the System row.",
+    "description": "Hint under the \"Limit\" menu on an attribute's Channels row in System Console > Attributes, for any attribute other than classification. {level} is the name of the attribute's server-wide value, e.g. \"Secret\"; the \"System row\" is the row on the same page where that value is set."
   },
   "admin.global_attributes.applies_to.value_rules.hint.lower_only": {
     "defaultMessage": "Once set, it can't be raised or cleared.",
@@ -6084,7 +6096,7 @@
     "description": "Warning body on a channel attribute's Channels row in System Console > Attributes, after the admin turns the limit off. {level} is the name of the server-wide classification level, e.g. \"Secret\"."
   },
   "admin.global_attributes.applies_to.value_rules.limit_removed.message_no_level": {
-    "defaultMessage": "Without this limit, a channel can be marked higher than the server level, the highest level set for this server.",
+    "defaultMessage": "Without this limit, a channel can be marked higher than the server level.",
     "description": "Warning body on a channel attribute's Channels row in System Console > Attributes, after the admin turns the limit off, when no server-wide classification level is set."
   },
   "admin.global_attributes.applies_to.value_rules.limit_removed.title": {
@@ -6115,9 +6127,17 @@
     "defaultMessage": "The limit has nothing to compare against, so any level can be picked. Set the global classification level on {link}.",
     "description": "Warning body on a channel attribute's Channels row in System Console > Attributes, when the limit is on but no server-wide classification level is set. {link} is a link to the Classification Markings page in System Console."
   },
+  "admin.global_attributes.applies_to.value_rules.no_server_level.message_system": {
+    "defaultMessage": "The limit has nothing to compare against, so any level can be picked. Set the server level in the System row.",
+    "description": "Warning body on an attribute's Channels row in System Console > Attributes, for any attribute other than classification, when the limit is on but the attribute has no server-wide value. The \"System row\" is the row on the same page where that value is set."
+  },
   "admin.global_attributes.applies_to.value_rules.no_server_level.title": {
     "defaultMessage": "This server has no classification level",
     "description": "Warning title on a channel attribute's Channels row in System Console > Attributes, when the limit is on but no server-wide classification level is set."
+  },
+  "admin.global_attributes.applies_to.value_rules.no_server_level.title_system": {
+    "defaultMessage": "This server has no level set",
+    "description": "Warning title on an attribute's Channels row in System Console > Attributes, for any attribute other than classification, when the limit is on but the attribute has no server-wide value."
   },
   "admin.global_attributes.applies_to.value_rules.set_outside": {
     "defaultMessage": "Set outside System Console",
@@ -6230,6 +6250,10 @@
   "admin.global_attributes.attribute_details.applies_to.resource_type.post": {
     "defaultMessage": "Posts",
     "description": "Name of the 'post' resource type on the attribute detail page — used as a menu item in the add-resource picker and as the label of the corresponding row. Plural noun ('post' as in a chat message)."
+  },
+  "admin.global_attributes.attribute_details.applies_to.resource_type.system": {
+    "defaultMessage": "System",
+    "description": "Name of the 'system' resource type on the attribute detail page: the server itself, which holds one server-wide value of the attribute. Used as a menu item in the add-resource picker and as the label of the corresponding row."
   },
   "admin.global_attributes.attribute_details.applies_to.resource_type.user": {
     "defaultMessage": "Users",

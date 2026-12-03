@@ -98,7 +98,7 @@ type Props = {
 // that shared signature, rather than only failing wherever they happen to get
 // used. Channels and Posts are absent: each has settings of its own, so they
 // take props Users has no use for.
-const RESOURCE_TYPE_ITEM_COMPONENTS: Record<Exclude<ResourceObjectType, 'channel' | 'post'>, ComponentType<AttributeAppliesToItemProps>> = {
+const RESOURCE_TYPE_ITEM_COMPONENTS: Record<Exclude<ResourceObjectType, 'system' | 'channel' | 'post'>, ComponentType<AttributeAppliesToItemProps>> = {
     user: AttributeAppliesToUserItem,
 };
 
@@ -247,6 +247,10 @@ function AttributeAppliesTo({
                                             onRemove={() => onRemove(type)}
                                         />
                                     );
+                                }
+
+                                if (type === 'system') {
+                                    return null;
                                 }
 
                                 const Item = RESOURCE_TYPE_ITEM_COMPONENTS[type];

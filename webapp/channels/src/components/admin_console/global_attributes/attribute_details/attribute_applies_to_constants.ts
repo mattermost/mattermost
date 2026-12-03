@@ -5,7 +5,7 @@ import type {ComponentType, ReactNode} from 'react';
 import type {MessageDescriptor} from 'react-intl';
 import {defineMessages} from 'react-intl';
 
-import {AccountOutlineIcon, MessageTextOutlineIcon, ProductChannelsIcon} from '@mattermost/compass-icons/components';
+import {AccountOutlineIcon, MessageTextOutlineIcon, ProductChannelsIcon, ServerOutlineIcon} from '@mattermost/compass-icons/components';
 import type IconProps from '@mattermost/compass-icons/components/props';
 import type {FieldVisibility} from '@mattermost/types/properties';
 
@@ -14,7 +14,9 @@ import type {ExternalSource} from './external_source';
 import type {ChannelResourceConfig} from '../applies_to/channels/types';
 import type {ValueRules} from '../applies_to/value_rules';
 
-export type ResourceObjectType = 'user' | 'channel' | 'post';
+// 'system' holds the server's own value. Only a template applies to it, and
+// only Attribute Details and the Classification page show it.
+export type ResourceObjectType = 'system' | 'user' | 'channel' | 'post';
 
 // Mirrors CPA's attrs.managed value domain exactly (see user_properties_dot_menu.tsx) --
 // '' means member-editable, 'admin' means locked to System Administrator. Deliberately
@@ -24,8 +26,16 @@ export type UserManagedValue = '' | 'admin';
 
 // Fixed Users -> Channels -> Posts order used everywhere a resource list is
 // rendered (the picker menu, and used to derive "available" options) -- not
-// the insertion order of a saved appliesTo array, which is separate.
-export const ALL_RESOURCE_TYPES: ResourceObjectType[] = ['user', 'channel', 'post'];
+// the insertion order of a saved appliesTo array, which is separate. System is
+// left out: whatever lists, filters or opens fields by resource type (the
+// attributes table, its filter, fetchAttributeField) must keep ignoring system
+// fields, or Classification Markings' own would show up as an attribute.
+export type LinkedResourceType = Exclude<ResourceObjectType, 'system'>;
+export const ALL_RESOURCE_TYPES: LinkedResourceType[] = ['user', 'channel', 'post'];
+
+// Attribute Details' order, System first: its field is created before a
+// Channels limit that compares with it, and deleted after.
+export const APPLIES_TO_ORDER: ResourceObjectType[] = ['system', ...ALL_RESOURCE_TYPES];
 
 // Every per-resource-type row component (AttributeAppliesToUserItem/
 // ChannelItem/PostItem) implements exactly this prop signature -- there's no
@@ -100,12 +110,14 @@ export type AttributeAppliesToPostItemProps = AttributeAppliesToItemProps & {
 export const ATTRIBUTE_APPLIES_TO_ADD_HEADER_TRIGGER_ID = 'attribute-applies-to-add-header';
 
 export const RESOURCE_TYPE_ICONS: Record<ResourceObjectType, ComponentType<IconProps>> = {
+    system: ServerOutlineIcon,
     user: AccountOutlineIcon,
     channel: ProductChannelsIcon,
     post: MessageTextOutlineIcon,
 };
 
 export const resourceTypeLabels: Record<ResourceObjectType, MessageDescriptor> = defineMessages({
+    system: {id: 'admin.global_attributes.attribute_details.applies_to.resource_type.system', defaultMessage: 'System'},
     user: {id: 'admin.global_attributes.attribute_details.applies_to.resource_type.user', defaultMessage: 'Users'},
     channel: {id: 'admin.global_attributes.attribute_details.applies_to.resource_type.channel', defaultMessage: 'Channels'},
     post: {id: 'admin.global_attributes.attribute_details.applies_to.resource_type.post', defaultMessage: 'Posts'},

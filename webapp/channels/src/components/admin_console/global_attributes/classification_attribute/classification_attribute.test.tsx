@@ -592,6 +592,45 @@ describe('ClassificationAttribute', () => {
             expect(screen.getByText(/higher than SECRET, the highest level/)).toBeInTheDocument();
         });
 
+        it('shows the System row read-only, with the level and a link to Classification Markings', async () => {
+            mockLoadWithServer(SYSTEM_FIELD, 'lvl2');
+
+            renderWithRules();
+
+            const row = await screen.findByTestId('appliesToSystemResource');
+            await waitFor(() => expect(row).toHaveTextContent('Applied to System, set to SECRET on Classification Markings'));
+            expect(within(row).getByRole('link', {name: 'Classification Markings'})).toHaveAttribute('href', '/admin_console/site_config/classification_markings');
+            expect(within(row).queryByRole('button')).not.toBeInTheDocument();
+        });
+
+        it('says when the server has no level', async () => {
+            mockLoadWithServer(SYSTEM_FIELD);
+
+            renderWithRules();
+
+            expect(await screen.findByTestId('appliesToSystemResource')).toHaveTextContent('Applied to System, with no level set on Classification Markings');
+        });
+
+        it('finds the server field by its link, even under a name Classification Markings would not adopt', async () => {
+            mockLoadWithServer({...SYSTEM_FIELD, name: 'renamed'} as PropertyField, 'lvl1');
+
+            renderWithRules();
+
+            expect(await screen.findByTestId('appliesToSystemResource')).toHaveTextContent('set to UNCLASSIFIED');
+            await clickAdd();
+            expect(screen.getByTestId('channelValueLimitButton')).toHaveTextContent('Can\'t be higher than the server');
+        });
+
+        it('ignores a system field named classification that is linked elsewhere', async () => {
+            mockLoadWithServer({...SYSTEM_FIELD, linked_field_id: 'another_template_id_12345'} as PropertyField, 'lvl2');
+
+            renderWithRules();
+            await clickAdd();
+
+            expect(screen.queryByTestId('appliesToSystemResource')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('channelValueLimitButton')).not.toBeInTheDocument();
+        });
+
         it('starts with no limit, and offers none, when the server has no level field', async () => {
             mockLoadWithServer(undefined);
 
@@ -647,5 +686,6 @@ describe('ClassificationAttribute', () => {
 
         expect(await screen.findByTestId('appliesToAddResource')).toBeEnabled();
         expect(getSystemPropertyValues).not.toHaveBeenCalled();
+        expect(screen.queryByTestId('appliesToSystemResource')).not.toBeInTheDocument();
     });
 });
