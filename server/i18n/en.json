@@ -1015,11 +1015,6 @@
     "description": "API error (403) returned when a channel admin tries to make a member read-only while the read-only channel members feature is turned off on the server."
   },
   {
-    "id": "api.channel.update_channel_member_roles.read_only_team_admin.app_error",
-    "translation": "Invalid channel member update: Team admins can't be read-only channel members.",
-    "description": "API error (400) returned when a channel admin tries to make a team admin read-only in a channel, because team admins always keep write access to the channels of their team."
-  },
-  {
     "id": "api.channel.update_channel_member_roles.scheme_role.app_error",
     "translation": "The provided role is managed by a Scheme and therefore cannot be applied directly to a Channel Member.",
     "description": "API error returned when trying to assign a scheme-managed role directly to a channel member; 'Scheme' is the Mattermost permissions scheme feature."

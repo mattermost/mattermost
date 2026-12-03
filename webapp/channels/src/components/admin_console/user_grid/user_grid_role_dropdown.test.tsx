@@ -167,38 +167,6 @@ describe('components/admin_console/user_grid/UserGridRoleDropdown', () => {
         });
     });
 
-    test('hides Make read-only for a team admin of the channel team', async () => {
-        renderDropdown({isTeamAdmin: true});
-
-        await openMenu();
-        expect(screen.getByText('Make Channel Admin')).toBeInTheDocument();
-        expect(screen.queryByText('Make read-only')).not.toBeInTheDocument();
-    });
-
-    test('a read-only team admin can still be moved out of read-only', async () => {
-        const handleUpdateMembership = renderDropdown({membership: readOnlyMembership, isTeamAdmin: true});
-
-        await openMenu();
-        expect(screen.getByText('Make Channel Admin')).toBeInTheDocument();
-        expect(screen.queryByText('Make read-only')).not.toBeInTheDocument();
-
-        await userEvent.click(screen.getByText('Make Channel Member'));
-        expect(handleUpdateMembership).toHaveBeenCalledWith({
-            user_id: 'user-id',
-            scheme_user: true,
-            scheme_admin: false,
-            scheme_read_only: false,
-        });
-    });
-
-    test('a regular member who is not a team admin still shows Make read-only', async () => {
-        renderDropdown({isTeamAdmin: false});
-
-        await openMenu();
-        expect(screen.getByText('Make Channel Admin')).toBeInTheDocument();
-        expect(screen.getByText('Make read-only')).toBeInTheDocument();
-    });
-
     test('a system admin shows as a plain label', () => {
         renderDropdown({user: TestHelper.getUserMock({id: 'user-id', username: 'admin-user', roles: 'system_user system_admin'})});
 

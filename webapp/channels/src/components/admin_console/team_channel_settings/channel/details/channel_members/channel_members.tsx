@@ -5,7 +5,6 @@ import React from 'react';
 import {FormattedMessage, defineMessage} from 'react-intl';
 
 import type {Channel, ChannelMembership} from '@mattermost/types/channels';
-import type {TeamMembership} from '@mattermost/types/teams';
 import type {UserProfile, GetFilteredUsersStatsOpts} from '@mattermost/types/users';
 
 import GeneralConstants from 'mattermost-redux/constants/general';
@@ -29,7 +28,6 @@ type Props = {
     usersToRemove: Record<string, UserProfile>;
     usersToAdd: Record<string, UserProfile>;
     channelMembers: Record<string, ChannelMembership>;
-    teamMembers?: Record<string, TeamMembership>;
 
     totalCount: number;
     searchTerm: string;
@@ -173,7 +171,7 @@ export default class ChannelMembers extends React.PureComponent<Props, State> {
     };
 
     render = () => {
-        const {users, channel, channelId, usersToAdd, usersToRemove, channelMembers, teamMembers, totalCount, searchTerm, isDisabled} = this.props;
+        const {users, channel, channelId, usersToAdd, usersToRemove, channelMembers, totalCount, searchTerm, isDisabled} = this.props;
         const filterOptions: FilterOptions = {
             role: {
                 name: (
@@ -280,7 +278,6 @@ export default class ChannelMembers extends React.PureComponent<Props, State> {
                     removeUser={this.removeUser}
                     totalCount={totalCount}
                     memberships={channelMembers}
-                    teamMemberships={teamMembers}
                     updateMembership={this.updateMembership}
                     onSearch={this.onSearch}
                     includeUsers={usersToAdd}

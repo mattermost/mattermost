@@ -1535,22 +1535,6 @@ func (s *TimerLayerChannelStore) ClearMembersForUserCache() {
 	}
 }
 
-func (s *TimerLayerChannelStore) ClearReadOnlyForUserInTeam(teamID string, userID string) ([]string, error) {
-	start := time.Now()
-
-	result, err := s.ChannelStore.ClearReadOnlyForUserInTeam(teamID, userID)
-
-	elapsed := float64(time.Since(start)) / float64(time.Second)
-	if s.Root.Metrics != nil {
-		success := "false"
-		if err == nil {
-			success = "true"
-		}
-		s.Root.Metrics.ObserveStoreMethodDuration("ChannelStore.ClearReadOnlyForUserInTeam", success, elapsed)
-	}
-	return result, err
-}
-
 func (s *TimerLayerChannelStore) ClearSidebarOnTeamLeave(userID string, teamID string) error {
 	start := time.Now()
 
