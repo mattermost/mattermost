@@ -275,9 +275,13 @@ describe('with value rules enabled', () => {
             expect(buildChannelFieldPatch(parseChannelFieldConfig(legacyField({change_policy: 'lower_only'})), true).bounds).toEqual([{operator: 'at_or_below', reference: 'self'}]);
         });
 
-        it('ignores change_policy on a field that carries bounds or mutability', () => {
-            expect(parseChannelFieldConfig(legacyField({change_policy: 'never'}, {bounds: [{operator: 'at_or_below', reference: 'parent'}]})).rules).toMatchObject({limit: 'at_or_below_parent', change: 'mutable'});
+        it('reads the lock beside a parent rule', () => {
+            expect(parseChannelFieldConfig(legacyField({change_policy: 'never'}, {bounds: [{operator: 'at_or_below', reference: 'parent'}]})).rules).toMatchObject({limit: 'at_or_below_parent', change: 'write_once'});
+        });
+
+        it('ignores change_policy on a field that carries a self rule or mutability', () => {
             expect(parseChannelFieldConfig(legacyField({change_policy: 'raise_only'}, {mutability: 'write_once'})).rules.change).toBe('write_once');
+            expect(parseChannelFieldConfig(legacyField({change_policy: 'never'}, {bounds: [{operator: 'at_or_above', reference: 'self'}]})).rules.change).toBe('raise_only');
         });
     });
 

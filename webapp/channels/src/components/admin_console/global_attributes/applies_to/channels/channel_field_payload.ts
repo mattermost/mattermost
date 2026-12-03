@@ -88,9 +88,11 @@ const CHANGE_FROM_POLICY: Record<Exclude<PropertyChangePolicy, 'any'>, ChangeCho
 // A field an older server wrote with change_policy alone (during a rolling
 // upgrade, until the next startup converts it) is still locked, so it reads as
 // that lock: a save then sends the lock back instead of an explicit unlock.
+// A parent rule doesn't lock, so change_policy still applies beside one, as on
+// the server.
 function parseChannelValueRules(field: PropertyField, changePolicy: PropertyChangePolicy): ValueRules {
     const rules = parseValueRules(field);
-    const hasRules = rules.storedBounds.length > 0 || rules.storedMutability !== 'mutable';
+    const hasRules = rules.storedMutability !== 'mutable' || rules.storedBounds.some((r) => r.reference === 'self');
     if (hasRules || changePolicy === 'any') {
         return rules;
     }
