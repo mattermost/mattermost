@@ -248,6 +248,10 @@ func NewSupportPacketCertificate(cert *x509.Certificate, err error) *SupportPack
 }
 
 // SupportPacketStats reports workspace-scale analytics. Every field is a pointer: a nil value means the underlying query failed, which is not the same as zero.
+//
+// Posts is an estimate from the database's table statistics, not necessarily an exact count. It is
+// also nil when the statistics of a large Posts table are missing or out of date. Packets from older
+// servers hold an exact count.
 type SupportPacketStats struct {
 	RegisteredUsers     *int64 `yaml:"registered_users,omitempty"`
 	ActiveUsers         *int64 `yaml:"active_users,omitempty"`
