@@ -520,6 +520,14 @@ export function Menu(props: Props) {
         }
     }, [isMobileView, isMenuOpen, props.children, props.menuHeader, props.menuFooter]);
 
+    // Close the mobile modal if this menu unmounts while it is open.
+    useEffect(() => () => {
+        if (mobileModalOpenedRef.current) {
+            mobileModalOpenedRef.current = false;
+            dispatch(closeModal(props.menu.id));
+        }
+    }, [dispatch, props.menu.id]);
+
     const providerValue = useMenuContextValue(closeMenu, isMenuOpen);
     const pointerEventsPassThrough = Boolean(props.menu.hideBackdrop || props.menu.allowTriggerInteraction || openedByHover);
     const paperStyle = pointerEventsPassThrough ? {pointerEvents: 'auto' as const} : undefined;

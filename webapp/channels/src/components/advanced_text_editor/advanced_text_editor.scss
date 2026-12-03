@@ -299,6 +299,20 @@
         }
     }
 
+    // With the bar open, its row already has its own top inset, so the text
+    // needs less room under it. The base 46px min-height would keep a single
+    // line at its old height, so it drops to 13px + 20px line + 4px. No `textarea`
+    // tag on the selector: the hidden div that sizes the textarea shares the class,
+    // and its height becomes the textarea's inline height.
+    &--plus.formatting-bar {
+        .custom-textarea,
+        .textbox-preview-area,
+        .WysiwygEditor .ProseMirror {
+            min-height: 37px;
+            padding-bottom: 4px;
+        }
+    }
+
     // Out of the flow, but not display:none, so a click from the + menu can
     // still open the file dialog.
     &__agent-file-input {
