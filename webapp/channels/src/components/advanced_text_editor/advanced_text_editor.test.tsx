@@ -573,6 +573,39 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         );
     });
 
+    describe('rich text editor tour tip', () => {
+        const stateWithPostPermission = mergeObjects(initialState, {
+            entities: {
+                roles: {
+                    roles: {
+                        user_roles: {permissions: [Permissions.CREATE_POST]},
+                    },
+                },
+            },
+        });
+
+        it('should show next to the formatting toggle in the channel composer for markdown users', () => {
+            const {container} = renderWithContext(<AdvancedTextEditor {...baseProps}/>, stateWithPostPermission);
+
+            expect(container.querySelector('.WysiwygEditorTourTipAnchor #toggleFormattingBarButton')).toBeInTheDocument();
+        });
+
+        it.each([
+            ['thread replies', {rootId: 'root_post_id'}],
+            ['post edits', {isInEditMode: true}],
+        ])('should not show for %s', (_, props) => {
+            const {container} = renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                    {...props}
+                />,
+                stateWithPostPermission,
+            );
+
+            expect(container.querySelector('.WysiwygEditorTourTipAnchor')).not.toBeInTheDocument();
+        });
+    });
+
     describe('with the rich text editor', () => {
         // jsdom doesn't lay out ranges, which the editor measures to scroll on focus.
         beforeAll(() => {
@@ -590,7 +623,6 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                 <AdvancedTextEditor {...baseProps}/>,
                 mergeObjects(initialState, {
                     entities: {
-                        general: {config: {FeatureFlagWysiwygEditor: 'true'}},
                         preferences: {
                             myPreferences: {
                                 [`${Preferences.CATEGORY_DISPLAY_SETTINGS}--${Preferences.WYSIWYG_EDITOR}`]: {

@@ -511,6 +511,12 @@ function apiDisableTutorials(userId: string) {
             name: 'channel_with_board_tip_showed',
             value: '{"channel_with_board_tip_showed":true}',
         },
+        {
+            user_id: userId,
+            category: 'wysiwyg_editor_tour_tip',
+            name: userId,
+            value: '1',
+        },
     ];
 
     return cy.apiSaveUserPreference(preferences, userId);

@@ -51,6 +51,7 @@ const (
 	// - PreferenceNameColorizeUsernames
 	// - PreferenceNameChannelDisplayMode
 	// - PreferenceNameNameFormat
+	// - PreferenceNameWysiwygEditor
 	PreferenceCategoryDisplaySettings = "display_settings"
 	// PreferenceCategorySystemNotice is used store system admin notices.
 	// Possible Name values are not defined here. It can be anything with the notice name.
@@ -87,6 +88,7 @@ const (
 	PreferenceNameColorizeUsernames       = "colorize_usernames"
 	PreferenceNameNameFormat              = "name_format"
 	PreferenceNameUseMilitaryTime         = "use_military_time"
+	PreferenceNameWysiwygEditor           = "wysiwyg_editor"
 
 	PreferenceNameShowUnreadSection = "show_unread_section"
 	PreferenceLimitVisibleDmsGms    = "limit_visible_dms_gms"

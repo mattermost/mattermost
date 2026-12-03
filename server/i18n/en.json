@@ -17935,6 +17935,11 @@
     "description": "Config validation error shown to system admins; 'DCR' means OAuth Dynamic Client Registration, and 'http://'/'https://' are literal scheme prefixes."
   },
   {
+    "id": "model.config.is_valid.default_message_editor.app_error",
+    "translation": "DefaultMessageEditor setting must be either markdown or rich_text.",
+    "description": "Config validation error shown to system admins; 'DefaultMessageEditor' is the config setting name and 'markdown'/'rich_text' are literal option values."
+  },
+  {
     "id": "model.config.is_valid.directory.app_error",
     "translation": "Invalid Local Storage Directory. Must be a non-empty string.",
     "description": "Config validation error shown to system admins when the local file storage directory setting is empty; 'Local Storage Directory' is the setting's display name."

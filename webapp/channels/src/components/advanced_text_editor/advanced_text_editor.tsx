@@ -32,6 +32,7 @@ import PostBoxIndicator from 'components/advanced_text_editor/post_box_indicator
 import {applyWysiwygFormatting} from 'components/advanced_text_editor/wysiwyg_editor/apply_wysiwyg_formatting';
 import WysiwygEditor from 'components/advanced_text_editor/wysiwyg_editor/wysiwyg_editor';
 import type {WysiwygEditorHandle} from 'components/advanced_text_editor/wysiwyg_editor/wysiwyg_editor';
+import WysiwygEditorTourTip from 'components/advanced_text_editor/wysiwyg_editor/wysiwyg_editor_tour_tip';
 import AutoHeightSwitcher from 'components/common/auto_height_switcher';
 import {useChannelManagementAccess} from 'components/common/hooks/useChannelManagementAccess';
 import {useChannelWriteAccess} from 'components/common/hooks/useChannelWriteAccess';
@@ -945,6 +946,15 @@ const AdvancedTextEditor = ({
         );
     }, [isInEditMode, isRHS]);
 
+    const toggleFormattingBar = (
+        <ToggleFormattingBar
+            onClick={toggleAdvanceTextEditor}
+            active={showFormattingBar}
+            disabled={showPreview}
+        />
+    );
+    const showWysiwygTourTip = !wysiwygEnabled && !rootId && !isInEditMode && !showSendTutorialTip;
+
     const showFormattingSpacer = isMessageLong || showPreview || attachmentPreview || isRHS || isThreadView;
 
     const containsAtMentionsInMessage = allAtMentions(draft?.message)?.length > 0;
@@ -1091,11 +1101,12 @@ const AdvancedTextEditor = ({
                                         disabledReason={addAttributesBlockedReason}
                                     />
                                 )}
-                                <ToggleFormattingBar
-                                    onClick={toggleAdvanceTextEditor}
-                                    active={showFormattingBar}
-                                    disabled={showPreview}
-                                />
+                                {showWysiwygTourTip ? (
+                                    <div className='WysiwygEditorTourTipAnchor'>
+                                        {toggleFormattingBar}
+                                        <WysiwygEditorTourTip/>
+                                    </div>
+                                ) : toggleFormattingBar}
                                 <Separator/>
                                 {fileUploadJSX}
                                 {emojiPicker}
