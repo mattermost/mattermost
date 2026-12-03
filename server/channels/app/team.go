@@ -388,8 +388,8 @@ func (a *App) updateTeamMemberRolesInternal(rctx request.CTX, teamID string, use
 
 	a.ClearSessionCacheForUser(userID)
 
-	if appErr := a.clearReadOnlyChannelMembershipsOfTeamAdmin(rctx, member); appErr != nil {
-		return nil, appErr
+	if err := a.clearReadOnlyChannelMembershipsOfTeamAdmin(rctx, member); err != nil {
+		return nil, model.AsAppError(err)
 	}
 
 	if appErr := a.sendUpdatedTeamMemberEvent(member); appErr != nil {
@@ -401,7 +401,7 @@ func (a *App) updateTeamMemberRolesInternal(rctx request.CTX, teamID string, use
 
 // clearReadOnlyChannelMembershipsOfTeamAdmin clears read-only on the channel memberships in the team of a
 // team admin, who can't be read-only in a channel of their team. It does nothing for other members.
-func (a *App) clearReadOnlyChannelMembershipsOfTeamAdmin(rctx request.CTX, member *model.TeamMember) *model.AppError {
+func (a *App) clearReadOnlyChannelMembershipsOfTeamAdmin(rctx request.CTX, member *model.TeamMember) error {
 	if !teamMemberIsAdmin(member) {
 		return nil
 	}
@@ -469,8 +469,8 @@ func (a *App) UpdateTeamMemberSchemeRoles(rctx request.CTX, teamID string, userI
 
 	a.ClearSessionCacheForUser(userID)
 
-	if appErr := a.clearReadOnlyChannelMembershipsOfTeamAdmin(rctx, member); appErr != nil {
-		return nil, appErr
+	if err := a.clearReadOnlyChannelMembershipsOfTeamAdmin(rctx, member); err != nil {
+		return nil, model.AsAppError(err)
 	}
 
 	if appErr := a.sendUpdatedTeamMemberEvent(member); appErr != nil {

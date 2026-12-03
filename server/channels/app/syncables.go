@@ -244,8 +244,8 @@ func (a *App) SyncSyncableRoles(rctx request.CTX, syncableID string, syncableTyp
 		for _, member := range updatedMembers {
 			a.ClearSessionCacheForUser(member.UserId)
 
-			if appErr := a.clearReadOnlyChannelMembershipsOfTeamAdmin(rctx, member); appErr != nil && clearReadOnlyErr == nil {
-				clearReadOnlyErr = appErr
+			if clearErr := a.clearReadOnlyChannelMembershipsOfTeamAdmin(rctx, member); clearErr != nil && clearReadOnlyErr == nil {
+				clearReadOnlyErr = model.AsAppError(clearErr)
 			}
 
 			if appErr := a.sendUpdatedTeamMemberEvent(member); appErr != nil {
