@@ -23,6 +23,7 @@ import type {FileUpload as FileUploadClass, TextEditorLocationType} from 'compon
 
 import type {GlobalState} from 'types/store';
 import type {PostDraft} from 'types/store/draft';
+import type {FileUploadMethodAction} from 'types/store/plugins';
 
 const getFileCount = (draft: PostDraft) => {
     return draft.fileInfos.length + draft.uploadsInProgress.length;
@@ -40,7 +41,7 @@ const useUploadFiles = (
     focusTextbox: (forceFocust?: boolean) => void,
     setServerError: (err: (ServerError & {submittedMessage?: string}) | null) => void,
     isPostBeingEdited?: boolean,
-): [React.ReactNode, React.ReactNode] => {
+) => {
     const intl = useIntl();
     const locale = useSelector(getCurrentLocale);
     const canEditAttachments = useSelector((state: GlobalState) => {
@@ -200,7 +201,26 @@ const useUploadFiles = (
         />
     );
 
-    return [attachmentPreview, fileUploadJSX];
+    const openFileDialog = useCallback(() => {
+        fileUploadRef.current?.openFileDialog();
+    }, []);
+
+    // A plugin's upload source hands its files to the same checks a local pick goes through.
+    const runPluginUploadMethod = useCallback((action: FileUploadMethodAction['action']) => {
+        const upload = fileUploadRef.current?.checkPluginHooksAndUploadFiles;
+        if (upload) {
+            action(upload);
+        }
+    }, []);
+
+    return {
+        attachmentPreview,
+        fileUploadJSX,
+        openFileDialog,
+        uploadDisabledByPolicy: !uploadAllowedByPolicy,
+        editAttachmentsDisabled: Boolean(editAttachmentsDisabled),
+        runPluginUploadMethod,
+    };
 };
 
 export default useUploadFiles;

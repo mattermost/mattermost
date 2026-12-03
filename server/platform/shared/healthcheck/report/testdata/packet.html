@@ -121,12 +121,12 @@ ul.findings .title { font-size: 14px; }
 </dl>
 <div class="summary card">
 <h2>Summary</h2>
-<p>2 critical, 2 warnings, 1 info, 1 could not be evaluated</p>
+<p>2 critical, 2 warnings, 1 info, 1 couldn&#39;t run</p>
 <div class="counts">
 <a class="critical" href="#critical"><svg class="icon"><use href="#icon-critical"/></svg>Critical <span class="count">2</span></a>
 <a class="warning" href="#warning"><svg class="icon"><use href="#icon-warning"/></svg>Warning <span class="count">2</span></a>
 <a class="info" href="#info"><svg class="icon"><use href="#icon-info"/></svg>Info <span class="count">1</span></a>
-<a class="unknown" href="#unknown"><svg class="icon"><use href="#icon-unknown"/></svg>Could not evaluate <span class="count">1</span></a>
+<a class="unknown" href="#unknown"><svg class="icon"><use href="#icon-unknown"/></svg>Couldn&#39;t run <span class="count">1</span></a>
 </div>
 </div>
 
@@ -190,12 +190,18 @@ ul.findings .title { font-size: 14px; }
 </div>
 </section>
 <section id="unknown" class="unknown">
-<h2><svg class="icon"><use href="#icon-unknown"/></svg>Could not evaluate <span class="count">1</span></h2>
+<h2><svg class="icon"><use href="#icon-unknown"/></svg>Couldn&#39;t run <span class="count">1</span></h2>
 <ul class="findings card">
 <li><svg class="icon"><use href="#icon-unknown"/></svg><div class="body">
 <p class="title">Host load is high on app-2.example.com</p>
-<p class="message">Server diagnostics unavailable.</p>
+<p class="message">The server tried to collect the diagnostics this check needs, and failed. The error in the details says why, such as a missing permission or an unreadable path. Check the server logs from that time. If the error doesn&#39;t point to a cause on this server, report it with the logs.</p>
 <div class="meta"><span class="tag">Info</span><code class="code">NODE_HOST_LOAD_HIGH</code></div>
+<details>
+<summary>Details</summary>
+<dl>
+<dt><code>error</code></dt><dd>error while getting CPU statistics: open /proc/loadavg: permission denied</dd>
+</dl>
+</details>
 </div></li>
 </ul>
 </section>
