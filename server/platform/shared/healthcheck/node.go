@@ -4,9 +4,7 @@
 package healthcheck
 
 import (
-	"cmp"
 	"errors"
-	"slices"
 	"strings"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -23,85 +21,6 @@ type NodeSnapshot struct {
 	// CollectErr is set when the node's diagnostics could not be collected, in which case
 	// Diagnostics is nil. It is ErrNodeNoReply.
 	CollectErr error
-}
-
-// CollectedNode is what a live check or a Support Packet knows about one node: its diagnostics,
-// or the error that kept them from being collected.
-type CollectedNode struct {
-	// Hostname may be empty for a standalone node; it is then taken from the diagnostics.
-	Hostname    string
-	ClusterInfo *model.ClusterInfo
-	Diagnostics *model.NodeDiagnostics
-	CollectErr  error
-	// Collector marks the node that collected: the local node of a live check, or the node that
-	// generated a packet. Packets that do not record it have no collector.
-	Collector bool
-}
-
-// NodeSet is the snapshot's nodes as BuildNodes returns them.
-type NodeSet struct {
-	// Nodes are sorted by hostname.
-	Nodes []*NodeSnapshot
-	// LeaderReported is false when no node's diagnostics report is_leader.
-	LeaderReported bool
-	// ConfigSource is where the packet reader reads configuration. A live check reads the
-	// collector's config directly.
-	ConfigSource *NodeSnapshot
-}
-
-// BuildNodes sorts the nodes and marks the leader: the node whose diagnostics report
-// is_leader, else the collector, else the first node by hostname with diagnostics.
-// A node without diagnostics never leads. The packet reader reads its config from
-// ConfigSource; a live check reads the collector's config directly.
-func BuildNodes(collected []CollectedNode) NodeSet {
-	set := NodeSet{Nodes: make([]*NodeSnapshot, 0, len(collected))}
-	var collector *NodeSnapshot
-	for _, c := range collected {
-		node := &NodeSnapshot{
-			Hostname:    c.Hostname,
-			ClusterInfo: c.ClusterInfo,
-			Diagnostics: c.Diagnostics,
-			CollectErr:  c.CollectErr,
-		}
-		if diag, ok := node.Diag(); ok && node.Hostname == "" {
-			node.Hostname = model.SafeDereference(diag.Server.Hostname)
-		}
-		if c.Collector {
-			collector = node
-		}
-		set.Nodes = append(set.Nodes, node)
-	}
-	slices.SortStableFunc(set.Nodes, func(a, b *NodeSnapshot) int { return cmp.Compare(a.Hostname, b.Hostname) })
-
-	leader, reported := selectLeader(set.Nodes, collector)
-	set.LeaderReported = reported
-	if leader != nil {
-		leader.IsLeader = true
-	}
-
-	set.ConfigSource = cmp.Or(collector, leader)
-	// With no diagnostics anywhere, a packet's config file may still be readable.
-	if set.ConfigSource == nil && len(set.Nodes) > 0 {
-		set.ConfigSource = set.Nodes[0]
-	}
-	return set
-}
-
-func selectLeader(nodes []*NodeSnapshot, collector *NodeSnapshot) (leader *NodeSnapshot, reported bool) {
-	for _, node := range nodes {
-		if diag, ok := node.Diag(); ok && diag.Cluster.IsLeader {
-			return node, true
-		}
-	}
-	if _, ok := collector.Diag(); ok {
-		return collector, false
-	}
-	for _, node := range nodes {
-		if _, ok := node.Diag(); ok {
-			return node, false
-		}
-	}
-	return nil, false
 }
 
 func (n *NodeSnapshot) Diag() (*model.SupportPacketDiagnostics, bool) {

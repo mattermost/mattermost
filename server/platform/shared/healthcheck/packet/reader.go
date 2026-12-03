@@ -73,18 +73,24 @@ func readPacket(z *budgetedZip) (*Packet, error) {
 		return nil, fmt.Errorf("the Support Packet has %d nodes, more than the %d this reader accepts", len(byNode), maxNodes)
 	}
 
-	collected, warnings := readNodes(z, root, byNode)
-	nodes := healthcheck.BuildNodes(collected)
-	if len(nodes.Nodes) > 1 && !nodes.LeaderReported {
-		warnings = append(warnings, fmt.Sprintf("The packet does not record which node is the leader, so the configuration was read from %s. Configuration findings may not match the leader's configuration.", nodes.ConfigSource.Hostname))
-	}
-
-	snapshot := healthcheck.NewSnapshot(nodes.Nodes)
+	nodes, warnings := readNodes(z, root, byNode)
+	// Packets do not record which node generated them, so there is no collector.
+	snapshot := healthcheck.NewCollectedSnapshot(nodes, nil)
 	snapshot.Sections = map[model.WorkspaceSection]error{}
+
+	// The configuration is the leader's. With no diagnostics anywhere there is no leader, but
+	// the first node's config file may still be readable.
+	configNode, ok := snapshot.Leader()
+	if !ok {
+		configNode = snapshot.Nodes()[0]
+	}
+	if diag, reported := configNode.Diag(); len(nodes) > 1 && (!reported || !diag.Cluster.IsLeader) {
+		warnings = append(warnings, fmt.Sprintf("The packet does not record which node is the leader, so the configuration was read from %s. Configuration findings may not match the leader's configuration.", configNode.Hostname))
+	}
 
 	configFile := model.SupportPacketConfigFileName
 	if len(byNode) > 0 {
-		configFile = path.Join(nodes.ConfigSource.Hostname, configFile)
+		configFile = path.Join(configNode.Hostname, configFile)
 	}
 	snapshot.Config = readSection[model.SupportPacketConfig](z, snapshot.Sections, model.SectionConfig, configFile, json.Unmarshal)
 	snapshot.Stats = readSection[model.SupportPacketStats](z, snapshot.Sections, model.SectionStats, model.SupportPacketStatsFileName, yaml.Unmarshal)
@@ -151,17 +157,16 @@ func splitNodeFiles(names []string) (root []string, byNode map[string][]string) 
 
 // readNodes returns one node per node directory, or a single node from the root files of a
 // standalone packet. A node whose diagnostics.yaml does not parse keeps nil Diagnostics and
-// adds a warning; the other nodes are still read. Packets do not record which node generated
-// them, so no node is the collector.
-func readNodes(z *budgetedZip, root []string, byNode map[string][]string) ([]healthcheck.CollectedNode, []string) {
+// adds a warning; the other nodes are still read.
+func readNodes(z *budgetedZip, root []string, byNode map[string][]string) ([]*healthcheck.NodeSnapshot, []string) {
 	var (
-		nodes      []healthcheck.CollectedNode
+		nodes      []*healthcheck.NodeSnapshot
 		warnings   []string
 		newestSeen int
 	)
 
-	read := func(hostname, name string) healthcheck.CollectedNode {
-		node := healthcheck.CollectedNode{Hostname: hostname}
+	read := func(hostname, name string) *healthcheck.NodeSnapshot {
+		node := &healthcheck.NodeSnapshot{Hostname: hostname}
 		var diag model.SupportPacketDiagnostics
 		if _, err := z.readMember(name, &diag, yaml.Unmarshal); err != nil {
 			warnings = append(warnings, fmt.Sprintf("%s. The node's diagnostics are ignored.", err))
