@@ -1430,13 +1430,16 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
             const postPatchFirst = toDelete.includes('channel');
 
             // Deletes toDelete's linked fields, stopping (and reporting) at the
-            // first failure. Called from one of two positions below depending on
-            // typeChanged, never both -- errorKind differs by position because
-            // the two failures are not the same: before PATCH, nothing else has
-            // been saved yet; after PATCH has already succeeded, the template
-            // update is not lost, only the removal is.
+            // first failure. Posts goes before Channels: when both are removed no
+            // post rules PATCH runs, and the server refuses deleting the channel
+            // field while a post limit still compares with it. Called from one of
+            // two positions below depending on typeChanged, never both -- errorKind
+            // differs by position because the two failures are not the same:
+            // before PATCH, nothing else has been saved yet; after PATCH has
+            // already succeeded, the template update is not lost, only the
+            // removal is.
             const deleteRemovedLinkedFields = async (errorKind: 'applies_to_remove_failed' | 'applies_to_remove_partial_save'): Promise<boolean> => {
-                for (const type of toDelete) {
+                for (const type of inResourceOrder(toDelete).reverse()) {
                     const existing = persisted[type];
                     if (!existing) {
                         continue;

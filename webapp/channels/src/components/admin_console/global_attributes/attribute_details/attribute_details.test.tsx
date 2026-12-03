@@ -4302,6 +4302,38 @@ describe('AttributeDetails', () => {
                 expect(calls).toEqual(['patch template', 'patch post', 'delete channel']);
             });
 
+            it('deletes a post field with a channel limit before the channel field when both are removed', async () => {
+                mockLoadedField(rankTemplate(), [
+                    makeLinked('channel', 'channel-field', {type: 'rank'}),
+                    makeLinked('post', 'post-field', {type: 'rank', bounds: [{operator: 'at_or_below', reference: 'parent'}]}),
+                ]);
+                const calls: string[] = [];
+                jest.spyOn(Client4, 'patchPropertyField').mockImplementation((_group, objectType) => {
+                    calls.push(`patch ${objectType}`);
+                    return Promise.resolve(rankTemplate());
+                });
+                jest.spyOn(Client4, 'deletePropertyField').mockImplementation((_group, objectType) => {
+                    calls.push(`delete ${objectType}`);
+                    return Promise.resolve({status: 'OK'});
+                });
+
+                renderEdit(rulesState);
+                await waitForForm();
+                for (const type of ['channel', 'post']) {
+                    // eslint-disable-next-line no-await-in-loop
+                    await userEvent.click(screen.getByTestId(`attributeAppliesToRow-${type}-toggle`));
+                    // eslint-disable-next-line no-await-in-loop
+                    await userEvent.click(screen.getByTestId(`attributeAppliesToRow-${type}-remove`));
+                    // eslint-disable-next-line no-await-in-loop
+                    await waitFor(() => expect(screen.queryByTestId(`attributeAppliesToRow-${type}`)).not.toBeInTheDocument());
+                }
+                await userEvent.click(screen.getByTestId('saveSetting'));
+                await userEvent.click(await screen.findByRole('button', {name: /remove and save/i}));
+
+                await waitFor(() => expect(mockHistoryPush).toHaveBeenCalled());
+                expect(calls).toEqual(['patch template', 'delete post', 'delete channel']);
+            });
+
             it('shows the server\'s message when a limit still depends on a removed channel field', async () => {
                 mockLoadedField(rankTemplate(), [makeLinked('channel', 'channel-field', {type: 'rank'})]);
                 const refusal = 'Cannot delete this field while a parent rule on another field depends on it. Remove the parent rule first.';
