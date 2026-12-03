@@ -5,6 +5,7 @@ import classNames from 'classnames';
 import React, {memo, useCallback, useEffect, useMemo, useRef} from 'react';
 import type {MouseEvent, KeyboardEvent} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
 import type {Channel} from '@mattermost/types/channels';
@@ -212,7 +213,7 @@ function ThreadItem({
                 })}
                 tabIndex={isSelected ? -1 : 0}
                 role='link'
-                aria-label={formatMessage(
+                aria-label={formatMessage<{readonly author: MessageValue}>(
                     {id: 'threading.threadItem.ariaLabel', defaultMessage: 'Thread by {author}'},
                     {author: postAuthor},
                 )}

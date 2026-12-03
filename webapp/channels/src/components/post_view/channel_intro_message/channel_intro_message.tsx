@@ -3,6 +3,7 @@
 
 import React, {useCallback} from 'react';
 import {FormattedDate, FormattedMessage, defineMessage, defineMessages, useIntl} from 'react-intl';
+import type {MessageTag, MessageValue} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
 import {BellRingOutlineIcon, PencilOutlineIcon, StarOutlineIcon, StarIcon} from '@mattermost/compass-icons/components';
@@ -137,7 +138,7 @@ export default class ChannelIntroMessage extends React.PureComponent<Props> {
     }
 }
 
-const gmIntroMessages = defineMessages({
+const gmIntroMessages = defineMessages<{readonly muted: {readonly b: MessageTag}; readonly [NotificationLevel.ALL]: {readonly b: MessageTag}; readonly [NotificationLevel.DEFAULT]: {readonly b: MessageTag}; readonly [NotificationLevel.MENTION]: {readonly b: MessageTag}; readonly [NotificationLevel.NONE]: {readonly b: MessageTag}}>({
     muted: {id: 'intro_messages.GM.muted', defaultMessage: 'This group message is currently <b>muted</b>, so you will not be notified.'},
     [NotificationLevel.ALL]: {id: 'intro_messages.GM.all', defaultMessage: 'You\'ll be notified <b>for all activity</b> in this group message.'},
     [NotificationLevel.DEFAULT]: {id: 'intro_messages.GM.all', defaultMessage: 'You\'ll be notified <b>for all activity</b> in this group message.'},
@@ -592,71 +593,71 @@ const ChannelIntroBody = ({channel, children}: {channel: Channel; children: Reac
 /* eslint-disable formatjs/enforce-placeholders -- values are passed where each message is rendered */
 const standardIntroMessages = {
     onlyInvited: {
-        channel: defineMessage({
+        channel: defineMessage<{readonly display_name: MessageValue}>({
             id: 'intro_messages.onlyInvited',
             defaultMessage: 'This is the start of {display_name}. Only invited members can see this private channel.',
         }),
-        board: defineMessage({
+        board: defineMessage<{readonly display_name: MessageValue}>({
             id: 'intro_messages.onlyInvited.board',
             defaultMessage: 'This is the start of {display_name}. Only invited members can see this private board.',
         }),
     },
     anyMember: {
-        channel: defineMessage({
+        channel: defineMessage<{readonly display_name: MessageValue}>({
             id: 'intro_messages.anyMember',
             defaultMessage: 'This is the start of {display_name}. Any team member can join and read this channel.',
         }),
-        board: defineMessage({
+        board: defineMessage<{readonly display_name: MessageValue}>({
             id: 'intro_messages.anyMember.board',
             defaultMessage: 'This is the start of {display_name}. Any team member can join and read this board.',
         }),
     },
     noCreatorPrivate: {
-        channel: defineMessage({
+        channel: defineMessage<{readonly date: MessageValue}>({
             id: 'intro_messages.noCreatorPrivate',
             defaultMessage: 'Private channel created on {date}.',
         }),
-        board: defineMessage({
+        board: defineMessage<{readonly date: MessageValue}>({
             id: 'intro_messages.noCreatorPrivate.board',
             defaultMessage: 'Private board created on {date}.',
         }),
     },
     noCreator: {
-        channel: defineMessage({
+        channel: defineMessage<{readonly date: MessageValue}>({
             id: 'intro_messages.noCreator',
             defaultMessage: 'Public channel created on {date}.',
         }),
-        board: defineMessage({
+        board: defineMessage<{readonly date: MessageValue}>({
             id: 'intro_messages.noCreator.board',
             defaultMessage: 'Public board created on {date}.',
         }),
     },
     creatorPrivate: {
-        channel: defineMessage({
+        channel: defineMessage<{readonly creator: MessageValue; readonly date: MessageValue}>({
             id: 'intro_messages.creatorPrivate',
             defaultMessage: 'Private channel created by {creator} on {date}.',
         }),
-        board: defineMessage({
+        board: defineMessage<{readonly creator: MessageValue; readonly date: MessageValue}>({
             id: 'intro_messages.creatorPrivate.board',
             defaultMessage: 'Private board created by {creator} on {date}.',
         }),
     },
     creator: {
-        channel: defineMessage({
+        channel: defineMessage<{readonly creator: MessageValue; readonly date: MessageValue}>({
             id: 'intro_messages.creator',
             defaultMessage: 'Public channel created by {creator} on {date}.',
         }),
-        board: defineMessage({
+        board: defineMessage<{readonly creator: MessageValue; readonly date: MessageValue}>({
             id: 'intro_messages.creator.board',
             defaultMessage: 'Public board created by {creator} on {date}.',
         }),
     },
     purpose: {
-        channel: defineMessage({
+        channel: defineMessage<{readonly purpose: MessageValue}>({
             id: 'intro_messages.purpose',
             defaultMessage: " This channel's purpose is: {purpose}",
         }),
-        board: defineMessage({
+        board: defineMessage<{readonly purpose: MessageValue}>({
             id: 'intro_messages.purpose.board',
             defaultMessage: " This board's purpose is: {purpose}",
         }),

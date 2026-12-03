@@ -4,6 +4,7 @@
 import {dropTargetForElements} from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
 import React, {memo, useCallback, useEffect, useRef} from 'react';
 import {useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {useSelector} from 'react-redux';
 import styled from 'styled-components';
 
@@ -118,7 +119,7 @@ function BookmarksBarMenu({
     const addBookmarkLabel = formatMessage({id: 'channel_bookmarks.addBookmark', defaultMessage: 'Add a bookmark'});
     const addLinkLabel = formatMessage({id: 'channel_bookmarks.addLink', defaultMessage: 'Add a link'});
     const attachFileLabel = formatMessage({id: 'channel_bookmarks.attachFile', defaultMessage: 'Attach a file'});
-    const limitReachedLabel = formatMessage({id: 'channel_bookmarks.addBookmarkLimitReached', defaultMessage: 'Cannot add more than {limit} bookmarks'}, {limit: MAX_BOOKMARKS_PER_CHANNEL});
+    const limitReachedLabel = formatMessage<{readonly limit: MessageValue}>({id: 'channel_bookmarks.addBookmarkLimitReached', defaultMessage: 'Cannot add more than {limit} bookmarks'}, {limit: MAX_BOOKMARKS_PER_CHANNEL});
 
     // Icon-only / overflow use Compass IconButton; the empty-state control keeps a
     // labeled chip because it is not icon-only.
@@ -227,7 +228,7 @@ function BookmarksBarMenu({
     let overflowLabel = '';
     let buttonTooltip;
     if (hasOverflow) {
-        overflowLabel = formatMessage({id: 'channel_bookmarks.overflowMenu', defaultMessage: '{count, plural, one {# more bookmark} other {# more bookmarks}}'}, {count: overflowItems.length});
+        overflowLabel = formatMessage<{readonly count: number | bigint}>({id: 'channel_bookmarks.overflowMenu', defaultMessage: '{count, plural, one {# more bookmark} other {# more bookmarks}}'}, {count: overflowItems.length});
         buttonTooltip = {text: overflowLabel};
     } else if (canAdd) {
         buttonTooltip = {text: addBookmarkLabel};

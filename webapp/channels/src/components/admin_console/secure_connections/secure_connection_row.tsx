@@ -3,6 +3,7 @@
 
 import React, {forwardRef} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {Link, useHistory} from 'react-router-dom';
 import styled from 'styled-components';
 
@@ -80,7 +81,7 @@ const RowMenu = ({remoteCluster: rc, onDeleteSuccess, disabled}: Props) => {
                 id: `${menuId}-button-${rc.remote_id}`,
                 as: RowMenuTrigger,
                 disabled,
-                'aria-label': formatMessage({id: 'admin.secure_connection_row.menu-button.aria_label', defaultMessage: 'Connection options for {connection}'}, {connection: rc.display_name}),
+                'aria-label': formatMessage<{readonly connection: MessageValue}>({id: 'admin.secure_connection_row.menu-button.aria_label', defaultMessage: 'Connection options for {connection}'}, {connection: rc.display_name}),
             }}
             menu={{
                 id: menuId,

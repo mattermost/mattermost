@@ -3,6 +3,7 @@
 
 import React, {useState, useCallback} from 'react';
 import {useIntl, FormattedMessage} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
 import {DotsHorizontalIcon, PencilOutlineIcon, TrashCanOutlineIcon} from '@mattermost/compass-icons/components';
@@ -71,7 +72,7 @@ const ScheduledRecapItem = ({scheduledRecap, onEdit}: Props) => {
 
     const menuId = `scheduled-recap-menu-${scheduledRecap.id}`;
     const buttonId = `${menuId}-button`;
-    const menuLabel = formatMessage({id: 'recaps.menu.ariaLabel', defaultMessage: 'Options for {title}'}, {title: scheduledRecap.title});
+    const menuLabel = formatMessage<{readonly title: MessageValue}>({id: 'recaps.menu.ariaLabel', defaultMessage: 'Options for {title}'}, {title: scheduledRecap.title});
 
     return (
         <div

@@ -159,7 +159,7 @@ const UserGroupPopover = ({
                     />
                 </Subtitle>
                 <HeaderButton
-                    aria-label={`${group.display_name} @${group.name} ${formatMessage({id: 'user_group_popover.memberCount', defaultMessage: '{member_count} {member_count, plural, one {Member} other {Members}}'}, {member_count: group.member_count})} ${formatMessage({id: 'user_group_popover.openGroupModal', defaultMessage: 'View full group info'})}`}
+                    aria-label={`${group.display_name} @${group.name} ${formatMessage<{readonly member_count: number | bigint}>({id: 'user_group_popover.memberCount', defaultMessage: '{member_count} {member_count, plural, one {Member} other {Members}}'}, {member_count: group.member_count})} ${formatMessage({id: 'user_group_popover.openGroupModal', defaultMessage: 'View full group info'})}`}
                     onClick={openViewGroupModal}
                     className='user-group-popover_header-button'
                 />

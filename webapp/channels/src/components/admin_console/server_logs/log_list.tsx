@@ -4,8 +4,8 @@
 import classNames from 'classnames';
 import debounce from 'lodash/debounce';
 import React, {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
-import type {MessageDescriptor} from 'react-intl';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
+import type {MessageDescriptor, MessageValue} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import {ArrowDownIcon, ArrowUpIcon, DownloadOutlineIcon, RefreshIcon} from '@mattermost/compass-icons/components';
@@ -637,7 +637,7 @@ export default function LogList({
     if (selectedPlugins.length === 1) {
         pluginMenuValue = plugins.find((plugin) => plugin.id === selectedPlugins[0])?.name ?? selectedPlugins[0];
     } else if (selectedPlugins.length > 1) {
-        pluginMenuValue = intl.formatMessage({id: 'admin.logs.plugin.selected', defaultMessage: '{count} plugins'}, {count: selectedPlugins.length});
+        pluginMenuValue = intl.formatMessage<{readonly count: MessageValue}>({id: 'admin.logs.plugin.selected', defaultMessage: '{count} plugins'}, {count: selectedPlugins.length});
     }
 
     const filters = (
@@ -789,7 +789,7 @@ export default function LogList({
                         <Input
                             label={intl.formatMessage({id: 'admin.logs.levels', defaultMessage: 'Levels'})}
                             name='serverLogsLevels'
-                            value={allLevelsEnabled ? intl.formatMessage(messages.allLevels) : intl.formatMessage({id: 'admin.logs.levels.selected', defaultMessage: '{count} selected'}, {count: enabledLevelCount})}
+                            value={allLevelsEnabled ? intl.formatMessage(messages.allLevels) : intl.formatMessage<{readonly count: MessageValue}>({id: 'admin.logs.levels.selected', defaultMessage: '{count} selected'}, {count: enabledLevelCount})}
                             readOnly={true}
                             inputSuffix={<i className='icon icon-chevron-down'/>}
                         />

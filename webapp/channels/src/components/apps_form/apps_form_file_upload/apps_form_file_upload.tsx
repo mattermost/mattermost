@@ -302,7 +302,7 @@ const AppsFormFileUpload: React.FC<Props> = ({
                 const remaining = maxFiles - filesRef.current.length;
                 if (remaining <= 0) {
                     setServerError(
-                        formatMessage({
+                        formatMessage<{readonly count: number | bigint}>({
                             id: 'apps_form_file_upload.max_files',
                             defaultMessage: 'Uploads limited to {count, number} files maximum.',
                         }, {count: maxFiles}),
@@ -313,7 +313,7 @@ const AppsFormFileUpload: React.FC<Props> = ({
                     return;
                 }
                 if (filesToProcess.length > remaining) {
-                    uploadLimitError = formatMessage({
+                    uploadLimitError = formatMessage<{readonly count: number | bigint}>({
                         id: 'apps_form_file_upload.max_files',
                         defaultMessage: 'Uploads limited to {count, number} files maximum.',
                     }, {count: maxFiles});
@@ -321,7 +321,7 @@ const AppsFormFileUpload: React.FC<Props> = ({
                 }
             } else {
                 if (filesToProcess.length > 1) {
-                    uploadLimitError = formatMessage({
+                    uploadLimitError = formatMessage<{readonly count: number | bigint}>({
                         id: 'apps_form_file_upload.max_files',
                         defaultMessage: 'Uploads limited to {count, number} files maximum.',
                     }, {count: maxFiles});

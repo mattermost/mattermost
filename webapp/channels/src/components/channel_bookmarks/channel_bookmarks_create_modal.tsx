@@ -4,6 +4,7 @@
 import type {ChangeEvent, MouseEvent, ReactNode} from 'react';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
+import type {MessageValue, NoMessageValues} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 import styled from 'styled-components';
 
@@ -196,7 +197,7 @@ function ChannelBookmarkCreateModal({
         setFileId('');
 
         if (file.size > maxFileSize) {
-            setFileError(formatMessage({
+            setFileError(formatMessage<{readonly filename: MessageValue; readonly max: MessageValue}>({
                 id: 'file_upload.fileAbove',
                 defaultMessage: 'File above {max}MB could not be uploaded: {filename}',
             }, {max: maxFileSizeMB, filename: file.name}));
@@ -205,7 +206,7 @@ function ChannelBookmarkCreateModal({
         }
 
         if (file.size === 0) {
-            setFileError(formatMessage({
+            setFileError(formatMessage<{readonly filename: MessageValue}>({
                 id: 'file_upload.zeroBytesFile',
                 defaultMessage: 'You are uploading an empty file: {filename}',
             }, {filename: file.name}));
@@ -616,7 +617,7 @@ const FileItemContainer = styled.div`
     }
 `;
 
-const msg = defineMessages({
+const msg = defineMessages<{readonly heading: NoMessageValues; readonly editHeading: NoMessageValues; readonly linkPlaceholder: NoMessageValues; readonly linkInfoMessage: NoMessageValues; readonly invalidLinkMessage: {readonly link: MessageValue}; readonly addBookmarkText: NoMessageValues; readonly saveText: NoMessageValues; readonly fileInputEdit: NoMessageValues; readonly linkInvalid: {readonly link: MessageValue}; readonly saveError: NoMessageValues}>({
     heading: {id: 'channel_bookmarks.create.title', defaultMessage: 'Add a bookmark'},
     editHeading: {id: 'channel_bookmarks.create.edit.title', defaultMessage: 'Edit bookmark'},
     linkPlaceholder: {id: 'channel_bookmarks.create.link_placeholder', defaultMessage: 'Link'},

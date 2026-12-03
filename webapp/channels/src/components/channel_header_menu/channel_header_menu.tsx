@@ -5,6 +5,7 @@ import classNames from 'classnames';
 import type {ReactNode, JSX} from 'react';
 import React from 'react';
 import {defineMessage, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import ChevronDownIcon from '@mattermost/compass-icons/components/chevron-down';
@@ -53,11 +54,11 @@ type Props = {
 
 /* eslint-disable formatjs/enforce-placeholders -- values are passed where each message is rendered */
 const menuAriaLabels: KindMessages = {
-    channel: defineMessage({
+    channel: defineMessage<{readonly displayName: MessageValue}>({
         id: 'channel_header.otherchannel',
         defaultMessage: '{displayName} Channel Menu',
     }),
-    board: defineMessage({
+    board: defineMessage<{readonly displayName: MessageValue}>({
         id: 'channel_header.otherchannel.board',
         defaultMessage: '{displayName} Board Menu',
     }),
@@ -92,7 +93,7 @@ export default function ChannelHeaderMenu({dmUser, gmMembers, isMobile, archived
     if (isDirect && dmUser) {
         channelTitle = <ChannelHeaderTitleDirect dmUser={dmUser}/>;
         if (user.id === dmUser.id) {
-            ariaLabel = intl.formatMessage({
+            ariaLabel = intl.formatMessage<{readonly displayName: MessageValue}>({
                 id: 'channel_header.directchannel',
                 defaultMessage: '{displayName} (you) Channel Menu',
             }, {

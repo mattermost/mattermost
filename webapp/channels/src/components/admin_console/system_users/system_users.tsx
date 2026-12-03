@@ -5,7 +5,7 @@ import type {PaginationState, SortingState, VisibilityState, ColumnDef, CellCont
 import {useReactTable, getCoreRowModel, getSortedRowModel} from '@tanstack/react-table';
 import React, {useEffect, useMemo, useState} from 'react';
 import {useIntl, FormattedMessage, defineMessages} from 'react-intl';
-import type {MessageDescriptor} from 'react-intl';
+import type {MessageDescriptor, MessageValue} from 'react-intl';
 import {useHistory} from 'react-router-dom';
 
 import type {ServerError} from '@mattermost/types/errors';
@@ -56,7 +56,7 @@ type UserReportWithError = UserReport & {error?: ServerError};
 
 const tableId = 'systemUsersTable';
 
-const messages = defineMessages({
+const messages = defineMessages<{readonly title: {readonly siteName: MessageValue}}>({
     title: {id: 'admin.system_users.title', defaultMessage: '{siteName} Users'},
 });
 

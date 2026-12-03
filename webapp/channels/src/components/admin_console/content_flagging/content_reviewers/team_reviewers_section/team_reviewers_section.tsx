@@ -3,6 +3,7 @@
 
 import React, {useCallback, useEffect, useMemo, useState, type JSX} from 'react';
 import {useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -160,7 +161,7 @@ export default function TeamReviewers({teamReviewersSetting, onChange, disabled}
                         disabled={disabled}
                         data-testid={`team_content_reviewer_toggle_${team.id}-button`}
                         tabIndex={0}
-                        aria-label={intl.formatMessage({id: 'admin.dataSpillage.reviewerSettings.toggle', defaultMessage: 'Enable or disable content reviewers for team {teamName}'}, {teamName: team.display_name})}
+                        aria-label={intl.formatMessage<{readonly teamName: MessageValue}>({id: 'admin.dataSpillage.reviewerSettings.toggle', defaultMessage: 'Enable or disable content reviewers for team {teamName}'}, {teamName: team.display_name})}
                     />
                 ),
             },

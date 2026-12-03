@@ -4,6 +4,7 @@
 import noop from 'lodash/noop';
 import React, {memo, useCallback, useMemo, useEffect, useState, useRef} from 'react';
 import {useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 import {useHistory} from 'react-router-dom';
 
@@ -394,12 +395,12 @@ function DraftRow({
             hasError={Boolean(postError)}
             isHighlighted={highlight}
             className={containerClassName}
-            ariaLabel={isScheduledPost ? intl.formatMessage({
+            ariaLabel={isScheduledPost ? intl.formatMessage<{readonly channelName: MessageValue}>({
                 id: 'drafts.draft_row.aria_label.scheduled_post',
                 defaultMessage: 'scheduled post in {channelName}',
             }, {
                 channelName: channel?.display_name,
-            }) : intl.formatMessage({
+            }) : intl.formatMessage<{readonly channelName: MessageValue}>({
                 id: 'drafts.draft_row.aria_label.draft',
                 defaultMessage: 'draft in {channelName}',
             }, {

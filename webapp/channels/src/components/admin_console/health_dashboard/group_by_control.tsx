@@ -9,7 +9,7 @@ export type GroupBy = 'severity' | 'category';
 
 const options: GroupBy[] = ['severity', 'category'];
 
-const optionMessages = defineMessages<GroupBy>({
+const optionMessages = defineMessages({
     severity: {id: 'admin.health_dashboard.group_by.severity', defaultMessage: 'Severity'},
     category: {id: 'admin.health_dashboard.group_by.category', defaultMessage: 'Category'},
 });

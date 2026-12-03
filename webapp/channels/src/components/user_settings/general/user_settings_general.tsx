@@ -5,7 +5,7 @@
 
 import React, {PureComponent, type JSX} from 'react';
 import {defineMessage, defineMessages, FormattedDate, FormattedMessage, FormattedList} from 'react-intl';
-import type {IntlShape} from 'react-intl';
+import type {IntlShape, NoMessageValues, MessageValue} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import type {LockProfileFieldsSetting} from '@mattermost/types/config';
@@ -42,7 +42,7 @@ import type {GlobalState} from 'types/store';
 import SettingDesktopHeader from '../headers/setting_desktop_header';
 import SettingMobileHeader from '../headers/setting_mobile_header';
 
-const holders = defineMessages({
+const holders = defineMessages<{readonly usernameReserved: NoMessageValues; readonly usernameGroupNameUniqueness: NoMessageValues; readonly usernameRestrictions: {readonly max: MessageValue; readonly min: MessageValue}; readonly validEmail: NoMessageValues; readonly validUrl: NoMessageValues; readonly emailMatch: NoMessageValues; readonly incorrectPassword: NoMessageValues; readonly emptyPassword: NoMessageValues; readonly validImage: NoMessageValues; readonly imageTooLarge: NoMessageValues; readonly uploadImage: NoMessageValues; readonly uploadImageMobile: NoMessageValues; readonly fullName: NoMessageValues; readonly nickname: NoMessageValues; readonly username: NoMessageValues; readonly profilePicture: NoMessageValues; readonly close: NoMessageValues; readonly position: NoMessageValues}>({
     usernameReserved: {
         id: 'user.settings.general.usernameReserved',
         defaultMessage: 'This username is reserved, please choose a new one.',

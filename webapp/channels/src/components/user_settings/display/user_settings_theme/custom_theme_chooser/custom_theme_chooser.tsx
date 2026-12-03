@@ -4,7 +4,7 @@
 import React, {createRef} from 'react';
 import type {ChangeEvent, ClipboardEvent, JSX, MouseEvent, RefObject} from 'react';
 import {defineMessages, FormattedMessage} from 'react-intl';
-import type {IntlShape, MessageDescriptor} from 'react-intl';
+import type {IntlShape, TypedMessageDescriptor} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
@@ -19,7 +19,7 @@ import ColorChooser from '../color_chooser/color_chooser';
 
 const COPY_SUCCESS_INTERVAL = 3000;
 
-const messages: Record<string, MessageDescriptor> = defineMessages({
+const messages: {readonly sidebarBg: TypedMessageDescriptor; readonly sidebarText: TypedMessageDescriptor; readonly sidebarHeaderBg: TypedMessageDescriptor; readonly sidebarTeamBarBg: TypedMessageDescriptor; readonly sidebarHeaderTextColor: TypedMessageDescriptor; readonly sidebarUnreadText: TypedMessageDescriptor; readonly sidebarTextHoverBg: TypedMessageDescriptor; readonly sidebarTextActiveBorder: TypedMessageDescriptor; readonly sidebarTextActiveColor: TypedMessageDescriptor; readonly onlineIndicator: TypedMessageDescriptor; readonly awayIndicator: TypedMessageDescriptor; readonly dndIndicator: TypedMessageDescriptor; readonly mentionBg: TypedMessageDescriptor; readonly mentionColor: TypedMessageDescriptor; readonly centerChannelBg: TypedMessageDescriptor; readonly centerChannelColor: TypedMessageDescriptor; readonly newMessageSeparator: TypedMessageDescriptor; readonly linkColor: TypedMessageDescriptor; readonly buttonBg: TypedMessageDescriptor; readonly buttonColor: TypedMessageDescriptor; readonly errorTextColor: TypedMessageDescriptor; readonly mentionHighlightBg: TypedMessageDescriptor; readonly mentionHighlightLink: TypedMessageDescriptor; readonly codeTheme: TypedMessageDescriptor} = defineMessages({
     sidebarBg: {
         id: 'user.settings.custom_theme.sidebarBg',
         defaultMessage: 'Sidebar BG',

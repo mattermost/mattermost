@@ -2,8 +2,8 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import type {MessageDescriptor} from 'react-intl';
 import {FormattedMessage, defineMessage, defineMessages} from 'react-intl';
+import type {MessageDescriptor, NoMessageValues, MessageTag, MessageValue} from 'react-intl';
 
 import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 import type {AdminConfig} from '@mattermost/types/config';
@@ -50,7 +50,7 @@ type Props = BaseProps & {
     isCurrentUserSystemAdmin?: boolean;
 };
 
-export const messages = defineMessages({
+export const messages = defineMessages<{readonly title: NoMessageValues; readonly enableIndexingTitle: NoMessageValues; readonly enableIndexingDescription: {readonly link: MessageTag}; readonly connectionUrlTitle: NoMessageValues; readonly connectionUrlDescription: {readonly link: MessageTag}; readonly skipTLSVerificationTitle: NoMessageValues; readonly skipTLSVerificationDescription: NoMessageValues; readonly usernameTitle: NoMessageValues; readonly usernameDescription: NoMessageValues; readonly passwordTitle: NoMessageValues; readonly passwordDescription: NoMessageValues; readonly sniffTitle: NoMessageValues; readonly sniffDescription: NoMessageValues; readonly sniffWarning: NoMessageValues; readonly testHelpText: NoMessageValues; readonly elasticsearch_test_button: NoMessageValues; readonly bulkIndexingTitle: NoMessageValues; readonly help: NoMessageValues; readonly rebuildChannelsIndexTitle: NoMessageValues; readonly rebuildChannelIndexHelpText: {readonly b: MessageTag}; readonly rebuildChannelsIndexButtonText: NoMessageValues; readonly purgeIndexesHelpText: NoMessageValues; readonly purgeIndexesButton: NoMessageValues; readonly label: NoMessageValues; readonly enableSearchingTitle: NoMessageValues; readonly enableSearchingDescription: NoMessageValues}>({
     title: {id: 'admin.elasticsearch.title', defaultMessage: 'Elasticsearch'},
     enableIndexingTitle: {id: 'admin.elasticsearch.enableIndexingTitle', defaultMessage: 'Enable Elasticsearch Indexing:'},
     enableIndexingDescription: {id: 'admin.elasticsearch.enableIndexingDescription', defaultMessage: 'When true, indexing of new posts occurs automatically. Search queries will use database search until "Enable Elasticsearch for search queries" is enabled. <link>Learn more about Elasticsearch in our documentation.</link>'},
@@ -478,7 +478,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                         id: 'admin.elasticsearch.rebuildIndexSuccessfully.success',
                         defaultMessage: 'Channels index rebuild job triggered successfully.',
                     })}
-                    errorMessage={defineMessage({
+                    errorMessage={defineMessage<{readonly error: MessageValue}>({
                         id: 'admin.elasticsearch.rebuildIndexSuccessfully.error',
                         // eslint-disable-next-line formatjs/enforce-placeholders -- error provided by RequestButton
                         defaultMessage: 'Failed to trigger channels index rebuild job: {error}',
@@ -495,7 +495,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                         id: 'admin.elasticsearch.purgeIndexesButton.success',
                         defaultMessage: 'Indexes purged successfully.',
                     })}
-                    errorMessage={defineMessage({
+                    errorMessage={defineMessage<{readonly error: MessageValue}>({
                         id: 'admin.elasticsearch.purgeIndexesButton.error',
                         // eslint-disable-next-line formatjs/enforce-placeholders -- error provided by RequestButton
                         defaultMessage: 'Failed to purge indexes: {error}',

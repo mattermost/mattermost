@@ -3,6 +3,7 @@
 
 import React from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
 import {GenericModal} from '@mattermost/components';
@@ -66,7 +67,7 @@ function ConfirmRemoveAppliesToModal({resourceTypes, onConfirm, onCancel, onExit
 
     const resources = resourceTypes.map((type) => formatMessage(resourceTypeLabels[type])).join(', ');
 
-    const title = formatMessage({
+    const title = formatMessage<{readonly resources: MessageValue}>({
         id: 'admin.global_attributes.confirm.remove_applies_to.title',
         defaultMessage: 'Remove {resources}?',
     }, {resources});

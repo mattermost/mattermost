@@ -15,7 +15,7 @@ import {
 
 import * as Menu from 'components/menu';
 
-const messages = defineMessages({
+const messages = defineMessages<{readonly nSelected: {readonly count: number | bigint}}>({
     nSelected: {
         id: 'property_fields.hierarchical_value_menu.selected_count',
         defaultMessage: '{count, plural, one {# selected} other {# selected}}',

@@ -3,6 +3,7 @@
 
 import React, {useCallback, useMemo, useState} from 'react';
 import {FormattedMessage, defineMessage, useIntl} from 'react-intl';
+import type {MessageValue, MessageTag} from 'react-intl';
 
 import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 import {GenericModal} from '@mattermost/components';
@@ -102,7 +103,7 @@ export default function UnarchiveChannelModal({onExited, channel, channelKind = 
 
     let errorText: string | undefined = serverError;
     if (serverError !== undefined && asking) {
-        errorText = formatMessage({
+        errorText = formatMessage<{readonly message: MessageValue}>({
             id: 'unarchive_channel.error',
             defaultMessage: 'We couldn\'t unarchive the channel. {message}',
         }, {message: serverError});
@@ -203,11 +204,11 @@ const messages = {
         }),
     },
     question: {
-        channel: defineMessage({
+        channel: defineMessage<{readonly b: MessageTag; readonly display_name: MessageValue}>({
             id: 'unarchiveChannelModal.viewArchived.question',
             defaultMessage: 'Are you sure you wish to unarchive the <b>{display_name}</b> channel?',
         }),
-        board: defineMessage({
+        board: defineMessage<{readonly b: MessageTag; readonly display_name: MessageValue}>({
             id: 'unarchiveChannelModal.viewArchived.question.board',
             defaultMessage: 'Are you sure you wish to unarchive the <b>{display_name}</b> board?',
         }),

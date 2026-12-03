@@ -5,6 +5,7 @@ import classNames from 'classnames';
 import throttle from 'lodash/throttle';
 import React, {useState, useEffect, useRef, useCallback} from 'react';
 import {useIntl} from 'react-intl';
+import type {MessageValue, MessageTag} from 'react-intl';
 import {useSelector, useDispatch} from 'react-redux';
 import {useLocation, useHistory, Route} from 'react-router-dom';
 
@@ -337,7 +338,7 @@ const Signup = ({onCustomizeHeader}: SignupProps) => {
     }, []);
 
     useEffect(() => {
-        document.title = formatMessage(
+        document.title = formatMessage<{readonly siteName: MessageValue}>(
             {
                 id: 'signup.title',
                 defaultMessage: 'Create Account | {siteName}',
@@ -533,7 +534,7 @@ const Signup = ({onCustomizeHeader}: SignupProps) => {
                 if (usernameError.id === ValidationErrors.RESERVED_NAME) {
                     nameError = formatMessage({id: 'signup_user_completed.reserved', defaultMessage: 'This username is reserved, please choose a new one.'});
                 } else {
-                    nameError = formatMessage(
+                    nameError = formatMessage<{readonly max: MessageValue; readonly min: MessageValue}>(
                         {
                             id: 'signup_user_completed.usernameLength',
                             defaultMessage: 'Usernames have to begin with a lowercase letter and be {min}-{max} characters long. You can use lowercase letters, numbers, periods, dashes, and underscores.',
@@ -670,7 +671,7 @@ const Signup = ({onCustomizeHeader}: SignupProps) => {
 
         let emailCustomLabelForInput: CustomMessageInputType = parsedEmail ? {
             type: ItemStatus.INFO,
-            value: formatMessage(
+            value: formatMessage<{readonly siteName: MessageValue}>(
                 {
                     id: 'signup_user_completed.emailIs',
                     defaultMessage: "You'll use this address to sign in to {siteName}.",
@@ -725,7 +726,7 @@ const Signup = ({onCustomizeHeader}: SignupProps) => {
                                     className='signup-body-card-preset-name'
                                     data-testid='signup-body-card-preset-name'
                                 >
-                                    {formatMessage(
+                                    {formatMessage<{readonly fullName: MessageValue}>(
                                         {id: 'signup_user_completed.presetName', defaultMessage: "You'll join as {fullName}."},
                                         {fullName: [parsedFirstName, parsedLastName].filter(Boolean).join(' ')},
                                     )}
@@ -791,7 +792,7 @@ const Signup = ({onCustomizeHeader}: SignupProps) => {
                                         name='terms'
                                         onChange={() => setAcceptedTerms(!acceptedTerms)}
                                         text={
-                                            formatMessage(
+                                            formatMessage<{readonly privacyPolicyLink: MessageTag; readonly termsOfUseLink: MessageTag}>(
                                                 {id: 'signup.terms_and_privacy.checkmark.text', defaultMessage: 'I agree to the <termsOfUseLink>Acceptable Use Policy</termsOfUseLink> and the <privacyPolicyLink>Privacy Policy</privacyPolicyLink>'},
                                                 {
                                                     privacyPolicyLink: (chunks: React.ReactNode | readonly React.ReactNode[]) => (

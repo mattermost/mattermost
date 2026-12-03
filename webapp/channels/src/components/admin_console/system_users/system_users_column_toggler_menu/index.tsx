@@ -4,6 +4,7 @@
 import type {Column, CoreColumn} from '@tanstack/react-table';
 import React from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 
 import type {UserReport} from '@mattermost/types/reports';
 
@@ -118,7 +119,7 @@ export function SystemUsersColumnTogglerMenu(props: Props) {
                                 defaultMessage: 'Columns',
                             })}
                             name='colXC'
-                            value={formatMessage(
+                            value={formatMessage<{readonly selectedCount: MessageValue}>(
                                 {
                                     id: 'admin.system_users.column_toggler.menuButtonText',
                                     defaultMessage: '{selectedCount} selected',

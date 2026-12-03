@@ -4,7 +4,7 @@
 import classNames from 'classnames';
 import React from 'react';
 import {FormattedList, FormattedMessage, defineMessages, useIntl} from 'react-intl';
-import type {MessageDescriptor} from 'react-intl';
+import type {MessageValue, TypedMessageDescriptor} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import {SyncIcon, PowerPlugOutlineIcon} from '@mattermost/compass-icons/components';
@@ -13,7 +13,6 @@ import type {UserPropertyField} from '@mattermost/types/properties_user';
 
 import {getInputTypeFromValueType} from 'mattermost-redux/utils/helpers';
 import {getPropertyFieldSyncSources} from 'mattermost-redux/utils/property_utils';
-import type {PropertySyncSource} from 'mattermost-redux/utils/property_utils';
 
 import {getPluginDisplayName} from 'selectors/plugins';
 
@@ -41,7 +40,7 @@ const PluginDisplayName: React.FC<PluginDisplayNameProps> = ({pluginId}) => {
     return <>{displayName}</>;
 };
 
-const syncSourceChipMessages: Record<PropertySyncSource, MessageDescriptor> = defineMessages({
+const syncSourceChipMessages: {readonly ldap: TypedMessageDescriptor<{readonly propertyName: MessageValue}>; readonly saml: TypedMessageDescriptor<{readonly propertyName: MessageValue}>; readonly openid: TypedMessageDescriptor<{readonly propertyName: MessageValue}>} = defineMessages<{readonly ldap: {readonly propertyName: MessageValue}; readonly saml: {readonly propertyName: MessageValue}; readonly openid: {readonly propertyName: MessageValue}}>({
     ldap: {id: 'admin.userManagement.userDetail.ldap', defaultMessage: 'AD/LDAP: {propertyName}'},
     saml: {id: 'admin.userManagement.userDetail.saml', defaultMessage: 'SAML: {propertyName}'},
     openid: {id: 'admin.userManagement.userDetail.openid', defaultMessage: 'OpenID Connect: {propertyName}'},

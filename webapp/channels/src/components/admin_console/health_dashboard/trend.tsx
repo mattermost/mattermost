@@ -11,7 +11,7 @@ import {isHealthFindingNodeLeft} from 'mattermost-redux/utils/health_utils';
 
 import RelativeTime from './relative_time';
 
-const durationMessages = defineMessages({
+const durationMessages = defineMessages<{readonly days: {readonly days: number | bigint}; readonly hours: {readonly hours: number | bigint}; readonly minutes: {readonly minutes: number | bigint}}>({
     days: {id: 'admin.health_dashboard.duration.whole_days', defaultMessage: '{days, plural, one {# day} other {# days}}'},
     hours: {id: 'admin.health_dashboard.duration.whole_hours', defaultMessage: '{hours, plural, one {# hour} other {# hours}}'},
     minutes: {id: 'admin.health_dashboard.duration.whole_minutes', defaultMessage: '{minutes, plural, one {# minute} other {# minutes}}'},

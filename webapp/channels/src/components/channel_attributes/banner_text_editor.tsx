@@ -4,6 +4,7 @@
 import classNames from 'classnames';
 import React, {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 
 import {CloseCircleIcon} from '@mattermost/compass-icons/components';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
@@ -383,7 +384,7 @@ const BannerTextEditor = ({value, attributes, onChange, disabled, maxLength, has
                                     <button
                                         type='button'
                                         className='BannerTextEditor__chipRemove'
-                                        aria-label={formatMessage(
+                                        aria-label={formatMessage<{readonly label: MessageValue}>(
                                             {id: 'channel_attributes.banner.remove_attribute', defaultMessage: 'Remove {label}'},
                                             {label},
                                         )}

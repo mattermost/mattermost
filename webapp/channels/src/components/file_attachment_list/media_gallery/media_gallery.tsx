@@ -4,6 +4,7 @@
 import classNames from 'classnames';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import {DownloadOutlineIcon} from '@mattermost/compass-icons/components';
@@ -139,15 +140,15 @@ const MediaGallery = ({fileInfos, postId, compactDisplay, isEmbedVisible = true,
         return null;
     }
 
-    const groupLabel = formatMessage(
+    const groupLabel = formatMessage<{readonly count: MessageValue}>(
         {id: 'media_gallery.list_label', defaultMessage: 'Media gallery with {count} items'},
         {count: tiles.length},
     );
-    const downloadAllLabel = formatMessage(
+    const downloadAllLabel = formatMessage<{readonly count: number | bigint}>(
         {id: 'media_gallery.download_all_label', defaultMessage: 'Download all {count, plural, one {# item} other {# items}}'},
         {count: tiles.length},
     );
-    const preparingLabel = formatMessage(
+    const preparingLabel = formatMessage<{readonly done: MessageValue; readonly total: MessageValue}>(
         {id: 'media_gallery.download_all_preparing', defaultMessage: 'Preparing {done} of {total}...'},
         {done: filesDownloaded ?? 0, total: tiles.length},
     );
@@ -174,7 +175,7 @@ const MediaGallery = ({fileInfos, postId, compactDisplay, isEmbedVisible = true,
                         className='style--none MediaGallery__toggle'
                         data-expanded={isEmbedVisible}
                         aria-expanded={isEmbedVisible}
-                        aria-label={formatMessage(
+                        aria-label={formatMessage<{readonly count: MessageValue}>(
                             {id: 'media_gallery.toggle_label', defaultMessage: 'Toggle media gallery with {count} items'},
                             {count: tiles.length},
                         )}

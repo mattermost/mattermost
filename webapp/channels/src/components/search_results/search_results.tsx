@@ -4,6 +4,7 @@
 import classNames from 'classnames';
 import React, {useCallback, useEffect, useRef, useState, type JSX} from 'react';
 import {useIntl, FormattedMessage, defineMessage} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import type {FileSearchResultItem as FileSearchResultItemType} from '@mattermost/types/files';
@@ -467,7 +468,7 @@ const SearchResults: React.FC<Props> = (props: Props): JSX.Element => {
                     data-a11y-sort-order='3'
                     data-a11y-focus-child={true}
                     data-a11y-loop-navigation={false}
-                    aria-label={intl.formatMessage({
+                    aria-label={intl.formatMessage<{readonly regionTitle: MessageValue}>({
                         id: 'accessibility.sections.rhs',
                         defaultMessage: '{regionTitle} complementary region',
                     }, {

@@ -92,7 +92,7 @@ const LDAPButtonSetting = (props: Props) => {
     );
 };
 
-const ldapButtonMessages = defineMessages({
+const ldapButtonMessages = defineMessages<{readonly testFiltersPartialFailure: {readonly failedCount: number | bigint; readonly totalCount: number | bigint}; readonly testAttributesPartialFailure: {readonly failedCount: number | bigint; readonly totalCount: number | bigint}; readonly testGroupAttributesPartialFailure: {readonly failedCount: number | bigint; readonly totalCount: number | bigint}}>({
     testFiltersPartialFailure: {
         id: 'admin.ldap.testFiltersPartialFailure',
         defaultMessage: '{failedCount, number} of {totalCount, number} filter {totalCount, plural, one {test} other {tests}} failed. Check the highlighted fields for details.',

@@ -4,8 +4,8 @@
 import classNames from 'classnames';
 import React from 'react';
 import type {ComponentProps, ReactNode} from 'react';
-import type {IntlShape, MessageDescriptor} from 'react-intl';
 import {FormattedMessage} from 'react-intl';
+import type {IntlShape, MessageDescriptor, MessageValue} from 'react-intl';
 import ReactSelect, {components} from 'react-select';
 import type {GetOptionValue, InputActionMeta, MultiValueRemoveProps, SelectInstance} from 'react-select';
 
@@ -304,7 +304,7 @@ export class MultiSelect<T extends Value> extends React.PureComponent<Props<T>, 
             {...innerProps}
             role='button'
             tabIndex={0}
-            aria-label={this.props.intl.formatMessage({
+            aria-label={this.props.intl.formatMessage<{readonly label: MessageValue}>({
                 id: 'multiselect.remove',
                 defaultMessage: 'Remove {label}',
             }, {

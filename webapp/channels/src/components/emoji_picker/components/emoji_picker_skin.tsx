@@ -4,7 +4,7 @@
 import classNames from 'classnames';
 import React from 'react';
 import {FormattedMessage, defineMessage} from 'react-intl';
-import type {IntlShape, MessageDescriptor} from 'react-intl';
+import type {IntlShape, MessageDescriptor, MessageValue} from 'react-intl';
 import {CSSTransition} from 'react-transition-group';
 
 import {CloseIcon} from '@mattermost/compass-icons/components';
@@ -96,7 +96,7 @@ export class EmojiPickerSkin extends React.PureComponent<Props, State> {
     }
 
     ariaLabel = (skinTone: SkinTone) => {
-        return this.props.intl.formatMessage({
+        return this.props.intl.formatMessage<{readonly skinName: MessageValue}>({
             id: 'emoji_skin_item.emoji_aria_label',
             defaultMessage: '{skinName} emoji',
         },

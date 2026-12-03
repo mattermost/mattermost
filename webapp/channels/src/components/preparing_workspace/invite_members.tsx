@@ -3,6 +3,7 @@
 
 import React, {useState, useMemo, useEffect, useRef} from 'react';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {CSSTransition} from 'react-transition-group';
 
 import type {UserProfile} from '@mattermost/types/users';
@@ -240,7 +241,7 @@ const InviteMembers = (props: Props) => {
     );
 };
 
-const messages = defineMessages({
+const messages = defineMessages<{readonly exceededMaxBatch: {readonly text: MessageValue}; readonly validAddress: {readonly email: MessageValue}}>({
     exceededMaxBatch: {
         id: 'invitation_modal.invite_members.exceeded_max_add_members_batch',
         defaultMessage: 'No more than **{text}** people can be invited at once',

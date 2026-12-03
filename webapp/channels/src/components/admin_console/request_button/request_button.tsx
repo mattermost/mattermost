@@ -4,8 +4,8 @@
 /* eslint-disable formatjs/enforce-placeholders -- Admin request button uses runtime injection for error placeholder */
 
 import React from 'react';
-import type {MessageDescriptor} from 'react-intl';
 import {FormattedMessage, defineMessage} from 'react-intl';
+import type {MessageDescriptor, MessageValue} from 'react-intl';
 
 import {Button, type ButtonEmphasis} from '@mattermost/compass-ui/components/button';
 import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
@@ -134,7 +134,7 @@ export default class RequestButton extends React.PureComponent<Props, State> {
             id: 'admin.requestButton.requestSuccess',
             defaultMessage: 'Test Successful',
         }),
-        errorMessage: defineMessage({
+        errorMessage: defineMessage<{readonly error: MessageValue}>({
             id: 'admin.requestButton.requestFailure',
             defaultMessage: 'Test Failure: {error}',
         }),

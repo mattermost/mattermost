@@ -3,6 +3,7 @@
 
 import React, {forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState} from 'react';
 import {FormattedMessage, defineMessage, defineMessages, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
 import {LockOutlineIcon, PlusIcon} from '@mattermost/compass-icons/components';
@@ -454,7 +455,7 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
                                     type='button'
                                     className='ChannelInfoAttributes__valueTrigger'
                                     onClick={() => setEditingFieldId(field.id)}
-                                    aria-label={formatMessage(
+                                    aria-label={formatMessage<{readonly label: MessageValue}>(
                                         {id: 'channel_attributes.info.edit', defaultMessage: 'Edit {label}'},
                                         {label},
                                     )}

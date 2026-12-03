@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {type IntlShape} from 'react-intl';
+import type {MessageValue, type IntlShape} from 'react-intl';
 import {Route, Switch, Redirect} from 'react-router-dom';
 import type {RouteComponentProps} from 'react-router-dom';
 
@@ -66,7 +66,7 @@ export class CreateTeam extends React.PureComponent<Props & RouteComponentProps,
 
     componentDidMount() {
         const {formatMessage} = this.props.intl;
-        document.title = formatMessage({
+        document.title = formatMessage<{readonly siteName: MessageValue}>({
             id: 'create_team.pageTitle',
             defaultMessage: 'Create a team - {siteName}',
         }, {

@@ -3,6 +3,7 @@
 
 import React from 'react';
 import {defineMessages, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 
 import {TrashCanOutlineIcon} from '@mattermost/compass-icons/components';
 import type {UserPropertyField} from '@mattermost/types/properties_user';
@@ -14,7 +15,7 @@ import type {UserAttributeFieldProps} from './user_attribute_field';
 import {canEditUserAttribute} from './user_attribute_utils';
 import type {UserAttributeValue} from './user_attribute_utils';
 
-const messages = defineMessages({
+const messages = defineMessages<{readonly remove: {readonly name: MessageValue}}>({
     remove: {
         id: 'property_fields.user_attribute_fields.remove',
         defaultMessage: 'Remove {name}',

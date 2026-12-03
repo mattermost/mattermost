@@ -2,6 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
+import type {MessageValue} from 'react-intl';
 
 import type {Post} from '@mattermost/types/posts';
 import type {Reaction as ReactionType} from '@mattermost/types/reactions';
@@ -207,7 +208,7 @@ export class Reaction extends React.PureComponent<Props, State> {
             let names: string | undefined;
             if (otherUsersCount > 0) {
                 if (users.length > 0) {
-                    names = intl.formatMessage(
+                    names = intl.formatMessage<{readonly otherUsers: number | bigint; readonly users: MessageValue}>(
                         {
                             id: 'reaction.usersAndOthersReacted',
                             defaultMessage: '{users} and {otherUsers, number} other {otherUsers, plural, one {user} other {users}}',
@@ -218,7 +219,7 @@ export class Reaction extends React.PureComponent<Props, State> {
                         },
                     );
                 } else {
-                    names = intl.formatMessage(
+                    names = intl.formatMessage<{readonly otherUsers: number | bigint}>(
                         {
                             id: 'reaction.othersReacted',
                             defaultMessage: '{otherUsers, number} {otherUsers, plural, one {user} other {users}}',
@@ -229,7 +230,7 @@ export class Reaction extends React.PureComponent<Props, State> {
                     );
                 }
             } else if (users.length > 1) {
-                names = intl.formatMessage(
+                names = intl.formatMessage<{readonly lastUser: MessageValue; readonly users: MessageValue}>(
                     {
                         id: 'reaction.usersReacted',
                         defaultMessage: '{users} and {lastUser}',
@@ -268,7 +269,7 @@ export class Reaction extends React.PureComponent<Props, State> {
                 });
             }
 
-            const tooltipTitle = intl.formatMessage(
+            const tooltipTitle = intl.formatMessage<{readonly emoji: MessageValue; readonly reactionVerb: MessageValue; readonly users: MessageValue}>(
                 {
                     id: 'reaction.reacted',
                     defaultMessage: '{users} {reactionVerb} with {emoji}',

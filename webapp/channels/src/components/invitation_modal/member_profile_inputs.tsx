@@ -3,6 +3,7 @@
 
 import React, {useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 
 import type {MemberInviteProfile} from '@mattermost/types/teams';
 import type {UserProfile} from '@mattermost/types/users';
@@ -36,7 +37,7 @@ function getUsernameErrorMessage(username: string, formatMessage: ReturnType<typ
             defaultMessage: 'This username is reserved.',
         });
     }
-    return formatMessage({
+    return formatMessage<{readonly max: MessageValue; readonly min: MessageValue}>({
         id: 'invite_modal.preset_profile.username_invalid',
         defaultMessage: 'Usernames have to begin with a lowercase letter and be {min}-{max} characters long. You can use lowercase letters, numbers, periods, dashes, and underscores.',
     }, {min: Constants.MIN_USERNAME_LENGTH, max: Constants.MAX_USERNAME_LENGTH});

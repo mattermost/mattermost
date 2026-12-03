@@ -4,8 +4,8 @@
 import {createColumnHelper, getCoreRowModel, useReactTable, type ColumnDef} from '@tanstack/react-table';
 import type {ComponentType} from 'react';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import type {MessageDescriptor} from 'react-intl';
 import {FormattedList, FormattedMessage, defineMessages, useIntl} from 'react-intl';
+import type {MessageDescriptor, NoMessageValues, MessageValue} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 import {Link} from 'react-router-dom';
 
@@ -755,7 +755,7 @@ export const typeLabels = {
     fallback: ATTRIBUTE_TYPE_FALLBACK_LABEL,
 };
 
-const sourceLabels = defineMessages({
+const sourceLabels = defineMessages<{readonly managed: NoMessageValues; readonly ownedBy: {readonly owners: MessageValue}; readonly classificationMarkings: NoMessageValues}>({
     managed: {id: 'admin.global_attributes.table.source.managed', defaultMessage: 'Managed here'},
     ownedBy: {id: 'admin.global_attributes.table.source.owned_by', defaultMessage: 'Managed by {owners}'},
     classificationMarkings: {
@@ -764,12 +764,12 @@ const sourceLabels = defineMessages({
     },
 });
 
-const optionsLabels = defineMessages({
+const optionsLabels = defineMessages<{readonly freeText: NoMessageValues; readonly count: {readonly count: number | bigint}}>({
     freeText: {id: 'admin.global_attributes.table.options.free_text', defaultMessage: 'Free Text'},
     count: {id: 'admin.global_attributes.table.options.count', defaultMessage: '{count, plural, one {# option} other {# options}}'},
 });
 
-export const actionsLabels = defineMessages({
+export const actionsLabels = defineMessages<{readonly tooltip: NoMessageValues; readonly menuLabel: NoMessageValues; readonly edit: NoMessageValues; readonly view: NoMessageValues; readonly duplicate: NoMessageValues; readonly delete: NoMessageValues; readonly pluginManaged: NoMessageValues; readonly ownerManaged: {readonly owners: MessageValue}; readonly deleteErrorHasDependents: NoMessageValues; readonly deleteErrorGeneric: NoMessageValues; readonly classificationLink: NoMessageValues}>({
     tooltip: {id: 'admin.global_attributes.table.actions.tooltip', defaultMessage: 'More actions'},
     menuLabel: {id: 'admin.global_attributes.table.actions.menu_label', defaultMessage: 'Select an action'},
     edit: {id: 'admin.global_attributes.table.actions.edit', defaultMessage: 'Edit attribute'},

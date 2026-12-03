@@ -3,6 +3,7 @@
 
 import React from 'react';
 import {FormattedMessage, defineMessage} from 'react-intl';
+import type {MessageTag} from 'react-intl';
 import type {RouteComponentProps} from 'react-router-dom';
 
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -35,11 +36,11 @@ export type Props = PropsFromRedux & RouteComponentProps<{
 /* eslint-disable formatjs/enforce-placeholders -- values are passed where each message is rendered */
 const messages = {
     archived: {
-        channel: defineMessage({
+        channel: defineMessage<{readonly b: MessageTag}>({
             id: 'channelView.archivedChannel',
             defaultMessage: 'You are viewing an <b>archived channel</b>. New messages cannot be posted.',
         }),
-        board: defineMessage({
+        board: defineMessage<{readonly b: MessageTag}>({
             id: 'channelView.archivedChannel.board',
             defaultMessage: 'You are viewing an <b>archived board</b>. New messages cannot be posted.',
         }),

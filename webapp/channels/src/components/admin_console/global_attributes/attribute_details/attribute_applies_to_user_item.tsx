@@ -3,8 +3,8 @@
 
 import classNames from 'classnames';
 import React, {useState, type JSX} from 'react';
-import type {MessageDescriptor} from 'react-intl';
 import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
+import type {TypedMessageDescriptor, MessageValue, NoMessageValues} from 'react-intl';
 
 import {ChevronDownIcon, SyncIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -233,7 +233,7 @@ function AttributeAppliesToUserItem({
 
 export default AttributeAppliesToUserItem;
 
-const messages = defineMessages({
+const messages = defineMessages<{readonly expandLabel: {readonly label: MessageValue}; readonly collapseLabel: {readonly label: MessageValue}; readonly removeLabel: NoMessageValues; readonly managedByLabel: NoMessageValues; readonly managedByAriaLabel: {readonly value: MessageValue}; readonly managedByHelp: NoMessageValues; readonly profileDisplayLabel: NoMessageValues; readonly whoCanSetLabel: NoMessageValues; readonly whoCanSetMemberLabel: NoMessageValues; readonly whoCanSetAdminLabel: NoMessageValues; readonly whoCanSetHelp: NoMessageValues}>({
     expandLabel: {id: 'admin.global_attributes.attribute_details.applies_to.item.expand', defaultMessage: 'Expand {label}'},
     collapseLabel: {id: 'admin.global_attributes.attribute_details.applies_to.item.collapse', defaultMessage: 'Collapse {label}'},
     removeLabel: {id: 'admin.global_attributes.attribute_details.applies_to.item.remove', defaultMessage: 'Remove resource'},
@@ -271,7 +271,7 @@ const messages = defineMessages({
     },
 });
 
-const profileDisplayValueMessages: Record<FieldVisibility, MessageDescriptor> = defineMessages({
+const profileDisplayValueMessages: {readonly always: TypedMessageDescriptor; readonly when_set: TypedMessageDescriptor; readonly hidden: TypedMessageDescriptor} = defineMessages({
     always: {
         id: 'admin.global_attributes.attribute_details.applies_to.item.user.profile_display.always.label',
         defaultMessage: 'Always',

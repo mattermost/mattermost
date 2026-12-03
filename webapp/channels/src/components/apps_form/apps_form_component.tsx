@@ -5,6 +5,7 @@ import moment from 'moment-timezone';
 import React from 'react';
 import {Modal, Fade} from 'react-bootstrap';
 import {defineMessage, FormattedMessage} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
 import type {AppCallResponse, AppField, AppForm, AppFormValues, AppSelectOption, FormResponseData, AppLookupResponse, AppFormValue} from '@mattermost/types/apps';
@@ -497,7 +498,7 @@ export class AppsForm extends React.PureComponent<Props, State> {
                 }
             } else if (!state.formError) {
                 const field = Object.keys(fieldErrors)[0];
-                state.formError = this.props.intl.formatMessage({
+                state.formError = this.props.intl.formatMessage<{readonly error: MessageValue; readonly field: MessageValue}>({
                     id: 'apps.error.responses.unknown_field_error',
                     defaultMessage: 'Received an error for an unknown field. Field name: `{field}`. Error:\n{error}',
                 }, {
@@ -602,7 +603,7 @@ export class AppsForm extends React.PureComponent<Props, State> {
             break;
         default:
             hasErrors = true;
-            this.updateErrors([], undefined, this.props.intl.formatMessage({
+            this.updateErrors([], undefined, this.props.intl.formatMessage<{readonly type: MessageValue}>({
                 id: 'apps.error.responses.unknown_type',
                 defaultMessage: 'App response type not supported. Response type: {type}.',
             }, {
@@ -647,7 +648,7 @@ export class AppsForm extends React.PureComponent<Props, State> {
         }
         case AppCallResponseTypes.FORM:
         case AppCallResponseTypes.NAVIGATE: {
-            const errMsg = intl.formatMessage({
+            const errMsg = intl.formatMessage<{readonly type: MessageValue}>({
                 id: 'apps.error.responses.unexpected_type',
                 defaultMessage: 'App response type was not expected. Response type: {type}',
             }, {
@@ -663,7 +664,7 @@ export class AppsForm extends React.PureComponent<Props, State> {
             return [];
         }
         default: {
-            const errMsg = intl.formatMessage({
+            const errMsg = intl.formatMessage<{readonly type: MessageValue}>({
                 id: 'apps.error.responses.unknown_type',
                 defaultMessage: 'App response type not supported. Response type: {type}.',
             }, {
@@ -734,7 +735,7 @@ export class AppsForm extends React.PureComponent<Props, State> {
                     return;
                 case AppCallResponseTypes.OK:
                 case AppCallResponseTypes.NAVIGATE:
-                    this.updateErrors([], undefined, this.props.intl.formatMessage({
+                    this.updateErrors([], undefined, this.props.intl.formatMessage<{readonly type: MessageValue}>({
                         id: 'apps.error.responses.unexpected_type',
                         defaultMessage: 'App response type was not expected. Response type: {type}',
                     }, {
@@ -742,7 +743,7 @@ export class AppsForm extends React.PureComponent<Props, State> {
                     }));
                     return;
                 default:
-                    this.updateErrors([], undefined, this.props.intl.formatMessage({
+                    this.updateErrors([], undefined, this.props.intl.formatMessage<{readonly type: MessageValue}>({
                         id: 'apps.error.responses.unknown_type',
                         defaultMessage: 'App response type not supported. Response type: {type}.',
                     }, {

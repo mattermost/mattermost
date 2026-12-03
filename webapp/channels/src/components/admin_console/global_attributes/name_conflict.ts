@@ -1,8 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {IntlShape} from 'react-intl';
 import {defineMessages} from 'react-intl';
+import type {IntlShape, MessageValue, NoMessageValues} from 'react-intl';
 
 import type {PropertyField} from '@mattermost/types/properties';
 
@@ -61,7 +61,7 @@ export function nameConflictText(conflict: NameConflict, formatMessage: IntlShap
         formatMessage(messages.standalone, {name: conflict.field.name});
 }
 
-export const messages = defineMessages({
+export const messages = defineMessages<{readonly linkedToTemplate: {readonly name: MessageValue; readonly owner: MessageValue}; readonly standalone: {readonly name: MessageValue}; readonly detailsNotice: NoMessageValues; readonly usersBlockedMenuLabel: NoMessageValues}>({
     linkedToTemplate: {
         id: 'admin.global_attributes.name_conflict.linked_to_template',
         defaultMessage: 'A user attribute named "{name}" already exists and is linked to {owner}. Policies that use user.attributes.{name} read {owner}\'s options, not this attribute\'s.',

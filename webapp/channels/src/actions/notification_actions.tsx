@@ -1,6 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import type {MessageValue} from 'react-intl';
+
 import {isDesktopApp, isMobile} from '@mattermost/shared/utils/user_agent';
 import type {Channel, ChannelMembership} from '@mattermost/types/channels';
 import type {ServerError} from '@mattermost/types/errors';
@@ -191,7 +193,7 @@ const getNotificationTitle = (channel: Pick<Channel, 'type' | 'display_name'>, m
     }
 
     if (isCrtReply) {
-        title = Utils.localizeMessage({id: 'notification.crt', defaultMessage: 'Reply in {title}'}, {title});
+        title = Utils.localizeMessage<{readonly title: MessageValue}>({id: 'notification.crt', defaultMessage: 'Reply in {title}'}, {title});
     }
 
     return title;
