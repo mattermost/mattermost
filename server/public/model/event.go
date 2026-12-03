@@ -49,6 +49,7 @@ var (
 	ErrActionCallFailed         = &EventBusError{ID: "event_bus.action_call_failed", Message: "action call failed"}
 	ErrActingUserRequired       = &EventBusError{ID: "event_bus.acting_user_required", Message: "an acting user is required"}
 	ErrActingUserInvalid        = &EventBusError{ID: "event_bus.acting_user_invalid", Message: "acting user does not exist or is inactive"}
+	ErrActingUserNotAllowed     = &EventBusError{ID: "event_bus.acting_user_not_allowed", Message: "plugin may not act as that user"}
 	ErrPluginNotActive          = &EventBusError{ID: "event_bus.plugin_not_active", Message: "plugin is not active"}
 )
 
@@ -302,7 +303,7 @@ type SubscriptionOptions struct {
 type EventCause string
 
 type EmitOptions struct {
-	// OriginUserID is the user whose action started the chain.
+	// OriginUserID is the user whose action started the chain. It must be an active user.
 	OriginUserID string `json:"origin_user_id,omitempty"`
 }
 
@@ -328,7 +329,7 @@ type ActionRequest struct {
 	PluginID string                `json:"plugin_id"`
 	Action   string                `json:"action"`
 	Fields   map[string]EventValue `json:"fields"`
-	// ActingUserID is the requested acting user. The server decides the user the target sees.
+	// ActingUserID is the requested acting user. It must be empty or the caller's bot for now.
 	ActingUserID string            `json:"acting_user_id,omitempty"`
 	Attributes   map[string]string `json:"attributes,omitempty"`
 }

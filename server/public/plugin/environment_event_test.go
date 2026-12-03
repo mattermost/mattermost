@@ -148,10 +148,17 @@ func TestEnvironmentLifecycleCallbacks(t *testing.T) {
 		return &activationProbeAPI{env: &env, id: m.Id, probe: probe}
 	}
 
+	activeAtDeactivate := map[string]bool{}
+	recordDeactivate := events.record("deactivate")
 	var err error
 	env, err = NewEnvironment(apiImpl, nil, pluginDir, t.TempDir(), mlog.CreateConsoleTestLogger(t), nil,
 		WithOnActivate(events.record("activate")),
-		WithOnDeactivate(events.record("deactivate")),
+		WithOnDeactivate(func(id string) {
+			mu.Lock()
+			activeAtDeactivate[id] = env.IsActive(id)
+			mu.Unlock()
+			recordDeactivate(id)
+		}),
 	)
 	require.NoError(t, err)
 
@@ -179,6 +186,9 @@ func TestEnvironmentLifecycleCallbacks(t *testing.T) {
 		require.Error(t, err)
 		assert.Equal(t, []string{"activate:" + failID, "deactivate:" + failID}, events.take())
 		assert.False(t, env.PluginImplements(failID, OnEventID))
+		mu.Lock()
+		assert.False(t, activeAtDeactivate[failID], "the plugin is no longer active when the deactivate callback runs")
+		mu.Unlock()
 	})
 
 	t.Run("deactivate", func(t *testing.T) {

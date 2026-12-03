@@ -54,7 +54,9 @@ func (r *registry) hasGroup(pluginID, group string) bool {
 	return ok
 }
 
-func (r *registry) registerGroup(pluginID string, group model.EventGroup) error {
+// isActive is checked under the write lock, which drop also takes, so a registration racing with
+// the plugin's deactivation can't add entries after they were dropped.
+func (r *registry) registerGroup(pluginID string, group model.EventGroup, isActive func() bool) error {
 	if err := group.IsValid(); err != nil {
 		return err
 	}
@@ -62,11 +64,14 @@ func (r *registry) registerGroup(pluginID string, group model.EventGroup) error 
 
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if !isActive() {
+		return model.ErrPluginNotActive.Wrapf("%s", pluginID)
+	}
 	r.entry(pluginID).groups[group.Name] = group
 	return nil
 }
 
-func (r *registry) registerEvent(pluginID string, event model.EventDescriptor) error {
+func (r *registry) registerEvent(pluginID string, event model.EventDescriptor, isActive func() bool) error {
 	event = cloneEvent(event)
 	if err := event.Validate(); err != nil {
 		return err
@@ -75,6 +80,9 @@ func (r *registry) registerEvent(pluginID string, event model.EventDescriptor) e
 
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if !isActive() {
+		return model.ErrPluginNotActive.Wrapf("%s", pluginID)
+	}
 	if event.Group != "" && !r.hasGroup(pluginID, event.Group) {
 		return model.ErrEventGroupNotRegistered.Wrapf("event %q names group %q", event.Name, event.Group)
 	}
@@ -82,7 +90,7 @@ func (r *registry) registerEvent(pluginID string, event model.EventDescriptor) e
 	return nil
 }
 
-func (r *registry) registerAction(pluginID string, action model.ActionDescriptor) error {
+func (r *registry) registerAction(pluginID string, action model.ActionDescriptor, isActive func() bool) error {
 	action = cloneAction(action)
 	if err := action.Validate(); err != nil {
 		return err
@@ -91,6 +99,9 @@ func (r *registry) registerAction(pluginID string, action model.ActionDescriptor
 
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if !isActive() {
+		return model.ErrPluginNotActive.Wrapf("%s", pluginID)
+	}
 	if action.Group != "" && !r.hasGroup(pluginID, action.Group) {
 		return model.ErrEventGroupNotRegistered.Wrapf("action %q names group %q", action.Type, action.Group)
 	}
@@ -130,7 +141,8 @@ func (r *registry) drop(pluginID string) {
 
 // catalog returns copies of the entries callerID may see, sorted by publisher, then group, then
 // name, with a SHA-256 hash over their canonical JSON. A publisher sees all of its own entries;
-// other plugins see events visible to them and actions they may call.
+// other plugins see events visible to them, actions they may call, and the groups that hold at
+// least one of those.
 func (r *registry) catalog(callerID string) (*model.EventCatalog, error) {
 	c := &model.EventCatalog{
 		Groups:  []model.EventGroup{},
@@ -141,17 +153,22 @@ func (r *registry) catalog(callerID string) (*model.EventCatalog, error) {
 	r.mu.RLock()
 	for publisherID, e := range r.plugins {
 		own := publisherID == callerID
-		for _, group := range e.groups {
-			c.Groups = append(c.Groups, group)
-		}
+		visibleGroups := map[string]bool{}
 		for _, event := range e.events {
 			if own || event.IsVisibleTo(callerID) {
 				c.Events = append(c.Events, cloneEvent(event))
+				visibleGroups[event.Group] = true
 			}
 		}
 		for _, action := range e.actions {
 			if own || action.IsCallerAllowed(callerID) {
 				c.Actions = append(c.Actions, cloneAction(action))
+				visibleGroups[action.Group] = true
+			}
+		}
+		for _, group := range e.groups {
+			if own || visibleGroups[group.Name] {
+				c.Groups = append(c.Groups, group)
 			}
 		}
 	}

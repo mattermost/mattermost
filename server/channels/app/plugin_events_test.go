@@ -150,10 +150,9 @@ func (p *MyPlugin) OnEvent(c *plugin.Context, d *model.EventDelivery) {
 	}
 
 	resp, err := p.API.ExecuteAction(&model.ActionRequest{
-		PluginID:     "PUBLISHER_ID",
-		Action:       "create_item",
-		Fields:       map[string]model.EventValue{"title": model.EventTextValue("from subscriber")},
-		ActingUserID: "ignored",
+		PluginID: "PUBLISHER_ID",
+		Action:   "create_item",
+		Fields:   map[string]model.EventValue{"title": model.EventTextValue("from subscriber")},
 	}, d.Cause)
 	if err != nil {
 		record(p.API, "action_error", err.Error())
@@ -281,7 +280,7 @@ func TestPluginEventBus(t *testing.T) {
 		call := waitForPluginRecord[model.ActionCall](t, th, eventPublisherID, "action_call")
 		assert.Equal(t, "create_item", call.Action)
 		assert.Equal(t, eventSubscriberID, call.CallerPluginID)
-		assert.Equal(t, botID, call.ActingUserID, "the acting user is the caller's bot, not the requested user")
+		assert.Equal(t, botID, call.ActingUserID, "the acting user is the caller's bot")
 		assert.Equal(t, cause, call.Cause)
 		assert.Equal(t, map[string]model.EventValue{"title": model.EventTextValue("from subscriber")}, call.Fields)
 
@@ -334,6 +333,37 @@ func TestPluginEventBus(t *testing.T) {
 		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, "test.publisher.create_item.failed", appErr.Id)
 		assert.Equal(t, http.StatusConflict, appErr.StatusCode)
+	})
+
+	t.Run("ExecuteAction rejects acting as another user", func(t *testing.T) {
+		_, err := subscriberAPI.ExecuteAction(&model.ActionRequest{
+			PluginID:     eventPublisherID,
+			Action:       "create_item",
+			Fields:       map[string]model.EventValue{"title": model.EventTextValue("x")},
+			ActingUserID: th.BasicUser.Id,
+		}, "")
+		require.ErrorIs(t, err, model.ErrActingUserNotAllowed)
+	})
+
+	t.Run("a bot ID rewritten in the caller's KV store is not trusted", func(t *testing.T) {
+		botID := waitForPluginRecord[string](t, th, eventSubscriberID, "bot_id")
+		require.Nil(t, th.App.SetPluginKey(eventSubscriberID, botUserKey, []byte(th.SystemAdminUser.Id)))
+		t.Cleanup(func() { require.Nil(t, th.App.SetPluginKey(eventSubscriberID, botUserKey, []byte(botID))) })
+
+		_, err := subscriberAPI.ExecuteAction(&model.ActionRequest{
+			PluginID: eventPublisherID,
+			Action:   "create_item",
+			Fields:   map[string]model.EventValue{"title": model.EventTextValue("tampered")},
+		}, "")
+		require.NoError(t, err)
+		call := waitForPluginRecord[model.ActionCall](t, th, eventPublisherID, "action_call")
+		assert.Equal(t, "tampered", call.Fields["title"].Text)
+		assert.Equal(t, botID, call.ActingUserID)
+	})
+
+	t.Run("calling a plugin without OnActionCall fails", func(t *testing.T) {
+		_, err := (&eventBusHooks{ch: th.App.ch}).OnActionCall(eventSubscriberID, &model.ActionCall{})
+		require.Error(t, err)
 	})
 
 	t.Run("SetSubscriptions requires OnEvent", func(t *testing.T) {
