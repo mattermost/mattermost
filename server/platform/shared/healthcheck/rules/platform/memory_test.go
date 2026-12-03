@@ -141,6 +141,12 @@ func TestNodeHostMemoryLow(t *testing.T) {
 	})
 	hostFailed.Diagnostics.Errors[model.SectionServerHost] = errors.New("error while getting total memory: sysinfo failed")
 
+	hostZero := memoryNode(func(diag *model.SupportPacketDiagnostics) {
+		diag.Server.ContainerMemoryLimitMB = 0
+		diag.Server.TotalMemoryMB = new(uint64(0))
+	})
+	hostZero.Diagnostics.Errors[model.SectionServerHost] = errors.New("error while getting total memory: sysinfo failed")
+
 	memoryFailed := hostNode(new(uint64(90)))
 	memoryFailed.Diagnostics.Errors[model.SectionServerMemory] = errors.New("failed to get vm.page_purgeable_count: cannot allocate memory")
 
@@ -173,6 +179,7 @@ func TestNodeHostMemoryLow(t *testing.T) {
 			diagUnknown,
 		},
 		{"total not collected because server_host failed", hostFailed, diagError("error while getting total memory: sysinfo failed")},
+		{"zero total because server_host failed", hostZero, diagError("error while getting total memory: sysinfo failed")},
 		{"server_memory failed", memoryFailed, diagError("failed to get vm.page_purgeable_count: cannot allocate memory")},
 	}
 

@@ -127,7 +127,7 @@ type Finding struct {
 	// NodeLeft says the finding's server is no longer part of the deployment and when it was last
 	// seen; it is empty otherwise. The finding is then resolved without its problem being fixed.
 	NodeLeft string
-	// Remediation is empty unless the finding is firing (model.HealthFinding.Render).
+	// Remediation is empty when the check could not run, as the problem is not currently detected.
 	Remediation string
 	DocsURL     string
 	// ConsoleURL opens the finding's setting in the System Console; it is empty unless the
@@ -264,6 +264,12 @@ func newFinding(finding *model.HealthFinding, T i18n.TranslateFunc, formatTime f
 	}
 
 	unknown := finding.State == string(healthcheck.StateUnknown)
+	// Render already leaves it empty, but mmctl also builds reports from findings that an older
+	// server sends with their remediation.
+	remediation := finding.Remediation
+	if unknown {
+		remediation = ""
+	}
 
 	return Finding{
 		Code:        finding.Code,
@@ -273,7 +279,7 @@ func newFinding(finding *model.HealthFinding, T i18n.TranslateFunc, formatTime f
 		Message:     finding.Message,
 		NodeLeft:    nodeLeft,
 		Unknown:     unknown,
-		Remediation: finding.Remediation,
+		Remediation: remediation,
 		DocsURL:     finding.DocsURL,
 		ConsoleURL:  consoleURL(siteURL, finding.ConsolePath),
 		Details:     details,

@@ -45,7 +45,7 @@ func evalDBPostsDeadTuples(s *healthcheck.Snapshot) healthcheck.Result {
 	}
 	dead := *diag.Database.PostsDeadTuples
 	if dead < 0 {
-		return s.LeaderUnavailable(model.SectionDatabaseStats)
+		return unknownDiagnostics()
 	}
 	if dead <= postsVacuumDeadTuples {
 		return healthcheck.Resolved().WithValue(float64(dead))
@@ -55,7 +55,7 @@ func evalDBPostsDeadTuples(s *healthcheck.Snapshot) healthcheck.Result {
 	// n_live_tup it survives a statistics reset. It avoids an exact COUNT(*) of Posts, which is
 	// slowest on the largest installs.
 	if diag.Database.PostsEstimatedRows == nil || *diag.Database.PostsEstimatedRows <= 0 {
-		return s.LeaderUnavailable(model.SectionDatabaseStats)
+		return unknownDiagnostics()
 	}
 	posts := *diag.Database.PostsEstimatedRows
 
@@ -65,7 +65,7 @@ func evalDBPostsDeadTuples(s *healthcheck.Snapshot) healthcheck.Result {
 	}
 
 	if diag.Database.PostsVacuumInProgress == nil {
-		return s.LeaderUnavailable(model.SectionDatabaseStats)
+		return unknownDiagnostics()
 	}
 	if *diag.Database.PostsVacuumInProgress {
 		return healthcheck.Unknown(healthcheck.TranslationId("health.rule.db_posts_dead_tuples.in_progress"))
@@ -90,7 +90,7 @@ func evalDBPostsDeadTuples(s *healthcheck.Snapshot) healthcheck.Result {
 		return healthcheck.Unknown(healthcheck.ReasonCollectedAtUnknown)
 	}
 	if age < 0 {
-		return s.LeaderUnavailable(model.SectionDatabaseStats)
+		return unknownDiagnostics()
 	}
 	if age <= postsVacuumStaleAfter {
 		// Vacuum ran recently but left the dead tuples: something is holding back cleanup.

@@ -14789,8 +14789,8 @@
   },
   {
     "id": "health.reason.license_unavailable",
-    "translation": "This server didn't report its license details for this check. A Support Packet from an older version may not include it. On a running server, check the server logs from that time.",
-    "description": "Health dashboard reason shown when a health check could not run because the license details it inspects were not reported, so the check's status is unknown. It tells the admin that a Support Packet from an older version may not include it, and to look in the server logs on a running server."
+    "translation": "This server didn't report its license details for this check. A Support Packet from an older version may not include them. On a running server, check the server logs from that time.",
+    "description": "Health dashboard reason shown when a health check could not run because the license details it inspects were not reported, so the check's status is unknown. It tells the admin that a Support Packet from an older version may not include them, and to look in the server logs on a running server."
   },
   {
     "id": "health.reason.plugins_unavailable",
@@ -14804,8 +14804,8 @@
   },
   {
     "id": "health.reason.stats_unavailable",
-    "translation": "This server didn't report its usage statistics for this check. A Support Packet from an older version may not include it. On a running server, check the server logs from that time.",
-    "description": "Health dashboard reason shown when a health check could not run because the usage statistics it inspects (for example user or post counts) were not reported, so the check's status is unknown. It tells the admin that a Support Packet from an older version may not include it, and to look in the server logs on a running server."
+    "translation": "This server didn't report its usage statistics for this check. A Support Packet from an older version may not include them. On a running server, check the server logs from that time.",
+    "description": "Health dashboard reason shown when a health check could not run because the usage statistics it inspects (for example user or post counts) were not reported, so the check's status is unknown. It tells the admin that a Support Packet from an older version may not include them, and to look in the server logs on a running server."
   },
   {
     "id": "health.report.area.auth",

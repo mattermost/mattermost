@@ -13,8 +13,6 @@ import (
 // ErrNodeNoReply marks a node whose diagnostics were not collected in time.
 var ErrNodeNoReply = errors.New("the node did not reply in time")
 
-const detailKeyError = "error"
-
 type NodeSnapshot struct {
 	Hostname    string
 	IsLeader    bool
@@ -99,7 +97,7 @@ func (n *NodeSnapshot) Has(section model.NodeSection) bool {
 // detail; otherwise, as for a missing field, it says the data was not reported.
 func (n *NodeSnapshot) Unavailable(section model.NodeSection) Result {
 	if _, err := n.SectionErr(section); err != nil {
-		return Unknown(ReasonDiagnosticsFailed).WithDetail(detailKeyError, err.Error())
+		return Unknown(ReasonDiagnosticsFailed).WithDetail("error", err.Error())
 	}
 	return Unknown(ReasonDiagnosticsUnavailable)
 }

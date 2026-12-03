@@ -417,12 +417,12 @@ Muted
 1 critical, 3 warnings`, s.printedHealthFindings())
 	})
 
-	s.Run("a muted finding shows its remediation, or that its check could not run", func() {
+	s.Run("a muted finding shows its remediation, or that its check could not run and why", func() {
 		printer.Clean()
 		printer.SetFormat(printer.FormatPlain)
 		findings := []*model.HealthFinding{
-			{Severity: "warning", State: "firing", Area: model.AreaCluster, Title: "Firing", Message: "Still a problem.", Remediation: "Fix it.", MutedAt: 1, LastSeenAt: lastSeen.UnixMilli()},
-			{Severity: "warning", State: "unknown", Area: model.AreaCluster, Title: "Unknown", Message: "Was a problem.", Remediation: "Fix it.", MutedAt: 1, LastSeenAt: lastSeen.UnixMilli()},
+			{Severity: "warning", State: "firing", Area: model.AreaCluster, Title: "Firing", Message: "Still a problem.", Remediation: "Fix it.", Details: map[string]string{"url": "http://chat.example.com"}, MutedAt: 1, LastSeenAt: lastSeen.UnixMilli()},
+			{Severity: "warning", State: "unknown", Area: model.AreaCluster, Title: "Unknown", Message: "Was a problem.", Remediation: "Fix it.", Details: map[string]string{"error": "cannot allocate memory"}, MutedAt: 1, LastSeenAt: lastSeen.UnixMilli()},
 		}
 
 		s.Require().NoError(printHealthFindings(&model.HealthFindingList{EvaluatedAt: lastSeen.UnixMilli(), Findings: findings}, false, opts))
@@ -435,6 +435,7 @@ Muted
       → Fix it.
   Unknown (Warning, Couldn't run)
       Was a problem.
+      error: cannot allocate memory
 
 No open findings.`, s.printedHealthFindings())
 	})

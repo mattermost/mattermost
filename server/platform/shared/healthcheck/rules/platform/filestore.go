@@ -205,7 +205,7 @@ func evalFilestoreDisk(n *healthcheck.NodeSnapshot, messageID string, fires func
 
 	totalMB, availableMB := *diag.FileStore.TotalMB, *diag.FileStore.AvailableMB
 	if availableMB > totalMB {
-		return n.Unavailable(model.SectionFilestoreDisk)
+		return healthcheck.Unknown(healthcheck.ReasonDiagnosticsUnavailable)
 	}
 	freeRatio := float64(availableMB) / float64(totalMB)
 	if !fires(totalMB, availableMB) {

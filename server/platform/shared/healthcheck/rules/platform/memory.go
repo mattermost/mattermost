@@ -90,7 +90,7 @@ func evalNodeContainerMemoryPressure(_ *healthcheck.Snapshot, n *healthcheck.Nod
 	}
 	workingSet := diag.Server.ContainerMemoryWorkingSetMB
 	if workingSet == nil {
-		return n.Unavailable(model.SectionServerMemory)
+		return healthcheck.Unknown(healthcheck.ReasonDiagnosticsUnavailable)
 	}
 
 	ratio := float64(*workingSet) / float64(diag.Server.ContainerMemoryLimitMB)
@@ -125,11 +125,11 @@ func evalNodeHostMemoryLow(_ *healthcheck.Snapshot, n *healthcheck.NodeSnapshot)
 		return healthcheck.Resolved()
 	}
 	available, total := diag.Server.AvailableMemoryMB, diag.Server.TotalMemoryMB
-	if total == nil {
+	if total == nil || *total == 0 {
 		return n.Unavailable(model.SectionServerHost)
 	}
-	if available == nil || *total == 0 {
-		return n.Unavailable(model.SectionServerMemory)
+	if available == nil {
+		return healthcheck.Unknown(healthcheck.ReasonDiagnosticsUnavailable)
 	}
 
 	ratio := float64(*available) / float64(*total)

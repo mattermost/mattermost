@@ -62,14 +62,14 @@ func evalDBPostgresUnsupported(s *healthcheck.Snapshot) healthcheck.Result {
 	}
 	// Packets from servers that predate the Postgres-only requirement can report MySQL.
 	if diag.Database.Type == nil || *diag.Database.Type != model.DatabaseDriverPostgres {
-		return s.LeaderUnavailable(model.SectionDatabaseIdentity)
+		return unknownDiagnostics()
 	}
 
 	version := *diag.Database.Version
 	major, ok := versions.Major(version)
 	switch {
 	case !ok:
-		return s.LeaderUnavailable(model.SectionDatabaseIdentity)
+		return unknownDiagnostics()
 	case major < model.MinimumPostgresMajorVersion:
 		return healthcheck.Firing(healthcheck.TranslationId("health.rule.db_postgres_unsupported.message")).
 			WithDetail("version", version).

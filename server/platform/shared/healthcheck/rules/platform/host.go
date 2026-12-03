@@ -136,7 +136,7 @@ func evalNodeFDExhaustion(_ *healthcheck.Snapshot, n *healthcheck.NodeSnapshot) 
 
 	open, limit := diag.Server.OpenFileDescriptors, diag.Server.MaxFileDescriptors
 	if open == nil || limit == nil || *open < 0 || *limit <= 0 {
-		return n.Unavailable(model.SectionServerFDs)
+		return healthcheck.Unknown(healthcheck.ReasonDiagnosticsUnavailable)
 	}
 
 	ratio := float64(*open) / float64(*limit)

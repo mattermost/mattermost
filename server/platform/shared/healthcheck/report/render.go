@@ -30,8 +30,8 @@ func (r *Report) WriteHTML(w io.Writer) error {
 	return htmlTemplate.Execute(w, r)
 }
 
-// WriteMarkdown writes the report as Markdown for pasting into Mattermost. Finding
-// details are left out to keep it short.
+// WriteMarkdown writes the report as Markdown for pasting into Mattermost. To keep it short,
+// it writes the details only of findings that could not run, as they say why.
 func (r *Report) WriteMarkdown(w io.Writer) error {
 	var b strings.Builder
 
