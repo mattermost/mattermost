@@ -53,7 +53,9 @@
 }
 
 // The Compass popover supplies the border, radius, elevation and motion. The doubled class outranks the
-// popover's own padding, which would otherwise add space above and below the picker.
+// popover's own padding (`.popover-menu` in compass-ui's popover-menu/PopoverMenu.module.scss), which would
+// otherwise add space above and below the picker. PopoverMenu has no prop to remove that padding, so
+// recheck this when bumping compass-ui.
 .emoji-picker-popover.emoji-picker-popover {
     overflow: hidden;
     min-width: 0;

@@ -158,6 +158,10 @@ export default function useEmojiPicker({
                 ref={refs.setFloating}
                 style={{...floatingStyles}}
                 {...getFloatingProps()}
+
+                // While the picker is only mounted for its exit transition, hide it from assistive tech
+                aria-hidden={showEmojiPicker ? undefined : true}
+                inert={!showEmojiPicker}
             >
                 <PopoverMenu
                     className='emoji-picker-popover'
