@@ -42,19 +42,17 @@ type CollectedNode struct {
 type NodeSet struct {
 	// Nodes are sorted by hostname.
 	Nodes []*NodeSnapshot
-	// Leader is nil only when no node has diagnostics.
-	Leader *NodeSnapshot
-	// LeaderReported is false when no node's diagnostics report is_leader, so Leader stands in.
+	// LeaderReported is false when no node's diagnostics report is_leader.
 	LeaderReported bool
-	// ConfigSource is the node whose configuration the snapshot reads: the collector, or the
-	// leader when no collector is known.
+	// ConfigSource is where the packet reader reads configuration. A live check reads the
+	// collector's config directly.
 	ConfigSource *NodeSnapshot
 }
 
-// BuildNodes turns what was collected from each node into the snapshot's nodes, with the same
-// rules for live and offline snapshots. The leader is the node whose own diagnostics report
-// is_leader, else the collector, else the first node by hostname with diagnostics. A node
-// without diagnostics never leads.
+// BuildNodes sorts the nodes and marks the leader: the node whose diagnostics report
+// is_leader, else the collector, else the first node by hostname with diagnostics.
+// A node without diagnostics never leads. The packet reader reads its config from
+// ConfigSource; a live check reads the collector's config directly.
 func BuildNodes(collected []CollectedNode) NodeSet {
 	set := NodeSet{Nodes: make([]*NodeSnapshot, 0, len(collected))}
 	var collector *NodeSnapshot
@@ -75,12 +73,13 @@ func BuildNodes(collected []CollectedNode) NodeSet {
 	}
 	slices.SortStableFunc(set.Nodes, func(a, b *NodeSnapshot) int { return cmp.Compare(a.Hostname, b.Hostname) })
 
-	set.Leader, set.LeaderReported = selectLeader(set.Nodes, collector)
-	if set.Leader != nil {
-		set.Leader.IsLeader = true
+	leader, reported := selectLeader(set.Nodes, collector)
+	set.LeaderReported = reported
+	if leader != nil {
+		leader.IsLeader = true
 	}
 
-	set.ConfigSource = cmp.Or(collector, set.Leader)
+	set.ConfigSource = cmp.Or(collector, leader)
 	// With no diagnostics anywhere, a packet's config file may still be readable.
 	if set.ConfigSource == nil && len(set.Nodes) > 0 {
 		set.ConfigSource = set.Nodes[0]

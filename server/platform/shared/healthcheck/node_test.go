@@ -144,7 +144,6 @@ func TestBuildNodes(t *testing.T) {
 		})
 
 		assert.Equal(t, []string{"node-2"}, leaders(set))
-		assert.Equal(t, "node-2", set.Leader.Hostname)
 		assert.True(t, set.LeaderReported)
 		assert.Equal(t, "node-1", set.ConfigSource.Hostname)
 	})
@@ -190,7 +189,6 @@ func TestBuildNodes(t *testing.T) {
 		})
 
 		assert.Empty(t, leaders(set))
-		assert.Nil(t, set.Leader)
 		assert.Equal(t, "node-1", set.ConfigSource.Hostname)
 	})
 
