@@ -9,11 +9,13 @@ import (
 )
 
 // ActionEntry maps an ABAC policy action on a resource type to the RBAC
-// permission IDs it governs.
+// permission IDs it governs. Admin marks capabilities surfaced for System
+// Console access.
 type ActionEntry struct {
 	Name         string
 	ResourceType string
 	Grantable    bool
+	Admin        bool
 	Permissions  []string
 }
 

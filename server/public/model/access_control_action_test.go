@@ -37,6 +37,7 @@ func TestActionEntryIsValid(t *testing.T) {
 				Name:         "compliance_export",
 				ResourceType: AccessControlPolicyTypePermission,
 				Grantable:    true,
+				Admin:        true,
 				Permissions: []string{
 					PermissionSysconsoleReadComplianceComplianceExport.Id,
 					PermissionSysconsoleWriteComplianceComplianceExport.Id,
@@ -95,6 +96,7 @@ func TestActionForPermission(t *testing.T) {
 		Name:         "compliance_export",
 		ResourceType: AccessControlPolicyTypePermission,
 		Grantable:    true,
+		Admin:        true,
 		Permissions: []string{
 			PermissionSysconsoleReadComplianceComplianceExport.Id,
 			PermissionSysconsoleWriteComplianceComplianceExport.Id,
@@ -105,6 +107,7 @@ func TestActionForPermission(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, "compliance_export", entry.Name)
 	require.True(t, entry.Grantable)
+	require.True(t, entry.Admin)
 
 	_, ok = ActionForPermission(PermissionManageSystem.Id)
 	require.False(t, ok)
