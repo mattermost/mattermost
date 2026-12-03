@@ -28,7 +28,7 @@ func registerTestActions(t *testing.T, entries ...ActionEntry) {
 
 func TestActionRegistry(t *testing.T) {
 	t.Run("production registry starts empty", func(t *testing.T) {
-		require.Empty(t, RegisteredActions(""))
+		require.Empty(t, GetRegisteredActions(""))
 		_, ok := ActionForPermission(PermissionManageSystem.Id)
 		require.False(t, ok)
 	})
@@ -64,17 +64,17 @@ func TestActionRegistry(t *testing.T) {
 			require.True(t, ok)
 			require.Equal(t, PermissionSysconsoleReadComplianceComplianceExport.Id, again.Permissions[0])
 
-			require.Len(t, RegisteredActions(""), 2)
-			sysActions := RegisteredActions(AccessControlPolicyTypePermission)
+			require.Len(t, GetRegisteredActions(""), 2)
+			sysActions := GetRegisteredActions(AccessControlPolicyTypePermission)
 			require.Len(t, sysActions, 1)
 			require.Equal(t, "compliance_export", sysActions[0].Name)
 			sysActions[0].Permissions[0] = "mutated"
-			require.Equal(t, PermissionSysconsoleReadComplianceComplianceExport.Id, RegisteredActions(AccessControlPolicyTypePermission)[0].Permissions[0])
+			require.Equal(t, PermissionSysconsoleReadComplianceComplianceExport.Id, GetRegisteredActions(AccessControlPolicyTypePermission)[0].Permissions[0])
 
 			require.True(t, allowedActionsV0_3["compliance_export"])
 		})
 
-		require.Empty(t, RegisteredActions(""))
+		require.Empty(t, GetRegisteredActions(""))
 		require.False(t, allowedActionsV0_3["compliance_export"])
 		require.True(t, allowedActionsV0_3[AccessControlPolicyActionUploadFileAttachment])
 		_, ok := ActionForPermission(PermissionSysconsoleWriteComplianceComplianceExport.Id)

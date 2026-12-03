@@ -74,9 +74,9 @@ func ActionForPermission(permissionID string) (ActionEntry, bool) {
 	return entry, true
 }
 
-// RegisteredActions returns registered actions matching resourceType, or all
+// GetRegisteredActions returns registered actions matching resourceType, or all
 // registered actions when resourceType is empty.
-func RegisteredActions(resourceType string) []ActionEntry {
+func GetRegisteredActions(resourceType string) []ActionEntry {
 	out := make([]ActionEntry, 0, len(registeredActions))
 	for _, entry := range registeredActions {
 		if resourceType == "" || entry.ResourceType == resourceType {
