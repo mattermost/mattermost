@@ -34,7 +34,7 @@ import CompassDesignProvider from 'components/compass_design_provider';
 import Constants, {A11yClassNames} from 'utils/constants';
 import {isKeyPressed} from 'utils/keyboard';
 
-import {MenuContext, useMenuContextValue} from './menu_context';
+import {InsideMenuListContext, MenuContext, useMenuContextValue} from './menu_context';
 
 import './menu.scss';
 
@@ -619,7 +619,9 @@ export function Menu(props: Props) {
                             autoFocusItem={(props.menu.autoFocusItem ?? true) && isMenuOpen && !openedByHover}
                             onKeyDown={handleMenuListKeyDown}
                         >
-                            {props.children}
+                            <InsideMenuListContext.Provider value={true}>
+                                {props.children}
+                            </InsideMenuListContext.Provider>
                         </MuiMenuList>
                         {props.menuFooter}
                     </MuiPopover>
@@ -684,9 +686,11 @@ function MenuModal(props: MenuModalProps) {
                     onClick={handleModalClickCapture}
                     className={props.className}
                 >
-                    {props.menuHeader}
-                    {props.children}
-                    {props.menuFooter}
+                    <InsideMenuListContext.Provider value={true}>
+                        {props.menuHeader}
+                        {props.children}
+                        {props.menuFooter}
+                    </InsideMenuListContext.Provider>
                 </MuiMenuList>
             </GenericModal>
         </CompassDesignProvider>

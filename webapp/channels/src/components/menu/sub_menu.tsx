@@ -29,7 +29,7 @@ import CompassDesignProvider from 'components/compass_design_provider';
 import Constants, {A11yClassNames} from 'utils/constants';
 import {isKeyPressed} from 'utils/keyboard';
 
-import {SubMenuContext, useMenuContextValue} from './menu_context';
+import {InsideMenuListContext, SubMenuContext, useMenuContextValue} from './menu_context';
 import {MenuItem} from './menu_item';
 import type {FirstMenuItemProps, Props as MenuItemProps} from './menu_item';
 
@@ -192,7 +192,9 @@ export function SubMenu(props: Props) {
                             pointerEvents: 'auto',
                         }}
                     >
-                        {children}
+                        <InsideMenuListContext.Provider value={true}>
+                            {children}
+                        </InsideMenuListContext.Provider>
                     </MuiMenuList>
                 </MuiPopover>
             </SubMenuContext.Provider>
@@ -230,8 +232,10 @@ function SubMenuModal(props: SubMenuModalProps) {
                     aria-hidden={true}
                     onClick={handleModalClose}
                 >
-                    {props.subMenuHeader}
-                    {props.children}
+                    <InsideMenuListContext.Provider value={true}>
+                        {props.subMenuHeader}
+                        {props.children}
+                    </InsideMenuListContext.Provider>
                 </MuiMenuList>
             </GenericModal>
         </CompassDesignProvider>
