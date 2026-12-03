@@ -19,8 +19,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
-	putils "github.com/mattermost/mattermost/server/public/utils"
-	"github.com/mattermost/mattermost/server/v8/channels/utils"
+	"github.com/mattermost/mattermost/server/public/utils"
 	"github.com/mattermost/mattermost/server/v8/config"
 	"github.com/mattermost/mattermost/server/v8/platform/services/cache"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/web"
@@ -137,7 +136,7 @@ func generateSupportPacket(c *Context, w http.ResponseWriter, r *http.Request) {
 // Note that this filename is also being checked at the webapp, please update the
 // regex within the commercial_support_modal.tsx file if the naming convention ever changes.
 func supportPacketFileName(now time.Time, customerName string) string {
-	return fmt.Sprintf("mm_support_packet_%s_%s.zip", putils.SanitizeFileName(customerName), now.Format("2006-01-02T15-04"))
+	return fmt.Sprintf("mm_support_packet_%s_%s.zip", utils.SanitizeFileName(customerName), now.Format("2006-01-02T15-04"))
 }
 
 func getSystemPing(c *Context, w http.ResponseWriter, r *http.Request) {
@@ -248,22 +247,10 @@ func testEmail(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// An empty body or JSON null tests the saved config.
-	if cfg == nil {
+	// An empty body or JSON null tests the saved config. So does any body from a caller without
+	// manage_system: only they can save the SMTP connection settings, so others test the saved ones.
+	if cfg == nil || !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
 		cfg = c.App.Config()
-	} else if !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
-		// Callers test only the settings they could save. Saving the SMTP connection settings
-		// needs manage_system, so other callers always test the saved ones.
-		merged, err := config.Merge(c.App.Config(), cfg, &utils.MergeConfig{
-			StructFieldFilter: func(structField reflect.StructField, base, patch reflect.Value) bool {
-				return writeFilter(c, structField)
-			},
-		})
-		if err != nil {
-			c.Err = model.NewAppError("testEmail", "api.config.update_config.restricted_merge.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-			return
-		}
-		cfg = merged
 	}
 
 	if checkHasNilFields(&cfg.EmailSettings) {

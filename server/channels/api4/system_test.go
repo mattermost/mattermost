@@ -273,13 +273,7 @@ func TestEmailTest(t *testing.T) {
 		th.LoginSystemManager(t)
 		setSavedSMTP(inbucketHost, inbucketPort)
 
-		cfg, _, err := th.SystemManagerClient.GetConfig(context.Background())
-		require.NoError(t, err)
-		resp, err := th.SystemManagerClient.TestEmail(context.Background(), cfg)
-		require.NoError(t, err)
-		CheckOKStatus(t, resp)
-
-		resp, err = th.SystemManagerClient.TestEmail(context.Background(), newEmailTestConfig("localhost", closedPort))
+		resp, err := th.SystemManagerClient.TestEmail(context.Background(), newEmailTestConfig("localhost", closedPort))
 		require.NoError(t, err)
 		CheckOKStatus(t, resp)
 
