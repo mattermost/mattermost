@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {type JSX} from 'react';
-import {FormattedMessage, defineMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import {ChevronDownIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -35,6 +35,7 @@ import AdminPanel from 'components/widgets/admin_console/admin_panel';
 import Menu from 'components/widgets/menu/menu';
 import MenuWrapper from 'components/widgets/menu/menu_wrapper';
 
+import {defineMessage} from 'utils/define_message';
 import {injectIntl} from 'utils/inject_intl';
 import type {WrappedComponentProps} from 'utils/inject_intl';
 

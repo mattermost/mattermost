@@ -2,8 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback, useState, useEffect, useMemo, useRef} from 'react';
-import {defineMessage, useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
+import {useIntl} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
 import {Switch} from '@mattermost/compass-ui/components/switch';
@@ -32,6 +31,7 @@ import type {KindMessages} from 'utils/channel_kind';
 import {channelKindMessages} from 'utils/channel_kind_messages';
 import {isMembershipPolicyEnforced} from 'utils/channel_utils';
 import Constants from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 
 import type {GlobalState} from 'types/store';
 
@@ -725,11 +725,11 @@ const messages = {
         }),
     },
     purposeLengthError: {
-        channel: defineMessage<{readonly maxLength: MessageValue}>({
+        channel: defineMessage({
             id: 'channel_settings.error_purpose_length',
             defaultMessage: 'The text entered exceeds the character limit. The channel purpose is limited to {maxLength} characters.',
         }),
-        board: defineMessage<{readonly maxLength: MessageValue}>({
+        board: defineMessage({
             id: 'channel_settings.error_purpose_length.board',
             defaultMessage: 'The text entered exceeds the character limit. The board purpose is limited to {maxLength} characters.',
         }),

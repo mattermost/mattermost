@@ -6,14 +6,15 @@ import type {SortDirection, Table, Row} from '@tanstack/react-table';
 import classNames from 'classnames';
 import React, {useMemo, useState} from 'react';
 import type {AriaAttributes, KeyboardEvent, MouseEvent, ReactNode} from 'react';
-import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 import ReactSelect, {components} from 'react-select';
 import type {IndicatorsContainerProps, OnChangeValue} from 'react-select';
 
 import {DragVerticalIcon} from '@mattermost/compass-icons/components';
 
 import LoadingSpinner from 'components/widgets/loading/loading_spinner';
+
+import {defineMessages} from 'utils/define_message';
 
 import {useListTableDnd} from './hooks/use_list_table_dnd';
 import {useListTableRowDnd} from './hooks/use_list_table_row_dnd';
@@ -404,7 +405,7 @@ export function ListTable<TableType extends TableMandatoryTypes>(
                     <div
                         className='adminConsoleListTablePageSize'
                         data-testid='listTableFoot-pageSize'
-                        aria-label={formatMessage<{readonly count: MessageValue}>({id: 'adminConsole.list.table.rowCount.label', defaultMessage: 'Show {count} rows per page'}, {count: selectedPageSize.label})}
+                        aria-label={formatMessage({id: 'adminConsole.list.table.rowCount.label', defaultMessage: 'Show {count} rows per page'}, {count: selectedPageSize.label})}
                     >
                         <FormattedMessage
                             id='adminConsole.list.table.rowsCount.(show)rowsPerPage'

@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {memo} from 'react';
-import {FormattedMessage, defineMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import styled from 'styled-components';
 
 import {ArchiveOutlineIcon} from '@mattermost/compass-icons/components';
@@ -29,6 +29,7 @@ import UnarchiveChannelModal from 'components/unarchive_channel_modal';
 import {useChannelKind} from 'hooks/useChannelKind';
 import type {KindMessages} from 'utils/channel_kind';
 import Constants, {ModalIdentifiers} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 import {getSiteURL} from 'utils/url';
 
 import type {ModalData} from 'types/actions';

@@ -3,8 +3,7 @@
 
 import classNames from 'classnames';
 import React, {useCallback, useEffect, useRef, useState, type JSX} from 'react';
-import {useIntl, FormattedMessage, defineMessage} from 'react-intl';
-import type {MessageValue} from 'react-intl';
+import {useIntl, FormattedMessage} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import type {FileSearchResultItem as FileSearchResultItemType} from '@mattermost/types/files';
@@ -32,6 +31,7 @@ import LoadingSpinner from 'components/widgets/loading/loading_spinner';
 import LoadingWrapper from 'components/widgets/loading/loading_wrapper';
 
 import {searchHintOptions, DataSearchTypes, RHSStates} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 import {canSearchFiles} from 'utils/file_utils';
 import {hasMentionFilters, mentionFiltersToSearchParams} from 'utils/mention_search';
 import {popoutRhsSearch} from 'utils/popouts/popout_windows';
@@ -468,7 +468,7 @@ const SearchResults: React.FC<Props> = (props: Props): JSX.Element => {
                     data-a11y-sort-order='3'
                     data-a11y-focus-child={true}
                     data-a11y-loop-navigation={false}
-                    aria-label={intl.formatMessage<{readonly regionTitle: MessageValue}>({
+                    aria-label={intl.formatMessage({
                         id: 'accessibility.sections.rhs',
                         defaultMessage: '{regionTitle} complementary region',
                     }, {

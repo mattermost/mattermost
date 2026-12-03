@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback, useState} from 'react';
-import {FormattedMessage, defineMessages} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import {MagnifyIcon, PlusIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -14,6 +14,7 @@ import AdminPanel from 'components/widgets/admin_console/admin_panel';
 import Input from 'components/widgets/inputs/input/input';
 
 import {getHistory} from 'utils/browser_history';
+import {defineMessages} from 'utils/define_message';
 import {CPA_FIELD_NAME_MAX_RUNES} from 'utils/properties';
 
 import {ATTRIBUTE_DETAILS_ROUTE} from './constants';

@@ -4,7 +4,6 @@
 import classNames from 'classnames';
 import React, {memo, useState} from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 
 import {
     DotsVerticalIcon,
@@ -47,13 +46,13 @@ const SidebarCategoryGenericMenu = ({
             <Menu.Container
                 menuButton={{
                     id: `SidebarCategoryMenu-Button-${id}`,
-                    'aria-label': formatMessage<{readonly name: MessageValue}>({id: 'sidebar_left.sidebar_category_menu.editCategory', defaultMessage: '{name} category options'}, {name}),
+                    'aria-label': formatMessage({id: 'sidebar_left.sidebar_category_menu.editCategory', defaultMessage: '{name} category options'}, {name}),
                     as: SidebarMenuTrigger,
                     class: 'SidebarMenu_menuButton',
                     children: <Icon glyph={<DotsVerticalIcon/>}/>,
                 }}
                 menuButtonTooltip={{
-                    text: formatMessage<{readonly name: MessageValue}>({id: 'sidebar_left.sidebar_category_menu.editCategory', defaultMessage: '{name} category options'}, {name}),
+                    text: formatMessage({id: 'sidebar_left.sidebar_category_menu.editCategory', defaultMessage: '{name} category options'}, {name}),
                     class: 'hidden-xs',
                 }}
                 menu={{

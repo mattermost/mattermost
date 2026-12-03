@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useEffect, useState} from 'react';
-import {FormattedMessage, defineMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
 import type {OutgoingOAuthConnection} from '@mattermost/types/integrations';
@@ -16,6 +16,7 @@ import ConfirmModal from 'components/confirm_modal';
 import LoadingScreen from 'components/loading_screen';
 
 import {getHistory} from 'utils/browser_history';
+import {defineMessage} from 'utils/define_message';
 
 import AbstractOutgoingOAuthConnection from './abstract_outgoing_oauth_connection';
 

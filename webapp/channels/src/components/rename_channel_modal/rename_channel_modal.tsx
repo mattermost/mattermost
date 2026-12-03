@@ -3,7 +3,7 @@
 
 import React from 'react';
 import {Modal} from 'react-bootstrap';
-import {FormattedMessage, defineMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import type {IntlShape} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -17,6 +17,7 @@ import {getHistory} from 'utils/browser_history';
 import type {KindMessages} from 'utils/channel_kind';
 import {channelKindMessages} from 'utils/channel_kind_messages';
 import Constants from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 import {injectIntl} from 'utils/inject_intl';
 
 import type {ChannelKind} from 'types/store/plugins';

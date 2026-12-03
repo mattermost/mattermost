@@ -2,8 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useState} from 'react';
-import {FormattedMessage, defineMessage} from 'react-intl';
-import type {MessageValue} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
 import {GenericModal} from '@mattermost/components';
@@ -14,6 +13,7 @@ import ConfirmModal from 'components/confirm_modal';
 import {useChannelKind} from 'hooks/useChannelKind';
 import type {KindMessages} from 'utils/channel_kind';
 import Constants from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 
 type Props = {
     channel: Channel;
@@ -193,11 +193,11 @@ const LeaveChannelModal = ({actions, channel, callback, currentUserId, isMuted, 
 /* eslint-disable formatjs/enforce-placeholders -- values are passed where each message is rendered */
 const messages = {
     policyTitle: {
-        channel: defineMessage<{readonly channel: MessageValue}>({
+        channel: defineMessage({
             id: 'leave_policy_channel_modal.title',
             defaultMessage: 'Leave {channel} channel',
         }),
-        board: defineMessage<{readonly channel: MessageValue}>({
+        board: defineMessage({
             id: 'leave_policy_channel_modal.title.board',
             defaultMessage: 'Leave {channel} board',
         }),
@@ -233,41 +233,41 @@ const messages = {
         }),
     },
     privateTitle: {
-        channel: defineMessage<{readonly channel: MessageValue}>({
+        channel: defineMessage({
             id: 'leave_private_channel_modal.title',
             defaultMessage: 'Leave Private Channel {channel}',
         }),
-        board: defineMessage<{readonly channel: MessageValue}>({
+        board: defineMessage({
             id: 'leave_private_channel_modal.title.board',
             defaultMessage: 'Leave Private Board {channel}',
         }),
     },
     privateMessage: {
-        channel: defineMessage<{readonly channel: MessageValue}>({
+        channel: defineMessage({
             id: 'leave_private_channel_modal.message',
             defaultMessage: 'Are you sure you wish to leave the private channel {channel}? You must be re-invited in order to re-join this channel in the future.',
         }),
-        board: defineMessage<{readonly channel: MessageValue}>({
+        board: defineMessage({
             id: 'leave_private_channel_modal.message.board',
             defaultMessage: 'Are you sure you wish to leave the private board {channel}? You must be re-invited in order to re-join this board in the future.',
         }),
     },
     publicTitle: {
-        channel: defineMessage<{readonly channel: MessageValue}>({
+        channel: defineMessage({
             id: 'leave_public_channel_modal.title',
             defaultMessage: 'Leave Channel {channel}',
         }),
-        board: defineMessage<{readonly channel: MessageValue}>({
+        board: defineMessage({
             id: 'leave_public_channel_modal.title.board',
             defaultMessage: 'Leave Board {channel}',
         }),
     },
     publicMessage: {
-        channel: defineMessage<{readonly channel: MessageValue}>({
+        channel: defineMessage({
             id: 'leave_public_channel_modal.message',
             defaultMessage: 'Are you sure you wish to leave the channel {channel}? You can re-join this channel in the future if you change your mind.',
         }),
-        board: defineMessage<{readonly channel: MessageValue}>({
+        board: defineMessage({
             id: 'leave_public_channel_modal.message.board',
             defaultMessage: 'Are you sure you wish to leave the board {channel}? You can re-join this board in the future if you change your mind.',
         }),

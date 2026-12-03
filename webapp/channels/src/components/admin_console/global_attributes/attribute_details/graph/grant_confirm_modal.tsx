@@ -2,8 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
-import type {MessageValue, NoMessageValues} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
 import {GenericModal} from '@mattermost/components';
@@ -11,6 +10,7 @@ import {GenericModal} from '@mattermost/components';
 import {openModal} from 'actions/views/modals';
 
 import {ModalIdentifiers} from 'utils/constants';
+import {defineMessages} from 'utils/define_message';
 
 import type {GrantConfirmRequest} from './parent_ops';
 
@@ -92,7 +92,7 @@ function AttributeGraphGrantConfirmModal({
 
 export default AttributeGraphGrantConfirmModal;
 
-const messages = defineMessages<{readonly title: {readonly parent: MessageValue}; readonly lead: {readonly child: MessageValue; readonly parent: MessageValue}; readonly confirm: NoMessageValues}>({
+const messages = defineMessages({
     title: {
         id: 'admin.global_attributes.attribute_details.graph.grant_confirm.title',
         defaultMessage: 'Add {parent} as a parent?',

@@ -3,10 +3,7 @@
 
 import React from 'react';
 import type {ReactElement} from 'react';
-import {
-    createIntl,
-    IntlProvider,
-} from 'react-intl';
+import {createIntl, IntlProvider} from 'react-intl';
 import type {IntlShape} from 'react-intl';
 
 export const defaultIntl = createIntl({

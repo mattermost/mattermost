@@ -3,12 +3,13 @@
 
 import classNames from 'classnames';
 import React, {useState, type JSX} from 'react';
-import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
-import type {MessageValue, NoMessageValues} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 
 import {ChevronDownIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
+
+import {defineMessages} from 'utils/define_message';
 
 import {resourceTypeLabels, type AttributeAppliesToItemProps} from './attribute_applies_to_constants';
 import ResourceTypeIcon from './resource_type_icon';
@@ -106,7 +107,7 @@ function AttributeAppliesToPostItem({disabled = false, lockedTooltip, onRemove}:
 
 export default AttributeAppliesToPostItem;
 
-const messages = defineMessages<{readonly expandLabel: {readonly label: MessageValue}; readonly collapseLabel: {readonly label: MessageValue}; readonly removeLabel: NoMessageValues; readonly bodyPlaceholder: NoMessageValues}>({
+const messages = defineMessages({
     expandLabel: {id: 'admin.global_attributes.attribute_details.applies_to.item.expand', defaultMessage: 'Expand {label}'},
     collapseLabel: {id: 'admin.global_attributes.attribute_details.applies_to.item.collapse', defaultMessage: 'Collapse {label}'},
     removeLabel: {id: 'admin.global_attributes.attribute_details.applies_to.item.remove', defaultMessage: 'Remove resource'},

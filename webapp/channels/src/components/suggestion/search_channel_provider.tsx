@@ -1,8 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {defineMessage} from 'react-intl';
-
 import type {ServerError} from '@mattermost/types/errors';
 
 import {General} from 'mattermost-redux/constants';
@@ -14,6 +12,7 @@ import {getCurrentLocale} from 'selectors/i18n';
 import store from 'stores/redux_store';
 
 import Constants from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 
 import type {Channel} from './command_provider/app_command_parser/app_command_parser_dependencies.js';
 import Provider from './provider';

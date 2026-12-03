@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {type JSX} from 'react';
-import {FormattedMessage, defineMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import type {Role} from '@mattermost/types/roles';
 import type {UserProfile, UsersStats, GetFilteredUsersStatsOpts} from '@mattermost/types/users';
@@ -17,6 +17,7 @@ import AdminPanel from 'components/widgets/admin_console/admin_panel';
 import Tag from 'components/widgets/tag/tag';
 
 import Constants, {ModalIdentifiers} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 
 import AddUsersToRoleModal from '../add_users_to_role_modal';
 

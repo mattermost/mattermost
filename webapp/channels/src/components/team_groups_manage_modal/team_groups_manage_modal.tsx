@@ -3,7 +3,7 @@
 
 import React from 'react';
 import {FormattedMessage} from 'react-intl';
-import type {IntlShape, MessageValue} from 'react-intl';
+import type {IntlShape} from 'react-intl';
 
 import {SyncableType} from '@mattermost/types/groups';
 import type {Group, SyncablePatch} from '@mattermost/types/groups';
@@ -200,7 +200,7 @@ class TeamGroupsManageModal extends React.PureComponent<Props, State> {
             <>
                 <ListModal
                     show={!this.state.showConfirmModal}
-                    titleText={formatMessage<{readonly team: MessageValue}>({id: 'team_groups', defaultMessage: '{team} Groups'}, {team: this.props.team.display_name})}
+                    titleText={formatMessage({id: 'team_groups', defaultMessage: '{team} Groups'}, {team: this.props.team.display_name})}
                     searchPlaceholderText={formatMessage({id: 'manage_team_groups_modal.search_placeholder', defaultMessage: 'Search groups'})}
                     renderRow={this.renderRow}
                     loadItems={this.loadItems}
@@ -211,9 +211,9 @@ class TeamGroupsManageModal extends React.PureComponent<Props, State> {
                 />
                 <ConfirmModal
                     show={this.state.showConfirmModal}
-                    title={formatMessage<{readonly memberCount: number | bigint}>({id: 'remove_group_confirm_title', defaultMessage: 'Remove Group and {memberCount, number} {memberCount, plural, one {Member} other {Members}}'}, {memberCount})}
-                    message={formatMessage<{readonly memberCount: number | bigint}>({id: 'remove_group_confirm_message', defaultMessage: '{memberCount, number} {memberCount, plural, one {member} other {members}} associated to this group will be removed from the team. Are you sure you wish to remove this group and {memberCount} {memberCount, plural, one {member} other {members}}?'}, {memberCount})}
-                    confirmButtonText={formatMessage<{readonly memberCount: number | bigint}>({id: 'remove_group_confirm_button', defaultMessage: 'Yes, Remove Group and {memberCount, plural, one {Member} other {Members}}'}, {memberCount})}
+                    title={formatMessage({id: 'remove_group_confirm_title', defaultMessage: 'Remove Group and {memberCount, number} {memberCount, plural, one {Member} other {Members}}'}, {memberCount})}
+                    message={formatMessage({id: 'remove_group_confirm_message', defaultMessage: '{memberCount, number} {memberCount, plural, one {member} other {members}} associated to this group will be removed from the team. Are you sure you wish to remove this group and {memberCount} {memberCount, plural, one {member} other {members}}?'}, {memberCount})}
+                    confirmButtonText={formatMessage({id: 'remove_group_confirm_button', defaultMessage: 'Yes, Remove Group and {memberCount, plural, one {Member} other {Members}}'}, {memberCount})}
                     onConfirm={this.handleDeleteConfirmed}
                     onCancel={this.handleDeleteCanceled}
                     id='confirm-modal'

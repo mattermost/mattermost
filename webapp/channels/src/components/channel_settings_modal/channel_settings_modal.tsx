@@ -8,7 +8,7 @@ import React, {
     useState,
     useRef,
 } from 'react';
-import {defineMessage, useIntl} from 'react-intl';
+import {useIntl} from 'react-intl';
 import {shallowEqual, useSelector} from 'react-redux';
 
 import {GenericModal} from '@mattermost/components';
@@ -29,6 +29,7 @@ import {useChannelKind} from 'hooks/useChannelKind';
 import {focusElement} from 'utils/a11y_utils';
 import type {KindMessages} from 'utils/channel_kind';
 import Constants from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
 
 import type {GlobalState} from 'types/store';

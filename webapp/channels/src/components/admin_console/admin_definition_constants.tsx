@@ -2,7 +2,9 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {FormattedMessage, defineMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
+
+import {defineMessage} from 'utils/define_message';
 
 const SECTION_NONE = (
     <tr>

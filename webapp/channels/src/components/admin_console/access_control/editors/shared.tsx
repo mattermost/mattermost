@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {type JSX} from 'react';
-import {defineMessage, FormattedMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import type {MessageDescriptor} from 'react-intl';
 
 import {LockOutlineIcon, PlusIcon} from '@mattermost/compass-icons/components';
@@ -18,6 +18,8 @@ import type {ActionResult} from 'mattermost-redux/types/actions';
 import {isPropertyFieldSynced} from 'mattermost-redux/utils/property_utils';
 
 import Markdown from 'components/markdown';
+
+import {defineMessage} from 'utils/define_message';
 
 import {isWrappedInParens, splitOutsideLiterals} from '../cel_lexer';
 import TestResultsModal from '../modals/policy_test/test_modal';

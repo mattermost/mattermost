@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {defineMessage, useIntl} from 'react-intl';
+import {useIntl} from 'react-intl';
 
 import type {Channel} from '@mattermost/types/channels';
 
@@ -16,6 +16,7 @@ import ChannelTypeIcon from 'components/channel_type_icon';
 import usePrefixedIds from 'components/common/hooks/usePrefixedIds';
 
 import {Constants} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 
 import Provider from './provider';
 import type {ResultsCallback} from './provider';

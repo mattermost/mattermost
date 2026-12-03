@@ -40,7 +40,7 @@ function getRelativeTime(timestamp: number, formatMessage: ReturnType<typeof use
         return formatMessage({id: 'team_settings.sync_status.just_now', defaultMessage: 'Last synced just now.'});
     }
     if (diffMinutes < MINUTES_PER_HOUR) {
-        return formatMessage<{readonly count: number | bigint}>(
+        return formatMessage(
             {id: 'team_settings.sync_status.minutes_ago', defaultMessage: 'Last synced {count} {count, plural, one {minute} other {minutes}} ago.'},
             {count: diffMinutes},
         );
@@ -48,14 +48,14 @@ function getRelativeTime(timestamp: number, formatMessage: ReturnType<typeof use
 
     const diffHours = Math.floor(diffMinutes / MINUTES_PER_HOUR);
     if (diffHours < HOURS_PER_DAY) {
-        return formatMessage<{readonly count: number | bigint}>(
+        return formatMessage(
             {id: 'team_settings.sync_status.hours_ago', defaultMessage: 'Last synced {count} {count, plural, one {hour} other {hours}} ago.'},
             {count: diffHours},
         );
     }
 
     const diffDays = Math.floor(diffHours / HOURS_PER_DAY);
-    return formatMessage<{readonly count: number | bigint}>(
+    return formatMessage(
         {id: 'team_settings.sync_status.days_ago', defaultMessage: 'Last synced {count} {count, plural, one {day} other {days}} ago.'},
         {count: diffDays},
     );

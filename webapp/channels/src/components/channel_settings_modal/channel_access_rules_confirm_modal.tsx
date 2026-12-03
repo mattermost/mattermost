@@ -2,8 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useState, useEffect, useCallback} from 'react';
-import {FormattedMessage, defineMessage} from 'react-intl';
-import type {MessageTag} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -16,6 +15,7 @@ import type {ActionResult} from 'mattermost-redux/types/actions';
 import SearchableUserList from 'components/searchable_user_list/searchable_user_list_container';
 
 import type {KindMessages} from 'utils/channel_kind';
+import {defineMessage} from 'utils/define_message';
 
 import type {ChannelKind} from 'types/store/plugins';
 
@@ -344,11 +344,11 @@ function ChannelAccessRulesConfirmModal({
 /* eslint-disable formatjs/enforce-placeholders -- values are passed where each message is rendered */
 const messages = {
     membershipChange: {
-        channel: defineMessage<{readonly addCount: number | bigint; readonly removeCount: number | bigint; readonly strong: MessageTag}>({
+        channel: defineMessage({
             id: 'channel_settings.access_rules.confirm_modal.message',
             defaultMessage: 'Applying these access rules will add <strong>{addCount, number} {addCount, plural, one {user} other {users}}</strong> to the channel and remove <strong>{removeCount, number} current channel {removeCount, plural, one {member} other {members}}</strong>.',
         }),
-        board: defineMessage<{readonly addCount: number | bigint; readonly removeCount: number | bigint; readonly strong: MessageTag}>({
+        board: defineMessage({
             id: 'channel_settings.access_rules.confirm_modal.message.board',
             defaultMessage: 'Applying these access rules will add <strong>{addCount, number} {addCount, plural, one {user} other {users}}</strong> to the board and remove <strong>{removeCount, number} current board {removeCount, plural, one {member} other {members}}</strong>.',
         }),

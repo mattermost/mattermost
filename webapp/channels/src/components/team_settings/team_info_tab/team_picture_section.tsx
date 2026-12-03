@@ -3,7 +3,6 @@
 
 import React, {type ChangeEvent, useRef, useState, useEffect, useCallback} from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 
 import {TrashCanOutlineIcon} from '@mattermost/compass-icons/components';
 import type {Team} from '@mattermost/types/teams';
@@ -161,7 +160,7 @@ const TeamPictureSection = ({team, file, teamName, disabled, onFileChange, onRem
                 id: 'setting_picture.title',
                 defaultMessage: 'Team Icon',
             })}
-            description={teamImageSource ? undefined : formatMessage<{readonly max: MessageValue}>(
+            description={teamImageSource ? undefined : formatMessage(
                 {
                     id: 'setting_picture.help.profile',
                     defaultMessage: 'Upload a picture in BMP, JPG, JPEG, or PNG format. Maximum file size: {max}',

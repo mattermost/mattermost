@@ -2,11 +2,11 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {defineMessage} from 'react-intl';
 
 import {CheckIcon, SyncIcon} from '@mattermost/compass-icons/components';
 
 import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
+import {defineMessage} from 'utils/define_message';
 
 import AttributeSelect from './attribute_select';
 import type {AttributeSelectOption} from './attribute_select';

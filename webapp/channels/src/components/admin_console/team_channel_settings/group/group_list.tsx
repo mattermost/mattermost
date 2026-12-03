@@ -2,11 +2,13 @@
 // See LICENSE.txt for license information.
 
 import React, {memo, useCallback} from 'react';
-import {FormattedMessage, defineMessages} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import type {Group} from '@mattermost/types/groups';
 
 import AbstractList from 'components/admin_console/team_channel_settings/abstract_list';
+
+import {defineMessages} from 'utils/define_message';
 
 import GroupRow from './group_row';
 

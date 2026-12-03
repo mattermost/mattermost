@@ -3,7 +3,7 @@
 
 import React, {useCallback, memo} from 'react';
 import type {MessageDescriptor} from 'react-intl';
-import {FormattedMessage, defineMessage, useIntl} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 import {Link} from 'react-router-dom';
 
@@ -16,6 +16,7 @@ import useCopyText from 'components/common/hooks/useCopyText';
 import {useUser} from 'components/common/hooks/useUser';
 import Avatar from 'components/widgets/users/avatar';
 
+import {defineMessage} from 'utils/define_message';
 import {getDisplayNameByUser, imageURLForUser} from 'utils/utils';
 
 import type {GlobalState} from 'types/store';

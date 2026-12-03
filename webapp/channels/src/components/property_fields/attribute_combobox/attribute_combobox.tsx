@@ -4,8 +4,8 @@
 import classNames from 'classnames';
 import React, {useId, useMemo} from 'react';
 import type {FocusEventHandler, ReactElement} from 'react';
-import {defineMessages, useIntl} from 'react-intl';
-import type {IntlShape, NoMessageValues, MessageValue} from 'react-intl';
+import {useIntl} from 'react-intl';
+import type {IntlShape} from 'react-intl';
 
 import {Combobox} from '@mattermost/compass-ui/components/combobox';
 import type {ComboboxOption} from '@mattermost/compass-ui/components/combobox';
@@ -15,11 +15,13 @@ import {sortOptionsByRank} from 'mattermost-redux/utils/property_utils';
 
 import RankBadge from 'components/admin_console/system_properties/rank_badge';
 
+import {defineMessages} from 'utils/define_message';
+
 import {AttributeOptionSwatch, AttributeOptionVisualPlaceholder} from './attribute_option_swatch';
 
 import './attribute_combobox.scss';
 
-const messages = defineMessages<{readonly listbox: NoMessageValues; readonly clear: {readonly label: MessageValue}; readonly selections: {readonly label: MessageValue}; readonly empty: NoMessageValues; readonly loading: NoMessageValues; readonly rankedOption: {readonly name: MessageValue; readonly rank: MessageValue}; readonly rank: {readonly rank: MessageValue}}>({
+const messages = defineMessages({
     listbox: {
         id: 'property_fields.attribute_combobox.listbox',
         defaultMessage: 'Options',

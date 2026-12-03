@@ -3,7 +3,6 @@
 
 import React from 'react';
 import type {MessageDescriptor} from 'react-intl';
-import {defineMessage} from 'react-intl';
 import {connect} from 'react-redux';
 
 import type {PluginRedux, PluginSetting, PluginSettingSection} from '@mattermost/types/plugins';
@@ -21,6 +20,7 @@ import usePluginStatusesSync from 'components/common/hooks/usePluginStatusesSync
 import {isUnlicensedAddOn} from 'utils/addons';
 import {appsPluginID} from 'utils/apps';
 import {Constants} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 
 import type {GlobalState} from 'types/store';
 import type {AdminConsolePluginComponent, AdminConsolePluginCustomSection} from 'types/store/plugins';

@@ -4,8 +4,7 @@
 import {DropIndicator} from '@atlaskit/pragmatic-drag-and-drop-react-drop-indicator/border';
 import classNames from 'classnames';
 import React, {useState} from 'react';
-import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
-import type {MessageValue, NoMessageValues} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 
 import {
     ChevronDownIcon,
@@ -24,6 +23,8 @@ import type {PropertyFieldOption} from '@mattermost/types/properties';
 import * as Menu from 'components/menu';
 import {oxfordJoinNames} from 'components/property_fields/graph';
 import type {GraphOccurrence} from 'components/property_fields/graph';
+
+import {defineMessages} from 'utils/define_message';
 
 import {occurrenceHasChildren} from './occurrences';
 import type {ConfirmGrant, ProposeParentResult} from './parent_ops';
@@ -310,7 +311,7 @@ export const GraphRow = React.memo(({
     );
 });
 
-const messages = defineMessages<{readonly parentsBadge: {readonly n: number | bigint}; readonly addChildAria: {readonly name: MessageValue}; readonly editValue: {readonly name: MessageValue}; readonly parentsAria: {readonly name: MessageValue}; readonly parentsActionTooltip: NoMessageValues; readonly parentsBadgeTooltip: {readonly names: MessageValue}; readonly collapse: {readonly name: MessageValue}; readonly expand: {readonly name: MessageValue}; readonly deleteAria: {readonly name: MessageValue}; readonly dragHandleTooltip: {readonly name: MessageValue}; readonly dragHandleHint: NoMessageValues}>({
+const messages = defineMessages({
     parentsBadge: {
         id: 'admin.global_attributes.attribute_details.options.graph.parent_count_badge',
         defaultMessage: '{n, plural, one {# parent} other {# parents}}',

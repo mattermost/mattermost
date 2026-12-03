@@ -3,7 +3,6 @@
 
 import React, {useEffect} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 import {useSelector, useDispatch} from 'react-redux';
 
 import {getPrevTrialLicense} from 'mattermost-redux/actions/admin';
@@ -92,7 +91,7 @@ export default function InviteAs(props: Props) {
                     id: 'invite_modal.restricted_invite_guest.pre_trial_title',
                     defaultMessage: 'Try inviting guests with a free trial',
                 })}
-                messageAdminPreTrial={formatMessage<{readonly trialLength: MessageValue}>({
+                messageAdminPreTrial={formatMessage({
                     id: 'invite_modal.restricted_invite_guest.pre_trial_description',
                     defaultMessage: 'Collaborate with users outside of your organization while tightly controlling their access to channels and team members. Get the full experience of Enterprise when you start a free, {trialLength} day trial.',
                 },

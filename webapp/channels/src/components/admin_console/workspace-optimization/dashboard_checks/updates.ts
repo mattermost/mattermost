@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {useIntl, MessageValue} from 'react-intl';
+import type {useIntl} from 'react-intl';
 
 import type {AdminConfig} from '@mattermost/types/config';
 
@@ -21,7 +21,7 @@ const testServerVersion = async (
     const serverVersion = await fetchAndCompareVersion(options.installedVersion, formatMessage);
     return {
         id: 'server_version',
-        title: formatMessage<{readonly type: MessageValue}>({
+        title: formatMessage({
             id: 'admin.reporting.workspace_optimization.updates.server_version.status.title',
             defaultMessage: '{type} version update available.',
         }, {type: serverVersion.type}),

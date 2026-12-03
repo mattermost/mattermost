@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {forwardRef, useState} from 'react';
-import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 
 import {ChevronDownIcon, DownloadOutlineIcon, FilePdfOutlineIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -13,6 +13,8 @@ import {Client4} from 'mattermost-redux/client';
 
 import * as Menu from 'components/menu';
 import type {MenuButtonComponentProps} from 'components/menu';
+
+import {defineMessages} from 'utils/define_message';
 
 type Format = Parameters<typeof Client4.exportHealthFindings>[0];
 

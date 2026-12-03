@@ -3,7 +3,6 @@
 
 import React from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 
 type Props = {
     username: string;
@@ -23,7 +22,7 @@ const ProfilePopoverOverrideDisclaimer = ({
         <p
             className='user-popover__bottom-row-container'
         >
-            {formatMessage<{readonly username: MessageValue}>({
+            {formatMessage({
                 id: 'user_profile.account.post_was_created',
                 defaultMessage: 'This post was created by an integration from @{username}',
             },

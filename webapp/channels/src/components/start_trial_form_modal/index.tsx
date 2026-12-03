@@ -4,7 +4,7 @@
 import classNames from 'classnames';
 import React, {useEffect, useState, type JSX} from 'react';
 import {Modal} from 'react-bootstrap';
-import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 import {useSelector, useDispatch} from 'react-redux';
 
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -27,6 +27,7 @@ import Input, {SIZE} from 'components/widgets/inputs/input/input';
 import type {CustomMessageInputType} from 'components/widgets/inputs/input/input';
 
 import {AboutLinks, ModalIdentifiers} from 'utils/constants';
+import {defineMessages} from 'utils/define_message';
 
 import type {GlobalState} from 'types/store';
 

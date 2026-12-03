@@ -5,7 +5,7 @@ import classNames from 'classnames';
 import type {ComponentType} from 'react';
 import React, {useMemo, useState} from 'react';
 import type {MessageDescriptor} from 'react-intl';
-import {defineMessage, FormattedMessage, useIntl} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 import {css} from 'styled-components';
 
 import {AccountOutlineIcon, CalendarOutlineIcon, CheckIcon, ChevronDownCircleOutlineIcon, FormatListBulletedIcon, MenuVariantIcon} from '@mattermost/compass-icons/components';
@@ -15,6 +15,8 @@ import type {BoardsPropertyField} from '@mattermost/types/properties_board';
 import type {IDMappedObjects} from '@mattermost/types/utilities';
 
 import * as Menu from 'components/menu';
+
+import {defineMessage} from 'utils/define_message';
 
 import {isPropertyDisabled} from './board_attributes_utils';
 

@@ -18,7 +18,6 @@ import {
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import type {ReactNode} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
@@ -117,7 +116,7 @@ const ChannelAttributeLabels = ({channelId, surface, allowEmptyVisible = false, 
                 specs: [{
                     chipId: `missing:${missingField.id}`,
                     fieldLabel,
-                    value: formatMessage<{readonly label: MessageValue}>({id: 'channel_attributes.labels.set_value', defaultMessage: 'Set {label}'}, {label: fieldLabel}),
+                    value: formatMessage({id: 'channel_attributes.labels.set_value', defaultMessage: 'Set {label}'}, {label: fieldLabel}),
                     missingFieldId: missingField.id,
                     missingFieldName: missingField.name,
                 }],
@@ -289,7 +288,7 @@ const ChannelAttributeLabels = ({channelId, surface, allowEmptyVisible = false, 
                     }}
                     type='button'
                     className='ChannelAttributeLabels__overflow'
-                    aria-label={formatMessage<{readonly count: number | bigint}>(
+                    aria-label={formatMessage(
                         {id: 'generic.more_attributes', defaultMessage: '{count, plural, one {# more attribute} other {# more attributes}}', description: 'Accessible label (screen readers only) on the overflow badge that stands in for attribute chips that do not fit, shown on channel attribute labels and on post attribute chips. {count} is the number of hidden attributes.'},
                         {count: overflowIds.length},
                     )}

@@ -1,14 +1,15 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {defineMessages, useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
+import {useIntl} from 'react-intl';
 import {shallowEqual, useSelector} from 'react-redux';
 
 import type {PropertyField} from '@mattermost/types/properties';
 import type {PropertyFieldOwner} from '@mattermost/types/properties_user';
 
 import {getPluginDisplayName} from 'selectors/plugins';
+
+import {defineMessages} from 'utils/define_message';
 
 import type {GlobalState} from 'types/store';
 
@@ -19,7 +20,7 @@ export function getFieldOwners(field: Pick<PropertyField, 'attrs'>): PropertyFie
     return Array.isArray(owners) && owners.length > 0 ? owners as PropertyFieldOwner[] : NO_OWNERS;
 }
 
-const messages = defineMessages<{readonly scopedOwner: {readonly owner: MessageValue; readonly scopes: MessageValue}}>({
+const messages = defineMessages({
     scopedOwner: {id: 'admin.global_attributes.owners.scoped', defaultMessage: '{owner}: {scopes}'},
 });
 

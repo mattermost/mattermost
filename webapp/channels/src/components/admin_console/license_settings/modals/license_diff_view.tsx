@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {defineMessage, FormattedDate, FormattedMessage, useIntl} from 'react-intl';
+import {FormattedDate, FormattedMessage, useIntl} from 'react-intl';
 import type {MessageDescriptor} from 'react-intl';
 
 import type {ClientLicense, License} from '@mattermost/types/config';
@@ -11,6 +11,7 @@ import AlertBanner from 'components/alert_banner';
 import type {ModeType} from 'components/alert_banner';
 
 import {CloudLinks, LicenseSkus, getLicenseTier} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 import {getMonthLong} from 'utils/i18n';
 
 import './license_diff_view.scss';

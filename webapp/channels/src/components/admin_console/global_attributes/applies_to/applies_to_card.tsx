@@ -2,14 +2,15 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {defineMessages, FormattedMessage} from 'react-intl';
-import type {NoMessageValues, MessageValue} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import {PlusIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
+
+import {defineMessages} from 'utils/define_message';
 
 import ChannelsResourceRow, {DEFAULT_CHANNEL_RESOURCE_CONFIG} from './channels';
 import type {ChannelResourceConfig} from './channels';
@@ -129,7 +130,7 @@ const AppliesToCard = ({channelResource, onChannelResourceChange, onChannelResou
     );
 };
 
-const messages = defineMessages<{readonly title: NoMessageValues; readonly subtitle: NoMessageValues; readonly addResource: NoMessageValues; readonly empty: NoMessageValues; readonly readOnlyResource: {readonly name: MessageValue; readonly resource: MessageValue}}>({
+const messages = defineMessages({
     title: {id: 'admin.global_attributes.applies_to.title', defaultMessage: 'Applies to'},
     subtitle: {id: 'admin.global_attributes.applies_to.subtitle', defaultMessage: 'Resources this attribute applies to, and how it behaves on each.'},
     addResource: {id: 'admin.global_attributes.applies_to.add_resource', defaultMessage: 'Add resource'},

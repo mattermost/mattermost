@@ -4,8 +4,8 @@
 import classNames from 'classnames';
 import React from 'react';
 import type {RefObject} from 'react';
-import {FormattedMessage, defineMessages} from 'react-intl';
-import type {MessageDescriptor, IntlShape, NoMessageValues, MessageValue} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
+import type {MessageDescriptor, IntlShape} from 'react-intl';
 import {components} from 'react-select';
 import type {FormatOptionLabelMeta, InputActionMeta, InputProps, Options, StylesConfig, SelectInstance, MultiValue, SingleValue, OptionsOrGroups, GroupBase, MultiValueRemoveProps} from 'react-select';
 import AsyncCreatable from 'react-select/async-creatable';
@@ -25,6 +25,7 @@ import BotTag from 'components/widgets/tag/bot_tag';
 import GuestTag from 'components/widgets/tag/guest_tag';
 import Avatar from 'components/widgets/users/avatar';
 
+import {defineMessages} from 'utils/define_message';
 import {injectIntl} from 'utils/inject_intl';
 import {getDisplayName, getLongDisplayNameParts, imageURLForUser} from 'utils/utils';
 
@@ -101,7 +102,7 @@ const isLikelyBulkPasteInput = (nextValue: string, previousValue: string): Paste
     return getPasteHandling(nextValue);
 };
 
-const messages = defineMessages<{readonly loadingDefault: NoMessageValues; readonly noMatchDefault: {readonly text: MessageValue}; readonly validAddressDefault: {readonly email: MessageValue}}>({
+const messages = defineMessages({
     loadingDefault: {
         id: 'widgets.users_emails_input.loading',
         defaultMessage: 'Loading',
@@ -319,7 +320,7 @@ export class UsersEmailsInput extends React.PureComponent<Props, State> {
                 {...innerProps}
                 role='button'
                 tabIndex={0}
-                aria-label={this.props.intl.formatMessage<{readonly label: MessageValue}>({
+                aria-label={this.props.intl.formatMessage({
                     id: 'multiselect.remove',
                     defaultMessage: 'Remove {label}',
                 }, {

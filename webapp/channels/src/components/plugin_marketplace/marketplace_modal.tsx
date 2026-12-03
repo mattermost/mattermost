@@ -5,7 +5,6 @@ import classNames from 'classnames';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import type {ReactNode} from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageTag} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 import {Link} from 'react-router-dom';
 
@@ -148,7 +147,7 @@ const MarketplaceModal = () => {
             modalHeaderText={formatMessage({id: 'marketplace_modal.title', defaultMessage: 'App Marketplace'})}
             ariaLabel={formatMessage({id: 'marketplace_modal.title', defaultMessage: 'App Marketplace'})}
             errorText={serverError ? (
-                formatMessage<{readonly linkConsole: MessageTag}>(
+                formatMessage(
                     {
                         id: 'marketplace_modal.app_error',
                         defaultMessage: 'Error connecting to the marketplace server. Please check your settings in the <linkConsole>System Console</linkConsole>.',

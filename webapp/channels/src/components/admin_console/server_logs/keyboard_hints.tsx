@@ -3,12 +3,14 @@
 
 import React from 'react';
 import type {MessageDescriptor} from 'react-intl';
-import {FormattedMessage, defineMessages} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import {ShortcutKeys} from '@mattermost/shared/components/shortcut_key';
 
 import {ShortcutSequence, ShortcutKeyVariant} from 'components/shortcut_sequence';
 import type {ShortcutKeyDescriptor} from 'components/shortcut_sequence';
+
+import {defineMessages} from 'utils/define_message';
 
 import './keyboard_hints.scss';
 

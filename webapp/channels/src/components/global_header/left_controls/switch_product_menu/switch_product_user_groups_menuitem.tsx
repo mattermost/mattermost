@@ -3,7 +3,6 @@
 
 import React from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
 import {AccountMultipleOutlineIcon} from '@mattermost/compass-icons/components';
@@ -83,7 +82,7 @@ export default function ProductSwitcherUserGroupsMenuItem(props: Props) {
                         id: 'navbar_dropdown.userGroups.modal.titleAdminPreTrial',
                         defaultMessage: 'Try unlimited user groups with a free trial',
                     })}
-                    messageAdminPreTrial={formatMessage<{readonly trialLength: MessageValue}>({
+                    messageAdminPreTrial={formatMessage({
                         id: 'navbar_dropdown.userGroups.modal.messageAdminPreTrial',
                         defaultMessage: 'Create unlimited user groups with one of our paid plans. Get the full experience of Enterprise when you start a free, {trialLength} day trial.',
                     }, {

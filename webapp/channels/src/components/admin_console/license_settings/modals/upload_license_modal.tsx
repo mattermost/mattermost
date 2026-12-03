@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useEffect, useCallback, type JSX} from 'react';
-import {defineMessage, FormattedDate, FormattedMessage, useIntl} from 'react-intl';
+import {FormattedDate, FormattedMessage, useIntl} from 'react-intl';
 import {useSelector, useDispatch} from 'react-redux';
 
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -22,6 +22,7 @@ import SuccessSvg from 'components/common/svg_images_components/success_svg';
 import LoadingWrapper from 'components/widgets/loading/loading_wrapper';
 
 import {ModalIdentifiers} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 import {getMonthLong} from 'utils/i18n';
 import {getSkuDisplayName} from 'utils/subscription';
 

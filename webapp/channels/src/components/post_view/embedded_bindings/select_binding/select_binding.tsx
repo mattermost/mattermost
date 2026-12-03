@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import type {IntlShape, MessageValue} from 'react-intl';
+import type {IntlShape} from 'react-intl';
 
 import type {AppBinding} from '@mattermost/types/apps';
 import type {Channel} from '@mattermost/types/channels';
@@ -138,7 +138,7 @@ class SelectBinding extends React.PureComponent<Props, State> {
             }
             break;
         default: {
-            const errorMessage = this.props.intl.formatMessage<{readonly type: MessageValue}>({
+            const errorMessage = this.props.intl.formatMessage({
                 id: 'apps.error.responses.unknown_type',
                 defaultMessage: 'App response type not supported. Response type: {type}.',
             }, {

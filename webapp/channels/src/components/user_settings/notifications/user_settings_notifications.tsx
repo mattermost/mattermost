@@ -6,7 +6,6 @@
 import React from 'react';
 import type {ChangeEvent, JSX} from 'react';
 import {FormattedMessage} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 import type {InputProps, OnChangeValue, StylesConfig} from 'react-select';
 import {components} from 'react-select';
 import CreatableReactSelect from 'react-select/creatable';
@@ -856,7 +855,7 @@ class NotificationsTab extends React.PureComponent<Props, State> {
                     id: 'user.settings.notifications.keywordsWithHighlight.userModal.titleEndUser',
                     defaultMessage: 'Highlight keywords without notifications with Mattermost Professional',
                 })}
-                messageEndUser={this.props.intl.formatMessage<{readonly br: MessageValue}>(
+                messageEndUser={this.props.intl.formatMessage(
                     {
                         id: 'user.settings.notifications.keywordsWithHighlight.userModal.messageEndUser',
                         defaultMessage: 'Get the ability to passively highlight keywords that you care about.{br}{br}Request your admin to upgrade to Mattermost Professional to access this feature.',

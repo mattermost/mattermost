@@ -3,8 +3,7 @@
 
 import classNames from 'classnames';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
-import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
-import type {NoMessageValues, MessageValue} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import {Checkbox} from '@mattermost/compass-ui/components/checkbox';
@@ -14,6 +13,8 @@ import {isChannelAttributesRequiredEnabled} from 'mattermost-redux/selectors/ent
 import {isChannelFieldFillableByCreators, isPropertyFieldRequired} from 'mattermost-redux/utils/property_utils';
 
 import * as Menu from 'components/menu';
+
+import {defineMessages} from 'utils/define_message';
 
 import ChannelsMissingValuesBanner from './channels_missing_values_banner';
 import type {NotifyStatus} from './channels_missing_values_banner';
@@ -432,7 +433,7 @@ const ChannelsResourceSettings = ({value, onChange, ordered, disabled, channelFi
     );
 };
 
-const messages = defineMessages<{readonly notifyCoolingDown: {readonly count: number | bigint}; readonly on: NoMessageValues; readonly off: NoMessageValues; readonly requiredLabel: NoMessageValues; readonly requiredOnHelp: NoMessageValues; readonly requiredOffHelp: NoMessageValues; readonly unfillableTitle: NoMessageValues; readonly unfillableText: NoMessageValues; readonly changePolicyLabel: NoMessageValues; readonly changePolicyAriaLabel: {readonly value: MessageValue}; readonly changePolicyUnorderedHelp: NoMessageValues; readonly displayLabel: NoMessageValues; readonly displayHelp: NoMessageValues}>({
+const messages = defineMessages({
     notifyCoolingDown: {
         id: 'admin.global_attributes.applies_to.channels.missing_values.notify_cooling_down',
         defaultMessage: 'Channel admins were recently notified about this. You can send another notification in {count, plural, one {# minute} other {# minutes}}.',

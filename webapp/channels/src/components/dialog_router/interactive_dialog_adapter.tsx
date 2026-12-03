@@ -2,7 +2,6 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import type {MessageValue} from 'react-intl';
 
 import type {AppForm, AppCallRequest} from '@mattermost/types/apps';
 import type {DialogElement, DialogSubmission, SubmitDialogResponse} from '@mattermost/types/integrations';
@@ -156,7 +155,7 @@ class InteractiveDialogAdapter extends React.PureComponent<Props, State> {
 
         if (this.conversionContext.enhanced) {
             const formattedErrors = errors.map((e) => e.message);
-            const errorMessage = this.props.intl.formatMessage<{readonly errors: MessageValue}>({
+            const errorMessage = this.props.intl.formatMessage({
                 id: 'interactive_dialog.validation_failed',
                 defaultMessage: 'Dialog validation failed: {errors}',
             }, {

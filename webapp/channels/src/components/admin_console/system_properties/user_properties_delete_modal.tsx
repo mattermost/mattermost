@@ -3,7 +3,6 @@
 
 import React from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
 import {GenericModal} from '@mattermost/components';
@@ -55,7 +54,7 @@ function RemoveUserPropertyFieldModal({
 }: Props) {
     const {formatMessage} = useIntl();
 
-    const title = formatMessage<{readonly name: MessageValue}>({
+    const title = formatMessage({
         id: 'admin.system_properties.confirm.delete.title',
         defaultMessage: 'Delete {name} attribute',
     }, {name});

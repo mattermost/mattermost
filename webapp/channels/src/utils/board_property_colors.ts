@@ -2,9 +2,10 @@
 // See LICENSE.txt for license information.
 
 import type {MessageDescriptor} from 'react-intl';
-import {defineMessage} from 'react-intl';
 
 import {BOARDS_COLOR_TOKEN_NAMES, type BoardsColorToken} from '@mattermost/types/properties_board';
+
+import {defineMessage} from 'utils/define_message';
 
 // Token names live in @mattermost/types/properties_board; hex values +
 // labels are presentation-only and live here.

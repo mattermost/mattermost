@@ -3,7 +3,6 @@
 
 import React from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import {
@@ -106,7 +105,7 @@ const CallButton = ({
 
     // We disable the button if there's already a call ongoing with the user.
     const disabled = hasDMCall;
-    const startCallMessage = hasDMCall ? formatMessage<{readonly user: MessageValue}>({
+    const startCallMessage = hasDMCall ? formatMessage({
         id: 'user_profile.call.ongoing',
         defaultMessage: 'Call with {user} is ongoing',
     }, {user: fullname || username},

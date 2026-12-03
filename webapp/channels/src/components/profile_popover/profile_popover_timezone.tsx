@@ -4,7 +4,6 @@
 import {DateTime, Duration} from 'luxon';
 import React from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 
 import type {UserTimezone} from '@mattermost/types/users';
 
@@ -46,7 +45,7 @@ const TimeZoneDifference = ({
 
     return offset.valueOf() > 0 ? (
         <>
-            {formatMessage<{readonly timeOffset: MessageValue}>(
+            {formatMessage(
                 {
                     id: 'user_profile.account.hoursAhead',
                     defaultMessage: '({timeOffset} ahead)',
@@ -57,7 +56,7 @@ const TimeZoneDifference = ({
     ) : (
         <>
             {
-                formatMessage<{readonly timeOffset: MessageValue}>(
+                formatMessage(
                     {
                         id: 'user_profile.account.hoursBehind',
                         defaultMessage: '({timeOffset} behind)',
@@ -91,7 +90,7 @@ const ProfileTimezone = ({
                 id='user-popover__timezone-title'
                 className='user-popover__subtitle'
             >
-                {profileTimezoneShort ? formatMessage<{readonly timezone: MessageValue}>(
+                {profileTimezoneShort ? formatMessage(
                     {
                         id: 'user_profile.account.localTimeWithTimezone',
                         defaultMessage: 'Local Time ({timezone})',

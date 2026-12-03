@@ -3,7 +3,6 @@
 
 import React from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import type {Reaction as ReactionType} from '@mattermost/types/reactions';
@@ -38,7 +37,7 @@ const ReactionTooltip: React.FC<Props> = (props: Props) => {
     let names;
     if (otherUsersCount > 0) {
         if (users.length > 0) {
-            names = intl.formatMessage<{readonly otherUsers: number | bigint; readonly users: MessageValue}>(
+            names = intl.formatMessage(
                 {
                     id: 'reaction.usersAndOthersReacted',
                     defaultMessage: '{users} and {otherUsers, number} other {otherUsers, plural, one {user} other {users}}',
@@ -49,7 +48,7 @@ const ReactionTooltip: React.FC<Props> = (props: Props) => {
                 },
             );
         } else {
-            names = intl.formatMessage<{readonly otherUsers: number | bigint}>(
+            names = intl.formatMessage(
                 {
                     id: 'reaction.othersReacted',
                     defaultMessage: '{otherUsers, number} {otherUsers, plural, one {user} other {users}}',
@@ -60,7 +59,7 @@ const ReactionTooltip: React.FC<Props> = (props: Props) => {
             );
         }
     } else if (users.length > 1) {
-        names = intl.formatMessage<{readonly lastUser: MessageValue; readonly users: MessageValue}>(
+        names = intl.formatMessage(
             {
                 id: 'reaction.usersReacted',
                 defaultMessage: '{users} and {lastUser}',
@@ -99,7 +98,7 @@ const ReactionTooltip: React.FC<Props> = (props: Props) => {
         });
     }
 
-    const tooltipTitle = intl.formatMessage<{readonly emoji: MessageValue; readonly reactionVerb: MessageValue; readonly users: MessageValue}>(
+    const tooltipTitle = intl.formatMessage(
         {
             id: 'reaction.reacted',
             defaultMessage: '{users} {reactionVerb} with {emoji}',

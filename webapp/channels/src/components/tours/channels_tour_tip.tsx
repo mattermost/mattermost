@@ -3,11 +3,13 @@
 
 import type {Placement} from '@floating-ui/react';
 import React, {type JSX} from 'react';
-import {FormattedMessage, defineMessages} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import {ChevronLeftIcon, ChevronRightIcon} from '@mattermost/compass-icons/components';
 import type {PunchOutCoordsHeightAndWidth} from '@mattermost/components';
 import {TourTip} from '@mattermost/components';
+
+import {defineMessages} from 'utils/define_message';
 
 import {useTourTipManager} from './tour_manager';
 import {getLastStep} from './utils';

@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useState, useEffect, useCallback, useMemo, useRef} from 'react';
-import {FormattedMessage, defineMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import type {Channel} from '@mattermost/types/channels';
@@ -14,6 +14,7 @@ import TableEditor from 'components/admin_console/access_control/editors/table_e
 import AdminPanelWithButton from 'components/widgets/admin_console/admin_panel_with_button';
 
 import {useChannelAccessControlActions} from 'hooks/useChannelAccessControlActions';
+import {defineMessage} from 'utils/define_message';
 
 import type {GlobalState} from 'types/store';
 

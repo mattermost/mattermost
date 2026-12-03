@@ -3,7 +3,6 @@
 
 import React from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageTag} from 'react-intl';
 
 import {EyeOffOutlineIcon} from '@mattermost/compass-icons/components';
 
@@ -28,7 +27,7 @@ export default function CenterMessageLock() {
         defaultMessage: 'Limited history is displayed',
     });
 
-    const description = intl.formatMessage<{readonly a: MessageTag}>(
+    const description = intl.formatMessage(
         {
             id: 'workspace_limits.message_history.locked.description.admin',
             defaultMessage: 'Full access to message history is included in <a>paid plans</a>',

@@ -2,8 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback} from 'react';
-import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
-import type {MessageValue, NoMessageValues} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
 import {GenericModal} from '@mattermost/components';
@@ -14,6 +13,7 @@ import {openModal} from 'actions/views/modals';
 import {oxfordJoinNames} from 'components/property_fields/graph';
 
 import {ModalIdentifiers} from 'utils/constants';
+import {defineMessages} from 'utils/define_message';
 
 import {
     findOrphansAfterDelete,
@@ -68,7 +68,7 @@ export function buildGraphNodeDeleteViewModel(
     return {variant: 'direct', optionName};
 }
 
-const messages = defineMessages<{readonly blockedTitle: {readonly name: MessageValue}; readonly blockedLead: {readonly count: number | bigint; readonly name: MessageValue}; readonly goToOrphan: {readonly name: MessageValue}; readonly safeTitle: {readonly name: MessageValue}; readonly safeLead: {readonly children: MessageValue; readonly count: number | bigint; readonly name: MessageValue}; readonly deleteValue: NoMessageValues}>({
+const messages = defineMessages({
     blockedTitle: {
         id: 'admin.global_attributes.attribute_details.graph.delete.blocked.title',
         defaultMessage: "Can't delete {name}",

@@ -3,9 +3,11 @@
 
 import React, {PureComponent} from 'react';
 import type {ChangeEvent} from 'react';
-import {defineMessage, FormattedMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import LocalizedPlaceholderInput from 'components/localized_placeholder_input';
+
+import {defineMessage} from 'utils/define_message';
 
 import Setting from './setting';
 

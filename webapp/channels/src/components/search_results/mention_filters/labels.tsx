@@ -1,8 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {defineMessage} from 'react-intl';
 import type {MessageDescriptor} from 'react-intl';
+
+import {defineMessage} from 'utils/define_message';
 
 import type {MentionDateRange, MentionType} from 'types/store/rhs';
 

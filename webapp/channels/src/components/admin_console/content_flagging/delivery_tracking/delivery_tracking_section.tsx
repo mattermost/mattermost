@@ -2,13 +2,15 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback} from 'react';
-import {FormattedMessage, defineMessages} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import {Radio} from '@mattermost/compass-ui/components/radio';
 import type {DeliveryTrackingConfig} from '@mattermost/types/delivery_tracking';
 
 import ChannelMultiSelector from 'components/admin_console/content_flagging/delivery_tracking/channel_multiselector';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
+
+import {defineMessages} from 'utils/define_message';
 
 import '../content_flagging_section_base.scss';
 import './delivery_tracking_section.scss';

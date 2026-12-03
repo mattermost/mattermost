@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback, useState, type JSX} from 'react';
-import {FormattedMessage, defineMessage, useIntl} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 import {Link} from 'react-router-dom';
 
 import type {AccessControlPolicy} from '@mattermost/types/access_control';
@@ -12,6 +12,8 @@ import type {ActionResult} from 'mattermost-redux/types/actions';
 import PolicySelectionModal from 'components/admin_console/access_control/modals/policy_selection/policy_selection_modal';
 import ConfirmModal from 'components/confirm_modal';
 import AdminPanelWithButton from 'components/widgets/admin_console/admin_panel_with_button';
+
+import {defineMessage} from 'utils/define_message';
 
 import './team_access_control_policy.scss';
 

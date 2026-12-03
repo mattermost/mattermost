@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {type JSX} from 'react';
-import {defineMessage, FormattedMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import {LinkVariantIcon, LinkVariantOffIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -18,6 +18,7 @@ import LocalizedPlaceholderInput from 'components/localized_placeholder_input';
 import SearchIcon from 'components/widgets/icons/search_icon';
 
 import {Constants} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 
 const LDAP_GROUPS_PAGE_SIZE = 200;
 

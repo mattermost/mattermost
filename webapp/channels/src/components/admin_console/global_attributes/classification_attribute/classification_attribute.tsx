@@ -2,8 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {type JSX, useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
-import type {NoMessageValues, MessageValue} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 import {useDispatch} from 'react-redux';
 import {Link} from 'react-router-dom';
 
@@ -33,6 +32,8 @@ import SaveButton from 'components/save_button';
 import AdminHeader from 'components/widgets/admin_console/admin_header';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
 import Input from 'components/widgets/inputs/input/input';
+
+import {defineMessages} from 'utils/define_message';
 
 import {useChannelResourceRemove} from './remove_channel_resource_modal';
 
@@ -544,7 +545,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
     );
 }
 
-const messages = defineMessages<{readonly backLink: NoMessageValues; readonly title: {readonly name: MessageValue}; readonly nameFallback: NoMessageValues; readonly subtitle: NoMessageValues; readonly definitionTitle: NoMessageValues; readonly definitionSubtitle: NoMessageValues; readonly displayNameLabel: NoMessageValues; readonly uniqueNamePrefix: NoMessageValues; readonly helperText: NoMessageValues; readonly typeLabel: NoMessageValues; readonly typeRanked: NoMessageValues; readonly typeFieldAriaLabel: {readonly value: MessageValue}; readonly optionsLabel: NoMessageValues; readonly markingsFooter: NoMessageValues; readonly openMarkings: NoMessageValues; readonly markingsPageName: NoMessageValues; readonly notConfigured: {readonly link: MessageValue}; readonly nameConflict: {readonly name: MessageValue}; readonly loadFailed: NoMessageValues; readonly saveFailed: NoMessageValues; readonly save: NoMessageValues; readonly cancel: NoMessageValues}>({
+const messages = defineMessages({
     backLink: {id: 'admin.global_attributes.classification.back_link', defaultMessage: 'Back to Attribute Management'},
     title: {id: 'admin.global_attributes.attribute_details.edit_title', defaultMessage: 'Edit {name} Attribute'},
     nameFallback: {id: 'admin.global_attributes.classification.name_fallback', defaultMessage: 'Classification'},

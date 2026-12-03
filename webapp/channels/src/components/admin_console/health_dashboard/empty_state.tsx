@@ -2,13 +2,15 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {defineMessage, defineMessages, FormattedMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import type {MessageDescriptor} from 'react-intl';
 
 import {EmptyState} from '@mattermost/compass-ui/components/empty-state';
 import SuccessIllustration from '@mattermost/compass-ui/illustrations/success';
 
 import type {HealthFindingTab} from 'mattermost-redux/utils/health_utils';
+
+import {defineMessage, defineMessages} from 'utils/define_message';
 
 const titles = defineMessages({
     open: {id: 'admin.health_dashboard.all_clear.title', defaultMessage: 'All clear'},

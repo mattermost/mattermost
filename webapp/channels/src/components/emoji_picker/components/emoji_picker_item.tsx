@@ -5,7 +5,6 @@ import classNames from 'classnames';
 import throttle from 'lodash/throttle';
 import React, {memo, useCallback, useMemo} from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 
 import type {Emoji} from '@mattermost/types/emojis';
 
@@ -87,7 +86,7 @@ function EmojiPickerItem({emoji, rowIndex, isSelected, onClick, onMouseOver}: Pr
             tabIndex={-1}
             type='button'
             id={emoji.name.toLocaleLowerCase().replaceAll(' ', '_')}
-            aria-label={formatMessage<{readonly emojiName: MessageValue}>(
+            aria-label={formatMessage(
                 {
                     id: 'emoji_picker_item.emoji_aria_label',
                     defaultMessage: '{emojiName} emoji',

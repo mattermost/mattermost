@@ -2,9 +2,9 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {defineMessage} from 'react-intl';
 
 import {LicenseSkus} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 
 import CustomTermsOfServiceSVG from './images/custom_terms_of_service_svg';
 
