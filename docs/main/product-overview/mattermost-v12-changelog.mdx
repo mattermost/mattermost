@@ -106,6 +106,7 @@ See [this blog post](https://mattermost.com/blog/mattermost-v12-2-is-now-availab
  - Updated search popout team handling when a search link is opened.
  - Updated how file image mini-previews are recorded when reading file information.
  - Updated guest magic link invitation handling.
+ - Prepackaged the Mattermost Agents plugin version 2.13.0.
 
 #### Plugins/Integrations
  - Added the [``KVListWithOptions``](https://docs.mattermost.com/developers/integrate/plugins/components/server/best-practices#how-should-plugins-list-key-value-store-keys-with-a-prefix) plugin API method, which filters plugin key-value store keys by prefix in the database. ``pluginapi`` ``ListKeys`` with ``WithPrefix`` now uses it, and page and count apply to the matching keys.
@@ -174,6 +175,7 @@ See [this blog post](https://mattermost.com/blog/mattermost-v12-2-is-now-availab
  - Added [``mmctl logs``](https://docs.mattermost.com/administration-guide/manage/mmctl-command-line-tool) flags ``--follow``, ``--interval``, ``--level``, ``--node``, ``--search`` (``-s``) and ``--since``. ``mmctl logs`` now reads logs through ``POST /api/v4/logs/query``, which requires JSON file logging (``LogSettings.FileJson``) for filtering and following; with plain-text log files it prints the logs unfiltered as before. ``--follow``, ``--level``, ``--node``, ``--search`` and ``--since`` require a v12.2 or later server. ``mmctl logs`` now always uses the logrus format, colored on a terminal (set ``NO_COLOR`` to turn colors off), and shows when the server logged each entry. The ``--logrus`` flag is deprecated.
  - Added the ``--plugin`` flag to [``mmctl logs``](https://docs.mattermost.com/administration-guide/manage/mmctl-command-line-tool), which shows only the log entries of the given plugin IDs. Added shell completion of plugin IDs to ``mmctl logs --plugin`` and ``mmctl plugin enable``, ``disable`` and ``delete``.
  - Added ``mmctl plugin keys``, ``mmctl plugin keys add``, and ``mmctl plugin keys delete`` commands (local mode only) to manage plugin signature public keys, along with local-mode API endpoints under ``/api/v4/plugins/public_keys``.
+ - Added the ``--attribute`` flag to ``mmctl channel create``, ``mmctl channel modify``, and ``mmctl channel unarchive``, and added the ``mmctl channel attributes fields``, ``mmctl channel attributes list``, and ``mmctl channel attributes set`` commands for [channel attribute values](https://docs.mattermost.com/administration-guide/manage/admin/channel-attributes#from-mmctl). Also allowed the property field search, property field options, and property values API endpoints to be used through ``mmctl`` local mode.
 
 #### Performance
  - Improved the performance of loading and filtering server logs in the System Console, and streamed log downloads instead of loading the whole log file into memory.
@@ -250,6 +252,7 @@ See [this blog post](https://mattermost.com/blog/mattermost-v12-2-is-now-availab
  - Fixed an issue where recurring tasks such as scheduled post delivery were running concurrently on multiple nodes in High Availability clusters when nodes disagreed about the cluster leader.
  - Fixed an issue where rotated server log backups could be deleted if the logger was reconfigured while a backup was being compressed, such as during server startup.
  - Fixed an issue where attribute-based access policy user listings duplicated users or incorrectly removed qualifying members when those users had property values in another group.
+ - Fixed an issue with text extraction for PDF, RTF, and HTML attachments in the Docker image, so their content is searchable again. The Docker image is now based on Chainguard instead of Debian distroless.
 
 ### API Changes
  - Added ``POST /api/v4/properties/groups/access_control/attributes/search`` (``searchGlobalAttributeListing``) API endpoint. The Global Attributes page now loads with a single request.
@@ -281,6 +284,7 @@ See [this blog post](https://mattermost.com/blog/mattermost-v12-2-is-now-availab
  - Added ``AuditEventNotifyPropertyFieldMissingValues`` audit log event.
  - Added ``AuditEventSearchGlobalAttributeListing`` audit log event.
  - Added ``meta.user_created`` to ``completeSaml`` and ``completeOAuth`` audit events to indicate JIT account provisioning.
+ - Updated burn-on-read reveal event metadata.
 
 ### Go Version
  - v12.2 is built with Go ``v1.27.3``.
