@@ -5,14 +5,15 @@ package sqlstore
 
 import (
 	"cmp"
-	"context"
 	"fmt"
 	"io"
 	"log"
+	"os"
 	"path"
 	"slices"
 	"strconv"
 	"sync"
+	"time"
 
 	"github.com/mattermost/morph"
 	ps "github.com/mattermost/morph/drivers/postgres"
@@ -22,6 +23,12 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/channels/db"
+)
+
+const (
+	migrationLockTimeoutEnv = "MM_MIGRATION_LOCK_TIMEOUT"
+	// Another cluster node may legitimately hold the lock for the whole of a long migration.
+	defaultMigrationLockTimeout = time.Hour
 )
 
 type Migrator struct {
@@ -116,6 +123,11 @@ func (ss *SqlStore) initMorph(dryRun, enableLogging bool) (*morph.Morph, error) 
 		return nil, err
 	}
 
+	lockTimeout, err := migrationLockTimeout()
+	if err != nil {
+		return nil, err
+	}
+
 	var logWriter io.Writer
 	if enableLogging {
 		logWriter = &morphWriter{}
@@ -125,17 +137,25 @@ func (ss *SqlStore) initMorph(dryRun, enableLogging bool) (*morph.Morph, error) 
 
 	opts := []morph.EngineOption{
 		morph.WithLogger(log.New(logWriter, "", log.Lshortfile)),
-		morph.WithLock("mm-lock-key"),
 		morph.SetStatementTimeoutInSeconds(*ss.settings.MigrationsStatementTimeoutSeconds),
 		morph.SetDryRun(dryRun),
 	}
 
-	engine, err := morph.New(context.Background(), driver, src, opts...)
-	if err != nil {
-		return nil, err
+	return db.NewMorph(driver, src, "mm-lock-key", lockTimeout, opts...)
+}
+
+func migrationLockTimeout() (time.Duration, error) {
+	value := os.Getenv(migrationLockTimeoutEnv)
+	if value == "" {
+		return defaultMigrationLockTimeout, nil
 	}
 
-	return engine, nil
+	timeout, err := time.ParseDuration(value)
+	if err != nil || timeout <= 0 {
+		return 0, fmt.Errorf("invalid %s %q: must be a positive duration such as 90m", migrationLockTimeoutEnv, value)
+	}
+
+	return timeout, nil
 }
 
 func (ss *SqlStore) migrate(direction migrationDirection, dryRun, enableMorphLogging bool) error {
