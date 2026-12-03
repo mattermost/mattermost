@@ -183,6 +183,35 @@ describe('PostAttributesModalRow', () => {
         expect(screen.getByRole('textbox', {name: 'Note'})).toHaveFocus();
     });
 
+    test('a text row with autoOpen does not take focus back when its input remounts after the user leaves it', async () => {
+        const field = makeField({type: 'text', attrs: {display_name: 'Note'}});
+        const renderNote = (value?: PropertyValue<unknown>) => (
+            <>
+                <PostAttributesModalRow
+                    field={field}
+                    value={value}
+                    canEdit={true}
+                    writing={false}
+                    onChange={jest.fn()}
+                    autoOpen={true}
+                />
+                <button data-testid='elsewhere'/>
+            </>
+        );
+        const {rerender} = renderWithContext(renderNote(undefined), baseState);
+
+        expect(screen.getByRole('textbox', {name: 'Note'})).toHaveFocus();
+
+        // # Leave the input, then let the saved value arrive, which remounts it
+        await userEvent.click(screen.getByTestId('elsewhere'));
+        rerender(renderNote(makeValue({value: 'hello'})));
+
+        // * Focus stays where the user put it
+        expect(screen.getByRole('textbox', {name: 'Note'})).toHaveValue('hello');
+        expect(screen.getByRole('textbox', {name: 'Note'})).not.toHaveFocus();
+        expect(screen.getByTestId('elsewhere')).toHaveFocus();
+    });
+
     test("the modal's option menu keeps opening downward", async () => {
         const restore = mockLayout();
         renderRow();

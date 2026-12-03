@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useCallback} from 'react';
+import React, {useCallback, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 
 import {ChevronDownIcon, LockOutlineIcon, TrashCanOutlineIcon} from '@mattermost/compass-icons/components';
@@ -45,6 +45,11 @@ type Props = {
  */
 export default function PostAttributesModalRow({field, value, canEdit, writing, onChange, autoOpen}: Props) {
     const {formatMessage} = useIntl();
+
+    // `autoOpen` is one-shot: once focus leaves the row, a remount of the text
+    // input (its key follows the stored value) must not take focus back.
+    const [opened, setOpened] = useState(false);
+    const handleBlur = useCallback(() => setOpened(true), []);
 
     const label = getPropertyFieldLabel(field);
     const editable = canEdit && hasValueControl(field);
@@ -102,6 +107,7 @@ export default function PostAttributesModalRow({field, value, canEdit, writing, 
             <div
                 className='PostAttributesModalRow__value'
                 aria-busy={writing || undefined}
+                onBlur={handleBlur}
             >
                 {editable ? (
                     <PostAttributeValueControl
@@ -109,7 +115,7 @@ export default function PostAttributesModalRow({field, value, canEdit, writing, 
                         value={value}
                         disabled={writing}
                         onChange={onChange}
-                        autoOpen={autoOpen}
+                        autoOpen={autoOpen && !opened}
                         pendingLabel={placeholder}
                     />
                 ) : value && (
