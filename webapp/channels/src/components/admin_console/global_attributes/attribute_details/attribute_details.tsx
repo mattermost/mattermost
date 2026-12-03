@@ -1270,8 +1270,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         setFailedResourceTypes(null);
 
         // Bundled into the Users linked field's create request below (never a
-        // bare create followed by an immediate patch) -- undefined for Posts,
-        // which has no config yet.
+        // bare create followed by an immediate patch).
         const userConfigAttrs = {visibility: userVisibility, managed: userManaged};
 
         // The field's actual write-permission tier, kept in sync with managed --
@@ -1283,8 +1282,9 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         // Dispatches each resource type's own config onto its create request --
         // Users' Profile display/Who can set the value, or Channels' own
         // required/change-policy attrs and pinned permission_values. Posts has
-        // no config panel yet, so it gets no attrs (server defaults) but does
-        // pin its permission_values.
+        // no attrs of its own (server defaults) but does pin its
+        // permission_values; its settings are its bounds and mutability, sent
+        // top-level by newResourceRulesFor.
         const newResourceAttrsFor = (type: ResourceObjectType): Record<string, unknown> | undefined => {
             switch (type) {
             case 'user':

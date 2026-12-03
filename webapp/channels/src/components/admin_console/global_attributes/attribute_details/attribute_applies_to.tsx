@@ -78,8 +78,8 @@ type Props = {
     postRules: ValueRules;
     onPostRulesChange: (next: ValueRules) => void;
 
-    // Whether the attribute is rank-typed, which gates the directional change
-    // policies on the Channels row.
+    // Whether the attribute is rank-typed, which gates the rank-only choices
+    // (Limit, raise-only, lower-only) on the Channels and Posts rows.
     ordered?: boolean;
 
     // Resources this server may offer. Channels is dropped below Enterprise

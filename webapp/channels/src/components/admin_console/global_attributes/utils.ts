@@ -330,9 +330,8 @@ export function deleteAttributeField(objectType: string, fieldId: string): Promi
 // `attrs` is what the resource's own settings contribute -- e.g. a Users row's
 // Profile display config, or a Channels row's required/change-policy attrs
 // (buildChannelFieldAttrs) -- bundled directly into the create request so the
-// row is never created bare and then immediately patched. Trailing and
-// optional so a resource type with no config panel yet keeps calling this
-// unchanged.
+// row is never created bare and then immediately patched. Optional because
+// Posts has no attrs of its own: its settings are `rules`, below.
 //
 // `permissionValues` sets the field's actual write-permission tier -- a
 // top-level PropertyField field, not part of attrs. The server would
