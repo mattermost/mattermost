@@ -153,8 +153,9 @@ func (ps *PropertyService) liveLinkedFieldsByTemplate(groupID string, fields []*
 }
 
 // listingAppliesTo lists the resource types a row applies to, in the fixed
-// order system, user, channel, post, as Attribute Details orders them: the object types of a template's live linked
-// fields, or the row's own object type for any other row.
+// order system, user, channel, post that Attribute Details shows them in: the
+// object types of a template's live linked fields, or the row's own object type
+// for any other row.
 func listingAppliesTo(field *model.PropertyField, linked []*model.PropertyField) []string {
 	if field.ObjectType != model.PropertyFieldObjectTypeTemplate {
 		return []string{field.ObjectType}
