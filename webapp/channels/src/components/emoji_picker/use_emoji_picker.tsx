@@ -31,6 +31,28 @@ import EmojiPickerTabs from './emoji_picker_tabs';
 
 export const useEmojiPickerOffset = 4;
 
+// The edge of the picker that stays against its reference while it scales in and out.
+function getTransformOrigin(placement: string): string {
+    const [side, alignment] = placement.split('-');
+    let crossAxis = 'center';
+    if (alignment === 'start') {
+        crossAxis = 'left';
+    } else if (alignment === 'end') {
+        crossAxis = 'right';
+    }
+
+    switch (side) {
+    case 'top':
+        return `${crossAxis} bottom`;
+    case 'bottom':
+        return `${crossAxis} top`;
+    case 'left':
+        return 'right center';
+    default:
+        return 'left center';
+    }
+}
+
 type UseEmojiPickerOptions = {
     showEmojiPicker: boolean;
     setShowEmojiPicker: (showEmojiPicker: boolean) => void;
@@ -139,6 +161,7 @@ export default function useEmojiPicker({
             >
                 <PopoverMenu
                     className='emoji-picker-popover'
+                    style={{transformOrigin: getTransformOrigin(floatingContext.placement)}}
                     open={showEmojiPicker}
                     onExited={onExited}
                 >

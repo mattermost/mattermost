@@ -7,4 +7,11 @@ jest.mock('react-virtualized-auto-sizer', () => {
     };
 });
 
+// jsdom has no layout, so the emoji picker's LayoutSizer is given a fixed size too
+jest.mock('components/emoji_picker/components/layout_sizer', () => {
+    return function LayoutSizer({children}: {children: any}) {
+        return children({height: 100, width: 100});
+    };
+});
+
 export default {};

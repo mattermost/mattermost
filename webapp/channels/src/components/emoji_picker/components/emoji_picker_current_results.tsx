@@ -3,7 +3,6 @@
 
 import throttle from 'lodash/throttle';
 import React, {forwardRef, memo, useCallback, useMemo} from 'react';
-import AutoSizer from 'react-virtualized-auto-sizer';
 import {FixedSizeList} from 'react-window';
 import type {ListItemKeySelector, ListOnScrollProps} from 'react-window';
 import InfiniteLoader from 'react-window-infinite-loader';
@@ -18,6 +17,7 @@ import type {CategoryOrEmojiRow, EmojiCursor} from 'components/emoji_picker/type
 import {isCategoryHeaderRow} from 'components/emoji_picker/utils';
 
 import {EmojiPickerContext} from './emoji_picker_context';
+import LayoutSizer from './layout_sizer';
 
 interface Props {
     categoryOrEmojisRows: CategoryOrEmojiRow[];
@@ -106,7 +106,7 @@ const EmojiPickerCurrentResults = forwardRef<InfiniteLoader, Props>(({categoryOr
                 aria-labelledby='emojiPickerSearch'
             >
                 <EmojiPickerContext.Provider value={context}>
-                    <AutoSizer>
+                    <LayoutSizer>
                         {({height, width}) => (
                             <InfiniteLoader
                                 ref={ref}
@@ -133,7 +133,7 @@ const EmojiPickerCurrentResults = forwardRef<InfiniteLoader, Props>(({categoryOr
                                 )}
                             </InfiniteLoader>
                         )}
-                    </AutoSizer>
+                    </LayoutSizer>
                 </EmojiPickerContext.Provider>
             </div>
         </div>

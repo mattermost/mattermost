@@ -60,15 +60,17 @@
     max-width: none;
     padding: 0;
 
-    // Fade only. The emoji list sizes itself with AutoSizer, which measures with getBoundingClientRect, so
-    // the popover's scale-in would leave the list sized at 90% of the available area.
-    transform: none;
-
     .emoji-picker {
         border: 0;
         border-radius: 0;
         margin-right: 0;
         box-shadow: none;
+
+        // No gap between the Emojis and GIFs tabs
+        .nav.nav-tabs li.custom-emoji-tab a {
+            margin-right: 0;
+            margin-left: 0;
+        }
 
         // Compass dividers use 12% of the center channel color. These also outrank the 20% borders that
         // applyTheme sets on `.app__body .emoji-picker__items`.
