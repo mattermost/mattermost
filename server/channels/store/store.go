@@ -7,6 +7,7 @@ package store
 
 import (
 	"database/sql"
+	"encoding/json"
 	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -251,6 +252,9 @@ type ChannelStore interface {
 	GetChannels(teamID, userID string, opts *model.ChannelSearchOpts) (model.ChannelList, error)
 	GetChannelsByUser(userID string, includeDeleted bool, lastDeleteAt, pageSize int, fromChannelID string) (model.ChannelList, error)
 	GetAllChannelMemberIdsByChannelId(id string) ([]string, error)
+	// GetAllChannelMemberIdsByChannelIds returns member user IDs keyed by channel ID.
+	// A channel without members is absent from the map.
+	GetAllChannelMemberIdsByChannelIds(channelIDs []string) (map[string][]string, error)
 	GetAllChannels(page, perPage int, opts ChannelSearchOpts) (model.ChannelListWithTeamData, error)
 	GetAllChannelsCount(opts ChannelSearchOpts) (int64, error)
 	GetMoreChannels(teamID string, userID string, offset int, limit int) (model.ChannelList, error)
@@ -310,6 +314,10 @@ type ChannelStore interface {
 	AnalyticsCountAll(teamID string) (map[model.ChannelType]int64, error)
 	GetMembersForUser(teamID string, userID string) (model.ChannelMembers, error)
 	GetTeamMembersForChannel(rctx request.CTX, channelID string) ([]string, error)
+	// GetTeamMembersForTeams returns team member user IDs keyed by team ID, matching
+	// GetTeamMembersForChannel for every channel of that team. A team without members
+	// is absent from the map.
+	GetTeamMembersForTeams(rctx request.CTX, teamIDs []string) (map[string][]string, error)
 	GetMembersForUserWithPagination(userID string, page, perPage int) (model.ChannelMembersWithTeamData, error)
 	GetMembersForUserWithCursorPagination(userId string, perPage int, fromChanneID string) (model.ChannelMembersWithTeamData, error)
 	Autocomplete(rctx request.CTX, userID, term string, includeDeleted, isGuest bool) (model.ChannelListWithTeamData, error)
@@ -921,6 +929,8 @@ type JobStore interface {
 	GetNewestJobByStatusesAndType(statuses []string, jobType string) (*model.Job, error)
 	GetCountByStatusAndType(status string, jobType string) (int64, error)
 	GetByTypeAndData(rctx request.CTX, jobType string, data map[string]string, useMaster bool, statuses ...string) ([]*model.Job, error)
+	// GetTypeSummaries returns one row per job type in the Jobs table. The run counts include only runs created at or after since.
+	GetTypeSummaries(rctx request.CTX, since int64) ([]*JobTypeSummary, error)
 	Delete(id string) (string, error)
 	Cleanup(expiryTime int64, batchSize int) error
 }
@@ -1320,6 +1330,12 @@ type PropertyFieldStore interface {
 	HasGrantForIdentity(rctx request.CTX, ownerType, ownerID string) (bool, error)
 }
 
+// PropertyValueKey names the one live value a field can hold for a target.
+type PropertyValueKey struct {
+	FieldID  string
+	TargetID string
+}
+
 type PropertyValueStore interface {
 	Create(value *model.PropertyValue) (*model.PropertyValue, error)
 	CreateMany(values []*model.PropertyValue) ([]*model.PropertyValue, error)
@@ -1331,6 +1347,26 @@ type PropertyValueStore interface {
 	Delete(groupID string, id string) error
 	DeleteForField(groupID, fieldID string) error
 	DeleteForTarget(groupID string, targetType string, targetID string) error
+	// DeleteForTargetExceptFields does what DeleteForTarget does, but leaves
+	// the rows whose field is in keepFieldIDs alone, whatever their value.
+	// Rows are kept by field, which never changes, so a row written while
+	// the delete runs cannot be removed by it.
+	DeleteForTargetExceptFields(groupID, targetType, targetID string, keepFieldIDs []string) error
+	// UpsertIfUnchanged does what Upsert does, but each value with a key in
+	// read is written only if its live row still holds what the caller read:
+	// a nil or empty entry means the caller found no live row, anything else
+	// is the value it read. A value that fails its condition returns
+	// *ErrConflict and nothing in the batch is written. A value with no live
+	// row is always inserted, so a first write is never refused here. A nil
+	// or empty read map makes this the same as Upsert.
+	UpsertIfUnchanged(values []*model.PropertyValue, read map[PropertyValueKey]json.RawMessage) ([]*model.PropertyValue, error)
+	// UpdateIfUnchanged does what Update does, but each value with a key in
+	// read is written only if its row is still live and holds the value the
+	// caller read, or, for a nil or empty entry, is still not live. Any
+	// value that fails its condition, including one whose ID names no row,
+	// returns *ErrConflict and nothing in the batch is written. A nil or
+	// empty read map makes this the same as Update.
+	UpdateIfUnchanged(groupID string, values []*model.PropertyValue, read map[PropertyValueKey]json.RawMessage) ([]*model.PropertyValue, error)
 	// GetReferencedOptionIDs returns the distinct option IDs that live values
 	// of the given select-shaped fields reference, from both single-option
 	// (JSON string) and multi-option (JSON string array) values. Pass a
@@ -1588,6 +1624,12 @@ type ThreadMembershipImportData struct {
 	LastViewed int64
 	// UnreadMentions is the number of unread mentions to set the UnreadMentions field to.
 	UnreadMentions int64
+}
+
+// JobTypeSummary describes the runs of one job type. LastRunError is the newest run's raw error.
+type JobTypeSummary struct {
+	Type string
+	model.SupportPacketJobTypeSummary
 }
 
 // ChannelJoinRequestStore persists user requests to join discoverable private

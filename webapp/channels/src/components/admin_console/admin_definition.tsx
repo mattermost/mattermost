@@ -386,7 +386,7 @@ const AdminDefinition: AdminDefinitionType = {
         subsections: {
             site_health: {
                 url: 'reporting/site_health',
-                title: defineMessage({id: 'admin.sidebar.siteHealth', defaultMessage: 'Site health'}),
+                title: defineMessage({id: 'admin.sidebar.siteHealth', defaultMessage: 'Site Health'}),
                 schema: {
                     id: 'HealthDashboard',
                     component: HealthDashboard,
@@ -1399,16 +1399,6 @@ const AdminDefinition: AdminDefinitionType = {
                             ),
                         },
                         {
-                            type: 'bool',
-                            key: 'FileSettings.ArchiveRecursion',
-                            label: defineMessage({id: 'admin.image.archiveRecursionTitle', defaultMessage: 'Enable searching content of documents within ZIP files:'}),
-                            help_text: defineMessage({id: 'admin.image.archiveRecursionDescription', defaultMessage: 'When enabled, content of documents within ZIP files will be returned in search results. This may have an impact on server performance for large files.'}),
-                            isDisabled: it.any(
-                                it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.FILE_STORAGE)),
-                                it.configIsFalse('FileSettings', 'ExtractContent'),
-                            ),
-                        },
-                        {
                             type: 'text',
                             key: 'FileSettings.AmazonS3Bucket',
                             label: defineMessage({id: 'admin.image.amazonS3BucketTitle', defaultMessage: 'Amazon S3 Bucket:'}),
@@ -1772,7 +1762,7 @@ const AdminDefinition: AdminDefinitionType = {
                             key: 'EmailSettings.SMTPServer',
                             label: defineMessage({id: 'admin.environment.smtp.smtpServer.title', defaultMessage: 'SMTP Server:'}),
                             placeholder: defineMessage({id: 'admin.environment.smtp.smtpServer.placeholder', defaultMessage: 'Ex: "smtp.yourcompany.com", "email-smtp.us-east-1.amazonaws.com"'}),
-                            help_text: defineMessage({id: 'admin.environment.smtp.smtpServer.description', defaultMessage: 'Location of SMTP email server.'}),
+                            help_text: defineMessage({id: 'admin.environment.smtp.smtpServer.description', defaultMessage: 'Location of SMTP email server. Password reset, invitations and email notifications don\'t work until it is set.'}),
                             isDisabled: it.any(
                                 it.not(it.isSystemAdmin),
                                 it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.SMTP)),
@@ -2405,7 +2395,10 @@ const AdminDefinition: AdminDefinitionType = {
                                 title: defineMessage({id: 'admin.service.testingProductionWarning.title', defaultMessage: 'Testing commands are not recommended for production environments'}),
                                 text: defineMessage({id: 'admin.service.testingProductionWarning.text', defaultMessage: 'The /test command exposes load-testing and data-generation tools that can modify your data. Enable only in non-production environments.'}),
                             },
-                            isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.DEVELOPER)),
+                            isDisabled: it.any(
+                                it.not(it.isSystemAdmin),
+                                it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.DEVELOPER)),
+                            ),
                         },
                         {
                             type: 'bool',
@@ -4561,6 +4554,18 @@ const AdminDefinition: AdminDefinitionType = {
                             label: defineMessage({id: 'admin.team.emailInvitationsTitle', defaultMessage: 'Enable Email Invitations: '}),
                             help_text: defineMessage({id: 'admin.team.emailInvitationsDescription', defaultMessage: 'When true, users can invite others to the system using email.'}),
                             isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.SIGNUP)),
+                            isHidden: it.licensedForFeature('Cloud'),
+                        },
+                        {
+                            type: 'number',
+                            key: 'ServiceSettings.MaxEmailInvitationsPerUserPerHour',
+                            label: defineMessage({id: 'admin.team.maxEmailInvitationsPerUserPerHourTitle', defaultMessage: 'Maximum Email Invitations Per User Per Hour:'}),
+                            help_text: defineMessage({id: 'admin.team.maxEmailInvitationsPerUserPerHourDescription', defaultMessage: 'The number of invitation emails each user can send per hour, from 1 to 1,000. A single invitation request cannot include more addresses than this. Reminders for invitations already sent do not count toward this limit.'}),
+                            placeholder: defineMessage({id: 'admin.team.maxEmailInvitationsPerUserPerHourExample', defaultMessage: 'E.g.: "20"'}),
+                            isDisabled: it.any(
+                                it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.SIGNUP)),
+                                it.stateIsFalse('ServiceSettings.EnableEmailInvitations'),
+                            ),
                             isHidden: it.licensedForFeature('Cloud'),
                         },
                         {

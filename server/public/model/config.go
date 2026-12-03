@@ -122,9 +122,6 @@ const (
 	EmailNotificationContentsFull    = "full"
 	EmailNotificationContentsGeneric = "generic"
 
-	EmailSMTPDefaultServer = "localhost"
-	EmailSMTPDefaultPort   = "10025"
-
 	CacheTypeLRU   = "lru"
 	CacheTypeRedis = "redis"
 
@@ -144,6 +141,9 @@ const (
 	ServiceSettingsDefaultUniqueReactionsPerPost = 50
 	ServiceSettingsDefaultMaxURLLength           = 2048
 	ServiceSettingsMaxUniqueReactionsPerPost     = 500
+
+	ServiceSettingsDefaultMaxEmailInvitationsPerUserPerHour    = 20
+	ServiceSettingsMaxEmailInvitationsPerUserPerHourUpperLimit = 1000
 
 	TeamSettingsDefaultSiteName              = "Mattermost"
 	TeamSettingsDefaultMaxUsersPerTeam       = 0
@@ -431,7 +431,7 @@ type ServiceSettings struct {
 	EnableLinkPreviews                     *bool    `access:"site_posts"`
 	EnablePermalinkPreviews                *bool    `access:"site_posts"`
 	RestrictLinkPreviews                   *string  `access:"site_posts"`
-	EnableTesting                          *bool    `access:"environment_developer,write_restrictable,cloud_restrictable"`
+	EnableTesting                          *bool    `access:"environment_developer,write_restrictable,cloud_restrictable,manage_system_write"`
 	EnableDeveloper                        *bool    `access:"environment_developer,write_restrictable,cloud_restrictable"`
 	DeveloperFlags                         *string  `access:"environment_developer,cloud_restrictable"`
 	EnableClientPerformanceDebugging       *bool    `access:"environment_developer,write_restrictable,cloud_restrictable"`
@@ -494,6 +494,7 @@ type ServiceSettings struct {
 	ExperimentalEnableHardenedMode                    *bool   `json:",omitempty"` // Deprecated: use `EnableHardenedMode`.
 	ExperimentalStrictCSRFEnforcement                 *bool   `access:"experimental_features,write_restrictable,cloud_restrictable"`
 	EnableEmailInvitations                            *bool   `access:"authentication_signup"`
+	MaxEmailInvitationsPerUserPerHour                 *int    `access:"authentication_signup,cloud_restrictable"`
 	DisableBotsWhenOwnerIsDeactivated                 *bool   `access:"integrations_bot_accounts"`
 	EnableBotAccountCreation                          *bool   `access:"integrations_bot_accounts"`
 	EnableSVGs                                        *bool   `access:"site_posts"`
@@ -554,6 +555,10 @@ func (s *ServiceSettings) SetDefaults(isUpdate bool) {
 		} else {
 			s.EnableEmailInvitations = new(true)
 		}
+	}
+
+	if s.MaxEmailInvitationsPerUserPerHour == nil {
+		s.MaxEmailInvitationsPerUserPerHour = new(ServiceSettingsDefaultMaxEmailInvitationsPerUserPerHour)
 	}
 
 	if s.SiteURL == nil {
@@ -1955,8 +1960,7 @@ type FileSettings struct {
 	Directory                          *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"`
 	EnablePublicLink                   *bool   `access:"site_public_links,cloud_restrictable"`
 	ExtractContent                     *bool   `access:"environment_file_storage,write_restrictable"`
-	ExtractContentTimeout              *int    `access:"environment_file_storage,write_restrictable"` // In seconds. 0 disables the timeout.
-	ArchiveRecursion                   *bool   `access:"environment_file_storage,write_restrictable"`
+	ExtractContentTimeout              *int    `access:"environment_file_storage,write_restrictable"`                    // In seconds. 0 disables the timeout.
 	PublicLinkSalt                     *string `access:"site_public_links,cloud_restrictable"`                           // telemetry: none
 	InitialFont                        *string `access:"environment_file_storage,cloud_restrictable"`                    // telemetry: none
 	AmazonS3AccessKeyId                *string `access:"environment_file_storage,write_restrictable,cloud_restrictable"` // telemetry: none
@@ -2054,10 +2058,6 @@ func (s *FileSettings) SetDefaults(isUpdate bool) {
 
 	if s.ExtractContentTimeout == nil {
 		s.ExtractContentTimeout = new(10)
-	}
-
-	if s.ArchiveRecursion == nil {
-		s.ArchiveRecursion = new(false)
 	}
 
 	if isUpdate {
@@ -2363,12 +2363,12 @@ func (s *EmailSettings) SetDefaults(isUpdate bool) {
 		s.SMTPPassword = new("")
 	}
 
-	if s.SMTPServer == nil || *s.SMTPServer == "" {
-		s.SMTPServer = new(EmailSMTPDefaultServer)
+	if s.SMTPServer == nil {
+		s.SMTPServer = new("")
 	}
 
-	if s.SMTPPort == nil || *s.SMTPPort == "" {
-		s.SMTPPort = new(EmailSMTPDefaultPort)
+	if s.SMTPPort == nil {
+		s.SMTPPort = new("")
 	}
 
 	if s.SMTPServerTimeout == nil || *s.SMTPServerTimeout == 0 {
@@ -2428,14 +2428,20 @@ func (s *EmailSettings) SetDefaults(isUpdate bool) {
 	}
 }
 
-// IsSMTPConfigured reports whether an SMTP server was set up. An empty server, or one still at exactly the
-// default localhost:10025, counts as never configured; localhost on any other port is a real local relay.
+// The SMTP server and port SetDefaults used to fill in, still saved in the config of older servers.
+const (
+	oldDefaultSMTPServer = "localhost"
+	oldDefaultSMTPPort   = "10025"
+)
+
+// IsSMTPConfigured reports whether an SMTP server was set up. An empty server or port, or one still at exactly
+// the old default localhost:10025, counts as never configured; localhost on any other port is a real local relay.
 func (s *EmailSettings) IsSMTPConfigured() bool {
-	server := SafeDereference(s.SMTPServer)
-	if server == "" {
+	server, port := SafeDereference(s.SMTPServer), SafeDereference(s.SMTPPort)
+	if server == "" || port == "" {
 		return false
 	}
-	return server != EmailSMTPDefaultServer || SafeDereference(s.SMTPPort) != EmailSMTPDefaultPort
+	return server != oldDefaultSMTPServer || port != oldDefaultSMTPPort
 }
 
 type RateLimitSettings struct {
@@ -5002,8 +5008,11 @@ func (s *EmailSettings) isValid() *AppError {
 		return NewAppError("Config.IsValid", "model.config.is_valid.email_address.app_error", map[string]any{"Setting": "EmailSettings.ReplyToAddress"}, "", http.StatusBadRequest)
 	}
 
-	if appErr := validatePortString(*s.SMTPPort, false, "EmailSettings.SMTPPort"); appErr != nil {
-		return appErr
+	// An empty port is valid: email is then not configured, and the send path reports it.
+	if *s.SMTPPort != "" {
+		if appErr := validatePortString(*s.SMTPPort, false, "EmailSettings.SMTPPort"); appErr != nil {
+			return appErr
+		}
 	}
 
 	if *s.EmailBatchingBufferSize <= 0 {
@@ -5197,6 +5206,10 @@ func (s *SamlSettings) isValid() *AppError {
 }
 
 func (s *ServiceSettings) isValid() *AppError {
+	if *s.MaxEmailInvitationsPerUserPerHour <= 0 || *s.MaxEmailInvitationsPerUserPerHour > ServiceSettingsMaxEmailInvitationsPerUserPerHourUpperLimit {
+		return NewAppError("Config.IsValid", "model.config.is_valid.max_email_invitations_per_user_per_hour.app_error", map[string]any{"Max": ServiceSettingsMaxEmailInvitationsPerUserPerHourUpperLimit}, "", http.StatusBadRequest)
+	}
+
 	if *s.SiteURL == "" && *s.AllowCookiesForSubdomains {
 		return NewAppError("Config.IsValid", "model.config.is_valid.allow_cookies_for_subdomains.app_error", nil, "", http.StatusBadRequest)
 	}

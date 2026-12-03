@@ -39,14 +39,14 @@
     min-height: 37px;
 
     .textbox-preview-area {
-        ul {
-            white-space: normal;
-        }
-
         position: relative;
         z-index: 2;
         top: 0;
         left: 0;
+
+        ul {
+            white-space: normal;
+        }
 
         &:focus {
             border-color: rgba(functions.v(center-channel-color-rgb), 0.4);
@@ -681,6 +681,10 @@
             }
         }
 
+        .post-preview__header .col__name:has(.post__img) {
+            display: none;
+        }
+
         .post__link {
             padding-top: 3px;
             margin: 0;
@@ -1042,6 +1046,10 @@
 
                     .col__name {
                         display: flex;
+                    }
+
+                    &.post--compact .post-preview__header .col__name:has(.post__img) {
+                        display: none;
                     }
 
                     .post__permalink {

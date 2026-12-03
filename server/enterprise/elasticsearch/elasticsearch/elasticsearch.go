@@ -627,7 +627,7 @@ func (es *ElasticsearchInterfaceImpl) SearchPosts(channels model.ChannelList, se
 						},
 					}, {
 						Term: map[string]types.TermQuery{
-							"urls": {Value: params.Terms},
+							"urls": {Value: strings.ToLower(params.Terms), CaseInsensitive: new(true)},
 						},
 					},
 				}
@@ -673,7 +673,7 @@ func (es *ElasticsearchInterfaceImpl) SearchPosts(channels model.ChannelList, se
 							},
 						}, {
 							Term: map[string]types.TermQuery{
-								"urls": {Value: params.ExcludedTerms},
+								"urls": {Value: strings.ToLower(params.ExcludedTerms), CaseInsensitive: new(true)},
 							},
 						},
 					}},
