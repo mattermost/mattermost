@@ -3,7 +3,7 @@
 
 import React, {type JSX} from 'react';
 import type {IntlShape, MessageDescriptor} from 'react-intl';
-import {defineMessage, injectIntl} from 'react-intl';
+import {defineMessage} from 'react-intl';
 
 import type {UserProfile} from '@mattermost/types/users';
 import type {RelationOneToOne} from '@mattermost/types/utilities';
@@ -15,6 +15,7 @@ import MultiSelect from 'components/multiselect/multiselect';
 import type {Value} from 'components/multiselect/multiselect';
 
 import Constants from 'utils/constants';
+import {injectIntl} from 'utils/inject_intl';
 
 import MultiSelectOption from './multiselect_option/multiselect_option';
 

@@ -3,8 +3,7 @@
 
 import classNames from 'classnames';
 import React, {type JSX} from 'react';
-import type {WrappedComponentProps} from 'react-intl';
-import {FormattedMessage, defineMessages, injectIntl} from 'react-intl';
+import {FormattedMessage, defineMessages} from 'react-intl';
 import {Link} from 'react-router-dom';
 import semver from 'semver';
 
@@ -24,6 +23,8 @@ import LoadingScreen from 'components/loading_screen';
 import {isUnlicensedAddOn} from 'utils/addons';
 import {appsPluginID} from 'utils/apps';
 import {DeveloperLinks} from 'utils/constants';
+import {injectIntl} from 'utils/inject_intl';
+import type {WrappedComponentProps} from 'utils/inject_intl';
 import * as Utils from 'utils/utils';
 
 import type {PluginInstallConflict} from './plugin_upload_overwrite_review_modal';

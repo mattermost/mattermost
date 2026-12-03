@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback, useState, useMemo, type JSX} from 'react';
-import type {MessageDescriptor, WrappedComponentProps} from 'react-intl';
+import type {MessageDescriptor} from 'react-intl';
 import {FormattedMessage} from 'react-intl';
 
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
@@ -22,6 +22,7 @@ import AdminSectionPanel from 'components/widgets/admin_console/admin_section_pa
 
 import Constants from 'utils/constants';
 import {isMessageDescriptor} from 'utils/i18n';
+import type {WrappedComponentProps} from 'utils/inject_intl';
 
 import LDAPBooleanSetting from './ldap_boolean_setting';
 import LDAPButtonSetting from './ldap_button_setting';
