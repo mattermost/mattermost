@@ -236,14 +236,16 @@ export async function sendGuestInviteForUser(
     return {
         sent: {
             user,
-            reason: defineMessage<{readonly count: number | bigint}>({
-                id: 'invite.guests.new-member',
-                // eslint-disable-next-line formatjs/enforce-placeholders -- count provided via values property, consumed by FormattedMessage in result_table
-                defaultMessage: 'This guest has been added to the team and {count, plural, one {channel} other {channels}}.',
+            reason: {
+                ...defineMessage<{readonly count: number | bigint}>({
+                    id: 'invite.guests.new-member',
+                    // eslint-disable-next-line formatjs/enforce-placeholders -- count provided via values property, consumed by FormattedMessage in result_table
+                    defaultMessage: 'This guest has been added to the team and {count, plural, one {channel} other {channels}}.',
+                }),
                 values: {
                     count: channels.length,
                 },
-            }),
+            },
         },
     };
 }

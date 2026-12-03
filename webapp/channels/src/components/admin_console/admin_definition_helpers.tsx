@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import type {MessageValue, defineMessage, type MessageDescriptor} from 'react-intl';
+import {defineMessage, type MessageDescriptor, type MessageValue} from 'react-intl';
 
 import type {CloudState} from '@mattermost/types/cloud';
 import type {AdminConfig, ClientConfig, ClientLicense} from '@mattermost/types/config';

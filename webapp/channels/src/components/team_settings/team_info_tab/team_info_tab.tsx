@@ -30,7 +30,6 @@ const translations = defineMessages<{readonly Required: NoMessageValues; readonl
     TeamNameRestrictions: {
         id: 'general_tab.teamNameRestrictions',
         defaultMessage: 'Team Name must be {min} or more characters up to a maximum of {max}. You can add a longer team description.',
-        values: {min: Constants.MIN_TEAMNAME_LENGTH, max: Constants.MAX_TEAMNAME_LENGTH},
     },
     TeamIconInvalidFileType: {
         id: 'general_tab.teamIconInvalidFileType',
@@ -66,7 +65,7 @@ const InfoTab = ({team, areThereUnsavedChanges, maxFileSize, showTabSwitchError,
             setNameClientError(translations.Required);
             return false;
         } else if (name.length < Constants.MIN_TEAMNAME_LENGTH) {
-            setNameClientError(translations.TeamNameRestrictions);
+            setNameClientError({...translations.TeamNameRestrictions, values: {min: Constants.MIN_TEAMNAME_LENGTH, max: Constants.MAX_TEAMNAME_LENGTH}});
             return false;
         }
         setNameClientError(undefined);

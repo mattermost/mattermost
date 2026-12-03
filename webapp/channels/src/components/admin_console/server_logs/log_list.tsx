@@ -574,7 +574,7 @@ export default function LogList({
         minute: '2-digit',
         hourCycle: isMilitaryTime ? 'h23' : 'h12',
         timeZone: timezone,
-    }) : intl.formatMessage(activePresetLabel ?? messages.allTime);
+    }) : intl.formatMessage(activePresetLabel ?? (messages.allTime as MessageDescriptor));
     const enabledLevelCount = LEVEL_GROUPS.filter((level) => enabledLevels.has(level)).length;
 
     // The date is only shown when the scan reached back past today
