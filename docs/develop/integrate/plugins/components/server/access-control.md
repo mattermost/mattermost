@@ -188,3 +188,26 @@ func (p *Plugin) ServeHTTP(c *plugin.Context, w http.ResponseWriter, r *http.Req
 	// ... check channel permissions, then serve the file ...
 }
 ```
+
+For channel-scoped actions when you have a target channel ID — such as before uploading or attaching a file into a channel where no `fileID` exists yet — use `HasPermissionToChannelAction(sessionID, channelID, action)`. It needs Mattermost v12.3.
+
+- `sessionID` is the session of the user making the request. In `ServeHTTP`, it's `c.SessionId` from the `*plugin.Context`.
+- `channelID` is the 26-character ID of the target channel.
+- `action` is a permission policy action: `upload_file_attachment`, `download_file_attachment`, `create_burn_on_read_post`, `channel_read_access`, `channel_write_access`, or `channel_management_access`.
+
+It evaluates the policies that apply to the channel for that session's user, and returns `true` if the action is allowed. Because the evaluation is not tied to an HTTP user request, request-scoped session attributes (IP address, user agent fields, and the proxy's `tls_device_id`) are absent and rules that require them deny, while cached client-provided session attributes are included. It fails closed — returning `false` for any unrecognized action, an invalid, expired, or revoked session, an invalid or unknown channel, an evaluation error, or an RPC failure (including calling it on an older server). It returns `true` when attribute-based access control (or the action's enforcement) is turned off, as long as the session, channel, and action are valid. Like `HasPermissionToFileAction`, it checks only attribute-based permission policies: check the user's ordinary RBAC permissions for the channel too.
+
+```go
+func (p *Plugin) handleUpload(c *plugin.Context, w http.ResponseWriter, r *http.Request, channelID string) {
+	if !p.API.HasPermissionToChannel(c.UserId, channelID, model.PermissionUploadFile) {
+		http.Error(w, "forbidden", http.StatusForbidden)
+		return
+	}
+	if !p.API.HasPermissionToChannelAction(c.SessionId, channelID, model.AccessControlPolicyActionUploadFileAttachment) {
+		http.Error(w, "forbidden", http.StatusForbidden)
+		return
+	}
+
+	// ... upload file to channel ...
+}
+```

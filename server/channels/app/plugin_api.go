@@ -1278,18 +1278,31 @@ func (api *PluginAPI) GetFile(fileID string) ([]byte, *model.AppError) {
 	return api.app.GetFile(api.ctx, fileID)
 }
 
+func (api *PluginAPI) resolveValidSession(sessionID string) *model.Session {
+	if !model.IsValidId(sessionID) {
+		return nil
+	}
+
+	dbSession, appErr := api.app.GetSessionById(api.ctx, sessionID)
+	if appErr != nil || dbSession == nil || dbSession.Id != sessionID || dbSession.IsValid() != nil || dbSession.IsExpired() || dbSession.Token == "" {
+		return nil
+	}
+
+	session, appErr := api.app.GetSession(dbSession.Token)
+	if appErr != nil || session == nil || session.Id != sessionID || session.UserId != dbSession.UserId || session.IsValid() != nil || session.IsExpired() {
+		return nil
+	}
+
+	return dbSession
+}
+
 func (api *PluginAPI) HasPermissionToFileAction(sessionID, fileID, action string) bool {
-	if sessionID == "" || fileID == "" || !model.IsPermissionAction(action) {
+	if fileID == "" || !model.IsPermissionAction(action) {
 		return false
 	}
 
-	session, appErr := api.app.GetSessionById(api.ctx, sessionID)
-	if appErr != nil || session == nil || session.IsValid() != nil {
-		return false
-	}
-
-	session, appErr = api.app.GetSession(session.Token)
-	if appErr != nil || session == nil || session.Id != sessionID {
+	session := api.resolveValidSession(sessionID)
+	if session == nil {
 		return false
 	}
 
@@ -1300,6 +1313,37 @@ func (api *PluginAPI) HasPermissionToFileAction(sessionID, fileID, action string
 
 	rctx := api.ctx.WithSession(session)
 	return api.app.HasPermissionToChannelAction(rctx, session.UserId, session.Roles, fileInfo.ChannelId, action)
+}
+
+func (api *PluginAPI) HasPermissionToChannelAction(sessionID, channelID, action string) bool {
+	if !model.IsValidId(channelID) || !model.IsPermissionAction(action) {
+		return false
+	}
+
+	session := api.resolveValidSession(sessionID)
+	if session == nil {
+		return false
+	}
+
+	channel, err := api.app.Srv().getChannel(api.ctx, channelID)
+	if err != nil || channel == nil {
+		return false
+	}
+
+	rctx := api.ctx.WithSession(session)
+	switch action {
+	case model.AccessControlPolicyActionChannelReadAccess:
+		return api.app.HasChannelReadAccess(WithChannelAccessMemo(rctx), session.UserId, channel)
+	case model.AccessControlPolicyActionChannelWriteAccess:
+		return api.app.channelWriteAccessDecision(WithChannelAccessMemo(rctx), session.UserId, channel)
+	case model.AccessControlPolicyActionChannelManagementAccess:
+		return api.app.channelManagementAccessDecision(WithChannelAccessMemo(rctx), session.UserId, channel)
+	default:
+		if model.IsChannelPermissionAction(action) {
+			return false
+		}
+		return api.app.HasPermissionToChannelAction(rctx, session.UserId, session.Roles, channel.Id, action)
+	}
 }
 
 func (api *PluginAPI) UploadFile(data []byte, channelID string, filename string) (*model.FileInfo, *model.AppError) {

@@ -910,6 +910,18 @@ type API interface {
 	// Minimum server version: 11.7
 	HasPermissionToFileAction(sessionID, fileID, action string) bool
 
+	// HasPermissionToChannelAction evaluates the applicable permission policy for a session and channel.
+	// The evaluation is not tied to a user request, so the session attributes taken from
+	// the request (IP address, user agent fields and the proxy's tls_device_id) are absent,
+	// and rules that require them deny.
+	// It checks only attribute-based permission policies; callers must check ordinary
+	// channel permissions separately.
+	//
+	// @tag Channel
+	// @tag AccessControl
+	// Minimum server version: 12.3
+	HasPermissionToChannelAction(sessionID, channelID, action string) bool
+
 	// GetFileLink gets the public link to a file by fileId.
 	//
 	// @tag File
