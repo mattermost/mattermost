@@ -56,8 +56,8 @@ import {GraphValues, hasBlankTrimmedOptionName, hasCaseInsensitiveDuplicateNames
 import {CHANNEL_VALUE_SETTER, DEFAULT_CHANNEL_RESOURCE_CONFIG, buildChannelFieldAttrs, buildChannelFieldPatch, isOrderedChangePolicy, parseChannelFieldConfig} from '../applies_to/channels';
 import type {ChannelResourceConfig} from '../applies_to/channels';
 import {POST_VALUE_SETTER} from '../applies_to/posts';
-import {buildValueRulesPayload, withoutRankRules} from '../applies_to/value_rules';
-import type {ValueRulesPayload} from '../applies_to/value_rules';
+import {DEFAULT_VALUE_RULES, buildValueRulesPayload, parseValueRules, withoutRankRules} from '../applies_to/value_rules';
+import type {ValueRules, ValueRulesPayload} from '../applies_to/value_rules';
 import {ATTRIBUTE_TYPE_DESCRIPTOR, canSyncAttributeType, getAttributeTypeDescriptor, toServerFieldType} from '../attribute_type';
 import {ATTRIBUTE_DETAILS_FROM_QUERY, GLOBAL_ATTRIBUTES_LIST_ROUTE, GLOBAL_ATTRIBUTES_OBJECT_TYPE} from '../constants';
 import {getSourceKind, getTypeIcon, getTypeLabel, isClassificationMarkingsField} from '../global_attributes_table';
@@ -186,6 +186,7 @@ type ErrorKind =
     'generic' |
     'type_change_with_dependents' |
     'required_channels_missing_values' |
+    'value_rules_refused' |
     'applies_to_failed' |
     'applies_to_remove_failed' |
     'applies_to_remove_partial_save' |
@@ -229,6 +230,9 @@ function errorKindFromError(error: unknown): ErrorKind {
     case 'api.property_field.required.channels_missing_values.app_error':
         return 'required_channels_missing_values';
     default:
+        if (serverErrorId?.startsWith('app.property_field.bounds_') || serverErrorId?.startsWith('app.property_field.mutability_')) {
+            return 'value_rules_refused';
+        }
         return 'generic';
     }
 }
@@ -253,16 +257,19 @@ function appliesToErrorKindFromError(error: unknown): 'applies_to_name_conflict'
     }
 }
 
-// The server refuses Required while channels still lack a value, with a
-// message that says what to do; it is shown as is wherever the channel
-// field is created or patched.
-function requiredGateFailure(error: unknown): (SaveOutcome & {success: false}) | null {
-    if (errorKindFromError(error) !== 'required_channels_missing_values') {
+// The server refuses Required while channels still lack a value, and refuses
+// a Limit or lock that stored values already break (with a count and
+// examples), each with a message that says what to do; it is shown as is
+// wherever a linked field is created or patched. A retry would only be
+// refused again.
+function explainedFailure(error: unknown): (SaveOutcome & {success: false}) | null {
+    const errorKind = errorKindFromError(error);
+    if (errorKind !== 'required_channels_missing_values' && errorKind !== 'value_rules_refused') {
         return null;
     }
     return {
         success: false,
-        errorKind: 'required_channels_missing_values',
+        errorKind,
         serverErrorMessage: (error as ClientError | undefined)?.message ?? null,
         failedResourceTypes: null,
     };
@@ -340,7 +347,7 @@ async function rollbackLinkedFields(
     // CPA name-conflict / cap banners only make sense for a Users-linked
     // field (that namespace is shared with Custom Profile Attributes).
     // Channels/Posts use the generic applies-to-failed copy.
-    const gateFailure = requiredGateFailure(creationError);
+    const gateFailure = explainedFailure(creationError);
     if (gateFailure) {
         return gateFailure;
     }
@@ -509,6 +516,9 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     // appliesTo, so removing the resource and adding it back does not silently
     // reset the configuration.
     const [channelResource, setChannelResource] = useState<ChannelResourceConfig>({...DEFAULT_CHANNEL_RESOURCE_CONFIG});
+
+    // What the Posts row edits, kept the same way.
+    const [postRules, setPostRules] = useState<ValueRules>(DEFAULT_VALUE_RULES);
 
     // Loaded linked fields, keyed by resource type. Add/Remove only mutate
     // appliesTo; Save diffs against this snapshot. Updated in place after each
@@ -680,6 +690,10 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                 if (channelConfigSource) {
                     setChannelResource(parseChannelFieldConfig(channelConfigSource));
                 }
+                const postRulesSource = field.object_type === 'post' ? field : linkedByType.post;
+                if (postRulesSource) {
+                    setPostRules(parseValueRules(postRulesSource));
+                }
                 setLoading(false);
             } catch {
                 if (!cancelled) {
@@ -777,6 +791,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                 } else {
                     setChannelResource({...DEFAULT_CHANNEL_RESOURCE_CONFIG});
                 }
+                setPostRules(linkedByType.post ? parseValueRules(linkedByType.post) : DEFAULT_VALUE_RULES);
 
                 setIsDirty(true);
                 dispatch(setNavigationBlocked(true));
@@ -1029,6 +1044,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                 changePolicy: isOrderedChangePolicy(prev.changePolicy) ? 'any' : prev.changePolicy,
                 rules: withoutRankRules(prev.rules),
             }));
+            setPostRules(withoutRankRules);
         }
         setFieldType(newType);
     }, [fieldType, markDirty]);
@@ -1272,10 +1288,16 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
             switch (type) {
             case 'channel':
                 return buildValueRulesPayload(channelResource.rules);
+            case 'post':
+                return buildValueRulesPayload(postRules);
             default:
                 return undefined;
             }
         };
+
+        // Posts after Channels: a post's limit is refused at save until the
+        // channel field it compares with exists.
+        const inResourceOrder = (types: ResourceObjectType[]) => ALL_RESOURCE_TYPES.filter((type) => types.includes(type));
         const newResourcePermissionValuesFor = (type: ResourceObjectType): PropertyPermissionLevel | undefined => {
             switch (type) {
             case 'user':
@@ -1314,6 +1336,8 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                 } else if (objectType === 'channel') {
                     patch.resourceAttrs = buildChannelFieldPatch(channelResource, rulesEnabled).attrs as Record<string, unknown>;
                     patch.resourceRules = newResourceRulesFor('channel');
+                } else if (objectType === 'post') {
+                    patch.resourceRules = newResourceRulesFor('post');
                 }
                 try {
                     const updatedField = await updateAttributeField(objectType, fieldId, patch);
@@ -1333,7 +1357,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
 
             const persisted = persistedLinkedFieldsRef.current;
             const toDelete = (Object.keys(persisted) as ResourceObjectType[]).filter((type) => !appliesTo.includes(type) && !(userRemoveLocked && type === 'user'));
-            const toCreate = appliesTo.filter((type) => !persisted[type]);
+            const toCreate = inResourceOrder(appliesTo.filter((type) => !persisted[type]));
 
             // Removing a resource deletes every value stored under its linked
             // field -- unbounded and irreversible -- so confirm before doing
@@ -1443,7 +1467,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                     }
                 } catch (error) {
                     const cpaErrorKind = type === 'user' ? appliesToErrorKindFromError(error) : null;
-                    finalizeSave(requiredGateFailure(error) ?? {
+                    finalizeSave(explainedFailure(error) ?? {
                         success: false,
                         errorKind: cpaErrorKind ?? 'applies_to_partial_save',
                         serverErrorMessage: null,
@@ -1548,7 +1572,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                     );
                     persistedLinkedFieldsRef.current.channel = patchedChannelField;
                 } catch (error) {
-                    finalizeSave(requiredGateFailure(error) ?? {
+                    finalizeSave(explainedFailure(error) ?? {
                         success: false,
                         errorKind: 'applies_to_partial_save',
                         serverErrorMessage: null,
@@ -1558,19 +1582,24 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                 }
             }
 
-            // Posts has no config panel yet; only cascade display_name when it still
-            // matches the template's previous label.
+            // Posts' own settings are its bounds and mutability, written on every
+            // save while they can be set; otherwise only display_name, cascaded
+            // when it still matches the template's previous label.
             const persistedPostField = persistedLinkedFieldsRef.current.post;
-            if (persistedPostField && appliesTo.includes('post') && !toCreate.includes('post') && shouldCascadeLinkedDisplayName(persistedPostField)) {
+            const postRulesPatch = newResourceRulesFor('post');
+            const cascadePostDisplayName = Boolean(persistedPostField) && shouldCascadeLinkedDisplayName(persistedPostField!);
+            if (persistedPostField && appliesTo.includes('post') && !toCreate.includes('post') && (postRulesPatch || cascadePostDisplayName)) {
                 try {
                     const patchedPostField = await patchLinkedAttributeField(
                         'post',
                         persistedPostField.id,
-                        displayNamePatchAttrs,
+                        cascadePostDisplayName ? displayNamePatchAttrs : undefined,
+                        undefined,
+                        postRulesPatch,
                     );
                     persistedLinkedFieldsRef.current.post = patchedPostField;
-                } catch {
-                    finalizeSave({
+                } catch (error) {
+                    finalizeSave(explainedFailure(error) ?? {
                         success: false,
                         errorKind: 'applies_to_partial_save',
                         serverErrorMessage: null,
@@ -1604,7 +1633,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         const createdLinkedFields: Array<{type: ResourceObjectType; field: PropertyField}> = [];
         let outcome: SaveOutcome = {success: true};
 
-        for (const type of appliesTo) {
+        for (const type of inResourceOrder(appliesTo)) {
             try {
                 // eslint-disable-next-line no-await-in-loop
                 const linkedField = await createLinkedAttributeField(
@@ -1627,10 +1656,15 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         }
 
         finalizeSave(outcome);
-    }, [dispatch, canSave, isEditMode, fieldId, objectType, nameUnchanged, displayName, currentName, fieldType, typeChanged, options, optionsOwnedBySync, wasSyncedWhenLoaded, externalLinks, appliesTo, channelResource, rulesEnabled, finalizeSave, confirmRemoveAppliesTo, userVisibility, userManaged, userRemoveLocked, allowedResourceTypes]);
+    }, [dispatch, canSave, isEditMode, fieldId, objectType, nameUnchanged, displayName, currentName, fieldType, typeChanged, options, optionsOwnedBySync, wasSyncedWhenLoaded, externalLinks, appliesTo, channelResource, postRules, rulesEnabled, finalizeSave, confirmRemoveAppliesTo, userVisibility, userManaged, userRemoveLocked, allowedResourceTypes]);
 
     const handleChannelResourceChange = useCallback((next: ChannelResourceConfig) => {
         setChannelResource(next);
+        markDirty();
+    }, [markDirty]);
+
+    const handlePostRulesChange = useCallback((next: ValueRules) => {
+        setPostRules(next);
         markDirty();
     }, [markDirty]);
 
@@ -1789,7 +1823,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
             name: displayName,
             resources,
         }) : formatMessage(errorMessages.applies_to_template_rollback_failed, {name: displayName});
-    } else if ((errorKind === 'name_conflict' || errorKind === 'required_channels_missing_values') && serverErrorMessage) {
+    } else if ((errorKind === 'name_conflict' || errorKind === 'required_channels_missing_values' || errorKind === 'value_rules_refused') && serverErrorMessage) {
         errorContent = serverErrorMessage;
     } else if (errorKind) {
         errorContent = formatMessage(errorMessages[errorKind]);
@@ -2062,6 +2096,8 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                         removeLockedTooltips={removeLockedTooltips}
                         channelResource={channelResource}
                         onChannelResourceChange={handleChannelResourceChange}
+                        postRules={postRules}
+                        onPostRulesChange={handlePostRulesChange}
                         ordered={fieldType === 'rank'}
                         channelFieldId={objectType === 'channel' ? fieldId : persistedLinkedFieldsRef.current.channel?.id}
                         attributeDisplayName={displayName}
@@ -2308,6 +2344,10 @@ const errorMessages = defineMessages({
     generic: {
         id: 'admin.global_attributes.attribute_details.save_error.generic',
         defaultMessage: 'Something went wrong while saving this attribute. Please try again.',
+    },
+    value_rules_refused: {
+        id: 'admin.global_attributes.attribute_details.save_error.value_rules_refused',
+        defaultMessage: 'The Limit or Changing the value setting couldn\'t be saved. Please check the settings and try again.',
     },
     required_channels_missing_values: {
         id: 'admin.global_attributes.attribute_details.save_error.required_channels_missing_values',

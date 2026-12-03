@@ -6783,6 +6783,10 @@
     "defaultMessage": "This attribute's type can't be changed while it applies to a resource. Remove those resources first, then try again.",
     "description": "Error in the attribute details page in System Console > System Attributes > Attribute Management when the attribute's type cannot change because it still applies to resources."
   },
+  "admin.global_attributes.attribute_details.save_error.value_rules_refused": {
+    "defaultMessage": "The Limit or Changing the value setting couldn't be saved. Please check the settings and try again.",
+    "description": ""
+  },
   "admin.global_attributes.attribute_details.subtitle": {
     "defaultMessage": "Add a display name, choose a type, and pick where it applies.",
     "description": "Subtitle line under the page heading of System Console > System Attributes > Attribute Management > New attribute. Summarizes the three steps of the form below (display name, type, and which resources it applies to)."

@@ -4194,6 +4194,82 @@ describe('AttributeDetails', () => {
                 attrs: expect.objectContaining({display_name: 'Reporting chart'}),
             }));
         });
+        describe('with value rules enabled', () => {
+            const rulesState = {entities: {general: {config: {FeatureFlagPropertyFieldBounds: 'true', FeatureFlagPropertyFieldPermissionsV3: 'true'}}}};
+            const rankTemplate = () => makeTemplate({type: 'rank', attrs: {display_name: 'Department', options: [{id: 'opt-1', name: 'Secret', rank: 1}]}});
+
+            it('saves each linked field\'s bounds and mutability, sending back a rule the rows cannot show', async () => {
+                const customBounds = [{operator: 'at_or_above', reference: 'parent'}];
+                mockLoadedField(rankTemplate(), [
+                    makeLinked('channel', 'channel-field', {type: 'rank', bounds: customBounds, attrs: {display_name: 'Department', change_policy: 'any'}}),
+                    makeLinked('post', 'post-field', {type: 'rank', mutability: 'write_once'}),
+                ]);
+                const patchPropertyField = jest.spyOn(Client4, 'patchPropertyField').mockImplementation((_group, objectType, id) => (
+                    Promise.resolve(objectType === 'template' ? rankTemplate() : makeLinked(objectType as 'channel' | 'post', id, {type: 'rank'}))
+                ));
+
+                renderEdit(rulesState);
+                await waitForForm();
+
+                await userEvent.type(screen.getByTestId('attributeDisplayNameInput'), ' 2');
+                await userEvent.click(screen.getByTestId('saveSetting'));
+
+                await waitFor(() => expect(mockHistoryPush).toHaveBeenCalled());
+                const channelPatch = patchPropertyField.mock.calls.find((call) => call[1] === 'channel')?.[3];
+                expect(channelPatch).toMatchObject({bounds: customBounds, mutability: 'mutable'});
+                expect(channelPatch?.attrs).not.toHaveProperty('change_policy');
+                expect(channelPatch?.attrs).not.toHaveProperty('editable');
+                expect(patchPropertyField).toHaveBeenCalledWith('access_control', 'post', 'post-field', {
+                    attrs: {display_name: 'Department 2'},
+                    bounds: [],
+                    mutability: 'write_once',
+                });
+            });
+
+            it('creates Channels before Posts, so a post\'s limit finds its channel field', async () => {
+                mockLoadedField(rankTemplate());
+                jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue(rankTemplate());
+                const createPropertyField = jest.spyOn(Client4, 'createPropertyField').mockImplementation((_group, objectType) => (
+                    Promise.resolve(makeLinked(objectType as 'channel' | 'post', `${objectType}-field`, {type: 'rank'}))
+                ));
+
+                renderEdit(rulesState);
+                await waitForForm();
+
+                await addResource('Posts', 'post');
+                await addResource('Channels', 'channel');
+                await userEvent.click(screen.getByTestId('attributeAppliesToRow-post-toggle'));
+                await userEvent.click(screen.getByTestId('postValueLimitButton'));
+                await userEvent.click(screen.getByRole('menuitemradio', {name: 'Can\'t be higher than its channel'}));
+                await userEvent.click(screen.getByTestId('saveSetting'));
+
+                await waitFor(() => expect(mockHistoryPush).toHaveBeenCalled());
+                expect(createPropertyField.mock.calls.map((call) => call[1])).toEqual(['channel', 'post']);
+                expect(createPropertyField).toHaveBeenNthCalledWith(2, 'access_control', 'post', expect.objectContaining({
+                    bounds: [{operator: 'at_or_below', reference: 'parent'}],
+                    mutability: 'mutable',
+                }));
+            });
+
+            it('shows the server\'s refusal when stored values break a new rule', async () => {
+                mockLoadedField(rankTemplate(), [makeLinked('post', 'post-field', {type: 'rank'})]);
+                const refusal = 'This rule can\'t be added: 3 values are already outside it.';
+                jest.spyOn(Client4, 'patchPropertyField').mockImplementation((_group, objectType) => (
+                    objectType === 'post' ? Promise.reject(makeClientError('app.property_field.bounds_stored_values.app_error', refusal)) : Promise.resolve(rankTemplate())
+                ));
+
+                renderEdit(rulesState);
+                await waitForForm();
+
+                await userEvent.click(screen.getByTestId('attributeAppliesToRow-post-toggle'));
+                await userEvent.click(screen.getByTestId('postValueChangeButton'));
+                await userEvent.click(screen.getByRole('menuitemradio', {name: 'Can only be raised'}));
+                await userEvent.click(screen.getByTestId('saveSetting'));
+
+                expect(await screen.findByText(refusal)).toBeInTheDocument();
+                expect(mockHistoryPush).not.toHaveBeenCalled();
+            });
+        });
     });
 
     describe('create from duplicate (?from=)', () => {
