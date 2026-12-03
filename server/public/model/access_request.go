@@ -179,17 +179,27 @@ func (s *Subject) Clone() *Subject {
 	return &cp
 }
 
-// WithResourceScope returns a copy of s with any non-system ScopedRoles from
-// scoped merged in. User identity, profile attributes, session attributes, and
-// system-scoped roles always come from s.
-func (s Subject) WithResourceScope(scoped Subject) Subject {
-	out := s
-	out.ScopedRoles = slices.Clone(s.ScopedRoles)
-	for _, sr := range scoped.ScopedRoles {
+// ResourceScopedRoles returns the non-system ScopedRoles on s as a scope -> role map.
+func (s Subject) ResourceScopedRoles() map[string]string {
+	var roles map[string]string
+	for _, sr := range s.ScopedRoles {
 		if sr.Scope == "" || sr.Scope == AccessControlSubjectScopeSystem {
 			continue
 		}
-		out.SetScopedRole(sr.Scope, sr.Role)
+		if roles == nil {
+			roles = make(map[string]string, len(s.ScopedRoles))
+		}
+		roles[sr.Scope] = sr.Role
+	}
+	return roles
+}
+
+// WithResourceScope returns a copy of s with the given scope -> role entries attached.
+func (s Subject) WithResourceScope(roles map[string]string) Subject {
+	out := s
+	out.ScopedRoles = slices.Clone(s.ScopedRoles)
+	for _, scope := range slices.Sorted(maps.Keys(roles)) {
+		out.SetScopedRole(scope, roles[scope])
 	}
 	return out
 }
