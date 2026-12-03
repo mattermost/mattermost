@@ -1928,7 +1928,7 @@ When **File storage system** is set to **amazons3**, this setting has no effect.
 
 Enabling document search by content is required when extracting content from files. Both Mattermost [file search](/end-user-guide/collaborate/search-for-messages) and [Mattermost Agents](/end-user-guide/agents) can access files and their content, when enabled with the necessary dependencies. Document content search results for files shared before upgrading to Mattermost Server v5.35 may be incomplete until an extraction command is executed using the [mmctl](/administration-guide/manage/mmctl-command-line-tool#mmctl-extract). If this command is not run, users can search older files based on file name only.
 
-You can optionally install the following [dependencies](https://github.com/sajari/docconv#dependencies) to extend content searching support in Mattermost to file formats such as DOC, RTF, XML, and HTML, and to extract PDF content outside the Mattermost server process:
+You can optionally install the following [dependencies](https://github.com/sajari/docconv#dependencies) to extend content searching support in Mattermost to file formats such as DOC, RTF, and HTML, and to extract PDF content outside the Mattermost server process:
 
 - **tidy**: Used to search the contents of HTML documents.
 - **wv**: Used to search the contents of DOC documents.
