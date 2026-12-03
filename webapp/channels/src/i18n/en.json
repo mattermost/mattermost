@@ -6263,6 +6263,18 @@
     "defaultMessage": "Resources this attribute applies to, and who can set the value on each.",
     "description": "Subtitle under the 'Applies to' card heading on the attribute detail page, describing what the card contains. 'Resources' means users, channels and posts."
   },
+  "admin.global_attributes.attribute_details.applies_to.system.license_hint": {
+    "defaultMessage": "Needs an Enterprise Advanced license",
+    "description": "Reason shown under the disabled 'System' item in the add-resource menu on the attribute detail page in System Console, when the server's license is below Enterprise Advanced."
+  },
+  "admin.global_attributes.attribute_details.applies_to.system.value_deferred": {
+    "defaultMessage": "The value can be set once this attribute is saved.",
+    "description": "Note in the 'System' row of a new attribute in System Console, for an attribute whose values are options: the server-wide value can only be picked after the attribute and its options are saved."
+  },
+  "admin.global_attributes.attribute_details.applies_to.system.value_label": {
+    "defaultMessage": "Value",
+    "description": "Label of the control in the 'System' row on the attribute detail page in System Console, where the admin sets the attribute's single server-wide value."
+  },
   "admin.global_attributes.attribute_details.applies_to.title": {
     "defaultMessage": "Applies to",
     "description": "Heading of the card on the attribute detail page listing which resource types the attribute is attached to. A short noun phrase, not a sentence."
@@ -6802,6 +6814,10 @@
   "admin.global_attributes.attribute_details.save_error.reserved_word": {
     "defaultMessage": "This name is a reserved word and cannot be used. Please choose a different name.",
     "description": "Red error banner on the New attribute page (System Console > System Attributes > Attribute Management) when the chosen unique name matches a word reserved by the system."
+  },
+  "admin.global_attributes.attribute_details.save_error.system_value_refused": {
+    "defaultMessage": "The System value couldn't be saved. Please check it and try again.",
+    "description": "Error banner on the attribute detail page in System Console when the server rejects the server-wide value set in the 'System' row and gives no message of its own."
   },
   "admin.global_attributes.attribute_details.save_error.type_change_with_dependents": {
     "defaultMessage": "This attribute's type can't be changed while it applies to a resource. Remove those resources first, then try again.",

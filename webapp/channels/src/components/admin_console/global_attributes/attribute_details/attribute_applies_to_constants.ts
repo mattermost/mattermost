@@ -7,7 +7,9 @@ import {defineMessages} from 'react-intl';
 
 import {AccountOutlineIcon, MessageTextOutlineIcon, ProductChannelsIcon, ServerOutlineIcon} from '@mattermost/compass-icons/components';
 import type IconProps from '@mattermost/compass-icons/components/props';
-import type {FieldVisibility} from '@mattermost/types/properties';
+import type {FieldVisibility, PropertyField} from '@mattermost/types/properties';
+
+import type {AttributeControlValue} from 'components/admin_console/team_channel_settings/channel/details/attribute_value_control';
 
 import type {ExternalSource} from './external_source';
 
@@ -89,6 +91,26 @@ export type AttributeAppliesToChannelItemProps = AttributeAppliesToItemProps & {
     // missing-values banner (MM-70717). Undefined in create mode.
     channelFieldId?: string;
     attributeDisplayName?: string;
+
+    // What the Limit compares a channel with: whether the attribute has a System
+    // row, and the name of the server's value. See ValueRulesFields.
+    serverField?: boolean;
+    serverLevelName?: string;
+    warnWithoutLimit?: boolean;
+};
+
+// System edits the server's own value, written on Save with the rest of the page.
+export type AttributeAppliesToSystemItemProps = AttributeAppliesToItemProps & {
+    field: Pick<PropertyField, 'id' | 'name' | 'type' | 'object_type' | 'attrs'>;
+    value: unknown;
+    onValueChange: (next: AttributeControlValue) => void;
+
+    // Without Enterprise Advanced the value is shown but can't be changed.
+    licensed: boolean;
+
+    // A drafted option has no ID to store until the attribute is saved, so an
+    // option value waits for that.
+    valueDeferred?: boolean;
 };
 
 // Posts carries the bounds and mutability its linked field is saved with, plus

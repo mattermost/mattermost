@@ -207,6 +207,17 @@ export async function fetchLinkedFieldsForTemplate(templateFieldId: string, allo
     ));
 }
 
+// The server's own value of a linked system field, or null when it holds none.
+export async function fetchSystemValue(fieldId: string): Promise<unknown> {
+    const values = await Client4.getSystemPropertyValues<unknown>(GLOBAL_ATTRIBUTES_GROUP_NAME);
+    return values?.find((value) => value.field_id === fieldId)?.value ?? null;
+}
+
+// null clears the value.
+export function saveSystemValue(fieldId: string, value: unknown): Promise<unknown> {
+    return Client4.patchSystemPropertyValues(GLOBAL_ATTRIBUTES_GROUP_NAME, [{field_id: fieldId, value}]);
+}
+
 export function linkedFieldsByResourceType(fields: PropertyField[]): Partial<Record<ResourceObjectType, PropertyField>> {
     const byType: Partial<Record<ResourceObjectType, PropertyField>> = {};
     for (const field of fields) {
