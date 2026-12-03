@@ -8104,3 +8104,76 @@ func TestHC_GetPostAfterTimeStoreError(t *testing.T) {
 	assert.Equal(t, "app.post.get_post_after_time.app_error", appErr.Id)
 	mockPostStore.AssertCalled(t, "GetPostAfterTime", "chid", int64(1000), true)
 }
+
+func TestHC_DeleteFlaggedPostsRemovesOnlyTargetPostFlags(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	u1 := th.BasicUser
+	u2 := th.BasicUser2
+	target := model.NewId()
+	other := model.NewId()
+
+	prefs1 := model.Preferences{
+		{UserId: u1.Id, Category: model.PreferenceCategoryFlaggedPost, Name: target, Value: "true"},
+		{UserId: u1.Id, Category: model.PreferenceCategoryFlaggedPost, Name: other, Value: "true"},
+		{UserId: u1.Id, Category: model.PreferenceCategoryDisplaySettings, Name: target, Value: "keep"},
+	}
+	prefs2 := model.Preferences{
+		{UserId: u2.Id, Category: model.PreferenceCategoryFlaggedPost, Name: target, Value: "true"},
+	}
+	require.NoError(t, th.App.Srv().Store().Preference().Save(prefs1))
+	require.NoError(t, th.App.Srv().Store().Preference().Save(prefs2))
+
+	th.App.deleteFlaggedPosts(th.Context, target)
+
+	require.NoError(t, th.TestLogger.Flush())
+	assert.NotContains(t, th.LogBuffer.String(), "Unable to delete flagged post preference")
+
+	_, err :=th.App.Srv().Store().Preference().Get(u1.Id, model.PreferenceCategoryFlaggedPost, target)
+	require.Error(t, err)
+	_, err = th.App.Srv().Store().Preference().Get(u2.Id, model.PreferenceCategoryFlaggedPost, target)
+	require.Error(t, err)
+
+	pref, err := th.App.Srv().Store().Preference().Get(u1.Id, model.PreferenceCategoryFlaggedPost, other)
+	require.NoError(t, err)
+	assert.Equal(t, "true", pref.Value)
+
+	pref, err = th.App.Srv().Store().Preference().Get(u1.Id, model.PreferenceCategoryDisplaySettings, target)
+	require.NoError(t, err)
+	assert.Equal(t, "keep", pref.Value)
+}
+
+func TestHC_DeleteFlaggedPostsStoreErrorIsSwallowed(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupWithStoreMock(t)
+	mockStore := th.App.Srv().Store().(*storemocks.Store)
+	mockPrefStore := &storemocks.PreferenceStore{}
+	mockStore.On("Preference").Return(mockPrefStore)
+	mockPrefStore.On("DeleteCategoryAndName", model.PreferenceCategoryFlaggedPost, "pid").Return(errors.New("boom"))
+
+	require.NotPanics(t, func() { th.App.deleteFlaggedPosts(th.Context, "pid") })
+	mockPrefStore.AssertCalled(t, "DeleteCategoryAndName", model.PreferenceCategoryFlaggedPost, "pid")
+
+	require.NoError(t, th.TestLogger.Flush())
+	assert.Contains(t, th.LogBuffer.String(), "Unable to delete flagged post preference when deleting post.")
+}
+
+func TestHC_DeletePostRemovesFlaggedPreference(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	post, _, appErr := th.App.CreatePost(th.Context, &model.Post{UserId: th.BasicUser.Id, ChannelId: th.BasicChannel.Id, Message: "flag me"}, th.BasicChannel, model.CreatePostFlags{})
+	require.Nil(t, appErr)
+	require.NoError(t, th.App.Srv().Store().Preference().Save(model.Preferences{
+		{UserId: th.BasicUser.Id, Category: model.PreferenceCategoryFlaggedPost, Name: post.Id, Value: "true"},
+	}))
+
+	_, appErr = th.App.DeletePost(th.Context, post.Id, th.BasicUser.Id)
+	require.Nil(t, appErr)
+
+	require.Eventually(t, func() bool {
+		_, err := th.App.Srv().Store().Preference().Get(th.BasicUser.Id, model.PreferenceCategoryFlaggedPost, post.Id)
+		return err != nil
+	}, 5*time.Second, 50*time.Millisecond)
+}
