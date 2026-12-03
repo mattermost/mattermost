@@ -99,10 +99,10 @@ describe('ValueRulesFields', () => {
                 expect(screen.getByRole('link', {name: 'Classification Markings'})).toBeInTheDocument();
             });
 
-            it('explains the limit when the server has a level', () => {
+            it('explains the limit, naming the server level, when the server has a level', () => {
                 renderFields({serverField: true, classification: true, value: limited, serverLevelName: 'Secret'});
 
-                expect(screen.getByText(/A channel can't be set above the server level\. The server level is set on Classification Markings\./)).toBeInTheDocument();
+                expect(screen.getByText(/A channel can't be set above the server level, Secret\. The server level is set on Classification Markings\./)).toBeInTheDocument();
                 expect(screen.queryByText('This server has no classification level')).not.toBeInTheDocument();
             });
         });

@@ -6044,8 +6044,8 @@
     "description": "Option in the \"Changing the value\" menu for a channel or post attribute in System Console > Attributes; the value can be set once, after which nobody can change it."
   },
   "admin.global_attributes.applies_to.value_rules.hint.channel_limit": {
-    "defaultMessage": "A channel can't be set above the server level. The server level is set on Classification Markings.",
-    "description": "Hint under the \"Limit\" menu on a channel attribute's Channels row in System Console > Attributes; \"server level\" is the server-wide classification level, and \"Classification Markings\" is the name of another System Console page."
+    "defaultMessage": "A channel can't be set above the server level, {level}. The server level is set on Classification Markings.",
+    "description": "Hint under the \"Limit\" menu on a channel attribute's Channels row in System Console > Attributes; \"server level\" is the server-wide classification level, {level} is that level's name, e.g. \"Secret\", and \"Classification Markings\" is the name of another System Console page."
   },
   "admin.global_attributes.applies_to.value_rules.hint.channel_limit_system": {
     "defaultMessage": "A channel can't be set above the server level, {level}. The server level is set in the System row.",

@@ -157,9 +157,9 @@ const ValueRulesFields = ({
     let limitNotice: React.ReactNode = null;
     if (resource === 'channel' && limitOffered && value.limit === 'at_or_below_parent') {
         if (serverLevelName) {
-            limitHint = classification ? <FormattedMessage {...messages.hintChannelLimit}/> : (
+            limitHint = (
                 <FormattedMessage
-                    {...messages.hintChannelLimitSystem}
+                    {...(classification ? messages.hintChannelLimit : messages.hintChannelLimitSystem)}
                     values={{level: serverLevelName}}
                 />
             );
@@ -348,7 +348,7 @@ const messages = defineMessages({
     },
     hintChannelLimit: {
         id: 'admin.global_attributes.applies_to.value_rules.hint.channel_limit',
-        defaultMessage: 'A channel can\'t be set above the server level. The server level is set on Classification Markings.',
+        defaultMessage: 'A channel can\'t be set above the server level, {level}. The server level is set on Classification Markings.',
     },
     hintChannelLimitSystem: {
         id: 'admin.global_attributes.applies_to.value_rules.hint.channel_limit_system',
