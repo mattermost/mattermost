@@ -432,39 +432,8 @@ export type ClearanceFieldLookup = {
 // are enabled: disabling must delete them all before the template, or the
 // template delete fails on its dependents.
 export async function fetchPostLinkedFields(templateFieldId: string): Promise<PropertyField[]> {
-    const maxItems = 500;
-    let fetched = 0;
-    let cursorId: string | undefined;
-    let cursorCreateAt: number | undefined;
-    const result: PropertyField[] = [];
-
-    while (fetched < maxItems) {
-        const fields = await Client4.getPropertyFields( // eslint-disable-line no-await-in-loop
-            ACCESS_CONTROL_PROPERTY_GROUP,
-            CLASSIFICATIONS_POST_OBJECT_TYPE,
-            {
-                targetType: CLASSIFICATIONS_FIELD_TARGET_TYPE,
-                targetId: CLASSIFICATIONS_FIELD_TARGET_ID,
-                cursorId,
-                cursorCreateAt,
-            },
-        );
-        for (const f of fields) {
-            if (f.delete_at === 0 && isLinkedTo(f, templateFieldId)) {
-                result.push(f);
-            }
-        }
-        if (fields.length === 0) {
-            return result;
-        }
-
-        fetched += fields.length;
-        const last = fields[fields.length - 1];
-        cursorId = last.id;
-        cursorCreateAt = last.create_at;
-    }
-
-    return result;
+    const live = await listLiveFields(CLASSIFICATIONS_POST_OBJECT_TYPE);
+    return live.filter((field) => isLinkedTo(field, templateFieldId));
 }
 
 export async function saveDeletePostLinkedField(fieldId: string): Promise<void> {

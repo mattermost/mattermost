@@ -292,7 +292,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
         setSaving(true);
         setSaveFailed(false);
         try {
-            await deleteLinkedAttributeField('post', postField.id);
+            await deleteLinkedAttributeField(POST_OBJECT_TYPE, postField.id);
             if (!isMountedRef.current) {
                 return;
             }
@@ -351,7 +351,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
 
             if (postPending && !postField) {
                 const created = await createLinkedAttributeField(
-                    'post',
+                    POST_OBJECT_TYPE,
                     CLASSIFICATIONS_POST_FIELD_NAME,
                     'rank',
                     displayName,
