@@ -740,8 +740,6 @@
     }
 
     .team__header {
-        @include mixins.pie-clearfix;
-
         position: relative;
         display: flex;
         max-height: 63px;
@@ -749,6 +747,8 @@
         flex-direction: row-reverse;
         align-items: center;
         padding: 10px;
+
+        @include mixins.pie-clearfix;
 
         &::before {
             position: absolute;

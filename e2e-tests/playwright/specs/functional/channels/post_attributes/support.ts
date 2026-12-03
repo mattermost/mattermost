@@ -505,7 +505,7 @@ export function composerRemove(scope: Locator, field: PropertyField) {
     return scope.getByTestId(`post-attribute-remove-${field.name}`);
 }
 
-// The `+` in the action row, and the `Add attribute` control that follows the chips.
+// The `+` in the action row, and the `+ Add` control that follows the chips.
 export function composerPlus(scope: Locator) {
     return scope.getByTestId('post-attributes-composer-add');
 }

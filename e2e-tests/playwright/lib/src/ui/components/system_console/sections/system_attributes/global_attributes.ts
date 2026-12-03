@@ -244,6 +244,25 @@ export default class GlobalAttributes {
         return this.container.getByTestId('saveSetting');
     }
 
+    get saveError() {
+        return this.container.getByTestId('attributeSaveError');
+    }
+
+    optionChip(name: string) {
+        return this.container.getByTestId('attributeOptionsValues__chip').filter({
+            has: this.container.page().getByTestId('attributeOptionsValues__chipLabel').getByText(name, {exact: true}),
+        });
+    }
+
+    /**
+     * Clicks an option's remove button. A saved option of an attribute applied to
+     * channels is removed only once the server says no channel uses it, so assert
+     * the outcome rather than assuming the chip is gone.
+     */
+    async removeOption(name: string) {
+        await this.optionChip(name).getByRole('button', {name: 'Remove option'}).click();
+    }
+
     async gotoListing() {
         await this.container.page().goto(GLOBAL_ATTRIBUTES_PATH);
         await expect(this.container.page().getByTestId(LISTING_TEST_IDS.search)).toBeVisible();
@@ -338,6 +357,45 @@ export default class GlobalAttributes {
     async gotoNewAttribute() {
         await this.container.page().goto(ATTRIBUTE_DETAILS_PATH);
         await expect(this.displayNameInput).toBeVisible();
+    }
+
+    /**
+     * Create page seeded from an existing template (`?from=`). Waits for the
+     * form to finish loading the source — the page shows a spinner until then.
+     */
+    async gotoCreateFrom(fromFieldId: string) {
+        const params = new URLSearchParams({from: fromFieldId});
+        await this.container.page().goto(`${ATTRIBUTE_DETAILS_PATH}?${params.toString()}`);
+        await expect(this.displayNameInput).toBeVisible();
+    }
+
+    /**
+     * Opens the listing row's More-actions menu for `fieldId`.
+     */
+    async openRowActions(fieldId: string) {
+        await this.container.page().getByTestId(`global-attribute-actions-${fieldId}`).click();
+    }
+
+    /**
+     * Listing Duplicate → create prefilled from the source template (`?from=`).
+     */
+    async duplicateFromListing(fieldId: string) {
+        await this.openRowActions(fieldId);
+        await this.container.page().locator(`#global-attribute-actions-${fieldId}-duplicate`).click();
+        await expect(this.container.page()).toHaveURL(new RegExp(`attribute_details\\?from=${fieldId}`));
+        await expect(this.displayNameInput).toBeVisible();
+    }
+
+    get optionChips() {
+        return this.container.getByTestId('attributeOptionsValues__chip');
+    }
+
+    get appliesToUserRow() {
+        return this.container.getByTestId('attributeAppliesToRow-user');
+    }
+
+    get appliesToChannelRow() {
+        return this.container.getByTestId('attributeAppliesToRow-channel');
     }
 
     /**

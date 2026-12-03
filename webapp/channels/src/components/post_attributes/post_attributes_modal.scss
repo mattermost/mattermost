@@ -134,6 +134,20 @@
     padding: var(--spacing-xxxxs) 0;
     grid-template-columns: 152px minmax(0, 1fr) 28px;
 
+    // A user control's chips wrap onto more lines as people are added, so the
+    // label and the clear button follow its first line rather than its middle.
+    // They are as tall as a one-line row (28px, which is the row's 32px minus
+    // its padding), so a one-line row lays out as it did when everything was
+    // centred.
+    &:has(.PostAttributesModalRow__users) {
+        align-items: start;
+
+        .PostAttributesModalRow__label,
+        .PostAttributesModalRow__trailing {
+            min-height: 28px;
+        }
+    }
+
     &__label {
         display: flex;
         align-items: center;
@@ -220,21 +234,49 @@
         min-width: 0;
 
         .UserMultiSelector {
+            // The control grows with its chips; its dropdown indicator stays on
+            // the first line.
             .UserMultiSelector__control {
                 min-height: 28px;
+                align-items: flex-start;
                 border: none !important;
                 background: transparent;
                 box-shadow: none !important;
                 color: var(--center-channel-color);
             }
 
+            // `min-height` rather than the control's, so a one-line value is
+            // centred in the 28px as before and a wrapped one grows.
             .UserMultiSelector__value-container {
+                min-height: 28px;
                 padding: 0 var(--spacing-xs);
                 gap: var(--spacing-xxxs);
             }
 
             .UserMultiSelector__indicators {
                 height: 28px;
+            }
+
+            // react-select gives the (empty) search box its own margin and
+            // padding, which makes its line taller than the chips' and pushes
+            // it onto a second line after them.
+            .UserMultiSelector__input-container {
+                padding: 0;
+                margin: 0;
+            }
+
+            // The chips shrink to fill their line exactly, so even a search
+            // box of no width needs room that is not there, plus the gap, and
+            // wraps onto a line of its own, which makes the row taller.
+            // Unfocused it leaves the flow (the value container is
+            // positioned), still focusable at zero width; focused it comes
+            // back, so there is room to type even if that wraps.
+            .UserMultiSelector__control:not(.UserMultiSelector__control--is-focused) .UserMultiSelector__input-container {
+                position: absolute;
+                overflow: hidden;
+                width: 0;
+                inset-block-start: 0;
+                inset-inline-end: 0;
             }
 
             .UserMultiSelector__single-value,

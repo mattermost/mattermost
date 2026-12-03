@@ -22,6 +22,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/plugin/plugintest/mock"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/channels/store/sqlstore"
 	storemocks "github.com/mattermost/mattermost/server/v8/channels/store/storetest/mocks"
@@ -6466,6 +6467,80 @@ func TestFilterPostsByChannelPermissions(t *testing.T) {
 	})
 }
 
+func TestPublishPostRevealedEventToAuthorSanitizesAfterPreviewLookupFailure(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.PermissionPolicies = true
+	}).InitBasic(t)
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = true
+	})
+
+	mockACS := &eMocks.AccessControlServiceInterface{}
+	originalACS := th.App.Srv().ch.AccessControl
+	th.App.Srv().ch.AccessControl = mockACS
+	t.Cleanup(func() { th.App.Srv().ch.AccessControl = originalACS })
+	mockACS.On("AccessEvaluation", mock.Anything, mock.Anything).
+		Return(model.AccessDecision{Decision: false}, (*model.AppError)(nil))
+
+	privateChannel := th.CreatePrivateChannel(t, th.BasicTeam, func(channel *model.Channel) {
+		channel.CreatorId = th.BasicUser2.Id
+	})
+
+	fileID := model.NewId()
+	fileName := "secret-attachment-" + fileID + ".txt"
+	previewBody := "previewed-secret-" + model.NewId()
+
+	post := &model.Post{
+		Id:        model.NewId(),
+		UserId:    th.BasicUser.Id,
+		ChannelId: th.BasicChannel.Id,
+		Message:   "revealed body",
+		FileIds:   model.StringArray{fileID},
+		Metadata: &model.PostMetadata{
+			Files: []*model.FileInfo{{
+				Id:   fileID,
+				Name: fileName,
+			}},
+			Embeds: []*model.PostEmbed{{
+				Type: model.PostEmbedPermalink,
+				Data: &model.PreviewPost{
+					PostID: model.NewId(),
+					Post: &model.Post{
+						Id:        model.NewId(),
+						ChannelId: model.NewId(),
+						Message:   previewBody,
+					},
+				},
+			}},
+		},
+	}
+	post.AddProp(model.PostPropsChannelMentions, map[string]any{
+		privateChannel.Name: map[string]any{
+			"display_name": privateChannel.DisplayName,
+			"team_name":    th.BasicTeam.Name,
+		},
+	})
+
+	var published *model.WebSocketEvent
+	th.Server.Platform().SetPrePublishHook(func(message *model.WebSocketEvent) {
+		published = message
+	})
+
+	rctx := th.Context.WithSession(&model.Session{UserId: th.BasicUser.Id, Roles: th.BasicUser.Roles})
+	require.NoError(t, th.App.publishPostRevealedEventToAuthor(rctx, post, th.BasicUser2.Id, ""))
+	require.NotNil(t, published)
+
+	postJSON, ok := published.GetData()["post"].(string)
+	require.True(t, ok)
+	require.NotContains(t, postJSON, previewBody)
+	require.NotContains(t, postJSON, privateChannel.DisplayName)
+	require.NotContains(t, postJSON, privateChannel.Name)
+	require.NotContains(t, postJSON, fileName)
+	require.NotContains(t, postJSON, fileID)
+}
+
 func TestRevealPost(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 
@@ -7565,6 +7640,50 @@ func TestAppendABACEtag(t *testing.T) {
 			model.SessionAttributesPropertyFieldClientVersion: "6.4.0",
 		}, 3000))
 		assert.NotEqual(t, first, th.App.AppendABACEtag(rctx, base, th.BasicChannel.Id))
+	})
+
+	t.Run("changes when the request's own session attributes change", func(t *testing.T) {
+		th := Setup(t).InitBasic(t)
+		enableSessionAttributesCollection(t, th)
+		enableSessionAttributeFields(t, th, model.SessionAttributesPropertyFieldTLSDDeviceID)
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.FeatureFlags.PermissionPolicies = true
+			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = model.NewPointer(true)
+			cfg.AccessControlSettings.TrustProxyDeviceIdentityHeader = model.NewPointer(true)
+		})
+
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: th.BasicUser.Id, Props: model.StringMap{}})
+		require.Nil(t, appErr)
+		rctx := th.Context.WithSession(session)
+		etagFor := func(rctx request.CTX) string {
+			return th.App.AppendABACEtag(rctx, base, th.BasicChannel.Id)
+		}
+		withRequestAttrs := func(ip, deviceID string) request.CTX {
+			return WithRequestSessionAttributes(rctx, &platform.RequestSessionAttributes{
+				Platform:      model.SessionAttributePlatformBrowser,
+				ServerDerived: map[string]any{model.SessionAttributesPropertyFieldIPAddress: ip},
+				ProxyDeviceID: deviceID,
+			})
+		}
+
+		noRequestAttrs := etagFor(rctx)
+		office := etagFor(withRequestAttrs("10.0.0.1", ""))
+		assert.NotEqual(t, noRequestAttrs, office)
+		assert.NotEqual(t, office, etagFor(withRequestAttrs("203.0.113.7", "")))
+		assert.Equal(t, office, etagFor(withRequestAttrs("10.0.0.1", "")), "the same request attributes must give the same ETag")
+
+		managedDevice := etagFor(withRequestAttrs("10.0.0.1", "managed-device"))
+		assert.NotEqual(t, office, managedDevice)
+
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.AccessControlSettings.TrustProxyDeviceIdentityHeader = model.NewPointer(false)
+		})
+		assert.Equal(t, office, etagFor(withRequestAttrs("10.0.0.1", "managed-device")),
+			"an untrusted device ID is not evaluated, so it must not change the ETag")
+
+		disableSessionAttributeFields(t, th, model.SessionAttributesPropertyFieldIPAddress)
+		assert.Equal(t, noRequestAttrs, etagFor(withRequestAttrs("10.0.0.1", "")),
+			"a disabled field is not evaluated, so it must not change the ETag")
 	})
 }
 

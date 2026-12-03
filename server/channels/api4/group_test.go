@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -2045,7 +2046,15 @@ func TestGetGroups(t *testing.T) {
 		groups, resp, err := th.SystemAdminClient.GetGroups(context.Background(), opts)
 		require.NoError(t, err)
 		CheckOKStatus(t, resp)
+		// th.Group is named "n-<random id>", so it also matches "-fOo" when its id happens to start with "foo".
+		groups = slices.DeleteFunc(groups, func(g *model.Group) bool { return g.Id == th.Group.Id })
 		assert.Len(t, groups, 3)
+
+		opts.Q = "-fOo" + model.NewId()
+		groups, resp, err = th.SystemAdminClient.GetGroups(context.Background(), opts)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.Empty(t, groups)
 	})
 
 	t.Run("search with Q parameter written as a mention", func(t *testing.T) {

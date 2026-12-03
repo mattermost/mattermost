@@ -82,22 +82,18 @@ func (s *MmctlE2ETestSuite) TestCPAFieldListCmd() {
 
 		// Create a couple of test CPA fields
 		textField := &model.CPAField{
-			PropertyField: model.PropertyField{
-				Name:       "Department",
-				Type:       model.PropertyFieldTypeText,
-				TargetType: "user",
-			},
+			Name:       "Department",
+			Type:       model.PropertyFieldTypeText,
+			TargetType: "user",
 			Attrs: model.CPAAttrs{
 				Managed: "admin",
 			},
 		}
 
 		selectField := &model.CPAField{
-			PropertyField: model.PropertyField{
-				Name:       "Level",
-				Type:       model.PropertyFieldTypeSelect,
-				TargetType: "user",
-			},
+			Name:       "Level",
+			Type:       model.PropertyFieldTypeSelect,
+			TargetType: "user",
 			Attrs: model.CPAAttrs{
 				Managed: "",
 				Options: []*model.CustomProfileAttributesSelectOption{
@@ -235,11 +231,9 @@ func (s *MmctlE2ETestSuite) TestCPAFieldEditCmd() {
 
 		// First create a field to edit
 		field := &model.CPAField{
-			PropertyField: model.PropertyField{
-				Name:       "Skills",
-				Type:       model.PropertyFieldTypeSelect,
-				TargetType: "user",
-			},
+			Name:       "Skills",
+			Type:       model.PropertyFieldTypeSelect,
+			TargetType: "user",
 			Attrs: model.CPAAttrs{
 				Options: []*model.CustomProfileAttributesSelectOption{
 					{ID: model.NewId(), Name: "Go"},
@@ -293,11 +287,9 @@ func (s *MmctlE2ETestSuite) TestCPAFieldEditCmd() {
 
 		// First create a field to edit
 		field := &model.CPAField{
-			PropertyField: model.PropertyField{
-				Name:       "Department",
-				Type:       model.PropertyFieldTypeText,
-				TargetType: "user",
-			},
+			Name:       "Department",
+			Type:       model.PropertyFieldTypeText,
+			TargetType: "user",
 			Attrs: model.CPAAttrs{
 				Managed: "",
 			},
@@ -333,11 +325,9 @@ func (s *MmctlE2ETestSuite) TestCPAFieldEditCmd() {
 
 		// First create a field to edit
 		field := &model.CPAField{
-			PropertyField: model.PropertyField{
-				Name:       "Department",
-				Type:       model.PropertyFieldTypeText,
-				TargetType: "user",
-			},
+			Name:       "Department",
+			Type:       model.PropertyFieldTypeText,
+			TargetType: "user",
 			Attrs: model.CPAAttrs{
 				Managed: "",
 			},
@@ -381,11 +371,9 @@ func (s *MmctlE2ETestSuite) TestCPAFieldEditCmd() {
 
 		// First create a multiselect field with two options
 		field := &model.CPAField{
-			PropertyField: model.PropertyField{
-				Name:       "Programming Languages",
-				Type:       model.PropertyFieldTypeMultiselect,
-				TargetType: "user",
-			},
+			Name:       "Programming Languages",
+			Type:       model.PropertyFieldTypeMultiselect,
+			TargetType: "user",
 			Attrs: model.CPAAttrs{
 				Options: []*model.CustomProfileAttributesSelectOption{
 					{ID: model.NewId(), Name: "Go"},
@@ -478,11 +466,9 @@ func (s *MmctlE2ETestSuite) TestCPAFieldDeleteCmd() {
 
 		// First create a field to delete
 		field := &model.CPAField{
-			PropertyField: model.PropertyField{
-				Name:       "Department",
-				Type:       model.PropertyFieldTypeText,
-				TargetType: "user",
-			},
+			Name:       "Department",
+			Type:       model.PropertyFieldTypeText,
+			TargetType: "user",
 		}
 
 		createdField := s.createCPAField(field)
@@ -522,11 +508,9 @@ func (s *MmctlE2ETestSuite) TestCPAFieldDeleteCmd() {
 
 		// First create a field to delete
 		field := &model.CPAField{
-			PropertyField: model.PropertyField{
-				Name:       "Department",
-				Type:       model.PropertyFieldTypeText,
-				TargetType: "user",
-			},
+			Name:       "Department",
+			Type:       model.PropertyFieldTypeText,
+			TargetType: "user",
 		}
 
 		createdField := s.createCPAField(field)

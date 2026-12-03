@@ -3,7 +3,13 @@
 
 package model
 
-import "time"
+import (
+	"cmp"
+	"crypto/x509"
+	"time"
+
+	"github.com/mattermost/mattermost/server/public/utils/timeutils"
+)
 
 const (
 	CurrentSupportPacketVersion = 2
@@ -168,13 +174,27 @@ type SupportPacketDiagnostics struct {
 		Error         string `yaml:"error,omitempty"`
 		ServerName    string `yaml:"server_name,omitempty"`
 		ServerVersion string `yaml:"server_version,omitempty"`
+		// ClientCertificate is collected when both PublicCertificateFile and PrivateKeyFile are set. It is
+		// valid even when the ldap_probe section has an error, which the vendor lookup sets after a
+		// passing test, so read it through Diag rather than SectionDiag.
+		ClientCertificate *SupportPacketCertificate `yaml:"client_certificate,omitempty"`
 	} `yaml:"ldap"`
 
 	SAML struct {
-		ProviderType string `yaml:"provider_type,omitempty"`
-		Status       string `yaml:"status,omitempty"`
-		Error        string `yaml:"error,omitempty"`
+		ProviderType   string                    `yaml:"provider_type,omitempty"`
+		Status         string                    `yaml:"status,omitempty"`
+		Error          string                    `yaml:"error,omitempty"`
+		IdpCertificate *SupportPacketCertificate `yaml:"idp_certificate,omitempty"`
+		// SPCertificate is collected when Encrypt or SignRequest is on.
+		SPCertificate *SupportPacketCertificate `yaml:"sp_certificate,omitempty"`
 	} `yaml:"saml"`
+
+	TLS struct {
+		// Certificate is the one the HTTPS listener loaded from TLSCertFile at startup, which is what it
+		// serves until a restart, even if the file has been renewed since. It is nil with Let's Encrypt or
+		// without an HTTPS listener.
+		Certificate *SupportPacketCertificate `yaml:"certificate,omitempty"`
+	} `yaml:"tls,omitempty"`
 
 	ElasticSearch struct {
 		Status        string   `yaml:"status,omitempty"`
@@ -199,6 +219,32 @@ type OAuthProviders struct {
 	Google    OAuthProviderStatus `yaml:"google,omitempty"`
 	Office365 OAuthProviderStatus `yaml:"office365,omitempty"`
 	OpenID    OAuthProviderStatus `yaml:"openid,omitempty"`
+}
+
+// SupportPacketCertificate identifies a certificate and its expiry, for a chain its leaf, without
+// the certificate itself. Error is set instead when the certificate couldn't be read or parsed.
+type SupportPacketCertificate struct {
+	CommonName string    `yaml:"common_name,omitempty"`
+	Issuer     string    `yaml:"issuer,omitempty"`
+	NotAfter   time.Time `yaml:"not_after,omitempty"`
+	Error      string    `yaml:"error,omitempty"`
+}
+
+// NewSupportPacketCertificate describes cert, or err if it is set. A missing certificate with no
+// error returns nil.
+func NewSupportPacketCertificate(cert *x509.Certificate, err error) *SupportPacketCertificate {
+	switch {
+	case err != nil:
+		return &SupportPacketCertificate{Error: err.Error()}
+	case cert == nil:
+		return nil
+	}
+
+	return &SupportPacketCertificate{
+		CommonName: cmp.Or(cert.Subject.CommonName, cert.Subject.String()),
+		Issuer:     cmp.Or(cert.Issuer.CommonName, cert.Issuer.String()),
+		NotAfter:   cert.NotAfter.UTC(),
+	}
 }
 
 // SupportPacketStats reports workspace-scale analytics. Every field is a pointer: a nil value means the underlying query failed, which is not the same as zero.
@@ -228,6 +274,88 @@ type SupportPacketJobList struct {
 	ElasticPostIndexingJobs    []*Job `yaml:"elastic_post_indexing_jobs"`
 	ElasticPostAggregationJobs []*Job `yaml:"elastic_post_aggregation_jobs"`
 	MigrationJobs              []*Job `yaml:"migration_jobs"`
+
+	// JobSummary maps each job type with runs in the Jobs table to a summary of them.
+	// Types removed by job cleanup (CleanupJobsThresholdDays) are not listed.
+	// Absent when not collected; empty when collected from an empty Jobs table.
+	JobSummary SupportPacketJobSummary `yaml:"job_summary,omitempty"`
+}
+
+// SupportPacketJobSummary maps a job type to a summary of its runs.
+type SupportPacketJobSummary map[string]*SupportPacketJobTypeSummary
+
+// IsZero makes omitempty drop only a nil summary, so an empty one is still written as collected.
+func (s SupportPacketJobSummary) IsZero() bool {
+	return s == nil
+}
+
+// SupportPacketJobTypeSummary summarizes the runs of one job type. All timestamps are the runs' CreateAt in
+// epoch milliseconds; in YAML they are formatted like the jobs' own timestamps.
+type SupportPacketJobTypeSummary struct {
+	LastRunID       string // job_id in the server logs
+	LastRunStatus   string
+	LastRunCreateAt int64
+	// LastRunError may be truncated; the full error may be in the server logs under LastRunID.
+	LastRunError  string
+	LastSuccessAt int64 // CreateAt of the newest success or warning; 0 = never
+	// RunsCreated counts runs of this type created within the summary window before the packet was
+	// generated, whatever their status (pending, in_progress and canceled included).
+	RunsCreated int64
+	// RunsFailed counts those of RunsCreated that ended with status error.
+	RunsFailed int64
+}
+
+// supportPacketJobTypeSummaryYAML is how SupportPacketJobTypeSummary is written to jobs.yaml.
+type supportPacketJobTypeSummaryYAML struct {
+	LastRunID       string `yaml:"last_run_id"`
+	LastRunStatus   string `yaml:"last_run_status"`
+	LastRunCreateAt string `yaml:"last_run_create_at"`
+	LastRunError    string `yaml:"last_run_error,omitempty"`
+	LastSuccessAt   string `yaml:"last_success_at,omitempty"`
+	RunsCreated     int64  `yaml:"runs_created"`
+	RunsFailed      int64  `yaml:"runs_failed"`
+}
+
+func (s *SupportPacketJobTypeSummary) MarshalYAML() (any, error) {
+	out := supportPacketJobTypeSummaryYAML{
+		LastRunID:       s.LastRunID,
+		LastRunStatus:   s.LastRunStatus,
+		LastRunCreateAt: timeutils.FormatMillis(s.LastRunCreateAt),
+		LastRunError:    s.LastRunError,
+		RunsCreated:     s.RunsCreated,
+		RunsFailed:      s.RunsFailed,
+	}
+	if s.LastSuccessAt != 0 {
+		out.LastSuccessAt = timeutils.FormatMillis(s.LastSuccessAt)
+	}
+	return out, nil
+}
+
+func (s *SupportPacketJobTypeSummary) UnmarshalYAML(unmarshal func(any) error) error {
+	var in supportPacketJobTypeSummaryYAML
+	if err := unmarshal(&in); err != nil {
+		return err
+	}
+
+	lastRunCreateAt, err := timeutils.ParseFormatedMillis(in.LastRunCreateAt)
+	if err != nil {
+		return err
+	}
+	lastSuccessAt, err := timeutils.ParseFormatedMillis(in.LastSuccessAt)
+	if err != nil {
+		return err
+	}
+
+	*s = SupportPacketJobTypeSummary{
+		LastRunID:       in.LastRunID,
+		LastRunStatus:   in.LastRunStatus,
+		LastRunCreateAt: lastRunCreateAt,
+		LastRunError:    in.LastRunError,
+		LastSuccessAt:   lastSuccessAt,
+		RunsCreated:     in.RunsCreated,
+		RunsFailed:      in.RunsFailed,
+	}
+	return nil
 }
 
 // SupportPacketPermissionInfo contains the list of schemes and the list of roles.
