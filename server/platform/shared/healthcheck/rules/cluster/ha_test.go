@@ -219,7 +219,7 @@ func TestClusterSingleNode(t *testing.T) {
 		})), diagUnknown},
 		{"cluster section failed", configSnapshot(haEnabled, clusterFailed()), want{
 			state:     healthcheck.StateUnknown,
-			messageID: healthcheck.ReasonDiagnosticsUnavailable,
+			messageID: healthcheck.ReasonDiagnosticsFailed,
 			details:   map[string]string{"error": "error while getting cluster infos"},
 		}},
 		{"cluster section unrecorded in an older packet", configSnapshot(haEnabled, func() *healthcheck.NodeSnapshot {

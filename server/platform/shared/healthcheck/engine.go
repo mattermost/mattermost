@@ -12,14 +12,15 @@ import (
 )
 
 var (
-	ReasonRulePanicked           = TranslationId("health.reason.rule_crashed")
-	ReasonConfigUnavailable      = TranslationId("health.reason.config_not_collected")
-	ReasonStatsUnavailable       = TranslationId("health.reason.stats_not_collected")
-	ReasonJobsUnavailable        = TranslationId("health.reason.jobs_not_collected")
-	ReasonPluginsUnavailable     = TranslationId("health.reason.plugins_not_collected")
-	ReasonLicenseUnavailable     = TranslationId("health.reason.license_not_collected")
-	ReasonDiagnosticsUnavailable = TranslationId("health.reason.diagnostics_not_collected")
-	ReasonCollectedAtUnknown     = TranslationId("health.reason.collection_time_unknown")
+	ReasonRulePanicked           = TranslationId("health.reason.rule_panicked")
+	ReasonConfigUnavailable      = TranslationId("health.reason.config_unavailable")
+	ReasonStatsUnavailable       = TranslationId("health.reason.stats_unavailable")
+	ReasonJobsUnavailable        = TranslationId("health.reason.jobs_unavailable")
+	ReasonPluginsUnavailable     = TranslationId("health.reason.plugins_unavailable")
+	ReasonLicenseUnavailable     = TranslationId("health.reason.license_unavailable")
+	ReasonDiagnosticsUnavailable = TranslationId("health.reason.diagnostics_unavailable")
+	ReasonDiagnosticsFailed      = TranslationId("health.reason.diagnostics_failed")
+	ReasonCollectedAtUnknown     = TranslationId("health.reason.collected_at_unknown")
 )
 
 // Evaluation names its rule by Code rather than copying the rule's metadata, which would be a second, staleable source of severity/area/surface.

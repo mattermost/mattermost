@@ -171,7 +171,7 @@ func TestNodeUnavailable(t *testing.T) {
 		},
 	}
 
-	assert.Equal(t, Unknown(ReasonDiagnosticsUnavailable).WithDetail("error", "failed to get vm.page_purgeable_count: cannot allocate memory"),
+	assert.Equal(t, Unknown(ReasonDiagnosticsFailed).WithDetail("error", "failed to get vm.page_purgeable_count: cannot allocate memory"),
 		node.Unavailable(model.SectionServerMemory), "a failed section carries its error")
 	assert.Equal(t, Unknown(ReasonDiagnosticsUnavailable), node.Unavailable(model.SectionServerCPU), "a clean section has no error detail")
 	assert.Equal(t, Unknown(ReasonDiagnosticsUnavailable), node.Unavailable(model.SectionServerFDs), "an absent section has no error detail")

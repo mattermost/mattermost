@@ -500,7 +500,7 @@ func TestLeaderUnavailable(t *testing.T) {
 		}}
 		s.nodes = append(s.nodes, follower)
 
-		assert.Equal(t, Unknown(ReasonDiagnosticsUnavailable).WithDetail("error", "pg_stat_user_tables: permission denied"), s.LeaderUnavailable(model.SectionDatabaseStats))
+		assert.Equal(t, Unknown(ReasonDiagnosticsFailed).WithDetail("error", "pg_stat_user_tables: permission denied"), s.LeaderUnavailable(model.SectionDatabaseStats))
 		assert.Equal(t, Unknown(ReasonDiagnosticsUnavailable), s.LeaderUnavailable(model.SectionCluster), "another node's error is not the leader's")
 	})
 

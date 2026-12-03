@@ -716,11 +716,11 @@ Critical
 
 Couldn't run
   GOMAXPROCS exceeds the container CPU limit on mm.example.com (Warning)
-      The server couldn't collect the diagnostics this check needs. Check the server logs for errors from that time. If this keeps happening, it's likely a bug.
+      This server didn't report the diagnostics this check needs. A Support Packet from an older version may not include them. On a running server, check the server logs from that time.
   Host memory is running low on mm.example.com (Warning)
-      The server couldn't collect the diagnostics this check needs. Check the server logs for errors from that time. If this keeps happening, it's likely a bug.
+      This server didn't report the diagnostics this check needs. A Support Packet from an older version may not include them. On a running server, check the server logs from that time.
   Host load is high on mm.example.com (Info)
-      The server couldn't collect the diagnostics this check needs. Check the server logs for errors from that time. If this keeps happening, it's likely a bug.
+      This server didn't report the diagnostics this check needs. A Support Packet from an older version may not include them. On a running server, check the server logs from that time.
 
 2 critical, 3 couldn't run`, s.printedHealthFindings())
 	})

@@ -82,7 +82,7 @@ func everySectionFindings() []*model.HealthFinding {
 
 	load := finding("NODE_HOST_LOAD_HIGH", "info", "unknown", model.AreaPlatform, "Host load is high")
 	load.Scope = "app-2.example.com"
-	load.Message = "The server couldn't collect the diagnostics this check needs. Check the server logs for errors from that time. If this keeps happening, it's likely a bug."
+	load.Message = "The server tried to collect the diagnostics this check needs, and failed. The error in the details says why, such as a missing permission or an unreadable path. Check the server logs from that time. If the error doesn't point to a cause on this server, report it with the logs."
 	load.Details = map[string]string{"error": "error while getting CPU statistics: open /proc/loadavg: permission denied"}
 
 	muted := finding("SITE_URL_HTTP", "warning", "firing", model.AreaCluster, "Site URL is not HTTPS")

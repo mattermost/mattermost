@@ -78,7 +78,9 @@ func (w want) withValue(v float64) want {
 	return w
 }
 
+// withError expects the result of a failed section, which carries its error.
 func (w want) withError(err string) want {
+	w.messageID = healthcheck.ReasonDiagnosticsFailed
 	w.err = err
 	return w
 }
