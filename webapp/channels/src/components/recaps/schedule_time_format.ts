@@ -3,9 +3,9 @@
 
 import moment from 'moment-timezone';
 import {defineMessages} from 'react-intl';
-import type {IntlShape} from 'react-intl';
+import type {IntlShape, MessageValue} from 'react-intl';
 
-const messages = defineMessages({
+const messages = defineMessages<{readonly today: {readonly time: MessageValue}; readonly tomorrow: {readonly time: MessageValue}; readonly dayAt: {readonly day: MessageValue; readonly time: MessageValue}; readonly dateAt: {readonly date: MessageValue; readonly time: MessageValue}}>({
     today: {id: 'recaps.nextRun.today', defaultMessage: 'Today at {time}'},
     tomorrow: {id: 'recaps.nextRun.tomorrow', defaultMessage: 'Tomorrow at {time}'},
     dayAt: {id: 'recaps.nextRun.dayAt', defaultMessage: '{day} at {time}'},

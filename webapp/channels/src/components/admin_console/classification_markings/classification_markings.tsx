@@ -3,6 +3,7 @@
 
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
+import type {NoMessageValues, MessageTag, MessageValue} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
 import type {ClientError} from '@mattermost/client';
@@ -79,7 +80,7 @@ import {AdminWrapper, DangerText} from '../system_properties/controls';
 
 const MEMBERSHIP_POLICIES_URL = '/admin_console/system_attributes/membership_policies';
 
-const msg = defineMessages({
+const msg = defineMessages<{readonly pageTitle: NoMessageValues; readonly enableTitle: NoMessageValues; readonly enableDescription: NoMessageValues; readonly presetTitle: NoMessageValues; readonly presetDescription: NoMessageValues; readonly clearanceTitle: NoMessageValues; readonly clearanceCheckbox: NoMessageValues; readonly clearanceHelp: {readonly link: MessageTag}; readonly levelsTitle: NoMessageValues; readonly levelsDescription: NoMessageValues; readonly levelsAdd: NoMessageValues; readonly informationalNoticeTitle: NoMessageValues; readonly informationalNoticeBody: NoMessageValues; readonly globalBannerSectionTitle: NoMessageValues; readonly globalBannerSectionDescription: NoMessageValues; readonly globalBannerEnableTitle: NoMessageValues; readonly globalBannerEnableDescription: NoMessageValues; readonly globalBannerPlacementTitle: NoMessageValues; readonly globalBannerPlacementTop: NoMessageValues; readonly globalBannerPlacementTopAndBottom: NoMessageValues; readonly globalBannerLevelTitle: NoMessageValues; readonly globalBannerLevelDescription: NoMessageValues; readonly errorGlobalBannerNoLevel: NoMessageValues; readonly errorGlobalBannerLevelMissing: NoMessageValues; readonly errorLevelInUse: NoMessageValues; readonly errorDeleteHasDependents: NoMessageValues; readonly errorCreateNameConflict: {readonly error: MessageValue}; readonly conflictTitle: NoMessageValues; readonly conflictTemplate: {readonly name: MessageValue}; readonly conflictSystemField: {readonly name: MessageValue}; readonly conflictChannelField: {readonly name: MessageValue}; readonly conflictClearanceTitle: NoMessageValues; readonly conflictClearance: {readonly name: MessageValue}; readonly clearanceTemplateWarningTitle: NoMessageValues; readonly clearanceTemplateWarning: {readonly name: MessageValue}}>({
     pageTitle: {id: 'admin.sidebar.classificationMarkings', defaultMessage: 'Classification Markings'},
     enableTitle: {id: 'admin.classification_markings.enable.title', defaultMessage: 'Enable classification markings'},
     enableDescription: {id: 'admin.classification_markings.enable.description', defaultMessage: 'Use this to enable classification markings as banners at the system and channel level. You can pre-select text and colors for your banner, as well as set a default option for consistency.'},
@@ -515,7 +516,7 @@ export default function ClassificationMarkings({disabled}: Props) {
             const names = levels.map((l) => l.name.trim().toLowerCase());
             const duplicateName = names.find((name, i) => names.indexOf(name) !== i);
             if (duplicateName) {
-                return formatMessage({id: 'admin.classification_markings.error.duplicate_name', defaultMessage: 'Classification level names must be unique. Duplicate: {name}'}, {name: duplicateName.toUpperCase()});
+                return formatMessage<{readonly name: MessageValue}>({id: 'admin.classification_markings.error.duplicate_name', defaultMessage: 'Classification level names must be unique. Duplicate: {name}'}, {name: duplicateName.toUpperCase()});
             }
             if (globalBanner.enabled) {
                 if (!globalBanner.level_id) {

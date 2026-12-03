@@ -3,6 +3,7 @@
 
 import React from 'react';
 import {defineMessage, defineMessages, FormattedMessage, useIntl} from 'react-intl';
+import type {NoMessageValues, MessageValue} from 'react-intl';
 
 import {PlusIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -183,7 +184,7 @@ export function ChildDraftRow({
     );
 }
 
-const messages = defineMessages({
+const messages = defineMessages<{readonly namePlaceholder: NoMessageValues; readonly childNamePlaceholder: NoMessageValues; readonly childNameAria: {readonly name: MessageValue}; readonly add: NoMessageValues; readonly addValue: NoMessageValues; readonly cancel: NoMessageValues; readonly addTopLevel: NoMessageValues}>({
     namePlaceholder: {
         id: 'admin.global_attributes.attribute_details.options.graph.name_placeholder',
         defaultMessage: 'Value name',
@@ -214,7 +215,7 @@ const messages = defineMessages({
     },
 });
 
-export const duplicateNameMessage = defineMessage({
+export const duplicateNameMessage = defineMessage<{readonly name: MessageValue}>({
     id: 'admin.global_attributes.attribute_details.options.graph.duplicate_name',
     defaultMessage: '"{name}" already exists in this field.',
 });

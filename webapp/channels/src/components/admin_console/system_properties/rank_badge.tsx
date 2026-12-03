@@ -4,6 +4,7 @@
 import classNames from 'classnames';
 import React from 'react';
 import {useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 
 import './rank_badge.scss';
 
@@ -26,7 +27,7 @@ const RankBadge = ({rank, className}: Props) => {
         <span
             className={classNames('rank-badge', className)}
             data-testid='rank-badge'
-            aria-label={formatMessage({
+            aria-label={formatMessage<{readonly rank: MessageValue}>({
                 id: 'admin.system_properties.user_properties.rank_badge.aria_label',
                 defaultMessage: 'Rank {rank}',
             }, {rank})}

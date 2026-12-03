@@ -3,6 +3,7 @@
 
 import React, {memo, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 
 import {FireIcon} from '@mattermost/compass-icons/components';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
@@ -55,7 +56,7 @@ const BurnOnReadTimerChip = ({expireAt, onClick}: Props) => {
         }
     }, [remainingMs, lastAnnouncement]);
 
-    const ariaLabel = useMemo(() => formatMessage(
+    const ariaLabel = useMemo(() => formatMessage<{readonly time: MessageValue}>(
         {
             id: 'post.burn_on_read.timer.aria_label',
             defaultMessage: 'Burn-on-read timer: {time}. Click to delete now.',
@@ -66,7 +67,7 @@ const BurnOnReadTimerChip = ({expireAt, onClick}: Props) => {
     const tooltipContent = useMemo(() => (
         <div className='BurnOnReadTimerChip__tooltip'>
             <div className='BurnOnReadTimerChip__tooltip-primary'>
-                {formatMessage(
+                {formatMessage<{readonly time: MessageValue}>(
                     {
                         id: 'post.burn_on_read.timer.tooltip.line1',
                         defaultMessage: 'Deletes in {time}',

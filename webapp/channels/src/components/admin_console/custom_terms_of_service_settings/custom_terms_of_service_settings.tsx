@@ -3,6 +3,7 @@
 
 import React, {type JSX} from 'react';
 import {FormattedMessage, defineMessages} from 'react-intl';
+import type {NoMessageValues, MessageTag} from 'react-intl';
 import {Link} from 'react-router-dom';
 
 import type {AdminConfig, ClientLicense} from '@mattermost/types/config';
@@ -46,7 +47,7 @@ type State = BaseState & {
     errorTooltip: boolean;
 };
 
-export const messages = defineMessages({
+export const messages = defineMessages<{readonly termsOfServiceTitle: NoMessageValues; readonly enableTermsOfServiceTitle: NoMessageValues; readonly termsOfServiceTextTitle: NoMessageValues; readonly termsOfServiceTextHelp: NoMessageValues; readonly termsOfServiceReAcceptanceTitle: NoMessageValues; readonly termsOfServiceReAcceptanceHelp: NoMessageValues; readonly enableTermsOfServiceHelp: {readonly a: MessageTag}}>({
     termsOfServiceTitle: {id: 'admin.support.termsOfServiceTitle', defaultMessage: 'Custom Terms of Service'},
     enableTermsOfServiceTitle: {id: 'admin.support.enableTermsOfServiceTitle', defaultMessage: 'Enable Custom Terms of Service'},
     termsOfServiceTextTitle: {id: 'admin.support.termsOfServiceTextTitle', defaultMessage: 'Custom Terms of Service Text'},

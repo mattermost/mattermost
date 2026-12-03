@@ -1,8 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {IntlShape, MessageDescriptor} from 'react-intl';
 import {defineMessages} from 'react-intl';
+import type {IntlShape, MessageDescriptor, NoMessageValues, MessageValue} from 'react-intl';
 
 import {DISPLAY_BANNER_TOP, DISPLAY_LABEL_HEADER, DISPLAY_LABEL_INFO} from 'mattermost-redux/constants/properties';
 
@@ -32,7 +32,7 @@ const summaryChangePolicyMessages = defineMessages({
     never: {id: 'admin.global_attributes.applies_to.channels.summary.never', defaultMessage: 'Locked once set'},
 });
 
-const messages = defineMessages({
+const messages = defineMessages<{readonly required: NoMessageValues; readonly optional: NoMessageValues; readonly display: {readonly locations: MessageValue}; readonly infoOnly: NoMessageValues; readonly locationsJoin: {readonly location: MessageValue; readonly locations: MessageValue}; readonly segmentsJoin: {readonly segment: MessageValue; readonly summary: MessageValue}}>({
     required: {id: 'admin.global_attributes.applies_to.channels.summary.required', defaultMessage: 'Required'},
     optional: {id: 'admin.global_attributes.applies_to.channels.summary.optional', defaultMessage: 'Optional'},
     display: {id: 'admin.global_attributes.applies_to.channels.summary.display', defaultMessage: 'Display: {locations}'},

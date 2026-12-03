@@ -5,6 +5,7 @@ import classNames from 'classnames';
 import React, {useEffect, useMemo} from 'react';
 import {Modal} from 'react-bootstrap';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 
 import {CheckIcon, CloseIcon, LinkVariantIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -147,7 +148,7 @@ export default function InviteView(props: Props) {
             onClick={copyText.onClick}
             data-testid='InviteView__copyInviteLink'
             aria-label={
-                formatMessage({
+                formatMessage<{readonly inviteURL: MessageValue}>({
                     id: 'invite_modal.copy_link.url_aria',
                     defaultMessage: 'team invite link {inviteURL}',
                 }, {inviteURL})
@@ -431,7 +432,7 @@ export default function InviteView(props: Props) {
     );
 }
 
-const messages = defineMessages({
+const messages = defineMessages<{readonly exceededMaxBatch: {readonly text: MessageValue}; readonly noUserFound: {readonly text: MessageValue}; readonly noUserFoundEmailDisabled: {readonly text: MessageValue}; readonly validAddressGuest: {readonly email: MessageValue}; readonly validAddressMember: {readonly email: MessageValue}}>({
     exceededMaxBatch: {
         id: 'invitation_modal.invite_members.exceeded_max_add_members_batch',
         defaultMessage: 'No more than **{text}** people can be invited at once',

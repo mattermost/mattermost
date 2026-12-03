@@ -4,6 +4,7 @@
 import {DropIndicator} from '@atlaskit/pragmatic-drag-and-drop-react-drop-indicator/box';
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import styled, {css} from 'styled-components';
 
 import {CheckIcon, CloseCircleIcon, LockOutlineIcon, PlusIcon, TrashCanOutlineIcon} from '@mattermost/compass-icons/components';
@@ -384,7 +385,7 @@ const EditableChip = ({option, options, setOptions, fieldId, readonly = false}: 
                     <ChipDeleteButton
                         type='button'
                         onClick={handleDeleteClick}
-                        aria-label={formatMessage({
+                        aria-label={formatMessage<{readonly name: MessageValue}>({
                             id: 'admin.board_attributes.values.delete_option',
                             defaultMessage: 'Delete option {name}',
                         }, {name: option.name})}

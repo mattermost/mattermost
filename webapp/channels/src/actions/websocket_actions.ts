@@ -4,6 +4,7 @@
 /* eslint-disable max-lines */
 
 import React from 'react';
+import type {MessageValue} from 'react-intl';
 import {batchActions} from 'redux-batched-actions';
 
 import type {WebSocketMessage, WebSocketMessages} from '@mattermost/client';
@@ -2842,7 +2843,7 @@ export function handleFileDownloadRejected(msg: WebSocketMessages.FileDownloadRe
         // Use normalized message format for all file types
         const intl = getIntl();
 
-        const displayMessage = intl.formatMessage(
+        const displayMessage = intl.formatMessage<{readonly reason: MessageValue}>(
             {id: 'file_download.rejected.file', defaultMessage: 'File access blocked: {reason}'},
             {reason: rejectionReason},
         );
@@ -2871,7 +2872,7 @@ export function handleFileUploadRejected(msg: WebSocketMessages.FileUploadReject
         const {rejection_reason: rejectionReason} = msg.data;
 
         const intl = getIntl();
-        const displayMessage = intl.formatMessage(
+        const displayMessage = intl.formatMessage<{readonly reason: MessageValue}>(
             {id: 'file_upload.rejected.file', defaultMessage: 'File upload blocked: {reason}'},
             {reason: rejectionReason},
         );

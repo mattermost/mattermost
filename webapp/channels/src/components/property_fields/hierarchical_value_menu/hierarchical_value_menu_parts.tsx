@@ -4,8 +4,8 @@
 import classNames from 'classnames';
 import React from 'react';
 import type {MouseEvent, ReactNode} from 'react';
-import type {MessageDescriptor} from 'react-intl';
 import {defineMessages, useIntl} from 'react-intl';
+import type {MessageDescriptor, NoMessageValues, MessageValue} from 'react-intl';
 
 import {AlertOutlineIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -17,7 +17,7 @@ import LoadingSpinner from 'components/widgets/loading/loading_spinner';
 
 import type {GraphFieldRef} from '../graph/page_all_access_control_field_options';
 
-const messages = defineMessages({
+const messages = defineMessages<{readonly searchPlaceholder: NoMessageValues; readonly loading: NoMessageValues; readonly error: NoMessageValues; readonly retry: NoMessageValues; readonly withheld: NoMessageValues; readonly empty: NoMessageValues; readonly noResults: NoMessageValues; readonly removeValue: {readonly name: MessageValue}; readonly removeUnnamedValue: NoMessageValues}>({
     searchPlaceholder: {
         id: 'property_fields.hierarchical_value_menu.search',
         defaultMessage: 'Search values',

@@ -4,7 +4,7 @@
 import classNames from 'classnames';
 import React, {forwardRef, memo} from 'react';
 import {defineMessages, useIntl} from 'react-intl';
-import type {MessageDescriptor} from 'react-intl';
+import type {TypedMessageDescriptor} from 'react-intl';
 
 import {
     FormatBoldIcon,
@@ -51,7 +51,7 @@ const MAP_MARKDOWN_MODE_TO_ICON: Record<FormattingIconProps['mode'], React.FC<Ic
     ol: FormatListNumberedIcon,
 };
 
-const MAP_MARKDOWN_MODE_TO_ARIA_LABEL: Record<FormattingIconProps['mode'], MessageDescriptor> = defineMessages({
+const MAP_MARKDOWN_MODE_TO_ARIA_LABEL: {readonly bold: TypedMessageDescriptor; readonly italic: TypedMessageDescriptor; readonly link: TypedMessageDescriptor; readonly strike: TypedMessageDescriptor; readonly code: TypedMessageDescriptor; readonly heading: TypedMessageDescriptor; readonly quote: TypedMessageDescriptor; readonly ul: TypedMessageDescriptor; readonly ol: TypedMessageDescriptor} = defineMessages({
     bold: {id: 'accessibility.button.bold', defaultMessage: 'bold'},
     italic: {id: 'accessibility.button.italic', defaultMessage: 'italic'},
     link: {id: 'accessibility.button.link', defaultMessage: 'link'},

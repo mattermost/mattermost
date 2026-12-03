@@ -3,6 +3,7 @@
 
 import React, {useState, useRef, useEffect, type JSX} from 'react';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
+import type {MessageValue, NoMessageValues} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
 import {EmptyState} from '@mattermost/compass-ui/components/empty-state';
@@ -298,7 +299,7 @@ const SearchableSyncJobTeamList = (props: Props) => {
     );
 };
 
-const messages = defineMessages({
+const messages = defineMessages<{readonly teamCount: {readonly count: MessageValue}; readonly noMore: {readonly text: MessageValue}; readonly noTeamChanges: NoMessageValues}>({
     teamCount: {
         id: 'admin.jobTable.syncResults.teams.count',
         defaultMessage: '{count} Results',

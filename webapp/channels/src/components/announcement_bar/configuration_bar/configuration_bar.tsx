@@ -4,6 +4,7 @@
 import React from 'react';
 import type {ReactNode} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
+import type {MessageTag} from 'react-intl';
 import {Link} from 'react-router-dom';
 
 import type {ClientConfig} from '@mattermost/types/config';
@@ -253,12 +254,12 @@ const ConfigurationAnnouncementBar = (props: Props) => {
 
         let siteURLMessage;
         if (props.config?.EnableSignUpWithGitLab === 'true') {
-            siteURLMessage = formatMessage({
+            siteURLMessage = formatMessage<{readonly linkConsole: MessageTag; readonly linkSite: MessageTag}>({
                 id: 'announcement_bar.error.site_url_gitlab.full',
                 defaultMessage: 'Please configure your <linkSite>site URL</linkSite> either on the <linkConsole>System Console</linkConsole> or, if you\'re using GitLab Mattermost, in gitlab.rb.',
             }, values);
         } else {
-            siteURLMessage = formatMessage({
+            siteURLMessage = formatMessage<{readonly linkConsole: MessageTag; readonly linkSite: MessageTag}>({
                 id: 'announcement_bar.error.site_url.full',
                 defaultMessage: 'Please configure your <linkSite>site URL</linkSite> on the <linkConsole>System Console</linkConsole>.',
             }, values);

@@ -6,7 +6,7 @@ import {defineMessages} from 'react-intl';
 
 import type {ScheduledPostErrorCode} from '@mattermost/types/schedule_post';
 
-const errorCodeToErrorMessage = defineMessages<ScheduledPostErrorCode>({
+const errorCodeToErrorMessage = defineMessages({
     unknown: {
         id: 'scheduled_post.error_code.unknown_error',
         defaultMessage: 'Unknown Error',

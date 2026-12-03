@@ -4,7 +4,7 @@
 import MuiPopover from '@mui/material/Popover';
 import React, {useCallback, useEffect, useRef} from 'react';
 import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
-import type {MessageDescriptor} from 'react-intl';
+import type {MessageDescriptor, MessageValue, NoMessageValues} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import {
@@ -383,7 +383,7 @@ export function EdgeList({
     );
 }
 
-const messages = defineMessages({
+const messages = defineMessages<{readonly childrenOf: {readonly name: MessageValue}; readonly parentsOf: {readonly name: MessageValue}; readonly noParentsYet: NoMessageValues; readonly noChildrenYet: NoMessageValues; readonly addChildPlaceholder: NoMessageValues; readonly addChildAria: {readonly name: MessageValue}; readonly removeChild: {readonly child: MessageValue; readonly parent: MessageValue}; readonly addParentPlaceholder: NoMessageValues; readonly addParentAria: {readonly name: MessageValue}; readonly createParent: {readonly name: MessageValue}; readonly removeParent: {readonly child: MessageValue; readonly parent: MessageValue}; readonly removeParentTooltip: NoMessageValues}>({
     childrenOf: {
         id: 'admin.global_attributes.attribute_details.options.graph.parents_pane.children_back',
         defaultMessage: 'Children of {name}',

@@ -5,6 +5,7 @@ import {DropIndicator} from '@atlaskit/pragmatic-drag-and-drop-react-drop-indica
 import classNames from 'classnames';
 import React, {useState} from 'react';
 import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
+import type {MessageValue, NoMessageValues} from 'react-intl';
 
 import {
     ChevronDownIcon,
@@ -309,7 +310,7 @@ export const GraphRow = React.memo(({
     );
 });
 
-const messages = defineMessages({
+const messages = defineMessages<{readonly parentsBadge: {readonly n: number | bigint}; readonly addChildAria: {readonly name: MessageValue}; readonly editValue: {readonly name: MessageValue}; readonly parentsAria: {readonly name: MessageValue}; readonly parentsActionTooltip: NoMessageValues; readonly parentsBadgeTooltip: {readonly names: MessageValue}; readonly collapse: {readonly name: MessageValue}; readonly expand: {readonly name: MessageValue}; readonly deleteAria: {readonly name: MessageValue}; readonly dragHandleTooltip: {readonly name: MessageValue}; readonly dragHandleHint: NoMessageValues}>({
     parentsBadge: {
         id: 'admin.global_attributes.attribute_details.options.graph.parent_count_badge',
         defaultMessage: '{n, plural, one {# parent} other {# parents}}',

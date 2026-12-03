@@ -4,6 +4,7 @@
 import React from 'react';
 import {Modal} from 'react-bootstrap';
 import {FormattedMessage, defineMessage} from 'react-intl';
+import type {MessageValue, MessageTag} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
 
@@ -138,31 +139,31 @@ export default class ConvertChannelModal extends React.PureComponent<Props, Stat
 /* eslint-disable formatjs/enforce-placeholders -- values are passed where each message is rendered */
 const messages = {
     title: {
-        channel: defineMessage({
+        channel: defineMessage<{readonly display_name: MessageValue}>({
             id: 'convert_channel.title',
             defaultMessage: 'Convert {display_name} to a Private Channel?',
         }),
-        board: defineMessage({
+        board: defineMessage<{readonly display_name: MessageValue}>({
             id: 'convert_channel.title.board',
             defaultMessage: 'Convert {display_name} to a Private Board?',
         }),
     },
     question1: {
-        channel: defineMessage({
+        channel: defineMessage<{readonly b: MessageTag; readonly display_name: MessageValue}>({
             id: 'convertChannel.question1',
             defaultMessage: 'When you convert <b>{display_name}</b> to a private channel, history and membership are preserved. Publicly shared files remain accessible to anyone with the link. Membership in a private channel is by invitation only.',
         }),
-        board: defineMessage({
+        board: defineMessage<{readonly b: MessageTag; readonly display_name: MessageValue}>({
             id: 'convertChannel.question1.board',
             defaultMessage: 'When you convert <b>{display_name}</b> to a private board, history and membership are preserved. Publicly shared files remain accessible to anyone with the link. Membership in a private board is by invitation only.',
         }),
     },
     question3: {
-        channel: defineMessage({
+        channel: defineMessage<{readonly b: MessageTag; readonly display_name: MessageValue}>({
             id: 'convertChannel.question3',
             defaultMessage: 'Are you sure you want to convert <b>{display_name}</b> to a private channel?',
         }),
-        board: defineMessage({
+        board: defineMessage<{readonly b: MessageTag; readonly display_name: MessageValue}>({
             id: 'convertChannel.question3.board',
             defaultMessage: 'Are you sure you want to convert <b>{display_name}</b> to a private board?',
         }),

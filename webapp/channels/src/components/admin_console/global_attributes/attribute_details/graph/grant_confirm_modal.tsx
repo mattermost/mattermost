@@ -3,6 +3,7 @@
 
 import React from 'react';
 import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
+import type {MessageValue, NoMessageValues} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
 import {GenericModal} from '@mattermost/components';
@@ -91,7 +92,7 @@ function AttributeGraphGrantConfirmModal({
 
 export default AttributeGraphGrantConfirmModal;
 
-const messages = defineMessages({
+const messages = defineMessages<{readonly title: {readonly parent: MessageValue}; readonly lead: {readonly child: MessageValue; readonly parent: MessageValue}; readonly confirm: NoMessageValues}>({
     title: {
         id: 'admin.global_attributes.attribute_details.graph.grant_confirm.title',
         defaultMessage: 'Add {parent} as a parent?',

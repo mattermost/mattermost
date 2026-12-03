@@ -3,6 +3,7 @@
 
 import React, {useState, useEffect, useCallback} from 'react';
 import {FormattedMessage, defineMessage} from 'react-intl';
+import type {MessageTag} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -343,11 +344,11 @@ function ChannelAccessRulesConfirmModal({
 /* eslint-disable formatjs/enforce-placeholders -- values are passed where each message is rendered */
 const messages = {
     membershipChange: {
-        channel: defineMessage({
+        channel: defineMessage<{readonly addCount: number | bigint; readonly removeCount: number | bigint; readonly strong: MessageTag}>({
             id: 'channel_settings.access_rules.confirm_modal.message',
             defaultMessage: 'Applying these access rules will add <strong>{addCount, number} {addCount, plural, one {user} other {users}}</strong> to the channel and remove <strong>{removeCount, number} current channel {removeCount, plural, one {member} other {members}}</strong>.',
         }),
-        board: defineMessage({
+        board: defineMessage<{readonly addCount: number | bigint; readonly removeCount: number | bigint; readonly strong: MessageTag}>({
             id: 'channel_settings.access_rules.confirm_modal.message.board',
             defaultMessage: 'Applying these access rules will add <strong>{addCount, number} {addCount, plural, one {user} other {users}}</strong> to the board and remove <strong>{removeCount, number} current board {removeCount, plural, one {member} other {members}}</strong>.',
         }),

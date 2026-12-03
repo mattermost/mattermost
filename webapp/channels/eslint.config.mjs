@@ -38,6 +38,7 @@ export default defineConfig([
             }],
             'formatjs/enforce-default-message': 2,
             'formatjs/enforce-id': 2,
+            'formatjs/enforce-message-types': [2, {generateTypes: true, moduleSource: 'react-intl'}],
             'formatjs/enforce-placeholders': 2,
             'formatjs/no-invalid-icu': 2,
             'formatjs/no-multiple-plurals': 1,

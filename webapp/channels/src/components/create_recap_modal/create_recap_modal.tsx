@@ -3,6 +3,7 @@
 
 import React, {useState, useCallback, useEffect, useMemo} from 'react';
 import {useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 import {useHistory} from 'react-router-dom';
 
@@ -88,7 +89,7 @@ const CreateRecapModal = ({onExited, editScheduledRecap}: Props) => {
         }
 
         if (limitStatus.cooldown.is_active) {
-            return formatMessage(
+            return formatMessage<{readonly time: MessageValue}>(
                 {id: 'recaps.addRecap.cooldownTooltip', defaultMessage: 'Available again at {time}'},
                 {time: formatTime(new Date(limitStatus.cooldown.available_at), {hour: 'numeric', minute: '2-digit'})},
             );
@@ -96,7 +97,7 @@ const CreateRecapModal = ({onExited, editScheduledRecap}: Props) => {
 
         const {daily} = limitStatus;
         if (daily.limit !== -1 && daily.used >= daily.limit) {
-            return formatMessage(
+            return formatMessage<{readonly time: MessageValue}>(
                 {id: 'recaps.addRecap.limitReachedTooltip', defaultMessage: 'Daily limit reached. Resets at {time}'},
                 {time: formatTime(new Date(daily.reset_at), {hour: 'numeric', minute: '2-digit'})},
             );

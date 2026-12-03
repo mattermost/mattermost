@@ -3,6 +3,7 @@
 
 import React, {useCallback} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 import {useHistory} from 'react-router-dom';
 
@@ -424,7 +425,7 @@ function RestrictedIndicatorForCreateTeam() {
                 id: 'navbar_dropdown.create.modal.titleAdminPreTrial',
                 defaultMessage: 'Try unlimited teams with a free trial',
             })}
-            messageAdminPreTrial={formatMessage({
+            messageAdminPreTrial={formatMessage<{readonly trialLength: MessageValue}>({
                 id: 'navbar_dropdown.create.modal.messageAdminPreTrial',
                 defaultMessage: 'Create unlimited teams with one of our paid plans. Get the full experience of Enterprise when you start a free, {trialLength} day trial.',
             },

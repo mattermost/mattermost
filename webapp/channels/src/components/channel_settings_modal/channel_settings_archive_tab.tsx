@@ -3,6 +3,7 @@
 
 import React, {useState, useCallback} from 'react';
 import {FormattedMessage, defineMessage, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -119,11 +120,11 @@ const messages = {
         }),
     },
     buttonAriaLabel: {
-        channel: defineMessage({
+        channel: defineMessage<{readonly displayName: MessageValue}>({
             id: 'channel_settings.archive.button.aria_label',
             defaultMessage: 'Archive channel {displayName}',
         }),
-        board: defineMessage({
+        board: defineMessage<{readonly displayName: MessageValue}>({
             id: 'channel_settings.archive.button.aria_label.board',
             defaultMessage: 'Archive board {displayName}',
         }),

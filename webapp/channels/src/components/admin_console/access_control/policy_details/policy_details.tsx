@@ -4,6 +4,7 @@
 import cloneDeep from 'lodash/cloneDeep';
 import React, {useState, useEffect, useMemo, type JSX} from 'react';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
 import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
@@ -367,7 +368,7 @@ function PolicyDetails({
 
                     setChannelChanges({removed: {}, added: {}, removedCount: 0});
                 } catch (error) {
-                    setServerError(formatMessage({
+                    setServerError(formatMessage<{readonly error: MessageValue}>({
                         id: 'admin.access_control.policy.edit_policy.error.assign_channels',
                         defaultMessage: 'Error assigning channels: {error}',
                     }, {error: error.message}));
@@ -383,7 +384,7 @@ function PolicyDetails({
                 // rejected update has to be read off the result.
                 const autoAddResult = await actions.updateAccessControlPoliciesActive(policyActiveStatusChanges);
                 if (autoAddResult.error) {
-                    setServerError(formatMessage({
+                    setServerError(formatMessage<{readonly error: MessageValue}>({
                         id: 'admin.access_control.policy.edit_policy.error.update_active_status',
                         defaultMessage: 'Error updating auto-add members: {error}',
                     }, {error: autoAddResult.error.message}));
@@ -401,7 +402,7 @@ function PolicyDetails({
                         policy_id: currentPolicyId,
                     });
                 } catch (error) {
-                    setServerError(formatMessage({
+                    setServerError(formatMessage<{readonly error: MessageValue}>({
                         id: 'admin.access_control.policy.edit_policy.error.create_job',
                         defaultMessage: 'Error creating job: {error}',
                     }, {error: error.message}));
@@ -433,7 +434,7 @@ function PolicyDetails({
             try {
                 await actions.unassignChannelsFromAccessControlPolicy(policyId, Object.keys(channelChanges.removed));
             } catch (error) {
-                setServerError(formatMessage({
+                setServerError(formatMessage<{readonly error: MessageValue}>({
                     id: 'admin.access_control.policy.edit_policy.error.unassign_channels',
                     defaultMessage: 'Error unassigning channels: {error}',
                 }, {error: error.message}));
@@ -446,7 +447,7 @@ function PolicyDetails({
             try {
                 await actions.deletePolicy(policyId);
             } catch (error) {
-                setServerError(formatMessage({
+                setServerError(formatMessage<{readonly error: MessageValue}>({
                     id: 'admin.access_control.policy.edit_policy.error.delete_policy',
                     defaultMessage: 'Error deleting policy: {error}',
                 }, {error: error.message}));

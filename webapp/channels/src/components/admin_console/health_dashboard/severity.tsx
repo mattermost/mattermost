@@ -12,11 +12,10 @@ import {
     InformationOutlineIcon,
     ServerOutlineIcon,
 } from '@mattermost/compass-icons/components';
-import type {HealthFindingSeverity} from '@mattermost/types/health';
 
 import type {HealthFindingTone} from 'mattermost-redux/utils/health_utils';
 
-export const severityMessages = defineMessages<HealthFindingSeverity>({
+export const severityMessages = defineMessages({
     critical: {id: 'admin.health_dashboard.severity.critical', defaultMessage: 'Critical'},
     warning: {id: 'admin.health_dashboard.severity.warning', defaultMessage: 'Warning'},
     info: {id: 'admin.health_dashboard.severity.info', defaultMessage: 'Info'},

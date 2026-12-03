@@ -3,6 +3,7 @@
 
 import React from 'react';
 import {FormattedMessage, defineMessages} from 'react-intl';
+import type {NoMessageValues, MessageValue} from 'react-intl';
 
 import AlertBanner from 'components/alert_banner';
 
@@ -54,7 +55,7 @@ type Props = {
     onViewList: () => void;
 };
 
-const messages = defineMessages({
+const messages = defineMessages<{readonly title: NoMessageValues; readonly body: {readonly attribute: MessageValue; readonly count: number | bigint}; readonly bodyAlreadyRequired: {readonly attribute: MessageValue; readonly count: number | bigint}; readonly bodyCreateMode: NoMessageValues; readonly attributeFallback: NoMessageValues; readonly notify: NoMessageValues; readonly viewList: NoMessageValues; readonly queued: {readonly count: number | bigint}; readonly queuedTruncated: {readonly count: number | bigint}; readonly notifyFailed: NoMessageValues}>({
     title: {
         id: 'admin.global_attributes.applies_to.channels.missing_values.title',
         defaultMessage: 'Set channel attribute values',

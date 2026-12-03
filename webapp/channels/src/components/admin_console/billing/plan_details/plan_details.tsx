@@ -3,6 +3,7 @@
 
 import React from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
 
@@ -79,7 +80,7 @@ export const PlanDetailsTopElements = ({
     const trialBadge = isFreeTrial ? (
         <Tag
             className='TrialBadge'
-            text={formatMessage({
+            text={formatMessage<{readonly daysLeftOnTrial: MessageValue}>({
                 id: 'admin.billing.subscription.cloudTrialBadge.daysLeftOnTrial',
                 defaultMessage: '{daysLeftOnTrial} trial days left',
             },
