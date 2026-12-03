@@ -8,7 +8,6 @@ import type {Locale} from 'date-fns';
 import isNil from 'lodash/isNil';
 import moment from 'moment';
 import React from 'react';
-import type {LinkHTMLAttributes} from 'react';
 import type {MessageDescriptor} from 'react-intl';
 
 import {isFirefox, isSafari} from '@mattermost/shared/utils/user_agent';
@@ -595,6 +594,9 @@ function changeCss(className: string, classValue: string) {
     }
 }
 
+// The code theme that's still loading, so that an older request finishing late doesn't override a newer theme
+let pendingCodeThemeCssPath: string | undefined;
+
 function updateCodeTheme(codeTheme: string) {
     let cssPath = '';
     Constants.THEME_ELEMENTS.forEach((element) => {
@@ -608,13 +610,19 @@ function updateCodeTheme(codeTheme: string) {
     });
 
     const link: HTMLLinkElement = document.querySelector('link.code_theme')!;
-    if (link && cssPath !== (link.attributes as LinkHTMLAttributes<HTMLLinkElement>).href) {
+    if (link && cssPath !== link.getAttribute('href')) {
+        pendingCodeThemeCssPath = cssPath;
         changeCss('code.hljs', 'visibility: hidden');
 
         const xmlHTTP = new XMLHttpRequest();
 
         xmlHTTP.open('GET', cssPath, true);
         xmlHTTP.onload = function onLoad() {
+            if (pendingCodeThemeCssPath !== cssPath) {
+                return;
+            }
+
+            pendingCodeThemeCssPath = undefined;
             link.href = cssPath;
 
             if (isFirefox()) {
@@ -627,6 +635,10 @@ function updateCodeTheme(codeTheme: string) {
         };
 
         xmlHTTP.send();
+    } else if (link && pendingCodeThemeCssPath) {
+        // Switched back to the applied theme while another one was loading
+        pendingCodeThemeCssPath = undefined;
+        changeCss('code.hljs', 'visibility: visible');
     }
 }
 
