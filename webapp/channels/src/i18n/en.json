@@ -7821,7 +7821,7 @@
   },
   "admin.health_dashboard.run.not_allowed": {
     "defaultMessage": "Only system admins can run checks.",
-    "description": ""
+    "description": "Tooltip on the disabled Re-run checks button in the summary header of the System Console Site health page. It shows only to a delegated admin who can view the page but lacks the system-wide manage permission, so the page is read-only for them. 'checks' are the site health checks that the button runs right away, the same checks the hourly automatic run performs. They are not checks a user writes or edits. 'Run' is a verb. 'system admins' means users with Mattermost's System Admin role, and the term should be translated the way the catalog already renders System Admin. No placeholders."
   },
   "admin.health_dashboard.run.reload_error": {
     "defaultMessage": "The health check results could not be loaded. Reload the page to see them.",
@@ -8002,14 +8002,6 @@
   "admin.image.amazonS3TraceTitle": {
     "defaultMessage": "Enable Amazon S3 Debugging:",
     "description": "Setting label (toggle) on the File Storage admin page enabling verbose S3 logging; ends with a colon."
-  },
-  "admin.image.archiveRecursionDescription": {
-    "defaultMessage": "When enabled, content of documents within ZIP files will be returned in search results. This may have an impact on server performance for large files.",
-    "description": "Admin console help text under the toggle for searching document content inside ZIP archives on the File Storage page."
-  },
-  "admin.image.archiveRecursionTitle": {
-    "defaultMessage": "Enable searching content of documents within ZIP files:",
-    "description": "Setting label (toggle) on the File Storage admin page; controls whether documents inside ZIP files are indexed for search. Ends with a colon."
   },
   "admin.image.azureAccessKeyDescription": {
     "defaultMessage": "The shared key for your Azure Storage account.",
@@ -8445,11 +8437,11 @@
   },
   "admin.ip_filtering.off": {
     "defaultMessage": "Off",
-    "description": ""
+    "description": "State label beside the 'Enable IP Filtering' toggle switch in System Console > IP Filtering, shown while the switch is off. Adjective describing the switch's current state, not a command."
   },
   "admin.ip_filtering.on": {
     "defaultMessage": "On",
-    "description": ""
+    "description": "State label beside the 'Enable IP Filtering' toggle switch in System Console > IP Filtering, shown while the switch is on. Adjective describing the switch's current state, not a command."
   },
   "admin.ip_filtering.rule_name_placeholder": {
     "defaultMessage": "Enter a name for this rule",
@@ -10869,7 +10861,7 @@
   },
   "admin.panel.untitled": {
     "defaultMessage": "Settings",
-    "description": ""
+    "description": "Fallback heading of a System Console settings panel, used only when the panel was given neither a title nor a subtitle, so the heading is never empty. Noun (a generic name for a group of settings)."
   },
   "admin.password.enableForgotLink.description": {
     "defaultMessage": "When true, “Forgot password” link appears on the Mattermost login page, which allows users to reset their password. When false, the link is hidden from users. This link can be customized to redirect to a URL of your choice from <a>Site Configuration > Customization.</a>",
@@ -10917,43 +10909,43 @@
   },
   "admin.permission_policies.channel_management_access_confirm.body_effect": {
     "defaultMessage": "Anyone who does not meet the conditions will no longer be able to change the settings, bookmarks, members or access rules of channels covered by this policy. System admins are not affected.",
-    "description": ""
+    "description": "Body paragraph of the confirmation dialog shown before a permission policy containing the 'Manage Channel' action is saved, in the System Console or in Channel Settings > permission policy tab. It explains what users lose when they do not meet the policy's attribute conditions. 'System admins' means the System Admin role."
   },
   "admin.permission_policies.channel_management_access_confirm.body_scope_channel": {
     "defaultMessage": "This policy controls Manage Channel for this channel only.",
-    "description": ""
+    "description": "Body paragraph of the confirmation dialog shown before a permission policy containing the 'Manage Channel' action is saved, when the policy applies to a single channel. 'Manage Channel' is the name of the policy action: translate it exactly as admin.permission_policies.permission.channel_management_access.label."
   },
   "admin.permission_policies.channel_management_access_confirm.body_scope_workspace": {
     "defaultMessage": "This policy controls Manage Channel across every channel in the workspace, except direct messages and group messages.",
-    "description": ""
+    "description": "Body paragraph of the confirmation dialog shown before a permission policy containing the 'Manage Channel' action is saved, when the policy applies to every channel in the workspace. 'Manage Channel' is the name of the policy action: translate it exactly as admin.permission_policies.permission.channel_management_access.label."
   },
   "admin.permission_policies.channel_read_access_confirm.body_effect": {
     "defaultMessage": "Any session that does not meet the conditions will lose access to channels covered by this policy.",
-    "description": ""
+    "description": "Body paragraph of the confirmation dialog shown before a permission policy containing the 'Channel Read Access' action is saved. It warns that users whose current session does not meet the policy's attribute conditions will stop seeing the channels the policy covers. 'Session' is a user's login session."
   },
   "admin.permission_policies.channel_read_access_confirm.body_scope_channel": {
     "defaultMessage": "This policy controls Channel Read Access for this channel only.",
-    "description": ""
+    "description": "Body paragraph of the confirmation dialog shown before a permission policy containing the 'Channel Read Access' action is saved, when the policy applies to a single channel. 'Channel Read Access' is the name of the policy action: translate it exactly as admin.permission_policies.permission.channel_read_access.label."
   },
   "admin.permission_policies.channel_read_access_confirm.body_scope_workspace": {
     "defaultMessage": "This policy controls Channel Read Access across every channel in the workspace, except direct messages and group messages.",
-    "description": ""
+    "description": "Body paragraph of the confirmation dialog shown before a permission policy containing the 'Channel Read Access' action is saved, when the policy applies to every channel in the workspace. 'Channel Read Access' is the name of the policy action: translate it exactly as admin.permission_policies.permission.channel_read_access.label."
   },
   "admin.permission_policies.channel_read_access_confirm.body_simulate": {
     "defaultMessage": "Run Simulate rules first if you have not confirmed who this affects.",
-    "description": ""
+    "description": "Last paragraph of the confirmation dialog shown before saving a permission policy that contains the 'Channel Read Access' or 'Manage Channel' action, whichever is present. 'Simulate rules' is the name of a button in the rule editor: translate it exactly as admin.permission_policies.editor.simulate_rules."
   },
   "admin.permission_policies.channel_read_access_confirm.cancel": {
     "defaultMessage": "Cancel",
-    "description": ""
+    "description": "Cancel button of the confirmation dialog shown before saving a permission policy that contains the 'Channel Read Access' or 'Manage Channel' action. Closes the dialog without saving and returns to editing the policy."
   },
   "admin.permission_policies.channel_read_access_confirm.confirm": {
     "defaultMessage": "Save policy",
-    "description": ""
+    "description": "Confirm button, styled as destructive, of the confirmation dialog shown before saving a permission policy that contains the 'Channel Read Access' or 'Manage Channel' action. Imperative verb phrase: saves the policy."
   },
   "admin.permission_policies.channel_read_access_confirm.title": {
     "defaultMessage": "Save this policy?",
-    "description": ""
+    "description": "Title of the confirmation dialog shown before saving a permission policy that contains the 'Channel Read Access' or 'Manage Channel' action. It opens from the System Console policy editor or from Channel Settings."
   },
   "admin.permission_policies.delete": {
     "defaultMessage": "Delete",
@@ -11221,27 +11213,27 @@
   },
   "admin.permission_policies.permission.channel_management_access.description": {
     "defaultMessage": "Allow users to change the channel's settings, bookmarks, members and access rules",
-    "description": ""
+    "description": "Description under the 'Manage Channel' option in the permission picker of the System Console permission policy editor. Explains what the action grants."
   },
   "admin.permission_policies.permission.channel_management_access.label": {
     "defaultMessage": "Manage Channel",
-    "description": ""
+    "description": "Name of a permission policy action in the System Console permission policy editor, shown as a picker option and in rule summaries. A feature name in Title Case: 'Manage' is a verb, so it means 'manage the channel'. The policy confirmation dialog quotes this name, so keep the two consistent."
   },
   "admin.permission_policies.permission.channel_read_access.description": {
     "defaultMessage": "Allow users to read the channel and its content",
-    "description": ""
+    "description": "Description under the 'Channel Read Access' option in the permission picker of the System Console permission policy editor. Explains what the action grants."
   },
   "admin.permission_policies.permission.channel_read_access.label": {
     "defaultMessage": "Channel Read Access",
-    "description": ""
+    "description": "Name of a permission policy action in the System Console permission policy editor, shown as a picker option and in rule summaries. A feature name in Title Case (a noun phrase). The policy confirmation dialog quotes this name, so keep the two consistent."
   },
   "admin.permission_policies.permission.channel_write_access.description": {
     "defaultMessage": "Allow users to post in the channel and change its content",
-    "description": ""
+    "description": "Description under the 'Channel Write Access' option in the permission picker of the System Console permission policy editor. Explains what the action grants."
   },
   "admin.permission_policies.permission.channel_write_access.label": {
     "defaultMessage": "Channel Write Access",
-    "description": ""
+    "description": "Name of a permission policy action in the System Console permission policy editor, shown as a picker option and in rule summaries. A feature name in Title Case (a noun phrase)."
   },
   "admin.permission_policies.permission.create_bor.description": {
     "defaultMessage": "Allow users to send burn-on-read messages",
@@ -16899,6 +16891,10 @@
     "defaultMessage": "No, cancel",
     "description": "Cancel button of the admin console confirmation modal for converting a channel between public and private."
   },
+  "admin.team_channel_settings.convertConfirmModal.missingRequiredAttributes": {
+    "defaultMessage": "This channel has no value for these required attributes:",
+    "description": "Shown in the confirmation dialog for converting a public channel to a private one (System Console channel page and Channel Settings > Info), above the fields to fill in for required channel attributes the channel has no value for yet."
+  },
   "admin.team_channel_settings.convertConfirmModal.toPrivateConfirm": {
     "defaultMessage": "Yes, convert to private channel",
     "description": "Confirm button of the admin console modal that converts a channel to private."
@@ -18751,6 +18747,14 @@
     "defaultMessage": "Times in {timezone}",
     "description": "Hint below a date-time field in an apps form telling the user which timezone applies; {timezone} is the timezone name."
   },
+  "apps_form.header.scrollableTable": {
+    "defaultMessage": "Scrollable table",
+    "description": "Screen reader label for a table in an interactive dialog's introduction text that can be scrolled because it is wider or taller than the dialog."
+  },
+  "apps_form.header.scrollHint": {
+    "defaultMessage": "Scroll horizontally to see more columns.",
+    "description": "Hint shown above a table in an interactive dialog's introduction text when the table is wider than the dialog."
+  },
   "apps.error": {
     "defaultMessage": "Error: {error}",
     "description": "Generic error wrapper for responses from the Apps framework (interactive integrations); {error} is the error detail text returned by the app or server."
@@ -19285,15 +19289,15 @@
   },
   "boards_empty_state.create": {
     "defaultMessage": "Create a board",
-    "description": ""
+    "description": "Primary button in the center panel shown when the user opens the Boards item of the product rail and belongs to no board in the team. It runs the board plugin's own create action, which makes a new board. A verb phrase. \"board\" is the ordinary noun (a channel shown as a board), not the product name Boards. Shown only to users allowed to create public or private channels."
   },
   "boards_empty_state.description": {
     "defaultMessage": "Boards organize work as cards that you can group, filter and assign. Each board has its own members, and every card has a thread for discussing it.",
-    "description": ""
+    "description": "Body text under the heading of the center panel shown when the user opens the Boards item of the product rail and belongs to no board in the team. It explains to end users what boards are. The \"Boards\" that starts the first sentence is the ordinary plural noun (channels shown as boards), capitalized only because it starts the sentence. It is not the product name Boards. A \"card\" is an item on a board, and its \"thread\" is the reply thread used to discuss that card."
   },
   "boards_empty_state.title": {
     "defaultMessage": "Plan and track work with boards",
-    "description": ""
+    "description": "Heading of the center panel shown when the user opens the Boards item of the product rail and belongs to no board in the team. An invitation to end users. \"boards\" is the ordinary plural noun (channels shown as boards), not the product name Boards."
   },
   "bot.add.default_token.expiry": {
     "defaultMessage": "Default token expires",
@@ -19769,19 +19773,19 @@
   },
   "channel_access_denied.body": {
     "defaultMessage": "You no longer have access to {channel}. Your membership has not changed, and the channel will reappear if you regain access.",
-    "description": ""
+    "description": "Body of the dialog shown to an end user who opens a channel that an access policy no longer lets them read. {channel} is the channel's display name or, when that is unknown, the phrase from channel_access_denied.channelName. It is shown in bold. 'Membership' means the user is still a member of the channel."
   },
   "channel_access_denied.channelName": {
     "defaultMessage": "this channel",
-    "description": ""
+    "description": "Fallback inserted as {channel} in channel_access_denied.body when the channel's name is unknown. It must read naturally as the object of 'no longer have access to'."
   },
   "channel_access_denied.okay": {
     "defaultMessage": "Okay",
-    "description": ""
+    "description": "Only button of the dialog telling an end user that they lost access to a channel; acknowledges the message and closes the dialog."
   },
   "channel_access_denied.title": {
     "defaultMessage": "No longer available",
-    "description": ""
+    "description": "Title of the dialog shown to an end user who opens a channel that an access policy no longer lets them read. The unstated subject is the channel."
   },
   "channel_attributes.banner.empty_notice": {
     "defaultMessage": "There's nothing to display until the attributes in the banner text have values.",
@@ -21477,39 +21481,39 @@
   },
   "channel_settings.permissions_policy.action.channel_management_access": {
     "defaultMessage": "Manage channel",
-    "description": ""
+    "description": "Name of a permission action in the permission policy rule editor of the Channel Settings modal, shown as a picker option and in rule summaries. Sentence case. 'Manage' is a verb. The self-exclusion error message quotes this name, so keep the two consistent."
   },
   "channel_settings.permissions_policy.action.channel_management_access.description": {
     "defaultMessage": "Allow users to change this channel's settings, bookmarks, members and access rules",
-    "description": ""
+    "description": "Description under the 'Manage channel' option in the permission picker of the channel permission rule editor. This wording is used when the channel is an ordinary channel; the .board variant is used for boards."
   },
   "channel_settings.permissions_policy.action.channel_management_access.description.board": {
     "defaultMessage": "Allow users to change this board's settings, bookmarks, members and access rules",
-    "description": ""
+    "description": "Description under the 'Manage channel' option in the permission picker of the channel permission rule editor. This wording is used when the channel is a board."
   },
   "channel_settings.permissions_policy.action.channel_read_access": {
     "defaultMessage": "Channel read access",
-    "description": ""
+    "description": "Name of a permission action in the permission policy rule editor of the Channel Settings modal, shown as a picker option and in rule summaries. Sentence case, noun phrase. The self-exclusion error message quotes this name, so keep the two consistent."
   },
   "channel_settings.permissions_policy.action.channel_read_access.description": {
     "defaultMessage": "Allow users to read the channel and its content",
-    "description": ""
+    "description": "Description under the 'Channel read access' option in the permission picker of the channel permission rule editor. This wording is used when the channel is an ordinary channel; the .board variant is used for boards."
   },
   "channel_settings.permissions_policy.action.channel_read_access.description.board": {
     "defaultMessage": "Allow users to read the board and its content",
-    "description": ""
+    "description": "Description under the 'Channel read access' option in the permission picker of the channel permission rule editor. This wording is used when the channel is a board."
   },
   "channel_settings.permissions_policy.action.channel_write_access": {
     "defaultMessage": "Channel write access",
-    "description": ""
+    "description": "Name of a permission action in the permission policy rule editor of the Channel Settings modal, shown as a picker option and in rule summaries. Sentence case, noun phrase."
   },
   "channel_settings.permissions_policy.action.channel_write_access.description": {
     "defaultMessage": "Allow users to post in this channel and change its content",
-    "description": ""
+    "description": "Description under the 'Channel write access' option in the permission picker of the channel permission rule editor. This wording is used when the channel is an ordinary channel; the .board variant is used for boards."
   },
   "channel_settings.permissions_policy.action.channel_write_access.description.board": {
     "defaultMessage": "Allow users to post in this board and change its content",
-    "description": ""
+    "description": "Description under the 'Channel write access' option in the permission picker of the channel permission rule editor. This wording is used when the channel is a board."
   },
   "channel_settings.permissions_policy.action.create_bor": {
     "defaultMessage": "Create burn-on-read message",
@@ -21597,7 +21601,7 @@
   },
   "channel_settings.permissions_policy.error.back_to_editing": {
     "defaultMessage": "Back to editing",
-    "description": ""
+    "description": "Only button of the 'Cannot save permission rules' dialog in the Channel Settings permission policy tab. Closes the dialog and returns the user to the unsaved rules."
   },
   "channel_settings.permissions_policy.error.expression_required": {
     "defaultMessage": "Each rule needs an attribute expression.",
@@ -21617,19 +21621,19 @@
   },
   "channel_settings.permissions_policy.error.self_exclusion_check_failed": {
     "defaultMessage": "Could not confirm that you would keep access to this channel. Please try again.",
-    "description": ""
+    "description": "Message of the 'Cannot save permission rules' dialog in the Channel Settings permission policy tab. Shown when the server check of whether the rules would lock the editing user out of the channel failed with an error, so the save was blocked."
   },
   "channel_settings.permissions_policy.error.self_exclusion_management_message": {
     "defaultMessage": "You cannot save these rules because they would remove your own ability to manage this channel. Update the Manage channel rules so that you still satisfy them, then try again.",
-    "description": ""
+    "description": "Message of the 'Cannot save permission rules' dialog in the Channel Settings permission policy tab. Shown when the rules being saved would deny the editing user the 'Manage channel' action. 'Manage channel' is the action name: translate it as channel_settings.permissions_policy.action.channel_management_access."
   },
   "channel_settings.permissions_policy.error.self_exclusion_message": {
     "defaultMessage": "You cannot save these rules because they would remove your own access to this channel. Update the Channel read access rules so that you still satisfy them, then try again.",
-    "description": ""
+    "description": "Message of the 'Cannot save permission rules' dialog in the Channel Settings permission policy tab. Shown when the rules being saved would deny the editing user read access to the channel. 'Channel read access' is the action name: translate it as channel_settings.permissions_policy.action.channel_read_access."
   },
   "channel_settings.permissions_policy.error.self_exclusion_title": {
     "defaultMessage": "Cannot save permission rules",
-    "description": ""
+    "description": "Title of the dialog in the Channel Settings permission policy tab that blocks a save because the rules would lock the editing user out of the channel, or because that could not be checked."
   },
   "channel_settings.permissions_policy.field.actions": {
     "defaultMessage": "Permissions",
@@ -21833,11 +21837,11 @@
   },
   "channel_settings.read_only.message": {
     "defaultMessage": "An access policy prevents you from making changes in this channel.",
-    "description": ""
+    "description": "Body of the info banner at the top of the Channel Settings modal. Shown when an attribute-based access policy denies the user the 'Manage channel' action, which disables every control in the modal. Never shown to system admins."
   },
   "channel_settings.read_only.title": {
     "defaultMessage": "Editing is restricted",
-    "description": ""
+    "description": "Title of the info banner at the top of the Channel Settings modal. Shown when an access policy makes all of the channel's settings read-only for the current user."
   },
   "channel_settings.remove_sharing_confirm.cancel": {
     "defaultMessage": "Cancel",
@@ -23037,7 +23041,7 @@
   },
   "create_post.write_access_denied": {
     "defaultMessage": "You do not have permission to post in this channel.",
-    "description": ""
+    "description": "Placeholder text in the message box at the bottom of a channel or thread, which is disabled because an access policy denies the user write access to the channel."
   },
   "create_team.display_name.create": {
     "defaultMessage": "Create",
@@ -24481,7 +24485,7 @@
   },
   "filtered_channels_list.search.board": {
     "defaultMessage": "Search boards",
-    "description": ""
+    "description": "Placeholder of the search input at the top of the Browse Boards modal, which lists boards the user can join. A verb phrase. \"boards\" is the ordinary plural noun (channels shown as boards), not the product name Boards. Board version of filtered_channels_list.search."
   },
   "filtered_channels_list.search.label": {
     "defaultMessage": "Search Channels",
@@ -24489,7 +24493,7 @@
   },
   "filtered_channels_list.search.label.board": {
     "defaultMessage": "Search Boards",
-    "description": ""
+    "description": "Accessibility label (aria-label) for the search input in the Browse Boards modal. A verb phrase that is capitalized like a title, but \"Boards\" is the ordinary plural noun (channels shown as boards), not the product name Boards. Translate it as a common noun. Board version of filtered_channels_list.search.label."
   },
   "filtered_user_list.countTotal": {
     "defaultMessage": "{count, number} {count, plural, one {member} other {members}} of {total, number} total",
@@ -24961,7 +24965,7 @@
   },
   "generic_modal.close": {
     "defaultMessage": "Close",
-    "description": ""
+    "description": "Tooltip and accessible label of the X close button in the header of the shared generic modal used throughout the app; also the label of the close button in the Invite People dialog. Imperative verb."
   },
   "generic_modal.confirm": {
     "defaultMessage": "Confirm",
@@ -27781,7 +27785,7 @@
   },
   "more_channels.channel_type_filter.board": {
     "defaultMessage": "Board type filter",
-    "description": ""
+    "description": "Accessibility label (aria-label) for the board-type filter dropdown in the Browse Boards modal. The dropdown limits the list to all, public, private or archived boards. \"board\" is the ordinary noun (a channel shown as a board), not the product name Boards."
   },
   "more_channels.channel_type_filter.filter_type_set": {
     "defaultMessage": "Channel type filter set to {filterType}",
@@ -27789,7 +27793,7 @@
   },
   "more_channels.channel_type_filter.filter_type_set.board": {
     "defaultMessage": "Board type filter set to {filterType}",
-    "description": ""
+    "description": "Screen-reader-only announcement in the Browse Boards modal when the board-type filter changes. {filterType} is the selected filter's internal value, which is inserted unlocalized in English: All, Public, Private, Archived, Recommended, Discoverable or MyPendingRequests. \"Board\" is the ordinary noun (a channel shown as a board), not the product name Boards."
   },
   "more_channels.count": {
     "defaultMessage": "{count} Results",
@@ -27809,7 +27813,7 @@
   },
   "more_channels.create.board": {
     "defaultMessage": "Create New Board",
-    "description": ""
+    "description": "Button label, also used as its aria-label, in the Browse Boards modal and in the modal's empty-results state. It runs the board plugin's create action, which makes a new board. A verb phrase in title case. \"Board\" is the ordinary noun (a channel shown as a board), not the product name Boards. Board version of more_channels.create."
   },
   "more_channels.discoverable": {
     "defaultMessage": "Discoverable",
@@ -27865,7 +27869,7 @@
   },
   "more_channels.noArchived.board": {
     "defaultMessage": "No archived boards",
-    "description": ""
+    "description": "Empty-state text in the Browse Boards modal when the Archived filter is selected and there are no archived boards to show. \"boards\" is the ordinary plural noun (channels shown as boards)."
   },
   "more_channels.noChannels": {
     "defaultMessage": "No channels",
@@ -27873,7 +27877,7 @@
   },
   "more_channels.noChannels.board": {
     "defaultMessage": "No boards",
-    "description": ""
+    "description": "Empty-state text in the Browse Boards modal when the All filter is selected and no boards are available to join. \"boards\" is the ordinary plural noun (channels shown as boards)."
   },
   "more_channels.noDiscoverable": {
     "defaultMessage": "No discoverable private channels",
@@ -27893,7 +27897,7 @@
   },
   "more_channels.noPrivate.board": {
     "defaultMessage": "No private boards",
-    "description": ""
+    "description": "Empty-state text in the Browse Boards modal when the Private filter is selected and there are no private boards to show. \"boards\" is the ordinary plural noun (channels shown as boards)."
   },
   "more_channels.noPublic": {
     "defaultMessage": "No public channels",
@@ -27901,7 +27905,7 @@
   },
   "more_channels.noPublic.board": {
     "defaultMessage": "No public boards",
-    "description": ""
+    "description": "Empty-state text in the Browse Boards modal when the Public filter is selected and there are no public boards to show. \"boards\" is the ordinary plural noun (channels shown as boards)."
   },
   "more_channels.noRecommended": {
     "defaultMessage": "No recommended channels",
@@ -27933,7 +27937,7 @@
   },
   "more_channels.show_all_channels.board": {
     "defaultMessage": "Board Type: All",
-    "description": ""
+    "description": "Label of the board-type dropdown button in the Browse Boards modal while it shows all board types. The text after the colon is the selected filter. \"Board\" is the ordinary noun (a channel shown as a board), not the product name Boards."
   },
   "more_channels.show_archived_channels": {
     "defaultMessage": "Channel Type: Archived",
@@ -27941,7 +27945,7 @@
   },
   "more_channels.show_archived_channels.board": {
     "defaultMessage": "Board Type: Archived",
-    "description": ""
+    "description": "Label of the board-type dropdown button in the Browse Boards modal while it shows only archived boards. The text after the colon is the selected filter. \"Board\" is the ordinary noun (a channel shown as a board), not the product name Boards."
   },
   "more_channels.show_discoverable_channels": {
     "defaultMessage": "Discoverable private channels",
@@ -27957,7 +27961,7 @@
   },
   "more_channels.show_private_channels.board": {
     "defaultMessage": "Board Type: Private",
-    "description": ""
+    "description": "Label of the board-type dropdown button in the Browse Boards modal while it shows only private boards. The text after the colon is the selected filter. \"Board\" is the ordinary noun (a channel shown as a board), not the product name Boards."
   },
   "more_channels.show_public_channels": {
     "defaultMessage": "Channel Type: Public",
@@ -27965,7 +27969,7 @@
   },
   "more_channels.show_public_channels.board": {
     "defaultMessage": "Board Type: Public",
-    "description": ""
+    "description": "Label of the board-type dropdown button in the Browse Boards modal while it shows only public boards. The text after the colon is the selected filter. \"Board\" is the ordinary noun (a channel shown as a board), not the product name Boards."
   },
   "more_channels.show_recommended_channels": {
     "defaultMessage": "Recommended channels",
@@ -27977,7 +27981,7 @@
   },
   "more_channels.title.board": {
     "defaultMessage": "Browse Boards",
-    "description": ""
+    "description": "Title of the modal that lists the boards in the team that the user can join. Users open it from the sidebar while the Boards item of the product rail is selected. A verb phrase capitalized like a title, but \"Boards\" is the ordinary plural noun (channels shown as boards), not the product name Boards. Translate it as a common noun. Board version of more_channels.title."
   },
   "more_channels.view": {
     "defaultMessage": "View",
@@ -30917,7 +30921,7 @@
   },
   "saveChangesPanel.dismiss": {
     "defaultMessage": "Dismiss",
-    "description": ""
+    "description": "Tooltip and accessible label of the X icon button on the 'Settings saved' panel at the bottom of settings modals. Hides the confirmation panel; it does not discard anything. Imperative verb."
   },
   "saveChangesPanel.error": {
     "defaultMessage": "There was an error saving your settings",
@@ -32033,7 +32037,7 @@
   },
   "sidebar_left.add_channel_dropdown.browseChannels.board": {
     "defaultMessage": "Browse boards",
-    "description": ""
+    "description": "Menu item in the add button's dropdown at the bottom of the left sidebar while the Boards item of the product rail is selected. It opens the Browse Boards modal. A verb phrase. \"boards\" is the ordinary plural noun (channels shown as boards), not the product name Boards."
   },
   "sidebar_left.add_channel_dropdown.createNewChannel": {
     "defaultMessage": "Create new channel",
@@ -32401,7 +32405,7 @@
   },
   "sidebarLeft.browserOrCreateChannelMenu.browseChannelsMenuItem.primaryLabel.board": {
     "defaultMessage": "Browse boards",
-    "description": ""
+    "description": "Menu item in the + (browse or create) menu in the left sidebar's header while the Boards item of the product rail is selected. It opens the Browse Boards modal. A verb phrase. \"boards\" is the ordinary plural noun (channels shown as boards), not the product name Boards."
   },
   "sidebarLeft.browserOrCreateChannelMenu.createCategoryMenuItem.primaryLabel": {
     "defaultMessage": "Create new category",
@@ -32709,7 +32713,7 @@
   },
   "suggestion.all.board": {
     "defaultMessage": "All board types",
-    "description": ""
+    "description": "Option in the board-type filter dropdown of the Browse Boards modal, also used as its aria-label. It shows boards of every type. \"board\" is the ordinary noun (a channel shown as a board)."
   },
   "suggestion.archive": {
     "defaultMessage": "Archived channels",
@@ -32717,7 +32721,7 @@
   },
   "suggestion.archive.board": {
     "defaultMessage": "Archived boards",
-    "description": ""
+    "description": "Option in the board-type filter dropdown of the Browse Boards modal, also used as its aria-label. It shows only archived boards. \"boards\" is the ordinary plural noun (channels shown as boards)."
   },
   "suggestion.archived_channel": {
     "defaultMessage": "Archived channel",
@@ -32809,7 +32813,7 @@
   },
   "suggestion.private.board": {
     "defaultMessage": "Private boards",
-    "description": ""
+    "description": "Option in the board-type filter dropdown of the Browse Boards modal, also used as its aria-label. It shows only private boards. \"boards\" is the ordinary plural noun (channels shown as boards)."
   },
   "suggestion.public": {
     "defaultMessage": "Public channels",
@@ -32821,7 +32825,7 @@
   },
   "suggestion.public.board": {
     "defaultMessage": "Public boards",
-    "description": ""
+    "description": "Option in the board-type filter dropdown of the Browse Boards modal, also used as its aria-label. It shows only public boards. \"boards\" is the ordinary plural noun (channels shown as boards)."
   },
   "suggestion.recommended": {
     "defaultMessage": "Recommended channels",
@@ -33847,17 +33851,21 @@
     "defaultMessage": "Unarchive",
     "description": "Confirm button (verb) of the unarchive channel modal; restores an archived channel."
   },
-  "unarchive_channel.missing_attributes.body": {
-    "defaultMessage": "This channel has no value for {attributes}. {count, plural, one {That attribute is} other {Those attributes are}} required. You can set the {count, plural, one {value} other {values}} after restoring the channel.",
-    "description": "Warning banner body in the unarchive channel modal when the channel lacks values for required channel attributes; {attributes} is a comma-separated list of attribute names, {count} is how many."
+  "unarchive_channel.error": {
+    "defaultMessage": "We couldn't unarchive the channel. {message}",
+    "description": "Inline error in the unarchive channel modal when restoring a channel fails after the person was asked for required channel attribute values; {message} is the server's reason."
   },
-  "unarchive_channel.missing_attributes.confirm": {
-    "defaultMessage": "Unarchive anyway",
-    "description": "Confirm button of the unarchive channel modal shown instead of 'Unarchive' when required channel attribute values are missing; restoring is still allowed."
+  "unarchive_channel.flagged_notice": {
+    "defaultMessage": "You can't set some required attributes on this channel. Channel admins who can set them will be notified after you unarchive it.",
+    "description": "Info notice in the unarchive channel modal when the channel lacks required attribute values the person restoring it can't set; channel admins who can set them are notified after the restore."
   },
-  "unarchive_channel.missing_attributes.title": {
-    "defaultMessage": "Missing required attribute values",
-    "description": "Title of the warning banner in the unarchive channel modal when the channel is missing values for required channel attributes."
+  "unarchive_channel.required_attributes.intro": {
+    "defaultMessage": "This channel has no value for these required attributes:",
+    "description": "Lead-in above the attribute fields in the unarchive channel modal, listing required channel attributes the channel has no value for."
+  },
+  "unarchive_channel.set_and_unarchive": {
+    "defaultMessage": "Set and unarchive",
+    "description": "Confirm button of the unarchive channel modal when the person must set required channel attribute values first; sets them and restores the channel."
   },
   "unarchiveChannelModal.viewArchived.question": {
     "defaultMessage": "Are you sure you wish to unarchive the <b>{display_name}</b> channel?",

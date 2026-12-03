@@ -523,7 +523,7 @@ func (api *PluginAPI) RestoreChannel(channelID string) *model.AppError {
 	if err != nil {
 		return err
 	}
-	_, err = api.app.RestoreChannel(api.ctx, channel, "")
+	_, err = api.app.RestoreChannel(api.ctx, channel, "", RestoreChannelOptions{})
 	return err
 }
 
@@ -533,6 +533,35 @@ func (api *PluginAPI) GetPublicChannelsForTeam(teamID string, page, perPage int)
 		return nil, err
 	}
 	return channels, err
+}
+
+func (api *PluginAPI) GetPublicChannelsByIdsForTeamForUser(teamID, userID string, channelIDs []string) ([]*model.Channel, *model.AppError) {
+	if !model.IsValidId(teamID) {
+		return nil, model.NewAppError("GetPublicChannelsByIdsForTeamForUser", "api.context.invalid_param.app_error", map[string]any{"Name": "team_id"}, "", http.StatusBadRequest)
+	}
+	if !model.IsValidId(userID) {
+		return nil, model.NewAppError("GetPublicChannelsByIdsForTeamForUser", "api.context.invalid_param.app_error", map[string]any{"Name": "user_id"}, "", http.StatusBadRequest)
+	}
+	for _, channelID := range channelIDs {
+		if !model.IsValidId(channelID) {
+			return nil, model.NewAppError("GetPublicChannelsByIdsForTeamForUser", "api.context.invalid_param.app_error", map[string]any{"Name": "channel_id"}, "", http.StatusBadRequest)
+		}
+	}
+	if len(channelIDs) == 0 {
+		return []*model.Channel{}, nil
+	}
+
+	channels, err := api.app.GetPublicChannelsByIdsForTeamForUser(api.ctx, teamID, userID, channelIDs)
+	if appErr := model.AsAppError(err); appErr != nil {
+		if appErr.StatusCode == http.StatusNotFound {
+			return []*model.Channel{}, nil
+		}
+		return nil, appErr
+	}
+	if channels == nil {
+		return []*model.Channel{}, nil
+	}
+	return channels, nil
 }
 
 func (api *PluginAPI) GetChannel(channelID string) (*model.Channel, *model.AppError) {
