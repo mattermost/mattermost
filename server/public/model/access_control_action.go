@@ -34,17 +34,8 @@ func (e ActionEntry) IsValid() error {
 }
 
 // AccessControlActions lists the server's ABAC-governed actions and the RBAC
-// permissions each one covers. Populated in initializeAccessControlActions
-// after Permission* globals are initialized in permission.go.
-var AccessControlActions []ActionEntry
-
-func initializeAccessControlActions() {
-	AccessControlActions = []ActionEntry{}
-
-	for _, entry := range AccessControlActions {
-		allowedActionsV0_3[entry.Name] = true
-	}
-}
+// permissions each one covers.
+var AccessControlActions = []ActionEntry{}
 
 // ActionForPermission returns the action entry governing permissionID, if any.
 func ActionForPermission(permissionID string) (ActionEntry, bool) {
