@@ -52,8 +52,9 @@
     }
 }
 
-// The Compass popover supplies the border, radius, elevation and motion
-.emoji-picker-popover {
+// The Compass popover supplies the border, radius, elevation and motion. The doubled class outranks the
+// popover's own padding, which would otherwise add space above and below the picker.
+.emoji-picker-popover.emoji-picker-popover {
     overflow: hidden;
     min-width: 0;
     max-width: none;
@@ -64,6 +65,14 @@
         border-radius: 0;
         margin-right: 0;
         box-shadow: none;
+
+        // Compass dividers use 12% of the center channel color. These also outrank the 20% borders that
+        // applyTheme sets on `.app__body .emoji-picker__items`.
+        .tab-content,
+        .emoji-picker__items,
+        .emoji-picker__footer {
+            border-color: rgba(var(--center-channel-color-rgb), 0.12);
+        }
     }
 }
 
