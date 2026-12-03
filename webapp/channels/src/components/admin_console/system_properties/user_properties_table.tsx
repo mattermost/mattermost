@@ -5,7 +5,7 @@ import {createColumnHelper, getCoreRowModel, getSortedRowModel, useReactTable, t
 import type {ReactNode} from 'react';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
-import type {NoMessageValues} from 'react-intl';
+import type {MessageDescriptor, NoMessageValues} from 'react-intl';
 import styled, {css} from 'styled-components';
 
 import {AlertOutlineIcon, InformationOutlineIcon, PlusIcon} from '@mattermost/compass-icons/components';
@@ -691,7 +691,7 @@ export const ValidationBanners = ({warnings}: ValidationBannersProps) => {
                     title={<FormattedMessage {...nameBannerTitles[id]}/>}
                     message={
                         <FormattedMessage
-                            {...nameBannerBodies[id]}
+                            {...nameBannerBodies[id] as MessageDescriptor}
                             values={{count: counts[id]}}
                         />
                     }

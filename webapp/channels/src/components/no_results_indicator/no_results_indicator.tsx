@@ -5,7 +5,7 @@ import classNames from 'classnames';
 import React from 'react';
 import type {ReactNode, CSSProperties} from 'react';
 import {FormattedMessage, defineMessages} from 'react-intl';
-import type {MessageValue, NoMessageValues} from 'react-intl';
+import type {MessageDescriptor, MessageValue, NoMessageValues} from 'react-intl';
 
 import {EmptyState} from '@mattermost/compass-ui/components/empty-state';
 
@@ -145,14 +145,14 @@ const NoResultsIndicator = ({
 }: Props) => {
     const defaultTitle = variant ? (
         <FormattedMessage
-            {...titleMap[variant]}
+            {...titleMap[variant] as MessageDescriptor}
             values={titleValues}
         />
     ) : null;
 
     const defaultSubtitle = variant ? (
         <FormattedMessage
-            {...subtitleMap[variant]}
+            {...subtitleMap[variant] as MessageDescriptor}
             values={subtitleValues}
         />
     ) : null;

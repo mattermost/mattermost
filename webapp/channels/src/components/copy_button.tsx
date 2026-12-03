@@ -43,7 +43,7 @@ const CopyButton: React.FC<Props> = (props: Props) => {
         onClick();
     }, [onClick]);
 
-    let tooltipMessage;
+    let tooltipMessage: MessageDescriptor;
     if (copiedRecently) {
         tooltipMessage = messages.copied;
     } else if (copyError) {

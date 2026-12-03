@@ -116,7 +116,7 @@ const LDAPTextSetting = (props: TextSettingProps) => {
         if (isSuccess) {
             // If the filter has a testValue, but no userInput, the defaultValue
             // was used. We need to tell the user what that value was.
-            let messageKey;
+            let messageKey: MessageDescriptor;
             if (isFilter) {
                 messageKey = ldapTestMessages.filterTestSuccess;
             } else if (isGroupAttribute) {
@@ -128,7 +128,7 @@ const LDAPTextSetting = (props: TextSettingProps) => {
         }
 
         if (isWarning) {
-            let messageKey;
+            let messageKey: MessageDescriptor;
             if (isFilter) {
                 messageKey = ldapTestMessages.filterTestWarning;
             } else if (isGroupAttribute) {
@@ -140,7 +140,7 @@ const LDAPTextSetting = (props: TextSettingProps) => {
         }
 
         // For failed tests, use translated message with error included
-        let messageKey;
+        let messageKey: MessageDescriptor;
         if (isFilter) {
             messageKey = ldapTestMessages.filterTestFailed;
         } else if (isGroupAttribute) {

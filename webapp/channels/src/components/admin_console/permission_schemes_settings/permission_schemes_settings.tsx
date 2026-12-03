@@ -4,7 +4,7 @@
 /* eslint-disable formatjs/enforce-placeholders -- link placeholders provided by admin panel components */
 
 import React from 'react';
-import type {NoMessageValues, MessageTag, type MessageDescriptor} from 'react-intl';
+import type {NoMessageValues, MessageTag, MessageDescriptor} from 'react-intl';
 import {FormattedMessage, defineMessage, defineMessages} from 'react-intl';
 import type {RouteComponentProps} from 'react-router-dom';
 

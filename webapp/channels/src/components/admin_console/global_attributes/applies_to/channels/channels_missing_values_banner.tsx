@@ -3,7 +3,7 @@
 
 import React from 'react';
 import {FormattedMessage, defineMessages} from 'react-intl';
-import type {NoMessageValues, MessageValue} from 'react-intl';
+import type {MessageDescriptor, NoMessageValues, MessageValue} from 'react-intl';
 
 import AlertBanner from 'components/alert_banner';
 
@@ -119,7 +119,7 @@ export default function ChannelsMissingValuesBanner({
 
     const attribute = attributeDisplayName || <FormattedMessage {...messages.attributeFallback}/>;
 
-    let bodyMessage = messages.body;
+    let bodyMessage: MessageDescriptor = messages.body;
     if (alreadyRequired) {
         bodyMessage = messages.bodyAlreadyRequired;
     } else if (canNotify === false) {

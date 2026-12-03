@@ -4,7 +4,7 @@
 import classNames from 'classnames';
 import React, {useState, type JSX} from 'react';
 import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
-import type {TypedMessageDescriptor, MessageValue, NoMessageValues} from 'react-intl';
+import type {MessageDescriptor, MessageValue, NoMessageValues} from 'react-intl';
 
 import {ChevronDownIcon, SyncIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -271,7 +271,7 @@ const messages = defineMessages<{readonly expandLabel: {readonly label: MessageV
     },
 });
 
-const profileDisplayValueMessages: {readonly always: TypedMessageDescriptor; readonly when_set: TypedMessageDescriptor; readonly hidden: TypedMessageDescriptor} = defineMessages({
+const profileDisplayValueMessages = defineMessages({
     always: {
         id: 'admin.global_attributes.attribute_details.applies_to.item.user.profile_display.always.label',
         defaultMessage: 'Always',
@@ -284,4 +284,4 @@ const profileDisplayValueMessages: {readonly always: TypedMessageDescriptor; rea
         id: 'admin.global_attributes.attribute_details.applies_to.item.user.profile_display.hidden.label',
         defaultMessage: 'Hidden',
     },
-});
+}) satisfies Record<FieldVisibility, MessageDescriptor>;

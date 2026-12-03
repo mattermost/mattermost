@@ -26,7 +26,7 @@ import type {ActionFuncAsync, ThunkActionFunc} from 'types/store';
 
 import {sendEphemeralPost} from './global_actions';
 
-export function handleBindingClick<Res = unknown>(binding: AppBinding, context: AppContext, intl: any): ThunkActionFunc<Promise<DoAppCallResult<Res>>> {
+export function handleBindingClick<Res = unknown>(binding: AppBinding, context: AppContext, intl: IntlShape): ThunkActionFunc<Promise<DoAppCallResult<Res>>> {
     return async (dispatch) => {
         // Fetch form
         let form = binding.form;
@@ -141,7 +141,7 @@ export function doAppSubmit<Res = unknown>(inCall: AppCallRequest, intl: IntlSha
     };
 }
 
-export function doAppFetchForm<Res = unknown>(call: AppCallRequest, intl: any): ThunkActionFunc<Promise<DoAppCallResult<Res>>> {
+export function doAppFetchForm<Res = unknown>(call: AppCallRequest, intl: IntlShape): ThunkActionFunc<Promise<DoAppCallResult<Res>>> {
     return async () => {
         try {
             const res = await Client4.executeAppCall(call, false) as AppCallResponse<Res>;
@@ -178,7 +178,7 @@ export function doAppFetchForm<Res = unknown>(call: AppCallRequest, intl: any): 
     };
 }
 
-export function doAppLookup<Res = unknown>(call: AppCallRequest, intl: any): ThunkActionFunc<Promise<DoAppCallResult<Res>>> {
+export function doAppLookup<Res = unknown>(call: AppCallRequest, intl: IntlShape): ThunkActionFunc<Promise<DoAppCallResult<Res>>> {
     return async () => {
         try {
             const res = await Client4.executeAppCall(call, false) as AppCallResponse<Res>;
