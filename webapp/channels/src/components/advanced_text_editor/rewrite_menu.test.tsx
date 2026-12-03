@@ -9,28 +9,7 @@ import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 
 import {RewriteAction} from './rewrite_action';
 import type {RewriteMenuProps} from './rewrite_menu';
-import RewriteMenu from './rewrite_menu';
-
-jest.mock('components/menu', () => ({
-    ...jest.requireActual('components/menu'),
-    Container: ({children, menuButton, menuHeader, menuFooter}: any) => (
-        <div data-testid='menu-container'>
-            <div data-testid='menu-header'>{menuHeader}</div>
-            <div data-testid='menu-button'>{menuButton.children}</div>
-            <div data-testid='menu-items'>{children}</div>
-            {menuFooter && <div data-testid='menu-footer'>{menuFooter}</div>}
-        </div>
-    ),
-    Item: ({labels, onClick, leadingElement}: any) => (
-        <button
-            data-testid='menu-item'
-            onClick={onClick}
-        >
-            {leadingElement}
-            {labels}
-        </button>
-    ),
-}));
+import {RewriteMenuPopover} from './rewrite_menu';
 
 jest.mock('components/common/agents/agent_dropdown', () => ({
     __esModule: true,
@@ -56,8 +35,8 @@ jest.mock('components/common/agents/agent_dropdown', () => ({
 }));
 
 jest.mock('components/widgets/inputs/input/input', () => {
-    const React = require('react');
-    const ForwardRefComponent = React.forwardRef(({placeholder, label, value, onChange, onKeyDown, disabled, inputPrefix}: any, ref: any) => (
+    const ReactLocal = require('react');
+    const ForwardRefComponent = ReactLocal.forwardRef(({placeholder, label, value, onChange, onKeyDown, disabled, inputPrefix}: any, ref: any) => (
         <div data-testid='prompt-input'>
             {inputPrefix}
             <input
@@ -78,7 +57,18 @@ jest.mock('components/widgets/inputs/input/input', () => {
     };
 });
 
-describe('RewriteMenu', () => {
+describe('RewriteMenuPopover', () => {
+    let anchor: HTMLButtonElement;
+
+    beforeEach(() => {
+        anchor = document.createElement('button');
+        document.body.appendChild(anchor);
+    });
+
+    afterEach(() => {
+        anchor.remove();
+    });
+
     const mockAgents: Agent[] = [
         {
             id: 'agent1',
@@ -98,8 +88,7 @@ describe('RewriteMenu', () => {
 
     const baseProps: RewriteMenuProps = {
         isProcessing: false,
-        isMenuOpen: false,
-        setIsMenuOpen: jest.fn(),
+        isMenuOpen: true,
         draftMessage: 'Test message',
         prompt: '',
         setPrompt: jest.fn(),
@@ -114,241 +103,115 @@ describe('RewriteMenu', () => {
         onUndoMessage: jest.fn(),
         onRegenerateMessage: jest.fn(),
         customPromptRef: React.createRef<HTMLInputElement>(),
+        openMenu: jest.fn(),
     };
 
-    test('should not render agent dropdown when no agents', () => {
-        renderWithContext(
-            <RewriteMenu
-                {...baseProps}
-                agents={[]}
-            />,
-        );
-        expect(screen.queryByTestId('agent-dropdown')).not.toBeInTheDocument();
-    });
+    const renderPopover = (overrides: Partial<RewriteMenuProps> = {}) => renderWithContext(
+        <RewriteMenuPopover
+            {...baseProps}
+            {...overrides}
+            anchor={anchor}
+            onClose={jest.fn()}
+        />,
+    );
 
-    test('should render prompt input', () => {
-        renderWithContext(<RewriteMenu {...baseProps}/>);
+    test('renders rewrite options, prompt input, and agent dropdown when open', () => {
+        renderPopover();
         expect(screen.getByTestId('prompt-input')).toBeInTheDocument();
+        expect(screen.getByTestId('agent-dropdown')).toBeInTheDocument();
+        expect(screen.getByText('Shorten')).toBeInTheDocument();
+        expect(screen.getByText('Fix spelling and grammar')).toBeInTheDocument();
     });
 
-    test('should render menu items when not processing and draft message exists', () => {
-        renderWithContext(
-            <RewriteMenu
-                {...baseProps}
-                draftMessage='Test message'
-            />,
-        );
-        const menuItems = screen.getAllByTestId('menu-item');
-        expect(menuItems.length).toBeGreaterThan(0);
-    });
-
-    test('should not render menu items when processing', () => {
-        renderWithContext(
-            <RewriteMenu
-                {...baseProps}
-                isProcessing={true}
-                draftMessage='Test message'
-            />,
-        );
-        expect(screen.queryByTestId('menu-item')).not.toBeInTheDocument();
-    });
-
-    test('should not render menu items when draft message is empty', () => {
-        renderWithContext(
-            <RewriteMenu
-                {...baseProps}
-                draftMessage=''
-            />,
-        );
-        expect(screen.queryByTestId('menu-item')).not.toBeInTheDocument();
-    });
-
-    test('should render stop generating button when processing', () => {
-        renderWithContext(
-            <RewriteMenu
-                {...baseProps}
-                isProcessing={true}
-            />,
-        );
-        expect(screen.getByText('Stop generating')).toBeInTheDocument();
-    });
-
-    test('should call onCancelProcessing when stop generating button is clicked', async () => {
-        const onCancelProcessing = jest.fn();
-        renderWithContext(
-            <RewriteMenu
-                {...baseProps}
-                isProcessing={true}
-                onCancelProcessing={onCancelProcessing}
-            />,
-        );
-        await userEvent.click(screen.getByText('Stop generating'));
-        expect(onCancelProcessing).toHaveBeenCalled();
-    });
-
-    test('should render discard and regenerate buttons when not processing and original message exists', () => {
-        renderWithContext(
-            <RewriteMenu
-                {...baseProps}
-                isProcessing={false}
-                originalMessage='Original message'
-                lastAction={RewriteAction.SHORTEN}
-            />,
-        );
-        expect(screen.getByText('Discard')).toBeInTheDocument();
-        expect(screen.getByText('Regenerate')).toBeInTheDocument();
-        expect(screen.getByTestId('menu-footer')).toBeInTheDocument();
-    });
-
-    test('should not render discard and regenerate buttons when processing', () => {
-        renderWithContext(
-            <RewriteMenu
-                {...baseProps}
-                isProcessing={true}
-                originalMessage='Original message'
-                lastAction={RewriteAction.SHORTEN}
-            />,
-        );
-        expect(screen.queryByText('Discard')).not.toBeInTheDocument();
-        expect(screen.queryByText('Regenerate')).not.toBeInTheDocument();
-        expect(screen.queryByTestId('menu-footer')).not.toBeInTheDocument();
-    });
-
-    test('should call onUndoMessage when discard button is clicked', async () => {
-        const onUndoMessage = jest.fn();
-        renderWithContext(
-            <RewriteMenu
-                {...baseProps}
-                isProcessing={false}
-                originalMessage='Original message'
-                lastAction={RewriteAction.SHORTEN}
-                onUndoMessage={onUndoMessage}
-            />,
-        );
-        await userEvent.click(screen.getByText('Discard'));
-        expect(onUndoMessage).toHaveBeenCalled();
-    });
-
-    test('should call onRegenerateMessage when regenerate button is clicked', async () => {
-        const onRegenerateMessage = jest.fn();
-        renderWithContext(
-            <RewriteMenu
-                {...baseProps}
-                isProcessing={false}
-                originalMessage='Original message'
-                lastAction={RewriteAction.SHORTEN}
-                onRegenerateMessage={onRegenerateMessage}
-            />,
-        );
-        await userEvent.click(screen.getByText('Regenerate'));
-        expect(onRegenerateMessage).toHaveBeenCalled();
-    });
-
-    test('should call onMenuAction when menu item is clicked', async () => {
-        const onMenuAction = jest.fn(() => () => {});
-        renderWithContext(
-            <RewriteMenu
-                {...baseProps}
-                onMenuAction={onMenuAction}
-                draftMessage='Test message'
-            />,
-        );
-        const menuItems = screen.getAllByTestId('menu-item');
-        await userEvent.click(menuItems[0]);
-        expect(onMenuAction).toHaveBeenCalled();
-    });
-
-    test('should call setPrompt when prompt input changes', async () => {
-        const setPrompt = jest.fn();
-        renderWithContext(
-            <RewriteMenu
-                {...baseProps}
-                setPrompt={setPrompt}
-            />,
-        );
-        const input = screen.getByTestId('prompt-input-field');
-        await userEvent.clear(input);
-        await userEvent.type(input, 'New prompt');
-        expect(setPrompt).toHaveBeenCalled();
-    });
-
-    test('should call onCustomPromptKeyDown when key is pressed in prompt input', async () => {
-        const onCustomPromptKeyDown = jest.fn();
-        renderWithContext(
-            <RewriteMenu
-                {...baseProps}
-                onCustomPromptKeyDown={onCustomPromptKeyDown}
-            />,
-        );
-        const input = screen.getByTestId('prompt-input-field');
-        input.focus();
-        await userEvent.keyboard('{Enter}');
-        expect(onCustomPromptKeyDown).toHaveBeenCalled();
-    });
-
-    test('should not render prompt input when processing', () => {
-        renderWithContext(
-            <RewriteMenu
-                {...baseProps}
-                isProcessing={true}
-            />,
-        );
-        expect(screen.queryByTestId('prompt-input')).not.toBeInTheDocument();
-    });
-
-    test('should show placeholder text based on state', () => {
-        const {rerender} = renderWithContext(
-            <RewriteMenu
-                {...baseProps}
-                draftMessage='Test message'
-            />,
-        );
-        let input = screen.getByTestId('prompt-input-field');
-        expect(input).toHaveAttribute('placeholder', 'Ask AI to edit message...');
-        expect(input).toHaveAttribute('data-label', 'Ask AI to edit message...');
-
-        rerender(
-            <RewriteMenu
-                {...baseProps}
-                draftMessage=''
-            />,
-        );
-        input = screen.getByTestId('prompt-input-field');
-        expect(input).toHaveAttribute('placeholder', 'Create a new message...');
-        expect(input).toHaveAttribute('data-label', 'Create a new message...');
-
-        rerender(
-            <RewriteMenu
-                {...baseProps}
-                draftMessage='Test message'
-                originalMessage='Original message'
-            />,
-        );
-        input = screen.getByTestId('prompt-input-field');
-        expect(input).toHaveAttribute('placeholder', 'What would you like AI to do next?');
-        expect(input).toHaveAttribute('data-label', 'What would you like AI to do next?');
-    });
-
-    test('should not render agent dropdown when processing', () => {
-        renderWithContext(
-            <RewriteMenu
-                {...baseProps}
-                isProcessing={true}
-            />,
-        );
+    test('hides agent dropdown when no agents and hides menu items when draft is empty', () => {
+        renderPopover({agents: [], draftMessage: ''});
         expect(screen.queryByTestId('agent-dropdown')).not.toBeInTheDocument();
+        expect(screen.queryByText('Shorten')).not.toBeInTheDocument();
     });
 
-    test('should call setSelectedAgentId when agent is selected', async () => {
-        const setSelectedAgentId = jest.fn();
-        renderWithContext(
-            <RewriteMenu
+    test('shows Drafting for empty draft and Rewriting for existing draft while processing', async () => {
+        const onCancelProcessing = jest.fn();
+        const {rerender} = renderPopover({isProcessing: true, draftMessage: '', onCancelProcessing});
+        expect(screen.getByText('Drafting')).toBeInTheDocument();
+        expect(screen.queryByText('Rewriting')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('prompt-input')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('agent-dropdown')).not.toBeInTheDocument();
+
+        await userEvent.click(screen.getByText('Stop generating'));
+        expect(onCancelProcessing).toHaveBeenCalledTimes(1);
+
+        rerender(
+            <RewriteMenuPopover
                 {...baseProps}
-                setSelectedAgentId={setSelectedAgentId}
+                isProcessing={true}
+                draftMessage='Hello'
+                anchor={anchor}
+                onClose={jest.fn()}
             />,
         );
-        const select = screen.getByTestId('agent-select');
-        await userEvent.selectOptions(select, 'agent2');
+        expect(screen.getByText('Rewriting')).toBeInTheDocument();
+    });
+
+    test('renders discard and regenerate footer when originalMessage exists and not processing', async () => {
+        const onUndoMessage = jest.fn();
+        const onRegenerateMessage = jest.fn();
+        renderPopover({
+            originalMessage: 'Original message',
+            lastAction: RewriteAction.SHORTEN,
+            onUndoMessage,
+            onRegenerateMessage,
+        });
+
+        await userEvent.click(screen.getByText('Discard'));
+        expect(onUndoMessage).toHaveBeenCalledTimes(1);
+        await userEvent.click(screen.getByText('Regenerate'));
+        expect(onRegenerateMessage).toHaveBeenCalledTimes(1);
+    });
+
+    test('shows placeholder text based on draft and originalMessage state', () => {
+        const {rerender} = renderPopover({draftMessage: 'Test message'});
+        expect(screen.getByTestId('prompt-input-field')).toHaveAttribute('placeholder', 'Ask AI to edit message...');
+
+        rerender(
+            <RewriteMenuPopover
+                {...baseProps}
+                draftMessage=''
+                anchor={anchor}
+                onClose={jest.fn()}
+            />,
+        );
+        expect(screen.getByTestId('prompt-input-field')).toHaveAttribute('placeholder', 'Create a new message...');
+
+        rerender(
+            <RewriteMenuPopover
+                {...baseProps}
+                draftMessage='Test message'
+                originalMessage='Original message'
+                anchor={anchor}
+                onClose={jest.fn()}
+            />,
+        );
+        expect(screen.getByTestId('prompt-input-field')).toHaveAttribute('placeholder', 'What would you like AI to do next?');
+    });
+
+    test('invokes callbacks for prompt typing, enter, agent selection, and menu actions', async () => {
+        const setPrompt = jest.fn();
+        const onCustomPromptKeyDown = jest.fn();
+        const setSelectedAgentId = jest.fn();
+        const actionHandler = jest.fn();
+        const onMenuAction = jest.fn(() => actionHandler);
+
+        renderPopover({setPrompt, onCustomPromptKeyDown, setSelectedAgentId, onMenuAction});
+
+        const input = screen.getByTestId('prompt-input-field');
+        await userEvent.type(input, 'hi{Enter}');
+        expect(setPrompt).toHaveBeenCalled();
+        expect(onCustomPromptKeyDown).toHaveBeenCalled();
+
+        await userEvent.selectOptions(screen.getByTestId('agent-select'), 'agent2');
         expect(setSelectedAgentId).toHaveBeenCalledWith('agent2');
+
+        await userEvent.click(screen.getByText('Shorten'));
+        expect(actionHandler).toHaveBeenCalledTimes(1);
     });
 });
