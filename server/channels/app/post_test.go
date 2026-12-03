@@ -19,6 +19,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/plugin"
+	"github.com/mattermost/mattermost/server/public/plugin/plugintest"
 	"github.com/mattermost/mattermost/server/public/plugin/plugintest/mock"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
@@ -7982,4 +7984,123 @@ func TestHC_GetPostIdBeforeTimeErrors(t *testing.T) {
 		require.Nil(t, appErr)
 		assert.Equal(t, "postid", id)
 	})
+}
+
+func TestHC_GetPostAfterTime(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	channel := th.CreateChannel(t, th.BasicTeam)
+	base := model.GetMillis() - 100000
+	at := func(v int64) PostOptions { return func(p *model.Post) { p.CreateAt = v } }
+
+	p1 := th.CreatePost(t, channel, at(base+1000))
+	reply := th.CreatePost(t, channel, at(base+2000), func(p *model.Post) { p.RootId = p1.Id })
+	p3 := th.CreatePost(t, channel, at(base+3000))
+
+	t.Run("returns the earliest post strictly after the time", func(t *testing.T) {
+		post, appErr := th.App.GetPostAfterTime(th.Context, channel.Id, base+500, false)
+		require.Nil(t, appErr)
+		assert.Equal(t, p1.Id, post.Id)
+
+		post, appErr = th.App.GetPostAfterTime(th.Context, channel.Id, base+1500, false)
+		require.Nil(t, appErr)
+		assert.Equal(t, reply.Id, post.Id)
+	})
+
+	t.Run("time is exclusive", func(t *testing.T) {
+		post, appErr := th.App.GetPostAfterTime(th.Context, channel.Id, base+1000, false)
+		require.Nil(t, appErr)
+		assert.Equal(t, reply.Id, post.Id)
+	})
+
+	t.Run("collapsed threads skips replies", func(t *testing.T) {
+		post, appErr := th.App.GetPostAfterTime(th.Context, channel.Id, base+1000, true)
+		require.Nil(t, appErr)
+		assert.Equal(t, p3.Id, post.Id)
+	})
+
+	t.Run("no later post returns empty post", func(t *testing.T) {
+		post, appErr := th.App.GetPostAfterTime(th.Context, channel.Id, base+3000, false)
+		require.Nil(t, appErr)
+		require.NotNil(t, post)
+		assert.Empty(t, post.Id)
+	})
+
+	t.Run("other channel posts are ignored", func(t *testing.T) {
+		other := th.CreateChannel(t, th.BasicTeam)
+		post, appErr := th.App.GetPostAfterTime(th.Context, other.Id, base, false)
+		require.Nil(t, appErr)
+		assert.Empty(t, post.Id)
+	})
+
+	t.Run("deleted posts are skipped", func(t *testing.T) {
+		ch := th.CreateChannel(t, th.BasicTeam)
+		d := th.CreatePost(t, ch, at(base+1000))
+		keep := th.CreatePost(t, ch, at(base+2000))
+		_, appErr := th.App.DeletePost(th.Context, d.Id, th.BasicUser.Id)
+		require.Nil(t, appErr)
+		post, appErr := th.App.GetPostAfterTime(th.Context, ch.Id, base, false)
+		require.Nil(t, appErr)
+		assert.Equal(t, keep.Id, post.Id)
+	})
+}
+
+func TestHC_GetPostAfterTimeAppliesConsumedHook(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	var mockAPI plugintest.API
+	mockAPI.On("LoadPluginConfiguration", mock.Anything).Return(nil)
+	mockAPI.On("LogDebug", mock.Anything).Return(nil)
+
+	tearDown, _, _ := SetAppEnvironmentWithPlugins(t, []string{`
+		package main
+
+		import (
+			"github.com/mattermost/mattermost/server/public/plugin"
+			"github.com/mattermost/mattermost/server/public/model"
+		)
+
+		type MyPlugin struct {
+			plugin.MattermostPlugin
+		}
+
+		func (p *MyPlugin) MessagesWillBeConsumed(posts []*model.Post) []*model.Post {
+			for _, post := range posts {
+				post.Message = "mwbc_plugin:" + post.Message
+			}
+			return posts
+		}
+
+		func main() {
+			plugin.ClientMain(&MyPlugin{})
+		}
+	`}, th.App, func(*model.Manifest) plugin.API { return &mockAPI })
+	t.Cleanup(tearDown)
+
+	channel := th.CreateChannel(t, th.BasicTeam)
+	base := model.GetMillis() - 100000
+	p1 := th.CreatePost(t, channel, func(p *model.Post) { p.CreateAt = base + 1000; p.Message = "hello" })
+
+	post, appErr := th.App.GetPostAfterTime(th.Context, channel.Id, base, false)
+	require.Nil(t, appErr)
+	assert.Equal(t, p1.Id, post.Id)
+	assert.Equal(t, "mwbc_plugin:hello", post.Message)
+}
+
+func TestHC_GetPostAfterTimeStoreError(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupWithStoreMock(t)
+	mockStore := th.App.Srv().Store().(*storemocks.Store)
+	mockPostStore := &storemocks.PostStore{}
+	mockStore.On("Post").Return(mockPostStore)
+	mockPostStore.On("GetPostAfterTime", "chid", int64(1000), true).Return(nil, errors.New("boom"))
+
+	post, appErr := th.App.GetPostAfterTime(th.Context, "chid", 1000, true)
+	require.NotNil(t, appErr)
+	assert.Nil(t, post)
+	assert.Equal(t, http.StatusInternalServerError, appErr.StatusCode)
+	assert.Equal(t, "app.post.get_post_after_time.app_error", appErr.Id)
+	mockPostStore.AssertCalled(t, "GetPostAfterTime", "chid", int64(1000), true)
 }
