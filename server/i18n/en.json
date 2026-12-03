@@ -9709,7 +9709,7 @@
   {
     "id": "app.import.validate_reaction_import_data.emoji_name_invalid.error",
     "translation": "Reaction EmojiName property is invalid. It must be 1 to 64 ASCII letters and numbers, +, -, or _.",
-    "description": ""
+    "description": "Bulk-import validation error for an emoji reaction entry whose emoji name is empty, longer than 64 characters, or contains characters other than A–Z, a–z, 0–9, '+', '-' and '_'. 'Reaction' and 'EmojiName' are literal names from the import file format: keep them in English. Keep '+', '-' and '_' exactly as written. Shown to the administrator running the import."
   },
   {
     "id": "app.import.validate_reaction_import_data.emoji_name_missing.error",
@@ -14759,18 +14759,23 @@
   },
   {
     "id": "health.reason.collected_at_unknown",
-    "translation": "Collection time unknown.",
-    "description": "Health dashboard reason shown when a health check could not run because the time its data was collected is unknown. Without it, ages and durations cannot be measured, so the check's status is unknown."
+    "translation": "The time this data was collected is unknown, so ages and durations can't be measured. For a Support Packet, generate a new one. On a running server, check the server logs for errors.",
+    "description": "Health dashboard reason shown when a health check could not run because the time its data was collected is unknown, so ages and durations cannot be measured. It tells the admin to generate a new Support Packet when checking one, or to look in the server logs on a running server."
   },
   {
     "id": "health.reason.config_unavailable",
-    "translation": "Config section unavailable.",
-    "description": "Health dashboard reason shown when a health check could not run because the server configuration it inspects could not be read, so the check's status is unknown."
+    "translation": "This server didn't report its configuration for this check. A Support Packet from an older version may not include it. On a running server, check the server logs from that time.",
+    "description": "Health dashboard reason shown when a health check could not run because the server configuration it inspects was not reported, so the check's status is unknown. It tells the admin that a Support Packet from an older version may not include it, and to look in the server logs on a running server."
+  },
+  {
+    "id": "health.reason.diagnostics_failed",
+    "translation": "The server tried to collect the diagnostics this check needs, and failed. The error in the details says why, such as a missing permission or an unreadable path. Check the server logs from that time. If the error doesn't point to a cause on this server, report it with the logs.",
+    "description": "Health dashboard reason shown when a health check could not run because collecting the server diagnostics it inspects (for example memory, CPU, disk or database statistics) failed. It appears only when the finding's details carry the collector's error, which the admin can read to find the cause; it tells them to check the server logs and to report the error with the logs if it doesn't point to a cause on their server."
   },
   {
     "id": "health.reason.diagnostics_unavailable",
-    "translation": "Server diagnostics unavailable.",
-    "description": "Health dashboard reason shown when a health check could not run because the server diagnostics it inspects (for example a connection test result) were not collected, so the check's status is unknown."
+    "translation": "This server didn't report the diagnostics this check needs. A Support Packet from an older version may not include them. On a running server, check the server logs from that time.",
+    "description": "Health dashboard reason shown when a health check could not run because the server diagnostics it inspects (for example memory, CPU, disk or database statistics) were not reported and no collection error was recorded, so the check's status is unknown. It tells the admin that a Support Packet from an older version may not include them, and to look in the server logs on a running server."
   },
   {
     "id": "health.reason.job_runs_unfinished",
@@ -14779,28 +14784,28 @@
   },
   {
     "id": "health.reason.jobs_unavailable",
-    "translation": "Job history unavailable.",
-    "description": "Health dashboard reason shown when a health check could not run because the background job history it inspects was not collected, so the check's status is unknown."
+    "translation": "This server didn't report its background job history for this check. A Support Packet from an older version may not include it. On a running server, check the server logs from that time.",
+    "description": "Health dashboard reason shown when a health check could not run because the background job history it inspects was not reported, so the check's status is unknown. It tells the admin that a Support Packet from an older version may not include it, and to look in the server logs on a running server."
   },
   {
     "id": "health.reason.license_unavailable",
-    "translation": "License details unavailable.",
-    "description": "Health dashboard reason shown when a health check could not run because the license details it inspects were not collected, so the check's status is unknown."
+    "translation": "This server didn't report its license details for this check. A Support Packet from an older version may not include them. On a running server, check the server logs from that time.",
+    "description": "Health dashboard reason shown when a health check could not run because the license details it inspects were not reported, so the check's status is unknown. It tells the admin that a Support Packet from an older version may not include them, and to look in the server logs on a running server."
   },
   {
     "id": "health.reason.plugins_unavailable",
-    "translation": "Plugin list unavailable.",
-    "description": "Health dashboard reason shown when a health check could not run because the plugin list it inspects was not collected, so the check's status is unknown."
+    "translation": "This server didn't report its plugin list for this check. A Support Packet from an older version may not include it. On a running server, check the server logs from that time.",
+    "description": "Health dashboard reason shown when a health check could not run because the plugin list it inspects was not reported, so the check's status is unknown. It tells the admin that a Support Packet from an older version may not include it, and to look in the server logs on a running server."
   },
   {
     "id": "health.reason.rule_panicked",
-    "translation": "The check failed unexpectedly and couldn't finish.",
-    "description": "Health dashboard reason shown when a health check crashed while running, so its status is unknown."
+    "translation": "The check failed unexpectedly and couldn't finish. This is a bug: report it to Mattermost with the server logs from that time.",
+    "description": "Health dashboard reason shown when a health check crashed while running, so its status is unknown. It tells the admin this is a bug to report to Mattermost together with the server logs."
   },
   {
     "id": "health.reason.stats_unavailable",
-    "translation": "Usage statistics unavailable.",
-    "description": "Health dashboard reason shown when a health check could not run because the usage statistics it inspects (for example user or post counts) were not collected, so the check's status is unknown."
+    "translation": "This server didn't report its usage statistics for this check. A Support Packet from an older version may not include them. On a running server, check the server logs from that time.",
+    "description": "Health dashboard reason shown when a health check could not run because the usage statistics it inspects (for example user or post counts) were not reported, so the check's status is unknown. It tells the admin that a Support Packet from an older version may not include them, and to look in the server logs on a running server."
   },
   {
     "id": "health.report.area.auth",
