@@ -124,13 +124,13 @@ test(
 );
 
 /**
- * @objective Verify a multiselect that fills the row is cut short, and the badge counts
- * its remaining entries and every field after it: the row reads in field order.
+ * @objective Verify a multiselect is one chip however many entries it holds, and the badge
+ * counts attributes, not values: the row reads in field order.
  *
  * @precondition The PostAttributes feature flag is enabled.
  */
 test(
-    'cuts a multiselect that fills the row short and counts the rest in the badge',
+    'draws a multi-valued attribute as one chip and counts attributes in the badge',
     {tag: '@post_attributes'},
     async ({pw}) => {
         await skipIfNoPostAttributesLicense();
@@ -156,7 +156,10 @@ test(
             created.push(caveats, level);
 
             const channel = await adminClient.getChannelByName(team.id, 'town-square');
-            const post = await userClient.createTestPost({channel_id: channel.id, message: 'one field takes the row'});
+            const post = await userClient.createTestPost({
+                channel_id: channel.id,
+                message: 'one field with three entries',
+            });
             await setPostValues(adminClient, post.id, [
                 {
                     field_id: caveats.id,
@@ -171,13 +174,16 @@ test(
 
             const onScreen = await channelsPage.centerView.getPostById(post.id);
 
-            // * Verify the multiselect spent the whole budget on its first two entries, and the
-            // single select behind it did not take a slot even though one entry would not fit
-            await expect(onScreen.container.getByTestId(OPTION_CHIP)).toHaveText(['NOFORN', 'ORCON']);
-            await expect(onScreen.container.getByText('SECRET', {exact: true})).toHaveCount(0);
+            // * Verify the multiselect is one chip counting its three entries, with all three in its
+            // title, and the select behind it took the second slot
+            await expect(onScreen.container.getByTestId(OPTION_CHIP)).toHaveText(['NOFORN + 2 more', 'SECRET']);
+            await expect(onScreen.container.getByTestId(OPTION_CHIP).first()).toHaveAttribute(
+                'title',
+                'NOFORN, ORCON, RELIDO',
+            );
 
-            // * Verify the badge counts the entry that did not fit and the field after it
-            await expect(onScreen.container.getByTestId(OVERFLOW)).toHaveText('+2');
+            // * Verify nothing overflowed: two attributes fit the budget of two
+            await expect(onScreen.container.getByTestId(OVERFLOW)).toHaveCount(0);
         } finally {
             await deleteFields(adminClient, created);
         }
@@ -401,7 +407,7 @@ test('caps a long text chip by width and keeps the full text in its title', {tag
 
         const box = await chip.boundingBox();
         expect(box).not.toBeNull();
-        expect(box!.width).toBeLessThanOrEqual(160);
+        expect(box!.width).toBeLessThanOrEqual(124);
     } finally {
         await deleteFields(adminClient, created);
     }
