@@ -135,23 +135,22 @@ func requireResourceAttributeLicenseForTemplate(c *Context, rctx request.CTX, gr
 		return true
 	}
 
-	for _, gate := range []struct{ objectType, errorID string }{
-		{model.PropertyFieldObjectTypeChannel, "api.property.channel_attributes.license.app_error"},
-		{model.PropertyFieldObjectTypePost, "api.property.post_attributes.license.app_error"},
-	} {
-		dependents, searchErr := c.App.SearchPropertyFields(rctx, group.ID, model.PropertyFieldSearchOpts{
-			ObjectTypes:   []string{gate.objectType},
-			LinkedFieldID: field.ID,
-			PerPage:       1,
-		})
-		if searchErr != nil {
-			c.Err = searchErr
-			return false
+	dependents, searchErr := c.App.SearchPropertyFields(rctx, group.ID, model.PropertyFieldSearchOpts{
+		ObjectTypes:   []string{model.PropertyFieldObjectTypeChannel, model.PropertyFieldObjectTypePost},
+		LinkedFieldID: field.ID,
+		PerPage:       1,
+	})
+	if searchErr != nil {
+		c.Err = searchErr
+		return false
+	}
+	if len(dependents) > 0 {
+		errorID := "api.property.channel_attributes.license.app_error"
+		if dependents[0].ObjectType == model.PropertyFieldObjectTypePost {
+			errorID = "api.property.post_attributes.license.app_error"
 		}
-		if len(dependents) > 0 {
-			c.Err = model.NewAppError(callerName, gate.errorID, nil, "", http.StatusNotImplemented)
-			return false
-		}
+		c.Err = model.NewAppError(callerName, errorID, nil, "", http.StatusNotImplemented)
+		return false
 	}
 
 	return true

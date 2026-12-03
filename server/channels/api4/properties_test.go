@@ -8861,6 +8861,77 @@ func TestPostAttributesRequireEnterpriseAdvanced(t *testing.T) {
 		assert.Zero(t, stored.DeleteAt)
 	})
 
+	t.Run("a template serving both a channel and a post field is refused", func(t *testing.T) {
+		group, appErr := th.App.GetPropertyGroup(th.Context, groupName)
+		require.Nil(t, appErr)
+		template, appErr := th.App.CreatePropertyField(th.Context, &model.PropertyField{
+			Name:       celSafeName(),
+			Type:       model.PropertyFieldTypeSelect,
+			GroupID:    group.ID,
+			ObjectType: model.PropertyFieldObjectTypeTemplate,
+			TargetType: string(model.PropertyFieldTargetLevelSystem),
+			Attrs: model.StringInterface{
+				model.PropertyFieldAttributeOptions: []any{map[string]any{"name": "alpha"}},
+			},
+		}, false, "")
+		require.Nil(t, appErr)
+
+		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+		linkedIDs := make([]string, 0, 2)
+		for _, objectType := range []string{model.PropertyFieldObjectTypeChannel, model.PropertyFieldObjectTypePost} {
+			linked, linkErr := th.App.CreatePropertyField(th.Context, &model.PropertyField{
+				Name:          celSafeName(),
+				Type:          model.PropertyFieldTypeSelect,
+				GroupID:       group.ID,
+				ObjectType:    objectType,
+				TargetType:    string(model.PropertyFieldTargetLevelSystem),
+				LinkedFieldID: &template.ID,
+			}, false, "")
+			require.Nil(t, linkErr)
+			linkedIDs = append(linkedIDs, linked.ID)
+		}
+		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
+
+		dependents, appErr := th.App.SearchPropertyFields(th.Context, group.ID, model.PropertyFieldSearchOpts{
+			ObjectTypes:   []string{model.PropertyFieldObjectTypeChannel, model.PropertyFieldObjectTypePost},
+			LinkedFieldID: template.ID,
+			PerPage:       10,
+		})
+		require.Nil(t, appErr)
+		dependentIDs := make([]string, 0, len(dependents))
+		for _, d := range dependents {
+			dependentIDs = append(dependentIDs, d.ID)
+		}
+		assert.ElementsMatch(t, linkedIDs, dependentIDs)
+
+		// Either error ID is correct: the gate names whichever dependent the search returns first.
+		requireTemplateRefused := func(t *testing.T, resp *model.Response, err error) {
+			t.Helper()
+			var refusal *model.AppError
+			require.ErrorAs(t, err, &refusal)
+			assert.Contains(t, []string{
+				"api.property.channel_attributes.license.app_error",
+				"api.property.post_attributes.license.app_error",
+			}, refusal.Id)
+			require.Equal(t, http.StatusNotImplemented, resp.StatusCode)
+		}
+
+		_, resp, err := th.SystemAdminClient.GetPropertyFieldOptions(context.Background(), groupName, model.PropertyFieldObjectTypeTemplate, template.ID, 0, "", model.PropertyFieldOptionsMaxPerRequest)
+		requireTemplateRefused(t, resp, err)
+
+		_, resp, err = th.SystemAdminClient.PatchPropertyField(context.Background(), groupName, model.PropertyFieldObjectTypeTemplate, template.ID, &model.PropertyFieldPatch{Attrs: &model.StringInterface{
+			model.PropertyFieldAttributeOptions: []any{map[string]any{"name": "beta"}},
+		}})
+		requireTemplateRefused(t, resp, err)
+
+		resp, err = th.SystemAdminClient.DeletePropertyField(context.Background(), groupName, model.PropertyFieldObjectTypeTemplate, template.ID)
+		requireTemplateRefused(t, resp, err)
+
+		stored, appErr := th.App.GetPropertyField(th.Context, group.ID, template.ID)
+		require.Nil(t, appErr)
+		assert.Zero(t, stored.DeleteAt)
+	})
+
 	t.Run("user attributes in the same group are unaffected", func(t *testing.T) {
 		_, _, err := th.SystemAdminClient.GetPropertyFields(context.Background(), groupName, model.PropertyFieldObjectTypeUser, model.PropertyFieldSearch{
 			TargetType: string(model.PropertyFieldTargetLevelSystem),
