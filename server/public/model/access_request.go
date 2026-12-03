@@ -179,6 +179,21 @@ func (s *Subject) Clone() *Subject {
 	return &cp
 }
 
+// WithResourceScope returns a copy of s with any non-system ScopedRoles from
+// scoped merged in. User identity, profile attributes, session attributes, and
+// system-scoped roles always come from s.
+func (s Subject) WithResourceScope(scoped Subject) Subject {
+	out := s
+	out.ScopedRoles = slices.Clone(s.ScopedRoles)
+	for _, sr := range scoped.ScopedRoles {
+		if sr.Scope == "" || sr.Scope == AccessControlSubjectScopeSystem {
+			continue
+		}
+		out.SetScopedRole(sr.Scope, sr.Role)
+	}
+	return out
+}
+
 type SubjectSearchOptions struct {
 	Term   string `json:"term"`
 	TeamID string `json:"team_id"`
@@ -246,6 +261,10 @@ const AccessDecisionContextKeyReason = "reason"
 // error AccessDecision, when available.
 const AccessDecisionContextKeyError = "error"
 
+// AccessDecisionContextKeyIsMember records channel membership determined during
+// RBAC evaluation so audit trails preserve real membership on policy denials.
+const AccessDecisionContextKeyIsMember = "is_member"
+
 // AccessDecisionReason enumerates the well-known reasons the PDP reports in
 // the decision context.
 type AccessDecisionReason string
@@ -310,6 +329,13 @@ func (d AccessDecision) IsNoPolicy() bool {
 // error. An allow is never treated as an error decision.
 func (d AccessDecision) IsError() bool {
 	return !d.Decision && d.Reason() == AccessDecisionReasonError
+}
+
+// IsMember returns the channel membership recorded in the decision context and
+// whether the key was set.
+func (d AccessDecision) IsMember() (bool, bool) {
+	isMember, ok := d.Context[AccessDecisionContextKeyIsMember].(bool)
+	return isMember, ok
 }
 
 type QueryExpressionParams struct {
