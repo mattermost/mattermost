@@ -3,11 +3,6 @@
 
 package model
 
-import (
-	"maps"
-	"slices"
-)
-
 // AccessControlSubjectScope* enumerates the supported scopes for ScopedRole.
 const (
 	AccessControlSubjectScopeSystem  = "system"
@@ -196,12 +191,10 @@ func (s Subject) ResourceScopedRoles() map[string]string {
 
 // WithResourceScope returns a copy of s with the given scope -> role entries attached.
 func (s Subject) WithResourceScope(roles map[string]string) Subject {
-	out := s
-	out.ScopedRoles = slices.Clone(s.ScopedRoles)
-	for _, scope := range slices.Sorted(maps.Keys(roles)) {
-		out.SetScopedRole(scope, roles[scope])
+	for scope, role := range roles {
+		s.SetScopedRole(scope, role)
 	}
-	return out
+	return s
 }
 
 type SubjectSearchOptions struct {
