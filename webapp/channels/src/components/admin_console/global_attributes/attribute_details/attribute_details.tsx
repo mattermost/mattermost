@@ -1519,8 +1519,9 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                 return true;
             };
 
-            // The server checks the value against the channel limit, and the
-            // channel limit against the value, so whichever loosens goes first.
+            // Writes the System value only if it changed. The server checks it
+            // against any Channels limit, so the callers below place it before
+            // or after the channel PATCH.
             const writeSystemValue = async (): Promise<boolean> => {
                 const systemField = persistedLinkedFieldsRef.current.system;
                 if (!systemField || !appliesTo.includes('system') || sameValue(systemValue, originalSystemValueRef.current)) {
