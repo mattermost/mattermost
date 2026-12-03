@@ -5,9 +5,7 @@ package model
 
 import (
 	"fmt"
-	"maps"
 	"slices"
-	"testing"
 )
 
 // ActionEntry registers an ABAC-governed capability on a resource type and
@@ -21,20 +19,15 @@ type ActionEntry struct {
 
 var registeredActions = []ActionEntry{}
 
-var (
-	activeRegisteredActions []ActionEntry
-	actionByPermission      map[string]ActionEntry
-)
+var actionByPermission map[string]ActionEntry
 
 func init() {
-	setRegisteredActions(registeredActions)
+	registerActions(registeredActions)
 }
 
-func setRegisteredActions(entries []ActionEntry) {
+func registerActions(entries []ActionEntry) {
 	byPerm := make(map[string]ActionEntry)
 	seenNames := make(map[string]struct{}, len(entries))
-	normalized := make([]ActionEntry, 0, len(entries))
-	allowed := maps.Clone(baseAllowedActionsV0_3)
 
 	for _, entry := range entries {
 		if !IsValidPolicyAction(entry.Name) {
@@ -62,14 +55,13 @@ func setRegisteredActions(entries []ActionEntry) {
 			byPerm[permID] = cloned
 		}
 
-		seenNames[cloned.Name] = struct{}{}
-		allowed[cloned.Name] = true
-		normalized = append(normalized, cloned)
+		seenNames[entry.Name] = struct{}{}
 	}
 
-	activeRegisteredActions = normalized
+	for name := range seenNames {
+		allowedActionsV0_3[name] = true
+	}
 	actionByPermission = byPerm
-	allowedActionsV0_3 = allowed
 }
 
 // ActionForPermission returns the registered action governing permissionID, if any.
@@ -85,8 +77,8 @@ func ActionForPermission(permissionID string) (ActionEntry, bool) {
 // RegisteredActions returns registered actions matching resourceType, or all
 // registered actions when resourceType is empty.
 func RegisteredActions(resourceType string) []ActionEntry {
-	out := make([]ActionEntry, 0, len(activeRegisteredActions))
-	for _, entry := range activeRegisteredActions {
+	out := make([]ActionEntry, 0, len(registeredActions))
+	for _, entry := range registeredActions {
 		if resourceType == "" || entry.ResourceType == resourceType {
 			cloned := entry
 			cloned.Permissions = slices.Clone(entry.Permissions)
@@ -94,19 +86,4 @@ func RegisteredActions(resourceType string) []ActionEntry {
 		}
 	}
 	return out
-}
-
-// RegisterActionsForTest temporarily replaces the registered action table for
-// the duration of tb. Panics if called outside a test binary.
-func RegisterActionsForTest(tb testing.TB, entries ...ActionEntry) {
-	if !testing.Testing() {
-		panic("RegisterActionsForTest may only be called in tests")
-	}
-	tb.Helper()
-
-	prev := RegisteredActions("")
-	setRegisteredActions(entries)
-	tb.Cleanup(func() {
-		setRegisteredActions(prev)
-	})
 }

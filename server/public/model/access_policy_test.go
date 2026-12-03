@@ -2254,7 +2254,7 @@ func TestRegisteredActionValidation(t *testing.T) {
 	})
 
 	t.Run("accepted once registered in allowedActionsV0_3", func(t *testing.T) {
-		RegisterActionsForTest(t, ActionEntry{
+		registerTestActions(t, ActionEntry{
 			Name:         testAction,
 			ResourceType: AccessControlPolicyTypePermission,
 			Grantable:    true,

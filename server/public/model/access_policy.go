@@ -5,7 +5,6 @@ package model
 
 import (
 	"fmt"
-	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -94,7 +93,13 @@ func IsValidAccessControlAutoAddMode(mode string) bool {
 	return slices.Contains(AccessControlAutoAddModes, mode)
 }
 
-var baseAllowedActionsV0_3 = map[string]bool{
+// Registered actions merge into allowedActionsV0_3 without separate type or role
+// checks in IsValid: SavePolicy and PermissionPolicyCache already handle version
+// upgrades, membership rules, and the four built-in system roles, leaving raw API
+// saves on other roles or policy types as harmless no-ops (matching existing file
+// actions). As hardcoded actions migrate to registeredActions, allowedActionsV0_3
+// backed by the registry will be the sole check governing permission policy actions.
+var allowedActionsV0_3 = map[string]bool{
 	AccessControlPolicyActionMembership:              true,
 	AccessControlPolicyActionUploadFileAttachment:    true,
 	AccessControlPolicyActionDownloadFileAttachment:  true,
@@ -103,14 +108,6 @@ var baseAllowedActionsV0_3 = map[string]bool{
 	AccessControlPolicyActionChannelManagementAccess: true,
 	AccessControlPolicyActionCreateBurnOnReadPost:    true,
 }
-
-// Registered actions merge into allowedActionsV0_3 without separate type or role
-// checks in IsValid: SavePolicy and PermissionPolicyCache already handle version
-// upgrades, membership rules, and the four built-in system roles, leaving raw API
-// saves on other roles or policy types as harmless no-ops (matching existing file
-// actions). As hardcoded actions migrate to registeredActions, allowedActionsV0_3
-// backed by the registry will be the sole check governing permission policy actions.
-var allowedActionsV0_3 = maps.Clone(baseAllowedActionsV0_3)
 
 // allowedChannelRolesV0_4 is the set of channel-scoped roles that may appear
 // on a v0.4 channel resource policy rule.

@@ -4,10 +4,27 @@
 package model
 
 import (
+	"maps"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 )
+
+func registerTestActions(t *testing.T, entries ...ActionEntry) {
+	t.Helper()
+
+	prevRegistered := registeredActions
+	prevAllowed := maps.Clone(allowedActionsV0_3)
+
+	registeredActions = entries
+	registerActions(entries)
+
+	t.Cleanup(func() {
+		registeredActions = prevRegistered
+		allowedActionsV0_3 = prevAllowed
+		registerActions(prevRegistered)
+	})
+}
 
 func TestActionRegistry(t *testing.T) {
 	t.Run("production registry starts empty", func(t *testing.T) {
@@ -18,7 +35,7 @@ func TestActionRegistry(t *testing.T) {
 
 	t.Run("register, lookup, filter, clone protection, and cleanup", func(t *testing.T) {
 		t.Run("registered within subtest", func(t *testing.T) {
-			RegisterActionsForTest(t,
+			registerTestActions(t,
 				ActionEntry{
 					Name:         "compliance_export",
 					ResourceType: AccessControlPolicyTypePermission,
@@ -57,7 +74,6 @@ func TestActionRegistry(t *testing.T) {
 			require.True(t, allowedActionsV0_3["compliance_export"])
 		})
 
-		// Subtest cleanup restores the outer empty registry and base allowedActionsV0_3.
 		require.Empty(t, RegisteredActions(""))
 		require.False(t, allowedActionsV0_3["compliance_export"])
 		require.True(t, allowedActionsV0_3[AccessControlPolicyActionUploadFileAttachment])
@@ -67,7 +83,7 @@ func TestActionRegistry(t *testing.T) {
 
 	t.Run("validation panics on malformed entries", func(t *testing.T) {
 		require.Panics(t, func() {
-			setRegisteredActions([]ActionEntry{{
+			registerActions([]ActionEntry{{
 				Name:         "Invalid-Action!",
 				ResourceType: AccessControlPolicyTypePermission,
 				Permissions:  []string{PermissionManageSystem.Id},
@@ -75,21 +91,21 @@ func TestActionRegistry(t *testing.T) {
 		})
 
 		require.Panics(t, func() {
-			setRegisteredActions([]ActionEntry{{
+			registerActions([]ActionEntry{{
 				Name:        "valid_action",
 				Permissions: []string{PermissionManageSystem.Id},
 			}})
 		})
 
 		require.Panics(t, func() {
-			setRegisteredActions([]ActionEntry{{
+			registerActions([]ActionEntry{{
 				Name:         "valid_action",
 				ResourceType: AccessControlPolicyTypePermission,
 			}})
 		})
 
 		require.Panics(t, func() {
-			setRegisteredActions([]ActionEntry{{
+			registerActions([]ActionEntry{{
 				Name:         "valid_action",
 				ResourceType: AccessControlPolicyTypePermission,
 				Permissions:  []string{""},
@@ -97,17 +113,18 @@ func TestActionRegistry(t *testing.T) {
 		})
 
 		require.Panics(t, func() {
-			setRegisteredActions([]ActionEntry{
+			registerActions([]ActionEntry{
 				{Name: "dup_action", ResourceType: AccessControlPolicyTypePermission, Permissions: []string{"perm_a"}},
 				{Name: "dup_action", ResourceType: AccessControlPolicyTypePermission, Permissions: []string{"perm_b"}},
 			})
 		})
 
 		require.Panics(t, func() {
-			setRegisteredActions([]ActionEntry{
-				{Name: "action_a", ResourceType: AccessControlPolicyTypePermission, Permissions: []string{"shared_perm"}},
-				{Name: "action_b", ResourceType: AccessControlPolicyTypePermission, Permissions: []string{"shared_perm"}},
+			registerActions([]ActionEntry{
+				{Name: "action_a", ResourceType: AccessControlPolicyTypePermission, Permissions: []string{"perm_a"}},
+				{Name: "action_b", ResourceType: AccessControlPolicyTypePermission, Permissions: []string{"perm_a"}},
 			})
 		})
+		require.False(t, allowedActionsV0_3["action_a"])
 	})
 }
