@@ -388,11 +388,45 @@ func (a *App) updateTeamMemberRolesInternal(rctx request.CTX, teamID string, use
 
 	a.ClearSessionCacheForUser(userID)
 
+	if appErr := a.clearReadOnlyChannelMembershipsOfTeamAdmin(rctx, member); appErr != nil {
+		return nil, appErr
+	}
+
 	if appErr := a.sendUpdatedTeamMemberEvent(member); appErr != nil {
 		return nil, appErr
 	}
 
 	return member, nil
+}
+
+// clearReadOnlyChannelMembershipsOfTeamAdmin clears read-only on the channel memberships in the team of a
+// team admin, who can't be read-only in a channel of their team. It does nothing for other members.
+func (a *App) clearReadOnlyChannelMembershipsOfTeamAdmin(rctx request.CTX, member *model.TeamMember) *model.AppError {
+	if !teamMemberIsAdmin(member) {
+		return nil
+	}
+
+	channelIDs, err := a.Srv().Store().Channel().ClearReadOnlyForUserInTeam(member.TeamId, member.UserId)
+	if err != nil {
+		return model.NewAppError("clearReadOnlyChannelMembershipsOfTeamAdmin", "app.channel.update_member.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	if len(channelIDs) == 0 {
+		return nil
+	}
+
+	a.Srv().Platform().InvalidateChannelCacheForUser(member.UserId)
+
+	for _, channelID := range channelIDs {
+		channelMember, appErr := a.GetChannelMember(sqlstore.RequestContextWithMaster(rctx), channelID, member.UserId)
+		if appErr != nil {
+			return appErr
+		}
+		if err := a.sendUpdateChannelMemberEvent(channelMember); err != nil {
+			rctx.Logger().Warn("Error sending channel member updated websocket event", mlog.Err(err))
+		}
+	}
+
+	return nil
 }
 
 func (a *App) UpdateTeamMemberSchemeRoles(rctx request.CTX, teamID string, userID string, isSchemeGuest bool, isSchemeUser bool, isSchemeAdmin bool) (*model.TeamMember, *model.AppError) {
@@ -434,6 +468,10 @@ func (a *App) UpdateTeamMemberSchemeRoles(rctx request.CTX, teamID string, userI
 	}
 
 	a.ClearSessionCacheForUser(userID)
+
+	if appErr := a.clearReadOnlyChannelMembershipsOfTeamAdmin(rctx, member); appErr != nil {
+		return nil, appErr
+	}
 
 	if appErr := a.sendUpdatedTeamMemberEvent(member); appErr != nil {
 		return nil, appErr

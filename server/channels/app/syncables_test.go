@@ -687,6 +687,50 @@ func TestSyncSyncableRoles(t *testing.T) {
 	}
 }
 
+func TestSyncSyncableRolesClearsChannelReadOnlyOfNewTeamAdmins(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.ReadOnlyChannelMembers = true
+	}).InitBasic(t)
+
+	team := th.CreateTeam(t)
+	channel := th.CreateChannel(t, team)
+	group := th.CreateGroup(t)
+
+	teamSyncable, err := th.App.UpsertGroupSyncable(&model.GroupSyncable{
+		SyncableId: team.Id,
+		Type:       model.GroupSyncableTypeTeam,
+		GroupId:    group.Id,
+	})
+	require.Nil(t, err)
+
+	user := th.CreateUser(t)
+	_, err = th.App.UpsertGroupMember(group.Id, user.Id)
+	require.Nil(t, err)
+	th.LinkUserToTeam(t, user, team)
+	th.AddUserToChannel(t, user, channel)
+
+	cm, err := th.App.UpdateChannelMemberSchemeRoles(th.Context, channel.Id, user.Id, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: new(true)})
+	require.Nil(t, err)
+	require.True(t, cm.SchemeReadOnly)
+
+	teamSyncable.SchemeAdmin = true
+	_, err = th.App.UpdateGroupSyncable(teamSyncable)
+	require.Nil(t, err)
+
+	err = th.App.SyncSyncableRoles(th.Context, team.Id, model.GroupSyncableTypeTeam)
+	require.Nil(t, err)
+
+	tm, err := th.App.GetTeamMember(th.Context, team.Id, user.Id)
+	require.Nil(t, err)
+	require.True(t, tm.SchemeAdmin)
+
+	cm, err = th.App.GetChannelMember(th.Context, channel.Id, user.Id)
+	require.Nil(t, err)
+	assert.False(t, cm.SchemeReadOnly)
+	assert.Equal(t, model.ChannelUserRoleId, cm.Roles)
+}
+
 func TestSyncSyncableRoles_SessionPermissionMatchesChannelSchemeRole(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)

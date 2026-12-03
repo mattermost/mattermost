@@ -149,6 +149,7 @@ func TestChannelStore(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore
 	t.Run("SaveMultipleMembers", func(t *testing.T) { testChannelSaveMultipleMembers(t, rctx, ss) })
 	t.Run("UpdateMember", func(t *testing.T) { testChannelUpdateMember(t, rctx, ss) })
 	t.Run("UpdateMemberNotifyProps", func(t *testing.T) { testChannelUpdateMemberNotifyProps(t, rctx, ss) })
+	t.Run("ClearReadOnlyForUserInTeam", func(t *testing.T) { testChannelClearReadOnlyForUserInTeam(t, rctx, ss) })
 	t.Run("PatchMultipleMembersNotifyProps", func(t *testing.T) { testChannelPatchMultipleMembersNotifyProps(t, rctx, ss) })
 	t.Run("UpdateMultipleMembers", func(t *testing.T) { testChannelUpdateMultipleMembers(t, rctx, ss) })
 	t.Run("RemoveMember", func(t *testing.T) { testChannelRemoveMember(t, rctx, ss) })
@@ -4133,6 +4134,75 @@ func testChannelUpdateMultipleMembers(t *testing.T, rctx request.CTX, ss store.S
 				assert.Equal(t, tc.ExpectedSchemeReadOnly, member.SchemeReadOnly)
 			})
 		}
+	})
+}
+
+func testChannelClearReadOnlyForUserInTeam(t *testing.T, rctx request.CTX, ss store.Store) {
+	teamID := model.NewId()
+	otherTeamID := model.NewId()
+	userID := model.NewId()
+	otherUserID := model.NewId()
+
+	newMember := func(t *testing.T, channelTeamID, memberID string, readOnly bool) *model.ChannelMember {
+		t.Helper()
+		channel, err := ss.Channel().Save(rctx, &model.Channel{
+			TeamId:      channelTeamID,
+			DisplayName: model.NewId(),
+			Name:        model.NewId(),
+			Type:        model.ChannelTypeOpen,
+		}, -1)
+		require.NoError(t, err)
+
+		member, err := ss.Channel().SaveMember(rctx, &model.ChannelMember{
+			ChannelId:      channel.Id,
+			UserId:         memberID,
+			NotifyProps:    model.GetDefaultChannelNotifyProps(),
+			SchemeUser:     true,
+			SchemeReadOnly: readOnly,
+		})
+		require.NoError(t, err)
+		require.Equal(t, readOnly, member.SchemeReadOnly)
+		return member
+	}
+
+	readOnlyInTeam := newMember(t, teamID, userID, true)
+	secondReadOnlyInTeam := newMember(t, teamID, userID, true)
+	writableInTeam := newMember(t, teamID, userID, false)
+	readOnlyInOtherTeam := newMember(t, otherTeamID, userID, true)
+	otherUserReadOnlyInTeam := newMember(t, teamID, otherUserID, true)
+
+	channelIDs, err := ss.Channel().ClearReadOnlyForUserInTeam(teamID, userID)
+	require.NoError(t, err)
+	assert.ElementsMatch(t, []string{readOnlyInTeam.ChannelId, secondReadOnlyInTeam.ChannelId}, channelIDs)
+
+	requireReadOnly := func(t *testing.T, member *model.ChannelMember, expected bool) {
+		t.Helper()
+		stored, err := ss.Channel().GetMember(rctx, member.ChannelId, member.UserId)
+		require.NoError(t, err)
+		assert.Equal(t, expected, stored.SchemeReadOnly)
+		assert.True(t, stored.SchemeUser)
+		if expected {
+			assert.Equal(t, model.ChannelReadOnlyRoleId, stored.Roles)
+		} else {
+			assert.Equal(t, model.ChannelUserRoleId, stored.Roles)
+		}
+	}
+
+	t.Run("clears the user's read-only memberships in the team", func(t *testing.T) {
+		requireReadOnly(t, readOnlyInTeam, false)
+		requireReadOnly(t, secondReadOnlyInTeam, false)
+		requireReadOnly(t, writableInTeam, false)
+	})
+
+	t.Run("leaves other teams and other users alone", func(t *testing.T) {
+		requireReadOnly(t, readOnlyInOtherTeam, true)
+		requireReadOnly(t, otherUserReadOnlyInTeam, true)
+	})
+
+	t.Run("returns no channels when nothing is read-only", func(t *testing.T) {
+		channelIDs, err := ss.Channel().ClearReadOnlyForUserInTeam(teamID, userID)
+		require.NoError(t, err)
+		assert.Empty(t, channelIDs)
 	})
 }
 

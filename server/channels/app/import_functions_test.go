@@ -2978,6 +2978,21 @@ func TestImportUserChannelsReadOnly(t *testing.T) {
 				assert.False(t, member.SchemeAdmin)
 			})
 
+			t.Run("read-only token on a team admin is dropped", func(t *testing.T) {
+				user := newTeamMember(t, false)
+				_, appErr := th.App.UpdateTeamMemberSchemeRoles(th.Context, th.BasicTeam.Id, user.Id, false, true, true)
+				require.Nil(t, appErr)
+
+				member := importMembership(t, user, th.BasicChannel, "channel_user channel_read_only")
+				assert.False(t, member.SchemeReadOnly)
+				assert.True(t, member.SchemeUser)
+				assert.Equal(t, model.ChannelUserRoleId, member.Roles)
+
+				member = importMembership(t, user, th.BasicChannel, "channel_user channel_read_only")
+				assert.False(t, member.SchemeReadOnly)
+				assert.Equal(t, model.ChannelUserRoleId, member.Roles)
+			})
+
 			t.Run("channel admin without the token is unaffected", func(t *testing.T) {
 				user := newTeamMember(t, false)
 

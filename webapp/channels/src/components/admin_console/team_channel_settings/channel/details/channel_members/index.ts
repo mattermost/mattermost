@@ -13,6 +13,7 @@ import {getFilteredUsersStats} from 'mattermost-redux/actions/users';
 import {createSelector} from 'mattermost-redux/selectors/create_selector';
 import {getChannelMembersInChannels, getAllChannelStats, getChannel} from 'mattermost-redux/selectors/entities/channels';
 import {getConfig, getFeatureFlagValue} from 'mattermost-redux/selectors/entities/general';
+import {getMembersInTeams} from 'mattermost-redux/selectors/entities/teams';
 import {makeGetProfilesInChannel, makeSearchProfilesInChannel, filterProfiles, getFilteredUsersStats as selectFilteredUsersStats} from 'mattermost-redux/selectors/entities/users';
 import {filterProfilesStartingWithTerm, profileListToMap} from 'mattermost-redux/utils/user_utils';
 
@@ -55,6 +56,7 @@ function makeMapStateToProps() {
         const config = getConfig(state);
         const channelMembers = getChannelMembersInChannels(state)[channelId] || {};
         const channel = getChannel(state, channelId);
+        const teamMembers = (channel?.team_id && getMembersInTeams(state)[channel.team_id]) || undefined;
         const searchTerm = state.views.search.userGridSearch?.term || '';
         const filters = getUserGridFilters(state);
 
@@ -89,6 +91,7 @@ function makeMapStateToProps() {
             channel,
             users,
             channelMembers,
+            teamMembers,
             usersToAdd,
             usersToRemove,
             totalCount,

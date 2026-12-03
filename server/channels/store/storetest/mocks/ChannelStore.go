@@ -251,6 +251,36 @@ func (_m *ChannelStore) ClearMembersForUserCache() {
 	_m.Called()
 }
 
+// ClearReadOnlyForUserInTeam provides a mock function with given fields: teamID, userID
+func (_m *ChannelStore) ClearReadOnlyForUserInTeam(teamID string, userID string) ([]string, error) {
+	ret := _m.Called(teamID, userID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ClearReadOnlyForUserInTeam")
+	}
+
+	var r0 []string
+	var r1 error
+	if rf, ok := ret.Get(0).(func(string, string) ([]string, error)); ok {
+		return rf(teamID, userID)
+	}
+	if rf, ok := ret.Get(0).(func(string, string) []string); ok {
+		r0 = rf(teamID, userID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]string)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(string, string) error); ok {
+		r1 = rf(teamID, userID)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
 // ClearSidebarOnTeamLeave provides a mock function with given fields: userID, teamID
 func (_m *ChannelStore) ClearSidebarOnTeamLeave(userID string, teamID string) error {
 	ret := _m.Called(userID, teamID)

@@ -37,6 +37,7 @@ export interface Props {
     guestLabel?: JSX.Element;
     readOnlyLabel?: JSX.Element;
     readOnlyMembersEnabled?: boolean;
+    isTeamAdmin?: boolean;
     actions: {
         getChannelStats: (channelId: string) => void;
         updateChannelMemberSchemeRoles: (channelId: string, userId: string, isSchemeUser: boolean, isSchemeAdmin: boolean, isSchemeReadOnly?: boolean) => Promise<ActionResult>;
@@ -60,6 +61,7 @@ export default function ChannelMembersDropdown({
     guestLabel,
     readOnlyLabel,
     readOnlyMembersEnabled,
+    isTeamAdmin,
     actions,
 }: Props) {
     const intl = useIntl();
@@ -186,7 +188,7 @@ export default function ChannelMembersDropdown({
 
     const canMakeUserChannelMember = canChangeMemberRoles && isChannelAdmin;
     const canMakeUserChannelAdmin = canChangeMemberRoles && (isMember || (isReadOnly && !isGuest));
-    const canMakeUserReadOnly = canChangeMemberRoles && Boolean(readOnlyMembersEnabled) && !isDMOrGM && !isChannelAdmin && !isReadOnly;
+    const canMakeUserReadOnly = canChangeMemberRoles && Boolean(readOnlyMembersEnabled) && !isDMOrGM && !isChannelAdmin && !isReadOnly && !isTeamAdmin;
     const canRemoveUserReadOnly = canChangeMemberRoles && isReadOnly;
     const canRemoveUserFromChannel = canRemoveMember && (!channel.group_constrained || user.is_bot) && (!isDefaultChannel || isGuest);
     const removeFromChannelText = user.id === currentUserId ? intl.formatMessage({id: 'channel_header.leave', defaultMessage: 'Leave Channel'}) : intl.formatMessage({id: 'channel_members_dropdown.remove_from_channel', defaultMessage: 'Remove from Channel'});

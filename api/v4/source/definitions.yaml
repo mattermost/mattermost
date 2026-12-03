@@ -257,7 +257,8 @@ components:
             can read the channel and leave it but cannot post, react, upload,
             edit, delete or manage the channel. The member's `roles` contain
             `channel_read_only` instead of `channel_user` or `channel_guest`,
-            and `scheme_admin` is always `false`.
+            and `scheme_admin` is always `false`. A team admin is never
+            read-only in a channel of their team.
           type: boolean
         last_viewed_at:
           description: >-

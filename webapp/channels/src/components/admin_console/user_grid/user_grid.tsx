@@ -8,6 +8,8 @@ import type {ChannelMembership} from '@mattermost/types/channels';
 import type {TeamMembership} from '@mattermost/types/teams';
 import type {UserProfile} from '@mattermost/types/users';
 
+import {isTeamAdmin} from 'mattermost-redux/utils/user_utils';
+
 import DataGrid from 'components/admin_console/data_grid/data_grid';
 import type {Row, Column} from 'components/admin_console/data_grid/data_grid';
 import type {FilterOptions} from 'components/admin_console/filter/filter';
@@ -24,6 +26,7 @@ type Props = {
     users: UserProfile[];
     scope: 'team' | 'channel';
     memberships: {[userId: string]: BaseMembership | TeamMembership | ChannelMembership};
+    teamMemberships?: {[userId: string]: TeamMembership};
 
     excludeUsers: {[userId: string]: UserProfile};
     includeUsers: {[userId: string]: UserProfile};
@@ -162,9 +165,13 @@ export default class UserGrid extends React.PureComponent<Props, State> {
         };
     };
 
+    private isTeamAdmin = (teamMembership?: TeamMembership) => {
+        return Boolean(teamMembership && (teamMembership.scheme_admin || isTeamAdmin(teamMembership.roles)));
+    };
+
     private getRows = (): Row[] => {
         const {page, membershipsToUpdate} = this.state;
-        const {memberships, users, excludeUsers, includeUsers, totalCount, term, scope, readOnly, readOnlyMembersEnabled} = this.props;
+        const {memberships, users, excludeUsers, includeUsers, totalCount, term, scope, readOnly, readOnlyMembersEnabled, teamMemberships} = this.props;
         const {startCount, endCount} = this.getPaginationProps();
 
         let usersToDisplay = users;
@@ -217,6 +224,7 @@ export default class UserGrid extends React.PureComponent<Props, State> {
                             scope={scope}
                             isDisabled={readOnly}
                             readOnlyMembersEnabled={readOnlyMembersEnabled}
+                            isTeamAdmin={this.isTeamAdmin(teamMemberships?.[user.id])}
                         />
                     ),
                     remove: (
