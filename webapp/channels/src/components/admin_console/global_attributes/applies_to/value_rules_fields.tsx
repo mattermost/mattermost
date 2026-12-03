@@ -352,11 +352,11 @@ const messages = defineMessages({
     limitRemovedTitle: {id: 'admin.global_attributes.applies_to.value_rules.limit_removed.title', defaultMessage: 'Channels can be marked above the server level'},
     limitRemovedMessage: {
         id: 'admin.global_attributes.applies_to.value_rules.limit_removed.message',
-        defaultMessage: 'Without this limit, a channel can be marked higher than {level}, the highest level set for this server on Classification Markings.',
+        defaultMessage: 'Without this limit, a channel can be marked higher than {level}, the highest level set for this server.',
     },
     limitRemovedMessageNoLevel: {
         id: 'admin.global_attributes.applies_to.value_rules.limit_removed.message_no_level',
-        defaultMessage: 'Without this limit, a channel can be marked higher than the server level, the highest level set for this server on Classification Markings.',
+        defaultMessage: 'Without this limit, a channel can be marked higher than the server level, the highest level set for this server.',
     },
     licenseHint: {id: 'admin.global_attributes.applies_to.value_rules.license_hint', defaultMessage: 'Changing this needs an Enterprise Advanced license.'},
 });
