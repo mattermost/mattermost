@@ -572,20 +572,20 @@ export function Menu(props: Props) {
                         // so the trigger behind it stays usable. Paper stays
                         // interactive so the list itself still receives them.
                         style={pointerEventsPassThrough ? {pointerEvents: 'none'} : undefined}
-                        PaperProps={{
-                            style: paperStyle,
-                            onMouseEnter: hoverEnabled ? handleHoverEnter : undefined,
-                            onMouseLeave: hoverEnabled ? handleHoverLeave : undefined,
-                        }}
-                        TransitionProps={{
-                            mountOnEnter: true,
-                            unmountOnExit: true,
-                            timeout: {
-                                enter: MENU_OPEN_ANIMATION_DURATION,
-                                exit: MENU_CLOSE_ANIMATION_DURATION,
-                            },
+                        transitionDuration={{
+                            enter: MENU_OPEN_ANIMATION_DURATION,
+                            exit: MENU_CLOSE_ANIMATION_DURATION,
                         }}
                         slotProps={{
+                            paper: {
+                                style: paperStyle,
+                                onMouseEnter: hoverEnabled ? handleHoverEnter : undefined,
+                                onMouseLeave: hoverEnabled ? handleHoverLeave : undefined,
+                            },
+                            transition: {
+                                mountOnEnter: true,
+                                unmountOnExit: true,
+                            },
                             root: {
                                 slotProps: {
                                     backdrop: {
