@@ -288,13 +288,13 @@ function explainedFailure(error: unknown): (SaveOutcome & {success: false}) | nu
     };
 }
 
-// Formats a resource-type list for interpolation into an error banner, e.g.
-// "Users, Channels" -- reuses the same labels the picker and rows already
-// show, so the banner names resources the same way the UI does.
 function sameValue(a: unknown, b: unknown): boolean {
     return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 }
 
+// Formats a resource-type list for interpolation into an error banner, e.g.
+// "Users, Channels" -- reuses the same labels the picker and rows already
+// show, so the banner names resources the same way the UI does.
 function resourceTypeListLabel(types: ResourceObjectType[], formatMessage: IntlShape['formatMessage']): string {
     return types.map((type) => formatMessage(resourceTypeLabels[type])).join(', ');
 }
