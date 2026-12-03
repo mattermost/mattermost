@@ -499,6 +499,11 @@
     line-height: 24px;
 }
 
+.bot-list__notice {
+    // Inset the notice to line up with the padded .bot-list__item rows
+    padding: 8px 12px;
+}
+
 .bot-list__item {
     padding: 8px 12px;
     background: rgba(var(--center-channel-color-rgb), 0.04);

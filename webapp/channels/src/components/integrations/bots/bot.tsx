@@ -721,57 +721,61 @@ export default class Bot extends React.PureComponent<Props, State> {
             );
         } else if (this.state.creatingTokenState === 'CREATED') {
             tokenList.push(
-                <SectionNotice
+                <div
                     key={'created'}
-                    type='warning'
-                    title={
-                        <FormattedMessage
-                            id='user.settings.tokens.copy'
-                            defaultMessage="Please copy the access token below. You won't be able to see it again!"
-                        />
-                    }
-                    description={
-                        <>
-                            <div className='whitespace--nowrap overflow--ellipsis'>
-                                <FormattedMessage
-                                    id='user.settings.tokens.name'
-                                    defaultMessage='Token Description: '
-                                />
-                                {this.state.token.description}
-                            </div>
-                            <div className='whitespace--nowrap overflow--ellipsis'>
-                                <FormattedMessage
-                                    id='user.settings.tokens.id'
-                                    defaultMessage='Token ID: '
-                                />
-                                {this.state.token.id}
-                            </div>
-                            <strong className='word-break--all'>
-                                <FormattedMessage
-                                    id='user.settings.tokens.token'
-                                    defaultMessage='Access Token: '
-                                />
-                                {this.state.token.token}
-                            </strong>
-                            <CopyText
-                                label={copyTokenMessage}
-                                value={this.state.token.token}
+                    className='bot-list__notice'
+                >
+                    <SectionNotice
+                        type='warning'
+                        title={
+                            <FormattedMessage
+                                id='user.settings.tokens.copy'
+                                defaultMessage="Please copy the access token below. You won't be able to see it again!"
                             />
-                            <div className='mt-2'>
-                                <Button
-                                    emphasis='primary'
-                                    size='small'
-                                    onClick={this.closeCreateToken}
-                                >
+                        }
+                        description={
+                            <>
+                                <div className='whitespace--nowrap overflow--ellipsis'>
                                     <FormattedMessage
-                                        id='bot.create_token.close'
-                                        defaultMessage='Close'
+                                        id='user.settings.tokens.name'
+                                        defaultMessage='Token Description: '
                                     />
-                                </Button>
-                            </div>
-                        </>
-                    }
-                />,
+                                    {this.state.token.description}
+                                </div>
+                                <div className='whitespace--nowrap overflow--ellipsis'>
+                                    <FormattedMessage
+                                        id='user.settings.tokens.id'
+                                        defaultMessage='Token ID: '
+                                    />
+                                    {this.state.token.id}
+                                </div>
+                                <strong className='word-break--all'>
+                                    <FormattedMessage
+                                        id='user.settings.tokens.token'
+                                        defaultMessage='Access Token: '
+                                    />
+                                    {this.state.token.token}
+                                </strong>
+                                <CopyText
+                                    label={copyTokenMessage}
+                                    value={this.state.token.token}
+                                />
+                                <div className='mt-2'>
+                                    <Button
+                                        emphasis='primary'
+                                        size='small'
+                                        onClick={this.closeCreateToken}
+                                    >
+                                        <FormattedMessage
+                                            id='bot.create_token.close'
+                                            defaultMessage='Close'
+                                        />
+                                    </Button>
+                                </div>
+                            </>
+                        }
+                    />
+                </div>,
             );
         }
 
