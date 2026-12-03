@@ -85,7 +85,7 @@ func TestRegistry(t *testing.T) {
 		}))
 
 		assert.False(t, tb.subs.set(otherID, []*model.EventSubscription{{ID: "s", Event: "*"}}, func() bool { return false }, func(<-chan struct{}) *queue {
-			t.Fatal("no queue is started for an inactive plugin")
+			require.FailNow(t, "no queue is started for an inactive plugin")
 			return nil
 		}))
 	})
