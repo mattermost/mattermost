@@ -715,4 +715,115 @@ describe('mobile button-triggered menu', () => {
         expect(onToggle).not.toHaveBeenCalledWith(true);
         expect(document.getElementById('backdropForMenuComponent')).toBeNull();
     });
+
+    test('a compass menu opens as a popover on mobile rather than a modal', async () => {
+        const onItemClick = jest.fn();
+        const mobileState = {
+            views: {
+                browser: {
+                    windowSize: WindowSizes.MOBILE_VIEW,
+                },
+                modals: {
+                    modalState: {},
+                    showLaunchingWorkspace: false,
+                },
+            },
+        };
+
+        renderWithContext(
+            <>
+                <ModalController/>
+                <Menu
+                    menu={{id: 'CompassMenu', compass: true, 'aria-label': 'compass menu'}}
+                    menuButton={{
+                        id: 'CompassMenu-Button',
+                        'aria-label': 'compass menu button',
+                        children: <DotsVerticalIcon size={16}/>,
+                    }}
+                >
+                    <MenuItem
+                        labels={<span>{'Item 1'}</span>}
+                        onClick={onItemClick}
+                    />
+                </Menu>
+            </>,
+            mobileState,
+        );
+
+        await userEvent.click(screen.getByLabelText('compass menu button'));
+
+        expect(screen.getByText('Item 1')).toBeVisible();
+        expect(document.querySelector('.modal-dialog.menuModal')).toBeNull();
+        expect(document.querySelector('.menu_menuStyled--compass')).toBeInTheDocument();
+    });
+});
+
+describe('Menu — compass surface and above-trigger margin', () => {
+    const renderUpwardMenu = (compass: boolean) => {
+        renderWithContext(
+            <Menu
+                menuButton={{
+                    id: 'upward-menu-button',
+                    'aria-label': 'upward menu button',
+                    children: 'Open',
+                }}
+                menu={{
+                    id: 'upward-menu',
+                    'aria-label': 'upward menu',
+                    compass,
+                }}
+                anchorOrigin={{vertical: 'top', horizontal: 'left'}}
+                transformOrigin={{vertical: 'bottom', horizontal: 'left'}}
+            >
+                <MenuItem labels={<span>{'Item'}</span>}/>
+            </Menu>,
+        );
+    };
+
+    test('a compass menu that opens above its trigger gets the above class', async () => {
+        renderUpwardMenu(true);
+        await userEvent.click(screen.getByLabelText('upward menu button'));
+
+        expect(document.querySelector('.menu_menuStyled')).toHaveClass('menu_menuStyled--above');
+        expect(document.querySelector('.menu_menuStyled')).toHaveClass('menu_menuStyled--compass');
+    });
+
+    test('a non-compass menu keeps the shared margin even when it opens above its trigger', async () => {
+        renderUpwardMenu(false);
+        await userEvent.click(screen.getByLabelText('upward menu button'));
+
+        expect(document.querySelector('.menu_menuStyled')).toBeInTheDocument();
+        expect(document.querySelector('.menu_menuStyled')).not.toHaveClass('menu_menuStyled--above');
+    });
+
+    test('a compass submenu renders a child PopoverMenu surface', async () => {
+        renderWithContext(
+            <Menu
+                menuButton={{
+                    id: 'compass-parent-button',
+                    'aria-label': 'compass parent button',
+                    children: 'Open',
+                }}
+                menu={{
+                    id: 'compass-parent-menu',
+                    'aria-label': 'compass parent menu',
+                    compass: true,
+                }}
+            >
+                <SubMenu
+                    id='compass-sub-trigger'
+                    menuId='compass-sub-menu'
+                    labels={<span>{'More options'}</span>}
+                >
+                    <MenuItem labels={<span>{'Sub item'}</span>}/>
+                </SubMenu>
+            </Menu>,
+        );
+
+        await userEvent.click(screen.getByLabelText('compass parent button'));
+        await userEvent.hover(await screen.findByRole('menuitem', {name: 'More options'}));
+
+        expect(await screen.findByRole('menuitem', {name: 'Sub item'})).toBeVisible();
+        expect(document.querySelector('.AsSubMenu.menu_menuStyled--compass')).toBeInTheDocument();
+    });
 });

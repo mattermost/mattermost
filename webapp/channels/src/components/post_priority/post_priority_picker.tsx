@@ -279,13 +279,14 @@ function PostPriorityPicker({
                 width: 'max-content',
                 onToggle: handleMenuToggle,
                 isMenuOpen: isPopover ? popoverOpen : pickerOpen,
+                compass: true,
             }}
             menuButtonTooltip={isPopover ? undefined : {
                 text: messagePriority,
             }}
             menuHeader={
                 <div>
-                    <Header className='modal-title'>
+                    <Header className='modal-title post-priority-picker-header'>
                         {formatMessage({
                             id: 'post_priority.picker.header',
                             defaultMessage: 'Message priority',

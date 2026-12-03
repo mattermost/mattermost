@@ -165,6 +165,7 @@ const AIActionsMenu = ({
                         defaultMessage: 'AI Actions',
                     }),
                     className: 'ai-actions-menu',
+                    compass: true,
                 }}
                 anchorOrigin={{
                     vertical: 'top',
