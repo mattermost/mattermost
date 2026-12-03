@@ -474,7 +474,16 @@ type PostStore interface {
 	Search(teamID string, userID string, params *model.SearchParams) (*model.PostList, error)
 	AnalyticsUserCountsWithPostsByDay(teamID string) (model.AnalyticsRows, error)
 	AnalyticsPostCountsByDay(options *model.AnalyticsPostCountsOptions) (model.AnalyticsRows, error)
+	// AnalyticsPostCount counts the rows in Posts that match options. With few filters it reads
+	// most of the table, which takes seconds on a large install, so don't call it from routine
+	// work: use AnalyticsPostCountEstimate for the size of the table.
 	AnalyticsPostCount(options *model.PostCountOptions) (int64, error)
+	// AnalyticsPostCountEstimate estimates the number of rows in Posts from the database's table
+	// statistics. When the statistics are missing or out of date, it counts the rows of a small
+	// table exactly; known is false only for a large table without usable statistics.
+	AnalyticsPostCountEstimate() (count int64, known bool, err error)
+	// AnalyticsPostCountUpTo counts the rows in Posts, but stops counting at limit.
+	AnalyticsPostCountUpTo(limit int) (int64, error)
 	AnalyticsPostCountByTeam(teamID string) (int64, error)
 	ClearCaches()
 	InvalidateLastPostTimeCache(channelID string)
