@@ -214,7 +214,7 @@ export function ListTable<TableType extends TableMandatoryTypes>(
     const pageSizeOptions = useMemo(() => {
         return PAGE_SIZES.map((size) => {
             return {
-                label: formatMessage(PageSizes[size]),
+                label: formatMessage(PageSizes[size as keyof typeof PageSizes]),
                 value: size,
             };
         });

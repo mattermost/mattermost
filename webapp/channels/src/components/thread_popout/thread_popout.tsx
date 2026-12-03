@@ -3,7 +3,6 @@
 
 import React, {useCallback, useEffect, useMemo} from 'react';
 import {defineMessage} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 import {useLocation, useParams} from 'react-router-dom';
 
@@ -40,12 +39,14 @@ import usePopoutTitle from 'utils/popouts/use_popout_title';
 
 import type {GlobalState} from 'types/store';
 
-const THREAD_POPOUT_TITLE = defineMessage<{readonly channelName: MessageValue; readonly serverName: MessageValue; readonly teamName: MessageValue}>({
+// eslint-disable-next-line formatjs/enforce-message-types -- the placeholders are filled in by the popout, not by formatMessage
+const THREAD_POPOUT_TITLE = defineMessage({
     id: 'thread_popout.title',
     // eslint-disable-next-line formatjs/enforce-placeholders -- provided later
     defaultMessage: 'Thread - {channelName} - {teamName} - {serverName}',
 });
-const THREAD_POPOUT_TITLE_DM = defineMessage<{readonly channelName: MessageValue; readonly serverName: MessageValue}>({
+// eslint-disable-next-line formatjs/enforce-message-types -- the placeholders are filled in by the popout, not by formatMessage
+const THREAD_POPOUT_TITLE_DM = defineMessage({
     id: 'thread_popout.title.dm',
     // eslint-disable-next-line formatjs/enforce-placeholders -- provided later
     defaultMessage: 'Thread - {channelName} - {serverName}',

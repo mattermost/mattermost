@@ -3,7 +3,7 @@
 
 import React, {useMemo} from 'react';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
-import type {MessageDescriptor, TypedMessageDescriptor} from 'react-intl';
+import type {MessageDescriptor} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
@@ -44,10 +44,10 @@ const SCOPE_TEXT: Record<PolicyScope, ScopeText> = {
     bot: botText,
 };
 
-const SIMULATE_BLOCKED_TOOLTIP: {readonly simulation_disabled: TypedMessageDescriptor; readonly no_permissions: TypedMessageDescriptor} = defineMessages({
+const SIMULATE_BLOCKED_TOOLTIP = defineMessages({
     simulation_disabled: {id: 'admin.permission_policies.edit.simulate_disabled_tooltip', defaultMessage: 'Rule simulation isn\'t enabled on this server.'},
     no_permissions: {id: 'admin.permission_policies.edit.simulate_no_permissions_tooltip', defaultMessage: 'Add a permission to this policy to simulate it.'},
-});
+}) satisfies Record<SimulateBlockedReason, MessageDescriptor>;
 
 const modeMessages = defineMessages({
     advanced: {id: 'admin.permission_policies.edit.switch_to_advanced', defaultMessage: 'Switch to Advanced Mode'},

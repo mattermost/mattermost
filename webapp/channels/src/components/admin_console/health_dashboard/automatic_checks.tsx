@@ -3,7 +3,7 @@
 
 import React, {useId} from 'react';
 import {defineMessage, defineMessages, FormattedMessage} from 'react-intl';
-import type {TypedMessageDescriptor} from 'react-intl';
+import type {MessageDescriptor} from 'react-intl';
 
 import {Switch} from '@mattermost/compass-ui/components/switch';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
@@ -17,7 +17,7 @@ const hourlyMessage = defineMessage({
     defaultMessage: 'Runs the health check every hour. Re-run checks still works when this is off.',
 });
 
-const disabledReasonMessages: {readonly set_by_env: TypedMessageDescriptor; readonly restricted: TypedMessageDescriptor; readonly not_allowed: TypedMessageDescriptor} = defineMessages({
+const disabledReasonMessages = defineMessages({
     set_by_env: {
         id: 'admin.set_by_env',
         defaultMessage: 'This setting has been set through an environment variable. It cannot be changed through the System Console.',
@@ -30,7 +30,7 @@ const disabledReasonMessages: {readonly set_by_env: TypedMessageDescriptor; read
         id: 'admin.health_dashboard.automatic_checks.not_allowed',
         defaultMessage: 'Only system admins can change this setting.',
     },
-});
+}) satisfies Record<AutomaticChecksDisabledReason, MessageDescriptor>;
 
 type SwitchProps = {
     checked: boolean;

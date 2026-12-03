@@ -201,7 +201,7 @@ function PostPriorityPicker({
                         id: 'post_priority.persistent_notifications.description',
                         defaultMessage: 'Recipients will be notified every {interval, plural, one {1 minute} other {{interval} minutes}} until they acknowledge or reply',
                     }, {
-                        interval,
+                        interval: Number(interval),
                     },
                 )}
             />) : null,

@@ -4,7 +4,7 @@
 import classNames from 'classnames';
 import React, {useCallback} from 'react';
 import {useIntl, defineMessages} from 'react-intl';
-import type {TypedMessageDescriptor, MessageValue} from 'react-intl';
+import type {MessageDescriptor, MessageValue} from 'react-intl';
 import styled from 'styled-components';
 
 import type {SuggestionProps} from 'components/suggestion/suggestion';
@@ -52,7 +52,8 @@ const ExtensionText = styled.span`
     margin-left: 4px;
 `;
 
-const messages: {readonly pdf: TypedMessageDescriptor; readonly word: TypedMessageDescriptor; readonly image: TypedMessageDescriptor; readonly audio: TypedMessageDescriptor; readonly video: TypedMessageDescriptor; readonly presentation: TypedMessageDescriptor; readonly spreadsheet: TypedMessageDescriptor; readonly code: TypedMessageDescriptor; readonly patch: TypedMessageDescriptor; readonly svg: TypedMessageDescriptor; readonly text: TypedMessageDescriptor} =
+const messages: Record<string, MessageDescriptor> =
+    // eslint-disable-next-line formatjs/enforce-message-types -- looked up by arbitrary string keys; none of these messages take values
     defineMessages({
         pdf: {
             id: 'file_type.pdf',

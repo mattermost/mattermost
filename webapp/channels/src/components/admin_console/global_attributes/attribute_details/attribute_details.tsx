@@ -1803,7 +1803,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     // specific to this feature's CPA-namespace overlap.
     let errorContent: React.ReactNode = null;
     if (errorKind && RESOURCE_INTERPOLATED_ERROR_KINDS.has(errorKind)) {
-        errorContent = formatMessage(errorMessages[errorKind], {resources: resourceTypeListLabel(failedResourceTypes ?? [], formatMessage)});
+        errorContent = formatMessage(errorMessages[errorKind] as MessageDescriptor, {resources: resourceTypeListLabel(failedResourceTypes ?? [], formatMessage)});
     } else if (errorKind === 'applies_to_rollback_failed') {
         const resources = resourceTypeListLabel(failedResourceTypes ?? [], formatMessage);
         errorContent = resources ? formatMessage(errorMessages.applies_to_rollback_failed, {
@@ -1813,7 +1813,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     } else if ((errorKind === 'name_conflict' || errorKind === 'required_channels_missing_values' || errorKind === 'required_unfillable') && serverErrorMessage) {
         errorContent = serverErrorMessage;
     } else if (errorKind) {
-        errorContent = formatMessage(errorMessages[errorKind]);
+        errorContent = formatMessage(errorMessages[errorKind] as MessageDescriptor);
     }
 
     return (
@@ -1839,7 +1839,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                     <hgroup className='AttributeDetails__headerGroup'>
                         <FormattedMessage
                             tagName='h1'
-                            {...(isEditMode ? messages.editTitle : messages.title)}
+                            {...(isEditMode ? messages.editTitle : messages.title) as MessageDescriptor}
                             values={isEditMode ? {name: formatPropertyFieldLabel(displayName || currentName)} : undefined}
                         />
                         <FormattedMessage

@@ -3,7 +3,7 @@
 
 import type {ComponentType, ReactNode} from 'react';
 import {defineMessages} from 'react-intl';
-import type {TypedMessageDescriptor} from 'react-intl';
+import type {MessageDescriptor} from 'react-intl';
 
 import {AccountOutlineIcon, MessageTextOutlineIcon, ProductChannelsIcon} from '@mattermost/compass-icons/components';
 import type IconProps from '@mattermost/compass-icons/components/props';
@@ -90,8 +90,8 @@ export const RESOURCE_TYPE_ICONS: Record<ResourceObjectType, ComponentType<IconP
     post: MessageTextOutlineIcon,
 };
 
-export const resourceTypeLabels: {readonly user: TypedMessageDescriptor; readonly channel: TypedMessageDescriptor; readonly post: TypedMessageDescriptor} = defineMessages({
+export const resourceTypeLabels = defineMessages({
     user: {id: 'admin.global_attributes.attribute_details.applies_to.resource_type.user', defaultMessage: 'Users'},
     channel: {id: 'admin.global_attributes.attribute_details.applies_to.resource_type.channel', defaultMessage: 'Channels'},
     post: {id: 'admin.global_attributes.attribute_details.applies_to.resource_type.post', defaultMessage: 'Posts'},
-});
+}) satisfies Record<ResourceObjectType, MessageDescriptor>;
