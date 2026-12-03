@@ -306,7 +306,7 @@ function ChannelBookmarkCreateModal({
             const url = validHttpUrl(link);
 
             if (!url) {
-                setSaveError(formatMessage(msg.linkInvalid));
+                setSaveError(formatMessage(msg.linkInvalid, {link}));
                 return;
             }
 
