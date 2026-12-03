@@ -7536,3 +7536,172 @@ func TestPostMutationsReadFromMaster(t *testing.T) {
 		require.Nil(t, appErr, "DeletePost must not depend on its caller having pinned the context")
 	})
 }
+
+func hcReminderDMs(t *testing.T, th *TestHelper, userID string) []*model.Post {
+	t.Helper()
+	bot, appErr := th.App.GetSystemBot(th.Context)
+	require.Nil(t, appErr)
+	ch, appErr := th.App.GetOrCreateDirectChannel(th.Context, userID, bot.UserId)
+	require.Nil(t, appErr)
+	pl, appErr := th.App.GetPosts(th.Context, ch.Id, 0, 100)
+	require.Nil(t, appErr)
+	var out []*model.Post
+	for _, id := range pl.Order {
+		p := pl.Posts[id]
+		if p.Type == model.PostTypeReminder {
+			assert.Equal(t, bot.UserId, p.UserId)
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+func TestHC_CheckPostRemindersSendsDueReminders(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	ss := th.App.Srv().Store()
+	now := model.GetMillis() / 1000
+
+	post1 := th.CreatePost(t, th.BasicChannel)
+	post2 := th.CreatePost(t, th.BasicChannel)
+	futurePost := th.CreatePost(t, th.BasicChannel)
+
+	// two due reminders for one user, one future reminder for the same user, one due for another user
+	require.NoError(t, ss.Post().SetPostReminder(&model.PostReminder{PostId: post1.Id, UserId: th.BasicUser.Id, TargetTime: now - 10}))
+	require.NoError(t, ss.Post().SetPostReminder(&model.PostReminder{PostId: post2.Id, UserId: th.BasicUser.Id, TargetTime: now - 10}))
+	require.NoError(t, ss.Post().SetPostReminder(&model.PostReminder{PostId: futurePost.Id, UserId: th.BasicUser.Id, TargetTime: now + 100000}))
+	require.NoError(t, ss.Post().SetPostReminder(&model.PostReminder{PostId: post1.Id, UserId: th.BasicUser2.Id, TargetTime: now - 10}))
+
+	th.App.CheckPostReminders(th.Context)
+
+	dms := hcReminderDMs(t, th, th.BasicUser.Id)
+	require.Len(t, dms, 2, "only the due reminders of the user are delivered")
+	got := map[string]*model.Post{}
+	for _, p := range dms {
+		got[p.GetProp("post_id").(string)] = p
+	}
+	require.Contains(t, got, post1.Id)
+	require.Contains(t, got, post2.Id)
+	require.NotContains(t, got, futurePost.Id)
+
+	team, err := ss.Team().Get(th.BasicTeam.Id)
+	require.NoError(t, err)
+	for _, p := range got {
+		assert.Equal(t, th.BasicUser.Username, p.GetProp("username"))
+		assert.Equal(t, team.Name, p.GetProp("team_name"))
+		assert.Contains(t, p.Message, p.GetProp("post_id").(string))
+		assert.Contains(t, p.Message, team.Name)
+	}
+
+	dms2 := hcReminderDMs(t, th, th.BasicUser2.Id)
+	require.Len(t, dms2, 1)
+	assert.Equal(t, post1.Id, dms2[0].GetProp("post_id"))
+
+	// due reminders were consumed, the future one remains
+	remaining, err := ss.Post().GetPostReminders(now + 1000000)
+	require.NoError(t, err)
+	require.Len(t, remaining, 1)
+	assert.Equal(t, futurePost.Id, remaining[0].PostId)
+}
+
+func TestHC_CheckPostRemindersDoesNotResend(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	ss := th.App.Srv().Store()
+
+	post := th.CreatePost(t, th.BasicChannel)
+	require.NoError(t, ss.Post().SetPostReminder(&model.PostReminder{PostId: post.Id, UserId: th.BasicUser.Id, TargetTime: model.GetMillis()/1000 - 5}))
+
+	th.App.CheckPostReminders(th.Context)
+	require.Len(t, hcReminderDMs(t, th, th.BasicUser.Id), 1)
+
+	th.App.CheckPostReminders(th.Context)
+	require.Len(t, hcReminderDMs(t, th, th.BasicUser.Id), 1, "a delivered reminder must not be sent again")
+}
+
+type hcFailingReminderPostStore struct {
+	store.PostStore
+	calls *int
+}
+
+func (s hcFailingReminderPostStore) GetPostReminders(int64) ([]*model.PostReminder, error) {
+	*s.calls++
+	return nil, errors.New("reminders unavailable")
+}
+
+type hcReminderStore struct {
+	store.Store
+	post store.PostStore
+}
+
+func (s hcReminderStore) Post() store.PostStore { return s.post }
+
+func TestHC_CheckPostRemindersStoreErrorSendsNothing(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	ss := th.App.Srv().Store()
+	now := model.GetMillis() / 1000
+
+	post := th.CreatePost(t, th.BasicChannel)
+	require.NoError(t, ss.Post().SetPostReminder(&model.PostReminder{PostId: post.Id, UserId: th.BasicUser.Id, TargetTime: now - 5}))
+
+	calls := 0
+	th.App.Srv().SetStore(hcReminderStore{Store: ss, post: hcFailingReminderPostStore{PostStore: ss.Post(), calls: &calls}})
+	t.Cleanup(func() { th.App.Srv().SetStore(ss) })
+
+	th.App.CheckPostReminders(th.Context)
+	assert.Equal(t, 1, calls)
+
+	th.App.Srv().SetStore(ss)
+	assert.Empty(t, hcReminderDMs(t, th, th.BasicUser.Id), "nothing is sent when reminders cannot be loaded")
+	remaining, err := ss.Post().GetPostReminders(now + 1000)
+	require.NoError(t, err)
+	require.Len(t, remaining, 1, "the reminder is untouched when loading fails")
+}
+
+func TestHC_CheckPostRemindersUnknownUserSendsNothing(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	ss := th.App.Srv().Store()
+
+	post := th.CreatePost(t, th.BasicChannel)
+	require.NoError(t, ss.Post().SetPostReminder(&model.PostReminder{PostId: post.Id, UserId: model.NewId(), TargetTime: model.GetMillis()/1000 - 5}))
+
+	require.NotPanics(t, func() { th.App.CheckPostReminders(th.Context) })
+	assert.Empty(t, hcReminderDMs(t, th, th.BasicUser.Id))
+
+	remaining, err := ss.Post().GetPostReminders(model.GetMillis()/1000 + 1000)
+	require.NoError(t, err)
+	assert.Empty(t, remaining, "reminder was consumed even though the DM channel could not be created")
+}
+
+func TestHC_CheckPostRemindersFutureSendsNothing(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	ss := th.App.Srv().Store()
+
+	post := th.CreatePost(t, th.BasicChannel)
+	require.NoError(t, ss.Post().SetPostReminder(&model.PostReminder{PostId: post.Id, UserId: th.BasicUser.Id, TargetTime: model.GetMillis()/1000 + 100000}))
+
+	th.App.CheckPostReminders(th.Context)
+	assert.Empty(t, hcReminderDMs(t, th, th.BasicUser.Id))
+}
+
+func TestHC_CheckPostRemindersSkipsMissingMetadata(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	ss := th.App.Srv().Store()
+	now := model.GetMillis() / 1000
+
+	post := th.CreatePost(t, th.BasicChannel)
+	gone := th.CreatePost(t, th.BasicChannel)
+	require.NoError(t, ss.Post().SetPostReminder(&model.PostReminder{PostId: gone.Id, UserId: th.BasicUser.Id, TargetTime: now - 5}))
+	require.NoError(t, ss.Post().SetPostReminder(&model.PostReminder{PostId: post.Id, UserId: th.BasicUser.Id, TargetTime: now - 5}))
+	require.NoError(t, ss.Post().PermanentDelete(th.Context, gone.Id))
+
+	th.App.CheckPostReminders(th.Context)
+
+	dms := hcReminderDMs(t, th, th.BasicUser.Id)
+	require.Len(t, dms, 1, "reminder for a nonexistent post is skipped, others still delivered")
+	assert.Equal(t, post.Id, dms[0].GetProp("post_id"))
+}
