@@ -3,6 +3,7 @@
 
 import React, {useEffect, useState, useRef} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {useSelector} from 'react-redux';
 import {useHistory} from 'react-router-dom';
 import AutoSizer from 'react-virtualized-auto-sizer';
@@ -206,7 +207,7 @@ const GroupMemberList = (props: Props) => {
                         >
                             <DMButton
                                 className='btn btn-icon btn-xs'
-                                aria-label={formatMessage(
+                                aria-label={formatMessage<{readonly user: MessageValue}>(
                                     {id: 'group_member_list.sendMessageButton', defaultMessage: 'Send message to {user}'},
                                     {user: name})}
                                 onClick={() => showDirectChannel(user)}

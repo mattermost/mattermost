@@ -2,8 +2,8 @@
 // See LICENSE.txt for license information.
 
 import type {ComponentType} from 'react';
-import type {MessageDescriptor} from 'react-intl';
 import {defineMessage} from 'react-intl';
+import type {MessageDescriptor, TypedMessageDescriptor} from 'react-intl';
 
 import {ChevronDownCircleOutlineIcon, EmailOutlineIcon, FormatListBulletedIcon, LinkVariantIcon, MenuVariantIcon, PoundIcon, SitemapIcon, SortAscendingIcon} from '@mattermost/compass-icons/components';
 import type IconProps from '@mattermost/compass-icons/components/props';
@@ -88,7 +88,7 @@ export const ATTRIBUTE_TYPE_DESCRIPTOR: IDMappedObjects<AttributeTypeDescriptor>
     },
 } as const;
 
-export const ATTRIBUTE_TYPE_FALLBACK_LABEL: MessageDescriptor = defineMessage({
+export const ATTRIBUTE_TYPE_FALLBACK_LABEL: TypedMessageDescriptor = defineMessage({
     id: 'admin.global_attributes.table.type.fallback',
     defaultMessage: 'Other',
 });

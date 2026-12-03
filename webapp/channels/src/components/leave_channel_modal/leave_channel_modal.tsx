@@ -3,6 +3,7 @@
 
 import React, {useState} from 'react';
 import {FormattedMessage, defineMessage} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
 import {GenericModal} from '@mattermost/components';
@@ -192,11 +193,11 @@ const LeaveChannelModal = ({actions, channel, callback, currentUserId, isMuted, 
 /* eslint-disable formatjs/enforce-placeholders -- values are passed where each message is rendered */
 const messages = {
     policyTitle: {
-        channel: defineMessage({
+        channel: defineMessage<{readonly channel: MessageValue}>({
             id: 'leave_policy_channel_modal.title',
             defaultMessage: 'Leave {channel} channel',
         }),
-        board: defineMessage({
+        board: defineMessage<{readonly channel: MessageValue}>({
             id: 'leave_policy_channel_modal.title.board',
             defaultMessage: 'Leave {channel} board',
         }),
@@ -232,41 +233,41 @@ const messages = {
         }),
     },
     privateTitle: {
-        channel: defineMessage({
+        channel: defineMessage<{readonly channel: MessageValue}>({
             id: 'leave_private_channel_modal.title',
             defaultMessage: 'Leave Private Channel {channel}',
         }),
-        board: defineMessage({
+        board: defineMessage<{readonly channel: MessageValue}>({
             id: 'leave_private_channel_modal.title.board',
             defaultMessage: 'Leave Private Board {channel}',
         }),
     },
     privateMessage: {
-        channel: defineMessage({
+        channel: defineMessage<{readonly channel: MessageValue}>({
             id: 'leave_private_channel_modal.message',
             defaultMessage: 'Are you sure you wish to leave the private channel {channel}? You must be re-invited in order to re-join this channel in the future.',
         }),
-        board: defineMessage({
+        board: defineMessage<{readonly channel: MessageValue}>({
             id: 'leave_private_channel_modal.message.board',
             defaultMessage: 'Are you sure you wish to leave the private board {channel}? You must be re-invited in order to re-join this board in the future.',
         }),
     },
     publicTitle: {
-        channel: defineMessage({
+        channel: defineMessage<{readonly channel: MessageValue}>({
             id: 'leave_public_channel_modal.title',
             defaultMessage: 'Leave Channel {channel}',
         }),
-        board: defineMessage({
+        board: defineMessage<{readonly channel: MessageValue}>({
             id: 'leave_public_channel_modal.title.board',
             defaultMessage: 'Leave Board {channel}',
         }),
     },
     publicMessage: {
-        channel: defineMessage({
+        channel: defineMessage<{readonly channel: MessageValue}>({
             id: 'leave_public_channel_modal.message',
             defaultMessage: 'Are you sure you wish to leave the channel {channel}? You can re-join this channel in the future if you change your mind.',
         }),
-        board: defineMessage({
+        board: defineMessage<{readonly channel: MessageValue}>({
             id: 'leave_public_channel_modal.message.board',
             defaultMessage: 'Are you sure you wish to leave the board {channel}? You can re-join this board in the future if you change your mind.',
         }),

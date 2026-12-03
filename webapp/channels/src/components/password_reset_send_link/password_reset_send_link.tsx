@@ -3,7 +3,7 @@
 
 import React from 'react';
 import {defineMessage, FormattedMessage} from 'react-intl';
-import type {IntlShape} from 'react-intl';
+import type {IntlShape, MessageValue} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
 import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
@@ -39,7 +39,7 @@ export class PasswordResetSendLink extends React.PureComponent<Props, State> {
 
     componentDidMount() {
         const {intl, siteName} = this.props;
-        document.title = intl.formatMessage(
+        document.title = intl.formatMessage<{readonly siteName: MessageValue}>(
             {
                 id: 'password_form.pageTitle',
                 defaultMessage: 'Password Reset | {siteName}',

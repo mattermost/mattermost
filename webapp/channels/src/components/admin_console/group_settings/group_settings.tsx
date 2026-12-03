@@ -3,6 +3,7 @@
 
 import React from 'react';
 import {FormattedMessage, defineMessage} from 'react-intl';
+import type {MessageTag} from 'react-intl';
 
 import GroupsList from 'components/admin_console/group_settings/groups_list';
 import ExternalLink from 'components/external_link';
@@ -52,7 +53,7 @@ const GroupSettings = ({isDisabled}: Props) => {
                         id='ldap_groups'
                         title={defineMessage({id: 'admin.group_settings.ldapGroupsTitle', defaultMessage: 'AD/LDAP Groups'})}
                         // eslint-disable-next-line formatjs/enforce-placeholders -- placeholders via subtitleValues
-                        subtitle={defineMessage({id: 'admin.group_settings.ldapGroupsDescription', defaultMessage: 'Connect AD/LDAP and create groups in Mattermost. To get started, configure group attributes on the <link>AD/LDAP</link> configuration page.'})}
+                        subtitle={defineMessage<{readonly link: MessageTag}>({id: 'admin.group_settings.ldapGroupsDescription', defaultMessage: 'Connect AD/LDAP and create groups in Mattermost. To get started, configure group attributes on the <link>AD/LDAP</link> configuration page.'})}
                         subtitleValues={{
                             link: (msg: React.ReactNode) => (
                                 <ExternalLink

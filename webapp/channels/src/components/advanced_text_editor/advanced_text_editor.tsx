@@ -4,6 +4,7 @@
 import classNames from 'classnames';
 import React, {Fragment, useCallback, useEffect, useId, useMemo, useRef, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
 import {SquareIcon} from '@mattermost/compass-icons/components';
@@ -1025,7 +1026,7 @@ const AdvancedTextEditor = ({
     if (placeholder) {
         createMessage = placeholder;
     } else if (!rootId && !isDisabled) {
-        createMessage = formatMessage(
+        createMessage = formatMessage<{readonly channelDisplayName: MessageValue}>(
             {
                 id: 'create_post.write',
                 defaultMessage: 'Write to {channelDisplayName}',

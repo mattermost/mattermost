@@ -3,6 +3,7 @@
 
 import React, {memo, useCallback} from 'react';
 import {useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import {FireIcon} from '@mattermost/compass-icons/components';
@@ -70,7 +71,7 @@ function BurnOnReadBadge({
             });
 
             if (recipientData) {
-                const readReceiptText = formatMessage(
+                const readReceiptText = formatMessage<{readonly revealedCount: MessageValue; readonly totalRecipients: MessageValue}>(
                     {
                         id: 'burn_on_read.badge.read_receipt',
                         defaultMessage: 'Read by {revealedCount} of {totalRecipients} recipients',
@@ -101,13 +102,13 @@ function BurnOnReadBadge({
             const readDuration = post.props?.read_duration;
             if (readDuration && typeof readDuration === 'number') {
                 const minutes = Math.floor(readDuration / 60000);
-                const secondaryText = formatMessage(
+                const secondaryText = formatMessage<{readonly time: MessageValue}>(
                     {
                         id: 'burn_on_read.badge.recipient.subtitle',
                         defaultMessage: 'Message will be deleted {time} after you view it',
                     },
                     {
-                        time: minutes > 0 ? formatMessage(
+                        time: minutes > 0 ? formatMessage<{readonly count: number | bigint}>(
                             {
                                 id: 'burn_on_read.duration.minutes',
                                 defaultMessage: '{count, plural, one {# min} other {# mins}}',
@@ -149,7 +150,7 @@ function BurnOnReadBadge({
                 defaultMessage: 'Click to delete message for everyone',
             });
             if (recipientData) {
-                const readReceiptText = formatMessage(
+                const readReceiptText = formatMessage<{readonly revealedCount: MessageValue; readonly totalRecipients: MessageValue}>(
                     {
                         id: 'burn_on_read.badge.read_receipt',
                         defaultMessage: 'Read by {revealedCount} of {totalRecipients} recipients',
@@ -172,13 +173,13 @@ function BurnOnReadBadge({
             const readDuration = post.props?.read_duration;
             if (readDuration && typeof readDuration === 'number') {
                 const minutes = Math.floor(readDuration / 60000);
-                const secondaryText = formatMessage(
+                const secondaryText = formatMessage<{readonly time: MessageValue}>(
                     {
                         id: 'burn_on_read.badge.recipient.subtitle',
                         defaultMessage: 'Message will be deleted {time} after you view it',
                     },
                     {
-                        time: minutes > 0 ? formatMessage(
+                        time: minutes > 0 ? formatMessage<{readonly count: number | bigint}>(
                             {
                                 id: 'burn_on_read.duration.minutes',
                                 defaultMessage: '{count, plural, one {# min} other {# mins}}',

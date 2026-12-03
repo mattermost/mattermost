@@ -3,6 +3,7 @@
 
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {Link} from 'react-router-dom';
 
 import type {LLMService} from '@mattermost/types/agents';
@@ -56,7 +57,7 @@ export default function AgentsSettings(props: SystemConsoleCustomSettingsCompone
             return [
                 {
                     value: agentsSettings.LLMServiceID,
-                    text: formatMessage({
+                    text: formatMessage<{readonly serviceId: MessageValue}>({
                         id: 'admin.site.localization.autoTranslationLLMServiceUnavailableOption',
                         defaultMessage: 'Unavailable service ({serviceId})',
                     }, {serviceId: agentsSettings.LLMServiceID}),

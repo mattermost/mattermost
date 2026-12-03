@@ -3,6 +3,7 @@
 
 import React, {useMemo} from 'react';
 import {defineMessage} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {useSelector} from 'react-redux';
 import {useParams} from 'react-router-dom';
 
@@ -14,7 +15,7 @@ import usePopoutTitle from 'utils/popouts/use_popout_title';
 
 import type {GlobalState} from 'types/store';
 
-export const RHS_PLUGIN_TITLE = defineMessage({
+export const RHS_PLUGIN_TITLE = defineMessage<{readonly pluginDisplayName: MessageValue; readonly serverName: MessageValue}>({
     id: 'rhs_plugin_popout.title',
     // eslint-disable-next-line formatjs/enforce-placeholders -- provided later
     defaultMessage: '{pluginDisplayName} - {serverName}',

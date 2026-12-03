@@ -2,8 +2,8 @@
 // See LICENSE.txt for license information.
 
 import React, {type JSX} from 'react';
-import type {MessageDescriptor} from 'react-intl';
 import {FormattedDate, FormattedMessage, defineMessages} from 'react-intl';
+import type {MessageDescriptor, MessageValue, NoMessageValues} from 'react-intl';
 
 import type {AnalyticsRow, AnalyticsState} from '@mattermost/types/admin';
 import type {ClientLicense} from '@mattermost/types/config';
@@ -80,7 +80,7 @@ type State = {
     newUsers?: UserProfile[];
 };
 
-const messages = defineMessages({
+const messages = defineMessages<{readonly title: {readonly team: MessageValue}; readonly info: NoMessageValues; readonly totalPosts: NoMessageValues; readonly activeUsers: NoMessageValues; readonly publicChannels: NoMessageValues; readonly privateGroups: NoMessageValues; readonly recentUsers: NoMessageValues; readonly newlyCreated: NoMessageValues}>({
     title: {id: 'analytics.team.title', defaultMessage: 'Team Statistics for {team}'},
     info: {id: 'analytics.system.info', defaultMessage: 'Use data for only the chosen team. Exclude posts in direct message channels that are not tied to a team.'},
     totalPosts: {id: 'analytics.team.totalPosts', defaultMessage: 'Total Posts'},

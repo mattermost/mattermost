@@ -3,7 +3,7 @@
 
 import React, {type JSX} from 'react';
 import {defineMessage, defineMessages} from 'react-intl';
-import type {IntlShape, MessageDescriptor} from 'react-intl';
+import type {IntlShape, MessageDescriptor, MessageValue, NoMessageValues} from 'react-intl';
 
 import {Posts} from 'mattermost-redux/constants';
 import {secureGetFromRecord} from 'mattermost-redux/utils/post_utils';
@@ -20,11 +20,11 @@ import type {ChannelKind} from 'types/store/plugins';
 /* eslint-disable formatjs/enforce-placeholders -- values are passed where each message is rendered */
 const channelTypeMessage = {
     [Posts.POST_TYPES.ADD_TO_CHANNEL]: {
-        channel: defineMessage({
+        channel: defineMessage<{readonly actor: MessageValue}>({
             id: 'last_users_message.added_to_channel.type',
             defaultMessage: 'were **added to the channel** by {actor}.',
         }),
-        board: defineMessage({
+        board: defineMessage<{readonly actor: MessageValue}>({
             id: 'last_users_message.added_to_channel.type.board',
             defaultMessage: 'were **added to the board** by {actor}.',
         }),
@@ -72,7 +72,7 @@ const channelTypeMessage = {
 } satisfies Record<string, KindMessages>;
 /* eslint-enable formatjs/enforce-placeholders */
 
-const teamTypeMessage = defineMessages({
+const teamTypeMessage = defineMessages<{readonly [Posts.POST_TYPES.ADD_TO_TEAM]: {readonly actor: MessageValue}; readonly [Posts.POST_TYPES.JOIN_TEAM]: NoMessageValues; readonly [Posts.POST_TYPES.LEAVE_TEAM]: NoMessageValues; readonly [Posts.POST_TYPES.REMOVE_FROM_TEAM]: NoMessageValues}>({
     [Posts.POST_TYPES.ADD_TO_TEAM]: {
         id: 'last_users_message.added_to_team.type',
         defaultMessage: 'were **added to the team** by {actor}.',
@@ -154,12 +154,12 @@ export class LastUsers extends React.PureComponent<Props, State> {
             return this.renderMessage(formattedMessage);
         }
 
-        const firstUserMessage = formatMessage(
+        const firstUserMessage = formatMessage<{readonly firstUser: MessageValue}>(
             {id: 'last_users_message.first', defaultMessage: '{firstUser} and '},
             {firstUser},
         );
 
-        const otherUsersMessage = formatMessage(
+        const otherUsersMessage = formatMessage<{readonly numOthers: MessageValue}>(
             {id: 'last_users_message.others', defaultMessage: '{numOthers} others '},
             {numOthers: lastIndex},
         );

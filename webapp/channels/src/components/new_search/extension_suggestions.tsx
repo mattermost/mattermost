@@ -3,8 +3,8 @@
 
 import classNames from 'classnames';
 import React, {useCallback} from 'react';
-import type {MessageDescriptor} from 'react-intl';
 import {useIntl, defineMessages} from 'react-intl';
+import type {TypedMessageDescriptor, MessageValue} from 'react-intl';
 import styled from 'styled-components';
 
 import type {SuggestionProps} from 'components/suggestion/suggestion';
@@ -52,7 +52,7 @@ const ExtensionText = styled.span`
     margin-left: 4px;
 `;
 
-const messages: Record<string, MessageDescriptor> =
+const messages: {readonly pdf: TypedMessageDescriptor; readonly word: TypedMessageDescriptor; readonly image: TypedMessageDescriptor; readonly audio: TypedMessageDescriptor; readonly video: TypedMessageDescriptor; readonly presentation: TypedMessageDescriptor; readonly spreadsheet: TypedMessageDescriptor; readonly code: TypedMessageDescriptor; readonly patch: TypedMessageDescriptor; readonly svg: TypedMessageDescriptor; readonly text: TypedMessageDescriptor} =
     defineMessages({
         pdf: {
             id: 'file_type.pdf',
@@ -121,7 +121,7 @@ const SearchFileExtensionSuggestion = React.forwardRef<
         intl.formatMessage(messages[item.type]) :
         item.type;
 
-    const ariaLabel = intl.formatMessage({
+    const ariaLabel = intl.formatMessage<{readonly extension: MessageValue; readonly fileType: MessageValue}>({
         id: 'search_file_extension_suggestion.aria_label',
         defaultMessage: '{fileType} (.{extension})',
     }, {

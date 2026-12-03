@@ -183,7 +183,7 @@ export const SwitchChannelSuggestion = React.forwardRef<HTMLLIElement, Props>(({
                 <div
                     id={ids.unreadBadge}
                     className={classNames('suggestion-list_unread-mentions', (isPartOfOnlyOneTeam ? 'position-end' : ''))}
-                    aria-label={formatMessage({
+                    aria-label={formatMessage<{readonly count: number | bigint}>({
                         id: 'channel_switch_modal.unreadMentions',
                         defaultMessage: '{count, number} {count, plural, one {unread notification} other {unread notifications}}',
                     }, {

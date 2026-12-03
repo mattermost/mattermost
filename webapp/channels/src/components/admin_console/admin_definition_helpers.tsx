@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {defineMessage, type MessageDescriptor} from 'react-intl';
+import type {MessageValue, defineMessage, type MessageDescriptor} from 'react-intl';
 
 import type {CloudState} from '@mattermost/types/cloud';
 import type {AdminConfig, ClientConfig, ClientLicense} from '@mattermost/types/config';
@@ -118,7 +118,7 @@ export const getRestrictedIndicator = (displayBlocked = false, minimumPlanRequir
             useModal={false}
             blocked={displayBlocked || !(cloud?.subscription?.is_free_trial === 'true')}
             minimumPlanRequiredForFeature={minimumPlanRequiredForFeature}
-            tooltipMessageBlocked={defineMessage({
+            tooltipMessageBlocked={defineMessage<{readonly minimumPlanRequiredForFeature: MessageValue; readonly trialLength: MessageValue}>({
                 id: 'admin.sidebar.restricted_indicator.tooltip.message.blocked',
                 // eslint-disable-next-line formatjs/enforce-placeholders -- Placeholders provided in RestrictedIndicator
                 defaultMessage: 'This feature requires {minimumPlanRequiredForFeature}, available with an upgrade or free {trialLength}-day trial',

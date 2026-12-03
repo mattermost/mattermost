@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import {defineMessages} from 'react-intl';
-import type {MessageDescriptor} from 'react-intl';
+import type {MessageDescriptor, NoMessageValues, MessageValue} from 'react-intl';
 
 import type {Bot, BotPatch} from '@mattermost/types/bots';
 import type {UserAccessToken} from '@mattermost/types/users';
@@ -56,7 +56,7 @@ export type BotSaveActions = {
 
 export type BotPictureFile = File | null | string;
 
-export const botSaveMessages = defineMessages({
+export const botSaveMessages = defineMessages<{readonly invalidUsername: NoMessageValues; readonly invalidLastChar: NoMessageValues; readonly invalidImage: NoMessageValues; readonly imageTooLarge: NoMessageValues; readonly imageFailed: {readonly error: MessageValue}; readonly rolesFailed: {readonly error: MessageValue}; readonly attributesFailed: {readonly error: MessageValue}}>({
     invalidUsername: {
         id: 'bots.manage.add.invalid_username',
         defaultMessage: 'Usernames have to begin with a lowercase letter and be 3-22 characters long. You can use lowercase letters, numbers, periods, dashes, and underscores.',

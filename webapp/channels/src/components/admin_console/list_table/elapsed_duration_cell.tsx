@@ -19,7 +19,7 @@ export function ElapsedDurationCell(props: Props) {
     const {elapsedDays, exactPassedInDate} = useMemo(() => {
         const startOfTodayMoment = moment().startOf('day');
         const passedInDateMoment = moment(props.date);
-        const exactPassedInDate = formatMessage(
+        const exactPassedInDate = formatMessage<{readonly date: number | Date}>(
             {id: 'adminConsole.list.table.exactTime', defaultMessage: '{date, date, long} at {date, time, medium}'},
             {date: props.date},
         );

@@ -7,6 +7,7 @@ import classNames from 'classnames';
 import React, {useMemo, useState} from 'react';
 import type {AriaAttributes, KeyboardEvent, MouseEvent, ReactNode} from 'react';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import ReactSelect, {components} from 'react-select';
 import type {IndicatorsContainerProps, OnChangeValue} from 'react-select';
 
@@ -25,7 +26,7 @@ const SORTABLE_CLASS = 'sortable';
 const PINNED_CLASS = 'pinned';
 
 export const PAGE_SIZES = [10, 20, 50, 100];
-const PageSizes = defineMessages<number>({
+const PageSizes = defineMessages({
     10: {
         id: 'adminConsole.list.table.rowsCount.10',
         defaultMessage: '10',
@@ -403,7 +404,7 @@ export function ListTable<TableType extends TableMandatoryTypes>(
                     <div
                         className='adminConsoleListTablePageSize'
                         data-testid='listTableFoot-pageSize'
-                        aria-label={formatMessage({id: 'adminConsole.list.table.rowCount.label', defaultMessage: 'Show {count} rows per page'}, {count: selectedPageSize.label})}
+                        aria-label={formatMessage<{readonly count: MessageValue}>({id: 'adminConsole.list.table.rowCount.label', defaultMessage: 'Show {count} rows per page'}, {count: selectedPageSize.label})}
                     >
                         <FormattedMessage
                             id='adminConsole.list.table.rowsCount.(show)rowsPerPage'

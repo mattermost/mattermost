@@ -3,6 +3,7 @@
 
 import React, {useRef} from 'react';
 import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
+import type {NoMessageValues} from 'react-intl';
 
 import {
     ChevronRightIcon,
@@ -177,7 +178,7 @@ export function NodeMenu({
     );
 }
 
-const messages = defineMessages({
+const messages = defineMessages<{readonly parents: NoMessageValues; readonly children: NoMessageValues; readonly topLevel: NoMessageValues; readonly none: NoMessageValues; readonly parentCount: {readonly n: number | bigint}; readonly valueName: NoMessageValues; readonly deleteThisValue: NoMessageValues}>({
     parents: {
         id: 'admin.global_attributes.attribute_details.options.graph.parents_pane.parents',
         defaultMessage: 'Parents',

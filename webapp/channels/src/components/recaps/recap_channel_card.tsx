@@ -3,6 +3,7 @@
 
 import React, {useState, useCallback, useMemo} from 'react';
 import {useIntl, FormattedMessage} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
 import {CheckAllIcon, ArrowExpandIcon} from '@mattermost/compass-icons/components';
@@ -144,7 +145,7 @@ const RecapChannelCard = ({channel}: Props) => {
                 >
                     <RecapMenu
                         actions={menuActions}
-                        ariaLabel={formatMessage(
+                        ariaLabel={formatMessage<{readonly channelName: MessageValue}>(
                             {
                                 id: 'recaps.channelMenu.ariaLabel',
                                 defaultMessage: 'Options for {channelName}',

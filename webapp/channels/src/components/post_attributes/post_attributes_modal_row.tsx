@@ -3,6 +3,7 @@
 
 import React, {useCallback} from 'react';
 import {useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 
 import {LockOutlineIcon, TrashCanOutlineIcon} from '@mattermost/compass-icons/components';
 import {Icon} from '@mattermost/compass-ui/components/icon';
@@ -50,7 +51,7 @@ export default function PostAttributesModalRow({field, value, canEdit, writing, 
     // Clearing writes an empty value rather than deleting the row.
     const handleClear = useCallback(() => onChange(field.id, ''), [field.id, onChange]);
 
-    const clearLabel = formatMessage(
+    const clearLabel = formatMessage<{readonly attribute: MessageValue}>(
         {
             id: 'post_attributes.modal.clear',
             defaultMessage: 'Clear {attribute}',

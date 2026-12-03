@@ -3,6 +3,7 @@
 
 import React from 'react';
 import {useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 
 import type {OpenGraphMetadata} from '@mattermost/types/posts';
 
@@ -38,7 +39,7 @@ function YouTubeThumbnail({play, videoTitle, onError, thumbnailUrl}: YouTubeThum
             className='video-thumbnail__container'
             onClick={play}
             role='button'
-            aria-label={formatMessage({
+            aria-label={formatMessage<{readonly videoTitle: MessageValue}>({
                 id: 'youtube_video.play.aria_label',
                 defaultMessage: 'Play {videoTitle} on YouTube',
             }, {
@@ -57,7 +58,7 @@ function YouTubeThumbnail({play, videoTitle, onError, thumbnailUrl}: YouTubeThum
                     <img
                         className='video-thumbnail'
                         src={src}
-                        alt={formatMessage({
+                        alt={formatMessage<{readonly videoTitle: MessageValue}>({
                             id: 'youtube_video.thumbnail.alt_text',
                             defaultMessage: 'Thumbnail for {videoTitle} on YouTube',
                         }, {

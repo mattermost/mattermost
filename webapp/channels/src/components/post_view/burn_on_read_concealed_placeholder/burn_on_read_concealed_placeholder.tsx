@@ -3,6 +3,7 @@
 
 import React, {memo, useCallback, useEffect, useState} from 'react';
 import {useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 
 import {EyeOutlineIcon, AlertCircleOutlineIcon} from '@mattermost/compass-icons/components';
 
@@ -57,7 +58,7 @@ function BurnOnReadConcealedPlaceholder({
         }
     }, [postId, onReveal, loading, showError]);
 
-    const ariaLabel = formatMessage(
+    const ariaLabel = formatMessage<{readonly author: MessageValue}>(
         {
             id: 'burn_on_read.concealed.aria_label',
             defaultMessage: 'Burn-on-read message from {author}. Click to reveal content.',

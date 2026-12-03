@@ -3,6 +3,7 @@
 
 import React, {useMemo} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {matchPath, useLocation} from 'react-router-dom';
 
 import {ContentFlaggingStatus} from '@mattermost/types/content_flagging';
@@ -106,7 +107,7 @@ export function DataSpillageReport({post, isRHS}: Props) {
     const reportingUserId = reportingUserIdValue ? reportingUserIdValue.value as string : '';
     const reportingUser = useUser(reportingUserId);
 
-    const title = formatMessage({
+    const title = formatMessage<{readonly user: MessageValue}>({
         id: 'data_spillage_report_post.title',
         defaultMessage: '{user} submitted a message for review',
     }, {

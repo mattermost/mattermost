@@ -3,8 +3,8 @@
 
 import React from 'react';
 import {Modal} from 'react-bootstrap';
-import type {IntlShape} from 'react-intl';
 import {FormattedMessage, defineMessage} from 'react-intl';
+import type {IntlShape, MessageValue} from 'react-intl';
 
 import type {Team} from '@mattermost/types/teams';
 
@@ -190,7 +190,7 @@ export class TeamSelectorModal extends React.PureComponent<Props, State> {
                 <div className='more-modal__actions'>
                     <button
                         className='more-modal__actions--round'
-                        aria-label={this.props.intl.formatMessage({
+                        aria-label={this.props.intl.formatMessage<{readonly label: MessageValue}>({
                             id: 'add_teams_to_scheme.select_team.label',
                             defaultMessage: 'Select team {label}',
                         }, {label: option.label})}

@@ -4,6 +4,7 @@
 import classNames from 'classnames';
 import React, {useState, useRef, memo, useEffect} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {useHistory} from 'react-router-dom';
 
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -30,7 +31,7 @@ const PasswordResetForm = ({location, siteName, actions}: Props) => {
     const passwordInput = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
-        document.title = intl.formatMessage(
+        document.title = intl.formatMessage<{readonly siteName: MessageValue}>(
             {
                 id: 'password_form.pageTitle',
                 defaultMessage: 'Password Reset | {siteName}',

@@ -3,6 +3,7 @@
 
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {FormattedMessage, defineMessage, useIntl} from 'react-intl';
+import type {MessageTag, MessageValue} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
 import {InformationOutlineIcon} from '@mattermost/compass-icons/components';
@@ -478,7 +479,7 @@ function ChannelSettingsConfigurationTab({
         const workspaceNames = remotesToRemove.map((r) => r.display_name || r.name || r.remote_id || '');
         const workspaceNamesFormatted = formatList(workspaceNames, {type: 'conjunction'});
 
-        const removeSharingModalTitle = formatMessage(
+        const removeSharingModalTitle = formatMessage<{readonly count: number | bigint}>(
             {
                 id: 'channel_settings.remove_sharing_confirm.title',
                 defaultMessage: 'Remove sharing from {count, plural, one {this connection} other {these connections}}?',
@@ -1207,11 +1208,11 @@ const messages = {
         }),
     },
     removeSharing: {
-        channel: defineMessage({
+        channel: defineMessage<{readonly b: MessageTag; readonly channelName: MessageValue; readonly count: number | bigint; readonly workspaceNames: MessageValue}>({
             id: 'channel_settings.remove_sharing_confirm.message',
             defaultMessage: 'This will unshare the channel <b>{channelName}</b> with the <b>{workspaceNames}</b> connected {count, plural, one {workspace} other {workspaces}}. Are you sure you want to unshare?',
         }),
-        board: defineMessage({
+        board: defineMessage<{readonly b: MessageTag; readonly channelName: MessageValue; readonly count: number | bigint; readonly workspaceNames: MessageValue}>({
             id: 'channel_settings.remove_sharing_confirm.message.board',
             defaultMessage: 'This will unshare the board <b>{channelName}</b> with the <b>{workspaceNames}</b> connected {count, plural, one {workspace} other {workspaces}}. Are you sure you want to unshare?',
         }),

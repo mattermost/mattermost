@@ -3,7 +3,7 @@
 
 import React, {type JSX} from 'react';
 import {defineMessage, defineMessages} from 'react-intl';
-import type {IntlShape, MessageDescriptor} from 'react-intl';
+import type {IntlShape, MessageDescriptor, MessageValue, NoMessageValues} from 'react-intl';
 
 import type {UserProfile} from '@mattermost/types/users';
 
@@ -32,11 +32,11 @@ type PostTypeMessageKey = 'one' | 'one_you' | 'two' | 'many_expanded';
 const channelPostTypeMessage = {
     [JOIN_CHANNEL]: {
         one: {
-            channel: defineMessage({
+            channel: defineMessage<{readonly firstUser: MessageValue}>({
                 id: 'combined_system_message.joined_channel.one',
                 defaultMessage: '{firstUser} **joined the channel**.',
             }),
-            board: defineMessage({
+            board: defineMessage<{readonly firstUser: MessageValue}>({
                 id: 'combined_system_message.joined_channel.one.board',
                 defaultMessage: '{firstUser} **joined the board**.',
             }),
@@ -52,21 +52,21 @@ const channelPostTypeMessage = {
             }),
         },
         two: {
-            channel: defineMessage({
+            channel: defineMessage<{readonly firstUser: MessageValue; readonly secondUser: MessageValue}>({
                 id: 'combined_system_message.joined_channel.two',
                 defaultMessage: '{firstUser} and {secondUser} **joined the channel**.',
             }),
-            board: defineMessage({
+            board: defineMessage<{readonly firstUser: MessageValue; readonly secondUser: MessageValue}>({
                 id: 'combined_system_message.joined_channel.two.board',
                 defaultMessage: '{firstUser} and {secondUser} **joined the board**.',
             }),
         },
         many_expanded: {
-            channel: defineMessage({
+            channel: defineMessage<{readonly lastUser: MessageValue; readonly users: MessageValue}>({
                 id: 'combined_system_message.joined_channel.many_expanded',
                 defaultMessage: '{users} and {lastUser} **joined the channel**.',
             }),
-            board: defineMessage({
+            board: defineMessage<{readonly lastUser: MessageValue; readonly users: MessageValue}>({
                 id: 'combined_system_message.joined_channel.many_expanded.board',
                 defaultMessage: '{users} and {lastUser} **joined the board**.',
             }),
@@ -74,41 +74,41 @@ const channelPostTypeMessage = {
     } satisfies Record<PostTypeMessageKey, KindMessages>,
     [ADD_TO_CHANNEL]: {
         one: {
-            channel: defineMessage({
+            channel: defineMessage<{readonly actor: MessageValue; readonly firstUser: MessageValue}>({
                 id: 'combined_system_message.added_to_channel.one',
                 defaultMessage: '{firstUser} **added to the channel** by {actor}.',
             }),
-            board: defineMessage({
+            board: defineMessage<{readonly actor: MessageValue; readonly firstUser: MessageValue}>({
                 id: 'combined_system_message.added_to_channel.one.board',
                 defaultMessage: '{firstUser} **added to the board** by {actor}.',
             }),
         },
         one_you: {
-            channel: defineMessage({
+            channel: defineMessage<{readonly actor: MessageValue}>({
                 id: 'combined_system_message.added_to_channel.one_you',
                 defaultMessage: 'You were **added to the channel** by {actor}.',
             }),
-            board: defineMessage({
+            board: defineMessage<{readonly actor: MessageValue}>({
                 id: 'combined_system_message.added_to_channel.one_you.board',
                 defaultMessage: 'You were **added to the board** by {actor}.',
             }),
         },
         two: {
-            channel: defineMessage({
+            channel: defineMessage<{readonly actor: MessageValue; readonly firstUser: MessageValue; readonly secondUser: MessageValue}>({
                 id: 'combined_system_message.added_to_channel.two',
                 defaultMessage: '{firstUser} and {secondUser} **added to the channel** by {actor}.',
             }),
-            board: defineMessage({
+            board: defineMessage<{readonly actor: MessageValue; readonly firstUser: MessageValue; readonly secondUser: MessageValue}>({
                 id: 'combined_system_message.added_to_channel.two.board',
                 defaultMessage: '{firstUser} and {secondUser} **added to the board** by {actor}.',
             }),
         },
         many_expanded: {
-            channel: defineMessage({
+            channel: defineMessage<{readonly actor: MessageValue; readonly lastUser: MessageValue; readonly users: MessageValue}>({
                 id: 'combined_system_message.added_to_channel.many_expanded',
                 defaultMessage: '{users} and {lastUser} were **added to the channel** by {actor}.',
             }),
-            board: defineMessage({
+            board: defineMessage<{readonly actor: MessageValue; readonly lastUser: MessageValue; readonly users: MessageValue}>({
                 id: 'combined_system_message.added_to_channel.many_expanded.board',
                 defaultMessage: '{users} and {lastUser} were **added to the board** by {actor}.',
             }),
@@ -116,11 +116,11 @@ const channelPostTypeMessage = {
     } satisfies Record<PostTypeMessageKey, KindMessages>,
     [REMOVE_FROM_CHANNEL]: {
         one: {
-            channel: defineMessage({
+            channel: defineMessage<{readonly firstUser: MessageValue}>({
                 id: 'combined_system_message.removed_from_channel.one',
                 defaultMessage: '{firstUser} was **removed from the channel**.',
             }),
-            board: defineMessage({
+            board: defineMessage<{readonly firstUser: MessageValue}>({
                 id: 'combined_system_message.removed_from_channel.one.board',
                 defaultMessage: '{firstUser} was **removed from the board**.',
             }),
@@ -136,21 +136,21 @@ const channelPostTypeMessage = {
             }),
         },
         two: {
-            channel: defineMessage({
+            channel: defineMessage<{readonly firstUser: MessageValue; readonly secondUser: MessageValue}>({
                 id: 'combined_system_message.removed_from_channel.two',
                 defaultMessage: '{firstUser} and {secondUser} were **removed from the channel**.',
             }),
-            board: defineMessage({
+            board: defineMessage<{readonly firstUser: MessageValue; readonly secondUser: MessageValue}>({
                 id: 'combined_system_message.removed_from_channel.two.board',
                 defaultMessage: '{firstUser} and {secondUser} were **removed from the board**.',
             }),
         },
         many_expanded: {
-            channel: defineMessage({
+            channel: defineMessage<{readonly lastUser: MessageValue; readonly users: MessageValue}>({
                 id: 'combined_system_message.removed_from_channel.many_expanded',
                 defaultMessage: '{users} and {lastUser} were **removed from the channel**.',
             }),
-            board: defineMessage({
+            board: defineMessage<{readonly lastUser: MessageValue; readonly users: MessageValue}>({
                 id: 'combined_system_message.removed_from_channel.many_expanded.board',
                 defaultMessage: '{users} and {lastUser} were **removed from the board**.',
             }),
@@ -158,11 +158,11 @@ const channelPostTypeMessage = {
     } satisfies Record<PostTypeMessageKey, KindMessages>,
     [LEAVE_CHANNEL]: {
         one: {
-            channel: defineMessage({
+            channel: defineMessage<{readonly firstUser: MessageValue}>({
                 id: 'combined_system_message.left_channel.one',
                 defaultMessage: '{firstUser} **left the channel**.',
             }),
-            board: defineMessage({
+            board: defineMessage<{readonly firstUser: MessageValue}>({
                 id: 'combined_system_message.left_channel.one.board',
                 defaultMessage: '{firstUser} **left the board**.',
             }),
@@ -178,21 +178,21 @@ const channelPostTypeMessage = {
             }),
         },
         two: {
-            channel: defineMessage({
+            channel: defineMessage<{readonly firstUser: MessageValue; readonly secondUser: MessageValue}>({
                 id: 'combined_system_message.left_channel.two',
                 defaultMessage: '{firstUser} and {secondUser} **left the channel**.',
             }),
-            board: defineMessage({
+            board: defineMessage<{readonly firstUser: MessageValue; readonly secondUser: MessageValue}>({
                 id: 'combined_system_message.left_channel.two.board',
                 defaultMessage: '{firstUser} and {secondUser} **left the board**.',
             }),
         },
         many_expanded: {
-            channel: defineMessage({
+            channel: defineMessage<{readonly lastUser: MessageValue; readonly users: MessageValue}>({
                 id: 'combined_system_message.left_channel.many_expanded',
                 defaultMessage: '{users} and {lastUser} **left the channel**.',
             }),
-            board: defineMessage({
+            board: defineMessage<{readonly lastUser: MessageValue; readonly users: MessageValue}>({
                 id: 'combined_system_message.left_channel.many_expanded.board',
                 defaultMessage: '{users} and {lastUser} **left the board**.',
             }),
@@ -200,11 +200,11 @@ const channelPostTypeMessage = {
     } satisfies Record<PostTypeMessageKey, KindMessages>,
     [JOIN_LEAVE_CHANNEL]: {
         one: {
-            channel: defineMessage({
+            channel: defineMessage<{readonly firstUser: MessageValue}>({
                 id: 'combined_system_message.join_left_channel.one',
                 defaultMessage: '{firstUser} **joined and left the channel**.',
             }),
-            board: defineMessage({
+            board: defineMessage<{readonly firstUser: MessageValue}>({
                 id: 'combined_system_message.join_left_channel.one.board',
                 defaultMessage: '{firstUser} **joined and left the board**.',
             }),
@@ -220,21 +220,21 @@ const channelPostTypeMessage = {
             }),
         },
         two: {
-            channel: defineMessage({
+            channel: defineMessage<{readonly firstUser: MessageValue; readonly secondUser: MessageValue}>({
                 id: 'combined_system_message.join_left_channel.two',
                 defaultMessage: '{firstUser} and {secondUser} **joined and left the channel**.',
             }),
-            board: defineMessage({
+            board: defineMessage<{readonly firstUser: MessageValue; readonly secondUser: MessageValue}>({
                 id: 'combined_system_message.join_left_channel.two.board',
                 defaultMessage: '{firstUser} and {secondUser} **joined and left the board**.',
             }),
         },
         many_expanded: {
-            channel: defineMessage({
+            channel: defineMessage<{readonly lastUser: MessageValue; readonly users: MessageValue}>({
                 id: 'combined_system_message.join_left_channel.many_expanded',
                 defaultMessage: '{users} and {lastUser} **joined and left the channel**.',
             }),
-            board: defineMessage({
+            board: defineMessage<{readonly lastUser: MessageValue; readonly users: MessageValue}>({
                 id: 'combined_system_message.join_left_channel.many_expanded.board',
                 defaultMessage: '{users} and {lastUser} **joined and left the board**.',
             }),
@@ -244,7 +244,7 @@ const channelPostTypeMessage = {
 /* eslint-enable formatjs/enforce-placeholders */
 
 const teamPostTypeMessage = {
-    [JOIN_TEAM]: defineMessages({
+    [JOIN_TEAM]: defineMessages<{readonly one: {readonly firstUser: MessageValue}; readonly one_you: NoMessageValues; readonly two: {readonly firstUser: MessageValue; readonly secondUser: MessageValue}; readonly many_expanded: {readonly lastUser: MessageValue; readonly users: MessageValue}}>({
         one: {
             id: 'combined_system_message.joined_team.one',
             defaultMessage: '{firstUser} **joined the team**.',
@@ -262,7 +262,7 @@ const teamPostTypeMessage = {
             defaultMessage: '{users} and {lastUser} **joined the team**.',
         },
     }),
-    [ADD_TO_TEAM]: defineMessages({
+    [ADD_TO_TEAM]: defineMessages<{readonly one: {readonly actor: MessageValue; readonly firstUser: MessageValue}; readonly one_you: {readonly actor: MessageValue}; readonly two: {readonly actor: MessageValue; readonly firstUser: MessageValue; readonly secondUser: MessageValue}; readonly many_expanded: {readonly actor: MessageValue; readonly lastUser: MessageValue; readonly users: MessageValue}}>({
         one: {
             id: 'combined_system_message.added_to_team.one',
             defaultMessage: '{firstUser} **added to the team** by {actor}.',
@@ -280,7 +280,7 @@ const teamPostTypeMessage = {
             defaultMessage: '{users} and {lastUser} were **added to the team** by {actor}.',
         },
     }),
-    [REMOVE_FROM_TEAM]: defineMessages({
+    [REMOVE_FROM_TEAM]: defineMessages<{readonly one: {readonly firstUser: MessageValue}; readonly one_you: NoMessageValues; readonly two: {readonly firstUser: MessageValue; readonly secondUser: MessageValue}; readonly many_expanded: {readonly lastUser: MessageValue; readonly users: MessageValue}}>({
         one: {
             id: 'combined_system_message.removed_from_team.one',
             defaultMessage: '{firstUser} was **removed from the team**.',
@@ -298,7 +298,7 @@ const teamPostTypeMessage = {
             defaultMessage: '{users} and {lastUser} were **removed from the team**.',
         },
     }),
-    [LEAVE_TEAM]: defineMessages({
+    [LEAVE_TEAM]: defineMessages<{readonly one: {readonly firstUser: MessageValue}; readonly one_you: NoMessageValues; readonly two: {readonly firstUser: MessageValue; readonly secondUser: MessageValue}; readonly many_expanded: {readonly lastUser: MessageValue; readonly users: MessageValue}}>({
         one: {
             id: 'combined_system_message.left_team.one',
             defaultMessage: '{firstUser} **left the team**.',

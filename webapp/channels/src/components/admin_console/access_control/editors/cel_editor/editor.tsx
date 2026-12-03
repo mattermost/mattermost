@@ -4,6 +4,7 @@
 import * as monaco from 'monaco-editor';
 import React, {useCallback, useEffect, useRef, useState, useMemo, type JSX} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 
 import type {AccessControlTestResult, CELExpressionError} from '@mattermost/types/access_control';
 import {SESSION_ATTRIBUTES_OBJECT_TYPE, USER_OBJECT_TYPE} from '@mattermost/types/properties_user';
@@ -513,7 +514,7 @@ function CELEditor({
                 <div className='help-text-container'>
                     <div>
                         <HelpText
-                            message={intl.formatMessage({
+                            message={intl.formatMessage<{readonly greaterSign: MessageValue; readonly greaterThan: MessageValue; readonly lessSign: MessageValue; readonly lessThan: MessageValue}>({
                                 id: 'admin.access_control.cel.help_text',
                                 defaultMessage: 'Write rules like `user.attributes.{lessThan}attribute{greaterThan} == {lessSign}value{greaterSign}`. Use `&&` / `||` (and/or) for multiple conditions. Group conditions with `()`.',
                             }, {
