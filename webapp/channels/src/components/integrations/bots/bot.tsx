@@ -894,6 +894,7 @@ export default class Bot extends React.PureComponent<Props, State> {
                     message={regenerateToken ? (
                         <div>
                             <SectionNotice
+                                className='integration-delete-notice'
                                 type='danger'
                                 title={
                                     <FormattedMessage
