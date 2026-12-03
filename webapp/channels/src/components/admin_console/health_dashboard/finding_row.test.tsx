@@ -312,15 +312,6 @@ describe('components/admin_console/health_dashboard/finding_row', () => {
             expect(getHistory().push).toHaveBeenCalledWith(consolePath);
         });
 
-        test.each([
-            ['resolved' as const],
-            ['unknown' as const],
-        ])('is not offered for a %s finding', (state) => {
-            renderRow(makeFinding({state, console_path: consolePath}), {expanded: true});
-
-            expect(screen.queryByRole('button', {name: 'Go to setting'})).not.toBeInTheDocument();
-        });
-
         test('is not offered without a console path', () => {
             renderRow(makeFinding({docs_url: docsURL}), {expanded: true});
 

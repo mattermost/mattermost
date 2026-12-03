@@ -34,7 +34,6 @@ const FindingDetail = ({id, finding, hidden}: Props) => {
     const history = useHistory();
     const details = Object.entries(finding.details ?? {}).sort(([a], [b]) => a.localeCompare(b));
     const consolePath = finding.console_path;
-    const actionable = finding.state === 'firing';
     const hasLinks = Boolean(consolePath || finding.docs_url);
 
     // state_since resets on every state change, so a firing finding first seen earlier was in another state before.
@@ -173,7 +172,7 @@ const FindingDetail = ({id, finding, hidden}: Props) => {
                     </dl>
                 </section>
             )}
-            {actionable && consolePath && (
+            {consolePath && (
                 <div className='HealthFinding__actions'>
                     <button
                         type='button'

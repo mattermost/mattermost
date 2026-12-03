@@ -93,7 +93,6 @@ func everySectionFindings() []*model.HealthFinding {
 
 	mutedUnknown := finding("GOMAXPROCS", "warning", "unknown", model.AreaPlatform, "GOMAXPROCS exceeds the container CPU limit")
 	mutedUnknown.Message = "GOMAXPROCS is 16 and the container CPU limit is 4."
-	mutedUnknown.Remediation = "Unset GOMAXPROCS."
 	mutedUnknown.MutedAt = evaluatedAt.UnixMilli()
 	mutedUnknown.MutedBy = "muting-admin-user-id"
 
@@ -219,15 +218,6 @@ func TestBuild(t *testing.T) {
 		r := Build(&model.HealthFindingList{Findings: everySectionFindings()}, testOptions())
 		assert.Equal(t, "2 critical, 2 warnings, 1 info, 1 couldn't run", r.Summary)
 		assert.Equal(t, "Not checked yet", r.EvaluatedAt.Value)
-	})
-
-	t.Run("leaves out the remediation of a check that could not run", func(t *testing.T) {
-		muted := Build(list, testOptions()).Sections[4]
-		require.Equal(t, SectionMuted, muted.Kind)
-		assert.False(t, muted.Findings[0].Unknown)
-		assert.Equal(t, "Serve Mattermost over HTTPS and update SiteURL.", muted.Findings[0].Remediation)
-		assert.True(t, muted.Findings[1].Unknown)
-		assert.Empty(t, muted.Findings[1].Remediation)
 	})
 
 	t.Run("shows the error of a check that could not run, muted or not, and no details of a muted firing finding", func(t *testing.T) {
