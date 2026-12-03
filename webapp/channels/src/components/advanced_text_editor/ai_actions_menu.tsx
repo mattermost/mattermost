@@ -12,6 +12,8 @@ import {Icon} from '@mattermost/compass-ui/components/icon';
 import * as Menu from 'components/menu';
 
 import PluggableErrorBoundary from 'plugins/pluggable/error_boundary';
+import Constants from 'utils/constants';
+import {isKeyPressed} from 'utils/keyboard';
 
 import type {GlobalState} from 'types/store';
 import type {PostDraft} from 'types/store/draft';
@@ -90,6 +92,11 @@ const AIActionsMenu = ({
                         <div
                             role='presentation'
                             onClick={(e) => e.stopPropagation()}
+                            onKeyDown={(e) => {
+                                if (isKeyPressed(e, Constants.KeyCodes.TAB)) {
+                                    e.stopPropagation();
+                                }
+                            }}
                         >
                             <PluggableErrorBoundary pluginId={item.pluginId}>
                                 <PluginComponent

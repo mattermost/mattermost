@@ -173,7 +173,7 @@ describe('AIActionsMenu', () => {
         renderWithContext(
             <Menu.Container
                 menuButton={{id: 'plus-btn', children: '+'}}
-                menu={{id: 'plus-menu', 'aria-label': 'Message options'}}
+                menu={{id: 'plus-menu', 'aria-label': 'Message options', compass: true}}
             >
                 <AIActionsMenu
                     {...getBaseProps()}
@@ -196,10 +196,11 @@ describe('AIActionsMenu', () => {
         });
     });
 
-    test('clicking an interactive control inside a plugin submenu does not close the parent menu', async () => {
+    test('clicking or pressing Tab inside a plugin submenu does not close the parent Compass menu', async () => {
         const onPluginControlClick = jest.fn();
         const MockPluginComponent = () => (
             <div data-testid='plugin-submenu'>
+                <input aria-label='Filter skills'/>
                 <button
                     type='button'
                     onClick={onPluginControlClick}
@@ -212,7 +213,7 @@ describe('AIActionsMenu', () => {
         renderWithContext(
             <Menu.Container
                 menuButton={{id: 'plus-btn', children: '+'}}
-                menu={{id: 'plus-menu', 'aria-label': 'Message options'}}
+                menu={{id: 'plus-menu', 'aria-label': 'Message options', compass: true}}
             >
                 <AIActionsMenu
                     {...getBaseProps()}
@@ -235,6 +236,13 @@ describe('AIActionsMenu', () => {
         await userEvent.click(innerButton);
 
         expect(onPluginControlClick).toHaveBeenCalledTimes(1);
+        expect(document.getElementById('plus-menu')).toBeInTheDocument();
+        expect(screen.getByTestId('plugin-submenu')).toBeInTheDocument();
+
+        const innerInput = screen.getByRole('textbox', {name: 'Filter skills'});
+        innerInput.focus();
+        fireEvent.keyDown(innerInput, {key: 'Tab', code: 'Tab', keyCode: 9});
+
         expect(document.getElementById('plus-menu')).toBeInTheDocument();
         expect(screen.getByTestId('plugin-submenu')).toBeInTheDocument();
     });

@@ -231,12 +231,14 @@ export function SubMenu(props: Props) {
         </MuiMenuList>
     );
 
+    const useHover = !(compass && isMobileScreen);
+
     return (
         <MenuItem
             {...rest} // pass through other props which might be coming in from the material-ui
             {...passedInTriggerButtonProps}
-            onMouseEnter={handleMouseEnter}
-            onMouseLeave={handleMouseLeave}
+            onMouseEnter={useHover ? handleMouseEnter : undefined}
+            onMouseLeave={useHover ? handleMouseLeave : undefined}
             onKeyDown={handleKeyDown}
         >
             <SubMenuContext.Provider value={providerValue}>
@@ -249,7 +251,7 @@ export function SubMenu(props: Props) {
                         'menu_menuStyled--compass': compass,
                     })}
                     transitionDuration={compass ? 0 : undefined}
-                    PaperProps={compass ? {
+                    PaperProps={compass && useHover ? {
                         onMouseEnter: clearCloseTimer,
                         onMouseLeave: () => {
                             clearCloseTimer();

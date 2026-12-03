@@ -826,4 +826,56 @@ describe('Menu — compass surface and above-trigger margin', () => {
         expect(await screen.findByRole('menuitem', {name: 'Sub item'})).toBeVisible();
         expect(document.querySelector('.AsSubMenu.menu_menuStyled--compass')).toBeInTheDocument();
     });
+
+    test('a phone tap (compatibility mouseEnter followed by click) opens a Compass submenu instead of opening and immediately closing it', async () => {
+        const mobileState = {
+            views: {
+                browser: {
+                    windowSize: WindowSizes.MOBILE_VIEW,
+                },
+                modals: {
+                    modalState: {},
+                    showLaunchingWorkspace: false,
+                },
+            },
+        };
+
+        renderWithContext(
+            <Menu
+                menuButton={{
+                    id: 'mobile-compass-parent-button',
+                    'aria-label': 'mobile compass parent button',
+                    children: 'Open',
+                }}
+                menu={{
+                    id: 'mobile-compass-parent-menu',
+                    'aria-label': 'mobile compass parent menu',
+                    compass: true,
+                }}
+            >
+                <SubMenu
+                    id='mobile-compass-sub-trigger'
+                    menuId='mobile-compass-sub-menu'
+                    labels={<span>{'Skills'}</span>}
+                >
+                    <MenuItem labels={<span>{'Manage skills'}</span>}/>
+                </SubMenu>
+            </Menu>,
+            mobileState,
+        );
+
+        await userEvent.click(screen.getByLabelText('mobile compass parent button'));
+        const trigger = await screen.findByRole('menuitem', {name: 'Skills'});
+
+        // Touch browsers can dispatch a compatibility mouseenter immediately before click.
+        await userEvent.hover(trigger);
+        await userEvent.click(trigger);
+
+        expect(await screen.findByRole('menuitem', {name: 'Manage skills'})).toBeVisible();
+        expect(trigger).toHaveAttribute('aria-expanded', 'true');
+
+        // A second tap closes the submenu.
+        await userEvent.click(trigger);
+        expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    });
 });
