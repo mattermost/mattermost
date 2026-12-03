@@ -391,7 +391,7 @@ describe('Utils.applyTheme code theme', () => {
 
     let link: HTMLLinkElement;
     let code: HTMLElement;
-    let requests: Array<{url: string; onload: (() => void) | null}>;
+    let requests: Array<{url: string; onload: (() => void) | null; onerror: (() => void) | null}>;
 
     beforeEach(() => {
         // Jest maps every CSS import to the same object, so give each code theme its own URL
@@ -412,6 +412,7 @@ describe('Utils.applyTheme code theme', () => {
         window.XMLHttpRequest = class {
             url = '';
             onload: (() => void) | null = null;
+            onerror: (() => void) | null = null;
 
             open(method: string, url: string) {
                 this.url = url;
@@ -457,6 +458,29 @@ describe('Utils.applyTheme code theme', () => {
 
         applyTheme(githubTheme);
         applyTheme(monokaiTheme);
+        requests[1].onload!();
+
+        expect(link.getAttribute('href')).toBe('/static/monokai.css');
+        expect(code).toBeVisible();
+    });
+    test('should show code blocks again when the latest code theme request fails', () => {
+        applyTheme(githubTheme);
+        applyTheme(monokaiTheme);
+
+        requests[1].onerror!();
+        requests[0].onload!();
+
+        expect(link.getAttribute('href')).toBeNull();
+        expect(code).toBeVisible();
+    });
+
+    test('should ignore a failed request for an older code theme', () => {
+        applyTheme(githubTheme);
+        applyTheme(monokaiTheme);
+
+        requests[0].onerror!();
+        expect(code).not.toBeVisible();
+
         requests[1].onload!();
 
         expect(link.getAttribute('href')).toBe('/static/monokai.css');

@@ -633,6 +633,14 @@ function updateCodeTheme(codeTheme: string) {
                 changeCss('code.hljs', 'visibility: visible');
             }
         };
+        xmlHTTP.onerror = function onError() {
+            if (pendingCodeThemeCssPath !== cssPath) {
+                return;
+            }
+
+            pendingCodeThemeCssPath = undefined;
+            changeCss('code.hljs', 'visibility: visible');
+        };
 
         xmlHTTP.send();
     } else if (link && pendingCodeThemeCssPath) {
