@@ -5,6 +5,7 @@ package model
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"testing"
 )
@@ -23,7 +24,6 @@ var registeredActions = []ActionEntry{}
 var (
 	activeRegisteredActions []ActionEntry
 	actionByPermission      map[string]ActionEntry
-	actionByName            map[string]ActionEntry
 )
 
 func init() {
@@ -32,8 +32,9 @@ func init() {
 
 func setRegisteredActions(entries []ActionEntry) {
 	byPerm := make(map[string]ActionEntry)
-	byName := make(map[string]ActionEntry, len(entries))
+	seenNames := make(map[string]struct{}, len(entries))
 	normalized := make([]ActionEntry, 0, len(entries))
+	allowed := maps.Clone(baseAllowedActionsV0_3)
 
 	for _, entry := range entries {
 		if !IsValidPolicyAction(entry.Name) {
@@ -45,7 +46,7 @@ func setRegisteredActions(entries []ActionEntry) {
 		if len(entry.Permissions) == 0 {
 			panic(fmt.Sprintf("registered action %q must list at least one permission", entry.Name))
 		}
-		if _, dup := byName[entry.Name]; dup {
+		if _, dup := seenNames[entry.Name]; dup {
 			panic(fmt.Sprintf("duplicate registered action %q", entry.Name))
 		}
 
@@ -61,13 +62,14 @@ func setRegisteredActions(entries []ActionEntry) {
 			byPerm[permID] = cloned
 		}
 
-		byName[cloned.Name] = cloned
+		seenNames[cloned.Name] = struct{}{}
+		allowed[cloned.Name] = true
 		normalized = append(normalized, cloned)
 	}
 
 	activeRegisteredActions = normalized
 	actionByPermission = byPerm
-	actionByName = byName
+	allowedActionsV0_3 = allowed
 }
 
 // ActionForPermission returns the registered action governing permissionID, if any.
@@ -92,11 +94,6 @@ func RegisteredActions(resourceType string) []ActionEntry {
 		}
 	}
 	return out
-}
-
-func isRegisteredSystemAction(action string) bool {
-	entry, ok := actionByName[action]
-	return ok && entry.ResourceType == AccessControlPolicyTypePermission
 }
 
 // RegisterActionsForTest temporarily replaces the registered action table for

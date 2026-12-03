@@ -2228,89 +2228,48 @@ func TestCreateBurnOnReadPostAction(t *testing.T) {
 	})
 }
 
-func TestRegisteredSystemActionValidation(t *testing.T) {
+func TestRegisteredActionValidation(t *testing.T) {
 	const testAction = "compliance_export"
 
-	permissionPolicy := func(policyType, policyRole, ruleRole string, actions ...string) *AccessControlPolicy {
-		p := &AccessControlPolicy{
+	permissionPolicy := func(role string, actions ...string) *AccessControlPolicy {
+		return &AccessControlPolicy{
 			ID:       NewId(),
-			Name:     "System action policy",
-			Type:     policyType,
+			Name:     "Compliance export policy",
+			Type:     AccessControlPolicyTypePermission,
 			Active:   true,
 			Revision: 1,
 			Version:  AccessControlPolicyVersionV0_3,
+			Roles:    []string{role},
 			Rules: []AccessControlPolicyRule{{
-				Role:       ruleRole,
 				Actions:    actions,
 				Expression: `user.attributes.Department == "Compliance"`,
 			}},
 		}
-		if policyRole != "" {
-			p.Roles = []string{policyRole}
-		}
-		return p
 	}
 
 	t.Run("rejected when action is not registered", func(t *testing.T) {
-		appErr := permissionPolicy(AccessControlPolicyTypePermission, SystemUserRoleId, "", testAction).IsValid()
+		appErr := permissionPolicy(SystemUserRoleId, testAction).IsValid()
 		require.NotNil(t, appErr)
 		require.Equal(t, "model.access_policy.is_valid.actions.app_error", appErr.Id)
 	})
 
-	RegisterActionsForTest(t, ActionEntry{
-		Name:         testAction,
-		ResourceType: AccessControlPolicyTypePermission,
-		Grantable:    true,
-		Permissions:  []string{PermissionSysconsoleWriteComplianceComplianceExport.Id},
-	})
-
-	for _, role := range []string{SystemUserRoleId, SystemGuestRoleId, SystemAdminRoleId, AccessControlPolicyRoleSystemBot} {
-		t.Run("accepted on permission policy for "+role, func(t *testing.T) {
-			require.Nil(t, permissionPolicy(AccessControlPolicyTypePermission, role, "", testAction).IsValid())
+	t.Run("accepted once registered in allowedActionsV0_3", func(t *testing.T) {
+		RegisterActionsForTest(t, ActionEntry{
+			Name:         testAction,
+			ResourceType: AccessControlPolicyTypePermission,
+			Grantable:    true,
+			Permissions:  []string{PermissionSysconsoleWriteComplianceComplianceExport.Id},
 		})
-	}
 
-	t.Run("rejected for custom system role", func(t *testing.T) {
-		appErr := permissionPolicy(AccessControlPolicyTypePermission, "custom_auditor", "", testAction).IsValid()
-		require.NotNil(t, appErr)
-		require.Equal(t, "model.access_policy.is_valid.actions.system_action_policy_role.app_error", appErr.Id)
-	})
-
-	t.Run("rejected when rule carries a role", func(t *testing.T) {
-		appErr := permissionPolicy(AccessControlPolicyTypePermission, SystemUserRoleId, ChannelUserRoleId, testAction).IsValid()
-		require.NotNil(t, appErr)
-		require.Equal(t, "model.access_policy.is_valid.rule_role.app_error", appErr.Id)
-	})
-
-	for _, policyType := range []string{AccessControlPolicyTypeParent, AccessControlPolicyTypeChannel, AccessControlPolicyTypeTeam} {
-		t.Run("rejected on v0.3 "+policyType+" policy", func(t *testing.T) {
-			appErr := permissionPolicy(policyType, "", "", testAction).IsValid()
-			require.NotNil(t, appErr)
-			require.Equal(t, "model.access_policy.is_valid.actions.system_action_type.app_error", appErr.Id)
-		})
-	}
-
-	t.Run("rejected on v0.4 channel policy", func(t *testing.T) {
-		policy := &AccessControlPolicy{
-			ID:       NewId(),
-			Type:     AccessControlPolicyTypeChannel,
-			Revision: 1,
-			Version:  AccessControlPolicyVersionV0_4,
-			Rules: []AccessControlPolicyRule{{
-				Name:       "Compliance rule",
-				Role:       ChannelUserRoleId,
-				Actions:    []string{testAction},
-				Expression: `user.attributes.Department == "Compliance"`,
-			}},
+		for _, role := range []string{SystemUserRoleId, SystemGuestRoleId, SystemAdminRoleId, AccessControlPolicyRoleSystemBot} {
+			require.Nil(t, permissionPolicy(role, testAction).IsValid())
 		}
-		appErr := policy.IsValid()
-		require.NotNil(t, appErr)
-		require.Equal(t, "model.access_policy.is_valid.actions.app_error", appErr.Id)
 	})
 
-	t.Run("rejected when combined with membership in same rule", func(t *testing.T) {
-		appErr := permissionPolicy(AccessControlPolicyTypePermission, SystemUserRoleId, "", AccessControlPolicyActionMembership, testAction).IsValid()
+	t.Run("cleanup restores allowedActionsV0_3", func(t *testing.T) {
+		appErr := permissionPolicy(SystemUserRoleId, testAction).IsValid()
 		require.NotNil(t, appErr)
-		require.Equal(t, "model.access_policy.is_valid.actions.membership_combined.app_error", appErr.Id)
+		require.Equal(t, "model.access_policy.is_valid.actions.app_error", appErr.Id)
+		require.Nil(t, permissionPolicy(SystemUserRoleId, AccessControlPolicyActionUploadFileAttachment).IsValid())
 	})
 }

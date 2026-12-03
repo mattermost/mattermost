@@ -54,12 +54,13 @@ func TestActionRegistry(t *testing.T) {
 			sysActions[0].Permissions[0] = "mutated"
 			require.Equal(t, PermissionSysconsoleReadComplianceComplianceExport.Id, RegisteredActions(AccessControlPolicyTypePermission)[0].Permissions[0])
 
-			require.True(t, isRegisteredSystemAction("compliance_export"))
-			require.False(t, isRegisteredSystemAction(AccessControlPolicyActionUploadFileAttachment))
+			require.True(t, allowedActionsV0_3["compliance_export"])
 		})
 
-		// Subtest cleanup restores the outer empty registry.
+		// Subtest cleanup restores the outer empty registry and base allowedActionsV0_3.
 		require.Empty(t, RegisteredActions(""))
+		require.False(t, allowedActionsV0_3["compliance_export"])
+		require.True(t, allowedActionsV0_3[AccessControlPolicyActionUploadFileAttachment])
 		_, ok := ActionForPermission(PermissionSysconsoleWriteComplianceComplianceExport.Id)
 		require.False(t, ok)
 	})
