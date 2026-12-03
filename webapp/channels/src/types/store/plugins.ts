@@ -271,6 +271,8 @@ export type PhoneCallRequest = {
 export type CallButtonAction = PluginComponent & {
     button: React.ReactNode;
     dropdownButton: React.ReactNode;
+    icon?: React.ReactNode;
+    dropdownText?: PluggableText;
     startCallAction?: (channel?: Channel | null, member?: ChannelMembership) => void;
     startPhoneCallAction?: (call: PhoneCallRequest) => void;
     callSettingsAction?: () => void;

@@ -1,10 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import classNames from 'classnames';
 import React, {useState, useEffect, useRef} from 'react';
 import type {CSSProperties} from 'react';
-import {FormattedMessage, useIntl} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import ChevronDownIcon from '@mattermost/compass-icons/components/chevron-down';
@@ -16,13 +15,11 @@ import type {Channel, ChannelMembership} from '@mattermost/types/channels';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 import {getUserIdFromChannelName, isDirectChannel} from 'mattermost-redux/utils/channel_utils';
 
-import {getSessionsInCalls} from 'selectors/calls';
+import {canOfferGroupStartCallMenu, getSessionsInCalls} from 'selectors/calls';
 
 import type {DialablePhone} from 'components/call_options_menu';
-import CallOptionsMenu, {DMCallButton, hasStartCallMenu, useCanStartCall, usePhoneCallOptions} from 'components/call_options_menu';
+import CallOptionsMenu, {CallMenuButton, getCallMenuProviders, hasStartCallMenu, useCanStartCall, usePhoneCallOptions} from 'components/call_options_menu';
 import type {MenuButtonComponentProps} from 'components/menu';
-import Menu from 'components/widgets/menu/menu';
-import MenuWrapper from 'components/widgets/menu/menu_wrapper';
 
 import {Constants} from 'utils/constants';
 
@@ -39,21 +36,21 @@ type Props = {
 };
 
 export default function CallButton({pluginCallComponents, currentChannel, channelMember, sidebarOpen}: Props) {
-    const [active, setActive] = useState(false);
     const [clickEnabled, setClickEnabled] = useState(true);
     const prevSidebarOpen = useRef(sidebarOpen);
-    const {formatMessage} = useIntl();
 
-    // In a DM, a single call plugin that supports it gets the Start call menu. An older plugin that can dial
-    // gets a menu offering a call or a phone call when the other person has a number and no call is going on.
     const currentUserId = useSelector(getCurrentUserId);
-    const singleCallButton = pluginCallComponents.length === 1 ? pluginCallComponents[0] : undefined;
-    const isOpenDM = Boolean(currentChannel && isDirectChannel(currentChannel) && !currentChannel.delete_at);
-    const dmUserId = isOpenDM && currentChannel ? getUserIdFromChannelName(currentUserId, currentChannel.name) : undefined;
-    const mayOfferStartMenu = Boolean(dmUserId && hasStartCallMenu(singleCallButton));
-    const mayOfferPhone = !mayOfferStartMenu && Boolean(singleCallButton?.startPhoneCallAction && dmUserId);
-    const callOngoing = useSelector((state: GlobalState) => mayOfferPhone && Object.keys(getSessionsInCalls(state)[currentChannel?.id ?? ''] ?? {}).length > 0);
-    const canCall = useCanStartCall(currentChannel?.id ?? '', currentUserId, mayOfferStartMenu || mayOfferPhone);
+    const {primary, others} = getCallMenuProviders(pluginCallComponents);
+    const multiple = pluginCallComponents.length > 1;
+    const isDM = currentChannel && isDirectChannel(currentChannel);
+    const dmUserId = isDM && !currentChannel.delete_at ? getUserIdFromChannelName(currentUserId, currentChannel.name) : undefined;
+    const canOfferStartHere = useSelector((state: GlobalState) => Boolean(primary && currentChannel && !currentChannel.delete_at &&
+        (isDM || canOfferGroupStartCallMenu(state, currentChannel.id))));
+    const canCall = useCanStartCall(currentChannel?.id ?? '', currentUserId, Boolean(primary));
+    const showPrimaryMenu = canOfferStartHere && canCall && hasStartCallMenu(primary);
+    const mayOfferPhone = !multiple && !showPrimaryMenu && Boolean(primary?.startPhoneCallAction && dmUserId);
+    const callOngoing = useSelector((state: GlobalState) => !showPrimaryMenu && (mayOfferPhone || (multiple && Boolean(primary))) &&
+        Object.keys(getSessionsInCalls(state)[currentChannel?.id ?? ''] ?? {}).length > 0);
     const phones = usePhoneCallOptions(dmUserId, mayOfferPhone && canCall && !callOngoing);
 
     useEffect(() => {
@@ -77,26 +74,30 @@ export default function CallButton({pluginCallComponents, currentChannel, channe
         } as CSSProperties,
     };
 
-    function handleStartCall() {
-        singleCallButton?.startCallAction?.(currentChannel, channelMember);
+    function handleStartCall(button: CallButtonAction) {
+        button.startCallAction?.(currentChannel, channelMember);
     }
 
     function handlePhoneCall(phone: DialablePhone) {
-        singleCallButton?.startPhoneCallAction?.({number: phone.number, userId: dmUserId ?? '', label: phone.label, fieldId: phone.fieldId});
+        primary?.startPhoneCallAction?.({number: phone.number, userId: dmUserId ?? '', label: phone.label, fieldId: phone.fieldId});
     }
 
-    if (mayOfferStartMenu && canCall && singleCallButton && dmUserId) {
+    if (multiple || showPrimaryMenu) {
+        const nativeCallButton = !showPrimaryMenu && (!canOfferStartHere || !canCall || callOngoing) ? primary : undefined;
         return (
             <div
                 style={style.container}
                 className='flex-child'
             >
-                <DMCallButton
+                <CallMenuButton
+                    key={currentChannel?.id}
                     menuId='startCallMenu'
                     buttonId='startCallMenuButton'
-                    callButton={singleCallButton}
-                    userId={dmUserId}
-                    dmChannel={currentChannel}
+                    callButton={showPrimaryMenu ? primary : undefined}
+                    otherCallButtons={primary && !showPrimaryMenu && !nativeCallButton ? [primary, ...others] : others}
+                    nativeCallButton={nativeCallButton}
+                    dmUserId={dmUserId}
+                    channel={currentChannel}
                     disabled={!clickEnabled}
                     onStartCall={handleStartCall}
                 />
@@ -104,7 +105,7 @@ export default function CallButton({pluginCallComponents, currentChannel, channe
         );
     }
 
-    if (singleCallButton?.startPhoneCallAction && dmUserId && phones.length > 0) {
+    if (primary && phones.length > 0) {
         return (
             <div
                 style={style.container}
@@ -116,7 +117,7 @@ export default function CallButton({pluginCallComponents, currentChannel, channe
                     button={StartCallMenuButton}
                     disabled={!clickEnabled}
                     phones={phones}
-                    onStartCall={handleStartCall}
+                    onStartCall={() => handleStartCall(primary)}
                     onPhoneCall={handlePhoneCall}
                     anchorOrigin={{vertical: 'bottom', horizontal: 'right'}}
                     transformOrigin={{vertical: 'top', horizontal: 'right'}}
@@ -125,66 +126,16 @@ export default function CallButton({pluginCallComponents, currentChannel, channe
         );
     }
 
-    if (pluginCallComponents.length === 1) {
-        const item = pluginCallComponents[0];
-        const clickHandler = () => item.startCallAction?.(currentChannel, channelMember);
-
-        return (
-            <div
-                style={style.container}
-                className='flex-child'
-                onClick={clickEnabled ? clickHandler : undefined}
-                onTouchEnd={clickEnabled ? clickHandler : undefined}
-            >
-                {item.button}
-            </div>
-        );
-    }
-
-    const items = pluginCallComponents.map((item) => {
-        return (
-            <li
-                className='MenuItem'
-                key={item.id}
-                onClick={(e) => {
-                    e.preventDefault();
-                    item.startCallAction?.(currentChannel, channelMember);
-                }}
-            >
-                {item.dropdownButton}
-            </li>
-        );
-    });
-
+    const item = pluginCallComponents[0];
+    const clickHandler = () => handleStartCall(item);
     return (
         <div
             style={style.container}
             className='flex-child'
+            onClick={clickEnabled ? clickHandler : undefined}
+            onTouchEnd={clickEnabled ? clickHandler : undefined}
         >
-            <MenuWrapper onToggle={(toggle: boolean) => setActive(toggle)}>
-                <button className={classNames('style--none call-button dropdown', {active})}>
-                    <PhoneIcon
-                        color='inherit'
-                        aria-label={formatMessage({id: 'generic_icons.call', defaultMessage: 'Call icon'}).toLowerCase()}
-                    />
-                    <span className='call-button-label'>{'Call'}</span>
-                    <ChevronDownIcon
-                        color='inherit'
-                        aria-label={formatMessage({id: 'generic_icons.dropdown', defaultMessage: 'Dropdown Icon'}).toLowerCase()}
-                    />
-                </button>
-                <Menu
-                    id='callOptions'
-                    ariaLabel={formatMessage({id: 'call_button.menuAriaLabel', defaultMessage: 'Call type selector'})}
-                    customStyles={{
-                        top: 'auto',
-                        left: 'auto',
-                        right: 0,
-                    }}
-                >
-                    {items}
-                </Menu>
-            </MenuWrapper>
+            {item.button}
         </div>
     );
 }

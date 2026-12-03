@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {useIntl} from 'react-intl';
+import {defineMessage, useIntl} from 'react-intl';
 
 import PhoneInTalkIcon from '@mattermost/compass-icons/components/phone-in-talk';
 import {Icon} from '@mattermost/compass-ui/components/icon';
@@ -15,6 +15,12 @@ type Props = {
     id: string;
 };
 
+export const inCallMessage = defineMessage({
+    id: 'start_call_menu.in_call',
+    defaultMessage: 'In call',
+    description: 'Label for the call button or menu item while the user is ringing or in a Mattermost call.',
+});
+
 /**
  * The call button in a DM header or profile popover while the current user is starting, ringing, or in a call
  * there. It only shows that state, so clicking it does nothing.
@@ -24,11 +30,7 @@ const InCallButton = ({id}: Props) => {
 
     return (
         <WithTooltip
-            title={formatMessage({
-                id: 'start_call_menu.in_call',
-                defaultMessage: 'In call',
-                description: 'Accessible name and tooltip of the pressed call button in a DM channel header or profile popover while the user is ringing or in a call with that person.',
-            })}
+            title={formatMessage(inCallMessage)}
         >
             <IconButton
                 id={id}
@@ -36,11 +38,7 @@ const InCallButton = ({id}: Props) => {
                 size='small'
                 active={true}
                 aria-pressed={true}
-                aria-label={formatMessage({
-                    id: 'start_call_menu.in_call',
-                    defaultMessage: 'In call',
-                    description: 'Accessible name and tooltip of the pressed call button in a DM channel header or profile popover while the user is ringing or in a call with that person.',
-                })}
+                aria-label={formatMessage(inCallMessage)}
                 icon={(
                     <span className='InCallButton__icon'>
                         <Icon glyph={<PhoneInTalkIcon/>}/>

@@ -6,13 +6,12 @@ import type {FocusEvent, RefObject} from 'react';
 
 import type {Channel} from '@mattermost/types/channels';
 
-import {isOpenChannel, isPrivateChannel} from 'mattermost-redux/utils/channel_utils';
-
 import {copyToClipboard} from 'utils/utils';
 
 import type {CallButtonAction} from 'types/store/plugins';
 
 import CallLinkToast from './call_link_toast';
+import {getCallPluginItems} from './call_plugin_items';
 import InCallButton from './in_call_button';
 import StartCallMenu from './start_call_menu';
 import useIsInCall from './use_is_in_call';
@@ -24,59 +23,70 @@ const CALL_LINK_TOAST_DURATION = 3000;
 type Props = {
     menuId: string;
     buttonId: string;
-    callButton: CallButtonAction;
-    userId: string;
-    dmChannel?: Channel | null;
+    callButton?: CallButtonAction;
+    otherCallButtons: CallButtonAction[];
+    nativeCallButton?: CallButtonAction;
+    dmUserId?: string;
+    channel?: Channel | null;
+    getDMChannel?: () => Promise<Channel | undefined>;
     disabled?: boolean;
-    onStartCall: () => void;
+    onStartCall: (button: CallButtonAction) => void;
 
-    // Called before any menu action runs, such as to close the popover the button is in.
+    // Close the profile popover for calls and settings. Copy feedback stays in the popover.
     onSelect?: () => void;
 };
 
-/**
- * The call button for a DM with a call plugin that supports the Start call menu: the menu while there is no call,
- * and the In call button while the current user is starting, ringing, or in one.
- */
-const DMCallButton = ({
+const CallMenuButton = ({
     menuId,
     buttonId,
     callButton,
-    userId,
-    dmChannel,
+    otherCallButtons,
+    nativeCallButton,
+    dmUserId,
+    channel,
+    getDMChannel,
     disabled,
     onStartCall,
     onSelect,
 }: Props) => {
     const containerRef = useRef<HTMLSpanElement>(null);
-    const inCall = useIsInCall(callButton, dmChannel?.id);
-    const phones = usePhoneCallOptions(userId, Boolean(callButton.startPhoneCallAction) && !inCall);
-    const focusHandlers = useKeepFocusOnCallButton(containerRef, inCall);
-
-    // Only public and private channels have call links; DMs and GMs don't.
-    const hasCallLink = Boolean(dmChannel && (isOpenChannel(dmChannel) || isPrivateChannel(dmChannel)));
+    const inCall = useIsInCall(callButton, channel?.id, Boolean(callButton));
+    const phones = usePhoneCallOptions(dmUserId, Boolean(dmUserId && callButton?.startPhoneCallAction) && !inCall);
+    const pluginItems = getCallPluginItems(menuId, otherCallButtons, handleStartCall, nativeCallButton);
+    const showInCallButton = inCall && pluginItems.length === 0;
+    const focusHandlers = useKeepFocusOnCallButton(containerRef, showInCallButton);
 
     // Whether the last Copy call link worked, while its toast shows.
     const [callLinkCopied, setCallLinkCopied] = useState<boolean>();
     const callLinkToastTimer = useRef<number | undefined>(undefined);
     useEffect(() => () => window.clearTimeout(callLinkToastTimer.current), []);
 
-    function handleStartCall() {
+    function handleStartCall(button: CallButtonAction) {
         onSelect?.();
-        onStartCall();
+        onStartCall(button);
     }
 
     function handlePhoneCall(phone: DialablePhone) {
-        onSelect?.();
-        callButton.startPhoneCallAction?.({number: phone.number, userId, label: phone.label, fieldId: phone.fieldId});
-    }
-
-    async function handleCopyCallLink() {
-        if (!callButton.getCallLink || !dmChannel) {
+        if (!dmUserId) {
             return;
         }
         onSelect?.();
-        const copied = await copyToClipboard(callButton.getCallLink(dmChannel));
+        callButton?.startPhoneCallAction?.({number: phone.number, userId: dmUserId, label: phone.label, fieldId: phone.fieldId});
+    }
+
+    async function handleCopyCallLink() {
+        if (!callButton?.getCallLink) {
+            return;
+        }
+        let copied = false;
+        try {
+            const target = channel ?? await getDMChannel?.();
+            if (target) {
+                copied = await copyToClipboard(callButton.getCallLink(target));
+            }
+        } catch {
+            // Report link and clipboard failures through the same toast.
+        }
         setCallLinkCopied(copied);
         window.clearTimeout(callLinkToastTimer.current);
         callLinkToastTimer.current = window.setTimeout(() => setCallLinkCopied(undefined), CALL_LINK_TOAST_DURATION);
@@ -88,18 +98,18 @@ const DMCallButton = ({
     }
 
     function handleOpenCallSettings() {
-        if (!callButton.callSettingsAction) {
+        if (!callButton?.callSettingsAction) {
             return;
         }
         onSelect?.();
         callButton.callSettingsAction();
     }
 
-    if (inCall) {
+    if (showInCallButton) {
         return (
             <span
                 ref={containerRef}
-                className='DMCallButton'
+                className='CallMenuButton'
                 {...focusHandlers}
             >
                 <InCallButton id={buttonId}/>
@@ -107,10 +117,14 @@ const DMCallButton = ({
         );
     }
 
+    if (!callButton && !pluginItems.length) {
+        return null;
+    }
+
     return (
         <span
             ref={containerRef}
-            className='DMCallButton'
+            className='CallMenuButton'
             {...focusHandlers}
         >
             <StartCallMenu
@@ -118,9 +132,11 @@ const DMCallButton = ({
                 buttonId={buttonId}
                 disabled={disabled}
                 phones={phones}
-                showCopyCallLink={hasCallLink && Boolean(callButton.getCallLink)}
-                showCallSettings={Boolean(callButton.callSettingsAction)}
-                onStartCall={handleStartCall}
+                pluginItems={pluginItems}
+                inCall={inCall}
+                showCopyCallLink={Boolean(callButton?.getCallLink)}
+                showCallSettings={Boolean(callButton?.callSettingsAction)}
+                onStartCall={callButton ? () => handleStartCall(callButton) : undefined}
                 onPhoneCall={handlePhoneCall}
                 onCopyCallLink={handleCopyCallLink}
                 onOpenCallSettings={handleOpenCallSettings}
@@ -169,4 +185,4 @@ function useKeepFocusOnCallButton(containerRef: RefObject<HTMLElement | null>, i
     };
 }
 
-export default DMCallButton;
+export default CallMenuButton;

@@ -5,7 +5,7 @@ import React, {useState, useEffect, useRef, type JSX} from 'react';
 
 import type {Channel} from '@mattermost/types/channels';
 
-import {useStartDMCall} from 'components/call_options_menu';
+import {useDMCallActions} from 'components/call_options_menu';
 
 import {Constants} from 'utils/constants';
 
@@ -22,7 +22,7 @@ type Props = {
 export default function ProfilePopoverCallButton({pluginCallComponents, sidebarOpen, customButton, dmChannel, userId}: Props) {
     const [clickEnabled, setClickEnabled] = useState(true);
     const prevSidebarOpen = useRef(sidebarOpen);
-    const startDMCall = useStartDMCall(userId, dmChannel);
+    const {startDMCall} = useDMCallActions(userId, dmChannel);
 
     useEffect(() => {
         if (prevSidebarOpen.current && !sidebarOpen) {
@@ -40,7 +40,7 @@ export default function ProfilePopoverCallButton({pluginCallComponents, sidebarO
 
     const clickHandler = () => {
         if (clickEnabled) {
-            startDMCall();
+            startDMCall(pluginCallComponents[0]);
         }
     };
 

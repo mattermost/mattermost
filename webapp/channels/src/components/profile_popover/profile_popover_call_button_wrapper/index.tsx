@@ -20,7 +20,7 @@ import {
 } from 'selectors/calls';
 
 import type {DialablePhone} from 'components/call_options_menu';
-import CallOptionsMenu, {DMCallButton, hasStartCallMenu, useCanStartCall, usePhoneCallOptions, useStartDMCall} from 'components/call_options_menu';
+import CallOptionsMenu, {CallMenuButton, getCallMenuProviders, hasStartCallMenu, useCanStartCall, useDMCallActions, usePhoneCallOptions} from 'components/call_options_menu';
 import type {MenuButtonComponentProps} from 'components/menu';
 import ProfilePopoverCallButton from 'components/profile_popover/profile_popover_calls_button';
 
@@ -70,15 +70,19 @@ const CallButton = ({
 
     // A plugin that supports it gets the Start call menu. With an older plugin that can dial, and a phone number
     // for the user, the button opens a menu offering a call or a phone call.
-    const callButtonAction = useSelector((state: GlobalState) => state.plugins.components?.CallButton?.[0]);
-    const offerStartMenu = hasStartCallMenu(callButtonAction);
+    const callButtons = useSelector((state: GlobalState) => state.plugins.components?.CallButton);
+    const {primary: callButtonAction, others} = getCallMenuProviders(callButtons);
+    const multiple = (callButtons?.length ?? 0) > 1;
     const startPhoneCallAction = callButtonAction?.startPhoneCallAction;
-    const phones = usePhoneCallOptions(userId, !offerStartMenu && Boolean(startPhoneCallAction) && shouldRenderButton && !hasDMCall);
-    const startDMCall = useStartDMCall(userId, dmChannel);
+    const offerStartMenu = shouldRenderButton && (hasStartCallMenu(callButtonAction) || (multiple && Boolean(callButtonAction) && hasDMCall));
+    const phones = usePhoneCallOptions(userId, !multiple && !offerStartMenu && Boolean(startPhoneCallAction) && shouldRenderButton && !hasDMCall);
+    const {getDMChannel, startDMCall} = useDMCallActions(userId, dmChannel);
 
     function handleStartCall() {
         hide?.();
-        startDMCall();
+        if (callButtonAction) {
+            startDMCall(callButtonAction);
+        }
     }
 
     function handlePhoneCall(phone: DialablePhone) {
@@ -86,18 +90,20 @@ const CallButton = ({
         startPhoneCallAction?.({number: phone.number, userId, label: phone.label, fieldId: phone.fieldId});
     }
 
-    if (!shouldRenderButton) {
+    if (!shouldRenderButton && !multiple) {
         return null;
     }
 
-    if (offerStartMenu && callButtonAction) {
+    if (offerStartMenu || multiple) {
         return (
-            <DMCallButton
+            <CallMenuButton
                 menuId='profilePopoverStartCallMenu'
                 buttonId='startCallButton'
-                callButton={callButtonAction}
-                userId={userId}
-                dmChannel={dmChannel}
+                callButton={offerStartMenu ? callButtonAction : undefined}
+                otherCallButtons={callButtonAction && shouldRenderButton && !offerStartMenu ? [callButtonAction, ...others] : others}
+                dmUserId={userId}
+                channel={dmChannel}
+                getDMChannel={getDMChannel}
                 onStartCall={startDMCall}
                 onSelect={hide}
             />

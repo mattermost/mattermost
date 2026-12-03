@@ -14,6 +14,7 @@ import {Icon} from '@mattermost/compass-ui/components/icon';
 import * as Menu from 'components/menu';
 import {createMenuIconButtonTrigger} from 'components/menu';
 
+import {inCallMessage} from './in_call_button';
 import type {DialablePhone} from './use_phone_call_options';
 
 import './call_options_menu.scss';
@@ -23,23 +24,23 @@ type Props = {
     buttonId: string;
     disabled?: boolean;
     phones: DialablePhone[];
+    pluginItems: React.ReactElement[];
+    inCall: boolean;
     showCopyCallLink: boolean;
     showCallSettings: boolean;
-    onStartCall: () => void;
+    onStartCall?: () => void;
     onPhoneCall: (phone: DialablePhone) => void;
     onCopyCallLink: () => void;
     onOpenCallSettings: () => void;
 };
 
-/**
- * The call button in a DM header or profile popover when no call is going on: a menu to start a Mattermost call,
- * copy a call link, phone the other person on one of their numbers, or open call settings.
- */
 const StartCallMenu = ({
     menuId,
     buttonId,
     disabled,
     phones,
+    pluginItems,
+    inCall,
     showCopyCallLink,
     showCallSettings,
     onStartCall,
@@ -51,7 +52,7 @@ const StartCallMenu = ({
     const label = formatMessage({
         id: 'start_call_menu.button',
         defaultMessage: 'Start call',
-        description: 'Accessible name and tooltip of the icon-only call button in a DM channel header or profile popover, which opens a menu of ways to call the other person.',
+        description: 'Accessible name and tooltip of the button that opens the call menu in a channel header or profile popover.',
     });
 
     return (
@@ -71,18 +72,21 @@ const StartCallMenu = ({
             anchorOrigin={{vertical: 'bottom', horizontal: 'right'}}
             transformOrigin={{vertical: 'top', horizontal: 'right'}}
         >
-            <Menu.Item
-                id={`${menuId}-startCall`}
-                leadingElement={<PhoneIcon size={18}/>}
-                labels={
-                    <FormattedMessage
-                        id='start_call_menu.start_call'
-                        defaultMessage='Start call'
-                        description='Start call menu item that starts a call with the other person through the Mattermost Calls plugin.'
-                    />
-                }
-                onClick={onStartCall}
-            />
+            {onStartCall && (
+                <Menu.Item
+                    id={`${menuId}-startCall`}
+                    leadingElement={<PhoneIcon size={18}/>}
+                    labels={inCall ? <FormattedMessage {...inCallMessage}/> : (
+                        <FormattedMessage
+                            id='start_call_menu.start_call'
+                            defaultMessage='Start call'
+                            description='Start call menu item that starts a Mattermost call in the channel or direct message.'
+                        />
+                    )}
+                    disabled={inCall}
+                    onClick={onStartCall}
+                />
+            )}
             {showCopyCallLink && (
                 <Menu.Item
                     id={`${menuId}-copyCallLink`}
@@ -97,6 +101,8 @@ const StartCallMenu = ({
                     onClick={onCopyCallLink}
                 />
             )}
+            {onStartCall && pluginItems.length > 0 && <Menu.Separator/>}
+            {pluginItems}
             {phones.length > 0 && <Menu.Separator/>}
             {phones.map((phone) => (
                 <Menu.Item

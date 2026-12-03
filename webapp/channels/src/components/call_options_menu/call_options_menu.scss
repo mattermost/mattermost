@@ -5,12 +5,12 @@
     z-index: calc(var(--z-index-popover) + 1);
 }
 
-.DMCallButton {
+.CallMenuButton {
     position: relative;
     display: inline-flex;
 }
 
-.DMCallButton__toast {
+.CallMenuButton__toast {
     position: absolute;
     z-index: 30;
     top: calc(100% + var(--spacing-xxs));
@@ -18,11 +18,11 @@
     width: max-content;
 
     @media (prefers-reduced-motion: no-preference) {
-        animation: DMCallButton__toastIn 150ms ease-out;
+        animation: CallMenuButton__toastIn 150ms ease-out;
     }
 }
 
-@keyframes DMCallButton__toastIn {
+@keyframes CallMenuButton__toastIn {
     from {
         opacity: 0;
         transform: translateY(-4px);
@@ -31,7 +31,7 @@
 
 .StartCallMenu__button {
     // Compass IconButton is square; this one holds a phone and a chevron.
-    .DMCallButton & {
+    .CallMenuButton & {
         width: auto;
     }
 

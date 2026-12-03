@@ -21,7 +21,7 @@ const CallLinkToast = ({copied, onDismiss}: Props) => {
     if (copied) {
         return (
             <Toast
-                className='DMCallButton__toast'
+                className='CallMenuButton__toast'
                 type='success'
                 message={
                     <FormattedMessage
@@ -38,7 +38,7 @@ const CallLinkToast = ({copied, onDismiss}: Props) => {
 
     return (
         <Toast
-            className='DMCallButton__toast'
+            className='CallMenuButton__toast'
             type='danger'
             message={
                 <FormattedMessage

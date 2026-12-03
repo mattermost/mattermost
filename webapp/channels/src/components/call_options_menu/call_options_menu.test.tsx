@@ -5,6 +5,8 @@ import React from 'react';
 
 import type {UserPropertyField} from '@mattermost/types/properties_user';
 
+import * as channelActions from 'mattermost-redux/actions/channels';
+
 import ProfilePopoverCallButtonWrapper from 'components/profile_popover/profile_popover_call_button_wrapper';
 
 import CallButton from 'plugins/call_button/call_button';
@@ -13,7 +15,6 @@ import {TestHelper} from 'utils/test_helper';
 
 import type {CallButtonAction} from 'types/store/plugins';
 
-import DMCallButton from './dm_call_button';
 import {getDialablePhones} from './use_phone_call_options';
 
 const currentUserId = 'current_user';
@@ -26,6 +27,8 @@ const dmChannel = TestHelper.getChannelMock({
     delete_at: 0,
 });
 const openChannel = TestHelper.getChannelMock({id: 'open_channel_id', name: 'town-square', type: 'O', delete_at: 0});
+const privateChannel = TestHelper.getChannelMock({id: 'private_channel_id', name: 'private', type: 'P', delete_at: 0});
+const groupChannel = TestHelper.getChannelMock({id: 'group_channel_id', name: 'group', type: 'G', delete_at: 0});
 const channelMember = TestHelper.getChannelMembershipMock({channel_id: dmChannel.id});
 
 const phoneField = (id: string, name: string, attrs: Partial<UserPropertyField['attrs']> = {}) => ({
@@ -52,14 +55,15 @@ const makeStartMenuCallButton = (withPhoneAction = true, extra: Partial<CallButt
     ...extra,
 });
 
-const makeState = (opts: {callButtons: CallButtonAction[]; dialing?: boolean; sessions?: object}) => ({
+const makeState = (opts: {callButtons: CallButtonAction[]; callsInstalled?: boolean; dialing?: boolean; groupCallsAllowed?: boolean; calls?: object; sessions?: object}) => ({
     'plugins-com.mattermost.calls': {
-        callsConfig: {DefaultEnabled: true, EnableSIPOutbound: opts.dialing ?? true},
+        callsConfig: {DefaultEnabled: true, EnableSIPOutbound: opts.dialing ?? true, GroupCallsAllowed: opts.groupCallsAllowed ?? true},
+        calls: opts.calls ?? {},
         sessions: opts.sessions ?? {},
         channels: {},
     },
     plugins: {
-        plugins: {'com.mattermost.calls': {id: 'com.mattermost.calls', version: '1.0.0'}},
+        plugins: opts.callsInstalled === false ? {} : {'com.mattermost.calls': {id: 'com.mattermost.calls', version: '1.0.0'}},
         components: {CallButton: opts.callButtons},
     },
     entities: {
@@ -109,19 +113,19 @@ describe('getDialablePhones', () => {
     });
 });
 
-describe('profile popover call button', () => {
-    const renderPopoverButton = (state: ReturnType<typeof makeState>, hide = jest.fn()) => renderWithContext(
-        <ProfilePopoverCallButtonWrapper
-            userId={userId}
-            currentUserId={currentUserId}
-            fullname='Leonard Riley'
-            username='leonard'
-            hide={hide}
-        />,
-        state,
-        {pluginReducers: ['plugins-com.mattermost.calls']},
-    );
+const renderPopoverButton = (state: ReturnType<typeof makeState>, hide = jest.fn()) => renderWithContext(
+    <ProfilePopoverCallButtonWrapper
+        userId={userId}
+        currentUserId={currentUserId}
+        fullname='Leonard Riley'
+        username='leonard'
+        hide={hide}
+    />,
+    state,
+    {pluginReducers: ['plugins-com.mattermost.calls']},
+);
 
+describe('profile popover call button', () => {
     test('opens the menu instead of starting a call', async () => {
         const callButton = makeCallButton();
         renderPopoverButton(makeState({callButtons: [callButton]}));
@@ -179,18 +183,18 @@ describe('profile popover call button', () => {
     });
 });
 
-describe('channel header call button', () => {
-    const renderHeaderButton = (callButtons: CallButtonAction[], channel = dmChannel, state = makeState({callButtons})) => renderWithContext(
-        <CallButton
-            pluginCallComponents={callButtons}
-            currentChannel={channel}
-            channelMember={channelMember}
-            sidebarOpen={false}
-        />,
-        state,
-        {pluginReducers: ['plugins-com.mattermost.calls']},
-    );
+const renderHeaderButton = (callButtons: CallButtonAction[], channel = dmChannel, state = makeState({callButtons})) => renderWithContext(
+    <CallButton
+        pluginCallComponents={callButtons}
+        currentChannel={channel}
+        channelMember={{...channelMember, channel_id: channel.id}}
+        sidebarOpen={false}
+    />,
+    state,
+    {pluginReducers: ['plugins-com.mattermost.calls']},
+);
 
+describe('channel header call button', () => {
     test('in a DM, opens the menu instead of starting a call', async () => {
         const callButton = makeCallButton();
         renderHeaderButton([callButton]);
@@ -215,13 +219,36 @@ describe('channel header call button', () => {
         await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalledWith(dmChannel, channelMember));
     });
 
-    test('outside a DM, keeps the plugin button', async () => {
+    test('outside a DM, keeps the button from an older plugin', async () => {
         const callButton = makeCallButton();
         renderHeaderButton([callButton], openChannel);
 
         expect(screen.queryByRole('button', {name: 'Call options'})).not.toBeInTheDocument();
         await userEvent.click(screen.getByText('Plugin call button'));
         expect(callButton.startCallAction).toHaveBeenCalled();
+    });
+
+    test('in a group message, offers a link but no phone numbers and starts the call in the group', async () => {
+        const callButton = makeStartMenuCallButton(true, {getCallLink: jest.fn()});
+        renderHeaderButton([callButton], groupChannel);
+
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Start call', 'Copy call link', 'Call settings']);
+        expect(screen.getAllByRole('separator')).toHaveLength(1);
+
+        await userEvent.click(screen.getByRole('menuitem', {name: 'Start call'}));
+        await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalledWith(groupChannel, {...channelMember, channel_id: groupChannel.id}));
+    });
+
+    test.each([
+        ['group calls are unavailable', openChannel, {groupCallsAllowed: false}],
+        ['a channel call can be joined', openChannel, {calls: {[openChannel.id]: {id: 'call'}}}],
+        ['the channel is archived', {...privateChannel, delete_at: 1}, {}],
+    ] as const)('leaves the plugin in charge when %s', (_label, channel, opts) => {
+        const callButtons = [makeStartMenuCallButton()];
+        renderHeaderButton(callButtons, channel, makeState({callButtons, ...opts}));
+
+        expect(screen.getByRole('button', {name: 'Plugin call button'})).toBeInTheDocument();
     });
 
     test('keeps the plugin button while a call is ongoing', () => {
@@ -235,17 +262,108 @@ describe('channel header call button', () => {
         expect(screen.getByText('Plugin call button')).toBeInTheDocument();
     });
 
-    test('with two call plugins, keeps the multi-plugin dropdown', () => {
-        renderHeaderButton([makeCallButton(), {...makeCallButton(), id: 'other_call_button'} as CallButtonAction]);
+    test('with only third-party providers, uses the new menu without a blank first group', async () => {
+        const first = makeCallButton(false, {id: 'first', pluginId: 'provider.one', dropdownText: 'First service'});
+        const second = makeCallButton(false, {id: 'second', pluginId: 'provider.two', dropdownButton: <span>{'Second service'}</span>});
+        const callButtons = [first, second];
+        renderHeaderButton(callButtons, openChannel, makeState({callButtons, callsInstalled: false}));
 
-        expect(screen.queryByRole('button', {name: 'Call options'})).not.toBeInTheDocument();
-        expect(screen.getByText('Call')).toBeInTheDocument();
+        const trigger = screen.getByRole('button', {name: 'Start call'});
+        trigger.focus();
+        await userEvent.keyboard('{Enter}');
+        expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['First service', 'Second service']);
+        expect(screen.queryByRole('separator')).not.toBeInTheDocument();
+        await waitFor(() => expect(screen.getByRole('menuitem', {name: 'First service'})).toHaveFocus());
+        await userEvent.keyboard('{ArrowDown}{Enter}');
+        await waitFor(() => expect(second.startCallAction).toHaveBeenCalledWith(openChannel, {...channelMember, channel_id: openChannel.id}));
+        expect(first.startCallAction).not.toHaveBeenCalled();
+    });
+
+    test('keeps the Join row for an ongoing channel call alongside other providers', async () => {
+        const calls = makeStartMenuCallButton(false, {dropdownText: 'Start call', dropdownButton: <span>{'Join call'}</span>});
+        const other = makeCallButton(false, {id: 'other', pluginId: 'provider.other', dropdownText: 'Meet elsewhere'});
+        const callButtons = [other, calls];
+        renderHeaderButton(callButtons, openChannel, makeState({callButtons, calls: {[openChannel.id]: {id: 'call'}}}));
+
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Join call', 'Meet elsewhere']);
+        await userEvent.click(screen.getByRole('menuitem', {name: 'Join call'}));
+        await waitFor(() => expect(calls.startCallAction).toHaveBeenCalledTimes(1));
     });
 });
 
 const inCallSessions = {[dmChannel.id]: {session1: {user_id: currentUserId}}};
 
 const renderOptions = {pluginReducers: ['plugins-com.mattermost.calls']};
+
+describe.each(['header', 'profile'])('call providers in the %s', (surface) => {
+    function renderProviders(callButtons: CallButtonAction[], sessions = {}) {
+        const state = makeState({callButtons, sessions});
+        const hide = jest.fn();
+        if (surface === 'header') {
+            renderHeaderButton(callButtons, dmChannel, state);
+        } else {
+            state.entities.channels.currentChannelId = openChannel.id;
+            renderPopoverButton(state, hide);
+        }
+        return hide;
+    }
+
+    test('prefers the registered label and icon, then the phone icon, then the custom row without an extra icon', async () => {
+        const calls = makeStartMenuCallButton(true, {getCallLink: () => 'link'});
+        const branded = makeCallButton(false, {
+            id: 'branded', pluginId: 'provider.branded', dropdownText: <strong>{'Video meeting'}</strong>, icon: <svg data-testid='brandIcon'/>,
+        });
+        const plain = makeCallButton(false, {id: 'plain', pluginId: 'provider.plain', dropdownText: 'Audio meeting'});
+        const legacy = makeCallButton(false, {
+            id: 'legacy',
+            pluginId: 'provider.legacy',
+            icon: <svg data-testid='unusedIcon'/>,
+            dropdownButton: (
+                <button className='style--none call-button-dropdown'>
+                    <svg data-testid='customIcon'/>
+                    <span>{'Custom meeting'}</span>
+                </button>
+            ),
+        });
+        const hide = renderProviders([branded, calls, plain, legacy]);
+
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+            'Start call', 'Copy call link', 'Video meeting', 'Audio meeting', 'Custom meeting', 'Call DSN312-555-0174', 'Call settings',
+        ]);
+        expect(screen.getByRole('menuitem', {name: 'Video meeting'})).toContainElement(screen.getByTestId('brandIcon'));
+        const defaultPhone = screen.getByRole('menuitem', {name: 'Start call'}).querySelector('svg');
+        expect(defaultPhone).not.toBeNull();
+        expect(screen.getByRole('menuitem', {name: 'Audio meeting'}).querySelector('svg')?.innerHTML).toBe(defaultPhone?.innerHTML);
+        const customRow = screen.getByRole('menuitem', {name: 'Custom meeting'});
+        expect(customRow).toContainElement(screen.getByTestId('customIcon'));
+        expect(customRow.querySelectorAll('svg')).toHaveLength(1);
+        expect(screen.queryByText('Plugin dropdown button')).not.toBeInTheDocument();
+        await userEvent.click(screen.getByRole('menuitem', {name: 'Audio meeting'}));
+        await waitFor(() => expect(plain.startCallAction).toHaveBeenCalledWith(dmChannel, channelMember));
+        expect(branded.startCallAction).not.toHaveBeenCalled();
+        expect(calls.startCallAction).not.toHaveBeenCalled();
+        if (surface === 'profile') {
+            expect(hide).toHaveBeenCalledTimes(1);
+        }
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        await userEvent.click(screen.getByRole('button', {name: 'Custom meeting'}));
+        await waitFor(() => expect(legacy.startCallAction).toHaveBeenCalledTimes(1));
+    });
+
+    test('keeps other providers reachable when already in a Mattermost call', async () => {
+        const calls = makeStartMenuCallButton();
+        const other = makeCallButton(false, {id: 'other', pluginId: 'provider.other', dropdownText: 'Other service'});
+        renderProviders([calls, other], inCallSessions);
+
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        expect(screen.getByRole('menuitem', {name: 'In call'})).toHaveAttribute('aria-disabled', 'true');
+        await userEvent.click(screen.getByRole('menuitem', {name: 'Other service'}));
+        await waitFor(() => expect(other.startCallAction).toHaveBeenCalledTimes(1));
+        expect(calls.startCallAction).not.toHaveBeenCalled();
+    });
+});
 
 describe.each([
     ['channel header', (callButton: CallButtonAction, state: ReturnType<typeof makeState>, hide = jest.fn()) => ({
@@ -421,37 +539,24 @@ describe.each([
 });
 
 describe('Copy call link', () => {
-    const privateChannel = TestHelper.getChannelMock({id: 'private_channel_id', name: 'private', type: 'P', delete_at: 0});
-    const groupChannel = TestHelper.getChannelMock({id: 'group_channel_id', name: 'group', type: 'G', delete_at: 0});
-
-    const renderChannelButton = (callButton: CallButtonAction, channel: typeof dmChannel) => renderWithContext(
-        <DMCallButton
-            menuId='startCallMenu'
-            buttonId='startCallMenuButton'
-            callButton={callButton}
-            userId=''
-            dmChannel={channel}
-            onStartCall={jest.fn()}
-        />,
-        makeState({callButtons: [callButton]}),
-        renderOptions,
-    );
-
     const callLink = 'https://example.com/team/channels/town-square?join_call=true';
     const mockClipboard = (writeText: jest.Mock) => Object.defineProperty(navigator, 'clipboard', {value: {writeText}, configurable: true});
 
     afterEach(() => {
+        jest.restoreAllMocks();
         Object.defineProperty(navigator, 'clipboard', {value: undefined, configurable: true});
     });
 
     test.each([
         ['public channel', openChannel],
         ['private channel', privateChannel],
+        ['DM', dmChannel],
+        ['group message', groupChannel],
     ])('is offered in a %s, copies the plugin\'s link, and confirms with a toast', async (_label, channel) => {
         const writeText = jest.fn().mockResolvedValue(undefined);
         mockClipboard(writeText);
         const callButton = makeStartMenuCallButton(false, {getCallLink: jest.fn(() => callLink)});
-        renderChannelButton(callButton, channel);
+        renderHeaderButton([callButton], channel);
 
         await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
         expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Start call', 'Copy call link', 'Call settings']);
@@ -461,12 +566,13 @@ describe('Copy call link', () => {
         expect(await screen.findByRole('status')).toHaveTextContent('Call link copied');
         expect(callButton.getCallLink).toHaveBeenCalledWith(channel);
         expect(writeText).toHaveBeenCalledWith(callLink);
+        expect(callButton.startCallAction).not.toHaveBeenCalled();
     });
 
     test('says so when the browser blocks the copy', async () => {
         mockClipboard(jest.fn().mockRejectedValue(new Error('blocked')));
         const callButton = makeStartMenuCallButton(false, {getCallLink: () => callLink});
-        renderChannelButton(callButton, openChannel);
+        renderHeaderButton([callButton], openChannel);
 
         await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
         await userEvent.click(screen.getByRole('menuitem', {name: 'Copy call link'}));
@@ -477,7 +583,7 @@ describe('Copy call link', () => {
     test('hides the toast after a few seconds', async () => {
         mockClipboard(jest.fn().mockResolvedValue(undefined));
         const callButton = makeStartMenuCallButton(false, {getCallLink: () => callLink});
-        renderChannelButton(callButton, openChannel);
+        renderHeaderButton([callButton], openChannel);
 
         await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
         await userEvent.click(screen.getByRole('menuitem', {name: 'Copy call link'}));
@@ -486,21 +592,37 @@ describe('Copy call link', () => {
         await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument(), {timeout: 4000});
     });
 
-    test.each([
-        ['DM', dmChannel],
-        ['GM', groupChannel],
-    ])('is not offered in a %s, which has no call links', async (_label, channel) => {
-        const callButton = makeStartMenuCallButton(false, {getCallLink: () => callLink});
-        renderChannelButton(callButton, channel);
+    test('from a profile, resolves a missing DM on demand and keeps copy feedback visible', async () => {
+        const createDM = jest.spyOn(channelActions, 'createDirectChannel').
+            mockReturnValueOnce(async () => ({error: new Error('Unavailable')})).
+            mockReturnValueOnce(async () => ({data: dmChannel}));
+        const writeText = jest.fn().mockResolvedValue(undefined);
+        mockClipboard(writeText);
+        const callButton = makeStartMenuCallButton(false, {getCallLink: jest.fn(() => callLink)});
+        const state = makeState({callButtons: [callButton]});
+        delete state.entities.channels.channels[dmChannel.id];
+        const hide = jest.fn();
+        renderPopoverButton(state, hide);
 
         await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        expect(createDM).not.toHaveBeenCalled();
+        await userEvent.click(screen.getByRole('menuitem', {name: 'Copy call link'}));
+        expect(await screen.findByRole('status')).toHaveTextContent('Couldn\'t copy call link');
+        expect(callButton.getCallLink).not.toHaveBeenCalled();
 
-        expect(screen.queryByRole('menuitem', {name: 'Copy call link'})).not.toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        await userEvent.click(screen.getByRole('menuitem', {name: 'Copy call link'}));
+        await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Call link copied'));
+        expect(createDM).toHaveBeenCalledWith(currentUserId, userId);
+        expect(callButton.getCallLink).toHaveBeenCalledWith(dmChannel);
+        expect(writeText).toHaveBeenCalledWith(callLink);
+        expect(callButton.startCallAction).not.toHaveBeenCalled();
+        expect(hide).not.toHaveBeenCalled();
     });
 
     test('is not offered when the plugin does not pass getCallLink', async () => {
         const callButton = makeStartMenuCallButton(false);
-        renderChannelButton(callButton, openChannel);
+        renderHeaderButton([callButton], openChannel);
 
         await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
 

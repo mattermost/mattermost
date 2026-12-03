@@ -448,9 +448,13 @@ describe('PluginRegistry — registerCallButtonAction', () => {
         const isInCall = jest.fn();
         const getCallLink = jest.fn();
 
-        registry.registerCallButtonAction(null, null, startCallAction, null, null, startPhoneCallAction, callSettingsAction, isInCall, getCallLink);
+        const icon = '☎';
+        const dropdownText = 'Start a meeting';
+        registry.registerCallButtonAction(null, null, startCallAction, icon, dropdownText, startPhoneCallAction, callSettingsAction, isInCall, getCallLink);
 
         const [entry] = getCallButtons();
+        expect(entry.icon).toBe(icon);
+        expect(entry.dropdownText).toBe(dropdownText);
         expect(entry.startCallAction).toBe(startCallAction);
         expect(entry.startPhoneCallAction).toBe(startPhoneCallAction);
         expect(entry.callSettingsAction).toBe(callSettingsAction);

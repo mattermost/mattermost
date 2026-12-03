@@ -32,6 +32,13 @@ export function isCallsPhoneDialingEnabled(state: GlobalState) {
     return Boolean(pluginState(state)?.callsConfig?.EnableSIPOutbound);
 }
 
+export function canOfferGroupStartCallMenu(state: GlobalState, channelId: string): boolean {
+    const calls = pluginState(state);
+
+    // The plugin handles Join call and participant limits for a call already in progress.
+    return Boolean(calls?.callsConfig?.GroupCallsAllowed) && !calls.calls?.[channelId];
+}
+
 export const getSessionsInCalls = createSelector(
     'getSessionsInCalls',
     pluginState,
