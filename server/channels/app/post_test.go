@@ -7705,3 +7705,86 @@ func TestHC_CheckPostRemindersSkipsMissingMetadata(t *testing.T) {
 	require.Len(t, dms, 1, "reminder for a nonexistent post is skipped, others still delivered")
 	assert.Equal(t, post.Id, dms[0].GetProp("post_id"))
 }
+
+func TestHC_ParseChannelFromInFilter(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	user3 := th.CreateUser(t)
+	gm := th.CreateGroupChannel(t, th.BasicUser2, user3)
+	dm := th.CreateDmChannel(t, th.BasicUser2)
+
+	t.Run("channel name with tilde prefix", func(t *testing.T) {
+		ch, err := th.App.parseAndFetchChannelIdByNameFromInFilter(th.Context, "~"+th.BasicChannel.Name, th.BasicUser.Id, th.BasicTeam.Id, false)
+		require.NoError(t, err)
+		assert.Equal(t, th.BasicChannel.Id, ch.Id)
+	})
+
+	t.Run("channel name without tilde", func(t *testing.T) {
+		ch, err := th.App.parseAndFetchChannelIdByNameFromInFilter(th.Context, th.BasicChannel.Name, th.BasicUser.Id, th.BasicTeam.Id, false)
+		require.NoError(t, err)
+		assert.Equal(t, th.BasicChannel.Id, ch.Id)
+	})
+
+	t.Run("unknown channel returns error", func(t *testing.T) {
+		ch, err := th.App.parseAndFetchChannelIdByNameFromInFilter(th.Context, "~nosuchchannel", th.BasicUser.Id, th.BasicTeam.Id, false)
+		require.Error(t, err)
+		assert.Nil(t, ch)
+	})
+
+	t.Run("deleted channel respects includeDeleted", func(t *testing.T) {
+		deleted := th.CreateChannel(t, th.BasicTeam)
+		require.Nil(t, th.App.DeleteChannel(th.Context, deleted, th.BasicUser.Id))
+
+		ch, err := th.App.parseAndFetchChannelIdByNameFromInFilter(th.Context, deleted.Name, th.BasicUser.Id, th.BasicTeam.Id, false)
+		require.Error(t, err)
+		assert.Nil(t, ch)
+
+		ch, err = th.App.parseAndFetchChannelIdByNameFromInFilter(th.Context, deleted.Name, th.BasicUser.Id, th.BasicTeam.Id, true)
+		require.NoError(t, err)
+		assert.Equal(t, deleted.Id, ch.Id)
+	})
+
+	t.Run("direct message by @username", func(t *testing.T) {
+		ch, err := th.App.parseAndFetchChannelIdByNameFromInFilter(th.Context, "@"+th.BasicUser2.Username, th.BasicUser.Id, th.BasicTeam.Id, false)
+		require.NoError(t, err)
+		assert.Equal(t, dm.Id, ch.Id)
+		assert.Equal(t, model.ChannelTypeDirect, ch.Type)
+	})
+
+	t.Run("direct message with ~@username", func(t *testing.T) {
+		ch, err := th.App.parseAndFetchChannelIdByNameFromInFilter(th.Context, "~@"+th.BasicUser2.Username, th.BasicUser.Id, th.BasicTeam.Id, false)
+		require.NoError(t, err)
+		assert.Equal(t, dm.Id, ch.Id)
+	})
+
+	t.Run("direct message uses the requesting user", func(t *testing.T) {
+		ch, err := th.App.parseAndFetchChannelIdByNameFromInFilter(th.Context, "@"+th.BasicUser2.Username, user3.Id, th.BasicTeam.Id, false)
+		require.NoError(t, err)
+		assert.NotEqual(t, dm.Id, ch.Id)
+		assert.Equal(t, model.ChannelTypeDirect, ch.Type)
+		assert.Equal(t, model.GetDMNameFromIds(user3.Id, th.BasicUser2.Id), ch.Name)
+	})
+
+	t.Run("direct message with unknown username", func(t *testing.T) {
+		ch, err := th.App.parseAndFetchChannelIdByNameFromInFilter(th.Context, "@nosuchuser12345", th.BasicUser.Id, th.BasicTeam.Id, false)
+		require.Error(t, err)
+		assert.Nil(t, ch)
+	})
+
+	t.Run("group message by usernames", func(t *testing.T) {
+		name := "@" + th.BasicUser.Username + "," + th.BasicUser2.Username + "," + user3.Username
+		ch, err := th.App.parseAndFetchChannelIdByNameFromInFilter(th.Context, name, th.BasicUser.Id, th.BasicTeam.Id, false)
+		require.NoError(t, err)
+		assert.Equal(t, gm.Id, ch.Id)
+		assert.Equal(t, model.ChannelTypeGroup, ch.Type)
+	})
+
+	t.Run("group message with no existing group channel", func(t *testing.T) {
+		other := th.CreateUser(t)
+		name := "~@" + th.BasicUser.Username + "," + th.BasicUser2.Username + "," + other.Username
+		ch, err := th.App.parseAndFetchChannelIdByNameFromInFilter(th.Context, name, th.BasicUser.Id, th.BasicTeam.Id, false)
+		require.Error(t, err)
+		assert.Nil(t, ch)
+	})
+}
