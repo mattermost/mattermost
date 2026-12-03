@@ -689,7 +689,7 @@ export default class Bot extends React.PureComponent<Props, State> {
                                 >
                                     {this.state.error || expiryError}
                                 </label>
-                                <div className='mt-2'>
+                                <div className='mt-2 setting-list-item__buttons'>
                                     <SaveButton
                                         emphasis='primary'
                                         size='small'
