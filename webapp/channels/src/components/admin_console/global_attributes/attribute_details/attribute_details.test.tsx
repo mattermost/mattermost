@@ -4300,10 +4300,13 @@ describe('AttributeDetails', () => {
                 await userEvent.click(await screen.findByRole('button', {name: /remove and save/i}));
             };
 
-            it('drops a post\'s channel limit before deleting the channel field it compares with', async () => {
+            it.each([
+                ['the Limit menu\'s', [{operator: 'at_or_below', reference: 'parent'}]],
+                ['a custom', [{operator: 'at_or_above', reference: 'parent'}]],
+            ])('drops %s post channel limit before deleting the channel field it compares with', async (_name, bounds) => {
                 mockLoadedField(rankTemplate(), [
                     makeLinked('channel', 'channel-field', {type: 'rank'}),
-                    makeLinked('post', 'post-field', {type: 'rank', bounds: [{operator: 'at_or_below', reference: 'parent'}]}),
+                    makeLinked('post', 'post-field', {type: 'rank', bounds}),
                 ]);
                 const calls: string[] = [];
                 const patchPropertyField = jest.spyOn(Client4, 'patchPropertyField').mockImplementation((_group, objectType, id) => {

@@ -92,4 +92,21 @@ describe('value rules', () => {
         expect(withoutRankRules({...DEFAULT_VALUE_RULES, change: 'lower_only'})).toMatchObject({change: 'mutable'});
         expect(withoutRankRules({...DEFAULT_VALUE_RULES, change: 'write_once'})).toMatchObject({change: 'write_once'});
     });
+
+    it('drops stored rank rules the rows can\'t show when the attribute stops being a rank', () => {
+        // A capped-from-below limit and both self rules at once: every operator compares ranks.
+        const rules = withoutRankRules(parseValueRules({bounds: [aboveParent, belowParent, aboveSelf, belowSelf]}));
+
+        expect(rules).toMatchObject({limit: 'none', change: 'mutable', storedBounds: []});
+        expect(buildValueRulesPayload(rules)).toEqual({bounds: [], mutability: 'mutable'});
+    });
+
+    it('keeps a stored rule or mutability it doesn\'t know when the attribute stops being a rank', () => {
+        const unknownParent = {operator: 'matches', reference: 'parent'} as unknown as PropertyBoundsRule;
+        const unknownMutability = 'locked_later' as PropertyFieldMutability;
+        const rules = withoutRankRules(parseValueRules({bounds: [unknownParent, aboveParent, aboveSelf, belowSelf], mutability: unknownMutability}));
+
+        expect(rules).toMatchObject({limit: 'custom', change: 'custom'});
+        expect(buildValueRulesPayload(rules)).toEqual({bounds: [unknownParent], mutability: unknownMutability});
+    });
 });

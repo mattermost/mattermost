@@ -956,8 +956,8 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     const handleRemove = useCallback((type: ResourceObjectType) => {
         setAppliesTo((prev) => prev.filter((existing) => existing !== type));
 
-        // A post limit compares with the channel field, so it goes with Channels.
-        if (type === 'channel' && postRules.limit === 'at_or_below_parent') {
+        // Every post limit compares with the channel field, so it goes with Channels.
+        if (type === 'channel' && postRules.limit !== 'none') {
             setPostRules({...postRules, limit: 'none'});
         }
         markDirty();

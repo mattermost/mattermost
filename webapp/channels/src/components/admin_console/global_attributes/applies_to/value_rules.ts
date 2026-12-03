@@ -122,14 +122,31 @@ export function buildValueRulesPayload(rules: ValueRules): ValueRulesPayload {
     return {bounds: [...parentRules, ...selfRules, ...otherRules], mutability};
 }
 
+const RANK_OPERATORS: readonly string[] = [PROPERTY_BOUNDS_OPERATOR_AT_OR_ABOVE, PROPERTY_BOUNDS_OPERATOR_AT_OR_BELOW];
+
 /**
- * Drops the choices that compare ranks, for an attribute that is no longer a
- * rank. The server refuses both on any other type.
+ * Drops the rules that compare ranks, for an attribute that is no longer a
+ * rank. The server refuses them on any other type. Every operator the server
+ * has today compares ranks, but a stored rule or mutability this client doesn't
+ * know stays, read again as 'custom' without the rank rules beside it.
  */
 export function withoutRankRules(rules: ValueRules): ValueRules {
-    return {
-        ...rules,
-        limit: rules.limit === 'at_or_below_parent' ? 'none' : rules.limit,
-        change: rules.change === 'raise_only' || rules.change === 'lower_only' ? 'mutable' : rules.change,
-    };
+    const storedBounds = rules.storedBounds.filter((rule) => !RANK_OPERATORS.includes(rule.operator));
+    const stored = parseValueRules({bounds: storedBounds, mutability: rules.storedMutability});
+
+    let limit = rules.limit;
+    if (limit === 'at_or_below_parent') {
+        limit = 'none';
+    } else if (limit === 'custom') {
+        limit = stored.limit;
+    }
+
+    let change = rules.change;
+    if (change === 'raise_only' || change === 'lower_only') {
+        change = 'mutable';
+    } else if (change === 'custom') {
+        change = stored.change;
+    }
+
+    return {...rules, limit, change, storedBounds};
 }
