@@ -2637,3 +2637,104 @@ describe('Save conflict error mapping', () => {
         expect(await screen.findByText(/Cannot disable classification markings while channel classifications exist/)).toBeInTheDocument();
     });
 });
+
+// The channel field this page creates carries the server limit, so the server
+// can refuse a Markings save with a 409 that has nothing to do with disabling.
+describe('Value rules refusals', () => {
+    beforeEach(resetPropertyFieldMocks);
+
+    const LEVELS = [
+        {id: 'lvl1', name: 'UNCLASSIFIED', color: '#007A33', rank: 1},
+        {id: 'lvl2', name: 'CONFIDENTIAL', color: '#FFD700', rank: 2},
+    ];
+
+    function refusal(serverErrorId: string, message: string) {
+        return new ClientError('https://example.com', {
+            message,
+            server_error_id: serverErrorId,
+            status_code: 409,
+            url: '/api/v4/properties/groups/access_control/system/values',
+        });
+    }
+
+    // Server level CONFIDENTIAL, banner on top and bottom, Channels row present.
+    async function renderWithBanner(templateAfterSave: PropertyField) {
+        mockFieldsByObjectType({
+            [CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE]: [makePropertyField({attrs: {options: LEVELS}})],
+            [CLASSIFICATIONS_SYSTEM_OBJECT_TYPE]: [makeLinkedField({attrs: {actions: [DISPLAY_BANNER_TOP, DISPLAY_BANNER_BOTTOM]}})],
+            [CLASSIFICATIONS_CHANNEL_OBJECT_TYPE]: [makeChannelLinkedField()],
+        });
+        jest.spyOn(Client4, 'getSystemPropertyValues').mockResolvedValue([makeSystemValue('linked_field1', 'lvl2')]);
+        jest.spyOn(Client4, 'patchPropertyField').mockImplementation(async (_group, objectType, _id, patch) => (
+            objectType === CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE ? templateAfterSave : makeLinkedField({attrs: patch.attrs})
+        ));
+
+        renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+        await screen.findByText('Classification levels');
+        return userEvent.setup();
+    }
+
+    async function pickBannerLevel(user: ReturnType<typeof userEvent.setup>, name: string) {
+        await user.click(screen.getByTestId('globalBannerLevel').querySelector('.DropDown__control')!);
+        await user.click(await screen.findByText(name));
+    }
+
+    function systemFieldPatches() {
+        return (Client4.patchPropertyField as jest.Mock).mock.calls.
+            filter(([, objectType]) => objectType === CLASSIFICATIONS_SYSTEM_OBJECT_TYPE).
+            map(([, , , patch]) => patch.attrs.actions);
+    }
+
+    test('should show the server message and restore the banner when lowering the server level is refused', async () => {
+        const message = '3 values inside would be out of bounds after this change, for example on channel abc. Change those values first.';
+        jest.spyOn(Utils, 'saveUpsertSystemValue').mockRejectedValue(refusal('app.property_value.bounds_contained_values.app_error', message));
+
+        const user = await renderWithBanner(makePropertyField({attrs: {options: LEVELS}}));
+        await pickBannerLevel(user, 'UNCLASSIFIED');
+        await user.click(screen.getByText('Save'));
+
+        expect(await screen.findByText(message)).toBeInTheDocument();
+        expect(screen.queryByText(/Cannot disable classification markings/)).not.toBeInTheDocument();
+
+        // Disabled before the value write, then put back as it was.
+        expect(systemFieldPatches()).toEqual([[], [DISPLAY_BANNER_TOP, DISPLAY_BANNER_BOTTOM]]);
+    });
+
+    test('should leave the banner off when the template save removed the stored level', async () => {
+        jest.spyOn(Utils, 'saveUpsertSystemValue').mockRejectedValue(refusal('app.property_value.bounds_check_failed.app_error', "This value couldn't be checked against the field's rules."));
+
+        const user = await renderWithBanner(makePropertyField({attrs: {options: [LEVELS[0]]}}));
+        await user.click(screen.getAllByRole('button', {name: /Delete level/i})[1]);
+        await pickBannerLevel(user, 'UNCLASSIFIED');
+        await user.click(screen.getByText('Save'));
+
+        expect(await screen.findByText("This value couldn't be checked against the field's rules.")).toBeInTheDocument();
+        expect(systemFieldPatches()).toEqual([[]]);
+    });
+
+    test('should show the server message when reordering levels is refused', async () => {
+        const message = 'Changing these ranks would put 2 stored values out of bounds, for example on channel abc. Change those values first.';
+        const user = await renderWithBanner(makePropertyField({attrs: {options: LEVELS}}));
+        (Client4.patchPropertyField as jest.Mock).mockRejectedValueOnce(refusal('app.property_field.option_ranks_stored_values.app_error', message));
+
+        const nameInput = screen.getAllByRole('textbox', {name: /Classification level name/i})[0];
+        await user.clear(nameInput);
+        await user.type(nameInput, 'PUBLIC');
+        await user.tab();
+        await user.click(screen.getByText('Save'));
+
+        expect(await screen.findByText(message)).toBeInTheDocument();
+        expect(screen.queryByText(/Cannot disable classification markings/)).not.toBeInTheDocument();
+    });
+
+    test('should show the server message when deleting a level a rule compares against is refused', async () => {
+        const message = '1 values of classification that other values are checked against hold the options being deleted, for example on system. Change those values, or remove the parent rule that compares against them, before deleting these options.';
+        const user = await renderWithBanner(makePropertyField({attrs: {options: LEVELS}}));
+        (Client4.patchPropertyField as jest.Mock).mockRejectedValueOnce(refusal('app.property_field.option_delete_container_values.app_error', message));
+
+        await user.click(screen.getAllByRole('button', {name: /Delete level/i})[0]);
+        await user.click(screen.getByText('Save'));
+
+        expect(await screen.findByText(message)).toBeInTheDocument();
+    });
+});

@@ -127,6 +127,25 @@ const conflictMessageByKind = {
 
 export const searchableStrings = Object.values(msg);
 
+// Refusals from the attribute's Limit and Changing-the-value rules: lowering the
+// server level below its channels, reordering or deleting levels that stored
+// values or a rule depend on. Each server message says what to change, so it
+// is shown as is (as Attribute Management does) rather than as a generic 409.
+const VALUE_RULES_REFUSAL_PREFIXES = [
+    'app.property_value.bounds_',
+    'app.property_field.bounds_',
+    'app.property_field.mutability_',
+    'app.property_field.option_',
+];
+
+function isValueRulesRefusal(serverErrorId: string | undefined): boolean {
+    if (!serverErrorId) {
+        return false;
+    }
+    return serverErrorId === 'app.property_field.delete.parent_rule_dependents.app_error' ||
+        VALUE_RULES_REFUSAL_PREFIXES.some((prefix) => serverErrorId.startsWith(prefix));
+}
+
 type Props = {
     disabled?: boolean;
 };
@@ -557,7 +576,27 @@ export default function ClassificationMarkings({disabled}: Props) {
             }
 
             if (resolvedBanner.enabled && resolvedBanner.level_id) {
-                const savedValues = await saveUpsertSystemValue(savedLinked.id, resolvedBanner.level_id);
+                let savedValues;
+                try {
+                    savedValues = await saveUpsertSystemValue(savedLinked.id, resolvedBanner.level_id);
+                } catch (err) {
+                    // A refused write (e.g. a level below channels it limits)
+                    // leaves the stored value as it was, so put back the banner
+                    // that showed it, unless the template save above removed
+                    // that level: a banner must never point at a stale option.
+                    const previousActions = (linkedField?.attrs?.actions as string[] | undefined) ?? [];
+                    if (linkedField && previousActions.includes(DISPLAY_BANNER_TOP)) {
+                        try {
+                            const storedLevelId = await fetchSystemClassificationValue(linkedField.id);
+                            if (storedLevelId && result.levels.some((l) => l.id === storedLevelId)) {
+                                await savePatchLinkedField(linkedField.id, actionsToGlobalBanner(previousActions, storedLevelId));
+                            }
+                        } catch (restoreErr: unknown) {
+                            console.error('ClassificationMarkings-restore-banner: ', restoreErr); // eslint-disable-line no-console
+                        }
+                    }
+                    throw err;
+                }
                 dispatch({type: PropertyTypes.RECEIVED_PROPERTY_VALUES, data: {values: savedValues}});
 
                 savedLinked = await savePatchLinkedField(savedLinked.id, resolvedBanner);
@@ -664,6 +703,8 @@ export default function ClassificationMarkings({disabled}: Props) {
             const clientErr = err as ClientError;
             if (clientErr.server_error_id === PROPERTY_FIELD_NAME_CONFLICT_ERROR_ID) {
                 setSaveError(formatMessage(msg.errorCreateNameConflict, {error: clientErr.message}));
+            } else if (isValueRulesRefusal(clientErr.server_error_id)) {
+                setSaveError(clientErr.message);
             } else if (clientErr.status_code === 409) {
                 setSaveError(formatMessage(msg.errorDeleteHasDependents));
             } else {
