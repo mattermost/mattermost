@@ -213,6 +213,24 @@ func TestConfigDrift(t *testing.T) {
 			nodes:    []want{resolved, resolved, diagUnknown},
 		},
 		{
+			name:     "only one node reports a config",
+			snapshot: configSnapshot(clusterOn, driftNodes(cfgA, nil, nil)...),
+			global:   diagUnknown,
+			nodes:    []want{diagUnknown, diagUnknown, diagUnknown},
+		},
+		{
+			name:     "the other node of two did not reply to a live check",
+			snapshot: configSnapshot(clusterOn, noReply(driftNodes(cfgA, cfgB), 1)...),
+			global:   diagUnknown,
+			nodes:    []want{diagUnknown, diagUnknown},
+		},
+		{
+			name:     "a single node",
+			snapshot: configSnapshot(clusterOn, driftNodes(cfgA)...),
+			global:   resolved,
+			nodes:    []want{resolved},
+		},
+		{
 			name:     "no node reports hashes",
 			snapshot: configSnapshot(clusterOn, driftNodes(nil, nil, nil)...),
 			global:   diagUnknown,

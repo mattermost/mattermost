@@ -74,6 +74,15 @@ func configGroups(nodes []*healthcheck.NodeSnapshot) map[string]*configGroup {
 	return groups
 }
 
+// tooFewConfigs reports whether a cluster of several nodes has fewer than two configs to compare.
+func tooFewConfigs(nodes []*healthcheck.NodeSnapshot, groups map[string]*configGroup) bool {
+	reporting := 0
+	for _, group := range groups {
+		reporting += len(group.hostnames)
+	}
+	return len(nodes) > 1 && reporting < 2
+}
+
 // mixedBuilds reports whether the nodes run different builds, whose defaults can differ.
 func mixedBuilds(nodes []*healthcheck.NodeSnapshot) bool {
 	builds := map[string]bool{}
@@ -142,6 +151,8 @@ func evalConfigDriftGlobal(s *healthcheck.Snapshot) healthcheck.Result {
 		return healthcheck.Unknown(healthcheck.ReasonDiagnosticsUnavailable)
 	case mixedBuilds(nodes):
 		return healthcheck.Unknown(reasonMixedBuilds)
+	case tooFewConfigs(nodes, groups):
+		return healthcheck.Unknown(healthcheck.ReasonDiagnosticsUnavailable)
 	case len(groups) == 1:
 		return healthcheck.Resolved()
 	}
@@ -176,6 +187,10 @@ func evalConfigDriftNode(s *healthcheck.Snapshot, n *healthcheck.NodeSnapshot) h
 	}
 
 	groups := configGroups(nodes)
+	if tooFewConfigs(nodes, groups) {
+		return healthcheck.Unknown(healthcheck.ReasonDiagnosticsUnavailable)
+	}
+
 	majority, ok := majorityConfig(groups)
 	switch {
 	case !ok:
