@@ -3,11 +3,8 @@
 
 import classNames from 'classnames';
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
-import {FormattedMessage, defineMessage, useIntl} from 'react-intl';
+import {FormattedMessage, defineMessage} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
-
-import {CheckIcon, ChevronDownIcon, CloseCircleIcon} from '@mattermost/compass-icons/components';
-import type {PropertyField, PropertyFieldOption} from '@mattermost/types/properties';
 
 import {PropertyTypes} from 'mattermost-redux/action_types';
 import {Client4} from 'mattermost-redux/client';
@@ -19,14 +16,14 @@ import {hasEditor} from 'components/channel_attributes/channel_attribute_editor_
 import useCanSetChannelAttributes from 'components/common/hooks/useCanSetChannelAttributes';
 import useChannelAttributes from 'components/common/hooks/useChannelAttributes';
 import useResolvedChannelAttributes from 'components/common/hooks/useResolvedChannelAttributes';
-import * as Menu from 'components/menu';
-import {asGraphFieldRef} from 'components/property_fields/graph';
-import AssignmentGraphPicker from 'components/property_fields/hierarchical_value_menu/assignment_picker';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
+
+import AttributeValueControl, {fieldOptions} from './attribute_value_control';
+import type {AttributeControlValue} from './attribute_value_control';
 
 import './channel_attributes_settings.scss';
 
-export type PendingChannelAttributeValue = string | string[] | null;
+export type PendingChannelAttributeValue = AttributeControlValue;
 
 export type MissingRequiredChannelAttribute = {
     fieldId: string;
@@ -72,20 +69,6 @@ function samePropertyValue(a: unknown, b: unknown): boolean {
     return a === b;
 }
 
-function fieldOptions(field: PropertyField): PropertyFieldOption[] {
-    return (field.attrs?.options as PropertyFieldOption[] | undefined) ?? [];
-}
-
-function selectedOptionIds(rawValue: unknown): string[] {
-    if (Array.isArray(rawValue)) {
-        return rawValue.filter((id): id is string => typeof id === 'string');
-    }
-    if (typeof rawValue === 'string' && rawValue) {
-        return [rawValue];
-    }
-    return [];
-}
-
 /**
  * The bulk-remediation surface for MM-70717: a sysadmin can set every channel
  * attribute's value for this one channel directly, instead of visiting each
@@ -99,7 +82,6 @@ function selectedOptionIds(rawValue: unknown): string[] {
  * chips for select/multiselect/rank, and the hierarchical picker for graph.
  */
 const ChannelAttributesSettings = ({channelId, isDisabled, isSaving, onChange, onMissingRequiredChange, onCheckingRequiredChange, onRequiredCheckFailedChange, showRequiredErrors}: Props) => {
-    const {formatMessage} = useIntl();
     const dispatch = useDispatch();
 
     const {enabled, loading: fieldsLoading, fields} = useChannelAttributes();
@@ -247,170 +229,20 @@ const ChannelAttributesSettings = ({channelId, isDisabled, isSaving, onChange, o
                     const errorId = `${inputId}-error`;
                     const describedBy = showRequiredError ? errorId : undefined;
 
-                    let control: React.ReactNode;
-                    if (field.type === 'text') {
-                        const text = typeof rawValue === 'string' ? rawValue : '';
-                        control = (
-                            <input
-                                id={inputId}
-                                type='text'
-                                className={classNames('ChannelAttributesSettings__input', {'ChannelAttributesSettings__input--error': showRequiredError})}
-                                aria-invalid={showRequiredError ? true : undefined}
-                                aria-describedby={describedBy}
-                                value={text}
-                                disabled={disabled}
-                                onChange={(e) => handleFieldChange(field.id, e.target.value || null)}
-                                data-testid={inputId}
-                            />
-                        );
-                    } else if (field.type === 'graph') {
-                        // Same hierarchical picker Global Attributes and the Channel Info
-                        // RHS use for graph fields.
-                        const ids = selectedOptionIds(rawValue);
-                        control = (
-                            <AssignmentGraphPicker
-                                field={asGraphFieldRef(field)}
-                                ids={ids}
-                                onIdsChange={(next) => handleFieldChange(field.id, next.length ? next : null)}
-                                menuId={`${inputId}-menu`}
-                                buttonId={inputId}
-                                buttonDataTestId={inputId}
-                                placeholder={formatMessage({id: 'admin.channel_settings.channel_detail.attributes.not_set', defaultMessage: 'Not set'})}
-                                ariaLabel={label}
-                                invalid={showRequiredError}
-                                ariaDescribedBy={describedBy}
-                                buttonClassName={showRequiredError ? 'ChannelAttributesSettings__graph--error' : undefined}
-                                disabled={disabled}
-                            />
-                        );
-                    } else if (field.type === 'select' || field.type === 'multiselect' || field.type === 'rank') {
-                        // TODO: this duplicates ChannelAttributeRowEditor's Menu-based
-                        // select/multiselect logic with a differently-styled trigger.
-                        // Extract a shared OptionsMenuControl (selection logic + a
-                        // pluggable trigger renderer) so both consumers stay in sync.
-                        const isMulti = field.type === 'multiselect';
-                        const selectedIds = selectedOptionIds(rawValue);
-                        const selectedOptions = selectedIds.map((id) => options.find((option) => option.id === id)).filter((option): option is PropertyFieldOption => Boolean(option));
-
-                        const handlePick = (optionId: string) => {
-                            if (isMulti) {
-                                const next = selectedIds.includes(optionId) ? selectedIds.filter((id) => id !== optionId) : [...selectedIds, optionId];
-                                handleFieldChange(field.id, next.length ? next : null);
-                            } else {
-                                handleFieldChange(field.id, optionId);
-                            }
-                        };
-                        const handleRemove = (optionId: string) => {
-                            if (isMulti) {
-                                handlePick(optionId);
-                            } else {
-                                handleFieldChange(field.id, null);
-                            }
-                        };
-
-                        control = (
-                            <Menu.Container
-                                menuButton={{
-                                    id: inputId,
-                                    dataTestId: inputId,
-                                    as: 'button',
-                                    class: classNames('ChannelAttributesSettings__select', {'ChannelAttributesSettings__select--error': showRequiredError}),
-                                    disabled,
-                                    'aria-label': label,
-                                    'aria-invalid': showRequiredError ? true : undefined,
-                                    'aria-describedby': describedBy,
-                                    children: (
-                                        <span className='ChannelAttributesSettings__selectInner'>
-                                            {selectedOptions.length > 0 ? (
-                                                <span className='ChannelAttributesSettings__chips'>
-                                                    {selectedOptions.map((option) => (
-                                                        <span
-                                                            key={option.id}
-                                                            className='ChannelAttributesSettings__chip'
-                                                        >
-                                                            <span className='ChannelAttributesSettings__chipLabel'>{option.name}</span>
-                                                            {clearable && !disabled && (
-                                                                <span
-                                                                    className='ChannelAttributesSettings__chipRemove'
-                                                                    role='button'
-                                                                    tabIndex={0}
-                                                                    aria-label={formatMessage({id: 'admin.channel_settings.channel_detail.attributes.remove_value', defaultMessage: 'Remove {value}'}, {value: option.name})}
-
-                                                                    // Inside the trigger button: pointerdown must be canceled
-                                                                    // or the button activates and reopens the menu the removal
-                                                                    // just closed.
-                                                                    onPointerDown={(e) => {
-                                                                        if (e.button !== 0) {
-                                                                            return;
-                                                                        }
-                                                                        e.stopPropagation();
-                                                                        e.preventDefault();
-                                                                        handleRemove(option.id);
-                                                                    }}
-                                                                    onClick={(e) => {
-                                                                        e.stopPropagation();
-                                                                        e.preventDefault();
-                                                                    }}
-                                                                    onKeyDown={(e) => {
-                                                                        if (e.key === 'Enter' || e.key === ' ') {
-                                                                            e.stopPropagation();
-                                                                            e.preventDefault();
-                                                                            handleRemove(option.id);
-                                                                        }
-                                                                    }}
-                                                                >
-                                                                    <CloseCircleIcon size={14}/>
-                                                                </span>
-                                                            )}
-                                                        </span>
-                                                    ))}
-                                                </span>
-                                            ) : (
-                                                <span className='ChannelAttributesSettings__placeholder'>
-                                                    <FormattedMessage
-                                                        id='admin.channel_settings.channel_detail.attributes.not_set'
-                                                        defaultMessage='Not set'
-                                                    />
-                                                </span>
-                                            )}
-                                            <ChevronDownIcon size={16}/>
-                                        </span>
-                                    ),
-                                }}
-                                menu={{
-                                    id: `${inputId}-menu`,
-                                    'aria-label': label,
-                                }}
-                            >
-                                {reachableOptions.map((option) => (
-                                    <Menu.Item
-                                        key={option.id}
-                                        id={`${inputId}-${option.id}`}
-                                        data-testid={option === reachableOptions[0] ? inputId : undefined}
-                                        labels={<span>{option.name}</span>}
-                                        trailingElements={selectedIds.includes(option.id) ? (
-                                            <CheckIcon
-                                                size={16}
-                                                aria-hidden={true}
-                                            />
-                                        ) : undefined}
-                                        onClick={() => handlePick(option.id)}
-                                    />
-                                ))}
-                            </Menu.Container>
-                        );
-                    } else {
-                        // date/user/multiuser have no editor anywhere in the product yet.
-                        const text = typeof rawValue === 'string' ? rawValue : '';
-                        control = (
-                            <span
-                                className='ChannelAttributesSettings__readOnly'
-                                data-testid={inputId}
-                            >
-                                {text || formatMessage({id: 'admin.channel_settings.channel_detail.attributes.not_set', defaultMessage: 'Not set'})}
-                            </span>
-                        );
-                    }
+                    const control = (
+                        <AttributeValueControl
+                            id={inputId}
+                            field={field}
+                            value={rawValue}
+                            onChange={(next) => handleFieldChange(field.id, next)}
+                            label={label}
+                            disabled={disabled}
+                            invalid={showRequiredError}
+                            describedBy={describedBy}
+                            options={reachableOptions}
+                            clearable={clearable}
+                        />
+                    );
 
                     return (
                         <div

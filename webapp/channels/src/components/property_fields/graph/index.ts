@@ -43,7 +43,7 @@ export function asGraphValueIds(value: string | string[] | undefined): string[] 
 // key passes through only when the stored value has the declared type; anything
 // else is dropped rather than cast, because the picker iterates options
 // directly.
-export function asGraphFieldRef(field: PropertyField): GraphFieldRef {
+export function asGraphFieldRef(field: Pick<PropertyField, 'id' | 'object_type' | 'type' | 'attrs'>): GraphFieldRef {
     const ref: GraphFieldRef = {
         id: field.id,
         object_type: field.object_type,
