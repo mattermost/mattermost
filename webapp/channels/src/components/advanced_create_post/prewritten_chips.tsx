@@ -167,7 +167,7 @@ const PrewrittenChips = ({channelId, currentUserId, prefillMessage}: Props) => {
                     values,
                 ) : '';
 
-                const additionalMarkup = message.id === 'create_post.prewritten.tip.dm_hey' ? (
+                const additionalMarkup = display.id === 'create_post.prewritten.tip.dm_hey' ? (
                     <UsernameMention>
                         {'@'}{channelTeammateUsername}
                     </UsernameMention>
