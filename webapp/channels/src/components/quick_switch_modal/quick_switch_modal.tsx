@@ -3,7 +3,7 @@
 
 import React, {type JSX} from 'react';
 import {FormattedMessage, injectIntl} from 'react-intl';
-import type {WrappedComponentProps} from 'react-intl';
+import type {MessageDescriptor, WrappedComponentProps} from 'react-intl';
 
 import {GenericModal} from '@mattermost/components';
 import * as UserAgent from '@mattermost/shared/utils/user_agent';
@@ -11,7 +11,7 @@ import type {Channel} from '@mattermost/types/channels';
 
 import type {ActionResult} from 'mattermost-redux/types/actions';
 
-import {START_DENIED_ERROR, startDeniedMessage} from 'actions/channel_actions';
+import {START_DENIED_ERROR, START_DENIED_FOR_USERS_ERROR, startDeniedForUsersMessage, startDeniedMessage} from 'actions/channel_actions';
 
 import NoResultsIndicator from 'components/no_results_indicator/no_results_indicator';
 import {NoResultsVariant} from 'components/no_results_indicator/types';
@@ -54,7 +54,9 @@ type State = {
     hasSuggestions: boolean;
     shouldShowLoadingSpinner: boolean;
     pretext: string;
-    startDenied: boolean;
+
+    // Why the person picked can't be messaged, worded as the direct messages modal words it.
+    startDenied: MessageDescriptor | null;
 };
 
 export class QuickSwitchModal extends React.PureComponent<Props, State> {
@@ -73,7 +75,7 @@ export class QuickSwitchModal extends React.PureComponent<Props, State> {
             hasSuggestions: true,
             shouldShowLoadingSpinner: true,
             pretext: '',
-            startDenied: false,
+            startDenied: null,
         };
     }
 
@@ -118,7 +120,7 @@ export class QuickSwitchModal extends React.PureComponent<Props, State> {
     };
 
     private onChange = (e: React.ChangeEvent<SuggestionBoxElement>): void => {
-        this.setState({text: e.target.value, shouldShowLoadingSpinner: true, startDenied: false});
+        this.setState({text: e.target.value, shouldShowLoadingSpinner: true, startDenied: null});
     };
 
     public handleSubmit = async (selected?: any): Promise<void> => {
@@ -157,9 +159,13 @@ export class QuickSwitchModal extends React.PureComponent<Props, State> {
             switchToChannel(selectedChannel).then((result: ActionResult) => {
                 if ('data' in result) {
                     this.hideOnSelect();
-                } else if (result.error === START_DENIED_ERROR) {
-                    // Stays open so the user can pick someone else.
-                    this.setState({startDenied: true});
+                } else if (result.error === START_DENIED_ERROR || result.error === START_DENIED_FOR_USERS_ERROR) {
+                    // Stays open so the user can pick someone else. Picking wrote the row's id into
+                    // the input, so it shows the person's username instead.
+                    this.setState({
+                        startDenied: result.error === START_DENIED_FOR_USERS_ERROR ? startDeniedForUsersMessage : startDeniedMessage,
+                        text: selectedChannel.name,
+                    });
                 }
             });
         } else {
@@ -227,7 +233,7 @@ export class QuickSwitchModal extends React.PureComponent<Props, State> {
                 >
                     <i className='icon icon-alert-circle-outline'/>
                     <span>
-                        <FormattedMessage {...startDeniedMessage}/>
+                        <FormattedMessage {...this.state.startDenied}/>
                     </span>
                 </div>
             );
@@ -264,7 +270,7 @@ export class QuickSwitchModal extends React.PureComponent<Props, State> {
                         ref={this.setSwitchBoxRef}
                         id='quickSwitchInput'
                         aria-label={this.props.intl.formatMessage({id: 'quick_switch_modal.input', defaultMessage: 'quick switch input'})}
-                        aria-invalid={this.state.startDenied}
+                        aria-invalid={Boolean(this.state.startDenied)}
                         aria-describedby={this.state.startDenied ? 'quickSwitchError' : undefined}
                         className='form-control focused'
                         onChange={this.onChange}

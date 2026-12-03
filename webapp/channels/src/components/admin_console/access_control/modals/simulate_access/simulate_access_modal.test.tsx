@@ -1886,3 +1886,55 @@ describe('SimulateAccessModal — picker UX', () => {
         expect(mockSearchProfiles).toHaveBeenCalledWith('searched', expect.objectContaining({limit: expect.any(Number)}));
     });
 });
+
+describe('SimulateAccessModal — recipients', () => {
+    const subject = TestHelper.getUserMock({id: 'subject', username: 'subject'});
+    const alice = TestHelper.getUserMock({id: 'alice', username: 'alice', first_name: 'Alice', last_name: 'Liddell'});
+    const permissionPolicy: AccessControlPolicy = {
+        id: 'p1',
+        name: 'p1',
+        type: 'permission',
+        rules: [{actions: ['dm_gm_write_access'], expression: 'user.attributes.team == context.other_user.attributes.team'}],
+    };
+
+    beforeEach(() => {
+        jest.clearAllMocks();
+        mockGetProfiles.mockResolvedValue({data: [subject]});
+        mockGetProfilesInChannel.mockResolvedValue({data: []});
+        mockSearchProfiles.mockResolvedValue({data: [alice]});
+        mockSimulatePolicyForUsers.mockResolvedValue({data: {results: [], total: 0}});
+    });
+
+    const renderModal = (simulateRecipients: boolean) => renderWithContext(
+        <SimulateAccessModal
+            onExited={jest.fn()}
+            policy={permissionPolicy}
+            actions={['dm_gm_write_access']}
+            targetScope='system'
+            simulateRecipients={simulateRecipients}
+        />,
+    );
+
+    it('is hidden unless the rules read the recipient', async () => {
+        renderModal(false);
+        await waitFor(() => expect(mockSimulatePolicyForUsers).toHaveBeenCalled());
+        expect(screen.queryByTestId('simulate-access-recipients')).not.toBeInTheDocument();
+        expect(mockSimulatePolicyForUsers.mock.calls[0][0].other_users).toBeUndefined();
+    });
+
+    it('sends the picked recipients as the other users and re-runs', async () => {
+        renderModal(true);
+        await waitFor(() => expect(mockSimulatePolicyForUsers).toHaveBeenCalledTimes(1));
+
+        await userEvent.type(screen.getByTestId('simulate-access-recipients-search'), 'ali');
+        expect(await screen.findByRole('button', {name: /^Alice Liddell/})).toBeInTheDocument();
+        await userEvent.click(screen.getByText('@alice'));
+
+        await waitFor(() => expect(mockSimulatePolicyForUsers).toHaveBeenCalledTimes(2));
+        expect(mockSimulatePolicyForUsers.mock.calls[1][0].other_users).toEqual([{user_id: 'alice'}]);
+
+        await userEvent.click(screen.getByRole('button', {name: 'Remove alice'}));
+        await waitFor(() => expect(mockSimulatePolicyForUsers).toHaveBeenCalledTimes(3));
+        expect(mockSimulatePolicyForUsers.mock.calls[2][0].other_users).toBeUndefined();
+    });
+});

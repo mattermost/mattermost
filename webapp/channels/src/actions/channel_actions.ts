@@ -28,6 +28,9 @@ import type {ActionFuncAsync} from 'types/store';
 // start-denial id.
 export const START_DENIED_ERROR: ServerError = {message: 'A permission policy prevents starting this direct message.'};
 
+// Returned instead when a rule about the people picked, rather than the user, refuses it.
+export const START_DENIED_FOR_USERS_ERROR: ServerError = {message: 'A permission policy prevents starting a direct message with these people.'};
+
 // Shown where the user picks people to message when that would start a conversation.
 export const startDeniedMessage = defineMessage({
     id: 'direct_channels.start_denied',

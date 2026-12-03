@@ -8,10 +8,11 @@ import type {DeepPartial} from '@mattermost/types/utilities';
 
 import {leaveChannel, markChannelAsRead, getChannel} from 'mattermost-redux/actions/channels';
 import * as PostActions from 'mattermost-redux/actions/posts';
+import {fetchDmGmDecisionWith} from 'mattermost-redux/actions/render_permissions';
 import * as UserActions from 'mattermost-redux/actions/users';
 import {General, Posts, RequestStatus} from 'mattermost-redux/constants';
 
-import {openDirectChannelToUserId, START_DENIED_ERROR} from 'actions/channel_actions';
+import {openDirectChannelToUserId, START_DENIED_ERROR, START_DENIED_FOR_USERS_ERROR} from 'actions/channel_actions';
 import * as Actions from 'actions/views/channel';
 import {closeRightHandSide} from 'actions/views/rhs';
 import {markThreadAsRead} from 'actions/views/threads';
@@ -55,6 +56,11 @@ jest.mock('actions/views/threads', () => ({
 }));
 
 jest.mock('mattermost-redux/actions/posts');
+
+jest.mock('mattermost-redux/actions/render_permissions', () => ({
+    ...jest.requireActual('mattermost-redux/actions/render_permissions'),
+    fetchDmGmDecisionWith: jest.fn(() => ({type: ''})),
+}));
 
 jest.mock('actions/channel_actions', () => ({
     ...jest.requireActual('actions/channel_actions'),
@@ -161,7 +167,8 @@ describe('channel view actions', () => {
             const bot = {id: 'botid', name: 'botname', userId: 'botid', type: General.DM_CHANNEL} as Channel & {userId: string};
 
             const decision = (allowed: boolean) => ({allowed, evaluated: true, generation: 1});
-            const makeStore = ({flag = true, startAllowed = true, readAllowed = true, hasDm = false} = {}) => mockStore(mergeObjects(initialState, {
+            type StoreOptions = {flag?: boolean; startAllowed?: boolean; readAllowed?: boolean; hasDm?: boolean; dependsOnOthers?: boolean; allowedWithPerson?: boolean};
+            const makeStore = ({flag = true, startAllowed = true, readAllowed = true, hasDm = false, dependsOnOthers = false, allowedWithPerson}: StoreOptions = {}) => mockStore(mergeObjects(initialState, {
                 entities: {
                     users: {profiles: {botid: {id: 'botid', username: 'botname', is_bot: true, roles: 'system_user'}}},
                     channels: {
@@ -169,15 +176,19 @@ describe('channel view actions', () => {
                         channelsInTeam: {'': new Set(hasDm ? [dm.id] : [])},
                     },
                     general: {config: {FeatureFlagPermissionPolicies: String(flag)}},
-                    renderPermissions: {byResource: {permission: {'': {
-                        dm_gm_start: decision(startAllowed),
-                        dm_gm_read_access: decision(readAllowed),
-                    }}}},
+                    renderPermissions: {byResource: {permission: {
+                        '': {
+                            dm_gm_start: {...decision(startAllowed), depends_on_other_users: dependsOnOthers},
+                            dm_gm_read_access: decision(readAllowed),
+                        },
+                        ...(allowedWithPerson === undefined ? {} : {'users:userid2': {dm_gm_start: decision(allowedWithPerson)}}),
+                    }}},
                 },
             }));
 
             beforeEach(() => {
                 jest.mocked(openDirectChannelToUserId).mockClear();
+                jest.mocked(fetchDmGmDecisionWith).mockClear();
                 jest.mocked(getHistory().push).mockClear();
             });
 
@@ -205,6 +216,28 @@ describe('channel view actions', () => {
 
                 expect(result).toEqual({error: START_DENIED_ERROR});
                 expect(openDirectChannelToUserId).not.toHaveBeenCalled();
+            });
+
+            test('should ask whether a rule about the person allows starting when none is known yet', async () => {
+                await makeStore({dependsOnOthers: true}).dispatch(Actions.switchToChannel(person));
+
+                expect(fetchDmGmDecisionWith).toHaveBeenCalledWith('dm_gm_start', {other_user_ids: ['userid2']});
+            });
+
+            test('should refuse a person a rule about them denies, saying it is about them', async () => {
+                const result = await makeStore({dependsOnOthers: true, allowedWithPerson: false}).dispatch(Actions.switchToChannel(person));
+
+                expect(result).toEqual({error: START_DENIED_FOR_USERS_ERROR});
+                expect(fetchDmGmDecisionWith).not.toHaveBeenCalled();
+                expect(openDirectChannelToUserId).not.toHaveBeenCalled();
+                expect(getHistory().push).not.toHaveBeenCalled();
+            });
+
+            test('should not ask about the person for an existing DM', async () => {
+                const result = await makeStore({dependsOnOthers: true, hasDm: true}).dispatch(Actions.switchToChannel(person));
+
+                expect(result).toEqual({data: true});
+                expect(fetchDmGmDecisionWith).not.toHaveBeenCalled();
             });
 
             test.each([

@@ -50,8 +50,8 @@ import {getUserPropertyFieldLabel} from 'utils/properties';
 import RuleEditorCard, {type EditorMode, type PolicyScope, type SimulateBlockedReason} from './rule_editor_card';
 
 import {SYSTEM_BOT_ROLE, getHiddenNativeReferences, getSyncedAttributeReferences} from '../../access_control/bot_scope';
-import {everyPathRequires, referencedNativeUserAttributeNames, referencedSessionAttributeNames, referencedUserAttributeNames} from '../../access_control/cel_lexer';
-import {hasControlledAttributeValues, hasUsableAttributes, isNativeField, isSimpleExpression, mergeSessionAttributes} from '../../access_control/editors/shared';
+import {everyPathRequires, referencedNativeUserAttributeNames, referencedOtherUserAttributeNames, referencedOtherUserNativeAttributeNames, referencedSessionAttributeNames, referencedUserAttributeNames, referencesOtherUser} from '../../access_control/cel_lexer';
+import {hasControlledAttributeValues, hasUsableAttributes, isNativeField, isSimpleExpression, mergeSessionAttributes, referencesResourceAttributes} from '../../access_control/editors/shared';
 import {AVAILABLE_ROLES, roleMessages} from '../roles';
 
 import './permission_policy_details.scss';
@@ -145,6 +145,57 @@ const unverifiedAttributeMessages = defineMessages({
     advice: {
         id: 'admin.permission_policies.edit.notice.unverified.advice',
         defaultMessage: 'Consider including other limiting attributes to ensure that only intended users are granted the permission listed below.',
+    },
+});
+
+// A rule may read the other participant of a direct or group message
+// (context.other_user) only for the direct and group message permissions: a
+// channel has no other participant, and a conversation has no channel
+// attributes. The server refuses the rest on save.
+const recipientMessages = defineMessages({
+    recipientWithChannelPermission: {
+        id: 'admin.permission_policies.edit.recipient.unavailable_with_channel_permission',
+        defaultMessage: 'Recipient attributes only work with the direct and group message permissions',
+    },
+    channelAttributesWithDmGm: {
+        id: 'admin.permission_policies.edit.recipient.channel_attributes_with_dm_gm',
+        defaultMessage: 'Channel attributes don\'t apply to direct and group message permissions',
+    },
+    permissionWithRecipient: {
+        id: 'admin.permission_policies.edit.recipient.permission_unavailable_with_recipient',
+        defaultMessage: 'Can\'t be used with rules about the recipient',
+    },
+    permissionWithChannelAttributes: {
+        id: 'admin.permission_policies.edit.recipient.permission_unavailable_with_channel_attributes',
+        defaultMessage: 'Can\'t be used with rules about channel attributes',
+    },
+    notAvailable: {
+        id: 'admin.permission_policies.edit.permissions.not_available',
+        defaultMessage: 'Not available ({count})',
+    },
+    conflictTitle: {
+        id: 'admin.permission_policies.edit.recipient.conflict.title',
+        defaultMessage: 'This policy can\'t be saved',
+    },
+    mixedAttributes: {
+        id: 'admin.permission_policies.edit.recipient.conflict.mixed_attributes',
+        defaultMessage: 'The rules use both recipient attributes and channel attributes. Remove one of them.',
+    },
+    recipientWithPermissions: {
+        id: 'admin.permission_policies.edit.recipient.conflict.permissions',
+        defaultMessage: 'The rules use recipient attributes, which only work with the direct and group message permissions. Remove {permissions}, or the recipient attributes.',
+    },
+    groupInfoTitle: {
+        id: 'admin.permission_policies.edit.recipient.group_info.title',
+        defaultMessage: 'Recipient rules check everyone in the conversation',
+    },
+    groupInfoText: {
+        id: 'admin.permission_policies.edit.recipient.group_info.text',
+        defaultMessage: 'In a group message, every other member must meet the recipient conditions. If any member doesn\'t, the permission doesn\'t apply to the whole conversation.',
+    },
+    recipientLabel: {
+        id: 'admin.permission_policies.edit.recipient.attribute_label',
+        defaultMessage: 'Recipient: {name}',
     },
 });
 
@@ -347,12 +398,15 @@ function PermissionPolicyDetails({
     // their device can't control. Unknown custom attributes count as trusted to avoid false alarms.
     const unverifiedNotice = useMemo(() => {
         const findCustomField = (name: string) => userFields.find((f) => f.name === name && !isNativeField(f));
+        const isControlled = (name: string) => {
+            const field = findCustomField(name);
+            return !field || hasControlledAttributeValues(field);
+        };
         const isTrustedCondition = (condition: string) => referencedNativeUserAttributeNames(condition).length > 0 ||
+            referencedOtherUserNativeAttributeNames(condition).length > 0 ||
             referencedSessionAttributeNames(condition).some((name) => SERVER_VERIFIED_SESSION_ATTRIBUTES.includes(name)) ||
-            referencedUserAttributeNames(condition).some((name) => {
-                const field = findCustomField(name);
-                return !field || hasControlledAttributeValues(field);
-            });
+            referencedUserAttributeNames(condition).some(isControlled) ||
+            referencedOtherUserAttributeNames(condition).some(isControlled);
         if (everyPathRequires(expression, isTrustedCondition)) {
             return undefined;
         }
@@ -368,6 +422,12 @@ function PermissionPolicyDetails({
             const field = findCustomField(name);
             return field && !hasControlledAttributeValues(field) ? [getUserPropertyFieldLabel(field)] : [];
         });
+
+        // The recipient can change their own user-managed attributes too.
+        userManagedLabels.push(...referencedOtherUserAttributeNames(expression).flatMap((name) => {
+            const field = findCustomField(name);
+            return field && !hasControlledAttributeValues(field) ? [formatMessage(recipientMessages.recipientLabel, {name: getUserPropertyFieldLabel(field)})] : [];
+        }));
 
         const formatCodeList = (labels: string[]) => labels.map((label) => `\`${label.replace(/`/g, '')}\``).join(', ');
         const bullets: string[] = [];
@@ -469,6 +529,10 @@ function PermissionPolicyDetails({
                 id: 'admin.permission_policies.edit.error.permissions_required',
                 defaultMessage: 'Please select at least one permission',
             }));
+            return false;
+        }
+        if (recipientConflicts.length > 0) {
+            setServerError(recipientConflicts[0]);
             return false;
         }
         return true;
@@ -583,8 +647,46 @@ function PermissionPolicyDetails({
             // access gates, which the same flag switches on.
             (channelPermissionActionsEnabled || (!ACCESS_CONTROL_CHANNEL_PERMISSION_ACTIONS.includes(p.value) && !DM_GM_PERMISSIONS.has(p.value))),
     );
-    const channelPermissionsToAdd = availableToAdd.filter((p) => !p.group);
-    const dmGmPermissionsToAdd = availableToAdd.filter((p) => p.group === 'dm_gm');
+
+    // A rule about the recipient works only with the direct and group message
+    // permissions, and a rule about the channel only without them. Whatever the
+    // rules rule out is listed as not available, with why.
+    const usesRecipient = channelPermissionActionsEnabled && referencesOtherUser(expression);
+    const usesChannelAttributes = referencesResourceAttributes(expression);
+    const unavailableReasonFor = (p: PermissionDefinition): string | undefined => {
+        if (usesRecipient && p.group !== 'dm_gm') {
+            return formatMessage(recipientMessages.permissionWithRecipient);
+        }
+        if (usesChannelAttributes && p.group === 'dm_gm') {
+            return formatMessage(recipientMessages.permissionWithChannelAttributes);
+        }
+        return undefined;
+    };
+    const unavailableToAdd = availableToAdd.filter((p) => unavailableReasonFor(p));
+    const channelPermissionsToAdd = availableToAdd.filter((p) => !p.group && !unavailableReasonFor(p));
+    const dmGmPermissionsToAdd = availableToAdd.filter((p) => p.group === 'dm_gm' && !unavailableReasonFor(p));
+
+    const selectedNonDmGmPermissions = selectedPermissions.filter((p) => !DM_GM_PERMISSIONS.has(p));
+    const hasDmGmPermission = selectedPermissions.some((p) => DM_GM_PERMISSIONS.has(p));
+
+    // What the rule editor offers as not available.
+    const recipientUnavailableReason = selectedNonDmGmPermissions.length > 0 ? formatMessage(recipientMessages.recipientWithChannelPermission) : undefined;
+    const channelAttributesUnavailableReason = hasDmGmPermission ? formatMessage(recipientMessages.channelAttributesWithDmGm) : undefined;
+
+    // Rules and permissions that can't be saved together, typically from
+    // editing the expression by hand. Save is blocked until they are fixed.
+    const recipientConflicts: string[] = [];
+    if (usesRecipient && usesChannelAttributes) {
+        recipientConflicts.push(formatMessage(recipientMessages.mixedAttributes));
+    }
+    if (usesRecipient && selectedNonDmGmPermissions.length > 0) {
+        recipientConflicts.push(formatMessage(recipientMessages.recipientWithPermissions, {
+            permissions: formatList(selectedNonDmGmPermissions.map((p) => {
+                const def = AVAILABLE_PERMISSIONS.find((d) => d.value === p);
+                return def ? formatMessage(def.label) : p;
+            }), {type: 'conjunction'}),
+        }));
+    }
 
     const selectedChannelPermissions = selectedPermissions.filter((p) => !DM_GM_PERMISSIONS.has(p));
     const selectedDmGmPermissions = selectedPermissions.filter((p) => DM_GM_PERMISSIONS.has(p));
@@ -847,7 +949,28 @@ function PermissionPolicyDetails({
                                 abacActions={abacActions}
                                 onTestClick={handleTestClick}
                                 simulateBlockedBy={simulateBlockedBy}
+                                enableRecipientAttributes={channelPermissionActionsEnabled}
+                                recipientUnavailableReason={recipientUnavailableReason}
+                                channelAttributesUnavailableReason={channelAttributesUnavailableReason}
                             >
+                                {recipientConflicts.length > 0 && (
+                                    <div className='pp-unverified-notice'>
+                                        <SectionNotice
+                                            type='danger'
+                                            title={formatMessage(recipientMessages.conflictTitle)}
+                                            description={recipientConflicts.join(' ')}
+                                        />
+                                    </div>
+                                )}
+                                {usesRecipient && recipientConflicts.length === 0 && (
+                                    <div className='pp-unverified-notice'>
+                                        <SectionNotice
+                                            type='info'
+                                            title={formatMessage(recipientMessages.groupInfoTitle)}
+                                            description={formatMessage(recipientMessages.groupInfoText)}
+                                        />
+                                    </div>
+                                )}
                                 {unverifiedNotice && (
                                     <div className='pp-unverified-notice'>
                                         <SectionNotice
@@ -920,6 +1043,29 @@ function PermissionPolicyDetails({
                                             </Menu.Title>
                                         )}
                                         {dmGmPermissionsToAdd.map(renderAddPermissionItem)}
+                                        {unavailableToAdd.length > 0 && (channelPermissionsToAdd.length + dmGmPermissionsToAdd.length) > 0 && <Menu.Separator/>}
+                                        {unavailableToAdd.length > 0 && (
+                                            <Menu.SubMenu
+                                                id='pp-add-permission-unavailable'
+                                                menuId='pp-add-permission-unavailable-menu'
+                                                menuAriaLabel={formatMessage(recipientMessages.notAvailable, {count: unavailableToAdd.length})}
+                                                labels={<span>{formatMessage(recipientMessages.notAvailable, {count: unavailableToAdd.length})}</span>}
+                                            >
+                                                {unavailableToAdd.map((perm) => (
+                                                    <Menu.Item
+                                                        key={perm.value}
+                                                        id={`pp-add-permission-unavailable-${perm.value}`}
+                                                        disabled={true}
+                                                        labels={
+                                                            <>
+                                                                <span>{formatMessage(perm.label)}</span>
+                                                                <span>{unavailableReasonFor(perm)}</span>
+                                                            </>
+                                                        }
+                                                    />
+                                                ))}
+                                            </Menu.SubMenu>
+                                        )}
                                     </Menu.Container>
                                 )}
                             </AdminPanel>
@@ -988,6 +1134,7 @@ function PermissionPolicyDetails({
                             targetRole={selectedRole}
                             targetScope='system'
                             accessControlFields={mergedAttributes}
+                            simulateRecipients={usesRecipient}
                         />
                     )}
 

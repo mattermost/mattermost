@@ -4,7 +4,7 @@
 import React from 'react';
 import {IntlProvider, injectIntl} from 'react-intl';
 
-import {START_DENIED_ERROR} from 'actions/channel_actions';
+import {START_DENIED_ERROR, START_DENIED_FOR_USERS_ERROR} from 'actions/channel_actions';
 
 import QuickSwitchModal, {QuickSwitchModal as QuickSwitchModalClass} from 'components/quick_switch_modal/quick_switch_modal';
 import ChannelNavigator from 'components/sidebar/channel_navigator/channel_navigator';
@@ -286,6 +286,7 @@ describe('components/QuickSwitchModal', () => {
                 expect(screen.getByRole('alert')).toHaveTextContent('You can\'t start a conversation with this person.');
                 expect(screen.getByRole('combobox', {name: 'quick switch input'})).toHaveAttribute('aria-invalid', 'true');
                 expect(screen.getByRole('combobox', {name: 'quick switch input'})).toHaveAttribute('aria-describedby', 'quickSwitchError');
+                expect(screen.getByRole('combobox', {name: 'quick switch input'})).toHaveValue('username');
                 expect(props.onExited).not.toHaveBeenCalled();
 
                 // Under the input, not above it
@@ -295,6 +296,14 @@ describe('components/QuickSwitchModal', () => {
                 await userEvent.type(screen.getByRole('combobox', {name: 'quick switch input'}), 'a');
 
                 expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+            });
+
+            it('should say so in the direct messages modal\'s words when a rule about the person refuses it', async () => {
+                const {instance} = renderSwitcher(START_DENIED_FOR_USERS_ERROR);
+
+                await act(() => instance.handleSubmit({channel: person}));
+
+                expect(screen.getByRole('alert')).toHaveTextContent('You can\'t start a conversation with these people.');
             });
 
             it('should not show it for other failures', async () => {

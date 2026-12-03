@@ -28,6 +28,7 @@ import type {ActionResult} from 'mattermost-redux/types/actions';
 import * as Menu from 'components/menu';
 
 import PickerRow from './picker_row';
+import RecipientsPicker from './recipients_picker';
 import {userIsSystemAdmin} from './role_applicability';
 import type {TargetScope} from './role_applicability';
 import type {RowState, UserDecisionsBundle} from './types';
@@ -85,6 +86,11 @@ type Props = {
      *  (pencil icon). When the group is empty/unset the pencil button
      *  is hidden — there are no overridable fields to surface. */
     accessControlFields?: UserPropertyField[];
+
+    /** The rules read the other participant of a direct or group message
+     *  (context.other_user): shows a Recipients picker, whose users are sent
+     *  as the conversation's other members. */
+    simulateRecipients?: boolean;
 };
 
 /**
@@ -121,6 +127,7 @@ function SimulateAccessModal({
     targetRole = '',
     targetScope = 'system',
     accessControlFields,
+    simulateRecipients = false,
 }: Props): JSX.Element {
     const dispatch = useDispatch();
     const currentUser = useSelector(getCurrentUser);
@@ -143,6 +150,7 @@ function SimulateAccessModal({
     const [pending, setPending] = useState<boolean>(false);
     const [simulationError, setSimulationError] = useState<string>('');
     const [scope, setScope] = useState<PolicyEvaluationScope>('all');
+    const [recipients, setRecipients] = useState<UserProfile[]>([]);
 
     // Permission filter: empty string means "All permissions". When the
     // author picks a specific action, every per-row chip / summary /
@@ -355,6 +363,7 @@ function SimulateAccessModal({
             team_id: teamId,
             users: userOverrides,
             evaluation_scope: evaluationScope,
+            other_users: simulateRecipients && recipients.length > 0 ? recipients.map((u) => ({user_id: u.id})) : undefined,
         };
 
         const result = await dispatch(simulatePolicyForUsers(params));
@@ -389,7 +398,7 @@ function SimulateAccessModal({
         setSimulationError('');
         setResults(next);
         setPending(false);
-    }, [rows, actions, dispatch, policy, ruleName, channelId, teamId, scope]);
+    }, [rows, actions, dispatch, policy, ruleName, channelId, teamId, scope, simulateRecipients, recipients]);
 
     const handleApplyOverrides = useCallback((userId: string, overrides: Record<string, string>) => {
         setSessionOverridesById((prev) => {
@@ -420,7 +429,7 @@ function SimulateAccessModal({
         runSimulate(rows);
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [rows]);
+    }, [rows, recipients]);
 
     const handleToggleExpand = useCallback((userId: string) => {
         setExpandedUserIds((prev) => {
@@ -569,6 +578,12 @@ function SimulateAccessModal({
                     })}
                     data-testid='simulate-access-search'
                 />
+                {simulateRecipients && (
+                    <RecipientsPicker
+                        selected={recipients}
+                        onChange={setRecipients}
+                    />
+                )}
             </div>
 
             <div className='SimulateAccessModal__controls'>
