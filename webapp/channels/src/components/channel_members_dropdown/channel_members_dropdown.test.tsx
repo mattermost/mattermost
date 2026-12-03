@@ -383,6 +383,35 @@ describe('components/channel_members_dropdown', () => {
             });
         });
 
+        test('hides making a team admin read-only', async () => {
+            renderDropdown({isTeamAdmin: true});
+
+            await openMenu();
+            expect(screen.getByText('Make Channel Admin')).toBeInTheDocument();
+            expect(screen.queryByText('Make read-only')).not.toBeInTheDocument();
+        });
+
+        test('still offers removing read-only from a read-only team admin', async () => {
+            const actions = renderDropdown({channelMember: readOnlyMember, isTeamAdmin: true});
+
+            await openMenu();
+            expect(screen.getByText('Make Channel Admin')).toBeInTheDocument();
+            expect(screen.queryByText('Make read-only')).not.toBeInTheDocument();
+            await userEvent.click(screen.getByText('Remove read-only'));
+
+            await waitFor(() => {
+                expect(actions.updateChannelMemberSchemeRoles).toHaveBeenCalledWith(channel.id, 'user-1', true, false, false);
+            });
+        });
+
+        test('offers making a regular member read-only when they are not a team admin', async () => {
+            renderDropdown({isTeamAdmin: false});
+
+            await openMenu();
+            expect(screen.getByText('Make Channel Admin')).toBeInTheDocument();
+            expect(screen.getByText('Make read-only')).toBeInTheDocument();
+        });
+
         test('channel admins keep their existing options', async () => {
             renderDropdown({channelMember: {roles: 'channel_user channel_admin', scheme_user: true, scheme_admin: true, scheme_read_only: false} as ChannelMembership});
 

@@ -31,6 +31,7 @@ type Props = {
     handleUpdateMembership: (membership: BaseMembership) => void;
     isDisabled?: boolean;
     readOnlyMembersEnabled?: boolean;
+    isTeamAdmin?: boolean;
 };
 
 export type Role = 'system_admin' | 'team_admin' | 'team_user' | 'channel_admin' | 'channel_user' | 'channel_read_only' | 'shared_member' | 'guest';
@@ -185,7 +186,7 @@ export default class UserGridRoleDropdown extends React.PureComponent<Props> {
         const isReadOnly = currentRole === 'channel_read_only';
         const showMakeAdmin = ['channel_user', 'team_user'].includes(currentRole) || (isReadOnly && !isChannelGuest);
         const showMakeMember = ['channel_admin', 'team_admin'].includes(currentRole) || (isReadOnly && !isChannelGuest);
-        const showMakeReadOnly = canMakeReadOnly && (currentRole === 'channel_user' || guestDropdownEnabled);
+        const showMakeReadOnly = canMakeReadOnly && !this.props.isTeamAdmin && (currentRole === 'channel_user' || guestDropdownEnabled);
         const showRemoveReadOnly = isReadOnly && isChannelGuest;
 
         if (!dropdownEnabled) {
