@@ -51,7 +51,7 @@ describe('EmojiPickerCurrentResults', () => {
             {views: {browser: {windowSize: WindowSizes.DESKTOP_VIEW}}},
         );
 
-        expect(getListStyle(container).height).toBe(`${EMOJI_CONTAINER_HEIGHT + CATEGORIES_CONTAINER_HEIGHT - itemsChrome}px`);
+        expect(getListStyle(container).height).toBe(`${(EMOJI_CONTAINER_HEIGHT + CATEGORIES_CONTAINER_HEIGHT) - itemsChrome}px`);
     });
 
     test('should measure the list with AutoSizer on mobile', () => {
