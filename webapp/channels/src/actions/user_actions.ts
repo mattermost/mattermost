@@ -69,12 +69,8 @@ export function loadProfilesAndReloadChannelMembers(page: number, perPage?: numb
             if (reconcile && page === 0 && perPage !== undefined && data.length < perPage) {
                 doDispatch(pruneStaleChannelMembers(newChannelId, data));
             }
-
-            // Team admin status is needed to decide whether a member can be made read-only.
-            const teamId = getChannel(doGetState(), newChannelId)?.team_id;
             await Promise.all([
                 doDispatch(loadChannelMembersForProfilesList(data, newChannelId, true)),
-                teamId ? doDispatch(loadTeamMembersForProfilesList(data, teamId)) : null,
                 doDispatch(loadStatusesForProfilesList(data)),
             ]);
         }

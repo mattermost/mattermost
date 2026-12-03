@@ -196,31 +196,6 @@ describe('Actions.User', () => {
         expect(actualActions[0].type).toEqual(expectedActions[0].type);
     });
 
-    test('loadProfilesAndReloadChannelMembers reloads the team members of the channel team', async () => {
-        const testStore = mockStore(initialState);
-        await testStore.dispatch(UserActions.loadProfilesAndReloadChannelMembers(0, 60, 'current_channel_id', 'sort', {}));
-
-        expect(testStore.getActions()).toContainEqual({type: 'MOCK_GET_TEAM_MEMBERS_BY_IDS', args: ['team_1', ['user_1']]});
-    });
-
-    test('loadProfilesAndReloadChannelMembers does not load team members for a channel without a team', async () => {
-        const state = {
-            ...initialState,
-            entities: {
-                ...initialState.entities,
-                channels: {
-                    ...initialState.entities.channels,
-                    channels: {current_channel_id: {team_id: ''} as Channel},
-                },
-            },
-        } as unknown as GlobalState;
-
-        const testStore = mockStore(state);
-        await testStore.dispatch(UserActions.loadProfilesAndReloadChannelMembers(0, 60, 'current_channel_id', 'sort', {}));
-
-        expect(testStore.getActions().map((action) => action.type)).not.toContain('MOCK_GET_TEAM_MEMBERS_BY_IDS');
-    });
-
     describe('loadProfilesAndReloadChannelMembers reconcile', () => {
         // The mocked getProfilesInChannel resolves with a single member (user_1), so any
         // other member present in the store for the channel is treated as stale (e.g. a

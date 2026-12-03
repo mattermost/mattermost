@@ -1597,7 +1597,7 @@ func (a *App) updateChannelMemberRolesInternal(rctx request.CTX, channelID strin
 	wasSchemeAdmin := member.SchemeAdmin
 
 	if slices.Contains(strings.Fields(newRoles), model.ChannelReadOnlyRoleId) {
-		if err := a.checkChannelMemberReadOnlyAllowed(rctx, channelID, userID, member.SchemeReadOnly, false, "UpdateChannelMemberRoles"); err != nil {
+		if err := a.checkChannelMemberReadOnlyAllowed(rctx, channelID, member.SchemeReadOnly, false, "UpdateChannelMemberRoles"); err != nil {
 			return nil, false, model.AsAppError(err)
 		}
 	}
@@ -1714,11 +1714,10 @@ func (a *App) UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(rctx request.CTX, 
 }
 
 // checkChannelMemberReadOnlyAllowed returns an error when a channel member cannot be made read-only in
-// the channel: a direct or group message, the feature flag being off, or the user being a team admin.
-// alreadyReadOnly is whether the member already is, which is not blocked by the feature
+// the channel. alreadyReadOnly is whether the member already is, which is not blocked by the feature
 // flag so an existing read-only member can still be edited. ignoreFeatureFlag skips only the feature flag
 // check, which bulk import needs so that data exported with the flag on still imports with it off.
-func (a *App) checkChannelMemberReadOnlyAllowed(rctx request.CTX, channelID string, userID string, alreadyReadOnly bool, ignoreFeatureFlag bool, where string) error {
+func (a *App) checkChannelMemberReadOnlyAllowed(rctx request.CTX, channelID string, alreadyReadOnly bool, ignoreFeatureFlag bool, where string) error {
 	channel, appErr := a.GetChannel(rctx, channelID)
 	if appErr != nil {
 		return appErr
@@ -1732,21 +1731,7 @@ func (a *App) checkChannelMemberReadOnlyAllowed(rctx request.CTX, channelID stri
 		return model.NewAppError(where, "api.channel.update_channel_member_roles.read_only_disabled.app_error", nil, "", http.StatusForbidden)
 	}
 
-	// Team admins can't be read-only in their team's channels, so their team role's grants always apply there.
-	teamMember, appErr := a.GetTeamMember(rctx, channel.TeamId, userID)
-	if appErr != nil {
-		return appErr
-	}
-	if teamMemberIsAdmin(teamMember) {
-		return model.NewAppError(where, "api.channel.update_channel_member_roles.read_only_team_admin.app_error", nil, "", http.StatusBadRequest)
-	}
-
 	return nil
-}
-
-// teamMemberIsAdmin reports whether the team member is a team admin by scheme role or explicit role.
-func teamMemberIsAdmin(member *model.TeamMember) bool {
-	return member.SchemeAdmin || slices.Contains(strings.Fields(member.ExplicitRoles), model.TeamAdminRoleId)
 }
 
 func (a *App) updateChannelMemberSchemeRoles(rctx request.CTX, channelID string, userID string, schemeRoles *model.SchemeRoles) (*model.ChannelMember, bool, error) {
@@ -1769,7 +1754,7 @@ func (a *App) updateChannelMemberSchemeRolesInternal(rctx request.CTX, channelID
 
 	readOnly := schemeRoles.SchemeReadOnly
 	if readOnly != nil && *readOnly {
-		if err := a.checkChannelMemberReadOnlyAllowed(rctx, channelID, userID, member.SchemeReadOnly, ignoreReadOnlyFeatureFlag, "UpdateChannelMemberSchemeRoles"); err != nil {
+		if err := a.checkChannelMemberReadOnlyAllowed(rctx, channelID, member.SchemeReadOnly, ignoreReadOnlyFeatureFlag, "UpdateChannelMemberSchemeRoles"); err != nil {
 			return nil, false, err
 		}
 
