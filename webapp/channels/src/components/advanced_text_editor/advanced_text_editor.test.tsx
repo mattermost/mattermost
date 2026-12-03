@@ -653,6 +653,40 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             return {...result, typeInEditor};
         };
 
+        it('should leave preview when the editor preference changes elsewhere', async () => {
+            const {container, updateStoreState} = renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                    rootId='root_post_id'
+                />,
+                mergeObjects(initialState, {
+                    entities: {roles: {roles: {user_roles: {permissions: [Permissions.CREATE_POST]}}}},
+                }),
+            );
+
+            await userEvent.type(screen.getByPlaceholderText('Reply to this thread...'), 'some text');
+            await userEvent.click(screen.getByRole('button', {name: 'preview'}));
+            expect(container.querySelector('#toggleFormattingBarButton')).toBeDisabled();
+
+            updateStoreState({
+                entities: {
+                    preferences: {
+                        myPreferences: {
+                            [`${Preferences.CATEGORY_DISPLAY_SETTINGS}--${Preferences.WYSIWYG_EDITOR}`]: {
+                                category: Preferences.CATEGORY_DISPLAY_SETTINGS,
+                                name: Preferences.WYSIWYG_EDITOR,
+                                user_id: currentUserId,
+                                value: 'true',
+                            },
+                        },
+                    },
+                },
+            });
+
+            expect(container.querySelector('.WysiwygEditor .ProseMirror')).toBeInTheDocument();
+            expect(container.querySelector('#toggleFormattingBarButton')).toBeEnabled();
+        });
+
         it('should save and show rich text typed right before a channel switch without waiting', () => {
             jest.useFakeTimers();
             const {rerender, typeInEditor} = renderRichTextEditor();

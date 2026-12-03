@@ -756,6 +756,11 @@ const AdvancedTextEditor = ({
         setServerError(null);
     }, [channelId, rootId]);
 
+    // The editor preference is shared, so a switch from another composer must not leave this one stuck in preview
+    useDidUpdate(() => {
+        setShowPreview(false);
+    }, [wysiwygEnabled]);
+
     // Attribute values are composer state, not part of the draft, so
     // switching channel or thread has to discard them explicitly.
     useEffect(() => {
