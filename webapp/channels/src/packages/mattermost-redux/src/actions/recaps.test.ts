@@ -3,15 +3,73 @@
 
 import nock from 'nock';
 
-import {RecapTypes} from 'mattermost-redux/action_types';
+import type {Recap, RecapLimitStatus, ScheduledRecap, ScheduledRecapInput} from '@mattermost/types/recaps';
+
+import {RecapTypes, UserTypes} from 'mattermost-redux/action_types';
+import {logError} from 'mattermost-redux/actions/errors';
 import * as RecapActions from 'mattermost-redux/actions/recaps';
 import {Client4} from 'mattermost-redux/client';
+import type {ActionFuncAsync} from 'mattermost-redux/types/actions';
 
 import TestHelper from '../../test/test_helper';
+import configureStore from '../../test/test_store';
+
+// logError is mocked so the tests can assert that the right error was reported, instead of
+// only seeing "some thunk was dispatched".
+const LOG_ERROR = 'TEST_LOG_ERROR';
+jest.mock('mattermost-redux/actions/errors', () => ({
+    ...jest.requireActual('mattermost-redux/actions/errors'),
+    logError: jest.fn((error: unknown) => ({type: 'TEST_LOG_ERROR', error})),
+}));
+
+const initialRecapsState = {byId: {}, allIds: [], scheduledRecaps: {}, limitStatus: null};
+
+type DispatchedAction = {type: string; data?: unknown; error?: unknown};
+
+// Runs a thunk against a real store (so the recaps reducer runs) and records every dispatched action.
+async function run(factory: () => ActionFuncAsync<unknown>, preloadedState?: Parameters<typeof configureStore>[0]) {
+    const store = configureStore(preloadedState);
+    const dispatch = jest.fn((action: DispatchedAction) => store.dispatch(action));
+    const result = await factory()(dispatch as never, store.getState, undefined);
+    const actions = dispatch.mock.calls.map((c) => c[0]);
+    return {
+        result,
+        actions,
+        types: actions.map((a) => a.type),
+        state: store.getState().entities.recaps,
+    };
+}
+
+type Outcome = Awaited<ReturnType<typeof run>>;
+
+function expectFailure(out: Outcome, message: string, {request, failure, mustNotDispatch}: {request: string; failure: string; mustNotDispatch: string[]}) {
+    expect(out.result.data).toBeUndefined();
+    expect(out.result.error).toMatchObject({message});
+
+    // The request is always dispatched first; the relative order of the rest is not a contract.
+    expect(out.types[0]).toBe(request);
+    expect(out.types).toContain(failure);
+    for (const type of mustNotDispatch) {
+        expect(out.types).not.toContain(type);
+    }
+    expect(out.actions.find((a) => a.type === failure)?.error).toBe(out.result.error);
+
+    // The error that was returned is the error that was logged.
+    expect(logError).toHaveBeenCalledTimes(1);
+    expect(logError).toHaveBeenCalledWith(out.result.error);
+    expect(out.actions).toContainEqual({type: LOG_ERROR, error: out.result.error});
+
+    // A failed call must not change the store.
+    expect(out.state).toEqual(initialRecapsState);
+}
 
 describe('Actions.Recaps', () => {
     beforeAll(() => {
         TestHelper.initBasic(Client4);
+    });
+
+    beforeEach(() => {
+        (logError as jest.Mock).mockClear();
     });
 
     afterEach(() => {
@@ -23,29 +81,21 @@ describe('Actions.Recaps', () => {
     });
 
     describe('getScheduledRecaps', () => {
-        const recaps = [{id: 'sr1', title: 'First'}, {id: 'sr2', title: 'Second'}];
+        const recaps = [{id: 'sr1', title: 'First'}, {id: 'sr2', title: 'Second'}] as ScheduledRecap[];
 
-        const run = async (...args: Parameters<typeof RecapActions.getScheduledRecaps>) => {
-            const dispatch = jest.fn();
-            const getState = jest.fn(() => ({entities: {users: {currentUserId: 'user_id'}}}));
-            const result: any = await RecapActions.getScheduledRecaps(...args)(dispatch, getState as any, undefined);
-            return {result, dispatch};
-        };
-
-        it('dispatches request, received and success in order and returns the data', async () => {
+        it('stores the recaps and returns them', async () => {
             nock(Client4.getBaseRoute()).
                 get('/scheduled_recaps').
                 query({page: '0', per_page: '60'}).
                 reply(200, recaps);
 
-            const {result, dispatch} = await run();
+            const out = await run(() => RecapActions.getScheduledRecaps());
 
-            expect(result.error).toBeUndefined();
-            expect(result.data).toEqual(recaps);
-            expect(dispatch).toHaveBeenCalledTimes(3);
-            expect(dispatch.mock.calls[0][0]).toEqual({type: RecapTypes.GET_SCHEDULED_RECAPS_REQUEST});
-            expect(dispatch.mock.calls[1][0]).toEqual({type: RecapTypes.RECEIVED_SCHEDULED_RECAPS, data: recaps});
-            expect(dispatch.mock.calls[2][0]).toEqual({type: RecapTypes.GET_SCHEDULED_RECAPS_SUCCESS});
+            expect(out.result).toEqual({data: recaps});
+            expect(out.types[0]).toBe(RecapTypes.GET_SCHEDULED_RECAPS_REQUEST);
+            expect(out.types).toEqual(expect.arrayContaining([RecapTypes.RECEIVED_SCHEDULED_RECAPS, RecapTypes.GET_SCHEDULED_RECAPS_SUCCESS]));
+            expect(out.state.scheduledRecaps).toEqual({sr1: recaps[0], sr2: recaps[1]});
+            expect(logError).not.toHaveBeenCalled();
         });
 
         it('passes custom page and perPage to the server', async () => {
@@ -54,168 +104,124 @@ describe('Actions.Recaps', () => {
                 query({page: '2', per_page: '5'}).
                 reply(200, []);
 
-            const {result} = await run(2, 5);
+            const out = await run(() => RecapActions.getScheduledRecaps(2, 5));
 
             expect(scope.isDone()).toBe(true);
-            expect(result.data).toEqual([]);
+            expect(out.result).toEqual({data: []});
         });
 
-        it('dispatches failure and logError, returns the error, and never reports success', async () => {
+        it('reports the failure and logs the error', async () => {
             nock(Client4.getBaseRoute()).
                 get('/scheduled_recaps').
                 query(true).
                 reply(500, {message: 'boom', status_code: 500});
 
-            const {result, dispatch} = await run();
+            const out = await run(() => RecapActions.getScheduledRecaps());
 
-            expect(result.data).toBeUndefined();
-            expect(result.error).toBeDefined();
-            expect(result.error.message).toBe('boom');
+            expectFailure(out, 'boom', {
+                request: RecapTypes.GET_SCHEDULED_RECAPS_REQUEST,
+                failure: RecapTypes.GET_SCHEDULED_RECAPS_FAILURE,
+                mustNotDispatch: [RecapTypes.GET_SCHEDULED_RECAPS_SUCCESS, RecapTypes.RECEIVED_SCHEDULED_RECAPS],
+            });
+        });
 
-            const plain = dispatch.mock.calls.map((c) => c[0]).filter((a) => typeof a === 'object');
-            const types = plain.map((a) => a.type);
-            expect(types).toEqual([RecapTypes.GET_SCHEDULED_RECAPS_REQUEST, RecapTypes.GET_SCHEDULED_RECAPS_FAILURE]);
-            expect(plain[1].error).toBe(result.error);
+        it('logs the user out when the server answers 401', async () => {
+            const originalToken = Client4.getToken();
+            Client4.setToken('stale_token');
+            nock(Client4.getBaseRoute()).
+                get('/scheduled_recaps').
+                query(true).
+                reply(401, {message: 'unauthorized', status_code: 401});
 
-            // logError is a thunk dispatched after the failure action
-            expect(dispatch).toHaveBeenCalledTimes(3);
-            expect(typeof dispatch.mock.calls[2][0]).toBe('function');
+            const out = await run(
+                () => RecapActions.getScheduledRecaps(),
+                {entities: {users: {currentUserId: 'user_id'}}},
+            );
+
+            expect(out.result.error).toMatchObject({status_code: 401});
+            expect(out.types).toContain(UserTypes.LOGOUT_SUCCESS);
+            expect(out.types).toContain(RecapTypes.GET_SCHEDULED_RECAPS_FAILURE);
+            expect(Client4.getToken()).toBe('');
+            expect(logError).toHaveBeenCalledWith(out.result.error);
+
+            Client4.setToken(originalToken);
+        });
+
+        it('does not log the user out on other errors', async () => {
+            nock(Client4.getBaseRoute()).
+                get('/scheduled_recaps').
+                query(true).
+                reply(403, {message: 'forbidden', status_code: 403});
+
+            const out = await run(
+                () => RecapActions.getScheduledRecaps(),
+                {entities: {users: {currentUserId: 'user_id'}}},
+            );
+
+            expect(out.types).not.toContain(UserTypes.LOGOUT_SUCCESS);
         });
     });
 
-    describe('pauseScheduledRecap', () => {
-        const paused = {id: 'sr1', title: 'First', enabled: false};
+    describe.each([
+        ['pauseScheduledRecap', 'pause', false, RecapActions.pauseScheduledRecap, RecapTypes.PAUSE_SCHEDULED_RECAP_REQUEST, RecapTypes.PAUSE_SCHEDULED_RECAP_SUCCESS, RecapTypes.PAUSE_SCHEDULED_RECAP_FAILURE],
+        ['resumeScheduledRecap', 'resume', true, RecapActions.resumeScheduledRecap, RecapTypes.RESUME_SCHEDULED_RECAP_REQUEST, RecapTypes.RESUME_SCHEDULED_RECAP_SUCCESS, RecapTypes.RESUME_SCHEDULED_RECAP_FAILURE],
+    ] as const)('%s', (_name, endpoint, enabled, action, REQUEST, SUCCESS, FAILURE) => {
+        const updated = {id: 'sr1', title: 'First', enabled} as ScheduledRecap;
+        const existing = {id: 'sr1', title: 'First', enabled: !enabled} as ScheduledRecap;
+        const preloaded = {entities: {recaps: {scheduledRecaps: {sr1: existing}}}};
 
-        const run = async (id: string) => {
-            const dispatch = jest.fn();
-            const getState = jest.fn(() => ({entities: {users: {currentUserId: 'user_id'}}}));
-            const result: any = await RecapActions.pauseScheduledRecap(id)(dispatch, getState as any, undefined);
-            return {result, dispatch};
-        };
-
-        it('POSTs to the pause endpoint, dispatches request, received and success in order, returns data', async () => {
+        it(`POSTs to the ${endpoint} endpoint with no body, replaces the stored recap and returns it`, async () => {
+            let body: unknown;
             const scope = nock(Client4.getBaseRoute()).
-                post('/scheduled_recaps/sr1/pause').
-                reply(200, paused);
+                post(`/scheduled_recaps/sr1/${endpoint}`, (b) => {
+                    body = b;
+                    return true;
+                }).
+                reply(200, updated);
 
-            const {result, dispatch} = await run('sr1');
+            const out = await run(() => action('sr1'), preloaded);
 
             expect(scope.isDone()).toBe(true);
-            expect(result.error).toBeUndefined();
-            expect(result.data).toEqual(paused);
-            expect(dispatch).toHaveBeenCalledTimes(3);
-            expect(dispatch.mock.calls[0][0]).toEqual({type: RecapTypes.PAUSE_SCHEDULED_RECAP_REQUEST});
-            expect(dispatch.mock.calls[1][0]).toEqual({type: RecapTypes.RECEIVED_SCHEDULED_RECAP, data: paused});
-            expect(dispatch.mock.calls[2][0]).toEqual({type: RecapTypes.PAUSE_SCHEDULED_RECAP_SUCCESS});
+            expect(body).toEqual('');
+            expect(out.result).toEqual({data: updated});
+            expect(out.types[0]).toBe(REQUEST);
+            expect(out.types).toEqual(expect.arrayContaining([RecapTypes.RECEIVED_SCHEDULED_RECAP, SUCCESS]));
+            expect(out.state.scheduledRecaps).toEqual({sr1: updated});
         });
 
         it('uses the given id in the URL', async () => {
             const scope = nock(Client4.getBaseRoute()).
-                post('/scheduled_recaps/other_id/pause').
+                post(`/scheduled_recaps/other_id/${endpoint}`).
                 reply(200, {id: 'other_id'});
 
-            const {result} = await run('other_id');
+            const out = await run(() => action('other_id'));
 
             expect(scope.isDone()).toBe(true);
-            expect(result.data).toEqual({id: 'other_id'});
+            expect(out.result).toEqual({data: {id: 'other_id'}});
+            expect(out.state.scheduledRecaps).toEqual({other_id: {id: 'other_id'}});
         });
 
-        it('dispatches failure then logError, returns the error, and never reports received/success', async () => {
+        it('reports the failure, logs the error and leaves the store alone', async () => {
             nock(Client4.getBaseRoute()).
-                post('/scheduled_recaps/sr1/pause').
+                post(`/scheduled_recaps/sr1/${endpoint}`).
                 reply(404, {message: 'not found', status_code: 404});
 
-            const {result, dispatch} = await run('sr1');
+            const out = await run(() => action('sr1'));
 
-            expect(result.data).toBeUndefined();
-            expect(result.error).toBeDefined();
-            expect(result.error.message).toBe('not found');
-
-            const plain = dispatch.mock.calls.map((c) => c[0]).filter((a) => typeof a === 'object');
-            expect(plain.map((a) => a.type)).toEqual([
-                RecapTypes.PAUSE_SCHEDULED_RECAP_REQUEST,
-                RecapTypes.PAUSE_SCHEDULED_RECAP_FAILURE,
-            ]);
-            expect(plain[1].error).toBe(result.error);
-
-            expect(dispatch).toHaveBeenCalledTimes(3);
-            expect(typeof dispatch.mock.calls[2][0]).toBe('function');
-        });
-    });
-
-    describe('resumeScheduledRecap', () => {
-        const resumed = {id: 'sr1', title: 'First', enabled: true};
-
-        const run = async (id: string) => {
-            const dispatch = jest.fn();
-            const getState = jest.fn(() => ({entities: {users: {currentUserId: 'user_id'}}}));
-            const result: any = await RecapActions.resumeScheduledRecap(id)(dispatch, getState as any, undefined);
-            return {result, dispatch};
-        };
-
-        it('POSTs to the resume endpoint, dispatches request, received and success in order, returns data', async () => {
-            const scope = nock(Client4.getBaseRoute()).
-                post('/scheduled_recaps/sr1/resume').
-                reply(200, resumed);
-
-            const {result, dispatch} = await run('sr1');
-
-            expect(scope.isDone()).toBe(true);
-            expect(result.error).toBeUndefined();
-            expect(result.data).toEqual(resumed);
-            expect(dispatch).toHaveBeenCalledTimes(3);
-            expect(dispatch.mock.calls[0][0]).toEqual({type: RecapTypes.RESUME_SCHEDULED_RECAP_REQUEST});
-            expect(dispatch.mock.calls[1][0]).toEqual({type: RecapTypes.RECEIVED_SCHEDULED_RECAP, data: resumed});
-            expect(dispatch.mock.calls[2][0]).toEqual({type: RecapTypes.RESUME_SCHEDULED_RECAP_SUCCESS});
-        });
-
-        it('uses the given id in the URL', async () => {
-            const scope = nock(Client4.getBaseRoute()).
-                post('/scheduled_recaps/other_id/resume').
-                reply(200, {id: 'other_id'});
-
-            const {result} = await run('other_id');
-
-            expect(scope.isDone()).toBe(true);
-            expect(result.data).toEqual({id: 'other_id'});
-        });
-
-        it('dispatches failure then logError, returns the error, and never reports received/success', async () => {
-            nock(Client4.getBaseRoute()).
-                post('/scheduled_recaps/sr1/resume').
-                reply(404, {message: 'not found', status_code: 404});
-
-            const {result, dispatch} = await run('sr1');
-
-            expect(result.data).toBeUndefined();
-            expect(result.error).toBeDefined();
-            expect(result.error.message).toBe('not found');
-
-            const plain = dispatch.mock.calls.map((c) => c[0]).filter((a) => typeof a === 'object');
-            expect(plain.map((a) => a.type)).toEqual([
-                RecapTypes.RESUME_SCHEDULED_RECAP_REQUEST,
-                RecapTypes.RESUME_SCHEDULED_RECAP_FAILURE,
-            ]);
-            expect(plain[1].error).toBe(result.error);
-
-            expect(dispatch).toHaveBeenCalledTimes(3);
-            expect(typeof dispatch.mock.calls[2][0]).toBe('function');
+            expectFailure(out, 'not found', {
+                request: REQUEST,
+                failure: FAILURE,
+                mustNotDispatch: [SUCCESS, RecapTypes.RECEIVED_SCHEDULED_RECAP],
+            });
         });
     });
 
     describe('createScheduledRecap', () => {
-        const input: any = {title: 'Weekly', channel_ids: ['c1', 'c2'], agent_id: 'a1'};
-        const created = {id: 'sr9', title: 'Weekly', enabled: true};
+        const input = {title: 'Weekly', channel_ids: ['c1', 'c2'], agent_id: 'a1'} as ScheduledRecapInput;
+        const created = {id: 'sr9', title: 'Weekly', enabled: true} as ScheduledRecap;
 
-        const run = async (arg: any) => {
-            const dispatch = jest.fn();
-            const getState = jest.fn(() => ({entities: {users: {currentUserId: 'user_id'}}}));
-            const result: any = await RecapActions.createScheduledRecap(arg)(dispatch, getState as any, undefined);
-            return {result, dispatch};
-        };
-
-        it('POSTs the input, dispatches request, received and success in order, returns data', async () => {
-            let body: any;
+        it('POSTs the input, stores the new recap and returns it', async () => {
+            let body: unknown;
             const scope = nock(Client4.getBaseRoute()).
                 post('/scheduled_recaps', (b) => {
                     body = b;
@@ -223,21 +229,19 @@ describe('Actions.Recaps', () => {
                 }).
                 reply(201, created);
 
-            const {result, dispatch} = await run(input);
+            const out = await run(() => RecapActions.createScheduledRecap(input));
 
             expect(scope.isDone()).toBe(true);
             expect(body).toEqual(input);
-            expect(result.error).toBeUndefined();
-            expect(result.data).toEqual(created);
-            expect(dispatch).toHaveBeenCalledTimes(3);
-            expect(dispatch.mock.calls[0][0]).toEqual({type: RecapTypes.CREATE_SCHEDULED_RECAP_REQUEST});
-            expect(dispatch.mock.calls[1][0]).toEqual({type: RecapTypes.RECEIVED_SCHEDULED_RECAP, data: created});
-            expect(dispatch.mock.calls[2][0]).toEqual({type: RecapTypes.CREATE_SCHEDULED_RECAP_SUCCESS});
+            expect(out.result).toEqual({data: created});
+            expect(out.types[0]).toBe(RecapTypes.CREATE_SCHEDULED_RECAP_REQUEST);
+            expect(out.types).toContain(RecapTypes.CREATE_SCHEDULED_RECAP_SUCCESS);
+            expect(out.state.scheduledRecaps).toEqual({sr9: created});
         });
 
         it('sends the caller-provided input, not a fixed payload', async () => {
-            const other = {title: 'Other', channel_ids: ['z'], agent_id: 'a2'};
-            let body: any;
+            const other = {title: 'Other', channel_ids: ['z'], agent_id: 'a2'} as ScheduledRecapInput;
+            let body: unknown;
             nock(Client4.getBaseRoute()).
                 post('/scheduled_recaps', (b) => {
                     body = b;
@@ -245,48 +249,33 @@ describe('Actions.Recaps', () => {
                 }).
                 reply(201, {id: 'x'});
 
-            const {result} = await run(other);
+            const out = await run(() => RecapActions.createScheduledRecap(other));
 
             expect(body).toEqual(other);
-            expect(result.data).toEqual({id: 'x'});
+            expect(out.result).toEqual({data: {id: 'x'}});
         });
 
-        it('dispatches failure then logError, returns the error, and never reports received/success', async () => {
+        it('reports the failure, logs the error and leaves the store alone', async () => {
             nock(Client4.getBaseRoute()).
                 post('/scheduled_recaps').
                 reply(400, {message: 'invalid', status_code: 400});
 
-            const {result, dispatch} = await run(input);
+            const out = await run(() => RecapActions.createScheduledRecap(input));
 
-            expect(result.data).toBeUndefined();
-            expect(result.error).toBeDefined();
-            expect(result.error.message).toBe('invalid');
-
-            const plain = dispatch.mock.calls.map((c) => c[0]).filter((a) => typeof a === 'object');
-            expect(plain.map((a) => a.type)).toEqual([
-                RecapTypes.CREATE_SCHEDULED_RECAP_REQUEST,
-                RecapTypes.CREATE_SCHEDULED_RECAP_FAILURE,
-            ]);
-            expect(plain[1].error).toBe(result.error);
-
-            expect(dispatch).toHaveBeenCalledTimes(3);
-            expect(typeof dispatch.mock.calls[2][0]).toBe('function');
+            expectFailure(out, 'invalid', {
+                request: RecapTypes.CREATE_SCHEDULED_RECAP_REQUEST,
+                failure: RecapTypes.CREATE_SCHEDULED_RECAP_FAILURE,
+                mustNotDispatch: [RecapTypes.CREATE_SCHEDULED_RECAP_SUCCESS, RecapTypes.RECEIVED_SCHEDULED_RECAP],
+            });
         });
     });
 
     describe('updateScheduledRecap', () => {
-        const input: any = {title: 'Renamed', channel_ids: ['c1'], agent_id: 'a1'};
-        const updated = {id: 'sr1', title: 'Renamed', enabled: true};
+        const input = {title: 'Renamed', channel_ids: ['c1'], agent_id: 'a1'} as ScheduledRecapInput;
+        const updated = {id: 'sr1', title: 'Renamed'} as ScheduledRecap;
 
-        const run = async (id: string, arg: any) => {
-            const dispatch = jest.fn();
-            const getState = jest.fn(() => ({entities: {users: {currentUserId: 'user_id'}}}));
-            const result: any = await RecapActions.updateScheduledRecap(id, arg)(dispatch, getState as any, undefined);
-            return {result, dispatch};
-        };
-
-        it('PUTs the input to the id URL, dispatches request, received and success in order, returns data', async () => {
-            let body: any;
+        it('PUTs the input to the id URL, replaces the stored recap and returns it', async () => {
+            let body: unknown;
             const scope = nock(Client4.getBaseRoute()).
                 put('/scheduled_recaps/sr1', (b) => {
                     body = b;
@@ -294,21 +283,22 @@ describe('Actions.Recaps', () => {
                 }).
                 reply(200, updated);
 
-            const {result, dispatch} = await run('sr1', input);
+            const out = await run(
+                () => RecapActions.updateScheduledRecap('sr1', input),
+                {entities: {recaps: {scheduledRecaps: {sr1: {id: 'sr1', title: 'Old'}}}}},
+            );
 
             expect(scope.isDone()).toBe(true);
             expect(body).toEqual(input);
-            expect(result.error).toBeUndefined();
-            expect(result.data).toEqual(updated);
-            expect(dispatch).toHaveBeenCalledTimes(3);
-            expect(dispatch.mock.calls[0][0]).toEqual({type: RecapTypes.UPDATE_SCHEDULED_RECAP_REQUEST});
-            expect(dispatch.mock.calls[1][0]).toEqual({type: RecapTypes.RECEIVED_SCHEDULED_RECAP, data: updated});
-            expect(dispatch.mock.calls[2][0]).toEqual({type: RecapTypes.UPDATE_SCHEDULED_RECAP_SUCCESS});
+            expect(out.result).toEqual({data: updated});
+            expect(out.types[0]).toBe(RecapTypes.UPDATE_SCHEDULED_RECAP_REQUEST);
+            expect(out.types).toContain(RecapTypes.UPDATE_SCHEDULED_RECAP_SUCCESS);
+            expect(out.state.scheduledRecaps).toEqual({sr1: updated});
         });
 
         it('uses the given id and caller-provided input', async () => {
-            const other = {title: 'Other', channel_ids: ['z'], agent_id: 'a2'};
-            let body: any;
+            const other = {title: 'Other', channel_ids: ['z'], agent_id: 'a2'} as ScheduledRecapInput;
+            let body: unknown;
             const scope = nock(Client4.getBaseRoute()).
                 put('/scheduled_recaps/other_id', (b) => {
                     body = b;
@@ -316,60 +306,43 @@ describe('Actions.Recaps', () => {
                 }).
                 reply(200, {id: 'other_id'});
 
-            const {result} = await run('other_id', other);
+            const out = await run(() => RecapActions.updateScheduledRecap('other_id', other));
 
             expect(scope.isDone()).toBe(true);
             expect(body).toEqual(other);
-            expect(result.data).toEqual({id: 'other_id'});
+            expect(out.result).toEqual({data: {id: 'other_id'}});
         });
 
-        it('dispatches failure then logError, returns the error, and never reports received/success', async () => {
+        it('reports the failure, logs the error and leaves the store alone', async () => {
             nock(Client4.getBaseRoute()).
                 put('/scheduled_recaps/sr1').
-                reply(404, {message: 'not found', status_code: 404});
+                reply(400, {message: 'invalid', status_code: 400});
 
-            const {result, dispatch} = await run('sr1', input);
+            const out = await run(() => RecapActions.updateScheduledRecap('sr1', input));
 
-            expect(result.data).toBeUndefined();
-            expect(result.error).toBeDefined();
-            expect(result.error.message).toBe('not found');
-
-            const plain = dispatch.mock.calls.map((c) => c[0]).filter((a) => typeof a === 'object');
-            expect(plain.map((a) => a.type)).toEqual([
-                RecapTypes.UPDATE_SCHEDULED_RECAP_REQUEST,
-                RecapTypes.UPDATE_SCHEDULED_RECAP_FAILURE,
-            ]);
-            expect(plain[1].error).toBe(result.error);
-
-            expect(dispatch).toHaveBeenCalledTimes(3);
-            expect(typeof dispatch.mock.calls[2][0]).toBe('function');
+            expectFailure(out, 'invalid', {
+                request: RecapTypes.UPDATE_SCHEDULED_RECAP_REQUEST,
+                failure: RecapTypes.UPDATE_SCHEDULED_RECAP_FAILURE,
+                mustNotDispatch: [RecapTypes.UPDATE_SCHEDULED_RECAP_SUCCESS, RecapTypes.RECEIVED_SCHEDULED_RECAP],
+            });
         });
     });
 
     describe('getRecapLimitStatus', () => {
-        const status: any = {limit: 5, used: 2, remaining: 3};
+        const status = {limit: 5, used: 2, remaining: 3} as unknown as RecapLimitStatus;
 
-        const run = async () => {
-            const dispatch = jest.fn();
-            const getState = jest.fn(() => ({entities: {users: {currentUserId: 'user_id'}}}));
-            const result: any = await RecapActions.getRecapLimitStatus()(dispatch, getState as any, undefined);
-            return {result, dispatch};
-        };
-
-        it('GETs the limit_status endpoint, dispatches request, received and success in order, returns data', async () => {
+        it('GETs the limit_status endpoint, stores the status and returns it', async () => {
             const scope = nock(Client4.getBaseRoute()).
                 get('/recaps/limit_status').
                 reply(200, status);
 
-            const {result, dispatch} = await run();
+            const out = await run(() => RecapActions.getRecapLimitStatus());
 
             expect(scope.isDone()).toBe(true);
-            expect(result.error).toBeUndefined();
-            expect(result.data).toEqual(status);
-            expect(dispatch).toHaveBeenCalledTimes(3);
-            expect(dispatch.mock.calls[0][0]).toEqual({type: RecapTypes.GET_RECAP_LIMIT_STATUS_REQUEST});
-            expect(dispatch.mock.calls[1][0]).toEqual({type: RecapTypes.RECEIVED_RECAP_LIMIT_STATUS, data: status});
-            expect(dispatch.mock.calls[2][0]).toEqual({type: RecapTypes.GET_RECAP_LIMIT_STATUS_SUCCESS});
+            expect(out.result).toEqual({data: status});
+            expect(out.types[0]).toBe(RecapTypes.GET_RECAP_LIMIT_STATUS_REQUEST);
+            expect(out.types).toContain(RecapTypes.GET_RECAP_LIMIT_STATUS_SUCCESS);
+            expect(out.state.limitStatus).toEqual(status);
         });
 
         it('passes through whatever the server returns', async () => {
@@ -378,55 +351,42 @@ describe('Actions.Recaps', () => {
                 get('/recaps/limit_status').
                 reply(200, other);
 
-            const {result, dispatch} = await run();
+            const out = await run(() => RecapActions.getRecapLimitStatus());
 
-            expect(result.data).toEqual(other);
-            expect(dispatch.mock.calls[1][0]).toEqual({type: RecapTypes.RECEIVED_RECAP_LIMIT_STATUS, data: other});
+            expect(out.result).toEqual({data: other});
+            expect(out.state.limitStatus).toEqual(other);
         });
 
-        it('dispatches failure then logError, returns the error, and never reports received/success', async () => {
+        it('reports the failure, logs the error and leaves the store alone', async () => {
             nock(Client4.getBaseRoute()).
                 get('/recaps/limit_status').
                 reply(500, {message: 'boom', status_code: 500});
 
-            const {result, dispatch} = await run();
+            const out = await run(() => RecapActions.getRecapLimitStatus());
 
-            expect(result.data).toBeUndefined();
-            expect(result.error).toBeDefined();
-            expect(result.error.message).toBe('boom');
-
-            const plain = dispatch.mock.calls.map((c) => c[0]).filter((a) => typeof a === 'object');
-            expect(plain.map((a) => a.type)).toEqual([
-                RecapTypes.GET_RECAP_LIMIT_STATUS_REQUEST,
-                RecapTypes.GET_RECAP_LIMIT_STATUS_FAILURE,
-            ]);
-            expect(plain[1].error).toBe(result.error);
-
-            expect(dispatch).toHaveBeenCalledTimes(3);
-            expect(typeof dispatch.mock.calls[2][0]).toBe('function');
+            expectFailure(out, 'boom', {
+                request: RecapTypes.GET_RECAP_LIMIT_STATUS_REQUEST,
+                failure: RecapTypes.GET_RECAP_LIMIT_STATUS_FAILURE,
+                mustNotDispatch: [RecapTypes.GET_RECAP_LIMIT_STATUS_SUCCESS, RecapTypes.RECEIVED_RECAP_LIMIT_STATUS],
+            });
         });
     });
 
     describe('deleteScheduledRecap', () => {
-        const run = async (id: string) => {
-            const dispatch = jest.fn();
-            const getState = jest.fn(() => ({entities: {users: {currentUserId: 'user_id'}}}));
-            const result: any = await RecapActions.deleteScheduledRecap(id)(dispatch, getState as any, undefined);
-            return {result, dispatch};
-        };
+        const existing = {sr1: {id: 'sr1'}, sr2: {id: 'sr2'}};
 
-        it('DELETEs the scheduled recap, dispatches request then success with the id, returns data true', async () => {
+        it('DELETEs the scheduled recap and removes only that recap from the store', async () => {
             const scope = nock(Client4.getBaseRoute()).
                 delete('/scheduled_recaps/sr1').
                 reply(200, {status: 'OK'});
 
-            const {result, dispatch} = await run('sr1');
+            const out = await run(() => RecapActions.deleteScheduledRecap('sr1'), {entities: {recaps: {scheduledRecaps: existing}}});
 
             expect(scope.isDone()).toBe(true);
-            expect(result).toEqual({data: true});
-            expect(dispatch).toHaveBeenCalledTimes(2);
-            expect(dispatch.mock.calls[0][0]).toEqual({type: RecapTypes.DELETE_SCHEDULED_RECAP_REQUEST});
-            expect(dispatch.mock.calls[1][0]).toEqual({type: RecapTypes.DELETE_SCHEDULED_RECAP_SUCCESS, data: {id: 'sr1'}});
+            expect(out.result).toEqual({data: true});
+            expect(out.types[0]).toBe(RecapTypes.DELETE_SCHEDULED_RECAP_REQUEST);
+            expect(out.actions).toContainEqual({type: RecapTypes.DELETE_SCHEDULED_RECAP_SUCCESS, data: {id: 'sr1'}});
+            expect(out.state.scheduledRecaps).toEqual({sr2: {id: 'sr2'}});
         });
 
         it('uses the given id in the URL and success action', async () => {
@@ -434,48 +394,33 @@ describe('Actions.Recaps', () => {
                 delete('/scheduled_recaps/other_id').
                 reply(200, {status: 'OK'});
 
-            const {result, dispatch} = await run('other_id');
+            const out = await run(() => RecapActions.deleteScheduledRecap('other_id'));
 
             expect(scope.isDone()).toBe(true);
-            expect(result.data).toBe(true);
-            expect(dispatch.mock.calls[1][0].data).toEqual({id: 'other_id'});
+            expect(out.result).toEqual({data: true});
+            expect(out.actions).toContainEqual({type: RecapTypes.DELETE_SCHEDULED_RECAP_SUCCESS, data: {id: 'other_id'}});
         });
 
-        it('on failure dispatches request, failure, logError; returns the error and never reports success', async () => {
-            const scope = nock(Client4.getBaseRoute()).
+        it('reports the failure, logs the error and keeps the stored recaps', async () => {
+            nock(Client4.getBaseRoute()).
                 delete('/scheduled_recaps/sr1').
                 reply(404, {message: 'not found', status_code: 404});
 
-            const {result, dispatch} = await run('sr1');
+            const out = await run(() => RecapActions.deleteScheduledRecap('sr1'), {entities: {recaps: {scheduledRecaps: existing}}});
 
-            expect(scope.isDone()).toBe(true);
-            expect(result.data).toBeUndefined();
-            expect(result.error).toBeDefined();
-            expect(result.error.message).toBe('not found');
-
-            expect(dispatch).toHaveBeenCalledTimes(3);
-            expect(dispatch.mock.calls[0][0]).toEqual({type: RecapTypes.DELETE_SCHEDULED_RECAP_REQUEST});
-            expect(dispatch.mock.calls[1][0]).toEqual({type: RecapTypes.DELETE_SCHEDULED_RECAP_FAILURE, error: result.error});
-            expect(dispatch.mock.calls[1][0].error).toBe(result.error);
-            expect(typeof dispatch.mock.calls[2][0]).toBe('function');
-
-            const types = dispatch.mock.calls.map((c) => c[0].type);
-            expect(types).not.toContain(RecapTypes.DELETE_SCHEDULED_RECAP_SUCCESS);
+            expect(out.result.error).toMatchObject({message: 'not found'});
+            expect(out.types).toContain(RecapTypes.DELETE_SCHEDULED_RECAP_FAILURE);
+            expect(out.types).not.toContain(RecapTypes.DELETE_SCHEDULED_RECAP_SUCCESS);
+            expect(logError).toHaveBeenCalledWith(out.result.error);
+            expect(out.state.scheduledRecaps).toEqual(existing);
         });
     });
 
     describe('createRecap', () => {
-        const created: any = {id: 'r1', title: 'My recap'};
+        const created = {id: 'r1', title: 'My recap'} as Recap;
 
-        const run = async (title: string, channelIds: string[], agentId: string) => {
-            const dispatch = jest.fn();
-            const getState = jest.fn(() => ({entities: {users: {currentUserId: 'user_id'}}}));
-            const result: any = await RecapActions.createRecap(title, channelIds, agentId)(dispatch, getState as any, undefined);
-            return {result, dispatch};
-        };
-
-        it('POSTs title, channel_ids and agent_id; dispatches request, success, received in order; returns data', async () => {
-            let body: any;
+        it('POSTs title, channel_ids and agent_id, stores the recap and returns it', async () => {
+            let body: unknown;
             const scope = nock(Client4.getBaseRoute()).
                 post('/recaps', (b) => {
                     body = b;
@@ -483,20 +428,19 @@ describe('Actions.Recaps', () => {
                 }).
                 reply(201, created);
 
-            const {result, dispatch} = await run('My recap', ['c1', 'c2'], 'agent1');
+            const out = await run(() => RecapActions.createRecap('My recap', ['c1', 'c2'], 'agent1'));
 
             expect(scope.isDone()).toBe(true);
             expect(body).toEqual({title: 'My recap', channel_ids: ['c1', 'c2'], agent_id: 'agent1'});
-            expect(result.error).toBeUndefined();
-            expect(result.data).toEqual(created);
-            expect(dispatch).toHaveBeenCalledTimes(3);
-            expect(dispatch.mock.calls[0][0]).toEqual({type: RecapTypes.CREATE_RECAP_REQUEST, data: null});
-            expect(dispatch.mock.calls[1][0]).toEqual({type: RecapTypes.CREATE_RECAP_SUCCESS, data: null});
-            expect(dispatch.mock.calls[2][0]).toEqual({type: RecapTypes.RECEIVED_RECAP, data: created});
+            expect(out.result).toEqual({data: created});
+            expect(out.types[0]).toBe(RecapTypes.CREATE_RECAP_REQUEST);
+            expect(out.types).toEqual(expect.arrayContaining([RecapTypes.CREATE_RECAP_SUCCESS, RecapTypes.RECEIVED_RECAP]));
+            expect(out.state.byId).toEqual({r1: created});
+            expect(out.state.allIds).toEqual(['r1']);
         });
 
         it('sends the caller-provided arguments, not fixed values', async () => {
-            let body: any;
+            let body: unknown;
             nock(Client4.getBaseRoute()).
                 post('/recaps', (b) => {
                     body = b;
@@ -504,60 +448,42 @@ describe('Actions.Recaps', () => {
                 }).
                 reply(201, {id: 'r2'});
 
-            const {result} = await run('Other', ['z'], 'agent2');
+            const out = await run(() => RecapActions.createRecap('Other', ['z'], 'agent2'));
 
             expect(body).toEqual({title: 'Other', channel_ids: ['z'], agent_id: 'agent2'});
-            expect(result.data).toEqual({id: 'r2'});
+            expect(out.result).toEqual({data: {id: 'r2'}});
         });
 
-        it('on failure dispatches request, failure, logError; returns the error and never reports success/received', async () => {
-            const scope = nock(Client4.getBaseRoute()).
+        it('reports the failure, logs the error and leaves the store alone', async () => {
+            nock(Client4.getBaseRoute()).
                 post('/recaps').
                 reply(400, {message: 'invalid', status_code: 400});
 
-            const {result, dispatch} = await run('My recap', ['c1'], 'agent1');
+            const out = await run(() => RecapActions.createRecap('My recap', ['c1'], 'agent1'));
 
-            expect(scope.isDone()).toBe(true);
-            expect(result.data).toBeUndefined();
-            expect(result.error).toBeDefined();
-            expect(result.error.message).toBe('invalid');
-
-            expect(dispatch).toHaveBeenCalledTimes(3);
-            expect(dispatch.mock.calls[0][0]).toEqual({type: RecapTypes.CREATE_RECAP_REQUEST, data: null});
-            expect(dispatch.mock.calls[1][0]).toEqual({type: RecapTypes.CREATE_RECAP_FAILURE, error: result.error});
-            expect(dispatch.mock.calls[1][0].error).toBe(result.error);
-            expect(typeof dispatch.mock.calls[2][0]).toBe('function');
-
-            const types = dispatch.mock.calls.map((c) => c[0].type);
-            expect(types).not.toContain(RecapTypes.CREATE_RECAP_SUCCESS);
-            expect(types).not.toContain(RecapTypes.RECEIVED_RECAP);
+            expectFailure(out, 'invalid', {
+                request: RecapTypes.CREATE_RECAP_REQUEST,
+                failure: RecapTypes.CREATE_RECAP_FAILURE,
+                mustNotDispatch: [RecapTypes.CREATE_RECAP_SUCCESS, RecapTypes.RECEIVED_RECAP],
+            });
         });
     });
 
     describe('getRecap', () => {
-        const recap: any = {id: 'r1', title: 'My recap'};
+        const recap = {id: 'r1', title: 'My recap'} as Recap;
 
-        const run = async (id: string) => {
-            const dispatch = jest.fn();
-            const getState = jest.fn(() => ({entities: {users: {currentUserId: 'user_id'}}}));
-            const result: any = await RecapActions.getRecap(id)(dispatch, getState as any, undefined);
-            return {result, dispatch};
-        };
-
-        it('GETs the recap, dispatches request, success, received in order; returns data', async () => {
+        it('GETs the recap, stores it and returns it', async () => {
             const scope = nock(Client4.getBaseRoute()).
                 get('/recaps/r1').
                 reply(200, recap);
 
-            const {result, dispatch} = await run('r1');
+            const out = await run(() => RecapActions.getRecap('r1'));
 
             expect(scope.isDone()).toBe(true);
-            expect(result.error).toBeUndefined();
-            expect(result.data).toEqual(recap);
-            expect(dispatch).toHaveBeenCalledTimes(3);
-            expect(dispatch.mock.calls[0][0]).toEqual({type: RecapTypes.GET_RECAP_REQUEST, data: null});
-            expect(dispatch.mock.calls[1][0]).toEqual({type: RecapTypes.GET_RECAP_SUCCESS, data: null});
-            expect(dispatch.mock.calls[2][0]).toEqual({type: RecapTypes.RECEIVED_RECAP, data: recap});
+            expect(out.result).toEqual({data: recap});
+            expect(out.types[0]).toBe(RecapTypes.GET_RECAP_REQUEST);
+            expect(out.types).toEqual(expect.arrayContaining([RecapTypes.GET_RECAP_SUCCESS, RecapTypes.RECEIVED_RECAP]));
+            expect(out.state.byId).toEqual({r1: recap});
         });
 
         it('uses the given id in the URL', async () => {
@@ -565,216 +491,130 @@ describe('Actions.Recaps', () => {
                 get('/recaps/other_id').
                 reply(200, {id: 'other_id'});
 
-            const {result, dispatch} = await run('other_id');
+            const out = await run(() => RecapActions.getRecap('other_id'));
 
             expect(scope.isDone()).toBe(true);
-            expect(result.data).toEqual({id: 'other_id'});
-            expect(dispatch.mock.calls[2][0].data).toEqual({id: 'other_id'});
+            expect(out.result).toEqual({data: {id: 'other_id'}});
         });
 
-        it('on failure dispatches request, failure, logError; returns the error and never reports success/received', async () => {
-            const scope = nock(Client4.getBaseRoute()).
+        it('reports the failure, logs the error and leaves the store alone', async () => {
+            nock(Client4.getBaseRoute()).
                 get('/recaps/r1').
                 reply(404, {message: 'not found', status_code: 404});
 
-            const {result, dispatch} = await run('r1');
+            const out = await run(() => RecapActions.getRecap('r1'));
 
-            expect(scope.isDone()).toBe(true);
-            expect(result.data).toBeUndefined();
-            expect(result.error).toBeDefined();
-            expect(result.error.message).toBe('not found');
-
-            expect(dispatch).toHaveBeenCalledTimes(3);
-            expect(dispatch.mock.calls[0][0]).toEqual({type: RecapTypes.GET_RECAP_REQUEST, data: null});
-            expect(dispatch.mock.calls[1][0]).toEqual({type: RecapTypes.GET_RECAP_FAILURE, error: result.error});
-            expect(dispatch.mock.calls[1][0].error).toBe(result.error);
-            expect(typeof dispatch.mock.calls[2][0]).toBe('function');
-
-            const types = dispatch.mock.calls.map((c) => c[0].type);
-            expect(types).not.toContain(RecapTypes.GET_RECAP_SUCCESS);
-            expect(types).not.toContain(RecapTypes.RECEIVED_RECAP);
+            expectFailure(out, 'not found', {
+                request: RecapTypes.GET_RECAP_REQUEST,
+                failure: RecapTypes.GET_RECAP_FAILURE,
+                mustNotDispatch: [RecapTypes.GET_RECAP_SUCCESS, RecapTypes.RECEIVED_RECAP],
+            });
         });
     });
 
     describe('deleteRecap', () => {
-        const run = async (id: string) => {
-            const dispatch = jest.fn();
-            const getState = jest.fn(() => ({entities: {users: {currentUserId: 'user_id'}}}));
-            const result: any = await RecapActions.deleteRecap(id)(dispatch, getState as any, undefined);
-            return {result, dispatch};
-        };
+        const existing = {byId: {r1: {id: 'r1'}, r2: {id: 'r2'}}, allIds: ['r1', 'r2']};
 
-        it('DELETEs the recap, dispatches request then success with the id, returns data true', async () => {
+        it('DELETEs the recap and removes only that recap from the store', async () => {
             const scope = nock(Client4.getBaseRoute()).
                 delete('/recaps/r1').
                 reply(200, {status: 'OK'});
 
-            const {result, dispatch} = await run('r1');
+            const out = await run(() => RecapActions.deleteRecap('r1'), {entities: {recaps: existing}});
 
             expect(scope.isDone()).toBe(true);
-            expect(result).toEqual({data: true});
-            expect(dispatch).toHaveBeenCalledTimes(2);
-            expect(dispatch.mock.calls[0][0]).toEqual({type: RecapTypes.DELETE_RECAP_REQUEST, data: 'r1'});
-            expect(dispatch.mock.calls[1][0]).toEqual({type: RecapTypes.DELETE_RECAP_SUCCESS, data: {recapId: 'r1'}});
+            expect(out.result).toEqual({data: true});
+            expect(out.types[0]).toBe(RecapTypes.DELETE_RECAP_REQUEST);
+            expect(out.actions).toContainEqual({type: RecapTypes.DELETE_RECAP_SUCCESS, data: {recapId: 'r1'}});
+            expect(out.state.byId).toEqual({r2: {id: 'r2'}});
+            expect(out.state.allIds).toEqual(['r2']);
         });
 
-        it('uses the given id in the URL and actions', async () => {
+        it('uses the given id in the URL and success action', async () => {
             const scope = nock(Client4.getBaseRoute()).
                 delete('/recaps/other_id').
                 reply(200, {status: 'OK'});
 
-            const {result, dispatch} = await run('other_id');
+            const out = await run(() => RecapActions.deleteRecap('other_id'));
 
             expect(scope.isDone()).toBe(true);
-            expect(result.data).toBe(true);
-            expect(dispatch.mock.calls[0][0].data).toBe('other_id');
-            expect(dispatch.mock.calls[1][0].data).toEqual({recapId: 'other_id'});
+            expect(out.result).toEqual({data: true});
+            expect(out.actions).toContainEqual({type: RecapTypes.DELETE_RECAP_SUCCESS, data: {recapId: 'other_id'}});
         });
 
-        it('on failure dispatches request, logError, failure; returns the error and never reports success', async () => {
+        it('reports the failure, logs the error and keeps the stored recaps', async () => {
             const scope = nock(Client4.getBaseRoute()).
                 delete('/recaps/r1').
                 reply(404, {message: 'not found', status_code: 404});
 
-            const {result, dispatch} = await run('r1');
+            const out = await run(() => RecapActions.deleteRecap('r1'), {entities: {recaps: existing}});
 
             expect(scope.isDone()).toBe(true);
-            expect(result.data).toBeUndefined();
-            expect(result.error).toBeDefined();
-            expect(result.error.message).toBe('not found');
+            expect(out.result.error).toMatchObject({message: 'not found'});
+            expect(out.types).toContain(RecapTypes.DELETE_RECAP_FAILURE);
+            expect(out.types).not.toContain(RecapTypes.DELETE_RECAP_SUCCESS);
+            expect(out.actions.find((a) => a.type === RecapTypes.DELETE_RECAP_FAILURE)?.error).toBe(out.result.error);
+            expect(logError).toHaveBeenCalledWith(out.result.error);
+            expect(out.state.byId).toEqual(existing.byId);
+        });
 
-            expect(dispatch).toHaveBeenCalledTimes(3);
-            expect(dispatch.mock.calls[0][0]).toEqual({type: RecapTypes.DELETE_RECAP_REQUEST, data: 'r1'});
-            expect(typeof dispatch.mock.calls[1][0]).toBe('function');
-            expect(dispatch.mock.calls[2][0]).toEqual({type: RecapTypes.DELETE_RECAP_FAILURE, error: result.error});
-            expect(dispatch.mock.calls[2][0].error).toBe(result.error);
+        // Current behaviour, not a contract: deleteRecap logs the error BEFORE dispatching the failure
+        // action, while every other recap action dispatches the failure first. This looks like an
+        // unintended inconsistency in actions/recaps.ts; if it is aligned, update this expectation.
+        it('currently dispatches logError before the failure action (differs from the other recap actions)', async () => {
+            nock(Client4.getBaseRoute()).
+                delete('/recaps/r1').
+                reply(404, {message: 'not found', status_code: 404});
 
-            const types = dispatch.mock.calls.map((c) => c[0].type);
-            expect(types).not.toContain(RecapTypes.DELETE_RECAP_SUCCESS);
+            const out = await run(() => RecapActions.deleteRecap('r1'));
+
+            expect(out.types.indexOf(LOG_ERROR)).toBeLessThan(out.types.indexOf(RecapTypes.DELETE_RECAP_FAILURE));
         });
     });
 
-    describe('markRecapAsRead', () => {
-        const recap: any = {id: 'r1', title: 'My recap', read_at: 123};
+    describe.each([
+        ['markRecapAsRead', 'read', RecapActions.markRecapAsRead, RecapTypes.MARK_RECAP_READ_REQUEST, RecapTypes.MARK_RECAP_READ_SUCCESS, RecapTypes.MARK_RECAP_READ_FAILURE],
+        ['regenerateRecap', 'regenerate', RecapActions.regenerateRecap, RecapTypes.REGENERATE_RECAP_REQUEST, RecapTypes.REGENERATE_RECAP_SUCCESS, RecapTypes.REGENERATE_RECAP_FAILURE],
+    ] as const)('%s', (_name, endpoint, action, REQUEST, SUCCESS, FAILURE) => {
+        const recap = {id: 'r1', title: 'My recap'} as Recap;
 
-        const run = async (id: string) => {
-            const dispatch = jest.fn();
-            const getState = jest.fn(() => ({entities: {users: {currentUserId: 'user_id'}}}));
-            const result: any = await RecapActions.markRecapAsRead(id)(dispatch, getState as any, undefined);
-            return {result, dispatch};
-        };
-
-        it('POSTs to the read endpoint, dispatches request, success, received in order; returns data', async () => {
+        it(`POSTs to the ${endpoint} endpoint, stores the recap and returns it`, async () => {
             const scope = nock(Client4.getBaseRoute()).
-                post('/recaps/r1/read').
+                post(`/recaps/r1/${endpoint}`).
                 reply(200, recap);
 
-            const {result, dispatch} = await run('r1');
+            const out = await run(() => action('r1'));
 
             expect(scope.isDone()).toBe(true);
-            expect(result.error).toBeUndefined();
-            expect(result.data).toEqual(recap);
-            expect(dispatch).toHaveBeenCalledTimes(3);
-            expect(dispatch.mock.calls[0][0]).toEqual({type: RecapTypes.MARK_RECAP_READ_REQUEST, data: null});
-            expect(dispatch.mock.calls[1][0]).toEqual({type: RecapTypes.MARK_RECAP_READ_SUCCESS, data: null});
-            expect(dispatch.mock.calls[2][0]).toEqual({type: RecapTypes.RECEIVED_RECAP, data: recap});
+            expect(out.result).toEqual({data: recap});
+            expect(out.types[0]).toBe(REQUEST);
+            expect(out.types).toEqual(expect.arrayContaining([SUCCESS, RecapTypes.RECEIVED_RECAP]));
+            expect(out.state.byId).toEqual({r1: recap});
         });
 
         it('uses the given id in the URL', async () => {
             const scope = nock(Client4.getBaseRoute()).
-                post('/recaps/other_id/read').
+                post(`/recaps/other_id/${endpoint}`).
                 reply(200, {id: 'other_id'});
 
-            const {result, dispatch} = await run('other_id');
+            const out = await run(() => action('other_id'));
 
             expect(scope.isDone()).toBe(true);
-            expect(result.data).toEqual({id: 'other_id'});
-            expect(dispatch.mock.calls[2][0].data).toEqual({id: 'other_id'});
+            expect(out.result).toEqual({data: {id: 'other_id'}});
         });
 
-        it('on failure dispatches request, failure, logError; returns the error and never reports success/received', async () => {
-            const scope = nock(Client4.getBaseRoute()).
-                post('/recaps/r1/read').
+        it('reports the failure, logs the error and leaves the store alone', async () => {
+            nock(Client4.getBaseRoute()).
+                post(`/recaps/r1/${endpoint}`).
                 reply(404, {message: 'not found', status_code: 404});
 
-            const {result, dispatch} = await run('r1');
+            const out = await run(() => action('r1'));
 
-            expect(scope.isDone()).toBe(true);
-            expect(result.data).toBeUndefined();
-            expect(result.error).toBeDefined();
-            expect(result.error.message).toBe('not found');
-
-            expect(dispatch).toHaveBeenCalledTimes(3);
-            expect(dispatch.mock.calls[0][0]).toEqual({type: RecapTypes.MARK_RECAP_READ_REQUEST, data: null});
-            expect(dispatch.mock.calls[1][0]).toEqual({type: RecapTypes.MARK_RECAP_READ_FAILURE, error: result.error});
-            expect(dispatch.mock.calls[1][0].error).toBe(result.error);
-            expect(typeof dispatch.mock.calls[2][0]).toBe('function');
-
-            const types = dispatch.mock.calls.map((c) => c[0].type);
-            expect(types).not.toContain(RecapTypes.MARK_RECAP_READ_SUCCESS);
-            expect(types).not.toContain(RecapTypes.RECEIVED_RECAP);
-        });
-    });
-
-    describe('regenerateRecap', () => {
-        const recap: any = {id: 'r1', title: 'My recap', status: 'pending'};
-
-        const run = async (id: string) => {
-            const dispatch = jest.fn();
-            const getState = jest.fn(() => ({entities: {users: {currentUserId: 'user_id'}}}));
-            const result: any = await RecapActions.regenerateRecap(id)(dispatch, getState as any, undefined);
-            return {result, dispatch};
-        };
-
-        it('POSTs to the regenerate endpoint, dispatches request, success, received in order; returns data', async () => {
-            const scope = nock(Client4.getBaseRoute()).
-                post('/recaps/r1/regenerate').
-                reply(200, recap);
-
-            const {result, dispatch} = await run('r1');
-
-            expect(scope.isDone()).toBe(true);
-            expect(result.error).toBeUndefined();
-            expect(result.data).toEqual(recap);
-            expect(dispatch).toHaveBeenCalledTimes(3);
-            expect(dispatch.mock.calls[0][0]).toEqual({type: RecapTypes.REGENERATE_RECAP_REQUEST, data: null});
-            expect(dispatch.mock.calls[1][0]).toEqual({type: RecapTypes.REGENERATE_RECAP_SUCCESS, data: null});
-            expect(dispatch.mock.calls[2][0]).toEqual({type: RecapTypes.RECEIVED_RECAP, data: recap});
-        });
-
-        it('uses the given id in the URL', async () => {
-            const scope = nock(Client4.getBaseRoute()).
-                post('/recaps/other_id/regenerate').
-                reply(200, {id: 'other_id'});
-
-            const {result, dispatch} = await run('other_id');
-
-            expect(scope.isDone()).toBe(true);
-            expect(result.data).toEqual({id: 'other_id'});
-            expect(dispatch.mock.calls[2][0].data).toEqual({id: 'other_id'});
-        });
-
-        it('on failure dispatches request, failure, logError; returns the error and never reports success/received', async () => {
-            const scope = nock(Client4.getBaseRoute()).
-                post('/recaps/r1/regenerate').
-                reply(404, {message: 'not found', status_code: 404});
-
-            const {result, dispatch} = await run('r1');
-
-            expect(scope.isDone()).toBe(true);
-            expect(result.data).toBeUndefined();
-            expect(result.error).toBeDefined();
-            expect(result.error.message).toBe('not found');
-
-            expect(dispatch).toHaveBeenCalledTimes(3);
-            expect(dispatch.mock.calls[0][0]).toEqual({type: RecapTypes.REGENERATE_RECAP_REQUEST, data: null});
-            expect(dispatch.mock.calls[1][0]).toEqual({type: RecapTypes.REGENERATE_RECAP_FAILURE, error: result.error});
-            expect(dispatch.mock.calls[1][0].error).toBe(result.error);
-            expect(typeof dispatch.mock.calls[2][0]).toBe('function');
-
-            const types = dispatch.mock.calls.map((c) => c[0].type);
-            expect(types).not.toContain(RecapTypes.REGENERATE_RECAP_SUCCESS);
-            expect(types).not.toContain(RecapTypes.RECEIVED_RECAP);
+            expectFailure(out, 'not found', {
+                request: REQUEST,
+                failure: FAILURE,
+                mustNotDispatch: [SUCCESS, RecapTypes.RECEIVED_RECAP],
+            });
         });
     });
 });
