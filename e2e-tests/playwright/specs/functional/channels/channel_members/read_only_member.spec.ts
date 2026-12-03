@@ -78,9 +78,9 @@ test(
         await expect(postCreate.input).toBeDisabled();
         await expect(postCreate.input).not.toBeEditable();
 
-        // * Verify send and upload are unavailable
+        // * Verify send and the + menu (which holds file attachments) are unavailable
         await expect(postCreate.sendMessageButton).toHaveCount(0);
-        await expect(postCreate.attachmentButton).toHaveCount(0);
+        await expect(postCreate.plusButton).toHaveCount(0);
 
         // * Verify the post menu does not offer adding a reaction
         await existingPost.hover();
