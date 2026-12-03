@@ -8177,3 +8177,86 @@ func TestHC_DeletePostRemovesFlaggedPreference(t *testing.T) {
 		return err != nil
 	}, 5*time.Second, 50*time.Millisecond)
 }
+
+type hcErrorRecorder struct {
+	mlog.LoggerIFace
+	errors []string
+}
+
+func (r *hcErrorRecorder) Error(msg string, _ ...mlog.Field) {
+	r.errors = append(r.errors, msg)
+}
+
+func TestHC_DeleteDraftsAssociatedWithPostStoreError(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupWithStoreMock(t)
+
+	channel := &model.Channel{Id: model.NewId()}
+	post := &model.Post{Id: model.NewId(), ChannelId: channel.Id}
+
+	for name, retErr := range map[string]error{"store error is swallowed": errors.New("db down"), "success": nil} {
+		t.Run(name, func(t *testing.T) {
+			mockDraftStore := storemocks.DraftStore{}
+			mockDraftStore.On("DeleteDraftsAssociatedWithPost", channel.Id, post.Id).Return(retErr).Once()
+			mockStore := th.App.Srv().Store().(*storemocks.Store)
+			mockStore.On("Draft").Return(&mockDraftStore).Once()
+
+			rec := &hcErrorRecorder{}
+			rctx := th.Context.WithLogger(rec)
+			assert.NotPanics(t, func() {
+				th.App.deleteDraftsAssociatedWithPost(rctx, channel, post)
+			})
+			if retErr != nil {
+				assert.Equal(t, []string{"Failed to delete drafts associated with post when deleting post"}, rec.errors)
+			} else {
+				assert.Empty(t, rec.errors)
+			}
+			mockDraftStore.AssertNumberOfCalls(t, "DeleteDraftsAssociatedWithPost", 1)
+			mockDraftStore.AssertExpectations(t)
+		})
+	}
+}
+
+func TestHC_DeleteDraftsAssociatedWithPost(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	post, _, appErr := th.App.CreatePost(th.Context, &model.Post{UserId: th.BasicUser.Id, ChannelId: th.BasicChannel.Id, Message: "root"}, th.BasicChannel, model.CreatePostFlags{})
+	require.Nil(t, appErr)
+	otherPost, _, appErr := th.App.CreatePost(th.Context, &model.Post{UserId: th.BasicUser.Id, ChannelId: th.BasicChannel.Id, Message: "other root"}, th.BasicChannel, model.CreatePostFlags{})
+	require.Nil(t, appErr)
+	otherChannel := th.CreateChannel(t, th.BasicTeam)
+
+	upsert := func(userID, channelID, rootID string) {
+		_, err := th.App.Srv().Store().Draft().Upsert(&model.Draft{UserId: userID, ChannelId: channelID, RootId: rootID, Message: "draft"})
+		require.NoError(t, err)
+	}
+	exists := func(userID, channelID, rootID string) bool {
+		_, err := th.App.Srv().Store().Draft().Get(userID, channelID, rootID, false)
+		if err != nil {
+			var nfErr *store.ErrNotFound
+			require.ErrorAs(t, err, &nfErr)
+			return false
+		}
+		return true
+	}
+
+	upsert(th.BasicUser.Id, th.BasicChannel.Id, post.Id)
+	upsert(th.BasicUser2.Id, th.BasicChannel.Id, post.Id)
+	upsert(th.BasicUser.Id, th.BasicChannel.Id, otherPost.Id)
+	upsert(th.BasicUser.Id, th.BasicChannel.Id, "")
+	upsert(th.BasicUser.Id, otherChannel.Id, post.Id)
+
+	th.App.deleteDraftsAssociatedWithPost(th.Context, th.BasicChannel, post)
+
+	assert.False(t, exists(th.BasicUser.Id, th.BasicChannel.Id, post.Id))
+	assert.False(t, exists(th.BasicUser2.Id, th.BasicChannel.Id, post.Id))
+	assert.True(t, exists(th.BasicUser.Id, th.BasicChannel.Id, otherPost.Id))
+	assert.True(t, exists(th.BasicUser.Id, th.BasicChannel.Id, ""))
+	assert.True(t, exists(th.BasicUser.Id, otherChannel.Id, post.Id))
+
+	// Nothing left to delete: must not touch unrelated drafts.
+	// (see also TestHC_DeleteDraftsAssociatedWithPostStoreError)
+	th.App.deleteDraftsAssociatedWithPost(th.Context, th.BasicChannel, post)
+	assert.True(t, exists(th.BasicUser.Id, th.BasicChannel.Id, otherPost.Id))
+}
