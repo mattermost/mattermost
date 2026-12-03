@@ -11,15 +11,21 @@ import {suitePluginIds} from 'utils/constants';
 
 import type {GlobalState} from 'types/store';
 
-const CALLS_PLUGIN = `plugins-${suitePluginIds.calls}`;
+// Calls v1 and v2 ship as separate plugins that refuse to run alongside each other.
+export function getCallsPluginId(state: GlobalState) {
+    if (state.plugins?.plugins?.[suitePluginIds.callsV2]) {
+        return suitePluginIds.callsV2;
+    }
+    return suitePluginIds.calls;
+}
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
-const pluginState = (state: GlobalState) => state[CALLS_PLUGIN];
+const pluginState = (state: GlobalState) => state[`plugins-${getCallsPluginId(state)}`];
 
 export function isCallsEnabled(state: GlobalState, minVersion = '0.4.2') {
-    return Boolean(state.plugins.plugins[suitePluginIds.calls] &&
-        semver.gte(String(semver.clean(state.plugins.plugins[suitePluginIds.calls].version || '0.0.0')), minVersion));
+    const plugin = state.plugins.plugins[getCallsPluginId(state)];
+    return Boolean(plugin && semver.gte(String(semver.clean(plugin.version || '0.0.0')), minVersion));
 }
 
 // isCallsRingingEnabledOnServer is the flag for the ringing/notification feature in calls
