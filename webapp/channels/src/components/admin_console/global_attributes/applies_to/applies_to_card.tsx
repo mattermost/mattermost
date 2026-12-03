@@ -1,13 +1,16 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import classNames from 'classnames';
 import React from 'react';
-import {defineMessages, FormattedMessage} from 'react-intl';
+import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
 
 import {PlusIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
 import {Icon} from '@mattermost/compass-ui/components/icon';
+import {buttonClassNames} from '@mattermost/shared/components/button';
 
+import * as Menu from 'components/menu';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
 
 import ChannelsResourceRow, {DEFAULT_CHANNEL_RESOURCE_CONFIG} from './channels';
@@ -15,6 +18,7 @@ import type {ChannelResourceConfig} from './channels';
 
 import {resourceTypeLabels} from '../attribute_details/attribute_applies_to_constants';
 import type {ResourceObjectType} from '../attribute_details/attribute_applies_to_constants';
+import AttributeAppliesToPostItem from '../attribute_details/attribute_applies_to_post_item';
 import ResourceTypeIcon from '../attribute_details/resource_type_icon';
 
 import './applies_to_card.scss';
@@ -52,7 +56,23 @@ type Props = {
     // after Save changes it, which refetches the saved Required state and
     // the missing-values count.
     channelFieldUpdateAt?: number;
+
+    // Types the host lets this card add. Defaults to Channels only, so a host
+    // that passes nothing keeps the single Channels button.
+    addableTypes?: AddableType[];
+
+    // Whether the attribute applies to posts. Posts has no settings, so this is
+    // a flag rather than a config object. Adding calls onPostResourceChange(true);
+    // removal follows the same rule as onChannelResourceRemove: a host with a saved
+    // field to delete passes onPostResourceRemove, otherwise the row clears the flag.
+    postResource?: boolean;
+    onPostResourceChange?: (applied: boolean) => void;
+    onPostResourceRemove?: () => void;
 };
+
+type AddableType = Extract<ResourceObjectType, 'channel' | 'post'>;
+
+const DEFAULT_ADDABLE_TYPES: AddableType[] = ['channel'];
 
 /**
  * Temporary host for the Channels resource row.
@@ -60,7 +80,19 @@ type Props = {
  * Global Attributes owns the real "Applies to" card, which does not exist yet.
  * Delete this file when it lands; ChannelsResourceRow is the part that survives.
  */
-const AppliesToCard = ({channelResource, onChannelResourceChange, onChannelResourceRemove, readOnlyResources = [], ordered, disabled, channelFieldId, attributeDisplayName, channelFieldUpdateAt}: Props) => {
+const AppliesToCard = ({channelResource, onChannelResourceChange, onChannelResourceRemove, readOnlyResources = [], ordered, disabled, channelFieldId, attributeDisplayName, channelFieldUpdateAt, addableTypes = DEFAULT_ADDABLE_TYPES, postResource = false, onPostResourceChange, onPostResourceRemove}: Props) => {
+    const {formatMessage} = useIntl();
+
+    const freeTypes = addableTypes.filter((type) => (type === 'channel' ? !channelResource : !postResource));
+
+    const addResourceOfType = (type: AddableType) => {
+        if (type === 'channel') {
+            onChannelResourceChange({...DEFAULT_CHANNEL_RESOURCE_CONFIG});
+        } else {
+            onPostResourceChange?.(true);
+        }
+    };
+
     return (
         <AdminPanel
             id='applies_to'
@@ -87,21 +119,29 @@ const AppliesToCard = ({channelResource, onChannelResourceChange, onChannelResou
                     ))}
                 </ul>
             )}
-            {channelResource && (
+            {(channelResource || postResource) && (
                 <div className='AppliesToCard__rows'>
-                    <ChannelsResourceRow
-                        value={channelResource}
-                        onChange={onChannelResourceChange}
-                        onRemove={onChannelResourceRemove ?? (() => onChannelResourceChange(null))}
-                        ordered={ordered}
-                        disabled={disabled}
-                        channelFieldId={channelFieldId}
-                        attributeDisplayName={attributeDisplayName}
-                        channelFieldUpdateAt={channelFieldUpdateAt}
-                    />
+                    {channelResource && (
+                        <ChannelsResourceRow
+                            value={channelResource}
+                            onChange={onChannelResourceChange}
+                            onRemove={onChannelResourceRemove ?? (() => onChannelResourceChange(null))}
+                            ordered={ordered}
+                            disabled={disabled}
+                            channelFieldId={channelFieldId}
+                            attributeDisplayName={attributeDisplayName}
+                            channelFieldUpdateAt={channelFieldUpdateAt}
+                        />
+                    )}
+                    {postResource && (
+                        <AttributeAppliesToPostItem
+                            disabled={disabled}
+                            onRemove={onPostResourceRemove ?? (() => onPostResourceChange?.(false))}
+                        />
+                    )}
                 </div>
             )}
-            {!channelResource && readOnlyResources.length === 0 && (
+            {!channelResource && !postResource && readOnlyResources.length === 0 && (
                 <p
                     className='AppliesToCard__empty'
                     data-testid='appliesToEmpty'
@@ -109,24 +149,59 @@ const AppliesToCard = ({channelResource, onChannelResourceChange, onChannelResou
                     <FormattedMessage {...messages.empty}/>
                 </p>
             )}
-            {!channelResource && (
+            {freeTypes.length > 0 && (
                 <div className='AppliesToCard__footer'>
-                    <Button
-                        type='button'
-                        emphasis='tertiary'
-                        className='AppliesToCard__addResource'
-                        onClick={() => onChannelResourceChange({...DEFAULT_CHANNEL_RESOURCE_CONFIG})}
-                        disabled={disabled}
-                        data-testid='appliesToAddResource'
-                        leadingIcon={<Icon glyph={<PlusIcon/>}/>}
-                    >
-                        <FormattedMessage {...messages.addResource}/>
-                    </Button>
+                    {freeTypes.length === 1 ? (
+                        <Button
+                            type='button'
+                            emphasis='tertiary'
+                            className='AppliesToCard__addResource'
+                            onClick={() => addResourceOfType(freeTypes[0])}
+                            disabled={disabled}
+                            data-testid='appliesToAddResource'
+                            leadingIcon={<Icon glyph={<PlusIcon/>}/>}
+                        >
+                            <FormattedMessage {...messages.addResource}/>
+                        </Button>
+                    ) : (
+                        <Menu.Container
+                            menuButton={{
+                                id: ADD_RESOURCE_TRIGGER_ID,
+                                class: classNames(buttonClassNames({emphasis: 'tertiary'}), 'AppliesToCard__addResource', 'AppliesToCard__addResourceMenu'),
+                                disabled,
+                                'aria-label': formatMessage(messages.addResource),
+                                children: (
+                                    <>
+                                        <PlusIcon size={16}/>
+                                        <FormattedMessage {...messages.addResource}/>
+                                    </>
+                                ),
+                                dataTestId: 'appliesToAddResource',
+                            }}
+                            menu={{
+                                id: `${ADD_RESOURCE_TRIGGER_ID}-menu`,
+                                'aria-label': formatMessage(messages.addResource),
+                            }}
+                        >
+                            {freeTypes.map((type) => (
+                                <Menu.Item
+                                    id={`${ADD_RESOURCE_TRIGGER_ID}-${type}`}
+                                    key={type}
+                                    data-testid={`appliesToAddResource-${type}`}
+                                    leadingElement={<ResourceTypeIcon type={type}/>}
+                                    onClick={() => addResourceOfType(type)}
+                                    labels={<span><FormattedMessage {...resourceTypeLabels[type]}/></span>}
+                                />
+                            ))}
+                        </Menu.Container>
+                    )}
                 </div>
             )}
         </AdminPanel>
     );
 };
+
+const ADD_RESOURCE_TRIGGER_ID = 'applies-to-add-resource';
 
 const messages = defineMessages({
     title: {id: 'admin.global_attributes.applies_to.title', defaultMessage: 'Applies to'},
