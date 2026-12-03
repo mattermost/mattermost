@@ -416,6 +416,7 @@ export type ServiceSettings = {
     EnableHardenedMode: boolean;
     ExperimentalStrictCSRFEnforcement: boolean;
     EnableEmailInvitations: boolean;
+    MaxEmailInvitationsPerUserPerHour: number;
     DisableBotsWhenOwnerIsDeactivated: boolean;
     EnableBotAccountCreation: boolean;
     EnableSVGs: boolean;
@@ -573,7 +574,6 @@ export type FileSettings = {
     EnablePublicLink: boolean;
     ExtractContent: boolean;
     ExtractContentTimeout: number;
-    ArchiveRecursion: boolean;
     PublicLinkSalt: string;
     InitialFont: string;
     AmazonS3AccessKeyId: string;
@@ -998,6 +998,10 @@ export type JobSettings = {
     CleanupConfigThresholdDays: number;
 };
 
+export type SiteHealthSettings = {
+    EnableAutomaticChecks: boolean;
+};
+
 export type PluginSettings = {
     Enable: boolean;
     EnableUploads: boolean;
@@ -1154,6 +1158,7 @@ export type AdminConfig = {
     DataRetentionSettings: DataRetentionSettings;
     MessageExportSettings: MessageExportSettings;
     JobSettings: JobSettings;
+    SiteHealthSettings: SiteHealthSettings;
     PluginSettings: PluginSettings;
     DisplaySettings: DisplaySettings;
     GuestAccountsSettings: GuestAccountsSettings;

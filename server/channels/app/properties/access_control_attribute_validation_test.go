@@ -3856,6 +3856,25 @@ func TestAccessControlAttributeValidationHookRequiredAttrCreationGuard(t *testin
 		requireDisabledErr(t, updateErr)
 	})
 
+	t.Run("a submitted ObjectType can't take a channel field past the switch", func(t *testing.T) {
+		field, createErr := th.service.CreatePropertyField(th.Context, &model.PropertyField{
+			GroupID:    group.ID,
+			Name:       "text_" + model.NewId(),
+			Type:       model.PropertyFieldTypeText,
+			TargetType: "system",
+			ObjectType: model.PropertyFieldObjectTypeChannel,
+		})
+		require.NoError(t, createErr)
+
+		enforced = false
+		defer func() { enforced = true }()
+
+		field.Attrs[model.PropertyFieldAttrRequired] = true
+		field.ObjectType = model.PropertyFieldObjectTypeUser
+		_, _, updateErr := th.service.UpdatePropertyField(th.Context, group.ID, field)
+		requireDisabledErr(t, updateErr)
+	})
+
 	t.Run("a channel field already required before the switch keeps its attrs editable", func(t *testing.T) {
 		field, createErr := th.service.CreatePropertyField(th.Context, &model.PropertyField{
 			GroupID:    group.ID,
@@ -4006,4 +4025,149 @@ func TestAccessControlAttributeValidationHookRefusesUnsupportedTypes(t *testing.
 			assert.ErrorIs(t, updateErr, ErrInvalidFieldAttrs)
 		})
 	}
+}
+
+func TestAccessControlAttributeValidationHookValidateValueWrite(t *testing.T) {
+	th := Setup(t)
+
+	group, err := th.service.RegisterPropertyGroup(&model.PropertyGroup{Name: "test_attr_validate_write", Version: model.PropertyGroupVersionV2})
+	require.NoError(t, err)
+
+	// Every channel answers as a group message, so a write is refused for that
+	// alone and the dry run shows what else it would refuse.
+	hook := NewAccessControlAttributeValidationHook(th.service, AccessControlAttributeValidationHookConfig{
+		DirectChannelChecker: func(_ request.CTX, _ string) (bool, error) { return true, nil },
+	}, group.ID)
+	th.service.AddHook(hook)
+
+	newField := func(t *testing.T, attrs model.StringInterface) *model.PropertyField {
+		t.Helper()
+		field, createErr := th.service.CreatePropertyField(th.Context, &model.PropertyField{
+			GroupID:    group.ID,
+			Name:       "text_" + model.NewId(),
+			Type:       model.PropertyFieldTypeText,
+			TargetType: "system",
+			ObjectType: model.PropertyFieldObjectTypeChannel,
+			Attrs:      attrs,
+		})
+		require.NoError(t, createErr)
+		return field
+	}
+
+	channelValue := func(field *model.PropertyField, channelID, raw string) *model.PropertyValue {
+		return &model.PropertyValue{GroupID: group.ID, FieldID: field.ID, TargetID: channelID, TargetType: model.PropertyValueTargetTypeChannel, Value: json.RawMessage(raw)}
+	}
+
+	requireAppErrorID := func(t *testing.T, err error, wantID string) {
+		t.Helper()
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, wantID, appErr.Id)
+	}
+
+	t.Run("the direct-channel refusal is left to the write", func(t *testing.T) {
+		field := newField(t, nil)
+		value := channelValue(field, model.NewId(), `"ALPHA"`)
+
+		_, upsertErr := th.service.UpsertPropertyValue(th.Context, value)
+		requireAppErrorID(t, upsertErr, "app.property_value.direct_channel.app_error")
+
+		require.NoError(t, th.service.ValidatePropertyValueWrite(th.Context, []*model.PropertyValue{value}))
+	})
+
+	t.Run("a change the field's policy forbids is refused against the stored value, and nothing is written", func(t *testing.T) {
+		field := newField(t, model.StringInterface{model.PropertyFieldAttrChangePolicy: model.PropertyFieldChangePolicyNever})
+		channelID := model.NewId()
+		stored, createErr := th.dbStore.PropertyValue().Create(channelValue(field, channelID, `"SECRET"`))
+		require.NoError(t, createErr)
+
+		valErr := th.service.ValidatePropertyValueWrite(th.Context, []*model.PropertyValue{channelValue(field, channelID, `"OTHER"`)})
+		requireAppErrorID(t, valErr, "app.property_value.change_policy.never.app_error")
+
+		current, getErr := th.dbStore.PropertyValue().Get(group.ID, stored.ID)
+		require.NoError(t, getErr)
+		assert.JSONEq(t, `"SECRET"`, string(current.Value))
+
+		require.NoError(t, th.service.ValidatePropertyValueWrite(th.Context, []*model.PropertyValue{channelValue(field, model.NewId(), `"OTHER"`)}),
+			"a target with nothing stored may be set")
+	})
+
+	t.Run("an invalid value is refused", func(t *testing.T) {
+		field := newField(t, nil)
+
+		valErr := th.service.ValidatePropertyValueWrite(th.Context, []*model.PropertyValue{channelValue(field, model.NewId(), `123`)})
+		assert.ErrorIs(t, valErr, ErrInvalidValue)
+	})
+}
+
+func TestAccessControlAttributeValidationHook_PostFields(t *testing.T) {
+	th := Setup(t)
+
+	group, err := th.service.RegisterPropertyGroup(&model.PropertyGroup{Name: "test_attr_post_fields", Version: model.PropertyGroupVersionV2})
+	require.NoError(t, err)
+	unmanaged, err := th.service.RegisterPropertyGroup(&model.PropertyGroup{Name: "test_attr_post_fields_unmanaged", Version: model.PropertyGroupVersionV2})
+	require.NoError(t, err)
+
+	th.service.AddHook(NewAccessControlAttributeValidationHook(th.service, AccessControlAttributeValidationHookConfig{}, group.ID))
+
+	newField := func(groupID, objectType, targetType, targetID string) *model.PropertyField {
+		return &model.PropertyField{
+			GroupID:    groupID,
+			Name:       "field_" + model.NewId(),
+			Type:       model.PropertyFieldTypeText,
+			ObjectType: objectType,
+			TargetType: targetType,
+			TargetID:   targetID,
+		}
+	}
+	cloneField := func(f *model.PropertyField) *model.PropertyField {
+		c := *f
+		return &c
+	}
+	mustCreate := func(t *testing.T, f *model.PropertyField) *model.PropertyField {
+		t.Helper()
+		created, createErr := th.service.CreatePropertyField(th.Context, f)
+		require.NoError(t, createErr)
+		return created
+	}
+
+	t.Run("a system-scoped post field is accepted on create", func(t *testing.T) {
+		mustCreate(t, newField(group.ID, model.PropertyFieldObjectTypePost, "system", ""))
+	})
+
+	t.Run("channel and team scoped post fields are refused on create", func(t *testing.T) {
+		for _, target := range []string{"channel", "team"} {
+			f := newField(group.ID, model.PropertyFieldObjectTypePost, target, model.NewId())
+			_, createErr := th.service.CreatePropertyField(th.Context, f)
+			require.ErrorIs(t, createErr, ErrInvalidFieldAttrs)
+			assert.NotContains(t, createErr.Error(), f.Name)
+		}
+	})
+
+	t.Run("updating a system post field to channel scope is refused, single and batch", func(t *testing.T) {
+		created := mustCreate(t, newField(group.ID, model.PropertyFieldObjectTypePost, "system", ""))
+
+		single := cloneField(created)
+		single.TargetType = "channel"
+		single.TargetID = model.NewId()
+		_, _, updateErr := th.service.UpdatePropertyField(th.Context, group.ID, single)
+		require.ErrorIs(t, updateErr, ErrInvalidFieldAttrs)
+
+		batch := cloneField(created)
+		batch.TargetType = "channel"
+		batch.TargetID = model.NewId()
+		_, _, _, updateErr = th.service.UpdatePropertyFields(th.Context, group.ID, []*model.PropertyField{batch})
+		require.ErrorIs(t, updateErr, ErrInvalidFieldAttrs)
+	})
+
+	t.Run("a post field linked to a template is accepted", func(t *testing.T) {
+		template := mustCreate(t, newField(group.ID, model.PropertyFieldObjectTypeTemplate, "system", ""))
+		linked := newField(group.ID, model.PropertyFieldObjectTypePost, "system", "")
+		linked.LinkedFieldID = &template.ID
+		mustCreate(t, linked)
+	})
+
+	t.Run("a group the hook does not manage is untouched", func(t *testing.T) {
+		mustCreate(t, newField(unmanaged.ID, model.PropertyFieldObjectTypePost, "channel", model.NewId()))
+	})
 }

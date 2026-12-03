@@ -143,6 +143,7 @@ ul.findings .title { font-size: 14px; }
 {{end -}}
 <div class="meta">
 {{- if ne $section.Kind "resolved"}}<span class="tag">{{.Severity}}</span>{{end}}
+{{- with .NodeLeft}}<span class="tag">{{.}}</span>{{end}}
 {{- if and .Unknown (eq $section.Kind "muted")}}<span class="tag">{{$.Labels.Unknown}}</span>{{end}}
 {{- template "code" .}}</div>
 {{with .Remediation}}<p class="remediation"><span class="label">{{$.Labels.Remediation}}</span> {{.}}</p>

@@ -285,6 +285,11 @@
     "description": "Body text of the test email sent when an admin clicks Test Connection in the System Console SMTP settings."
   },
   {
+    "id": "api.admin.test_email.missing_port",
+    "translation": "SMTP Server Port is required",
+    "description": "API error in the System Console email connection test when the SMTP server port is not configured; admin-facing."
+  },
+  {
     "id": "api.admin.test_email.missing_server",
     "translation": "SMTP Server is required",
     "description": "API error in the System Console email connection test when the SMTP server address is not configured; admin-facing."
@@ -2476,6 +2481,11 @@
     "description": "Display name of the /shrug slash command in the slash command autocomplete list."
   },
   {
+    "id": "api.command_test.permission.app_error",
+    "translation": "You don't have enough permissions to run this command.",
+    "description": "Ephemeral error when a user without system admin permission runs any /test slash command subcommand other than help. Only shown when testing commands are enabled."
+  },
+  {
     "id": "api.config.get_config.restricted_merge.app_error",
     "translation": "Failed to merge given config.",
     "description": "Admin API error when merging the stored configuration with restricted defaults fails while reading the config; 'config' is the server configuration."
@@ -4280,6 +4290,11 @@
     "description": "API error when managing channel attribute fields (custom fields defined for channels by admins) on a server without the required license. 'Enterprise Advanced' is a Mattermost license tier name; keep it in English."
   },
   {
+    "id": "api.property.post_attributes.license.app_error",
+    "translation": "Post attributes require an Enterprise license.",
+    "description": "API error when posts are read with the access_control property group (post attributes) on a server without an Enterprise license."
+  },
+  {
     "id": "api.property.session_attributes.license.app_error",
     "translation": "Session attributes require an Enterprise Advanced license.",
     "description": "API error when the session attributes (user property) feature is used without the required license; 'Enterprise Advanced' is a license tier name."
@@ -4288,6 +4303,11 @@
     "id": "api.property.v2_group_not_found.app_error",
     "translation": "The specified property group was not found.",
     "description": "API error when the requested custom property group does not exist; 'property group' is part of the custom profile attributes / properties system."
+  },
+  {
+    "id": "api.property_field.bounds_not_supported.app_error",
+    "translation": "Bounds and mutability can only be set through the version 3 property field format.",
+    "description": "API error (400) when a request to create or patch a property field carries bounds or a mutability for a property group that is not served in the version 3 format, such as custom profile attributes."
   },
   {
     "id": "api.property_field.create.creator_cannot_edit.app_error",
@@ -5908,56 +5928,6 @@
     "description": "Generic technical error when the server fails to parse JSON data; 'unmarshal' is a deserialization term, developer-facing."
   },
   {
-    "id": "api.upgrade_to_enterprise.already-done.app_error",
-    "translation": "You have already upgraded to Mattermost Enterprise Edition. Please restart the server to finish the upgrade.",
-    "description": "API error in the in-product upgrade flow when the Enterprise Edition binary was already downloaded and only a server restart is pending; admin-facing."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.already-enterprise.app_error",
-    "translation": "You cannot upgrade because you are already running Mattermost Enterprise Edition.",
-    "description": "API error when an admin triggers the in-product upgrade but the server is already running Enterprise Edition."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.app_error",
-    "translation": "An upgrade to Mattermost Enterprise Edition is already running.",
-    "description": "API error when an admin triggers the in-product Enterprise Edition upgrade while another upgrade is already in progress."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.generic_error.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition.",
-    "description": "Generic API error when the in-product upgrade to Mattermost Enterprise Edition fails; admin-facing."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.invalid-permission.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition. The Mattermost system user {{.MattermostUsername}} does not have write access to the necessary binary file. A system administrator can update the file permissions by executing the following command on the server where Mattermost is installed:\n\n```\nchmod +w \"{{.Path}}\"\n```\n\nAfter changing the file permissions, try to upgrade Mattermost again. When you have upgraded and restarted, remember to restore the original binary file permissions:\n\n```\nchmod -w \"{{.Path}}\"\n```",
-    "description": "Long admin-facing error for the in-product Enterprise upgrade when the server binary is not writable; {{.MattermostUsername}} is the OS account running Mattermost, {{.Path}} is the binary file path, and the fenced blocks contain literal shell commands that must not be translated."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.invalid-user-and-permission.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition. The Mattermost system user {{.MattermostUsername}} does not have write access to the necessary binary file. A system administrator can update the file permissions by executing the following command on the server where Mattermost is installed:\n\n```\nchown {{.MattermostUsername}} \"{{.Path}}\"\nchmod +w \"{{.Path}}\"\n```\n\nAfter changing the file permissions, try to upgrade Mattermost again. When you have upgraded and restarted, remember to restore the original binary file permissions:\n\n```\nchown {{.FileUsername}} \"{{.Path}}\"\nchmod -w \"{{.Path}}\"\n```",
-    "description": "Long admin-facing error for the in-product Enterprise upgrade when both file owner and permissions block writing the binary; {{.MattermostUsername}} and {{.FileUsername}} are OS account names, {{.Path}} is the binary path, and the fenced shell commands must not be translated."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.invalid-user.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition. The Mattermost system user {{.MattermostUsername}} does not have write access to the necessary binary file. A system administrator can update the file permissions by executing the following command on the server where Mattermost is installed:\n\n```\nchown {{.MattermostUsername}} \"{{.Path}}\"\n```\n\nAfter changing the file permissions, try to upgrade Mattermost again. When you have upgraded and restarted, remember to restore the original binary file permissions:\n\n```\nchown {{.FileUsername}} \"{{.Path}}\"\n```",
-    "description": "Long admin-facing error for the in-product Enterprise upgrade when the binary file is owned by a different OS user; {{.MattermostUsername}} and {{.FileUsername}} are OS account names, {{.Path}} is the binary path, and the fenced shell commands must not be translated."
-  },
-  {
-    "id": "api.upgrade_to_enterprise.system_not_supported.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition. This feature will only work on Linux systems with x86-64 architecture.",
-    "description": "API error when the in-product Enterprise Edition upgrade is attempted on an unsupported platform; only Linux x86-64 is supported."
-  },
-  {
-    "id": "api.upgrade_to_enterprise_status.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition.",
-    "description": "API error reported when checking the status of an in-product Enterprise Edition upgrade shows it failed; admin-facing."
-  },
-  {
-    "id": "api.upgrade_to_enterprise_status.signature.app_error",
-    "translation": "Mattermost was unable to upgrade to Enterprise Edition. The digital signature of the downloaded binary file could not be verified.",
-    "description": "API error when the digital signature of the downloaded Enterprise Edition binary cannot be verified during the in-product upgrade; admin-facing."
-  },
-  {
     "id": "api.upload.create.check_directory.app_error",
     "translation": "An error occurred while checking the import directory configuration.",
     "description": "API error when the server cannot verify the configured import directory while creating an import file upload; admin-facing."
@@ -6618,6 +6588,11 @@
     "description": "API error when the password reset email fails to send."
   },
   {
+    "id": "api.user.send_password_reset.smtp_not_configured.app_error",
+    "translation": "Unable to send the password reset email because email is not configured on this server. Please contact your System Admin.",
+    "description": "Error shown on the password reset page when the server has no SMTP server or port set, so no email can be sent; 'System Admin' is the administrator role name."
+  },
+  {
     "id": "api.user.send_password_reset.sso.app_error",
     "translation": "Unable to reset password for SSO accounts.",
     "description": "API error when a password reset is requested for an account that signs in via SSO and has no Mattermost password."
@@ -7074,8 +7049,8 @@
   },
   {
     "id": "app.admin.get_latest_version.disabled.app_error",
-    "translation": "Checking for the latest Mattermost release is disabled. Turn on Enable Security Alerts to allow it.",
-    "description": "API error returned when an administrator asks for the latest Mattermost release while the 'Enable Security Alerts' System Console setting is off; that setting also stops the server fetching the latest release. Admin-facing."
+    "translation": "Checking for the latest Mattermost release is disabled. Turn on Check for Security and Release Updates to allow it.",
+    "description": "API error returned when an administrator asks for the latest Mattermost release while the 'Check for Security and Release Updates' System Console setting (Site Configuration > Notices) is off; that setting also stops the server fetching the latest release. Admin-facing."
   },
   {
     "id": "app.admin.saml.failure_decode_metadata_xml_from_idp.app_error",
@@ -8787,6 +8762,11 @@
     "description": "API error returned when a plugin blocks saving a message draft; {{.Reason}} is the explanation supplied by the plugin."
   },
   {
+    "id": "app.email.invite_batch_exceeds_limit.app_error",
+    "translation": "You can invite at most {{.Limit}} people per hour, so these {{.Count}} invitations cannot be sent. Invite fewer people at a time.",
+    "description": "API error when a single invitation request includes more email addresses than one user may invite per hour; {{.Limit}} and {{.Count}} are numbers."
+  },
+  {
     "id": "app.email.no_rate_limiter.app_error",
     "translation": "Rate limiter is not set up.",
     "description": "Internal API error when the email invitation rate limiter component is not initialized; technical message."
@@ -9185,6 +9165,21 @@
     "id": "app.import.bulk_import.file_scan.error",
     "translation": "Error reading import data file.",
     "description": "Error reported by the bulk import tool (CLI/admin) when reading the import data file fails."
+  },
+  {
+    "id": "app.import.bulk_import.import_marker_cleanup.app_error",
+    "translation": "The import finished, but some temporary markers on the accounts it created couldn't be removed. Run the same import again to remove them. The data won't be imported again.",
+    "description": "Bulk import error shown to the admin when the import work completed but removing temporary per-account markers failed. Retrying the same import only removes the markers."
+  },
+  {
+    "id": "app.import.bulk_import.import_marker_cleanup_state.app_error",
+    "translation": "Unable to check whether an earlier attempt at this import still needs to remove its temporary markers.",
+    "description": "Bulk import error shown to the admin when the server can't read whether a previous attempt at the same import left temporary per-account markers to remove."
+  },
+  {
+    "id": "app.import.bulk_import.import_marker_cleanup_unrecorded.app_error",
+    "translation": "The import finished, but its temporary account markers couldn't be removed and its completion couldn't be recorded. Running the same import again sets up the accounts it created again, which overwrites any changes made to them since.",
+    "description": "Bulk import error shown to the admin when the import work completed but the server could neither record that nor remove temporary per-account markers. Retrying the same import re-applies the export data to the accounts it created."
   },
   {
     "id": "app.import.bulk_import.imported_users_choice_required.error",
@@ -9719,7 +9714,7 @@
   {
     "id": "app.import.validate_reaction_import_data.emoji_name_invalid.error",
     "translation": "Reaction EmojiName property is invalid. It must be 1 to 64 ASCII letters and numbers, +, -, or _.",
-    "description": ""
+    "description": "Bulk-import validation error for an emoji reaction entry whose emoji name is empty, longer than 64 characters, or contains characters other than A–Z, a–z, 0–9, '+', '-' and '_'. 'Reaction' and 'EmojiName' are literal names from the import file format: keep them in English. Keep '+', '-' and '_' exactly as written. Shown to the administrator running the import."
   },
   {
     "id": "app.import.validate_reaction_import_data.emoji_name_missing.error",
@@ -11392,6 +11387,26 @@
     "description": "API error when editing a property field whose values are controlled by an external sync source (e.g. LDAP) and thus read-only."
   },
   {
+    "id": "app.property_field.bounds_disabled.app_error",
+    "translation": "Bounds and a locking mutability can't be added to a field unless the PropertyFieldBounds and PropertyFieldPermissionsV3 feature flags are both on.",
+    "description": "API error (400) when a property field is given a new bounds rule or made write_once unless the PropertyFieldBounds and PropertyFieldPermissionsV3 feature flags are both on."
+  },
+  {
+    "id": "app.property_field.bounds_parent_field.app_error",
+    "translation": "A parent rule needs exactly one {{.ObjectType}} field linked to the same template.",
+    "description": "API error (400) when a property field with a parent bounds rule is saved but the parent's side doesn't have exactly one field linked to the same template."
+  },
+  {
+    "id": "app.property_field.bounds_parent_field_taken.app_error",
+    "translation": "A {{.ObjectType}} field is already linked to this template, and a parent rule depends on it. Remove the parent rule first.",
+    "description": "API error (400) when a second field of an object type is linked to a template while another field's parent bounds rule depends on the first one."
+  },
+  {
+    "id": "app.property_field.bounds_requires_v3_group.app_error",
+    "translation": "Only fields in a version 3 property group can have bounds or a mutability other than mutable.",
+    "description": "API error when a property field in a property group older than version 3 is saved with bounds or a write_once or set_on_create mutability; only version 3 groups enforce them."
+  },
+  {
     "id": "app.property_field.count_for_group.app_error",
     "translation": "Unable to count property fields for group.",
     "description": "Internal error when counting the property fields defined in a group fails; developer/log-facing."
@@ -11495,6 +11510,11 @@
     "id": "app.property_field.delete.not_found.app_error",
     "translation": "Property field not found.",
     "description": "API error when the property field targeted for deletion does not exist."
+  },
+  {
+    "id": "app.property_field.delete.parent_rule_dependents.app_error",
+    "translation": "Cannot delete this field while a parent rule on another field depends on it. Remove the parent rule first.",
+    "description": "API error (409) when deleting the only field of its object type linked to a template while another field's parent bounds rule compares against it."
   },
   {
     "id": "app.property_field.delete.protected.app_error",
@@ -11612,6 +11632,11 @@
     "description": "API error when an admin or integration saves a property field that its masked template reads each person's own values ('holdings') from, with a value write level that lets regular members edit it. ValueWrite is a permission level such as 'member' or 'everyone'."
   },
   {
+    "id": "app.property_field.set_on_create_unsupported.app_error",
+    "translation": "Set-on-create mutability is not supported yet.",
+    "description": "API error (400) when a property field is saved with the set_on_create mutability, which nothing enforces yet."
+  },
+  {
     "id": "app.property_field.sync_source_exclusive.app_error",
     "translation": "An attribute synced from OpenID Connect can't also be synced from AD/LDAP or SAML.",
     "description": "API error (400) when an admin links one custom attribute to both an OpenID Connect claim and an AD/LDAP or SAML attribute. 'OpenID Connect', 'AD/LDAP' and 'SAML' should stay as-is."
@@ -11717,6 +11742,11 @@
     "description": "API error when unlinking a property field from its template while that masked template names it as the field holding each person's own values ('holdings'); masking shows a reader only the values that overlap their own."
   },
   {
+    "id": "app.property_field.update.unlink_parent_rule_dependents.app_error",
+    "translation": "Cannot unlink this field while a parent rule on another field depends on it. Remove the parent rule first.",
+    "description": "API error (409) when unlinking the only field of its object type linked to a template while another field's parent bounds rule compares against it."
+  },
+  {
     "id": "app.property_field.version_mismatch.app_error",
     "translation": "The property field and group versions are incompatible.",
     "description": "API error when a property field's schema version does not match its property group's version; developer-facing."
@@ -11750,6 +11780,16 @@
     "id": "app.property_sync.referenced_options.app_error",
     "translation": "Unable to determine which options of the synced attribute are in use.",
     "description": "Server error when the attribute sync cannot determine which options of a synced attribute users still hold, so unused options cannot be removed; admin/log audience."
+  },
+  {
+    "id": "app.property_value.bounds_check_failed.app_error",
+    "translation": "This value couldn't be checked against the field's rules.",
+    "description": "API error (409) when a bounds rule on a property value can't be checked because the data it depends on is missing or broken, such as a stored option that no longer exists; the write is refused instead of skipping the rule."
+  },
+  {
+    "id": "app.property_value.bounds_violated.app_error",
+    "translation": "This value isn't allowed for this field.",
+    "description": "API error (403) when a property value write breaks one of the field's bounds rules, such as lowering a raise-only value; the message never says what the limit is."
   },
   {
     "id": "app.property_value.change_policy.lower_only.app_error",
@@ -11827,6 +11867,11 @@
     "description": "API error returned when a search query over property values fails."
   },
   {
+    "id": "app.property_value.set_on_create.app_error",
+    "translation": "This value can only be set when the object is created.",
+    "description": "API error (403) when a user tries to set an attribute value whose field allows it to be set only when the object is created."
+  },
+  {
     "id": "app.property_value.template_no_values.app_error",
     "translation": "Template fields cannot have values.",
     "description": "API error when someone tries to store a value against a template property field; templates only define fields and hold no values."
@@ -11880,6 +11925,16 @@
     "id": "app.property_value.validate.app_error",
     "translation": "Property value failed validation.",
     "description": "Validation error when a value supplied for a custom property field doesn't satisfy the field's rules."
+  },
+  {
+    "id": "app.property_value.write_conflict.app_error",
+    "translation": "This value was changed while your change was being saved. Reload it and try again.",
+    "description": "API error (409) when a property value changed between the moment its rules were checked and the moment the write was saved, so the write was refused instead of overwriting the other change."
+  },
+  {
+    "id": "app.property_value.write_once.app_error",
+    "translation": "This value has already been set and can't be changed.",
+    "description": "API error (403) when a user tries to change or clear an attribute value whose field allows it to be set only once, and it has already been set."
   },
   {
     "id": "app.reaction.delete_all_with_emoji_name.get_reactions.app_error",
@@ -14744,7 +14799,7 @@
   },
   {
     "id": "health.reason.rule_panicked",
-    "translation": "The rule failed unexpectedly and could not be evaluated.",
+    "translation": "The check failed unexpectedly and couldn't finish.",
     "description": "Health dashboard reason shown when a health check crashed while running, so its status is unknown."
   },
   {
@@ -14803,6 +14858,11 @@
     "description": "Label of the server version and updates area tag on a finding in the shareable health report (Site health export and mmctl health check output); matches the area names on the System Console Site health page."
   },
   {
+    "id": "health.report.finding.node_left",
+    "translation": "Server no longer present, last seen {{.LastSeen}}. The check no longer runs there, so this does not mean the problem was fixed.",
+    "description": "Status of a finding in the Resolved section of the shareable health report (Site health export and mmctl health check output), shown next to the finding's own message when no running Mattermost server reports the finding's hostname any more, for example after a server is renamed, a Docker container or Kubernetes pod is replaced, or a server is removed. {{.LastSeen}} is when that server last reported, as a date and time such as 2026-11-28 14:02 UTC."
+  },
+  {
     "id": "health.report.finding.title_on_node",
     "translation": "{{.Title}} on {{.Node}}",
     "description": "Title of a finding that applies to one server node in the shareable health report (Site health export and mmctl health check output); {{.Title}} is the finding title and {{.Node}} the node's hostname."
@@ -14824,7 +14884,7 @@
   },
   {
     "id": "health.report.header.evaluated_at",
-    "translation": "Last evaluated",
+    "translation": "Last checked",
     "description": "Header label in the shareable health report (Site health export and mmctl health check output); followed by the date and time the health checks last ran."
   },
   {
@@ -14839,8 +14899,8 @@
   },
   {
     "id": "health.report.header.not_evaluated",
-    "translation": "Not evaluated yet",
-    "description": "Shown after 'Last evaluated' in the shareable health report (Site health export and mmctl health check output) when the health checks have never run."
+    "translation": "Not checked yet",
+    "description": "Shown after 'Last checked' in the shareable health report (Site health export and mmctl health check output) when the health checks have never run."
   },
   {
     "id": "health.report.header.server_version",
@@ -14854,8 +14914,8 @@
   },
   {
     "id": "health.report.header.stale",
-    "translation": "Evaluation appears to have stopped.",
-    "description": "Warning in the header of the shareable health report (Site health export and mmctl health check output) when the last evaluation is more than two hours old."
+    "translation": "Checks appear to have stopped running.",
+    "description": "Warning in the header of the shareable health report (Site health export and mmctl health check output) when the health checks last ran more than two hours ago."
   },
   {
     "id": "health.report.label.console",
@@ -14894,8 +14954,8 @@
   },
   {
     "id": "health.report.section.unknown",
-    "translation": "Could not evaluate",
-    "description": "Heading of the section of the shareable health report (Site health export and mmctl health check output) listing checks that could not run, each with the reason."
+    "translation": "Couldn't run",
+    "description": "Heading of the section of the shareable health report (Site health export and mmctl health check output) listing checks that could not run, each with the reason; same wording as the Couldn't run tab on the System Console Site health page."
   },
   {
     "id": "health.report.severity.critical",
@@ -14935,14 +14995,14 @@
   },
   {
     "id": "health.report.summary.not_evaluated",
-    "translation": "The first health check runs within an hour of enabling the feature.",
+    "translation": "No health check has run yet.",
     "description": "Summary of the shareable health report (Site health export and mmctl health check output) when the health checks have never completed and there are no findings."
   },
   {
     "id": "health.report.summary.unknown",
     "translation": {
-      "one": "{{.Count}} could not be evaluated",
-      "other": "{{.Count}} could not be evaluated"
+      "one": "{{.Count}} couldn't run",
+      "other": "{{.Count}} couldn't run"
     },
     "description": "Part of the comma-separated finding counts in the summary of the shareable health report (Site health export and mmctl health check output); {{.Count}} is the number of checks that could not run."
   },
@@ -15048,6 +15108,36 @@
     "id": "health.rule.cluster_lru_cache.title",
     "translation": "At scale, consider the Redis cache backend",
     "description": "Health dashboard finding title suggesting the Redis cache for a large high availability cluster; 'Redis' is a product name and should not be translated."
+  },
+  {
+    "id": "health.rule.cluster_not_enabled.message",
+    "translation": "With {{.users}} registered users, this server runs on a single node without high availability. Mattermost's reference architectures recommend high availability above 200 users, so plan for it before a node failure or upgrade takes the workspace offline.",
+    "description": "Health dashboard finding detail when a server with 200 to 1,999 registered users does not have high availability enabled; {{.users}} is the registered user count."
+  },
+  {
+    "id": "health.rule.cluster_not_enabled.remediation",
+    "translation": "Run at least two app nodes behind a load balancer, with a shared database and shared file storage, then enable ClusterSettings.Enable with the same ClusterName on every node.",
+    "description": "Health dashboard fix-it step when a server with 200 to 1,999 registered users does not have high availability enabled; 'ClusterSettings.Enable' and 'ClusterName' are config setting names and should not be translated."
+  },
+  {
+    "id": "health.rule.cluster_not_enabled.title",
+    "translation": "Consider setting up high availability",
+    "description": "Health dashboard finding title when a server with 200 to 1,999 registered users does not have high availability enabled."
+  },
+  {
+    "id": "health.rule.cluster_not_enabled_at_scale.message",
+    "translation": "With {{.users}} registered users, this server runs on a single node without high availability. Any node failure, restart or upgrade takes the whole workspace offline. Mattermost's reference architectures require high availability at this scale.",
+    "description": "Health dashboard finding detail when a server with 2,000 or more registered users does not have high availability enabled; {{.users}} is the registered user count."
+  },
+  {
+    "id": "health.rule.cluster_not_enabled_at_scale.remediation",
+    "translation": "Run at least two app nodes behind a load balancer, with a shared database and shared file storage, then enable ClusterSettings.Enable with the same ClusterName on every node.",
+    "description": "Health dashboard fix-it step when a server with 2,000 or more registered users does not have high availability enabled; 'ClusterSettings.Enable' and 'ClusterName' are config setting names and should not be translated."
+  },
+  {
+    "id": "health.rule.cluster_not_enabled_at_scale.title",
+    "translation": "High availability is not enabled at this scale",
+    "description": "Health dashboard finding title when a server with 2,000 or more registered users does not have high availability enabled."
   },
   {
     "id": "health.rule.cluster_single_node.message",
@@ -16456,18 +16546,18 @@
   },
   {
     "id": "health.rule.site_url_http.message",
-    "translation": "SiteURL is {{.url}}. Session cookies and auth tokens travel over the network unencrypted.",
-    "description": "Health dashboard finding detail when the Site URL uses http://; {{.url}} is the configured Site URL."
+    "translation": "Site URL is {{.url}}. Session cookies and auth tokens travel over the network unencrypted.",
+    "description": "Health dashboard finding detail when the Site URL uses http://; Site URL is the name of the setting in the System Console, and {{.url}} is the configured Site URL."
   },
   {
     "id": "health.rule.site_url_http.remediation",
-    "translation": "Serve Mattermost over HTTPS and update SiteURL to the https:// address.",
-    "description": "Health dashboard fix-it step for a Site URL that uses http://; 'SiteURL' is a config setting name and should not be translated."
+    "translation": "Serve Mattermost over HTTPS and update Site URL to the https:// address.",
+    "description": "Health dashboard fix-it step for a Site URL that uses http://; Site URL is the name of the setting in the System Console; keep https:// as is."
   },
   {
     "id": "health.rule.site_url_http.title",
-    "translation": "SiteURL uses http:// (not https://)",
-    "description": "Health dashboard finding title when the Site URL starts with http:// instead of https://; 'SiteURL' is a config setting name and should not be translated."
+    "translation": "Site URL uses HTTP, not HTTPS",
+    "description": "Health dashboard finding title when the Site URL starts with http:// instead of https://; Site URL is the name of the setting in the System Console, and HTTP and HTTPS are protocol names."
   },
   {
     "id": "health.rule.smtp_not_configured.message",
@@ -16546,8 +16636,8 @@
   },
   {
     "id": "health.rule.version.unknown.latest_disabled",
-    "translation": "Latest release not checked: Enable Security Alerts is off, so the server does not fetch it.",
-    "description": "Health dashboard reason shown when a version check could not run because the administrator turned off the 'Enable Security Alerts' setting, which also stops the server fetching the latest Mattermost release, so the check's status is unknown. 'Enable Security Alerts' is the name of a System Console setting."
+    "translation": "Latest release not checked: Check for Security and Release Updates is off, so the server does not fetch it.",
+    "description": "Health dashboard reason shown when a version check could not run because the administrator turned off the 'Check for Security and Release Updates' setting, which also stops the server fetching the latest Mattermost release, so the check's status is unknown. 'Check for Security and Release Updates' is the name of a System Console setting under Site Configuration > Notices."
   },
   {
     "id": "health.rule.version.unknown.line",
@@ -18223,6 +18313,11 @@
     "id": "model.config.is_valid.max_channels.app_error",
     "translation": "Invalid maximum channels per team for team settings. Must be 0 (unlimited) or a positive number.",
     "description": "Config validation error shown to system admins for the maximum channels per team setting; must be 0, meaning no limit, or a positive number."
+  },
+  {
+    "id": "model.config.is_valid.max_email_invitations_per_user_per_hour.app_error",
+    "translation": "Invalid maximum email invitations per user per hour. Must be between 1 and {{.Max}}.",
+    "description": "Config validation error shown to system admins when the limit on how many invitation emails one user can send per hour is out of range; {{.Max}} is the largest allowed value."
   },
   {
     "id": "model.config.is_valid.max_file_size.app_error",
