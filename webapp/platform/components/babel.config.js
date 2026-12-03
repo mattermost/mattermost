@@ -36,13 +36,20 @@ const config = {
                 fileName: false,
             },
         ],
-        [
-            'formatjs',
-            {
-                idInterpolationPattern: '[sha512:contenthash:base64:6]',
-                ast: true,
-            },
-        ],
+    ],
+    overrides: [
+        {
+            exclude: /node_modules/,
+            plugins: [
+                [
+                    'formatjs',
+                    {
+                        idInterpolationPattern: '[sha512:contenthash:base64:6]',
+                        ast: true,
+                    },
+                ],
+            ],
+        },
     ],
 };
 
