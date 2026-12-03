@@ -41,6 +41,11 @@ type UseEmojiPickerOptions = {
      * Replaces the middleware for positioning the emoji picker in cases where we want it positioned differently.
      */
     overrideMiddleware?: UseFloatingOptions['middleware'];
+
+    /**
+     * Where the picker sits relative to its reference. Defaults to centered above it.
+     */
+    placement?: UseFloatingOptions['placement'];
 };
 
 type UseEmojiPickerReturn = {
@@ -59,6 +64,7 @@ export default function useEmojiPicker({
     onGifClick,
 
     overrideMiddleware,
+    placement = 'top',
 }: UseEmojiPickerOptions): UseEmojiPickerReturn {
     const isMobileView = useSelector(getIsMobileView);
 
@@ -86,7 +92,7 @@ export default function useEmojiPicker({
         onOpenChange: setShowEmojiPicker,
 
         middleware,
-        placement: 'top',
+        placement,
     });
 
     const clickInteractions = useClick(floatingContext);

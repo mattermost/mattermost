@@ -59,15 +59,22 @@ export type ChannelAttributeFieldPair = {
  * When `required` is requested, the helper follows the production rollout:
  * create optional, backfill every active local channel, then PATCH Required.
  * A caller that needs a noncompliant channel must keep that channel archived
- * during this helper and restore it afterward.
+ * during this helper and restore it with unarchiveWithoutRequiredValues.
  *
  * `displayName` is set on the template only, as an API or plugin caller may
  * leave it: the linked channel field carries none of its own.
+ *
+ * `permissionValues` sets who may write the linked channel field's values.
  */
 export async function createChannelAttributeField(
     adminClient: Client4,
     name: string,
-    opts: {options?: string[]; required?: boolean; displayName?: string} = {},
+    opts: {
+        options?: string[];
+        required?: boolean;
+        displayName?: string;
+        permissionValues?: 'none' | 'sysadmin' | 'admin' | 'member';
+    } = {},
 ): Promise<ChannelAttributeFieldPair> {
     const templateAttrs: Record<string, unknown> = {};
     if (opts.options?.length) {
@@ -94,7 +101,7 @@ export async function createChannelAttributeField(
         target_id: '',
         linked_field_id: templateField.id,
         permission_field: 'admin',
-        permission_values: 'admin',
+        permission_values: opts.permissionValues ?? 'admin',
     } as Parameters<Client4['createPropertyField']>[2]);
 
     if (!opts.required) {

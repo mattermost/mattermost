@@ -300,10 +300,16 @@ describe('components/channel_members_dropdown', () => {
             expect(screen.queryByText('Make read-only')).not.toBeInTheDocument();
         });
 
-        test('hides read-only actions without permission to change roles', () => {
-            renderDropdown({canChangeMemberRoles: false});
+        test.each([
+            ['a regular member', regularMember],
+            ['a read-only member', readOnlyMember],
+        ])('hides read-only actions for %s without permission to change roles', async (_, member) => {
+            renderDropdown({channelMember: member, canChangeMemberRoles: false, canRemoveMember: true});
 
+            await openMenu();
+            expect(screen.getByText('Remove from Channel')).toBeInTheDocument();
             expect(screen.queryByText('Make read-only')).not.toBeInTheDocument();
+            expect(screen.queryByText('Remove read-only')).not.toBeInTheDocument();
         });
 
         test('offers removing read-only and making an admin for a read-only member', async () => {

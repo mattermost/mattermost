@@ -57,8 +57,8 @@ func TestReactionsOfPost(t *testing.T) {
 	require.Nil(t, err)
 	_, err = th.App.SaveReactionForPost(th.Context, &reactionObjectDeleted)
 	require.Nil(t, err)
-	reactionsOfPost, err := th.App.BuildPostReactions(th.Context, post.Id)
-	require.Nil(t, err)
+	reactionsOfPost, buildErr := th.App.BuildPostReactions(th.Context, post.Id)
+	require.NoError(t, buildErr)
 
 	assert.Equal(t, reactionObject.EmojiName, *(*reactionsOfPost)[0].EmojiName)
 }
@@ -235,7 +235,7 @@ func TestBulkExportImportReadOnlyChannelMembers(t *testing.T) {
 	setReadOnly(guest, true)
 
 	var exported bytes.Buffer
-	appErr := th.App.BulkExport(th.Context, &exported, "somePath", nil, model.BulkExportOpts{TeamName: th.BasicTeam.Name})
+	appErr := th.App.BulkExport(th.Context, &exported, "somePath", nil, model.BulkExportOpts{})
 	require.Nil(t, appErr)
 
 	// The guest is imported under a new identity: re-importing an existing user whose roles are
@@ -1256,7 +1256,7 @@ func TestBuildPostReplies(t *testing.T) {
 
 	t.Run("basic post", func(t *testing.T) {
 		data, attachments, err := th.App.buildPostReplies(th.Context, th.BasicPost.Id, true)
-		require.Nil(t, err)
+		require.NoError(t, err)
 		require.Empty(t, data)
 		require.Empty(t, attachments)
 	})
@@ -1264,7 +1264,7 @@ func TestBuildPostReplies(t *testing.T) {
 	t.Run("root post with attachments and no replies", func(t *testing.T) {
 		post := createPostWithAttachments(th, 5, "")
 		data, attachments, err := th.App.buildPostReplies(th.Context, post.Id, true)
-		require.Nil(t, err)
+		require.NoError(t, err)
 		require.Empty(t, data)
 		require.Empty(t, attachments)
 	})
@@ -1273,7 +1273,7 @@ func TestBuildPostReplies(t *testing.T) {
 		post := createPostWithAttachments(th, 5, "")
 		createPostWithAttachments(th, 0, post.Id)
 		data, attachments, err := th.App.buildPostReplies(th.Context, post.Id, true)
-		require.Nil(t, err)
+		require.NoError(t, err)
 		require.Len(t, data, 1)
 		require.Empty(t, attachments)
 	})
@@ -1283,7 +1283,7 @@ func TestBuildPostReplies(t *testing.T) {
 		reply1 := createPostWithAttachments(th, 2, post.Id)
 		reply2 := createPostWithAttachments(th, 3, post.Id)
 		data, attachments, err := th.App.buildPostReplies(th.Context, post.Id, true)
-		require.Nil(t, err)
+		require.NoError(t, err)
 		require.Len(t, data, 2)
 		require.Len(t, attachments, 5)
 		if reply1.Id < reply2.Id {

@@ -63,7 +63,7 @@ jest.mock('@atlaskit/pragmatic-drag-and-drop/element/set-custom-native-drag-prev
     },
 }));
 
-jest.mock('@atlaskit/pragmatic-drag-and-drop/element/preserve-offset-on-source', () => ({
+jest.mock('@atlaskit/pragmatic-drag-and-drop/utils/preserve-offset-on-source', () => ({
     preserveOffsetOnSource: (args: unknown) => mockPreserveOffsetOnSourceSpy(args),
 }));
 

@@ -32,7 +32,7 @@ func newScheduler(t *testing.T, licenseFunc func() *model.License) (*Scheduler, 
 
 	mockStore := &storetest.Store{}
 	t.Cleanup(func() { mockStore.AssertExpectations(t) })
-	jobServer := jobs.NewJobServer(&testutils.StaticConfigService{Cfg: &model.Config{}}, mockStore, nil, mlog.CreateConsoleTestLogger(t), nil)
+	jobServer := jobs.NewJobServer(&testutils.StaticConfigService{Cfg: &model.Config{}}, mockStore, nil, mlog.CreateConsoleTestLogger(t), nil, nil)
 	scheduler := MakeScheduler(jobServer, licenseFunc)
 	jobServer.RegisterJobType(model.JobTypeHealthCheck, nil, scheduler)
 	return scheduler, mockStore
