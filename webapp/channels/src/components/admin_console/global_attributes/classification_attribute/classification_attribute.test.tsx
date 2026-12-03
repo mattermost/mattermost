@@ -561,7 +561,7 @@ describe('ClassificationAttribute', () => {
             await userEvent.click(await screen.findByTestId('appliesToAddResource'));
 
             expect(screen.getByTestId('channelValueLimitButton')).toHaveTextContent('Can\'t be higher than the server');
-            expect(screen.getByText(/Levels above the server level aren't offered/)).toBeInTheDocument();
+            expect(screen.getByText(/A channel can't be set above the server level/)).toBeInTheDocument();
 
             await userEvent.click(screen.getByTestId('saveSetting'));
 

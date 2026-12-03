@@ -6036,7 +6036,7 @@
     "description": ""
   },
   "admin.global_attributes.applies_to.value_rules.hint.channel_limit": {
-    "defaultMessage": "Levels above the server level aren't offered when a channel is created or edited. The server level is set on Classification Markings.",
+    "defaultMessage": "A channel can't be set above the server level. The server level is set on Classification Markings.",
     "description": ""
   },
   "admin.global_attributes.applies_to.value_rules.hint.lower_only": {
@@ -6044,11 +6044,11 @@
     "description": ""
   },
   "admin.global_attributes.applies_to.value_rules.hint.post_limit_none": {
-    "defaultMessage": "Higher values aren't offered when posting. In a channel with no {name}, posts have no limit.",
+    "defaultMessage": "A post can't be set above its channel. In a channel with no {name}, posts have no limit.",
     "description": ""
   },
   "admin.global_attributes.applies_to.value_rules.hint.post_limit_server": {
-    "defaultMessage": "Higher values aren't offered when posting. In a channel with no {name}, posts can't be higher than the server.",
+    "defaultMessage": "A post can't be set above its channel. In a channel with no {name}, posts can't be higher than the server.",
     "description": ""
   },
   "admin.global_attributes.applies_to.value_rules.hint.raise_only": {

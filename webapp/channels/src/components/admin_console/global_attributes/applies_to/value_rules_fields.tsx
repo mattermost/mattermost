@@ -332,15 +332,15 @@ const messages = defineMessages({
     },
     hintChannelLimit: {
         id: 'admin.global_attributes.applies_to.value_rules.hint.channel_limit',
-        defaultMessage: 'Levels above the server level aren\'t offered when a channel is created or edited. The server level is set on Classification Markings.',
+        defaultMessage: 'A channel can\'t be set above the server level. The server level is set on Classification Markings.',
     },
     hintPostLimitServer: {
         id: 'admin.global_attributes.applies_to.value_rules.hint.post_limit_server',
-        defaultMessage: 'Higher values aren\'t offered when posting. In a channel with no {name}, posts can\'t be higher than the server.',
+        defaultMessage: 'A post can\'t be set above its channel. In a channel with no {name}, posts can\'t be higher than the server.',
     },
     hintPostLimitNone: {
         id: 'admin.global_attributes.applies_to.value_rules.hint.post_limit_none',
-        defaultMessage: 'Higher values aren\'t offered when posting. In a channel with no {name}, posts have no limit.',
+        defaultMessage: 'A post can\'t be set above its channel. In a channel with no {name}, posts have no limit.',
     },
     valueFallback: {id: 'admin.global_attributes.applies_to.value_rules.value_fallback', defaultMessage: 'value'},
     noServerLevelTitle: {id: 'admin.global_attributes.applies_to.value_rules.no_server_level.title', defaultMessage: 'This server has no classification level'},

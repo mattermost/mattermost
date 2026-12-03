@@ -99,7 +99,7 @@ describe('ValueRulesFields', () => {
         it('explains the limit when the server has a level', () => {
             renderFields({serverField: true, value: {...DEFAULT_VALUE_RULES, limit: 'at_or_below_parent'}, serverLevelName: 'Secret'});
 
-            expect(screen.getByText(/Levels above the server level aren't offered/)).toBeInTheDocument();
+            expect(screen.getByText(/A channel can't be set above the server level\. The server level is set on Classification Markings\./)).toBeInTheDocument();
             expect(screen.queryByText('This server has no classification level')).not.toBeInTheDocument();
         });
 
@@ -113,11 +113,11 @@ describe('ValueRulesFields', () => {
         it('says whether posts in a channel with no value fall back to the server', () => {
             const limited: ValueRules = {...DEFAULT_VALUE_RULES, limit: 'at_or_below_parent'};
             const {unmount} = renderFields({resource: 'post', appliesToChannels: true, value: limited, channelsLimited: true, attributeDisplayName: 'Program'});
-            expect(screen.getByText(/In a channel with no program, posts can't be higher than the server/)).toBeInTheDocument();
+            expect(screen.getByText(/A post can't be set above its channel\. In a channel with no program, posts can't be higher than the server/)).toBeInTheDocument();
             unmount();
 
             renderFields({resource: 'post', appliesToChannels: true, value: limited, channelsLimited: false, attributeDisplayName: 'Program'});
-            expect(screen.getByText(/In a channel with no program, posts have no limit/)).toBeInTheDocument();
+            expect(screen.getByText(/A post can't be set above its channel\. In a channel with no program, posts have no limit/)).toBeInTheDocument();
         });
     });
 
