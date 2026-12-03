@@ -158,7 +158,7 @@ func TestGetOAuthAccessTokenForImplicitFlow(t *testing.T) {
 		redirectURL, appErr := th.App.AllowOAuthAppAccessToUser(th.Context, th.BasicUser.Id, authRequest)
 		require.Nil(t, appErr)
 		require.Contains(t, redirectURL, "#access_token=")
-		require.Contains(t, redirectURL, "token_type=bearer")
+		require.Contains(t, redirectURL, "scope=read")
 		require.Contains(t, redirectURL, "state=test_state")
 
 		// Parse the access token from the fragment
@@ -213,7 +213,7 @@ func TestGetOAuthAccessTokenForImplicitFlow(t *testing.T) {
 		redirectURL, appErr := th.App.AllowOAuthAppAccessToUser(th.Context, th.BasicUser.Id, authRequest)
 		require.Nil(t, appErr)
 		require.Contains(t, redirectURL, "#access_token=")
-		require.Contains(t, redirectURL, "token_type=bearer")
+		require.Contains(t, redirectURL, "scope=read")
 		require.Contains(t, redirectURL, "state=test_state")
 
 		// Parse the access token from the fragment
@@ -671,7 +671,7 @@ func TestAuthorizeOAuthUser(t *testing.T) {
 
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "application/x-www-form-urlencoded")
-			_, err := w.Write([]byte("access_token=" + accessToken + "&token_type=bearer&scope=read"))
+			_, err := w.Write([]byte("access_token=" + accessToken + "&scope=read&token_type=bearer&expires_in=3600"))
 			require.NoError(t, err)
 		}))
 		defer server.Close()
@@ -688,7 +688,7 @@ func TestAuthorizeOAuthUser(t *testing.T) {
 		assert.NotContains(t, err.DetailedError, accessToken)
 		assert.NotContains(t, err.Error(), accessToken)
 		assert.Contains(t, err.DetailedError, "access_token=[REDACTED]")
-		assert.Contains(t, err.DetailedError, "token_type=bearer")
+		assert.Contains(t, err.DetailedError, "scope=read")
 	})
 
 	t.Run("with an empty token response", func(t *testing.T) {
@@ -2473,7 +2473,7 @@ func TestCompleteOAuthUserCreated(t *testing.T) {
 	})
 }
 
-func hcDecodeSignupState(t *testing.T, authURL string) map[string]string {
+func decodeSignupState(t *testing.T, authURL string) map[string]string {
 	t.Helper()
 	u, err := url.Parse(authURL)
 	require.NoError(t, err)
@@ -2484,7 +2484,7 @@ func hcDecodeSignupState(t *testing.T, authURL string) map[string]string {
 	return props
 }
 
-func TestHC_GetOAuthSignupEndpoint(t *testing.T) {
+func TestGetOAuthSignupEndpoint(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)
 	th.App.UpdateConfig(func(cfg *model.Config) {
@@ -2502,21 +2502,38 @@ func TestHC_GetOAuthSignupEndpoint(t *testing.T) {
 	t.Run("plain signup sets action only", func(t *testing.T) {
 		authURL, appErr, rec := call(model.ServiceGitlab, "", "", "")
 		require.Nil(t, appErr)
-		props := hcDecodeSignupState(t, authURL)
+		props := decodeSignupState(t, authURL)
 		assert.Equal(t, model.OAuthActionSignup, props["action"])
-		assert.NotEmpty(t, props["token"])
 		assert.NotContains(t, props, "invite_token")
 		assert.NotContains(t, props, "invite_id")
 		assert.NotContains(t, props, "desktop_token")
-		assert.Contains(t, rec.Header().Get("Set-Cookie"), "MMOAUTH=")
-		u, _ := url.Parse(authURL)
+
+		var oauthCookie *http.Cookie
+		for _, c := range rec.Result().Cookies() {
+			if c.Name == CookieOAuth {
+				oauthCookie = c
+			}
+		}
+		require.NotNil(t, oauthCookie)
+		require.NotEmpty(t, oauthCookie.Value)
+
+		// The state token is bound to the MMOAUTH cookie through its Extra field.
+		require.NotEmpty(t, props["token"])
+		stateToken, tokenErr := th.App.GetOAuthStateToken(props["token"])
+		require.Nil(t, tokenErr)
+		_, _, tokenCookie, parseErr := parseOAuthStateTokenExtra(stateToken.Extra)
+		require.NoError(t, parseErr)
+		assert.Equal(t, oauthCookie.Value, tokenCookie)
+
+		u, err := url.Parse(authURL)
+		require.NoError(t, err)
 		assert.Empty(t, u.Query().Get("login_hint"))
 	})
 
 	t.Run("invite token takes precedence over invite id", func(t *testing.T) {
 		authURL, appErr, _ := call(model.ServiceGitlab, "", "tok123", "inv456")
 		require.Nil(t, appErr)
-		props := hcDecodeSignupState(t, authURL)
+		props := decodeSignupState(t, authURL)
 		assert.Equal(t, "tok123", props["invite_token"])
 		assert.NotContains(t, props, "invite_id")
 	})
@@ -2524,7 +2541,7 @@ func TestHC_GetOAuthSignupEndpoint(t *testing.T) {
 	t.Run("invite id used when no token", func(t *testing.T) {
 		authURL, appErr, _ := call(model.ServiceGitlab, "", "", "inv456")
 		require.Nil(t, appErr)
-		props := hcDecodeSignupState(t, authURL)
+		props := decodeSignupState(t, authURL)
 		assert.Equal(t, "inv456", props["invite_id"])
 		assert.NotContains(t, props, "invite_token")
 	})
@@ -2532,7 +2549,7 @@ func TestHC_GetOAuthSignupEndpoint(t *testing.T) {
 	t.Run("desktop token included", func(t *testing.T) {
 		authURL, appErr, _ := call(model.ServiceGitlab, "desk789", "", "")
 		require.Nil(t, appErr)
-		props := hcDecodeSignupState(t, authURL)
+		props := decodeSignupState(t, authURL)
 		assert.Equal(t, "desk789", props["desktop_token"])
 		assert.Equal(t, model.OAuthActionSignup, props["action"])
 	})
