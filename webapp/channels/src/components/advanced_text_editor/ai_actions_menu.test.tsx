@@ -235,7 +235,9 @@ describe('AIActionsMenu', () => {
         const innerButton = await screen.findByRole('button', {name: 'Select agent'});
         await userEvent.click(innerButton);
 
+        const plusButton = document.getElementById('plus-btn');
         expect(onPluginControlClick).toHaveBeenCalledTimes(1);
+        expect(plusButton).toHaveAttribute('aria-expanded', 'true');
         expect(document.getElementById('plus-menu')).toBeInTheDocument();
         expect(screen.getByTestId('plugin-submenu')).toBeInTheDocument();
 
@@ -243,6 +245,7 @@ describe('AIActionsMenu', () => {
         innerInput.focus();
         fireEvent.keyDown(innerInput, {key: 'Tab', code: 'Tab', keyCode: 9});
 
+        expect(plusButton).toHaveAttribute('aria-expanded', 'true');
         expect(document.getElementById('plus-menu')).toBeInTheDocument();
         expect(screen.getByTestId('plugin-submenu')).toBeInTheDocument();
     });
