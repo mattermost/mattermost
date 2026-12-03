@@ -10,7 +10,6 @@ import {Button} from '@mattermost/compass-ui/components/button';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 
-
 import statusGreen from 'images/status_green.png';
 import statusYellow from 'images/status_yellow.png';
 

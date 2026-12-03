@@ -10,7 +10,6 @@ import {FormattedMessage, defineMessage} from 'react-intl';
 import {Button, type ButtonEmphasis} from '@mattermost/compass-ui/components/button';
 import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 
-
 /**
  * A button which, when clicked, performs an action and displays
  * its outcome as either success, or failure accompanied by the
