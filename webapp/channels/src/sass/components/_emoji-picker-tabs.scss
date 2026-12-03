@@ -52,6 +52,21 @@
     }
 }
 
+// The Compass popover supplies the border, radius, elevation and motion
+.emoji-picker-popover {
+    overflow: hidden;
+    min-width: 0;
+    max-width: none;
+    padding: 0;
+
+    .emoji-picker {
+        border: 0;
+        border-radius: 0;
+        margin-right: 0;
+        box-shadow: none;
+    }
+}
+
 .emoji-picker-overlay {
     z-index: variables.$z-index-popover;
     pointer-events: none;
