@@ -1283,45 +1283,25 @@ func (api *PluginAPI) resolveValidSession(sessionID string) *model.Session {
 		return nil
 	}
 
-	dbSession, appErr := api.app.GetSessionById(api.ctx, sessionID)
-	if appErr != nil || dbSession == nil || dbSession.Id != sessionID || dbSession.IsValid() != nil || dbSession.IsExpired() || dbSession.Token == "" {
+	session, appErr := api.app.GetSessionById(api.ctx, sessionID)
+	if appErr != nil || session == nil || session.Id != sessionID || session.IsValid() != nil || session.IsExpired() || session.Token == "" {
 		return nil
 	}
 
-	session, appErr := api.app.GetSession(dbSession.Token)
-	if appErr != nil || session == nil || session.Id != sessionID || session.UserId != dbSession.UserId || session.IsValid() != nil || session.IsExpired() {
+	if api.app.isSessionIdleTimedOut(session) {
 		return nil
 	}
 
-	return dbSession
+	user, appErr := api.app.GetUser(api.ctx, session.UserId)
+	if appErr != nil || user == nil || user.DeleteAt != 0 {
+		return nil
+	}
+
+	return session
 }
 
-func (api *PluginAPI) HasPermissionToFileAction(sessionID, fileID, action string) bool {
-	if fileID == "" || !model.IsPermissionAction(action) {
-		return false
-	}
-
-	session := api.resolveValidSession(sessionID)
-	if session == nil {
-		return false
-	}
-
-	fileInfo, appErr := api.app.Srv().getFileInfo(fileID)
-	if appErr != nil || fileInfo.ChannelId == "" {
-		return false
-	}
-
-	rctx := api.ctx.WithSession(session)
-	return api.app.HasPermissionToChannelAction(rctx, session.UserId, session.Roles, fileInfo.ChannelId, action)
-}
-
-func (api *PluginAPI) HasPermissionToChannelAction(sessionID, channelID, action string) bool {
-	if !model.IsValidId(channelID) || !model.IsPermissionAction(action) {
-		return false
-	}
-
-	session := api.resolveValidSession(sessionID)
-	if session == nil {
+func (api *PluginAPI) hasPermissionToChannelAction(session *model.Session, channelID, action string) bool {
+	if session == nil || !model.IsValidId(channelID) || !model.IsPermissionAction(action) {
 		return false
 	}
 
@@ -1344,6 +1324,37 @@ func (api *PluginAPI) HasPermissionToChannelAction(sessionID, channelID, action 
 		}
 		return api.app.HasPermissionToChannelAction(rctx, session.UserId, session.Roles, channel.Id, action)
 	}
+}
+
+func (api *PluginAPI) HasPermissionToFileAction(sessionID, fileID, action string) bool {
+	if !model.IsValidId(fileID) || !model.IsPermissionAction(action) {
+		return false
+	}
+
+	session := api.resolveValidSession(sessionID)
+	if session == nil {
+		return false
+	}
+
+	fileInfo, appErr := api.app.Srv().getFileInfo(fileID)
+	if appErr != nil || fileInfo == nil || fileInfo.DeleteAt != 0 || fileInfo.ChannelId == "" {
+		return false
+	}
+
+	return api.hasPermissionToChannelAction(session, fileInfo.ChannelId, action)
+}
+
+func (api *PluginAPI) HasPermissionToChannelAction(sessionID, channelID, action string) bool {
+	if !model.IsValidId(channelID) || !model.IsPermissionAction(action) {
+		return false
+	}
+
+	session := api.resolveValidSession(sessionID)
+	if session == nil {
+		return false
+	}
+
+	return api.hasPermissionToChannelAction(session, channelID, action)
 }
 
 func (api *PluginAPI) UploadFile(data []byte, channelID string, filename string) (*model.FileInfo, *model.AppError) {
