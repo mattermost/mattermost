@@ -628,8 +628,8 @@ func TestEvaluateChannelMembership_SubjectBuildErrorSkipsPDP(t *testing.T) {
 	ghost := &model.User{Id: model.NewId(), Roles: model.SystemUserRoleId}
 	ok, appErr := th.App.evaluateChannelMembership(th.Context, ghost, th.BasicChannel)
 	require.NotNil(t, appErr)
-	assert.Equal(t, "app.access_control.build_subject.get_subject.app_error", appErr.Id)
-	assert.Equal(t, http.StatusInternalServerError, appErr.StatusCode)
+	assert.Equal(t, "app.user.missing_account.const", appErr.Id)
+	assert.Equal(t, http.StatusNotFound, appErr.StatusCode)
 	assert.False(t, ok)
 	mockACS.AssertNotCalled(t, "AccessEvaluation", mock.Anything, mock.Anything)
 }
