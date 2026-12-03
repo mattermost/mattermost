@@ -290,6 +290,12 @@
         }
     }
 
+    // The open formatting bar is 48px tall with its icons centered, so a 32px +
+    // needs 8px below it (not 7px) to sit on the same line as those icons.
+    &.formatting-bar &__plus {
+        bottom: 8px;
+    }
+
     // On a channel composer the + overlays the left of the formatting bar.
     &--plus [data-testid='formattingBarContainer'] {
         padding-left: 46px;
