@@ -594,8 +594,8 @@ function changeCss(className: string, classValue: string) {
     }
 }
 
-// The code theme that's still loading, so that an older request finishing late doesn't override a newer theme
-let pendingCodeThemeCssPath: string | undefined;
+// The code theme request that's still loading, so that an older request finishing late doesn't override a newer theme
+let pendingCodeThemeRequest: XMLHttpRequest | undefined;
 
 function updateCodeTheme(codeTheme: string) {
     let cssPath = '';
@@ -611,18 +611,18 @@ function updateCodeTheme(codeTheme: string) {
 
     const link: HTMLLinkElement = document.querySelector('link.code_theme')!;
     if (link && cssPath !== link.getAttribute('href')) {
-        pendingCodeThemeCssPath = cssPath;
         changeCss('code.hljs', 'visibility: hidden');
 
         const xmlHTTP = new XMLHttpRequest();
+        pendingCodeThemeRequest = xmlHTTP;
 
         xmlHTTP.open('GET', cssPath, true);
         xmlHTTP.onload = function onLoad() {
-            if (pendingCodeThemeCssPath !== cssPath) {
+            if (pendingCodeThemeRequest !== xmlHTTP) {
                 return;
             }
 
-            pendingCodeThemeCssPath = undefined;
+            pendingCodeThemeRequest = undefined;
             link.href = cssPath;
 
             if (isFirefox()) {
@@ -634,18 +634,18 @@ function updateCodeTheme(codeTheme: string) {
             }
         };
         xmlHTTP.onerror = function onError() {
-            if (pendingCodeThemeCssPath !== cssPath) {
+            if (pendingCodeThemeRequest !== xmlHTTP) {
                 return;
             }
 
-            pendingCodeThemeCssPath = undefined;
+            pendingCodeThemeRequest = undefined;
             changeCss('code.hljs', 'visibility: visible');
         };
 
         xmlHTTP.send();
-    } else if (link && pendingCodeThemeCssPath) {
+    } else if (link && pendingCodeThemeRequest) {
         // Switched back to the applied theme while another one was loading
-        pendingCodeThemeCssPath = undefined;
+        pendingCodeThemeRequest = undefined;
         changeCss('code.hljs', 'visibility: visible');
     }
 }

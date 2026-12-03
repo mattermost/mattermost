@@ -474,6 +474,23 @@ describe('Utils.applyTheme code theme', () => {
         expect(code).toBeVisible();
     });
 
+    test('should ignore a failed older request for the same code theme', () => {
+        applyTheme(githubTheme);
+        requests[0].onload!();
+
+        applyTheme(monokaiTheme);
+        applyTheme(githubTheme);
+        applyTheme(monokaiTheme);
+
+        requests[1].onerror!();
+        expect(code).not.toBeVisible();
+
+        requests[2].onload!();
+
+        expect(link.getAttribute('href')).toBe('/static/monokai.css');
+        expect(code).toBeVisible();
+    });
+
     test('should ignore a failed request for an older code theme', () => {
         applyTheme(githubTheme);
         applyTheme(monokaiTheme);
