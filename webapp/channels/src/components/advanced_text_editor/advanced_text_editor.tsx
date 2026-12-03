@@ -1226,7 +1226,7 @@ const AdvancedTextEditor = ({
     const sendActions = showPlus && (
         <TexteditorActions
             ref={editorActionsRef}
-            placement='bottom'
+            $placement='bottom'
         >
             {sendButton}
         </TexteditorActions>
@@ -1317,8 +1317,8 @@ const AdvancedTextEditor = ({
                         {attachmentPreview}
                         {!isDisabled && (showFormattingBar || showPreview) && (
                             <TexteditorActions
-                                placement='top'
-                                isScrollbarRendered={renderScrollbar}
+                                $placement='top'
+                                $isScrollbarRendered={renderScrollbar}
                             >
                                 {showFormatJSX}
                             </TexteditorActions>
