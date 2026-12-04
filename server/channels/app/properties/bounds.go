@@ -11,6 +11,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
 
 // PropertyFieldBoundsProvider reports whether both the PropertyFieldBounds and
@@ -86,7 +87,9 @@ func (h *BoundsHook) PreUpdatePropertyField(rctx request.CTX, groupID string, fi
 	if !v3 {
 		return field, nil
 	}
-	existing, err := h.propertyService.getPropertyField(rctx, groupID, field.ID)
+	// Master: under replica lag a rule an admin just removed would look stored, so a stale form
+	// re-sending it would pass as an unchanged re-save and skip the flag and license gates.
+	existing, err := h.propertyService.getPropertyField(store.RequestContextWithMaster(rctx), groupID, field.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -112,7 +115,8 @@ func (h *BoundsHook) PreUpdatePropertyFields(rctx request.CTX, groupID string, f
 	for i, f := range fields {
 		fieldIDs[i] = f.ID
 	}
-	existingFields, err := h.propertyService.getPropertyFields(rctx, groupID, fieldIDs)
+	// Master, as in PreUpdatePropertyField.
+	existingFields, err := h.propertyService.getPropertyFields(store.RequestContextWithMaster(rctx), groupID, fieldIDs)
 	if err != nil {
 		return nil, err
 	}
