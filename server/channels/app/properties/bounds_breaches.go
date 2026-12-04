@@ -22,11 +22,10 @@ func (ps *PropertyService) ChildFieldsWithParentRule(rctx request.CTX, field *mo
 // FieldBoundsBreaches lists the stored values that saving the field proposed.ID with proposed's
 // bounds and mutability would leave out of bounds: how many of each target type, and the ones from
 // offset to limit, of targetType unless it is empty, that the caller on rctx may read, masked as a
-// value read masks them. They are what the save
-// is refused for, found by the same checks (a parent rule the field gains, then a lock over values
-// naming a deleted option), so the list and the refusal agree. Nil bounds and an empty mutability
-// keep the stored ones, as on update. The values are listed under any license, so the list holds
-// during a lapse, when the save isn't refused.
+// value read masks them. They are what the save is refused for, found by the same checks (a parent
+// rule the field gains, then a lock over values naming a deleted option), so the list and the
+// refusal agree. Nil bounds and an empty mutability keep the stored ones, as on update. No license
+// is checked here, so the list holds during a lapse, when the save isn't refused.
 func (ps *PropertyService) FieldBoundsBreaches(rctx request.CTX, groupID string, proposed *model.PropertyField, targetType string, offset, limit int) (map[string]int64, []*model.PropertyValue, error) {
 	existing, err := ps.getPropertyField(store.RequestContextWithMaster(rctx), groupID, proposed.ID)
 	if err != nil {
@@ -65,10 +64,11 @@ func (ps *PropertyService) FieldBoundsBreaches(rctx request.CTX, groupID string,
 }
 
 // ValueBoundsBreaches lists the stored values beneath value's target that writing value would leave
-// out of bounds: how many of each target type, and the ones from offset to limit, of targetType unless
-// it is empty, that the caller on rctx may read, masked as a value read masks them. They are what the write is refused for, found by the same
-// checks, so the list and the refusal agree: none for a clear, a write of the stored value or a field
-// that holds no container's value. They are listed under any license.
+// out of bounds: how many of each target type, and the ones from offset to limit, of targetType
+// unless it is empty, that the caller on rctx may read, masked as a value read masks them. They are
+// what the write is refused for, found by the same checks, so the list and the refusal agree: none
+// for a clear, a write of the stored value or a field that holds no container's value. No license
+// is checked here.
 func (ps *PropertyService) ValueBoundsBreaches(rctx request.CTX, groupID string, value *model.PropertyValue, targetType string, offset, limit int) (map[string]int64, []*model.PropertyValue, error) {
 	field, err := ps.getPropertyField(store.RequestContextWithMaster(rctx), groupID, value.FieldID)
 	if err != nil {
