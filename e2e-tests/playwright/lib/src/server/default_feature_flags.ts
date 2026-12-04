@@ -55,5 +55,4 @@ export const defaultFeatureFlags: Record<string, string> = {
     TeamMembershipAccessControl: 'true',
     TestBoolFeature: 'false',
     TestFeature: 'off',
-    WysiwygEditor: 'false',
 };

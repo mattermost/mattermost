@@ -28,9 +28,6 @@ type FeatureFlags struct {
 
 	NormalizeLdapDNs bool
 
-	// Enable WYSIWYG text editor
-	WysiwygEditor bool
-
 	MoveThreadsEnabled bool
 
 	NotificationMonitoring bool
@@ -243,7 +240,6 @@ func (f *FeatureFlags) SetDefaults() {
 	f.EnableSyncAllUsersForRemoteCluster = false
 	f.AppsEnabled = false
 	f.NormalizeLdapDNs = false
-	f.WysiwygEditor = false
 	f.MoveThreadsEnabled = false
 	f.NotificationMonitoring = true
 	f.AttributeValueMasking = true

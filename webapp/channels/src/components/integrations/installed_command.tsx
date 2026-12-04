@@ -9,7 +9,7 @@ import type {Command} from '@mattermost/types/integrations';
 import type {Team} from '@mattermost/types/teams';
 import type {UserProfile} from '@mattermost/types/users';
 
-import CopyText from 'components/copy_text';
+import CopyButton from 'components/copy_button';
 
 import DeleteIntegrationLink from './delete_integration_link';
 
@@ -169,12 +169,15 @@ export default class InstalledCommand extends React.PureComponent<Props> {
                                     token: <code>{commandToken}</code>,
                                 }}
                             />
-                            <CopyText
+                            <CopyButton
                                 label={defineMessage({
                                     id: 'integrations.copy_token',
                                     defaultMessage: 'Copy Token',
                                 })}
-                                value={commandToken}
+                                content={commandToken}
+                                className='ml-2'
+                                iconButtonProps={{size: 'x-small'}}
+                                testId='copyText'
                             />
                         </span>
                     </div>
