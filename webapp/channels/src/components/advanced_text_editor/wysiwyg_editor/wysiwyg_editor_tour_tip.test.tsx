@@ -35,7 +35,7 @@ describe('WysiwygEditorTourTip', () => {
 
     it('should render nothing once the tip has been seen', () => {
         const {container} = renderWithContext(
-            <WysiwygEditorTourTip/>,
+            <WysiwygEditorTourTip anchorId='plus-1'/>,
             makeState({
                 [getPreferenceKey(WYSIWYG_EDITOR_TOUR_TIP_PREFERENCE, currentUserId)]: {
                     category: WYSIWYG_EDITOR_TOUR_TIP_PREFERENCE,
@@ -50,7 +50,7 @@ describe('WysiwygEditorTourTip', () => {
     });
 
     it('should enable the rich text editor and mark the tip seen on Try it out', async () => {
-        const {container} = renderWithContext(<WysiwygEditorTourTip/>, makeState());
+        const {container} = renderWithContext(<WysiwygEditorTourTip anchorId='plus-1'/>, makeState());
 
         await openTip(container);
         await userEvent.click(screen.getByRole('button', {name: 'Try it out'}));
@@ -61,11 +61,11 @@ describe('WysiwygEditorTourTip', () => {
         ]);
     });
 
-    it('should only mark the tip seen on Dismiss', async () => {
-        const {container} = renderWithContext(<WysiwygEditorTourTip/>, makeState());
+    it('should only mark the tip seen on Not now', async () => {
+        const {container} = renderWithContext(<WysiwygEditorTourTip anchorId='plus-1'/>, makeState());
 
         await openTip(container);
-        await userEvent.click(screen.getByRole('button', {name: 'Dismiss'}));
+        await userEvent.click(screen.getByRole('button', {name: 'Not now'}));
 
         expect(savePreferences).toHaveBeenCalledWith(currentUserId, [
             {user_id: currentUserId, category: WYSIWYG_EDITOR_TOUR_TIP_PREFERENCE, name: currentUserId, value: '1'},

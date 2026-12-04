@@ -131,10 +131,6 @@
     "defaultMessage": "Add users to team",
     "description": "Screen-reader label for the round + button on each user row in the Add Members to Team modal; adds that user to the selection."
   },
-  "accessibility.button.attachment": {
-    "defaultMessage": "attachment",
-    "description": "Accessibility label for the paperclip attachment button in the message input box; noun."
-  },
   "accessibility.button.bold": {
     "defaultMessage": "bold",
     "description": "Accessibility label for the bold formatting button in the message toolbar; lowercase by design."
@@ -146,10 +142,6 @@
   "accessibility.button.code": {
     "defaultMessage": "code",
     "description": "Accessibility label for the code formatting button in the message toolbar; 'code' as in source code; lowercase by design."
-  },
-  "accessibility.button.formatting": {
-    "defaultMessage": "formatting",
-    "description": "Accessibility label for the toolbar button that shows or hides the message formatting toolbar; lowercase by design."
   },
   "accessibility.button.heading": {
     "defaultMessage": "heading",
@@ -3307,6 +3299,10 @@
     "defaultMessage": "A global classification level must be selected when the global banner is enabled.",
     "description": "Validation error when the admin enables the global classification banner without choosing a classification level for it."
   },
+  "admin.classification_markings.error.level_in_use": {
+    "defaultMessage": "A level you removed is applied to channels and can't be deleted. The levels were reloaded; remove only levels no channel uses.",
+    "description": "Error shown next to Save on the Classification Markings page when the server refuses to delete a classification level because channels have it set."
+  },
   "admin.classification_markings.error.no_levels": {
     "defaultMessage": "At least one classification level is required when classification markings are enabled.",
     "description": "Validation error when the admin enables classification markings but the levels list is empty."
@@ -5879,6 +5875,14 @@
     "defaultMessage": "Required",
     "description": "Field label (adjective) for the toggle that makes a value for this attribute mandatory when creating a channel, in an attribute's Channels settings in the System Console. Also used as the toggle's screen-reader label."
   },
+  "admin.global_attributes.applies_to.channels.required.unfillable_text": {
+    "defaultMessage": "It's required, but channel creators can't set its value, so new channels are created without it and flagged. Turn Required off, or ask whoever set up this attribute to let channel creators set it.",
+    "description": "Body of the warning shown for a required channel attribute whose value channel creators can't set, explaining that new channels are created without a value and flagged, and the two ways to fix it: turning Required off or asking whoever configured the attribute to change it."
+  },
+  "admin.global_attributes.applies_to.channels.required.unfillable_title": {
+    "defaultMessage": "Channel creators can't set this attribute",
+    "description": "Title of the warning shown in an attribute's Channels settings when the attribute is required but channel creators can't set its value."
+  },
   "admin.global_attributes.applies_to.channels.summary.display": {
     "defaultMessage": "Display: {locations}",
     "description": "Segment of the one-line summary on the collapsed/header Channels row of an attribute's 'Applies to' settings, e.g. 'Optional · Display: Header + Channel Info'. {locations} is the already-translated display location names joined with ' + '."
@@ -6499,6 +6503,14 @@
     "defaultMessage": "Text attributes have no preset values — a value is typed in per resource.",
     "description": "Help text shown under the Options area on the attribute detail page when the attribute Type is Text, explaining why there are no options to configure. The em dash separates two clauses."
   },
+  "admin.global_attributes.attribute_details.options.in_use": {
+    "defaultMessage": "This option is applied to channels and can't be deleted.",
+    "description": "Inline error shown beside an attribute option when the admin tries to remove it but channels have it set as their value."
+  },
+  "admin.global_attributes.attribute_details.options.in_use_check_failed": {
+    "defaultMessage": "Couldn't check whether channels use this option. Please try again.",
+    "description": "Inline error shown beside an attribute option when checking whether channels use it failed, so the option was not removed."
+  },
   "admin.global_attributes.attribute_details.options.invalid": {
     "defaultMessage": "There's a problem with one or more options — check for a duplicate or overly long name, or a missing/duplicate rank.",
     "description": "Inline validation error shown under the Options area on the attribute detail page when one or more option chips are malformed. 'Rank' refers to the ordering number on ranked options."
@@ -6647,9 +6659,17 @@
     "defaultMessage": "An attribute with this name already exists. Please choose a different name.",
     "description": "Red error banner on the New attribute page (System Console > System Attributes > Attribute Management) when another attribute already uses the same unique name."
   },
+  "admin.global_attributes.attribute_details.save_error.option_in_use": {
+    "defaultMessage": "An option you removed is applied to channels and can't be deleted. The options were reloaded; remove only options no channel uses.",
+    "description": "Error shown next to Save on the attribute page when the server refuses to delete an option because channels have it set."
+  },
   "admin.global_attributes.attribute_details.save_error.required_channels_missing_values": {
     "defaultMessage": "This attribute can't be made required while some channels have no value for it. Notify their channel admins, then try again.",
     "description": "Red error banner on the attribute page (System Console > System Attributes > Attribute Management) when saving Required is refused because some channels have no value yet; shown only if the server sent no message of its own."
+  },
+  "admin.global_attributes.attribute_details.save_error.required_unfillable": {
+    "defaultMessage": "Channel creators can't set this attribute, so it can't be required.",
+    "description": "Fallback error shown next to the Save button when the server refuses to make a channel attribute Required because channel creators can't set its value. The server's own message is shown when present."
   },
   "admin.global_attributes.attribute_details.save_error.reserved_word": {
     "defaultMessage": "This name is a reserved word and cannot be used. Please choose a different name.",
@@ -12959,6 +12979,10 @@
     "defaultMessage": "Disable plugin",
     "description": "Menu item in System Console > Plugin Management that disables an enabled plugin."
   },
+  "admin.plugin.disabled_by_feature_flag": {
+    "defaultMessage": "Plugin disabled by feature flag",
+    "description": "Shown in System Console > Plugin Management in place of the Enable button for a plugin that is turned off by a server feature flag, so an admin cannot enable it here."
+  },
   "admin.plugin.disabled.toggle": {
     "defaultMessage": "Disabled",
     "description": "State label on a plugin's toggle in System Console > Plugin Management when the plugin is not running."
@@ -13368,7 +13392,7 @@
     "description": "Setting label for a dropdown on the Posts admin page; time to live is how long an unread burn-on-read message may exist before forced deletion."
   },
   "admin.posts.defaultMessageEditor.desc": {
-    "defaultMessage": "Sets the message editor for users who sign up or are created after this setting is saved. Rich text shows formatting as users type; Markdown shows plain markdown syntax. Existing users keep their current editor, and imported or shared-channel users start with Markdown. Everyone can change their own editor in Settings > Display.",
+    "defaultMessage": "Sets the editor new users start with. Rich text shows formatting as users type; Markdown shows raw Markdown syntax. Existing users keep their current editor, and anyone can change theirs in Settings > Display > Rich text editing.",
     "description": "Admin console help text under the Default message editor dropdown on the Posts page; explains it only applies to users created after saving. \"Settings > Display\" is a navigation path in the user Settings modal."
   },
   "admin.posts.defaultMessageEditor.markdown": {
@@ -18192,8 +18216,8 @@
     "description": "Warning above the message box when the DM recipient's status is Do Not Disturb; {displayName} is that user's name and <b> wraps 'Do Not Disturb'."
   },
   "advanced_create_post.outOfOfficeWarning": {
-    "defaultMessage": "{displayName} is Out of Office.",
-    "description": "Warning shown above the message box in a direct message when the other person's status is out of office (automatic replies on). {displayName} is that person's display name. 'Out of Office' is the status name; match the translation of the 'Out of office' status in the account menu."
+    "defaultMessage": "{displayName} is out of office.",
+    "description": "Warning shown above the message box in a direct message when the other person's status is out of office (automatic replies on). {displayName} is that person's display name. 'out of office' is the status; match the translation of the 'Out of office' status in the account menu."
   },
   "advanced_text_editor.help_link": {
     "defaultMessage": "Help",
@@ -19649,7 +19673,7 @@
   },
   "burn_on_read.button.tooltip.title": {
     "defaultMessage": "Burn-on-read",
-    "description": "Tooltip title of the burn-on-read (self-destructing message) toggle button in the message editor toolbar; feature name."
+    "description": "Tooltip title of the burn-on-read (self-destructing message) toggle button in the message editor toolbar, and the label of the matching row in the composer + menu; feature name."
   },
   "burn_on_read.concealed.aria_label": {
     "defaultMessage": "Burn-on-read message from {author}. Click to reveal content.",
@@ -22915,6 +22939,10 @@
     "defaultMessage": "Copy code",
     "description": "Tooltip on the copy button that appears over a code block in a message."
   },
+  "copy.failed.message": {
+    "defaultMessage": "Copy failed",
+    "description": "Brief error tooltip shown when a copy button could not write to the clipboard; very compact space."
+  },
   "copy.text.message": {
     "defaultMessage": "Copy text",
     "description": "Tooltip on the copy button for copying plain text content."
@@ -24479,10 +24507,6 @@
     "defaultMessage": "Uploads limited to {count, number} files maximum. Please use additional posts for more files.",
     "description": "Error shown when attaching more files than allowed on a single post; {count} is the maximum number of files."
   },
-  "file_upload.menuAriaLabel": {
-    "defaultMessage": "Upload type selector",
-    "description": "Accessibility label for the menu that lets the user choose where to upload files from (computer or plugin-provided sources)."
-  },
   "file_upload.pasted": {
     "defaultMessage": "Image Pasted at ",
     "description": "File name prefix given to unnamed images pasted from the clipboard; a timestamp is appended directly after it, so keep the trailing space."
@@ -24859,10 +24883,6 @@
     "defaultMessage": "Saved Icon",
     "description": "Accessibility label for the saved-message (bookmark flag) icon; 'Saved' refers to the saved posts feature."
   },
-  "generic_icons.format_letter_case": {
-    "defaultMessage": "Format letter Case Icon",
-    "description": "Accessibility label for the letter-case ('Aa') icon on the formatting toolbar toggle button."
-  },
   "generic_icons.globe.circleSolid": {
     "defaultMessage": "Globe Circle Solid Icon",
     "description": "Accessibility title for a solid globe-in-circle icon (represents a public channel)."
@@ -25146,6 +25166,14 @@
   "globalHeader.productSwitcherMenu.editionMenuitem.entry": {
     "defaultMessage": "Entry offers Enterprise Advanced capabilities <b>with limits</b> designed to support evaluation. Learn more.",
     "description": "Clickable item at the bottom of the product menu on servers with an Entry license, next to an 'ENTRY EDITION' badge. The whole item opens a page about Entry's limits; 'Learn more.' is not a separate link. 'Entry' and 'Enterprise Advanced' are edition names. <b> marks bold text."
+  },
+  "globalHeader.productSwitcherMenu.editionMenuitem.entryEditionBadge": {
+    "defaultMessage": "Entry Edition",
+    "description": "Badge in the product switcher menu footer naming the server's edition when it runs a Mattermost Entry license. 'Entry' is the license plan's name; it is shown in capital letters by styling."
+  },
+  "globalHeader.productSwitcherMenu.editionMenuitem.teamEditionBadge": {
+    "defaultMessage": "Team Edition",
+    "description": "Badge in the product switcher menu footer naming the server's edition when it is unlicensed. 'Team Edition' is the edition's name; it is shown in capital letters by styling."
   },
   "globalHeader.productSwitcherMenu.editionMenuitem.unsupported": {
     "defaultMessage": "This is the free <b>unsupported</b> edition of Mattermost. See pricing.",
@@ -29047,6 +29075,10 @@
     "defaultMessage": "Attributes",
     "description": "Heading of the hover card that appears over the attribute chips of a post, above the list of attribute names and values. Plural noun."
   },
+  "post_attributes.chip.options_more": {
+    "defaultMessage": "{name} <more>+ {count, number} more</more>",
+    "description": "Text of an attribute chip, under a post or in the composer, for an attribute with several selected options. {name} is the first option, which is cut short when it is long; <more> wraps the part that says how many others there are, which is always shown in full; {count} is how many others there are."
+  },
   "post_attributes.chip.post": {
     "defaultMessage": "Message",
     "description": "Text of an attribute chip under a post whose value is a link to another message, when that message is not loaded. Noun."
@@ -29054,6 +29086,10 @@
   "post_attributes.chip.post_in_channel": {
     "defaultMessage": "Message in ~{channel}",
     "description": "Text of an attribute chip under a post whose value is a link to another message. {channel} is the name of the channel that message is in."
+  },
+  "post_attributes.chip.users_more": {
+    "defaultMessage": "{name} <more>+ {count, number} more</more>",
+    "description": "Text of an attribute chip, under a post or in the composer, for an attribute that names several people. {name} is the first person, which is cut short when it is long; <more> wraps the part that says how many others there are, which is always shown in full; {count} is how many others there are."
   },
   "post_attributes.chips.overflow": {
     "defaultMessage": "+{count, number}",
@@ -29065,7 +29101,11 @@
   },
   "post_attributes.composer.add": {
     "defaultMessage": "Add attributes",
-    "description": "Tooltip and accessible label of the button in the message composer formatting bar that opens a menu of attributes to add to the message being written. Plural noun after a verb."
+    "description": "Tooltip and accessible label of the button in the message composer formatting bar, and the label of the matching row in the composer + menu, that opens a menu of attributes to add to the message being written. Plural noun after a verb."
+  },
+  "post_attributes.composer.add_short": {
+    "defaultMessage": "Add",
+    "description": "Button text (after a + icon) after the attribute chips in the message composer. It opens a menu listing the attributes that can be added to the post. Verb."
   },
   "post_attributes.composer.cannot_add_burn_on_read": {
     "defaultMessage": "Burn-on-read messages can’t have attributes",
@@ -29105,7 +29145,7 @@
   },
   "post_attributes.modal.add": {
     "defaultMessage": "Add attribute",
-    "description": "Button text (after a + icon), at the bottom of the post attributes modal and after the attribute chips in the message composer. It opens a menu listing the attributes that can be added to the post. Verb."
+    "description": "Button text (after a + icon) at the bottom of the post attributes modal. It opens a menu listing the attributes that can be added to the post. Verb."
   },
   "post_attributes.modal.clear": {
     "defaultMessage": "Clear {attribute}",
@@ -33467,6 +33507,26 @@
     "defaultMessage": "I Disagree",
     "description": "Button on the custom Terms of Service acceptance screen to decline the terms (logs the user out)."
   },
+  "textbox.agent_menu": {
+    "defaultMessage": "Message options",
+    "description": "Accessible name of the + button on the composer. Opens a menu of attach, attributes, and formatting. Emoji, priority, burn-on-read, skills, and rewrite join this menu while the formatting bar is hidden."
+  },
+  "textbox.agent_menu.attach": {
+    "defaultMessage": "Attach files",
+    "description": "Menu item in the agent composer that opens the file picker. Noun phrase."
+  },
+  "textbox.agent_menu.emoji": {
+    "defaultMessage": "Emoji",
+    "description": "Menu item in the agent composer that opens the emoji picker."
+  },
+  "textbox.agent_menu.hide_formatting": {
+    "defaultMessage": "Hide formatting",
+    "description": "Menu item in the composer + menu that closes the formatting bar."
+  },
+  "textbox.agent_menu.show_formatting": {
+    "defaultMessage": "Show formatting",
+    "description": "Menu item in the composer + menu that opens the formatting bar."
+  },
   "textbox.bold": {
     "defaultMessage": "**bold**",
     "description": "Markdown formatting hint shown under the message box; keep the literal ** characters around the translated word."
@@ -33486,6 +33546,18 @@
   "textbox.italic": {
     "defaultMessage": "*italic*",
     "description": "Markdown formatting hint under the message box; keep the literal * characters around the translated word."
+  },
+  "textbox.plus_tour.description": {
+    "defaultMessage": "Attach files, add an emoji, set a priority, and open formatting from this button. Skills and AI rewrite show up here when they are available.",
+    "description": "Body of the one-time tour tip on the center-channel composer + button when the formatting bar is hidden. Emoji, message priority, and formatting are in that menu."
+  },
+  "textbox.plus_tour.description_formatting_open": {
+    "defaultMessage": "Attach files from this button. Emoji, message priority, and AI actions are in the formatting bar.",
+    "description": "Body of the one-time tour tip on the center-channel composer + button when the formatting bar is open. Emoji, message priority, and AI actions are in that bar, not in the + menu."
+  },
+  "textbox.plus_tour.title": {
+    "defaultMessage": "Message options moved here",
+    "description": "Title of the one-time tour tip on the center-channel composer + button."
   },
   "textbox.preformatted": {
     "defaultMessage": "```preformatted```",
@@ -33522,6 +33594,10 @@
   "texteditor.rewrite.discard": {
     "defaultMessage": "Discard",
     "description": "Button in the AI rewrite UI that discards the AI-generated text and restores the user's original message; verb, compact."
+  },
+  "texteditor.rewrite.drafting": {
+    "defaultMessage": "Drafting",
+    "description": "Status label in the AI rewrite menu while the AI is drafting a new message from an empty composer; shown next to a loading indicator. Use for a brand-new draft, not for rewriting text that is already in the composer."
   },
   "texteditor.rewrite.elaborate": {
     "defaultMessage": "Elaborate",
@@ -36452,11 +36528,11 @@
     "description": "Small badge next to the rich text editor tour tip title marking it as a new feature."
   },
   "wysiwyg_editor.tour_tip.description": {
-    "defaultMessage": "See bold, italics, lists, and headings as you type, without writing markdown. You can switch back anytime in Settings > Display.",
+    "defaultMessage": "See bold, italics, lists, and headings as you type, without writing markdown. You can switch back anytime in Settings > Display > Rich text editing.",
     "description": "Body of the tour tip shown next to the formatting button in the message composer, inviting users still on markdown to try the rich text editor. \"Settings > Display\" is a navigation path."
   },
   "wysiwyg_editor.tour_tip.dismiss": {
-    "defaultMessage": "Dismiss",
+    "defaultMessage": "Not now",
     "description": "Button in the rich text editor tour tip that closes it without enabling the editor."
   },
   "wysiwyg_editor.tour_tip.title": {
@@ -36486,10 +36562,6 @@
   "wysiwyg.link.save_hint": {
     "defaultMessage": "↵ ENTER to save",
     "description": "Compact hint in the link editing popover telling the user to press Enter to save; the ↵ symbol precedes 'ENTER'."
-  },
-  "yourcomputer": {
-    "defaultMessage": "Your computer",
-    "description": "Menu item in the upload source menu for choosing files from the local device, as opposed to plugin-provided sources."
   },
   "youtube_video.play_button.aria_label": {
     "defaultMessage": "Play video",

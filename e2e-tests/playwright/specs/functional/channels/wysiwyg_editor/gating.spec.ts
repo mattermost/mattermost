@@ -72,12 +72,17 @@ test('tour tip invites markdown users to try the rich text editor', TAGS, async 
         {user_id: user.id, category: WYSIWYG_EDITOR_TOUR_TIP_CATEGORY, name: user.id, value: '1'},
     ]);
 
+    // # The tip waits until the plus button tour has been seen
+    await userClient.savePreferences(user.id, [
+        {user_id: user.id, category: 'composer_plus_tour_tip', name: user.id, value: '1'},
+    ]);
+
     const {channelsPage, page} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, 'off-topic');
     await channelsPage.toBeVisible();
 
-    // # Open the tip from the pulsating dot next to the formatting toggle
-    const anchor = page.locator('.WysiwygEditorTourTipAnchor');
+    // # Open the tip from the pulsating dot on the plus button
+    const anchor = page.getByTestId('wysiwyg-editor-tour');
     await anchor.locator('.tour-tip__pulsating-dot-ctr').click();
     await expect(page.getByText('Try the rich text editor')).toBeVisible();
 

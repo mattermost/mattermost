@@ -19,12 +19,16 @@ import './wysiwyg_editor_tour_tip.scss';
 
 export const WYSIWYG_EDITOR_TOUR_TIP_PREFERENCE = 'wysiwyg_editor_tour_tip';
 
-const WysiwygEditorTourTip = () => {
+type Props = {
+    anchorId: string;
+};
+
+const WysiwygEditorTourTip = ({anchorId}: Props) => {
     const dispatch = useDispatch();
     const currentUserId = useSelector(getCurrentUserId);
     const hasSeenTip = useSelector((state: GlobalState) => getInt(state, WYSIWYG_EDITOR_TOUR_TIP_PREFERENCE, currentUserId, 0) === 1);
     const [showTourTip, setShowTourTip] = useState(false);
-    const overlayPunchOut = useMeasurePunchouts(['toggleFormattingBarButton'], []);
+    const overlayPunchOut = useMeasurePunchouts([anchorId], [anchorId]);
 
     const seenPreference = useMemo(() => ({
         user_id: currentUserId,
@@ -84,45 +88,47 @@ const WysiwygEditorTourTip = () => {
         <p>
             <FormattedMessage
                 id='wysiwyg_editor.tour_tip.description'
-                defaultMessage='See bold, italics, lists, and headings as you type, without writing markdown. You can switch back anytime in Settings > Display.'
+                defaultMessage='See bold, italics, lists, and headings as you type, without writing markdown. You can switch back anytime in Settings > Display > Rich text editing.'
             />
         </p>
     );
 
     return (
-        <TourTip
-            show={showTourTip}
-            screen={screen}
-            title={title}
-            overlayPunchOut={overlayPunchOut}
-            placement='top-start'
-            pulsatingDotPlacement='top-start'
-            pulsatingDotTranslate={{x: 7, y: 0}}
-            step={1}
-            singleTip={true}
-            showOptOut={false}
-            interactivePunchOut={false}
-            handleOpen={handleOpen}
-            handleDismiss={handleDismiss}
-            handlePrevious={handleDismiss}
-            handleNext={handleTryItOut}
-            prevBtn={
-                <FormattedMessage
-                    id='wysiwyg_editor.tour_tip.dismiss'
-                    defaultMessage='Dismiss'
-                />
-            }
-            nextBtn={
-                <FormattedMessage
-                    id='wysiwyg_editor.tour_tip.try_it_out'
-                    defaultMessage='Try it out'
-                />
-            }
-            width={352}
-            tippyBlueStyle={true}
-            hideBackdrop={true}
-            className='WysiwygEditorTourTip'
-        />
+        <div data-testid='wysiwyg-editor-tour'>
+            <TourTip
+                show={showTourTip}
+                screen={screen}
+                title={title}
+                overlayPunchOut={overlayPunchOut}
+                placement='top-start'
+                pulsatingDotPlacement='top-start'
+                pulsatingDotTranslate={{x: 16, y: -12}}
+                step={1}
+                singleTip={true}
+                showOptOut={false}
+                interactivePunchOut={false}
+                handleOpen={handleOpen}
+                handleDismiss={handleDismiss}
+                handlePrevious={handleDismiss}
+                handleNext={handleTryItOut}
+                prevBtn={
+                    <FormattedMessage
+                        id='wysiwyg_editor.tour_tip.dismiss'
+                        defaultMessage='Not now'
+                    />
+                }
+                nextBtn={
+                    <FormattedMessage
+                        id='wysiwyg_editor.tour_tip.try_it_out'
+                        defaultMessage='Try it out'
+                    />
+                }
+                width={352}
+                tippyBlueStyle={true}
+                hideBackdrop={true}
+                className='WysiwygEditorTourTip'
+            />
+        </div>
     );
 };
 

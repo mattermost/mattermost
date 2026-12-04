@@ -271,6 +271,20 @@ func (ps *PropertyService) createPropertyField(rctx request.CTX, field *model.Pr
 		return nil, err
 	}
 
+	// Judged here rather than in a hook: only now are a linked field's
+	// permissions final.
+	if field.ObjectType == model.PropertyFieldObjectTypeChannel && ps.requiredFillableEnforced() {
+		accessControl, err := ps.groupConvertsAttrs(field.GroupID)
+		if err != nil {
+			return nil, fmt.Errorf("CreatePropertyField: %w", err)
+		}
+		if accessControl {
+			if err := ps.CheckRequiredChannelFieldFillable(rctx, field, nil); err != nil {
+				return nil, err
+			}
+		}
+	}
+
 	// Check for hierarchical name conflicts
 	conflictLevel, err := ps.fieldStore.CheckPropertyNameConflict(field, "")
 	if err != nil {
@@ -1202,6 +1216,12 @@ func (ps *PropertyService) updatePropertyFieldsIfUnchanged(rctx request.CTX, gro
 		// masking must not put a dependent that members can already write
 		// under it.
 		if err := ps.validateDependentSelfWritableHoldings(field, existing, incoming); err != nil {
+			return nil, nil, nil, err
+		}
+
+		// And a template gaining masking must not leave a required channel
+		// field linked to it unfillable by channel creators.
+		if err := ps.validateDependentRequiredFillable(field, existing, incoming); err != nil {
 			return nil, nil, nil, err
 		}
 

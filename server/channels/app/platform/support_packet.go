@@ -189,7 +189,9 @@ func (ps *PlatformService) GetSupportPacketDiagnostics(rctx request.CTX) (*model
 	}
 	fail := func(section model.NodeSection, failure error) {
 		rErr = multierror.Append(rErr, failure)
-		sectionErrors[section] = multierror.Append(sectionErrors[section], failure)
+		sectionErr := multierror.Append(sectionErrors[section], failure)
+		sectionErr.ErrorFormat = formatSectionErrors
+		sectionErrors[section] = sectionErr
 	}
 	// Start the network probes first so that they overlap with the local collection below.
 	collectProbes := startNetworkProbes(rctx.Context(), ps.networkProbes(rctx, &d), fail)
@@ -389,7 +391,20 @@ func (ps *PlatformService) GetSupportPacketDiagnostics(rctx request.CTX) (*model
 
 	collectProbes()
 
-	return &model.NodeDiagnostics{Diagnostics: &d, Errors: sectionErrors}, rErr.ErrorOrNil()
+	spConfig, _ := ps.GetSupportPacketConfig(rctx)
+
+	return &model.NodeDiagnostics{Diagnostics: &d, Errors: sectionErrors, Config: spConfig}, rErr.ErrorOrNil()
+}
+
+// formatSectionErrors puts a section's errors on one line, as the health check shows them in a
+// finding's details. Whitespace inside each error is collapsed too, since a wrapped multierror
+// formats as a list.
+func formatSectionErrors(errs []error) string {
+	messages := make([]string, len(errs))
+	for i, err := range errs {
+		messages[i] = strings.Join(strings.Fields(err.Error()), " ")
+	}
+	return strings.Join(messages, "; ")
 }
 
 // networkProbe checks one external service on its own goroutine, so that a service that doesn't answer
