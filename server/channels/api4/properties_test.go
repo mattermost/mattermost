@@ -10521,6 +10521,34 @@ func TestGetPropertyBoundsBreaches(t *testing.T) {
 		CheckErrorID(t, err, "api.property_field.update.no_field_permission.app_error")
 	})
 
+	t.Run("a field body leaves out, but counts, channels the caller can't read", func(t *testing.T) {
+		f := setup(t, model.PermissionLevelMember, nil)
+		f.channel.Permissions.Grants = []model.Grant{{
+			Identity: model.Identity{Type: model.PropertyOwnerTypeUser, ID: th.BasicUser.Id},
+			Allow:    []string{model.PropertyActionFieldWrite},
+		}}
+		_, err := store.PropertyField().Update(group.ID, []*model.PropertyField{f.channel}, map[string]int64{f.channel.ID: f.channel.UpdateAt})
+		require.NoError(t, err)
+		hidden := th.CreateChannelWithClient(t, th.SystemAdminClient, model.ChannelTypePrivate)
+		seed(t, f.system, model.PropertyValueTargetTypeSystem, model.PropertyValueSystemTargetID, "optlow")
+		seed(t, f.channel, model.PropertyValueTargetTypeChannel, hidden.Id, "opthigh")
+		seed(t, f.channel, model.PropertyValueTargetTypeChannel, th.BasicChannel.Id, "optmid")
+
+		breaches, resp, err := th.Client.GetPropertyBoundsBreaches(context.Background(), group.Name, fieldBody(f.channel), 0, 60)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.EqualValues(t, 2, breaches.TotalCount)
+		require.Equal(t, []string{th.BasicChannel.Id}, targetIDs(breaches))
+		require.NotContains(t, breaches.Targets, hidden.Id)
+
+		breaches, resp, err = th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, fieldBody(f.channel), 0, 60)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.EqualValues(t, 2, breaches.TotalCount)
+		require.Equal(t, []string{hidden.Id, th.BasicChannel.Id}, targetIDs(breaches))
+		require.Contains(t, breaches.Targets, hidden.Id)
+	})
+
 	t.Run("a body naming both or neither change is refused", func(t *testing.T) {
 		f := setup(t, model.PermissionLevelMember, nil)
 		both := fieldBody(f.channel)

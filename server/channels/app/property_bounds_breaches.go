@@ -12,8 +12,9 @@ import (
 
 // GetPropertyBoundsBreaches lists, a page at a time, the stored values of group groupID that the
 // change req proposes would leave out of bounds, from the same checks that refuse that change, with
-// a summary of each channel listed. Values the caller on rctx may not read are left out of the page
-// but counted. The caller must already be allowed the matching write.
+// a summary of each channel listed. Values the caller on rctx may not read, or whose target it may
+// not read, are left out of the page but counted. The caller must already be allowed the matching
+// write.
 func (a *App) GetPropertyBoundsBreaches(rctx request.CTX, groupID string, req *model.PropertyBoundsBreachesRequest, page, perPage int) (*model.PropertyBoundsBreaches, error) {
 	var total int64
 	var values []*model.PropertyValue
@@ -28,6 +29,10 @@ func (a *App) GetPropertyBoundsBreaches(rctx request.CTX, groupID string, req *m
 			return nil, appErr
 		}
 		return nil, model.NewAppError("GetPropertyBoundsBreaches", "app.property_value.bounds_breaches.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	if values, err = a.breachesWithReadableTargets(rctx, values); err != nil {
+		return nil, err
 	}
 
 	result := &model.PropertyBoundsBreaches{
@@ -46,6 +51,70 @@ func (a *App) GetPropertyBoundsBreaches(rctx request.CTX, groupID string, req *m
 		return nil, err
 	}
 	return result, nil
+}
+
+// breachesWithReadableTargets returns the values whose target the session on rctx may read, as a
+// value read of that target judges it: a channel by read_channel on it, a post by read_channel on
+// its channel, a user by whether the caller may see them, the system always.
+func (a *App) breachesWithReadableTargets(rctx request.CTX, values []*model.PropertyValue) ([]*model.PropertyValue, error) {
+	session := *rctx.Session()
+
+	var postIDs []string
+	for _, v := range values {
+		if v.TargetType == model.PropertyValueTargetTypePost {
+			postIDs = append(postIDs, v.TargetID)
+		}
+	}
+	postChannel := map[string]string{}
+	if len(postIDs) > 0 {
+		posts, err := a.Srv().Store().Post().GetPostsByIds(postIDs)
+		if err != nil && !isNotFoundError(err) {
+			return nil, model.NewAppError("GetPropertyBoundsBreaches", "app.post.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		}
+		for _, p := range posts {
+			// A value read of a deleted post finds no post.
+			if p.DeleteAt == 0 {
+				postChannel[p.Id] = p.ChannelId
+			}
+		}
+	}
+
+	channelReads := map[string]bool{}
+	readsChannel := func(channelID string) bool {
+		reads, seen := channelReads[channelID]
+		if !seen {
+			reads, _ = a.SessionHasPermissionToChannel(rctx, session, channelID, model.PermissionReadChannel)
+			channelReads[channelID] = reads
+		}
+		return reads
+	}
+
+	readable := make([]*model.PropertyValue, 0, len(values))
+	for _, v := range values {
+		var reads bool
+		switch v.TargetType {
+		case model.PropertyValueTargetTypeChannel:
+			reads = readsChannel(v.TargetID)
+		case model.PropertyValueTargetTypePost:
+			channelID, ok := postChannel[v.TargetID]
+			reads = ok && readsChannel(channelID)
+		case model.PropertyValueTargetTypeUser:
+			if session.IsUnrestricted() {
+				reads = true
+				break
+			}
+			var appErr *model.AppError
+			if reads, appErr = a.UserCanSeeOtherUser(rctx, session.UserId, v.TargetID); appErr != nil {
+				return nil, appErr
+			}
+		case model.PropertyValueTargetTypeSystem:
+			reads = true
+		}
+		if reads {
+			readable = append(readable, v)
+		}
+	}
+	return readable, nil
 }
 
 // addChannelBreachTargets adds a summary of each channel in channelIDs to targets, archived ones
