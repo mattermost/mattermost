@@ -593,6 +593,8 @@ function changeCss(className: string, classValue: string) {
     }
 }
 
+let latestCodeThemeRequest = 0;
+
 function updateCodeTheme(codeTheme: string) {
     let cssPath = '';
     Constants.THEME_ELEMENTS.forEach((element) => {
@@ -607,6 +609,7 @@ function updateCodeTheme(codeTheme: string) {
 
     const link = document.querySelector<HTMLLinkElement>('link.code_theme');
     if (link && link.dataset.codeTheme !== codeTheme) {
+        const requestId = ++latestCodeThemeRequest;
         link.dataset.codeTheme = codeTheme;
         changeCss('code.hljs', 'visibility: hidden');
 
@@ -616,21 +619,23 @@ function updateCodeTheme(codeTheme: string) {
         xmlHTTP.onload = function onLoad() {
             // Switching Electron back to system mode can change the media query again
             // before the previous theme's stylesheet has finished loading.
-            if (link.dataset.codeTheme !== codeTheme) {
+            if (requestId !== latestCodeThemeRequest) {
                 return;
             }
             link.href = cssPath;
 
             if (isFirefox()) {
                 link.addEventListener('load', () => {
-                    changeCss('code.hljs', 'visibility: visible');
+                    if (requestId === latestCodeThemeRequest) {
+                        changeCss('code.hljs', 'visibility: visible');
+                    }
                 }, {once: true});
             } else {
                 changeCss('code.hljs', 'visibility: visible');
             }
         };
         xmlHTTP.onerror = () => {
-            if (link.dataset.codeTheme === codeTheme) {
+            if (requestId === latestCodeThemeRequest) {
                 Reflect.deleteProperty(link.dataset, 'codeTheme');
                 changeCss('code.hljs', 'visibility: visible');
             }

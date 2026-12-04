@@ -127,6 +127,15 @@ describe('ThemeProvider', () => {
             requests[1].dispatchEvent(new Event('load'));
             requests[0].dispatchEvent(new Event('load'));
             expect(link).toHaveAttribute('href', `/${Preferences.THEMES.onyx.codeTheme}.css`);
+
+            act(() => changeAppearance(false));
+            act(() => changeAppearance(true));
+            act(() => changeAppearance(false));
+            expect(requests).toHaveLength(5);
+            requests[2].dispatchEvent(new Event('error'));
+            requests[4].dispatchEvent(new Event('load'));
+            requests[3].dispatchEvent(new Event('load'));
+            expect(link).toHaveAttribute('href', `/${Preferences.THEMES.denim.codeTheme}.css`);
         } finally {
             link.remove();
         }
