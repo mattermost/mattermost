@@ -5,12 +5,16 @@ package opensearch
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"time"
 
 	"github.com/mattermost/mattermost/server/v8/enterprise/elasticsearch/common"
 
+	"github.com/opensearch-project/opensearch-go/v4"
 	"github.com/opensearch-project/opensearch-go/v4/opensearchapi"
 	"github.com/opensearch-project/opensearch-go/v4/opensearchutil"
 
@@ -106,5 +110,38 @@ func (esi *OpensearchIndexerInterfaceImpl) MakeWorker() model.Worker {
 		// Closing the bulk processor and returning the number of failed items.
 		func() (int64, error) {
 			return closeBulk(esi.bulkProcessor, retrier, failures, logger)
+		},
+		func(indexName string) (bool, error) {
+			ctx, cancel := context.WithTimeout(context.Background(), time.Duration(*esi.Server.Jobs.Config().ElasticsearchSettings.RequestTimeoutSeconds)*time.Second)
+			defer cancel()
+			// Count only sees refreshed documents.
+			refreshResp, err := client.Indices.Refresh(ctx, &opensearchapi.IndicesRefreshReq{Index: []string{indexName}})
+			if isMissingIndexError(err) {
+				return true, nil
+			}
+			if err != nil {
+				return false, err
+			}
+			var refreshShards opensearchapi.ResponseShards
+			if err = json.Unmarshal(refreshResp.Shards, &refreshShards); err != nil {
+				return false, err
+			}
+			if refreshShards.Failed > 0 {
+				return false, fmt.Errorf("incomplete refresh of index %s: %d shards failed", indexName, refreshShards.Failed)
+			}
+			resp, err := client.Indices.Count(ctx, &opensearchapi.IndicesCountReq{Indices: []string{indexName}})
+			if err != nil {
+				return false, err
+			}
+			if resp.Shards.Failed > 0 {
+				return false, fmt.Errorf("incomplete count for index %s: %d shards failed", indexName, resp.Shards.Failed)
+			}
+			return resp.Count == 0, nil
 		})
+}
+
+// isMissingIndexError reports whether OpenSearch rejected a request because the index does not exist.
+func isMissingIndexError(err error) bool {
+	structErr, ok := errors.AsType[*opensearch.StructError](err)
+	return ok && structErr.Status == http.StatusNotFound && structErr.Err.Type == "index_not_found_exception"
 }
