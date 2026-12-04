@@ -47,9 +47,8 @@ export default abstract class Provider {
     }
 
     /**
-     * Runs a server request once the user pauses typing, replacing any request scheduled by an earlier keystroke,
-     * so that typing a word sends one request instead of one per keystroke. Show any local results before calling
-     * this instead of from inside it.
+     * Runs a server request once the user pauses typing, replacing any request scheduled by an earlier keystroke.
+     * Results that are already available locally should be shown before calling this, not from inside the request.
      */
     protected debounceServerRequest(request: () => void) {
         this.cancelServerRequest();
