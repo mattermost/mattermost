@@ -3,11 +3,12 @@
 
 import React from 'react';
 
+import type {PropertyField} from '@mattermost/types/properties';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
 import {DISPLAY_BANNER_TOP, DISPLAY_LABEL_HEADER} from 'mattermost-redux/constants/properties';
 
-import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
+import {act, renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 
 import type {GlobalState} from 'types/store';
 
@@ -18,13 +19,15 @@ import {DEFAULT_CHANNEL_RESOURCE_CONFIG} from './types';
 import useChannelMissingValues from './use_channel_missing_values';
 import type {ChannelMissingValuesState} from './use_channel_missing_values';
 
-import {notifyChannelAdminsOfMissingValue} from '../../utils';
+import {listPropertyFields, notifyChannelAdminsOfMissingValue} from '../../utils';
 
 jest.mock('./use_channel_missing_values');
 jest.mock('./channels_without_value_modal');
 jest.mock('./notify_channel_admins_modal');
 jest.mock('../../utils', () => ({
     __esModule: true,
+    ...jest.requireActual('../../utils'),
+    listPropertyFields: jest.fn(),
     notifyChannelAdminsOfMissingValue: jest.fn(),
 }));
 
@@ -32,6 +35,7 @@ const mockUseChannelMissingValues = jest.mocked(useChannelMissingValues);
 const mockUseChannelsWithoutValueModal = jest.mocked(useChannelsWithoutValueModal);
 const mockUseNotifyChannelAdmins = jest.mocked(useNotifyChannelAdmins);
 const mockNotify = jest.mocked(notifyChannelAdminsOfMissingValue);
+const mockListPropertyFields = jest.mocked(listPropertyFields);
 
 function missingValuesState(overrides: Partial<ChannelMissingValuesState> = {}): ChannelMissingValuesState {
     return {
@@ -73,6 +77,7 @@ describe('ChannelsResourceSettings', () => {
         mockUseChannelMissingValues.mockReturnValue(missingValuesState());
         mockUseChannelsWithoutValueModal.mockReturnValue(openViewList);
         mockUseNotifyChannelAdmins.mockReturnValue(promptNotify);
+        mockListPropertyFields.mockResolvedValue([]);
     });
 
     // Pass {} as state for the flag-off baseline: an explicit undefined would
@@ -87,6 +92,7 @@ describe('ChannelsResourceSettings', () => {
                 value={{...DEFAULT_CHANNEL_RESOURCE_CONFIG, ...props.value}}
                 onChange={onChange}
                 channelFieldId={props.channelFieldId}
+                channelFieldUpdateAt={props.channelFieldUpdateAt}
                 attributeDisplayName={props.attributeDisplayName}
                 disabled={props.disabled}
                 ordered={props.ordered}
@@ -548,5 +554,74 @@ describe('ChannelsResourceSettings', () => {
         await userEvent.click(screen.getByRole('button', {name: 'Notify all channel admins'}));
 
         expect(mockNotify).not.toHaveBeenCalled();
+    });
+    describe('required but not fillable by channel creators', () => {
+        const savedField = (overrides: Partial<PropertyField> = {}): PropertyField => ({
+            id: 'channel-field-1',
+            group_id: 'g',
+            name: 'attr',
+            type: 'text',
+            target_id: '',
+            target_type: 'system',
+            object_type: 'channel',
+            attrs: {required: true},
+            permission_values: 'sysadmin',
+            create_at: 1,
+            update_at: 1,
+            delete_at: 0,
+            created_by: '',
+            updated_by: '',
+            ...overrides,
+        });
+
+        const renderWithSavedField = async (field: PropertyField, state: DeepPartial<GlobalState> = requiredEnabledState) => {
+            mockListPropertyFields.mockResolvedValue([field]);
+            const result = renderComponent({channelFieldId: field.id, value: {...DEFAULT_CHANNEL_RESOURCE_CONFIG, required: true}}, state);
+            await waitFor(() => expect(mockListPropertyFields).toHaveBeenCalledWith('channel'));
+            return result;
+        };
+
+        it('warns, with no action to change who can set the value, when channel creators cannot set it', async () => {
+            await renderWithSavedField(savedField());
+
+            const warning = await screen.findByTestId('requiredUnfillableWarning');
+            expect(warning).toHaveTextContent("Channel creators can't set this attribute");
+            expect(warning).toHaveTextContent("It's required, but channel creators can't set its value, so new channels are created without it and flagged. Turn Required off, or ask whoever set up this attribute to let channel creators set it.");
+            expect(warning.querySelector('button')).toBeNull();
+        });
+
+        it.each([
+            ['owned', {required: true, owners: [{type: 'plugin', id: 'p'}]}, 'admin'],
+            ['synced', {required: true, ldap: 'attr'}, 'admin'],
+            ['protected', {required: true, protected: true}, 'admin'],
+            ['admin-managed', {required: true, managed: 'admin'}, 'sysadmin'],
+            ['masked', {required: true, access_mode: 'shared_only'}, 'admin'],
+        ] as const)('warns the same way for an %s field', async (_label, attrs, level) => {
+            await renderWithSavedField(savedField({attrs, permission_values: level}));
+
+            const warning = await screen.findByTestId('requiredUnfillableWarning');
+            expect(warning).toHaveTextContent("It's required, but channel creators can't set its value, so new channels are created without it and flagged. Turn Required off, or ask whoever set up this attribute to let channel creators set it.");
+            expect(warning.querySelector('button')).toBeNull();
+        });
+
+        it('stays hidden for a fillable field', async () => {
+            await renderWithSavedField(savedField({permission_values: 'admin'}));
+            await act(async () => {});
+            expect(screen.queryByTestId('requiredUnfillableWarning')).not.toBeInTheDocument();
+        });
+
+        it('stays hidden when the saved field is not required', async () => {
+            await renderWithSavedField(savedField({attrs: {required: false}}));
+            await act(async () => {});
+            expect(screen.queryByTestId('requiredUnfillableWarning')).not.toBeInTheDocument();
+        });
+
+        it('renders nothing and does not fetch when ChannelAttributesRequired is off', async () => {
+            mockListPropertyFields.mockResolvedValue([savedField()]);
+            renderComponent({channelFieldId: 'channel-field-1'}, {});
+
+            expect(mockListPropertyFields).not.toHaveBeenCalled();
+            expect(screen.queryByTestId('requiredUnfillableWarning')).not.toBeInTheDocument();
+        });
     });
 });

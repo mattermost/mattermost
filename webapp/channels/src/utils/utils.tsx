@@ -1404,11 +1404,11 @@ export function removePrefixFromLocalStorage(prefix: string) {
     }
 }
 
-export function copyToClipboard(data: string) {
+export async function copyToClipboard(data: string): Promise<void> {
     // Attempt to use the newer clipboard API when possible
     const clipboard = navigator.clipboard;
     if (clipboard) {
-        clipboard.writeText(data);
+        await clipboard.writeText(data);
         return;
     }
 
@@ -1428,8 +1428,13 @@ export function copyToClipboard(data: string) {
     textArea.value = data;
     document.body.appendChild(textArea);
     textArea.select();
-    document.execCommand('copy');
-    document.body.removeChild(textArea);
+    try {
+        if (!document.execCommand('copy')) {
+            throw new Error('Unable to copy to the clipboard');
+        }
+    } finally {
+        document.body.removeChild(textArea);
+    }
 }
 
 export function moveCursorToEnd(e: React.MouseEvent | React.FocusEvent) {
