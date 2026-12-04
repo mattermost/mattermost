@@ -31,7 +31,6 @@ const (
 	// - "unread_scroll_position"
 	// - "sync_drafts"
 	// - "attach_app_logs"
-	// - "feature_enabled_markdown_preview" <- deprecated in favor of "formatting"
 	PreferenceCategoryAdvancedSettings = "advanced_settings"
 	// PreferenceCategoryFlaggedPost is used to store the user's saved posts.
 	// The Name field is the post ID.

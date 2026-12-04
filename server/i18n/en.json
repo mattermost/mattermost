@@ -9897,11 +9897,6 @@
     "description": "Bulk-import validation error when a user's email batching interval preference has an invalid value."
   },
   {
-    "id": "app.import.validate_user_import_data.advanced_props_feature_markdown_preview.error",
-    "translation": "Invalid markdown preview setting for User",
-    "description": "Bulk-import validation error when a user's markdown preview preference has an invalid value."
-  },
-  {
     "id": "app.import.validate_user_import_data.advanced_props_formatting.error",
     "translation": "Invalid post formatting setting for User",
     "description": "Bulk-import validation error when a user's post formatting preference has an invalid value; 'post' is a noun (message)."
