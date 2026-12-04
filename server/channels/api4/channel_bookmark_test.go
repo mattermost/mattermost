@@ -80,6 +80,50 @@ func TestCreateChannelBookmark(t *testing.T) {
 		require.Equal(t, cb.DisplayName, channelBookmark.DisplayName)
 	})
 
+	t.Run("an invalid display name should be rejected as a bad request", func(t *testing.T) {
+		channel := th.CreatePublicChannel(t)
+
+		testCases := []struct {
+			name            string
+			displayName     string
+			expectedErrorID string
+			expectedMessage string
+		}{
+			{
+				name:            "empty",
+				displayName:     "",
+				expectedErrorID: "model.channel_bookmark.is_valid.display_name.app_error",
+				expectedMessage: "Display name missing.",
+			},
+			{
+				name:            "over the limit",
+				displayName:     strings.Repeat("a", model.DisplayNameMaxRunes+1),
+				expectedErrorID: "model.channel_bookmark.is_valid.display_name.too_long.app_error",
+				expectedMessage: "Display name must be 64 characters or fewer.",
+			},
+		}
+
+		for _, tc := range testCases {
+			t.Run(tc.name, func(t *testing.T) {
+				channelBookmark := &model.ChannelBookmark{
+					ChannelId:   channel.Id,
+					DisplayName: tc.displayName,
+					LinkUrl:     "https://mattermost.com",
+					Type:        model.ChannelBookmarkLink,
+				}
+
+				_, resp, err := th.Client.CreateChannelBookmark(context.Background(), channelBookmark)
+				CheckBadRequestStatus(t, resp)
+				CheckErrorID(t, err, tc.expectedErrorID)
+				CheckErrorMessage(t, err, tc.expectedMessage)
+
+				bookmarks, _, err := th.Client.ListChannelBookmarksForChannel(context.Background(), channel.Id, 0)
+				require.NoError(t, err)
+				require.Empty(t, bookmarks)
+			})
+		}
+	})
+
 	t.Run("without the necessary permission on public channels, the creation should fail", func(t *testing.T) {
 		th.RemovePermissionFromRole(t, model.PermissionAddBookmarkPublicChannel.Id, model.ChannelUserRoleId)
 		defer th.AddPermissionToRole(t, model.PermissionAddBookmarkPublicChannel.Id, model.ChannelUserRoleId)
@@ -639,6 +683,51 @@ func TestEditChannelBookmark(t *testing.T) {
 		require.Equal(t, *patch.DisplayName, ucb.Updated.DisplayName)
 		require.Equal(t, *patch.LinkUrl, ucb.Updated.LinkUrl)
 		require.Equal(t, th.BasicUser2.Id, ucb.Updated.OwnerId)
+	})
+
+	t.Run("a display name over the limit should be rejected as a bad request and keep the bookmark", func(t *testing.T) {
+		client2 := th.CreateClient()
+		_, _, lErr := client2.Login(context.Background(), th.BasicUser2.Username, th.BasicUser2.Password)
+		require.NoError(t, lErr)
+
+		testCases := []struct {
+			name   string
+			client *model.Client4
+		}{
+			{name: "by the owner", client: th.Client},
+			{name: "by another user", client: client2},
+		}
+
+		for _, tc := range testCases {
+			t.Run(tc.name, func(t *testing.T) {
+				cb, _, err := th.Client.CreateChannelBookmark(context.Background(), &model.ChannelBookmark{
+					ChannelId:   th.BasicChannel.Id,
+					DisplayName: "Link bookmark test",
+					LinkUrl:     "https://mattermost.com",
+					Type:        model.ChannelBookmarkLink,
+				})
+				require.NoError(t, err)
+
+				patch := &model.ChannelBookmarkPatch{
+					DisplayName: new(strings.Repeat("a", model.DisplayNameMaxRunes+1)),
+				}
+				_, resp, err := tc.client.UpdateChannelBookmark(context.Background(), cb.ChannelId, cb.Id, patch)
+				CheckBadRequestStatus(t, resp)
+				CheckErrorID(t, err, "model.channel_bookmark.is_valid.display_name.too_long.app_error")
+				CheckErrorMessage(t, err, "Display name must be 64 characters or fewer.")
+
+				bookmarks, _, err := th.Client.ListChannelBookmarksForChannel(context.Background(), cb.ChannelId, 0)
+				require.NoError(t, err)
+				var stored *model.ChannelBookmarkWithFileInfo
+				for _, b := range bookmarks {
+					if b.Id == cb.Id {
+						stored = b
+					}
+				}
+				require.NotNil(t, stored, "the original bookmark should not be deleted")
+				require.Equal(t, cb.DisplayName, stored.DisplayName)
+			})
+		}
 	})
 
 	t.Run("a websockets event should be fired as part of editing a bookmark", func(t *testing.T) {

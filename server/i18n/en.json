@@ -17441,6 +17441,11 @@
     "description": "API validation error when saving a channel bookmark without a display name; the display name is the bookmark label shown in the channel's bookmarks bar."
   },
   {
+    "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
+    "translation": "Display name must be {{.MaxLength}} characters or fewer.",
+    "description": "API validation error when saving a channel bookmark whose display name is too long; the display name is the bookmark label shown in the channel's bookmarks bar. {{.MaxLength}} is the maximum number of characters allowed."
+  },
+  {
     "id": "model.channel_bookmark.is_valid.file_id.missing_or_invalid.app_error",
     "translation": "File id is missing or invalid.",
     "description": "API validation error when saving a file-type channel bookmark whose attached file ID is missing or malformed."
