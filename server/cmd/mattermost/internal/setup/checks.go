@@ -98,11 +98,14 @@ func mmOverrides(environ []string) []string {
 	return slices.Compact(keys)
 }
 
-func renderEnvFile(mmConfig, dataSource string) string {
+func renderEnvFile(mmConfig, dataSource, logRoot string) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "MM_CONFIG=%s\n", systemdQuote(mmConfig))
 	if dataSource != "" {
 		fmt.Fprintf(&b, "MM_SQLSETTINGS_DATASOURCE=%s\n", systemdQuote(dataSource))
+	}
+	if logRoot != "" {
+		fmt.Fprintf(&b, "MM_LOG_PATH=%s\n", systemdQuote(logRoot))
 	}
 	return b.String()
 }
