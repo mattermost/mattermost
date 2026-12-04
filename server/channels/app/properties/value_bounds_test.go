@@ -1111,6 +1111,7 @@ func TestClearRefusal(t *testing.T) {
 	self := model.PropertyBoundsRule{Operator: model.PropertyBoundsOperatorAtOrAbove, Reference: model.PropertyBoundsReferenceSelf}
 	parent := model.PropertyBoundsRule{Operator: model.PropertyBoundsOperatorAtOrBelow, Reference: model.PropertyBoundsReferenceParent}
 	cases := map[string]struct {
+		objectType string
 		mutability model.PropertyFieldMutability
 		bounds     model.PropertyBounds
 		wantID     string
@@ -1120,14 +1121,15 @@ func TestClearRefusal(t *testing.T) {
 		"parent rule only":      {bounds: model.PropertyBounds{parent}},
 		"write-once":            {mutability: model.PropertyFieldMutabilityWriteOnce, wantID: "app.property_value.write_once.app_error"},
 		"set-on-create":         {mutability: model.PropertyFieldMutabilitySetOnCreate, wantID: "app.property_value.set_on_create.app_error"},
-		"unrecognised":          {mutability: "frozen", wantID: "app.property_value.set_on_create.app_error"},
+		"unrecognised":          {mutability: "frozen", wantID: "app.property_value.mutability_unknown.app_error"},
+		"unrecognised, channel": {objectType: model.PropertyFieldObjectTypeChannel, mutability: "frozen", wantID: "app.property_value.mutability_unknown.app_error"},
 		"self rule":             {bounds: model.PropertyBounds{self}, wantID: "app.property_value.bounds_violated.app_error"},
 		"self and parent rules": {bounds: model.PropertyBounds{parent, self}, wantID: "app.property_value.bounds_violated.app_error"},
 		"write-once, self rule": {mutability: model.PropertyFieldMutabilityWriteOnce, bounds: model.PropertyBounds{self}, wantID: "app.property_value.write_once.app_error"},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			field := &model.PropertyField{ID: model.NewId(), Mutability: tc.mutability, Bounds: tc.bounds}
+			field := &model.PropertyField{ID: model.NewId(), ObjectType: tc.objectType, Mutability: tc.mutability, Bounds: tc.bounds}
 			_, err := clearRefusal(field)
 			if err != nil {
 				err = boundsRefusal(err)

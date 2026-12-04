@@ -811,6 +811,11 @@ func newMutabilityError(field *model.PropertyField) error {
 		name = field.Name
 	}
 	params := map[string]any{"FieldName": name}
+	if mutability != model.PropertyFieldMutabilitySetOnCreate {
+		// A mutability this server doesn't recognise, such as one a newer server stored, says nothing
+		// about when a value may be set.
+		return model.NewAppError("UpsertPropertyValues", "app.property_value.mutability_unknown.app_error", params, details, http.StatusForbidden)
+	}
 	if field.ObjectType == model.PropertyFieldObjectTypeChannel {
 		return model.NewAppError("UpsertPropertyValues", "app.property_value.set_on_create_channel.app_error", params, details, http.StatusForbidden)
 	}
