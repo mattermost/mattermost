@@ -87,7 +87,7 @@ func TestSharedChannelSyncGuestRole(t *testing.T) {
 		require.Empty(t, syncResp.UserErrors)
 		require.Contains(t, syncResp.UsersSyncd, user.Id)
 
-		saved, getErr := th.App.GetUser(th.Context, user.Id)
+		saved, getErr := th.App.GetUser(user.Id)
 		require.Nil(t, getErr)
 		return saved
 	}
