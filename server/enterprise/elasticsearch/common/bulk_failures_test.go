@@ -120,7 +120,7 @@ func TestBulkFailureTracker(t *testing.T) {
 		metrics := newFakeMetrics()
 		tracker := NewBulkFailureTracker("opensearch", logger, func() einterfaces.MetricsInterface { return metrics })
 
-		for i := 0; i < 3; i++ {
+		for i := range 3 {
 			tracker.Failure("posts_a", fmt.Sprintf("doc%d", i), "index", 0, "", "", fmt.Errorf("flush: %w", context.DeadlineExceeded))
 		}
 		tracker.Failure("posts_b", "doc9", "index", 0, "", "", errors.New("http2: server sent GOAWAY"))
@@ -142,7 +142,7 @@ func TestBulkFailureTracker(t *testing.T) {
 		metrics := newFakeMetrics()
 		tracker := NewBulkFailureTracker("opensearch", logger, func() einterfaces.MetricsInterface { return metrics })
 
-		for i := 0; i < bulkIndexedReportInterval+7; i++ {
+		for range bulkIndexedReportInterval + 7 {
 			tracker.Success()
 		}
 		assert.Equal(t, bulkIndexedReportInterval, metrics.items[bulkResultIndexed])
@@ -157,7 +157,7 @@ func TestBulkFailureTracker(t *testing.T) {
 
 	t.Run("failures are counted past the sample limit", func(t *testing.T) {
 		tracker := NewBulkFailureTracker("opensearch", logger, nil)
-		for i := 0; i < bulkFailureSampleLimit*3; i++ {
+		for i := range bulkFailureSampleLimit * 3 {
 			tracker.Failure("posts", fmt.Sprintf("doc%d", i), "index", 0, "", "", io.ErrUnexpectedEOF)
 		}
 
@@ -179,7 +179,7 @@ func TestBulkFailureTracker(t *testing.T) {
 
 	t.Run("bounds the number of tracked indexes", func(t *testing.T) {
 		tracker := NewBulkFailureTracker("opensearch", logger, nil)
-		for i := 0; i < bulkMaxTrackedIndexes+50; i++ {
+		for i := range bulkMaxTrackedIndexes + 50 {
 			tracker.Failure(fmt.Sprintf("index%d", i), "doc", "index", 500, "", "", nil)
 		}
 		tracker.mut.Lock()
