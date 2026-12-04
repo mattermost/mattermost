@@ -803,6 +803,10 @@ func (api *PluginAPI) UpdateChannelMemberRoles(channelID, userID, newRoles strin
 	return api.app.UpdateChannelMemberRoles(api.ctx, channelID, userID, newRoles)
 }
 
+func (api *PluginAPI) UpdateChannelMemberSchemeRoles(channelID, userID string, schemeRoles *model.SchemeRoles) (*model.ChannelMember, *model.AppError) {
+	return api.app.UpdateChannelMemberSchemeRoles(api.ctx, channelID, userID, schemeRoles)
+}
+
 func (api *PluginAPI) UpdateChannelMemberNotifications(channelID, userID string, notifications map[string]string) (*model.ChannelMember, *model.AppError) {
 	if appErr := api.rejectSpaceChannel(channelID); appErr != nil {
 		return nil, appErr

@@ -49,6 +49,35 @@ func TestRestoreChannel(t *testing.T) {
 	})
 }
 
+func TestUpdateChannelMemberSchemeRoles(t *testing.T) {
+	schemeRoles := &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: model.NewPointer(true)}
+
+	t.Run("success", func(t *testing.T) {
+		api := &plugintest.API{}
+		defer api.AssertExpectations(t)
+		client := pluginapi.NewClient(api, &plugintest.Driver{})
+
+		expected := &model.ChannelMember{ChannelId: "channelID", UserId: "userID", SchemeUser: true, SchemeReadOnly: true}
+		api.On("UpdateChannelMemberSchemeRoles", "channelID", "userID", schemeRoles).Return(expected, nil)
+
+		member, err := client.Channel.UpdateChannelMemberSchemeRoles("channelID", "userID", schemeRoles)
+		require.NoError(t, err)
+		require.Equal(t, expected, member)
+	})
+
+	t.Run("failure", func(t *testing.T) {
+		api := &plugintest.API{}
+		defer api.AssertExpectations(t)
+		client := pluginapi.NewClient(api, &plugintest.Driver{})
+
+		api.On("UpdateChannelMemberSchemeRoles", "channelID", "userID", schemeRoles).Return(nil, newAppError())
+
+		member, err := client.Channel.UpdateChannelMemberSchemeRoles("channelID", "userID", schemeRoles)
+		require.EqualError(t, err, "here: id, an error occurred")
+		require.Nil(t, member)
+	})
+}
+
 func TestGetChannelOfType(t *testing.T) {
 	t.Run("success", func(t *testing.T) {
 		api := &plugintest.API{}
