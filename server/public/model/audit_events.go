@@ -29,6 +29,8 @@ const (
 
 	AuditEventChannelMembershipAdded   = "channelMembershipAdded"   // user auto-added to a channel by its membership policy
 	AuditEventChannelMembershipRemoved = "channelMembershipRemoved" // user removed from a channel by its membership policy
+
+	AuditEventSessionAttributesChange = "sessionAttributesChange" // session attributes initially observed or changed during a session
 )
 
 // Audit & Certificates
@@ -185,10 +187,11 @@ const (
 
 // Property Field Options
 const (
-	AuditEventCreatePropertyFieldOptions = "createPropertyFieldOptions" // add options to a property field
-	AuditEventDeletePropertyFieldOptions = "deletePropertyFieldOptions" // delete options of a property field
-	AuditEventGetPropertyFieldOptions    = "getPropertyFieldOptions"    // list the options of a property field
-	AuditEventPatchPropertyFieldOptions  = "patchPropertyFieldOptions"  // update options of a property field
+	AuditEventCreatePropertyFieldOptions   = "createPropertyFieldOptions"   // add options to a property field
+	AuditEventDeletePropertyFieldOptions   = "deletePropertyFieldOptions"   // delete options of a property field
+	AuditEventGetPropertyFieldOptions      = "getPropertyFieldOptions"      // list the options of a property field
+	AuditEventGetPropertyFieldOptionsInUse = "getPropertyFieldOptionsInUse" // report which options of a property field are in use
+	AuditEventPatchPropertyFieldOptions    = "patchPropertyFieldOptions"    // update options of a property field
 )
 
 // Property Values

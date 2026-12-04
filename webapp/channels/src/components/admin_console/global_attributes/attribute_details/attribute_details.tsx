@@ -18,7 +18,7 @@ import type {FieldVisibility, PropertyField, PropertyFieldOption, PropertyPermis
 import {supportsHierarchy, supportsOptions} from '@mattermost/types/properties';
 import type {PropertyFieldOwner} from '@mattermost/types/properties_user';
 
-import {getLicense, isPropertyValueRulesEnabled} from 'mattermost-redux/selectors/entities/general';
+import {getLicense, isChannelAttributesRequiredEnabled, isPropertyValueRulesEnabled} from 'mattermost-redux/selectors/entities/general';
 import {formatPropertyFieldLabel} from 'mattermost-redux/utils/property_utils';
 
 import {setNavigationBlocked} from 'actions/admin_actions';
@@ -53,6 +53,7 @@ import AttributeSelect from './attribute_select';
 import type {ExternalSource, ExternalSourceLinks} from './external_source';
 import {ALL_EXTERNAL_SOURCES, NO_EXTERNAL_SOURCE_LINKS, externalSourceLinksFromField, externalSourceMessages, hasExternalSourceLink, resolveExternalSource} from './external_source';
 import {GraphValues, hasBlankTrimmedOptionName, hasCaseInsensitiveDuplicateNames} from './graph';
+import type {OptionUsageCheck} from './use_option_removal_guard';
 
 import {CHANNEL_VALUE_SETTER, DEFAULT_CHANNEL_RESOURCE_CONFIG, buildChannelFieldAttrs, buildChannelFieldPatch, isOrderedChangePolicy, parseChannelFieldConfig} from '../applies_to/channels';
 import type {ChannelResourceConfig} from '../applies_to/channels';
@@ -188,6 +189,8 @@ type ErrorKind =
     'type_change_with_dependents' |
     'required_channels_missing_values' |
     'value_rules_refused' |
+    'required_unfillable' |
+    'option_in_use' |
     'applies_to_failed' |
     'applies_to_remove_failed' |
     'applies_to_remove_partial_save' |
@@ -230,6 +233,10 @@ function errorKindFromError(error: unknown): ErrorKind {
         return 'type_change_with_dependents';
     case 'api.property_field.required.channels_missing_values.app_error':
         return 'required_channels_missing_values';
+    case 'app.property_field.required_unfillable.app_error':
+        return 'required_unfillable';
+    case 'api.property_field.options.delete.in_use.app_error':
+        return 'option_in_use';
     case 'app.property_field.delete.parent_rule_dependents.app_error':
         return 'value_rules_refused';
     default:
@@ -261,14 +268,15 @@ function appliesToErrorKindFromError(error: unknown): 'applies_to_name_conflict'
     }
 }
 
-// The server refuses Required while channels still lack a value, a Limit or
-// lock that stored values already break (with a count and examples), and
-// removing a field another field's limit compares with, each with a message
-// that says what to do; it is shown as is wherever a linked field is created,
-// patched or deleted. A retry would only be refused again.
+// The server refuses Required while channels still lack a value or while
+// channel creators cannot set one, a Limit or lock that stored values already
+// break (with a count and examples), and removing a field another field's
+// limit compares with, each with a message that says what to do; it is shown
+// as is wherever a linked field is created, patched or deleted. A retry would
+// only be refused again.
 function explainedFailure(error: unknown): (SaveOutcome & {success: false}) | null {
     const errorKind = errorKindFromError(error);
-    if (errorKind !== 'required_channels_missing_values' && errorKind !== 'value_rules_refused') {
+    if (errorKind !== 'required_channels_missing_values' && errorKind !== 'required_unfillable' && errorKind !== 'value_rules_refused') {
         return null;
     }
     return {
@@ -507,6 +515,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     const [externalLinks, setExternalLinks] = useState<ExternalSourceLinks>(NO_EXTERNAL_SOURCE_LINKS);
 
     const allowedResourceTypes = useAllowedResourceTypes();
+    const requiredEnforcementEnabled = useSelector(isChannelAttributesRequiredEnabled);
 
     // Whether linked fields are saved with bounds and mutability rather than
     // change_policy. The server accepts them only while both flags are on.
@@ -529,6 +538,9 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     // appliesTo; Save diffs against this snapshot. Updated in place after each
     // successful DELETE/POST so a retry does not repeat a completed step.
     const persistedLinkedFieldsRef = useRef<Partial<Record<ResourceObjectType, PropertyField>>>({});
+
+    // Required as stored on the channel field, restored when a save is refused.
+    const savedChannelRequiredRef = useRef(false);
     const originalNameRef = useRef('');
 
     // Template display_name as loaded (or last successfully saved). Used to decide
@@ -693,7 +705,9 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                 // so without this seed a rename would overwrite them with defaults.
                 const channelConfigSource = field.object_type === 'channel' ? field : linkedByType.channel;
                 if (channelConfigSource) {
-                    setChannelResource(parseChannelFieldConfig(channelConfigSource));
+                    const loadedChannelResource = parseChannelFieldConfig(channelConfigSource);
+                    savedChannelRequiredRef.current = loadedChannelResource.required;
+                    setChannelResource(loadedChannelResource);
                 }
                 const postRulesSource = field.object_type === 'post' ? field : linkedByType.post;
                 if (postRulesSource) {
@@ -1246,6 +1260,26 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     // mounted-check earlier, e.g. right after the template create, would skip
     // the linked-field loop and its rollback entirely if the admin navigated
     // away mid-save, leaving an orphaned template with no cleanup attempted.
+    // The server refused to drop an option channels use, so the editor goes
+    // back to the options it actually has instead of the list it was holding.
+    const reloadOptions = useCallback(async () => {
+        if (!fieldId) {
+            return;
+        }
+        try {
+            const field = await fetchAttributeField(fieldId, allowedResourceTypes);
+            if (!field || !isMountedRef.current) {
+                return;
+            }
+            const reloaded = field.type === 'graph' ? await pageAllAccessControlFieldOptions({id: field.id, object_type: field.object_type}) : optionsFromField(field);
+            if (isMountedRef.current) {
+                setOptions(reloaded);
+            }
+        } catch {
+            // The save error is already shown; the list stays as the admin left it.
+        }
+    }, [fieldId, allowedResourceTypes]);
+
     const finalizeSave = useCallback((outcome: SaveOutcome) => {
         if (!isMountedRef.current) {
             return;
@@ -1255,11 +1289,19 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
             getHistory().push(LIST_ROUTE);
             return;
         }
+        if (outcome.errorKind === 'required_unfillable') {
+            // Nothing was saved, so Required goes back to its stored value.
+            const savedRequired = savedChannelRequiredRef.current;
+            setChannelResource((prev) => (prev.required === savedRequired ? prev : {...prev, required: savedRequired}));
+        }
         setErrorKind(outcome.errorKind);
         setServerErrorMessage(outcome.serverErrorMessage);
         setFailedResourceTypes(outcome.failedResourceTypes);
         setSaving(false);
-    }, [dispatch]);
+        if (outcome.errorKind === 'option_in_use') {
+            reloadOptions();
+        }
+    }, [dispatch, reloadOptions]);
 
     const handleSave = useCallback(async () => {
         if (!canSave) {
@@ -1759,6 +1801,9 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
 
     const linkedSourceTitle = linkedExternalSource ? formatMessage(externalSourceMessages[linkedExternalSource].title) : '';
 
+    // Only a saved field applied to channels can have options in use there.
+    const optionUsageCheck: OptionUsageCheck | undefined = requiredEnforcementEnabled && fieldId && (objectType === 'channel' || (!isNonTemplate && persistedLinkedFieldsRef.current.channel)) ? {objectType, fieldId} : undefined;
+
     let optionsEditor: JSX.Element | null = null;
     if (isHierarchical) {
         optionsEditor = (
@@ -1806,12 +1851,14 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                     <AttributeOptionsRankValues
                         options={options}
                         onOptionsChange={handleOptionsChange}
+                        usageCheck={optionUsageCheck}
                         disabled={saving || effectiveDisabled}
                     />
                 ) : (
                     <AttributeOptionsValues
                         options={options}
                         onOptionsChange={handleOptionsChange}
+                        usageCheck={optionUsageCheck}
                         disabled={saving || effectiveDisabled}
                     />
                 )}
@@ -1863,7 +1910,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
             name: displayName,
             resources,
         }) : formatMessage(errorMessages.applies_to_template_rollback_failed, {name: displayName});
-    } else if ((errorKind === 'name_conflict' || errorKind === 'required_channels_missing_values' || errorKind === 'value_rules_refused') && serverErrorMessage) {
+    } else if ((errorKind === 'name_conflict' || errorKind === 'required_channels_missing_values' || errorKind === 'required_unfillable' || errorKind === 'value_rules_refused') && serverErrorMessage) {
         errorContent = serverErrorMessage;
     } else if (errorKind) {
         errorContent = formatMessage(errorMessages[errorKind]);
@@ -2384,6 +2431,14 @@ const errorMessages = defineMessages({
     generic: {
         id: 'admin.global_attributes.attribute_details.save_error.generic',
         defaultMessage: 'Something went wrong while saving this attribute. Please try again.',
+    },
+    option_in_use: {
+        id: 'admin.global_attributes.attribute_details.save_error.option_in_use',
+        defaultMessage: "An option you removed is applied to channels and can't be deleted. The options were reloaded; remove only options no channel uses.",
+    },
+    required_unfillable: {
+        id: 'admin.global_attributes.attribute_details.save_error.required_unfillable',
+        defaultMessage: "Channel creators can't set this attribute, so it can't be required.",
     },
     value_rules_refused: {
         id: 'admin.global_attributes.attribute_details.save_error.value_rules_refused',

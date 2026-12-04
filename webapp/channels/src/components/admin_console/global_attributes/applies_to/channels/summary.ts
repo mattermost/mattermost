@@ -69,6 +69,8 @@ const messages = defineMessages({
     optional: {id: 'admin.global_attributes.applies_to.channels.summary.optional', defaultMessage: 'Optional'},
     display: {id: 'admin.global_attributes.applies_to.channels.summary.display', defaultMessage: 'Display: {locations}'},
     infoOnly: {id: 'admin.global_attributes.applies_to.channels.summary.hidden', defaultMessage: 'Channel Info only'},
+    locationsJoin: {id: 'admin.global_attributes.applies_to.channels.summary.locations_join', defaultMessage: '{locations} + {location}'},
+    segmentsJoin: {id: 'admin.global_attributes.applies_to.channels.summary.segments_join', defaultMessage: '{summary} · {segment}'},
 });
 
 export function displayLocationLabel(location: ChannelDisplayLocation, intl: IntlShape): string {
@@ -94,7 +96,7 @@ export function summarizeChannelResource(config: ChannelResourceConfig, intl: In
     if (visibleLocations.length > 0) {
         const locations = visibleLocations.
             map((location) => displayLocationLabel(location, intl)).
-            join(' + ');
+            reduce((joined, location) => intl.formatMessage(messages.locationsJoin, {locations: joined, location}));
         segments.push(intl.formatMessage(messages.display, {locations}));
     } else {
         segments.push(intl.formatMessage(messages.infoOnly));
@@ -109,5 +111,5 @@ export function summarizeChannelResource(config: ChannelResourceConfig, intl: In
         }
     }
 
-    return segments.join(' · ');
+    return segments.reduce((summary, segment) => intl.formatMessage(messages.segmentsJoin, {summary, segment}));
 }
