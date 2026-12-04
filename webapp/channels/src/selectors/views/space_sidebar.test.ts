@@ -8,7 +8,6 @@ import {Preferences} from 'mattermost-redux/constants';
 import {getPreferenceKey} from 'mattermost-redux/utils/preference_utils';
 
 import mergeObjects from 'packages/mattermost-redux/test/merge_objects';
-import {Preferences as WebappPreferences} from 'utils/constants';
 import {TestHelper} from 'utils/test_helper';
 
 import type {GlobalState} from 'types/store';
@@ -206,25 +205,23 @@ describe('space sidebar selectors', () => {
     });
 
     describe('sidebar order', () => {
-        test('puts each space before its children, ahead of the categories, and keeps them out of the categories', () => {
+        test('puts each space before its children, in the category that holds the space', () => {
             const ids = ChannelSidebar.getChannelsInCategoryOrder(baseState).map((channel) => channel.id);
 
-            expect(ids).toEqual(['memberSpace', 'memberChildA', 'memberChildB', 'otherChild', 'plainChannel', 'archivedSpaceChild']);
+            expect(ids).toEqual(['plainChannel', 'memberSpace', 'memberChildA', 'memberChildB', 'otherChild', 'archivedSpaceChild']);
         });
 
         test('uses the same order for keyboard navigation', () => {
             const ids = ChannelSidebar.getDisplayedChannels(baseState).map((channel) => channel.id);
 
-            expect(ids).toEqual(['memberSpace', 'memberChildA', 'memberChildB', 'otherChild', 'plainChannel', 'archivedSpaceChild']);
+            expect(ids).toEqual(['plainChannel', 'memberSpace', 'memberChildA', 'memberChildB', 'otherChild', 'archivedSpaceChild']);
         });
 
-        test('keeps a space and its children in the order when the section is collapsed, if they are current or unread', () => {
+        test('keeps a space and its children in the order when the category is collapsed, if they are current or unread', () => {
             let state = mergeObjects(baseState, {
                 entities: {
-                    preferences: {
-                        myPreferences: {
-                            [getPreferenceKey(WebappPreferences.CATEGORY_SIDEBAR_SETTINGS, WebappPreferences.SPACES_SECTION_COLLAPSED)]: {value: 'true'},
-                        },
+                    channelCategories: {
+                        byId: {channelsCategory: {collapsed: true}},
                     },
                 },
             }) as GlobalState;
@@ -232,7 +229,7 @@ describe('space sidebar selectors', () => {
 
             const ids = ChannelSidebar.getChannelsInCategoryOrder(state).map((channel) => channel.id);
 
-            expect(ids).toEqual(['memberSpace', 'memberChildB', 'plainChannel', 'archivedSpaceChild']);
+            expect(ids).toEqual(['plainChannel', 'memberSpace', 'memberChildB']);
         });
 
         test('does not move unread space channels into the Unreads category', () => {
@@ -247,6 +244,7 @@ describe('space sidebar selectors', () => {
             }) as GlobalState;
 
             expect(ChannelSidebar.getUnreadChannels(state).map((channel) => channel.id)).not.toContain('memberChildA');
+            expect(ChannelSidebar.getChannelsInCategoryOrder(state).map((channel) => channel.id)).toContain('memberChildA');
         });
 
         test('lists unread space channels in the flat list of the unread filter', () => {

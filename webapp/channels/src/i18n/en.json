@@ -33087,6 +33087,10 @@
     "defaultMessage": "Mute space",
     "description": "Menu item in the sidebar channel menu that mutes the channel; 'Mute' is a verb. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
+  "sidebar_left.sidebar_channel_menu.spaces": {
+    "defaultMessage": "Spaces",
+    "description": "Destination option in the 'Move to' submenu of a channel's menu; the default Spaces sidebar category, which holds spaces, the product's name for a group of related channels, boards and playbook runs. Keep \"Spaces\" as a product term."
+  },
   "sidebar_left.sidebar_channel_menu.unfavoriteChannel": {
     "defaultMessage": "Unfavorite",
     "description": "Menu item in a sidebar channel's options menu that removes the channel from Favorites; 'Unfavorite' is a verb."

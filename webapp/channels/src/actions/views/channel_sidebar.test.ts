@@ -1,12 +1,21 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import nock from 'nock';
+
 import {CategorySorting} from '@mattermost/types/channel_categories';
 import type {Channel, ChannelMembership} from '@mattermost/types/channels';
 
+import {Client4} from 'mattermost-redux/client';
 import {insertWithoutDuplicates} from 'mattermost-redux/utils/array_utils';
 
 import configureStore from 'store';
+
+import ReduxTestHelper from 'packages/mattermost-redux/test/test_helper';
+import type {SidebarDropResult} from 'utils/sidebar_drop';
+import {TestHelper} from 'utils/test_helper';
+
+import type {GlobalState} from 'types/store';
 
 import * as Actions from './channel_sidebar';
 
@@ -313,5 +322,236 @@ describe('multiSelectChannelTo', () => {
         store.dispatch(Actions.multiSelectChannelTo('category2_two'));
 
         expect(store.getState().views.channelSidebar.multiSelectedChannelIds).toEqual(['category1_five', 'category1_six', 'category1_seven', 'category2_one', 'category2_two']);
+    });
+});
+
+describe('applySidebarDrop', () => {
+    const teamId = 'team1';
+    const userId = 'user1';
+
+    function makeStore(spaceOfChild = '') {
+        return configureStore({
+            entities: {
+                general: {config: {}},
+                users: {currentUserId: userId},
+                teams: {currentTeamId: teamId},
+                channelCategories: {
+                    byId: {
+                        spacesCategory: {id: 'spacesCategory', team_id: teamId, type: 'spaces', channel_ids: ['space1', 'space2'], sorting: CategorySorting.Manual},
+                        channelsCategory: {id: 'channelsCategory', team_id: teamId, type: 'channels', channel_ids: ['chan1', 'child1'], sorting: CategorySorting.Manual},
+                    },
+                    orderByTeam: {[teamId]: ['spacesCategory', 'channelsCategory']},
+                },
+                channels: {
+                    currentChannelId: 'chan1',
+                    channels: {
+                        space1: TestHelper.getChannelMock({id: 'space1', team_id: teamId, type: 'O'}),
+                        space2: TestHelper.getChannelMock({id: 'space2', team_id: teamId, type: 'O'}),
+                        chan1: TestHelper.getChannelMock({id: 'chan1', team_id: teamId, type: 'O'}),
+                        child1: TestHelper.getChannelMock({id: 'child1', team_id: teamId, type: 'O', space_id: spaceOfChild}),
+                    },
+                    myMembers: {
+                        space1: {channel_id: 'space1', user_id: userId},
+                        space2: {channel_id: 'space2', user_id: userId},
+                        chan1: {channel_id: 'chan1', user_id: userId},
+                        child1: {channel_id: 'child1', user_id: userId},
+                    },
+                    channelsInTeam: {[teamId]: new Set(['space1', 'space2', 'chan1', 'child1'])},
+                },
+            },
+            views: {channelSidebar: {multiSelectedChannelIds: [], lastSelectedChannel: ''}},
+        } as unknown as GlobalState);
+    }
+
+    const categoryIdsOf = (store: ReturnType<typeof makeStore>) => ({
+        spaces: store.getState().entities.channelCategories.byId.spacesCategory.channel_ids,
+        channels: store.getState().entities.channelCategories.byId.channelsCategory.channel_ids,
+    });
+
+    const spaceOf = (store: ReturnType<typeof makeStore>, id: string) => store.getState().entities.channels.channels[id].space_id ?? '';
+
+    type Calls = {categoryUpdates: unknown[]; added: Array<{space: string; body: unknown}>; removed: string[]};
+
+    function mockServer({categoriesStatus = 200, addResults, removeStatus = 200}: {categoriesStatus?: number; addResults?: Record<string, Array<{channel_id: string; error?: string}> | number>; removeStatus?: number} = {}) {
+        const calls: Calls = {categoryUpdates: [], added: [], removed: []};
+        const base = Client4.getBaseRoute();
+
+        nock(base).persist().put((uri) => uri.includes('/channels/categories')).reply(function(_uri, body) {
+            calls.categoryUpdates.push(body);
+            return [categoriesStatus, categoriesStatus === 200 ? body : {message: 'categories failed'}];
+        });
+        nock(base).persist().post((uri) => (/\/channels\/[^/]+\/space\/children$/).test(uri)).reply(function(uri, body) {
+            const space = uri.split('/channels/')[1].split('/')[0];
+            calls.added.push({space, body});
+            const configured = addResults?.[space];
+            if (typeof configured === 'number') {
+                return [configured, {message: 'add failed'}];
+            }
+            return [200, configured ?? (body as {channel_ids: string[]}).channel_ids.map((id) => ({channel_id: id}))];
+        });
+        nock(base).persist().delete((uri) => (/\/channels\/[^/]+\/space\/children\/[^/]+$/).test(uri)).reply(function(uri) {
+            calls.removed.push(uri.split('/channels/')[1].split('/')[0]);
+            return [removeStatus, removeStatus === 200 ? {status: 'OK'} : {message: 'remove failed'}];
+        });
+
+        return calls;
+    }
+
+    beforeAll(() => {
+        ReduxTestHelper.initBasic(Client4);
+    });
+
+    afterAll(() => {
+        ReduxTestHelper.tearDown();
+    });
+
+    afterEach(() => {
+        nock.cleanAll();
+    });
+
+    test('does nothing for a snapBack', async () => {
+        const store = makeStore();
+        const calls = mockServer();
+
+        const result = await store.dispatch(Actions.applySidebarDrop({kind: 'snapBack'}));
+
+        expect(result).toEqual({data: false});
+        expect(calls.categoryUpdates).toHaveLength(0);
+        expect(categoryIdsOf(store).channels).toEqual(['chan1', 'child1']);
+    });
+
+    test('a reorder moves the channel in its category without touching spaces', async () => {
+        const store = makeStore();
+        const calls = mockServer();
+
+        const result = await store.dispatch(Actions.applySidebarDrop({kind: 'reorder', categoryId: 'channelsCategory', channelIds: ['child1'], index: 0}));
+
+        expect(result.error).toBeUndefined();
+        expect(categoryIdsOf(store).channels).toEqual(['child1', 'chan1']);
+        expect(calls.added).toHaveLength(0);
+        expect(calls.removed).toHaveLength(0);
+    });
+
+    describe('join', () => {
+        const join: SidebarDropResult = {kind: 'join', spaceId: 'space1', channelId: 'chan1', categoryId: 'spacesCategory', index: 1};
+
+        test('moves the channel to the category of the space and adds it to the space', async () => {
+            const store = makeStore();
+            const calls = mockServer();
+
+            const result = await store.dispatch(Actions.applySidebarDrop(join));
+
+            expect(result).toEqual({data: true});
+            expect(categoryIdsOf(store)).toEqual({spaces: ['space1', 'chan1', 'space2'], channels: ['child1']});
+            expect(spaceOf(store, 'chan1')).toBe('space1');
+            expect(calls.added).toEqual([{space: 'space1', body: {channel_ids: ['chan1']}}]);
+            expect(calls.removed).toHaveLength(0);
+        });
+
+        test('shows the channel in its space while the server has not answered yet', async () => {
+            const store = makeStore();
+            mockServer();
+
+            const pending = store.dispatch(Actions.applySidebarDrop(join));
+
+            expect(spaceOf(store, 'chan1')).toBe('space1');
+
+            await pending;
+        });
+
+        test('puts everything back when the server does not accept the channel in the space', async () => {
+            const store = makeStore();
+            const calls = mockServer({addResults: {space1: [{channel_id: 'chan1', error: 'app.channel.space.not_allowed'}]}});
+
+            const result = await store.dispatch(Actions.applySidebarDrop(join));
+
+            expect(result.error).toBeDefined();
+            expect(categoryIdsOf(store)).toEqual({spaces: ['space1', 'space2'], channels: ['chan1', 'child1']});
+            expect(spaceOf(store, 'chan1')).toBe('');
+            expect(calls.categoryUpdates).toHaveLength(2);
+            expect(calls.categoryUpdates[1]).toEqual(expect.arrayContaining([
+                expect.objectContaining({id: 'channelsCategory', channel_ids: ['chan1', 'child1']}),
+                expect.objectContaining({id: 'spacesCategory', channel_ids: ['space1', 'space2']}),
+            ]));
+        });
+
+        test('puts everything back when the request to add the channel fails', async () => {
+            const store = makeStore();
+            mockServer({addResults: {space1: 500}});
+
+            const result = await store.dispatch(Actions.applySidebarDrop(join));
+
+            expect(result.error).toBeDefined();
+            expect(categoryIdsOf(store)).toEqual({spaces: ['space1', 'space2'], channels: ['chan1', 'child1']});
+            expect(spaceOf(store, 'chan1')).toBe('');
+        });
+
+        test('does not ask for the space when the category move fails', async () => {
+            const store = makeStore();
+            const calls = mockServer({categoriesStatus: 500});
+
+            const result = await store.dispatch(Actions.applySidebarDrop(join));
+
+            expect(result.error).toBeDefined();
+            expect(calls.added).toHaveLength(0);
+            expect(categoryIdsOf(store)).toEqual({spaces: ['space1', 'space2'], channels: ['chan1', 'child1']});
+            expect(spaceOf(store, 'chan1')).toBe('');
+        });
+
+        test('leaves the old space before it joins the new one', async () => {
+            const store = makeStore('space1');
+            const calls = mockServer();
+
+            const result = await store.dispatch(Actions.applySidebarDrop({kind: 'join', spaceId: 'space2', leaveSpaceId: 'space1', channelId: 'child1', categoryId: 'spacesCategory', index: 2}));
+
+            expect(result).toEqual({data: true});
+            expect(calls.removed).toEqual(['space1']);
+            expect(calls.added).toEqual([{space: 'space2', body: {channel_ids: ['child1']}}]);
+            expect(spaceOf(store, 'child1')).toBe('space2');
+            expect(categoryIdsOf(store)).toEqual({spaces: ['space1', 'space2', 'child1'], channels: ['chan1']});
+        });
+
+        test('puts the channel back in the old space when the new one does not take it', async () => {
+            const store = makeStore('space1');
+            const calls = mockServer({addResults: {space2: 500}});
+
+            const result = await store.dispatch(Actions.applySidebarDrop({kind: 'join', spaceId: 'space2', leaveSpaceId: 'space1', channelId: 'child1', categoryId: 'spacesCategory', index: 2}));
+
+            expect(result.error).toBeDefined();
+            expect(calls.removed).toEqual(['space1']);
+            expect(calls.added.map((added) => added.space)).toEqual(['space2', 'space1']);
+            expect(spaceOf(store, 'child1')).toBe('space1');
+            expect(categoryIdsOf(store)).toEqual({spaces: ['space1', 'space2'], channels: ['chan1', 'child1']});
+        });
+    });
+
+    describe('leave', () => {
+        const leave: SidebarDropResult = {kind: 'leave', spaceId: 'space1', channelId: 'child1', categoryId: 'channelsCategory', index: 0};
+
+        test('removes the channel from the space and moves it in the category', async () => {
+            const store = makeStore('space1');
+            const calls = mockServer();
+
+            const result = await store.dispatch(Actions.applySidebarDrop(leave));
+
+            expect(result).toEqual({data: true});
+            expect(calls.removed).toEqual(['space1']);
+            expect(calls.added).toHaveLength(0);
+            expect(spaceOf(store, 'child1')).toBe('');
+            expect(categoryIdsOf(store).channels).toEqual(['child1', 'chan1']);
+        });
+
+        test('puts the channel back in its space and its place when the server refuses', async () => {
+            const store = makeStore('space1');
+            const calls = mockServer({removeStatus: 403});
+
+            const result = await store.dispatch(Actions.applySidebarDrop(leave));
+
+            expect(result.error).toBeDefined();
+            expect(calls.removed).toEqual(['space1']);
+            expect(spaceOf(store, 'child1')).toBe('space1');
+            expect(categoryIdsOf(store).channels).toEqual(['chan1', 'child1']);
+            expect(calls.categoryUpdates).toHaveLength(2);
+        });
     });
 });

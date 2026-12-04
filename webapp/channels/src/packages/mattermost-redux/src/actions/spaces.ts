@@ -150,7 +150,7 @@ export function createSpace(teamId: string, channel: Partial<Channel> & Pick<Cha
             return {error};
         }
 
-        await dispatch(addCreatedChannelToStore(created, getCurrentUserId(getState())));
+        await dispatch(addCreatedChannelToStore(created, getCurrentUserId(getState()), true));
         await dispatch(fetchSpaces(teamId));
 
         return {data: created};

@@ -6,8 +6,11 @@ import {CategorySorting} from '@mattermost/types/channel_categories';
 import type {Channel} from '@mattermost/types/channels';
 import type {RelationOneToOne} from '@mattermost/types/utilities';
 
+import {General} from 'mattermost-redux/constants';
+import Permissions from 'mattermost-redux/constants/permissions';
 import {createSelector} from 'mattermost-redux/selectors/create_selector';
 import {
+    getSpaceIdsInSidebar,
     makeGetCategoriesForTeam,
     makeGetNonManagedCategoriesForTeam,
     makeGetChannelsByCategory,
@@ -15,18 +18,22 @@ import {
 } from 'mattermost-redux/selectors/entities/channel_categories';
 import {
     getAllChannels,
+    getChannel,
     getCurrentChannelId,
     getMyChannelMemberships,
     getUnreadChannelIds,
     sortUnreadChannels,
 } from 'mattermost-redux/selectors/entities/channels';
 import {shouldShowUnreadsCategory, isCollapsedThreadsEnabled, getBool} from 'mattermost-redux/selectors/entities/preferences';
-import {getSpaceSummariesById, isChannelInSpacesSection} from 'mattermost-redux/selectors/entities/spaces';
+import {haveIChannelPermission} from 'mattermost-redux/selectors/entities/roles';
+import {getMySpaceChildrenBySpaceId, getSpaceSummariesById} from 'mattermost-redux/selectors/entities/spaces';
 import {getCurrentTeamId} from 'mattermost-redux/selectors/entities/teams';
 import {memoizeResult} from 'mattermost-redux/utils/helpers';
 
 import {filterChannelIdsForSection, getBoardChannelIds, getProductRailFilter} from 'selectors/views/product_rail';
-import {getSidebarSpaceGroups, getSpaceChannelsInOrder, getSpacesSectionCollapsed, getVisibleSpaceGroups} from 'selectors/views/space_sidebar';
+import {areSidebarItemsEqual, buildSidebarItems, getChannelIdsOfSidebarItems} from 'selectors/views/sidebar_items';
+import type {SidebarItem} from 'selectors/views/sidebar_items';
+import {getSidebarSpaceGroups, getSpacesSectionCollapsed, getVisibleSpaceGroups} from 'selectors/views/space_sidebar';
 import type {VisibleSpaceGroup} from 'selectors/views/space_sidebar';
 
 import {Preferences} from 'utils/constants';
@@ -104,56 +111,169 @@ export const getVisibleSpaceGroupsForCurrentTeam: (state: GlobalState) => Visibl
     getVisibleSpaceGroups,
 );
 
+// The ids of the spaces that have a row in the sidebar and of their channels. The Unreads category leaves them where
+// they are: a space and its channels are kept together, and a channel under its space is not also listed elsewhere.
+export const getChannelIdsKeptOutOfUnreadsCategory: (state: GlobalState) => Set<string> = (() => {
+    const emptySet = new Set<string>();
+    let lastResult = emptySet;
+
+    const select = createSelector(
+        'getChannelIdsKeptOutOfUnreadsCategory',
+        getAllChannels,
+        getSpaceIdsInSidebar,
+        (allChannels, spaceIdsInSidebar) => {
+            const spaceIds = Object.keys(spaceIdsInSidebar);
+            if (spaceIds.length === 0) {
+                return emptySet;
+            }
+
+            const ids = new Set<string>(spaceIds);
+            for (const channel of Object.values(allChannels)) {
+                if (channel.space_id && spaceIdsInSidebar[channel.space_id]) {
+                    ids.add(channel.id);
+                }
+            }
+            return ids;
+        },
+    );
+
+    return (state: GlobalState) => {
+        const result = select(state);
+        if (result !== lastResult && (result.size !== lastResult.size || [...result].some((id) => !lastResult.has(id)))) {
+            lastResult = result;
+        }
+        return lastResult;
+    };
+})();
+
+type SidebarItemsContext = Omit<Parameters<typeof buildSidebarItems>[0], 'categoryChannelIds' | 'sortedChannelIds'>;
+
+const getSidebarItemsContext: (state: GlobalState) => SidebarItemsContext = createSelector(
+    'getSidebarItemsContext',
+    getAllChannels,
+    getSpaceSummariesById,
+    getSpaceIdsInSidebar,
+    getMySpaceChildrenBySpaceId,
+    getProductRailFilter,
+    getBoardChannelIds,
+    getUnreadChannelIdsSet,
+    (state: GlobalState) => shouldShowUnreadsCategory(state),
+    getChannelIdsKeptOutOfUnreadsCategory,
+    getCurrentChannelId,
+    shouldCollapseCategoryWithUnreads,
+    (
+        channels,
+        summariesById,
+        spaceIdsInSidebar,
+        childrenBySpaceId,
+        railFilter,
+        boardChannelIds,
+        unreadChannelIds,
+        showUnreadsCategory,
+        keptOutOfUnreads,
+        currentChannelId,
+        collapseCategoryWithUnreads,
+    ) => ({
+        channels,
+        summariesById,
+        spaceIdsInSidebar,
+        childrenBySpaceId,
+        railFilter,
+        boardChannelIds,
+        unreadChannelIds,
+        showUnreadsCategory,
+        keptOutOfUnreads,
+        currentChannelId,
+        collapseCategoryWithUnreads,
+    }),
+);
+
+// Returns a selector that, given a category, returns the rows the sidebar shows for it, top to bottom, in a flat list:
+// channels, spaces with the channels under them, and headers over the channels of a space the user is not in. See
+// buildSidebarItems for how they are laid out. Every row is returned, including those a collapsed category hides: the
+// row's visibleWhenCollapsed says whether it stays. The list does not include unread channels when the Unreads
+// category is enabled, except the spaces and channels of spaces that the Unreads category leaves alone.
+//
+// The index @hello-pangea/dnd reports for a drop in the category is an index in this list. resolveSidebarDrop turns it
+// into a move.
+export function makeGetSidebarItemsForCategory(): (state: GlobalState, category: ChannelCategory) => SidebarItem[] {
+    const getSortedChannelIds = makeGetChannelIdsForCategory({keepSpaceChannels: true});
+    let lastItems: SidebarItem[] = [];
+
+    const select = createSelector(
+        'makeGetSidebarItemsForCategory',
+        (_: GlobalState, category: ChannelCategory) => category.channel_ids,
+        getSortedChannelIds,
+        getSidebarItemsContext,
+        (categoryChannelIds, sortedChannelIds, context) => {
+            const items = buildSidebarItems({...context, categoryChannelIds, sortedChannelIds});
+            if (areSidebarItemsEqual(items, lastItems)) {
+                return lastItems;
+            }
+
+            lastItems = items;
+            return items;
+        },
+    );
+
+    return select;
+}
+
+// The rows of every category of the current team, by category id. A category's list is the same array until its rows
+// change.
+export const getSidebarItemsByCategoryForCurrentTeam: (state: GlobalState) => RelationOneToOne<ChannelCategory, SidebarItem[]> = (() => {
+    const selectors = new Map<string, ReturnType<typeof makeGetSidebarItemsForCategory>>();
+    let lastResult: RelationOneToOne<ChannelCategory, SidebarItem[]> = {};
+
+    return (state: GlobalState) => {
+        const categories = getCategoriesForCurrentTeam(state);
+
+        const categoryIds = new Set(categories.map((category) => category.id));
+        for (const categoryId of selectors.keys()) {
+            if (!categoryIds.has(categoryId)) {
+                selectors.delete(categoryId);
+            }
+        }
+
+        const result: RelationOneToOne<ChannelCategory, SidebarItem[]> = {};
+        let unchanged = Object.keys(lastResult).length === categories.length;
+        for (const category of categories) {
+            let selector = selectors.get(category.id);
+            if (!selector) {
+                selector = makeGetSidebarItemsForCategory();
+                selectors.set(category.id, selector);
+            }
+
+            result[category.id] = selector(state, category);
+            unchanged = unchanged && lastResult[category.id] === result[category.id];
+        }
+
+        if (!unchanged) {
+            lastResult = result;
+        }
+        return lastResult;
+    };
+})();
+
 // getChannelsInCategoryOrder returns an array of channels on the current team that are currently visible in the sidebar.
-// Channels are returned in the same order as in the sidebar, starting with the Spaces section. Channels in the Unreads
-// category are not included. Channels in a space are never moved to the Unreads category, so the Spaces section keeps
-// them together.
+// Channels are returned in the same order as in the sidebar: a space is followed by its channels, and the header over
+// the channels of a space the user is not in is not a channel. Channels in the Unreads category are not included,
+// except those of a space, which the Unreads category leaves alone.
 export const getChannelsInCategoryOrder = (() => {
     return createSelector(
         'getChannelsInCategoryOrder',
         getCategoriesForCurrentTeam,
-        getChannelsByCategoryForCurrentTeam,
-        getCurrentChannelId,
-        getUnreadChannelIdsSet,
-        shouldShowUnreadsCategory,
-        getProductRailFilter,
-        getBoardChannelIds,
-        shouldCollapseCategoryWithUnreads,
-        getVisibleSpaceGroupsForCurrentTeam,
-        (categories, channelsByCategory, currentChannelId, unreadChannelIds, showUnreadsCategory, railSection, boardChannelIds, collapseCategoryWithUnreads, visibleSpaceGroups) => {
-            const channelsInCategories = categories.map((category) => {
-                const channels = channelsByCategory[category.id];
+        getSidebarItemsByCategoryForCurrentTeam,
+        getAllChannels,
+        (categories, itemsByCategory, allChannels) => {
+            return categories.flatMap((category) => {
+                const items = itemsByCategory[category.id] ?? [];
+                const visibleItems = category.collapsed ? items.filter((item) => item.visibleWhenCollapsed) : items;
 
-                return channels.filter((channel: Channel) => {
-                    if (railSection && boardChannelIds.has(channel.id) !== (railSection === 'boards')) {
-                        return false;
-                    }
-
-                    const isUnread = unreadChannelIds.has(channel.id);
-
-                    if (showUnreadsCategory) {
-                        // Filter out channels that have been moved to the Unreads category
-                        if (isUnread) {
-                            return false;
-                        }
-                    }
-
-                    if (category.collapsed) {
-                        // Filter out channels that would be hidden by a collapsed category
-                        if (currentChannelId !== channel.id && (collapseCategoryWithUnreads || !isUnread)) {
-                            return false;
-                        }
-                    }
-
-                    return true;
-                });
-            }).flat();
-
-            if (visibleSpaceGroups.length === 0) {
-                return channelsInCategories;
-            }
-
-            return [...getSpaceChannelsInOrder(visibleSpaceGroups), ...channelsInCategories];
+                return getChannelIdsOfSidebarItems(visibleItems).
+                    map((id) => allChannels[id]).
+                    filter((channel) => Boolean(channel));
+            });
         },
     );
 })();
@@ -169,17 +289,17 @@ export const getUnreadChannels = (() => {
         isUnreadFilterEnabled,
         getProductRailFilter,
         getBoardChannelIds,
-        getSpaceSummariesById,
-        (allChannels, unreadChannelIds, currentChannelId, unreadFilterEnabled, railSection, boardChannelIds, spaceSummariesById) => {
+        getChannelIdsKeptOutOfUnreadsCategory,
+        (allChannels, unreadChannelIds, currentChannelId, unreadFilterEnabled, railSection, boardChannelIds, keptOutOfUnreads) => {
             const unreadChannels: Channel[] = [];
 
             for (const channelId of unreadChannelIds) {
                 const channel = allChannels[channelId];
 
                 if (channel) {
-                    // The unreads category leaves spaces and their channels in the Spaces section. The unread filter,
+                    // The unreads category leaves spaces and their channels under the space. The unread filter,
                     // which replaces the whole sidebar with a flat list, includes them.
-                    if (!unreadFilterEnabled && isChannelInSpacesSection(channel, spaceSummariesById)) {
+                    if (!unreadFilterEnabled && keptOutOfUnreads.has(channel.id)) {
                         continue;
                     }
 
@@ -271,14 +391,15 @@ export function makeGetFilteredChannelIdsForCategory(): (state: GlobalState, cat
         (state: GlobalState) => shouldShowUnreadsCategory(state),
         getProductRailFilter,
         getBoardChannelIds,
-        (allChannelIds, unreadChannelIdsSet, showUnreadsCategory, railSection, boardChannelIds) => {
+        getChannelIdsKeptOutOfUnreadsCategory,
+        (allChannelIds, unreadChannelIdsSet, showUnreadsCategory, railSection, boardChannelIds, keptOutOfUnreads) => {
             const channelIds = filterChannelIdsForSection(allChannelIds, railSection, boardChannelIds);
 
             if (!showUnreadsCategory) {
                 return channelIds;
             }
 
-            const filtered = channelIds.filter((id) => !unreadChannelIdsSet.has(id));
+            const filtered = channelIds.filter((id) => !unreadChannelIdsSet.has(id) || keptOutOfUnreads.has(id));
 
             return filtered.length === channelIds.length ? channelIds : filtered;
         },
@@ -298,14 +419,12 @@ export function makeGetUnreadIdsForCategory(): (state: GlobalState, category: Ch
         (state: GlobalState) => shouldShowUnreadsCategory(state),
         getProductRailFilter,
         getBoardChannelIds,
-        (allChannelIds, unreadChannelIdsSet, showUnreadsCategory, railSection, boardChannelIds) => {
-            if (showUnreadsCategory) {
-                return emptyList;
-            }
-
+        getChannelIdsKeptOutOfUnreadsCategory,
+        (allChannelIds, unreadChannelIdsSet, showUnreadsCategory, railSection, boardChannelIds, keptOutOfUnreads) => {
             const channelIds = filterChannelIdsForSection(allChannelIds, railSection, boardChannelIds);
 
-            const filtered = channelIds.filter((id) => unreadChannelIdsSet.has(id));
+            // With the Unreads category on, the unread channels are listed there, except those it leaves in place.
+            const filtered = channelIds.filter((id) => unreadChannelIdsSet.has(id) && (!showUnreadsCategory || keptOutOfUnreads.has(id)));
 
             if (filtered.length === 0) {
                 return emptyList;
@@ -326,22 +445,19 @@ export const getCategoryIdsHiddenByProductRail: (state: GlobalState) => Set<stri
     'getCategoryIdsHiddenByProductRail',
     getCategoriesForCurrentTeam,
     getChannelsByCategoryForCurrentTeam,
-    getUnreadChannelIdsSet,
-    shouldShowUnreadsCategory,
+    getSidebarItemsByCategoryForCurrentTeam,
     getProductRailFilter,
-    getBoardChannelIds,
-    (categories, channelsByCategory, unreadChannelIds, showUnreadsCategory, railFilter, boardChannelIds) => {
+    (categories, channelsByCategory, itemsByCategory, railFilter) => {
         if (!railFilter) {
             return emptyCategoryIds;
         }
 
         const hidden = new Set<string>();
         for (const category of categories) {
-            const channelIds = (channelsByCategory[category.id] ?? []).map((channel) => channel.id);
-            const shown = filterChannelIdsForSection(channelIds, railFilter, boardChannelIds).
-                filter((id) => !showUnreadsCategory || !unreadChannelIds.has(id));
+            const channelCount = (channelsByCategory[category.id] ?? []).length;
+            const shownCount = (itemsByCategory[category.id] ?? []).length;
 
-            if (shown.length === 0 && (railFilter === 'boards' || channelIds.length > 0)) {
+            if (shownCount === 0 && (railFilter === 'boards' || channelCount > 0)) {
                 hidden.add(category.id);
             }
         }
@@ -355,4 +471,27 @@ export function getDraggingState(state: GlobalState): DraggingState {
 
 export function isChannelSelected(state: GlobalState, channelId: string): boolean {
     return state.views.channelSidebar.multiSelectedChannelIds.indexOf(channelId) !== -1;
+}
+
+// Whether the user may change the space membership of the channel, which is what adding a channel to a space or taking it
+// out takes of the channel and, for adding, of the space too (the server decides it in checkSpaceChildPermission): to
+// manage its properties. Only open and private channels can be managed, so a direct message, or a channel that is not
+// known, can't.
+export function canManageSpaceMembership(state: GlobalState, channelId: string): boolean {
+    const channel = getChannel(state, channelId);
+    const summary = getSpaceSummariesById(state)[channelId];
+
+    const type = channel?.type ?? summary?.type;
+    const teamId = channel?.team_id ?? summary?.team_id;
+
+    let permission;
+    if (type === General.OPEN_CHANNEL) {
+        permission = Permissions.MANAGE_PUBLIC_CHANNEL_PROPERTIES;
+    } else if (type === General.PRIVATE_CHANNEL) {
+        permission = Permissions.MANAGE_PRIVATE_CHANNEL_PROPERTIES;
+    } else {
+        return false;
+    }
+
+    return haveIChannelPermission(state, teamId, channelId, permission);
 }

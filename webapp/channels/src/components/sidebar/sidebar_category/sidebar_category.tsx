@@ -188,7 +188,7 @@ export default class SidebarCategory extends React.PureComponent<Props, State> {
 
         if (category.type === CategoryTypes.DIRECT_MESSAGES) {
             return draggingState.type === DraggingStateTypes.CHANNEL;
-        } else if (category.type === CategoryTypes.CHANNELS) {
+        } else if (category.type === CategoryTypes.CHANNELS || category.type === CategoryTypes.SPACES) {
             return draggingState.type === DraggingStateTypes.DM;
         }
 
@@ -478,5 +478,9 @@ const categoryNames = defineMessages({
     favorites: {
         id: 'sidebar.types.favorites',
         defaultMessage: 'FAVORITES',
+    },
+    spaces: {
+        id: 'sidebar.types.spaces.displayName',
+        defaultMessage: 'SPACES',
     },
 });

@@ -6,6 +6,7 @@ import nock from 'nock';
 import type {ChannelCategory} from '@mattermost/types/channel_categories';
 import {CategorySorting} from '@mattermost/types/channel_categories';
 import type {Channel} from '@mattermost/types/channels';
+import type {SpaceSummary} from '@mattermost/types/spaces';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
 import {Client4} from 'mattermost-redux/client';
@@ -564,6 +565,57 @@ describe('addChannelToInitialCategory', () => {
 
         const categoriesById = getAllCategoriesByIds(store.getState());
         expect(categoriesById.channelsCategory1.channel_ids).toEqual(['publicChannel1', 'privateChannel1']);
+    });
+
+    describe('for a space', () => {
+        const spacesCategory = {id: 'spacesCategory', team_id: 'team1', type: CategoryTypes.SPACES, channel_ids: ['space1']};
+        const channelsCategory = {id: 'channelsCategory', team_id: 'team1', type: CategoryTypes.CHANNELS, channel_ids: ['publicChannel1']};
+        const newSpace: DeepPartial<Channel> = {id: 'newSpace', type: General.OPEN_CHANNEL, team_id: 'team1'};
+
+        function makeStore(categories: Record<string, Partial<ChannelCategory>>, summaries: Array<Partial<SpaceSummary>> = []) {
+            return configureStore({
+                entities: {
+                    general: {config: {FeatureFlagSpaces: 'true'}},
+                    channelCategories: {
+                        byId: categories,
+                        orderByTeam: {team1: Object.keys(categories)},
+                    },
+                    spaces: {byTeam: {team1: summaries}},
+                },
+            });
+        }
+
+        test.each([
+            ['is told it is a space', true, []],
+            ['has a space summary', undefined, [{id: 'newSpace', team_id: 'team1', is_member: true}]],
+        ])('goes to the Spaces category when it %s', (_name, isSpace, summaries) => {
+            const store = makeStore({spacesCategory, channelsCategory}, summaries);
+
+            store.dispatch(Actions.addChannelToInitialCategory(newSpace as Channel, false, isSpace));
+
+            const categoriesById = getAllCategoriesByIds(store.getState());
+            expect(categoriesById.spacesCategory.channel_ids).toEqual(['newSpace', 'space1']);
+            expect(categoriesById.channelsCategory.channel_ids).toEqual(['publicChannel1']);
+        });
+
+        test('goes to the Channels category when the team has no Spaces category', () => {
+            const store = makeStore({channelsCategory});
+
+            store.dispatch(Actions.addChannelToInitialCategory(newSpace as Channel, false, true));
+
+            const categoriesById = getAllCategoriesByIds(store.getState());
+            expect(categoriesById.channelsCategory.channel_ids).toEqual(['newSpace', 'publicChannel1']);
+        });
+
+        test('an ordinary channel stays out of the Spaces category', () => {
+            const store = makeStore({spacesCategory, channelsCategory});
+
+            store.dispatch(Actions.addChannelToInitialCategory(newSpace as Channel, false, false));
+
+            const categoriesById = getAllCategoriesByIds(store.getState());
+            expect(categoriesById.spacesCategory.channel_ids).toEqual(['space1']);
+            expect(categoriesById.channelsCategory.channel_ids).toEqual(['newSpace', 'publicChannel1']);
+        });
     });
 });
 

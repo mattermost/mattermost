@@ -1,17 +1,27 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import type {ChannelCategory} from '@mattermost/types/channel_categories';
+import type {ServerError} from '@mattermost/types/errors';
+
+import {ChannelCategoryTypes, ChannelTypes} from 'mattermost-redux/action_types';
 import {createCategory as createCategoryRedux, moveChannelsToCategory} from 'mattermost-redux/actions/channel_categories';
+import {logError} from 'mattermost-redux/actions/errors';
+import {forceLogoutIfNecessary} from 'mattermost-redux/actions/helpers';
+import {addSpaceChildren, removeSpaceChild} from 'mattermost-redux/actions/spaces';
+import {Client4} from 'mattermost-redux/client';
 import {General} from 'mattermost-redux/constants';
 import {CategoryTypes} from 'mattermost-redux/constants/channel_categories';
-import {getCategory, makeGetChannelIdsForCategory} from 'mattermost-redux/selectors/entities/channel_categories';
-import {getCurrentChannelId} from 'mattermost-redux/selectors/entities/channels';
+import {getCategory, getCategoryInTeamWithChannel, makeGetChannelIdsForCategory} from 'mattermost-redux/selectors/entities/channel_categories';
+import {getChannel, getCurrentChannelId} from 'mattermost-redux/selectors/entities/channels';
+import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 import {insertMultipleWithoutDuplicates} from 'mattermost-redux/utils/array_utils';
 
 import {getCategoriesForCurrentTeam, getChannelsInCategoryOrder, getDisplayedChannels, makeGetFilteredChannelIdsForCategory} from 'selectors/views/channel_sidebar';
 import {getProductRailFilter, toFullListIndex} from 'selectors/views/product_rail';
 
 import {ActionTypes} from 'utils/constants';
+import type {SidebarDropResult} from 'utils/sidebar_drop';
 
 import type {ActionFunc, ActionFuncAsync, DraggingState, GlobalState} from 'types/store';
 
@@ -231,5 +241,133 @@ export function multiSelectChannelTo(channelId: string): ActionFunc<unknown> {
             type: ActionTypes.MULTISELECT_CHANNEL_TO,
             data: inBetween,
         });
+    };
+}
+
+type SidebarDropMove = Extract<SidebarDropResult, {kind: 'reorder' | 'rejectedToBelow' | 'moveBlock' | 'join' | 'leave'}>;
+
+function getMovedChannelIds(result: SidebarDropMove): string[] {
+    if (result.kind === 'join' || result.kind === 'leave') {
+        return [result.channelId];
+    }
+    return result.channelIds;
+}
+
+// A selection moves together, but only the channels that can go in the category it lands in.
+function filterChannelsForCategory(state: GlobalState, category: ChannelCategory, channelIds: string[]): string[] {
+    if (channelIds.length < 2 || category.type === CategoryTypes.CUSTOM || category.type === CategoryTypes.FAVORITES) {
+        return channelIds;
+    }
+
+    return channelIds.filter((channelId) => {
+        const channel = getChannel(state, channelId);
+        const isDMGM = channel?.type === General.DM_CHANNEL || channel?.type === General.GM_CHANNEL;
+        return isDMGM ? category.type === CategoryTypes.DIRECT_MESSAGES : category.type !== CategoryTypes.DIRECT_MESSAGES;
+    });
+}
+
+function toServerError(error: unknown): ServerError {
+    if (error && typeof error === 'object' && 'message' in error) {
+        return error as ServerError;
+    }
+    return {message: String(error)};
+}
+
+// applySidebarDrop carries out what resolveSidebarDrop decided. The move between categories is applied right away, as
+// moveChannelsToCategory does, and so is the new space of the channel, so the sidebar shows the result while the server
+// answers. When the server refuses any part of it, everything that was applied is put back, on the client and on the
+// server, and the error is returned as {error} for the caller to show; it is also logged, like a failed move is.
+// The result is {data: true} when something changed, and {data: false} for a snapBack.
+export function applySidebarDrop(result: SidebarDropResult): ActionFuncAsync<boolean> {
+    return async (dispatch, getState) => {
+        if (result.kind === 'snapBack') {
+            return {data: false};
+        }
+
+        const state = getState();
+        const targetCategory = getCategory(state, result.categoryId);
+        if (!targetCategory) {
+            return {data: false};
+        }
+
+        const channelIds = filterChannelsForCategory(state, targetCategory, getMovedChannelIds(result));
+        if (channelIds.length === 0) {
+            return {data: false};
+        }
+
+        const {multiSelectedChannelIds} = state.views.channelSidebar;
+        if (channelIds.length > 1) {
+            channelIds.filter((channelId) => multiSelectedChannelIds.includes(channelId)).forEach((channelId) => dispatch(multiSelectChannelAdd(channelId)));
+        }
+
+        if (result.kind === 'reorder' || result.kind === 'rejectedToBelow' || result.kind === 'moveBlock') {
+            const moved = await dispatch(moveChannelsToCategory(result.categoryId, channelIds, result.index, true));
+            return moved.error ? {error: moved.error} : {data: true};
+        }
+
+        const channelId = result.channelId;
+        const originalChannel = getChannel(state, channelId);
+        const originalCategories: ChannelCategory[] = [targetCategory];
+        const sourceCategory = getCategoryInTeamWithChannel(state, targetCategory.team_id, channelId);
+        if (sourceCategory && sourceCategory.id !== targetCategory.id) {
+            originalCategories.push(sourceCategory);
+        }
+
+        const newSpaceId = result.kind === 'join' ? result.spaceId : '';
+        const previousSpaceId = result.kind === 'join' ? result.leaveSpaceId : result.spaceId;
+
+        const showChannelInSpace = (spaceId: string) => {
+            const channel = getChannel(getState(), channelId);
+            if (channel && (channel.space_id ?? '') !== spaceId) {
+                dispatch({type: ChannelTypes.RECEIVED_CHANNEL, data: {...channel, space_id: spaceId}});
+            }
+        };
+
+        const revert = async (undoSpaceRemoval: boolean) => {
+            dispatch({type: ChannelCategoryTypes.RECEIVED_CATEGORIES, data: originalCategories});
+            showChannelInSpace(originalChannel?.space_id ?? '');
+
+            try {
+                await Client4.updateChannelCategories(getCurrentUserId(getState()), targetCategory.team_id, originalCategories);
+            } catch (error) {
+                forceLogoutIfNecessary(error, dispatch, getState);
+                dispatch(logError(error));
+            }
+
+            if (undoSpaceRemoval && previousSpaceId) {
+                await dispatch(addSpaceChildren(previousSpaceId, [channelId]));
+            }
+        };
+
+        // The channel is in its new space on the client first, so it does not show up in the category as an ordinary channel
+        // between the two requests.
+        showChannelInSpace(newSpaceId);
+
+        const moved = await dispatch(moveChannelsToCategory(result.categoryId, channelIds, result.index, true));
+        if (moved.error) {
+            showChannelInSpace(originalChannel?.space_id ?? '');
+            return {error: moved.error};
+        }
+
+        let removedFromPreviousSpace = false;
+        if (previousSpaceId) {
+            const removed = await dispatch(removeSpaceChild(previousSpaceId, channelId));
+            if (removed.error) {
+                await revert(false);
+                return {error: removed.error};
+            }
+            removedFromPreviousSpace = true;
+        }
+
+        if (result.kind === 'join') {
+            const added = await dispatch(addSpaceChildren(result.spaceId, [channelId]));
+            const childError = added.data?.find((childResult) => childResult.channel_id === channelId)?.error;
+            if (added.error || childError) {
+                await revert(removedFromPreviousSpace);
+                return {error: added.error ?? toServerError({message: childError, server_error_id: childError})};
+            }
+        }
+
+        return {data: true};
     };
 }

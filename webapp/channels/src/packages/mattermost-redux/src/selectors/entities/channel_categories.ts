@@ -13,11 +13,11 @@ import type {IDMappedObjects, RelationOneToOne} from '@mattermost/types/utilitie
 import {General, Preferences} from 'mattermost-redux/constants';
 import {CategoryTypes} from 'mattermost-redux/constants/channel_categories';
 import {createSelector} from 'mattermost-redux/selectors/create_selector';
-import {getChannel, getChannelMessageCounts, getCurrentChannelId, getMyChannelMemberships, makeGetChannelsForIds} from 'mattermost-redux/selectors/entities/channels';
+import {getAllChannels, getChannel, getChannelMessageCounts, getCurrentChannelId, getMyChannelMemberships, makeGetChannelsForIds} from 'mattermost-redux/selectors/entities/channels';
 import {getConfig} from 'mattermost-redux/selectors/entities/general';
 import {getCurrentUserLocale} from 'mattermost-redux/selectors/entities/i18n';
 import {getMyPreferences, getTeammateNameDisplaySetting, getVisibleDmGmLimit, isCollapsedThreadsEnabled} from 'mattermost-redux/selectors/entities/preferences';
-import {getSpaceSummariesById, isChannelInSpacesSection} from 'mattermost-redux/selectors/entities/spaces';
+import {getSpaceSummariesById} from 'mattermost-redux/selectors/entities/spaces';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 import {
     calculateUnreadCount,
@@ -94,21 +94,88 @@ export function makeFilterArchivedChannels(): (state: GlobalState, channels: Cha
     );
 }
 
-// makeFilterSpaceChannels returns a selector that removes spaces and the channels inside them from a list of channels,
-// because the sidebar shows those in its Spaces section instead of in a category. A channel only leaves its category
-// while its space has a summary, so children of a space the user can no longer see stay where they were.
-// The selector returns the original array if no channels are filtered out.
+const emptySpaceIds: Record<string, true> = {};
+
+// getSpaceIdsInSidebar returns the spaces that have a row in the user's sidebar: the user is a member of the space,
+// the space is in one of their categories (or in a managed one) and it is not archived, unless it is the current
+// channel, which stays visible. The channels of such a space are shown under it rather than in their own categories.
+// A space the user is not in, or one that sits in no category, has no row, so its channels stay where they are.
+export const getSpaceIdsInSidebar: (state: GlobalState) => Record<string, true> = (() => {
+    let lastResult = emptySpaceIds;
+
+    const select = createSelector(
+        'getSpaceIdsInSidebar',
+
+        // spaces.ts reaches this file through channels.ts, so it is read when the selector runs rather than when the module loads.
+        (state: GlobalState) => getSpaceSummariesById(state),
+        (state: GlobalState) => state.entities.channelCategories?.byId,
+        (state: GlobalState) => (areManagedCategoriesEnabled(state) ? state.entities.channelCategories?.managedCategoryMappings : undefined),
+        (state: GlobalState) => getMyChannelMemberships(state),
+        (state: GlobalState) => getAllChannels(state),
+        (state: GlobalState) => getCurrentChannelId(state),
+        (summariesById, categoriesById, managedMappings, myMembers, channels, currentChannelId) => {
+            if (!categoriesById || Object.keys(summariesById).length === 0) {
+                return emptySpaceIds;
+            }
+
+            const result: Record<string, true> = {};
+            const consider = (channelId: string) => {
+                const summary = summariesById[channelId];
+                if (!summary || result[channelId]) {
+                    return;
+                }
+                if (!summary.is_member && !Object.hasOwn(myMembers, channelId)) {
+                    return;
+                }
+
+                const channel = channels[channelId];
+                if (!channel || (channel.delete_at > 0 && channelId !== currentChannelId)) {
+                    return;
+                }
+
+                result[channelId] = true;
+            };
+
+            for (const category of Object.values(categoriesById)) {
+                category.channel_ids.forEach(consider);
+            }
+            if (managedMappings) {
+                for (const mapping of Object.values(managedMappings)) {
+                    Object.keys(mapping).forEach(consider);
+                }
+            }
+
+            if (Object.keys(result).length === 0) {
+                return emptySpaceIds;
+            }
+            return result;
+        },
+    );
+
+    return (state: GlobalState) => {
+        const result = select(state);
+        if (result !== lastResult && !shallowEquals(result, lastResult)) {
+            lastResult = result;
+        }
+        return lastResult;
+    };
+})();
+
+// makeFilterSpaceChannels returns a selector that removes the channels of a space from a list of channels when the
+// sidebar shows them under the space's own row. A space is not removed: it is an ordinary item of its category. A channel
+// only leaves its category while its space is in the sidebar, so the channels of a space the user is not in, or can no
+// longer see, stay where they are. The selector returns the original array if no channels are filtered out.
 export function makeFilterSpaceChannels(): (state: GlobalState, channels: Channel[]) => Channel[] {
     return createSelector(
         'makeFilterSpaceChannels',
         (state: GlobalState, channels: Channel[]) => channels,
-        getSpaceSummariesById,
-        (channels: Channel[], summariesById) => {
-            if (Object.keys(summariesById).length === 0) {
+        getSpaceIdsInSidebar,
+        (channels: Channel[], spaceIdsInSidebar) => {
+            if (spaceIdsInSidebar === emptySpaceIds) {
                 return channels;
             }
 
-            const filtered = channels.filter((channel) => !channel || !isChannelInSpacesSection(channel, summariesById));
+            const filtered = channels.filter((channel) => !channel || !channel.space_id || !spaceIdsInSidebar[channel.space_id]);
 
             return filtered.length === channels.length ? channels : filtered;
         },
@@ -391,9 +458,13 @@ export function makeSortChannels() {
     };
 }
 
-export function makeGetChannelIdsForCategory() {
+// Returns a selector that, given a category, returns the ids of its channels in the order the sidebar sorts them, without
+// the channels that the sidebar shows under their space. With keepSpaceChannels, those are included in place: the
+// sidebar uses that list to lay out a space and its channels, as the order of the channels of a space is the order they
+// have in the category that holds the space.
+export function makeGetChannelIdsForCategory({keepSpaceChannels = false}: {keepSpaceChannels?: boolean} = {}) {
     const getChannels = makeGetChannelsForIds();
-    const filterAndSortChannelsForCategory = makeFilterAndSortChannelsForCategory();
+    const filterAndSortChannelsForCategory = makeFilterAndSortChannelsForCategory({keepSpaceChannels});
 
     let lastChannelIds: string[] = [];
 
@@ -413,7 +484,7 @@ export function makeGetChannelIdsForCategory() {
 
 // Returns a selector that takes an array of channels and the category they belong to and returns the array sorted and
 // with inactive DMs/GMs and archived channels filtered out.
-export function makeFilterAndSortChannelsForCategory() {
+export function makeFilterAndSortChannelsForCategory({keepSpaceChannels = false}: {keepSpaceChannels?: boolean} = {}) {
     const filterSpaceChannels = makeFilterSpaceChannels();
     const filterArchivedChannels = makeFilterArchivedChannels();
     const filterAutoclosedDMs = makeFilterAutoclosedDMs();
@@ -425,7 +496,9 @@ export function makeFilterAndSortChannelsForCategory() {
     return (state: GlobalState, originalChannels: Channel[], category: ChannelCategory) => {
         let channels = originalChannels;
 
-        channels = filterSpaceChannels(state, channels);
+        if (!keepSpaceChannels) {
+            channels = filterSpaceChannels(state, channels);
+        }
         channels = filterArchivedChannels(state, channels);
         channels = filterManuallyClosedDMs(state, channels);
 

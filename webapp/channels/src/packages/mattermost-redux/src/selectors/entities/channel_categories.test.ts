@@ -1950,17 +1950,34 @@ describe('spaces and the channels of a category', () => {
         collapsed: false,
     };
 
-    function makeState(flag: string, summaries: Array<{id: string}>) {
+    type StateOptions = {
+        flag?: string;
+        summaries?: Array<{id: string; is_member?: boolean}>;
+        categories?: Array<Partial<typeof channelsCategory>>;
+        myMemberIds?: string[];
+        channels?: Record<string, unknown>;
+        currentChannelId?: string;
+    };
+
+    function makeState({
+        flag = 'true',
+        summaries = [{id: 'space1'}],
+        categories = [channelsCategory],
+        myMemberIds = ['space1', 'child1', 'orphan', 'plain'],
+        channels = {space1: space, child1: child, orphan, plain},
+        currentChannelId = '',
+    }: StateOptions = {}) {
         return {
             entities: {
                 channelCategories: {
-                    byId: {channelsCategory},
-                    orderByTeam: {team1: [channelsCategory.id]},
+                    byId: Object.fromEntries(categories.map((category) => [category.id, category])),
+                    orderByTeam: {team1: categories.map((category) => category.id)},
                 },
                 channels: {
-                    channels: {space1: space, child1: child, orphan, plain},
+                    channels,
                     messageCounts: {},
-                    myMembers: {space1: {}, child1: {}, orphan: {}, plain: {}},
+                    myMembers: Object.fromEntries(myMemberIds.map((id) => [id, {}])),
+                    currentChannelId,
                 },
                 general: {config: {FeatureFlagSpaces: flag}},
                 posts: {posts: {}, postsInChannel: {}},
@@ -1972,35 +1989,102 @@ describe('spaces and the channels of a category', () => {
         } as unknown as GlobalState;
     }
 
-    test('a space and its children leave the category while the space has a summary', () => {
+    test.each([
+        {
+            name: 'a space stays in its category and its children leave it while the space is in the sidebar',
+            options: {},
+            expected: ['orphan', 'plain', 'space1'],
+        },
+        {
+            name: 'children of a space with no summary stay in their category',
+            options: {summaries: []},
+            expected: ['child1', 'orphan', 'plain', 'space1'],
+        },
+        {
+            name: 'nothing is removed when the feature is off',
+            options: {flag: 'false'},
+            expected: ['child1', 'orphan', 'plain', 'space1'],
+        },
+        {
+            name: 'children stay when the user is not a member of the space',
+            options: {summaries: [{id: 'space1', is_member: false}], myMemberIds: ['child1', 'orphan', 'plain']},
+            expected: ['child1', 'orphan', 'plain', 'space1'],
+        },
+        {
+            name: 'children leave when the summary says the user is a member',
+            options: {summaries: [{id: 'space1', is_member: true}], myMemberIds: ['space1', 'child1', 'orphan', 'plain']},
+            expected: ['orphan', 'plain', 'space1'],
+        },
+        {
+            name: 'children stay when the space is in none of the categories',
+            options: {categories: [{...channelsCategory, channel_ids: [child.id, orphan.id, plain.id]}]},
+            expected: ['child1', 'orphan', 'plain'],
+        },
+        {
+            name: 'children leave when the space is in a different category from them',
+            options: {
+                categories: [
+                    {...channelsCategory, channel_ids: [child.id, orphan.id, plain.id]},
+                    {...channelsCategory, id: 'spacesCategory', type: CategoryTypes.SPACES, channel_ids: [space.id]},
+                ],
+            },
+            expected: ['orphan', 'plain'],
+        },
+        {
+            name: 'children stay when the space is archived and is not the current channel',
+            options: {channels: {space1: {...space, delete_at: 1}, child1: child, orphan, plain}},
+            expected: ['child1', 'orphan', 'plain'],
+        },
+    ])('makeGetChannelIdsForCategory: $name', ({options, expected}) => {
         const getChannelIdsForCategory = Selectors.makeGetChannelIdsForCategory();
+        const state = makeState(options as StateOptions);
 
-        const ids = getChannelIdsForCategory(makeState('true', [{id: 'space1'}]), channelsCategory);
+        const ids = getChannelIdsForCategory(state, getCategoryFrom(state, channelsCategory.id));
 
-        expect(ids).toEqual(['orphan', 'plain']);
+        expect(ids).toEqual(expected);
     });
 
-    test('children of a space with no summary stay in their category', () => {
-        const getChannelIdsForCategory = Selectors.makeGetChannelIdsForCategory();
+    test('makeGetChannelIdsForCategory keeps the children of a space when asked to', () => {
+        const getChannelIdsForCategory = Selectors.makeGetChannelIdsForCategory({keepSpaceChannels: true});
 
-        const ids = getChannelIdsForCategory(makeState('true', []), channelsCategory);
+        const ids = getChannelIdsForCategory(makeState(), channelsCategory);
 
         expect(ids).toEqual(['child1', 'orphan', 'plain', 'space1']);
     });
 
-    test('nothing is removed when the feature is off', () => {
-        const getChannelIdsForCategory = Selectors.makeGetChannelIdsForCategory();
-
-        const ids = getChannelIdsForCategory(makeState('false', [{id: 'space1'}]), channelsCategory);
-
-        expect(ids).toEqual(['child1', 'orphan', 'plain', 'space1']);
-    });
-
-    test('makeGetChannelsByCategory leaves them out as well', () => {
+    test('makeGetChannelsByCategory leaves the children out as well', () => {
         const getChannelsByCategory = Selectors.makeGetChannelsByCategory();
 
-        const result = getChannelsByCategory(makeState('true', [{id: 'space1'}]), 'team1');
+        const result = getChannelsByCategory(makeState(), 'team1');
 
-        expect(result.channelsCategory.map((channel) => channel.id)).toEqual(['orphan', 'plain']);
+        expect(result.channelsCategory.map((channel) => channel.id)).toEqual(['orphan', 'plain', 'space1']);
+    });
+
+    test('getSpaceIdsInSidebar lists the spaces the user is a member of that are in a category', () => {
+        const state = makeState({
+            summaries: [{id: 'space1'}, {id: 'otherSpace', is_member: false}],
+            channels: {space1: space, otherSpace: {...space, id: 'otherSpace'}},
+            categories: [{...channelsCategory, channel_ids: ['space1', 'otherSpace']}],
+            myMemberIds: ['space1'],
+        });
+
+        expect(Selectors.getSpaceIdsInSidebar(state)).toEqual({space1: true});
+    });
+
+    test('getSpaceIdsInSidebar keeps the same object while nothing changes for it', () => {
+        const first = Selectors.getSpaceIdsInSidebar(makeState());
+        const second = Selectors.getSpaceIdsInSidebar(makeState({channels: {space1: space, child1: child, orphan, plain, extra: {...plain, id: 'extra'}}}));
+
+        expect(second).toBe(first);
+    });
+
+    test('getSpaceIdsInSidebar keeps an archived space that is the current channel', () => {
+        const state = makeState({channels: {space1: {...space, delete_at: 1}, child1: child}, currentChannelId: 'space1'});
+
+        expect(Selectors.getSpaceIdsInSidebar(state)).toEqual({space1: true});
     });
 });
+
+function getCategoryFrom(state: GlobalState, categoryId: string) {
+    return state.entities.channelCategories.byId[categoryId];
+}
