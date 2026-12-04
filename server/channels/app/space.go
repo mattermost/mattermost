@@ -226,7 +226,7 @@ func (a *App) CreateSpace(rctx request.CTX, channel *model.Channel, creatorID st
 		return nil, appErr
 	}
 
-	created, createErr := a.CreateChannelWithUser(rctx, channel, creatorID)
+	created, createErr := a.createChannelWithUser(rctx, channel, creatorID, nil, true)
 	if createErr != nil {
 		return nil, createErr
 	}
@@ -289,47 +289,95 @@ func (a *App) ValidateSpaceChild(rctx request.CTX, space, child *model.Channel) 
 	return nil
 }
 
-// SetChannelsSpace makes the channels children of the space. The caller has already validated the
-// channels with ValidateSpaceChild and checked that the user may do this.
-func (a *App) SetChannelsSpace(rctx request.CTX, spaceID string, channelIDs []string) error {
+// SetChannelsSpace makes the channels, that belong to no space, children of the space and returns the
+// IDs of the ones it changed. The caller has already validated the channels with ValidateSpaceChild
+// and checked that the user may do this. A channel that was put in a space after the caller looked is
+// left where it is and is not in the result, so the caller reports it.
+func (a *App) SetChannelsSpace(rctx request.CTX, spaceID string, channelIDs []string) ([]string, error) {
 	if !a.spacesEnabled() {
-		return spacesNotEnabledError("SetChannelsSpace")
+		return nil, spacesNotEnabledError("SetChannelsSpace")
 	}
 	if !model.IsValidId(spaceID) {
-		return model.NewAppError("SetChannelsSpace", "app.space.invalid_id.app_error", nil, "", http.StatusBadRequest)
+		return nil, model.NewAppError("SetChannelsSpace", "app.space.invalid_id.app_error", nil, "", http.StatusBadRequest)
 	}
 	if len(channelIDs) == 0 {
-		return nil
+		return []string{}, nil
 	}
 
-	if err := a.Srv().Store().Channel().SetSpaceId(channelIDs, spaceID); err != nil {
-		return model.NewAppError("SetChannelsSpace", "app.space.set_children.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	changed, err := a.Srv().Store().Channel().SetSpaceIdIfCurrent(channelIDs, "", spaceID)
+	if err != nil {
+		return nil, model.NewAppError("SetChannelsSpace", "app.space.set_children.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
-	a.publishSpaceChildrenChanged(rctx, spaceID, channelIDs)
-	return nil
+	if len(changed) > 0 {
+		a.publishSpaceChildrenChanged(rctx, spaceID, changed)
+	}
+	return changed, nil
 }
 
-// RemoveChannelFromSpace takes the channel out of its space. A channel that belongs to no space is
-// left as it is.
-func (a *App) RemoveChannelFromSpace(rctx request.CTX, channelID string) error {
-	channel, err := a.Srv().Store().Channel().Get(channelID, false)
-	if err != nil {
-		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
-			return model.NewAppError("RemoveChannelFromSpace", "app.channel.get.existing.app_error", map[string]any{"channel_id": channelID}, "", http.StatusNotFound).Wrap(err)
-		}
-		return model.NewAppError("RemoveChannelFromSpace", "app.channel.get.find.app_error", map[string]any{"channel_id": channelID}, "", http.StatusInternalServerError).Wrap(err)
+// RemoveChannelFromSpace takes the channel out of the space expectedSpaceID and reports whether it did.
+// It is false when the channel is no longer in that space, because another request moved or removed it
+// after the caller looked.
+func (a *App) RemoveChannelFromSpace(rctx request.CTX, channelID, expectedSpaceID string) (bool, error) {
+	if !model.IsValidId(expectedSpaceID) {
+		return false, model.NewAppError("RemoveChannelFromSpace", "app.space.invalid_id.app_error", nil, "", http.StatusBadRequest)
 	}
-	if channel.SpaceId == "" {
+
+	removed, err := a.Srv().Store().Channel().ClearSpaceIdForChannel(channelID, expectedSpaceID)
+	if err != nil {
+		return false, model.NewAppError("RemoveChannelFromSpace", "app.space.set_children.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	if !removed {
+		return false, nil
+	}
+
+	a.publishSpaceChildrenChanged(rctx, expectedSpaceID, []string{channelID})
+	return true, nil
+}
+
+// ChangeChannelSpace moves the channel from the space it was seen in, channel.SpaceId, to spaceID, where
+// an empty spaceID takes it out of its space. The caller has checked who may do it. The write only
+// happens while the channel is still in the space it was seen in, and a 409 is returned when it is not.
+func (a *App) ChangeChannelSpace(rctx request.CTX, channel *model.Channel, spaceID string) error {
+	if !a.spacesEnabled() {
+		return spacesNotEnabledError("ChangeChannelSpace")
+	}
+
+	expectedSpaceID := channel.SpaceId
+	if spaceID == expectedSpaceID {
 		return nil
 	}
-	spaceID := channel.SpaceId
 
-	if err := a.Srv().Store().Channel().SetSpaceId([]string{channelID}, ""); err != nil {
-		return model.NewAppError("RemoveChannelFromSpace", "app.space.set_children.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	var changed bool
+	if spaceID == "" {
+		var err error
+		changed, err = a.RemoveChannelFromSpace(rctx, channel.Id, expectedSpaceID)
+		if err != nil {
+			return err
+		}
+	} else {
+		target := channel.DeepCopy()
+		target.SpaceId = spaceID
+		if err := a.validateChannelSpaceChange(rctx, channel, target); err != nil {
+			return err
+		}
+
+		ids, err := a.Srv().Store().Channel().SetSpaceIdIfCurrent([]string{channel.Id}, expectedSpaceID, spaceID)
+		if err != nil {
+			return model.NewAppError("ChangeChannelSpace", "app.space.set_children.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		}
+		changed = len(ids) == 1
+		if changed {
+			a.publishSpaceChildrenChanged(rctx, spaceID, ids)
+			if expectedSpaceID != "" {
+				a.publishSpaceUpdated(channel.TeamId, expectedSpaceID)
+			}
+		}
 	}
 
-	a.publishSpaceChildrenChanged(rctx, spaceID, []string{channelID})
+	if !changed {
+		return model.NewAppError("ChangeChannelSpace", "app.space.child_changed.app_error", nil, "", http.StatusConflict)
+	}
 	return nil
 }
 
@@ -531,4 +579,158 @@ func (a *App) releaseSpaceChildrenOnMove(rctx request.CTX, channel *model.Channe
 	}
 	a.publishSpaceUpdated(previousTeamID, channel.Id)
 	a.publishSpaceUpdated(channel.TeamId, channel.Id)
+}
+
+// isSpaceChannelForPosts reports whether system posts and notices have to be left out of the channel
+// because it is a space. A failed lookup is logged and answered with false: the posts it guards are
+// cosmetic, so a database error should not fail a join, a rename or an archive. The paths that must
+// not let a post through, CreatePost and the import, ask IsSpaceChannel themselves and fail on an error.
+func (a *App) isSpaceChannelForPosts(rctx request.CTX, channel *model.Channel) bool {
+	if channel == nil {
+		return false
+	}
+	return a.isSpaceChannelIDForPosts(rctx, channel.Id, channel.Type)
+}
+
+// isSpaceChannelIDForPosts is isSpaceChannelForPosts for a channel known by its ID. A space is an
+// open or private channel, so no lookup is made for another type, when it is known.
+func (a *App) isSpaceChannelIDForPosts(rctx request.CTX, channelID string, channelType model.ChannelType) bool {
+	if channelID == "" || (channelType != "" && channelType != model.ChannelTypeOpen && channelType != model.ChannelTypePrivate) {
+		return false
+	}
+
+	isSpace, err := a.IsSpaceChannel(rctx, channelID)
+	if err != nil {
+		rctx.Logger().Warn("Failed to check whether a channel is a space, so it is treated as a channel",
+			mlog.String("channel_id", channelID),
+			mlog.Err(err))
+		return false
+	}
+	return isSpace
+}
+
+// checkNoPostInSpace refuses a post in a space. Unlike the system post helpers it fails when the
+// lookup does, so that an error cannot let a message into a space.
+func (a *App) checkNoPostInSpace(rctx request.CTX, channel *model.Channel) error {
+	if channel.Type != model.ChannelTypeOpen && channel.Type != model.ChannelTypePrivate {
+		return nil
+	}
+
+	isSpace, err := a.IsSpaceChannel(rctx, channel.Id)
+	if err != nil {
+		return err
+	}
+	if isSpace {
+		return model.NewAppError("CreatePost", "api.post.create_post.space.app_error", nil, "", http.StatusBadRequest)
+	}
+	return nil
+}
+
+// ExcludeSpaceChannels returns the channels without the spaces among them. A failed lookup is an
+// error and never a list that still holds spaces.
+func (a *App) ExcludeSpaceChannels(rctx request.CTX, channels model.ChannelList) (model.ChannelList, error) {
+	if len(channels) == 0 {
+		return channels, nil
+	}
+
+	set, err := a.getSpaceChannelIDSet(rctx)
+	if err != nil {
+		return nil, err
+	}
+	if len(set) == 0 {
+		return channels, nil
+	}
+
+	kept := make(model.ChannelList, 0, len(channels))
+	for _, channel := range channels {
+		if !set[channel.Id] {
+			kept = append(kept, channel)
+		}
+	}
+	return kept, nil
+}
+
+// ExcludeSpaceChannelsWithTeamData is ExcludeSpaceChannels for a list that carries team data.
+func (a *App) ExcludeSpaceChannelsWithTeamData(rctx request.CTX, channels model.ChannelListWithTeamData) (model.ChannelListWithTeamData, error) {
+	if len(channels) == 0 {
+		return channels, nil
+	}
+
+	set, err := a.getSpaceChannelIDSet(rctx)
+	if err != nil {
+		return nil, err
+	}
+	if len(set) == 0 {
+		return channels, nil
+	}
+
+	kept := make(model.ChannelListWithTeamData, 0, len(channels))
+	for _, channel := range channels {
+		if !set[channel.Id] {
+			kept = append(kept, channel)
+		}
+	}
+	return kept, nil
+}
+
+// ExcludeSpaceChannelMembers returns the memberships without the ones of spaces.
+func (a *App) ExcludeSpaceChannelMembers(rctx request.CTX, members model.ChannelMembers) (model.ChannelMembers, error) {
+	if len(members) == 0 {
+		return members, nil
+	}
+
+	set, err := a.getSpaceChannelIDSet(rctx)
+	if err != nil {
+		return nil, err
+	}
+	if len(set) == 0 {
+		return members, nil
+	}
+
+	kept := make(model.ChannelMembers, 0, len(members))
+	for _, member := range members {
+		if !set[member.ChannelId] {
+			kept = append(kept, member)
+		}
+	}
+	return kept, nil
+}
+
+// ExcludeSpaceChannelIDs returns the IDs without the ones of spaces.
+func (a *App) ExcludeSpaceChannelIDs(rctx request.CTX, channelIDs []string) ([]string, error) {
+	if len(channelIDs) == 0 {
+		return channelIDs, nil
+	}
+
+	set, err := a.getSpaceChannelIDSet(rctx)
+	if err != nil {
+		return nil, err
+	}
+	if len(set) == 0 {
+		return channelIDs, nil
+	}
+
+	kept := make([]string, 0, len(channelIDs))
+	for _, id := range channelIDs {
+		if !set[id] {
+			kept = append(kept, id)
+		}
+	}
+	return kept, nil
+}
+
+// spaceChannelIDsToExclude returns the IDs of every space, sorted so that a query built from them is
+// the same each time, for the store queries that can leave channels out by ID.
+func (a *App) spaceChannelIDsToExclude(rctx request.CTX) ([]string, error) {
+	set, err := a.getSpaceChannelIDSet(rctx)
+	if err != nil {
+		return nil, err
+	}
+
+	ids := make([]string, 0, len(set))
+	for id := range set {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	return ids, nil
 }

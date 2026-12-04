@@ -54,6 +54,13 @@
           The `sysconsole_read_compliance` permission is required to use this parameter.
 
           __Minimum server version__: 5.35
+      - name: include_spaces
+        in: query
+        description: >-
+          Whether to include spaces in the results. A space is a channel that holds other channels and is opened from the spaces list, so by default it is left out of every list of channels. Set to `true` to include them.
+        schema:
+          type: boolean
+          default: false
       responses:
         "200":
           description: Channel list retrieval successful
@@ -273,6 +280,13 @@
           schema:
             type: boolean
             default: true
+        - name: include_spaces
+          in: query
+          description: >-
+            Whether to include spaces in the results. A space is a channel that holds other channels and is opened from the spaces list, so by default it is left out of every list of channels. Set to `true` to include them.
+          schema:
+            type: boolean
+            default: false
       requestBody:
         content:
           application/json:
@@ -1059,6 +1073,13 @@
           schema:
             type: integer
             default: 60
+        - name: include_spaces
+          in: query
+          description: >-
+            Whether to include spaces in the results. A space is a channel that holds other channels and is opened from the spaces list, so by default it is left out of every list of channels. Set to `true` to include them.
+          schema:
+            type: boolean
+            default: false
       responses:
         "200":
           description: Channels retrieval successful
@@ -1109,6 +1130,13 @@
           schema:
             type: integer
             default: 60
+        - name: include_spaces
+          in: query
+          description: >-
+            Whether to include spaces in the results. A space is a channel that holds other channels and is opened from the spaces list, so by default it is left out of every list of channels. Set to `true` to include them.
+          schema:
+            type: boolean
+            default: false
       responses:
         "200":
           description: Channels retrieval successful
@@ -1156,6 +1184,13 @@
           required: true
           schema:
             type: string
+        - name: include_spaces
+          in: query
+          description: >-
+            Whether to include spaces in the results. A space is a channel that holds other channels and is opened from the spaces list, so by default it is left out of every list of channels. Set to `true` to include them.
+          schema:
+            type: boolean
+            default: false
       responses:
         "200":
           description: Recommended channels retrieval successful
@@ -1204,6 +1239,13 @@
           schema:
             type: integer
             default: 60
+        - name: include_spaces
+          in: query
+          description: >-
+            Whether to include spaces in the results. A space is a channel that holds other channels and is opened from the spaces list, so by default it is left out of every list of channels. Set to `true` to include them.
+          schema:
+            type: boolean
+            default: false
       responses:
         "200":
           description: Channels retrieval successful
@@ -1251,6 +1293,13 @@
           required: true
           schema:
             type: string
+        - name: include_spaces
+          in: query
+          description: >-
+            Whether to include spaces in the results. A space is a channel that holds other channels and is opened from the spaces list, so by default it is left out of every list of channels. Set to `true` to include them.
+          schema:
+            type: boolean
+            default: false
       responses:
         "200":
           description: Channels autocomplete successful
@@ -1298,6 +1347,13 @@
           required: true
           schema:
             type: string
+        - name: include_spaces
+          in: query
+          description: >-
+            Whether to include spaces in the results. A space is a channel that holds other channels and is opened from the spaces list, so by default it is left out of every list of channels. Set to `true` to include them. The quick switcher sets it, as it opens spaces too.
+          schema:
+            type: boolean
+            default: false
       responses:
         "200":
           description: Channels autocomplete successful
@@ -1380,6 +1436,13 @@
           required: true
           schema:
             type: string
+        - name: include_spaces
+          in: query
+          description: >-
+            Whether to include spaces in the results. A space is a channel that holds other channels and is opened from the spaces list, so by default it is left out of every list of channels. Set to `true` to include them.
+          schema:
+            type: boolean
+            default: false
       requestBody:
         content:
           application/json:
@@ -2314,6 +2377,13 @@
           required: true
           schema:
             type: string
+        - name: include_spaces
+          in: query
+          description: >-
+            Whether to include spaces in the results. A space is a channel that holds other channels and is opened from the spaces list, so by default it is left out of every list of channels. Set to `true` to include them. The channels a space holds are always included.
+          schema:
+            type: boolean
+            default: false
       responses:
         "200":
           description: Channel members retrieval successful
@@ -2366,6 +2436,13 @@
           schema:
             type: integer
             default: 0
+        - name: include_spaces
+          in: query
+          description: >-
+            Whether to include spaces in the results. A space is a channel that holds other channels and is opened from the spaces list, so by default it is left out of every list of channels. Set to `true` to include them. The channels a space holds are always included.
+          schema:
+            type: boolean
+            default: false
       responses:
         "200":
           description: Channels retrieval successful
@@ -2413,6 +2490,13 @@
         - name: include_deleted
           in: query
           description: Defines if deleted channels should be returned or not
+          schema:
+            type: boolean
+            default: false
+        - name: include_spaces
+          in: query
+          description: >-
+            Whether to include spaces in the results. A space is a channel that holds other channels and is opened from the spaces list, so by default it is left out of every list of channels. Set to `true` to include them. The channels a space holds are always included.
           schema:
             type: boolean
             default: false
@@ -2724,6 +2808,13 @@
           required: true
           schema:
             type: string
+        - name: include_spaces
+          in: query
+          description: >-
+            Whether to include spaces in the categories. By default their IDs are left out of the channel IDs of every category.
+          schema:
+            type: boolean
+            default: false
       responses:
         "200":
           description: Category retrieval successful
@@ -2767,6 +2858,13 @@
           required: true
           schema:
             type: string
+        - name: include_spaces
+          in: query
+          description: >-
+            Whether to include spaces in the category returned. By default their IDs are left out of its channel IDs.
+          schema:
+            type: boolean
+            default: false
       requestBody:
           content:
             application/json:
@@ -2815,6 +2913,13 @@
           required: true
           schema:
             type: string
+        - name: include_spaces
+          in: query
+          description: >-
+            Whether to include spaces in the categories returned. By default their IDs are left out of their channel IDs.
+          schema:
+            type: boolean
+            default: false
       requestBody:
           content:
             application/json:
@@ -2968,6 +3073,13 @@
           required: true
           schema:
             type: string
+        - name: include_spaces
+          in: query
+          description: >-
+            Whether to include spaces in the category. By default their IDs are left out of its channel IDs.
+          schema:
+            type: boolean
+            default: false
       responses:
         "200":
           description: Category retrieval successful
@@ -3015,6 +3127,13 @@
           required: true
           schema:
             type: string
+        - name: include_spaces
+          in: query
+          description: >-
+            Whether to include spaces in the category returned. By default their IDs are left out of its channel IDs.
+          schema:
+            type: boolean
+            default: false
       requestBody:
           content:
             application/json:

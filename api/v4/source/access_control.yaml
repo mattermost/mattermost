@@ -799,6 +799,13 @@
         required: false
         schema:
           type: string
+      - name: include_spaces
+        in: query
+        description: >-
+          Whether to include spaces in the results. A space is a channel that holds other channels and is opened from the spaces list, so by default it is left out of every list of channels. Set to `true` to include them.
+        schema:
+          type: boolean
+          default: false
       requestBody:
         required: true
         content:

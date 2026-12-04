@@ -287,6 +287,34 @@ func (_m *ChannelStore) ClearSpaceId(spaceID string) error {
 	return r0
 }
 
+// ClearSpaceIdForChannel provides a mock function with given fields: channelID, expectedSpaceID
+func (_m *ChannelStore) ClearSpaceIdForChannel(channelID string, expectedSpaceID string) (bool, error) {
+	ret := _m.Called(channelID, expectedSpaceID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ClearSpaceIdForChannel")
+	}
+
+	var r0 bool
+	var r1 error
+	if rf, ok := ret.Get(0).(func(string, string) (bool, error)); ok {
+		return rf(channelID, expectedSpaceID)
+	}
+	if rf, ok := ret.Get(0).(func(string, string) bool); ok {
+		r0 = rf(channelID, expectedSpaceID)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+
+	if rf, ok := ret.Get(1).(func(string, string) error); ok {
+		r1 = rf(channelID, expectedSpaceID)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
 // CountChannelAdminAssignmentsForChannelsMissingPropertyValue provides a mock function with given fields: groupID, fieldID
 func (_m *ChannelStore) CountChannelAdminAssignmentsForChannelsMissingPropertyValue(groupID string, fieldID string) (int64, int64, error) {
 	ret := _m.Called(groupID, fieldID)
@@ -3434,6 +3462,36 @@ func (_m *ChannelStore) SetSpaceId(channelIDs []string, spaceID string) error {
 	}
 
 	return r0
+}
+
+// SetSpaceIdIfCurrent provides a mock function with given fields: channelIDs, expectedSpaceID, spaceID
+func (_m *ChannelStore) SetSpaceIdIfCurrent(channelIDs []string, expectedSpaceID string, spaceID string) ([]string, error) {
+	ret := _m.Called(channelIDs, expectedSpaceID, spaceID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SetSpaceIdIfCurrent")
+	}
+
+	var r0 []string
+	var r1 error
+	if rf, ok := ret.Get(0).(func([]string, string, string) ([]string, error)); ok {
+		return rf(channelIDs, expectedSpaceID, spaceID)
+	}
+	if rf, ok := ret.Get(0).(func([]string, string, string) []string); ok {
+		r0 = rf(channelIDs, expectedSpaceID, spaceID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]string)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func([]string, string, string) error); ok {
+		r1 = rf(channelIDs, expectedSpaceID, spaceID)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
 }
 
 // Update provides a mock function with given fields: rctx, channel

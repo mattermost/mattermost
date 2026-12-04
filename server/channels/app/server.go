@@ -615,6 +615,9 @@ func NewServer(options ...Option) (*Server, error) {
 		PostDeliveryRecorderFn: func(userID string, post *model.Post) {
 			app.RecordPostDelivery(request.EmptyContext(s.Log()), userID, post, model.DeliveryMechanismEmail)
 		},
+		SpaceChannelIDsFn: func() (map[string]bool, error) {
+			return app.getSpaceChannelIDSet(request.EmptyContext(s.Log()))
+		},
 	})
 	if err != nil {
 		return nil, errors.Wrapf(err, "unable to initialize email service")

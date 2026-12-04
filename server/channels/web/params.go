@@ -86,6 +86,7 @@ type Params struct {
 	GroupIDs                           string
 	IncludeTotalCount                  bool
 	IncludeDeleted                     bool
+	IncludeSpaces                      bool
 	FilterAllowReference               bool
 	FilterArchived                     bool
 	FilterParentTeamPermitted          bool
@@ -302,6 +303,7 @@ func ParamsFromRequest(r *http.Request) *Params {
 	params.GroupIDs = query.Get("group_ids")
 	params.IncludeTotalCount, _ = strconv.ParseBool(query.Get("include_total_count"))
 	params.IncludeDeleted, _ = strconv.ParseBool(query.Get("include_deleted"))
+	params.IncludeSpaces, _ = strconv.ParseBool(query.Get("include_spaces"))
 	params.ExportName = props["export_name"]
 	params.ImportName = props["import_name"]
 	params.ExcludePolicyConstrained, _ = strconv.ParseBool(query.Get("exclude_policy_constrained"))

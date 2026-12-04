@@ -3954,6 +3954,11 @@
     "description": "API error when a post is marked both silent and persistent-notification, which conflict; both are message priority features."
   },
   {
+    "id": "api.post.create_post.space.app_error",
+    "translation": "Messages can't be posted in a space.",
+    "description": "Error returned when a message is posted in a space; a space holds other channels and has no messages of its own."
+  },
+  {
     "id": "api.post.create_webhook_post.creating.app_error",
     "translation": "Error creating post.",
     "description": "API error when the message a webhook tried to post could not be created; 'post' is a noun (a message)."
@@ -5603,6 +5608,16 @@
     "description": "Subject line of the invitation email for a specific channel on a team; placeholders are the site name, inviter name, channel name, and team name."
   },
   {
+    "id": "api.templates.invite_team_and_channels_and_spaces_body.title",
+    "translation": "{{ .SenderName }} invited you to join {{ .ChannelsLen }} channels and spaces on the {{ .TeamDisplayName }} Team",
+    "description": "Heading of the invitation email when invited to several channels and spaces together; {{ .ChannelsLen }} is the total number of channels and spaces."
+  },
+  {
+    "id": "api.templates.invite_team_and_channels_and_spaces_subject",
+    "translation": "[{{ .SiteName }}] {{ .SenderName }} invited you to join {{ .ChannelsLen }} channels and spaces on the {{ .TeamDisplayName }} Team",
+    "description": "Subject line of the invitation email for several channels and spaces together; {{ .ChannelsLen }} is the total number of channels and spaces."
+  },
+  {
     "id": "api.templates.invite_team_and_channels_body.title",
     "translation": "{{ .SenderName }} invited you to join {{ .ChannelsLen }} channels on the {{ .TeamDisplayName }} Team",
     "description": "Heading of the invitation email when invited to multiple channels; {{ .ChannelsLen }} is the number of channels."
@@ -5611,6 +5626,26 @@
     "id": "api.templates.invite_team_and_channels_subject",
     "translation": "[{{ .SiteName }}] {{ .SenderName }} invited you to join {{ .ChannelsLen }} channels on the {{ .TeamDisplayName }} Team",
     "description": "Subject line of the invitation email for multiple channels; {{ .ChannelsLen }} is the number of channels."
+  },
+  {
+    "id": "api.templates.invite_team_and_space_body.title",
+    "translation": "{{ .SenderName }} invited you to join the {{ .ChannelName }} Space on the {{ .TeamDisplayName }} Team",
+    "description": "Heading of the invitation email when invited to a specific space; {{ .SenderName }} is the inviter, {{ .ChannelName }} the space, {{ .TeamDisplayName }} the team."
+  },
+  {
+    "id": "api.templates.invite_team_and_space_subject",
+    "translation": "[{{ .SiteName }}] {{ .SenderName }} invited you to join the {{ .ChannelName }} Space on the {{ .TeamDisplayName }} Team",
+    "description": "Subject line of the invitation email for a specific space on a team; placeholders are the site name, inviter name, space name, and team name."
+  },
+  {
+    "id": "api.templates.invite_team_and_spaces_body.title",
+    "translation": "{{ .SenderName }} invited you to join {{ .ChannelsLen }} spaces on the {{ .TeamDisplayName }} Team",
+    "description": "Heading of the invitation email when invited to multiple spaces; {{ .ChannelsLen }} is the number of spaces."
+  },
+  {
+    "id": "api.templates.invite_team_and_spaces_subject",
+    "translation": "[{{ .SiteName }}] {{ .SenderName }} invited you to join {{ .ChannelsLen }} spaces on the {{ .TeamDisplayName }} Team",
+    "description": "Subject line of the invitation email for multiple spaces; {{ .ChannelsLen }} is the number of spaces."
   },
   {
     "id": "api.templates.ip_filters_changed.button",
@@ -10212,6 +10247,36 @@
     "description": "Low-level database error detail when counting a group's members fails; terse developer-facing text."
   },
   {
+    "id": "app.notification.added_to_space.button",
+    "translation": "Go To Space",
+    "description": "Label of the button in the added-to-a-space email that opens the space."
+  },
+  {
+    "id": "app.notification.added_to_space.push",
+    "translation": "{{.SenderName}} added you to the space {{.SpaceName}}",
+    "description": "Text of the push notification sent to a user who was added to a space; {{.SenderName}} is the person who added them and {{.SpaceName}} the space."
+  },
+  {
+    "id": "app.notification.added_to_space.push_generic",
+    "translation": "You were added to a space",
+    "description": "Text of the push notification sent to a user who was added to a space when the server is set not to include names in push notifications."
+  },
+  {
+    "id": "app.notification.added_to_space.subTitle",
+    "translation": "You can now find it in your sidebar on the {{.TeamDisplayName}} team.",
+    "description": "Sub-heading of the email sent to a user who was added to a space; {{.TeamDisplayName}} is the team the space belongs to."
+  },
+  {
+    "id": "app.notification.added_to_space.subject",
+    "translation": "[{{.SiteName}}] {{.SenderName}} added you to the space {{.SpaceName}}",
+    "description": "Subject line of the email sent to a user who was added to a space; placeholders are the site name, the person who added them and the space name."
+  },
+  {
+    "id": "app.notification.added_to_space.title",
+    "translation": "{{.SenderName}} added you to the space {{.SpaceName}}",
+    "description": "Heading of the email sent to a user who was added to a space; {{.SenderName}} is the person who added them and {{.SpaceName}} the space."
+  },
+  {
     "id": "app.notification.body.dm.subTitle",
     "translation": "While you were away, {{.SenderName}} sent you a new Direct Message.",
     "description": "Subtitle line in an email notification for a missed direct message; {{.SenderName}} is the sender's display name."
@@ -12741,6 +12806,11 @@
     "id": "app.session_attributes.field_immutable.app_error",
     "translation": "Session attribute fields cannot be created or deleted, and only their enabled, ttl_seconds and grace_period_seconds may be changed.",
     "description": "API error when trying to create/delete session attribute fields or change disallowed properties; 'enabled', 'ttl_seconds' and 'grace_period_seconds' are literal API field names and should stay untranslated."
+  },
+  {
+    "id": "app.space.child_changed.app_error",
+    "translation": "The channel was moved to another space or removed from this one in the meantime.",
+    "description": "Error returned when a channel's space was changed by someone else between the check and the update, so the requested change was not applied."
   },
   {
     "id": "app.space.create.invalid_type.app_error",

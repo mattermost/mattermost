@@ -531,7 +531,7 @@ func TestSetChannelsSpaceAndRemoveChannelFromSpace(t *testing.T) {
 	t.Run("refused when Spaces is off", func(t *testing.T) {
 		th := Setup(t).InitBasic(t)
 
-		appErr := th.App.SetChannelsSpace(th.Context, model.NewId(), []string{th.BasicChannel.Id})
+		_, appErr := th.App.SetChannelsSpace(th.Context, model.NewId(), []string{th.BasicChannel.Id})
 		require.Error(t, appErr)
 		assert.Equal(t, "app.space.not_enabled.app_error", model.AsAppError(appErr).Id)
 	})
@@ -540,7 +540,7 @@ func TestSetChannelsSpaceAndRemoveChannelFromSpace(t *testing.T) {
 		th := Setup(t).InitBasic(t)
 		enableSpaces(th)
 
-		appErr := th.App.SetChannelsSpace(th.Context, "nope", []string{th.BasicChannel.Id})
+		_, appErr := th.App.SetChannelsSpace(th.Context, "nope", []string{th.BasicChannel.Id})
 		require.Error(t, appErr)
 		assert.Equal(t, "app.space.invalid_id.app_error", model.AsAppError(appErr).Id)
 	})
@@ -560,7 +560,8 @@ func TestSetChannelsSpaceAndRemoveChannelFromSpace(t *testing.T) {
 		})
 		defer closeWS()
 
-		require.NoError(t, th.App.SetChannelsSpace(th.Context, space.Id, []string{first.Id, second.Id}))
+		_, setErr := th.App.SetChannelsSpace(th.Context, space.Id, []string{first.Id, second.Id})
+		require.NoError(t, setErr)
 
 		children, err := th.Store.Channel().GetChildrenOfSpace(space.Id)
 		require.NoError(t, err)
@@ -592,7 +593,9 @@ func TestSetChannelsSpaceAndRemoveChannelFromSpace(t *testing.T) {
 			}
 		}
 
-		require.NoError(t, th.App.RemoveChannelFromSpace(th.Context, first.Id))
+		removed, removeErr := th.App.RemoveChannelFromSpace(th.Context, first.Id, space.Id)
+		require.NoError(t, removeErr)
+		assert.True(t, removed)
 		got, appErr = th.App.GetChannel(th.Context, first.Id)
 		require.Nil(t, appErr)
 		assert.Empty(t, got.SpaceId)
@@ -602,7 +605,9 @@ func TestSetChannelsSpaceAndRemoveChannelFromSpace(t *testing.T) {
 		require.Len(t, children, 1)
 		assert.Equal(t, second.Id, children[0].Id)
 
-		require.NoError(t, th.App.RemoveChannelFromSpace(th.Context, first.Id), "removing a channel that has no space is a no-op")
+		removed, removeErr = th.App.RemoveChannelFromSpace(th.Context, first.Id, space.Id)
+		require.NoError(t, removeErr)
+		assert.False(t, removed, "removing a channel that is no longer in the space changes nothing")
 	})
 }
 
@@ -697,7 +702,8 @@ func TestSpaceLifecycle(t *testing.T) {
 
 		space := createSpace(th, th.BasicTeam)
 		child := th.CreateChannel(t, th.BasicTeam)
-		require.NoError(t, th.App.SetChannelsSpace(th.Context, space.Id, []string{child.Id}))
+		_, setErr := th.App.SetChannelsSpace(th.Context, space.Id, []string{child.Id})
+		require.NoError(t, setErr)
 
 		require.Nil(t, th.App.DeleteChannel(th.Context, space, th.BasicUser.Id))
 		got, appErr := th.App.GetChannel(th.Context, child.Id)
@@ -731,7 +737,8 @@ func TestSpaceLifecycle(t *testing.T) {
 
 		space := createSpace(th, th.BasicTeam)
 		child := th.CreateChannel(t, th.BasicTeam)
-		require.NoError(t, th.App.SetChannelsSpace(th.Context, space.Id, []string{child.Id}))
+		_, setErr := th.App.SetChannelsSpace(th.Context, space.Id, []string{child.Id})
+		require.NoError(t, setErr)
 
 		target := th.CreateTeam(t)
 		th.LinkUserToTeam(t, th.BasicUser, target)
@@ -749,7 +756,8 @@ func TestSpaceLifecycle(t *testing.T) {
 
 		space := createSpace(th, th.BasicTeam)
 		child := th.CreateChannel(t, th.BasicTeam)
-		require.NoError(t, th.App.SetChannelsSpace(th.Context, space.Id, []string{child.Id}))
+		_, setErr := th.App.SetChannelsSpace(th.Context, space.Id, []string{child.Id})
+		require.NoError(t, setErr)
 
 		target := th.CreateTeam(t)
 		th.LinkUserToTeam(t, th.BasicUser, target)
@@ -829,11 +837,13 @@ func TestGetSpaceSummariesForUser(t *testing.T) {
 
 	child := th.CreateChannel(t, th.BasicTeam)
 	th.AddUserToChannel(t, member, child)
-	require.NoError(t, th.App.SetChannelsSpace(th.Context, referencedPrivate.Id, []string{child.Id}))
+	_, setErr := th.App.SetChannelsSpace(th.Context, referencedPrivate.Id, []string{child.Id})
+	require.NoError(t, setErr)
 
 	archivedChild := th.CreateChannel(t, th.BasicTeam)
 	th.AddUserToChannel(t, member, archivedChild)
-	require.NoError(t, th.App.SetChannelsSpace(th.Context, archived.Id, []string{archivedChild.Id}))
+	_, setErr = th.App.SetChannelsSpace(th.Context, archived.Id, []string{archivedChild.Id})
+	require.NoError(t, setErr)
 	require.Nil(t, th.App.DeleteChannel(th.Context, archived, other.Id))
 
 	summaries, appErr := th.App.GetSpaceSummariesForUser(th.Context, th.BasicTeam.Id, member.Id)

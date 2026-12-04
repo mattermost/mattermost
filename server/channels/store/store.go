@@ -241,6 +241,13 @@ type ChannelStore interface {
 	// SetSpaceId sets the space of the given channels and bumps their UpdateAt. An empty spaceID removes
 	// the channels from their space.
 	SetSpaceId(channelIDs []string, spaceID string) error
+	// SetSpaceIdIfCurrent is SetSpaceId for the channels whose space is still expectedSpaceID, an
+	// empty one meaning no space. It returns the IDs of the channels it changed, so that a caller
+	// that checked the space of a channel earlier learns which ones changed in the meantime.
+	SetSpaceIdIfCurrent(channelIDs []string, expectedSpaceID, spaceID string) ([]string, error)
+	// ClearSpaceIdForChannel takes the channel out of its space only while that space is still
+	// expectedSpaceID. It reports whether it did.
+	ClearSpaceIdForChannel(channelID, expectedSpaceID string) (bool, error)
 	// ClearSpaceId removes every channel that references spaceID from that space.
 	ClearSpaceId(spaceID string) error
 	InvalidateChannel(id string)
@@ -1560,12 +1567,14 @@ type TemporaryPostStore interface {
 // Paginate whether to paginate the results.
 // Page page requested, if results are paginated.
 // PerPage number of results per page, if paginated.
+// ExcludeChannelIds leaves the channels with these IDs out of the results and their count.
 type ChannelSearchOpts struct {
 	Term                               string
 	NotAssociatedToGroup               string
 	IncludeDeleted                     bool
 	Deleted                            bool
 	ExcludeChannelNames                []string
+	ExcludeChannelIds                  []string
 	TeamIds                            []string
 	GroupConstrained                   bool
 	ExcludeGroupConstrained            bool

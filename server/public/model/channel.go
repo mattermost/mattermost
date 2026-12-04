@@ -287,12 +287,15 @@ type ChannelModeratedRolesPatch struct {
 // Page page requested, if results are paginated.
 // PerPage number of results per page, if paginated.
 // ExcludeAccessPolicyEnforced will exclude channels that are enforced by an access policy.
+// ExcludeSpaces will exclude the channels that are spaces. A space is not shown as a channel unless
+// the caller asks for it.
 type ChannelSearchOpts struct {
 	NotAssociatedToGroup               string
 	ExcludeDefaultChannels             bool
 	IncludeDeleted                     bool // If true, deleted channels will be included in the results.
 	Deleted                            bool
 	ExcludeChannelNames                []string
+	ExcludeSpaces                      bool
 	TeamIds                            []string
 	GroupConstrained                   bool
 	ExcludeGroupConstrained            bool

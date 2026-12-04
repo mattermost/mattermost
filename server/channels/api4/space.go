@@ -435,14 +435,30 @@ func addSpaceChildren(c *Context, w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	added := toAdd
 	if len(toAdd) > 0 {
-		if err := c.App.SetChannelsSpace(c.AppContext, space.Id, toAdd); err != nil {
+		changed, err := c.App.SetChannelsSpace(c.AppContext, space.Id, toAdd)
+		if err != nil {
 			c.Err = model.AsAppError(err)
 			return
 		}
+
+		// The write only moves the channels that still belong to no space, so a channel that another
+		// request put in a space after it was checked above is left there and reported like one that
+		// was in another space to begin with.
+		changedSet := make(map[string]bool, len(changed))
+		for _, id := range changed {
+			changedSet[id] = true
+		}
+		added = changed
+		for _, result := range results {
+			if result.Error == "" && queued[result.ChannelId] && !changedSet[result.ChannelId] {
+				result.Error = newSpaceChildInOtherSpaceError().Id
+			}
+		}
 	}
 
-	model.AddEventParameterToAuditRec(auditRec, "added_channel_ids", toAdd)
+	model.AddEventParameterToAuditRec(auditRec, "added_channel_ids", added)
 	auditRec.Success()
 	auditRec.AddEventObjectType("space")
 
@@ -501,8 +517,15 @@ func removeSpaceChild(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := c.App.RemoveChannelFromSpace(c.AppContext, child.Id); err != nil {
+	// Only removes the channel while it is still in this space. Another request may have moved it
+	// since it was checked above, and then it is no longer a child of this space.
+	removed, err := c.App.RemoveChannelFromSpace(c.AppContext, child.Id, space.Id)
+	if err != nil {
 		c.Err = model.AsAppError(err)
+		return
+	}
+	if !removed {
+		c.Err = newSpaceChildNotFoundError()
 		return
 	}
 

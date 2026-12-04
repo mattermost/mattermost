@@ -184,6 +184,16 @@ func (a *App) CreateChannelWithUser(rctx request.CTX, channel *model.Channel, us
 // required is a creation-time UX gate for the public API, not a data invariant,
 // and these are trusted paths the UX gate was never meant to police.
 func (a *App) CreateChannelWithUserAndPropertyValues(rctx request.CTX, channel *model.Channel, userID string, propertyValues []*model.PropertyValue) (*model.Channel, *model.AppError) {
+	created, err := a.createChannelWithUser(rctx, channel, userID, propertyValues, false)
+	if err != nil {
+		return nil, model.AsAppError(err)
+	}
+	return created, nil
+}
+
+// createChannelWithUser is CreateChannelWithUserAndPropertyValues. A space is not marked as one until
+// it exists, so its creator's "joined the channel" post is left out when asked, as a space gets none.
+func (a *App) createChannelWithUser(rctx request.CTX, channel *model.Channel, userID string, propertyValues []*model.PropertyValue, isSpace bool) (*model.Channel, error) {
 	if channel.IsGroupOrDirect() {
 		return nil, model.NewAppError("CreateChannelWithUser", "api.channel.create_channel.direct_channel.app_error", nil, "", http.StatusBadRequest)
 	}
@@ -226,8 +236,10 @@ func (a *App) CreateChannelWithUserAndPropertyValues(rctx request.CTX, channel *
 		return nil, err
 	}
 
-	if err := a.postJoinChannelMessage(rctx, user, channel); err != nil {
-		return nil, model.AsAppError(err)
+	if !isSpace {
+		if err := a.postJoinChannelMessage(rctx, user, channel); err != nil {
+			return nil, err
+		}
 	}
 
 	message := model.NewWebSocketEvent(model.WebsocketEventChannelCreated, "", "", userID, nil, "")
@@ -1076,6 +1088,10 @@ func (a *App) UpdateChannelPrivacy(rctx request.CTX, oldChannel *model.Channel, 
 }
 
 func (a *App) postChannelPrivacyMessage(rctx request.CTX, user *model.User, channel *model.Channel) error {
+	if a.isSpaceChannelForPosts(rctx, channel) {
+		return nil
+	}
+
 	var authorId string
 	var authorUsername string
 	if user != nil {
@@ -1194,6 +1210,10 @@ func (a *App) RestoreChannel(rctx request.CTX, channel *model.Channel, userID st
 				return nil, model.NewAppError("RestoreChannel", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 			}
 		}
+	}
+
+	if a.isSpaceChannelForPosts(rctx, channel) {
+		return channel, nil
 	}
 
 	if user != nil {
@@ -1983,7 +2003,7 @@ func (a *App) DeleteChannel(rctx request.CTX, channel *model.Channel, userID str
 	}
 
 	// Space backing channels are internal and skip the archive system post.
-	if !channel.IsSpace() {
+	if !channel.IsSpace() && !a.isSpaceChannelForPosts(rctx, channel) {
 		if user != nil {
 			T := i18n.GetUserTranslations(user.Locale)
 
@@ -2317,6 +2337,10 @@ func (a *App) AddDirectChannels(rctx request.CTX, teamID string, user *model.Use
 }
 
 func (a *App) PostUpdateChannelHeaderMessage(rctx request.CTX, userID string, channel *model.Channel, oldChannelHeader, newChannelHeader string) error {
+	if a.isSpaceChannelForPosts(rctx, channel) {
+		return nil
+	}
+
 	user, err := a.Srv().Store().User().Get(rctx, userID)
 	if err != nil {
 		return model.NewAppError("PostUpdateChannelHeaderMessage", "api.channel.post_update_channel_header_message_and_forget.retrieve_user.error", nil, "", http.StatusBadRequest).Wrap(err)
@@ -2351,6 +2375,10 @@ func (a *App) PostUpdateChannelHeaderMessage(rctx request.CTX, userID string, ch
 }
 
 func (a *App) PostUpdateChannelPurposeMessage(rctx request.CTX, userID string, channel *model.Channel, oldChannelPurpose string, newChannelPurpose string) error {
+	if a.isSpaceChannelForPosts(rctx, channel) {
+		return nil
+	}
+
 	user, err := a.Srv().Store().User().Get(rctx, userID)
 	if err != nil {
 		return model.NewAppError("PostUpdateChannelPurposeMessage", "app.channel.post_update_channel_purpose_message.retrieve_user.error", nil, "", http.StatusBadRequest).Wrap(err)
@@ -2384,6 +2412,10 @@ func (a *App) PostUpdateChannelPurposeMessage(rctx request.CTX, userID string, c
 }
 
 func (a *App) postUpdateChannelAutotranslationMessage(rctx request.CTX, userID string, channel *model.Channel, newChannelAutotranslation bool) error {
+	if a.isSpaceChannelForPosts(rctx, channel) {
+		return nil
+	}
+
 	user, err := a.Srv().Store().User().Get(rctx, userID)
 	if err != nil {
 		return model.NewAppError("PostUpdateChannelAutotranslationMessage", "api.channel.post_update_channel_autotranslation_message.retrieve_user.error", nil, "", http.StatusBadRequest).Wrap(err)
@@ -2415,6 +2447,10 @@ func (a *App) postUpdateChannelAutotranslationMessage(rctx request.CTX, userID s
 }
 
 func (a *App) PostUpdateChannelDisplayNameMessage(rctx request.CTX, userID string, channel *model.Channel, oldChannelDisplayName, newChannelDisplayName string) error {
+	if a.isSpaceChannelForPosts(rctx, channel) {
+		return nil
+	}
+
 	user, err := a.Srv().Store().User().Get(rctx, userID)
 	if err != nil {
 		return model.NewAppError("PostUpdateChannelDisplayNameMessage", "api.channel.post_update_channel_displayname_message_and_forget.retrieve_user.error", nil, "", http.StatusBadRequest).Wrap(err)
@@ -2661,6 +2697,14 @@ func (a *App) GetChannelsForTeamForUser(rctx request.CTX, teamID string, userID 
 	}
 
 	channels = a.FilterChannelListByReadAccess(rctx, userID, channels)
+
+	if opts != nil && opts.ExcludeSpaces {
+		filtered, filterErr := a.ExcludeSpaceChannels(rctx, channels)
+		if filterErr != nil {
+			return nil, model.AsAppError(filterErr)
+		}
+		return filtered, nil
+	}
 	return channels, nil
 }
 
@@ -2694,6 +2738,13 @@ func (a *App) GetAllChannels(rctx request.CTX, page, perPage int, opts model.Cha
 		AccessControlPolicyEnforced:        opts.AccessControlPolicyEnforced,
 		ExcludeAccessControlPolicyEnforced: opts.ExcludeAccessControlPolicyEnforced,
 	}
+	if opts.ExcludeSpaces {
+		spaceIDs, spaceErr := a.spaceChannelIDsToExclude(rctx)
+		if spaceErr != nil {
+			return nil, model.AsAppError(spaceErr)
+		}
+		storeOpts.ExcludeChannelIds = spaceIDs
+	}
 	channels, err := a.Srv().Store().Channel().GetAllChannels(page*perPage, perPage, storeOpts)
 	if err != nil {
 		return nil, model.NewAppError("GetAllChannels", "app.channel.get_all_channels.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -2715,6 +2766,13 @@ func (a *App) GetAllChannelsCount(rctx request.CTX, opts model.ChannelSearchOpts
 		ExcludePolicyConstrained: opts.ExcludePolicyConstrained,
 		IncludePolicyID:          opts.IncludePolicyID,
 	}
+	if opts.ExcludeSpaces {
+		spaceIDs, spaceErr := a.spaceChannelIDsToExclude(rctx)
+		if spaceErr != nil {
+			return 0, model.AsAppError(spaceErr)
+		}
+		storeOpts.ExcludeChannelIds = spaceIDs
+	}
 	count, err := a.Srv().Store().Channel().GetAllChannelsCount(storeOpts)
 	if err != nil {
 		return 0, model.NewAppError("GetAllChannelsCount", "app.channel.get_all_channels_count.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -2723,20 +2781,47 @@ func (a *App) GetAllChannelsCount(rctx request.CTX, opts model.ChannelSearchOpts
 	return count, nil
 }
 
-func (a *App) fillChannelPage(rctx request.CTX, userID string, offset, limit int, fetch func(offset, limit int) (model.ChannelList, error)) (model.ChannelList, error) {
-	if !a.ChannelAccessEnforcementActive() {
+// spaceChannelIDSetToHide returns the set of the space channels to leave out of a list, or nil when
+// the list keeps them or there are none. A failed lookup is an error, never a list that shows spaces.
+func (a *App) spaceChannelIDSetToHide(rctx request.CTX, excludeSpaces bool) (map[string]bool, error) {
+	if !excludeSpaces {
+		return nil, nil
+	}
+
+	set, err := a.getSpaceChannelIDSet(rctx)
+	if err != nil {
+		return nil, err
+	}
+	if len(set) == 0 {
+		return nil, nil
+	}
+	return set, nil
+}
+
+func (a *App) fillChannelPage(rctx request.CTX, userID string, offset, limit int, excludeSpaces bool, fetch func(offset, limit int) (model.ChannelList, error)) (model.ChannelList, error) {
+	spaces, err := a.spaceChannelIDSetToHide(rctx, excludeSpaces)
+	if err != nil {
+		return nil, err
+	}
+
+	if !a.ChannelAccessEnforcementActive() && len(spaces) == 0 {
 		return fetch(offset, limit)
 	}
 
 	kept, _, truncated, err := putils.FetchUntil(offset, limit,
 		func(from int) ([]*model.Channel, error) {
-			page, err := fetch(from, limit)
-			if err == nil {
+			page, fetchErr := fetch(from, limit)
+			if fetchErr == nil {
 				a.PrepareChannelReadAccess(rctx, userID, page)
 			}
-			return page, err
+			return page, fetchErr
 		},
 		func(channel *model.Channel) bool {
+			// Spaces are dropped here, in the page fill, so that a short page still means the end
+			// of the list to a client that pages until it gets one.
+			if spaces[channel.Id] {
+				return false
+			}
 			return a.HasChannelReadAccess(rctx, userID, channel)
 		},
 		// FetchUntil hands advance only the page it just read, so the offset has to
@@ -2759,10 +2844,10 @@ func (a *App) fillChannelPage(rctx request.CTX, userID string, offset, limit int
 	return kept, nil
 }
 
-func (a *App) GetDeletedChannels(rctx request.CTX, teamID string, offset int, limit int, userID string, skipTeamMembershipCheck bool) (model.ChannelList, *model.AppError) {
+func (a *App) GetDeletedChannels(rctx request.CTX, teamID string, offset int, limit int, userID string, skipTeamMembershipCheck bool, excludeSpaces bool) (model.ChannelList, *model.AppError) {
 	// An archived channel keeps its policy, so its read rules hide it here as they
 	// would while it was active.
-	list, err := a.fillChannelPage(rctx, userID, offset, limit, func(off, lim int) (model.ChannelList, error) {
+	list, err := a.fillChannelPage(rctx, userID, offset, limit, excludeSpaces, func(off, lim int) (model.ChannelList, error) {
 		return a.Srv().Store().Channel().GetDeleted(teamID, off, lim, userID, skipTeamMembershipCheck)
 	})
 	if err != nil {
@@ -2779,7 +2864,7 @@ func (a *App) GetDeletedChannels(rctx request.CTX, teamID string, offset int, li
 }
 
 func (a *App) GetChannelsUserNotIn(rctx request.CTX, teamID string, userID string, offset int, limit int) (model.ChannelList, *model.AppError) {
-	channels, err := a.fillChannelPage(rctx, userID, offset, limit, func(off, lim int) (model.ChannelList, error) {
+	channels, err := a.fillChannelPage(rctx, userID, offset, limit, false, func(off, lim int) (model.ChannelList, error) {
 		return a.Srv().Store().Channel().GetMoreChannels(teamID, userID, off, lim)
 	})
 	if err != nil {
@@ -2810,8 +2895,8 @@ func (a *App) GetPublicChannelsByIdsForTeamForUser(rctx request.CTX, teamID, use
 	return a.FilterChannelListByReadAccess(WithChannelAccessMemo(rctx), userID, list), nil
 }
 
-func (a *App) GetPublicChannelsForTeam(rctx request.CTX, teamID string, offset int, limit int) (model.ChannelList, *model.AppError) {
-	list, err := a.fillChannelPage(rctx, rctx.Session().UserId, offset, limit, func(off, lim int) (model.ChannelList, error) {
+func (a *App) GetPublicChannelsForTeam(rctx request.CTX, teamID string, offset int, limit int, excludeSpaces bool) (model.ChannelList, *model.AppError) {
+	list, err := a.fillChannelPage(rctx, rctx.Session().UserId, offset, limit, excludeSpaces, func(off, lim int) (model.ChannelList, error) {
 		return a.Srv().Store().Channel().GetPublicChannelsForTeam(teamID, off, lim)
 	})
 	if err != nil {
@@ -2821,8 +2906,30 @@ func (a *App) GetPublicChannelsForTeam(rctx request.CTX, teamID string, offset i
 	return list, nil
 }
 
-func (a *App) GetPrivateChannelsForTeam(rctx request.CTX, teamID string, offset int, limit int) (model.ChannelList, *model.AppError) {
-	list, err := a.Srv().Store().Channel().GetPrivateChannelsForTeam(teamID, offset, limit)
+func (a *App) GetPrivateChannelsForTeam(rctx request.CTX, teamID string, offset int, limit int, excludeSpaces bool) (model.ChannelList, *model.AppError) {
+	spaces, err := a.spaceChannelIDSetToHide(rctx, excludeSpaces)
+	if err != nil {
+		return nil, model.NewAppError("GetPrivateChannelsForTeam", "app.channel.get_private_channels.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	var list model.ChannelList
+	if len(spaces) == 0 {
+		list, err = a.Srv().Store().Channel().GetPrivateChannelsForTeam(teamID, offset, limit)
+	} else {
+		// Filled like the other pages, so that dropping a space does not shorten a page that is not the last.
+		list, _, _, err = putils.FetchUntil(offset, limit,
+			func(from int) ([]*model.Channel, error) {
+				return a.Srv().Store().Channel().GetPrivateChannelsForTeam(teamID, from, limit)
+			},
+			func(channel *model.Channel) bool {
+				return !spaces[channel.Id]
+			},
+			func(page []*model.Channel) int {
+				offset += len(page)
+				return offset
+			},
+		)
+	}
 	if err != nil {
 		return nil, model.NewAppError("GetPrivateChannelsForTeam", "app.channel.get_private_channels.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
@@ -3063,6 +3170,10 @@ func (a *App) JoinChannel(rctx request.CTX, channel *model.Channel, userID strin
 }
 
 func (a *App) postJoinChannelMessage(rctx request.CTX, user *model.User, channel *model.Channel) error {
+	if a.isSpaceChannelForPosts(rctx, channel) {
+		return nil
+	}
+
 	message := fmt.Sprintf(i18n.T("api.channel.join_channel.post_and_forget"), user.Username)
 	postType := model.PostTypeJoinChannel
 
@@ -3169,6 +3280,10 @@ func (a *App) LeaveChannel(rctx request.CTX, channelID string, userID string) *m
 }
 
 func (a *App) postLeaveChannelMessage(rctx request.CTX, user *model.User, channel *model.Channel) error {
+	if a.isSpaceChannelForPosts(rctx, channel) {
+		return nil
+	}
+
 	post := &model.Post{
 		ChannelId: channel.Id,
 		// Message here embeds `@username`, not just `username`, to ensure that mentions
@@ -3190,6 +3305,13 @@ func (a *App) postLeaveChannelMessage(rctx request.CTX, user *model.User, channe
 }
 
 func (a *App) PostAddToChannelMessage(rctx request.CTX, user *model.User, addedUser *model.User, channel *model.Channel, postRootId string) error {
+	if a.isSpaceChannelForPosts(rctx, channel) {
+		a.Srv().Go(func() {
+			a.notifyAddedToSpace(rctx, user, addedUser, channel)
+		})
+		return nil
+	}
+
 	message := fmt.Sprintf(i18n.T("api.channel.add_member.added"), addedUser.Username, user.Username)
 	postType := model.PostTypeAddToChannel
 
@@ -3241,6 +3363,10 @@ func (a *App) postAddToTeamMessage(rctx request.CTX, user *model.User, addedUser
 }
 
 func (a *App) postRemoveFromChannelMessage(rctx request.CTX, removerUserId string, removedUser *model.User, channel *model.Channel) error {
+	if a.isSpaceChannelForPosts(rctx, channel) {
+		return nil
+	}
+
 	messageUserId := removerUserId
 	if messageUserId == "" {
 		systemBot, err := a.GetSystemBot(rctx)
@@ -3771,6 +3897,13 @@ func (a *App) SearchAllChannels(rctx request.CTX, term string, opts model.Channe
 		ExcludeAccessControlPolicyEnforced: opts.ExcludeAccessControlPolicyEnforced,
 		ParentAccessControlPolicyId:        opts.ParentAccessControlPolicyId,
 	}
+	if opts.ExcludeSpaces {
+		spaceIDs, spaceErr := a.spaceChannelIDsToExclude(rctx)
+		if spaceErr != nil {
+			return nil, 0, model.AsAppError(spaceErr)
+		}
+		storeOpts.ExcludeChannelIds = spaceIDs
+	}
 
 	term = strings.TrimSpace(term)
 
@@ -4269,6 +4402,10 @@ func (a *App) MoveChannel(rctx request.CTX, team *model.Team, channel *model.Cha
 }
 
 func (a *App) postChannelMoveMessage(rctx request.CTX, user *model.User, channel *model.Channel, previousTeam *model.Team) error {
+	if a.isSpaceChannelForPosts(rctx, channel) {
+		return nil
+	}
+
 	post := &model.Post{
 		ChannelId: channel.Id,
 		Message:   fmt.Sprintf(i18n.T("api.team.move_channel.success"), previousTeam.Name),

@@ -273,6 +273,34 @@ func (s LocalCacheChannelStore) SetSpaceId(channelIDs []string, spaceID string) 
 	return err
 }
 
+func (s LocalCacheChannelStore) SetSpaceIdIfCurrent(channelIDs []string, expectedSpaceID, spaceID string) ([]string, error) {
+	changed, err := s.ChannelStore.SetSpaceIdIfCurrent(channelIDs, expectedSpaceID, spaceID)
+	s.invalidateChannelsAfterSpaceChange(channelIDs)
+	return changed, err
+}
+
+func (s LocalCacheChannelStore) ClearSpaceIdForChannel(channelID, expectedSpaceID string) (bool, error) {
+	changed, err := s.ChannelStore.ClearSpaceIdForChannel(channelID, expectedSpaceID)
+	s.invalidateChannelsAfterSpaceChange([]string{channelID})
+	return changed, err
+}
+
+// invalidateChannelsAfterSpaceChange drops the cached copies of channels whose space was written. The
+// by-name cache holds whole channels too, so the channels are looked up to find their names. A failed
+// write may still have changed rows, so whatever the lookup finds is invalidated regardless.
+func (s LocalCacheChannelStore) invalidateChannelsAfterSpaceChange(channelIDs []string) {
+	if len(channelIDs) > 0 {
+		if channels, getErr := s.ChannelStore.GetMany(channelIDs, false); getErr == nil {
+			for _, channel := range channels {
+				s.InvalidateChannelByName(channel.TeamId, channel.Name)
+			}
+		}
+	}
+	for _, channelID := range channelIDs {
+		s.InvalidateChannel(channelID)
+	}
+}
+
 func (s LocalCacheChannelStore) ClearSpaceId(spaceID string) error {
 	err := s.ChannelStore.ClearSpaceId(spaceID)
 

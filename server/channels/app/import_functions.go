@@ -2610,6 +2610,15 @@ func (a *App) importMultiplePostLines(rctx request.CTX, lines []imports.LineImpo
 			continue
 		}
 
+		isSpace, spaceErr := a.IsSpaceChannel(rctx, channel.Id)
+		if spaceErr != nil {
+			return line.LineNumber, model.AsAppError(spaceErr)
+		}
+		if isSpace {
+			rctx.Logger().Warn("Skipping post for a space, which holds no posts, during scoped import", mlog.String("channel", *line.Post.Channel), mlog.Int("line_number", line.LineNumber))
+			continue
+		}
+
 		if user == nil {
 			rctx.Logger().Warn("Skipping post from user not found on destination during scoped import", mlog.String("username", *line.Post.User), mlog.Int("line_number", line.LineNumber))
 			continue

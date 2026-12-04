@@ -760,7 +760,7 @@ func TestPermanentDeleteTeam(t *testing.T) {
 		require.Nil(t, appErr)
 	}()
 
-	channels, err := th.App.GetPublicChannelsForTeam(th.Context, team.Id, 0, 1000)
+	channels, err := th.App.GetPublicChannelsForTeam(th.Context, team.Id, 0, 1000, false)
 	require.Nil(t, err)
 
 	for _, channel := range channels {

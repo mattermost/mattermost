@@ -1567,6 +1567,22 @@ func (s *TimerLayerChannelStore) ClearSpaceId(spaceID string) error {
 	return err
 }
 
+func (s *TimerLayerChannelStore) ClearSpaceIdForChannel(channelID string, expectedSpaceID string) (bool, error) {
+	start := time.Now()
+
+	result, err := s.ChannelStore.ClearSpaceIdForChannel(channelID, expectedSpaceID)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("ChannelStore.ClearSpaceIdForChannel", success, elapsed)
+	}
+	return result, err
+}
+
 func (s *TimerLayerChannelStore) CountChannelAdminAssignmentsForChannelsMissingPropertyValue(groupID string, fieldID string) (int64, int64, error) {
 	start := time.Now()
 
@@ -3414,6 +3430,22 @@ func (s *TimerLayerChannelStore) SetSpaceId(channelIDs []string, spaceID string)
 		s.Root.Metrics.ObserveStoreMethodDuration("ChannelStore.SetSpaceId", success, elapsed)
 	}
 	return err
+}
+
+func (s *TimerLayerChannelStore) SetSpaceIdIfCurrent(channelIDs []string, expectedSpaceID string, spaceID string) ([]string, error) {
+	start := time.Now()
+
+	result, err := s.ChannelStore.SetSpaceIdIfCurrent(channelIDs, expectedSpaceID, spaceID)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("ChannelStore.SetSpaceIdIfCurrent", success, elapsed)
+	}
+	return result, err
 }
 
 func (s *TimerLayerChannelStore) Update(rctx request.CTX, channel *model.Channel) (*model.Channel, error) {

@@ -1150,6 +1150,56 @@ func (s SqlChannelStore) SetSpaceId(channelIDs []string, spaceID string) error {
 	return nil
 }
 
+// SetSpaceIdIfCurrent is SetSpaceId restricted to the channels whose SpaceId is still
+// expectedSpaceID, and returns the IDs it changed. Checking and writing happen in one statement, so a
+// channel that another request moved in between is left where it is.
+func (s SqlChannelStore) SetSpaceIdIfCurrent(channelIDs []string, expectedSpaceID, spaceID string) ([]string, error) {
+	if spaceID != "" && !model.IsValidId(spaceID) {
+		return nil, store.NewErrInvalidInput("Channel", "SpaceId", spaceID)
+	}
+	if expectedSpaceID != "" && !model.IsValidId(expectedSpaceID) {
+		return nil, store.NewErrInvalidInput("Channel", "SpaceId", expectedSpaceID)
+	}
+	if len(channelIDs) == 0 {
+		return []string{}, nil
+	}
+
+	query := s.getQueryBuilder().
+		Update("Channels").
+		Set("SpaceId", spaceID).
+		Set("UpdateAt", model.GetMillis()).
+		Where(sq.Eq{"Id": channelIDs}).
+		Where(sq.Eq{"SpaceId": expectedSpaceID}).
+		Suffix("RETURNING Id")
+	if spaceID != "" {
+		query = query.Where(sq.And{
+			sq.Eq{"Type": []model.ChannelType{model.ChannelTypeOpen, model.ChannelTypePrivate}},
+			sq.NotEq{"Id": spaceID},
+		})
+	}
+
+	changed := []string{}
+	if err := s.GetMaster().SelectBuilder(&changed, query); err != nil {
+		return nil, errors.Wrapf(err, "failed to set space id=%s on %d channels", spaceID, len(channelIDs))
+	}
+
+	return changed, nil
+}
+
+// ClearSpaceIdForChannel takes the channel out of the space expectedSpaceID, and does nothing when the
+// channel is in another space or in none.
+func (s SqlChannelStore) ClearSpaceIdForChannel(channelID, expectedSpaceID string) (bool, error) {
+	if expectedSpaceID == "" || !model.IsValidId(expectedSpaceID) {
+		return false, store.NewErrInvalidInput("Channel", "SpaceId", expectedSpaceID)
+	}
+
+	changed, err := s.SetSpaceIdIfCurrent([]string{channelID}, expectedSpaceID, "")
+	if err != nil {
+		return false, err
+	}
+	return len(changed) == 1, nil
+}
+
 // ClearSpaceId removes every channel, deleted or not, from the given space and bumps their UpdateAt.
 func (s SqlChannelStore) ClearSpaceId(spaceID string) error {
 	if spaceID == "" {
@@ -1592,6 +1642,10 @@ func (s SqlChannelStore) getAllChannelsQuery(opts store.ChannelSearchOpts, forCo
 
 	if len(opts.ExcludeChannelNames) > 0 {
 		query = query.Where(sq.NotEq{"c.Name": opts.ExcludeChannelNames})
+	}
+
+	if len(opts.ExcludeChannelIds) > 0 {
+		query = query.Where(sq.NotEq{"c.Id": opts.ExcludeChannelIds})
 	}
 
 	if opts.ExcludePolicyConstrained || opts.IncludePolicyID {
@@ -3976,6 +4030,10 @@ func (s SqlChannelStore) channelSearchQuery(opts *store.ChannelSearchOpts) sq.Se
 
 	if len(opts.ExcludeChannelNames) > 0 {
 		query = query.Where(sq.NotEq{"c.Name": opts.ExcludeChannelNames})
+	}
+
+	if len(opts.ExcludeChannelIds) > 0 {
+		query = query.Where(sq.NotEq{"c.Id": opts.ExcludeChannelIds})
 	}
 
 	if opts.NotAssociatedToGroup != "" {
