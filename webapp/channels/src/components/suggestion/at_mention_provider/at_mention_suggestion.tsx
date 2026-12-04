@@ -135,7 +135,7 @@ const AtMentionSuggestion = React.forwardRef<HTMLLIElement, SuggestionProps<Item
             description = <span>{`${Utils.getFullName(item)} ${item.nickname ? `(${item.nickname})` : ''}`.trim()}</span>;
         }
 
-        const statusBadgeProps = getStatusBadgeProps(item && item.status, formatMessage, 'sm');
+        const statusBadgeProps = getStatusBadgeProps(item && !item.is_bot ? item.status : undefined, formatMessage, 'sm');
 
         icon = (
             <span className='status-wrapper style--none'>

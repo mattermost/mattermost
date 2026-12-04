@@ -56,17 +56,16 @@ describe('Multi-Team + DMs', () => {
 
         // * Verify status shown at username in the DM list on LHS
         cy.get(`[aria-label^="${userB.username}"]`).
-            children().
-            find('i').should('have.class', 'status-away');
+            find('.DirectChannel__status-icon').
+            should('have.attr', 'aria-label', 'Away');
 
         // * Verify user's status show in the members list on RHS
         cy.get('#member_rhs').click();
         cy.get('#rhsContainer').should('be.visible');
         cy.get(`[data-testid="memberline-${userB.id}"]`).
             should('be.visible').
-            children('div.Avatar-IGMzc').
-            children().
-            find('svg').should('have.attr', 'aria-label', 'Away');
+            find('.user-status-badge').
+            should('have.attr', 'aria-label', 'Away');
     });
 });
 
