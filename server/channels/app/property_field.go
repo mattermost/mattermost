@@ -781,7 +781,9 @@ func (a *App) OrphanedPropertyFieldForDelete(field *model.PropertyField) (*model
 
 // DeletePropertyField deletes a property field.
 func (a *App) DeletePropertyField(rctx request.CTX, groupID, id string, bypassProtectedCheck bool, connectionID string) *model.AppError {
-	existing, err := a.Srv().propertyService.GetPropertyField(rctx, groupID, id)
+	// A lagging replica could report a type without options and skip the
+	// attribute view refresh below.
+	existing, err := a.Srv().propertyService.GetPropertyField(RequestContextWithMaster(rctx), groupID, id)
 	if err != nil {
 		if appErr := mapPropertyServiceError("DeletePropertyField", err); appErr != nil {
 			return appErr

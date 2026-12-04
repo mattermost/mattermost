@@ -2268,6 +2268,34 @@ func TestRemovingOptionsRefreshesAttributeViews(t *testing.T) {
 		_, ok := projected(t, field, channel.Id)
 		assert.False(t, ok, "the deleted field should be gone from the channel view")
 	})
+
+	t.Run("deleting the field while a replica still reads it as text", func(t *testing.T) {
+		field, ids := newSelectField(t, model.PropertyFieldObjectTypeChannel)
+		channel := th.CreateChannel(t, th.BasicTeam)
+		hold(t, field, channel.Id, ids[0])
+		th.App.Srv().PropertyService().AddHook(&replicaBeforeOptionsHook{fieldID: field.ID})
+
+		require.Nil(t, th.App.DeletePropertyField(th.Context, groupID, field.ID, false, ""))
+
+		_, ok := projected(t, field, channel.Id)
+		assert.False(t, ok, "the deleted field should be gone from the channel view")
+	})
+}
+
+// replicaBeforeOptionsHook answers a read of the field that is not pinned to the primary with the
+// field typed as text, as a replica that has not yet seen its change to select would.
+type replicaBeforeOptionsHook struct {
+	properties.BasePropertyHook
+	fieldID string
+}
+
+func (h *replicaBeforeOptionsHook) PostGetPropertyField(rctx request.CTX, field *model.PropertyField) (*model.PropertyField, error) {
+	if field == nil || field.ID != h.fieldID || store.HasMaster(rctx.Context()) {
+		return field, nil
+	}
+	stale := *field
+	stale.Type = model.PropertyFieldTypeText
+	return &stale, nil
 }
 
 // optionAddingHook runs add once, the first time the field is updated. Pre-update hooks run after
