@@ -508,17 +508,17 @@ func TestWriteAndAppendUnknownSize(t *testing.T) {
 		// A partly read reader uploads only what is left, even when the
 		// remainder is large enough for minio-go's multipart upload.
 		prefix := []byte("already read")
-		path = "tests/" + randomString() + ".txt"
+		partlyReadPath := "tests/" + randomString() + ".txt"
 		t.Cleanup(func() {
-			require.NoError(t, googleBackend.RemoveFile(path))
+			require.NoError(t, googleBackend.RemoveFile(partlyReadPath))
 		})
 		partlyRead := bytes.NewReader(append(append([]byte{}, prefix...), first...))
 		_, err = partlyRead.Read(make([]byte, len(prefix)))
 		require.NoError(t, err)
-		written, err = googleBackend.WriteFile(partlyRead, path)
+		written, err = googleBackend.WriteFile(partlyRead, partlyReadPath)
 		require.NoError(t, err)
 		assert.Equal(t, int64(len(first)), written)
-		data, err := googleBackend.ReadFile(path)
+		data, err := googleBackend.ReadFile(partlyReadPath)
 		require.NoError(t, err)
 		require.Equal(t, first, data)
 	})
