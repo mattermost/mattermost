@@ -631,6 +631,11 @@ func NewServer(options ...Option) (*Server, error) {
 	// If configured with a subpath, redirect 404s at the root back into the subpath.
 	if subpath != "/" {
 		s.RootRouter.NotFoundHandler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if len(r.RequestURI) > s.maximumURLLength() {
+				s.renderURLTooLong(w, r)
+				return
+			}
+
 			r.URL.Path = path.Join(subpath, r.URL.Path)
 			http.Redirect(w, r, r.URL.String(), http.StatusFound)
 		})
@@ -1058,6 +1063,51 @@ var corsAllowedMethods = []string{
 	"DELETE",
 }
 
+func (s *Server) maximumURLLength() int {
+	return *s.platform.Config().ServiceSettings.MaximumURLLength
+}
+
+func (s *Server) renderURLTooLong(w http.ResponseWriter, r *http.Request) {
+	if metrics := s.platform.Metrics(); metrics != nil {
+		metrics.IncrementHTTPRequest()
+		metrics.IncrementHTTPError()
+	}
+
+	cfg := s.platform.Config()
+	appErr := model.NewAppError("ServeHTTP", "basic_security_check.url.too_long_error", nil, "", http.StatusRequestURITooLong)
+	t, _ := i18n.GetTranslationsAndLocaleFromRequest(r)
+	appErr.Translate(t)
+
+	subpath, _ := utils.GetSubpathFromConfig(cfg)
+	if strings.HasPrefix(r.URL.Path, path.Join(subpath, "api")+"/") {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(appErr.StatusCode)
+		if _, err := w.Write([]byte(appErr.ToJSON())); err != nil {
+			mlog.Warn("Error writing URL too long response", mlog.Err(err))
+		}
+		return
+	}
+
+	utils.RenderWebAppError(cfg, w, r, appErr, s.platform.AsymmetricSigningKey())
+}
+
+func renderURLTooLongText(w http.ResponseWriter, _ *http.Request) {
+	http.Error(w, http.StatusText(http.StatusRequestURITooLong), http.StatusRequestURITooLong)
+}
+
+// limitURLLength rejects an over-length request URI or Host header, both of which can be
+// echoed into redirects, before next runs. It must wrap the router itself, since mux
+// redirects unclean paths before any route handler is reached.
+func limitURLLength(maxURLLength func() int, tooLong http.HandlerFunc, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if maxLength := maxURLLength(); len(r.RequestURI) > maxLength || len(r.Host) > maxLength {
+			tooLong(w, r)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 // golang.org/x/crypto/acme/autocert/autocert.go
 func handleHTTPRedirect(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "GET" && r.Method != "HEAD" {
@@ -1236,14 +1286,20 @@ func (s *Server) Start() error {
 		handler = rateLimiter.RateLimitHandler(handler)
 	}
 
+	handler = limitURLLength(s.maximumURLLength, s.renderURLTooLong, handler)
+
 	// Creating a logger for logging errors from http.Server at error level
 	errStdLog := s.Log().With(mlog.String("source", "httpserver")).StdLogger(mlog.LvlError)
 
+	readTimeout := time.Duration(*s.platform.Config().ServiceSettings.ReadTimeout) * time.Second
+	writeTimeout := time.Duration(*s.platform.Config().ServiceSettings.WriteTimeout) * time.Second
+	idleTimeout := time.Duration(*s.platform.Config().ServiceSettings.IdleTimeout) * time.Second
+
 	s.Server = &http.Server{
 		Handler:      handler,
-		ReadTimeout:  time.Duration(*s.platform.Config().ServiceSettings.ReadTimeout) * time.Second,
-		WriteTimeout: time.Duration(*s.platform.Config().ServiceSettings.WriteTimeout) * time.Second,
-		IdleTimeout:  time.Duration(*s.platform.Config().ServiceSettings.IdleTimeout) * time.Second,
+		ReadTimeout:  readTimeout,
+		WriteTimeout: writeTimeout,
+		IdleTimeout:  idleTimeout,
 		ErrorLog:     errStdLog,
 	}
 
@@ -1277,9 +1333,12 @@ func (s *Server) Start() error {
 
 			if *s.platform.Config().ServiceSettings.UseLetsEncrypt {
 				server := &http.Server{
-					Addr:     httpListenAddress,
-					Handler:  m.HTTPHandler(nil),
-					ErrorLog: s.Log().With(mlog.String("source", "le_forwarder_server")).StdLogger(mlog.LvlError),
+					Addr:         httpListenAddress,
+					Handler:      limitURLLength(s.maximumURLLength, renderURLTooLongText, m.HTTPHandler(http.HandlerFunc(handleHTTPRedirect))),
+					ReadTimeout:  readTimeout,
+					WriteTimeout: writeTimeout,
+					IdleTimeout:  idleTimeout,
+					ErrorLog:     s.Log().With(mlog.String("source", "le_forwarder_server")).StdLogger(mlog.LvlError),
 				}
 				go func() {
 					if err := server.ListenAndServe(); err != nil {
@@ -1296,8 +1355,11 @@ func (s *Server) Start() error {
 					defer redirectListener.Close()
 
 					server := &http.Server{
-						Handler:  http.HandlerFunc(handleHTTPRedirect),
-						ErrorLog: s.Log().With(mlog.String("source", "forwarder_server")).StdLogger(mlog.LvlError),
+						Handler:      limitURLLength(s.maximumURLLength, renderURLTooLongText, http.HandlerFunc(handleHTTPRedirect)),
+						ReadTimeout:  readTimeout,
+						WriteTimeout: writeTimeout,
+						IdleTimeout:  idleTimeout,
+						ErrorLog:     s.Log().With(mlog.String("source", "forwarder_server")).StdLogger(mlog.LvlError),
 					}
 					if err := server.Serve(redirectListener); err != nil {
 						mlog.Error("Failed to serve redirect from port 80 to 443", mlog.Err(err))

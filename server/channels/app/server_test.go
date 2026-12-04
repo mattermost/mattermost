@@ -719,3 +719,74 @@ func TestEmailBatchingSettingChanged(t *testing.T) {
 		})
 	}
 }
+
+func TestSubpathNotFoundRedirectURLLength(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		*cfg.ServiceSettings.SiteURL = "http://localhost:8065/subpath"
+	})
+
+	t.Run("normal length request redirects into the subpath", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/outside?q=abc", nil)
+		rec := httptest.NewRecorder()
+		th.App.Srv().RootRouter.ServeHTTP(rec, req)
+
+		assert.Equal(t, http.StatusFound, rec.Code)
+		assert.Equal(t, "/subpath/outside?q=abc", rec.Header().Get("Location"))
+	})
+
+	t.Run("over-length request returns 414", func(t *testing.T) {
+		longQuery := strings.Repeat("%3C", 1000)
+		req := httptest.NewRequest(http.MethodGet, "/outside?q="+longQuery, nil)
+		require.Greater(t, len(req.RequestURI), *th.App.Config().ServiceSettings.MaximumURLLength)
+		rec := httptest.NewRecorder()
+		th.App.Srv().RootRouter.ServeHTTP(rec, req)
+
+		assert.Equal(t, http.StatusRequestURITooLong, rec.Code)
+		assert.False(t, strings.Contains(rec.Header().Get("Location"), longQuery), "Location header reflects the request URL")
+		assert.False(t, strings.Contains(rec.Body.String(), longQuery), "response body reflects the request URL")
+	})
+}
+
+func TestHTTPRedirectURLLength(t *testing.T) {
+	longQuery := strings.Repeat("%3C", 1000)
+	longHost := strings.Repeat("a", 3000) + ".example.com"
+	handler := limitURLLength(func() int { return 2048 }, renderURLTooLongText, http.HandlerFunc(handleHTTPRedirect))
+
+	testCases := []struct {
+		name             string
+		target           string
+		expectedStatus   int
+		expectedLocation string
+	}{
+		{
+			name:             "normal length request redirects to https",
+			target:           "http://example.com/login?q=abc",
+			expectedStatus:   http.StatusFound,
+			expectedLocation: "https://example.com/login?q=abc",
+		},
+		{
+			name:           "over-length request returns 414",
+			target:         "http://example.com/login?q=" + longQuery,
+			expectedStatus: http.StatusRequestURITooLong,
+		},
+		{
+			name:           "over-length host returns 414",
+			target:         "http://" + longHost + "/login",
+			expectedStatus: http.StatusRequestURITooLong,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, tc.target, nil)
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, req)
+
+			assert.Equal(t, tc.expectedStatus, rec.Code)
+			assert.Equal(t, tc.expectedLocation, rec.Header().Get("Location"))
+			assert.NotContains(t, rec.Body.String(), longQuery)
+			assert.NotContains(t, rec.Body.String(), longHost)
+		})
+	}
+}
