@@ -6,6 +6,7 @@ package properties
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"slices"
 	"sync"
@@ -1334,6 +1335,7 @@ func TestRefuseContainedValuesOutOfBounds(t *testing.T) {
 	self := model.PropertyBounds{{Operator: model.PropertyBoundsOperatorAtOrAbove, Reference: model.PropertyBoundsReferenceSelf}}
 	team := th.CreateTeam(t)
 	const containedID = "app.property_value.bounds_contained_values.app_error"
+	const containedChannelID = "app.property_value.bounds_contained_values_channel.app_error"
 	const checkFailedID = "app.property_value.bounds_check_failed.app_error"
 	channelType := model.PropertyValueTargetTypeChannel
 
@@ -1410,10 +1412,15 @@ func TestRefuseContainedValuesOutOfBounds(t *testing.T) {
 		post(f, x, "optlow")
 
 		err := write(f, x, `"optlow"`)
-		requireAppErrorID(t, err, containedID, http.StatusConflict)
+		requireAppErrorID(t, err, containedChannelID, http.StatusConflict)
 		var appErr *model.AppError
 		require.ErrorAs(t, err, &appErr)
 		assert.Contains(t, appErr.DetailedError, ": target "+x+": 1 contained values of field "+f.postField.ID+" out of bounds, e.g. "+mid)
+		// The writer may not be allowed to read the posts' values, so only the details name them. The
+		// translate func prints whatever params the message would be filled from.
+		appErr.Translate(func(id string, args ...any) string { return fmt.Sprint(id, args) })
+		assert.NotContains(t, appErr.Message, mid)
+		assert.NotContains(t, appErr.Message, "1")
 		assert.Equal(t, `"optmid"`, stored(f, x))
 
 		require.NoError(t, write(f, x, `"opthigh"`))
@@ -1437,7 +1444,7 @@ func TestRefuseContainedValuesOutOfBounds(t *testing.T) {
 		f := setup(t, below)
 		y := channel(f, "")
 		post(f, y, "opthigh")
-		requireAppErrorID(t, write(f, y, `"optmid"`), containedID, http.StatusConflict)
+		requireAppErrorID(t, write(f, y, `"optmid"`), containedChannelID, http.StatusConflict)
 		assert.Equal(t, "", stored(f, y))
 		require.NoError(t, write(f, y, `"opthigh"`))
 	})
@@ -1454,7 +1461,7 @@ func TestRefuseContainedValuesOutOfBounds(t *testing.T) {
 		f := setup(t, above)
 		x := channel(f, "optlow")
 		post(f, x, "optlow")
-		requireAppErrorID(t, write(f, x, `"optmid"`), containedID, http.StatusConflict)
+		requireAppErrorID(t, write(f, x, `"optmid"`), containedChannelID, http.StatusConflict)
 		require.NoError(t, write(f, x, `"optlow"`))
 	})
 
@@ -1482,7 +1489,7 @@ func TestRefuseContainedValuesOutOfBounds(t *testing.T) {
 			{GroupID: f.channelField.GroupID, FieldID: f.channelField.ID, TargetType: channelType, TargetID: y, Value: json.RawMessage(`"opthigh"`)},
 			{GroupID: f.channelField.GroupID, FieldID: f.channelField.ID, TargetType: channelType, TargetID: x, Value: json.RawMessage(`"optlow"`)},
 		})
-		requireAppErrorID(t, err, containedID, http.StatusConflict)
+		requireAppErrorID(t, err, containedChannelID, http.StatusConflict)
 		assert.Equal(t, `"optmid"`, stored(f, x))
 		assert.Equal(t, `"optmid"`, stored(f, y))
 	})
@@ -1501,7 +1508,7 @@ func TestRefuseContainedValuesOutOfBounds(t *testing.T) {
 		f := setup(t, below)
 		x := channel(f, "optmid")
 		post(f, x, "optgone")
-		requireAppErrorID(t, write(f, x, `"opthigh"`), containedID, http.StatusConflict)
+		requireAppErrorID(t, write(f, x, `"opthigh"`), containedChannelID, http.StatusConflict)
 	})
 
 	t.Run("a refusal never names an option", func(t *testing.T) {
@@ -1648,7 +1655,7 @@ func TestRefuseContainedValuesOutOfBounds(t *testing.T) {
 		post(f, x, "optmid")
 		c := record(t)
 
-		requireAppErrorID(t, write(f, x, `"optlow"`), containedID, http.StatusConflict)
+		requireAppErrorID(t, write(f, x, `"optlow"`), containedChannelID, http.StatusConflict)
 		assert.Equal(t, `"optmid"`, stored(f, x))
 		// Two searches prove a second page was read, even if CreateAt ties put the ruled field on page one.
 		assert.Equal(t, 2, searches(c, model.PropertyFieldObjectTypePost))

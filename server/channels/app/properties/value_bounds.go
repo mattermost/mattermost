@@ -529,10 +529,15 @@ func (h *BoundsHook) refuseContainedValuesOutOfBounds(rctx request.CTX, values [
 		}
 		if breaches.Count > 0 {
 			examples := strings.Join(breaches.Examples, ", ")
+			details := fmt.Sprintf("field %s: target %s: %d contained values of field %s out of bounds, e.g. %s", field.ID, v.TargetID, breaches.Count, breachedFieldID, examples)
+			// Writing a channel's value doesn't mean the writer may read its posts' values, so the
+			// count and post IDs stay in the details, which clients don't get. Writing the server's
+			// value takes manage_system.
+			if field.ObjectType == model.PropertyFieldObjectTypeChannel {
+				return model.NewAppError("UpsertPropertyValues", "app.property_value.bounds_contained_values_channel.app_error", nil, details, http.StatusConflict)
+			}
 			return model.NewAppError("UpsertPropertyValues", "app.property_value.bounds_contained_values.app_error",
-				map[string]any{"Count": breaches.Count, "Examples": examples},
-				fmt.Sprintf("field %s: target %s: %d contained values of field %s out of bounds, e.g. %s", field.ID, v.TargetID, breaches.Count, breachedFieldID, examples),
-				http.StatusConflict)
+				map[string]any{"Count": breaches.Count, "Examples": examples}, details, http.StatusConflict)
 		}
 	}
 	return nil
