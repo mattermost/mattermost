@@ -166,13 +166,11 @@ func createChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	// user attribute values.
 	model.AddEventParameterToAuditRec(auditRec, "property_value_count", len(req.PropertyValues))
 
-	if channel.Type == model.ChannelTypeOpen && !c.App.SessionHasPermissionToTeam(*c.AppContext.Session(), channel.TeamId, model.PermissionCreatePublicChannel) {
-		c.SetPermissionError(model.PermissionCreatePublicChannel)
+	if !requireChannelCreatePermission(c, channel) {
 		return
 	}
 
-	if channel.Type == model.ChannelTypePrivate && !c.App.SessionHasPermissionToTeam(*c.AppContext.Session(), channel.TeamId, model.PermissionCreatePrivateChannel) {
-		c.SetPermissionError(model.PermissionCreatePrivateChannel)
+	if channel.SpaceId != "" && !requireSpaceForNewChannel(c, channel) {
 		return
 	}
 
@@ -215,6 +213,22 @@ func createChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	if err := json.NewEncoder(w).Encode(sc); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
+}
+
+// requireChannelCreatePermission checks that the session may create a channel of the type of the
+// channel in its team, and sets the permission error when it may not.
+func requireChannelCreatePermission(c *Context, channel *model.Channel) bool {
+	if channel.Type == model.ChannelTypeOpen && !c.App.SessionHasPermissionToTeam(*c.AppContext.Session(), channel.TeamId, model.PermissionCreatePublicChannel) {
+		c.SetPermissionError(model.PermissionCreatePublicChannel)
+		return false
+	}
+
+	if channel.Type == model.ChannelTypePrivate && !c.App.SessionHasPermissionToTeam(*c.AppContext.Session(), channel.TeamId, model.PermissionCreatePrivateChannel) {
+		c.SetPermissionError(model.PermissionCreatePrivateChannel)
+		return false
+	}
+
+	return true
 }
 
 // channelAttributeValuesForCreate turns the submitted attribute values into
@@ -376,6 +390,8 @@ func updateChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// space_id of the payload is not read: the space of a channel changes through the spaces
+	// endpoints or through patchChannel, which check who may change it.
 	oldChannel.Header = channel.Header
 	oldChannel.Purpose = channel.Purpose
 
@@ -536,8 +552,9 @@ func patchChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	updatingManagedCategory := patch.ManagedCategoryName != nil
 	updatingDiscoverable := patch.Discoverable != nil
 	updatingDisableJoinLeaveMessages := patch.DisableJoinLeaveMessages != nil
+	updatingSpace := patch.SpaceId != nil && *patch.SpaceId != oldChannel.SpaceId
 
-	if !updatingProperties && !updatingAutoTranslation && patch.BannerInfo == nil && !updatingManagedCategory && !updatingDiscoverable && !updatingDisableJoinLeaveMessages {
+	if !updatingProperties && !updatingAutoTranslation && patch.BannerInfo == nil && !updatingManagedCategory && !updatingDiscoverable && !updatingDisableJoinLeaveMessages && !updatingSpace {
 		c.Err = model.NewAppError("patchChannel", "api.channel.patch_update_channel.no_changes.app_error", nil, "", http.StatusBadRequest)
 		return
 	}
@@ -627,6 +644,10 @@ func patchChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	default:
 		c.Err = model.NewAppError("patchChannel", "api.channel.patch_update_channel.forbidden.app_error", nil, "", http.StatusForbidden)
+		return
+	}
+
+	if updatingSpace && !requireSpaceChildChange(c, oldChannel, *patch.SpaceId) {
 		return
 	}
 

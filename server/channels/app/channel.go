@@ -235,6 +235,10 @@ func (a *App) CreateChannelWithUserAndPropertyValues(rctx request.CTX, channel *
 	message.Add("team_id", channel.TeamId)
 	a.Publish(message)
 
+	if rchannel.SpaceId != "" {
+		a.publishSpaceUpdated(rchannel.TeamId, rchannel.SpaceId)
+	}
+
 	return rchannel, nil
 }
 
@@ -910,6 +914,14 @@ func (a *App) UpdateChannel(rctx request.CTX, channel *model.Channel) (*model.Ch
 	}
 	messageWs.Add("channel", string(channelJSON))
 	a.Publish(messageWs)
+
+	if oldChannel.SpaceId != channel.SpaceId {
+		for _, spaceID := range []string{oldChannel.SpaceId, channel.SpaceId} {
+			if spaceID != "" {
+				a.publishSpaceUpdated(channel.TeamId, spaceID)
+			}
+		}
+	}
 
 	return channel, nil
 }

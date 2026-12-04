@@ -4908,6 +4908,31 @@
     "description": "API error when removing a remote (connected Mattermost server) from a shared channel fails; 'uninvite' means revoking the share."
   },
   {
+    "id": "api.space.child.no_permission",
+    "translation": "You do not have permission to manage this channel, so it cannot be added to the space.",
+    "description": "Per-channel result returned by the add-channels-to-space API when the user may not manage the properties of the channel being added. Shown by the web app next to the channel that was skipped."
+  },
+  {
+    "id": "api.space.child.not_found",
+    "translation": "The channel was not found.",
+    "description": "Result returned by the spaces API for a channel that does not exist or that the user cannot see. The same text is used for both cases so that private channels are not revealed."
+  },
+  {
+    "id": "api.space.child_in_other_space",
+    "translation": "The channel already belongs to another space.",
+    "description": "Per-channel result returned by the add-channels-to-space API when the channel is already in a different space. The channel has to be removed from that space first, or moved by editing it."
+  },
+  {
+    "id": "api.space.feature_disabled.app_error",
+    "translation": "Spaces is not enabled on this server.",
+    "description": "API error returned by the spaces endpoints, and when a channel is given a space, while the Spaces feature flag is off."
+  },
+  {
+    "id": "api.space.no_permission",
+    "translation": "You do not have permission to manage this space.",
+    "description": "API error returned when the user may not manage the properties of the space channel they want to add channels to or create a channel in."
+  },
+  {
     "id": "api.status.user_not_found.app_error",
     "translation": "User not found.",
     "description": "API error when the user whose online/away status was requested does not exist."

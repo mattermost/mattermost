@@ -118,6 +118,14 @@
                   type: string
                   description: Default sidebar category name for members when joining this channel.
                     Requires `EnableChannelCategorySorting` to be enabled on the server.
+                space_id:
+                  type: string
+                  description: >
+                    The ID of a space to create the channel in. The caller must be
+                    able to manage the space (`manage_public_channel_properties` or
+                    `manage_private_channel_properties` on it), and the space must be
+                    in the same team. Requires the `Spaces` feature flag; the request
+                    fails with 501 when it is off.
                 property_values:
                   type: array
                   description: >
@@ -159,6 +167,8 @@
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
   /api/v4/channels/direct:
     post:
       tags:
@@ -658,6 +668,11 @@
 
         The default channel (e.g. Town Square) cannot have its `name` changed.
 
+        **Spaces:** Setting `space_id` to a space ID adds the channel to that space,
+        or moves it there from another space. Setting it to an empty string removes
+        the channel from its space. The `Spaces` feature flag is required for a
+        change of space.
+
         ##### Permissions
 
         - **Public channel:** For property updates (name, display_name, purpose, header, group_constrained),
@@ -669,6 +684,11 @@
         `manage_private_channel_banner` is required (Channel Banner feature and Enterprise license required).
         - **Direct or group message channel:** Must be a member of the channel; only `header` and (when allowed)
         `autotranslation` can be updated.
+        - **Adding or moving to a space (`space_id` set):** The caller must be able to manage both the space and the
+        channel, that is hold `manage_public_channel_properties` or `manage_private_channel_properties` on each,
+        as for [adding channels to a space](#tag/spaces/operation/AddSpaceChildren).
+        - **Removing from a space (`space_id` empty):** The caller must be able to manage the space or the channel,
+        as for [removing a channel from a space](#tag/spaces/operation/RemoveSpaceChild).
       operationId: PatchChannel
       parameters:
         - name: channel_id
@@ -722,6 +742,12 @@
                   description: Default sidebar category name for members when joining this channel.
                     Set to an empty string to clear. Requires `EnableChannelCategorySorting`
                     to be enabled on the server.
+                space_id:
+                  type: string
+                  description: The ID of the space to put the channel in, or an empty string to
+                    take it out of its space. A channel belongs to at most one space, and a space
+                    cannot belong to a space. Requires the `Spaces` feature flag. A value equal to
+                    the current space changes nothing.
         description: Channel patch object; include only the fields to update. At least
           one field must be provided.
         required: true
@@ -740,6 +766,8 @@
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
   "/api/v4/channels/{channel_id}/privacy":
     put:
       tags:

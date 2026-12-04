@@ -1,0 +1,243 @@
+  "/api/v4/teams/{team_id}/spaces":
+    post:
+      tags:
+        - spaces
+      summary: Create a space
+      description: >
+        Create a space in a team. A space is an open or private channel that
+        organizes other channels of the team. It never changes who can access
+        the channels in it. The creator becomes its first member.
+
+        Only `name`, `display_name`, `purpose`, `header` and `type` are read
+        from the body. The team is the one of the path.
+
+        The `Spaces` feature flag must be on; the request fails with 501 when
+        it is off.
+
+        ##### Permissions
+
+        If creating an open space, `create_public_channel` permission is
+        required in the team. If creating a private space,
+        `create_private_channel` permission is required.
+
+        __Minimum server version__: 12.0
+      operationId: CreateSpace
+      parameters:
+        - name: team_id
+          in: path
+          description: Team GUID
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - display_name
+                - type
+              properties:
+                name:
+                  type: string
+                  description: The unique handle for the space, will be present in the
+                    channel URL
+                display_name:
+                  type: string
+                  description: The non-unique UI name for the space
+                purpose:
+                  type: string
+                  description: A short description of the purpose of the space
+                header:
+                  type: string
+                  description: Markdown-formatted text to display in the header of the
+                    space
+                type:
+                  type: string
+                  description: "'O' for a public space, 'P' for a private space"
+        description: Space to be created
+        required: true
+      responses:
+        "201":
+          description: Space creation successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Channel"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+    get:
+      tags:
+        - spaces
+      summary: Get the spaces of a team
+      description: >
+        Get the live spaces of a team that the user can see: open spaces,
+        private spaces the user is a member of, and the private spaces that a
+        channel the user is a member of belongs to. The last ones are returned
+        with `is_member` set to false and without a purpose, for a client to
+        show as a label that cannot be opened. Archived spaces are left out.
+        The list is sorted by display name and is empty when the team has no
+        space the user can see.
+
+        The `Spaces` feature flag must be on; the request fails with 501 when
+        it is off.
+
+        ##### Permissions
+
+        Must be able to view the team (`view_team`).
+
+        __Minimum server version__: 12.0
+      operationId: GetSpaces
+      parameters:
+        - name: team_id
+          in: path
+          description: Team GUID
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Spaces retrieval successful
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SpaceSummary"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+  "/api/v4/channels/{channel_id}/space/children":
+    post:
+      tags:
+        - spaces
+      summary: Add channels to a space
+      description: >
+        Add up to 200 channels of the team to the space `channel_id`. Each
+        channel is judged on its own: a channel that cannot be added is skipped
+        with an error ID and does not fail the request. The results are in the
+        order of `channel_ids`. A channel that already belongs to the space is
+        reported as added. A channel that belongs to another space is not
+        moved: change its `space_id` with the patch channel endpoint instead.
+
+        The `Spaces` feature flag must be on; the request fails with 501 when
+        it is off.
+
+        ##### Permissions
+
+        The caller must be able to manage the space, and fails the whole
+        request with 403 when they cannot. A channel is added only when the
+        caller can manage it too. To manage an open channel is to hold
+        `manage_public_channel_properties` on it, and to manage a private
+        channel is to hold `manage_private_channel_properties` on it. A channel
+        the caller cannot read is reported as `api.space.child.not_found`, as a
+        channel that does not exist is, so that private channels are not
+        revealed.
+
+        __Minimum server version__: 12.0
+      operationId: AddSpaceChildren
+      parameters:
+        - name: channel_id
+          in: path
+          description: The ID of the space
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - channel_ids
+              properties:
+                channel_ids:
+                  type: array
+                  description: The IDs of the channels to add, between 1 and 200
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    type: string
+        required: true
+      responses:
+        "200":
+          description: Each channel was handled. See `error` of each result.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SpaceChildResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+  "/api/v4/channels/{channel_id}/space/children/{child_id}":
+    delete:
+      tags:
+        - spaces
+      summary: Remove a channel from a space
+      description: >
+        Take the channel `child_id` out of the space `channel_id`. The channel
+        keeps its members and its content.
+
+        The `Spaces` feature flag must be on; the request fails with 501 when
+        it is off.
+
+        ##### Permissions
+
+        The caller must be able to manage the space or manage the channel, that
+        is hold `manage_public_channel_properties` or
+        `manage_private_channel_properties` on it. A channel that is not in the
+        space, or that the caller can neither manage nor read, is not found.
+
+        __Minimum server version__: 12.0
+      operationId: RemoveSpaceChild
+      parameters:
+        - name: channel_id
+          in: path
+          description: The ID of the space
+          required: true
+          schema:
+            type: string
+        - name: child_id
+          in: path
+          description: The ID of the channel to remove from the space
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Channel removed from the space
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusOK"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "501":
+          $ref: "#/components/responses/NotImplemented"

@@ -226,6 +226,53 @@ components:
           format: int64
         creator_id:
           type: string
+        space_id:
+          description: >-
+            The ID of the space the channel belongs to, or an empty string when it
+            belongs to none. Always empty for a space.
+          type: string
+    SpaceSummary:
+      type: object
+      description: What a client needs to show a space in the sidebar of a team.
+      properties:
+        id:
+          type: string
+          description: The ID of the space channel
+        team_id:
+          type: string
+        name:
+          type: string
+        display_name:
+          type: string
+        type:
+          type: string
+          description: "'O' for a public space, 'P' for a private space"
+        purpose:
+          type: string
+          description: Empty for a private space the user is not a member of
+        is_member:
+          type: boolean
+          description: >-
+            False for a space the user only knows through a channel of theirs
+            that belongs to it, such as a private space the user is not in. A
+            client shows it as a label that cannot be opened.
+    SpaceChildResult:
+      type: object
+      description: The outcome of adding one channel to a space.
+      properties:
+        channel_id:
+          type: string
+        error:
+          type: string
+          description: >-
+            The ID of the error that kept the channel from being added. Left out
+            when the channel was added, or already belonged to the space.
+            `api.space.child.not_found` (the channel does not exist or the caller cannot
+            see it), `api.space.child.no_permission` (the caller cannot manage the channel),
+            `api.space.child_in_other_space`, or one of the
+            `app.space.validate_child.*` IDs, which say why the channel cannot belong to the
+            space (the space is not a space or is archived, the channel is archived, is of
+            another team, is a space, is the space itself, or is not an open or private channel).
     ChannelStats:
       type: object
       properties:

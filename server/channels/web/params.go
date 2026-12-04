@@ -114,6 +114,9 @@ type Params struct {
 	ExcludeAccessControlPolicyEnforced bool
 	ContentReviewerId                  string
 
+	// Spaces
+	SpaceChildId string
+
 	//Bookmarks
 	ChannelBookmarkId string
 	BookmarksSince    int64
@@ -201,6 +204,7 @@ func ParamsFromRequest(r *http.Request) *Params {
 	params.ExcludePlugins, _ = strconv.ParseBool(query.Get("exclude_plugins"))
 	params.ExcludeHome, _ = strconv.ParseBool(query.Get("exclude_home"))
 	params.ExcludeRemote, _ = strconv.ParseBool(query.Get("exclude_remote"))
+	params.SpaceChildId = props["child_id"]
 	params.ChannelBookmarkId = props["bookmark_id"]
 	params.ViewId = props["view_id"]
 	params.FieldId = props["field_id"]

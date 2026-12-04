@@ -50,6 +50,7 @@ build-v4: node_modules playbooks
 	@cat $(V4_SRC)/imports.yaml >> $(V4_YAML)
 	@cat $(V4_SRC)/exports.yaml >> $(V4_YAML)
 	@cat $(V4_SRC)/ip_filters.yaml >> $(V4_YAML)
+	@cat $(V4_SRC)/spaces.yaml >> $(V4_YAML)
 	@cat $(V4_SRC)/bookmarks.yaml >> $(V4_YAML)
 	@cat $(V4_SRC)/boards.yaml >> $(V4_YAML)
 	@cat $(V4_SRC)/views.yaml >> $(V4_YAML)
