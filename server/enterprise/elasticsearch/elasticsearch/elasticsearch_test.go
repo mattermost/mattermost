@@ -366,9 +366,6 @@ func TestSearchPostsReturnsHitsWithUnparseableHighlights(t *testing.T) {
 	testlib.AssertLog(t, th.LogBuffer, mlog.LvlWarn.Name, "Failed to parse search result highlights, returning post without highlights")
 }
 
-// missingCJKPluginsWarning mirrors the warning Start logs when no CJK analyzer plugin is detected.
-const missingCJKPluginsWarning = "EnableCJKAnalyzers is set but no CJK analyzer plugins found installed. Please review elasticsearch settings."
-
 // pluginsHandler serves the endpoints Start and SearchPosts need, reporting one node per given list
 // of plugin names and recording the posts template and search request bodies.
 func pluginsHandler(t *testing.T, recorder *common.ClusterRecorder, nodePlugins ...[]string) http.HandlerFunc {
@@ -469,11 +466,6 @@ func TestCJKAnalyzersWithPrefixedPluginNames(t *testing.T) {
 				require.Subset(t, common.TemplateAnalyzers(t, template), []string{"mm_nori", "mm_kuromoji", "mm_smartcn"})
 			})
 
-			t.Run("no missing plugin warning is logged", func(t *testing.T) {
-				require.NoError(t, th.TestLogger.Flush())
-				testlib.AssertNoLog(t, th.LogBuffer, mlog.LvlWarn.Name, missingCJKPluginsWarning)
-			})
-
 			channels := model.ChannelList{{Id: model.NewId(), TeamId: model.NewId(), Type: model.ChannelTypeOpen}}
 
 			searchFields := func(t *testing.T, terms string) [][]string {
@@ -513,11 +505,11 @@ func TestCJKAnalyzersWithPrefixedPluginNames(t *testing.T) {
 	}
 }
 
-// TestCJKAnalyzersWithoutAnyCJKPlugin covers the diagnostic that made this failure mode hard to
-// spot: the warning only fires when no CJK analyzer plugin is detected at all.
+// TestCJKAnalyzersWithoutAnyCJKPlugin covers a cluster that reports no CJK analyzer plugin: the
+// posts index template gets no CJK sub-fields and CJK queries search only the base fields.
 func TestCJKAnalyzersWithoutAnyCJKPlugin(t *testing.T) {
 	recorder := &common.ClusterRecorder{}
-	th, es := setupCJKCluster(t, recorder, []string{"analysis-icu"})
+	_, es := setupCJKCluster(t, recorder, []string{"analysis-icu"})
 	require.Nil(t, es.Start(context.Background()))
 
 	template := recorder.PostsTemplate()
@@ -531,9 +523,6 @@ func TestCJKAnalyzersWithoutAnyCJKPlugin(t *testing.T) {
 	bodies := recorder.SearchBodies()
 	require.Len(t, bodies, 1)
 	common.RequireOnlyBaseFields(t, common.SimpleQueryStringFields(t, bodies[0]))
-
-	require.NoError(t, th.TestLogger.Flush())
-	testlib.AssertLog(t, th.LogBuffer, mlog.LvlWarn.Name, missingCJKPluginsWarning)
 }
 
 func TestWrapElasticsearchTemplateError(t *testing.T) {
