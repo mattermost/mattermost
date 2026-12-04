@@ -60,8 +60,8 @@ func (p breachPage) firstFieldID() string {
 }
 
 // listBreaches returns the values queries match, offset and limit picking the page, highest rank
-// in ranks first. A refusal asks for the first storedValueExamples of them; the breaches read for
-// any page, so the two always agree.
+// in ranks first. A refusal asks for the first storedValueExamples of them and the breaches list
+// for any page of the same, so the two agree.
 func (ps *PropertyService) listBreaches(queries []store.OutsideOptionsQuery, ranks map[string]int, offset, limit int) (breachPage, error) {
 	total, values, err := ps.valueStore.ListValuesOutsideOptions(queries, ranks, offset, limit)
 	if err != nil {
