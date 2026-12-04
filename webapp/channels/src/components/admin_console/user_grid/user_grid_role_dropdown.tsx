@@ -103,7 +103,9 @@ function ChannelRoleDropdown({user, membership, channel, isDisabled, readOnlyMem
     }
 
     const isGuest = UserUtils.isGuest(user.roles);
-    const currentRole = getChannelRole(membership, isGuest);
+
+    // Pending edits keep the roles string of the saved membership, so only the scheme fields describe the current choice.
+    const currentRole = getChannelRole({scheme_admin: membership.scheme_admin, scheme_restriction: membership.scheme_restriction}, isGuest);
     const currentLabel = formatMessage(roleLabels[currentRole]);
 
     const options = getRoleOptions({
