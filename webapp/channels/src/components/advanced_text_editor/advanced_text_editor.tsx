@@ -32,6 +32,7 @@ import PostBoxIndicator from 'components/advanced_text_editor/post_box_indicator
 import {applyWysiwygFormatting} from 'components/advanced_text_editor/wysiwyg_editor/apply_wysiwyg_formatting';
 import WysiwygEditor from 'components/advanced_text_editor/wysiwyg_editor/wysiwyg_editor';
 import type {WysiwygEditorHandle} from 'components/advanced_text_editor/wysiwyg_editor/wysiwyg_editor';
+import WysiwygEditorTourTip from 'components/advanced_text_editor/wysiwyg_editor/wysiwyg_editor_tour_tip';
 import AutoHeightSwitcher from 'components/common/auto_height_switcher';
 import {useChannelManagementAccess} from 'components/common/hooks/useChannelManagementAccess';
 import {useChannelWriteAccess} from 'components/common/hooks/useChannelWriteAccess';
@@ -877,6 +878,11 @@ const AdvancedTextEditor = ({
         setLinkPopoverOpen(false);
     }, [channelId, rootId]);
 
+    // The editor preference is shared, so a switch from another composer must not leave this one stuck in preview
+    useDidUpdate(() => {
+        setShowPreview(false);
+    }, [wysiwygEnabled]);
+
     // Attribute values are composer state, not part of the draft, so
     // switching channel or thread has to discard them explicitly.
     useEffect(() => {
@@ -1139,6 +1145,7 @@ const AdvancedTextEditor = ({
     // sits over the + button, invisible, so the picker's menu opens from there.
     const showAttributes = postAttributesEnabled && !isInEditMode && composerAttributes.addable.length > 0;
     const showComposerPlusTour = showPlus && location === Locations.CENTER && !isInEditMode && !showSendTutorialTip && !hasSeenComposerPlusTour;
+    const showWysiwygTourTip = showPlus && hasSeenComposerPlusTour && !wysiwygEnabled && !rootId && !isInEditMode && !showSendTutorialTip && !showPreview;
 
     // AgentComposerMenu is memoised. Keep object props stable across keystrokes.
     const handleBurnOnReadApplyRef = useRef(handleBurnOnReadApply);
@@ -1180,6 +1187,7 @@ const AdvancedTextEditor = ({
                     onDismiss={dismissComposerPlusTour}
                 />
             )}
+            {showWysiwygTourTip && <WysiwygEditorTourTip anchorId={plusButtonId}/>}
             <AgentComposerMenu
                 buttonId={plusButtonId}
                 menuId={plusMenuId}
