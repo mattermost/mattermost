@@ -268,6 +268,14 @@ func (a *App) CreatePost(rctx request.CTX, post *model.Post, channel *model.Chan
 
 	silentRequested := flags.SilentNotification
 
+	// access_control_resource is plugin-only. Capture it before SanitizeProps
+	// strips it; the plugin API sets AllowAccessControlResource only after
+	// verifying the value names the calling plugin.
+	var accessControlResource string
+	if flags.AllowAccessControlResource {
+		accessControlResource = post.GetAccessControlResource()
+	}
+
 	post.SanitizeProps()
 
 	var pchan chan store.StoreResult[*model.PostList]
@@ -301,6 +309,10 @@ func (a *App) CreatePost(rctx request.CTX, post *model.Post, channel *model.Chan
 
 	if flags.FromPlugin {
 		post.AddProp(model.PostPropsFromPlugin, "true")
+	}
+
+	if accessControlResource != "" {
+		post.AddProp(model.PostPropsAccessControlResource, accessControlResource)
 	}
 
 	if flags.ForceNotification {
@@ -407,6 +419,18 @@ func (a *App) CreatePost(rctx request.CTX, post *model.Post, channel *model.Chan
 
 		if rootPost.Type == model.PostTypeBurnOnRead {
 			return nil, false, model.NewAppError("createPost", "api.post.create_post.burn_on_read.app_error", nil, "", http.StatusBadRequest)
+		}
+
+		// A reply inherits the root's access_control_resource so the whole
+		// thread is governed by one policy, and a poster the policy denies
+		// cannot reply. Plugins are trusted to post into their own threads
+		// (bot activity replies, migrations), so only non-plugin callers are
+		// evaluated.
+		if rootResource := rootPost.GetAccessControlResource(); rootResource != "" && a.postAccessControlResourceEnabled() {
+			if !flags.FromPlugin && !a.AccessControlResourceAllowed(rctx, post.UserId, rootResource) {
+				return nil, false, model.AsAppError(accessControlResourceDeniedError("createPost"))
+			}
+			post.AddProp(model.PostPropsAccessControlResource, rootResource)
 		}
 	}
 
@@ -1092,6 +1116,14 @@ func (a *App) UpdatePost(rctx request.CTX, receivedUpdatedPost *model.Post, upda
 			newPost.PreserveIdentityPropsFrom(oldPost)
 		}
 
+		// access_control_resource is local policy state, not identity: the
+		// stored value survives every edit (federated included) and an incoming
+		// value, already stripped by SanitizeProps, never adds or changes it.
+		// Restored even with the feature flag off so toggling it cannot drop a marker.
+		if oldResource := oldPost.GetAccessControlResource(); oldResource != "" {
+			newPost.AddProp(model.PostPropsAccessControlResource, oldResource)
+		}
+
 		// When the caller opted in via AllowIdentityPropsUpdate (federation
 		// receive), prefer the caller's new override values over the prior
 		// post's. Captured before SanitizeProps above; empty-string means absent.
@@ -1359,6 +1391,7 @@ func (a *App) publishWebsocketEventForPost(rctx request.CTX, post *model.Post, m
 	if message.GetBroadcast().ChannelId == "" {
 		a.setupBroadcastHookForChannelReadAccess(post.ChannelId, message)
 	}
+	a.setupBroadcastHookForAccessControlResource(post, message)
 
 	a.Publish(message)
 	return nil
@@ -1624,6 +1657,7 @@ func (a *App) GetPostsPage(rctx request.CTX, options model.GetPostsOptions) (*mo
 	if appErr = a.filterInaccessiblePosts(postList, filterPostOptions{assumeSortedCreatedAt: true}); appErr != nil {
 		return nil, appErr
 	}
+	a.filterPostsByAccessControlResource(rctx, options.UserId, postList)
 
 	a.applyPostsWillBeConsumedHook(rctx, postList.Posts)
 
@@ -1657,6 +1691,7 @@ func (a *App) GetPostsForView(rctx request.CTX, options model.GetPostsOptions) (
 	if appErr = a.filterInaccessiblePosts(postList, filterPostOptions{assumeSortedCreatedAt: true}); appErr != nil {
 		return nil, appErr
 	}
+	a.filterPostsByAccessControlResource(rctx, options.UserId, postList)
 
 	a.applyPostsWillBeConsumedHook(rctx, postList.Posts)
 
@@ -1688,6 +1723,7 @@ func (a *App) GetPosts(rctx request.CTX, channelID string, offset int, limit int
 	if appErr = a.filterInaccessiblePosts(postList, filterPostOptions{}); appErr != nil {
 		return nil, appErr
 	}
+	a.filterPostsByAccessControlResource(rctx, rctx.Session().UserId, postList)
 
 	a.applyPostsWillBeConsumedHook(rctx, postList.Posts)
 
@@ -1792,6 +1828,7 @@ func (a *App) GetPostsSince(rctx request.CTX, options model.GetPostsSinceOptions
 	if appErr := a.filterInaccessiblePosts(postList, filterPostOptions{assumeSortedCreatedAt: true}); appErr != nil {
 		return nil, appErr
 	}
+	a.filterPostsByAccessControlResource(rctx, options.UserId, postList)
 
 	var appErr *model.AppError
 	postList, appErr = a.revealBurnOnReadPostsForUser(rctx, postList, options.UserId)
@@ -1943,6 +1980,13 @@ func (a *App) GetPostThread(rctx request.CTX, postID string, opts model.GetPosts
 		return nil, appErr
 	}
 
+	// A thread whose requested post the caller may not read is refused
+	// outright rather than returned empty.
+	if requested, ok := posts.Posts[postID]; ok && userID != "" && !a.postAllowedByAccessControlResource(rctx, userID, requested) {
+		return nil, model.AsAppError(accessControlResourceDeniedError("GetPostThread"))
+	}
+	a.filterPostsByAccessControlResource(rctx, userID, posts)
+
 	if appErr = a.filterSuppressedMembershipPosts(rctx, posts); appErr != nil {
 		return nil, appErr
 	}
@@ -2015,6 +2059,7 @@ func (a *App) GetFlaggedPosts(rctx request.CTX, userID string, offset int, limit
 	if appErr = a.filterInaccessiblePosts(postList, filterPostOptions{assumeSortedCreatedAt: true}); appErr != nil {
 		return nil, appErr
 	}
+	a.filterPostsByAccessControlResource(rctx, userID, postList)
 
 	if appErr = a.filterSuppressedMembershipPosts(rctx, postList); appErr != nil {
 		return nil, appErr
@@ -2043,6 +2088,7 @@ func (a *App) GetFlaggedPostsForTeam(rctx request.CTX, userID, teamID string, of
 	if appErr = a.filterInaccessiblePosts(postList, filterPostOptions{assumeSortedCreatedAt: true}); appErr != nil {
 		return nil, appErr
 	}
+	a.filterPostsByAccessControlResource(rctx, userID, postList)
 
 	if appErr = a.filterSuppressedMembershipPosts(rctx, postList); appErr != nil {
 		return nil, appErr
@@ -2071,6 +2117,7 @@ func (a *App) GetFlaggedPostsForChannel(rctx request.CTX, userID, channelID stri
 	if appErr = a.filterInaccessiblePosts(postList, filterPostOptions{assumeSortedCreatedAt: true}); appErr != nil {
 		return nil, appErr
 	}
+	a.filterPostsByAccessControlResource(rctx, userID, postList)
 
 	if appErr = a.filterSuppressedMembershipPosts(rctx, postList); appErr != nil {
 		return nil, appErr
@@ -2123,6 +2170,9 @@ func (a *App) GetPermalinkPost(rctx request.CTX, postID string, userID string) (
 	if appErr := a.filterInaccessiblePosts(list, filterPostOptions{assumeSortedCreatedAt: true}); appErr != nil {
 		return nil, appErr
 	}
+	if !a.postAllowedByAccessControlResource(rctx, userID, post) {
+		return nil, model.AsAppError(accessControlResourceDeniedError("GetPermalinkPost"))
+	}
 
 	a.applyPostsWillBeConsumedHook(rctx, list.Posts)
 
@@ -2164,6 +2214,7 @@ func (a *App) GetPostsBeforePost(rctx request.CTX, options model.GetPostsOptions
 	if appErr := a.filterInaccessiblePosts(postList, filterOptions); appErr != nil {
 		return nil, appErr
 	}
+	a.filterPostsByAccessControlResource(rctx, options.UserId, postList)
 
 	a.applyPostsWillBeConsumedHook(rctx, postList.Posts)
 
@@ -2205,6 +2256,7 @@ func (a *App) GetPostsAfterPost(rctx request.CTX, options model.GetPostsOptions)
 	if appErr := a.filterInaccessiblePosts(postList, filterOptions); appErr != nil {
 		return nil, appErr
 	}
+	a.filterPostsByAccessControlResource(rctx, options.UserId, postList)
 
 	a.applyPostsWillBeConsumedHook(rctx, postList.Posts)
 
@@ -2254,6 +2306,7 @@ func (a *App) GetPostsAroundPost(rctx request.CTX, before bool, options model.Ge
 	if appErr := a.filterInaccessiblePosts(postList, filterOptions); appErr != nil {
 		return nil, appErr
 	}
+	a.filterPostsByAccessControlResource(rctx, options.UserId, postList)
 
 	a.applyPostsWillBeConsumedHook(rctx, postList.Posts)
 
@@ -2826,6 +2879,7 @@ func (a *App) searchPostsForUserPage(rctx request.CTX, finalParamsList []*model.
 	if filterErr := a.filterInaccessiblePosts(postSearchResults.PostList, filterPostOptions{assumeSortedCreatedAt: true}); filterErr != nil {
 		return nil, 0, false, filterErr
 	}
+	a.filterPostsByAccessControlResource(rctx, userID, postSearchResults.PostList)
 
 	allPostHaveMembership, appErr := a.FilterPostsByChannelPermissions(rctx, postSearchResults.PostList, userID)
 	if appErr != nil {
@@ -3321,6 +3375,10 @@ func (a *App) GetPostIfAuthorized(rctx request.CTX, postID string, session *mode
 			"userId="+session.UserId+", channelId="+channel.Id, http.StatusForbidden), false
 	}
 
+	if !a.postAllowedByAccessControlResource(rctx, session.UserId, post) {
+		return nil, model.AsAppError(accessControlResourceDeniedError("GetPostIfAuthorized")), false
+	}
+
 	return post, nil, isMember
 }
 
@@ -3357,6 +3415,8 @@ func (a *App) GetPostsByIdsForUser(rctx request.CTX, userID string, postIDs []st
 	if appErr != nil {
 		return nil, 0, appErr
 	}
+
+	posts = a.filterPostSliceByAccessControlResource(rctx, userID, posts)
 
 	posts, appErr = a.prepareBurnOnReadPostsForUser(rctx, posts, userID)
 	if appErr != nil {
@@ -3887,6 +3947,15 @@ func (a *App) MoveThread(rctx request.CTX, postID string, sourceChannelID, chann
 	}
 	wpl := postListResponse.BuildWranglerPostList()
 
+	// A thread governed by a plugin policy belongs to that plugin's resource;
+	// moving it would detach the thread from the resource that scopes its
+	// readers.
+	for _, threadPost := range postListResponse.Posts {
+		if a.postAccessControlResourceEnabled() && threadPost.GetAccessControlResource() != "" {
+			return model.NewAppError("MoveThread", "api.post.move_thread.access_control_resource.app_error", nil, "", http.StatusBadRequest)
+		}
+	}
+
 	originalChannel, appErr := a.GetChannel(rctx, sourceChannelID)
 	if appErr != nil {
 		return appErr
@@ -4085,6 +4154,7 @@ func (a *App) CleanUpAfterPostDeletion(rctx request.CTX, post *model.Post, delet
 			return appErr
 		}
 	}
+	a.setupBroadcastHookForAccessControlResource(post, userMessage)
 	a.Publish(userMessage)
 
 	// Burn-on-read uses the same cleared payload. The hook above restores the author copy.
@@ -4102,6 +4172,7 @@ func (a *App) CleanUpAfterPostDeletion(rctx request.CTX, post *model.Post, delet
 			return appErr
 		}
 	}
+	a.setupBroadcastHookForAccessControlResource(post, adminMessage)
 	a.Publish(adminMessage)
 
 	a.Srv().Go(func() {
