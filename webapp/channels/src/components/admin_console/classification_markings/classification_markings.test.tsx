@@ -1139,7 +1139,7 @@ describe('GlobalClassificationIndicators section', () => {
 
         expect(screen.getByText('Top only')).toBeInTheDocument();
         expect(screen.getByText('Top and bottom')).toBeInTheDocument();
-        expect(screen.getByText('Global classification level')).toBeInTheDocument();
+        expect(screen.getByText('Server classification level')).toBeInTheDocument();
     });
 
     test('should validate that a level is selected when global banner is enabled', async () => {
@@ -1157,7 +1157,7 @@ describe('GlobalClassificationIndicators section', () => {
         await user.click(screen.getByTestId('globalBannerEnabledtrue'));
         await user.click(screen.getByText('Save'));
 
-        await screen.findByText(/A global classification level must be selected/);
+        await screen.findByText(/A server classification level must be selected/);
     });
 
     test('should not invalidate banner when the referenced level is renamed (ID still matches)', async () => {
@@ -1225,10 +1225,10 @@ describe('GlobalClassificationIndicators section', () => {
         await user.click(deleteButtons[0]);
         await user.click(screen.getByText('Save'));
 
-        await screen.findByText(/The global classification banner is configured with a level that no longer exists/);
+        await screen.findByText(/The server classification level no longer exists/);
     });
 
-    test('should patch linked field with actions and upsert system value when banner changes', async () => {
+    test('should patch linked field with actions, without rewriting an unchanged level, when banner placement changes', async () => {
         const field = makePropertyField({
             attrs: {options: [{id: 'lvl1', name: 'UNCLASSIFIED', color: '#007A33', rank: 1}]},
         });
@@ -1307,10 +1307,10 @@ describe('GlobalClassificationIndicators section', () => {
                     }),
                 }),
             );
-
-            // System value upserted with the resolved option ID.
-            expect(saveUpsertSpy).toHaveBeenCalledWith('linked_field1', 'lvl1');
         });
+
+        // The level didn't change, so the stored value is left alone.
+        expect(saveUpsertSpy).not.toHaveBeenCalled();
         await act(async () => {}); // flush pending React state updates
     });
 
@@ -1425,6 +1425,79 @@ describe('GlobalClassificationIndicators section', () => {
         } finally {
             console.error = origError;
         }
+    });
+
+    describe('server classification level with the banner off', () => {
+        const LEVELS = [
+            {id: 'lvl1', name: 'UNCLASSIFIED', color: '#007A33', rank: 1},
+            {id: 'lvl2', name: 'CONFIDENTIAL', color: '#FFD700', rank: 2},
+        ];
+
+        async function renderBannerOff() {
+            mockFieldsByObjectType({
+                [CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE]: [makePropertyField({attrs: {options: LEVELS}})],
+                [CLASSIFICATIONS_SYSTEM_OBJECT_TYPE]: [makeLinkedField({attrs: {actions: []}})],
+                [CLASSIFICATIONS_CHANNEL_OBJECT_TYPE]: [makeChannelLinkedField()],
+            });
+            jest.spyOn(Client4, 'getSystemPropertyValues').mockResolvedValue([makeSystemValue('linked_field1', 'lvl1')]);
+            jest.spyOn(Client4, 'patchPropertyField').mockImplementation(async (_group, objectType, _id, patch) => (
+                objectType === CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE ? makePropertyField({attrs: {options: LEVELS}}) : makeLinkedField({attrs: patch.attrs})
+            ));
+
+            renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+            await screen.findByText('Classification levels');
+            return userEvent.setup();
+        }
+
+        function systemFieldActions() {
+            return (Client4.patchPropertyField as jest.Mock).mock.calls.
+                filter(([, objectType]) => objectType === CLASSIFICATIONS_SYSTEM_OBJECT_TYPE).
+                map(([, , , patch]) => patch.attrs.actions);
+        }
+
+        test('shows the stored level', async () => {
+            await renderBannerOff();
+
+            expect(screen.queryByText('Banner visibility')).not.toBeInTheDocument();
+            expect(within(screen.getByTestId('globalBannerLevel')).getByText('UNCLASSIFIED')).toBeInTheDocument();
+        });
+
+        test('writes a changed level and leaves the banner off', async () => {
+            const saveUpsertSpy = jest.spyOn(Utils, 'saveUpsertSystemValue').mockResolvedValue([]);
+            const user = await renderBannerOff();
+
+            await user.click(screen.getByTestId('globalBannerLevel').querySelector('.DropDown__control')!);
+            await user.click(await screen.findByText('CONFIDENTIAL'));
+            await user.click(screen.getByText('Save'));
+
+            await waitFor(() => expect(saveUpsertSpy).toHaveBeenCalledWith('linked_field1', 'lvl2'));
+            expect(systemFieldActions()).toEqual([[]]);
+        });
+
+        test('clears the level by writing null', async () => {
+            const saveUpsertSpy = jest.spyOn(Utils, 'saveUpsertSystemValue').mockResolvedValue([]);
+            const user = await renderBannerOff();
+
+            await user.click(screen.getByTestId('globalBannerLevel').querySelector('.DropDown__control')!);
+            await user.click(await screen.findByText('None'));
+            await user.click(screen.getByText('Save'));
+
+            await waitFor(() => expect(saveUpsertSpy).toHaveBeenCalledWith('linked_field1', null));
+            expect(systemFieldActions()).toEqual([[]]);
+        });
+
+        test('offers None only while the banner is off, since the banner needs a level', async () => {
+            const user = await renderBannerOff();
+
+            await user.click(screen.getByTestId('globalBannerLevel').querySelector('.DropDown__control')!);
+            expect(await screen.findByText('None')).toBeInTheDocument();
+            await user.keyboard('{Escape}');
+
+            await user.click(screen.getByTestId('globalBannerEnabledtrue'));
+            await user.click(screen.getByTestId('globalBannerLevel').querySelector('.DropDown__control')!);
+            expect(await screen.findByText('CONFIDENTIAL')).toBeInTheDocument();
+            expect(screen.queryByText('None')).not.toBeInTheDocument();
+        });
     });
 });
 

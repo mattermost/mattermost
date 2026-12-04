@@ -94,14 +94,14 @@ const msg = defineMessages({
     globalBannerSectionTitle: {id: 'admin.classification_markings.global_banner.section_title', defaultMessage: 'Global Classification Indicators'},
     globalBannerSectionDescription: {id: 'admin.classification_markings.global_banner.section_description', defaultMessage: 'Configure the global classification banner'},
     globalBannerEnableTitle: {id: 'admin.classification_markings.global_banner.enable.title', defaultMessage: 'Global Classification Banner'},
-    globalBannerEnableDescription: {id: 'admin.classification_markings.global_banner.enable.description', defaultMessage: 'Displays a global banner for the system-wide classification.'},
+    globalBannerEnableDescription: {id: 'admin.classification_markings.global_banner.enable.description', defaultMessage: 'Displays the server classification level in a banner on every page.'},
     globalBannerPlacementTitle: {id: 'admin.classification_markings.global_banner.placement.title', defaultMessage: 'Banner visibility'},
     globalBannerPlacementTop: {id: 'admin.classification_markings.global_banner.placement.top', defaultMessage: 'Top only'},
     globalBannerPlacementTopAndBottom: {id: 'admin.classification_markings.global_banner.placement.top_and_bottom', defaultMessage: 'Top and bottom'},
-    globalBannerLevelTitle: {id: 'admin.classification_markings.global_banner.level.title', defaultMessage: 'Global classification level'},
-    globalBannerLevelDescription: {id: 'admin.classification_markings.global_banner.level.description', defaultMessage: 'Select a classification level to display on the global banner. The banner text and color are determined by the chosen level.'},
-    errorGlobalBannerNoLevel: {id: 'admin.classification_markings.error.global_banner_no_level', defaultMessage: 'A global classification level must be selected when the global banner is enabled.'},
-    errorGlobalBannerLevelMissing: {id: 'admin.classification_markings.error.global_banner_level_missing', defaultMessage: 'The global classification banner is configured with a level that no longer exists. Select a level that exists in the current classification levels.'},
+    globalBannerLevelTitle: {id: 'admin.classification_markings.global_banner.level.title', defaultMessage: 'Server classification level'},
+    globalBannerLevelDescription: {id: 'admin.classification_markings.global_banner.level.description', defaultMessage: 'The classification of this server. When Channels has a limit set, channels can\'t be marked above this level. The global banner, when on, shows this level\'s name and color.'},
+    errorGlobalBannerNoLevel: {id: 'admin.classification_markings.error.global_banner_no_level', defaultMessage: 'A server classification level must be selected when the global banner is enabled.'},
+    errorGlobalBannerLevelMissing: {id: 'admin.classification_markings.error.global_banner_level_missing', defaultMessage: 'The server classification level no longer exists. Select a level that exists in the current classification levels.'},
     errorDeleteHasDependents: {id: 'admin.classification_markings.error.delete_has_dependents', defaultMessage: 'Cannot disable classification markings while channel classifications exist. Remove all channel classification markings first.'},
     errorCreateNameConflict: {id: 'admin.classification_markings.error.create_name_conflict', defaultMessage: 'Could not save because an attribute with a conflicting name already exists: {error} Rename or remove it in Attribute Management, then reload this page.'},
     conflictTitle: {id: 'admin.classification_markings.conflict.title', defaultMessage: 'Classification markings cannot be configured'},
@@ -287,17 +287,14 @@ export default function ClassificationMarkings({disabled}: Props) {
                     let banner: GlobalBannerConfig = {...DEFAULT_GLOBAL_BANNER};
                     if (linkedField) {
                         const actions = (linkedField.attrs?.actions as string[]) ?? [];
-                        let levelId = '';
-                        if (actions.includes(DISPLAY_BANNER_TOP)) {
-                            const optionId = await fetchSystemClassificationValue(linkedField.id);
-                            if (cancelled) {
-                                return;
-                            }
-                            if (optionId) {
-                                levelId = optionId;
-                            }
+
+                        // Read with the banner off too: the level still caps
+                        // channels under a Channels limit.
+                        const levelId = await fetchSystemClassificationValue(linkedField.id);
+                        if (cancelled) {
+                            return;
                         }
-                        banner = actionsToGlobalBanner(actions, levelId);
+                        banner = actionsToGlobalBanner(actions, levelId || '');
                     }
 
                     setExistingField(field);
@@ -510,13 +507,11 @@ export default function ClassificationMarkings({disabled}: Props) {
             if (duplicateName) {
                 return formatMessage({id: 'admin.classification_markings.error.duplicate_name', defaultMessage: 'Classification level names must be unique. Duplicate: {name}'}, {name: duplicateName.toUpperCase()});
             }
-            if (globalBanner.enabled) {
-                if (!globalBanner.level_id) {
-                    return formatMessage(msg.errorGlobalBannerNoLevel);
-                }
-                if (!levels.some((l) => l.id === globalBanner.level_id)) {
-                    return formatMessage(msg.errorGlobalBannerLevelMissing);
-                }
+            if (globalBanner.enabled && !globalBanner.level_id) {
+                return formatMessage(msg.errorGlobalBannerNoLevel);
+            }
+            if (globalBanner.level_id && !levels.some((l) => l.id === globalBanner.level_id)) {
+                return formatMessage(msg.errorGlobalBannerLevelMissing);
             }
         }
         return null;
@@ -575,10 +570,12 @@ export default function ClassificationMarkings({disabled}: Props) {
                 savedLinked = await saveCreateLinkedField(savedTemplate.id, disabledBanner);
             }
 
-            if (resolvedBanner.enabled && resolvedBanner.level_id) {
+            // Written whatever the banner state, since the level also caps
+            // channels; cleared to null only while the banner is off (validate).
+            if (resolvedBanner.level_id !== initialGlobalBanner.level_id) {
                 let savedValues;
                 try {
-                    savedValues = await saveUpsertSystemValue(savedLinked.id, resolvedBanner.level_id);
+                    savedValues = await saveUpsertSystemValue(savedLinked.id, resolvedBanner.level_id || null);
                 } catch (err) {
                     // A refused write (e.g. a level below channels it limits)
                     // leaves the stored value as it was, so put back the banner
@@ -598,7 +595,8 @@ export default function ClassificationMarkings({disabled}: Props) {
                     throw err;
                 }
                 dispatch({type: PropertyTypes.RECEIVED_PROPERTY_VALUES, data: {values: savedValues}});
-
+            }
+            if (resolvedBanner.enabled) {
                 savedLinked = await savePatchLinkedField(savedLinked.id, resolvedBanner);
             }
 
@@ -684,7 +682,7 @@ export default function ClassificationMarkings({disabled}: Props) {
             setGlobalBanner({...DEFAULT_GLOBAL_BANNER});
             setInitialGlobalBanner({...DEFAULT_GLOBAL_BANNER});
         }
-    }, [enabled, initialEnabled, abacEnabled, channelLimitAvailable, clearanceEnabled, existingField, existingLinkedField, levels, globalBanner, dispatch]);
+    }, [enabled, initialEnabled, abacEnabled, channelLimitAvailable, clearanceEnabled, existingField, existingLinkedField, levels, globalBanner, initialGlobalBanner, dispatch]);
 
     const handleSave = useCallback(async () => {
         setSaveError(undefined);

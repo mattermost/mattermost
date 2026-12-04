@@ -297,7 +297,7 @@ test.describe('System Console - Classification markings', () => {
 
             // * Placement and level controls appear
             await expect(page.getByText('Banner visibility')).toBeVisible();
-            await expect(page.getByText('Global classification level')).toBeVisible();
+            await expect(page.getByText('Server classification level')).toBeVisible();
 
             // # Select "Top and bottom" for placement
             await page.locator('input[name="globalBannerPlacement"][value="false"]').click();
@@ -421,7 +421,7 @@ test.describe('System Console - Classification markings', () => {
 
             // * Validation error is shown
             await expect(
-                page.getByText(/The global classification banner is configured with a level that no longer exists/i),
+                page.getByText(/The server classification level no longer exists/i),
             ).toBeVisible();
 
             // # Pick a valid replacement level (click the react-select control directly)
@@ -536,7 +536,7 @@ test.describe('System Console - Classification markings', () => {
             await page.getByRole('button', {name: 'Save', exact: true}).click();
 
             // * Validation error is shown
-            await expect(page.getByText(/A global classification level must be selected/i)).toBeVisible();
+            await expect(page.getByText(/A server classification level must be selected/i)).toBeVisible();
         },
     );
 });
