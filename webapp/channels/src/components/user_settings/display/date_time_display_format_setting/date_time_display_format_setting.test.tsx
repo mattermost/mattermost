@@ -349,14 +349,18 @@ describe('DateTimeDisplayFormatSetting', () => {
         expect(screen.getByLabelText(/24-hour clock \(example: 16:00\)/i)).toBeChecked();
 
         // Another Display section is opened without saving, then this one is opened again
-        rerender(<DateTimeDisplayFormatSetting
-            {...baseProps}
-            active={false}
-        />);
-        rerender(<DateTimeDisplayFormatSetting
-            {...baseProps}
-            active={true}
-        />);
+        rerender(
+            <DateTimeDisplayFormatSetting
+                {...baseProps}
+                active={false}
+            />,
+        );
+        rerender(
+            <DateTimeDisplayFormatSetting
+                {...baseProps}
+                active={true}
+            />,
+        );
 
         expect(screen.getByLabelText(/12-hour clock \(example: 4:00 PM\)/i)).toBeChecked();
         expect(screen.getByLabelText(/Standard \(example: 4:32 PM\)/i)).toBeChecked();
