@@ -1283,7 +1283,10 @@ func getPropertyBoundsBreaches(c *Context, w http.ResponseWriter, r *http.Reques
 	if req.Field != nil {
 		model.AddEventParameterToAuditRec(auditRec, "field_id", req.Field.ID)
 		field := getLiveBoundsField(c, rctx, group.ID, req.Field.ID)
-		if field == nil || !requireFieldTargetChannelManagementAccess(c, field) {
+		if field == nil ||
+			!requireResourceAttributeLicense(c, group, "getPropertyBoundsBreaches", field.ObjectType) ||
+			!requireResourceAttributeLicenseForTemplate(c, rctx, group, field, "getPropertyBoundsBreaches") ||
+			!requireFieldTargetChannelManagementAccess(c, field) {
 			return
 		}
 		if !c.App.SessionHasPermissionToEditPropertyField(rctx, session, field) {
@@ -1297,6 +1300,9 @@ func getPropertyBoundsBreaches(c *Context, w http.ResponseWriter, r *http.Reques
 		model.AddEventParameterToAuditRec(auditRec, "target_id", value.TargetID)
 		if value.TargetType == model.PropertyFieldObjectTypeSystem && value.TargetID != model.PropertyValueSystemTargetID {
 			c.Err = model.NewAppError("getPropertyBoundsBreaches", "api.property.bounds_breaches.invalid_body.app_error", nil, "", http.StatusBadRequest)
+			return
+		}
+		if !requireResourceAttributeLicense(c, group, "getPropertyBoundsBreaches", value.TargetType) {
 			return
 		}
 		field := getLiveBoundsField(c, rctx, group.ID, value.FieldID)

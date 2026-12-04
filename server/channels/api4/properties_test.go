@@ -10622,6 +10622,32 @@ func TestGetPropertyBoundsBreaches(t *testing.T) {
 		require.Contains(t, breaches.Targets, th.BasicChannel.Id)
 	})
 
+	t.Run("channel bodies in access_control need Enterprise Advanced, as channel attribute reads do", func(t *testing.T) {
+		// Without any Enterprise license the access_control group can't be read at all.
+		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
+		defer func() { require.Nil(t, th.App.Srv().RemoveLicense()) }()
+		acGroup, appErr := th.App.GetPropertyGroup(th.Context, model.AccessControlPropertyGroupName)
+		require.Nil(t, appErr)
+		channelField, err := store.PropertyField().Create(&model.PropertyField{
+			GroupID:    acGroup.ID,
+			Name:       "attr_" + model.NewId(),
+			Type:       model.PropertyFieldTypeSelect,
+			ObjectType: model.PropertyFieldObjectTypeChannel,
+			TargetType: string(model.PropertyFieldTargetLevelSystem),
+		})
+		require.NoError(t, err)
+
+		for name, body := range map[string]*model.PropertyBoundsBreachesRequest{
+			"field": fieldBody(channelField),
+			"value": {Value: &model.PropertyValue{FieldID: channelField.ID, TargetType: model.PropertyValueTargetTypeChannel, TargetID: th.BasicChannel.Id, Value: json.RawMessage(`"optlow"`)}},
+		} {
+			_, resp, err := th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), acGroup.Name, body, "", 0, 60)
+			require.Error(t, err, name)
+			CheckNotImplementedStatus(t, resp)
+			CheckErrorID(t, err, "api.property.channel_attributes.license.app_error")
+		}
+	})
+
 	t.Run("counts each target type, and target_type pages through one", func(t *testing.T) {
 		f := setup(t, model.PermissionLevelMember, below)
 		seed(t, f.system, model.PropertyValueTargetTypeSystem, model.PropertyValueSystemTargetID, "opthigh")
