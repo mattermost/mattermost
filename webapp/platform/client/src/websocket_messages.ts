@@ -407,6 +407,9 @@ export type SidebarCategoryDeleted = BaseWebSocketMessage<WebSocketEvents.Sideba
 
 export type SidebarCategoryOrderUpdated = BaseWebSocketMessage<WebSocketEvents.SidebarCategoryOrderUpdated, {
     order: string[];
+
+    /** The order including the Spaces category, sent only to users who have one. */
+    order_with_spaces?: string[];
 }>;
 
 // Property system messages

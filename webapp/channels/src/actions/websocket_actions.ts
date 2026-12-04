@@ -2374,7 +2374,7 @@ function handleSidebarCategoryDeleted(msg: WebSocketMessages.SidebarCategoryDele
 }
 
 function handleSidebarCategoryOrderUpdated(msg: WebSocketMessages.SidebarCategoryOrderUpdated) {
-    return receivedCategoryOrder(msg.broadcast.team_id, msg.data.order);
+    return receivedCategoryOrder(msg.broadcast.team_id, msg.data.order_with_spaces ?? msg.data.order);
 }
 
 export function handleUserActivationStatusChange(): ThunkActionFunc<void> {
