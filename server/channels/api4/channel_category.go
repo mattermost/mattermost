@@ -21,6 +21,23 @@ func filterCategoryChannelsByReadAccess(c *Context, category *model.SidebarCateg
 	category.Channels = c.App.FilterChannelIDsByReadAccess(c.AppContext, c.AppContext.Session().UserId, category.Channels)
 }
 
+// filterCategorySpaceChannels leaves the IDs of spaces out of a category, unless the request asks for
+// them with include_spaces. It returns false and sets the error when spaces cannot be told from the
+// other channels.
+func filterCategorySpaceChannels(c *Context, category *model.SidebarCategoryWithChannels) bool {
+	if category == nil || c.Params.IncludeSpaces {
+		return true
+	}
+
+	channelIDs, err := c.App.ExcludeSpaceChannelIDs(c.AppContext, category.Channels)
+	if err != nil {
+		c.Err = model.AsAppError(err)
+		return false
+	}
+	category.Channels = channelIDs
+	return true
+}
+
 func getCategoriesForTeamForUser(c *Context, w http.ResponseWriter, r *http.Request) {
 	c.RequireUserId().RequireTeamId()
 	if c.Err != nil {
@@ -45,6 +62,9 @@ func getCategoriesForTeamForUser(c *Context, w http.ResponseWriter, r *http.Requ
 
 	for _, category := range categories.Categories {
 		filterCategoryChannelsByReadAccess(c, category)
+		if !filterCategorySpaceChannels(c, category) {
+			return
+		}
 	}
 
 	categoriesJSON, err := json.Marshal(categories)
@@ -92,6 +112,10 @@ func createCategoryForTeamForUser(c *Context, w http.ResponseWriter, r *http.Req
 	category, appErr := c.App.CreateSidebarCategory(c.AppContext, c.Params.UserId, c.Params.TeamId, &categoryCreateRequest)
 	if appErr != nil {
 		c.Err = appErr
+		return
+	}
+
+	if !filterCategorySpaceChannels(c, category) {
 		return
 	}
 
@@ -204,6 +228,9 @@ func getCategoryForTeamForUser(c *Context, w http.ResponseWriter, r *http.Reques
 	}
 
 	filterCategoryChannelsByReadAccess(c, categories)
+	if !filterCategorySpaceChannels(c, categories) {
+		return
+	}
 
 	categoriesJSON, err := json.Marshal(categories)
 	if err != nil {
@@ -258,6 +285,12 @@ func updateCategoriesForTeamForUser(c *Context, w http.ResponseWriter, r *http.R
 	if appErr != nil {
 		c.Err = appErr
 		return
+	}
+
+	for _, category := range categories {
+		if !filterCategorySpaceChannels(c, category) {
+			return
+		}
 	}
 
 	categoriesJSON, err := json.Marshal(categories)
@@ -366,6 +399,10 @@ func updateCategoryForTeamForUser(c *Context, w http.ResponseWriter, r *http.Req
 	categories, appErr := c.App.UpdateSidebarCategories(c.AppContext, c.Params.UserId, c.Params.TeamId, []*model.SidebarCategoryWithChannels{&categoryUpdateRequest})
 	if appErr != nil {
 		c.Err = appErr
+		return
+	}
+
+	if !filterCategorySpaceChannels(c, categories[0]) {
 		return
 	}
 

@@ -220,6 +220,10 @@ type FeatureFlags struct {
 	// already linked keep their link, and their values stay sync-locked and
 	// untouched.
 	OpenIdAttributeSync bool
+
+	// FEATURE_FLAG_REMOVAL: Spaces - Remove this when the feature is GA.
+	// Gates Spaces: channels that organize other channels through Channel.SpaceId.
+	Spaces bool
 }
 
 func (f *FeatureFlags) SetDefaults() {
@@ -304,6 +308,8 @@ func (f *FeatureFlags) SetDefaults() {
 	f.EnableBrotliCompression = false
 
 	f.OpenIdAttributeSync = true
+
+	f.Spaces = false
 }
 
 // isValid rejects feature flag combinations that are no longer supported.

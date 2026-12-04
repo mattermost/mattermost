@@ -61,6 +61,10 @@ const menuAriaLabels: KindMessages = {
         id: 'channel_header.otherchannel.board',
         defaultMessage: '{displayName} Board Menu',
     }),
+    space: defineMessage({
+        id: 'channel_header.otherchannel.space',
+        defaultMessage: '{displayName} space menu',
+    }),
 };
 /* eslint-enable formatjs/enforce-placeholders */
 
@@ -156,7 +160,7 @@ export default function ChannelHeaderMenu({dmUser, gmMembers, isMobile, archived
                 horizontal: 'left',
             }}
         >
-            {canPopout() && !isChannelPopoutWindow() && (
+            {canPopout() && !isChannelPopoutWindow() && channelKind !== 'space' && (
                 <MenuItemOpenInNewWindow channel={channel}/>
             )}
             {isDirect && (

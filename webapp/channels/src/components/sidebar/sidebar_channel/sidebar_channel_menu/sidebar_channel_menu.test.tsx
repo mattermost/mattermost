@@ -6,7 +6,7 @@ import React from 'react';
 import type {ChannelType} from '@mattermost/types/channels';
 
 import {renderWithContext, screen, userEvent, waitFor, within} from 'tests/react_testing_utils';
-import {boardChannelsState} from 'utils/channel_kind_test_utils';
+import {boardChannelsState, spaceChannelsState} from 'utils/channel_kind_test_utils';
 import Constants from 'utils/constants';
 import {canPopout, isChannelPopoutWindow} from 'utils/popouts/popout_windows';
 import {TestHelper} from 'utils/test_helper';
@@ -244,6 +244,28 @@ describe('components/sidebar/sidebar_channel/sidebar_channel_menu', () => {
         expect(screen.getByRole('menuitem', {name: 'Leave Board'})).toBeInTheDocument();
         expect(screen.queryByRole('menuitem', {name: 'Mute Channel'})).not.toBeInTheDocument();
         expect(screen.queryByRole('menuitem', {name: 'Leave Channel'})).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: /channel options/i})).not.toBeInTheDocument();
+    });
+
+    test('says space for a space and leaves out what a space has no use for', async () => {
+        renderWithContext(
+            <SidebarChannelMenu
+                {...baseProps}
+                isUnread={true}
+            />,
+            spaceChannelsState('team_id', testChannel.id),
+        );
+
+        await userEvent.click(screen.getByRole('button', {name: /space options/i}));
+        await screen.findByRole('menu', {name: 'Edit space menu'});
+
+        expect(screen.getByRole('menuitem', {name: 'Mute space'})).toBeInTheDocument();
+        expect(screen.getByRole('menuitem', {name: 'Leave space'})).toBeInTheDocument();
+        expect(screen.getByRole('menuitem', {name: 'Add people'})).toBeInTheDocument();
+        expect(screen.queryByRole('menuitem', {name: /favorite/i})).not.toBeInTheDocument();
+        expect(screen.queryByRole('menuitem', {name: /mark as/i})).not.toBeInTheDocument();
+        expect(screen.queryByRole('menuitem', {name: /move to/i})).not.toBeInTheDocument();
+        expect(screen.queryByRole('menuitem', {name: 'Open in new window'})).not.toBeInTheDocument();
         expect(screen.queryByRole('button', {name: /channel options/i})).not.toBeInTheDocument();
     });
 

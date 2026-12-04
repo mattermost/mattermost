@@ -50,6 +50,7 @@ interface Props extends Menu.FirstMenuItemProps {
 
 const ChannelHeaderPublicMenu = ({channel, user, isMuted, isDefault, isMobile, isFavorite, isLicensedForLDAPGroups, pluginItems, isChannelBookmarksEnabled, isChannelAutotranslated, ...rest}: Props) => {
     const channelKind = useChannelKind(channel);
+    const isSpace = channelKind === 'space';
     const isGroupConstrained = channel?.group_constrained === true;
     const isArchived = channel.delete_at !== 0;
     const isPrivate = channel?.type === Constants.PRIVATE_CHANNEL;
@@ -76,27 +77,29 @@ const ChannelHeaderPublicMenu = ({channel, user, isMuted, isDefault, isMobile, i
             />
             {!isArchived && (
                 <>
-                    <MenuItemNotification
-                        user={user}
-                        channel={channel}
-                    />
+                    {!isSpace && (
+                        <MenuItemNotification
+                            user={user}
+                            channel={channel}
+                        />
+                    )}
                     <MenuItemChannelSettings
                         channel={channel}
                     />
-                    {isChannelBookmarksEnabled && (
+                    {isChannelBookmarksEnabled && !isSpace && (
                         <MenuItemChannelBookmarks
                             channel={channel}
                         />
                     )}
                 </>
             )}
-            {isChannelAutotranslated && (
+            {isChannelAutotranslated && !isSpace && (
                 <MenuItemAutotranslation
                     channel={channel}
                 />
             )}
             <Menu.Separator/>
-            {isMobile && (
+            {isMobile && !isSpace && (
                 <>
                     <MenuItemToggleFavoriteChannel
                         channelID={channel.id}
@@ -124,7 +127,7 @@ const ChannelHeaderPublicMenu = ({channel, user, isMuted, isDefault, isMobile, i
 
             {!isArchived && !isDefault && (
                 <>
-                    {isGroupConstrained && isLicensedForLDAPGroups && (
+                    {isGroupConstrained && isLicensedForLDAPGroups && !isSpace && (
                         <ChannelPermissionGate
                             channelId={channel.id}
                             teamId={channel.team_id}
@@ -173,8 +176,8 @@ const ChannelHeaderPublicMenu = ({channel, user, isMuted, isDefault, isMobile, i
             )}
 
             <Menu.Separator/>
-            <ChannelMoveToSubMenu channel={channel}/>
-            {!isMobile && (
+            {!isSpace && <ChannelMoveToSubMenu channel={channel}/>}
+            {!isMobile && !isSpace && (
                 <MenuItemPluginItems pluginItems={pluginItems}/>
             )}
             {!isDefault && (

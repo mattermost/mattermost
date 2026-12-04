@@ -21,10 +21,13 @@ import {
     sortUnreadChannels,
 } from 'mattermost-redux/selectors/entities/channels';
 import {shouldShowUnreadsCategory, isCollapsedThreadsEnabled, getBool} from 'mattermost-redux/selectors/entities/preferences';
+import {getSpaceSummariesById, isChannelInSpacesSection} from 'mattermost-redux/selectors/entities/spaces';
 import {getCurrentTeamId} from 'mattermost-redux/selectors/entities/teams';
 import {memoizeResult} from 'mattermost-redux/utils/helpers';
 
 import {filterChannelIdsForSection, getBoardChannelIds, getProductRailFilter} from 'selectors/views/product_rail';
+import {getSidebarSpaceGroups, getSpaceChannelsInOrder, getSpacesSectionCollapsed, getVisibleSpaceGroups} from 'selectors/views/space_sidebar';
+import type {VisibleSpaceGroup} from 'selectors/views/space_sidebar';
 
 import {Preferences} from 'utils/constants';
 
@@ -89,8 +92,22 @@ const getUnreadChannelIdsSet = createSelector(
     },
 );
 
+// getVisibleSpaceGroupsForCurrentTeam returns the spaces in the Spaces section of the sidebar, each with the channels
+// of it that are visible given whether the section is collapsed.
+export const getVisibleSpaceGroupsForCurrentTeam: (state: GlobalState) => VisibleSpaceGroup[] = createSelector(
+    'getVisibleSpaceGroupsForCurrentTeam',
+    getSidebarSpaceGroups,
+    getSpacesSectionCollapsed,
+    getCurrentChannelId,
+    getUnreadChannelIdsSet,
+    shouldCollapseCategoryWithUnreads,
+    getVisibleSpaceGroups,
+);
+
 // getChannelsInCategoryOrder returns an array of channels on the current team that are currently visible in the sidebar.
-// Channels are returned in the same order as in the sidebar. Channels in the Unreads category are not included.
+// Channels are returned in the same order as in the sidebar, starting with the Spaces section. Channels in the Unreads
+// category are not included. Channels in a space are never moved to the Unreads category, so the Spaces section keeps
+// them together.
 export const getChannelsInCategoryOrder = (() => {
     return createSelector(
         'getChannelsInCategoryOrder',
@@ -102,8 +119,9 @@ export const getChannelsInCategoryOrder = (() => {
         getProductRailFilter,
         getBoardChannelIds,
         shouldCollapseCategoryWithUnreads,
-        (categories, channelsByCategory, currentChannelId, unreadChannelIds, showUnreadsCategory, railSection, boardChannelIds, collapseCategoryWithUnreads) => {
-            return categories.map((category) => {
+        getVisibleSpaceGroupsForCurrentTeam,
+        (categories, channelsByCategory, currentChannelId, unreadChannelIds, showUnreadsCategory, railSection, boardChannelIds, collapseCategoryWithUnreads, visibleSpaceGroups) => {
+            const channelsInCategories = categories.map((category) => {
                 const channels = channelsByCategory[category.id];
 
                 return channels.filter((channel: Channel) => {
@@ -130,6 +148,12 @@ export const getChannelsInCategoryOrder = (() => {
                     return true;
                 });
             }).flat();
+
+            if (visibleSpaceGroups.length === 0) {
+                return channelsInCategories;
+            }
+
+            return [...getSpaceChannelsInOrder(visibleSpaceGroups), ...channelsInCategories];
         },
     );
 })();
@@ -145,13 +169,20 @@ export const getUnreadChannels = (() => {
         isUnreadFilterEnabled,
         getProductRailFilter,
         getBoardChannelIds,
-        (allChannels, unreadChannelIds, currentChannelId, unreadFilterEnabled, railSection, boardChannelIds) => {
+        getSpaceSummariesById,
+        (allChannels, unreadChannelIds, currentChannelId, unreadFilterEnabled, railSection, boardChannelIds, spaceSummariesById) => {
             const unreadChannels: Channel[] = [];
 
             for (const channelId of unreadChannelIds) {
                 const channel = allChannels[channelId];
 
                 if (channel) {
+                    // The unreads category leaves spaces and their channels in the Spaces section. The unread filter,
+                    // which replaces the whole sidebar with a flat list, includes them.
+                    if (!unreadFilterEnabled && isChannelInSpacesSection(channel, spaceSummariesById)) {
+                        continue;
+                    }
+
                     // Only include channels in the product rail's current section
                     if (railSection && boardChannelIds.has(channel.id) !== (railSection === 'boards')) {
                         continue;

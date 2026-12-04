@@ -17,6 +17,7 @@ import {
 import type {Channel} from '@mattermost/types/channels';
 
 import {getDirectTeammate} from 'mattermost-redux/selectors/entities/channels';
+import {getSpaceChannelFilter, isHiddenAsSpaceChannel} from 'mattermost-redux/selectors/entities/spaces';
 import {getMyTeams, getTeam} from 'mattermost-redux/selectors/entities/teams';
 import {getCurrentUserId, getStatusForUserId, getUser} from 'mattermost-redux/selectors/entities/users';
 import {isGuest} from 'mattermost-redux/utils/user_utils';
@@ -234,6 +235,7 @@ type Props<O> = {
 function ForwardPostChannelSelect({onSelect, value, currentBodyHeight, validChannelTypes = ['O', 'P', 'D', 'G']}: Props<ChannelOption>) {
     const {formatMessage} = useIntl();
     const {current: provider} = useRef<SwitchChannelProvider>(new SwitchChannelProvider());
+    const spaceFilter = useSelector(getSpaceChannelFilter);
 
     useEffect(() => {
         provider.forceDispatch = true;
@@ -241,7 +243,7 @@ function ForwardPostChannelSelect({onSelect, value, currentBodyHeight, validChan
 
     const baseStyles = getBaseStyles(currentBodyHeight);
 
-    const isValidChannelType = (channel: Channel) => validChannelTypes.includes(channel.type) && !channel.delete_at;
+    const isValidChannelType = (channel: Channel) => validChannelTypes.includes(channel.type) && !channel.delete_at && !isHiddenAsSpaceChannel(channel, spaceFilter);
 
     const getDefaultResults = () => {
         let options: OptionsOrGroups<ChannelOption, GroupBase<ChannelOption>> = [];

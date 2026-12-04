@@ -196,6 +196,10 @@ const messages = {
             id: 'channel_settings.share_channel_with_workspaces.description.board',
             defaultMessage: 'Collaborate with trusted organizations in this board.',
         }),
+        space: defineMessage({
+            id: 'channel_settings.share_channel_with_workspaces.description.space',
+            defaultMessage: 'Collaborate with trusted organizations in this space.',
+        }),
     },
     workspacesLabel: {
         channel: defineMessage({
@@ -206,6 +210,10 @@ const messages = {
             id: 'channel_settings.share_channel_with_workspaces.workspaces_label.board',
             defaultMessage: 'Workspaces this board is shared with',
         }),
+        space: defineMessage({
+            id: 'channel_settings.share_channel_with_workspaces.workspaces_label.space',
+            defaultMessage: 'Workspaces this space is shared with',
+        }),
     },
     workspacesLabelEmpty: {
         channel: defineMessage({
@@ -215,6 +223,10 @@ const messages = {
         board: defineMessage({
             id: 'channel_settings.share_channel_with_workspaces.workspaces_label_empty.board',
             defaultMessage: 'This board is not shared with any connected workspaces yet.',
+        }),
+        space: defineMessage({
+            id: 'channel_settings.share_channel_with_workspaces.workspaces_label_empty.space',
+            defaultMessage: 'This space is not shared with any connected workspaces yet.',
         }),
     },
 } satisfies Record<string, KindMessages>;

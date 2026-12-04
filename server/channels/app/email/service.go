@@ -77,6 +77,7 @@ type Service struct {
 	EmailBatching             *EmailBatchingJob
 
 	postDeliveryRecorder func(userID string, post *model.Post)
+	spaceChannelIDs      func() (map[string]bool, error)
 }
 
 type ServiceConfig struct {
@@ -88,6 +89,9 @@ type ServiceConfig struct {
 	Store                  store.Store
 	Logger                 mlog.LoggerIFace
 	PostDeliveryRecorderFn func(userID string, post *model.Post)
+	// SpaceChannelIDsFn returns the IDs of the channels that are spaces, so that emails word and link
+	// them as spaces. It is optional: without it, every channel is worded and linked as a channel.
+	SpaceChannelIDsFn func() (map[string]bool, error)
 }
 
 func NewService(config ServiceConfig) (*Service, error) {
@@ -102,12 +106,27 @@ func NewService(config ServiceConfig) (*Service, error) {
 		store:                config.Store,
 		userService:          config.UserService,
 		postDeliveryRecorder: config.PostDeliveryRecorderFn,
+		spaceChannelIDs:      config.SpaceChannelIDsFn,
 	}
 	if err := service.setUpRateLimiters(); err != nil {
 		return nil, err
 	}
 	service.InitEmailBatching()
 	return service, nil
+}
+
+// spaceIDSet returns the IDs of the space channels. A lookup that fails is logged and reads as no
+// space: it only decides the wording and the link of an email, and the email is still worth sending.
+func (es *Service) spaceIDSet() map[string]bool {
+	if es.spaceChannelIDs == nil {
+		return nil
+	}
+	set, err := es.spaceChannelIDs()
+	if err != nil {
+		mlog.Warn("Failed to look up the spaces, so emails word them as channels", mlog.Err(err))
+		return nil
+	}
+	return set
 }
 
 func (es *Service) Stop() {

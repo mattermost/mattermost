@@ -1722,6 +1722,7 @@ describe('Actions.Channels', () => {
 
         nock(Client4.getBaseRoute()).
             put(`/users/${user.id}/teams/${team.id}/channels/categories`).
+            query({include_spaces: 'true'}).
             reply(200, [{...channelsCategory, channel_ids: []}]);
 
         await store.dispatch(Actions.joinChannel(user.id, team.id, channel.id));
@@ -1769,6 +1770,7 @@ describe('Actions.Channels', () => {
 
         nock(Client4.getBaseRoute()).
             put(`/users/${user.id}/teams/${team.id}/channels/categories`).
+            query({include_spaces: 'true'}).
             reply(200, [{...channelsCategory, channel_ids: []}]);
 
         await store.dispatch(Actions.joinChannel(user.id, team.id, '', channel.name));
@@ -1812,6 +1814,7 @@ describe('Actions.Channels', () => {
 
         nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${team.id}/channels/categories`).
+            query({include_spaces: 'true'}).
             reply(200, [
                 {...favoritesCategory, channel_ids: [channel.id]},
                 {...channelsCategory, channel_ids: []},
@@ -1861,6 +1864,7 @@ describe('Actions.Channels', () => {
 
         nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${team.id}/channels/categories`).
+            query({include_spaces: 'true'}).
             reply(200, [
                 {...favoritesCategory, channel_ids: []},
                 {...channelsCategory, channel_ids: [channel.id]},

@@ -3939,6 +3939,11 @@
     "description": "API error when a post is marked both silent and persistent-notification, which conflict; both are message priority features."
   },
   {
+    "id": "api.post.create_post.space.app_error",
+    "translation": "Messages can't be posted in a space.",
+    "description": "Error returned when a message is posted in a space; a space holds other channels and has no messages of its own."
+  },
+  {
     "id": "api.post.create_webhook_post.creating.app_error",
     "translation": "Error creating post.",
     "description": "API error when the message a webhook tried to post could not be created; 'post' is a noun (a message)."
@@ -4893,6 +4898,36 @@
     "description": "API error when removing a remote (connected Mattermost server) from a shared channel fails; 'uninvite' means revoking the share."
   },
   {
+    "id": "api.space.child.no_permission",
+    "translation": "You do not have permission to manage this channel, so it cannot be added to the space.",
+    "description": "Per-channel result returned by the add-channels-to-space API when the user may not manage the properties of the channel being added. Shown by the web app next to the channel that was skipped."
+  },
+  {
+    "id": "api.space.child.not_found",
+    "translation": "The channel was not found.",
+    "description": "Result returned by the spaces API for a channel that does not exist or that the user cannot see. The same text is used for both cases so that private channels are not revealed."
+  },
+  {
+    "id": "api.space.child.remove_no_permission",
+    "translation": "You do not have permission to manage this channel or its space, so it cannot be removed from the space.",
+    "description": "Error returned when a user tries to remove a channel from a space without permission to manage either the space or the channel."
+  },
+  {
+    "id": "api.space.child_in_other_space",
+    "translation": "The channel already belongs to another space.",
+    "description": "Per-channel result returned by the add-channels-to-space API when the channel is already in a different space. The channel has to be removed from that space first, or moved by editing it."
+  },
+  {
+    "id": "api.space.feature_disabled.app_error",
+    "translation": "Spaces is not enabled on this server.",
+    "description": "API error returned by the spaces endpoints, and when a channel is given a space, while the Spaces feature flag is off."
+  },
+  {
+    "id": "api.space.no_permission",
+    "translation": "You do not have permission to manage this space.",
+    "description": "API error returned when the user may not manage the properties of the space channel they want to add channels to or create a channel in."
+  },
+  {
     "id": "api.status.user_not_found.app_error",
     "translation": "User not found.",
     "description": "API error when the user whose online/away status was requested does not exist."
@@ -5563,6 +5598,16 @@
     "description": "Subject line of the invitation email for a specific channel on a team; placeholders are the site name, inviter name, channel name, and team name."
   },
   {
+    "id": "api.templates.invite_team_and_channels_and_spaces_body.title",
+    "translation": "{{ .SenderName }} invited you to join {{ .ChannelsLen }} channels and spaces on the {{ .TeamDisplayName }} Team",
+    "description": "Heading of the invitation email when invited to several channels and spaces together; {{ .ChannelsLen }} is the total number of channels and spaces."
+  },
+  {
+    "id": "api.templates.invite_team_and_channels_and_spaces_subject",
+    "translation": "[{{ .SiteName }}] {{ .SenderName }} invited you to join {{ .ChannelsLen }} channels and spaces on the {{ .TeamDisplayName }} Team",
+    "description": "Subject line of the invitation email for several channels and spaces together; {{ .ChannelsLen }} is the total number of channels and spaces."
+  },
+  {
     "id": "api.templates.invite_team_and_channels_body.title",
     "translation": "{{ .SenderName }} invited you to join {{ .ChannelsLen }} channels on the {{ .TeamDisplayName }} Team",
     "description": "Heading of the invitation email when invited to multiple channels; {{ .ChannelsLen }} is the number of channels."
@@ -5571,6 +5616,26 @@
     "id": "api.templates.invite_team_and_channels_subject",
     "translation": "[{{ .SiteName }}] {{ .SenderName }} invited you to join {{ .ChannelsLen }} channels on the {{ .TeamDisplayName }} Team",
     "description": "Subject line of the invitation email for multiple channels; {{ .ChannelsLen }} is the number of channels."
+  },
+  {
+    "id": "api.templates.invite_team_and_space_body.title",
+    "translation": "{{ .SenderName }} invited you to join the {{ .ChannelName }} Space on the {{ .TeamDisplayName }} Team",
+    "description": "Heading of the invitation email when invited to a specific space; {{ .SenderName }} is the inviter, {{ .ChannelName }} the space, {{ .TeamDisplayName }} the team."
+  },
+  {
+    "id": "api.templates.invite_team_and_space_subject",
+    "translation": "[{{ .SiteName }}] {{ .SenderName }} invited you to join the {{ .ChannelName }} Space on the {{ .TeamDisplayName }} Team",
+    "description": "Subject line of the invitation email for a specific space on a team; placeholders are the site name, inviter name, space name, and team name."
+  },
+  {
+    "id": "api.templates.invite_team_and_spaces_body.title",
+    "translation": "{{ .SenderName }} invited you to join {{ .ChannelsLen }} spaces on the {{ .TeamDisplayName }} Team",
+    "description": "Heading of the invitation email when invited to multiple spaces; {{ .ChannelsLen }} is the number of spaces."
+  },
+  {
+    "id": "api.templates.invite_team_and_spaces_subject",
+    "translation": "[{{ .SiteName }}] {{ .SenderName }} invited you to join {{ .ChannelsLen }} spaces on the {{ .TeamDisplayName }} Team",
+    "description": "Subject line of the invitation email for multiple spaces; {{ .ChannelsLen }} is the number of spaces."
   },
   {
     "id": "api.templates.ip_filters_changed.button",
@@ -10087,6 +10152,36 @@
     "description": "Low-level database error detail when counting a group's members fails; terse developer-facing text."
   },
   {
+    "id": "app.notification.added_to_space.button",
+    "translation": "Go To Space",
+    "description": "Label of the button in the added-to-a-space email that opens the space."
+  },
+  {
+    "id": "app.notification.added_to_space.push",
+    "translation": "{{.SenderName}} added you to the space {{.SpaceName}}",
+    "description": "Text of the push notification sent to a user who was added to a space; {{.SenderName}} is the person who added them and {{.SpaceName}} the space."
+  },
+  {
+    "id": "app.notification.added_to_space.push_generic",
+    "translation": "You were added to a space",
+    "description": "Text of the push notification sent to a user who was added to a space when the server is set not to include names in push notifications."
+  },
+  {
+    "id": "app.notification.added_to_space.subTitle",
+    "translation": "You can now find it in your sidebar on the {{.TeamDisplayName}} team.",
+    "description": "Sub-heading of the email sent to a user who was added to a space; {{.TeamDisplayName}} is the team the space belongs to."
+  },
+  {
+    "id": "app.notification.added_to_space.subject",
+    "translation": "[{{.SiteName}}] {{.SenderName}} added you to the space {{.SpaceName}}",
+    "description": "Subject line of the email sent to a user who was added to a space; placeholders are the site name, the person who added them and the space name."
+  },
+  {
+    "id": "app.notification.added_to_space.title",
+    "translation": "{{.SenderName}} added you to the space {{.SpaceName}}",
+    "description": "Heading of the email sent to a user who was added to a space; {{.SenderName}} is the person who added them and {{.SpaceName}} the space."
+  },
+  {
     "id": "app.notification.body.dm.subTitle",
     "translation": "While you were away, {{.SenderName}} sent you a new Direct Message.",
     "description": "Subtitle line in an email notification for a missed direct message; {{.SenderName}} is the sender's display name."
@@ -12611,6 +12706,96 @@
     "id": "app.session_attributes.field_immutable.app_error",
     "translation": "Session attribute fields cannot be created or deleted, and only their enabled, ttl_seconds and grace_period_seconds may be changed.",
     "description": "API error when trying to create/delete session attribute fields or change disallowed properties; 'enabled', 'ttl_seconds' and 'grace_period_seconds' are literal API field names and should stay untranslated."
+  },
+  {
+    "id": "app.space.child_changed.app_error",
+    "translation": "The channel was moved to another space or removed from this one in the meantime.",
+    "description": "Error returned when a channel's space was changed by someone else between the check and the update, so the requested change was not applied."
+  },
+  {
+    "id": "app.space.create.invalid_type.app_error",
+    "translation": "Only public and private channels can be spaces.",
+    "description": "Error returned when creating a space with a channel type other than public or private."
+  },
+  {
+    "id": "app.space.create.mark.app_error",
+    "translation": "Unable to create the space.",
+    "description": "Error returned when a new space's channel was created but could not be marked as a space, in which case the channel is deleted again."
+  },
+  {
+    "id": "app.space.field_unavailable.app_error",
+    "translation": "Spaces are unavailable because the channel attribute that marks them could not be set up.",
+    "description": "Error returned when the server cannot find, create or repair the channel type attribute that marks a channel as a space, for example because an attribute of that name has an unsupported type."
+  },
+  {
+    "id": "app.space.get_ids.app_error",
+    "translation": "Unable to determine which channels are spaces.",
+    "description": "Error returned when the server cannot read which channels are marked as spaces."
+  },
+  {
+    "id": "app.space.get_summaries.app_error",
+    "translation": "Unable to get the spaces of the team.",
+    "description": "Error returned when the server cannot read the spaces that a user can see in a team."
+  },
+  {
+    "id": "app.space.invalid_id.app_error",
+    "translation": "The space ID is not valid.",
+    "description": "Error returned when the ID of the space in a request is not a valid ID."
+  },
+  {
+    "id": "app.space.nested.app_error",
+    "translation": "A space cannot belong to another space.",
+    "description": "Error returned when a request would put a space inside another space, for example by creating a space that already has a space ID or setting a space ID on a space."
+  },
+  {
+    "id": "app.space.not_enabled.app_error",
+    "translation": "Spaces are not enabled.",
+    "description": "Error returned when a request to create a space, or to add a channel to one, is made while the Spaces feature is turned off."
+  },
+  {
+    "id": "app.space.set_children.app_error",
+    "translation": "Unable to change the space of the channels.",
+    "description": "Error returned when the server cannot save that channels were added to a space or removed from it."
+  },
+  {
+    "id": "app.space.validate_child.child_archived.app_error",
+    "translation": "An archived channel cannot be added to a space.",
+    "description": "Error returned when an archived channel is added to a space."
+  },
+  {
+    "id": "app.space.validate_child.child_is_space.app_error",
+    "translation": "A space cannot be added to another space.",
+    "description": "Error returned when a channel that is itself a space is added to a space."
+  },
+  {
+    "id": "app.space.validate_child.child_type.app_error",
+    "translation": "Only public and private channels can be added to a space.",
+    "description": "Error returned when a direct message, group message or other channel type is added to a space."
+  },
+  {
+    "id": "app.space.validate_child.different_team.app_error",
+    "translation": "A channel can only be added to a space of the same team.",
+    "description": "Error returned when a channel is added to a space that belongs to a different team."
+  },
+  {
+    "id": "app.space.validate_child.missing.app_error",
+    "translation": "The space and the channel to add to it are required.",
+    "description": "Error returned when a space or the channel to add to it is missing from the request."
+  },
+  {
+    "id": "app.space.validate_child.not_a_space.app_error",
+    "translation": "The channel is not a space.",
+    "description": "Error returned when a channel is added to a channel that is not a space."
+  },
+  {
+    "id": "app.space.validate_child.same_channel.app_error",
+    "translation": "A space cannot be added to itself.",
+    "description": "Error returned when a space is added as a child of itself."
+  },
+  {
+    "id": "app.space.validate_child.space_archived.app_error",
+    "translation": "Channels cannot be added to an archived space.",
+    "description": "Error returned when a channel is added to a space that has been archived."
   },
   {
     "id": "app.status.get.app_error",
@@ -17353,6 +17538,11 @@
     "id": "model.channel.is_valid.purpose.app_error",
     "translation": "Invalid purpose.",
     "description": "Validation error when a channel's purpose (description) text fails validation, e.g. too long."
+  },
+  {
+    "id": "model.channel.is_valid.space_id.app_error",
+    "translation": "Invalid space ID. A channel's space must be a valid ID other than the channel itself, and only public and private channels can belong to a space.",
+    "description": "API validation error when a channel's space ID is not a valid ID, refers to the channel itself, or is set on a channel that is not a public or private channel."
   },
   {
     "id": "model.channel.is_valid.type.app_error",

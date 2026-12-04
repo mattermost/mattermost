@@ -1846,9 +1846,9 @@ func TestGetPublicChannelsForTeam(t *testing.T) {
 	}
 
 	// Fetch public channels multiple times
-	channelList, appErr := th.App.GetPublicChannelsForTeam(th.Context, team.Id, 0, 5)
+	channelList, appErr := th.App.GetPublicChannelsForTeam(th.Context, team.Id, 0, 5, false)
 	require.Nil(t, appErr)
-	channelList2, appErr := th.App.GetPublicChannelsForTeam(th.Context, team.Id, 5, 5)
+	channelList2, appErr := th.App.GetPublicChannelsForTeam(th.Context, team.Id, 5, 5, false)
 	require.Nil(t, appErr)
 
 	channels := append(channelList, channelList2...)
@@ -1882,9 +1882,9 @@ func TestGetPrivateChannelsForTeam(t *testing.T) {
 	}
 
 	// Fetch private channels multiple times
-	channelList, appErr := th.App.GetPrivateChannelsForTeam(th.Context, team.Id, 0, 5)
+	channelList, appErr := th.App.GetPrivateChannelsForTeam(th.Context, team.Id, 0, 5, false)
 	require.Nil(t, appErr)
-	channelList2, appErr := th.App.GetPrivateChannelsForTeam(th.Context, team.Id, 5, 5)
+	channelList2, appErr := th.App.GetPrivateChannelsForTeam(th.Context, team.Id, 5, 5, false)
 	require.Nil(t, appErr)
 
 	channels := append(channelList, channelList2...)

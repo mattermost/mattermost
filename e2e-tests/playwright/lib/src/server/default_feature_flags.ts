@@ -50,6 +50,7 @@ export const defaultFeatureFlags: Record<string, string> = {
     RecurringScheduledPosts: 'false',
     ResourceAttributesInPolicies: 'true',
     SessionAttributes: 'true',
+    Spaces: 'false',
     TeamMembershipAccessControl: 'true',
     TestBoolFeature: 'false',
     TestFeature: 'off',

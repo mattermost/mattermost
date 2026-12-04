@@ -81,6 +81,10 @@ const messages = {
             id: 'channel_header.mute.board',
             defaultMessage: 'Mute Board',
         }),
+        space: defineMessage({
+            id: 'channel_header.mute.space',
+            defaultMessage: 'Mute space',
+        }),
     },
     unmute: {
         channel: defineMessage({
@@ -90,6 +94,10 @@ const messages = {
         board: defineMessage({
             id: 'channel_header.unmute.board',
             defaultMessage: 'Unmute Board',
+        }),
+        space: defineMessage({
+            id: 'channel_header.unmute.space',
+            defaultMessage: 'Unmute space',
         }),
     },
 } satisfies Record<string, KindMessages>;

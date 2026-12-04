@@ -351,6 +351,10 @@ const messages = {
             id: 'channel_settings.access_rules.confirm_modal.message.board',
             defaultMessage: 'Applying these access rules will add <strong>{addCount, number} {addCount, plural, one {user} other {users}}</strong> to the board and remove <strong>{removeCount, number} current board {removeCount, plural, one {member} other {members}}</strong>.',
         }),
+        space: defineMessage({
+            id: 'channel_settings.access_rules.confirm_modal.message.space',
+            defaultMessage: 'Applying these access rules will add <strong>{addCount, number} {addCount, plural, one {user} other {users}}</strong> to the space and remove <strong>{removeCount, number} current space {removeCount, plural, one {member} other {members}}</strong>.',
+        }),
     },
 } satisfies Record<string, KindMessages>;
 /* eslint-enable formatjs/enforce-placeholders */

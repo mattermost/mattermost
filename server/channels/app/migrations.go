@@ -1435,6 +1435,7 @@ func (s *Server) doAppMigrations() {
 		{"Restrict Unauthenticated Webapp Plugins Config Migration", s.doRestrictUnauthenticatedWebappPluginsConfigMigration},
 		{"Content Flagging Properties Setup", s.doSetupContentFlaggingProperties},
 		{"Managed Category Properties Setup", s.doSetupManagedCategoryProperties},
+		{"Channel Type Field Setup", s.doSetupChannelTypeField},
 		// Only assigns the IDs when post-initialization was skipped; NewServer
 		// assigns them before job workers start otherwise.
 		{"Import Marker Properties Setup", s.doSetupImportMarkerProperties},

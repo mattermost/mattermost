@@ -10,7 +10,7 @@ import DeleteChannelModal from 'components/delete_channel_modal/delete_channel_m
 import type {Props} from 'components/delete_channel_modal/delete_channel_modal';
 
 import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
-import {boardChannelsState} from 'utils/channel_kind_test_utils';
+import {boardChannelsState, spaceChannelsState} from 'utils/channel_kind_test_utils';
 
 describe('components/delete_channel_modal', () => {
     const channel: Channel = {
@@ -109,6 +109,20 @@ describe('components/delete_channel_modal', () => {
         expect(screen.getByText('Confirm ARCHIVE Board')).toBeInTheDocument();
         expect(screen.getByText('This will archive the board from the team. Board contents will still be accessible by board members.')).toBeInTheDocument();
         expect(screen.getByText(/Are you sure you wish to archive the/)).toHaveTextContent('Are you sure you wish to archive the testing board?');
+        expect(screen.queryByText(/channel/i)).not.toBeInTheDocument();
+    });
+
+    test('says space for a space', () => {
+        renderWithContext(
+            <ConnectedDeleteChannelModal
+                channel={channel}
+                onExited={jest.fn()}
+            />,
+            spaceChannelsState(channel.team_id, channel.id),
+        );
+
+        expect(screen.getByText('Confirm archive space')).toBeInTheDocument();
+        expect(screen.getByText(/Are you sure you wish to archive the/)).toHaveTextContent('Are you sure you wish to archive the testing space?');
         expect(screen.queryByText(/channel/i)).not.toBeInTheDocument();
     });
 });

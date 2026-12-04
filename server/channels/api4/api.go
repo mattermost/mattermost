@@ -352,6 +352,7 @@ func Init(srv *app.Server) (*API, error) {
 	api.InitBot()
 	api.InitTeam()
 	api.InitChannel()
+	api.InitSpace()
 	api.InitPost()
 	api.InitEntity()
 	api.InitFile()

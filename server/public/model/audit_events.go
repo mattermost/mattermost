@@ -110,6 +110,13 @@ const (
 	AuditEventUpdateChannelScheme                = "updateChannelScheme"                // update permission scheme applied to channel
 )
 
+// Spaces
+const (
+	AuditEventAddSpaceChildren = "addSpaceChildren" // add channels to a space
+	AuditEventCreateSpace      = "createSpace"      // create a space
+	AuditEventRemoveSpaceChild = "removeSpaceChild" // remove a channel from a space
+)
+
 // Commands
 const (
 	AuditEventCreateCommand      = "createCommand"      // create slash command

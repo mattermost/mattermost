@@ -9,13 +9,13 @@ import * as UserAgent from '@mattermost/shared/utils/user_agent';
 
 import QuickSwitchModal from 'components/quick_switch_modal';
 
+import type {ListKind} from 'utils/channel_kind';
 import {channelKindMessages} from 'utils/channel_kind_messages';
 import Constants, {ModalIdentifiers} from 'utils/constants';
 import * as Keyboard from 'utils/keyboard';
 import * as Utils from 'utils/utils';
 
 import type {ModalData} from 'types/actions';
-import type {ChannelKind} from 'types/store/plugins';
 
 import ChannelFilter from '../channel_filter';
 
@@ -24,7 +24,7 @@ export type Props = WrappedComponentProps & {
     isQuickSwitcherOpen: boolean;
 
     // 'board' while the product rail's Boards item narrows the sidebar.
-    channelKind?: ChannelKind;
+    channelKind?: ListKind;
     actions: {
         openModal: <P>(modalData: ModalData<P>) => void;
         closeModal: (modalId: string) => void;

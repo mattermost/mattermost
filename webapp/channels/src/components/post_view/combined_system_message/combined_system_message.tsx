@@ -39,6 +39,10 @@ const channelPostTypeMessage = {
                 id: 'combined_system_message.joined_channel.one.board',
                 defaultMessage: '{firstUser} **joined the board**.',
             }),
+            space: defineMessage({
+                id: 'combined_system_message.joined_channel.one.space',
+                defaultMessage: '{firstUser} **joined the space**.',
+            }),
         },
         one_you: {
             channel: defineMessage({
@@ -48,6 +52,10 @@ const channelPostTypeMessage = {
             board: defineMessage({
                 id: 'combined_system_message.joined_channel.one_you.board',
                 defaultMessage: 'You **joined the board**.',
+            }),
+            space: defineMessage({
+                id: 'combined_system_message.joined_channel.one_you.space',
+                defaultMessage: 'You **joined the space**.',
             }),
         },
         two: {
@@ -59,6 +67,10 @@ const channelPostTypeMessage = {
                 id: 'combined_system_message.joined_channel.two.board',
                 defaultMessage: '{firstUser} and {secondUser} **joined the board**.',
             }),
+            space: defineMessage({
+                id: 'combined_system_message.joined_channel.two.space',
+                defaultMessage: '{firstUser} and {secondUser} **joined the space**.',
+            }),
         },
         many_expanded: {
             channel: defineMessage({
@@ -68,6 +80,10 @@ const channelPostTypeMessage = {
             board: defineMessage({
                 id: 'combined_system_message.joined_channel.many_expanded.board',
                 defaultMessage: '{users} and {lastUser} **joined the board**.',
+            }),
+            space: defineMessage({
+                id: 'combined_system_message.joined_channel.many_expanded.space',
+                defaultMessage: '{users} and {lastUser} **joined the space**.',
             }),
         },
     } satisfies Record<PostTypeMessageKey, KindMessages>,
@@ -81,6 +97,10 @@ const channelPostTypeMessage = {
                 id: 'combined_system_message.added_to_channel.one.board',
                 defaultMessage: '{firstUser} **added to the board** by {actor}.',
             }),
+            space: defineMessage({
+                id: 'combined_system_message.added_to_channel.one.space',
+                defaultMessage: '{firstUser} **added to the space** by {actor}.',
+            }),
         },
         one_you: {
             channel: defineMessage({
@@ -90,6 +110,10 @@ const channelPostTypeMessage = {
             board: defineMessage({
                 id: 'combined_system_message.added_to_channel.one_you.board',
                 defaultMessage: 'You were **added to the board** by {actor}.',
+            }),
+            space: defineMessage({
+                id: 'combined_system_message.added_to_channel.one_you.space',
+                defaultMessage: 'You were **added to the space** by {actor}.',
             }),
         },
         two: {
@@ -101,6 +125,10 @@ const channelPostTypeMessage = {
                 id: 'combined_system_message.added_to_channel.two.board',
                 defaultMessage: '{firstUser} and {secondUser} **added to the board** by {actor}.',
             }),
+            space: defineMessage({
+                id: 'combined_system_message.added_to_channel.two.space',
+                defaultMessage: '{firstUser} and {secondUser} **added to the space** by {actor}.',
+            }),
         },
         many_expanded: {
             channel: defineMessage({
@@ -110,6 +138,10 @@ const channelPostTypeMessage = {
             board: defineMessage({
                 id: 'combined_system_message.added_to_channel.many_expanded.board',
                 defaultMessage: '{users} and {lastUser} were **added to the board** by {actor}.',
+            }),
+            space: defineMessage({
+                id: 'combined_system_message.added_to_channel.many_expanded.space',
+                defaultMessage: '{users} and {lastUser} were **added to the space** by {actor}.',
             }),
         },
     } satisfies Record<PostTypeMessageKey, KindMessages>,
@@ -123,6 +155,10 @@ const channelPostTypeMessage = {
                 id: 'combined_system_message.removed_from_channel.one.board',
                 defaultMessage: '{firstUser} was **removed from the board**.',
             }),
+            space: defineMessage({
+                id: 'combined_system_message.removed_from_channel.one.space',
+                defaultMessage: '{firstUser} was **removed from the space**.',
+            }),
         },
         one_you: {
             channel: defineMessage({
@@ -132,6 +168,10 @@ const channelPostTypeMessage = {
             board: defineMessage({
                 id: 'combined_system_message.removed_from_channel.one_you.board',
                 defaultMessage: 'You were **removed from the board**.',
+            }),
+            space: defineMessage({
+                id: 'combined_system_message.removed_from_channel.one_you.space',
+                defaultMessage: 'You were **removed from the space**.',
             }),
         },
         two: {
@@ -143,6 +183,10 @@ const channelPostTypeMessage = {
                 id: 'combined_system_message.removed_from_channel.two.board',
                 defaultMessage: '{firstUser} and {secondUser} were **removed from the board**.',
             }),
+            space: defineMessage({
+                id: 'combined_system_message.removed_from_channel.two.space',
+                defaultMessage: '{firstUser} and {secondUser} were **removed from the space**.',
+            }),
         },
         many_expanded: {
             channel: defineMessage({
@@ -152,6 +196,10 @@ const channelPostTypeMessage = {
             board: defineMessage({
                 id: 'combined_system_message.removed_from_channel.many_expanded.board',
                 defaultMessage: '{users} and {lastUser} were **removed from the board**.',
+            }),
+            space: defineMessage({
+                id: 'combined_system_message.removed_from_channel.many_expanded.space',
+                defaultMessage: '{users} and {lastUser} were **removed from the space**.',
             }),
         },
     } satisfies Record<PostTypeMessageKey, KindMessages>,
@@ -165,6 +213,10 @@ const channelPostTypeMessage = {
                 id: 'combined_system_message.left_channel.one.board',
                 defaultMessage: '{firstUser} **left the board**.',
             }),
+            space: defineMessage({
+                id: 'combined_system_message.left_channel.one.space',
+                defaultMessage: '{firstUser} **left the space**.',
+            }),
         },
         one_you: {
             channel: defineMessage({
@@ -174,6 +226,10 @@ const channelPostTypeMessage = {
             board: defineMessage({
                 id: 'combined_system_message.left_channel.one_you.board',
                 defaultMessage: 'You **left the board**.',
+            }),
+            space: defineMessage({
+                id: 'combined_system_message.left_channel.one_you.space',
+                defaultMessage: 'You **left the space**.',
             }),
         },
         two: {
@@ -185,6 +241,10 @@ const channelPostTypeMessage = {
                 id: 'combined_system_message.left_channel.two.board',
                 defaultMessage: '{firstUser} and {secondUser} **left the board**.',
             }),
+            space: defineMessage({
+                id: 'combined_system_message.left_channel.two.space',
+                defaultMessage: '{firstUser} and {secondUser} **left the space**.',
+            }),
         },
         many_expanded: {
             channel: defineMessage({
@@ -194,6 +254,10 @@ const channelPostTypeMessage = {
             board: defineMessage({
                 id: 'combined_system_message.left_channel.many_expanded.board',
                 defaultMessage: '{users} and {lastUser} **left the board**.',
+            }),
+            space: defineMessage({
+                id: 'combined_system_message.left_channel.many_expanded.space',
+                defaultMessage: '{users} and {lastUser} **left the space**.',
             }),
         },
     } satisfies Record<PostTypeMessageKey, KindMessages>,
@@ -207,6 +271,10 @@ const channelPostTypeMessage = {
                 id: 'combined_system_message.join_left_channel.one.board',
                 defaultMessage: '{firstUser} **joined and left the board**.',
             }),
+            space: defineMessage({
+                id: 'combined_system_message.join_left_channel.one.space',
+                defaultMessage: '{firstUser} **joined and left the space**.',
+            }),
         },
         one_you: {
             channel: defineMessage({
@@ -216,6 +284,10 @@ const channelPostTypeMessage = {
             board: defineMessage({
                 id: 'combined_system_message.join_left_channel.one_you.board',
                 defaultMessage: 'You **joined and left the board**.',
+            }),
+            space: defineMessage({
+                id: 'combined_system_message.join_left_channel.one_you.space',
+                defaultMessage: 'You **joined and left the space**.',
             }),
         },
         two: {
@@ -227,6 +299,10 @@ const channelPostTypeMessage = {
                 id: 'combined_system_message.join_left_channel.two.board',
                 defaultMessage: '{firstUser} and {secondUser} **joined and left the board**.',
             }),
+            space: defineMessage({
+                id: 'combined_system_message.join_left_channel.two.space',
+                defaultMessage: '{firstUser} and {secondUser} **joined and left the space**.',
+            }),
         },
         many_expanded: {
             channel: defineMessage({
@@ -236,6 +312,10 @@ const channelPostTypeMessage = {
             board: defineMessage({
                 id: 'combined_system_message.join_left_channel.many_expanded.board',
                 defaultMessage: '{users} and {lastUser} **joined and left the board**.',
+            }),
+            space: defineMessage({
+                id: 'combined_system_message.join_left_channel.many_expanded.space',
+                defaultMessage: '{users} and {lastUser} **joined and left the space**.',
             }),
         },
     } satisfies Record<PostTypeMessageKey, KindMessages>,

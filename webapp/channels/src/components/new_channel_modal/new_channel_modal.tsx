@@ -96,9 +96,16 @@ export type Props = {
     purposeLabel?: string;
     purposeHelpText?: string;
     categoryHelpText?: string;
+
+    /**
+     * Creates the channel inside this space and leaves the current view as it is, instead of opening
+     * the new channel. Only the Public and Private types are offered, because a plugin's kind of
+     * channel is created without the space.
+     */
+    spaceId?: string;
 };
 
-const NewChannelModal = ({channelTypePluginId, modalHeaderText, nameLabel, namePlaceholder, purposeLabel, purposeHelpText, categoryHelpText}: Props = {}) => {
+const NewChannelModal = ({channelTypePluginId, modalHeaderText, nameLabel, namePlaceholder, purposeLabel, purposeHelpText, categoryHelpText, spaceId}: Props) => {
     const intl = useIntl();
     const {formatMessage} = intl;
 
@@ -114,6 +121,9 @@ const NewChannelModal = ({channelTypePluginId, modalHeaderText, nameLabel, nameP
 
     const availableOptions = useSelector(
         (state: GlobalState) => (state.plugins.components.ChannelTypeOption || []).filter((o) => {
+            if (spaceId) {
+                return false;
+            }
             const offered = channelTypePluginId ? o.pluginId === channelTypePluginId : o.showInNewChannelModal !== false;
             if (!offered) {
                 return false;
@@ -290,6 +300,7 @@ const NewChannelModal = ({channelTypePluginId, modalHeaderText, nameLabel, nameP
                 update_at: 0,
                 default_category_name: defaultCategoryName,
                 managed_category_name: managedCategoryName,
+                ...(spaceId ? {space_id: spaceId} : {}),
 
                 // Only send `discoverable: true` when the toggle is actually
                 // rendered (private + FF on + has permission) AND the user
@@ -327,7 +338,9 @@ const NewChannelModal = ({channelTypePluginId, modalHeaderText, nameLabel, nameP
                         console.log(e.message);
                     }
                 }
-                dispatch(switchToChannel(newChannel!));
+                if (!spaceId) {
+                    dispatch(switchToChannel(newChannel!));
+                }
             } catch (e) {
                 // eslint-disable-next-line no-console
                 console.error('NewChannelModal builtin creation failed', e);
@@ -548,6 +561,7 @@ const NewChannelModal = ({channelTypePluginId, modalHeaderText, nameLabel, nameP
             handleEnterKeyPress={handleOnModalConfirm}
             handleCancel={handleOnModalCancel}
             onExited={handleOnModalCancel}
+            isStacked={Boolean(spaceId)}
         >
             <div className='new-channel-modal-body'>
                 <ChannelNameFormField

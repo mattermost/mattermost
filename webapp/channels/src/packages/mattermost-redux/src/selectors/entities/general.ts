@@ -39,6 +39,10 @@ export function isProductRailEnabled(state: GlobalState): boolean {
     return getConfig(state).FeatureFlagProductRail === 'true';
 }
 
+export function isSpacesEnabled(state: GlobalState): boolean {
+    return getConfig(state)?.FeatureFlagSpaces === 'true';
+}
+
 export function isPostDeliveryTrackingEnabled(state: GlobalState): boolean {
     return getConfig(state).FeatureFlagPostDeliveryTracking === 'true';
 }

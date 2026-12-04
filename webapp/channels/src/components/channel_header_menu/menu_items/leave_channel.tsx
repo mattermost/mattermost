@@ -68,6 +68,10 @@ const messages = {
             id: 'channel_header.leave.board',
             defaultMessage: 'Leave Board',
         }),
+        space: defineMessage({
+            id: 'channel_header.leave.space',
+            defaultMessage: 'Leave space',
+        }),
     },
 } satisfies Record<string, KindMessages>;
 

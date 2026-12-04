@@ -38,6 +38,37 @@ func rejectSpaceChannelByID(c *Context, channelId string) bool {
 	return false
 }
 
+// excludeSpaceChannels leaves the spaces out of a list of channels, unless the request asks for them with
+// include_spaces. A space is not shown as a channel to a client that does not know about spaces. It
+// returns false and sets the error when the spaces cannot be told from the other channels, so that a
+// failure never ends in a list that shows them.
+func excludeSpaceChannels(c *Context, channels model.ChannelList) (model.ChannelList, bool) {
+	if c.Params.IncludeSpaces {
+		return channels, true
+	}
+
+	filtered, err := c.App.ExcludeSpaceChannels(c.AppContext, channels)
+	if err != nil {
+		c.Err = model.AsAppError(err)
+		return nil, false
+	}
+	return filtered, true
+}
+
+// excludeSpaceChannelsWithTeamData is excludeSpaceChannels for a list that carries team data.
+func excludeSpaceChannelsWithTeamData(c *Context, channels model.ChannelListWithTeamData) (model.ChannelListWithTeamData, bool) {
+	if c.Params.IncludeSpaces {
+		return channels, true
+	}
+
+	filtered, err := c.App.ExcludeSpaceChannelsWithTeamData(c.AppContext, channels)
+	if err != nil {
+		c.Err = model.AsAppError(err)
+		return nil, false
+	}
+	return filtered, true
+}
+
 func (api *API) InitChannel() {
 	api.BaseRoutes.Channels.Handle("", api.APISessionRequired(getAllChannels)).Methods(http.MethodGet)
 	api.BaseRoutes.Channels.Handle("", api.APISessionRequired(createChannel)).Methods(http.MethodPost)
@@ -150,13 +181,11 @@ func createChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	// user attribute values.
 	model.AddEventParameterToAuditRec(auditRec, "property_value_count", len(req.PropertyValues))
 
-	if channel.Type == model.ChannelTypeOpen && !c.App.SessionHasPermissionToTeam(*c.AppContext.Session(), channel.TeamId, model.PermissionCreatePublicChannel) {
-		c.SetPermissionError(model.PermissionCreatePublicChannel)
+	if !requireChannelCreatePermission(c, channel) {
 		return
 	}
 
-	if channel.Type == model.ChannelTypePrivate && !c.App.SessionHasPermissionToTeam(*c.AppContext.Session(), channel.TeamId, model.PermissionCreatePrivateChannel) {
-		c.SetPermissionError(model.PermissionCreatePrivateChannel)
+	if channel.SpaceId != "" && !requireSpaceForNewChannel(c, channel) {
 		return
 	}
 
@@ -199,6 +228,22 @@ func createChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	if err := json.NewEncoder(w).Encode(sc); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
+}
+
+// requireChannelCreatePermission checks that the session may create a channel of the type of the
+// channel in its team, and sets the permission error when it may not.
+func requireChannelCreatePermission(c *Context, channel *model.Channel) bool {
+	if channel.Type == model.ChannelTypeOpen && !c.App.SessionHasPermissionToTeam(*c.AppContext.Session(), channel.TeamId, model.PermissionCreatePublicChannel) {
+		c.SetPermissionError(model.PermissionCreatePublicChannel)
+		return false
+	}
+
+	if channel.Type == model.ChannelTypePrivate && !c.App.SessionHasPermissionToTeam(*c.AppContext.Session(), channel.TeamId, model.PermissionCreatePrivateChannel) {
+		c.SetPermissionError(model.PermissionCreatePrivateChannel)
+		return false
+	}
+
+	return true
 }
 
 // channelAttributeValuesForCreate turns the submitted attribute values into
@@ -360,6 +405,8 @@ func updateChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// space_id of the payload is not read: the space of a channel changes through the spaces
+	// endpoints or through patchChannel, which check who may change it.
 	oldChannel.Header = channel.Header
 	oldChannel.Purpose = channel.Purpose
 
@@ -520,11 +567,17 @@ func patchChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	updatingManagedCategory := patch.ManagedCategoryName != nil
 	updatingDiscoverable := patch.Discoverable != nil
 	updatingDisableJoinLeaveMessages := patch.DisableJoinLeaveMessages != nil
+	updatingSpace := patch.SpaceId != nil && *patch.SpaceId != oldChannel.SpaceId
+	// A space_id that names the space the channel is in already is a request for no change.
+	keepingSpace := patch.SpaceId != nil && !updatingSpace
+	updatingOtherThanSpace := updatingProperties || updatingAutoTranslation || patch.BannerInfo != nil || updatingManagedCategory || updatingDiscoverable || updatingDisableJoinLeaveMessages
 
-	if !updatingProperties && !updatingAutoTranslation && patch.BannerInfo == nil && !updatingManagedCategory && !updatingDiscoverable && !updatingDisableJoinLeaveMessages {
+	if !updatingOtherThanSpace && !updatingSpace && !keepingSpace {
 		c.Err = model.NewAppError("patchChannel", "api.channel.patch_update_channel.no_changes.app_error", nil, "", http.StatusBadRequest)
 		return
 	}
+	// A patch that only restates the space still has to come from someone who may patch the channel.
+	onlyKeepingSpace := keepingSpace && !updatingOtherThanSpace
 
 	if updatingDiscoverable {
 		if !c.App.Config().FeatureFlags.DiscoverableChannels {
@@ -566,7 +619,7 @@ func patchChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	switch oldChannel.Type {
 	case model.ChannelTypeOpen:
-		if updatingProperties || updatingDisableJoinLeaveMessages {
+		if updatingProperties || updatingDisableJoinLeaveMessages || onlyKeepingSpace {
 			if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), c.Params.ChannelId, model.PermissionManagePublicChannelProperties); !ok {
 				c.SetPermissionError(model.PermissionManagePublicChannelProperties)
 				return
@@ -580,7 +633,7 @@ func patchChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 		}
 
 	case model.ChannelTypePrivate:
-		if updatingProperties || updatingDisableJoinLeaveMessages {
+		if updatingProperties || updatingDisableJoinLeaveMessages || onlyKeepingSpace {
 			if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), c.Params.ChannelId, model.PermissionManagePrivateChannelProperties); !ok {
 				c.SetPermissionError(model.PermissionManagePrivateChannelProperties)
 				return
@@ -614,6 +667,10 @@ func patchChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if updatingSpace && !requireSpaceChildChange(c, oldChannel, *patch.SpaceId) {
+		return
+	}
+
 	if oldChannel.Name == model.DefaultChannelName {
 		if patch.Name != nil && *patch.Name != oldChannel.Name {
 			c.Err = model.NewAppError("patchChannel", "api.channel.update_channel.tried.app_error", map[string]any{"Channel": model.DefaultChannelName}, "", http.StatusBadRequest)
@@ -637,19 +694,53 @@ func patchChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	rchannel, appErr := c.App.PatchChannel(c.AppContext, oldChannel, patch, c.AppContext.Session().UserId)
-	if appErr != nil {
-		c.Err = appErr
-		return
+	// The space is not written with the rest of the channel: that write would put back the space the
+	// channel was read with, and would not notice that someone moved it meanwhile. It changes the space
+	// only while the channel is still in the one it was read in.
+	channelPatch := patch
+	if updatingSpace {
+		patchWithoutSpace := *patch
+		patchWithoutSpace.SpaceId = nil
+		channelPatch = &patchWithoutSpace
 	}
 
-	// If the channel is now group constrained but wasn't previously, delete members that aren't part of the channel's groups
+	var rchannel *model.Channel
+	if !updatingOtherThanSpace {
+		rchannel = oldChannel
+	} else {
+		rchannel, appErr = c.App.PatchChannel(c.AppContext, oldChannel, channelPatch, c.AppContext.Session().UserId)
+		if appErr != nil {
+			c.Err = appErr
+			return
+		}
+	}
+
+	var spaceErr error
+	if updatingSpace {
+		spaceErr = c.App.ChangeChannelSpace(c.AppContext, originalOldChannel, *patch.SpaceId)
+	}
+
+	// If the channel is now group constrained but wasn't previously, delete members that aren't part of the channel's groups.
+	// The patch above is already committed, so this runs even when the change of space failed.
 	if patch.GroupConstrained != nil && *patch.GroupConstrained && (originalOldChannel.GroupConstrained == nil || !*originalOldChannel.GroupConstrained) {
 		c.App.Srv().Go(func() {
 			if err := c.App.DeleteGroupConstrainedChannelMemberships(c.AppContext, &rchannel.Id); err != nil {
 				c.Logger.Warn("Error deleting group-constrained channel memberships", mlog.Err(err))
 			}
 		})
+	}
+
+	if spaceErr != nil {
+		c.Err = model.AsAppError(spaceErr)
+		return
+	}
+
+	if updatingSpace {
+		rchannel, appErr = c.App.GetChannel(c.AppContext, rchannel.Id)
+		if appErr != nil {
+			c.Err = appErr
+			return
+		}
 	}
 
 	if updatingManagedCategory {
@@ -1385,6 +1476,7 @@ func getAllChannels(c *Context, w http.ResponseWriter, r *http.Request) {
 		ExcludePolicyConstrained:           c.Params.ExcludePolicyConstrained,
 		AccessControlPolicyEnforced:        c.Params.AccessControlPolicyEnforced,
 		ExcludeAccessControlPolicyEnforced: c.Params.ExcludeAccessControlPolicyEnforced,
+		ExcludeSpaces:                      !c.Params.IncludeSpaces,
 	}
 	if c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionSysconsoleReadComplianceDataRetentionPolicy) {
 		opts.IncludePolicyID = true
@@ -1442,7 +1534,7 @@ func getPublicChannelsForTeam(c *Context, w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	channels, err := c.App.GetPublicChannelsForTeam(c.AppContext, c.Params.TeamId, c.Params.Page*c.Params.PerPage, c.Params.PerPage)
+	channels, err := c.App.GetPublicChannelsForTeam(c.AppContext, c.Params.TeamId, c.Params.Page*c.Params.PerPage, c.Params.PerPage, !c.Params.IncludeSpaces)
 	if err != nil {
 		c.Err = err
 		return
@@ -1479,6 +1571,11 @@ func getRecommendedChannelsForTeam(c *Context, w http.ResponseWriter, r *http.Re
 		return
 	}
 
+	channels, ok := excludeSpaceChannels(c, channels)
+	if !ok {
+		return
+	}
+
 	if err := json.NewEncoder(w).Encode(channels); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
@@ -1496,7 +1593,7 @@ func getDeletedChannelsForTeam(c *Context, w http.ResponseWriter, r *http.Reques
 	}
 
 	skipTeamMembershipCheck := c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem)
-	channels, err := c.App.GetDeletedChannels(c.AppContext, c.Params.TeamId, c.Params.Page*c.Params.PerPage, c.Params.PerPage, c.AppContext.Session().UserId, skipTeamMembershipCheck)
+	channels, err := c.App.GetDeletedChannels(c.AppContext, c.Params.TeamId, c.Params.Page*c.Params.PerPage, c.Params.PerPage, c.AppContext.Session().UserId, skipTeamMembershipCheck, !c.Params.IncludeSpaces)
 	if err != nil {
 		c.Err = err
 		return
@@ -1524,7 +1621,7 @@ func getPrivateChannelsForTeam(c *Context, w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	channels, err := c.App.GetPrivateChannelsForTeam(c.AppContext, c.Params.TeamId, c.Params.Page*c.Params.PerPage, c.Params.PerPage)
+	channels, err := c.App.GetPrivateChannelsForTeam(c.AppContext, c.Params.TeamId, c.Params.Page*c.Params.PerPage, c.Params.PerPage, !c.Params.IncludeSpaces)
 	if err != nil {
 		c.Err = err
 		return
@@ -1623,6 +1720,7 @@ func getChannelsForTeamForUser(c *Context, w http.ResponseWriter, r *http.Reques
 	channels, err := c.App.GetChannelsForTeamForUser(c.AppContext, c.Params.TeamId, c.Params.UserId, &model.ChannelSearchOpts{
 		IncludeDeleted: c.Params.IncludeDeleted,
 		LastDeleteAt:   lastDeleteAt,
+		ExcludeSpaces:  !c.Params.IncludeSpaces,
 	})
 	if err != nil {
 		c.Err = err
@@ -1702,8 +1800,15 @@ func getChannelsForUser(c *Context, w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		c.App.PrepareChannelReadAccess(c.AppContext, currentUserId, channels)
-		for _, ch := range channels {
+		// Spaces are left out of what is written, never out of channels: the cursor and the page
+		// length below are about the raw page.
+		visible, ok := excludeSpaceChannels(c, channels)
+		if !ok {
+			return
+		}
+
+		c.App.PrepareChannelReadAccess(c.AppContext, currentUserId, visible)
+		for _, ch := range visible {
 			// Evaluated for the session, not the queried user: a requester acting for
 			// someone else must not learn of a channel their own policy denies.
 			if !c.App.HasChannelReadAccess(c.AppContext, currentUserId, ch) {
@@ -1750,6 +1855,11 @@ func autocompleteChannelsForTeam(c *Context, w http.ResponseWriter, r *http.Requ
 		return
 	}
 
+	channels, ok := excludeSpaceChannels(c, channels)
+	if !ok {
+		return
+	}
+
 	// Don't fill in channels props, since unused by client and potentially expensive.
 
 	if err := json.NewEncoder(w).Encode(channels); err != nil {
@@ -1768,6 +1878,11 @@ func autocompleteChannelsForTeamForSearch(c *Context, w http.ResponseWriter, r *
 	channels, err := c.App.AutocompleteChannelsForSearch(c.AppContext, c.Params.TeamId, c.AppContext.Session().UserId, name)
 	if err != nil {
 		c.Err = err
+		return
+	}
+
+	channels, ok := excludeSpaceChannels(c, channels)
+	if !ok {
 		return
 	}
 
@@ -1805,6 +1920,11 @@ func searchChannelsForTeam(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	if appErr != nil {
 		c.Err = appErr
+		return
+	}
+
+	channels, ok := excludeSpaceChannels(c, channels)
+	if !ok {
 		return
 	}
 
@@ -1850,6 +1970,10 @@ func searchAllChannels(c *Context, w http.ResponseWriter, r *http.Request) {
 				c.Err = appErr
 				return
 			}
+			channels, ok := excludeSpaceChannels(c, channels)
+			if !ok {
+				return
+			}
 			if err := json.NewEncoder(w).Encode(channels); err != nil {
 				c.Logger.Warn("Error while writing response", mlog.Err(err))
 			}
@@ -1860,6 +1984,10 @@ func searchAllChannels(c *Context, w http.ResponseWriter, r *http.Request) {
 		channels, err := c.App.AutocompleteChannels(c.AppContext, c.AppContext.Session().UserId, props.Term)
 		if err != nil {
 			c.Err = err
+			return
+		}
+		channels, ok := excludeSpaceChannelsWithTeamData(c, channels)
+		if !ok {
 			return
 		}
 		if err := json.NewEncoder(w).Encode(channels); err != nil {
@@ -1904,6 +2032,7 @@ func searchAllChannels(c *Context, w http.ResponseWriter, r *http.Request) {
 		AccessControlPolicyEnforced:        props.AccessControlPolicyEnforced,
 		ExcludeAccessControlPolicyEnforced: props.ExcludeAccessControlPolicyEnforced,
 		ParentAccessControlPolicyId:        props.ParentAccessControlPolicyId,
+		ExcludeSpaces:                      !c.Params.IncludeSpaces,
 	}
 	if c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionSysconsoleReadComplianceDataRetentionPolicy) {
 		opts.IncludePolicyID = true
@@ -2229,6 +2358,15 @@ func getChannelMembersForTeamForUser(c *Context, w http.ResponseWriter, r *http.
 	// Evaluated for the session, not the queried user, like getChannelsForUser: a
 	// requester acting for someone else must not learn of a channel their own policy denies.
 	members = c.App.FilterChannelMembersByReadAccess(c.AppContext, c.AppContext.Session().UserId, members)
+
+	if !c.Params.IncludeSpaces {
+		var filterErr error
+		members, filterErr = c.App.ExcludeSpaceChannelMembers(c.AppContext, members)
+		if filterErr != nil {
+			c.Err = model.AsAppError(filterErr)
+			return
+		}
+	}
 
 	// Sanitize members for current user
 	currentUserId := c.AppContext.Session().UserId

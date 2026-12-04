@@ -176,6 +176,12 @@ func (a *App) CreatePost(rctx request.CTX, post *model.Post, channel *model.Chan
 		return nil, false, model.NewAppError("CreatePost", "app.post.create_post.shared_dm_or_gm.app_error", nil, "", http.StatusBadRequest)
 	}
 
+	// A space holds no messages, whoever or whatever posts: users, bots, webhooks, slash commands,
+	// plugins and the system.
+	if spaceErr := a.checkNoPostInSpace(rctx, channel); spaceErr != nil {
+		return nil, false, model.AsAppError(spaceErr)
+	}
+
 	// Validate burn-on-read restrictions (self-DMs, DMs with bots)
 	err = PostBurnOnReadCheckWithApp("App.CreatePost", a, rctx, post.UserId, post.ChannelId, post.Type, channel)
 	if err != nil {
@@ -439,6 +445,13 @@ func (a *App) CreatePost(rctx request.CTX, post *model.Post, channel *model.Chan
 		}
 		post = newPost
 		willBePostedPluginIDs = deliveredIDs
+
+		// A plugin can hand back a post for another channel, which the check above did not see.
+		if post.ChannelId != channel.Id {
+			if spaceErr := a.checkNoPostInSpaceByID(rctx, post.ChannelId); spaceErr != nil {
+				return nil, false, model.AsAppError(spaceErr)
+			}
+		}
 
 		// A plugin's replacement keeps the submitted values (restorePriorityAndValues) but can
 		// change the type, so the burn-on-read check above has to hold for it too.
@@ -876,6 +889,11 @@ func (a *App) handlePostEvents(rctx request.CTX, post *model.Post, user *model.U
 func (a *App) SendEphemeralPost(rctx request.CTX, userID string, post *model.Post) (*model.Post, bool) {
 	post.Type = model.PostTypeEphemeral
 
+	// A space shows no messages, ephemeral ones included. The post is handed back as it was given.
+	if a.isSpaceChannelIDForPosts(rctx, post.ChannelId, "") {
+		return post, false
+	}
+
 	// fill in fields which haven't been specified which have sensible defaults
 	if post.Id == "" {
 		post.Id = model.NewId()
@@ -915,6 +933,10 @@ func (a *App) SendEphemeralPost(rctx request.CTX, userID string, post *model.Pos
 
 func (a *App) UpdateEphemeralPost(rctx request.CTX, userID string, post *model.Post) (*model.Post, bool) {
 	post.Type = model.PostTypeEphemeral
+
+	if a.isSpaceChannelIDForPosts(rctx, post.ChannelId, "") {
+		return post, false
+	}
 
 	post.UpdateAt = model.GetMillis()
 	if post.GetProps() == nil {

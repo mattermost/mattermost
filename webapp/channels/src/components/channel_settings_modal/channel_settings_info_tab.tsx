@@ -2,9 +2,10 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback, useState, useEffect, useMemo, useRef} from 'react';
-import {defineMessage, useIntl} from 'react-intl';
-import {useDispatch, useSelector} from 'react-redux';
+import {defineMessage, defineMessages, useIntl} from 'react-intl';
+import {shallowEqual, useDispatch, useSelector} from 'react-redux';
 
+import {Select} from '@mattermost/compass-ui/components/select';
 import {Switch} from '@mattermost/compass-ui/components/switch';
 import type {Channel, ChannelPropertyValuePatchItems, ChannelType} from '@mattermost/types/channels';
 import type {ServerError} from '@mattermost/types/errors';
@@ -13,8 +14,9 @@ import {patchChannel, updateChannelPrivacy} from 'mattermost-redux/actions/chann
 import {General} from 'mattermost-redux/constants';
 import Permissions from 'mattermost-redux/constants/permissions';
 import {areManagedCategoriesEnabled, getChannelManagedCategoryName, isChannelCategorySortingEnabled, makeGetSidebarCategoryNamesForTeam} from 'mattermost-redux/selectors/entities/channel_categories';
-import {isChannelAttributesRequiredEnabled, isDiscoverableChannelsEnabled} from 'mattermost-redux/selectors/entities/general';
+import {isChannelAttributesRequiredEnabled, isDiscoverableChannelsEnabled, isSpacesEnabled} from 'mattermost-redux/selectors/entities/general';
 import {haveIChannelPermission} from 'mattermost-redux/selectors/entities/roles';
+import {getSpacesForCurrentTeam} from 'mattermost-redux/selectors/entities/spaces';
 
 import ConvertConfirmModal from 'components/admin_console/team_channel_settings/convert_confirm_modal';
 import CategorySelector from 'components/category_selector/category_selector';
@@ -55,6 +57,9 @@ type ChannelSettingsInfoTabProps = {
 function hasTextChanged(value: string, savedValue?: string): boolean {
     return value !== (savedValue ?? '');
 }
+
+// The Select does not list an option whose value is empty, so "None" has a value of its own.
+const NO_SPACE_VALUE = '__none__';
 
 function ChannelSettingsInfoTab({
     channel,
@@ -119,6 +124,14 @@ function ChannelSettingsInfoTab({
     });
     const canManageChannelRoles = useSelector((state: GlobalState) => haveIChannelPermission(state, channel.team_id, channel.id, Permissions.MANAGE_CHANNEL_ROLES));
 
+    const spacesEnabled = useSelector(isSpacesEnabled);
+    const teamSpaces = useSelector(getSpacesForCurrentTeam);
+    const manageableSpaceIds = useSelector((state: GlobalState) => {
+        return teamSpaces.
+            filter((space) => haveIChannelPermission(state, space.team_id, space.id, space.type === Constants.PRIVATE_CHANNEL ? Permissions.MANAGE_PRIVATE_CHANNEL_PROPERTIES : Permissions.MANAGE_PUBLIC_CHANNEL_PROPERTIES)).
+            map((space) => space.id);
+    }, shallowEqual);
+
     const showDefaultCategorySelector = useSelector(isChannelCategorySortingEnabled);
     const showDefaultCategoryField = showDefaultCategorySelector && !isDMorGroupChannel;
 
@@ -170,6 +183,34 @@ function ChannelSettingsInfoTab({
     const [channelHeader, setChannelHeader] = useState(channel?.header ?? '');
     const [channelType, setChannelType] = useState<ChannelType>(channel?.type as ChannelType ?? Constants.OPEN_CHANNEL as ChannelType);
     const [discoverable, setDiscoverable] = useState<boolean>(channel?.discoverable ?? false);
+    const [spaceId, setSpaceId] = useState(channel.space_id ?? '');
+
+    // The space the channel was in when it was loaded or last saved. Edits and the patch are measured against
+    // this, so saving something else never rewrites a space assignment someone else made in the meantime.
+    const [baselineSpaceId, setBaselineSpaceId] = useState(channel.space_id ?? '');
+    const liveSpaceId = channel.space_id ?? '';
+    const [seenLiveSpaceId, setSeenLiveSpaceId] = useState(liveSpaceId);
+    if (seenLiveSpaceId !== liveSpaceId) {
+        setSeenLiveSpaceId(liveSpaceId);
+
+        // Follow the channel unless the person has already picked another space.
+        if (spaceId === baselineSpaceId) {
+            setSpaceId(liveSpaceId);
+            setBaselineSpaceId(liveSpaceId);
+        }
+    }
+
+    // Spaces the person can add this to, plus the one it is in now, so that the current value always has a label.
+    const spaceOptions = useMemo(() => {
+        const manageable = new Set(manageableSpaceIds);
+        return teamSpaces.filter((space) => manageable.has(space.id) || space.id === channel.space_id).
+            map((space) => ({value: space.id, label: space.display_name}));
+    }, [teamSpaces, manageableSpaceIds, channel.space_id]);
+
+    const showSpaceField = spacesEnabled &&
+        channelKind !== 'space' &&
+        !isDMorGroupChannel &&
+        (spaceOptions.length > 0 || Boolean(channel.space_id));
 
     // Render condition: feature flag on, the in-progress type selection is
     // private (gating on channelType rather than channel.type so the toggle
@@ -220,10 +261,11 @@ function ChannelSettingsInfoTab({
             hasTextChanged(channelUrl, channel.name) ||
             hasTextChanged(channelPurpose, channel.purpose) ||
             channelType !== channel.type ||
+            (showSpaceField && spaceId !== baselineSpaceId) ||
             (defaultCategoryName ?? '') !== (serverDefaultCategoryName ?? '') ||
             managedCategoryName !== serverManagedCategoryName ||
             (showDiscoverableToggle && discoverable !== Boolean(channel.discoverable));
-    }, [channel, isDMorGroupChannel, hasAttributeChanges, displayName, channelUrl, channelPurpose, channelHeader, channelType, defaultCategoryName, serverDefaultCategoryName, managedCategoryName, serverManagedCategoryName, discoverable, showDiscoverableToggle]);
+    }, [channel, isDMorGroupChannel, hasAttributeChanges, displayName, channelUrl, channelPurpose, channelHeader, channelType, showSpaceField, spaceId, baselineSpaceId, defaultCategoryName, serverDefaultCategoryName, managedCategoryName, serverManagedCategoryName, discoverable, showDiscoverableToggle]);
 
     useEffect(() => {
         setAreThereUnsavedChanges?.(hasUnsavedChanges);
@@ -280,6 +322,11 @@ function ChannelSettingsInfoTab({
         setChannelType(type);
         setFormError('');
     };
+
+    const handleSpaceChange = useCallback((value: string) => {
+        setSpaceId(value === NO_SPACE_VALUE ? '' : value);
+        setFormError('');
+    }, []);
 
     const handleHeaderChange = useCallback((e: React.ChangeEvent<TextboxElement>) => {
         const newValue = e.target.value;
@@ -389,6 +436,9 @@ function ChannelSettingsInfoTab({
         if (managedCategoryName !== serverManagedCategoryName) {
             updated.managed_category_name = managedCategoryName ?? '';
         }
+        if (showSpaceField && spaceId !== baselineSpaceId) {
+            updated.space_id = spaceId;
+        }
 
         // Only include `discoverable` in the patch when (a) the toggle is
         // actually rendered for this channel (private, FF on, not archived/
@@ -420,12 +470,17 @@ function ChannelSettingsInfoTab({
         setChannelHeader(data?.header ?? updated.header ?? channel.header);
         setServerDefaultCategoryName(defaultCategoryName);
         setServerManagedCategoryName(managedCategoryName);
+        if (updated.space_id !== undefined) {
+            const savedSpaceId = data?.space_id ?? updated.space_id;
+            setSpaceId(savedSpaceId);
+            setBaselineSpaceId(savedSpaceId);
+        }
         if (data && 'discoverable' in data) {
             setDiscoverable(Boolean(data.discoverable));
         }
 
         return true;
-    }, [channel, displayName, channelType, isDMorGroupChannel, channelUrl, channelPurpose, channelHeader, dispatch, formatMessage, handleServerError, defaultCategoryName, serverDefaultCategoryName, managedCategoryName, serverManagedCategoryName, discoverable, showDiscoverableToggle, channelKind, requiredAttributesEnforced]);
+    }, [channel, displayName, channelType, isDMorGroupChannel, channelUrl, channelPurpose, channelHeader, showSpaceField, spaceId, baselineSpaceId, dispatch, formatMessage, handleServerError, defaultCategoryName, serverDefaultCategoryName, managedCategoryName, serverManagedCategoryName, discoverable, showDiscoverableToggle, channelKind, requiredAttributesEnforced]);
 
     // Handle save changes panel actions
     const handleSaveChanges = useCallback(async () => {
@@ -471,6 +526,7 @@ function ChannelSettingsInfoTab({
         setDefaultCategoryName(serverDefaultCategoryName);
         setManagedCategoryName(serverManagedCategoryName);
         setDiscoverable(Boolean(channel?.discoverable));
+        setSpaceId(baselineSpaceId);
         attributesRef.current?.discard();
         setHasAttributeChanges(false);
 
@@ -484,7 +540,7 @@ function ChannelSettingsInfoTab({
         if (onCancel) {
             onCancel();
         }
-    }, [channel, onCancel, serverDefaultCategoryName, serverManagedCategoryName, setFormError]);
+    }, [channel, onCancel, serverDefaultCategoryName, serverManagedCategoryName, baselineSpaceId, setFormError]);
 
     // Calculate if there are errors
     const hasErrors = Boolean(formError) ||
@@ -597,6 +653,21 @@ function ChannelSettingsInfoTab({
                     )}
                 </div>
             )}
+            {showSpaceField && (
+                <div className='ChannelSettingsModal__spaceSection'>
+                    <Select
+                        id='channel-settings-space-select'
+                        label={formatMessage(spaceMessages.spaceLabel)}
+                        options={[{value: NO_SPACE_VALUE, label: formatMessage(spaceMessages.spaceNone)}, ...spaceOptions]}
+                        value={spaceId || NO_SPACE_VALUE}
+                        onChange={handleSpaceChange}
+                        disabled={!canManageChannelProperties}
+                        message={canManageChannelProperties ? undefined : formatMessage(spaceMessages.spaceReadOnly)}
+                        messageTone='info'
+                        portalContainer={document.getElementById('channelSettingsModal')}
+                    />
+                </div>
+            )}
             {/* Default Sidebar Category Selector */}
             {showDefaultCategoryField && (
                 <CategorySelector
@@ -701,6 +772,21 @@ function ChannelSettingsInfoTab({
     );
 }
 
+const spaceMessages = defineMessages({
+    spaceLabel: {
+        id: 'channel_settings.space.label',
+        defaultMessage: 'Space',
+    },
+    spaceNone: {
+        id: 'channel_settings.space.none',
+        defaultMessage: 'None',
+    },
+    spaceReadOnly: {
+        id: 'channel_settings.space.read_only',
+        defaultMessage: "You can't manage this, so you can't change its space.",
+    },
+});
+
 /* eslint-disable formatjs/enforce-placeholders -- values are passed where each message is rendered */
 const messages = {
     typeLocked: {
@@ -712,6 +798,10 @@ const messages = {
             id: 'channel_settings.policy_enforced.cannot_change_channel_type.board',
             defaultMessage: 'This board has a membership policy applied. Remove the policy before changing between public and private.',
         }),
+        space: defineMessage({
+            id: 'channel_settings.policy_enforced.cannot_change_channel_type.space',
+            defaultMessage: 'This space has a membership policy applied. Remove the policy before changing between public and private.',
+        }),
     },
     discoverableDescription: {
         channel: defineMessage({
@@ -721,6 +811,10 @@ const messages = {
         board: defineMessage({
             id: 'channel_settings.discoverable.description.board',
             defaultMessage: 'Non-members can see this board in Browse Channels, the channel switcher, and shared permalinks. Message contents stay hidden until they join.',
+        }),
+        space: defineMessage({
+            id: 'channel_settings.discoverable.description.space',
+            defaultMessage: 'Non-members can see this space in the switcher and shared permalinks. Contents stay hidden until they join.',
         }),
     },
     purposeLengthError: {
@@ -732,6 +826,10 @@ const messages = {
             id: 'channel_settings.error_purpose_length.board',
             defaultMessage: 'The text entered exceeds the character limit. The board purpose is limited to {maxLength} characters.',
         }),
+        space: defineMessage({
+            id: 'channel_settings.error_purpose_length.space',
+            defaultMessage: 'The text entered exceeds the character limit. The space purpose is limited to {maxLength} characters.',
+        }),
     },
     displayNameRequired: {
         channel: defineMessage({
@@ -741,6 +839,10 @@ const messages = {
         board: defineMessage({
             id: 'channel_settings.error_display_name_required.board',
             defaultMessage: 'Board name is required',
+        }),
+        space: defineMessage({
+            id: 'channel_settings.error_display_name_required.space',
+            defaultMessage: 'Space name is required',
         }),
     },
     attributesSaveFailed: {
@@ -752,6 +854,10 @@ const messages = {
             id: 'channel_settings.error_attributes_save_failed.board',
             defaultMessage: "Couldn't save one or more board attributes. Try again.",
         }),
+        space: defineMessage({
+            id: 'channel_settings.error_attributes_save_failed.space',
+            defaultMessage: "Couldn't save one or more space attributes. Try again.",
+        }),
     },
     tabTitle: {
         channel: defineMessage({
@@ -761,6 +867,10 @@ const messages = {
         board: defineMessage({
             id: 'channel_settings.channel_info_tab.name.board',
             defaultMessage: 'Board Info',
+        }),
+        space: defineMessage({
+            id: 'channel_settings.channel_info_tab.name.space',
+            defaultMessage: 'Space info',
         }),
     },
     namePlaceholder: {
@@ -772,6 +882,10 @@ const messages = {
             id: 'channel_settings_modal.name.placeholder.board',
             defaultMessage: 'Enter a name for your board',
         }),
+        space: defineMessage({
+            id: 'channel_settings_modal.name.placeholder.space',
+            defaultMessage: 'Enter a name for your space',
+        }),
     },
     publicTitle: {
         channel: defineMessage({
@@ -781,6 +895,10 @@ const messages = {
         board: defineMessage({
             id: 'channel_modal.type.public.title.board',
             defaultMessage: 'Public Board',
+        }),
+        space: defineMessage({
+            id: 'channel_modal.type.public.title.space',
+            defaultMessage: 'Public space',
         }),
     },
     privateTitle: {
@@ -792,6 +910,10 @@ const messages = {
             id: 'channel_modal.type.private.title.board',
             defaultMessage: 'Private Board',
         }),
+        space: defineMessage({
+            id: 'channel_modal.type.private.title.space',
+            defaultMessage: 'Private space',
+        }),
     },
     defaultCategoryHelp: {
         channel: defineMessage({
@@ -801,6 +923,10 @@ const messages = {
         board: defineMessage({
             id: 'default_category.help_text.board',
             defaultMessage: 'Sets the default sidebar category for users when they join the board.',
+        }),
+        space: defineMessage({
+            id: 'default_category.help_text.space',
+            defaultMessage: 'Sets the default sidebar category for users when they join the space.',
         }),
     },
     purposePlaceholder: {
@@ -812,6 +938,10 @@ const messages = {
             id: 'channel_settings_modal.purpose.placeholder.board',
             defaultMessage: 'Enter a purpose for this board (optional)',
         }),
+        space: defineMessage({
+            id: 'channel_settings_modal.purpose.placeholder.space',
+            defaultMessage: 'Enter a purpose for this space (optional)',
+        }),
     },
     purposeDescription: {
         channel: defineMessage({
@@ -821,6 +951,10 @@ const messages = {
         board: defineMessage({
             id: 'channel_settings.purpose.description.board',
             defaultMessage: 'Describe how this board should be used.',
+        }),
+        space: defineMessage({
+            id: 'channel_settings.purpose.description.space',
+            defaultMessage: 'Describe how this space should be used.',
         }),
     },
     purposeLabel: {
@@ -832,6 +966,10 @@ const messages = {
             id: 'channel_settings.purpose.label.board',
             defaultMessage: 'Board Purpose',
         }),
+        space: defineMessage({
+            id: 'channel_settings.purpose.label.space',
+            defaultMessage: 'Space purpose',
+        }),
     },
     headerPlaceholder: {
         channel: defineMessage({
@@ -841,6 +979,10 @@ const messages = {
         board: defineMessage({
             id: 'channel_settings_modal.header.placeholder.board',
             defaultMessage: 'Enter a header for this board',
+        }),
+        space: defineMessage({
+            id: 'channel_settings_modal.header.placeholder.space',
+            defaultMessage: 'Enter a header for this space',
         }),
     },
     headerDescription: {
@@ -852,6 +994,10 @@ const messages = {
             id: 'channel_settings.purpose.header.board',
             defaultMessage: 'This is the text that will appear in the header of the board beside the board name. You can use markdown to include links by typing [Link Title](http://example.com).',
         }),
+        space: defineMessage({
+            id: 'channel_settings.purpose.header.space',
+            defaultMessage: 'This is the text that will appear in the header of the space beside the space name. You can use markdown to include links by typing [Link Title](http://example.com).',
+        }),
     },
     headerLabel: {
         channel: defineMessage({
@@ -861,6 +1007,10 @@ const messages = {
         board: defineMessage({
             id: 'channel_settings.header.label.board',
             defaultMessage: 'Board Header',
+        }),
+        space: defineMessage({
+            id: 'channel_settings.header.label.space',
+            defaultMessage: 'Space header',
         }),
     },
 } satisfies Record<string, KindMessages>;

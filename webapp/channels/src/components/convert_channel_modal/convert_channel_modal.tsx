@@ -146,6 +146,10 @@ const messages = {
             id: 'convert_channel.title.board',
             defaultMessage: 'Convert {display_name} to a Private Board?',
         }),
+        space: defineMessage({
+            id: 'convert_channel.title.space',
+            defaultMessage: 'Convert {display_name} to a private space?',
+        }),
     },
     question1: {
         channel: defineMessage({
@@ -155,6 +159,10 @@ const messages = {
         board: defineMessage({
             id: 'convertChannel.question1.board',
             defaultMessage: 'When you convert <b>{display_name}</b> to a private board, history and membership are preserved. Publicly shared files remain accessible to anyone with the link. Membership in a private board is by invitation only.',
+        }),
+        space: defineMessage({
+            id: 'convertChannel.question1.space',
+            defaultMessage: 'When you convert <b>{display_name}</b> to a private space, history and membership are preserved. Publicly shared files remain accessible to anyone with the link. Membership in a private space is by invitation only.',
         }),
     },
     question3: {
@@ -166,6 +174,10 @@ const messages = {
             id: 'convertChannel.question3.board',
             defaultMessage: 'Are you sure you want to convert <b>{display_name}</b> to a private board?',
         }),
+        space: defineMessage({
+            id: 'convertChannel.question3.space',
+            defaultMessage: 'Are you sure you want to convert <b>{display_name}</b> to a private space?',
+        }),
     },
     confirm: {
         channel: defineMessage({
@@ -175,6 +187,10 @@ const messages = {
         board: defineMessage({
             id: 'convert_channel.confirm.board',
             defaultMessage: 'Yes, convert to private board',
+        }),
+        space: defineMessage({
+            id: 'convert_channel.confirm.space',
+            defaultMessage: 'Yes, convert to private space',
         }),
     },
 } satisfies Record<string, KindMessages>;

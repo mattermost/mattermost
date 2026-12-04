@@ -668,7 +668,7 @@ func TestGetPublicChannelsForTeamFillsPagesPastDeniedChannels(t *testing.T) {
 			}
 
 			// The store's own ordering, read before any access control service exists.
-			all, appErr := h.th.App.GetPublicChannelsForTeam(h.rctx, team.Id, 0, 100)
+			all, appErr := h.th.App.GetPublicChannelsForTeam(h.rctx, team.Id, 0, 100, false)
 			require.Nil(t, appErr)
 			require.Greater(t, len(all), perPage+deniedIndex)
 
@@ -681,7 +681,7 @@ func TestGetPublicChannelsForTeamFillsPagesPastDeniedChannels(t *testing.T) {
 			seen := map[string]bool{}
 			firstPageLen := -1
 			for page := 0; page*perPage < len(all); page++ {
-				got, appErr := h.th.App.GetPublicChannelsForTeam(h.rctx, team.Id, page*perPage, perPage)
+				got, appErr := h.th.App.GetPublicChannelsForTeam(h.rctx, team.Id, page*perPage, perPage, false)
 				require.Nil(t, appErr)
 				if page == 0 {
 					firstPageLen = len(got)
@@ -718,7 +718,7 @@ func TestGetPublicChannelsForTeamGivesUpAfterMaxFillRounds(t *testing.T) {
 	}
 
 	// The store's own ordering, read before any access control service exists.
-	all, appErr := h.th.App.GetPublicChannelsForTeam(h.rctx, team.Id, 0, 100)
+	all, appErr := h.th.App.GetPublicChannelsForTeam(h.rctx, team.Id, 0, 100, false)
 	require.Nil(t, appErr)
 	require.Greater(t, len(all), allowedIndex)
 
@@ -726,7 +726,7 @@ func TestGetPublicChannelsForTeamGivesUpAfterMaxFillRounds(t *testing.T) {
 	governed(mockACS)
 	allowsOnlyChannel(mockACS, all[allowedIndex].Id)
 
-	got, appErr := h.th.App.GetPublicChannelsForTeam(h.rctx, team.Id, 0, 1)
+	got, appErr := h.th.App.GetPublicChannelsForTeam(h.rctx, team.Id, 0, 1, false)
 	require.Nil(t, appErr)
 	require.Empty(t, got, "the fill must give up at the cap rather than read on to the allowed channel")
 	// Every round reads a channel of its own, so each costs one evaluation.

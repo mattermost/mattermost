@@ -4,6 +4,7 @@
 package localcachelayer
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -121,6 +122,12 @@ func getMockStore(t *testing.T) *mocks.Store {
 	mockChannelStore.On("ClearCaches").Return()
 	mockChannelStore.On("Save", mock.IsType(&request.Context{}), &fakeChannel1, int64(0)).Return(&fakeChannel1, nil)
 	mockChannelStore.On("Update", mock.IsType(&request.Context{}), &fakeChannel1).Return(&fakeChannel1, nil)
+	mockChannelStore.On("SetSpaceId", []string{channelId}, "space1").Return(nil)
+	unreadableChannel := model.Channel{Id: "channel3", Name: "channel3-name"}
+	mockChannelStore.On("SetSpaceIdIfCurrent", []string{unreadableChannel.Id}, "", "space1").Return([]string{unreadableChannel.Id}, nil)
+	mockChannelStore.On("GetMany", []string{unreadableChannel.Id}, false).Return(nil, errors.New("lookup failed"))
+	mockChannelStore.On("GetByNames", "team1", []string{unreadableChannel.Name}, true).Return([]*model.Channel{&unreadableChannel}, nil)
+	mockChannelStore.On("ClearSpaceId", "space1").Return(nil)
 	mockChannelStore.On("GetMemberCount", "id", true).Return(mockCount, nil)
 	mockChannelStore.On("GetMemberCount", "id", false).Return(mockCount, nil)
 	mockChannelStore.On("GetGuestCount", "id", true).Return(mockGuestCount, nil)

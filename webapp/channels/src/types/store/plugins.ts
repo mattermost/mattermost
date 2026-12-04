@@ -505,8 +505,11 @@ export type ChannelIconOverrideRegistration = PluginComponent & {
 export const CHANNEL_KINDS = ['board'] as const;
 export type RegisteredChannelKind = typeof CHANNEL_KINDS[number];
 
-/** The kind of a channel, which picks the words the webapp names it with: a registered kind, or 'channel'. */
-export type ChannelKind = 'channel' | RegisteredChannelKind;
+/**
+ * The kind of a channel, which picks the words the webapp names it with: 'space' for a space (never
+ * registered by a plugin; the server marks it), a registered kind, or 'channel'.
+ */
+export type ChannelKind = 'channel' | 'space' | RegisteredChannelKind;
 
 export type ChannelKindRegistration = PluginComponent & {
     matcher: (state: GlobalState, channel: Channel) => boolean;

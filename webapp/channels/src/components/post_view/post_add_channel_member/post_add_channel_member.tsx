@@ -249,6 +249,10 @@ const kindMessages = {
             id: 'post_body.check_for_out_of_channel_mentions.policy_enforced.board',
             defaultMessage: 'did not get notified by this mention because they are not in the board.',
         }),
+        space: defineMessage({
+            id: 'post_body.check_for_out_of_channel_mentions.policy_enforced.space',
+            defaultMessage: 'did not get notified by this mention because they are not in the space.',
+        }),
     },
     linkPrivate: {
         channel: defineMessage({
@@ -258,6 +262,10 @@ const kindMessages = {
         board: defineMessage({
             id: 'post_body.check_for_out_of_channel_mentions.link.private.board',
             defaultMessage: 'add them to this private board',
+        }),
+        space: defineMessage({
+            id: 'post_body.check_for_out_of_channel_mentions.link.private.space',
+            defaultMessage: 'add them to this private space',
         }),
     },
     linkPublic: {
@@ -269,6 +277,10 @@ const kindMessages = {
             id: 'post_body.check_for_out_of_channel_mentions.link.public.board',
             defaultMessage: 'add them to the board',
         }),
+        space: defineMessage({
+            id: 'post_body.check_for_out_of_channel_mentions.link.public.space',
+            defaultMessage: 'add them to the space',
+        }),
     },
     notInChannelOne: {
         channel: defineMessage({
@@ -278,6 +290,10 @@ const kindMessages = {
         board: defineMessage({
             id: 'post_body.check_for_out_of_channel_mentions.message.one.board',
             defaultMessage: 'did not get notified by this mention because they are not in the board. Would you like to ',
+        }),
+        space: defineMessage({
+            id: 'post_body.check_for_out_of_channel_mentions.message.one.space',
+            defaultMessage: 'did not get notified by this mention because they are not in the space. Would you like to ',
         }),
     },
     notInChannelMultiple: {
@@ -289,6 +305,10 @@ const kindMessages = {
             id: 'post_body.check_for_out_of_channel_mentions.message.multiple.board',
             defaultMessage: 'did not get notified by this mention because they are not in the board. Would you like to ',
         }),
+        space: defineMessage({
+            id: 'post_body.check_for_out_of_channel_mentions.message.multiple.space',
+            defaultMessage: 'did not get notified by this mention because they are not in the space. Would you like to ',
+        }),
     },
     notInGroups: {
         channel: defineMessage({
@@ -298,6 +318,10 @@ const kindMessages = {
         board: defineMessage({
             id: 'post_body.check_for_out_of_channel_groups_mentions.message.board',
             defaultMessage: 'did not get notified by this mention because they are not in the board. They cannot be added to the board because they are not a member of the linked groups. To add them to this board, they must be added to the linked groups.',
+        }),
+        space: defineMessage({
+            id: 'post_body.check_for_out_of_channel_groups_mentions.message.space',
+            defaultMessage: 'did not get notified by this mention because they are not in the space. They cannot be added to the space because they are not a member of the linked groups. To add them to this space, they must be added to the linked groups.',
         }),
     },
 } satisfies Record<string, KindMessages>;

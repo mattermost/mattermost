@@ -128,6 +128,13 @@ type Server struct {
 	openGraphDataCache      cache.Cache
 	entityCardCache         cache.Cache
 	entityPatternCache      cache.Cache
+	// spaceChannelIDsCache holds the set of IDs of every space channel. spaceCacheGeneration
+	// changes whenever that set is invalidated, so that a read of the database that raced the
+	// invalidation does not put a stale set back. spaceCacheMu makes checking the generation and
+	// storing the set one step with respect to bumping the generation and removing the set.
+	spaceChannelIDsCache    cache.Cache
+	spaceCacheGeneration    atomic.Uint64
+	spaceCacheMu            sync.Mutex
 	clusterLeaderListenerId string
 	loggerLicenseListenerId string
 
@@ -568,6 +575,14 @@ func NewServer(options ...Option) (*Server, error) {
 		return nil, errors.Wrap(err, "Unable to create entity pattern cache")
 	}
 
+	if s.spaceChannelIDsCache, err = s.platform.CacheProvider().NewCache(&cache.CacheOptions{
+		Name:          "space_channel_ids",
+		Size:          1,
+		DefaultExpiry: spaceChannelIDsCacheTTL,
+	}); err != nil {
+		return nil, errors.Wrap(err, "Unable to create space channel ids cache")
+	}
+
 	s.createPushNotificationsHub(request.EmptyContext(s.Log()))
 
 	if err = i18n.InitTranslations(*s.platform.Config().LocalizationSettings.DefaultServerLocale, *s.platform.Config().LocalizationSettings.DefaultClientLocale); err != nil {
@@ -600,6 +615,9 @@ func NewServer(options ...Option) (*Server, error) {
 		Logger:             s.Log(),
 		PostDeliveryRecorderFn: func(userID string, post *model.Post) {
 			app.RecordPostDelivery(request.EmptyContext(s.Log()), userID, post, model.DeliveryMechanismEmail)
+		},
+		SpaceChannelIDsFn: func() (map[string]bool, error) {
+			return app.getSpaceChannelIDSet(request.EmptyContext(s.Log()))
 		},
 	})
 	if err != nil {

@@ -3,8 +3,11 @@
 
 import React, {useCallback} from 'react';
 import {defineMessage, useIntl} from 'react-intl';
+import {useSelector} from 'react-redux';
 
 import type {Channel} from '@mattermost/types/channels';
+
+import {isSpaceChannel} from 'mattermost-redux/selectors/entities/spaces';
 
 import LeaveChannelModal from 'components/leave_channel_modal';
 import SidebarChannelLink from 'components/sidebar/sidebar_channel/sidebar_channel_link';
@@ -12,6 +15,9 @@ import SidebarChannelLink from 'components/sidebar/sidebar_channel/sidebar_chann
 import {useChannelKind} from 'hooks/useChannelKind';
 import type {KindMessages} from 'utils/channel_kind';
 import Constants, {ModalIdentifiers} from 'utils/constants';
+import {getSpaceUrl} from 'utils/url';
+
+import type {GlobalState} from 'types/store';
 
 import SidebarBaseChannelIcon from './sidebar_base_channel_icon';
 
@@ -29,6 +35,7 @@ const SidebarBaseChannel = ({
 }: Props) => {
     const intl = useIntl();
     const channelKind = useChannelKind(channel);
+    const isSpace = useSelector((state: GlobalState) => isSpaceChannel(state, channel.id));
 
     const handleLeavePublicChannel = useCallback((callback: () => void) => {
         actions.leaveChannel(channel.id);
@@ -50,11 +57,14 @@ const SidebarBaseChannel = ({
     const channelIcon = (
         <SidebarBaseChannelIcon
             channel={channel}
+            isSpace={isSpace}
         />
     );
 
     let ariaLabelPrefix;
-    if (channel.type === Constants.OPEN_CHANNEL) {
+    if (isSpace) {
+        ariaLabelPrefix = intl.formatMessage({id: 'accessibility.sidebar.types.space', defaultMessage: 'space'});
+    } else if (channel.type === Constants.OPEN_CHANNEL) {
         ariaLabelPrefix = intl.formatMessage(messages.publicType[channelKind]);
     } else if (channel.type === Constants.PRIVATE_CHANNEL) {
         ariaLabelPrefix = intl.formatMessage(messages.privateType[channelKind]);
@@ -63,7 +73,7 @@ const SidebarBaseChannel = ({
     return (
         <SidebarChannelLink
             channel={channel}
-            link={`/${currentTeamName}/channels/${channel.name}`}
+            link={isSpace ? getSpaceUrl(currentTeamName, channel.name) : `/${currentTeamName}/channels/${channel.name}`}
             label={channel.display_name}
             ariaLabelPrefix={ariaLabelPrefix}
             channelLeaveHandler={channelLeaveHandler!}
@@ -83,6 +93,10 @@ const messages = {
             id: 'accessibility.sidebar.types.public.board',
             defaultMessage: 'public board',
         }),
+        space: defineMessage({
+            id: 'accessibility.sidebar.types.public.space',
+            defaultMessage: 'public space',
+        }),
     },
     privateType: {
         channel: defineMessage({
@@ -92,6 +106,10 @@ const messages = {
         board: defineMessage({
             id: 'accessibility.sidebar.types.private.board',
             defaultMessage: 'private board',
+        }),
+        space: defineMessage({
+            id: 'accessibility.sidebar.types.private.space',
+            defaultMessage: 'private space',
         }),
     },
 } satisfies Record<string, KindMessages>;

@@ -253,6 +253,9 @@ const state: GlobalState = {
             findings: {},
             evaluatedAt: 0,
         },
+        spaces: {
+            byTeam: {},
+        },
     },
     errors: [],
     requests: {

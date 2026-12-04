@@ -33,6 +33,7 @@ import {
     getCurrentChannelId,
 } from 'mattermost-redux/selectors/entities/channels';
 import {getMostRecentPostIdInChannel, getPost} from 'mattermost-redux/selectors/entities/posts';
+import {isSpaceChannel} from 'mattermost-redux/selectors/entities/spaces';
 import {
     getCurrentRelativeTeamUrl,
     getCurrentTeam,
@@ -135,6 +136,8 @@ export function switchToChannel(channel: Channel & {userId?: string}): ActionFun
             getHistory().push(`${teamUrl}/channels/${gmChannel.name}`);
         } else if (channel.type === Constants.THREADS) {
             getHistory().push(`${teamUrl}/${channel.name}`);
+        } else if (isSpaceChannel(state, channel.id)) {
+            getHistory().push(`${teamUrl}/spaces/${channel.name}`);
         } else {
             getHistory().push(`${teamUrl}/channels/${channel.name}`);
         }

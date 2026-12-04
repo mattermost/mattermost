@@ -597,6 +597,101 @@ describe('Client4', () => {
         });
     });
 
+    describe('requests that load the current user\'s channels ask for spaces', () => {
+        let client: Client4;
+
+        beforeEach(() => {
+            client = new Client4();
+            client.setUrl('http://mattermost.example.com');
+            nock.cleanAll();
+        });
+
+        test('getAllTeamsChannels sends include_spaces', async () => {
+            const scope = nock(client.getBaseRoute()).
+                get('/users/me/channels').
+                query({include_spaces: 'true'}).
+                reply(200, []);
+
+            await client.getAllTeamsChannels();
+            expect(scope.isDone()).toBe(true);
+        });
+
+        test('getMyChannels sends include_spaces along with include_deleted', async () => {
+            const scope = nock(client.getBaseRoute()).
+                get('/users/me/teams/team1/channels').
+                query({include_deleted: 'true', include_spaces: 'true'}).
+                reply(200, []);
+
+            await client.getMyChannels('team1', true);
+            expect(scope.isDone()).toBe(true);
+        });
+
+        test('getMyChannelMembers sends include_spaces', async () => {
+            const scope = nock(client.getBaseRoute()).
+                get('/users/me/teams/team1/channels/members').
+                query({include_spaces: 'true'}).
+                reply(200, []);
+
+            await client.getMyChannelMembers('team1');
+            expect(scope.isDone()).toBe(true);
+        });
+
+        test('getChannelCategories sends include_spaces', async () => {
+            const scope = nock(client.getBaseRoute()).
+                get('/users/user1/teams/team1/channels/categories').
+                query({include_spaces: 'true'}).
+                reply(200, {});
+
+            await client.getChannelCategories('user1', 'team1');
+            expect(scope.isDone()).toBe(true);
+        });
+
+        test('searchAllChannels sends include_spaces only when asked, and never in the body', async () => {
+            let body: Record<string, unknown> = {};
+            const scope = nock(client.getBaseRoute()).
+                post('/channels/search', (b) => {
+                    body = b;
+                    return true;
+                }).
+                query({include_deleted: 'false', exclude_remote: 'false', include_spaces: 'true'}).
+                reply(200, []);
+
+            await client.searchAllChannels('road', {includeSpaces: true});
+            expect(scope.isDone()).toBe(true);
+            expect(body).toEqual({term: 'road'});
+        });
+
+        test('searchAllChannels leaves include_spaces out by default', async () => {
+            let query: Record<string, unknown> = {};
+            const scope = nock(client.getBaseRoute()).
+                post('/channels/search').
+                query((q) => {
+                    query = q;
+                    return true;
+                }).
+                reply(200, []);
+
+            await client.searchAllChannels('road', {});
+            expect(scope.isDone()).toBe(true);
+            expect(query).not.toHaveProperty('include_spaces');
+        });
+
+        test('the channel lists that are not the user\'s own do not ask for spaces', async () => {
+            let query: Record<string, unknown> = {};
+            const scope = nock(client.getBaseRoute()).
+                get('/users/user1/channel_members').
+                query((q) => {
+                    query = q;
+                    return true;
+                }).
+                reply(200, []);
+
+            await client.getAllChannelsMembers('user1');
+            expect(scope.isDone()).toBe(true);
+            expect(query).not.toHaveProperty('include_spaces');
+        });
+    });
+
     describe('doFetchWithResponse', () => {
         test('serverVersion should be set from response header', async () => {
             const client = new Client4();

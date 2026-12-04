@@ -65,6 +65,10 @@ const messages = {
             id: 'channel_notifications.muteChannelTitle.board',
             defaultMessage: 'Mute board',
         }),
+        space: defineMessage({
+            id: 'channel_notifications.muteChannelTitle.space',
+            defaultMessage: 'Mute space',
+        }),
     },
     muteDesc: {
         channel: defineMessage({
@@ -74,6 +78,10 @@ const messages = {
         board: defineMessage({
             id: 'channel_notifications.muteChannelDesc.board',
             defaultMessage: 'Turns off notifications for this board. You’ll still see badges if you’re mentioned.',
+        }),
+        space: defineMessage({
+            id: 'channel_notifications.muteChannelDesc.space',
+            defaultMessage: 'Turns off notifications for this space. You’ll still see badges if you’re mentioned.',
         }),
     },
     ignoreMentionsDesc: {
@@ -85,6 +93,10 @@ const messages = {
             id: 'channel_notifications.ignoreMentionsDesc.board',
             defaultMessage: 'When enabled, @channel, @here and @all will not trigger mentions or mention notifications in this board',
         }),
+        space: defineMessage({
+            id: 'channel_notifications.ignoreMentionsDesc.space',
+            defaultMessage: 'When enabled, @channel, @here and @all will not trigger mentions or mention notifications in this space',
+        }),
     },
     autoFollowThreadsCheckbox: {
         channel: defineMessage({
@@ -94,6 +106,10 @@ const messages = {
         board: defineMessage({
             id: 'channel_notifications.checkbox.autoFollowThreadsTitle.board',
             defaultMessage: 'Automatically follow threads in this board',
+        }),
+        space: defineMessage({
+            id: 'channel_notifications.checkbox.autoFollowThreadsTitle.space',
+            defaultMessage: 'Automatically follow threads in this space',
         }),
     },
     mutedBannerTitle: {
@@ -105,6 +121,10 @@ const messages = {
             id: 'channel_notifications.alertBanner.title.board',
             defaultMessage: 'This board is muted',
         }),
+        space: defineMessage({
+            id: 'channel_notifications.alertBanner.title.space',
+            defaultMessage: 'This space is muted',
+        }),
     },
     mutedBannerDescription: {
         channel: defineMessage({
@@ -114,6 +134,10 @@ const messages = {
         board: defineMessage({
             id: 'channel_notifications.alertBanner.description.board',
             defaultMessage: 'All other notification preferences for this board are disabled',
+        }),
+        space: defineMessage({
+            id: 'channel_notifications.alertBanner.description.space',
+            defaultMessage: 'All other notification preferences for this space are disabled',
         }),
     },
     autoFollowThreadsTitle: {
@@ -125,6 +149,10 @@ const messages = {
             id: 'channel_notifications.autoFollowThreadsTitle.board',
             defaultMessage: 'Follow all threads in this board',
         }),
+        space: defineMessage({
+            id: 'channel_notifications.autoFollowThreadsTitle.space',
+            defaultMessage: 'Follow all threads in this space',
+        }),
     },
     autoFollowThreadsDesc: {
         channel: defineMessage({
@@ -134,6 +162,10 @@ const messages = {
         board: defineMessage({
             id: 'channel_notifications.autoFollowThreadsDesc.board',
             defaultMessage: 'When enabled, all new replies in this board will be automatically followed and will appear in your Threads view.',
+        }),
+        space: defineMessage({
+            id: 'channel_notifications.autoFollowThreadsDesc.space',
+            defaultMessage: 'When enabled, all new replies in this space will be automatically followed and will appear in your Threads view.',
         }),
     },
 } satisfies Record<string, KindMessages>;

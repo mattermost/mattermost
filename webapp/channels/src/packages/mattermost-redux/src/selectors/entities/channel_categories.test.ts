@@ -1929,3 +1929,78 @@ describe('makeGetSidebarCategoryNamesForTeam', () => {
         expect(getSidebarCategoryNamesForTeam(state, 'team1')).toEqual(['Item 2', 'Item 10']);
     });
 });
+
+describe('spaces and the channels of a category', () => {
+    const currentUser = {id: 'currentUser', username: 'currentUser', first_name: 'Current', last_name: 'User', locale: 'en'};
+
+    const space = {id: 'space1', type: General.OPEN_CHANNEL, team_id: 'team1', display_name: 'Space', delete_at: 0, create_at: 0, space_id: ''};
+    const child = {id: 'child1', type: General.PRIVATE_CHANNEL, team_id: 'team1', display_name: 'Child', delete_at: 0, create_at: 0, space_id: 'space1'};
+    const orphan = {id: 'orphan', type: General.OPEN_CHANNEL, team_id: 'team1', display_name: 'Orphan', delete_at: 0, create_at: 0, space_id: 'archivedSpace'};
+    const plain = {id: 'plain', type: General.OPEN_CHANNEL, team_id: 'team1', display_name: 'Plain', delete_at: 0, create_at: 0, space_id: ''};
+
+    const channelsCategory = {
+        id: 'channelsCategory',
+        team_id: 'team1',
+        display_name: CategoryTypes.CHANNELS,
+        type: CategoryTypes.CHANNELS,
+        sorting: CategorySorting.Alphabetical,
+        channel_ids: [space.id, child.id, orphan.id, plain.id],
+        user_id: '',
+        muted: false,
+        collapsed: false,
+    };
+
+    function makeState(flag: string, summaries: Array<{id: string}>) {
+        return {
+            entities: {
+                channelCategories: {
+                    byId: {channelsCategory},
+                    orderByTeam: {team1: [channelsCategory.id]},
+                },
+                channels: {
+                    channels: {space1: space, child1: child, orphan, plain},
+                    messageCounts: {},
+                    myMembers: {space1: {}, child1: {}, orphan: {}, plain: {}},
+                },
+                general: {config: {FeatureFlagSpaces: flag}},
+                posts: {posts: {}, postsInChannel: {}},
+                preferences: {myPreferences: {}},
+                spaces: {byTeam: {team1: summaries}},
+                teams: {currentTeamId: 'team1'},
+                users: {currentUserId: currentUser.id, profiles: {currentUser}},
+            },
+        } as unknown as GlobalState;
+    }
+
+    test('a space and its children leave the category while the space has a summary', () => {
+        const getChannelIdsForCategory = Selectors.makeGetChannelIdsForCategory();
+
+        const ids = getChannelIdsForCategory(makeState('true', [{id: 'space1'}]), channelsCategory);
+
+        expect(ids).toEqual(['orphan', 'plain']);
+    });
+
+    test('children of a space with no summary stay in their category', () => {
+        const getChannelIdsForCategory = Selectors.makeGetChannelIdsForCategory();
+
+        const ids = getChannelIdsForCategory(makeState('true', []), channelsCategory);
+
+        expect(ids).toEqual(['child1', 'orphan', 'plain', 'space1']);
+    });
+
+    test('nothing is removed when the feature is off', () => {
+        const getChannelIdsForCategory = Selectors.makeGetChannelIdsForCategory();
+
+        const ids = getChannelIdsForCategory(makeState('false', [{id: 'space1'}]), channelsCategory);
+
+        expect(ids).toEqual(['child1', 'orphan', 'plain', 'space1']);
+    });
+
+    test('makeGetChannelsByCategory leaves them out as well', () => {
+        const getChannelsByCategory = Selectors.makeGetChannelsByCategory();
+
+        const result = getChannelsByCategory(makeState('true', [{id: 'space1'}]), 'team1');
+
+        expect(result.channelsCategory.map((channel) => channel.id)).toEqual(['orphan', 'plain']);
+    });
+});

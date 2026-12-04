@@ -17,6 +17,7 @@ import {getHistory} from 'utils/browser_history';
 import type {KindMessages} from 'utils/channel_kind';
 import {channelKindMessages} from 'utils/channel_kind_messages';
 import Constants from 'utils/constants';
+import {getChannelOrSpaceUrl} from 'utils/url';
 
 import type {ChannelKind} from 'types/store/plugins';
 
@@ -84,7 +85,7 @@ export class RenameChannelModal extends React.PureComponent<Props, State> {
 
             // Use the actual channel name from the response, as the server may have sanitized it
             const updatedChannelName = data.name || channelUrl.trim();
-            const path = `/${this.props.teamName}/channels/${updatedChannelName}`;
+            const path = getChannelOrSpaceUrl(this.props.teamName, updatedChannelName, this.props.channelKind === 'space');
             getHistory().push(path);
         }
     };
@@ -164,6 +165,10 @@ const messages = {
         board: defineMessage({
             id: 'rename_channel.title.board',
             defaultMessage: 'Rename Board',
+        }),
+        space: defineMessage({
+            id: 'rename_channel.title.space',
+            defaultMessage: 'Rename space',
         }),
     },
 } satisfies Record<string, KindMessages>;

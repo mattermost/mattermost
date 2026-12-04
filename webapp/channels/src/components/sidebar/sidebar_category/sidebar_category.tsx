@@ -22,12 +22,12 @@ import KeyboardShortcutSequence, {
     KEYBOARD_SHORTCUTS,
 } from 'components/keyboard_shortcuts/keyboard_shortcuts_sequence';
 
+import type {ListKind} from 'utils/channel_kind';
 import {channelKindMessages} from 'utils/channel_kind_messages';
 import Constants, {A11yCustomEventTypes, DraggingStateTypes, DraggingStates} from 'utils/constants';
 import {isKeyPressed} from 'utils/keyboard';
 
 import type {DraggingState} from 'types/store';
-import type {ChannelKind} from 'types/store/plugins';
 
 import SidebarCategoryMenu from './sidebar_category_menu';
 import SidebarCategorySortingMenu from './sidebar_category_sorting_menu';
@@ -46,7 +46,7 @@ type Props = {
     hiddenByProductRail?: boolean;
 
     // 'board' while the product rail's Boards item narrows the sidebar, so the Channels category is named for boards.
-    channelKind?: ChannelKind;
+    channelKind?: ListKind;
     setChannelRef: (channelId: string, ref: HTMLLIElement) => void;
     handleOpenMoreDirectChannelsModal: (e: Event) => void;
     isNewCategory: boolean;

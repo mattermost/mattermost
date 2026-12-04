@@ -3,6 +3,10 @@
 
 import {
     addUsersToChannel,
+    autocompleteActiveChannels,
+    autocompleteChannels,
+    autocompleteChannelsForSearch,
+    autocompleteChannelsForSearchInTeam,
     openDirectChannelToUserId,
     openGroupChannelToUserIds,
     loadChannelsForCurrentUser,
@@ -103,7 +107,11 @@ const initialState = {
 
 const realDateNow = Date.now;
 
+let mockAutocompleteData: unknown[] = [];
+
 jest.mock('mattermost-redux/actions/channels', () => ({
+    autocompleteChannels: () => ({type: 'MOCK_AUTOCOMPLETE_CHANNELS', data: mockAutocompleteData}),
+    autocompleteChannelsForSearch: () => ({type: 'MOCK_AUTOCOMPLETE_CHANNELS_FOR_SEARCH', data: mockAutocompleteData}),
     fetchChannelsAndMembers: (...args: any) => ({type: 'MOCK_FETCH_CHANNELS_AND_MEMBERS', args}),
     searchChannels: () => {
         return {
@@ -253,3 +261,55 @@ describe('Actions.Channel', () => {
     });
 });
 
+describe('Actions.Channel autocomplete', () => {
+    const channel = TestHelper.getChannelMock({id: 'channel-1', team_id: 'team-id', name: 'roadmap-channel', display_name: 'Roadmap channel', delete_at: 0, type: 'O'});
+    const space = TestHelper.getChannelMock({id: 'space-1', team_id: 'team-id', name: 'roadmap-space', display_name: 'Roadmap space', delete_at: 0, type: 'O'});
+
+    const stateWithSpace = {
+        ...initialState,
+        entities: {
+            ...initialState.entities,
+            general: {...initialState.entities.general, config: {...initialState.entities.general.config, FeatureFlagSpaces: 'true'}},
+            spaces: {byTeam: {'team-id': [{id: 'space-1', team_id: 'team-id', name: 'roadmap-space', display_name: 'Roadmap space'}]}},
+        },
+    };
+
+    beforeEach(() => {
+        mockAutocompleteData = [channel, space];
+    });
+
+    test.each([
+        ['autocompleteChannels', (success: jest.Mock) => autocompleteChannels('road', success)],
+        ['autocompleteActiveChannels', (success: jest.Mock) => autocompleteActiveChannels('road', success)],
+        ['autocompleteChannelsForSearch', (success: jest.Mock) => autocompleteChannelsForSearch('road', success)],
+        ['autocompleteChannelsForSearchInTeam', (success: jest.Mock) => autocompleteChannelsForSearchInTeam('road', 'team-id', success)],
+    ])('%s does not return a space', async (_name, action) => {
+        const success = jest.fn();
+        const testStore = await mockStore(stateWithSpace);
+
+        await testStore.dispatch(action(success));
+
+        expect(success).toHaveBeenCalledWith([channel]);
+    });
+
+    test('offers nothing of a team until its spaces have loaded, since any of it could be a space', async () => {
+        const success = jest.fn();
+        const testStore = await mockStore({
+            ...stateWithSpace,
+            entities: {...stateWithSpace.entities, spaces: {byTeam: {}}},
+        });
+
+        await testStore.dispatch(autocompleteChannelsForSearch('road', success));
+
+        expect(success).toHaveBeenCalledWith([]);
+    });
+
+    test('keeps every channel when the feature is off', async () => {
+        const success = jest.fn();
+        const testStore = await mockStore(initialState);
+
+        await testStore.dispatch(autocompleteChannelsForSearch('road', success));
+
+        expect(success).toHaveBeenCalledWith([channel, space]);
+    });
+});

@@ -37,23 +37,26 @@ export type Props = {
     readOnly?: boolean;
     isEditingExistingChannel?: boolean;
 
+    // Words the labels, errors and URL as a space, which lives at /{team}/spaces/{name}.
+    isSpace?: boolean;
+
     // The server rejects URL changes on the default channel, so it is shown read-only.
     isDefaultChannel?: boolean;
 };
 
 import './channel_name_form_field.scss';
 
-function validateDisplayName(intl: IntlShape, displayNameParam: string) {
+function validateDisplayName(intl: IntlShape, displayNameParam: string, isSpace?: boolean) {
     const errors: string[] = [];
 
     const displayName = displayNameParam.trim();
 
     if (displayName.length < Constants.MIN_CHANNELNAME_LENGTH) {
-        errors.push(intl.formatMessage({id: 'channel_modal.name.longer', defaultMessage: 'Channel names must have at least 1 character.'}));
+        errors.push(isSpace ? intl.formatMessage({id: 'space_modal.name.longer', defaultMessage: 'Space names must have at least 1 character.'}) : intl.formatMessage({id: 'channel_modal.name.longer', defaultMessage: 'Channel names must have at least 1 character.'}));
     }
 
     if (displayName.length > Constants.MAX_CHANNELNAME_LENGTH) {
-        errors.push(intl.formatMessage({id: 'channel_modal.name.shorter', defaultMessage: 'Channel names must have maximum 64 characters.'}));
+        errors.push(isSpace ? intl.formatMessage({id: 'space_modal.name.shorter', defaultMessage: 'Space names must have maximum 64 characters.'}) : intl.formatMessage({id: 'channel_modal.name.shorter', defaultMessage: 'Channel names must have maximum 64 characters.'}));
     }
 
     return errors;
@@ -88,7 +91,7 @@ const ChannelNameFormField = (props: Props): JSX.Element => {
 
         // Only validate if the user has interacted with the field
         if (hasInteracted) {
-            const displayNameErrors = validateDisplayName(intl, updatedDisplayName);
+            const displayNameErrors = validateDisplayName(intl, updatedDisplayName, props.isSpace);
 
             if (displayNameErrors.length) {
                 setDisplayNameError(displayNameErrors[displayNameErrors.length - 1]);
@@ -111,14 +114,14 @@ const ChannelNameFormField = (props: Props): JSX.Element => {
             setURLError('');
             props.onURLChange(cleanURL);
         }
-    }, [props.onDisplayNameChange, props.onURLChange, hasInteracted, intl]);
+    }, [props.onDisplayNameChange, props.onURLChange, props.isSpace, hasInteracted, intl]);
 
     const handleOnDisplayNameBlur = useCallback(() => {
         // Always mark as interacted on blur
         setHasInteracted(true);
 
         // Validate on blur - always show errors on blur regardless of interaction state
-        const displayNameErrors = validateDisplayName(intl, props.value);
+        const displayNameErrors = validateDisplayName(intl, props.value, props.isSpace);
         setDisplayNameError(displayNameErrors.length ? displayNameErrors[displayNameErrors.length - 1] : '');
 
         if (displayNameErrors.length) {
@@ -136,7 +139,7 @@ const ChannelNameFormField = (props: Props): JSX.Element => {
             setURL(url);
             props.onURLChange(url);
         }
-    }, [props.onURLChange, props.value, url, intl]);
+    }, [props.onURLChange, props.value, props.isSpace, url, intl]);
 
     const handleOnURLChange = useCallback((e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         e.preventDefault();
@@ -198,7 +201,7 @@ const ChannelNameFormField = (props: Props): JSX.Element => {
                 name={props.name}
                 containerClassName={`${props.name}-container`}
                 inputClassName={`${props.name}-input channel-name-input-field`}
-                label={props.label ?? formatMessage({id: 'channel_modal.name.label', defaultMessage: 'Channel name'})}
+                label={props.label ?? (props.isSpace ? formatMessage({id: 'space_modal.name.label', defaultMessage: 'Space name'}) : formatMessage({id: 'channel_modal.name.label', defaultMessage: 'Channel name'}))}
                 placeholder={props.placeholder}
                 limit={Constants.MAX_CHANNELNAME_LENGTH}
 
@@ -215,7 +218,7 @@ const ChannelNameFormField = (props: Props): JSX.Element => {
                 <URLInput
                     className='new-channel-modal__url'
                     base={getSiteURL()}
-                    path={`${teamName}/channels`}
+                    path={`${teamName}/${props.isSpace ? 'spaces' : 'channels'}`}
                     pathInfo={url}
                     limit={Constants.MAX_CHANNELNAME_LENGTH}
                     shortenLength={Constants.DEFAULT_CHANNELURL_SHORTEN_LENGTH}

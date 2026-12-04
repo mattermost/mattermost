@@ -7,10 +7,12 @@ import type {Channel} from '@mattermost/types/channels';
 import type {GlobalState} from '@mattermost/types/store';
 
 import {joinChannel, getChannelByNameAndTeamName, getChannelMember, markGroupChannelOpen, fetchChannelsAndMembers} from 'mattermost-redux/actions/channels';
+import {fetchSpaces} from 'mattermost-redux/actions/spaces';
 import {getUser, getUserByUsername, getUserByEmail} from 'mattermost-redux/actions/users';
 import {Client4} from 'mattermost-redux/client';
 import {getChannelByName, getOtherChannels, getChannel, getChannelsNameMapInTeam, getRedirectChannelNameForTeam} from 'mattermost-redux/selectors/entities/channels';
-import {isDiscoverableChannelsEnabled} from 'mattermost-redux/selectors/entities/general';
+import {isDiscoverableChannelsEnabled, isSpacesEnabled} from 'mattermost-redux/selectors/entities/general';
+import {isSpaceChannel} from 'mattermost-redux/selectors/entities/spaces';
 import {getTeamByName} from 'mattermost-redux/selectors/entities/teams';
 import {getCurrentUserId, getUserByUsername as selectUserByUsername, getUser as selectUser, getUserByEmail as selectUserByEmail} from 'mattermost-redux/selectors/entities/users';
 
@@ -81,7 +83,7 @@ export function onChannelByIdentifierEnter({match, history}: MatchAndHistory): A
 }
 
 export async function getPathFromIdentifier(state: GlobalState, path: string, identifier: string) {
-    if (path === 'channels') {
+    if (path === 'channels' || path === 'spaces') {
         // It's hard to tell an ID apart from a channel name of the same length, so check first if
         // the identifier matches a channel that we have
         const channelsByName = getChannelByName(state, identifier);
@@ -235,7 +237,45 @@ export function goToChannelByChannelName(match: Match, history: History): Action
         } else if (channel.type === Constants.GM_CHANNEL) {
             history.replace(`/${team}/messages/${channel.name}`);
         } else {
+            await dispatch(redirectToCanonicalChannelUrl(match, history, channel));
             doChannelChange(channel);
+        }
+        return {data: undefined};
+    };
+}
+
+// A space lives at /{team}/spaces/{name} and every other channel at /{team}/channels/{name}. This replaces the
+// URL when it names the other kind, so a space is never left at its channel URL and the reverse.
+export function redirectToCanonicalChannelUrl(match: Match, history: History, channel: Channel): ActionFuncAsync {
+    return async (dispatch, getState) => {
+        const {path} = match.params;
+        if (path !== 'channels' && path !== 'spaces') {
+            return {data: undefined};
+        }
+
+        const toChannelUrl = () => history.replace(match.url.replace(/^(\/[^/]+)\/spaces\//, '$1/channels/'));
+        const toSpaceUrl = () => history.replace(match.url.replace(/^(\/[^/]+)\/channels\//, '$1/spaces/'));
+
+        if (!isSpacesEnabled(getState())) {
+            if (path === 'spaces') {
+                toChannelUrl();
+            }
+            return {data: undefined};
+        }
+
+        // The summaries are what say whether this is a space, and they may not have loaded yet when the page opens on this URL.
+        if (!getState().entities.spaces?.byTeam[channel.team_id]) {
+            const result = await dispatch(fetchSpaces(channel.team_id));
+            if ('error' in result) {
+                return {data: undefined};
+            }
+        }
+
+        const isSpace = isSpaceChannel(getState(), channel.id);
+        if (isSpace && path === 'channels') {
+            toSpaceUrl();
+        } else if (!isSpace && path === 'spaces') {
+            toChannelUrl();
         }
         return {data: undefined};
     };
