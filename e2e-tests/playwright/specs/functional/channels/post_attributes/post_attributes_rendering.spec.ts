@@ -28,13 +28,13 @@ const OPTION_CHIP = 'select-property';
 const MODAL = '#postAttributesModal';
 
 /**
- * Opens the post's `…` menu with the pointer and picks `Attributes`. The message text is
- * hovered, so the pointer never rests on the chip row and the hover card stays closed.
+ * Opens the post's `…` menu and picks `Attributes`. The message text is hovered, so the
+ * pointer never rests on the chip row and the hover card stays closed.
  */
 async function openModalFromPostMenu(channelsPage: ChannelsPage, post: ChannelsPost) {
     await post.messageText.hover();
     await post.postMenu.toBeVisible();
-    await post.postMenu.dotMenuButton.click();
+    await post.postMenu.openDotMenu();
     await channelsPage.postDotMenu.toBeVisible();
     await channelsPage.postDotMenu.container.getByRole('menuitem', {name: 'Attributes'}).click();
 }
