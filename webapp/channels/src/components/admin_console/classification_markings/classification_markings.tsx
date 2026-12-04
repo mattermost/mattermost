@@ -538,6 +538,19 @@ export default function ClassificationMarkings({disabled}: Props) {
         }
 
         if (enabled) {
+            // The server refuses deleting a level the server level holds while a
+            // Channels limit reads it, so a level moving off a deleted one is
+            // written before the levels PATCH. A level added in this save has no
+            // ID until that PATCH, so it keeps the usual order.
+            const storedLevelId = initialGlobalBanner.level_id;
+            const draftLevelId = effectiveBanner.level_id;
+            const levelBeforePatchField = templateField && storedLevelId && draftLevelId !== storedLevelId &&
+                !levels.some((l) => l.id === storedLevelId) && !draftLevelId.startsWith(PENDING_LEVEL_PREFIX) ? linkedField : null;
+            if (levelBeforePatchField) {
+                const savedValues = await saveUpsertSystemValue(levelBeforePatchField.id, draftLevelId || null);
+                dispatch({type: PropertyTypes.RECEIVED_PROPERTY_VALUES, data: {values: savedValues}});
+            }
+
             let savedTemplate: PropertyField;
             if (templateField) {
                 savedTemplate = await savePatchField(templateField.id, levels);
@@ -572,7 +585,7 @@ export default function ClassificationMarkings({disabled}: Props) {
 
             // Written whatever the banner state, since the level also caps
             // channels. validate() lets it be cleared only while the banner is off.
-            if (resolvedBanner.level_id !== initialGlobalBanner.level_id) {
+            if (!levelBeforePatchField && resolvedBanner.level_id !== initialGlobalBanner.level_id) {
                 let savedValues;
                 try {
                     savedValues = await saveUpsertSystemValue(savedLinked.id, resolvedBanner.level_id || null);

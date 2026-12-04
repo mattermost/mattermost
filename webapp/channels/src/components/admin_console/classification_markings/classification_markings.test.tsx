@@ -1486,6 +1486,23 @@ describe('GlobalClassificationIndicators section', () => {
             expect(systemFieldActions()).toEqual([[]]);
         });
 
+        test('clears the level before the levels PATCH deletes it', async () => {
+            const saveUpsertSpy = jest.spyOn(Utils, 'saveUpsertSystemValue').mockResolvedValue([]);
+            const user = await renderBannerOff();
+
+            await user.click(screen.getAllByRole('button', {name: /Delete level/i})[0]);
+            await user.click(screen.getByTestId('globalBannerLevel').querySelector('.DropDown__control')!);
+            await user.click(await screen.findByText('None'));
+            await user.click(screen.getByText('Save'));
+
+            await waitFor(() => expect(systemFieldActions()).toEqual([[]]));
+            expect(saveUpsertSpy).toHaveBeenCalledTimes(1);
+            expect(saveUpsertSpy).toHaveBeenCalledWith('linked_field1', null);
+            const patchMock = Client4.patchPropertyField as jest.Mock;
+            const templatePatch = patchMock.mock.calls.findIndex(([, objectType]) => objectType === CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE);
+            expect(saveUpsertSpy.mock.invocationCallOrder[0]).toBeLessThan(patchMock.mock.invocationCallOrder[templatePatch]);
+        });
+
         test('offers None only while the banner is off, since the banner needs a level', async () => {
             const user = await renderBannerOff();
 
@@ -2773,12 +2790,67 @@ describe('Value rules refusals', () => {
         expect(systemFieldPatches()).toEqual([[], [DISPLAY_BANNER_TOP, DISPLAY_BANNER_BOTTOM]]);
     });
 
-    test('should leave the banner off when the template save removed the stored level', async () => {
-        jest.spyOn(Utils, 'saveUpsertSystemValue').mockRejectedValue(refusal('app.property_value.bounds_check_failed.app_error', "This value couldn't be checked against the field's rules."));
+    // Deletes the stored level (CONFIDENTIAL) and adds a level named NEW, whose
+    // ID is pending until the levels PATCH.
+    async function replaceStoredLevelWithNewOne(user: ReturnType<typeof userEvent.setup>) {
+        await user.click(screen.getAllByRole('button', {name: /Delete level/i})[1]);
+        await user.click(screen.getByText('Add level'));
+        const nameInputs = screen.getAllByRole('textbox', {name: /Classification level name/i});
+        await user.type(nameInputs[nameInputs.length - 1], 'NEW');
+        await user.tab();
+        await pickBannerLevel(user, 'NEW');
+    }
+
+    function templatePatchCallOrder() {
+        const patchMock = Client4.patchPropertyField as jest.Mock;
+        const index = patchMock.mock.calls.findIndex(([, objectType]) => objectType === CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE);
+        return index === -1 ? undefined : patchMock.mock.invocationCallOrder[index];
+    }
+
+    test('should move the server level off a deleted level before the levels PATCH', async () => {
+        const saveUpsertSpy = jest.spyOn(Utils, 'saveUpsertSystemValue').mockResolvedValue([]);
 
         const user = await renderWithBanner(makePropertyField({attrs: {options: [LEVELS[0]]}}));
         await user.click(screen.getAllByRole('button', {name: /Delete level/i})[1]);
         await pickBannerLevel(user, 'UNCLASSIFIED');
+        await user.click(screen.getByText('Save'));
+
+        await waitFor(() => expect(systemFieldPatches()).toEqual([[], [DISPLAY_BANNER_TOP, DISPLAY_BANNER_BOTTOM]]));
+        expect(saveUpsertSpy).toHaveBeenCalledTimes(1);
+        expect(saveUpsertSpy).toHaveBeenCalledWith('linked_field1', 'lvl1');
+        expect(saveUpsertSpy.mock.invocationCallOrder[0]).toBeLessThan(templatePatchCallOrder()!);
+    });
+
+    test('should save nothing when moving the server level off a deleted level is refused', async () => {
+        const message = '3 values inside would be out of bounds after this change, for example on channel abc. Change those values first.';
+        jest.spyOn(Utils, 'saveUpsertSystemValue').mockRejectedValue(refusal('app.property_value.bounds_contained_values.app_error', message));
+
+        const user = await renderWithBanner(makePropertyField({attrs: {options: [LEVELS[0]]}}));
+        await user.click(screen.getAllByRole('button', {name: /Delete level/i})[1]);
+        await pickBannerLevel(user, 'UNCLASSIFIED');
+        await user.click(screen.getByText('Save'));
+
+        expect(await screen.findByText(message)).toBeInTheDocument();
+        expect(Client4.patchPropertyField).not.toHaveBeenCalled();
+    });
+
+    test('should write a new level after the levels PATCH that gives it an ID', async () => {
+        const saveUpsertSpy = jest.spyOn(Utils, 'saveUpsertSystemValue').mockResolvedValue([]);
+
+        const user = await renderWithBanner(makePropertyField({attrs: {options: [LEVELS[0], {id: 'lvl3', name: 'NEW', color: '#000000', rank: 2}]}}));
+        await replaceStoredLevelWithNewOne(user);
+        await user.click(screen.getByText('Save'));
+
+        await waitFor(() => expect(saveUpsertSpy).toHaveBeenCalledWith('linked_field1', 'lvl3'));
+        expect(saveUpsertSpy).toHaveBeenCalledTimes(1);
+        expect(saveUpsertSpy.mock.invocationCallOrder[0]).toBeGreaterThan(templatePatchCallOrder()!);
+    });
+
+    test('should leave the banner off when the template save removed the stored level', async () => {
+        jest.spyOn(Utils, 'saveUpsertSystemValue').mockRejectedValue(refusal('app.property_value.bounds_check_failed.app_error', "This value couldn't be checked against the field's rules."));
+
+        const user = await renderWithBanner(makePropertyField({attrs: {options: [LEVELS[0], {id: 'lvl3', name: 'NEW', color: '#000000', rank: 2}]}}));
+        await replaceStoredLevelWithNewOne(user);
         await user.click(screen.getByText('Save'));
 
         expect(await screen.findByText("This value couldn't be checked against the field's rules.")).toBeInTheDocument();
