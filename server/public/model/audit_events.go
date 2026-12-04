@@ -29,6 +29,8 @@ const (
 
 	AuditEventChannelMembershipAdded   = "channelMembershipAdded"   // user auto-added to a channel by its membership policy
 	AuditEventChannelMembershipRemoved = "channelMembershipRemoved" // user removed from a channel by its membership policy
+
+	AuditEventSessionAttributesChange = "sessionAttributesChange" // session attributes initially observed or changed during a session
 )
 
 // Audit & Certificates
@@ -62,22 +64,6 @@ const (
 	AuditEventUpdateChannelBookmark          = "updateChannelBookmark"          // update bookmark
 	AuditEventUpdateChannelBookmarkSortOrder = "updateChannelBookmarkSortOrder" // update display order of bookmarks
 	AuditEventListChannelBookmarksForChannel = "listChannelBookmarksForChannel" // list bookmarks for channel
-)
-
-// Boards
-const (
-	AuditEventCreateBoard = "createBoard" // create board channel
-)
-
-// Views
-const (
-	AuditEventCreateView          = "createView"          // create view in channel
-	AuditEventGetView             = "getView"             // get view by ID
-	AuditEventUpdateView          = "updateView"          // update view
-	AuditEventDeleteView          = "deleteView"          // delete view
-	AuditEventListViewsForChannel = "listViewsForChannel" // list views for channel
-	AuditEventUpdateViewSortOrder = "updateViewSortOrder" // update view sort order
-	AuditEventGetPostsForView     = "getPostsForView"     // get posts for view
 )
 
 // Channel Categories

@@ -9,6 +9,7 @@ import cloneDeep from 'lodash/cloneDeep';
 import React, {
     Children,
     forwardRef,
+    isValidElement,
     useContext,
     useRef,
 } from 'react';
@@ -21,7 +22,12 @@ import type {
 } from 'react';
 import {useSelector} from 'react-redux';
 
+import {MenuItem as CompassMenuItem} from '@mattermost/compass-ui/components/menu-item';
+
 import {getIsMobileView} from 'selectors/views/browser';
+
+import Constants from 'utils/constants';
+import {isKeyPressed} from 'utils/keyboard';
 
 import {InsideMenuListContext, MenuContext, SubMenuContext} from './menu_context';
 
@@ -164,11 +170,15 @@ export const MenuItem = forwardRef<HTMLLIElement, Props>((props, ref) => {
     const isMobileView = useSelector(getIsMobileView);
 
     // MUI turns Enter and Space on a menu item into a click, so keyboard and pointer activation both arrive here.
-    function handleClick(event: MouseEvent<HTMLLIElement>) {
+    function handleClick(event: MouseEvent<HTMLElement>) {
         if (event.button !== 0) {
             return;
         }
 
+        activate(event);
+    }
+
+    function activate(event: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>) {
         // If the menu item is a checkbox or radio button, we don't want to close the menu when it is clicked.
         // unless forceCloseOnSelect is set to true.
         // see https://www.w3.org/WAI/ARIA/apg/patterns/menubar/
@@ -188,16 +198,17 @@ export const MenuItem = forwardRef<HTMLLIElement, Props>((props, ref) => {
 
         if (onClick) {
             // Execute immediately when the menu isn't closing on select
-            // (mobile modal, checkbox/radio, or disableCloseOnSelect).
+            // (mobile modal, checkbox/radio, or disableCloseOnSelect). Compass menus
+            // are popovers on a phone as well, so they close like on desktop.
             // Otherwise defer to after the close animation.
-            if (isMobileView || isRoleCheckboxOrRadio(role) || disableCloseOnSelect) {
-                onClick(event);
+            if ((isMobileView && !menuContext.compass) || isRoleCheckboxOrRadio(role) || disableCloseOnSelect) {
+                onClick(event as MouseEvent<HTMLLIElement>);
             } else {
                 // Clone the event since we delay the click handler until after the menu has closed.
                 const clonedEvent = cloneDeep(event);
 
                 menuContext.addOnClosedListener(() => {
-                    onClick(clonedEvent);
+                    onClick(clonedEvent as MouseEvent<HTMLLIElement>);
                 });
             }
         }
@@ -238,6 +249,35 @@ export const MenuItem = forwardRef<HTMLLIElement, Props>((props, ref) => {
         labels.props &&
         labels.props.children &&
         Children.count(Children.toArray(labels.props.children)) === 2;
+
+    if (menuContext.compass) {
+        return renderCompassMenuItem({
+            labels,
+            hasSecondaryLabel,
+            leadingElement,
+            trailingElements,
+            isDestructive,
+            role,
+            otherProps,
+            children,
+            onKeyDown: (event) => {
+                if (onKeyDown) {
+                    onKeyDown(event as unknown as KeyboardEvent<HTMLLIElement>);
+                    return;
+                }
+
+                // A native button also clicks on Enter/Space. Handle it once here,
+                // and keep Space from being treated as menu typeahead.
+                if (isKeyPressed(event, Constants.KeyCodes.ENTER) || isKeyPressed(event, Constants.KeyCodes.SPACE)) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    activate(event);
+                }
+            },
+            onClick: handleClick,
+            ref,
+        });
+    }
 
     const menuItem = (
         <MenuItemStyled
@@ -394,6 +434,92 @@ export const MenuItemStyled = styled(MuiMenuItem, {
  * Checks if the menu item was activated per WAI-ARIA guidelines.
  * Returns true for primary mouse click or Enter/Space keydown.
  */
+const COMPASS_PASSTHROUGH = new Set([
+    'id',
+    'className',
+    'autoFocus',
+    'onMouseEnter',
+    'onMouseLeave',
+    'onMouseDown',
+    'onFocus',
+    'onBlur',
+    'title',
+]);
+
+function renderCompassMenuItem({
+    labels,
+    hasSecondaryLabel,
+    leadingElement,
+    trailingElements,
+    isDestructive,
+    role,
+    otherProps,
+    children,
+    onKeyDown,
+    onClick,
+    ref,
+}: {
+    labels?: ReactElement<{children?: ReactNode}>;
+    hasSecondaryLabel: boolean;
+    leadingElement?: ReactNode;
+    trailingElements?: ReactNode;
+    isDestructive?: boolean;
+    role: AriaRole;
+    otherProps: Omit<Props, 'leadingElement' | 'labels' | 'trailingElements' | 'isDestructive' | 'isLabelsRowLayout' | 'children' | 'onClick' | 'role' | 'forceCloseOnSelect' | 'disableCloseOnSelect'>;
+    children?: ReactNode;
+    onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
+    onClick: (event: MouseEvent<HTMLElement>) => void;
+    ref: React.ForwardedRef<HTMLLIElement>;
+}) {
+    let primaryLabel: ReactNode = labels;
+    let secondaryLabel: ReactNode;
+    if (hasSecondaryLabel && labels) {
+        const parts = Children.toArray(labels.props.children);
+        primaryLabel = parts[0];
+        secondaryLabel = parts[1];
+    }
+
+    const passthrough: Partial<React.ComponentProps<typeof CompassMenuItem>> = {};
+    for (const [key, value] of Object.entries(otherProps)) {
+        if (key.startsWith('aria-') || key.startsWith('data-') || COMPASS_PASSTHROUGH.has(key)) {
+            (passthrough as Record<string, unknown>)[key] = value;
+        }
+    }
+
+    const expanded = otherProps['aria-expanded'];
+    const item = (
+        <CompassMenuItem
+            {...passthrough}
+            ref={ref as React.Ref<HTMLButtonElement>}
+            role={role}
+            tabIndex={otherProps.tabIndex ?? -1}
+            label={primaryLabel ?? ''}
+            secondaryLabel={secondaryLabel}
+            leadingElement={isValidElement(leadingElement)}
+            leadingVisual={isValidElement(leadingElement) ? leadingElement : undefined}
+            trailingElement={isValidElement(trailingElements)}
+            trailingVisual={isValidElement(trailingElements) ? trailingElements : undefined}
+            destructive={isDestructive}
+            active={expanded === true || expanded === 'true'}
+            disabled={otherProps.disabled ? true : undefined}
+            aria-disabled={otherProps.disabled ? true : undefined}
+            onClick={onClick}
+            onKeyDown={onKeyDown}
+        />
+    );
+
+    if (!children) {
+        return item;
+    }
+
+    return (
+        <>
+            {item}
+            {children}
+        </>
+    );
+}
+
 function isRoleCheckboxOrRadio(role: AriaRole) {
     return role === 'menuitemcheckbox' || role === 'menuitemradio';
 }

@@ -21,6 +21,7 @@ import type {
 } from 'react';
 import {useDispatch, useSelector} from 'react-redux';
 
+import {PopoverMenu} from '@mattermost/compass-ui/components/popover-menu';
 import {GenericModal} from '@mattermost/components';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
@@ -34,6 +35,7 @@ import CompassDesignProvider from 'components/compass_design_provider';
 import Constants, {A11yClassNames} from 'utils/constants';
 import {isKeyPressed} from 'utils/keyboard';
 
+import {compassSurfaceOriginClass, useCompassMenuPresence} from './compass_menu_motion';
 import {InsideMenuListContext, MenuContext, useMenuContextValue} from './menu_context';
 
 import './menu.scss';
@@ -149,6 +151,12 @@ type MenuProps = {
      * the modal and the popover fight over focus.
      */
     container?: PopoverProps['container'];
+
+    /**
+     * Render the menu surface and rows with Compass PopoverMenu and MenuItem.
+     * Positioning, keyboard movement, and close behavior stay with this menu.
+     */
+    compass?: boolean;
 };
 
 const defaultAnchorOrigin = {vertical: 'bottom', horizontal: 'left'} as PopoverOrigin;
@@ -171,6 +179,47 @@ function getHoverMenuContainer() {
     return container;
 }
 const defaultTransformOrigin = {vertical: 'top', horizontal: 'left'} as PopoverOrigin;
+
+function renderMenuSurface({
+    compass,
+    header,
+    footer,
+    list,
+    open,
+    onExited,
+    originClass,
+}: {
+    compass: boolean;
+    header?: ReactNode;
+    footer?: ReactNode;
+    list: ReactNode;
+    open?: boolean;
+    onExited?: () => void;
+    originClass?: string;
+}) {
+    if (!compass) {
+        return (
+            <>
+                {header}
+                {list}
+                {footer}
+            </>
+        );
+    }
+
+    return (
+        <PopoverMenu
+            variant='parent'
+            className={classNames('menu_menuStyled__surface', originClass)}
+            open={open}
+            onExited={onExited}
+        >
+            {header}
+            {list}
+            {footer}
+        </PopoverMenu>
+    );
+}
 
 interface Props {
     menuButton?: MenuButtonProps;
@@ -202,7 +251,9 @@ export function Menu(props: Props) {
     const {closeMenuOnTab = true} = props;
     const theme = useSelector(getTheme);
 
-    const isMobileView = useSelector(getIsMobileView);
+    // Compass menus open as popovers on a phone too. Other menus open as a modal there.
+    const isMobileScreen = useSelector(getIsMobileView);
+    const isMobileView = isMobileScreen && !props.menu.compass;
 
     const dispatch = useDispatch();
 
@@ -473,7 +524,7 @@ export function Menu(props: Props) {
             </MenuButtonComponent>
         );
 
-        if (props.menuButtonTooltip && props.menuButtonTooltip.text && !isMobileView) {
+        if (props.menuButtonTooltip && props.menuButtonTooltip.text && !isMobileScreen) {
             return (
                 <WithTooltip
                     title={props.menuButtonTooltip.text}
@@ -528,10 +579,27 @@ export function Menu(props: Props) {
         }
     }, [dispatch, props.menu.id]);
 
-    const providerValue = useMenuContextValue(closeMenu, isMenuOpen);
+    const compass = Boolean(props.menu.compass);
+    const providerValue = useMenuContextValue(closeMenu, isMenuOpen, compass);
     const pointerEventsPassThrough = Boolean(props.menu.hideBackdrop || props.menu.allowTriggerInteraction || openedByHover);
     const paperStyle = pointerEventsPassThrough ? {pointerEvents: 'auto' as const} : undefined;
     const effectiveAnchor = props.anchorEl ?? menuButton;
+    const anchorOrigin = props.anchorOrigin || defaultAnchorOrigin;
+    const transformOrigin = props.transformOrigin || defaultTransformOrigin;
+    const {present: compassPresent, onExited: compassExited} = useCompassMenuPresence(isMenuOpen);
+    const handleCompassExited = useCallback(() => {
+        compassExited();
+        providerValue.handleClosed();
+
+        // Only once closed: switching containers remounts the menu.
+        setHoverSession(false);
+    }, [compassExited, providerValue]);
+
+    // The shared paper margin offsets menus that open below the trigger.
+    // Compass menus that open above it get the above class, which reverses
+    // that margin so the menu sits 4px clear of the button. Other menus keep
+    // the shared margin.
+    const opensAboveTrigger = compass && anchorOrigin.vertical === 'top' && transformOrigin.vertical === 'bottom';
 
     if (isMobileView) {
         // In mobile view, the menu is rendered as a modal
@@ -551,14 +619,17 @@ export function Menu(props: Props) {
                         key={hoverSession ? 'hover' : 'click'}
                         anchorEl={effectiveAnchor}
                         container={hoverSession ? getHoverMenuContainer : props.menu.container}
-                        open={isMenuOpen}
+                        open={compass ? compassPresent : isMenuOpen}
                         onClose={handleMenuClose}
                         onClick={handleMenuClick}
                         onKeyDown={handleMenuKeyDown}
-                        className={classNames(A11yClassNames.POPUP, 'menu_menuStyled')}
+                        className={classNames(A11yClassNames.POPUP, 'menu_menuStyled', {
+                            'menu_menuStyled--compass': compass,
+                            'menu_menuStyled--above': opensAboveTrigger,
+                        })}
                         marginThreshold={0}
-                        anchorOrigin={props.anchorOrigin || defaultAnchorOrigin}
-                        transformOrigin={props.transformOrigin || defaultTransformOrigin}
+                        anchorOrigin={anchorOrigin}
+                        transformOrigin={transformOrigin}
                         hideBackdrop={props.menu.hideBackdrop || openedByHover}
                         disableRestoreFocus={props.menu.disableRestoreFocus || openedByHover}
 
@@ -572,7 +643,7 @@ export function Menu(props: Props) {
                         // so the trigger behind it stays usable. Paper stays
                         // interactive so the list itself still receives them.
                         style={pointerEventsPassThrough ? {pointerEvents: 'none'} : undefined}
-                        transitionDuration={{
+                        transitionDuration={compass ? 0 : {
                             enter: MENU_OPEN_ANIMATION_DURATION,
                             exit: MENU_CLOSE_ANIMATION_DURATION,
                         }}
@@ -598,32 +669,43 @@ export function Menu(props: Props) {
                                 },
                             },
                         }}
-                        onTransitionExited={() => {
+                        onTransitionExited={compass ? undefined : () => {
                             providerValue.handleClosed();
 
                             // Only once closed: switching containers remounts the menu.
                             setHoverSession(false);
                         }}
                     >
-                        {props.menuHeader}
-                        <MuiMenuList
-                            id={props.menu.id}
-                            aria-label={props.menu?.['aria-label']}
-                            aria-labelledby={props.menu['aria-labelledby']}
-                            className={props.menu.className}
-                            style={{
-                                width: props.menu.width,
-                                minWidth: props.menu.minWidth,
-                                maxWidth: props.menu.maxWidth,
-                            }}
-                            autoFocusItem={(props.menu.autoFocusItem ?? true) && isMenuOpen && !openedByHover}
-                            onKeyDown={handleMenuListKeyDown}
-                        >
-                            <InsideMenuListContext.Provider value={true}>
-                                {props.children}
-                            </InsideMenuListContext.Provider>
-                        </MuiMenuList>
-                        {props.menuFooter}
+                        {renderMenuSurface({
+                            compass,
+                            header: props.menuHeader,
+                            footer: props.menuFooter,
+                            open: compass ? isMenuOpen : undefined,
+                            onExited: compass ? handleCompassExited : undefined,
+                            originClass: compass ? compassSurfaceOriginClass(transformOrigin) : undefined,
+                            list: (
+                                <MuiMenuList
+                                    id={props.menu.id}
+                                    aria-label={props.menu?.['aria-label']}
+                                    aria-labelledby={props.menu['aria-labelledby']}
+                                    component={compass ? 'div' : 'ul'}
+                                    className={classNames(props.menu.className, {
+                                        'menu_menuStyled__list--compass': compass,
+                                    })}
+                                    style={{
+                                        width: props.menu.width,
+                                        minWidth: props.menu.minWidth,
+                                        maxWidth: props.menu.maxWidth,
+                                    }}
+                                    autoFocusItem={(props.menu.autoFocusItem ?? true) && isMenuOpen && !openedByHover}
+                                    onKeyDown={handleMenuListKeyDown}
+                                >
+                                    <InsideMenuListContext.Provider value={true}>
+                                        {props.children}
+                                    </InsideMenuListContext.Provider>
+                                </MuiMenuList>
+                            ),
+                        })}
                     </MuiPopover>
                 )}
             </MenuContext.Provider>

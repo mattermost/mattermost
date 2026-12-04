@@ -407,24 +407,11 @@ func (os *OpensearchInterfaceImpl) getFieldVariants(fieldName string, query stri
 	variants := []string{fieldName}
 
 	if os.Platform.Config().ElasticsearchSettings.EnableCJKAnalyzers == nil ||
-		!*os.Platform.Config().ElasticsearchSettings.EnableCJKAnalyzers ||
-		!model.ContainsCJK(query) {
+		!*os.Platform.Config().ElasticsearchSettings.EnableCJKAnalyzers {
 		return variants
 	}
 
-	if common.HasAnalysisPlugin(os.plugins, "analysis-nori") {
-		variants = append(variants, fieldName+".nori")
-	}
-
-	if common.HasAnalysisPlugin(os.plugins, "analysis-kuromoji") {
-		variants = append(variants, fieldName+".kuromoji")
-	}
-
-	if common.HasAnalysisPlugin(os.plugins, "analysis-smartcn") {
-		variants = append(variants, fieldName+".smartcn")
-	}
-
-	return variants
+	return append(variants, common.CJKFieldVariants(fieldName, query, os.plugins)...)
 }
 
 func (os *OpensearchInterfaceImpl) SearchPosts(channels model.ChannelList, searchParams []*model.SearchParams, page, perPage int) ([]string, model.PostSearchMatches, *model.AppError) {
