@@ -108,6 +108,7 @@ export default class ChannelMentionProvider extends Provider {
     }
 
     handlePretextChanged(pretext: string, resultCallback: ResultsCallback<Channel>) {
+        const hadRequest = this.requestStarted;
         this.resetRequest();
 
         const captured = (/\B(~([^~\r\n]*))$/i).exec(pretext.toLowerCase());
@@ -129,7 +130,8 @@ export default class ChannelMentionProvider extends Provider {
         }
 
         if (this.lastPrefixTrimmed && prefix.trim() === this.lastPrefixTrimmed) {
-            // Don't keep searching if the user keeps typing spaces
+            // Don't keep searching if the user keeps typing spaces, and keep the request that is still scheduled or in flight
+            this.requestStarted = hadRequest;
             return true;
         }
 

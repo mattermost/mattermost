@@ -253,12 +253,18 @@ const WysiwygSuggestionList = ({editor, channelId, rootId, onSubmit}: Props) => 
         return () => {
             editor.off('selectionUpdate', handleUpdate);
             editor.off('update', handleUpdate);
+        };
+    }, [editor, providers, handleReceivedSuggestions]);
 
-            for (const provider of providers) {
+    const providersRef = useRef(providers);
+    providersRef.current = providers;
+    useEffect(() => {
+        return () => {
+            for (const provider of providersRef.current) {
                 provider.cancelServerRequest();
             }
         };
-    }, [editor, providers, handleReceivedSuggestions]);
+    }, []);
 
     const closeSuggestions = useCallback(() => {
         setIsOpen(false);

@@ -8,6 +8,8 @@ import type {Editor} from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import React from 'react';
 
+import {UserTypes} from 'mattermost-redux/action_types';
+
 import {renderWithContext} from 'tests/react_testing_utils';
 import Constants from 'utils/constants';
 
@@ -160,7 +162,7 @@ const setup = (terms: string[], caretCoords?: CaretCoords | ((pos: number) => Ca
 
     const onSubmit = jest.fn();
 
-    const {unmount} = renderWithContext(
+    const {unmount, store} = renderWithContext(
         <WysiwygSuggestionList
             editor={editor}
             channelId='channel1'
@@ -170,6 +172,7 @@ const setup = (terms: string[], caretCoords?: CaretCoords | ((pos: number) => Ca
 
     return {
         unmount,
+        store,
         onSubmit,
         inserted,
         chainCalls,
@@ -297,6 +300,19 @@ describe('WysiwygSuggestionList', () => {
 
             expect(mockAtMentionServerSearch).not.toHaveBeenCalled();
             expect(screen.queryByTestId('suggestion-list')).not.toBeInTheDocument();
+        });
+
+        test('keeps a pending server search when the providers are rebuilt', () => {
+            const {type, store} = setup(['@sysadmin']);
+
+            type('@sy');
+            act(() => {
+                store.dispatch({type: UserTypes.RECEIVED_STATUSES, data: {user1: 'online'}});
+            });
+            jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
+
+            expect(mockAtMentionServerSearch).toHaveBeenCalledTimes(1);
+            expect(mockAtMentionServerSearch).toHaveBeenCalledWith('@sy');
         });
 
         test('drops a pending server search when unmounted', () => {

@@ -13,6 +13,8 @@ import React from 'react';
 
 import type {Channel} from '@mattermost/types/channels';
 
+import {getMyChannelMemberships} from 'mattermost-redux/selectors/entities/channels';
+
 import {renderWithContext} from 'tests/react_testing_utils';
 import Constants from 'utils/constants';
 
@@ -47,6 +49,26 @@ describe('ChannelMentionProvider.handlePretextChanged', () => {
         jest.advanceTimersByTime(1);
         expect(autocompleteChannels).toHaveBeenCalledTimes(1);
         expect(autocompleteChannels).toHaveBeenCalledWith('tow', expect.anything(), expect.anything());
+    });
+
+    test('should still show server results when trailing whitespace is typed before the search runs', () => {
+        (getMyChannelMemberships as jest.Mock).mockReturnValueOnce({});
+        autocompleteChannels.mockImplementationOnce((prefix, success) => {
+            success([{id: 'remote', type: 'O', delete_at: 0, name: 'town-hall', display_name: 'Town Hall'} as Channel]);
+        });
+
+        provider.handlePretextChanged('~town', resultsCallback);
+        provider.handlePretextChanged('~town ', resultsCallback);
+        jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
+
+        expect(autocompleteChannels).toHaveBeenCalledTimes(1);
+        expect(autocompleteChannels).toHaveBeenCalledWith('town', expect.anything(), expect.anything());
+        expect(resultsCallback).toHaveBeenCalledTimes(2);
+        expect(resultsCallback).toHaveBeenLastCalledWith(expect.objectContaining({
+            groups: expect.arrayContaining([
+                expect.objectContaining({key: 'moreChannels', items: [expect.objectContaining({id: 'remote'})]}),
+            ]),
+        }));
     });
 
     describe('basic cases', () => {
