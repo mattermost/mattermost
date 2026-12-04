@@ -211,7 +211,8 @@ export const getDarkTheme: (state: GlobalState) => Theme = createShallowSelector
 );
 
 export function getIsSystemThemeEnabled(state: GlobalState): boolean {
-    return get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.SYNC_THEME_WITH_OS) === 'true';
+    return getConfig(state).EnableThemeSelection !== 'false' &&
+        get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.SYNC_THEME_WITH_OS) === 'true';
 }
 
 export function getTheme(state: GlobalState): Theme {

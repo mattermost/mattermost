@@ -619,6 +619,16 @@ describe('Selectors.Preferences', () => {
             delete state.entities.preferences.myPreferences['display_settings--sync_theme_with_os'];
             expect(Selectors.getTheme(state)).toEqual(Preferences.THEMES.indigo);
         });
+
+        it('keeps the configured theme when administrators disable theme selection', () => {
+            const state = stateWith({'display_settings--sync_theme_with_os': {value: 'true'}});
+            state.entities.general.config.EnableThemeSelection = 'false';
+            state.entities.general.systemDarkMode = true;
+            expect(Selectors.getIsSystemThemeEnabled(state)).toBe(false);
+            expect(Selectors.getTheme(state)).toEqual(Preferences.THEMES.quartz);
+            state.entities.general.config.EnableThemeSelection = 'true';
+            expect(Selectors.getTheme(state)).toEqual(Preferences.THEMES.onyx);
+        });
     });
 
     it('get theme from style', () => {
