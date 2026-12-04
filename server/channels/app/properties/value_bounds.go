@@ -316,6 +316,10 @@ func storedValueMatters(field *model.PropertyField) bool {
 // row is still what the check judged against. That is what stops two simultaneous first writes
 // both passing write-once.
 func (h *BoundsHook) enforceBounds(rctx request.CTX, values []*model.PropertyValue, fieldMap map[string]*model.PropertyField) error {
+	if err := refuseChildWrittenWithAncestor(values, fieldMap); err != nil {
+		return err
+	}
+
 	var governed []*model.PropertyValue
 	seen := make(map[store.PropertyValueKey]struct{})
 	targetsByField := make(map[string][]string)
@@ -398,6 +402,40 @@ func (h *BoundsHook) enforceBounds(rctx request.CTX, values []*model.PropertyVal
 		}
 	}
 	return h.refuseContainedValuesOutOfBounds(rctx, values, fieldMap)
+}
+
+// refuseChildWrittenWithAncestor refuses a request that writes a field carrying a parent rule
+// together with a field above it on the same template. The parent rule reads the ancestor's stored
+// value and the contained-values check reads the child's, so neither sees the other's value from the
+// same request. REST writes one object type per request; a plugin's batch can mix them. Checked by
+// field, not value, so a clear counts as a write.
+func refuseChildWrittenWithAncestor(values []*model.PropertyValue, fieldMap map[string]*model.PropertyField) error {
+	// Template ID -> object type -> a field of that type written in the request.
+	written := map[string]map[string]string{}
+	for _, v := range values {
+		field, ok := fieldMap[v.FieldID]
+		if !ok || field.LinkSourceID() == "" {
+			continue
+		}
+		if written[field.LinkSourceID()] == nil {
+			written[field.LinkSourceID()] = map[string]string{}
+		}
+		written[field.LinkSourceID()][field.ObjectType] = field.ID
+	}
+	for _, v := range values {
+		field, ok := fieldMap[v.FieldID]
+		if !ok || field.LinkSourceID() == "" || !slices.ContainsFunc(field.Bounds, func(r model.PropertyBoundsRule) bool {
+			return r.Reference == model.PropertyBoundsReferenceParent
+		}) {
+			continue
+		}
+		for t := model.PropertyFieldParentObjectType(field.ObjectType); t != ""; t = model.PropertyFieldParentObjectType(t) {
+			if ancestorID, ok := written[field.LinkSourceID()][t]; ok {
+				return fmt.Errorf("field %s: written in the same request as field %s above it, which its parent rule reads: %w", field.ID, ancestorID, ErrInvalidValue)
+			}
+		}
+	}
+	return nil
 }
 
 // refuseContainedValuesOutOfBounds refuses a request that sets a channel's or the server's value

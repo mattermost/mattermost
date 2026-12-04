@@ -874,6 +874,41 @@ func TestEnforceParentRules(t *testing.T) {
 			assert.NotContains(t, appErr.Error(), secret)
 		}
 	})
+
+	t.Run("a batch writing a channel and the system together is refused", func(t *testing.T) {
+		// Its own group, so no other subtest's values limit the writes accepted at the end.
+		gid, createIn, _ := boundsSetup(t, th, rctx)
+		sys := createIn(model.PropertyFieldObjectTypeSystem, nil)
+		ch := createIn(model.PropertyFieldObjectTypeChannel, below)
+		unruled := createIn(model.PropertyFieldObjectTypeChannel, nil)
+		channelID := model.NewId()
+		sysValue := func(raw string) *model.PropertyValue {
+			return &model.PropertyValue{GroupID: gid, FieldID: sys.ID, TargetType: model.PropertyValueTargetTypeSystem, TargetID: model.PropertyValueSystemTargetID, Value: json.RawMessage(raw)}
+		}
+		chValue := func(f *model.PropertyField, raw string) *model.PropertyValue {
+			return &model.PropertyValue{GroupID: gid, FieldID: f.ID, TargetType: model.PropertyValueTargetTypeChannel, TargetID: channelID, Value: json.RawMessage(raw)}
+		}
+		storedCount := func() int {
+			vals, err := th.dbStore.PropertyValue().SearchPropertyValues(rctx, model.PropertyValueSearchOpts{GroupID: gid, PerPage: 10})
+			require.NoError(t, err)
+			return len(vals)
+		}
+
+		// Each check reads the other's stored value, so High->Low and Low->High would both pass.
+		_, err := th.service.UpsertPropertyValues(rctx, []*model.PropertyValue{chValue(ch, opt("opthigh")), sysValue(opt("optlow"))})
+		require.ErrorIs(t, err, ErrInvalidValue)
+		_, err = th.service.UpsertPropertyValues(rctx, []*model.PropertyValue{chValue(ch, `null`), sysValue(`null`)})
+		require.ErrorIs(t, err, ErrInvalidValue, "a clear counts as a write")
+		assert.Equal(t, 0, storedCount())
+
+		_, err = th.service.UpsertPropertyValues(rctx, []*model.PropertyValue{chValue(unruled, opt("opthigh")), sysValue(opt("optlow"))})
+		require.NoError(t, err, "a channel field with no parent rule can go with the system")
+
+		_, err = th.service.UpsertPropertyValues(rctx, []*model.PropertyValue{chValue(ch, opt("optlow"))})
+		require.NoError(t, err)
+		_, err = th.service.UpsertPropertyValues(rctx, []*model.PropertyValue{sysValue(opt("optmid"))})
+		require.NoError(t, err)
+	})
 }
 
 func TestClearRefusal(t *testing.T) {
