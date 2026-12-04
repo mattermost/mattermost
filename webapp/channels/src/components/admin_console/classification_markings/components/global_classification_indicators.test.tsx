@@ -32,7 +32,7 @@ describe('GlobalClassificationIndicators', () => {
         renderWithContext(<GlobalClassificationIndicators {...makeProps()}/>);
 
         expect(screen.getByText('Global Classification Indicators')).toBeInTheDocument();
-        expect(screen.getByText('Configure the global classification banner')).toBeInTheDocument();
+        expect(screen.getByText('Set the server classification level and configure the global classification banner.')).toBeInTheDocument();
     });
 
     test('renders the enable toggle', () => {

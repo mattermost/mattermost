@@ -3356,7 +3356,7 @@
     "description": "Dropdown option for the global classification banner placement setting in the System Console: show the banner at both top and bottom of the screen."
   },
   "admin.classification_markings.global_banner.section_description": {
-    "defaultMessage": "Configure the global classification banner",
+    "defaultMessage": "Set the server classification level and configure the global classification banner.",
     "description": "Subtitle under the 'Global Classification Indicators' section heading on the Classification Markings admin page."
   },
   "admin.classification_markings.global_banner.section_title": {
