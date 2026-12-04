@@ -5,7 +5,6 @@ package filestore
 
 import (
 	"archive/zip"
-	"bytes"
 	"cmp"
 	"context"
 	"crypto/tls"
@@ -537,8 +536,10 @@ func (b *S3FileBackend) WriteFileContext(ctx context.Context, fr io.Reader, path
 	} else {
 		// We pass an object size only in situations where bifrost is not
 		// used. Bifrost needs to run in HTTPS, which is not yet deployed.
+		// Len covers *bytes.Buffer, *bytes.Reader and *strings.Reader. A known
+		// size keeps seekable readers unwrapped, so minio-go can retry them.
 		switch t := fr.(type) {
-		case *bytes.Buffer:
+		case interface{ Len() int }:
 			objSize = int64(t.Len())
 		case *os.File:
 			if s, err2 := t.Stat(); err2 == nil {
@@ -602,8 +603,8 @@ func (b *S3FileBackend) AppendFile(fr io.Reader, path string) (int64, error) {
 	}
 	// We pass an object size only in situations where bifrost is not
 	// used. Bifrost needs to run in HTTPS, which is not yet deployed.
-	if buf, ok := fr.(*bytes.Buffer); ok && !b.isCloud {
-		objSize = buf.Len()
+	if l, ok := fr.(interface{ Len() int }); ok && !b.isCloud {
+		objSize = l.Len()
 	}
 	var counter *byteCounter
 	if objSize < 0 {

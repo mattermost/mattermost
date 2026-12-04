@@ -490,6 +490,20 @@ func TestWriteAndAppendUnknownSize(t *testing.T) {
 
 		testWriteAndAppend(t, googleBackend)
 		assert.Equal(t, int32(2), unknownLengthPuts.Load(), "expected the write and the append to each be sent as a single PUT without a Content-Length")
+
+		// Readers that know their length are sent with it, unwrapped, so
+		// minio-go can seek back and retry them.
+		path := "tests/" + randomString() + ".txt"
+		t.Cleanup(func() {
+			require.NoError(t, googleBackend.RemoveFile(path))
+		})
+		written, err := googleBackend.WriteFile(bytes.NewReader(first), path)
+		require.NoError(t, err)
+		assert.Equal(t, int64(len(first)), written)
+		written, err = googleBackend.AppendFile(strings.NewReader(string(appended)), path)
+		require.NoError(t, err)
+		assert.Equal(t, int64(len(appended)), written)
+		assert.Equal(t, int32(2), unknownLengthPuts.Load(), "expected readers with a Len method to be sent with a Content-Length")
 	})
 }
 
