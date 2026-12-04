@@ -322,7 +322,11 @@ async function rollbackLinkedFields(
     creationError: unknown,
 ): Promise<SaveOutcome & {success: false}> {
     const survivingTypes: ResourceObjectType[] = [];
-    for (const created of createdLinkedFields) {
+
+    // Newest first: the server refuses deleting a field while a field created
+    // after it compares with it (a Channels limit with System, a Posts limit
+    // with Channels).
+    for (const created of [...createdLinkedFields].reverse()) {
         try {
             // eslint-disable-next-line no-await-in-loop
             await deleteLinkedAttributeField(created.type, created.field.id);

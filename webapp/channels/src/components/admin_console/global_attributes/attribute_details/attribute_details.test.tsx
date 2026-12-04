@@ -1518,13 +1518,13 @@ describe('AttributeDetails', () => {
             await userEvent.click(screen.getByTestId('saveSetting'));
 
             await waitFor(() => expect(deletePropertyField).toHaveBeenCalledTimes(2));
-            expect(deletePropertyField).toHaveBeenNthCalledWith(1, 'access_control', 'user', 'user-field-id');
-            expect(deletePropertyField).toHaveBeenNthCalledWith(2, 'access_control', 'channel', 'channel-field-id');
+            expect(deletePropertyField).toHaveBeenNthCalledWith(1, 'access_control', 'channel', 'channel-field-id');
+            expect(deletePropertyField).toHaveBeenNthCalledWith(2, 'access_control', 'user', 'user-field-id');
             expect(deletePropertyField).not.toHaveBeenCalledWith('access_control', 'template', 'template-id');
 
             const banner = await screen.findByTestId('attributeSaveError');
             expect(banner).toHaveTextContent('My Attribute');
-            expect(banner).toHaveTextContent('Users');
+            expect(banner).toHaveTextContent('for Channels.');
             expect(mockHistoryPush).not.toHaveBeenCalled();
             expect(screen.getByTestId('saveSetting')).not.toBeDisabled();
         });
@@ -4714,6 +4714,33 @@ describe('AttributeDetails', () => {
 
             expect(await screen.findByTestId('attributeSaveError')).toHaveTextContent(refusal);
             expect(deletePropertyField.mock.calls.map((call) => call[1])).toEqual(['system', 'template']);
+            expect(mockHistoryPush).not.toHaveBeenCalled();
+        });
+
+        it('rolls back a Channels limit before the system field it compares with', async () => {
+            jest.spyOn(Client4, 'createPropertyField').mockImplementation((_group, objectType) => (
+                objectType === 'post' ? Promise.reject(new Error('boom')) : Promise.resolve({id: `new-${objectType}`} as PropertyField)
+            ));
+            const deletePropertyField = jest.spyOn(Client4, 'deletePropertyField').mockResolvedValue({status: 'OK'});
+
+            renderCreateWithRules();
+            await userEvent.type(screen.getByTestId('attributeDisplayNameInput'), 'Clearance');
+            await userEvent.click(screen.getByTestId('attributeTypeMenuButton'));
+            await userEvent.click(screen.getByRole('menuitemradio', {name: /Ranked/}));
+            await userEvent.type(screen.getByTestId('attributeOptionsRankValues__addInput'), 'Low{Enter}');
+            await addSystem();
+            await userEvent.click(screen.getByTestId('attributeAppliesToAddResourceButtonHeader'));
+            await userEvent.click(screen.getByRole('menuitem', {name: 'Channels'}));
+            await userEvent.click(await screen.findByTestId('attributeAppliesToRow-channel-toggle'));
+            await userEvent.click(screen.getByTestId('channelValueLimitButton'));
+            await userEvent.click(screen.getByRole('menuitemradio', {name: 'Can\'t be higher than the server'}));
+            await userEvent.click(screen.getByTestId('attributeAppliesToAddResourceButtonHeader'));
+            await userEvent.click(screen.getByRole('menuitem', {name: 'Posts'}));
+            await screen.findByTestId('attributeAppliesToRow-post');
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            await screen.findByTestId('attributeSaveError');
+            expect(deletePropertyField.mock.calls.map((call) => call[1])).toEqual(['channel', 'system', 'template']);
             expect(mockHistoryPush).not.toHaveBeenCalled();
         });
 
