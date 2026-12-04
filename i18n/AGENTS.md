@@ -326,6 +326,10 @@ stay until someone changes those strings.
 
 ## Do not
 
+- Change a non-English catalog or `baseline.json` anywhere but a translation
+  run's `translations/*` branch, even to remove keys `en.json` dropped or to
+  fix a translation an English change broke. CI fails any other branch that
+  does; the next run does both.
 - Hand-edit `webapp/channels/src/i18n/imports.ts`. Run
   `npm run gen-lang-imports` from `webapp/`.
 - Add non-locale files to `server/i18n/` or `webapp/channels/src/i18n/`. Both

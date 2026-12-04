@@ -46,6 +46,12 @@ export function mergeBase(root, a, b) {
     return sha ? sha.trim() : null;
 }
 
+/** The branch HEAD is on, or null when it is detached. */
+export function currentBranch(root) {
+    const name = tryGit(root, 'symbolic-ref', '--short', '-q', 'HEAD');
+    return name ? name.trim() : null;
+}
+
 /** The files the working tree changes since rev, committed or not. */
 export function changedFiles(root, rev) {
     return git(root, 'diff', '--name-only', rev).split('\n').filter(Boolean);
