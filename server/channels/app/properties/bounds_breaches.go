@@ -20,19 +20,20 @@ func (ps *PropertyService) ChildFieldsWithParentRule(rctx request.CTX, field *mo
 }
 
 // FieldBoundsBreaches lists the stored values that saving the field proposed.ID with proposed's
-// bounds and mutability would leave out of bounds: how many in all, and the ones from offset to
-// limit that the caller on rctx may read, masked as a value read masks them. They are what the save
+// bounds and mutability would leave out of bounds: how many of each target type, and the ones from
+// offset to limit, of targetType unless it is empty, that the caller on rctx may read, masked as a
+// value read masks them. They are what the save
 // is refused for, found by the same checks (a parent rule the field gains, then a lock over values
 // naming a deleted option), so the list and the refusal agree. Nil bounds and an empty mutability
 // keep the stored ones, as on update. The values are listed under any license, so the list holds
 // during a lapse, when the save isn't refused.
-func (ps *PropertyService) FieldBoundsBreaches(rctx request.CTX, groupID string, proposed *model.PropertyField, offset, limit int) (int64, []*model.PropertyValue, error) {
+func (ps *PropertyService) FieldBoundsBreaches(rctx request.CTX, groupID string, proposed *model.PropertyField, targetType string, offset, limit int) (map[string]int64, []*model.PropertyValue, error) {
 	existing, err := ps.getPropertyField(store.RequestContextWithMaster(rctx), groupID, proposed.ID)
 	if err != nil {
-		return 0, nil, fmt.Errorf("FieldBoundsBreaches: %w", err)
+		return nil, nil, fmt.Errorf("FieldBoundsBreaches: %w", err)
 	}
 	if existing.IsPSAv1() {
-		return 0, []*model.PropertyValue{}, nil
+		return map[string]int64{}, []*model.PropertyValue{}, nil
 	}
 
 	field := *existing
@@ -43,51 +44,54 @@ func (ps *PropertyService) FieldBoundsBreaches(rctx request.CTX, groupID string,
 		field.Mutability = proposed.Mutability
 	}
 	if err = field.IsValid(); err != nil {
-		return 0, nil, err
+		return nil, nil, err
 	}
 	if err = ps.enforceParentField(rctx, "FieldBoundsBreaches", &field); err != nil {
-		return 0, nil, err
+		return nil, nil, err
 	}
 
-	page, _, _, err := ps.fieldSaveBreaches(rctx, &field, existing, map[string]*model.PropertyField{field.ID: &field}, false, offset, limit)
+	page, _, _, err := ps.fieldSaveBreaches(rctx, &field, existing, map[string]*model.PropertyField{field.ID: &field}, false, targetType, offset, limit)
 	if errors.Is(err, errBoundsCheckFailed) {
-		return 0, nil, model.NewAppError("FieldBoundsBreaches", "app.property_field.bounds_check_failed.app_error", nil, err.Error(), http.StatusConflict).Wrap(err)
+		return nil, nil, model.NewAppError("FieldBoundsBreaches", "app.property_field.bounds_check_failed.app_error", nil, err.Error(), http.StatusConflict).Wrap(err)
 	}
 	if err != nil {
-		return 0, nil, err
+		return nil, nil, err
 	}
 	visible, err := ps.FilterPropertyValuesForRead(rctx, page.Values)
 	if err != nil {
-		return 0, nil, fmt.Errorf("FieldBoundsBreaches: %w", err)
+		return nil, nil, fmt.Errorf("FieldBoundsBreaches: %w", err)
 	}
-	return page.Total, visible, nil
+	return page.Counts, visible, nil
 }
 
 // ValueBoundsBreaches lists the stored values beneath value's target that writing value would leave
-// out of bounds: how many in all, and the ones from offset to limit that the caller on rctx may read,
-// masked as a value read masks them. They are what the write is refused for, found by the same
+// out of bounds: how many of each target type, and the ones from offset to limit, of targetType unless
+// it is empty, that the caller on rctx may read, masked as a value read masks them. They are what the write is refused for, found by the same
 // checks, so the list and the refusal agree: none for a clear, a write of the stored value or a field
 // that holds no container's value. They are listed under any license.
-func (ps *PropertyService) ValueBoundsBreaches(rctx request.CTX, groupID string, value *model.PropertyValue, offset, limit int) (int64, []*model.PropertyValue, error) {
+func (ps *PropertyService) ValueBoundsBreaches(rctx request.CTX, groupID string, value *model.PropertyValue, targetType string, offset, limit int) (map[string]int64, []*model.PropertyValue, error) {
 	field, err := ps.getPropertyField(store.RequestContextWithMaster(rctx), groupID, value.FieldID)
 	if err != nil {
-		return 0, nil, fmt.Errorf("ValueBoundsBreaches: %w", err)
+		return nil, nil, fmt.Errorf("ValueBoundsBreaches: %w", err)
 	}
 	children, _, err := ps.containedValueChildren(rctx, field, value, nil)
-	if err != nil || len(children) == 0 {
-		return 0, []*model.PropertyValue{}, err
+	if err != nil {
+		return nil, nil, err
+	}
+	if len(children) == 0 {
+		return map[string]int64{}, []*model.PropertyValue{}, nil
 	}
 	queries, ranks, err := ps.containedValueQueries(rctx, field, value, children)
 	if err != nil {
-		return 0, nil, boundsRefusal(err)
+		return nil, nil, boundsRefusal(err)
 	}
-	page, err := ps.listBreaches(queries, ranks, offset, limit)
+	page, err := ps.listBreaches(queries, ranks, targetType, offset, limit)
 	if err != nil {
-		return 0, nil, fmt.Errorf("ValueBoundsBreaches: field %s: %w", field.ID, err)
+		return nil, nil, fmt.Errorf("ValueBoundsBreaches: field %s: %w", field.ID, err)
 	}
 	visible, err := ps.FilterPropertyValuesForRead(rctx, page.Values)
 	if err != nil {
-		return 0, nil, fmt.Errorf("ValueBoundsBreaches: %w", err)
+		return nil, nil, fmt.Errorf("ValueBoundsBreaches: %w", err)
 	}
-	return page.Total, visible, nil
+	return page.Counts, visible, nil
 }

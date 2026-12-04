@@ -10486,7 +10486,7 @@ func TestGetPropertyBoundsBreaches(t *testing.T) {
 		seed(t, f.channel, model.PropertyValueTargetTypeChannel, archived.Id, "opthigh")
 		seed(t, f.channel, model.PropertyValueTargetTypeChannel, th.CreatePublicChannel(t).Id, "optlow")
 
-		breaches, resp, err := th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, fieldBody(f.channel), 0, 60)
+		breaches, resp, err := th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, fieldBody(f.channel), "", 0, 60)
 		require.NoError(t, err)
 		CheckOKStatus(t, resp)
 		require.EqualValues(t, 2, breaches.TotalCount)
@@ -10500,7 +10500,7 @@ func TestGetPropertyBoundsBreaches(t *testing.T) {
 		}, breaches.Targets[th.BasicChannel.Id])
 		require.Contains(t, breaches.Targets, archived.Id)
 
-		second, resp, err := th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, fieldBody(f.channel), 1, 1)
+		second, resp, err := th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, fieldBody(f.channel), "", 1, 1)
 		require.NoError(t, err)
 		CheckOKStatus(t, resp)
 		require.EqualValues(t, 2, second.TotalCount)
@@ -10516,7 +10516,7 @@ func TestGetPropertyBoundsBreaches(t *testing.T) {
 
 	t.Run("a field body needs field.write", func(t *testing.T) {
 		f := setup(t, model.PermissionLevelMember, nil)
-		_, resp, err := th.Client.GetPropertyBoundsBreaches(context.Background(), group.Name, fieldBody(f.channel), 0, 60)
+		_, resp, err := th.Client.GetPropertyBoundsBreaches(context.Background(), group.Name, fieldBody(f.channel), "", 0, 60)
 		CheckForbiddenStatus(t, resp)
 		CheckErrorID(t, err, "api.property_field.update.no_field_permission.app_error")
 	})
@@ -10534,14 +10534,14 @@ func TestGetPropertyBoundsBreaches(t *testing.T) {
 		seed(t, f.channel, model.PropertyValueTargetTypeChannel, hidden.Id, "opthigh")
 		seed(t, f.channel, model.PropertyValueTargetTypeChannel, th.BasicChannel.Id, "optmid")
 
-		breaches, resp, err := th.Client.GetPropertyBoundsBreaches(context.Background(), group.Name, fieldBody(f.channel), 0, 60)
+		breaches, resp, err := th.Client.GetPropertyBoundsBreaches(context.Background(), group.Name, fieldBody(f.channel), "", 0, 60)
 		require.NoError(t, err)
 		CheckOKStatus(t, resp)
 		require.EqualValues(t, 2, breaches.TotalCount)
 		require.Equal(t, []string{th.BasicChannel.Id}, targetIDs(breaches))
 		require.NotContains(t, breaches.Targets, hidden.Id)
 
-		breaches, resp, err = th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, fieldBody(f.channel), 0, 60)
+		breaches, resp, err = th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, fieldBody(f.channel), "", 0, 60)
 		require.NoError(t, err)
 		CheckOKStatus(t, resp)
 		require.EqualValues(t, 2, breaches.TotalCount)
@@ -10554,7 +10554,7 @@ func TestGetPropertyBoundsBreaches(t *testing.T) {
 		both := fieldBody(f.channel)
 		both.Value = channelValueBody(f, th.BasicChannel.Id, "optlow").Value
 		for name, body := range map[string]*model.PropertyBoundsBreachesRequest{"both": both, "neither": {}} {
-			_, resp, err := th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, body, 0, 60)
+			_, resp, err := th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, body, "", 0, 60)
 			CheckBadRequestStatus(t, resp)
 			require.Error(t, err, name)
 			CheckErrorID(t, err, "api.property.bounds_breaches.invalid_body.app_error")
@@ -10566,12 +10566,12 @@ func TestGetPropertyBoundsBreaches(t *testing.T) {
 		defer setFlags(true, true)
 
 		setFlags(true, false)
-		_, resp, err := th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, fieldBody(f.channel), 0, 60)
+		_, resp, err := th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, fieldBody(f.channel), "", 0, 60)
 		CheckNotImplementedStatus(t, resp)
 		CheckErrorID(t, err, "api.property.bounds_breaches.disabled.app_error")
 
 		setFlags(false, true)
-		_, resp, err = th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, fieldBody(f.channel), 0, 60)
+		_, resp, err = th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, fieldBody(f.channel), "", 0, 60)
 		CheckBadRequestStatus(t, resp)
 		CheckErrorID(t, err, "api.property_field.bounds_not_supported.app_error")
 	})
@@ -10582,7 +10582,7 @@ func TestGetPropertyBoundsBreaches(t *testing.T) {
 		seed(t, f.post, model.PropertyValueTargetTypePost, high.Id, "opthigh")
 		seed(t, f.post, model.PropertyValueTargetTypePost, th.CreatePost(t).Id, "optlow")
 
-		breaches, resp, err := th.Client.GetPropertyBoundsBreaches(context.Background(), group.Name, channelValueBody(f, th.BasicChannel.Id, "optmid"), 0, 60)
+		breaches, resp, err := th.Client.GetPropertyBoundsBreaches(context.Background(), group.Name, channelValueBody(f, th.BasicChannel.Id, "optmid"), "", 0, 60)
 		require.NoError(t, err)
 		CheckOKStatus(t, resp)
 		require.EqualValues(t, 1, breaches.TotalCount)
@@ -10595,11 +10595,11 @@ func TestGetPropertyBoundsBreaches(t *testing.T) {
 		high := th.CreatePost(t)
 		seed(t, f.post, model.PropertyValueTargetTypePost, high.Id, "opthigh")
 
-		_, resp, err := th.Client.GetPropertyBoundsBreaches(context.Background(), group.Name, channelValueBody(f, th.BasicChannel.Id, "optmid"), 0, 60)
+		_, resp, err := th.Client.GetPropertyBoundsBreaches(context.Background(), group.Name, channelValueBody(f, th.BasicChannel.Id, "optmid"), "", 0, 60)
 		CheckForbiddenStatus(t, resp)
 		CheckErrorID(t, err, "api.property.bounds_breaches.contained_values_hidden.app_error")
 
-		breaches, resp, err := th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, channelValueBody(f, th.BasicChannel.Id, "optmid"), 0, 60)
+		breaches, resp, err := th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, channelValueBody(f, th.BasicChannel.Id, "optmid"), "", 0, 60)
 		require.NoError(t, err)
 		CheckOKStatus(t, resp)
 		require.Equal(t, []string{high.Id}, targetIDs(breaches))
@@ -10610,15 +10610,44 @@ func TestGetPropertyBoundsBreaches(t *testing.T) {
 		seed(t, f.channel, model.PropertyValueTargetTypeChannel, th.BasicChannel.Id, "opthigh")
 		body := &model.PropertyBoundsBreachesRequest{Value: &model.PropertyValue{FieldID: f.system.ID, TargetType: model.PropertyValueTargetTypeSystem, TargetID: model.PropertyValueSystemTargetID, Value: json.RawMessage(`"optmid"`)}}
 
-		_, resp, err := th.Client.GetPropertyBoundsBreaches(context.Background(), group.Name, body, 0, 60)
+		_, resp, err := th.Client.GetPropertyBoundsBreaches(context.Background(), group.Name, body, "", 0, 60)
 		CheckForbiddenStatus(t, resp)
 		CheckErrorID(t, err, "api.context.permissions.app_error")
 
-		breaches, resp, err := th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, body, 0, 60)
+		breaches, resp, err := th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, body, "", 0, 60)
 		require.NoError(t, err)
 		CheckOKStatus(t, resp)
 		require.EqualValues(t, 1, breaches.TotalCount)
 		require.Equal(t, []string{th.BasicChannel.Id}, targetIDs(breaches))
 		require.Contains(t, breaches.Targets, th.BasicChannel.Id)
+	})
+
+	t.Run("counts each target type, and target_type pages through one", func(t *testing.T) {
+		f := setup(t, model.PermissionLevelMember, below)
+		seed(t, f.system, model.PropertyValueTargetTypeSystem, model.PropertyValueSystemTargetID, "opthigh")
+		seed(t, f.channel, model.PropertyValueTargetTypeChannel, th.BasicChannel.Id, "opthigh")
+		// Its channel holds no value, so it is judged against the server's.
+		fallback := th.CreatePostWithClient(t, th.Client, th.CreatePublicChannel(t))
+		seed(t, f.post, model.PropertyValueTargetTypePost, fallback.Id, "opthigh")
+		body := &model.PropertyBoundsBreachesRequest{Value: &model.PropertyValue{FieldID: f.system.ID, TargetType: model.PropertyValueTargetTypeSystem, TargetID: model.PropertyValueSystemTargetID, Value: json.RawMessage(`"optmid"`)}}
+		counts := map[string]int64{model.PropertyValueTargetTypeChannel: 1, model.PropertyValueTargetTypePost: 1}
+
+		breaches, resp, err := th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, body, "", 0, 60)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.EqualValues(t, 2, breaches.TotalCount)
+		require.Equal(t, counts, breaches.TargetTypeCounts)
+		require.ElementsMatch(t, []string{th.BasicChannel.Id, fallback.Id}, targetIDs(breaches))
+
+		breaches, resp, err = th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, body, model.PropertyValueTargetTypeChannel, 0, 60)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.EqualValues(t, 2, breaches.TotalCount)
+		require.Equal(t, counts, breaches.TargetTypeCounts)
+		require.Equal(t, []string{th.BasicChannel.Id}, targetIDs(breaches))
+
+		_, resp, err = th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, body, "template", 0, 60)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "api.property.bounds_breaches.invalid_body.app_error")
 	})
 }

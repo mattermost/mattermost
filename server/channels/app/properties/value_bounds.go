@@ -610,7 +610,7 @@ func (h *BoundsHook) refuseContainedValuesOutOfBounds(rctx request.CTX, values [
 			}
 			continue
 		}
-		page, err := h.propertyService.listBreaches(queries, ranks, 0, storedValueExamples)
+		page, err := h.propertyService.listBreaches(queries, ranks, "", 0, storedValueExamples)
 		if err != nil {
 			return fmt.Errorf("field %s: %w", field.ID, err)
 		}

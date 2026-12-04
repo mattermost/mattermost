@@ -525,19 +525,20 @@ func outsideOptions(optionIDs []string) sq.Sqlizer {
 // propertyValueColumns are tableSelectQuery's columns, read from the alias pv.
 var propertyValueColumns = []string{"pv.ID", "pv.TargetID", "pv.TargetType", "pv.GroupID", "pv.FieldID", "pv.Value", "pv.CreateAt", "pv.UpdateAt", "pv.DeleteAt", "COALESCE(pv.CreatedBy, '') AS CreatedBy", "COALESCE(pv.UpdatedBy, '') AS UpdatedBy"}
 
-func (s *SqlPropertyValueStore) ListValuesOutsideOptions(queries []store.OutsideOptionsQuery, ranks map[string]int, offset, limit int) (int64, []*model.PropertyValue, error) {
+func (s *SqlPropertyValueStore) ListValuesOutsideOptions(queries []store.OutsideOptionsQuery, ranks map[string]int, targetType string, offset, limit int) (map[string]int64, []*model.PropertyValue, error) {
 	if offset < 0 || limit < 0 {
-		return 0, nil, store.NewErrInvalidInput("PropertyValue", "offset or limit", fmt.Sprintf("%d, %d", offset, limit))
+		return nil, nil, store.NewErrInvalidInput("PropertyValue", "offset or limit", fmt.Sprintf("%d, %d", offset, limit))
 	}
+	counts := map[string]int64{}
 	if len(queries) == 0 {
-		return 0, []*model.PropertyValue{}, nil
+		return counts, []*model.PropertyValue{}, nil
 	}
 
 	subs := make([]any, len(queries))
 	for i, q := range queries {
 		sub, err := s.matchingValues(s.getSubQueryBuilder(), propertyValueColumns, q.GroupID, q.FieldID, outsideOptions(q.OptionIDs), q.Scope)
 		if err != nil {
-			return 0, nil, err
+			return nil, nil, err
 		}
 		subs[i] = sub
 	}
@@ -545,14 +546,25 @@ func (s *SqlPropertyValueStore) ListValuesOutsideOptions(queries []store.Outside
 
 	// Read from master: the caller decides whether to refuse a change based on
 	// this, so a lagging replica must not hide a value that was just written.
-	var count int64
-	if err := s.GetMaster().GetBuilder(&count, s.getQueryBuilder().Select("COUNT(*)").From("breaches").Prefix(union, subs...)); err != nil {
-		return 0, nil, errors.Wrap(err, "property_value_list_values_outside_options_count")
+	var rows []struct {
+		TargetType string
+		Count      int64
+	}
+	countQuery := s.getQueryBuilder().Select("TargetType", "COUNT(*) AS Count").From("breaches").GroupBy("TargetType").Prefix(union, subs...)
+	if err := s.GetMaster().SelectBuilder(&rows, countQuery); err != nil {
+		return nil, nil, errors.Wrap(err, "property_value_list_values_outside_options_count")
+	}
+	var listed int64
+	for _, r := range rows {
+		counts[r.TargetType] = r.Count
+		if targetType == "" || r.TargetType == targetType {
+			listed += r.Count
+		}
 	}
 
 	values := []*model.PropertyValue{}
-	if count == 0 || limit == 0 {
-		return count, values, nil
+	if listed == 0 || limit == 0 {
+		return counts, values, nil
 	}
 
 	rankIDs := make([]string, 0, len(ranks))
@@ -569,11 +581,14 @@ func (s *SqlPropertyValueStore) ListValuesOutsideOptions(queries []store.Outside
 		OrderBy("r.Rank DESC NULLS LAST", "b.TargetID", "b.FieldID").
 		Offset(uint64(offset)).
 		Limit(uint64(limit))
+	if targetType != "" {
+		page = page.Where(sq.Eq{"b.TargetType": targetType})
+	}
 	if err := s.GetMaster().SelectBuilder(&values, page); err != nil {
-		return 0, nil, errors.Wrap(err, "property_value_list_values_outside_options_select")
+		return nil, nil, errors.Wrap(err, "property_value_list_values_outside_options_select")
 	}
 
-	return count, values, nil
+	return counts, values, nil
 }
 
 func (s *SqlPropertyValueStore) CountValuesHoldingOptions(groupID, fieldID string, optionIDs []string, scope *store.PostValueScope, examples int) (int64, []string, error) {

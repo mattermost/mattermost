@@ -8589,11 +8589,15 @@ func (c *Client4) PatchSystemPropertyValues(ctx context.Context, groupName strin
 }
 
 // GetPropertyBoundsBreaches lists, a page at a time, the stored values the change req proposes
-// would leave out of bounds in the given group. It changes nothing.
-func (c *Client4) GetPropertyBoundsBreaches(ctx context.Context, groupName string, req *PropertyBoundsBreachesRequest, page, perPage int) (*PropertyBoundsBreaches, *Response, error) {
+// would leave out of bounds in the given group. A non-empty targetType pages through the values of
+// that target type only. It changes nothing.
+func (c *Client4) GetPropertyBoundsBreaches(ctx context.Context, groupName string, req *PropertyBoundsBreachesRequest, targetType string, page, perPage int) (*PropertyBoundsBreaches, *Response, error) {
 	values := url.Values{}
 	values.Set("page", strconv.Itoa(page))
 	values.Set("per_page", strconv.Itoa(perPage))
+	if targetType != "" {
+		values.Set("target_type", targetType)
+	}
 	r, err := c.doAPIPostJSONWithQuery(ctx, newClientRoute("properties").Join("groups", groupName, "bounds", "breaches"), values, req)
 	if err != nil {
 		return nil, BuildResponse(r), err

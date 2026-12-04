@@ -9905,10 +9905,10 @@ func (s *TimerLayerPropertyValueStore) GetReferencedOptionIDs(groupID string, fi
 	return result, err
 }
 
-func (s *TimerLayerPropertyValueStore) ListValuesOutsideOptions(queries []store.OutsideOptionsQuery, ranks map[string]int, offset int, limit int) (int64, []*model.PropertyValue, error) {
+func (s *TimerLayerPropertyValueStore) ListValuesOutsideOptions(queries []store.OutsideOptionsQuery, ranks map[string]int, targetType string, offset int, limit int) (map[string]int64, []*model.PropertyValue, error) {
 	start := time.Now()
 
-	result, resultVar1, err := s.PropertyValueStore.ListValuesOutsideOptions(queries, ranks, offset, limit)
+	result, resultVar1, err := s.PropertyValueStore.ListValuesOutsideOptions(queries, ranks, targetType, offset, limit)
 
 	elapsed := float64(time.Since(start)) / float64(time.Second)
 	if s.Root.Metrics != nil {

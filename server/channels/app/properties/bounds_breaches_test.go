@@ -96,18 +96,19 @@ func TestFieldBoundsBreaches(t *testing.T) {
 		slices.Sort(high)
 		want := append(high, gone)
 
-		total, values, err := th.service.FieldBoundsBreaches(rctx, channel.GroupID, &model.PropertyField{ID: channel.ID, Bounds: below}, 0, 10)
+		wantCounts := map[string]int64{model.PropertyValueTargetTypeChannel: 3, model.PropertyValueTargetTypePost: 1}
+		counts, values, err := th.service.FieldBoundsBreaches(rctx, channel.GroupID, &model.PropertyField{ID: channel.ID, Bounds: below}, "", 0, 10)
 		require.NoError(t, err)
-		assert.EqualValues(t, 4, total)
+		assert.Equal(t, wantCounts, counts)
 		assert.Equal(t, want, targetIDs(values))
 
-		total, values, err = th.service.FieldBoundsBreaches(rctx, channel.GroupID, &model.PropertyField{ID: channel.ID, Bounds: below}, 1, 2)
+		counts, values, err = th.service.FieldBoundsBreaches(rctx, channel.GroupID, &model.PropertyField{ID: channel.ID, Bounds: below}, "", 1, 2)
 		require.NoError(t, err)
-		assert.EqualValues(t, 4, total)
+		assert.Equal(t, wantCounts, counts)
 		assert.Equal(t, want[1:3], targetIDs(values))
 
 		count, examples := refusedBreaches(t, save(channel, below, ""), "app.property_field.bounds_stored_values.app_error")
-		assert.EqualValues(t, total, count)
+		assert.EqualValues(t, 4, count)
 		assert.Equal(t, want, examples)
 	})
 
@@ -118,13 +119,13 @@ func TestFieldBoundsBreaches(t *testing.T) {
 		seed(channel, model.PropertyValueTargetTypeChannel, stuck, "optgone")
 		seed(channel, model.PropertyValueTargetTypeChannel, model.NewId(), "optlow")
 
-		total, values, err := th.service.FieldBoundsBreaches(rctx, channel.GroupID, &model.PropertyField{ID: channel.ID, Mutability: model.PropertyFieldMutabilityWriteOnce}, 0, 10)
+		counts, values, err := th.service.FieldBoundsBreaches(rctx, channel.GroupID, &model.PropertyField{ID: channel.ID, Mutability: model.PropertyFieldMutabilityWriteOnce}, "", 0, 10)
 		require.NoError(t, err)
-		assert.EqualValues(t, 1, total)
+		assert.Equal(t, map[string]int64{model.PropertyValueTargetTypeChannel: 1}, counts)
 		assert.Equal(t, []string{stuck}, targetIDs(values))
 
 		count, examples := refusedBreaches(t, save(channel, nil, model.PropertyFieldMutabilityWriteOnce), "app.property_field.mutability_deleted_options.app_error")
-		assert.EqualValues(t, total, count)
+		assert.EqualValues(t, 1, count)
 		assert.Equal(t, []string{stuck}, examples)
 	})
 
@@ -132,11 +133,11 @@ func TestFieldBoundsBreaches(t *testing.T) {
 		_, create, _ := boundsSetup(t, th, rctx)
 		// No system field, so the parent rule has nothing to compare with.
 		channel := create(model.PropertyFieldObjectTypeChannel, nil)
-		_, _, err := th.service.FieldBoundsBreaches(rctx, channel.GroupID, &model.PropertyField{ID: channel.ID, Bounds: below}, 0, 10)
+		_, _, err := th.service.FieldBoundsBreaches(rctx, channel.GroupID, &model.PropertyField{ID: channel.ID, Bounds: below}, "", 0, 10)
 		requireAppErrorID(t, err, "app.property_field.bounds_parent_field.app_error", http.StatusBadRequest)
 
 		sideways := model.PropertyBounds{{Operator: "sideways", Reference: model.PropertyBoundsReferenceParent}}
-		_, _, err = th.service.FieldBoundsBreaches(rctx, channel.GroupID, &model.PropertyField{ID: channel.ID, Bounds: sideways}, 0, 10)
+		_, _, err = th.service.FieldBoundsBreaches(rctx, channel.GroupID, &model.PropertyField{ID: channel.ID, Bounds: sideways}, "", 0, 10)
 		requireAppErrorID(t, err, "model.property_field.is_valid.app_error", http.StatusBadRequest)
 	})
 
@@ -153,9 +154,9 @@ func TestFieldBoundsBreaches(t *testing.T) {
 		th.service.AddHook(hidingHook{targetID: hidden})
 		t.Cleanup(func() { th.service.hooks = hooks })
 
-		total, values, err := th.service.FieldBoundsBreaches(rctx, channel.GroupID, &model.PropertyField{ID: channel.ID, Bounds: below}, 0, 10)
+		counts, values, err := th.service.FieldBoundsBreaches(rctx, channel.GroupID, &model.PropertyField{ID: channel.ID, Bounds: below}, "", 0, 10)
 		require.NoError(t, err)
-		assert.EqualValues(t, 2, total)
+		assert.Equal(t, map[string]int64{model.PropertyValueTargetTypeChannel: 2}, counts)
 		assert.Equal(t, []string{shown}, targetIDs(values))
 	})
 }
@@ -207,16 +208,16 @@ func TestValueBoundsBreaches(t *testing.T) {
 		post(f, high, "opthigh") // judged against its channel, not the server
 		fallback := post(f, th.CreateChannel(t, team.Id).Id, "optmid")
 
-		total, values, err := th.service.ValueBoundsBreaches(rctx, f.system.GroupID, systemValue(f, `"optlow"`), 0, 10)
+		counts, values, err := th.service.ValueBoundsBreaches(rctx, f.system.GroupID, systemValue(f, `"optlow"`), "", 0, 10)
 		require.NoError(t, err)
-		assert.EqualValues(t, 3, total)
+		assert.Equal(t, map[string]int64{model.PropertyValueTargetTypeChannel: 2, model.PropertyValueTargetTypePost: 1}, counts)
 		mids := []string{mid, fallback}
 		slices.Sort(mids)
 		assert.Equal(t, append([]string{high}, mids...), targetIDs(values))
 
 		_, err = th.service.UpsertPropertyValue(rctx, systemValue(f, `"optlow"`))
 		count, examples := refusedBreaches(t, err, "app.property_value.bounds_contained_values.app_error")
-		assert.EqualValues(t, total, count)
+		assert.EqualValues(t, 3, count)
 		assert.Equal(t, targetIDs(values), examples)
 	})
 
@@ -229,14 +230,14 @@ func TestValueBoundsBreaches(t *testing.T) {
 		post(f, th.CreateChannel(t, team.Id).Id, "opthigh")
 		proposed := &model.PropertyValue{GroupID: f.channel.GroupID, FieldID: f.channel.ID, TargetType: model.PropertyValueTargetTypeChannel, TargetID: c, Value: json.RawMessage(`"optmid"`)}
 
-		total, values, err := th.service.ValueBoundsBreaches(rctx, f.channel.GroupID, proposed, 0, 10)
+		counts, values, err := th.service.ValueBoundsBreaches(rctx, f.channel.GroupID, proposed, "", 0, 10)
 		require.NoError(t, err)
-		assert.EqualValues(t, 1, total)
+		assert.Equal(t, map[string]int64{model.PropertyValueTargetTypePost: 1}, counts)
 		assert.Equal(t, []string{above}, targetIDs(values))
 
 		_, err = th.service.UpsertPropertyValue(rctx, proposed)
 		count, examples := refusedBreaches(t, err, "app.property_value.bounds_contained_values_channel.app_error")
-		assert.EqualValues(t, total, count)
+		assert.EqualValues(t, 1, count)
 		assert.Equal(t, []string{above}, examples)
 	})
 
@@ -250,16 +251,16 @@ func TestValueBoundsBreaches(t *testing.T) {
 			"the stored value": systemValue(f, `"optmid"`),
 			"a user value":     {GroupID: f.user.GroupID, FieldID: f.user.ID, TargetType: model.PropertyValueTargetTypeUser, TargetID: model.NewId(), Value: json.RawMessage(`"optlow"`)},
 		} {
-			total, values, err := th.service.ValueBoundsBreaches(rctx, f.system.GroupID, v, 0, 10)
+			counts, values, err := th.service.ValueBoundsBreaches(rctx, f.system.GroupID, v, "", 0, 10)
 			require.NoError(t, err, name)
-			assert.Zero(t, total, name)
+			assert.Empty(t, counts, name)
 			assert.Empty(t, values, name)
 		}
 	})
 
 	t.Run("a value that can't be ranked gets the write's refusal", func(t *testing.T) {
 		f := setup(t)
-		_, _, err := th.service.ValueBoundsBreaches(rctx, f.system.GroupID, systemValue(f, `"optgone"`), 0, 10)
+		_, _, err := th.service.ValueBoundsBreaches(rctx, f.system.GroupID, systemValue(f, `"optgone"`), "", 0, 10)
 		requireAppErrorID(t, err, "app.property_value.bounds_check_failed.app_error", http.StatusConflict)
 	})
 }

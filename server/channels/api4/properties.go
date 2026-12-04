@@ -1237,7 +1237,8 @@ func patchPropertyValuesCore(c *Context, w http.ResponseWriter, r *http.Request,
 // getPropertyBoundsBreaches lists, a page at a time, the stored values that one proposed change
 // would leave out of bounds: a field's new rules or mutability, or a container's new value. The
 // caller needs the permission the matching write needs. Listed values are masked as value reads
-// are; total_count counts them all, the ones the caller may not read included.
+// are; total_count counts them all, the ones the caller may not read included, and
+// target_type_counts counts them by target type. An optional target_type pages through one type.
 func getPropertyBoundsBreaches(c *Context, w http.ResponseWriter, r *http.Request) {
 	c.RequireGroupName()
 	if c.Err != nil {
@@ -1265,6 +1266,13 @@ func getPropertyBoundsBreaches(c *Context, w http.ResponseWriter, r *http.Reques
 
 	var req *model.PropertyBoundsBreachesRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req == nil || (req.Field == nil) == (req.Value == nil) {
+		c.Err = model.NewAppError("getPropertyBoundsBreaches", "api.property.bounds_breaches.invalid_body.app_error", nil, "", http.StatusBadRequest)
+		return
+	}
+	targetType := r.URL.Query().Get("target_type")
+	switch targetType {
+	case "", model.PropertyValueTargetTypeChannel, model.PropertyValueTargetTypePost, model.PropertyValueTargetTypeUser, model.PropertyValueTargetTypeSystem:
+	default:
 		c.Err = model.NewAppError("getPropertyBoundsBreaches", "api.property.bounds_breaches.invalid_body.app_error", nil, "", http.StatusBadRequest)
 		return
 	}
@@ -1321,7 +1329,7 @@ func getPropertyBoundsBreaches(c *Context, w http.ResponseWriter, r *http.Reques
 		}
 	}
 
-	breaches, err := c.App.GetPropertyBoundsBreaches(rctx, group.ID, req, c.Params.Page, c.Params.PerPage)
+	breaches, err := c.App.GetPropertyBoundsBreaches(rctx, group.ID, req, targetType, c.Params.Page, c.Params.PerPage)
 	if err != nil {
 		c.Err = model.AsAppError(err)
 		return

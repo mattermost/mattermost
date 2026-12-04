@@ -12408,11 +12408,11 @@ func (s *RetryLayerPropertyValueStore) GetReferencedOptionIDs(groupID string, fi
 
 }
 
-func (s *RetryLayerPropertyValueStore) ListValuesOutsideOptions(queries []store.OutsideOptionsQuery, ranks map[string]int, offset int, limit int) (int64, []*model.PropertyValue, error) {
+func (s *RetryLayerPropertyValueStore) ListValuesOutsideOptions(queries []store.OutsideOptionsQuery, ranks map[string]int, targetType string, offset int, limit int) (map[string]int64, []*model.PropertyValue, error) {
 
 	tries := 0
 	for {
-		result, resultVar1, err := s.PropertyValueStore.ListValuesOutsideOptions(queries, ranks, offset, limit)
+		result, resultVar1, err := s.PropertyValueStore.ListValuesOutsideOptions(queries, ranks, targetType, offset, limit)
 		if err == nil {
 			return result, resultVar1, nil
 		}

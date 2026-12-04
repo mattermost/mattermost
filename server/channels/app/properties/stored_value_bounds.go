@@ -36,9 +36,10 @@ func (b *storedValueBreaches) add(count int64, examples []string) {
 }
 
 // breachPage is one page of the stored values a change would put out of bounds, and how many
-// there are in all.
+// there are in all and of each target type.
 type breachPage struct {
 	Total  int64
+	Counts map[string]int64
 	Values []*model.PropertyValue
 }
 
@@ -60,14 +61,19 @@ func (p breachPage) firstFieldID() string {
 }
 
 // listBreaches returns the values queries match, offset and limit picking the page, highest rank
-// in ranks first. A refusal asks for the first storedValueExamples of them and the breaches list
-// for any page of the same, so the two agree.
-func (ps *PropertyService) listBreaches(queries []store.OutsideOptionsQuery, ranks map[string]int, offset, limit int) (breachPage, error) {
-	total, values, err := ps.valueStore.ListValuesOutsideOptions(queries, ranks, offset, limit)
+// in ranks first; a non-empty targetType narrows the page, not the counts, to that target type. A
+// refusal asks for the first storedValueExamples of them and the breaches list for any page of the
+// same, so the two agree.
+func (ps *PropertyService) listBreaches(queries []store.OutsideOptionsQuery, ranks map[string]int, targetType string, offset, limit int) (breachPage, error) {
+	counts, values, err := ps.valueStore.ListValuesOutsideOptions(queries, ranks, targetType, offset, limit)
 	if err != nil {
 		return breachPage{}, fmt.Errorf("failed to list the stored values out of bounds: %w", err)
 	}
-	return breachPage{Total: total, Values: values}, nil
+	page := breachPage{Counts: counts, Values: values}
+	for _, n := range counts {
+		page.Total += n
+	}
+	return page, nil
 }
 
 // heldField is a field whose stored values were counted in a refusal. A template and the fields
@@ -543,7 +549,8 @@ func (ps *PropertyService) rankChangeQueries(rctx request.CTX, template *model.P
 // locks reports the second kind. When rulesChecked, a rank change in the same call has already
 // judged field's rules, so none count as gained. added are the parent rules judged. A rule that
 // can't be evaluated wraps errBoundsCheckFailed. incoming holds every field of the update call.
-func (ps *PropertyService) fieldSaveBreaches(rctx request.CTX, field, existing *model.PropertyField, incoming map[string]*model.PropertyField, rulesChecked bool, offset, limit int) (page breachPage, added model.PropertyBounds, locks bool, err error) {
+// targetType narrows the page as listBreaches does.
+func (ps *PropertyService) fieldSaveBreaches(rctx request.CTX, field, existing *model.PropertyField, incoming map[string]*model.PropertyField, rulesChecked bool, targetType string, offset, limit int) (page breachPage, added model.PropertyBounds, locks bool, err error) {
 	if !rulesChecked {
 		added = slices.DeleteFunc(parentRules(field.Bounds), func(r model.PropertyBoundsRule) bool { return slices.Contains(existing.Bounds, r) })
 	}
@@ -552,7 +559,7 @@ func (ps *PropertyService) fieldSaveBreaches(rctx request.CTX, field, existing *
 	if err != nil {
 		return page, added, false, err
 	}
-	if page, err = ps.listBreaches(queries, ranks, offset, limit); err != nil || page.Total > 0 {
+	if page, err = ps.listBreaches(queries, ranks, targetType, offset, limit); err != nil || page.Total > 0 {
 		return page, added, false, err
 	}
 	if !locksField(existing.Mutability, field.Mutability) {
@@ -561,7 +568,7 @@ func (ps *PropertyService) fieldSaveBreaches(rctx request.CTX, field, existing *
 	if queries, err = ps.deletedOptionQueries(existing); err != nil {
 		return page, added, true, err
 	}
-	page, err = ps.listBreaches(queries, ranks, offset, limit)
+	page, err = ps.listBreaches(queries, ranks, targetType, offset, limit)
 	return page, added, true, err
 }
 
@@ -607,7 +614,7 @@ func (ps *PropertyService) refuseRulesBrokenByStoredValues(rctx request.CTX, fie
 		if err != nil {
 			return err
 		}
-		page, err := ps.listBreaches(queries, ranks, 0, storedValueExamples)
+		page, err := ps.listBreaches(queries, ranks, "", 0, storedValueExamples)
 		if err != nil {
 			return fmt.Errorf("field %s: %w", field.ID, err)
 		}
@@ -625,7 +632,7 @@ func (ps *PropertyService) refuseRulesBrokenByStoredValues(rctx request.CTX, fie
 		if !ok || field.IsPSAv1() || existing.IsPSAv1() {
 			continue
 		}
-		page, added, locks, err := ps.fieldSaveBreaches(rctx, field, existing, incoming, checked[field.ID], 0, storedValueExamples)
+		page, added, locks, err := ps.fieldSaveBreaches(rctx, field, existing, incoming, checked[field.ID], "", 0, storedValueExamples)
 		if errors.Is(err, errBoundsCheckFailed) {
 			return model.NewAppError("UpdatePropertyFields", "app.property_field.bounds_check_failed.app_error", nil, err.Error(), http.StatusConflict).Wrap(err)
 		}

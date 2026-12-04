@@ -229,10 +229,12 @@ type PropertyBoundsBreachTarget struct {
 
 // PropertyBoundsBreaches is one page of the stored values a proposed change would leave out of
 // bounds, ordered by the rank of the value, highest first, then by target ID. TotalCount counts
-// them all, including those the caller may not read, which Breaches leaves out. Targets summarizes
-// the targets that have a summary (channels), by target ID.
+// them all, including those the caller may not read, which Breaches leaves out, and
+// TargetTypeCounts counts them by target type; both cover every target type, even when the page
+// holds one. Targets summarizes the targets that have a summary (channels), by target ID.
 type PropertyBoundsBreaches struct {
-	TotalCount int64                                  `json:"total_count"`
-	Breaches   []*PropertyBoundsBreach                `json:"breaches"`
-	Targets    map[string]*PropertyBoundsBreachTarget `json:"targets"`
+	TotalCount       int64                                  `json:"total_count"`
+	TargetTypeCounts map[string]int64                       `json:"target_type_counts"`
+	Breaches         []*PropertyBoundsBreach                `json:"breaches"`
+	Targets          map[string]*PropertyBoundsBreachTarget `json:"targets"`
 }

@@ -12,17 +12,17 @@ import (
 
 // GetPropertyBoundsBreaches lists, a page at a time, the stored values of group groupID that the
 // change req proposes would leave out of bounds, from the same checks that refuse that change, with
-// a summary of each channel listed. Values the caller on rctx may not read, or whose target it may
-// not read, are left out of the page but counted. The caller must already be allowed the matching
-// write.
-func (a *App) GetPropertyBoundsBreaches(rctx request.CTX, groupID string, req *model.PropertyBoundsBreachesRequest, page, perPage int) (*model.PropertyBoundsBreaches, error) {
-	var total int64
+// a summary of each channel listed. A non-empty targetType narrows the page, not the counts, to that
+// target type. Values the caller on rctx may not read, or whose target it may not read, are left out
+// of the page but counted. The caller must already be allowed the matching write.
+func (a *App) GetPropertyBoundsBreaches(rctx request.CTX, groupID string, req *model.PropertyBoundsBreachesRequest, targetType string, page, perPage int) (*model.PropertyBoundsBreaches, error) {
+	var counts map[string]int64
 	var values []*model.PropertyValue
 	var err error
 	if req.Field != nil {
-		total, values, err = a.Srv().propertyService.FieldBoundsBreaches(rctx, groupID, req.Field, page*perPage, perPage)
+		counts, values, err = a.Srv().propertyService.FieldBoundsBreaches(rctx, groupID, req.Field, targetType, page*perPage, perPage)
 	} else {
-		total, values, err = a.Srv().propertyService.ValueBoundsBreaches(rctx, groupID, req.Value, page*perPage, perPage)
+		counts, values, err = a.Srv().propertyService.ValueBoundsBreaches(rctx, groupID, req.Value, targetType, page*perPage, perPage)
 	}
 	if err != nil {
 		if appErr := mapPropertyServiceError("GetPropertyBoundsBreaches", err); appErr != nil {
@@ -36,9 +36,12 @@ func (a *App) GetPropertyBoundsBreaches(rctx request.CTX, groupID string, req *m
 	}
 
 	result := &model.PropertyBoundsBreaches{
-		TotalCount: total,
-		Breaches:   make([]*model.PropertyBoundsBreach, len(values)),
-		Targets:    map[string]*model.PropertyBoundsBreachTarget{},
+		TargetTypeCounts: counts,
+		Breaches:         make([]*model.PropertyBoundsBreach, len(values)),
+		Targets:          map[string]*model.PropertyBoundsBreachTarget{},
+	}
+	for _, n := range counts {
+		result.TotalCount += n
 	}
 	var channelIDs []string
 	for i, v := range values {

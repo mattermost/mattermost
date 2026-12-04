@@ -1410,12 +1410,13 @@ type PropertyValueStore interface {
 	// that points at the template's options.
 	GetReferencedOptionIDs(groupID string, fieldIDs []string) ([]string, error)
 	// ListValuesOutsideOptions returns how many values the queries match
-	// together, and the limit of them that follow the first offset, ordered
-	// by the rank ranks gives the option a value names, highest first (a
-	// value with no rank, such as an array, last), then by target ID and
-	// field ID. A value two queries match is counted and listed twice. No
-	// queries match nothing.
-	ListValuesOutsideOptions(queries []OutsideOptionsQuery, ranks map[string]int, offset, limit int) (int64, []*model.PropertyValue, error)
+	// together, by target type, and the limit of them that follow the first
+	// offset, ordered by the rank ranks gives the option a value names,
+	// highest first (a value with no rank, such as an array, last), then by
+	// target ID and field ID. A non-empty targetType narrows the page, not
+	// the counts, to values of that target type. A value two queries match is
+	// counted and listed twice. No queries match nothing.
+	ListValuesOutsideOptions(queries []OutsideOptionsQuery, ranks map[string]int, targetType string, offset, limit int) (map[string]int64, []*model.PropertyValue, error)
 	// CountValuesHoldingOptions counts the live values of a field that name
 	// one of optionIDs: a string value whose text is listed, or an array with
 	// a listed element. Empty values and values of any other shape never
