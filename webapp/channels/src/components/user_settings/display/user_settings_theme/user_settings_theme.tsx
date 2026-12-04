@@ -59,6 +59,13 @@ type State = {
 
 const initialState: State = {draft: {}, isSaving: false, saveFailed: false};
 
+function getPreviewField(settings: Settings, systemDarkMode: boolean): ThemeField {
+    if (!settings.syncEnabled) {
+        return 'manualTheme';
+    }
+    return systemDarkMode ? 'darkTheme' : 'lightTheme';
+}
+
 function manualSelectionChanged(settings: Settings, props: Props) {
     return !deepEqual(settings.manualTheme, props.manualTheme) || settings.applyToAllTeams !== props.applyToAllTeams;
 }
@@ -103,13 +110,20 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
             this.props.setRequireConfirm?.(dirty);
         }
 
+        const hasPreview = !this.state.saveFailed && Object.keys(this.state.draft).length > 0;
+        if (!hasPreview) {
+            return;
+        }
+
+        const settings = this.settings;
+        const field = getPreviewField(settings, this.props.systemDarkMode);
+        const inheritedThemeChanged = settings[field] !== this.state.draft[field] && !deepEqual(prevProps[field], this.props[field]);
         const appearanceChanged = prevProps.systemDarkMode !== this.props.systemDarkMode || prevProps.theme !== this.props.theme ||
             prevProps.syncEnabled !== this.props.syncEnabled || prevProps.allowedThemeKeys !== this.props.allowedThemeKeys ||
             prevProps.allowCustomThemes !== this.props.allowCustomThemes;
-        const hasPreview = !this.state.saveFailed && Object.keys(this.state.draft).length > 0;
-        if (appearanceChanged && hasPreview) {
-            // The provider applies OS changes and remote preference updates, too.
-            // Keep the draft visible until the user finishes editing.
+        if (appearanceChanged || inheritedThemeChanged) {
+            // The provider may have applied the committed theme, or a remote update may
+            // have changed the palette shown by the draft without affecting the provider.
             if (this.previewFrame !== undefined) {
                 cancelAnimationFrame(this.previewFrame);
             }
@@ -158,7 +172,7 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
     }
 
     private preview(settings: Settings) {
-        const theme = settings.syncEnabled ? settings[this.props.systemDarkMode ? 'darkTheme' : 'lightTheme'] : settings.manualTheme;
+        const theme = settings[getPreviewField(settings, this.props.systemDarkMode)];
 
         // Release Electron's manual override on opt-in, and never let a preview palette pin the media query.
         applyTheme(theme, settings.syncEnabled || this.props.syncEnabled);

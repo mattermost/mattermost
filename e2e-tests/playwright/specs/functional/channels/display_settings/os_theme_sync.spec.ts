@@ -235,3 +235,37 @@ test('Keeps the discard prompt for a draft reactivated by a remote save', {tag: 
     await discard.click();
     await expect(modal.container).not.toBeVisible();
 });
+
+/**
+ * @objective Refresh the manual preview when another device changes the team theme before sync is disabled.
+ */
+test('Updates the team theme preview while disabling sync', {tag: '@display_settings'}, async ({pw}) => {
+    const {user, userClient, team} = await pw.initSetup();
+    const setTeamTheme = (type: string) =>
+        userClient.savePreferences(user.id, [
+            {user_id: user.id, category: 'theme', name: team.id, value: JSON.stringify({type})},
+        ]);
+    await setTeamTheme('Sapphire');
+    const {page, channelsPage} = await pw.testBrowser.login(user);
+    await page.emulateMedia({colorScheme: 'dark'});
+    await channelsPage.goto(team.name, 'town-square');
+    await channelsPage.toBeVisible();
+    const root = page.locator(':root');
+    await expect(root).toHaveCSS('--center-channel-bg', '#191b1f');
+
+    // # Preview manual mode without saving, then change the team preference from another client.
+    const modal = await channelsPage.openSettings();
+    const display = await modal.openDisplayTab();
+    await display.themeEditButton.click();
+    await display.container.getByLabel('Sync with OS appearance').uncheck();
+    await expect(display.container.getByRole('button', {name: 'Sapphire', pressed: true})).toBeVisible();
+    await setTeamTheme('Indigo');
+
+    // * The page and picker agree, and cancel still restores the committed synced appearance.
+    await expect(display.container.getByRole('button', {name: 'Indigo', pressed: true})).toBeVisible();
+    await expect(root).toHaveCSS('--center-channel-bg', '#111827');
+    await modal.closeButton.click();
+    await page.getByRole('button', {name: 'Yes, Discard'}).click();
+    await expect(modal.container).not.toBeVisible();
+    await expect(root).toHaveCSS('--center-channel-bg', '#191b1f');
+});

@@ -333,6 +333,37 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         expect(requiredProps.actions.deleteTeamSpecificThemes).not.toHaveBeenCalled();
     });
 
+    it('follows remote changes to the previewed manual theme until the user edits it', async () => {
+        const props = {...requiredProps, selected: true, syncEnabled: true, systemDarkMode: true, theme: requiredProps.darkTheme};
+        const {rerender} = renderWithContext(<UserSettingsTheme {...props}/>);
+        await userEvent.click(syncCheckbox());
+        expect(applyTheme).toHaveBeenLastCalledWith(props.manualTheme, true);
+
+        const updated = {...props, manualTheme: Preferences.THEMES.quartz};
+        rerender(<UserSettingsTheme {...updated}/>);
+        expect(screen.getByRole('button', {name: 'Quartz', pressed: true})).toBeVisible();
+        await waitFor(() => expect(applyTheme).toHaveBeenLastCalledWith(updated.manualTheme, true));
+
+        jest.mocked(applyTheme).mockClear();
+        const inactiveUpdate = {...updated, lightTheme: Preferences.THEMES.indigo, savedLightTheme: Preferences.THEMES.indigo};
+        rerender(<UserSettingsTheme {...inactiveUpdate}/>);
+        await new Promise(requestAnimationFrame);
+        expect(applyTheme).not.toHaveBeenCalled();
+
+        await userEvent.click(screen.getByRole('button', {name: 'Indigo'}));
+        expect(applyTheme).toHaveBeenLastCalledWith(Preferences.THEMES.indigo, true);
+        jest.mocked(applyTheme).mockClear();
+        rerender(
+            <UserSettingsTheme
+                {...inactiveUpdate}
+                manualTheme={props.manualTheme}
+            />,
+        );
+        await new Promise(requestAnimationFrame);
+        expect(screen.getByRole('button', {name: 'Indigo', pressed: true})).toBeVisible();
+        expect(applyTheme).not.toHaveBeenCalled();
+    });
+
     it('saves an explicitly changed global manual theme together with disabling sync', async () => {
         renderWithContext(
             <UserSettingsTheme

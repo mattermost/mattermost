@@ -549,10 +549,10 @@ describe('Selectors.Preferences', () => {
     });
 
     describe('system theme preferences', () => {
-        function stateWith(preferences: Record<string, {value: string}>) {
+        function stateWith(preferences: Record<string, {value: string}>, allowedThemes?: string, defaultTheme = 'quartz') {
             return {
                 entities: {
-                    general: {config: {DefaultTheme: 'quartz'}},
+                    general: {config: {DefaultTheme: defaultTheme, AllowedThemes: allowedThemes}},
                     teams: {currentTeamId: 'team1'},
                     preferences: {myPreferences: preferences},
                 },
@@ -595,12 +595,31 @@ describe('Selectors.Preferences', () => {
 
         it('uses an available built-in for both missing slots, including the effective theme', () => {
             const state = stateWith({'display_settings--sync_theme_with_os': {value: 'true'}});
-            state.entities.general.config.AllowedThemes = ' denim, ,';
+            state.entities.general.config.AllowedThemes = ' DeNiM, unknown, DENIM, ,';
             expect(Selectors.getAllowedThemeKeys(state)).toEqual(['denim']);
             expect(Selectors.getSyncedLightTheme(state)).toBe(Preferences.THEMES.denim);
             expect(Selectors.getSyncedDarkTheme(state)).toBe(Preferences.THEMES.denim);
             state.entities.general.systemDarkMode = true;
             expect(Selectors.getTheme(state)).toBe(Preferences.THEMES.denim);
+        });
+
+        it('uses only the server default as a built-in fallback for an invalid legacy list', () => {
+            const preferences = {
+                'display_settings--sync_theme_with_os': {value: 'true'},
+                'dark_theme--': {value: '{"type":"Indigo"}'},
+            };
+            const state = stateWith(preferences, 'unknown');
+            state.entities.general.systemDarkMode = true;
+            expect(Selectors.getAllowedThemeKeys(state)).toEqual(['quartz']);
+            expect(Selectors.getTheme(state)).toBe(Preferences.THEMES.quartz);
+            const correctedState = stateWith(preferences, 'INDIGO');
+            correctedState.entities.general.systemDarkMode = true;
+            expect(Selectors.getTheme(correctedState)).toBe(Preferences.THEMES.indigo);
+        });
+
+        it('keeps the picker choices stable when an unused default changes', () => {
+            const allowed = Selectors.getAllowedThemeKeys(stateWith({}, 'onyx'));
+            expect(Selectors.getAllowedThemeKeys(stateWith({}, 'onyx', 'denim'))).toBe(allowed);
         });
 
         it('respects the allowed list and custom policy without modifying the saved manual theme', () => {

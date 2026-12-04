@@ -149,14 +149,12 @@ export type Theme = {
     codeTheme: string;
 };
 
-const getDefaultTheme = createSelector('getDefaultTheme', getConfig, (config): Theme => {
-    if (config.DefaultTheme && Object.hasOwn(Preferences.THEMES, config.DefaultTheme)) {
-        return Preferences.THEMES[config.DefaultTheme as ThemeKey];
-    }
+function getDefaultThemeKey(state: GlobalState): ThemeKey {
+    const key = getConfig(state).DefaultTheme;
+    return key && Object.hasOwn(Preferences.THEMES, key) ? key as ThemeKey : 'denim';
+}
 
-    // If no config.DefaultTheme or value doesn't refer to a valid theme name...
-    return Preferences.THEMES.denim;
-});
+const getDefaultTheme = (state: GlobalState): Theme => Preferences.THEMES[getDefaultThemeKey(state)];
 
 function resolveTheme(preference: PreferenceType | undefined, defaultTheme: Theme): Theme {
     if (!preference?.value) {
@@ -215,12 +213,20 @@ export function getIsSystemThemeEnabled(state: GlobalState): boolean {
         get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.SYNC_THEME_WITH_OS) === 'true';
 }
 
-export const getAllowedThemeKeys = createSelector(
+export const getAllowedThemeKeys = createIdsSelector(
     'getAllowedThemeKeys',
     (state: GlobalState) => getConfig(state).AllowedThemes,
-    (allowedThemes) => {
-        const configured = allowedThemes?.split(',').map((theme) => theme.trim()).filter(Boolean) || [];
-        return (Object.keys(Preferences.THEMES) as ThemeKey[]).filter((key) => !configured.length || configured.includes(key));
+    getDefaultThemeKey,
+    (allowedThemes, defaultKey) => {
+        const configured = allowedThemes?.split(',').map((theme) => theme.trim().toLowerCase()).filter(Boolean) || [];
+        const keys = Object.keys(Preferences.THEMES) as ThemeKey[];
+        if (!configured.length) {
+            return keys;
+        }
+        const allowed = keys.filter((key) => configured.includes(key));
+
+        // Keep older invalid configurations usable without exposing every preset.
+        return allowed.length ? allowed : [defaultKey];
     },
 );
 
@@ -236,7 +242,7 @@ function getAllowedTheme(theme: Theme, defaultTheme: Theme, allowedKeys: ThemeKe
     if (isThemeAllowed(theme, allowedKeys, allowCustom)) {
         return theme;
     }
-    if (allowedKeys.length && !allowedKeys.some((allowed) => Preferences.THEMES[allowed].type === defaultTheme.type)) {
+    if (!allowedKeys.some((allowed) => Preferences.THEMES[allowed].type === defaultTheme.type)) {
         return Preferences.THEMES[allowedKeys[0]];
     }
 
