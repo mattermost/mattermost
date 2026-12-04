@@ -12,6 +12,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/v8/einterfaces"
 	"github.com/mattermost/mattermost/server/v8/enterprise/elasticsearch/common"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/filestore"
 )
@@ -30,11 +31,21 @@ func createTypedClient(logger mlog.LoggerIFace, cfg *model.Config, fileBackend f
 	return client, nil
 }
 
-func createUntypedClient(logger mlog.LoggerIFace, cfg *model.Config, fileBackend filestore.FileBackend) (*elasticsearch.Client, *model.AppError) {
+// createUntypedClient creates the client of the bulk indexer, whose bulk
+// requests are observed. metricsFn may be nil.
+func createUntypedClient(logger mlog.LoggerIFace, cfg *model.Config, fileBackend filestore.FileBackend, metricsFn func() einterfaces.MetricsInterface) (*elasticsearch.Client, *model.AppError) {
 	esCfg, appErr := createClientConfig(logger, cfg, fileBackend, true)
 	if appErr != nil {
 		return nil, appErr
 	}
+
+	transport, err := common.NewBulkTransport(esCfg.Transport, esCfg.CACert, model.ElasticsearchSettingsESBackend, metricsFn, logger)
+	if err != nil {
+		return nil, model.NewAppError("Elasticsearch.createClient", "ent.elasticsearch.create_client.connect_failed", map[string]any{"Backend": model.ElasticsearchSettingsESBackend}, "", http.StatusInternalServerError).Wrap(err)
+	}
+	esCfg.Transport = transport
+	// The CA certificate is already applied to the transport.
+	esCfg.CACert = nil
 
 	client, err := elasticsearch.NewClient(*esCfg)
 	if err != nil {
