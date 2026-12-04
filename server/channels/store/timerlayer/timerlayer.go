@@ -15672,10 +15672,10 @@ func (s *TimerLayerUserStore) ResetLastPictureUpdate(userID string) error {
 	return err
 }
 
-func (s *TimerLayerUserStore) Save(rctx request.CTX, user *model.User) (*model.User, error) {
+func (s *TimerLayerUserStore) Save(rctx request.CTX, user *model.User, initialPreferences ...model.Preference) (*model.User, error) {
 	start := time.Now()
 
-	result, err := s.UserStore.Save(rctx, user)
+	result, err := s.UserStore.Save(rctx, user, initialPreferences...)
 
 	elapsed := float64(time.Since(start)) / float64(time.Second)
 	if s.Root.Metrics != nil {

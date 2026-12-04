@@ -113,6 +113,30 @@ func TestUserStore(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore) {
 }
 
 func testUserStoreSave(t *testing.T, rctx request.CTX, ss store.Store) {
+	t.Run("rollback and retry with initial preferences", func(t *testing.T) {
+		user := &model.User{Email: MakeEmail(), Username: model.NewUsername()}
+		pref := model.Preference{Category: model.PreferenceCategoryDisplaySettings, Name: model.NewId(), Value: "true"}
+
+		_, err := ss.User().Save(rctx, user, pref, model.Preference{Category: ""})
+		require.Error(t, err)
+		_, err = ss.User().GetByUsername(user.Username)
+		require.ErrorAs(t, err, new(*store.ErrNotFound))
+		require.Empty(t, user.Id)
+		prefs, err := ss.Preference().GetCategoryAndName(pref.Category, pref.Name)
+		require.NoError(t, err)
+		require.Empty(t, prefs)
+
+		saved, err := ss.User().Save(rctx, user, pref)
+		require.NoError(t, err)
+		t.Cleanup(func() {
+			require.NoError(t, ss.Preference().Delete(saved.Id, pref.Category, pref.Name))
+			require.NoError(t, ss.User().PermanentDelete(rctx, saved.Id))
+		})
+		storedPref, err := ss.Preference().Get(saved.Id, pref.Category, pref.Name)
+		require.NoError(t, err)
+		require.Equal(t, "true", storedPref.Value)
+	})
+
 	teamID := model.NewId()
 	maxUsersPerTeam := 50
 

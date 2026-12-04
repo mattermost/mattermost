@@ -19794,11 +19794,11 @@ func (s *RetryLayerUserStore) ResetLastPictureUpdate(userID string) error {
 
 }
 
-func (s *RetryLayerUserStore) Save(rctx request.CTX, user *model.User) (*model.User, error) {
+func (s *RetryLayerUserStore) Save(rctx request.CTX, user *model.User, initialPreferences ...model.Preference) (*model.User, error) {
 
 	tries := 0
 	for {
-		result, err := s.UserStore.Save(rctx, user)
+		result, err := s.UserStore.Save(rctx, user, initialPreferences...)
 		if err == nil {
 			return result, nil
 		}

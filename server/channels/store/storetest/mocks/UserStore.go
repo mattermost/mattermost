@@ -1777,9 +1777,16 @@ func (_m *UserStore) ResetLastPictureUpdate(userID string) error {
 	return r0
 }
 
-// Save provides a mock function with given fields: rctx, user
-func (_m *UserStore) Save(rctx request.CTX, user *model.User) (*model.User, error) {
-	ret := _m.Called(rctx, user)
+// Save provides a mock function with given fields: rctx, user, initialPreferences
+func (_m *UserStore) Save(rctx request.CTX, user *model.User, initialPreferences ...model.Preference) (*model.User, error) {
+	_va := make([]interface{}, len(initialPreferences))
+	for _i := range initialPreferences {
+		_va[_i] = initialPreferences[_i]
+	}
+	var _ca []interface{}
+	_ca = append(_ca, rctx, user)
+	_ca = append(_ca, _va...)
+	ret := _m.Called(_ca...)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Save")
@@ -1787,19 +1794,19 @@ func (_m *UserStore) Save(rctx request.CTX, user *model.User) (*model.User, erro
 
 	var r0 *model.User
 	var r1 error
-	if rf, ok := ret.Get(0).(func(request.CTX, *model.User) (*model.User, error)); ok {
-		return rf(rctx, user)
+	if rf, ok := ret.Get(0).(func(request.CTX, *model.User, ...model.Preference) (*model.User, error)); ok {
+		return rf(rctx, user, initialPreferences...)
 	}
-	if rf, ok := ret.Get(0).(func(request.CTX, *model.User) *model.User); ok {
-		r0 = rf(rctx, user)
+	if rf, ok := ret.Get(0).(func(request.CTX, *model.User, ...model.Preference) *model.User); ok {
+		r0 = rf(rctx, user, initialPreferences...)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*model.User)
 		}
 	}
 
-	if rf, ok := ret.Get(1).(func(request.CTX, *model.User) error); ok {
-		r1 = rf(rctx, user)
+	if rf, ok := ret.Get(1).(func(request.CTX, *model.User, ...model.Preference) error); ok {
+		r1 = rf(rctx, user, initialPreferences...)
 	} else {
 		r1 = ret.Error(1)
 	}

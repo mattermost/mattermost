@@ -58,17 +58,25 @@ func (us *UserService) CreateUser(rctx request.CTX, user *model.User, opts UserC
 		user.Locale = *us.config().LocalizationSettings.DefaultClientLocale
 	}
 
-	return us.createUser(rctx, user)
+	if user.IsBot || user.IsRemote() {
+		return us.createUser(rctx, user)
+	}
+
+	return us.createUser(rctx, user, model.Preference{
+		Category: model.PreferenceCategoryDisplaySettings,
+		Name:     model.PreferenceNameSyncThemeWithOS,
+		Value:    "true",
+	})
 }
 
-func (us *UserService) createUser(rctx request.CTX, user *model.User) (*model.User, error) {
+func (us *UserService) createUser(rctx request.CTX, user *model.User, initialPreferences ...model.Preference) (*model.User, error) {
 	user.MakeNonNil()
 
 	if err := us.isPasswordValid(user.Password); user.AuthService == "" && err != nil {
 		return nil, err
 	}
 
-	ruser, err := us.store.Save(rctx, user)
+	ruser, err := us.store.Save(rctx, user, initialPreferences...)
 	if err != nil {
 		return nil, err
 	}
