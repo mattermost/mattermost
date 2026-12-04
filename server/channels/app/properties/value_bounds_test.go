@@ -2089,6 +2089,25 @@ func TestBoundsEnforcementByLicense(t *testing.T) {
 		assert.Empty(t, *f.events)
 	})
 
+	t.Run("a batch writing a channel and the system together is refused only when enforced", func(t *testing.T) {
+		for _, l := range licenses {
+			f := setup(t, l.provider)
+			target := model.NewId()
+			_, err := th.service.UpsertPropertyValues(rctx, []*model.PropertyValue{
+				pv(f.below, channelType, target, opt("opthigh")),
+				pv(f.system, model.PropertyValueTargetTypeSystem, model.PropertyValueSystemTargetID, opt("optlow")),
+			})
+			if l.enforced {
+				require.ErrorIs(t, err, ErrInvalidValue, l.name)
+				assert.Equal(t, "", stored(f.below, target), l.name)
+				continue
+			}
+			require.NoError(t, err, l.name)
+			assert.Equal(t, opt("opthigh"), stored(f.below, target), l.name)
+			assert.Equal(t, opt("optlow"), stored(f.system, model.PropertyValueSystemTargetID), l.name)
+		}
+	})
+
 	// The deletes of a set locked value, by license: each is refused and audited once with no
 	// provider, and goes ahead and is audited as not enforced during a lapse.
 	for _, l := range licenses {
