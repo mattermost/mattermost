@@ -122,6 +122,25 @@ func TestDocumentationRedirectURLLength(t *testing.T) {
 		resp := doURLLengthRequest(t, th.Client.HTTPClient, baseURL+"/_documentation?q="+longURLPart)
 		requireURLTooLong(t, resp)
 	})
+
+	t.Run("HEAD with a session cookie redirects without clearing the cookie", func(t *testing.T) {
+		th.LoginBasic(t)
+
+		req, err := http.NewRequest(http.MethodHead, baseURL+"/_documentation", nil)
+		require.NoError(t, err)
+		req.AddCookie(&http.Cookie{Name: model.SessionCookieToken, Value: th.Client.AuthToken})
+
+		client := *th.Client.HTTPClient
+		client.CheckRedirect = func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		}
+		resp, err := client.Do(req)
+		require.NoError(t, err)
+		defer resp.Body.Close()
+
+		assert.Equal(t, http.StatusFound, resp.StatusCode)
+		assert.Empty(t, resp.Header.Values("Set-Cookie"))
+	})
 }
 
 func TestUncleanPathRedirectURLLength(t *testing.T) {
