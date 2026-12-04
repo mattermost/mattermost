@@ -3345,3 +3345,66 @@ func TestDialog_IsValid_RefreshOnReturn(t *testing.T) {
 		assert.True(t, d.RefreshOnReturn)
 	})
 }
+
+func TestCountDialogElements(t *testing.T) {
+	leaves := func(n int) []DialogElement {
+		return make([]DialogElement, n)
+	}
+	section := func(children []DialogElement) DialogElement {
+		return DialogElement{Type: "collapsible", CollapsibleConfig: &DialogElementCollapsibleConfig{Elements: children}}
+	}
+
+	tests := []struct {
+		name     string
+		elements []DialogElement
+		limit    int
+		expected int
+	}{
+		{name: "empty", elements: nil, limit: 5, expected: 0},
+		{name: "flat under limit", elements: leaves(3), limit: 5, expected: 3},
+		{name: "flat at limit", elements: leaves(5), limit: 5, expected: 5},
+		{name: "flat over limit stops at limit plus one", elements: leaves(50), limit: 5, expected: 6},
+		{name: "counts the section and its children", elements: []DialogElement{section(leaves(2)), {}}, limit: 5, expected: 4},
+		{name: "counts nested sections", elements: []DialogElement{section([]DialogElement{section(leaves(2))})}, limit: 5, expected: 4},
+		{name: "nested over limit stops at limit plus one", elements: []DialogElement{{}, section([]DialogElement{section(leaves(50))})}, limit: 5, expected: 6},
+		{name: "section with nil config counts once", elements: []DialogElement{{Type: "collapsible"}}, limit: 5, expected: 1},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.expected, CountDialogElements(tc.elements, tc.limit))
+		})
+	}
+}
+
+func TestDialogIsValidElementLimit(t *testing.T) {
+	newDialog := func(elements []DialogElement) Dialog {
+		return Dialog{CallbackId: "callbackid", Title: "Title", Elements: elements}
+	}
+	textElements := func(prefix string, n int) []DialogElement {
+		elements := make([]DialogElement, n)
+		for i := range elements {
+			elements[i] = DialogElement{DisplayName: "Field", Name: prefix + strconv.Itoa(i), Type: "text"}
+		}
+		return elements
+	}
+
+	t.Run("accepts the maximum", func(t *testing.T) {
+		d := newDialog(textElements("f", MaxDialogElements))
+		assert.NoError(t, d.IsValid())
+	})
+
+	t.Run("rejects more than the maximum including collapsible children", func(t *testing.T) {
+		elements := textElements("top", MaxDialogElements/2)
+		elements = append(elements, DialogElement{
+			DisplayName:       "Section",
+			Name:              "section",
+			Type:              "collapsible",
+			CollapsibleConfig: &DialogElementCollapsibleConfig{Elements: textElements("child", MaxDialogElements/2)},
+		})
+		d := newDialog(elements)
+		err := d.IsValid()
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "may not contain more than")
+	})
+}
