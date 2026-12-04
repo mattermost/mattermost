@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 
@@ -328,8 +329,6 @@ func TestSpaceChannelsInSidebarCategoriesOnlyForClientsThatAsk(t *testing.T) {
 
 	f := newSpaceVisibilityFixture(t)
 	th := f.env.th
-	userID := th.BasicUser.Id
-
 	categoryChannelIDs := func(t *testing.T, includeSpaces bool) []string {
 		t.Helper()
 		target := "/users/me/teams/" + th.BasicTeam.Id + "/channels/categories"
@@ -354,34 +353,44 @@ func TestSpaceChannelsInSidebarCategoriesOnlyForClientsThatAsk(t *testing.T) {
 	assert.Contains(t, categoryChannelIDs(t, true), f.publicSpace.Id)
 
 	t.Run("a single category", func(t *testing.T) {
-		categories, _, err := f.env.owner.GetSidebarCategoriesForTeamForUser(context.Background(), userID, th.BasicTeam.Id, "")
-		require.NoError(t, err)
+		resp, err := f.env.owner.DoAPIGet(context.Background(), "/users/me/teams/"+th.BasicTeam.Id+"/channels/categories?include_spaces=true", "")
+		var categories model.OrderedSidebarCategories
+		require.NoError(t, json.Unmarshal([]byte(rawResponseBody(t, resp, err)), &categories))
 		require.NotEmpty(t, categories.Categories)
 
-		var channelsCategoryID string
+		categoryIDs := map[model.SidebarCategoryType]string{}
 		for _, category := range categories.Categories {
-			if category.Type == model.SidebarCategoryChannels {
-				channelsCategoryID = category.Id
-			}
+			categoryIDs[category.Type] = category.Id
 		}
-		require.NotEmpty(t, channelsCategoryID)
+		require.NotEmpty(t, categoryIDs[model.SidebarCategoryChannels])
+		require.NotEmpty(t, categoryIDs[model.SidebarCategorySpaces])
 
-		for _, includeSpaces := range []bool{false, true} {
-			target := "/users/me/teams/" + th.BasicTeam.Id + "/channels/categories/" + channelsCategoryID
-			if includeSpaces {
-				target += "?include_spaces=true"
-			}
-			resp, err := f.env.owner.DoAPIGet(context.Background(), target, "")
-			body := rawResponseBody(t, resp, err)
+		// A space that is in no category is shown in the Spaces category, which only a client that asks for spaces can see
+		tests := []struct {
+			name          string
+			categoryType  model.SidebarCategoryType
+			includeSpaces bool
+			wantSpace     bool
+			wantChild     bool
+		}{
+			{"Channels without spaces", model.SidebarCategoryChannels, false, false, true},
+			{"Channels with spaces", model.SidebarCategoryChannels, true, false, true},
+			{"Spaces with spaces", model.SidebarCategorySpaces, true, true, false},
+		}
+		for _, tc := range tests {
+			t.Run(tc.name, func(t *testing.T) {
+				target := "/users/me/teams/" + th.BasicTeam.Id + "/channels/categories/" + categoryIDs[tc.categoryType]
+				if tc.includeSpaces {
+					target += "?include_spaces=true"
+				}
+				resp, err := f.env.owner.DoAPIGet(context.Background(), target, "")
+				body := rawResponseBody(t, resp, err)
 
-			var category model.SidebarCategoryWithChannels
-			require.NoError(t, json.Unmarshal([]byte(body), &category))
-			if includeSpaces {
-				assert.Contains(t, category.Channels, f.publicSpace.Id)
-			} else {
-				assert.NotContains(t, category.Channels, f.publicSpace.Id)
-			}
-			assert.Contains(t, category.Channels, f.child.Id)
+				var category model.SidebarCategoryWithChannels
+				require.NoError(t, json.Unmarshal([]byte(body), &category))
+				assert.Equal(t, tc.wantSpace, slices.Contains(category.Channels, f.publicSpace.Id))
+				assert.Equal(t, tc.wantChild, slices.Contains(category.Channels, f.child.Id))
+			})
 		}
 	})
 }

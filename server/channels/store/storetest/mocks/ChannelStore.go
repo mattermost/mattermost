@@ -2184,6 +2184,36 @@ func (_m *ChannelStore) GetMoreChannels(teamID string, userID string, offset int
 	return r0, r1
 }
 
+// GetOrphanedSidebarChannelIDs provides a mock function with given fields: userID, teamID
+func (_m *ChannelStore) GetOrphanedSidebarChannelIDs(userID string, teamID string) ([]string, error) {
+	ret := _m.Called(userID, teamID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetOrphanedSidebarChannelIDs")
+	}
+
+	var r0 []string
+	var r1 error
+	if rf, ok := ret.Get(0).(func(string, string) ([]string, error)); ok {
+		return rf(userID, teamID)
+	}
+	if rf, ok := ret.Get(0).(func(string, string) []string); ok {
+		r0 = rf(userID, teamID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]string)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(string, string) error); ok {
+		r1 = rf(userID, teamID)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
 // GetPinnedPostCount provides a mock function with given fields: channelID, allowFromCache
 func (_m *ChannelStore) GetPinnedPostCount(channelID string, allowFromCache bool) (int64, error) {
 	ret := _m.Called(channelID, allowFromCache)

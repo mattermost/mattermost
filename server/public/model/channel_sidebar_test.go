@@ -37,6 +37,11 @@ func TestIsValidCategoryId(t *testing.T) {
 			Expected: true,
 		},
 		{
+			Name:     "should accept a spaces ID",
+			Input:    fmt.Sprintf("spaces_%s_%s", NewId(), NewId()),
+			Expected: true,
+		},
+		{
 			Name:     "should reject a garbage ID",
 			Input:    "a garbage ID",
 			Expected: false,
@@ -46,4 +51,32 @@ func TestIsValidCategoryId(t *testing.T) {
 			assert.Equal(t, test.Expected, IsValidCategoryId(test.Input))
 		})
 	}
+}
+
+func TestIsSpacesCategoryId(t *testing.T) {
+	userID, teamID := NewId(), NewId()
+
+	for _, test := range []struct {
+		Name     string
+		Input    string
+		Expected bool
+	}{
+		{"the ID of a Spaces category", SpacesCategoryId(userID, teamID), true},
+		{"the ID of a Channels category", fmt.Sprintf("channels_%s_%s", userID, teamID), false},
+		{"a regular ID", NewId(), false},
+		{"a prefix without the user and the team", "spaces_", false},
+		{"nothing", "", false},
+	} {
+		t.Run(test.Name, func(t *testing.T) {
+			assert.Equal(t, test.Expected, IsSpacesCategoryId(test.Input))
+		})
+	}
+
+	assert.Equal(t, fmt.Sprintf("spaces_%s_%s", userID, teamID), SpacesCategoryId(userID, teamID))
+}
+
+func TestDefaultSidebarSortOrders(t *testing.T) {
+	assert.Less(t, DefaultSidebarSortOrderFavorites, DefaultSidebarSortOrderSpaces)
+	assert.Less(t, DefaultSidebarSortOrderSpaces, DefaultSidebarSortOrderChannels)
+	assert.Less(t, DefaultSidebarSortOrderChannels, DefaultSidebarSortOrderDMs)
 }

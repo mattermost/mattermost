@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -25,16 +26,7 @@ func (a *App) createInitialSidebarCategories(rctx request.CTX, userID string, te
 }
 
 func (a *App) GetSidebarCategoriesForTeamForUser(rctx request.CTX, userID, teamID string) (*model.OrderedSidebarCategories, *model.AppError) {
-	var appErr *model.AppError
 	categories, err := a.Srv().Store().Channel().GetSidebarCategoriesForTeamForUser(userID, teamID)
-	if err == nil && len(categories.Categories) == 0 {
-		// A user must always have categories, so migration must not have happened yet, and we should run it ourselves
-		categories, appErr = a.createInitialSidebarCategories(rctx, userID, teamID)
-		if appErr != nil {
-			return nil, appErr
-		}
-	}
-
 	if err != nil {
 		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 			return nil, model.NewAppError("GetSidebarCategoriesForTeamForUser", "app.channel.sidebar_categories.app_error", nil, "", http.StatusNotFound).Wrap(err)
@@ -42,20 +34,15 @@ func (a *App) GetSidebarCategoriesForTeamForUser(rctx request.CTX, userID, teamI
 		return nil, model.NewAppError("GetSidebarCategoriesForTeamForUser", "app.channel.sidebar_categories.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
-	return categories, nil
+	prepared, err := a.prepareSidebarCategories(rctx, userID, teamID, categories)
+	if err != nil {
+		return nil, model.AsAppError(err)
+	}
+	return prepared, nil
 }
 
 func (a *App) GetSidebarCategories(rctx request.CTX, userID string, teamID string) (*model.OrderedSidebarCategories, *model.AppError) {
-	var appErr *model.AppError
 	categories, err := a.Srv().Store().Channel().GetSidebarCategories(userID, teamID)
-	if err == nil && len(categories.Categories) == 0 {
-		// A user must always have categories, so migration must not have happened yet, and we should run it ourselves
-		categories, appErr = a.createInitialSidebarCategories(rctx, userID, teamID)
-		if appErr != nil {
-			return nil, appErr
-		}
-	}
-
 	if err != nil {
 		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 			return nil, model.NewAppError("GetSidebarCategories", "app.channel.sidebar_categories.app_error", nil, "", http.StatusNotFound).Wrap(err)
@@ -63,11 +50,161 @@ func (a *App) GetSidebarCategories(rctx request.CTX, userID string, teamID strin
 		return nil, model.NewAppError("GetSidebarCategories", "app.channel.sidebar_categories.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
+	prepared, err := a.prepareSidebarCategories(rctx, userID, teamID, categories)
+	if err != nil {
+		return nil, model.AsAppError(err)
+	}
+	return prepared, nil
+}
+
+// prepareSidebarCategories completes the categories that the store has read: it creates the default categories
+// of a user who has none yet and, when Spaces is on, the Spaces category of a user who has not got one, and it
+// settles where the spaces that are not in any category are shown. Without Spaces, the Spaces category that
+// the store creates for every user is left out, so that nothing changes for what does not know about spaces.
+func (a *App) prepareSidebarCategories(rctx request.CTX, userID, teamID string, categories *model.OrderedSidebarCategories) (*model.OrderedSidebarCategories, error) {
+	if len(categories.Categories) == 0 {
+		// A user must always have categories, so migration must not have happened yet, and we should run it ourselves
+		var appErr *model.AppError
+		categories, appErr = a.createInitialSidebarCategories(rctx, userID, teamID)
+		if appErr != nil {
+			return nil, appErr
+		}
+	}
+
+	if !a.spacesEnabled() {
+		return withoutSpacesCategory(categories), nil
+	}
+
+	if !slices.ContainsFunc(categories.Categories, isSpacesCategory) {
+		var err error
+		categories, err = a.createSpacesCategory(rctx, userID, teamID)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	if err := a.showOrphanSpacesInSpacesCategory(rctx, userID, teamID, categories.Categories); err != nil {
+		return nil, err
+	}
+
 	return categories, nil
 }
 
+func isSpacesCategory(category *model.SidebarCategoryWithChannels) bool {
+	return category.Type == model.SidebarCategorySpaces
+}
+
+// withoutSpacesCategory returns the categories and their order without the Spaces category.
+func withoutSpacesCategory(categories *model.OrderedSidebarCategories) *model.OrderedSidebarCategories {
+	if !slices.ContainsFunc(categories.Categories, isSpacesCategory) {
+		return categories
+	}
+
+	result := &model.OrderedSidebarCategories{
+		Categories: make(model.SidebarCategoriesWithChannels, 0, len(categories.Categories)),
+		Order:      make(model.SidebarCategoryOrder, 0, len(categories.Order)),
+	}
+	for _, category := range categories.Categories {
+		if !isSpacesCategory(category) {
+			result.Categories = append(result.Categories, category)
+		}
+	}
+	for _, categoryID := range categories.Order {
+		if !model.IsSpacesCategoryId(categoryID) {
+			result.Order = append(result.Order, categoryID)
+		}
+	}
+	return result
+}
+
+// createSpacesCategory creates the Spaces category that a user who had categories before Spaces existed
+// is missing, and returns the categories of the user and the team after that. The default categories have
+// deterministic IDs and the store creates only the missing ones and ignores a category that a concurrent
+// request creates at the same time, so any number of requests, on any server of a cluster, can run it.
+func (a *App) createSpacesCategory(rctx request.CTX, userID, teamID string) (*model.OrderedSidebarCategories, error) {
+	categories, appErr := a.createInitialSidebarCategories(rctx, userID, teamID)
+	if appErr == nil {
+		return categories, nil
+	}
+
+	// Another request may have won the race in a way that the store did not absorb. What counts is that the
+	// category is there.
+	if existing, err := a.Srv().Store().Channel().GetSidebarCategoriesForTeamForUser(userID, teamID); err == nil && slices.ContainsFunc(existing.Categories, isSpacesCategory) {
+		return existing, nil
+	}
+	return nil, appErr
+}
+
+// showOrphanSpacesInSpacesCategory moves the spaces that the user has not placed in any category out of
+// the Channels category, where the store shows every channel that is in no category, and into the end of the
+// Spaces category. A space that the user has placed in a category, the Channels category included, stays there.
+func (a *App) showOrphanSpacesInSpacesCategory(rctx request.CTX, userID, teamID string, categories []*model.SidebarCategoryWithChannels) error {
+	if !slices.ContainsFunc(categories, func(category *model.SidebarCategoryWithChannels) bool {
+		return category.Type == model.SidebarCategoryChannels || category.Type == model.SidebarCategorySpaces
+	}) {
+		return nil
+	}
+
+	orphanSpaceIDs, err := a.getOrphanSpaceIDs(rctx, userID, teamID)
+	if err != nil {
+		return err
+	}
+
+	moveOrphanSpaces(categories, orphanSpaceIDs)
+	return nil
+}
+
+// getOrphanSpaceIDs returns the IDs of the spaces that the user is a member of on the team and has not placed
+// in any category, ordered like the store orders the channels that it shows in the Channels category.
+func (a *App) getOrphanSpaceIDs(rctx request.CTX, userID, teamID string) ([]string, error) {
+	spaceIDs, err := a.getSpaceChannelIDSet(rctx)
+	if err != nil {
+		return nil, err
+	}
+	if len(spaceIDs) == 0 {
+		return nil, nil
+	}
+
+	orphanIDs, err := a.Srv().Store().Channel().GetOrphanedSidebarChannelIDs(userID, teamID)
+	if err != nil {
+		return nil, model.NewAppError("getOrphanSpaceIDs", "app.channel.sidebar_categories.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	return slices.DeleteFunc(orphanIDs, func(channelID string) bool {
+		return !spaceIDs[channelID]
+	}), nil
+}
+
+// moveOrphanSpaces takes the given orphan spaces out of the Channels category and adds the ones that the
+// Spaces category does not hold to its end, when the categories have them.
+func moveOrphanSpaces(categories []*model.SidebarCategoryWithChannels, orphanSpaceIDs []string) {
+	if len(orphanSpaceIDs) == 0 {
+		return
+	}
+
+	orphans := make(map[string]bool, len(orphanSpaceIDs))
+	for _, channelID := range orphanSpaceIDs {
+		orphans[channelID] = true
+	}
+
+	for _, category := range categories {
+		switch category.Type {
+		case model.SidebarCategoryChannels:
+			category.Channels = slices.DeleteFunc(slices.Clone(category.Channels), func(channelID string) bool {
+				return orphans[channelID]
+			})
+		case model.SidebarCategorySpaces:
+			for _, channelID := range orphanSpaceIDs {
+				if !slices.Contains(category.Channels, channelID) {
+					category.Channels = append(category.Channels, channelID)
+				}
+			}
+		}
+	}
+}
+
 func (a *App) GetSidebarCategoryOrder(rctx request.CTX, userID, teamID string) ([]string, *model.AppError) {
-	categories, err := a.Srv().Store().Channel().GetSidebarCategoryOrder(userID, teamID)
+	order, err := a.Srv().Store().Channel().GetSidebarCategoryOrder(userID, teamID)
 	if err != nil {
 		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 			return nil, model.NewAppError("GetSidebarCategoryOrder", "app.channel.sidebar_categories.app_error", nil, "", http.StatusNotFound).Wrap(err)
@@ -75,7 +212,20 @@ func (a *App) GetSidebarCategoryOrder(rctx request.CTX, userID, teamID string) (
 		return nil, model.NewAppError("GetSidebarCategoryOrder", "app.channel.sidebar_categories.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
-	return categories, nil
+	spacesCategoryID := model.SpacesCategoryId(userID, teamID)
+	if !a.spacesEnabled() {
+		return slices.DeleteFunc(order, model.IsSpacesCategoryId), nil
+	}
+
+	if len(order) > 0 && !slices.Contains(order, spacesCategoryID) {
+		categories, err := a.createSpacesCategory(rctx, userID, teamID)
+		if err != nil {
+			return nil, model.AsAppError(err)
+		}
+		return slices.Clone(categories.Order), nil
+	}
+
+	return order, nil
 }
 
 func (a *App) GetSidebarCategory(rctx request.CTX, categoryId string) (*model.SidebarCategoryWithChannels, *model.AppError) {
@@ -85,6 +235,12 @@ func (a *App) GetSidebarCategory(rctx request.CTX, categoryId string) (*model.Si
 			return nil, model.NewAppError("GetSidebarCategory", "app.channel.sidebar_categories.app_error", nil, "", http.StatusNotFound).Wrap(err)
 		}
 		return nil, model.NewAppError("GetSidebarCategory", "app.channel.sidebar_categories.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	if a.spacesEnabled() {
+		if err := a.showOrphanSpacesInSpacesCategory(rctx, category.UserId, category.TeamId, []*model.SidebarCategoryWithChannels{category}); err != nil {
+			return nil, model.AsAppError(err)
+		}
 	}
 
 	return category, nil
@@ -105,7 +261,13 @@ func (a *App) CreateSidebarCategory(rctx request.CTX, userID, teamID string, new
 }
 
 func (a *App) UpdateSidebarCategoryOrder(rctx request.CTX, userID, teamID string, categoryOrder []string) *model.AppError {
-	err := a.Srv().Store().Channel().UpdateSidebarCategoryOrder(userID, teamID, categoryOrder)
+	existingOrder, err := a.Srv().Store().Channel().GetSidebarCategoryOrder(userID, teamID)
+	if err != nil {
+		return model.NewAppError("UpdateSidebarCategoryOrder", "app.channel.sidebar_categories.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	categoryOrder = withSpacesCategoryInOrder(categoryOrder, existingOrder, model.SpacesCategoryId(userID, teamID))
+
+	err = a.Srv().Store().Channel().UpdateSidebarCategoryOrder(userID, teamID, categoryOrder)
 	if err != nil {
 		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 			return model.NewAppError("UpdateSidebarCategoryOrder", "app.channel.sidebar_categories.app_error", nil, "", http.StatusNotFound).Wrap(err)
@@ -115,20 +277,67 @@ func (a *App) UpdateSidebarCategoryOrder(rctx request.CTX, userID, teamID string
 		return model.NewAppError("UpdateSidebarCategoryOrder", "app.channel.sidebar_categories.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 	message := model.NewWebSocketEvent(model.WebsocketEventSidebarCategoryOrderUpdated, teamID, "", userID, nil, "")
-	message.Add("order", categoryOrder)
+	// A client that does not know about spaces would not know what to do with the Spaces category, so it is
+	// left out of the order that every client reads, and sent on its own for the clients that know about it.
+	message.Add("order", slices.DeleteFunc(slices.Clone(categoryOrder), model.IsSpacesCategoryId))
+	if a.spacesEnabled() && slices.ContainsFunc(categoryOrder, model.IsSpacesCategoryId) {
+		message.Add("order_with_spaces", categoryOrder)
+	}
 	a.Publish(message)
 	return nil
 }
 
+// withSpacesCategoryInOrder makes sure that a new order of categories holds the Spaces category of the user if
+// the user has one, as the store needs every category to be in the order. A client that does not know about
+// spaces does not send it. It goes where it was, right after the category that was before it.
+func withSpacesCategoryInOrder(order, existingOrder []string, spacesCategoryID string) []string {
+	index := slices.Index(existingOrder, spacesCategoryID)
+	if index == -1 || slices.Contains(order, spacesCategoryID) {
+		return order
+	}
+
+	position := 0
+	if index > 0 {
+		if previous := slices.Index(order, existingOrder[index-1]); previous != -1 {
+			position = previous + 1
+		}
+	}
+	return slices.Insert(slices.Clone(order), position, spacesCategoryID)
+}
+
 func (a *App) UpdateSidebarCategories(rctx request.CTX, userID, teamID string, categories []*model.SidebarCategoryWithChannels) ([]*model.SidebarCategoryWithChannels, *model.AppError) {
+	var orphanSpacesBefore []string
+	if a.spacesEnabled() {
+		var err error
+		orphanSpacesBefore, err = a.getOrphanSpaceIDs(rctx, userID, teamID)
+		if err != nil {
+			return nil, model.AsAppError(err)
+		}
+	}
+
 	updatedCategories, originalCategories, err := a.Srv().Store().Channel().UpdateSidebarCategories(userID, teamID, categories)
 	if err != nil {
 		return nil, model.NewAppError("UpdateSidebarCategories", "app.channel.sidebar_categories.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
+	if a.spacesEnabled() {
+		// The categories before the update are compared with the ones after it to find the channels that moved
+		// from a category to another, so both show the spaces that were in no category in the Spaces category.
+		moveOrphanSpaces(originalCategories, orphanSpacesBefore)
+
+		orphanSpacesAfter, orphanErr := a.getOrphanSpaceIDs(rctx, userID, teamID)
+		if orphanErr != nil {
+			return nil, model.AsAppError(orphanErr)
+		}
+		moveOrphanSpaces(updatedCategories, orphanSpacesAfter)
+	}
+
 	message := model.NewWebSocketEvent(model.WebsocketEventSidebarCategoryUpdated, teamID, "", userID, nil, "")
 
-	updatedCategoriesJSON, jsonErr := json.Marshal(updatedCategories)
+	// The Spaces category is not sent in the event, for clients that do not know about it. The clients that do
+	// load the categories again on the event.
+	eventCategories := slices.DeleteFunc(slices.Clone(updatedCategories), isSpacesCategory)
+	updatedCategoriesJSON, jsonErr := json.Marshal(eventCategories)
 	if jsonErr != nil {
 		return nil, model.NewAppError("UpdateSidebarCategories", "api.marshal_error", nil, "", http.StatusInternalServerError).Wrap(jsonErr)
 	}
