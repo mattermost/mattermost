@@ -3,8 +3,8 @@
 
 import classNames from 'classnames';
 import React, {useCallback, useEffect, useMemo, useRef, useState, type JSX, type ReactNode} from 'react';
-import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
-import type {IntlShape, MessageDescriptor, NoMessageValues, MessageValue} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
+import type {IntlShape, MessageDescriptor} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 import {useLocation, useParams} from 'react-router-dom';
 import type {Dispatch} from 'redux';
@@ -36,6 +36,7 @@ import Input from 'components/widgets/inputs/input/input';
 
 import {getHistory} from 'utils/browser_history';
 import Constants from 'utils/constants';
+import {defineMessages} from 'utils/define_message';
 import {allOwnersAreUninstalledPlugins, CPA_FIELD_NAME_MAX_RUNES, filterCELIdentifier, slugifyForCEL, validateCPAFieldName} from 'utils/properties';
 import type {CPAFieldNameValidationError} from 'utils/properties';
 
@@ -2123,7 +2124,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
 
 export default AttributeDetails;
 
-const messages = defineMessages<{readonly backLink: NoMessageValues; readonly title: NoMessageValues; readonly editTitle: {readonly name: MessageValue}; readonly subtitle: NoMessageValues; readonly definitionTitle: NoMessageValues; readonly definitionSubtitle: NoMessageValues; readonly displayNameLabel: NoMessageValues; readonly copyOfDisplayName: {readonly name: MessageValue}; readonly displayNamePlaceholder: NoMessageValues; readonly uniqueNamePrefix: NoMessageValues; readonly editLink: NoMessageValues; readonly editLinkAriaLabel: NoMessageValues; readonly doneLink: NoMessageValues; readonly doneLinkAriaLabel: NoMessageValues; readonly nameLockedAppliesToAriaLabel: NoMessageValues; readonly nameLockedAppliesToTooltip: NoMessageValues; readonly nameLockedPluginAriaLabel: NoMessageValues; readonly nameLockedPluginTooltip: NoMessageValues; readonly nameLockedOwnedAriaLabel: {readonly owners: MessageValue}; readonly nameLockedOwnedTooltip: {readonly owners: MessageValue}; readonly nameLockedPluginOrphanedAriaLabel: NoMessageValues; readonly nameLockedPluginOrphanedTooltip: NoMessageValues; readonly helperText: NoMessageValues; readonly couldNotGenerateName: NoMessageValues; readonly typeLabel: NoMessageValues; readonly typeMenuAriaLabel: NoMessageValues; readonly typeFieldAriaLabel: {readonly value: MessageValue}; readonly typeFieldLockedAriaLabel: {readonly value: MessageValue}; readonly typeFieldLockedAppliesToAriaLabel: {readonly value: MessageValue}; readonly typeFieldLockedPluginAriaLabel: {readonly value: MessageValue}; readonly typeFieldLockedOwnedAriaLabel: {readonly owners: MessageValue; readonly value: MessageValue}; readonly typeFieldLockedPluginOrphanedAriaLabel: {readonly value: MessageValue}; readonly typeFieldLockedGraphAriaLabel: {readonly value: MessageValue}; readonly typeLockedAppliesToTooltip: NoMessageValues; readonly typeLockedExternalSourceTooltip: NoMessageValues; readonly typeLockedPluginTooltip: NoMessageValues; readonly typeLockedOwnedTooltip: {readonly owners: MessageValue}; readonly typeLockedPluginOrphanedTooltip: NoMessageValues; readonly typeLockedGraphTooltip: NoMessageValues; readonly appliesToLockedPluginTooltip: NoMessageValues; readonly appliesToLockedPluginOrphanedTooltip: NoMessageValues; readonly appliesToLockedSingleResourceTooltip: NoMessageValues; readonly ownedLockedTooltip: {readonly owners: MessageValue}; readonly optionsLabel: NoMessageValues; readonly optionsSyncedHelp: {readonly source: MessageValue}; readonly optionsSyncedNeedUsers: {readonly source: MessageValue}; readonly optionsHelp: NoMessageValues; readonly optionsRequired: NoMessageValues; readonly optionsInvalid: NoMessageValues; readonly save: NoMessageValues; readonly cancel: NoMessageValues}>({
+const messages = defineMessages({
     backLink: {id: 'admin.global_attributes.attribute_details.back_link', defaultMessage: 'Back to Attribute Management'},
     title: {id: 'admin.global_attributes.attribute_details.title', defaultMessage: 'New attribute'},
     editTitle: {id: 'admin.global_attributes.attribute_details.edit_title', defaultMessage: 'Edit {name} Attribute'},
@@ -2286,7 +2287,7 @@ const NAME_LOCK_MESSAGES: Record<'pluginOrphaned' | 'plugin' | 'owned' | 'applie
     appliesTo: {tooltip: messages.nameLockedAppliesToTooltip, ariaLabel: messages.nameLockedAppliesToAriaLabel},
 };
 
-const nameErrorMessages = defineMessages<{readonly invalidCharset: NoMessageValues; readonly reservedWord: {readonly word: MessageValue}; readonly tooLong: {readonly max: MessageValue}}>({
+const nameErrorMessages = defineMessages({
     invalidCharset: {
         id: 'admin.global_attributes.attribute_details.name_error.invalid_charset',
         defaultMessage: 'Name must start with a letter or underscore, and contain only letters, numbers, and underscores.',
@@ -2301,7 +2302,7 @@ const nameErrorMessages = defineMessages<{readonly invalidCharset: NoMessageValu
     },
 });
 
-const errorMessages = defineMessages<{readonly name_conflict: NoMessageValues; readonly invalid_charset: NoMessageValues; readonly reserved_word: NoMessageValues; readonly channel_resource: NoMessageValues; readonly limit_reached: NoMessageValues; readonly invalid_options: NoMessageValues; readonly generic: NoMessageValues; readonly option_in_use: NoMessageValues; readonly required_unfillable: NoMessageValues; readonly required_channels_missing_values: NoMessageValues; readonly type_change_with_dependents: NoMessageValues; readonly applies_to_failed: {readonly resources: MessageValue}; readonly applies_to_remove_failed: {readonly resources: MessageValue}; readonly applies_to_remove_partial_save: {readonly resources: MessageValue}; readonly applies_to_partial_save: {readonly resources: MessageValue}; readonly applies_to_config_save_failed: {readonly resources: MessageValue}; readonly applies_to_display_name_save_failed: {readonly resources: MessageValue}; readonly applies_to_rollback_failed: {readonly name: MessageValue; readonly resources: MessageValue}; readonly applies_to_template_rollback_failed: {readonly name: MessageValue}; readonly applies_to_name_conflict: NoMessageValues; readonly applies_to_limit_reached: NoMessageValues}>({
+const errorMessages = defineMessages({
     name_conflict: {
         id: 'admin.global_attributes.attribute_details.save_error.name_conflict',
         defaultMessage: 'An attribute with this name already exists. Please choose a different name.',

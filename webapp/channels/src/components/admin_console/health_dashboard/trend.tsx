@@ -2,16 +2,18 @@
 // See LICENSE.txt for license information.
 
 import React, {useEffect, useState} from 'react';
-import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 import type {IntlShape} from 'react-intl';
 
 import type {HealthFinding} from '@mattermost/types/health';
 
 import {isHealthFindingNodeLeft} from 'mattermost-redux/utils/health_utils';
 
+import {defineMessages} from 'utils/define_message';
+
 import RelativeTime from './relative_time';
 
-const durationMessages = defineMessages<{readonly days: {readonly days: number | bigint}; readonly hours: {readonly hours: number | bigint}; readonly minutes: {readonly minutes: number | bigint}}>({
+const durationMessages = defineMessages({
     days: {id: 'admin.health_dashboard.duration.whole_days', defaultMessage: '{days, plural, one {# day} other {# days}}'},
     hours: {id: 'admin.health_dashboard.duration.whole_hours', defaultMessage: '{hours, plural, one {# hour} other {# hours}}'},
     minutes: {id: 'admin.health_dashboard.duration.whole_minutes', defaultMessage: '{minutes, plural, one {# minute} other {# minutes}}'},

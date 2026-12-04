@@ -2,8 +2,8 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {useIntl, defineMessages} from 'react-intl';
-import type {MessageDescriptor, MessageValue} from 'react-intl';
+import {useIntl} from 'react-intl';
+import type {MessageDescriptor} from 'react-intl';
 
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import type {LdapDiagnosticResult} from '@mattermost/types/admin';
@@ -13,6 +13,7 @@ import TextSetting from 'components/admin_console/text_setting';
 import FormError, {TYPE_BACKSTAGE} from 'components/form_error';
 
 import Constants from 'utils/constants';
+import {defineMessages} from 'utils/define_message';
 
 import {renderLDAPSettingHelpText} from './ldap_helpers';
 import type {GeneralSettingProps} from './ldap_wizard';
@@ -207,7 +208,7 @@ function isGroupAttributeTest(testResult: LdapDiagnosticResult | null) {
     return groupAttributeTestNames.has(testResult.test_name);
 }
 
-const ldapTestMessages = defineMessages<{readonly filterTestSuccess: {readonly countReturned: number | bigint; readonly showTestValue: string; readonly testValue: MessageValue}; readonly attributeTestSuccess: {readonly countReturned: number | bigint; readonly totalCount: number | bigint}; readonly filterTestWarning: {readonly showTestValue: string; readonly testValue: MessageValue}; readonly attributeTestWarning: {readonly totalCount: number | bigint}; readonly filterTestFailed: {readonly error: MessageValue; readonly showError: string; readonly showTestValue: string; readonly testValue: MessageValue}; readonly attributeTestFailed: {readonly error: MessageValue; readonly showError: string}; readonly groupAttributeTestSuccess: {readonly countReturned: number | bigint; readonly totalCount: number | bigint}; readonly groupAttributeTestWarning: {readonly totalCount: number | bigint}; readonly groupAttributeTestFailed: {readonly error: MessageValue; readonly showError: string}}>({
+const ldapTestMessages = defineMessages({
     filterTestSuccess: {
         id: 'admin.ldap.filterTestSuccess',
         defaultMessage: 'Filter test successful: {countReturned, number} {countReturned, plural, one {result} other {results}} found{showTestValue, select, true {. Value used: {testValue}} other {}}',

@@ -2,7 +2,6 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {defineMessage} from 'react-intl';
 
 import type {Emoji, SystemEmoji} from '@mattermost/types/emojis';
 
@@ -12,6 +11,7 @@ import {getEmojiImageUrl, isSystemEmoji} from 'mattermost-redux/utils/emoji_util
 import {getEmojiMap, getRecentEmojisNames} from 'selectors/emojis';
 import store from 'stores/redux_store';
 
+import {defineMessage} from 'utils/define_message';
 import {compareEmojis, emojiMatchesSkin, unifiedToUnicode} from 'utils/emoji_utils';
 import * as Emoticons from 'utils/emoticons';
 

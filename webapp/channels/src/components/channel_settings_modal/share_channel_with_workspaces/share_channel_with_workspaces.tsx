@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
-import {FormattedMessage, defineMessage, useIntl} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 
 import {Switch} from '@mattermost/compass-ui/components/switch';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
@@ -12,6 +12,7 @@ import type {RemoteClusterInfo} from '@mattermost/types/shared_channels';
 import {Client4} from 'mattermost-redux/client';
 
 import type {KindMessages} from 'utils/channel_kind';
+import {defineMessage} from 'utils/define_message';
 
 import type {ChannelKind} from 'types/store/plugins';
 

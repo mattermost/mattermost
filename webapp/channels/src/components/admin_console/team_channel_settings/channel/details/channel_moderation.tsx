@@ -3,8 +3,8 @@
 
 import isNil from 'lodash/isNil';
 import React, {type JSX} from 'react';
-import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
-import type {MessageDescriptor, NoMessageValues, MessageValue} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
+import type {MessageDescriptor} from 'react-intl';
 
 import {Checkbox} from '@mattermost/compass-ui/components/checkbox';
 import type {ChannelModeration as ChannelPermissions} from '@mattermost/types/channels';
@@ -13,6 +13,8 @@ import {Permissions, Roles} from 'mattermost-redux/constants';
 
 import FormattedMarkdownMessage from 'components/formatted_markdown_message';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
+
+import {defineMessages} from 'utils/define_message';
 
 import type {ChannelModerationRoles} from './types';
 
@@ -74,7 +76,7 @@ function getChannelModerationPermissionNames(permission: string) {
 }
 
 function getChannelModerationRowsMessages(permission: string): Record<string, MessageDescriptor> | null {
-    const createPostRowMessages = defineMessages<{readonly title: NoMessageValues; readonly description: NoMessageValues; readonly descriptionMembers: NoMessageValues; readonly disabledGuests: {readonly scheme_link: MessageValue; readonly scheme_name: MessageValue}; readonly disabledMembers: {readonly scheme_link: MessageValue; readonly scheme_name: MessageValue}; readonly disabledBoth: {readonly scheme_link: MessageValue; readonly scheme_name: MessageValue}}>({
+    const createPostRowMessages = defineMessages({
         title: {
             id: 'admin.channel_settings.channel_moderation.createPosts',
             defaultMessage: 'Create Posts',
@@ -101,7 +103,7 @@ function getChannelModerationRowsMessages(permission: string): Record<string, Me
         },
     });
 
-    const postReactionsRowMessages = defineMessages<{readonly title: NoMessageValues; readonly description: NoMessageValues; readonly descriptionMembers: NoMessageValues; readonly disabledGuests: {readonly scheme_link: MessageValue; readonly scheme_name: MessageValue}; readonly disabledMembers: {readonly scheme_link: MessageValue; readonly scheme_name: MessageValue}; readonly disabledBoth: {readonly scheme_link: MessageValue; readonly scheme_name: MessageValue}}>({
+    const postReactionsRowMessages = defineMessages({
         title: {
             id: 'admin.channel_settings.channel_moderation.postReactions',
             defaultMessage: 'Post Reactions',
@@ -128,7 +130,7 @@ function getChannelModerationRowsMessages(permission: string): Record<string, Me
         },
     });
 
-    const manageMembersRowMessages = defineMessages<{readonly title: NoMessageValues; readonly description: NoMessageValues; readonly disabledGuests: {readonly scheme_link: MessageValue; readonly scheme_name: MessageValue}; readonly disabledMembers: {readonly scheme_link: MessageValue; readonly scheme_name: MessageValue}; readonly disabledBoth: {readonly scheme_link: MessageValue; readonly scheme_name: MessageValue}}>({
+    const manageMembersRowMessages = defineMessages({
         title: {
             id: 'admin.channel_settings.channel_moderation.manageMembers',
             defaultMessage: 'Manage Members',
@@ -151,7 +153,7 @@ function getChannelModerationRowsMessages(permission: string): Record<string, Me
         },
     });
 
-    const channelMentionsRowMessages = defineMessages<{readonly title: NoMessageValues; readonly description: NoMessageValues; readonly descriptionMembers: NoMessageValues; readonly disabledGuests: {readonly scheme_link: MessageValue; readonly scheme_name: MessageValue}; readonly disabledMembers: {readonly scheme_link: MessageValue; readonly scheme_name: MessageValue}; readonly disabledBoth: {readonly scheme_link: MessageValue; readonly scheme_name: MessageValue}; readonly disabledGuestsDueToCreatePosts: NoMessageValues; readonly disabledMembersDueToCreatePosts: NoMessageValues; readonly disabledBothDueToCreatePosts: NoMessageValues}>({
+    const channelMentionsRowMessages = defineMessages({
         title: {
             id: 'admin.channel_settings.channel_moderation.channelMentions',
             defaultMessage: 'Channel Mentions',
@@ -190,7 +192,7 @@ function getChannelModerationRowsMessages(permission: string): Record<string, Me
         },
     });
 
-    const manageBookmarksRowMessages = defineMessages<{readonly title: NoMessageValues; readonly description: NoMessageValues; readonly disabledGuests: {readonly scheme_link: MessageValue; readonly scheme_name: MessageValue}; readonly disabledMembers: {readonly scheme_link: MessageValue; readonly scheme_name: MessageValue}; readonly disabledBoth: {readonly scheme_link: MessageValue; readonly scheme_name: MessageValue}}>({
+    const manageBookmarksRowMessages = defineMessages({
         title: {
             id: 'admin.channel_settings.channel_moderation.manageBookmarks',
             defaultMessage: 'Manage Bookmarks',

@@ -3,7 +3,7 @@
 
 import React, {useState, useCallback, useMemo, useRef} from 'react';
 import {Modal} from 'react-bootstrap';
-import {defineMessage, FormattedMessage, useIntl} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 
 import {ArrowLeftIcon, CloseIcon} from '@mattermost/compass-icons/components';
 import {Icon} from '@mattermost/compass-ui/components/icon';
@@ -16,6 +16,8 @@ import type {UserProfile} from '@mattermost/types/users';
 import type {ActionResult} from 'mattermost-redux/types/actions';
 
 import AddUserToGroupMultiSelect from 'components/add_user_to_group_multiselect';
+
+import {defineMessage} from 'utils/define_message';
 
 import type {ModalData} from 'types/actions';
 
@@ -123,7 +125,7 @@ const AddUsersToGroupModal = (props: Props) => {
                         >
                             <FormattedMessage
                                 id='user_groups_modal.addPeopleTitle'
-                                // eslint-disable-next-line formatjs/enforce-placeholders, formatjs/enforce-message-types -- group provided via titleValue memoized value
+                                // eslint-disable-next-line formatjs/enforce-placeholders -- group provided via titleValue memoized value
                                 defaultMessage='Add people to {group}'
                                 values={titleValue}
                             />

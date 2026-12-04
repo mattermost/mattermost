@@ -4,8 +4,7 @@
 import classNames from 'classnames';
 import type {ReactNode, JSX} from 'react';
 import React from 'react';
-import {defineMessage, useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
+import {useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import ChevronDownIcon from '@mattermost/compass-icons/components/chevron-down';
@@ -31,6 +30,7 @@ import * as Menu from 'components/menu';
 import {useChannelKind} from 'hooks/useChannelKind';
 import type {KindMessages} from 'utils/channel_kind';
 import {Constants} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 import {canPopout, isChannelPopoutWindow} from 'utils/popouts/popout_windows';
 
 import type {GlobalState} from 'types/store';
@@ -54,11 +54,11 @@ type Props = {
 
 /* eslint-disable formatjs/enforce-placeholders -- values are passed where each message is rendered */
 const menuAriaLabels: KindMessages = {
-    channel: defineMessage<{readonly displayName: MessageValue}>({
+    channel: defineMessage({
         id: 'channel_header.otherchannel',
         defaultMessage: '{displayName} Channel Menu',
     }),
-    board: defineMessage<{readonly displayName: MessageValue}>({
+    board: defineMessage({
         id: 'channel_header.otherchannel.board',
         defaultMessage: '{displayName} Board Menu',
     }),
@@ -93,7 +93,7 @@ export default function ChannelHeaderMenu({dmUser, gmMembers, isMobile, archived
     if (isDirect && dmUser) {
         channelTitle = <ChannelHeaderTitleDirect dmUser={dmUser}/>;
         if (user.id === dmUser.id) {
-            ariaLabel = intl.formatMessage<{readonly displayName: MessageValue}>({
+            ariaLabel = intl.formatMessage({
                 id: 'channel_header.directchannel',
                 defaultMessage: '{displayName} (you) Channel Menu',
             }, {

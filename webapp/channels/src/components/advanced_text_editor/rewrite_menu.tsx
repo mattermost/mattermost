@@ -6,7 +6,7 @@ import MuiPopover from '@mui/material/Popover';
 import type {PopoverActions} from '@mui/material/Popover';
 import React from 'react';
 import type {MessageDescriptor} from 'react-intl';
-import {defineMessage, FormattedMessage, useIntl} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import {
@@ -33,6 +33,7 @@ import {MenuContext, useMenuContextValue} from 'components/menu/menu_context';
 import LoadingSpinner from 'components/widgets/loading/loading_spinner';
 
 import {A11yClassNames} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 
 import {RewriteAction} from './rewrite_action';
 import RewritePromptInput from './rewrite_prompt_input';

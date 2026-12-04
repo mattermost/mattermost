@@ -3,12 +3,14 @@
 
 import React from 'react';
 import type {ChangeEvent} from 'react';
-import {defineMessage, FormattedMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import {Checkbox} from '@mattermost/compass-ui/components/checkbox';
 
 import LocalizedPlaceholderTextarea from 'components/localized_placeholder_textarea';
 import SettingItemMax from 'components/setting_item_max';
+
+import {defineMessage} from 'utils/define_message';
 
 const MESSAGE_MAX_LENGTH = 200;
 

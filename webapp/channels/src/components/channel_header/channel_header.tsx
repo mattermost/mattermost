@@ -3,7 +3,7 @@
 
 import React from 'react';
 import type {MouseEvent, ReactNode, RefObject} from 'react';
-import {defineMessage, defineMessages, FormattedMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import {
     AccountOutlineIcon,
@@ -33,6 +33,7 @@ import {
     NotificationLevels,
     RHSStates,
 } from 'utils/constants';
+import {defineMessage, defineMessages} from 'utils/define_message';
 import {injectIntl} from 'utils/inject_intl';
 import type {WrappedComponentProps} from 'utils/inject_intl';
 import {canPopout, getPopoutChannelTitle, isChannelPopoutWindow, popoutChannel} from 'utils/popouts/popout_windows';

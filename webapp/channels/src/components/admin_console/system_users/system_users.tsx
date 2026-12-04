@@ -4,8 +4,8 @@
 import type {PaginationState, SortingState, VisibilityState, ColumnDef, CellContext, OnChangeFn} from '@tanstack/react-table';
 import {useReactTable, getCoreRowModel, getSortedRowModel} from '@tanstack/react-table';
 import React, {useEffect, useMemo, useState} from 'react';
-import {useIntl, FormattedMessage, defineMessages} from 'react-intl';
-import type {MessageDescriptor, MessageValue} from 'react-intl';
+import {useIntl, FormattedMessage} from 'react-intl';
+import type {MessageDescriptor} from 'react-intl';
 import {useHistory} from 'react-router-dom';
 
 import type {ServerError} from '@mattermost/types/errors';
@@ -18,6 +18,7 @@ import SharedUserIndicator from 'components/shared_user_indicator';
 import AdminHeader from 'components/widgets/admin_console/admin_header';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
 
+import {defineMessages} from 'utils/define_message';
 import {getDisplayName, imageURLForUser} from 'utils/utils';
 
 import type {AdminConsoleUserManagementTableProperties} from 'types/store/views';
@@ -56,7 +57,7 @@ type UserReportWithError = UserReport & {error?: ServerError};
 
 const tableId = 'systemUsersTable';
 
-const messages = defineMessages<{readonly title: {readonly siteName: MessageValue}}>({
+const messages = defineMessages({
     title: {id: 'admin.system_users.title', defaultMessage: '{siteName} Users'},
 });
 

@@ -3,7 +3,7 @@
 
 import {flip, FloatingPortal, offset, shift, useFloating} from '@floating-ui/react';
 import React, {useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react';
-import {defineMessage, useIntl} from 'react-intl';
+import {useIntl} from 'react-intl';
 import {useDispatch, useStore} from 'react-redux';
 
 import {FormatQuoteOpenIcon} from '@mattermost/compass-icons/components';
@@ -13,6 +13,7 @@ import {quoteTextFromPost} from 'actions/views/drafts';
 import {canQuoteFromPost} from 'selectors/drafts';
 
 import {RootHtmlPortalId} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 
 import type {GlobalState} from 'types/store';
 

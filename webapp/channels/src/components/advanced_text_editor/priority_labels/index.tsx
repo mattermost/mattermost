@@ -4,7 +4,6 @@
 import classNames from 'classnames';
 import React, {memo} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import type {PostPriorityMetadata} from '@mattermost/types/posts';
@@ -78,7 +77,7 @@ function PriorityLabels({
             )}
             {canRemove && (
                 <WithTooltip
-                    title={intl.formatMessage<{readonly priority: MessageValue}>({
+                    title={intl.formatMessage({
                         id: 'post_priority.remove',
                         defaultMessage: 'Remove {priority} label',
                     }, {priority})}

@@ -2,9 +2,10 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {FormattedMessage, defineMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import {ErrorPageTypes} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 
 import ErrorLink from './error_link';
 import CloudArchived from './messages/cloud_archived';

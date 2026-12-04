@@ -3,7 +3,7 @@
 
 import React from 'react';
 import type {JSX, ReactNode} from 'react';
-import {FormattedMessage, defineMessages} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import {Radio} from '@mattermost/compass-ui/components/radio';
 import {isMac} from '@mattermost/shared/utils/user_agent';
@@ -17,6 +17,7 @@ import SettingItem from 'components/setting_item';
 import SettingItemMax from 'components/setting_item_max';
 
 import Constants, {AdvancedSections, Preferences} from 'utils/constants';
+import {defineMessages} from 'utils/define_message';
 import {a11yFocus} from 'utils/utils';
 
 import JoinLeaveSection from './join_leave_section';

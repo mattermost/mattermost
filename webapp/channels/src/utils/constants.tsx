@@ -7,8 +7,6 @@ import solarizedDarkCSS from 'highlight.js/styles/base16/solarized-dark.css';
 import solarizedLightCSS from 'highlight.js/styles/base16/solarized-light.css';
 import githubCSS from 'highlight.js/styles/github.css';
 import monokaiCSS from 'highlight.js/styles/monokai.css';
-import {defineMessage, defineMessages} from 'react-intl';
-import type {NoMessageValues, MessageValue} from 'react-intl';
 
 import type {LockProfileFieldsSetting} from '@mattermost/types/config';
 import {CustomStatusDuration} from '@mattermost/types/users';
@@ -32,6 +30,7 @@ import monokaiIcon from 'images/themes/code_themes/monokai.png';
 import solarizedDarkIcon from 'images/themes/code_themes/solarized-dark.png';
 import solarizedLightIcon from 'images/themes/code_themes/solarized-light.png';
 import logoWebhook from 'images/webhook_icon.jpg';
+import {defineMessage, defineMessages} from 'utils/define_message';
 
 export const SettingsTypes = {
     TYPE_TEXT: 'text' as const,
@@ -910,7 +909,7 @@ export const AnnouncementBarMessages = {
 };
 
 // These messages correspond to AnnouncementBarMessages above
-defineMessages<{readonly emailVerificationRequired: NoMessageValues; readonly emailVerified: NoMessageValues; readonly licenseExpired: {readonly licenseSku: MessageValue}; readonly licenseExpiring: {readonly date: number | Date; readonly licenseSku: MessageValue}; readonly pastGrace: {readonly licenseSku: MessageValue}; readonly previewMode: NoMessageValues; readonly socketError: NoMessageValues; readonly trialLicenseExpiring: {readonly days: MessageValue}}>({
+defineMessages({
     emailVerificationRequired: {
         id: 'announcement_bar.error.email_verification_required',
         defaultMessage: 'Check your email inbox to verify the address.',

@@ -2,9 +2,10 @@
 // See LICENSE.txt for license information.
 
 import type {IntlShape} from 'react-intl';
-import {defineMessages} from 'react-intl';
 
 import type {ScheduledPostErrorCode} from '@mattermost/types/schedule_post';
+
+import {defineMessages} from 'utils/define_message';
 
 const errorCodeToErrorMessage = defineMessages({
     unknown: {

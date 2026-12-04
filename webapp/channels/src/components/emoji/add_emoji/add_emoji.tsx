@@ -3,7 +3,7 @@
 
 import React from 'react';
 import type {ChangeEvent, FormEvent, JSX, SyntheticEvent} from 'react';
-import {defineMessage, FormattedMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import {Link} from 'react-router-dom';
 
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -19,6 +19,7 @@ import SpinnerButton from 'components/spinner_button';
 
 import {getHistory} from 'utils/browser_history';
 import {Constants} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 import type EmojiMap from 'utils/emoji_map';
 
 export interface AddEmojiProps {

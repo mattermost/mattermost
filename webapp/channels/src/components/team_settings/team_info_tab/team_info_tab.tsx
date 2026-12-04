@@ -3,8 +3,6 @@
 
 import React, {useCallback, useState} from 'react';
 import type {ChangeEvent} from 'react';
-import {defineMessages} from 'react-intl';
-import type {NoMessageValues, MessageValue} from 'react-intl';
 
 import type {Team} from '@mattermost/types/teams';
 
@@ -12,6 +10,7 @@ import type {BaseSettingItemProps} from 'components/widgets/modals/components/ba
 import SaveChangesPanel, {type SaveChangesPanelState} from 'components/widgets/modals/components/save_changes_panel';
 
 import Constants from 'utils/constants';
+import {defineMessages} from 'utils/define_message';
 
 import TeamDescriptionSection from './team_description_section';
 import TeamNameSection from './team_name_section';
@@ -22,7 +21,7 @@ import type {PropsFromRedux, OwnProps} from '.';
 import './team_info_tab.scss';
 
 const ACCEPTED_TEAM_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/bmp'];
-const translations = defineMessages<{readonly Required: NoMessageValues; readonly TeamNameRestrictions: {readonly max: MessageValue; readonly min: MessageValue}; readonly TeamIconInvalidFileType: NoMessageValues; readonly TeamIconTooLarge: NoMessageValues; readonly TeamIconError: NoMessageValues}>({
+const translations = defineMessages({
     Required: {
         id: 'general_tab.required',
         defaultMessage: 'This field is required',

@@ -2,7 +2,6 @@
 // See LICENSE.txt for license information.
 
 import type React from 'react';
-import {defineMessage} from 'react-intl';
 import type {Store} from 'redux';
 
 import {appsEnabled} from 'mattermost-redux/selectors/entities/apps';
@@ -11,6 +10,7 @@ import {openAppsModal} from 'actions/apps';
 import globalStore from 'stores/redux_store';
 
 import {Constants} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 import {getIntl} from 'utils/i18n';
 
 import type {GlobalState} from 'types/store';

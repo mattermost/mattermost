@@ -196,7 +196,7 @@ function PostPriorityPicker({
                     id: 'post_priority.persistent_notifications.text',
                     defaultMessage: 'Send persistent notifications',
                 })}
-                description={formatMessage<{readonly interval: number | bigint}>(
+                description={formatMessage(
                     {
                         id: 'post_priority.persistent_notifications.description',
                         defaultMessage: 'Recipients will be notified every {interval, plural, one {1 minute} other {{interval} minutes}} until they acknowledge or reply',

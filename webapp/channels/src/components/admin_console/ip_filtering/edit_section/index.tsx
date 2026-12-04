@@ -2,12 +2,14 @@
 // See LICENSE.txt for license information.
 
 import React, {useState} from 'react';
-import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 
 import {Button} from '@mattermost/shared/components/button';
 import type {AllowedIPRange} from '@mattermost/types/config';
 
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
+
+import {defineMessages} from 'utils/define_message';
 
 import EditTableRow from './edit_section_edit_table_row';
 import IPNotInRangeErrorPanel from './edit_section_ip_not_in_range_panel';

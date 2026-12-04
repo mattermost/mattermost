@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback, useState} from 'react';
-import {FormattedMessage, defineMessages} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import type {ContentFlaggingNotificationSettings} from '@mattermost/types/config';
 import type {ContentFlaggingEvent, NotificationTarget} from '@mattermost/types/content_flagging';
@@ -10,6 +10,8 @@ import type {ContentFlaggingEvent, NotificationTarget} from '@mattermost/types/c
 import CheckboxSetting from 'components/admin_console/checkbox_setting';
 import type {SystemConsoleCustomSettingChangeHandler} from 'components/admin_console/schema_admin_settings';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
+
+import {defineMessages} from 'utils/define_message';
 
 import '../content_flagging_section_base.scss';
 

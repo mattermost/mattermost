@@ -2,8 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {FormattedMessage, defineMessage} from 'react-intl';
-import type {MessageTag} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import type {RouteComponentProps} from 'react-router-dom';
 
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -19,6 +18,7 @@ import PostView from 'components/post_view';
 import WebSocketClient from 'client/web_websocket_client';
 import type {KindMessages} from 'utils/channel_kind';
 import {channelKindMessages} from 'utils/channel_kind_messages';
+import {defineMessage} from 'utils/define_message';
 
 import {ChannelComposerBanner} from './channel_composer_banner';
 import ChannelViewPluginComponent from './channel_view_plugin_component';
@@ -33,11 +33,11 @@ export type Props = PropsFromRedux & RouteComponentProps<{
 /* eslint-disable formatjs/enforce-placeholders -- values are passed where each message is rendered */
 const messages = {
     archived: {
-        channel: defineMessage<{readonly b: MessageTag}>({
+        channel: defineMessage({
             id: 'channelView.archivedChannel',
             defaultMessage: 'You are viewing an <b>archived channel</b>. New messages cannot be posted.',
         }),
-        board: defineMessage<{readonly b: MessageTag}>({
+        board: defineMessage({
             id: 'channelView.archivedChannel.board',
             defaultMessage: 'You are viewing an <b>archived board</b>. New messages cannot be posted.',
         }),

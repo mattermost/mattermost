@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useEffect} from 'react';
-import {FormattedMessage, defineMessages} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
 import {getCloudCustomer} from 'mattermost-redux/actions/cloud';
@@ -10,6 +10,8 @@ import {getCloudErrors} from 'mattermost-redux/selectors/entities/cloud';
 
 import CloudFetchError from 'components/cloud_fetch_error';
 import AdminHeader from 'components/widgets/admin_console/admin_header';
+
+import {defineMessages} from 'utils/define_message';
 
 import CompanyInfoDisplay from './company_info_display';
 

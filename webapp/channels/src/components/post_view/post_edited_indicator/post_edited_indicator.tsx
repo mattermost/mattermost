@@ -4,7 +4,6 @@
 import React from 'react';
 import type {JSX, KeyboardEvent, MouseEvent} from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 
 import {PencilOutlineIcon} from '@mattermost/compass-icons/components';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
@@ -48,7 +47,7 @@ const PostEditedIndicator = ({postId, isMilitaryTime, timeZone, editedAt = 0, po
         defaultMessage: 'Edited',
     });
 
-    const formattedTime = formatMessage<{readonly relativeOrDate: MessageValue; readonly time: MessageValue}>({
+    const formattedTime = formatMessage({
         id: 'timestamp.datetime',
         defaultMessage: '{relativeOrDate} at {time}',
     },

@@ -2,8 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback} from 'react';
-import {FormattedMessage, FormattedList, defineMessage, useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
+import {FormattedMessage, FormattedList, useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
@@ -17,6 +16,7 @@ import AtMention from 'components/at_mention';
 import type {Value} from 'components/multiselect/multiselect';
 
 import type {KindMessages} from 'utils/channel_kind';
+import {defineMessage} from 'utils/define_message';
 
 import type {ChannelKind} from 'types/store/plugins';
 
@@ -210,41 +210,41 @@ const TeamWarningBanner = (props: Props) => {
 /* eslint-disable formatjs/enforce-placeholders -- values are passed where each message is rendered */
 const messages = {
     guestsOverflow: {
-        channel: defineMessage<{readonly firstUser: MessageValue; readonly others: MessageValue}>({
+        channel: defineMessage({
             id: 'channel_invite.invite_team_members.guests.messageOverflow',
             defaultMessage: '{firstUser} and {others} are guest users and need to first be invited to the team before you can add them to the channel. Once they\'ve joined the team, you can add them to this channel.',
         }),
-        board: defineMessage<{readonly firstUser: MessageValue; readonly others: MessageValue}>({
+        board: defineMessage({
             id: 'channel_invite.invite_team_members.guests.messageOverflow.board',
             defaultMessage: '{firstUser} and {others} are guest users and need to first be invited to the team before you can add them to the board. Once they\'ve joined the team, you can add them to this board.',
         }),
     },
     guests: {
-        channel: defineMessage<{readonly count: number | bigint; readonly firstUser: MessageValue; readonly users: MessageValue}>({
+        channel: defineMessage({
             id: 'channel_invite.invite_team_members.guests.message',
             defaultMessage: "{count, plural, =1 {{firstUser} is a guest user and needs} other {{users} are guest users and need}} to first be invited to the team before you can add them to the channel. Once they've joined the team, you can add them to this channel.",
         }),
-        board: defineMessage<{readonly count: number | bigint; readonly firstUser: MessageValue; readonly users: MessageValue}>({
+        board: defineMessage({
             id: 'channel_invite.invite_team_members.guests.message.board',
             defaultMessage: "{count, plural, =1 {{firstUser} is a guest user and needs} other {{users} are guest users and need}} to first be invited to the team before you can add them to the board. Once they've joined the team, you can add them to this board.",
         }),
     },
     usersOverflow: {
-        channel: defineMessage<{readonly firstUser: MessageValue; readonly others: MessageValue; readonly team: MessageValue}>({
+        channel: defineMessage({
             id: 'channel_invite.invite_team_members.messageOverflow',
             defaultMessage: 'You can add {firstUser} and {others} to this channel once they are members of the {team} team.',
         }),
-        board: defineMessage<{readonly firstUser: MessageValue; readonly others: MessageValue; readonly team: MessageValue}>({
+        board: defineMessage({
             id: 'channel_invite.invite_team_members.messageOverflow.board',
             defaultMessage: 'You can add {firstUser} and {others} to this board once they are members of the {team} team.',
         }),
     },
     users: {
-        channel: defineMessage<{readonly count: number | bigint; readonly firstUser: MessageValue; readonly team: MessageValue; readonly users: MessageValue}>({
+        channel: defineMessage({
             id: 'channel_invite.invite_team_members.message',
             defaultMessage: 'You can add {count, plural, =1 {{firstUser}} other {{users}}} to this channel once they are members of the {team} team.',
         }),
-        board: defineMessage<{readonly count: number | bigint; readonly firstUser: MessageValue; readonly team: MessageValue; readonly users: MessageValue}>({
+        board: defineMessage({
             id: 'channel_invite.invite_team_members.message.board',
             defaultMessage: 'You can add {count, plural, =1 {{firstUser}} other {{users}}} to this board once they are members of the {team} team.',
         }),

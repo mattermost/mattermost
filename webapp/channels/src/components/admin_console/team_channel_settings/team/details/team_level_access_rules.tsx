@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useState, useEffect, useCallback, useMemo, useRef} from 'react';
-import {FormattedMessage, defineMessage, useIntl} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import {Button} from '@mattermost/shared/components/button';
@@ -20,6 +20,7 @@ import TableEditor, {findFirstAvailableAttributeFromList} from 'components/admin
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
 
 import {useChannelAccessControlActions} from 'hooks/useChannelAccessControlActions';
+import {defineMessage} from 'utils/define_message';
 
 import type {GlobalState} from 'types/store';
 

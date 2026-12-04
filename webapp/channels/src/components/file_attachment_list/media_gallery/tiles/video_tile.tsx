@@ -4,7 +4,6 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import type {CSSProperties} from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 
 import {PlayIcon} from '@mattermost/compass-icons/components';
 import type {FileInfo} from '@mattermost/types/files';
@@ -174,7 +173,7 @@ const VideoTile = ({fileInfo, index, total, enablePublicLink, onClick}: Props) =
         }
     }, [handleActivate]);
 
-    const label = formatMessage<{readonly current: MessageValue; readonly name: MessageValue; readonly total: MessageValue}>(
+    const label = formatMessage(
         {id: 'media_gallery.video_label', defaultMessage: 'Video {current} of {total}: {name}. Press Enter or Space to play.'},
         {current: index + 1, total, name: fileInfo.name || ''},
     );

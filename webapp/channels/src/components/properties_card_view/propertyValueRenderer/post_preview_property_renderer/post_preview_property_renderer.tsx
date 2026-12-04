@@ -3,7 +3,6 @@
 
 import React from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 
 import type {PostPreviewMetadata} from '@mattermost/types/posts';
 import type {PropertyValue} from '@mattermost/types/properties';
@@ -38,7 +37,7 @@ export default function PostPreviewPropertyRenderer({metadata}: Props) {
         channel_id: post.channel_id,
     };
 
-    const postPreviewFooterMessage = formatMessage<{readonly channel: MessageValue}>({
+    const postPreviewFooterMessage = formatMessage({
         id: 'forward_post_modal.preview.footer_message',
         defaultMessage: 'Originally posted in ~{channel}',
     },

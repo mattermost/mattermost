@@ -3,7 +3,7 @@
 
 import React from 'react';
 import type {ChangeEvent, JSX} from 'react';
-import {defineMessage, FormattedMessage, type MessageDescriptor} from 'react-intl';
+import {FormattedMessage, type MessageDescriptor} from 'react-intl';
 import {Link} from 'react-router-dom';
 
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -18,6 +18,7 @@ import LocalizedPlaceholderInput from 'components/localized_placeholder_input';
 import SpinnerButton from 'components/spinner_button';
 
 import {Constants, DeveloperLinks} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 import * as Utils from 'utils/utils';
 
 import OAuthConnectionAudienceInput from './outgoing_oauth_connections/oauth_connection_audience_input';

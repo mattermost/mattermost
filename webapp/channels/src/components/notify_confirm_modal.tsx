@@ -2,10 +2,11 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {FormattedMessage, defineMessages} from 'react-intl';
-import type {MessageTag, MessageValue} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import ConfirmModalRedux from 'components/confirm_modal_redux';
+
+import {defineMessages} from 'utils/define_message';
 
 type Props = {
     mentions: string[];
@@ -136,7 +137,7 @@ export default class NotifyConfirmModal extends React.PureComponent<Props> {
     }
 }
 
-const messages = defineMessages<{readonly atAll: {readonly b: MessageTag; readonly totalMembers: MessageValue}; readonly atAllTimezones: {readonly b: MessageTag; readonly timezones: number | bigint; readonly totalMembers: MessageValue}; readonly atHere: {readonly b: MessageTag; readonly totalMembers: MessageValue}; readonly atHereTimezones: {readonly b: MessageTag; readonly timezones: number | bigint; readonly totalMembers: MessageValue}}>({
+const messages = defineMessages({
     atAll: {
         id: 'notifyAll.question',
         defaultMessage: 'By using <b>@all</b> or <b>@channel</b> you are about to send notifications to <b>{totalMembers} people</b>. Are you sure you want to do this?',

@@ -1,10 +1,12 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {defineMessages} from 'react-intl';
-import type {MessageValue, NoMessageValues} from 'react-intl';
+import {defineMessages} from 'utils/define_message';
 
-const holders = defineMessages<{readonly sessionRevoked: {readonly sessionId: MessageValue}; readonly channelCreated: {readonly channelName: MessageValue}; readonly establishedDM: {readonly username: MessageValue}; readonly nameUpdated: {readonly channelName: MessageValue}; readonly headerUpdated: {readonly channelName: MessageValue}; readonly channelDeleted: {readonly url: MessageValue}; readonly userAdded: {readonly channelName: MessageValue; readonly username: MessageValue}; readonly userRemoved: {readonly channelName: MessageValue; readonly username: MessageValue}; readonly attemptedRegisterApp: {readonly id: MessageValue}; readonly attemptedAllowOAuthAccess: NoMessageValues; readonly successfullOAuthAccess: NoMessageValues; readonly failedOAuthAccess: NoMessageValues; readonly attemptedOAuthToken: NoMessageValues; readonly successfullOAuthToken: NoMessageValues; readonly oauthTokenFailed: {readonly token: MessageValue}; readonly attemptedLogin: NoMessageValues; readonly authenticated: NoMessageValues; readonly successfullLogin: NoMessageValues; readonly failedLogin: NoMessageValues; readonly updatePicture: NoMessageValues; readonly updateGeneral: NoMessageValues; readonly attemptedPassword: NoMessageValues; readonly successfullPassword: NoMessageValues; readonly failedPassword: NoMessageValues; readonly updatedRol: NoMessageValues; readonly member: NoMessageValues; readonly accountActive: NoMessageValues; readonly accountInactive: NoMessageValues; readonly by: {readonly username: MessageValue}; readonly byAdmin: NoMessageValues; readonly sentEmail: {readonly email: MessageValue}; readonly attemptedReset: NoMessageValues; readonly successfullReset: NoMessageValues; readonly updateGlobalNotifications: NoMessageValues; readonly attemptedWebhookCreate: NoMessageValues; readonly succcessfullWebhookCreate: NoMessageValues; readonly failedWebhookCreate: NoMessageValues; readonly attemptedWebhookDelete: NoMessageValues; readonly successfullWebhookDelete: NoMessageValues; readonly failedWebhookDelete: NoMessageValues; readonly logout: NoMessageValues; readonly verified: NoMessageValues; readonly revokedAll: NoMessageValues; readonly loginAttempt: NoMessageValues; readonly loginFailure: NoMessageValues; readonly attemptedLicenseAdd: NoMessageValues; readonly successfullLicenseAdd: NoMessageValues; readonly failedExpiredLicenseAdd: NoMessageValues; readonly failedInvalidLicenseAdd: NoMessageValues; readonly licenseRemoved: NoMessageValues}>({
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+const holders = defineMessages({
     sessionRevoked: {
         id: 'audit_table.sessionRevoked',
         defaultMessage: 'The session with id {sessionId} was revoked',

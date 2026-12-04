@@ -1,10 +1,10 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {defineMessages} from 'react-intl';
 import type {MessageDescriptor} from 'react-intl';
 
-// eslint-disable-next-line formatjs/enforce-message-types -- looked up by arbitrary string keys; none of these messages take values
+import {defineMessages} from 'utils/define_message';
+
 export const rolesRolesStrings: Record<string, MessageDescriptor> = defineMessages({
     all_users: {
         id: 'admin.permissions.roles.all_users.name',

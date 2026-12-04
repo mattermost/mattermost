@@ -3,7 +3,7 @@
 
 import React, {createRef} from 'react';
 import type {JSX, RefObject} from 'react';
-import {FormattedMessage, defineMessages} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import type {SelectInstance} from 'react-select';
 import ReactSelect from 'react-select';
 
@@ -26,6 +26,7 @@ import AdminPanelWithButton from 'components/widgets/admin_console/admin_panel_w
 
 import {getHistory} from 'utils/browser_history';
 import {JobTypes} from 'utils/constants';
+import {defineMessages} from 'utils/define_message';
 import {injectIntl} from 'utils/inject_intl';
 import type {WrappedComponentProps} from 'utils/inject_intl';
 

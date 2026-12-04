@@ -2,12 +2,12 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {defineMessages, useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
+import {useIntl} from 'react-intl';
 
 import {TrashCanOutlineIcon} from '@mattermost/compass-icons/components';
 import type {UserPropertyField} from '@mattermost/types/properties_user';
 
+import {defineMessages} from 'utils/define_message';
 import {getUserPropertyFieldLabel} from 'utils/properties';
 
 import UserAttributeField from './user_attribute_field';
@@ -15,7 +15,7 @@ import type {UserAttributeFieldProps} from './user_attribute_field';
 import {canEditUserAttribute} from './user_attribute_utils';
 import type {UserAttributeValue} from './user_attribute_utils';
 
-const messages = defineMessages<{readonly remove: {readonly name: MessageValue}}>({
+const messages = defineMessages({
     remove: {
         id: 'property_fields.user_attribute_fields.remove',
         defaultMessage: 'Remove {name}',

@@ -4,7 +4,7 @@
 import classNames from 'classnames';
 import React, {useCallback} from 'react';
 import type {MessageDescriptor} from 'react-intl';
-import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 
 import AlertCircleOutlineIcon from '@mattermost/compass-icons/components/alert-circle-outline';
 import CheckIcon from '@mattermost/compass-icons/components/check';
@@ -15,6 +15,8 @@ import type {IconButtonProps} from '@mattermost/compass-ui/components/icon-butto
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
 import useCopyText from 'components/common/hooks/useCopyText';
+
+import {defineMessages} from 'utils/define_message';
 
 type Props = {
     content: string;

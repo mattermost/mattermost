@@ -19,7 +19,6 @@ import classNames from 'classnames';
 import type {HtmlHTMLAttributes, ReactNode} from 'react';
 import React, {useCallback, useState} from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 
 import type {Channel} from '@mattermost/types/channels';
 import type {UserProfile} from '@mattermost/types/users';
@@ -87,7 +86,7 @@ export function ProfilePopoverController<TriggerComponentType = HTMLSpanElement>
     const intl = useIntl();
 
     const profileAriaLabel = intl.formatMessage({id: 'profile_popover.aria_label.without_username', defaultMessage: 'profile popover'});
-    const userProfileAriaLabel = intl.formatMessage<{readonly userName: MessageValue}>({
+    const userProfileAriaLabel = intl.formatMessage({
         id: 'profile_popover.aria_label.with_username',
         defaultMessage: '{userName}\'s profile popover',
     },

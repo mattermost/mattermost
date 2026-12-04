@@ -3,7 +3,6 @@
 
 import type React from 'react';
 import {useCallback, useMemo, useRef, useState} from 'react';
-import {defineMessage} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
 import type {ServerError} from '@mattermost/types/errors';
@@ -34,6 +33,7 @@ import PostDeletedModal from 'components/post_deleted_modal';
 import ResetStatusModal from 'components/reset_status_modal';
 
 import Constants, {ModalIdentifiers, UserStatuses} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 import {getIntl} from 'utils/i18n';
 import {isErrorInvalidSlashCommand, isServerError, specialMentionsInText} from 'utils/post_utils';
 

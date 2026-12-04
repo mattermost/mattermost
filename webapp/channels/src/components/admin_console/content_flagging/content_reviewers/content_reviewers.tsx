@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback, useState} from 'react';
-import {FormattedMessage, defineMessages} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import {Radio} from '@mattermost/compass-ui/components/radio';
 import type {
@@ -13,6 +13,8 @@ import type {
 import CheckboxSetting from 'components/admin_console/checkbox_setting';
 import TeamReviewers from 'components/admin_console/content_flagging/content_reviewers/team_reviewers_section/team_reviewers_section';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
+
+import {defineMessages} from 'utils/define_message';
 
 import {UserSelector} from '../../content_flagging/user_multiselector/user_multiselector';
 import type {SystemConsoleCustomSettingChangeHandler} from '../../schema_admin_settings';

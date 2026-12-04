@@ -3,7 +3,6 @@
 
 import React from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 
 import {CheckCircleOutlineIcon, TrashCanOutlineIcon} from '@mattermost/compass-icons/components';
 
@@ -97,7 +96,7 @@ export default function WorkspaceList({workspaces, onRemove, disabled = false}: 
                         className='btn btn-sm btn-icon btn-compact ShareChannelWithWorkspaces__remove'
                         onClick={() => onRemove(getRemoteId(w))}
                         disabled={disabled}
-                        aria-label={formatMessage<{readonly name: MessageValue}>(
+                        aria-label={formatMessage(
                             {id: 'channel_settings.share_channel_with_workspaces.remove_aria', defaultMessage: 'Remove {name}'},
                             {name: w.display_name || w.name},
                         )}

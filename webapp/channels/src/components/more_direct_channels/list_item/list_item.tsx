@@ -4,7 +4,6 @@
 import classNames from 'classnames';
 import React, {useCallback} from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 
 import {useUserIdsInGroupChannel} from 'components/common/hooks/useUserIdsInGroupChannel';
 import Timestamp from 'components/timestamp';
@@ -82,7 +81,7 @@ const ListItem = React.forwardRef((props: Props, ref?: React.Ref<HTMLDivElement>
             <div className='more-modal__actions'>
                 <button
                     className='more-modal__actions--round'
-                    aria-label={intl.formatMessage<{readonly label: MessageValue}>({
+                    aria-label={intl.formatMessage({
                         id: 'more_direct_channels.new_convo_add.label',
                         defaultMessage: 'Add option {label}',
                     }, {label: option.label})}

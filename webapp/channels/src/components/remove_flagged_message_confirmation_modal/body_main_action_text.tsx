@@ -3,7 +3,6 @@
 
 import React from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 
 import type {Post} from '@mattermost/types/posts';
 import type {UserProfile} from '@mattermost/types/users';
@@ -40,7 +39,7 @@ export default function BodyMainActionText({
     let body;
 
     if (action === 'remove') {
-        body = formatMessage<{readonly flaggedPostAuthor: MessageValue; readonly flaggedPostChannel: MessageValue; readonly reportingUser: MessageValue}>(
+        body = formatMessage(
             {
                 id: 'keep_remove_quarantined_content_modal.action_remove.body',
                 defaultMessage:
@@ -49,7 +48,7 @@ export default function BodyMainActionText({
             values,
         );
     } else {
-        body = formatMessage<{readonly flaggedPostAuthor: MessageValue; readonly flaggedPostChannel: MessageValue; readonly reportingUser: MessageValue}>(
+        body = formatMessage(
             {
                 id: 'keep_remove_quarantined_content_modal.action_keep.body',
                 defaultMessage:

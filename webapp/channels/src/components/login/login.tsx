@@ -6,7 +6,6 @@ import throttle from 'lodash/throttle';
 import React, {useState, useEffect, useRef, useCallback, useMemo} from 'react';
 import type {FormEvent} from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 import {useSelector, useDispatch} from 'react-redux';
 import {Link, useLocation, useHistory, Route} from 'react-router-dom';
 
@@ -295,14 +294,14 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
 
     const configureTitle = useCallback(() => {
         document.title = sessionExpired ? (
-            formatMessage<{readonly siteName: MessageValue}>(
+            formatMessage(
                 {
                     id: 'login.session_expired.title',
                     defaultMessage: '* Session Expired - {siteName}',
                 },
                 {siteName},
             )
-        ) : formatMessage<{readonly siteName: MessageValue}>(
+        ) : formatMessage(
             {
                 id: 'login.pageTitle',
                 defaultMessage: 'Log in - {siteName}',
@@ -381,7 +380,7 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
 
             case Constants.TERMS_REJECTED:
                 mode = 'warning';
-                title = formatMessage<{readonly siteName: MessageValue}>(
+                title = formatMessage(
                     {
                         id: 'login.terms_rejected',
                         defaultMessage: 'You must agree to the terms of use before accessing {siteName}. Please contact your System Administrator for more details.',
@@ -616,7 +615,7 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
             switch (true) {
             // three login methods enabled
             case enableSignInWithEmail && enableSignInWithUsername && ldapEnabled:
-                title = formatMessage<{readonly ldapUsername: MessageValue}>({id: 'login.noEmailUsernameLdapUsername', defaultMessage: 'Please enter your email, username or {ldapUsername}'}, {ldapUsername});
+                title = formatMessage({id: 'login.noEmailUsernameLdapUsername', defaultMessage: 'Please enter your email, username or {ldapUsername}'}, {ldapUsername});
                 break;
 
             // two login methods enabled
@@ -624,10 +623,10 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
                 title = formatMessage({id: 'login.noEmailUsername', defaultMessage: 'Please enter your email or username'});
                 break;
             case enableSignInWithEmail && ldapEnabled:
-                title = formatMessage<{readonly ldapUsername: MessageValue}>({id: 'login.noEmailLdapUsername', defaultMessage: 'Please enter your email or {ldapUsername}'}, {ldapUsername});
+                title = formatMessage({id: 'login.noEmailLdapUsername', defaultMessage: 'Please enter your email or {ldapUsername}'}, {ldapUsername});
                 break;
             case enableSignInWithUsername && ldapEnabled:
-                title = formatMessage<{readonly ldapUsername: MessageValue}>({id: 'login.noUsernameLdapUsername', defaultMessage: 'Please enter your username or {ldapUsername}'}, {ldapUsername});
+                title = formatMessage({id: 'login.noUsernameLdapUsername', defaultMessage: 'Please enter your username or {ldapUsername}'}, {ldapUsername});
                 break;
 
             // one login method enabled
@@ -635,7 +634,7 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
                 title = formatMessage({id: 'login.noEmail', defaultMessage: 'Please enter your email'});
                 break;
             case ldapEnabled:
-                title = formatMessage<{readonly ldapUsername: MessageValue}>({id: 'login.noLdapUsername', defaultMessage: 'Please enter your {ldapUsername}'}, {ldapUsername});
+                title = formatMessage({id: 'login.noLdapUsername', defaultMessage: 'Please enter your {ldapUsername}'}, {ldapUsername});
                 break;
             case enableSignInWithUsername:
             default:

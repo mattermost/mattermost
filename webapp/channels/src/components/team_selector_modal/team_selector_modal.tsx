@@ -3,8 +3,8 @@
 
 import React from 'react';
 import {Modal} from 'react-bootstrap';
-import {FormattedMessage, defineMessage} from 'react-intl';
-import type {IntlShape, MessageValue} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
+import type {IntlShape} from 'react-intl';
 
 import type {Team} from '@mattermost/types/teams';
 
@@ -16,6 +16,7 @@ import type {Value} from 'components/multiselect/multiselect';
 import TeamIcon from 'components/widgets/team_icon/team_icon';
 
 import Constants, {ModalIdentifiers} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 import {injectIntl} from 'utils/inject_intl';
 import {imageURLForTeam} from 'utils/utils';
 
@@ -190,7 +191,7 @@ export class TeamSelectorModal extends React.PureComponent<Props, State> {
                 <div className='more-modal__actions'>
                     <button
                         className='more-modal__actions--round'
-                        aria-label={this.props.intl.formatMessage<{readonly label: MessageValue}>({
+                        aria-label={this.props.intl.formatMessage({
                             id: 'add_teams_to_scheme.select_team.label',
                             defaultMessage: 'Select team {label}',
                         }, {label: option.label})}

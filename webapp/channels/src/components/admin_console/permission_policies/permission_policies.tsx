@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useState, useEffect, useMemo, type JSX} from 'react';
-import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 import type {IntlShape} from 'react-intl';
 
 import {DotsVerticalIcon, PlusIcon} from '@mattermost/compass-icons/components';
@@ -18,6 +18,7 @@ import * as Menu from 'components/menu';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
 
 import {getHistory} from 'utils/browser_history';
+import {defineMessages} from 'utils/define_message';
 
 import {AVAILABLE_ROLES} from './roles';
 

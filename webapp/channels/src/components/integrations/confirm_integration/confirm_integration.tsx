@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useEffect, useRef, useState, type JSX} from 'react';
-import {defineMessages, FormattedMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import {Link, useHistory} from 'react-router-dom';
 
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -20,6 +20,7 @@ import BotCreateWarningsBanner from 'components/integrations/bots/bot_create_war
 import {takePendingBotToken} from 'components/integrations/bots/bot_pending_token';
 
 import {Constants, DeveloperLinks, ErrorPageTypes} from 'utils/constants';
+import {defineMessages} from 'utils/define_message';
 import {getSiteURL} from 'utils/url';
 
 type Props = {

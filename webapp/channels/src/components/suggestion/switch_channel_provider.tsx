@@ -3,7 +3,7 @@
 
 import classNames from 'classnames';
 import React, {useLayoutEffect, useRef, useState} from 'react';
-import {defineMessage, useIntl} from 'react-intl';
+import {useIntl} from 'react-intl';
 import {connect, useSelector} from 'react-redux';
 
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -64,6 +64,7 @@ import BotTag from 'components/widgets/tag/bot_tag';
 import GuestTag from 'components/widgets/tag/guest_tag';
 
 import {Constants, StoragePrefixes} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 import {getIntl} from 'utils/i18n';
 import * as Utils from 'utils/utils';
 
@@ -183,7 +184,7 @@ export const SwitchChannelSuggestion = React.forwardRef<HTMLLIElement, Props>(({
                 <div
                     id={ids.unreadBadge}
                     className={classNames('suggestion-list_unread-mentions', (isPartOfOnlyOneTeam ? 'position-end' : ''))}
-                    aria-label={formatMessage<{readonly count: number | bigint}>({
+                    aria-label={formatMessage({
                         id: 'channel_switch_modal.unreadMentions',
                         defaultMessage: '{count, number} {count, plural, one {unread notification} other {unread notifications}}',
                     }, {

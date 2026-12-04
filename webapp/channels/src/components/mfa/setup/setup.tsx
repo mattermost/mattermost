@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {type JSX} from 'react';
-import {defineMessage, FormattedMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
 import type {MfaSecret} from '@mattermost/types/mfa';
@@ -11,6 +11,8 @@ import type {UserProfile} from '@mattermost/types/users';
 import type {ActionResult} from 'mattermost-redux/types/actions';
 
 import LocalizedPlaceholderInput from 'components/localized_placeholder_input';
+
+import {defineMessage} from 'utils/define_message';
 
 type Props = {
     currentUser: UserProfile;

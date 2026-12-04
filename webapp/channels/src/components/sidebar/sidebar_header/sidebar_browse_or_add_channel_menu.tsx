@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {type JSX} from 'react';
-import {defineMessage, FormattedMessage, useIntl} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import {
@@ -25,6 +25,7 @@ import {useShowOnboardingTutorialStep, CreateAndJoinChannelsTour, InvitePeopleTo
 
 import {useProductRailKind} from 'hooks/useProductRailKind';
 import type {KindMessages} from 'utils/channel_kind';
+import {defineMessage} from 'utils/define_message';
 
 import type {SidebarBrowseOrAddChannelMenuAction} from 'types/store/plugins';
 

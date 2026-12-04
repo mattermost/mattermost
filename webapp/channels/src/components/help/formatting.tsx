@@ -2,9 +2,11 @@
 // See LICENSE.txt for license information.
 
 import React, {type JSX} from 'react';
-import {defineMessage, FormattedMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import ExternalLink from 'components/external_link';
+
+import {defineMessage} from 'utils/define_message';
 
 import HelpLinks from './help_links';
 import useHelpPageTitle from './use_help_page_title';

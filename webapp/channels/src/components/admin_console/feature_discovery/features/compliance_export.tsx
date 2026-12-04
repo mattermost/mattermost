@@ -2,9 +2,9 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {defineMessage} from 'react-intl';
 
 import {DocLinks, LicenseSkus} from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 
 import ComplianceExportSVG from './images/compliance_export_svg';
 

@@ -2,12 +2,14 @@
 // See LICENSE.txt for license information.
 
 import React, {useState, useMemo} from 'react';
-import {defineMessage, useIntl} from 'react-intl';
+import {useIntl} from 'react-intl';
 
 import type {Channel} from '@mattermost/types/channels';
 
 import ChannelTypeIcon from 'components/channel_type_icon';
 import Input from 'components/widgets/inputs/input/input';
+
+import {defineMessage} from 'utils/define_message';
 
 type Props = {
     selectedChannelIds: string[];

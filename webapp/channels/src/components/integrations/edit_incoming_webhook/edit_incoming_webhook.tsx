@@ -2,7 +2,6 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {defineMessages} from 'react-intl';
 
 import type {IncomingWebhook} from '@mattermost/types/integrations';
 import type {Team} from '@mattermost/types/teams';
@@ -13,6 +12,7 @@ import AbstractIncomingWebhook from 'components/integrations/abstract_incoming_w
 import LoadingScreen from 'components/loading_screen';
 
 import {getHistory} from 'utils/browser_history';
+import {defineMessages} from 'utils/define_message';
 
 const messages = defineMessages({
     footer: {

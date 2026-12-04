@@ -2,7 +2,6 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {defineMessages} from 'react-intl';
 
 import {
     AlertCircleOutlineIcon,
@@ -14,6 +13,8 @@ import {
 } from '@mattermost/compass-icons/components';
 
 import type {HealthFindingTone} from 'mattermost-redux/utils/health_utils';
+
+import {defineMessages} from 'utils/define_message';
 
 export const severityMessages = defineMessages({
     critical: {id: 'admin.health_dashboard.severity.critical', defaultMessage: 'Critical'},

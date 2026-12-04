@@ -2,12 +2,13 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {FormattedMessage, defineMessages} from 'react-intl';
-import type {NoMessageValues, MessageValue} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import type {ChannelPropertyValuePatchItems} from '@mattermost/types/channels';
 
 import ConfirmModal from 'components/confirm_modal';
+
+import {defineMessages} from 'utils/define_message';
 
 import ConvertRequiredAttributes from './convert_required_attributes';
 import type {PendingChannelAttributeValues} from './convert_required_attributes';
@@ -148,7 +149,7 @@ const ConvertConfirmModal = ({channelId, pendingValues, ...props}: Props) => {
     );
 };
 
-const messages = defineMessages<{readonly toPrivateConfirm: NoMessageValues; readonly toPrivateMessage: {readonly displayName: MessageValue}; readonly toPrivateMessageConfirmation: {readonly displayName: MessageValue}; readonly toPrivateTitle: {readonly displayName: MessageValue}; readonly toPublicConfirm: NoMessageValues; readonly toPublicMessage: {readonly displayName: MessageValue}; readonly toPublicMessageConfirmation: {readonly displayName: MessageValue}; readonly toPublicTitle: {readonly displayName: MessageValue}}>({
+const messages = defineMessages({
     toPrivateConfirm: {
         id: 'admin.team_channel_settings.convertConfirmModal.toPrivateConfirm',
         defaultMessage: 'Yes, convert to private channel',

@@ -3,7 +3,7 @@
 
 import React, {useRef, useState, useEffect, useCallback, useMemo} from 'react';
 import {Modal} from 'react-bootstrap';
-import {defineMessage, FormattedMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import {useFocusTrap} from '@mattermost/components';
 import type {Group} from '@mattermost/types/groups';
@@ -18,6 +18,7 @@ import {NoResultsVariant} from 'components/no_results_indicator/types';
 import Input from 'components/widgets/inputs/input/input';
 
 import Constants from 'utils/constants';
+import {defineMessage} from 'utils/define_message';
 
 import ViewUserGroupListItem from './view_user_group_list_item';
 import ViewUserGroupModalHeader from './view_user_group_modal_header';

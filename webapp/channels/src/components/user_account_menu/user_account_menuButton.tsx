@@ -3,7 +3,7 @@
 
 import React, {useMemo} from 'react';
 import type {MouseEvent, KeyboardEvent} from 'react';
-import {defineMessages, useIntl} from 'react-intl';
+import {useIntl} from 'react-intl';
 
 import {CheckCircleIcon, ClockIcon, MinusCircleIcon, RadioboxBlankIcon} from '@mattermost/compass-icons/components';
 
@@ -11,6 +11,7 @@ import CustomStatusEmoji from 'components/custom_status/custom_status_emoji';
 import Avatar from 'components/widgets/users/avatar/avatar';
 
 import {UserStatuses} from 'utils/constants';
+import {defineMessages} from 'utils/define_message';
 
 interface Props {
     profilePicture?: string;

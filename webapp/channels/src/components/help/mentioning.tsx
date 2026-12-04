@@ -2,7 +2,9 @@
 // See LICENSE.txt for license information.
 
 import React, {type JSX} from 'react';
-import {defineMessage, FormattedMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
+
+import {defineMessage} from 'utils/define_message';
 
 import LeonardRileyAvatar from './avatar.svg';
 import HelpLinks from './help_links';

@@ -4,7 +4,6 @@
 import classNames from 'classnames';
 import React, {useCallback, useMemo, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 import {useSelector} from 'react-redux';
 import type {OnChangeValue} from 'react-select';
 
@@ -176,7 +175,7 @@ const MoveThreadModal = ({onExited, post, actions}: Props) => {
         onHide();
     }, [selectedChannel, post, actions, handlePostError, onHide]);
 
-    const postPreviewFooterMessage = formatMessage<{readonly channelName: MessageValue}>({
+    const postPreviewFooterMessage = formatMessage({
         id: 'move_thread_modal.preview.footer_message',
         defaultMessage: 'Originally posted in ~{channelName}',
     },

@@ -2,8 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useState, useRef, useEffect, type JSX} from 'react';
-import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
-import type {MessageValue, NoMessageValues} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
 import {EmptyState} from '@mattermost/compass-ui/components/empty-state';
@@ -17,6 +16,7 @@ import LoadingScreen from 'components/loading_screen';
 import QuickInput from 'components/quick_input';
 
 import Constants from 'utils/constants';
+import {defineMessages} from 'utils/define_message';
 import {isKeyPressed} from 'utils/keyboard';
 
 import type {ChannelMembersSyncResults} from '../user_sync/user_sync_modal';
@@ -315,7 +315,7 @@ const SearchableSyncJobChannelList = (props: Props) => {
     );
 };
 
-const messages = defineMessages<{readonly channelCount: {readonly count: MessageValue}; readonly noMore: {readonly text: MessageValue}; readonly noChanges: NoMessageValues}>({
+const messages = defineMessages({
     channelCount: {
         id: 'more_channels.count',
         defaultMessage: '{count} Results',

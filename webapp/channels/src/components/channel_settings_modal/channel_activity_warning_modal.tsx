@@ -2,11 +2,12 @@
 // See LICENSE.txt for license information.
 
 import React, {useState, useCallback, useEffect} from 'react';
-import {FormattedMessage, defineMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import ConfirmModal from 'components/confirm_modal';
 
 import type {KindMessages} from 'utils/channel_kind';
+import {defineMessage} from 'utils/define_message';
 
 import type {ChannelKind} from 'types/store/plugins';
 

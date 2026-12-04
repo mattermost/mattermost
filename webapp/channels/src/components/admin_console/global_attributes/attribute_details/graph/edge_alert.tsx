@@ -2,10 +2,11 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {defineMessages, useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
+import {useIntl} from 'react-intl';
 
 import {GRAPH_MAX_DEPTH, GRAPH_MAX_PARENTS_PER_VALUE} from 'components/property_fields/graph';
+
+import {defineMessages} from 'utils/define_message';
 
 import type {CheckParentEdgeInvalid} from './graph_utils';
 
@@ -48,7 +49,7 @@ export function GraphParentEdgeAlert({result, childName, parentName, className, 
     );
 }
 
-const messages = defineMessages<{readonly cycleError: {readonly child: MessageValue; readonly parent: MessageValue}; readonly depthError: {readonly max: number | bigint; readonly n: MessageValue; readonly name: MessageValue}; readonly maxParentsError: {readonly max: number | bigint}}>({
+const messages = defineMessages({
     cycleError: {
         id: 'admin.global_attributes.attribute_details.options.graph.parent_edge.cycle',
         defaultMessage: "{parent} can't be a parent of {child} — {child} already grants {parent}, so this would loop back on itself.",

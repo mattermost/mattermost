@@ -2,9 +2,10 @@
 // See LICENSE.txt for license information.
 
 import React, {useMemo} from 'react';
-import {defineMessages} from 'react-intl';
 
 import type {GlobalAttributeResourceType} from '@mattermost/types/global_attributes';
+
+import {defineMessages} from 'utils/define_message';
 
 import {resourceTypeLabels} from './attribute_details/attribute_applies_to_constants';
 import FilterMenu from './filter_menu';

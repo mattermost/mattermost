@@ -1,7 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {defineMessages, type MessageDescriptor} from 'react-intl';
+import {type MessageDescriptor} from 'react-intl';
+
+import {defineMessages} from 'utils/define_message';
 
 export const rolesStrings: Record<string, Record<string, MessageDescriptor>> = {
     system_admin: defineMessages({

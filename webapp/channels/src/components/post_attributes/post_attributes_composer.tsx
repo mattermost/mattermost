@@ -4,7 +4,6 @@
 import classNames from 'classnames';
 import React, {useCallback, useEffect, useId, useRef, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
-import type {MessageValue} from 'react-intl';
 
 import {CloseCircleIcon} from '@mattermost/compass-icons/components';
 import {Icon} from '@mattermost/compass-ui/components/icon';
@@ -136,12 +135,12 @@ function PostAttributesComposerChip({field, value, autoOpen, onChange, onRemove}
     const optionLabels = isOptionType && value ? resolveFieldOptionChips(field, value.value).map((chip) => chip.label) : [];
     let ariaLabel: string | undefined;
     if (optionLabels.length > 0) {
-        ariaLabel = formatMessage<{readonly field: MessageValue; readonly value: MessageValue}>(
+        ariaLabel = formatMessage(
             {id: 'post_attributes.composer.chip', defaultMessage: '{field}: {value}', description: 'Accessible name of an attribute chip in the message composer, read by screen readers. {field} is the attribute\'s name; {value} is the selected option or options.'},
             {field: label, value: formatList(optionLabels)},
         );
     } else if (isOptionType) {
-        ariaLabel = formatMessage<{readonly field: MessageValue}>(
+        ariaLabel = formatMessage(
             {id: 'post_attributes.composer.chip.pending', defaultMessage: 'Select value for {field}', description: 'Accessible name of an attribute chip in the message composer that has no value yet; activating it opens the list of values. {field} is the attribute\'s name.'},
             {field: label},
         );
@@ -168,7 +167,7 @@ function PostAttributesComposerChip({field, value, autoOpen, onChange, onRemove}
         }
         wasEditing.current = false;
     }, [editing, isOptionType, hasValue, field.id, onRemove]);
-    const removeLabel = formatMessage<{readonly attribute: MessageValue}>(
+    const removeLabel = formatMessage(
         {id: 'post_attributes.composer.remove', defaultMessage: 'Remove {attribute}', description: 'Accessible label of the × button on an attribute chip in the message composer; {attribute} is the attribute\'s name. Verb.'},
         {attribute: label},
     );

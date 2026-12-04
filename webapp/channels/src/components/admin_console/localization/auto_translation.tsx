@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback, useMemo, useState} from 'react';
-import {defineMessage, defineMessages, FormattedMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import {Link} from 'react-router-dom';
 
 import type {AutoTranslationSettings} from '@mattermost/types/config';
@@ -15,6 +15,7 @@ import useGetAgentsBridgeEnabled from 'components/common/hooks/useGetAgentsBridg
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
 
 import * as I18n from 'i18n/i18n';
+import {defineMessage, defineMessages} from 'utils/define_message';
 
 import AgentsSettings from './agents_settings';
 import AutoTranslationInfo from './auto_translation_info';

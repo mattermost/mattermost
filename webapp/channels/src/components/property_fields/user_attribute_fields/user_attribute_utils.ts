@@ -1,7 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {defineMessages} from 'react-intl';
 import type {MessageDescriptor} from 'react-intl';
 
 import type {UserPropertyField} from '@mattermost/types/properties_user';
@@ -9,6 +8,7 @@ import type {UserPropertyField} from '@mattermost/types/properties_user';
 import {isEmail} from 'mattermost-redux/utils/helpers';
 import {isPropertyFieldRequired, isPropertyFieldSourceManaged, isPropertyValueSet} from 'mattermost-redux/utils/property_utils';
 
+import {defineMessages} from 'utils/define_message';
 import {validHttpUrl} from 'utils/url';
 
 export type UserAttributeValue = string | string[];

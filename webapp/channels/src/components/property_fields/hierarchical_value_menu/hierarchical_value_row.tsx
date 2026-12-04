@@ -4,7 +4,7 @@
 import type {MenuItemProps as MuiMenuItemProps} from '@mui/material/MenuItem';
 import classNames from 'classnames';
 import React from 'react';
-import {defineMessages, useIntl} from 'react-intl';
+import {useIntl} from 'react-intl';
 
 import {
     CheckboxBlankOutlineIcon,
@@ -15,7 +15,9 @@ import {
 
 import * as Menu from 'components/menu';
 
-const messages = defineMessages<{readonly nSelected: {readonly count: number | bigint}}>({
+import {defineMessages} from 'utils/define_message';
+
+const messages = defineMessages({
     nSelected: {
         id: 'property_fields.hierarchical_value_menu.selected_count',
         defaultMessage: '{count, plural, one {# selected} other {# selected}}',

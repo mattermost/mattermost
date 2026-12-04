@@ -3,12 +3,13 @@
 
 import classNames from 'classnames';
 import React, {useCallback} from 'react';
-import {useIntl, defineMessages} from 'react-intl';
-import type {MessageDescriptor, MessageValue} from 'react-intl';
+import {useIntl} from 'react-intl';
+import type {MessageDescriptor} from 'react-intl';
 import styled from 'styled-components';
 
 import type {SuggestionProps} from 'components/suggestion/suggestion';
 
+import {defineMessages} from 'utils/define_message';
 import {getCompassIconClassName} from 'utils/utils';
 
 import type {ExtensionItem} from './extension_suggestions_provider';
@@ -53,7 +54,6 @@ const ExtensionText = styled.span`
 `;
 
 const messages: Record<string, MessageDescriptor> =
-    // eslint-disable-next-line formatjs/enforce-message-types -- looked up by arbitrary string keys; none of these messages take values
     defineMessages({
         pdf: {
             id: 'file_type.pdf',
@@ -122,7 +122,7 @@ const SearchFileExtensionSuggestion = React.forwardRef<
         intl.formatMessage(messages[item.type]) :
         item.type;
 
-    const ariaLabel = intl.formatMessage<{readonly extension: MessageValue; readonly fileType: MessageValue}>({
+    const ariaLabel = intl.formatMessage({
         id: 'search_file_extension_suggestion.aria_label',
         defaultMessage: '{fileType} (.{extension})',
     }, {

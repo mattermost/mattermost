@@ -2,12 +2,14 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback, useState} from 'react';
-import {defineMessage, FormattedMessage} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import type {AutoTranslationSettings} from '@mattermost/types/config';
 
 import TextSetting from 'components/admin_console/text_setting';
 import ExternalLink from 'components/external_link';
+
+import {defineMessage} from 'utils/define_message';
 
 import './localization.scss';
 

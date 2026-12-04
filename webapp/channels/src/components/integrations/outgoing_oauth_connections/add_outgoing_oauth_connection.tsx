@@ -2,7 +2,6 @@
 // See LICENSE.txt for license information.
 
 import React, {useState, type JSX} from 'react';
-import {defineMessage} from 'react-intl';
 import {useDispatch} from 'react-redux';
 import {useHistory} from 'react-router-dom';
 
@@ -10,6 +9,8 @@ import type {OutgoingOAuthConnection} from '@mattermost/types/integrations';
 import type {Team} from '@mattermost/types/teams';
 
 import {addOutgoingOAuthConnection} from 'mattermost-redux/actions/integrations';
+
+import {defineMessage} from 'utils/define_message';
 
 import AbstractOutgoingOAuthConnection from './abstract_outgoing_oauth_connection';
 

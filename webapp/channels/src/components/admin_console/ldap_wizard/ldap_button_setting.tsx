@@ -2,10 +2,12 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {useIntl, defineMessages} from 'react-intl';
+import {useIntl} from 'react-intl';
 
 import type {LdapDiagnosticResult, TestLdapFiltersResponse} from '@mattermost/types/admin';
 import type {LdapSettings} from '@mattermost/types/config';
+
+import {defineMessages} from 'utils/define_message';
 
 import type {GeneralSettingProps, LDAPDefinitionSettingButton} from './ldap_wizard';
 
@@ -92,7 +94,7 @@ const LDAPButtonSetting = (props: Props) => {
     );
 };
 
-const ldapButtonMessages = defineMessages<{readonly testFiltersPartialFailure: {readonly failedCount: number | bigint; readonly totalCount: number | bigint}; readonly testAttributesPartialFailure: {readonly failedCount: number | bigint; readonly totalCount: number | bigint}; readonly testGroupAttributesPartialFailure: {readonly failedCount: number | bigint; readonly totalCount: number | bigint}}>({
+const ldapButtonMessages = defineMessages({
     testFiltersPartialFailure: {
         id: 'admin.ldap.testFiltersPartialFailure',
         defaultMessage: '{failedCount, number} of {totalCount, number} filter {totalCount, plural, one {test} other {tests}} failed. Check the highlighted fields for details.',
