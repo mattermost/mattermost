@@ -9761,22 +9761,6 @@ func (s *TimerLayerPropertyValueStore) CountValuesHoldingOptions(groupID string,
 	return result, resultVar1, err
 }
 
-func (s *TimerLayerPropertyValueStore) CountValuesOutsideOptions(groupID string, fieldID string, optionIDs []string, scope *store.PostValueScope, examples int) (int64, []string, error) {
-	start := time.Now()
-
-	result, resultVar1, err := s.PropertyValueStore.CountValuesOutsideOptions(groupID, fieldID, optionIDs, scope, examples)
-
-	elapsed := float64(time.Since(start)) / float64(time.Second)
-	if s.Root.Metrics != nil {
-		success := "false"
-		if err == nil {
-			success = "true"
-		}
-		s.Root.Metrics.ObserveStoreMethodDuration("PropertyValueStore.CountValuesOutsideOptions", success, elapsed)
-	}
-	return result, resultVar1, err
-}
-
 func (s *TimerLayerPropertyValueStore) Create(value *model.PropertyValue) (*model.PropertyValue, error) {
 	start := time.Now()
 
@@ -9919,6 +9903,22 @@ func (s *TimerLayerPropertyValueStore) GetReferencedOptionIDs(groupID string, fi
 		s.Root.Metrics.ObserveStoreMethodDuration("PropertyValueStore.GetReferencedOptionIDs", success, elapsed)
 	}
 	return result, err
+}
+
+func (s *TimerLayerPropertyValueStore) ListValuesOutsideOptions(queries []store.OutsideOptionsQuery, ranks map[string]int, offset int, limit int) (int64, []*model.PropertyValue, error) {
+	start := time.Now()
+
+	result, resultVar1, err := s.PropertyValueStore.ListValuesOutsideOptions(queries, ranks, offset, limit)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("PropertyValueStore.ListValuesOutsideOptions", success, elapsed)
+	}
+	return result, resultVar1, err
 }
 
 func (s *TimerLayerPropertyValueStore) SearchPropertyValues(rctx request.CTX, opts model.PropertyValueSearchOpts) ([]*model.PropertyValue, error) {
