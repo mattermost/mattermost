@@ -1074,15 +1074,6 @@ func (a *App) importUser(rctx request.CTX, data *imports.UserImportData, dryRun 
 		})
 	}
 
-	if data.UseMarkdownPreview != nil {
-		preferences = append(preferences, model.Preference{
-			UserId:   savedUser.Id,
-			Category: model.PreferenceCategoryAdvancedSettings,
-			Name:     "feature_enabled_markdown_preview",
-			Value:    *data.UseMarkdownPreview,
-		})
-	}
-
 	if data.UseFormatting != nil {
 		preferences = append(preferences, model.Preference{
 			UserId:   savedUser.Id,
