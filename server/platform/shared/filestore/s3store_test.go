@@ -8,6 +8,7 @@ import (
 	"cmp"
 	"context"
 	"crypto/rand"
+	"crypto/tls"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -495,38 +496,36 @@ func TestWriteAndAppendUnknownSize(t *testing.T) {
 // newGoogleEndpointS3Client returns a client addressed to storage.googleapis.com
 // whose requests are sent to the given MinIO endpoint through a TLS proxy. Like
 // GCS, the proxy accepts uploads without a Content-Length, which MinIO rejects.
+// The proxy keeps the Host header, so request signatures stay valid.
 func newGoogleEndpointS3Client(t *testing.T, minioEndpoint string, unknownLengthPuts *atomic.Int32) *s3.Client {
 	proxy := httputil.NewSingleHostReverseProxy(&url.URL{Scheme: "http", Host: minioEndpoint})
-	director := proxy.Director
-	proxy.Director = func(r *http.Request) {
-		host := r.Host
-		director(r)
-		// The request is signed for the original host.
-		r.Host = host
-	}
 
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == http.MethodPut && r.ContentLength < 0 {
+		if r.ContentLength < 0 {
 			unknownLengthPuts.Add(1)
+			body, err := io.ReadAll(r.Body)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
+			r.Body = io.NopCloser(bytes.NewReader(body))
+			r.ContentLength = int64(len(body))
+			r.TransferEncoding = nil
 		}
-		body, err := io.ReadAll(r.Body)
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
-			return
-		}
-		r.Body = io.NopCloser(bytes.NewReader(body))
-		r.ContentLength = int64(len(body))
-		r.TransferEncoding = nil
 		proxy.ServeHTTP(w, r)
 	}))
 	t.Cleanup(server.Close)
 
-	transport := server.Client().Transport.(*http.Transport).Clone()
-	transport.TLSClientConfig.InsecureSkipVerify = true
-	transport.DialContext = func(ctx context.Context, network, _ string) (net.Conn, error) {
-		return (&net.Dialer{}).DialContext(ctx, network, server.Listener.Addr().String())
+	transport := &http.Transport{
+		TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
+		DialContext: func(ctx context.Context, network, _ string) (net.Conn, error) {
+			return (&net.Dialer{}).DialContext(ctx, network, server.Listener.Addr().String())
+		},
 	}
 
+	// Use TLS, as GCS does: over plain HTTP, minio-go's unknown-size PUT to a
+	// Google endpoint fails ("ContentLength=-1 with Body length N") instead of
+	// reaching the single-PUT path under test.
 	client, err := s3.New("storage.googleapis.com", &s3.Options{
 		Creds:        credentials.NewStaticV4(model.MinioAccessKey, model.MinioSecretKey, ""),
 		Secure:       true,
