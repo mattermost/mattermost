@@ -191,13 +191,12 @@ describe('check_changes.mjs', () => {
         before(() => repo.git('checkout', '-q', 'master'));
         after(() => repo.git('checkout', '-q', 'translations/test'));
 
-        test('fails any change to a non-English catalog, and says how to revert it', () => {
+        test('fails any change to a non-English catalog', () => {
             const r = editJSON('webapp/channels/src/i18n/ru.json', (b) => {
                 b['app.title'] = 'Параметры канала';
             });
             assert.equal(r.status, 1, r.stdout + r.stderr);
             assert.match(r.stderr, /webapp\/channels\/src\/i18n\/ru\.json: changed outside a translation run/);
-            assert.match(r.stderr, /revert them with: git checkout [0-9a-f]+ -- webapp\/channels\/src\/i18n\/ru\.json/);
             assert.match(r.stdout, /outside a translation run, so only en\.json is checked/);
         });
 
@@ -211,6 +210,29 @@ describe('check_changes.mjs', () => {
             const s = editJSON('server/i18n/de.json', (b) => b.pop());
             assert.equal(s.status, 1);
             assert.match(s.stderr, /server\/i18n\/de\.json: changed outside a translation run/);
+        });
+
+        test('fails renaming a catalog away', () => {
+            repo.git('mv', 'server/i18n/de.json', 'server/i18n/de.json.bak');
+            try {
+                const r = check();
+                assert.equal(r.status, 1, r.stdout + r.stderr);
+                assert.match(r.stderr, /server\/i18n\/de\.json: changed outside a translation run/);
+            } finally {
+                repo.git('mv', 'server/i18n/de.json.bak', 'server/i18n/de.json');
+            }
+        });
+
+        test('fails adding a catalog', () => {
+            repo.write('server/i18n/fr.json', '[]\n');
+            repo.git('add', 'server/i18n/fr.json');
+            try {
+                const r = check();
+                assert.equal(r.status, 1, r.stdout + r.stderr);
+                assert.match(r.stderr, /server\/i18n\/fr\.json: changed outside a translation run/);
+            } finally {
+                repo.git('rm', '-q', '-f', 'server/i18n/fr.json');
+            }
         });
 
         test('fails moving the baseline', () => {

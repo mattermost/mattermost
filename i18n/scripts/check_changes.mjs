@@ -123,12 +123,8 @@ const isLocaleCatalog = (file) => Object.values(SURFACES).some(({dir}) => {
     return file.startsWith(`${dir}/`) && name.endsWith('.json') && !name.includes('/') && name !== SOURCE;
 });
 if (!translationRun) {
-    const blocked = changedFiles(root, base).filter((file) => isLocaleCatalog(file) || file === BASELINE);
-    for (const file of blocked) {
-        errors.push(`${file}: changed outside a translation run. Only a ${TRANSLATION_BRANCH_PREFIX}* branch changes a non-English catalog or ${BASELINE}, even to remove keys en.json dropped or to fix a translation the English change broke; the next translation run does both`);
-    }
-    if (blocked.length) {
-        errors.push(`revert them with: git checkout ${base} -- ${blocked.join(' ')}`);
+    for (const file of changedFiles(root, base).filter((f) => isLocaleCatalog(f) || f === BASELINE)) {
+        errors.push(`${file}: changed outside a translation run. Only a ${TRANSLATION_BRANCH_PREFIX}* branch changes a non-English catalog or ${BASELINE}, even to remove keys en.json dropped or to fix a translation the English change broke; revert it, and the next translation run does both`);
     }
 }
 

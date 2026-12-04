@@ -52,9 +52,12 @@ export function currentBranch(root) {
     return name ? name.trim() : null;
 }
 
-/** The files the working tree changes since rev, committed or not. */
+/**
+ * The files the working tree changes since rev, committed or not. A rename is
+ * both of its paths, so moving a file away counts as changing it.
+ */
 export function changedFiles(root, rev) {
-    return git(root, 'diff', '--name-only', rev).split('\n').filter(Boolean);
+    return git(root, 'diff', '--name-only', '--no-renames', rev).split('\n').filter(Boolean);
 }
 
 export function isAncestor(root, ancestor, descendant) {
