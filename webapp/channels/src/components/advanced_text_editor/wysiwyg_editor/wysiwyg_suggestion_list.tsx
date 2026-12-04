@@ -194,6 +194,19 @@ const WysiwygSuggestionList = ({editor, channelId, rootId, onSubmit}: Props) => 
         ];
     }, [dispatch, currentUserId, channelId, rootId, currentTeamId, autocompleteGroups, priorityProfiles, defaultAgent, delayChannelAutocomplete]);
 
+    const providersToCancelRef = useRef<Provider[]>([]);
+    useEffect(() => {
+        const stillPending = providersToCancelRef.current.filter((provider) => provider.hasPendingServerRequest());
+        providersToCancelRef.current = [...new Set([...stillPending, ...providers])];
+    }, [providers]);
+    useEffect(() => {
+        return () => {
+            for (const provider of providersToCancelRef.current) {
+                provider.cancelServerRequest();
+            }
+        };
+    }, []);
+
     const handleReceivedSuggestions = useCallback((suggestions: ProviderResults) => {
         const normalized = normalizeResultsFromProvider(suggestions);
         const terms = getAllTerms(normalized);
@@ -235,7 +248,7 @@ const WysiwygSuggestionList = ({editor, channelId, rootId, onSubmit}: Props) => 
             }
 
             // Otherwise a provider that no longer matches the text would show results from a request it scheduled earlier
-            for (const provider of providers) {
+            for (const provider of providersToCancelRef.current) {
                 if (provider !== handler) {
                     provider.cancelServerRequest();
                 }
@@ -256,19 +269,6 @@ const WysiwygSuggestionList = ({editor, channelId, rootId, onSubmit}: Props) => 
             editor.off('update', handleUpdate);
         };
     }, [editor, providers, handleReceivedSuggestions]);
-
-    const providersToCancelRef = useRef<Provider[]>([]);
-    useEffect(() => {
-        const stillPending = providersToCancelRef.current.filter((provider) => provider.hasPendingServerRequest());
-        providersToCancelRef.current = [...new Set([...stillPending, ...providers])];
-    }, [providers]);
-    useEffect(() => {
-        return () => {
-            for (const provider of providersToCancelRef.current) {
-                provider.cancelServerRequest();
-            }
-        };
-    }, []);
 
     const closeSuggestions = useCallback(() => {
         setIsOpen(false);
