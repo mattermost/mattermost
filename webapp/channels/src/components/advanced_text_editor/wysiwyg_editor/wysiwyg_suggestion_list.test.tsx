@@ -315,6 +315,19 @@ describe('WysiwygSuggestionList', () => {
             expect(mockAtMentionServerSearch).toHaveBeenCalledWith('@sy');
         });
 
+        test('drops a search pending on a replaced provider when unmounted', () => {
+            const {type, unmount, store} = setup(['@sysadmin']);
+
+            type('@sy');
+            act(() => {
+                store.dispatch({type: UserTypes.RECEIVED_STATUSES, data: {user1: 'online'}});
+            });
+            unmount();
+            jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
+
+            expect(mockAtMentionServerSearch).not.toHaveBeenCalled();
+        });
+
         test('drops a pending server search when unmounted', () => {
             const {type, unmount} = setup(['@sysadmin']);
 

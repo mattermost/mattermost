@@ -29,6 +29,7 @@ import AtMentionProvider from 'components/suggestion/at_mention_provider';
 import ChannelMentionProvider from 'components/suggestion/channel_mention_provider';
 import CommandProvider from 'components/suggestion/command_provider/command_provider';
 import EmoticonProvider from 'components/suggestion/emoticon_provider';
+import type Provider from 'components/suggestion/provider';
 import SuggestionList from 'components/suggestion/suggestion_list';
 import type {ProviderResults, SuggestionResults} from 'components/suggestion/suggestion_results';
 import {normalizeResultsFromProvider, countResults} from 'components/suggestion/suggestion_results';
@@ -256,11 +257,14 @@ const WysiwygSuggestionList = ({editor, channelId, rootId, onSubmit}: Props) => 
         };
     }, [editor, providers, handleReceivedSuggestions]);
 
-    const providersRef = useRef(providers);
-    providersRef.current = providers;
+    const providersToCancelRef = useRef<Provider[]>([]);
+    useEffect(() => {
+        const stillPending = providersToCancelRef.current.filter((provider) => provider.hasPendingServerRequest());
+        providersToCancelRef.current = [...new Set([...stillPending, ...providers])];
+    }, [providers]);
     useEffect(() => {
         return () => {
-            for (const provider of providersRef.current) {
+            for (const provider of providersToCancelRef.current) {
                 provider.cancelServerRequest();
             }
         };

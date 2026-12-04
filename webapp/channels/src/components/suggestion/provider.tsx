@@ -52,7 +52,14 @@ export default abstract class Provider {
      */
     protected debounceServerRequest(request: () => void) {
         this.cancelServerRequest();
-        this.serverRequestTimeout = setTimeout(request, Constants.SEARCH_TIMEOUT_MILLISECONDS);
+        this.serverRequestTimeout = setTimeout(() => {
+            this.serverRequestTimeout = undefined;
+            request();
+        }, Constants.SEARCH_TIMEOUT_MILLISECONDS);
+    }
+
+    hasPendingServerRequest() {
+        return this.serverRequestTimeout !== undefined;
     }
 
     cancelServerRequest() {
