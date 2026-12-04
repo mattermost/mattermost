@@ -574,8 +574,6 @@ export const MattermostFeatures = {
 };
 
 export enum LicenseSkus {
-    E10 = 'E10',
-    E20 = 'E20',
     Starter = 'starter',
     Professional = 'professional',
     Enterprise = 'enterprise',

@@ -130,6 +130,8 @@ func addLicense(c *Context, w http.ResponseWriter, r *http.Request) {
 			c.LogAudit("failed - expired or non-started license")
 		} else if appErr.Id == model.InvalidLicenseError {
 			c.LogAudit("failed - invalid license")
+		} else if appErr.Id == model.LegacySkuLicenseError {
+			c.LogAudit("failed - retired E10 or E20 license")
 		} else {
 			c.LogAudit("failed - unable to save license")
 		}
@@ -169,6 +171,11 @@ func previewLicense(c *Context, w http.ResponseWriter, r *http.Request) {
 	license, appErr := utils.LicenseValidator.LicenseFromBytes(licenseBytes)
 	if appErr != nil {
 		c.Err = appErr
+		return
+	}
+
+	if err := utils.CheckLicenseSku(license); err != nil {
+		c.Err = utils.NewLicenseValidationAppError("previewLicense", err)
 		return
 	}
 

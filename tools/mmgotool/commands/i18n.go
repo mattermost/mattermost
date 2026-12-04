@@ -529,6 +529,7 @@ func extractForConstants(name string, valueNode ast.Expr) *string {
 		"InvalidLicenseError":                    true,
 		"WrongEnvironmentProductionLicenseError": true,
 		"WrongEnvironmentTestLicenseError":       true,
+		"LegacySkuLicenseError":                  true,
 		"NoTranslation":                          true,
 		"PayloadParseError":                      true,
 	}

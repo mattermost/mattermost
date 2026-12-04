@@ -6,12 +6,6 @@ import {LicenseSkus} from 'utils/constants';
 export const getSkuDisplayName = (skuShortName: string, isGovSku: boolean): string => {
     let skuName = '';
     switch (skuShortName) {
-    case LicenseSkus.E20:
-        skuName = 'Enterprise E20';
-        break;
-    case LicenseSkus.E10:
-        skuName = 'Enterprise E10';
-        break;
     case LicenseSkus.Professional:
         skuName = 'Professional';
         break;

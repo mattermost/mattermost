@@ -3489,6 +3489,11 @@
     "description": "Error shown to admins during license upload when the server fails to count registered users for the seat check."
   },
   {
+    "id": "api.license.add_license.legacy_sku.app_error",
+    "translation": "Enterprise E10 and E20 licenses are no longer supported. Contact Mattermost to get a Professional or Enterprise license.",
+    "description": "Error shown to system admins who upload a license for the retired Enterprise E10 or E20 SKU, which Professional and Enterprise replaced."
+  },
+  {
     "id": "api.license.add_license.no_file.app_error",
     "translation": "No file under 'license' in request.",
     "description": "Admin API error uploading a license when no file is present in the 'license' form field; 'license' is a literal form field name."

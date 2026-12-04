@@ -24,11 +24,12 @@ const (
 	// WrongEnvironmentTestLicenseError is returned when a test or development license is
 	// uploaded to a server running in a production service environment.
 	WrongEnvironmentTestLicenseError = "api.license.add_license.wrong_environment_test.app_error"
-	LicenseGracePeriod               = DayInMilliseconds * 10 //10 days
-	LicenseRenewalLink               = "https://mattermost.com/renew/"
+	// LegacySkuLicenseError is returned when a license for the retired Enterprise E10 or E20
+	// SKU is uploaded.
+	LegacySkuLicenseError = "api.license.add_license.legacy_sku.app_error"
+	LicenseGracePeriod    = DayInMilliseconds * 10 //10 days
+	LicenseRenewalLink    = "https://mattermost.com/renew/"
 
-	LicenseShortSkuE10                = "E10"
-	LicenseShortSkuE20                = "E20"
 	LicenseShortSkuProfessional       = "professional"
 	LicenseShortSkuEnterprise         = "enterprise"
 	LicenseShortSkuEnterpriseAdvanced = "advanced"
@@ -54,10 +55,6 @@ var LicenseToLicenseTier = map[string]int{
 func LicenseSkuDisplayName(skuShortName string, isGovSku bool) string {
 	name := skuShortName
 	switch skuShortName {
-	case LicenseShortSkuE20:
-		name = "Enterprise E20"
-	case LicenseShortSkuE10:
-		name = "Enterprise E10"
 	case LicenseShortSkuProfessional:
 		name = "Professional"
 	case "starter":
@@ -442,7 +439,6 @@ func (l *License) IsSanctionedTrial() bool {
 
 func (l *License) HasEnterpriseMarketplacePlugins() bool {
 	return *l.Features.EnterprisePlugins ||
-		l.SkuShortName == LicenseShortSkuE20 ||
 		MinimumProfessionalLicense(l)
 }
 

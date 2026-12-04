@@ -6860,7 +6860,7 @@ const AdminDefinition: AdminDefinitionType = {
                             label: defineMessage({id: 'admin.experimental.experimentalEnableAuthenticationTransfer.title', defaultMessage: 'Allow Authentication Transfer:'}),
                             help_text: defineMessage({id: 'admin.experimental.experimentalEnableAuthenticationTransfer.desc', defaultMessage: 'When true, users can change their sign-in method to any that is enabled on the server, either via their Profile or the APIs. When false, Users cannot change their sign-in method, regardless of which authentication options are enabled.'}),
                             help_text_markdown: false,
-                            isHidden: it.any( // documented as E20 and higher, but only E10 in the code
+                            isHidden: it.any( // documented as Enterprise and higher, but shown for any non-Starter license
                                 it.not(it.licensed),
                                 it.licensedForSku('starter'),
                             ),

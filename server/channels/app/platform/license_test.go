@@ -135,6 +135,99 @@ func TestSaveEnterpriseAdvancedLicense(t *testing.T) {
 	require.Nil(t, appErr, "should have saved license")
 }
 
+func mockLicenseValidatorForSku(t *testing.T, skuShortName string) (*model.License, []byte) {
+	t.Helper()
+
+	license := &model.License{
+		Id:           model.NewId(),
+		Features:     &model.Features{Users: new(100)},
+		Customer:     &model.Customer{Name: "TestName", Email: "test@example.com"},
+		SkuShortName: skuShortName,
+		StartsAt:     model.GetMillis() - 1000,
+		ExpiresAt:    model.GetMillis() + 100000,
+	}
+	licenseBytes, err := json.Marshal(license)
+	require.NoError(t, err)
+
+	mockLicenseValidator := &mocks2.LicenseValidatorIface{}
+	mockLicenseValidator.On("ValidateLicense", mock.Anything).Return(string(licenseBytes), nil)
+	mockLicenseValidator.On("LicenseFromBytes", mock.Anything).Return(license, nil)
+	utils.LicenseValidator = mockLicenseValidator
+	t.Cleanup(testutils.ResetLicenseValidator)
+
+	return license, licenseBytes
+}
+
+func TestLegacyLicenseSku(t *testing.T) {
+	for _, tc := range []struct {
+		sku    string
+		legacy bool
+	}{
+		{"E10", true},
+		{"E20", true},
+		{model.LicenseShortSkuProfessional, false},
+		{model.LicenseShortSkuEnterprise, false},
+	} {
+		t.Run(tc.sku+" upload", func(t *testing.T) {
+			th := Setup(t)
+			license, licenseBytes := mockLicenseValidatorForSku(t, tc.sku)
+
+			saved, appErr := th.Service.SaveLicense(licenseBytes)
+
+			if !tc.legacy {
+				require.Nil(t, appErr)
+				assert.Equal(t, tc.sku, saved.SkuShortName)
+				assert.Equal(t, tc.sku, th.Service.License().SkuShortName)
+				return
+			}
+
+			require.NotNil(t, appErr)
+			assert.Equal(t, model.LegacySkuLicenseError, appErr.Id)
+			assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+			assert.Nil(t, th.Service.License())
+			assert.Equal(t, "false", th.Service.ClientLicense()["IsLicensed"])
+
+			_, err := th.Service.Store.License().Get(th.Context, license.Id)
+			var nfErr *store.ErrNotFound
+			assert.ErrorAs(t, err, &nfErr, "a rejected license must not be stored")
+			_, err = th.Service.Store.System().GetByName(model.SystemActiveLicenseId)
+			assert.ErrorAs(t, err, &nfErr, "a rejected license must not become the active license")
+		})
+
+		t.Run(tc.sku+" stored in the database", func(t *testing.T) {
+			t.Setenv(LicenseEnv, "")
+			th := Setup(t)
+			license, licenseBytes := mockLicenseValidatorForSku(t, tc.sku)
+			require.NoError(t, th.Service.Store.License().Save(&model.LicenseRecord{Id: license.Id, Bytes: string(licenseBytes)}))
+			require.NoError(t, th.Service.Store.System().SaveOrUpdate(&model.System{Name: model.SystemActiveLicenseId, Value: license.Id}))
+
+			th.Service.LoadLicense()
+
+			if tc.legacy {
+				assert.Nil(t, th.Service.License())
+			} else {
+				require.NotNil(t, th.Service.License())
+				assert.Equal(t, tc.sku, th.Service.License().SkuShortName)
+			}
+		})
+
+		t.Run(tc.sku+" from the environment", func(t *testing.T) {
+			th := Setup(t)
+			_, licenseBytes := mockLicenseValidatorForSku(t, tc.sku)
+			t.Setenv(LicenseEnv, string(licenseBytes))
+
+			th.Service.LoadLicense()
+
+			if tc.legacy {
+				assert.Nil(t, th.Service.License())
+			} else {
+				require.NotNil(t, th.Service.License())
+				assert.Equal(t, tc.sku, th.Service.License().SkuShortName)
+			}
+		})
+	}
+}
+
 func TestRemoveLicense(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)

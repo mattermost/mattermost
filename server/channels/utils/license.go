@@ -18,6 +18,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -35,6 +36,22 @@ var ErrLicenseProductionInTestEnvironment = errors.New("license is a production 
 // the test key, but this server is running in a production service environment (i.e. a
 // test/dev license uploaded to a production server).
 var ErrLicenseTestInProductionEnvironment = errors.New("license is a test or development license but the server is running in a production service environment")
+
+// ErrLicenseLegacySku indicates a license for the retired Enterprise E10 or E20 SKU, which
+// Professional and Enterprise replaced. The server no longer applies these licenses.
+var ErrLicenseLegacySku = errors.New("license is for a retired Enterprise E10 or E20 SKU")
+
+var legacyLicenseSkus = []string{"E10", "E20"}
+
+// CheckLicenseSku returns ErrLicenseLegacySku if the license is for a retired SKU.
+func CheckLicenseSku(license *model.License) error {
+	if license != nil && slices.ContainsFunc(legacyLicenseSkus, func(sku string) bool {
+		return strings.EqualFold(license.SkuShortName, sku)
+	}) {
+		return ErrLicenseLegacySku
+	}
+	return nil
+}
 
 var LicenseValidator LicenseValidatorIface
 
@@ -161,13 +178,15 @@ func verifyLicenseSignature(publicKey, digest, signature []byte) error {
 
 // NewLicenseValidationAppError converts a license validation error returned by
 // ValidateLicense into a user-facing AppError, distinguishing a license signed for the
-// wrong service environment from a generally invalid license.
+// wrong service environment or for a retired SKU from a generally invalid license.
 func NewLicenseValidationAppError(where string, err error) *model.AppError {
 	switch {
 	case errors.Is(err, ErrLicenseProductionInTestEnvironment):
 		return model.NewAppError(where, model.WrongEnvironmentProductionLicenseError, nil, "", http.StatusBadRequest).Wrap(err)
 	case errors.Is(err, ErrLicenseTestInProductionEnvironment):
 		return model.NewAppError(where, model.WrongEnvironmentTestLicenseError, nil, "", http.StatusBadRequest).Wrap(err)
+	case errors.Is(err, ErrLicenseLegacySku):
+		return model.NewAppError(where, model.LegacySkuLicenseError, nil, "", http.StatusBadRequest).Wrap(err)
 	}
 	return model.NewAppError(where, model.InvalidLicenseError, nil, "", http.StatusBadRequest).Wrap(err)
 }

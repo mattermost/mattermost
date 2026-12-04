@@ -73,19 +73,7 @@ type BannerConfig = {
     showPlanDiffLink: boolean;
 };
 
-// Normalize legacy Enterprise Edition SKU short names to their modern equivalents:
-//   E10 → Professional, E20 → Enterprise.
-const normalizeSku = (skuShortName: string | undefined): string | undefined => {
-    const lower = skuShortName?.toLowerCase();
-    switch (lower) {
-    case LicenseSkus.E10.toLowerCase():
-        return LicenseSkus.Professional;
-    case LicenseSkus.E20.toLowerCase():
-        return LicenseSkus.Enterprise;
-    default:
-        return lower;
-    }
-};
+const normalizeSku = (skuShortName: string | undefined): string | undefined => skuShortName?.toLowerCase();
 
 // getPlanLevel produces a monotone ordering used to detect upgrades vs downgrades.
 // This intentionally diverges from utils/constants#getLicenseTier for Entry: the

@@ -195,8 +195,6 @@ func (c *NoticeSKU) Matches(s string) bool {
 
 const (
 	NoticeSKUE0   NoticeSKU = "e0"
-	NoticeSKUE10  NoticeSKU = "e10"
-	NoticeSKUE20  NoticeSKU = "e20"
 	NoticeSKUAll  NoticeSKU = "all"
 	NoticeSKUTeam NoticeSKU = "team"
 )

@@ -135,9 +135,9 @@ func (ps *PlatformService) LoadLicense() {
 		return
 	}
 
-	err := ps.ValidateAndSetLicenseBytes([]byte(record.Bytes))
-	if err != nil {
-		ps.logger.Info("License key is invalid.")
+	if err := ps.ValidateAndSetLicenseBytes([]byte(record.Bytes)); err != nil {
+		ps.logger.Info("License key is invalid.", mlog.Err(err))
+		return
 	}
 
 	ps.logger.Info("License key is valid, unlocking enterprise features.")
@@ -152,6 +152,10 @@ func (ps *PlatformService) SaveLicense(licenseBytes []byte) (*model.License, *mo
 	var license model.License
 	if jsonErr := json.Unmarshal([]byte(licenseStr), &license); jsonErr != nil {
 		return nil, model.NewAppError("addLicense", "api.unmarshal_error", nil, "", http.StatusInternalServerError).Wrap(jsonErr)
+	}
+
+	if skuErr := utils.CheckLicenseSku(&license); skuErr != nil {
+		return nil, utils.NewLicenseValidationAppError("addLicense", skuErr)
 	}
 
 	if license.Features == nil {
@@ -296,6 +300,10 @@ func (ps *PlatformService) ValidateAndSetLicenseBytes(b []byte) error {
 	var license model.License
 	if err := json.Unmarshal([]byte(licenseStr), &license); err != nil {
 		return errors.Wrap(err, "Failed to decode license from JSON")
+	}
+
+	if err := utils.CheckLicenseSku(&license); err != nil {
+		return err
 	}
 
 	ps.SetLicense(&license)
