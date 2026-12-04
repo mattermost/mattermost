@@ -740,6 +740,8 @@ func TestEvaluatePluginAccessEvaluations(t *testing.T) {
 		assert.NotEmpty(t, errCtx["message"])
 	}
 	evalErr := model.NewAppError("AccessEvaluation", "app.pdp.access_evaluation.app_error", nil, "boom", http.StatusInternalServerError)
+	// Distinct from the zero value a dropped engine result would read as.
+	engineDeny := model.AccessDecision{Decision: false, Context: map[string]any{"rule": "engine_deny"}}
 
 	t.Run("invalid requests return AppErrors", func(t *testing.T) {
 		enablePluginAccessControl(t, th)
@@ -833,7 +835,7 @@ func TestEvaluatePluginAccessEvaluations(t *testing.T) {
 
 		resourceID := model.NewId()
 		mockACS.On("AccessEvaluation", mock.Anything, matchAction(resourceID, "view")).Return(model.AccessDecision{Decision: true}, nil).Once()
-		mockACS.On("AccessEvaluation", mock.Anything, matchAction(resourceID, "edit")).Return(model.AccessDecision{Decision: false}, nil).Once()
+		mockACS.On("AccessEvaluation", mock.Anything, matchAction(resourceID, "edit")).Return(engineDeny, nil).Once()
 		mockACS.On("AccessEvaluation", mock.Anything, matchAction(resourceID, "share")).Return(model.NewNoPolicyAccessDecision(), nil).Once()
 
 		// "view" is asked twice; both items are answered from one engine call.
@@ -842,7 +844,7 @@ func TestEvaluatePluginAccessEvaluations(t *testing.T) {
 		require.Len(t, resp.Evaluations, 4)
 		require.True(t, resp.Evaluations[0].Decision)
 		require.False(t, resp.Evaluations[0].IsNoPolicy())
-		require.False(t, resp.Evaluations[1].Decision)
+		require.Equal(t, engineDeny, resp.Evaluations[1])
 		require.True(t, resp.Evaluations[2].Decision)
 		require.True(t, resp.Evaluations[3].IsNoPolicy())
 		mockACS.AssertExpectations(t)
@@ -857,7 +859,7 @@ func TestEvaluatePluginAccessEvaluations(t *testing.T) {
 
 		resourceID := model.NewId()
 		mockACS.On("AccessEvaluation", mock.Anything, matchAction(resourceID, "view")).Return(model.AccessDecision{Decision: true}, nil).Once()
-		mockACS.On("AccessEvaluation", mock.Anything, matchAction(resourceID, "edit")).Return(model.AccessDecision{Decision: false}, nil).Once()
+		mockACS.On("AccessEvaluation", mock.Anything, matchAction(resourceID, "edit")).Return(engineDeny, nil).Once()
 
 		req := newReq(userID, resourceID, "edit")
 		req.Action = &model.AccessEvaluationAction{Name: "view"}
@@ -867,7 +869,7 @@ func TestEvaluatePluginAccessEvaluations(t *testing.T) {
 		require.NoError(t, err)
 		require.Len(t, resp.Evaluations, 2)
 		require.True(t, resp.Evaluations[0].Decision)
-		require.False(t, resp.Evaluations[1].Decision)
+		require.Equal(t, engineDeny, resp.Evaluations[1])
 		mockACS.AssertExpectations(t)
 	})
 
@@ -878,12 +880,12 @@ func TestEvaluatePluginAccessEvaluations(t *testing.T) {
 
 		resourceID := model.NewId()
 		mockACS.On("AccessEvaluation", mock.Anything, matchAction(resourceID, "view")).Return(model.NewNoPolicyAccessDecision(), nil).Once()
-		mockACS.On("AccessEvaluation", mock.Anything, matchAction(resourceID, "edit")).Return(model.AccessDecision{Decision: false}, nil).Once()
+		mockACS.On("AccessEvaluation", mock.Anything, matchAction(resourceID, "edit")).Return(engineDeny, nil).Once()
 
 		resp, err := th.App.EvaluatePluginAccessEvaluations(th.Context, testAgentsPluginID, newReq(userID, resourceID, "view", "edit"))
 		require.NoError(t, err)
 		require.True(t, resp.Evaluations[0].IsNoPolicy())
-		require.False(t, resp.Evaluations[1].Decision, "no_policy for one action says nothing about another")
+		require.Equal(t, engineDeny, resp.Evaluations[1], "no_policy for one action says nothing about another")
 		mockACS.AssertExpectations(t)
 	})
 
@@ -913,15 +915,14 @@ func TestEvaluatePluginAccessEvaluations(t *testing.T) {
 				}
 				policies := spyOnPolicyStore(t, th)
 
-				mockACS.On("AccessEvaluation", mock.Anything, matchAction(resourceID, "view")).Return(model.AccessDecision{Decision: false}, nil).Once()
+				mockACS.On("AccessEvaluation", mock.Anything, matchAction(resourceID, "view")).Return(engineDeny, nil).Once()
 				mockACS.On("AccessEvaluation", mock.Anything, matchAction(resourceID, "edit")).Return(model.AccessDecision{}, evalErr).Once()
 				mockACS.On("AccessEvaluation", mock.Anything, matchAction(resourceID, "share")).Return(model.AccessDecision{}, evalErr).Once()
 
 				resp, err := th.App.EvaluatePluginAccessEvaluations(th.Context, testAgentsPluginID, newReq(userID, resourceID, "view", "edit", "share"))
 				require.NoError(t, err)
 				require.Len(t, resp.Evaluations, 3)
-				require.False(t, resp.Evaluations[0].Decision)
-				require.False(t, resp.Evaluations[0].IsNoPolicy())
+				require.Equal(t, engineDeny, resp.Evaluations[0])
 				for _, decision := range resp.Evaluations[1:] {
 					if tc.wantNoPolicy {
 						require.True(t, decision.IsNoPolicy())

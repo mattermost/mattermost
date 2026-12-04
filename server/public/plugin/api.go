@@ -1928,9 +1928,12 @@ type API interface {
 	// during a call can give a mixed view across the actions.
 	//
 	// The returned error covers invalid requests (including an empty
-	// req.Evaluations or more than 256 items) and the store being unreachable
-	// while the access control engine is unavailable; the plugin MUST treat it
-	// as a deny for every item. A nil response with a nil error means the
+	// req.Evaluations or more than 256 items), and the store being unreachable
+	// when no action could be evaluated, because the access control engine is
+	// unavailable or the user could not be loaded or their subject built; the
+	// plugin MUST treat it as a deny for every item. When only some actions
+	// fail to evaluate, an unreachable store gives those items an error deny
+	// instead. A nil response with a nil error means the
 	// server predates this method or the RPC call failed; treat it as a deny
 	// for every item.
 	//
