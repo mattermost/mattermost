@@ -251,8 +251,9 @@ func TestImportBulkImport(t *testing.T) {
 
 	t.Run("User fields the server no longer reads are ignored", func(t *testing.T) {
 		legacyUsername := model.NewUsername()
+		legacyKey := "feature" + "_enabled_" + "markdown_preview"
 		data := `{"type": "version", "version": 1}
-{"type": "user", "user": {"username": "` + legacyUsername + `", "email": "` + legacyUsername + `@example.com", "formatting": "true", "removed_advanced_setting": "not-a-bool"}}`
+{"type": "user", "user": {"username": "` + legacyUsername + `", "email": "` + legacyUsername + `@example.com", "formatting": "true", "` + legacyKey + `": "not-a-bool"}}`
 		line, err := th.App.BulkImport(th.Context, strings.NewReader(data), nil, false, 2)
 		require.Nil(t, err, "BulkImport should have succeeded")
 		require.Equal(t, 0, line, "BulkImport line should be 0")
