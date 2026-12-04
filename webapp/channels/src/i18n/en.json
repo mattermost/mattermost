@@ -21223,6 +21223,10 @@
     "defaultMessage": "Creating...",
     "description": "Text shown on the create button of the 'Create channel' dialog while the channel is being created."
   },
+  "channel_modal.error.add_to_space": {
+    "defaultMessage": "The channel was created but could not be added to the space. Add it from the space instead.",
+    "description": "Error shown in the 'Create channel' dialog opened from a space when a plugin created the channel but it could not be attached to the space."
+  },
   "channel_modal.error.generic": {
     "defaultMessage": "Something went wrong. Please try again.",
     "description": "Generic error message in the 'Create channel' dialog when channel creation fails unexpectedly."

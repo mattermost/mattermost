@@ -17,6 +17,7 @@ import {getChannel} from 'mattermost-redux/selectors/entities/channels';
 import {getSpaceSummary} from 'mattermost-redux/selectors/entities/spaces';
 
 import {openModal} from 'actions/views/modals';
+import {getAddToSpaceCreateActionPluginComponents} from 'selectors/plugins';
 
 import * as Menu from 'components/menu';
 import NewChannelModal from 'components/new_channel_modal/new_channel_modal';
@@ -106,6 +107,9 @@ export default function AddToSpaceModal({spaceId, onExited}: Props) {
     const bodyRef = useRef<HTMLDivElement>(null);
 
     const spaceName = useSelector((state: GlobalState) => getChannel(state, spaceId)?.display_name || getSpaceSummary(state, spaceId)?.display_name || '');
+
+    const teamId = useSelector((state: GlobalState) => getChannel(state, spaceId)?.team_id || getSpaceSummary(state, spaceId)?.team_id || '');
+    const createActions = useSelector(getAddToSpaceCreateActionPluginComponents);
 
     const [show, setShow] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
@@ -261,6 +265,15 @@ export default function AddToSpaceModal({spaceId, onExited}: Props) {
                                 labels={<span>{formatMessage(messages.newChannel)}</span>}
                                 onClick={handleNewChannel}
                             />
+                            {createActions.map((item) => (
+                                <Menu.Item
+                                    id={`${item.id}_addtospacecreateaction`}
+                                    key={`${item.id}_addtospacecreateaction`}
+                                    onClick={() => item.action(spaceId, teamId)}
+                                    leadingElement={item.icon}
+                                    labels={<span>{item.text}</span>}
+                                />
+                            ))}
                         </Menu.Container>
                     </div>
                     <span

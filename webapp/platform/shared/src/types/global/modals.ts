@@ -17,8 +17,11 @@ export type LeaveTeamModalProps = Record<string, never>;
 export type FilePreviewModalProps = {fileInfos: FileInfo[]; post?: Post; postId?: string; startIndex?: number};
 
 // channelTypePluginId offers only that plugin's registered channel types, under the given title.
+// spaceId creates the channel inside that space and leaves the current view as it is; the plugin's
+// channel-type option receives it as `spaceId` in the form state passed to `onCreate`.
 export type NewChannelModalProps = {
     channelTypePluginId?: string;
+    spaceId?: string;
     modalHeaderText?: string;
     nameLabel?: string;
     namePlaceholder?: string;

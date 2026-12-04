@@ -16,6 +16,7 @@ import type {NewChannelFormResult, NewChannelFormState} from '@mattermost/types/
 
 import {setNewChannelWithBoardPreference} from 'mattermost-redux/actions/boards';
 import {createChannel} from 'mattermost-redux/actions/channels';
+import {addSpaceChildren} from 'mattermost-redux/actions/spaces';
 import Permissions from 'mattermost-redux/constants/permissions';
 import Preferences from 'mattermost-redux/constants/preferences';
 import {areManagedCategoriesEnabled, isChannelCategorySortingEnabled, makeGetSidebarCategoryNamesForTeam} from 'mattermost-redux/selectors/entities/channel_categories';
@@ -99,8 +100,9 @@ export type Props = {
 
     /**
      * Creates the channel inside this space and leaves the current view as it is, instead of opening
-     * the new channel. Only the Public and Private types are offered, because a plugin's kind of
-     * channel is created without the space.
+     * the new channel. Without `channelTypePluginId` only the Public and Private types are offered.
+     * With it, that plugin's channel types are offered and receive `spaceId` in the form state passed
+     * to `onCreate`; a channel they return without this `space_id` is attached to the space here.
      */
     spaceId?: string;
 };
@@ -121,7 +123,7 @@ const NewChannelModal = ({channelTypePluginId, modalHeaderText, nameLabel, nameP
 
     const availableOptions = useSelector(
         (state: GlobalState) => (state.plugins.components.ChannelTypeOption || []).filter((o) => {
-            if (spaceId) {
+            if (spaceId && !channelTypePluginId) {
                 return false;
             }
             const offered = channelTypePluginId ? o.pluginId === channelTypePluginId : o.showInNewChannelModal !== false;
@@ -376,7 +378,19 @@ const NewChannelModal = ({channelTypePluginId, modalHeaderText, nameLabel, nameP
             }
             switch (result.status) {
             case 'created':
-                dispatch(switchToChannel(result.channel));
+                if (spaceId) {
+                    // A plugin that ignores formState.spaceId creates the channel outside the space.
+                    if (result.channel.space_id !== spaceId) {
+                        const {data: childResults, error} = await dispatch(addSpaceChildren(spaceId, [result.channel.id]));
+                        const childError = childResults?.find((r) => r.channel_id === result.channel.id)?.error;
+                        if (error || !childResults || childError) {
+                            setServerError(formatMessage({id: 'channel_modal.error.add_to_space', defaultMessage: 'The channel was created but could not be added to the space. Add it from the space instead.', description: "Error shown in the 'Create channel' dialog opened from a space when a plugin created the channel but it could not be attached to the space."}));
+                            return;
+                        }
+                    }
+                } else {
+                    dispatch(switchToChannel(result.channel));
+                }
                 handleOnModalCancel();
                 break;
             case 'deferred':
@@ -515,7 +529,8 @@ const NewChannelModal = ({channelTypePluginId, modalHeaderText, nameLabel, nameP
         managedCategoryName,
         classificationId: classificationEnabled ? selectedClassificationId : undefined,
         bannerText: classificationEnabled ? bannerText : undefined,
-    }), [currentTeamId, displayName, url, purpose, type, defaultCategoryName, managedCategoryName, classificationEnabled, selectedClassificationId, bannerText]);
+        spaceId,
+    }), [currentTeamId, displayName, url, purpose, type, defaultCategoryName, managedCategoryName, classificationEnabled, selectedClassificationId, bannerText, spaceId]);
 
     const newBoardInfoIcon = (
         <WithTooltip

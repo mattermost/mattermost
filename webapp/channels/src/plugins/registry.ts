@@ -80,6 +80,7 @@ import type {
     DesktopNotificationHook,
     PluggableText,
     SidebarBrowseOrAddChannelMenuAction,
+    AddToSpaceCreateAction,
     AIActionMenuItemComponent,
     ChannelTypeOptionComponent,
     ChannelIconOverrideRegistration,
@@ -1568,6 +1569,47 @@ export default class PluginRegistry {
     });
 
     /**
+     * Adds an item to the "Create new" menu of the "Add to space" modal, after the built-in
+     * "New channel" item, for a plugin that creates its own kind of item (for example a board).
+     * Accepts the following:
+     * - text - A string or React element to display in the menu
+     * - action - A function to trigger when the item is clicked. It receives the space's id and
+     *   the id of the space's team. To create a channel inside the space, open the published
+     *   `new_channel_modal` with `spaceId` and your `channelTypePluginId`; your channel-type
+     *   option's `onCreate` then receives `spaceId` in its form state.
+     * - icon - A React element to use as the item's icon
+     *
+     * Registrations are cleaned up automatically when the plugin is removed.
+     *
+     * @returns Auto-generated unique id for this registration, usable with `unregisterComponent`.
+     */
+    registerAddToSpaceCreateAction = reArg([
+        'text',
+        'action',
+        'icon',
+    ], ({
+        text,
+        action,
+        icon,
+    }: {
+        text: ReactResolvable;
+        action: AddToSpaceCreateAction['action'];
+        icon: ReactResolvable;
+    }) => {
+        const id = generateId();
+
+        this.dispatchPluginComponentWithData('AddToSpaceCreateAction', {
+            id,
+            pluginId: this.id,
+            text: resolveReactElement(text),
+            action,
+            icon: resolveReactElement(icon),
+        });
+
+        return id;
+    });
+
+    /**
      * Register a channel-type option in the "Create a new channel" modal.
      *
      * When the user selects this option, the modal calls `onCreate` with the current form state and
@@ -1575,6 +1617,12 @@ export default class PluginRegistry {
      *   - `{status: 'created', channel}` – plugin created the channel; modal closes with the new channel.
      *   - `{status: 'deferred'}` – plugin will finish asynchronously; modal closes immediately.
      *   - `{status: 'error', message}` – creation failed; modal surfaces the message.
+     *
+     * When the modal is opened for a space (the published `new_channel_modal` with `spaceId`, see
+     * `registerAddToSpaceCreateAction`), `formState.spaceId` is set: create the channel inside that
+     * space by sending it as `space_id` to `POST /api/v4/channels`. If the channel comes back without
+     * that `space_id`, the modal attaches it to the space itself and shows an error if that fails. In
+     * that flow the modal closes without navigating to the new channel.
      *
      * `isAvailable(state)` receives the full Redux state and gates whether this option appears. Plugins
      * may read their own plugin-scoped state (e.g. `state['plugins-<pluginId>']`) to decide visibility.

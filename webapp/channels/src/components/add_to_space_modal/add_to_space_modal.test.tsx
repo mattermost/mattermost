@@ -394,4 +394,26 @@ describe('components/add_to_space_modal', () => {
             });
         });
     });
+
+    test('lists an item registered by a plugin after New channel and calls it with the space and its team', async () => {
+        const action = jest.fn();
+        const state = buildState();
+        state.plugins = {
+            components: {
+                AddToSpaceCreateAction: [
+                    {id: 'board-action', pluginId: 'boards', text: 'New board', icon: <i className='icon-product-boards'/>, action},
+                ],
+            },
+        } as unknown as GlobalState['plugins'];
+        renderModal(state);
+
+        await userEvent.click(screen.getByRole('button', {name: 'Create new'}));
+        const items = await screen.findAllByRole('menuitem');
+        expect(items.map((item) => item.textContent)).toEqual(['New channel', 'New board']);
+
+        await userEvent.click(screen.getByRole('menuitem', {name: 'New board'}));
+
+        await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
+        expect(action).toHaveBeenCalledWith('space1', 'team1');
+    });
 });

@@ -74,6 +74,7 @@ export type PluginsState = {
         ChannelToast: ChannelToastComponent[];
         SidebarChannelLinkLabel: SidebarChannelLinkLabelComponent[];
         SidebarBrowseOrAddChannelMenu: SidebarBrowseOrAddChannelMenuAction[];
+        AddToSpaceCreateAction: AddToSpaceCreateAction[];
         ChannelTypeOption: ChannelTypeOptionComponent[];
         ChannelIconOverride: ChannelIconOverrideRegistration[];
         ChannelKind: ChannelKindRegistration[];
@@ -494,6 +495,12 @@ export type SidebarBrowseOrAddChannelMenuAction = PluginComponent & {
 
     /** Where the item sits: 'afterCreateChannel' puts it right below "Create new channel"; by default it follows the built-in items. */
     placement?: 'default' | 'afterCreateChannel';
+};
+
+export type AddToSpaceCreateAction = PluginComponent & {
+    text: PluggableText;
+    action: (spaceId: string, teamId: string) => void;
+    icon: React.ReactNode;
 };
 
 export type ChannelIconOverrideRegistration = PluginComponent & {

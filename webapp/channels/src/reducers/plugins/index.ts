@@ -225,6 +225,7 @@ const initialComponents: PluginsState['components'] = {
     Global: [],
     SidebarChannelLinkLabel: [],
     SidebarBrowseOrAddChannelMenu: [],
+    AddToSpaceCreateAction: [],
     ChannelTypeOption: [],
     ChannelIconOverride: [],
     ChannelKind: [],

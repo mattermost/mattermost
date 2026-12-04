@@ -165,6 +165,10 @@ export type MarketplacePlugin = { // TODO remove this in favour of the definitio
  * (both its `extraContent` component and its `onCreate` handler). `type` is the id of the selected
  * channel-type option: 'O' or 'P' for the built-in public/private types, otherwise the registered
  * option's id. All fields are read-only; the plugin does not write back into the modal.
+ *
+ * `spaceId` is set when the modal was opened for a space (the "Add to space" flow): create the
+ * channel inside that space by sending it as `space_id` to `POST /api/v4/channels`. A channel that
+ * comes back without that `space_id` is attached to the space by the modal itself.
  */
 export type NewChannelFormState = {
     teamId: string;
@@ -176,6 +180,7 @@ export type NewChannelFormState = {
     managedCategoryName?: string;
     classificationId?: string;
     bannerText?: string;
+    spaceId?: string;
 };
 
 /**
