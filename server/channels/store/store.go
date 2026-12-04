@@ -7,6 +7,7 @@ package store
 
 import (
 	"database/sql"
+	"encoding/json"
 	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -91,7 +92,6 @@ type Store interface {
 	DesktopTokens() DesktopTokensStore
 	ChannelBookmark() ChannelBookmarkStore
 	ScheduledPost() ScheduledPostStore
-	View() ViewStore
 	PropertyGroup() PropertyGroupStore
 	PropertyField() PropertyFieldStore
 	PropertyValue() PropertyValueStore
@@ -226,13 +226,11 @@ type ChannelStore interface {
 	Save(rctx request.CTX, channel *model.Channel, maxChannelsPerTeam int64, channelOptions ...model.ChannelOption) (*model.Channel, error)
 	CreateDirectChannel(rctx request.CTX, userID *model.User, otherUserID *model.User, channelOptions ...model.ChannelOption) (*model.Channel, error)
 	SaveDirectChannel(rctx request.CTX, channel *model.Channel, member1 *model.ChannelMember, member2 *model.ChannelMember) (*model.Channel, error)
-	SaveBoardChannel(rctx request.CTX, channel *model.Channel, maxChannelsPerTeam int64, view *model.View) (*model.Channel, *model.View, error)
 	Update(rctx request.CTX, channel *model.Channel) (*model.Channel, error)
 	UpdateSidebarChannelCategoryOnMove(channel *model.Channel, newTeamID string) error
 	ClearSidebarOnTeamLeave(userID, teamID string) error
 	PermanentDeleteSidebarByUser(userID string) error
 	Get(id string, allowFromCache bool) (*model.Channel, error)
-	GetBoardChannel(id string) (*model.Channel, error)
 	GetChannelOfType(rctx request.CTX, id string, channelType model.ChannelType) (*model.Channel, error)
 	GetMany(ids []string, allowFromCache bool) (model.ChannelList, error)
 	InvalidateChannel(id string)
@@ -473,7 +471,16 @@ type PostStore interface {
 	Search(teamID string, userID string, params *model.SearchParams) (*model.PostList, error)
 	AnalyticsUserCountsWithPostsByDay(teamID string) (model.AnalyticsRows, error)
 	AnalyticsPostCountsByDay(options *model.AnalyticsPostCountsOptions) (model.AnalyticsRows, error)
+	// AnalyticsPostCount counts the rows in Posts that match options. With few filters it reads
+	// most of the table, which takes seconds on a large install, so don't call it from routine
+	// work: use AnalyticsPostCountEstimate for the size of the table.
 	AnalyticsPostCount(options *model.PostCountOptions) (int64, error)
+	// AnalyticsPostCountEstimate estimates the number of rows in Posts from the database's table
+	// statistics. When the statistics are missing or out of date, it counts the rows of a small
+	// table exactly; known is false only for a large table without usable statistics.
+	AnalyticsPostCountEstimate() (count int64, known bool, err error)
+	// AnalyticsPostCountUpTo counts the rows in Posts, but stops counting at limit.
+	AnalyticsPostCountUpTo(limit int) (int64, error)
 	AnalyticsPostCountByTeam(teamID string) (int64, error)
 	ClearCaches()
 	InvalidateLastPostTimeCache(channelID string)
@@ -928,6 +935,8 @@ type JobStore interface {
 	GetNewestJobByStatusesAndType(statuses []string, jobType string) (*model.Job, error)
 	GetCountByStatusAndType(status string, jobType string) (int64, error)
 	GetByTypeAndData(rctx request.CTX, jobType string, data map[string]string, useMaster bool, statuses ...string) ([]*model.Job, error)
+	// GetTypeSummaries returns one row per job type in the Jobs table. The run counts include only runs created at or after since.
+	GetTypeSummaries(rctx request.CTX, since int64) ([]*JobTypeSummary, error)
 	Delete(id string) (string, error)
 	Cleanup(expiryTime int64, batchSize int) error
 }
@@ -1250,16 +1259,6 @@ type ChannelBookmarkStore interface {
 	GetBookmarksForChannelSince(channelID string, since int64) ([]*model.ChannelBookmarkWithFileInfo, error)
 }
 
-type ViewStore interface {
-	Save(view *model.View) (*model.View, error)
-	Get(id string) (*model.View, error)
-	GetForChannel(channelID string, opts model.ViewQueryOpts) ([]*model.View, error)
-	CountForChannel(channelID string, opts model.ViewQueryOpts) (int64, error)
-	Update(view *model.View) (*model.View, error)
-	Delete(viewID string, deleteAt int64) error
-	UpdateSortOrder(viewID, channelID string, newIndex int64) ([]*model.View, error)
-}
-
 type ScheduledPostStore interface {
 	GetMaxMessageSize() int
 	CreateScheduledPost(rctx request.CTX, scheduledPost *model.ScheduledPost) (*model.ScheduledPost, error)
@@ -1327,6 +1326,12 @@ type PropertyFieldStore interface {
 	HasGrantForIdentity(rctx request.CTX, ownerType, ownerID string) (bool, error)
 }
 
+// PropertyValueKey names the one live value a field can hold for a target.
+type PropertyValueKey struct {
+	FieldID  string
+	TargetID string
+}
+
 type PropertyValueStore interface {
 	Create(value *model.PropertyValue) (*model.PropertyValue, error)
 	CreateMany(values []*model.PropertyValue) ([]*model.PropertyValue, error)
@@ -1338,12 +1343,36 @@ type PropertyValueStore interface {
 	Delete(groupID string, id string) error
 	DeleteForField(groupID, fieldID string) error
 	DeleteForTarget(groupID string, targetType string, targetID string) error
+	// DeleteForTargetExceptFields does what DeleteForTarget does, but leaves
+	// the rows whose field is in keepFieldIDs alone, whatever their value.
+	// Rows are kept by field, which never changes, so a row written while
+	// the delete runs cannot be removed by it.
+	DeleteForTargetExceptFields(groupID, targetType, targetID string, keepFieldIDs []string) error
+	// UpsertIfUnchanged does what Upsert does, but each value with a key in
+	// read is written only if its live row still holds what the caller read:
+	// a nil or empty entry means the caller found no live row, anything else
+	// is the value it read. A value that fails its condition returns
+	// *ErrConflict and nothing in the batch is written. A value with no live
+	// row is always inserted, so a first write is never refused here. A nil
+	// or empty read map makes this the same as Upsert.
+	UpsertIfUnchanged(values []*model.PropertyValue, read map[PropertyValueKey]json.RawMessage) ([]*model.PropertyValue, error)
+	// UpdateIfUnchanged does what Update does, but each value with a key in
+	// read is written only if its row is still live and holds the value the
+	// caller read, or, for a nil or empty entry, is still not live. Any
+	// value that fails its condition, including one whose ID names no row,
+	// returns *ErrConflict and nothing in the batch is written. A nil or
+	// empty read map makes this the same as Update.
+	UpdateIfUnchanged(groupID string, values []*model.PropertyValue, read map[PropertyValueKey]json.RawMessage) ([]*model.PropertyValue, error)
 	// GetReferencedOptionIDs returns the distinct option IDs that live values
 	// of the given select-shaped fields reference, from both single-option
 	// (JSON string) and multi-option (JSON string array) values. Pass a
 	// template together with the fields linking to it to cover every value
 	// that points at the template's options.
 	GetReferencedOptionIDs(groupID string, fieldIDs []string) ([]string, error)
+	// SelectOptionIDsInUse returns the subset of optionIDs that a live value of
+	// one of the given fields holds on a channel, archived or not. A value
+	// counts when it is the option's ID or a JSON array containing it.
+	SelectOptionIDsInUse(groupID string, fieldIDs, optionIDs []string) ([]string, error)
 }
 
 type AccessControlPolicyStore interface {
@@ -1595,6 +1624,12 @@ type ThreadMembershipImportData struct {
 	LastViewed int64
 	// UnreadMentions is the number of unread mentions to set the UnreadMentions field to.
 	UnreadMentions int64
+}
+
+// JobTypeSummary describes the runs of one job type. LastRunError is the newest run's raw error.
+type JobTypeSummary struct {
+	Type string
+	model.SupportPacketJobTypeSummary
 }
 
 // ChannelJoinRequestStore persists user requests to join discoverable private

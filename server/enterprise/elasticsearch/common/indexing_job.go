@@ -477,10 +477,6 @@ func (worker *IndexerWorker) BulkIndexPosts(posts []*model.PostForIndexing, prog
 		if post.Type == model.PostTypeBurnOnRead {
 			continue
 		}
-		// FIXME(IntegratedBoardMVP): Temporarily excluded
-		if post.Type == model.PostTypeCard {
-			continue
-		}
 
 		indexWasEmpty := worker.indexWasEmpty(indexName)
 
@@ -913,11 +909,15 @@ func entityCountFallback(job *model.Job, dataKey string, estimate, doneCount int
 
 func setEntityCount(logger mlog.LoggerIFace, jobServer *jobs.JobServer, progress IndexingProgress, job *model.Job) IndexingProgress {
 	if job.Data["index_posts"] == "true" {
-		// Counting all posts may fail or timeout when the posts table is large. If this happens, log a warning, but carry
-		// on with the indexing job anyway. The only issue is that the progress % reporting will be inaccurate.
-		if count, err := jobServer.Store.Post().AnalyticsPostCount(&model.PostCountOptions{}); err != nil {
+		// The post count only drives the progress %, so an estimate from the table statistics is enough. If there is
+		// none, carry on with a fallback value; the only issue is that the progress % reporting will be inaccurate.
+		if count, known, err := jobServer.Store.Post().AnalyticsPostCountEstimate(); err != nil || !known {
 			fallback := entityCountFallback(job, "total_posts_count", estimatedPostCount, progress.DonePostsCount)
-			logger.Warn("Worker: Failed to fetch total post count for job. A fallback value will be used for progress reporting.", mlog.Int("fallback_post_count", fallback), mlog.Err(err))
+			if err != nil {
+				logger.Warn("Worker: Failed to fetch total post count for job. A fallback value will be used for progress reporting.", mlog.Int("fallback_post_count", fallback), mlog.Err(err))
+			} else {
+				logger.Info("Worker: No post count estimate is available yet. A fallback value will be used for progress reporting.", mlog.Int("fallback_post_count", fallback))
+			}
 			progress.TotalPostsCount = fallback
 		} else {
 			progress.TotalPostsCount = count

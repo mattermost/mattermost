@@ -38,9 +38,9 @@ describe('M17448 Does not post draft message', () => {
         const draft = `Draft message ${getRandomId()}`;
         cy.uiGetPostTextBox().clear().type(draft);
 
-        // # Open file upload options and select draw plugin
-        cy.get('#fileUploadButton').click();
-        cy.get('#fileUploadOptions').findByText('Draw').click();
+        // # Open the + menu and select the draw plugin
+        cy.get('#create_post [data-testid="agent-composer-menu-button"]').click();
+        cy.findByRole('menuitem', {name: 'Draw'}).click();
 
         // * Upload a file and verify drafted message still exist in textbox
         cy.get('canvas').trigger('pointerdown').trigger('pointerup').click();
@@ -54,9 +54,9 @@ describe('M17448 Does not post draft message', () => {
         const draft = `Draft message ${getRandomId()}`;
         cy.uiGetPostTextBox().clear().type(draft);
 
-        // # Open file upload options and select draw plugin
-        cy.get('#fileUploadButton').click();
-        cy.get('#fileUploadOptions').findByText('Draw').click();
+        // # Open the + menu and select the draw plugin
+        cy.get('#create_post [data-testid="agent-composer-menu-button"]').click();
+        cy.findByRole('menuitem', {name: 'Draw'}).click();
 
         // * Cancel file upload process and verify drafted message still exist in textbox
         cy.findByText('Cancel').should('be.visible').click();
@@ -69,9 +69,9 @@ describe('M17448 Does not post draft message', () => {
         const draft = `Draft message ${getRandomId()}`;
         cy.uiGetPostTextBox().clear().type(draft);
 
-        // # Open file upload options and select "Your Computer"
-        cy.get('#fileUploadButton').click();
-        cy.get('#fileUploadOptions').findByText('Your computer').click();
+        // # Open the + menu and select "Attach files"
+        cy.get('#create_post [data-testid="agent-composer-menu-button"]').click();
+        cy.findByRole('menuitem', {name: 'Attach files'}).click();
 
         // * Verify drafted message still exist in textbox
         cy.uiGetPostTextBox().wait(TIMEOUTS.HALF_SEC).

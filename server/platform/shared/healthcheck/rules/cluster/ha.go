@@ -209,7 +209,7 @@ func evalClusterLRUCache(s *healthcheck.Snapshot) healthcheck.Result {
 func evalClusterSingleNode(s *healthcheck.Snapshot) healthcheck.Result {
 	diag, ok := s.LeaderDiag(model.SectionCluster)
 	if !ok || diag.Cluster.NumberOfConnectedNodes == nil {
-		return healthcheck.Unknown(healthcheck.ReasonDiagnosticsUnavailable)
+		return s.LeaderUnavailable(model.SectionCluster)
 	}
 	if *diag.Cluster.NumberOfConnectedNodes < 2 {
 		return healthcheck.Firing(healthcheck.TranslationId("health.rule.cluster_single_node.message"))

@@ -145,25 +145,25 @@
                 padding: 0;
 
                 .PermissionSectionText {
+                    padding: 0;
+                    margin: 0;
+
                     .PermissionSectionText_title {
                         font-size: 12px;
                         font-weight: 400;
                     }
-
-                    padding: 0;
-                    margin: 0;
                 }
 
                 .PermissionSection_description {
-                    span {
-                        border-radius: 2px;
-                        background: rgba(var(--sys-center-channel-color-rgb), 0.08);
-                    }
-
                     margin: 0;
                     font-size: 10px;
                     font-weight: 600;
                     line-height: 15px;
+
+                    span {
+                        border-radius: 2px;
+                        background: rgba(var(--sys-center-channel-color-rgb), 0.08);
+                    }
                 }
 
                 .PermissionSectionDropdown {

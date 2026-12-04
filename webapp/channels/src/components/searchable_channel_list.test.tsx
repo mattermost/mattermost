@@ -13,7 +13,7 @@ import {compassIconForName} from 'components/channel_type_icon';
 import ConnectedSearchableChannelList, {SearchableChannelList} from 'components/searchable_channel_list';
 
 import {type MockIntl} from 'tests/helpers/intl-test-helper';
-import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
+import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 import {boardChannelsState} from 'utils/channel_kind_test_utils';
 
 import {Filter} from './browse_channels/browse_channels';
@@ -169,6 +169,32 @@ describe('components/SearchableChannelList', () => {
         await userEvent.click(hideArchived);
 
         expect(hideArchivedChannelsPreference).toHaveBeenCalledWith(true);
+    });
+
+    test('exposes the channel type filter as radio menu items that reflect the selected filter', async () => {
+        const changeFilter = jest.fn();
+        renderWithContext(
+            <SearchableChannelList
+                {...baseProps}
+                filter={Filter.Public}
+                changeFilter={changeFilter}
+            />,
+            initialState,
+        );
+
+        await userEvent.click(screen.getByRole('button', {name: 'Channel type filter'}));
+
+        const allChannelTypes = screen.getByRole('menuitemradio', {name: 'All channel types'});
+        const publicChannels = screen.getByRole('menuitemradio', {name: 'Public channels'});
+        expect(allChannelTypes).toHaveAttribute('aria-checked', 'false');
+        expect(publicChannels).toHaveAttribute('aria-checked', 'true');
+        expect(screen.getByRole('menuitemradio', {name: 'Private channels'})).toHaveAttribute('aria-checked', 'false');
+        expect(screen.getByRole('menuitemradio', {name: 'Archived channels'})).toHaveAttribute('aria-checked', 'false');
+
+        await userEvent.click(screen.getByRole('menuitemradio', {name: 'Archived channels'}));
+
+        expect(changeFilter).toHaveBeenCalledWith(Filter.Archived);
+        await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
     });
 
     test('should render ArchiveOutlineIcon for archived public channels', () => {
