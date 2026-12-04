@@ -40,7 +40,7 @@ func enableBoRFeature(th *TestHelper) {
 	})
 }
 
-func setupHCTranslationSupplement(t *testing.T, th *TestHelper, available bool, lang string, langErr *model.AppError) {
+func setupTranslationSupplement(t *testing.T, th *TestHelper, available bool, lang string, langErr *model.AppError) {
 	t.Helper()
 	mockAT := &eMocks.AutoTranslationInterface{}
 	mockAT.On("IsFeatureAvailable").Return(available)
@@ -52,7 +52,7 @@ func setupHCTranslationSupplement(t *testing.T, th *TestHelper, available bool, 
 	t.Cleanup(func() { th.Server.AutoTranslation = original })
 }
 
-func saveHCTranslation(t *testing.T, th *TestHelper, postID, lang, text string) {
+func saveTestTranslation(t *testing.T, th *TestHelper, postID, lang, text string) {
 	t.Helper()
 	require.NoError(t, th.App.Srv().Store().AutoTranslation().Save(&model.Translation{
 		ObjectID:   postID,
@@ -66,7 +66,7 @@ func saveHCTranslation(t *testing.T, th *TestHelper, postID, lang, text string) 
 	}))
 }
 
-func createPostCov(t *testing.T, th *TestHelper, rootID string) *model.Post {
+func createTestPostInThread(t *testing.T, th *TestHelper, rootID string) *model.Post {
 	t.Helper()
 	p, _, appErr := th.App.CreatePost(th.Context, &model.Post{
 		UserId:    th.BasicUser.Id,
@@ -82,15 +82,15 @@ func TestSupplementTranslationUpdatedPosts(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 	th.Context.Session().UserId = th.BasicUser.Id
 
-	root := createPostCov(t, th, "")
-	reply := createPostCov(t, th, root.Id)
-	deleted := createPostCov(t, th, "")
-	inList := createPostCov(t, th, "")
-	saveHCTranslation(t, th, root.Id, "es", "hola")
-	saveHCTranslation(t, th, reply.Id, "es", "respuesta")
-	saveHCTranslation(t, th, deleted.Id, "es", "borrado")
-	saveHCTranslation(t, th, inList.Id, "es", "ya")
-	saveHCTranslation(t, th, root.Id, "fr", "bonjour")
+	root := createTestPostInThread(t, th, "")
+	reply := createTestPostInThread(t, th, root.Id)
+	deleted := createTestPostInThread(t, th, "")
+	inList := createTestPostInThread(t, th, "")
+	saveTestTranslation(t, th, root.Id, "es", "hola")
+	saveTestTranslation(t, th, reply.Id, "es", "respuesta")
+	saveTestTranslation(t, th, deleted.Id, "es", "borrado")
+	saveTestTranslation(t, th, inList.Id, "es", "ya")
+	saveTestTranslation(t, th, root.Id, "fr", "bonjour")
 	_, appErr := th.App.DeletePost(th.Context, deleted.Id, th.BasicUser.Id)
 	require.Nil(t, appErr)
 
@@ -102,7 +102,7 @@ func TestSupplementTranslationUpdatedPosts(t *testing.T) {
 	}
 
 	t.Run("feature unavailable leaves list untouched", func(t *testing.T) {
-		setupHCTranslationSupplement(t, th, false, "", nil)
+		setupTranslationSupplement(t, th, false, "", nil)
 		pl := newList()
 		th.App.supplementWithTranslationUpdatedPosts(th.Context, pl, th.BasicChannel.Id, 0, false)
 		assert.Len(t, pl.Posts, 1)
@@ -118,21 +118,21 @@ func TestSupplementTranslationUpdatedPosts(t *testing.T) {
 	})
 
 	t.Run("language lookup error leaves list untouched", func(t *testing.T) {
-		setupHCTranslationSupplement(t, th, true, "es", model.NewAppError("x", "x", nil, "", http.StatusInternalServerError))
+		setupTranslationSupplement(t, th, true, "es", model.NewAppError("x", "x", nil, "", http.StatusInternalServerError))
 		pl := newList()
 		th.App.supplementWithTranslationUpdatedPosts(th.Context, pl, th.BasicChannel.Id, 0, false)
 		assert.Len(t, pl.Posts, 1)
 	})
 
 	t.Run("empty user language leaves list untouched", func(t *testing.T) {
-		setupHCTranslationSupplement(t, th, true, "", nil)
+		setupTranslationSupplement(t, th, true, "", nil)
 		pl := newList()
 		th.App.supplementWithTranslationUpdatedPosts(th.Context, pl, th.BasicChannel.Id, 0, false)
 		assert.Len(t, pl.Posts, 1)
 	})
 
 	t.Run("adds updated posts to Posts but not Order", func(t *testing.T) {
-		setupHCTranslationSupplement(t, th, true, "es", nil)
+		setupTranslationSupplement(t, th, true, "es", nil)
 		pl := newList()
 		th.App.supplementWithTranslationUpdatedPosts(th.Context, pl, th.BasicChannel.Id, 0, false)
 
@@ -154,7 +154,7 @@ func TestSupplementTranslationUpdatedPosts(t *testing.T) {
 	})
 
 	t.Run("collapsed threads skips replies", func(t *testing.T) {
-		setupHCTranslationSupplement(t, th, true, "es", nil)
+		setupTranslationSupplement(t, th, true, "es", nil)
 		pl := newList()
 		th.App.supplementWithTranslationUpdatedPosts(th.Context, pl, th.BasicChannel.Id, 0, true)
 		assert.Contains(t, pl.Posts, root.Id)
@@ -163,7 +163,7 @@ func TestSupplementTranslationUpdatedPosts(t *testing.T) {
 	})
 
 	t.Run("uses the user's language", func(t *testing.T) {
-		setupHCTranslationSupplement(t, th, true, "fr", nil)
+		setupTranslationSupplement(t, th, true, "fr", nil)
 		pl := newList()
 		th.App.supplementWithTranslationUpdatedPosts(th.Context, pl, th.BasicChannel.Id, 0, false)
 		assert.Len(t, pl.Posts, 2)
@@ -171,14 +171,14 @@ func TestSupplementTranslationUpdatedPosts(t *testing.T) {
 	})
 
 	t.Run("translations older than since are ignored", func(t *testing.T) {
-		setupHCTranslationSupplement(t, th, true, "es", nil)
+		setupTranslationSupplement(t, th, true, "es", nil)
 		pl := newList()
 		th.App.supplementWithTranslationUpdatedPosts(th.Context, pl, th.BasicChannel.Id, model.GetMillis()+60000, false)
 		assert.Len(t, pl.Posts, 1)
 	})
 
 	t.Run("nothing missing leaves list untouched", func(t *testing.T) {
-		setupHCTranslationSupplement(t, th, true, "es", nil)
+		setupTranslationSupplement(t, th, true, "es", nil)
 		pl := model.NewPostList()
 		for _, p := range []*model.Post{root, reply, deleted, inList} {
 			pl.AddPost(p)
