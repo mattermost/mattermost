@@ -131,10 +131,6 @@
     "defaultMessage": "Add users to team",
     "description": "Screen-reader label for the round + button on each user row in the Add Members to Team modal; adds that user to the selection."
   },
-  "accessibility.button.attachment": {
-    "defaultMessage": "attachment",
-    "description": "Accessibility label for the paperclip attachment button in the message input box; noun."
-  },
   "accessibility.button.bold": {
     "defaultMessage": "bold",
     "description": "Accessibility label for the bold formatting button in the message toolbar; lowercase by design."
@@ -146,10 +142,6 @@
   "accessibility.button.code": {
     "defaultMessage": "code",
     "description": "Accessibility label for the code formatting button in the message toolbar; 'code' as in source code; lowercase by design."
-  },
-  "accessibility.button.formatting": {
-    "defaultMessage": "formatting",
-    "description": "Accessibility label for the toolbar button that shows or hides the message formatting toolbar; lowercase by design."
   },
   "accessibility.button.heading": {
     "defaultMessage": "heading",
@@ -3307,6 +3299,10 @@
     "defaultMessage": "A server classification level must be selected when the global banner is enabled.",
     "description": "Validation error when the admin enables the global classification banner without choosing the server classification level, which the banner shows."
   },
+  "admin.classification_markings.error.level_in_use": {
+    "defaultMessage": "A level you removed is applied to channels and can't be deleted. The levels were reloaded; remove only levels no channel uses.",
+    "description": "Error shown next to Save on the Classification Markings page when the server refuses to delete a classification level because channels have it set."
+  },
   "admin.classification_markings.error.no_levels": {
     "defaultMessage": "At least one classification level is required when classification markings are enabled.",
     "description": "Validation error when the admin enables classification markings but the levels list is empty."
@@ -5883,13 +5879,21 @@
     "defaultMessage": "Required",
     "description": "Field label (adjective) for the toggle that makes a value for this attribute mandatory when creating a channel, in an attribute's Channels settings in the System Console. Also used as the toggle's screen-reader label."
   },
+  "admin.global_attributes.applies_to.channels.required.unfillable_text": {
+    "defaultMessage": "It's required, but channel creators can't set its value, so new channels are created without it and flagged. Turn Required off, or ask whoever set up this attribute to let channel creators set it.",
+    "description": "Body of the warning shown for a required channel attribute whose value channel creators can't set, explaining that new channels are created without a value and flagged, and the two ways to fix it: turning Required off or asking whoever configured the attribute to change it."
+  },
+  "admin.global_attributes.applies_to.channels.required.unfillable_title": {
+    "defaultMessage": "Channel creators can't set this attribute",
+    "description": "Title of the warning shown in an attribute's Channels settings when the attribute is required but channel creators can't set its value."
+  },
   "admin.global_attributes.applies_to.channels.summary.custom": {
     "defaultMessage": "Rules set outside System Console",
     "description": "Summary line on a channel attribute's Channels row in System Console > Attributes, shown instead of the other rule summaries when its value rules were set through the API and can't be shown by the menus."
   },
   "admin.global_attributes.applies_to.channels.summary.display": {
     "defaultMessage": "Display: {locations}",
-    "description": "Segment of the one-line summary on the collapsed/header Channels row of an attribute's 'Applies to' settings, e.g. 'Optional · Display: Header + Channel Info'. {locations} is the already-translated display location names joined with ' + '."
+    "description": "Segment of the one-line summary on the collapsed/header Channels row of an attribute's 'Applies to' settings, e.g. 'Optional · Display: Header + Channel Info'. {locations} is the already-translated display location names, joined by the locations_join message."
   },
   "admin.global_attributes.applies_to.channels.summary.hidden": {
     "defaultMessage": "Channel Info only",
@@ -5898,6 +5902,10 @@
   "admin.global_attributes.applies_to.channels.summary.limited": {
     "defaultMessage": "Capped by the server",
     "description": "Summary segment on a channel attribute's Channels row in System Console > Attributes; the attribute's channel value can't be higher than the server-wide value."
+  },
+  "admin.global_attributes.applies_to.channels.summary.locations_join": {
+    "defaultMessage": "{locations} + {location}",
+    "description": "Joins display location names in the one-line summary of an attribute's 'Applies to' Channels settings, e.g. 'Header + Banner'. {locations} is the names joined so far and {location} the next one; applied repeatedly for three or more. Change the separator or order to suit the language."
   },
   "admin.global_attributes.applies_to.channels.summary.lower_only": {
     "defaultMessage": "Lower only",
@@ -5918,6 +5926,10 @@
   "admin.global_attributes.applies_to.channels.summary.required": {
     "defaultMessage": "Required",
     "description": "First segment (adjective) of the one-line summary on the Channels row of an attribute's 'Applies to' settings, meaning channels must have a value for this attribute when created."
+  },
+  "admin.global_attributes.applies_to.channels.summary.segments_join": {
+    "defaultMessage": "{summary} · {segment}",
+    "description": "Joins the segments of the one-line summary of an attribute's 'Applies to' Channels settings, e.g. 'Optional · Display: Header'. {summary} is the segments joined so far and {segment} the next one; applied repeatedly. Change the separator or order to suit the language."
   },
   "admin.global_attributes.applies_to.channels.summary.set_on_create": {
     "defaultMessage": "Set when created",
@@ -6547,41 +6559,41 @@
     "defaultMessage": "Expand {name}",
     "description": "Screen-reader label for the chevron button that shows the child values of a row in the value hierarchy editor. {name} is the row's value name."
   },
-  "admin.global_attributes.attribute_details.options.graph.footer": {
-    "defaultMessage": "Up to 100 parents per value, 100 levels deep.",
-    "description": "Footer note under the value hierarchy editor stating the limits: each value can have at most 100 parents and the hierarchy can be at most 100 levels deep."
-  },
   "admin.global_attributes.attribute_details.options.graph.helper": {
     "defaultMessage": "Each value can have parents and children.",
     "description": "Helper text above the value hierarchy editor for a hierarchical attribute on its System Console details page."
+  },
+  "admin.global_attributes.attribute_details.options.graph.limits_footer": {
+    "defaultMessage": "Up to {maxParents, plural, one {# parent} other {# parents}} per value, {maxDepth, plural, one {# level} other {# levels}} deep.",
+    "description": "Footer note under the value hierarchy editor stating its limits. {maxParents} is the most parents a value may have and {maxDepth} the most levels the hierarchy may have; each selects its own plural form."
   },
   "admin.global_attributes.attribute_details.options.graph.name_placeholder": {
     "defaultMessage": "Value name",
     "description": "Placeholder of the input for the first value when the value hierarchy editor is empty."
   },
+  "admin.global_attributes.attribute_details.options.graph.parent_count_badge": {
+    "defaultMessage": "{n, plural, one {# parent} other {# parents}}",
+    "description": "Badge on a row of the value hierarchy editor, shown only when the value has two or more parents. {n} is the parent count (always 2 or more)."
+  },
   "admin.global_attributes.attribute_details.options.graph.parent_edge.cycle": {
     "defaultMessage": "{parent} can't be a parent of {child} — {child} already grants {parent}, so this would loop back on itself.",
     "description": "Error shown in the value hierarchy editor when an admin tries to make {parent} a parent of {child} although {child} is already an ancestor of {parent}. Both are admin-defined value names; 'grants' means 'is above in the hierarchy'."
   },
-  "admin.global_attributes.attribute_details.options.graph.parent_edge.depth": {
-    "defaultMessage": "Adding this parent pushes \"{name}\" to depth {n}; the limit is 100.",
-    "description": "Error shown in the value hierarchy editor when adding a parent would make the hierarchy too deep. {name} is the affected value; {n} is the depth (number of levels) it would reach."
+  "admin.global_attributes.attribute_details.options.graph.parent_edge.depth_limit": {
+    "defaultMessage": "Adding this parent pushes \"{name}\" to depth {n}; the limit is {max, number}.",
+    "description": "Error shown in the value hierarchy editor when adding a parent would make the hierarchy too deep. {name} is the affected value; {n} is the depth (number of levels) it would reach; {max} is the deepest level allowed."
   },
-  "admin.global_attributes.attribute_details.options.graph.parent_edge.max_parents": {
-    "defaultMessage": "An option can have at most 100 parents.",
-    "description": "Error shown in the value hierarchy editor when an admin tries to give a value more than 100 parents. 'Option' means a value of the attribute."
+  "admin.global_attributes.attribute_details.options.graph.parent_edge.parent_limit": {
+    "defaultMessage": "A value can have at most {max, plural, one {# parent} other {# parents}}.",
+    "description": "Error shown in the value hierarchy editor when an admin tries to give a value more parents than allowed. {max} is the most parents a value may have, which selects the plural form."
   },
   "admin.global_attributes.attribute_details.options.graph.parents_action_tooltip": {
-    "defaultMessage": "Parents — who this value is granted by",
-    "description": "Tooltip on the icon button on a row of the value hierarchy editor that opens the list of parents for that value, i.e. the values above it."
+    "defaultMessage": "Parents — the values that grant this one",
+    "description": "Tooltip on the icon button on a row of the value hierarchy editor that opens the list of parents for that value, i.e. the values above it, which grant it."
   },
   "admin.global_attributes.attribute_details.options.graph.parents_aria": {
     "defaultMessage": "Parents of {name}",
     "description": "Screen-reader label for the icon button on a row of the value hierarchy editor that opens its parents list. {name} is the row's value name."
-  },
-  "admin.global_attributes.attribute_details.options.graph.parents_badge": {
-    "defaultMessage": "{n} parents",
-    "description": "Badge on a row of the value hierarchy editor, shown only when the value has two or more parents. {n} is the parent count (always 2 or more)."
   },
   "admin.global_attributes.attribute_details.options.graph.parents_badge_tooltip": {
     "defaultMessage": "Under {names}",
@@ -6662,6 +6674,14 @@
   "admin.global_attributes.attribute_details.options.help": {
     "defaultMessage": "Text attributes have no preset values — a value is typed in per resource.",
     "description": "Help text shown under the Options area on the attribute detail page when the attribute Type is Text, explaining why there are no options to configure. The em dash separates two clauses."
+  },
+  "admin.global_attributes.attribute_details.options.in_use": {
+    "defaultMessage": "This option is applied to channels and can't be deleted.",
+    "description": "Inline error shown beside an attribute option when the admin tries to remove it but channels have it set as their value."
+  },
+  "admin.global_attributes.attribute_details.options.in_use_check_failed": {
+    "defaultMessage": "Couldn't check whether channels use this option. Please try again.",
+    "description": "Inline error shown beside an attribute option when checking whether channels use it failed, so the option was not removed."
   },
   "admin.global_attributes.attribute_details.options.invalid": {
     "defaultMessage": "There's a problem with one or more options — check for a duplicate or overly long name, or a missing/duplicate rank.",
@@ -6811,9 +6831,17 @@
     "defaultMessage": "An attribute with this name already exists. Please choose a different name.",
     "description": "Red error banner on the New attribute page (System Console > System Attributes > Attribute Management) when another attribute already uses the same unique name."
   },
+  "admin.global_attributes.attribute_details.save_error.option_in_use": {
+    "defaultMessage": "An option you removed is applied to channels and can't be deleted. The options were reloaded; remove only options no channel uses.",
+    "description": "Error shown next to Save on the attribute page when the server refuses to delete an option because channels have it set."
+  },
   "admin.global_attributes.attribute_details.save_error.required_channels_missing_values": {
     "defaultMessage": "This attribute can't be made required while some channels have no value for it. Notify their channel admins, then try again.",
     "description": "Red error banner on the attribute page (System Console > System Attributes > Attribute Management) when saving Required is refused because some channels have no value yet; shown only if the server sent no message of its own."
+  },
+  "admin.global_attributes.attribute_details.save_error.required_unfillable": {
+    "defaultMessage": "Channel creators can't set this attribute, so it can't be required.",
+    "description": "Fallback error shown next to the Save button when the server refuses to make a channel attribute Required because channel creators can't set its value. The server's own message is shown when present."
   },
   "admin.global_attributes.attribute_details.save_error.reserved_word": {
     "defaultMessage": "This name is a reserved word and cannot be used. Please choose a different name.",
@@ -7277,7 +7305,7 @@
   },
   "admin.global_attributes.table.type.graph": {
     "defaultMessage": "Hierarchical",
-    "description": "Attribute type name shown in the Type column and type field in System Console > Attribute Management, for attributes whose values form a parent/child hierarchy. The same type is labeled 'Graph' on the User Attributes page."
+    "description": "Attribute type name shown in the Type column and type field in System Console > Attribute Management, for attributes whose values form a parent/child hierarchy. The User Attributes page uses the same label for the same type."
   },
   "admin.global_attributes.table.type.multiselect": {
     "defaultMessage": "Multiselect",
@@ -13131,6 +13159,10 @@
     "defaultMessage": "Disable plugin",
     "description": "Menu item in System Console > Plugin Management that disables an enabled plugin."
   },
+  "admin.plugin.disabled_by_feature_flag": {
+    "defaultMessage": "Plugin disabled by feature flag",
+    "description": "Shown in System Console > Plugin Management in place of the Enable button for a plugin that is turned off by a server feature flag, so an admin cannot enable it here."
+  },
   "admin.plugin.disabled.toggle": {
     "defaultMessage": "Disabled",
     "description": "State label on a plugin's toggle in System Console > Plugin Management when the plugin is not running."
@@ -13539,6 +13571,22 @@
     "defaultMessage": "Maximum time to live for burn-on-read messages",
     "description": "Setting label for a dropdown on the Posts admin page; time to live is how long an unread burn-on-read message may exist before forced deletion."
   },
+  "admin.posts.defaultMessageEditor.desc": {
+    "defaultMessage": "Sets the editor new users start with. Rich text shows formatting as users type; Markdown shows raw Markdown syntax. Existing users keep their current editor, and anyone can change theirs in Settings > Display > Rich text editing.",
+    "description": "Admin console help text under the Default message editor dropdown on the Posts page; explains it only applies to users created after saving. \"Settings > Display\" is a navigation path in the user Settings modal."
+  },
+  "admin.posts.defaultMessageEditor.markdown": {
+    "defaultMessage": "Markdown",
+    "description": "Dropdown option for the Default message editor setting on the Posts admin page; plain markdown editing."
+  },
+  "admin.posts.defaultMessageEditor.richText": {
+    "defaultMessage": "Rich text",
+    "description": "Dropdown option for the Default message editor setting on the Posts admin page; WYSIWYG rich text editing."
+  },
+  "admin.posts.defaultMessageEditor.title": {
+    "defaultMessage": "Default message editor for new users:",
+    "description": "Setting label (dropdown) on the Site Configuration > Posts admin page choosing which message editor new users start with."
+  },
   "admin.posts.enableUserTypingMessages.desc": {
     "defaultMessage": "This setting determines whether \"user is typing...\" messages are displayed below the message box. Disabling the setting in larger deployments may improve server performance.",
     "description": "Help text under the \"Enable User Typing Messages\" toggle in System Console > Site Configuration > Posts. The quoted \"user is typing...\" is the end-user indicator itself; translate it to match how that indicator reads in this language."
@@ -13622,6 +13670,14 @@
   "admin.posts.sections.drafts.title": {
     "defaultMessage": "Drafts and Scheduled Posts",
     "description": "Section heading on the System Console Posts settings page grouping draft-syncing and scheduled-post settings; 'Drafts' and 'Posts' are nouns."
+  },
+  "admin.posts.sections.messageEditor.description": {
+    "defaultMessage": "Choose how the message editor works for new users.",
+    "description": "Section description under the Message Editor heading on the System Console Posts settings page."
+  },
+  "admin.posts.sections.messageEditor.title": {
+    "defaultMessage": "Message Editor",
+    "description": "Section heading on the System Console Posts settings page grouping message editor settings."
   },
   "admin.posts.sections.performance.description": {
     "defaultMessage": "Configure limits that protect client performance and rendering.",
@@ -16556,8 +16612,8 @@
     "description": "Option in the attribute type dropdown; the attribute holds an email address."
   },
   "admin.system_properties.user_properties.table.select_type.graph": {
-    "defaultMessage": "Graph",
-    "description": "Type name shown for a hierarchical attribute on System Console > User Attributes. Admins cannot pick it from the type menu; it only labels fields created through the API. The same type is called 'Hierarchical' on the Attribute Management page."
+    "defaultMessage": "Hierarchical",
+    "description": "Type name shown for a hierarchical attribute on System Console > User Attributes. Admins cannot pick it from the type menu; it only labels fields created through the API. The Attribute Management page uses the same label for the same type; translate both alike."
   },
   "admin.system_properties.user_properties.table.select_type.multi_select": {
     "defaultMessage": "Multi-select",
@@ -18340,8 +18396,8 @@
     "description": "Warning above the message box when the DM recipient's status is Do Not Disturb; {displayName} is that user's name and <b> wraps 'Do Not Disturb'."
   },
   "advanced_create_post.outOfOfficeWarning": {
-    "defaultMessage": "{displayName} is Out of Office.",
-    "description": "Warning shown above the message box in a direct message when the other person's status is out of office (automatic replies on). {displayName} is that person's display name. 'Out of Office' is the status name; match the translation of the 'Out of office' status in the account menu."
+    "defaultMessage": "{displayName} is out of office.",
+    "description": "Warning shown above the message box in a direct message when the other person's status is out of office (automatic replies on). {displayName} is that person's display name. 'out of office' is the status; match the translation of the 'Out of office' status in the account menu."
   },
   "advanced_text_editor.help_link": {
     "defaultMessage": "Help",
@@ -18918,6 +18974,14 @@
   "apps_form.datetime_field.timezone_hint": {
     "defaultMessage": "Times in {timezone}",
     "description": "Hint below a date-time field in an apps form telling the user which timezone applies; {timezone} is the timezone name."
+  },
+  "apps_form.header.scrollableTable": {
+    "defaultMessage": "Scrollable table",
+    "description": "Screen reader label for a table in an interactive dialog's introduction text that can be scrolled because it is wider or taller than the dialog."
+  },
+  "apps_form.header.scrollHint": {
+    "defaultMessage": "Scroll horizontally to see more columns.",
+    "description": "Hint shown above a table in an interactive dialog's introduction text when the table is wider than the dialog."
   },
   "apps.error": {
     "defaultMessage": "Error: {error}",
@@ -19789,7 +19853,7 @@
   },
   "burn_on_read.button.tooltip.title": {
     "defaultMessage": "Burn-on-read",
-    "description": "Tooltip title of the burn-on-read (self-destructing message) toggle button in the message editor toolbar; feature name."
+    "description": "Tooltip title of the burn-on-read (self-destructing message) toggle button in the message editor toolbar, and the label of the matching row in the composer + menu; feature name."
   },
   "burn_on_read.concealed.aria_label": {
     "defaultMessage": "Burn-on-read message from {author}. Click to reveal content.",
@@ -23055,6 +23119,10 @@
     "defaultMessage": "Copy code",
     "description": "Tooltip on the copy button that appears over a code block in a message."
   },
+  "copy.failed.message": {
+    "defaultMessage": "Copy failed",
+    "description": "Brief error tooltip shown when a copy button could not write to the clipboard; very compact space."
+  },
   "copy.text.message": {
     "defaultMessage": "Copy text",
     "description": "Tooltip on the copy button for copying plain text content."
@@ -24619,10 +24687,6 @@
     "defaultMessage": "Uploads limited to {count, number} files maximum. Please use additional posts for more files.",
     "description": "Error shown when attaching more files than allowed on a single post; {count} is the maximum number of files."
   },
-  "file_upload.menuAriaLabel": {
-    "defaultMessage": "Upload type selector",
-    "description": "Accessibility label for the menu that lets the user choose where to upload files from (computer or plugin-provided sources)."
-  },
   "file_upload.pasted": {
     "defaultMessage": "Image Pasted at ",
     "description": "File name prefix given to unnamed images pasted from the clipboard; a timestamp is appended directly after it, so keep the trailing space."
@@ -24999,10 +25063,6 @@
     "defaultMessage": "Saved Icon",
     "description": "Accessibility label for the saved-message (bookmark flag) icon; 'Saved' refers to the saved posts feature."
   },
-  "generic_icons.format_letter_case": {
-    "defaultMessage": "Format letter Case Icon",
-    "description": "Accessibility label for the letter-case ('Aa') icon on the formatting toolbar toggle button."
-  },
   "generic_icons.globe.circleSolid": {
     "defaultMessage": "Globe Circle Solid Icon",
     "description": "Accessibility title for a solid globe-in-circle icon (represents a public channel)."
@@ -25286,6 +25346,14 @@
   "globalHeader.productSwitcherMenu.editionMenuitem.entry": {
     "defaultMessage": "Entry offers Enterprise Advanced capabilities <b>with limits</b> designed to support evaluation. Learn more.",
     "description": "Clickable item at the bottom of the product menu on servers with an Entry license, next to an 'ENTRY EDITION' badge. The whole item opens a page about Entry's limits; 'Learn more.' is not a separate link. 'Entry' and 'Enterprise Advanced' are edition names. <b> marks bold text."
+  },
+  "globalHeader.productSwitcherMenu.editionMenuitem.entryEditionBadge": {
+    "defaultMessage": "Entry Edition",
+    "description": "Badge in the product switcher menu footer naming the server's edition when it runs a Mattermost Entry license. 'Entry' is the license plan's name; it is shown in capital letters by styling."
+  },
+  "globalHeader.productSwitcherMenu.editionMenuitem.teamEditionBadge": {
+    "defaultMessage": "Team Edition",
+    "description": "Badge in the product switcher menu footer naming the server's edition when it is unlicensed. 'Team Edition' is the edition's name; it is shown in capital letters by styling."
   },
   "globalHeader.productSwitcherMenu.editionMenuitem.unsupported": {
     "defaultMessage": "This is the free <b>unsupported</b> edition of Mattermost. See pricing.",
@@ -29187,6 +29255,10 @@
     "defaultMessage": "Attributes",
     "description": "Heading of the hover card that appears over the attribute chips of a post, above the list of attribute names and values. Plural noun."
   },
+  "post_attributes.chip.options_more": {
+    "defaultMessage": "{name} <more>+ {count, number} more</more>",
+    "description": "Text of an attribute chip, under a post or in the composer, for an attribute with several selected options. {name} is the first option, which is cut short when it is long; <more> wraps the part that says how many others there are, which is always shown in full; {count} is how many others there are."
+  },
   "post_attributes.chip.post": {
     "defaultMessage": "Message",
     "description": "Text of an attribute chip under a post whose value is a link to another message, when that message is not loaded. Noun."
@@ -29194,6 +29266,10 @@
   "post_attributes.chip.post_in_channel": {
     "defaultMessage": "Message in ~{channel}",
     "description": "Text of an attribute chip under a post whose value is a link to another message. {channel} is the name of the channel that message is in."
+  },
+  "post_attributes.chip.users_more": {
+    "defaultMessage": "{name} <more>+ {count, number} more</more>",
+    "description": "Text of an attribute chip, under a post or in the composer, for an attribute that names several people. {name} is the first person, which is cut short when it is long; <more> wraps the part that says how many others there are, which is always shown in full; {count} is how many others there are."
   },
   "post_attributes.chips.overflow": {
     "defaultMessage": "+{count, number}",
@@ -29205,7 +29281,11 @@
   },
   "post_attributes.composer.add": {
     "defaultMessage": "Add attributes",
-    "description": "Tooltip and accessible label of the button in the message composer formatting bar that opens a menu of attributes to add to the message being written. Plural noun after a verb."
+    "description": "Tooltip and accessible label of the button in the message composer formatting bar, and the label of the matching row in the composer + menu, that opens a menu of attributes to add to the message being written. Plural noun after a verb."
+  },
+  "post_attributes.composer.add_short": {
+    "defaultMessage": "Add",
+    "description": "Button text (after a + icon) after the attribute chips in the message composer. It opens a menu listing the attributes that can be added to the post. Verb."
   },
   "post_attributes.composer.cannot_add_burn_on_read": {
     "defaultMessage": "Burn-on-read messages can’t have attributes",
@@ -29245,7 +29325,7 @@
   },
   "post_attributes.modal.add": {
     "defaultMessage": "Add attribute",
-    "description": "Button text (after a + icon), at the bottom of the post attributes modal and after the attribute chips in the message composer. It opens a menu listing the attributes that can be added to the post. Verb."
+    "description": "Button text (after a + icon) at the bottom of the post attributes modal. It opens a menu listing the attributes that can be added to the post. Verb."
   },
   "post_attributes.modal.clear": {
     "defaultMessage": "Clear {attribute}",
@@ -30103,10 +30183,6 @@
     "defaultMessage": "Loading values…",
     "description": "Status line with a spinner inside the hierarchical value picker while the attribute's values load."
   },
-  "property_fields.hierarchical_value_menu.n_selected": {
-    "defaultMessage": "{count} selected",
-    "description": "Count shown on a parent row in the hierarchical value picker, giving how many values beneath that parent are selected. {count} is a number."
-  },
   "property_fields.hierarchical_value_menu.no_results": {
     "defaultMessage": "No values match.",
     "description": "Status line inside the hierarchical value picker when the search text matches no values."
@@ -30132,8 +30208,12 @@
     "description": "Notice at the bottom of the hierarchical value picker search results when there are too many matches to show. {count} is the maximum number of results shown."
   },
   "property_fields.hierarchical_value_menu.select_values": {
-    "defaultMessage": "Select values...",
+    "defaultMessage": "Select values…",
     "description": "Default placeholder and screen-reader label of the hierarchical value picker button when no value is selected. 'Select' is an imperative verb."
+  },
+  "property_fields.hierarchical_value_menu.selected_count": {
+    "defaultMessage": "{count, plural, one {# selected} other {# selected}}",
+    "description": "Count shown on a parent row in the hierarchical value picker, giving how many values beneath that parent are selected. {count} is a number."
   },
   "property_fields.hierarchical_value_menu.unavailable_value": {
     "defaultMessage": "Value unavailable",
@@ -33607,6 +33687,26 @@
     "defaultMessage": "I Disagree",
     "description": "Button on the custom Terms of Service acceptance screen to decline the terms (logs the user out)."
   },
+  "textbox.agent_menu": {
+    "defaultMessage": "Message options",
+    "description": "Accessible name of the + button on the composer. Opens a menu of attach, attributes, and formatting. Emoji, priority, burn-on-read, skills, and rewrite join this menu while the formatting bar is hidden."
+  },
+  "textbox.agent_menu.attach": {
+    "defaultMessage": "Attach files",
+    "description": "Menu item in the agent composer that opens the file picker. Noun phrase."
+  },
+  "textbox.agent_menu.emoji": {
+    "defaultMessage": "Emoji",
+    "description": "Menu item in the agent composer that opens the emoji picker."
+  },
+  "textbox.agent_menu.hide_formatting": {
+    "defaultMessage": "Hide formatting",
+    "description": "Menu item in the composer + menu that closes the formatting bar."
+  },
+  "textbox.agent_menu.show_formatting": {
+    "defaultMessage": "Show formatting",
+    "description": "Menu item in the composer + menu that opens the formatting bar."
+  },
   "textbox.bold": {
     "defaultMessage": "**bold**",
     "description": "Markdown formatting hint shown under the message box; keep the literal ** characters around the translated word."
@@ -33626,6 +33726,18 @@
   "textbox.italic": {
     "defaultMessage": "*italic*",
     "description": "Markdown formatting hint under the message box; keep the literal * characters around the translated word."
+  },
+  "textbox.plus_tour.description": {
+    "defaultMessage": "Attach files, add an emoji, set a priority, and open formatting from this button. Skills and AI rewrite show up here when they are available.",
+    "description": "Body of the one-time tour tip on the center-channel composer + button when the formatting bar is hidden. Emoji, message priority, and formatting are in that menu."
+  },
+  "textbox.plus_tour.description_formatting_open": {
+    "defaultMessage": "Attach files from this button. Emoji, message priority, and AI actions are in the formatting bar.",
+    "description": "Body of the one-time tour tip on the center-channel composer + button when the formatting bar is open. Emoji, message priority, and AI actions are in that bar, not in the + menu."
+  },
+  "textbox.plus_tour.title": {
+    "defaultMessage": "Message options moved here",
+    "description": "Title of the one-time tour tip on the center-channel composer + button."
   },
   "textbox.preformatted": {
     "defaultMessage": "```preformatted```",
@@ -33662,6 +33774,10 @@
   "texteditor.rewrite.discard": {
     "defaultMessage": "Discard",
     "description": "Button in the AI rewrite UI that discards the AI-generated text and restores the user's original message; verb, compact."
+  },
+  "texteditor.rewrite.drafting": {
+    "defaultMessage": "Drafting",
+    "description": "Status label in the AI rewrite menu while the AI is drafting a new message from an empty composer; shown next to a loading indicator. Use for a brand-new draft, not for rewriting text that is already in the composer."
   },
   "texteditor.rewrite.elaborate": {
     "defaultMessage": "Elaborate",
@@ -34892,8 +35008,8 @@
     "description": "Title of the Display tab in the user Settings modal."
   },
   "user.settings.display.wysiwygEditor.markdown": {
-    "defaultMessage": "Markdown editing (default)",
-    "description": "Radio option for the message editor mode setting; plain markdown editing, marked as the default."
+    "defaultMessage": "Markdown editing",
+    "description": "Radio option for the message editor mode setting; plain markdown editing."
   },
   "user.settings.display.wysiwygEditor.richText": {
     "defaultMessage": "Rich text editing (formatting appears as you type)",
@@ -34904,8 +35020,8 @@
     "description": "Help text for the rich text editing setting explaining the difference between markdown and rich text modes."
   },
   "user.settings.display.wysiwygEditorTitle": {
-    "defaultMessage": "Rich text editing (Beta)",
-    "description": "Setting title for the rich text message editor; '(Beta)' indicates a beta feature."
+    "defaultMessage": "Rich text editing",
+    "description": "Setting title for the rich text message editor."
   },
   "user.settings.general.attributeExtra": {
     "defaultMessage": "This will be shown in your profile popover.",
@@ -36587,6 +36703,26 @@
     "defaultMessage": "{limit, number}-message limit reached. Messages sent before {date} are hidden",
     "description": "Announcement banner on Cloud free plans when the message history limit is reached; {limit} is the message count limit and {date} a formatted date."
   },
+  "wysiwyg_editor.tour_tip.badge": {
+    "defaultMessage": "NEW",
+    "description": "Small badge next to the rich text editor tour tip title marking it as a new feature."
+  },
+  "wysiwyg_editor.tour_tip.description": {
+    "defaultMessage": "See bold, italics, lists, and headings as you type, without writing markdown. You can switch back anytime in Settings > Display > Rich text editing.",
+    "description": "Body of the tour tip shown next to the formatting button in the message composer, inviting users still on markdown to try the rich text editor. \"Settings > Display\" is a navigation path."
+  },
+  "wysiwyg_editor.tour_tip.dismiss": {
+    "defaultMessage": "Not now",
+    "description": "Button in the rich text editor tour tip that closes it without enabling the editor."
+  },
+  "wysiwyg_editor.tour_tip.title": {
+    "defaultMessage": "Try the rich text editor",
+    "description": "Title of the tour tip in the message composer promoting the rich text (WYSIWYG) editor."
+  },
+  "wysiwyg_editor.tour_tip.try_it_out": {
+    "defaultMessage": "Try it out",
+    "description": "Button in the rich text editor tour tip that switches the user to the rich text editor."
+  },
   "wysiwyg.link.display_text": {
     "defaultMessage": "Display text",
     "description": "Placeholder of the input for the link's visible text in the link editing popover of the rich text editor."
@@ -36606,10 +36742,6 @@
   "wysiwyg.link.save_hint": {
     "defaultMessage": "↵ ENTER to save",
     "description": "Compact hint in the link editing popover telling the user to press Enter to save; the ↵ symbol precedes 'ENTER'."
-  },
-  "yourcomputer": {
-    "defaultMessage": "Your computer",
-    "description": "Menu item in the upload source menu for choosing files from the local device, as opposed to plugin-provided sources."
   },
   "youtube_video.play_button.aria_label": {
     "defaultMessage": "Play video",
