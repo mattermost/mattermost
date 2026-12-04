@@ -1299,6 +1299,11 @@ func testUserStoreChannelRolesReadOnlyFilter(t *testing.T, rctx request.CTX, ss 
 	readOnlyGuest := newUser("rofroguest")
 	addMember(readOnlyGuest, model.ChannelMember{SchemeGuest: true, SchemeRestriction: model.ChannelMemberRestrictionReadOnly})
 
+	commenter := newUser("rofcommenter")
+	addMember(commenter, model.ChannelMember{SchemeUser: true, SchemeRestriction: model.ChannelMemberRestrictionCommenter})
+	commenterGuest := newUser("rofcmguest")
+	addMember(commenterGuest, model.ChannelMember{SchemeGuest: true, SchemeRestriction: model.ChannelMemberRestrictionCommenter})
+
 	// The store never writes read-only together with admin, but a row can still carry both.
 	staleAdmin := newUser("rofstale")
 	addMember(staleAdmin, model.ChannelMember{SchemeUser: true, SchemeRestriction: model.ChannelMemberRestrictionReadOnly})
@@ -1322,7 +1327,9 @@ func testUserStoreChannelRolesReadOnlyFilter(t *testing.T, rctx request.CTX, ss 
 		{"read-only", []string{model.ChannelReadOnlyRoleId}, ids(readOnly, readOnlyGuest, staleAdmin)},
 		{"user excludes read-only", []string{model.ChannelUserRoleId}, ids(member)},
 		{"admin excludes read-only", []string{model.ChannelAdminRoleId}, ids(admin)},
-		{"guest", []string{model.ChannelGuestRoleId}, ids(guest, readOnlyGuest)},
+		{"commenter", []string{model.ChannelCommenterRoleId}, ids(commenter, commenterGuest)},
+		{"read-only and commenter", []string{model.ChannelReadOnlyRoleId, model.ChannelCommenterRoleId}, ids(readOnly, readOnlyGuest, staleAdmin, commenter, commenterGuest)},
+		{"guest", []string{model.ChannelGuestRoleId}, ids(guest, readOnlyGuest, commenterGuest)},
 		{"user and read-only", []string{model.ChannelUserRoleId, model.ChannelReadOnlyRoleId}, ids(member, readOnly, readOnlyGuest, staleAdmin)},
 		{"admin and read-only", []string{model.ChannelAdminRoleId, model.ChannelReadOnlyRoleId}, ids(admin, readOnly, readOnlyGuest, staleAdmin)},
 	}

@@ -290,6 +290,8 @@ func channelRoleForRestriction(restriction string) (string, bool) {
 	switch restriction {
 	case model.ChannelMemberRestrictionReadOnly:
 		return model.ChannelReadOnlyRoleId, true
+	case model.ChannelMemberRestrictionCommenter:
+		return model.ChannelCommenterRoleId, true
 	}
 	return "", false
 }
@@ -299,6 +301,8 @@ func restrictionForChannelRoleToken(role string) (string, bool) {
 	switch role {
 	case model.ChannelReadOnlyRoleId:
 		return model.ChannelMemberRestrictionReadOnly, true
+	case model.ChannelCommenterRoleId:
+		return model.ChannelMemberRestrictionCommenter, true
 	}
 	return "", false
 }

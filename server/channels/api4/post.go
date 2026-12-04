@@ -78,7 +78,7 @@ func createPostChecks(where string, c *Context, post *model.Post) {
 	//	      in API layer.
 	// ***************************************************************
 
-	userCreatePostPermissionCheckWithContext(c, post.ChannelId)
+	userCreatePostPermissionCheckWithContext(c, post.ChannelId, post.RootId)
 	if c.Err != nil {
 		return
 	}
@@ -1207,7 +1207,7 @@ func updatePost(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Users who can't create posts in a channel shouldn't be able to edit them either.
-	userCreatePostPermissionCheckWithContext(c, originalPost.ChannelId)
+	userCreatePostPermissionCheckWithContext(c, originalPost.ChannelId, originalPost.RootId)
 	if c.Err != nil {
 		return
 	}
@@ -1380,7 +1380,7 @@ func postPatchChecks(c *Context, auditRec *model.AuditRecord, patch *model.PostP
 	}
 
 	// Users who can't create posts in a channel shouldn't be able to edit them either.
-	userCreatePostPermissionCheckWithContext(c, originalPost.ChannelId)
+	userCreatePostPermissionCheckWithContext(c, originalPost.ChannelId, originalPost.RootId)
 	if c.Err != nil {
 		return nil, false
 	}

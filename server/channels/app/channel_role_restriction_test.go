@@ -13,19 +13,27 @@ import (
 	"github.com/mattermost/mattermost/server/public/plugin/plugintest/mock"
 )
 
-// readOnlyOnlyRow rewrites a member's row to carry no admin, user or guest flag, so
-// the read-only signal is all that identifies its role.
-func readOnlyOnlyRow(t *testing.T, th *TestHelper, userID, channelID string) {
+// restrictionOnlyRow rewrites a member's row to carry no admin, user or guest flag, so
+// the restriction is all that identifies its role.
+func restrictionOnlyRow(t *testing.T, th *TestHelper, userID, channelID, restriction string) {
 	t.Helper()
 	_, err := th.SQLStore.GetMaster().Exec(
-		"UPDATE ChannelMembers SET SchemeUser = false, SchemeGuest = false, SchemeAdmin = false, SchemeRestriction = 'read_only', Roles = '' WHERE UserId = ? AND ChannelId = ?",
-		userID, channelID,
+		"UPDATE ChannelMembers SET SchemeUser = false, SchemeGuest = false, SchemeAdmin = false, SchemeRestriction = ?, Roles = '' WHERE UserId = ? AND ChannelId = ?",
+		restriction, userID, channelID,
 	)
 	require.NoError(t, err)
 	th.App.Srv().Store().Channel().InvalidateAllChannelMembersForUser(userID)
 }
 
-func TestReadOnlyOnlyChannelMemberRole(t *testing.T) {
+func TestRestrictionOnlyChannelMemberRole(t *testing.T) {
+	for _, restriction := range []string{model.ChannelMemberRestrictionReadOnly, model.ChannelMemberRestrictionCommenter} {
+		t.Run(restriction, func(t *testing.T) {
+			testRestrictionOnlyChannelMemberRole(t, restriction)
+		})
+	}
+}
+
+func testRestrictionOnlyChannelMemberRole(t *testing.T, restriction string) {
 	h := setupChannelReadAccessTest(t)
 	th := h.th
 
@@ -36,13 +44,13 @@ func TestReadOnlyOnlyChannelMemberRole(t *testing.T) {
 
 	for _, u := range []*model.User{user, guest} {
 		th.AddUserToChannel(t, u, th.BasicChannel)
-		readOnlyOnlyRow(t, th, u.Id, th.BasicChannel.Id)
+		restrictionOnlyRow(t, th, u.Id, th.BasicChannel.Id, restriction)
 	}
 
 	memberRow, err := th.App.Srv().Store().Channel().GetChannelMemberRoles(th.Context, user.Id, []string{th.BasicChannel.Id}, false)
 	require.NoError(t, err)
 	require.False(t, memberRow[th.BasicChannel.Id].SchemeUser, "the row must carry no user flag for this to be meaningful")
-	require.Equal(t, model.ChannelMemberRestrictionReadOnly, memberRow[th.BasicChannel.Id].SchemeRestriction)
+	require.Equal(t, restriction, memberRow[th.BasicChannel.Id].SchemeRestriction)
 
 	cases := []struct {
 		name     string
@@ -85,7 +93,7 @@ func TestReadOnlyOnlyChannelMemberRole(t *testing.T) {
 		gone := th.CreateUser(t)
 		th.LinkUserToTeam(t, gone, th.BasicTeam)
 		th.AddUserToChannel(t, gone, th.BasicChannel)
-		readOnlyOnlyRow(t, th, gone.Id, th.BasicChannel.Id)
+		restrictionOnlyRow(t, th, gone.Id, th.BasicChannel.Id, restriction)
 
 		_, execErr := th.SQLStore.GetMaster().Exec("DELETE FROM Users WHERE Id = ?", gone.Id)
 		require.NoError(t, execErr)

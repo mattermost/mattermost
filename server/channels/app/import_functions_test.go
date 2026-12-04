@@ -723,6 +723,17 @@ func TestImportImportChannelDefaultRestriction(t *testing.T) {
 		assert.Equal(t, model.ChannelMemberRestrictionReadOnly, channel.DefaultGuestRestriction)
 	})
 
+	t.Run("commenter defaults import and replace read-only", func(t *testing.T) {
+		appErr := th.App.importChannel(th.Context, importData(new(model.ChannelMemberRestrictionCommenter), new(model.ChannelMemberRestrictionCommenter)), false)
+		require.Nil(t, appErr)
+		channel := getChannel()
+		assert.Equal(t, model.ChannelMemberRestrictionCommenter, channel.DefaultUserRestriction)
+		assert.Equal(t, model.ChannelMemberRestrictionCommenter, channel.DefaultGuestRestriction)
+
+		appErr = th.App.importChannel(th.Context, importData(new(model.ChannelMemberRestrictionReadOnly), new(model.ChannelMemberRestrictionReadOnly)), false)
+		require.Nil(t, appErr)
+	})
+
 	t.Run("false clears one default at a time", func(t *testing.T) {
 		appErr := th.App.importChannel(th.Context, importData(new(model.ChannelMemberRestrictionNone), nil), false)
 		require.Nil(t, appErr)

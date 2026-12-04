@@ -90,6 +90,7 @@ var PermissionDeleteEmojis *Permission
 var PermissionDeleteOthersEmojis *Permission
 var PermissionCreatePost *Permission
 var PermissionCreatePostPublic *Permission
+var PermissionCreatePostReply *Permission
 var PermissionCreatePostEphemeral *Permission
 var PermissionReadDeletedPosts *Permission
 var PermissionEditPost *Permission
@@ -816,6 +817,12 @@ func initializePermissions() {
 		"create_post_public",
 		"authentication.permissions.create_post_public.name",
 		"authentication.permissions.create_post_public.description",
+		PermissionScopeChannel,
+	}
+	PermissionCreatePostReply = &Permission{
+		"create_post_reply",
+		"authentication.permissions.create_post_reply.name",
+		"authentication.permissions.create_post_reply.description",
 		PermissionScopeChannel,
 	}
 	PermissionCreatePostEphemeral = &Permission{
@@ -2634,6 +2641,7 @@ func initializePermissions() {
 		PermissionUploadFile,
 		PermissionCreatePost,
 		PermissionCreatePostPublic,
+		PermissionCreatePostReply,
 		PermissionCreatePostEphemeral,
 		PermissionReadDeletedPosts,
 		PermissionEditPost,

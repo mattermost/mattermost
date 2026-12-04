@@ -287,6 +287,8 @@ func TestChannelMemberSchemeRestriction(t *testing.T) {
 	t.Run("validator", func(t *testing.T) {
 		assert.True(t, IsValidChannelMemberRestriction(ChannelMemberRestrictionNone))
 		assert.True(t, IsValidChannelMemberRestriction(ChannelMemberRestrictionReadOnly))
+		assert.True(t, IsValidChannelMemberRestriction(ChannelMemberRestrictionCommenter))
+		assert.False(t, IsValidChannelMemberRestriction("Commenter"))
 		assert.False(t, IsValidChannelMemberRestriction("unknown"))
 		assert.False(t, IsValidChannelMemberRestriction("Read_Only"))
 	})

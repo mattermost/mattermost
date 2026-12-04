@@ -995,19 +995,24 @@
     "description": "API error returned when a member role update assigns both the guest and regular user roles at once, which is invalid."
   },
   {
+    "id": "api.channel.update_channel_member_roles.multiple_restrictions.app_error",
+    "translation": "Invalid channel member update: A channel member cannot be both read-only and a commenter.",
+    "description": "API error (400) returned when a channel member role update asks for the read-only role together with the commenter role."
+  },
+  {
     "id": "api.channel.update_channel_member_roles.read_only_and_admin.app_error",
-    "translation": "Invalid channel member update: A channel member cannot be both read-only and a channel admin.",
-    "description": "API error (400) returned when a channel member role update asks for the read-only role together with the channel admin role. Shown to a channel admin as the reason the change was rejected."
+    "translation": "Invalid channel member update: A channel member cannot be both restricted (read-only or commenter) and a channel admin.",
+    "description": "API error (400) returned when a channel member role update asks for a restricted role (read-only or commenter) together with the channel admin role. Shown to a channel admin as the reason the change was rejected."
   },
   {
     "id": "api.channel.update_channel_member_roles.read_only_direct.app_error",
-    "translation": "Invalid channel member update: Members of direct and group messages cannot be made read-only.",
-    "description": "API error (400) returned when a channel admin tries to make a member read-only in a direct or group message channel, where read-only members are not supported."
+    "translation": "Invalid channel member update: Members of direct and group messages cannot be made read-only or commenters.",
+    "description": "API error (400) returned when a channel admin tries to make a member read-only or a commenter in a direct or group message channel, where restricted members are not supported."
   },
   {
     "id": "api.channel.update_channel_member_roles.read_only_disabled.app_error",
-    "translation": "Invalid channel member update: Read-only channel members are not enabled on this server.",
-    "description": "API error (403) returned when a channel admin tries to make a member read-only while the read-only channel members feature is turned off on the server."
+    "translation": "Invalid channel member update: Restricted channel members are not enabled on this server.",
+    "description": "API error (403) returned when a channel admin tries to make a member read-only or a commenter while the restricted channel members feature is turned off on the server."
   },
   {
     "id": "api.channel.update_channel_member_roles.restriction_invalid.app_error",
@@ -4794,8 +4799,8 @@
   },
   {
     "id": "api.roles.patch_roles.read_only_role.app_error",
-    "translation": "The read-only channel role is built in and cannot be modified.",
-    "description": "API error (403) returned to a system admin who tries to change the permissions of the built-in read-only channel member role, which is fixed."
+    "translation": "The read-only and commenter channel roles are built in and cannot be modified.",
+    "description": "API error (403) returned to a system admin who tries to change the permissions of the built-in read-only or commenter channel member role, which are fixed."
   },
   {
     "id": "api.saml.invalid_email_token.app_error",
@@ -9827,9 +9832,14 @@
     "description": "Bulk-import validation error when a user's channel membership lists invalid roles."
   },
   {
+    "id": "app.import.validate_user_channels_import_data.multiple_restrictions.error",
+    "translation": "A channel membership cannot have both the channel_read_only and channel_commenter roles.",
+    "description": "Bulk-import validation error when a user's channel membership lists both the channel_read_only and channel_commenter roles; 'channel_read_only' and 'channel_commenter' are literal role names."
+  },
+  {
     "id": "app.import.validate_user_channels_import_data.read_only_and_admin.error",
-    "translation": "A channel membership cannot have both the channel_read_only and channel_admin roles.",
-    "description": "Bulk-import validation error when a user's channel membership lists the channel_read_only role together with channel_admin; 'channel_read_only' and 'channel_admin' are literal role names."
+    "translation": "A channel membership cannot have both a restricted role (channel_read_only or channel_commenter) and the channel_admin role.",
+    "description": "Bulk-import validation error when a user's channel membership lists channel_read_only or channel_commenter together with channel_admin; 'channel_read_only', 'channel_commenter' and 'channel_admin' are literal role names."
   },
   {
     "id": "app.import.validate_user_import_data.advanced_props_email_interval.error",

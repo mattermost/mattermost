@@ -36,23 +36,8 @@ func upsertDraft(c *Context, w http.ResponseWriter, r *http.Request) {
 	draft.UserId = c.AppContext.Session().UserId
 	connectionID := r.Header.Get(model.ConnectionId)
 
-	hasPermission := false
-
-	if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), draft.ChannelId, model.PermissionCreatePost); ok {
-		hasPermission = true
-	} else if channel, err := c.App.GetChannel(c.AppContext, draft.ChannelId); err == nil {
-		// Temporary permission check method until advanced permissions, please do not copy
-		if channel.Type == model.ChannelTypeOpen && c.App.SessionHasPermissionToTeam(*c.AppContext.Session(), channel.TeamId, model.PermissionCreatePostPublic) {
-			hasPermission = true
-		}
-	}
-
-	if !hasPermission {
-		c.SetPermissionError(model.PermissionCreatePost)
-		return
-	}
-
-	if !requireChannelWriteAccessByID(c, draft.ChannelId) {
+	userCreatePostPermissionCheckWithContext(c, draft.ChannelId, draft.RootId)
+	if c.Err != nil {
 		return
 	}
 

@@ -756,6 +756,8 @@ func applyMultiRoleFilters(query sq.SelectBuilder, systemRoles []string, teamRol
 				sqOr = append(sqOr, sq.Eq{"cm.SchemeGuest": true})
 			case model.ChannelReadOnlyRoleId:
 				sqOr = append(sqOr, sq.Eq{"cm.SchemeRestriction": model.ChannelMemberRestrictionReadOnly})
+			case model.ChannelCommenterRoleId:
+				sqOr = append(sqOr, sq.Eq{"cm.SchemeRestriction": model.ChannelMemberRestrictionCommenter})
 			}
 		}
 	}

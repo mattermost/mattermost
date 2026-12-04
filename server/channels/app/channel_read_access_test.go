@@ -1072,6 +1072,7 @@ func TestChannelPermissionClassification(t *testing.T) {
 		"create_post":                       classWrite,
 		"create_post_ephemeral":             classWrite,
 		"create_post_public":                classWrite,
+		"create_post_reply":                 classWrite,
 		"delete_bookmark_private_channel":   classManagement,
 		"delete_bookmark_public_channel":    classManagement,
 		"delete_others_posts":               classWrite,

@@ -1483,6 +1483,52 @@ func TestDoChannelReadOnlyRoleCreationMigration(t *testing.T) {
 	})
 }
 
+func TestDoChannelCommenterRoleCreationMigration(t *testing.T) {
+	th := Setup(t)
+
+	assertRole := func(t *testing.T) {
+		t.Helper()
+		role, err := th.Store.Role().GetByName(th.Context, model.ChannelCommenterRoleId)
+		require.NoError(t, err)
+		assert.True(t, role.BuiltIn)
+		assert.False(t, role.SchemeManaged)
+		assert.ElementsMatch(t, []string{
+			model.PermissionReadChannel.Id,
+			model.PermissionReadChannelContent.Id,
+			model.PermissionCreatePostReply.Id,
+			model.PermissionAddReaction.Id,
+			model.PermissionRemoveReaction.Id,
+			model.PermissionUploadFile.Id,
+			model.PermissionEditPost.Id,
+			model.PermissionEditFileAttachment.Id,
+			model.PermissionDeletePost.Id,
+		}, role.Permissions)
+	}
+
+	t.Run("startup migrations create the role and mark themselves done", func(t *testing.T) {
+		assertRole(t)
+		_, err := th.Store.System().GetByName(ChannelCommenterRoleCreationMigrationKey)
+		require.NoError(t, err)
+	})
+
+	t.Run("rerunning after the marker is cleared keeps the existing role", func(t *testing.T) {
+		before, err := th.Store.Role().GetByName(th.Context, model.ChannelCommenterRoleId)
+		require.NoError(t, err)
+
+		_, err = th.Store.System().PermanentDeleteByName(ChannelCommenterRoleCreationMigrationKey)
+		require.NoError(t, err)
+
+		require.NoError(t, th.Server.doChannelCommenterRoleCreationMigration(th.Context))
+
+		assertRole(t)
+		after, err := th.Store.Role().GetByName(th.Context, model.ChannelCommenterRoleId)
+		require.NoError(t, err)
+		assert.Equal(t, before.Id, after.Id)
+		_, err = th.Store.System().GetByName(ChannelCommenterRoleCreationMigrationKey)
+		require.NoError(t, err)
+	})
+}
+
 func TestDoFirstAdminSetupCompleteMigration(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)

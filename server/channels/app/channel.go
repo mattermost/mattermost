@@ -1623,6 +1623,9 @@ func (a *App) updateChannelMemberRolesInternal(rctx request.CTX, channelID strin
 		}
 
 		if restriction, ok := restrictionForChannelRole(roleName); ok {
+			if member.SchemeRestriction != model.ChannelMemberRestrictionNone && member.SchemeRestriction != restriction {
+				return nil, false, model.NewAppError("UpdateChannelMemberRoles", "api.channel.update_channel_member_roles.multiple_restrictions.app_error", nil, "", http.StatusBadRequest)
+			}
 			member.SchemeRestriction = restriction
 			continue
 		}
@@ -1717,6 +1720,8 @@ func channelRoleForRestriction(restriction string) (string, bool) {
 	switch restriction {
 	case model.ChannelMemberRestrictionReadOnly:
 		return model.ChannelReadOnlyRoleId, true
+	case model.ChannelMemberRestrictionCommenter:
+		return model.ChannelCommenterRoleId, true
 	}
 	return "", false
 }
@@ -1726,6 +1731,8 @@ func restrictionForChannelRole(roleName string) (string, bool) {
 	switch roleName {
 	case model.ChannelReadOnlyRoleId:
 		return model.ChannelMemberRestrictionReadOnly, true
+	case model.ChannelCommenterRoleId:
+		return model.ChannelMemberRestrictionCommenter, true
 	}
 	return model.ChannelMemberRestrictionNone, false
 }
@@ -1815,7 +1822,7 @@ func (a *App) updateChannelMemberSchemeRolesInternal(rctx request.CTX, channelID
 
 	// If the migration is not completed, we also need to check the default channel_admin/channel_user roles are not present in the roles field.
 	if err = a.IsPhase2MigrationCompleted(); err != nil {
-		member.ExplicitRoles = removeRoles([]string{model.ChannelGuestRoleId, model.ChannelUserRoleId, model.ChannelAdminRoleId, model.ChannelReadOnlyRoleId}, member.ExplicitRoles)
+		member.ExplicitRoles = removeRoles([]string{model.ChannelGuestRoleId, model.ChannelUserRoleId, model.ChannelAdminRoleId, model.ChannelReadOnlyRoleId, model.ChannelCommenterRoleId}, member.ExplicitRoles)
 	}
 
 	updated, err := a.updateChannelMember(rctx, member)

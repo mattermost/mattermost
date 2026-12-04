@@ -329,7 +329,7 @@ func (a *App) canPostScheduledPost(rctx request.CTX, scheduledPost *model.Schedu
 		}
 	}
 
-	if appErr := userCreatePostPermissionCheckWithApp(rctx, a, scheduledPost.UserId, scheduledPost.ChannelId); appErr != nil {
+	if appErr := userCreatePostPermissionCheckWithApp(rctx, a, scheduledPost.UserId, scheduledPost.ChannelId, scheduledPost.RootId); appErr != nil {
 		rctx.Logger().Debug(
 			"canPostScheduledPost user does not have permission to create post in channel",
 			mlog.String("scheduled_post_id", scheduledPost.Id),

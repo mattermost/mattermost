@@ -229,21 +229,25 @@ components:
         default_user_restriction:
           description: >-
             The restriction applied to regular users who become members of the
-            channel: an empty string for none, or `read_only`. Existing members
-            are not changed. Only applicable to public and private channels.
+            channel: an empty string for none, `read_only` or `commenter`.
+            Existing members are not changed. Only applicable to public and
+            private channels.
           type: string
           enum:
             - ""
             - read_only
+            - commenter
         default_guest_restriction:
           description: >-
             The restriction applied to guests who become members of the
-            channel: an empty string for none, or `read_only`. Existing members
-            are not changed. Only applicable to public and private channels.
+            channel: an empty string for none, `read_only` or `commenter`.
+            Existing members are not changed. Only applicable to public and
+            private channels.
           type: string
           enum:
             - ""
             - read_only
+            - commenter
     ChannelStats:
       type: object
       properties:
@@ -272,15 +276,19 @@ components:
         scheme_restriction:
           description: >-
             The member's restriction in the channel: an empty string for none,
-            or `read_only`. A read-only member can read the channel and leave
-            it but cannot post, react, upload, edit, delete or manage the
-            channel. The member's `roles` contain `channel_read_only` instead
-            of `channel_user` or `channel_guest`, and `scheme_admin` is always
-            `false`.
+            `read_only` or `commenter`. A read-only member can read the
+            channel and leave it but cannot post, react, upload, edit, delete
+            or manage the channel. A commenter can also reply in threads,
+            react, upload files, and edit or delete their own posts, but cannot
+            start new threads. The member's `roles` contain `channel_read_only`
+            or `channel_commenter` instead of `channel_user` or
+            `channel_guest`, and `scheme_admin` is always `false`. Permissions
+            from the member's team and system roles still apply in addition.
           type: string
           enum:
             - ""
             - read_only
+            - commenter
         last_viewed_at:
           description: >-
             The time in milliseconds the channel was last viewed by the user.

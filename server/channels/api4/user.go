@@ -3608,7 +3608,11 @@ func publishUserTyping(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if ok, _ := c.App.HasPermissionToChannel(c.AppContext, c.Params.UserId, typingRequest.ChannelId, model.PermissionCreatePost); !ok {
+	hasPermission, _ := c.App.HasPermissionToChannel(c.AppContext, c.Params.UserId, typingRequest.ChannelId, model.PermissionCreatePost)
+	if !hasPermission && typingRequest.ParentId != "" {
+		hasPermission, _ = c.App.HasPermissionToChannel(c.AppContext, c.Params.UserId, typingRequest.ChannelId, model.PermissionCreatePostReply)
+	}
+	if !hasPermission {
 		c.SetPermissionError(model.PermissionCreatePost)
 		return
 	}

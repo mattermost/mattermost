@@ -100,15 +100,23 @@ func postHardenedModeCheck(hardenedModeEnabled, isIntegration bool, props model.
 // userCreatePostPermissionCheckWithApp is RBAC-only, like the HasPermissionToChannel it
 // calls. It runs from the scheduled-post job, which has no session for a policy over
 // user.session.* to evaluate, so there is no channel-access gate here; the interactive
-// twin in api4/post_utils.go carries one.
-func userCreatePostPermissionCheckWithApp(rctx request.CTX, a *App, userId, channelId string) *model.AppError {
+// twin in api4/post_utils.go carries one. It requires create_post, or create_post_reply when
+// rootID is set.
+func userCreatePostPermissionCheckWithApp(rctx request.CTX, a *App, userId, channelId, rootID string) *model.AppError {
 	hasPermission := false
 	if ok, _ := a.HasPermissionToChannel(rctx, userId, channelId, model.PermissionCreatePost); ok {
 		hasPermission = true
-	} else if channel, err := a.GetChannel(rctx, channelId); err == nil {
-		// Temporary permission check method until advanced permissions, please do not copy
-		if channel.Type == model.ChannelTypeOpen && a.HasPermissionToTeam(rctx, userId, channel.TeamId, model.PermissionCreatePostPublic) {
+	} else if rootID != "" {
+		if ok, _ := a.HasPermissionToChannel(rctx, userId, channelId, model.PermissionCreatePostReply); ok {
 			hasPermission = true
+		}
+	}
+	if !hasPermission {
+		if channel, err := a.GetChannel(rctx, channelId); err == nil {
+			// Temporary permission check method until advanced permissions, please do not copy
+			if channel.Type == model.ChannelTypeOpen && a.HasPermissionToTeam(rctx, userId, channel.TeamId, model.PermissionCreatePostPublic) {
+				hasPermission = true
+			}
 		}
 	}
 

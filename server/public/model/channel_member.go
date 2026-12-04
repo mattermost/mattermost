@@ -38,7 +38,7 @@ const (
 // channel member or a channel default may hold.
 func IsValidChannelMemberRestriction(restriction string) bool {
 	switch restriction {
-	case ChannelMemberRestrictionNone, ChannelMemberRestrictionReadOnly:
+	case ChannelMemberRestrictionNone, ChannelMemberRestrictionReadOnly, ChannelMemberRestrictionCommenter:
 		return true
 	}
 	return false

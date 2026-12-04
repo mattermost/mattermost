@@ -449,8 +449,13 @@ func ValidateUserChannelsImportData(data *[]UserChannelImportData) *model.AppErr
 			}
 
 			roles := strings.Fields(*cdata.Roles)
-			if slices.Contains(roles, model.ChannelReadOnlyRoleId) && slices.Contains(roles, model.ChannelAdminRoleId) {
+			readOnly := slices.Contains(roles, model.ChannelReadOnlyRoleId)
+			commenter := slices.Contains(roles, model.ChannelCommenterRoleId)
+			if (readOnly || commenter) && slices.Contains(roles, model.ChannelAdminRoleId) {
 				return model.NewAppError("BulkImport", "app.import.validate_user_channels_import_data.read_only_and_admin.error", nil, "", http.StatusBadRequest)
+			}
+			if readOnly && commenter {
+				return model.NewAppError("BulkImport", "app.import.validate_user_channels_import_data.multiple_restrictions.error", nil, "", http.StatusBadRequest)
 			}
 		}
 

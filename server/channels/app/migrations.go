@@ -24,6 +24,7 @@ const (
 	CustomGroupAdminRoleCreationMigrationKey         = "CustomGroupAdminRoleCreationMigrationComplete"
 	SharedChannelManagerRoleCreationMigrationKey     = "SystemSharedChannelManagerRoleCreationMigrationComplete"
 	ChannelReadOnlyRoleCreationMigrationKey          = "ChannelReadOnlyRoleCreationMigrationComplete"
+	ChannelCommenterRoleCreationMigrationKey         = "ChannelCommenterRoleCreationMigrationComplete"
 	ContentExtractionConfigDefaultTrueMigrationKey   = "ContentExtractionConfigDefaultTrueMigrationComplete"
 	PlaybookRolesCreationMigrationKey                = "PlaybookRolesCreationMigrationComplete"
 	FirstAdminSetupCompleteKey                       = model.SystemFirstAdminSetupComplete
@@ -371,6 +372,10 @@ func (s *Server) doSharedChannelManagerRoleCreationMigration(rctx request.CTX) e
 
 func (s *Server) doChannelReadOnlyRoleCreationMigration(rctx request.CTX) error {
 	return s.doSingleRoleCreationMigration(rctx, ChannelReadOnlyRoleCreationMigrationKey, model.ChannelReadOnlyRoleId)
+}
+
+func (s *Server) doChannelCommenterRoleCreationMigration(rctx request.CTX) error {
+	return s.doSingleRoleCreationMigration(rctx, ChannelCommenterRoleCreationMigrationKey, model.ChannelCommenterRoleId)
 }
 
 func (s *Server) doContentExtractionConfigDefaultTrueMigration() error {
@@ -1431,6 +1436,7 @@ func (s *Server) doAppMigrations() {
 		{"Custom Group Admin Role Creation Migration", func() error { return s.doCustomGroupAdminRoleCreationMigration(rctx) }},
 		{"Shared Channel Manager Role Creation Migration", func() error { return s.doSharedChannelManagerRoleCreationMigration(rctx) }},
 		{"Channel Read Only Role Creation Migration", func() error { return s.doChannelReadOnlyRoleCreationMigration(rctx) }},
+		{"Channel Commenter Role Creation Migration", func() error { return s.doChannelCommenterRoleCreationMigration(rctx) }},
 		// This migration always run after dependent migrations such as the guest roles migration.
 		{"Permissions Migrations", s.doPermissionsMigrations},
 		{"Content Extraction Config Default True Migration", s.doContentExtractionConfigDefaultTrueMigration},

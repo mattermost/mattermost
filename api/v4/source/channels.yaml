@@ -729,9 +729,13 @@
                   enum:
                     - ""
                     - read_only
+                    - commenter
                   description: The restriction applied to regular users who become members
-                    of the channel. An empty string means no restriction and `read_only`
-                    makes them read-only from the start. Existing members are not changed.
+                    of the channel. An empty string means no restriction, `read_only`
+                    makes them read-only from the start, and `commenter` lets them reply
+                    in threads, react and upload files but not start new threads.
+                    Existing members are not changed. Team and system role permissions
+                    still apply in addition to the restriction.
                     Setting a non-empty value requires the `ReadOnlyChannelMembers` feature
                     flag and the `manage_channel_roles` permission on the channel; setting
                     an empty string requires only the permission. Not allowed for direct or
@@ -741,9 +745,13 @@
                   enum:
                     - ""
                     - read_only
+                    - commenter
                   description: The restriction applied to guests who become members of the
-                    channel. An empty string means no restriction and `read_only` makes
-                    them read-only from the start. Existing members are not changed.
+                    channel. An empty string means no restriction, `read_only` makes
+                    them read-only from the start, and `commenter` lets them reply in
+                    threads, react and upload files but not start new threads. Existing
+                    members are not changed. Team and system role permissions still
+                    apply in addition to the restriction.
                     Setting a non-empty value requires the `ReadOnlyChannelMembers` feature
                     flag and the `manage_channel_roles` permission on the channel; setting
                     an empty string requires only the permission. Not allowed for direct or
@@ -1898,20 +1906,26 @@
       description: |
         Update a user's roles for a channel.
 
-        The roles string fully describes the member. To make a member
-        read-only, include the built-in `channel_read_only` role, for example
-        `channel_user channel_read_only` or just `channel_read_only`. A
+        The roles string fully describes the member. To restrict a member,
+        include the built-in `channel_read_only` or `channel_commenter` role,
+        for example `channel_user channel_read_only` or just
+        `channel_commenter`. A commenter can read the channel, reply in
+        threads, react, upload files, and edit or delete their own posts, but
+        cannot start new threads, use slash commands, mention, manage members,
+        or edit or delete others' posts or the channel. A
         read-only member can read the channel, follow threads, mark the channel
         read and leave it, but cannot post, reply, react, upload, edit or
         delete posts, mention, use slash commands, manage members, or edit or
         delete the channel. Permissions granted by the member's team or system
         roles, such as `team_admin` or `team_post_all`, still apply. The role
         replaces the member's `channel_user` or `channel_guest` role in the
-        returned roles and is never stored as an explicit role. Omitting `channel_read_only` clears the read-only state.
-        `channel_read_only` cannot be combined with `channel_admin`
-        (`400`), cannot be applied to members of direct or group message
-        channels (`400`), and can only be added while the read-only channel
-        members feature flag (`ReadOnlyChannelMembers`) is enabled (`403`).
+        returned roles and is never stored as an explicit role. Omitting
+        `channel_read_only` and `channel_commenter` clears the restriction.
+        `channel_read_only` and `channel_commenter` cannot be combined with
+        each other or with `channel_admin` (`400`), cannot be applied to
+        members of direct or group message channels (`400`), and can only be
+        added while the restricted channel members feature flag
+        (`ReadOnlyChannelMembers`) is enabled (`403`).
 
         ##### Permissions
 
@@ -1968,11 +1982,13 @@
 
 
         The optional `scheme_restriction` property restricts the member. Its
-        value is an empty string (no restriction) or `read_only`.
+        value is an empty string (no restriction), `read_only` or `commenter`.
         A read-only member can read the channel, follow threads, mark the
         channel read and leave it, but cannot post, reply, react, upload, edit
         or delete posts, mention, use slash commands, manage members, or edit
-        or delete the channel. Permissions granted by the member's team or
+        or delete the channel. A commenter can additionally reply in threads,
+        react, upload files, and edit or delete their own posts, but cannot
+        start new threads or use slash commands. Permissions granted by the member's team or
         system roles, such as `team_admin` or `team_post_all`, still apply.
         When `scheme_restriction` is omitted the member's
         current restriction is kept, except that setting
@@ -2028,9 +2044,10 @@
                   enum:
                     - ""
                     - read_only
+                    - commenter
                   description: >-
                     The member's restriction in the channel: an empty string
-                    for none, or `read_only`. Optional: when omitted the
+                    for none, `read_only` or `commenter`. Optional: when omitted the
                     current value is kept, and `scheme_admin=true` clears it.
                     Cannot be non-empty together with `scheme_admin=true`, and
                     cannot be set on direct or group message channels.

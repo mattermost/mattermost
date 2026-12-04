@@ -11,7 +11,6 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/pkg/errors"
-	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/v8/cmd/mmctl/printer"
 
@@ -181,15 +180,11 @@ func (s *MmctlUnitTestSuite) TestChannelUsersAddCmdF() {
 	})
 }
 
-func channelUsersReadOnlyTestCmd(t *testing.T, remove bool) *cobra.Command {
-	cmd := newTestCmd(t, ChannelUsersReadOnlyCmd)
-	if remove {
-		require.NoError(t, cmd.Flags().Set("remove", "true"))
-	}
-	return cmd
+func channelUsersRestrictionTestCmd(t *testing.T) *cobra.Command {
+	return newTestCmd(t, ChannelUsersRestrictionCmd)
 }
 
-func (s *MmctlUnitTestSuite) TestChannelUsersReadOnlyCmdF() {
+func (s *MmctlUnitTestSuite) TestChannelUsersRestrictionCmdF() {
 	channelArg := teamID + ":" + channelName
 	mockTeam := model.Team{Id: teamID}
 	mockChannel := model.Channel{Id: channelID, Name: channelName}
@@ -225,12 +220,12 @@ func (s *MmctlUnitTestSuite) TestChannelUsersReadOnlyCmdF() {
 	s.Run("Not enough command line parameters", func() {
 		printer.Clean()
 
-		err := channelUsersReadOnlyCmdF(s.client, channelUsersReadOnlyTestCmd(s.T(), false), []string{channelArg})
+		err := channelUsersRestrictionCmdF(s.client, channelUsersRestrictionTestCmd(s.T()), []string{channelArg, "read-only"})
 		s.EqualError(err, "not enough arguments")
 		s.Len(printer.GetLines(), 0)
 		s.Len(printer.GetErrorLines(), 0)
 
-		err = channelUsersReadOnlyCmdF(s.client, channelUsersReadOnlyTestCmd(s.T(), false), []string{})
+		err = channelUsersRestrictionCmdF(s.client, channelUsersRestrictionTestCmd(s.T()), []string{})
 		s.EqualError(err, "not enough arguments")
 		s.Len(printer.GetLines(), 0)
 		s.Len(printer.GetErrorLines(), 0)
@@ -248,10 +243,71 @@ func (s *MmctlUnitTestSuite) TestChannelUsersReadOnlyCmdF() {
 			Return(&model.Response{}, nil).
 			Times(1)
 
-		err := channelUsersReadOnlyCmdF(s.client, channelUsersReadOnlyTestCmd(s.T(), false), []string{channelArg, userEmail})
+		err := channelUsersRestrictionCmdF(s.client, channelUsersRestrictionTestCmd(s.T()), []string{channelArg, "read-only", userEmail})
 		s.Require().Nil(err)
 		s.Require().Len(printer.GetLines(), 1)
 		s.Equal(fmt.Sprintf("%q is now read-only in %q", userEmail, channelName), printer.GetLines()[0])
+		s.Len(printer.GetErrorLines(), 0)
+	})
+
+	s.Run("Make a user a commenter", func() {
+		printer.Clean()
+
+		expectChannel()
+		expectUser()
+		expectMember(&model.ChannelMember{ChannelId: channelID, UserId: userID, SchemeUser: true, SchemeRestriction: model.ChannelMemberRestrictionReadOnly})
+		s.client.
+			EXPECT().
+			UpdateChannelMemberSchemeRoles(context.TODO(), channelID, userID, &model.SchemeRoles{SchemeUser: true, SchemeRestriction: model.NewPointer(model.ChannelMemberRestrictionCommenter)}).
+			Return(&model.Response{}, nil).
+			Times(1)
+
+		err := channelUsersRestrictionCmdF(s.client, channelUsersRestrictionTestCmd(s.T()), []string{channelArg, "commenter", userEmail})
+		s.Require().Nil(err)
+		s.Require().Len(printer.GetLines(), 1)
+		s.Equal(fmt.Sprintf("%q is now a commenter in %q", userEmail, channelName), printer.GetLines()[0])
+		s.Len(printer.GetErrorLines(), 0)
+	})
+
+	s.Run("Make a guest a commenter", func() {
+		printer.Clean()
+
+		expectChannel()
+		expectUser()
+		expectMember(&model.ChannelMember{ChannelId: channelID, UserId: userID, SchemeGuest: true})
+		s.client.
+			EXPECT().
+			UpdateChannelMemberSchemeRoles(context.TODO(), channelID, userID, &model.SchemeRoles{SchemeRestriction: model.NewPointer(model.ChannelMemberRestrictionCommenter)}).
+			Return(&model.Response{}, nil).
+			Times(1)
+
+		err := channelUsersRestrictionCmdF(s.client, channelUsersRestrictionTestCmd(s.T()), []string{channelArg, "commenter", userEmail})
+		s.Require().Nil(err)
+		s.Require().Len(printer.GetLines(), 1)
+		s.Equal(fmt.Sprintf("%q is now a commenter in %q", userEmail, channelName), printer.GetLines()[0])
+		s.Len(printer.GetErrorLines(), 0)
+	})
+
+	s.Run("A user who is already a commenter is left unchanged", func() {
+		printer.Clean()
+
+		expectChannel()
+		expectUser()
+		expectMember(&model.ChannelMember{ChannelId: channelID, UserId: userID, SchemeUser: true, SchemeRestriction: model.ChannelMemberRestrictionCommenter})
+
+		err := channelUsersRestrictionCmdF(s.client, channelUsersRestrictionTestCmd(s.T()), []string{channelArg, "commenter", userEmail})
+		s.Require().Nil(err)
+		s.Require().Len(printer.GetLines(), 1)
+		s.Equal(fmt.Sprintf("%q is already a commenter in %q", userEmail, channelName), printer.GetLines()[0])
+		s.Len(printer.GetErrorLines(), 0)
+	})
+
+	s.Run("An invalid restriction is rejected", func() {
+		printer.Clean()
+
+		err := channelUsersRestrictionCmdF(s.client, channelUsersRestrictionTestCmd(s.T()), []string{channelArg, "writer", userEmail})
+		s.Require().ErrorContains(err, `invalid restriction "writer"`)
+		s.Len(printer.GetLines(), 0)
 		s.Len(printer.GetErrorLines(), 0)
 	})
 
@@ -267,7 +323,7 @@ func (s *MmctlUnitTestSuite) TestChannelUsersReadOnlyCmdF() {
 			Return(&model.Response{}, nil).
 			Times(1)
 
-		err := channelUsersReadOnlyCmdF(s.client, channelUsersReadOnlyTestCmd(s.T(), false), []string{channelArg, userEmail})
+		err := channelUsersRestrictionCmdF(s.client, channelUsersRestrictionTestCmd(s.T()), []string{channelArg, "read-only", userEmail})
 		s.Require().Nil(err)
 		s.Require().Len(printer.GetLines(), 1)
 		s.Equal(fmt.Sprintf("%q is now read-only in %q", userEmail, channelName), printer.GetLines()[0])
@@ -281,7 +337,7 @@ func (s *MmctlUnitTestSuite) TestChannelUsersReadOnlyCmdF() {
 		expectUser()
 		expectMember(&model.ChannelMember{ChannelId: channelID, UserId: userID, SchemeUser: true, SchemeAdmin: true})
 
-		err := channelUsersReadOnlyCmdF(s.client, channelUsersReadOnlyTestCmd(s.T(), false), []string{channelArg, userEmail})
+		err := channelUsersRestrictionCmdF(s.client, channelUsersRestrictionTestCmd(s.T()), []string{channelArg, "read-only", userEmail})
 		s.Require().ErrorContains(err, "channel admin")
 		s.Require().ErrorContains(err, userEmail)
 		s.Len(printer.GetLines(), 0)
@@ -295,14 +351,14 @@ func (s *MmctlUnitTestSuite) TestChannelUsersReadOnlyCmdF() {
 		expectUser()
 		expectMember(&model.ChannelMember{ChannelId: channelID, UserId: userID, SchemeUser: true, SchemeRestriction: model.ChannelMemberRestrictionReadOnly})
 
-		err := channelUsersReadOnlyCmdF(s.client, channelUsersReadOnlyTestCmd(s.T(), false), []string{channelArg, userEmail})
+		err := channelUsersRestrictionCmdF(s.client, channelUsersRestrictionTestCmd(s.T()), []string{channelArg, "read-only", userEmail})
 		s.Require().Nil(err)
 		s.Require().Len(printer.GetLines(), 1)
 		s.Equal(fmt.Sprintf("%q is already read-only in %q", userEmail, channelName), printer.GetLines()[0])
 		s.Len(printer.GetErrorLines(), 0)
 	})
 
-	s.Run("Remove read-only from a user", func() {
+	s.Run("Remove the restriction from a user", func() {
 		printer.Clean()
 
 		expectChannel()
@@ -314,14 +370,14 @@ func (s *MmctlUnitTestSuite) TestChannelUsersReadOnlyCmdF() {
 			Return(&model.Response{}, nil).
 			Times(1)
 
-		err := channelUsersReadOnlyCmdF(s.client, channelUsersReadOnlyTestCmd(s.T(), true), []string{channelArg, userEmail})
+		err := channelUsersRestrictionCmdF(s.client, channelUsersRestrictionTestCmd(s.T()), []string{channelArg, "none", userEmail})
 		s.Require().Nil(err)
 		s.Require().Len(printer.GetLines(), 1)
-		s.Equal(fmt.Sprintf("%q is no longer read-only in %q", userEmail, channelName), printer.GetLines()[0])
+		s.Equal(fmt.Sprintf("%q is now unrestricted in %q", userEmail, channelName), printer.GetLines()[0])
 		s.Len(printer.GetErrorLines(), 0)
 	})
 
-	s.Run("Remove read-only from a guest", func() {
+	s.Run("Remove the restriction from a guest", func() {
 		printer.Clean()
 
 		expectChannel()
@@ -333,24 +389,24 @@ func (s *MmctlUnitTestSuite) TestChannelUsersReadOnlyCmdF() {
 			Return(&model.Response{}, nil).
 			Times(1)
 
-		err := channelUsersReadOnlyCmdF(s.client, channelUsersReadOnlyTestCmd(s.T(), true), []string{channelArg, userEmail})
+		err := channelUsersRestrictionCmdF(s.client, channelUsersRestrictionTestCmd(s.T()), []string{channelArg, "none", userEmail})
 		s.Require().Nil(err)
 		s.Require().Len(printer.GetLines(), 1)
-		s.Equal(fmt.Sprintf("%q is no longer read-only in %q", userEmail, channelName), printer.GetLines()[0])
+		s.Equal(fmt.Sprintf("%q is now unrestricted in %q", userEmail, channelName), printer.GetLines()[0])
 		s.Len(printer.GetErrorLines(), 0)
 	})
 
-	s.Run("Remove read-only from a user who is not read-only reports no change", func() {
+	s.Run("Removing the restriction from an unrestricted user reports no change", func() {
 		printer.Clean()
 
 		expectChannel()
 		expectUser()
 		expectMember(&model.ChannelMember{ChannelId: channelID, UserId: userID, SchemeUser: true})
 
-		err := channelUsersReadOnlyCmdF(s.client, channelUsersReadOnlyTestCmd(s.T(), true), []string{channelArg, userEmail})
+		err := channelUsersRestrictionCmdF(s.client, channelUsersRestrictionTestCmd(s.T()), []string{channelArg, "none", userEmail})
 		s.Require().Nil(err)
 		s.Require().Len(printer.GetLines(), 1)
-		s.Equal(fmt.Sprintf("%q is not read-only in %q, nothing to change", userEmail, channelName), printer.GetLines()[0])
+		s.Equal(fmt.Sprintf("%q is already unrestricted in %q", userEmail, channelName), printer.GetLines()[0])
 		s.Len(printer.GetErrorLines(), 0)
 	})
 
@@ -373,7 +429,7 @@ func (s *MmctlUnitTestSuite) TestChannelUsersReadOnlyCmdF() {
 			Return(nil, &model.Response{}, nil).
 			Times(1)
 
-		err := channelUsersReadOnlyCmdF(s.client, channelUsersReadOnlyTestCmd(s.T(), false), []string{channelArg, userEmail})
+		err := channelUsersRestrictionCmdF(s.client, channelUsersRestrictionTestCmd(s.T()), []string{channelArg, "read-only", userEmail})
 		s.EqualError(err, fmt.Sprintf("unable to find channel %q", channelArg))
 		s.Len(printer.GetLines(), 0)
 		s.Len(printer.GetErrorLines(), 0)
@@ -395,7 +451,7 @@ func (s *MmctlUnitTestSuite) TestChannelUsersReadOnlyCmdF() {
 			Return(nil, &model.Response{}, nil).
 			Times(1)
 
-		err := channelUsersReadOnlyCmdF(s.client, channelUsersReadOnlyTestCmd(s.T(), false), []string{channelArg, nilUserArg})
+		err := channelUsersRestrictionCmdF(s.client, channelUsersRestrictionTestCmd(s.T()), []string{channelArg, "read-only", nilUserArg})
 		s.Require().ErrorContains(err, "unable to find user")
 		s.Require().ErrorContains(err, nilUserArg)
 		s.Len(printer.GetLines(), 0)
@@ -413,7 +469,7 @@ func (s *MmctlUnitTestSuite) TestChannelUsersReadOnlyCmdF() {
 			Return(nil, &model.Response{}, errors.New("mock error")).
 			Times(1)
 
-		err := channelUsersReadOnlyCmdF(s.client, channelUsersReadOnlyTestCmd(s.T(), false), []string{channelArg, userEmail})
+		err := channelUsersRestrictionCmdF(s.client, channelUsersRestrictionTestCmd(s.T()), []string{channelArg, "read-only", userEmail})
 		s.Require().ErrorContains(err, "unable to get the membership")
 		s.Require().ErrorContains(err, userEmail)
 		s.Len(printer.GetLines(), 0)
@@ -432,7 +488,7 @@ func (s *MmctlUnitTestSuite) TestChannelUsersReadOnlyCmdF() {
 			Return(&model.Response{}, errors.New("mock error")).
 			Times(1)
 
-		err := channelUsersReadOnlyCmdF(s.client, channelUsersReadOnlyTestCmd(s.T(), false), []string{channelArg, userEmail})
+		err := channelUsersRestrictionCmdF(s.client, channelUsersRestrictionTestCmd(s.T()), []string{channelArg, "read-only", userEmail})
 		s.Require().ErrorContains(err, "unable to update")
 		s.Require().ErrorContains(err, userEmail)
 		s.Require().ErrorContains(err, channelName)
@@ -463,7 +519,7 @@ func (s *MmctlUnitTestSuite) TestChannelUsersReadOnlyCmdF() {
 			Return(&model.Response{}, nil).
 			Times(1)
 
-		err := channelUsersReadOnlyCmdF(s.client, channelUsersReadOnlyTestCmd(s.T(), false), []string{channelArg, nilUserArg, userEmail})
+		err := channelUsersRestrictionCmdF(s.client, channelUsersRestrictionTestCmd(s.T()), []string{channelArg, "read-only", nilUserArg, userEmail})
 		s.Require().ErrorContains(err, nilUserArg)
 		s.Len(printer.GetLines(), 1)
 		s.Len(printer.GetErrorLines(), 1)

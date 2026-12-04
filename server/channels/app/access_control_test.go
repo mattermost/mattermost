@@ -2492,7 +2492,7 @@ func TestGetSubjectChannelRole(t *testing.T) {
 		assert.Equal(t, model.ChannelAdminRoleId, role)
 	})
 
-	t.Run("read-only members keep their user or guest channel role", func(t *testing.T) {
+	t.Run("restricted members keep their user or guest channel role", func(t *testing.T) {
 		user := th.CreateUser(t)
 		th.LinkUserToTeam(t, user, th.BasicTeam)
 		th.AddUserToChannel(t, user, th.BasicChannel)
@@ -2507,24 +2507,33 @@ func TestGetSubjectChannelRole(t *testing.T) {
 		require.Nil(t, appErr)
 		th.AddUserToChannel(t, guest, th.BasicChannel)
 
-		for _, tc := range []struct {
-			name     string
-			user     *model.User
-			expected string
+		for _, restriction := range []struct {
+			value string
+			role  string
 		}{
-			{"user", user, model.ChannelUserRoleId},
-			{"guest", guest, model.ChannelGuestRoleId},
+			{model.ChannelMemberRestrictionReadOnly, model.ChannelReadOnlyRoleId},
+			{model.ChannelMemberRestrictionCommenter, model.ChannelCommenterRoleId},
 		} {
-			member, appErr := th.App.GetChannelMember(th.Context, th.BasicChannel.Id, tc.user.Id)
-			require.Nil(t, appErr, tc.name)
-			member.SchemeRestriction = model.ChannelMemberRestrictionReadOnly
-			member, appErr = th.App.updateChannelMember(th.Context, member)
-			require.Nil(t, appErr, tc.name)
-			require.Equal(t, model.ChannelReadOnlyRoleId, member.Roles, tc.name)
+			for _, tc := range []struct {
+				name     string
+				user     *model.User
+				expected string
+			}{
+				{"user", user, model.ChannelUserRoleId},
+				{"guest", guest, model.ChannelGuestRoleId},
+			} {
+				name := restriction.value + " " + tc.name
+				member, appErr := th.App.GetChannelMember(th.Context, th.BasicChannel.Id, tc.user.Id)
+				require.Nil(t, appErr, name)
+				member.SchemeRestriction = restriction.value
+				member, appErr = th.App.updateChannelMember(th.Context, member)
+				require.Nil(t, appErr, name)
+				require.Equal(t, restriction.role, member.Roles, name)
 
-			role, appErr := th.App.GetSubjectChannelRole(th.Context, tc.user.Id, th.BasicChannel.Id)
-			require.Nil(t, appErr, tc.name)
-			assert.Equal(t, tc.expected, role, tc.name)
+				role, appErr := th.App.GetSubjectChannelRole(th.Context, tc.user.Id, th.BasicChannel.Id)
+				require.Nil(t, appErr, name)
+				assert.Equal(t, tc.expected, role, name)
+			}
 		}
 	})
 
@@ -2581,7 +2590,7 @@ func TestGetSubjectChannelRole(t *testing.T) {
 	})
 }
 
-func TestChannelRoleForMemberReadOnly(t *testing.T) {
+func TestChannelRoleForMemberRestricted(t *testing.T) {
 	th := Setup(t)
 	user := th.CreateUser(t)
 	guest := th.CreateGuest(t)
@@ -2599,7 +2608,13 @@ func TestChannelRoleForMemberReadOnly(t *testing.T) {
 		{"token-only read-only guest", guest, store.ChannelMemberRoles{Roles: model.ChannelReadOnlyRoleId}, model.ChannelGuestRoleId},
 		{"flag-only read-only user", user, store.ChannelMemberRoles{SchemeRestriction: model.ChannelMemberRestrictionReadOnly}, model.ChannelUserRoleId},
 		{"flag-only read-only guest", guest, store.ChannelMemberRoles{SchemeRestriction: model.ChannelMemberRestrictionReadOnly}, model.ChannelGuestRoleId},
-		{"no recognisable role or read-only signal", user, store.ChannelMemberRoles{}, ""},
+		{"commenter user", user, store.ChannelMemberRoles{Roles: model.ChannelCommenterRoleId, SchemeUser: true, SchemeRestriction: model.ChannelMemberRestrictionCommenter}, model.ChannelUserRoleId},
+		{"commenter guest", guest, store.ChannelMemberRoles{Roles: model.ChannelCommenterRoleId, SchemeGuest: true, SchemeRestriction: model.ChannelMemberRestrictionCommenter}, model.ChannelGuestRoleId},
+		{"token-only commenter user", user, store.ChannelMemberRoles{Roles: model.ChannelCommenterRoleId}, model.ChannelUserRoleId},
+		{"token-only commenter guest", guest, store.ChannelMemberRoles{Roles: model.ChannelCommenterRoleId}, model.ChannelGuestRoleId},
+		{"flag-only commenter user", user, store.ChannelMemberRoles{SchemeRestriction: model.ChannelMemberRestrictionCommenter}, model.ChannelUserRoleId},
+		{"flag-only commenter guest", guest, store.ChannelMemberRoles{SchemeRestriction: model.ChannelMemberRestrictionCommenter}, model.ChannelGuestRoleId},
+		{"no recognisable role or restriction signal", user, store.ChannelMemberRoles{}, ""},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -2613,6 +2628,8 @@ func TestChannelRoleForMemberReadOnly(t *testing.T) {
 		for _, member := range []store.ChannelMemberRoles{
 			{Roles: model.ChannelReadOnlyRoleId},
 			{SchemeRestriction: model.ChannelMemberRestrictionReadOnly},
+			{Roles: model.ChannelCommenterRoleId},
+			{SchemeRestriction: model.ChannelMemberRestrictionCommenter},
 		} {
 			role, err := th.App.channelRoleForMember(th.Context, model.NewId(), model.NewId(), member)
 			require.Error(t, err)

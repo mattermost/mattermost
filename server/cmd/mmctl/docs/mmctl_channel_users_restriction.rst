@@ -1,36 +1,36 @@
-.. _mmctl_channel_users_read-only:
+.. _mmctl_channel_users_restriction:
 
-mmctl channel users read-only
------------------------------
+mmctl channel users restriction
+-------------------------------
 
-Make channel members read-only
+Set the restriction of channel members
 
 Synopsis
 ~~~~~~~~
 
 
-Make some channel members read-only, so they can read the channel but not post, react or otherwise contribute.
-Use the --remove flag to give them back their regular access. Channel admins must be demoted before they can be made read-only.
+Set the restriction of some channel members. Read-only members can read the channel but not post, react or otherwise contribute. Commenters can also reply in threads, react and upload files, but cannot start new threads.
+Use "none" to give them back their regular access. Channel admins must be demoted before they can be restricted. Team and system role permissions still apply in addition to the restriction.
 
 ::
 
-  mmctl channel users read-only [channel] [users] [flags]
+  mmctl channel users restriction [channel] [none|read-only|commenter] [users] [flags]
 
 Examples
 ~~~~~~~~
 
 ::
 
-    channel users read-only myteam:mychannel user@example.com username
-    channel users read-only myteam:mychannel user@example.com username --remove
+    channel users restriction myteam:mychannel read-only user@example.com username
+    channel users restriction myteam:mychannel commenter user@example.com username
+    channel users restriction myteam:mychannel none user@example.com username
 
 Options
 ~~~~~~~
 
 ::
 
-  -h, --help[=true|false]     help for read-only
-      --remove[=true|false]   Remove the read-only restriction from the indicated users instead of adding it.
+  -h, --help[=true|false]   help for restriction
 
 Options inherited from parent commands
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

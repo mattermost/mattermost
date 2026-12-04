@@ -142,6 +142,63 @@ func testChannelMemberWithSchemeRolesToModel(t *testing.T) {
 		assert.Equal(t, model.ChannelMemberRestrictionReadOnly, cm.SchemeRestriction)
 	})
 
+	t.Run("Commenter_ReplacesUserRoleUnderSchemes", func(t *testing.T) {
+		db := channelMemberWithSchemeRoles{
+			Roles:                        "custom_role",
+			SchemeUser:                   sql.NullBool{Valid: true, Bool: true},
+			SchemeRestriction:            sql.NullString{Valid: true, String: model.ChannelMemberRestrictionCommenter},
+			TeamSchemeDefaultUserRole:    sql.NullString{Valid: true, String: "team_scheme_user"},
+			ChannelSchemeDefaultUserRole: sql.NullString{Valid: true, String: "channel_scheme_user"},
+		}
+
+		cm := db.ToModel()
+
+		assert.Equal(t, "custom_role channel_commenter", cm.Roles)
+		assert.Equal(t, "custom_role", cm.ExplicitRoles)
+		assert.True(t, cm.SchemeUser)
+		assert.Equal(t, model.ChannelMemberRestrictionCommenter, cm.SchemeRestriction)
+	})
+
+	t.Run("Commenter_ReplacesGuestRole", func(t *testing.T) {
+		db := channelMemberWithSchemeRoles{
+			SchemeGuest:       sql.NullBool{Valid: true, Bool: true},
+			SchemeRestriction: sql.NullString{Valid: true, String: model.ChannelMemberRestrictionCommenter},
+		}
+
+		cm := db.ToModel()
+
+		assert.Equal(t, "channel_commenter", cm.Roles)
+		assert.True(t, cm.SchemeGuest)
+		assert.Equal(t, model.ChannelMemberRestrictionCommenter, cm.SchemeRestriction)
+	})
+
+	t.Run("Commenter_DropsAdmin", func(t *testing.T) {
+		db := channelMemberWithSchemeRoles{
+			SchemeUser:        sql.NullBool{Valid: true, Bool: true},
+			SchemeAdmin:       sql.NullBool{Valid: true, Bool: true},
+			SchemeRestriction: sql.NullString{Valid: true, String: model.ChannelMemberRestrictionCommenter},
+		}
+
+		cm := db.ToModel()
+
+		assert.Equal(t, "channel_commenter", cm.Roles)
+		assert.False(t, cm.SchemeAdmin)
+		assert.Equal(t, model.ChannelMemberRestrictionCommenter, cm.SchemeRestriction)
+	})
+
+	t.Run("Commenter_LegacyRoleNameFoldsIntoFlag", func(t *testing.T) {
+		db := channelMemberWithSchemeRoles{
+			Roles:      "channel_commenter custom_role",
+			SchemeUser: sql.NullBool{Valid: true, Bool: true},
+		}
+
+		cm := db.ToModel()
+
+		assert.Equal(t, "custom_role channel_commenter", cm.Roles)
+		assert.Equal(t, "custom_role", cm.ExplicitRoles)
+		assert.Equal(t, model.ChannelMemberRestrictionCommenter, cm.SchemeRestriction)
+	})
+
 	t.Run("Restriction_UnknownValueReadsAsNone", func(t *testing.T) {
 		db := channelMemberWithSchemeRoles{
 			SchemeUser:        sql.NullBool{Valid: true, Bool: true},
@@ -1096,6 +1153,31 @@ func testAllChannelMemberProcess(t *testing.T) {
 		_, roles := db.Process()
 
 		assert.Equal(t, "custom_role channel_read_only", roles)
+	})
+
+	t.Run("Commenter", func(t *testing.T) {
+		db := allChannelMember{
+			Roles:                        "custom_role",
+			SchemeUser:                   sql.NullBool{Valid: true, Bool: true},
+			SchemeAdmin:                  sql.NullBool{Valid: true, Bool: true},
+			SchemeRestriction:            sql.NullString{Valid: true, String: model.ChannelMemberRestrictionCommenter},
+			ChannelSchemeDefaultUserRole: sql.NullString{Valid: true, String: "channel_scheme_user"},
+		}
+
+		_, roles := db.Process()
+
+		assert.Equal(t, "custom_role channel_commenter", roles)
+	})
+
+	t.Run("Commenter_UnmigratedRoleNames", func(t *testing.T) {
+		db := allChannelMember{
+			Roles:      "channel_user channel_commenter",
+			SchemeUser: sql.NullBool{Valid: true, Bool: true},
+		}
+
+		_, roles := db.Process()
+
+		assert.Equal(t, "channel_commenter", roles)
 	})
 
 	t.Run("ReadOnly_UnmigratedRoleNames", func(t *testing.T) {
