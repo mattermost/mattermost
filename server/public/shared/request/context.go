@@ -79,7 +79,7 @@ func (c *Context) Session() *model.Session {
 }
 
 func (c *Context) Subject() *model.Subject {
-	return c.subject.Clone()
+	return c.subject
 }
 
 func (c *Context) RequestId() string {
@@ -142,8 +142,11 @@ func (c *Context) WithSession(s *model.Session) CTX {
 }
 
 func (c *Context) WithSubject(s *model.Subject) CTX {
+	if c.subject != nil {
+		return c
+	}
 	rctx := c.clone()
-	rctx.subject = s.Clone()
+	rctx.subject = s
 	return rctx
 }
 
