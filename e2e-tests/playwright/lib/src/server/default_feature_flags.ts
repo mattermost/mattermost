@@ -38,6 +38,7 @@ export const defaultFeatureFlags: Record<string, string> = {
     OnboardingTourTips: 'true',
     PermalinkPreviews: 'false',
     PermissionPolicies: 'false',
+    SamlResponseXMLLimits: 'true',
     StreamlinedMarketplace: 'true',
     TestBoolFeature: 'false',
     TestFeature: 'off',
