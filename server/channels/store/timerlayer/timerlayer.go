@@ -7427,6 +7427,38 @@ func (s *TimerLayerPostStore) AnalyticsPostCountByTeam(teamID string) (int64, er
 	return result, err
 }
 
+func (s *TimerLayerPostStore) AnalyticsPostCountEstimate() (int64, bool, error) {
+	start := time.Now()
+
+	result, resultVar1, err := s.PostStore.AnalyticsPostCountEstimate()
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("PostStore.AnalyticsPostCountEstimate", success, elapsed)
+	}
+	return result, resultVar1, err
+}
+
+func (s *TimerLayerPostStore) AnalyticsPostCountUpTo(limit int) (int64, error) {
+	start := time.Now()
+
+	result, err := s.PostStore.AnalyticsPostCountUpTo(limit)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("PostStore.AnalyticsPostCountUpTo", success, elapsed)
+	}
+	return result, err
+}
+
 func (s *TimerLayerPostStore) AnalyticsPostCountsByDay(options *model.AnalyticsPostCountsOptions) (model.AnalyticsRows, error) {
 	start := time.Now()
 

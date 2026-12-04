@@ -320,8 +320,6 @@ func New(settings model.SqlSettings, logger mlog.LoggerIFace, metrics einterface
 	store.stores.channelJoinRequest = newSqlChannelJoinRequestStore(store)
 	store.stores.healthFinding = newSqlHealthFindingStore(store)
 
-	store.stores.preference.(*SqlPreferenceStore).deleteUnusedFeatures()
-
 	return store, nil
 }
 
