@@ -163,6 +163,8 @@ func TestReadGoldenPackets(t *testing.T) {
 				// app-1 has its own SiteURL, which shows whose configuration the reader takes.
 				{Code: "CLUSTER_CONFIG_DRIFT", State: healthcheck.StateFiring, Subject: "cluster.config"},
 				{Code: "CLUSTER_CONFIG_DRIFT", State: healthcheck.StateFiring, Subject: "cluster.config", Scope: "app-1.example.com"},
+				// The license records features but not Cluster.
+				{Code: "CLUSTER_NOT_LICENSED", State: healthcheck.StateUnknown, Subject: "ClusterSettings.Enable"},
 				{Code: "DB_HA_FAILOVER_STORM_RISK", State: healthcheck.StateFiring, Subject: "SqlSettings.MaxOpenConns"},
 				{Code: "DB_POSTS_DEAD_TUPLES", State: healthcheck.StateUnknown, Subject: "Database.PostsDeadTuples"},
 				{Code: "ES_LIVE_BATCH_SYNC", State: healthcheck.StateFiring, Subject: "ElasticsearchSettings.LiveIndexingBatchSize"},
