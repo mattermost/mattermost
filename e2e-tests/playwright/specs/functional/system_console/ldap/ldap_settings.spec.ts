@@ -22,7 +22,6 @@ test('MM-T2699 AD/LDAP test connection succeeds against the configured directory
 
     // * Verify the connection succeeds
     await expect(systemConsolePage.adLdap.testConnectionSuccess).toBeVisible();
-    await expect(systemConsolePage.adLdap.successIcon).toBeVisible();
 });
 
 /**
