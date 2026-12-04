@@ -80,6 +80,29 @@ function mockLoad(existingChannelField?: PropertyField, linkedUserFields: Proper
     });
 }
 
+const SYSTEM_FIELD = {
+    ...TEMPLATE,
+    id: 'system_field_id_1234567890',
+    object_type: 'system',
+    linked_field_id: TEMPLATE.id,
+    attrs: {},
+} as unknown as PropertyField;
+
+function mockLoadWithServer(systemField: PropertyField | undefined, levelId?: string) {
+    jest.spyOn(Client4, 'getSystemPropertyValues').mockResolvedValue(
+        levelId && systemField ? [{field_id: systemField.id, value: levelId}] as never : [],
+    );
+    return jest.spyOn(Client4, 'getPropertyFields').mockImplementation(async (_group, objectType) => {
+        if (objectType === 'template') {
+            return [TEMPLATE];
+        }
+        if (objectType === 'system') {
+            return systemField ? [systemField] : [];
+        }
+        return [];
+    });
+}
+
 // Channels needs an Enterprise Advanced licence as well as its flag, or
 // useAllowedResourceTypes leaves the channel scope out of the linked-field
 // lookup altogether -- which would make every "no channel row" assertion below
@@ -511,29 +534,6 @@ describe('ClassificationAttribute', () => {
     });
 
     describe('with value rules enabled', () => {
-        const SYSTEM_FIELD = {
-            ...TEMPLATE,
-            id: 'system_field_id_1234567890',
-            object_type: 'system',
-            linked_field_id: TEMPLATE.id,
-            attrs: {},
-        } as unknown as PropertyField;
-
-        function mockLoadWithServer(systemField: PropertyField | undefined, levelId?: string) {
-            jest.spyOn(Client4, 'getSystemPropertyValues').mockResolvedValue(
-                levelId && systemField ? [{field_id: systemField.id, value: levelId}] as never : [],
-            );
-            return jest.spyOn(Client4, 'getPropertyFields').mockImplementation(async (_group, objectType) => {
-                if (objectType === 'template') {
-                    return [TEMPLATE];
-                }
-                if (objectType === 'system') {
-                    return systemField ? [systemField] : [];
-                }
-                return [];
-            });
-        }
-
         function renderWithRules(license = 'advanced') {
             return renderWithContext(
                 <>
@@ -679,7 +679,7 @@ describe('ClassificationAttribute', () => {
     });
 
     it('doesn\'t wait for a server-field lookup with value rules off', async () => {
-        mockLoad();
+        mockLoadWithServer(SYSTEM_FIELD, 'lvl2');
         const getSystemPropertyValues = jest.spyOn(Client4, 'getSystemPropertyValues');
 
         render();
