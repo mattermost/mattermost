@@ -248,7 +248,7 @@ describe('Actions.Preferences', () => {
                 put(`/${userId}/preferences`, [flag, lightPreference, darkPreference]).
                 reply(200, OK_RESPONSE);
 
-            const save = store.dispatch(Actions.saveSystemThemePreferences(true, light, dark));
+            const save = store.dispatch(Actions.saveSystemThemePreferences({enabled: true, light, dark}));
             expect(store.getState().entities.preferences.myPreferences).toEqual({'theme--team1': teamTheme});
             expect(await save).toEqual({data: true});
             expect(request.isDone()).toBe(true);
@@ -258,7 +258,7 @@ describe('Actions.Preferences', () => {
                 put(`/${userId}/preferences`, [disabledFlag]).
                 reply(200, OK_RESPONSE);
 
-            expect(await store.dispatch(Actions.saveSystemThemePreferences(false))).toEqual({data: true});
+            expect(await store.dispatch(Actions.saveSystemThemePreferences({enabled: false}))).toEqual({data: true});
             expect(disable.isDone()).toBe(true);
             expect(store.getState().entities.preferences.myPreferences).toEqual({
                 'display_settings--sync_theme_with_os': disabledFlag,
@@ -266,6 +266,20 @@ describe('Actions.Preferences', () => {
                 'dark_theme--': darkPreference,
                 'theme--team1': teamTheme,
             });
+        });
+
+        it('disables sync and changes the selected team theme in a single request', async () => {
+            const userId = TestHelper.basicUser!.id;
+            const manual = Preferences.THEMES.indigo;
+            const request = nock(Client4.getUsersRoute()).
+                put(`/${userId}/preferences`, [
+                    {user_id: userId, category: 'display_settings', name: 'sync_theme_with_os', value: 'false'},
+                    {user_id: userId, category: 'theme', name: 'team1', value: JSON.stringify(manual)},
+                ]).
+                reply(200, OK_RESPONSE);
+
+            expect(await store.dispatch(Actions.saveSystemThemePreferences({enabled: false, manual, teamId: 'team1'}))).toEqual({data: true});
+            expect(request.isDone()).toBe(true);
         });
 
         it('returns a failed partial-slot save without losing the previous preferences', async () => {
@@ -279,7 +293,7 @@ describe('Actions.Preferences', () => {
                 put(`/${userId}/preferences`, [{...oldFlag, value: 'true'}, {...oldDark, value: JSON.stringify(dark)}]).
                 reply(400, {id: 'bad.preference', message: 'Save failed', status_code: 400});
 
-            const result = await store.dispatch(Actions.saveSystemThemePreferences(true, undefined, dark));
+            const result = await store.dispatch(Actions.saveSystemThemePreferences({enabled: true, dark}));
             expect(request.isDone()).toBe(true);
             expect(result.error).toMatchObject({message: 'Save failed'});
             expect(result.data).toBeUndefined();

@@ -112,20 +112,24 @@ export function saveTheme(teamId: string, theme: Theme): ActionFuncAsync {
     };
 }
 
-export function saveSystemThemePreferences(enabled: boolean, light?: Theme, dark?: Theme): ActionFuncAsync<boolean> {
+type ThemeSelection = {enabled: true; light?: Theme; dark?: Theme} | {enabled: false; manual?: Theme; teamId?: string};
+
+export function saveSystemThemePreferences(selection: ThemeSelection): ActionFuncAsync<boolean> {
     return async (dispatch, getState) => {
         const userId = getCurrentUserId(getState());
         const preferences: PreferenceType[] = [{
             user_id: userId,
             category: Preferences.CATEGORY_DISPLAY_SETTINGS,
             name: Preferences.SYNC_THEME_WITH_OS,
-            value: String(enabled),
+            value: String(selection.enabled),
         }];
-        if (light) {
-            preferences.push({user_id: userId, category: Preferences.CATEGORY_THEME, name: '', value: JSON.stringify(light)});
+        const theme = selection.enabled ? selection.light : selection.manual;
+        if (theme) {
+            const name = selection.enabled ? '' : selection.teamId ?? '';
+            preferences.push({user_id: userId, category: Preferences.CATEGORY_THEME, name, value: JSON.stringify(theme)});
         }
-        if (dark) {
-            preferences.push({user_id: userId, category: Preferences.CATEGORY_DARK_THEME, name: '', value: JSON.stringify(dark)});
+        if (selection.enabled && selection.dark) {
+            preferences.push({user_id: userId, category: Preferences.CATEGORY_DARK_THEME, name: '', value: JSON.stringify(selection.dark)});
         }
 
         const {error} = await dispatch(bindClientFunc({

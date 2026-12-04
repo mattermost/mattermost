@@ -7,6 +7,7 @@ import {FormattedMessage} from 'react-intl';
 
 import {Checkbox} from '@mattermost/compass-ui/components/checkbox';
 
+import type {saveSystemThemePreferences} from 'mattermost-redux/actions/preferences';
 import type {Theme} from 'mattermost-redux/selectors/entities/preferences';
 import type {ActionResult} from 'mattermost-redux/types/actions';
 
@@ -39,7 +40,7 @@ type Props = Settings & {
     actions: {
         saveTheme: (teamId: string, theme: Theme) => Promise<ActionResult>;
         deleteTeamSpecificThemes: () => Promise<ActionResult>;
-        saveSystemThemePreferences: (enabled: boolean, light?: Theme, dark?: Theme) => Promise<ActionResult>;
+        saveSystemThemePreferences: (selection: Parameters<typeof saveSystemThemePreferences>[0]) => Promise<ActionResult>;
     };
 };
 
@@ -134,18 +135,14 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
         const {syncEnabled, lightTheme, darkTheme, manualTheme, applyToAllTeams} = this.settings;
 
         if (syncEnabled) {
-            return actions.saveSystemThemePreferences(true, lightTheme, darkTheme);
+            return actions.saveSystemThemePreferences({enabled: true, light: lightTheme, dark: darkTheme});
         }
         if (previouslySynced) {
             // Disabling sync alone must not rewrite a manual preference or delete team themes.
             if (deepEqual(manualTheme, this.props.manualTheme)) {
-                return actions.saveSystemThemePreferences(false);
+                return actions.saveSystemThemePreferences({enabled: false});
             }
-            if (applyToAllTeams) {
-                return actions.saveSystemThemePreferences(false, manualTheme);
-            }
-            const result = await actions.saveSystemThemePreferences(false);
-            return result.error ? result : actions.saveTheme(currentTeamId, manualTheme);
+            return actions.saveSystemThemePreferences({enabled: false, manual: manualTheme, teamId: applyToAllTeams ? '' : currentTeamId});
         }
 
         const result = await actions.saveTheme(applyToAllTeams ? '' : currentTeamId, manualTheme);

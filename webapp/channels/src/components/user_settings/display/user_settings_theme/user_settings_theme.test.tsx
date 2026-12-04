@@ -175,7 +175,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         expect(requiredProps.actions.saveSystemThemePreferences).not.toHaveBeenCalled();
 
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
-        expect(requiredProps.actions.saveSystemThemePreferences).toHaveBeenCalledWith(true, Preferences.THEMES.indigo, Preferences.THEMES.quartz);
+        expect(requiredProps.actions.saveSystemThemePreferences).toHaveBeenCalledWith({enabled: true, light: Preferences.THEMES.indigo, dark: Preferences.THEMES.quartz});
         expect(requiredProps.actions.saveTheme).not.toHaveBeenCalled();
         expect(requiredProps.actions.deleteTeamSpecificThemes).not.toHaveBeenCalled();
     });
@@ -206,7 +206,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         const dark = {...requiredProps.darkTheme, codeTheme: 'github', type: 'custom'};
         expect(applyTheme).toHaveBeenLastCalledWith(dark, true);
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
-        expect(requiredProps.actions.saveSystemThemePreferences).toHaveBeenCalledWith(true, light, dark);
+        expect(requiredProps.actions.saveSystemThemePreferences).toHaveBeenCalledWith({enabled: true, light, dark});
     });
 
     it('respects disabled custom themes and the administrator’s allowed list in both pickers', () => {
@@ -242,7 +242,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         expect(screen.getByRole('checkbox', {name: /all my teams/})).not.toBeChecked();
         expect(applyTheme).toHaveBeenLastCalledWith(requiredProps.manualTheme, true);
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
-        expect(requiredProps.actions.saveSystemThemePreferences).toHaveBeenCalledWith(false);
+        expect(requiredProps.actions.saveSystemThemePreferences).toHaveBeenCalledWith({enabled: false});
         expect(requiredProps.actions.saveTheme).not.toHaveBeenCalled();
         expect(requiredProps.actions.deleteTeamSpecificThemes).not.toHaveBeenCalled();
     });
@@ -258,7 +258,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         await userEvent.click(syncCheckbox());
         await userEvent.click(screen.getByRole('button', {name: 'Quartz'}));
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
-        expect(requiredProps.actions.saveSystemThemePreferences).toHaveBeenCalledWith(false, Preferences.THEMES.quartz);
+        expect(requiredProps.actions.saveSystemThemePreferences).toHaveBeenCalledWith({enabled: false, manual: Preferences.THEMES.quartz, teamId: ''});
         expect(requiredProps.actions.saveTheme).not.toHaveBeenCalled();
         expect(requiredProps.actions.deleteTeamSpecificThemes).not.toHaveBeenCalled();
     });
@@ -279,6 +279,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         await userEvent.click(screen.getByRole('button', {name: 'Quartz'}));
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
         expect(screen.getByText('Could not save your theme settings. Try again.')).toBeVisible();
+        expect(save).toHaveBeenCalledWith({enabled: false, manual: Preferences.THEMES.quartz, teamId: 'teamId'});
         expect(applyTheme).toHaveBeenLastCalledWith(requiredProps.lightTheme, true);
         expect(requiredProps.actions.saveTheme).not.toHaveBeenCalled();
         expect(requiredProps.actions.deleteTeamSpecificThemes).not.toHaveBeenCalled();
@@ -333,7 +334,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         expect(requiredProps.actions.deleteTeamSpecificThemes).not.toHaveBeenCalled();
         expect(requiredProps.updateSection).not.toHaveBeenCalled();
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
-        expect(save).toHaveBeenLastCalledWith(true, Preferences.THEMES.indigo, requiredProps.darkTheme);
+        expect(save).toHaveBeenLastCalledWith({enabled: true, light: Preferences.THEMES.indigo, dark: requiredProps.darkTheme});
         expect(requiredProps.updateSection).toHaveBeenCalledWith('');
     });
 });
