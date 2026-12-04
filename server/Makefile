@@ -359,8 +359,10 @@ i18n-extract: ## Extract strings for translation from the source code
 # run, and only en.json is checked. I18N_TRANSLATION_RUN=true or false says which,
 # as CI does; unset, a translations/* branch is a run, as in
 # i18n/scripts/lib/translation_run.mjs.
-I18N_TRANSLATION_RUN_MODE = $(or $(I18N_TRANSLATION_RUN),$(if $(filter translations/%,$(shell git symbolic-ref --short -q HEAD 2>/dev/null)),true,false))
-I18N_SOURCE_ONLY = $(if $(filter-out true false,$(I18N_TRANSLATION_RUN_MODE)),$(error I18N_TRANSLATION_RUN is "$(I18N_TRANSLATION_RUN)"; set it to true or false, or leave it unset to go by the branch name))$(if $(filter true,$(I18N_TRANSLATION_RUN_MODE)),,--source-only)
+ifeq ($(I18N_TRANSLATION_RUN),)
+I18N_TRANSLATION_RUN = $(if $(filter translations/%,$(shell git symbolic-ref --short -q HEAD 2>/dev/null)),true,false)
+endif
+I18N_SOURCE_ONLY = $(if $(filter-out true false,$(I18N_TRANSLATION_RUN)),$(error I18N_TRANSLATION_RUN is "$(I18N_TRANSLATION_RUN)"; set it to true or false, or leave it unset to go by the branch name))$(if $(filter true,$(I18N_TRANSLATION_RUN)),,--source-only)
 
 .PHONY: i18n-verify
 i18n-verify: ## Verify the server's en.json, and in a translation run the non-English translation files against it
