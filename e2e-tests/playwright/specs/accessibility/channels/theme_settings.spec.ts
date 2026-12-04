@@ -50,8 +50,12 @@ test('Theme settings should be keyboard accessible', async ({axe, pw}) => {
     // * The theme section should be open
     await displaySettings.verifySectionIsExpanded('theme');
 
-    // * Focus starts on the sync control before the manual theme picker.
-    await expect(page.getByLabel('Sync with OS appearance')).toBeFocused();
+    // # Turn off OS sync using the keyboard to reach the manual theme picker
+    const sync = page.getByLabel('Sync with OS appearance');
+    await expect(sync).toBeFocused();
+    await expect(sync).toBeChecked();
+    await page.keyboard.press('Space');
+    await expect(sync).not.toBeChecked();
     await page.keyboard.press('Tab');
     await expect(page.getByLabel('Premade Themes')).toBeFocused();
 
