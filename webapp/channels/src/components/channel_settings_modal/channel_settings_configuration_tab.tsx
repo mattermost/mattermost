@@ -35,6 +35,7 @@ import BannerTextEditor from 'components/channel_attributes/banner_text_editor';
 import ColorInput from 'components/color_input';
 import useChannelAttributes from 'components/common/hooks/useChannelAttributes';
 import useChannelClassificationBanner from 'components/common/hooks/useChannelClassificationBanner';
+import useClassificationClearance from 'components/common/hooks/useClassificationClearance';
 import useClassificationMarkings from 'components/common/hooks/useClassificationMarkings';
 import useDidUpdate from 'components/common/hooks/useDidUpdate';
 import useResolvedChannelAttributes from 'components/common/hooks/useResolvedChannelAttributes';
@@ -51,6 +52,7 @@ import {channelKindMessages} from 'utils/channel_kind_messages';
 
 import type {GlobalState} from 'types/store';
 
+import ChannelSettingsReadOnlyNotice from './channel_settings_read_only_notice';
 import ShareChannelWithWorkspaces from './share_channel_with_workspaces';
 import type {WorkspaceWithStatus} from './share_channel_with_workspaces/types';
 
@@ -73,6 +75,10 @@ type Props = {
     canManageBanner?: boolean;
     canManageSharedChannels?: boolean;
     canManageJoinLeaveMessages?: boolean;
+
+    // The sections here stay visible under a channel_management_access denial (their
+    // permissions come from the RBAC-only check) and every control is disabled instead.
+    isReadOnly?: boolean;
 };
 
 function bannerHasChanges(originalBannerInfo: Channel['banner_info'], updatedBannerInfo: Channel['banner_info']): boolean {
@@ -111,6 +117,7 @@ function ChannelSettingsConfigurationTab({
     canManageBanner,
     canManageSharedChannels = false,
     canManageJoinLeaveMessages = false,
+    isReadOnly = false,
 }: Props) {
     const {formatMessage, formatList} = useIntl();
     const dispatch = useDispatch();
@@ -120,7 +127,7 @@ function ChannelSettingsConfigurationTab({
     const [requireConfirm, setRequireConfirm] = useState(false);
     const [saveChangesPanelState, setSaveChangesPanelState] = useState<SaveChangesPanelState>();
     const [isSaving, setIsSaving] = useState(false);
-    const showSaveChangesPanel = requireConfirm || saveChangesPanelState === 'saved';
+    const showSaveChangesPanel = !isReadOnly && (requireConfirm || saveChangesPanelState === 'saved');
 
     const resetFormErrors = useCallback(() => {
         setFormError('');
@@ -187,6 +194,7 @@ function ChannelSettingsConfigurationTab({
     // Assignment moves to Channel Info once the flag is on; two controls for one
     // value would disagree the moment either changed.
     const canManageClassification = classification.available && canManageChannelRoles && !channelAttributesEnabled;
+    const {clearanceEnabled, isResolving: clearanceResolving} = useClassificationClearance(canManageClassification ? classification.channelField?.linked_field_id : undefined);
     const resolvedAttributes = useResolvedChannelAttributes(channel.id);
 
     // With channel attributes on the banner is authored per channel, so locking it
@@ -855,6 +863,7 @@ function ChannelSettingsConfigurationTab({
             className={`ChannelSettingsModal__configurationTab${showSaveChangesPanel ? ' ChannelSettingsModal__configurationTab--with-save-panel' : ''}`}
             data-testid='channel-settings-configuration-tab'
         >
+            {isReadOnly && <ChannelSettingsReadOnlyNotice/>}
             {canManageSharedChannels && (
                 <>
                     <ConfirmModal
@@ -880,6 +889,7 @@ function ChannelSettingsConfigurationTab({
                         onRemotesChange={handleWorkspaceRemotesChange}
                         enabled={sharingEnabled}
                         onToggle={handleSharingToggle}
+                        disabled={isReadOnly}
                         channelKind={channelKind}
                     />
                 </>
@@ -895,6 +905,7 @@ function ChannelSettingsConfigurationTab({
                         id='channelClassificationToggle'
                         size='medium'
                         checked={classificationEnabled}
+                        disabled={isReadOnly}
                         onChange={handleClassificationToggle}
                         data-testid='channelClassificationToggle-button'
                         tabIndex={0}
@@ -909,17 +920,19 @@ function ChannelSettingsConfigurationTab({
 
                     {classificationEnabled && (
                         <div className='channel_banner_section_body'>
-                            <SectionNotice
-                                type='warning'
-                                icon={<Icon glyph={<InformationOutlineIcon/>}/>}
-                                title={
-                                    <FormattedMessage
-                                        id='admin.classification_markings.notice.title'
-                                        defaultMessage='Classification markings are informational only'
-                                    />
-                                }
-                                description={formatMessage({id: 'admin.classification_markings.notice.body', defaultMessage: 'Markings are not tied to access control decisions at this time and are for display purposes only.'})}
-                            />
+                            {!clearanceEnabled && !clearanceResolving && (
+                                <SectionNotice
+                                    type='warning'
+                                    icon={<Icon glyph={<InformationOutlineIcon/>}/>}
+                                    title={
+                                        <FormattedMessage
+                                            id='admin.classification_markings.notice.title'
+                                            defaultMessage='Classification markings are informational only'
+                                        />
+                                    }
+                                    description={formatMessage({id: 'admin.classification_markings.notice.body', defaultMessage: 'Markings are not tied to access control decisions at this time and are for display purposes only.'})}
+                                />
+                            )}
 
                             <div className='setting_section'>
                                 <span className='setting_title'>
@@ -958,7 +971,7 @@ function ChannelSettingsConfigurationTab({
                         id='channelBannerToggle'
                         size='medium'
                         checked={bannerSectionOn}
-                        disabled={bannerLockedByClassification || bannerRequiredByAttribute}
+                        disabled={isReadOnly || bannerLockedByClassification || bannerRequiredByAttribute}
                         onChange={handleBannerToggle}
                         data-testid='channelBannerToggle-button'
                         tabIndex={0}
@@ -987,7 +1000,7 @@ function ChannelSettingsConfigurationTab({
                                                 value={updatedChannelBanner.text ?? ''}
                                                 attributes={resolvedAttributes}
                                                 onChange={handleBannerTextChange}
-                                                disabled={bannerLockedByClassification}
+                                                disabled={isReadOnly || bannerLockedByClassification}
                                                 hasError={characterLimitExceeded}
                                                 maxLength={CHANNEL_BANNER_MAX_CHARACTER_LIMIT}
                                                 channelKind={channelKind}
@@ -1011,6 +1024,7 @@ function ChannelSettingsConfigurationTab({
                                             createMessage={bannerTextPlaceholder}
                                             maxLength={CHANNEL_BANNER_MAX_CHARACTER_LIMIT}
                                             minLength={CHANNEL_BANNER_MIN_CHARACTER_LIMIT}
+                                            readOnly={isReadOnly}
                                         />
                                     )}
                                 </div>
@@ -1030,7 +1044,7 @@ function ChannelSettingsConfigurationTab({
                                         id='channel_banner_banner_background_color_picker'
                                         onChange={handleBannerColorChange}
                                         value={previewBackgroundColor ?? ''}
-                                        isDisabled={bannerLockedByClassification || bannerColorLockedByClassification || bannerWillNotDisplay}
+                                        isDisabled={isReadOnly || bannerLockedByClassification || bannerColorLockedByClassification || bannerWillNotDisplay}
                                     />
                                 </div>
                             </div>
@@ -1070,6 +1084,7 @@ function ChannelSettingsConfigurationTab({
                     id='channelJoinLeaveMessagesToggle'
                     size='medium'
                     checked={!disableJoinLeaveMessages}
+                    disabled={isReadOnly}
                     onChange={handleJoinLeaveMessagesToggle}
                     data-testid='channelJoinLeaveMessagesToggle-button'
                     tabIndex={0}
@@ -1089,6 +1104,7 @@ function ChannelSettingsConfigurationTab({
                     id='channelTranslationToggle'
                     size='medium'
                     checked={isChannelAutotranslated}
+                    disabled={isReadOnly}
                     onChange={handleAutoTranslationToggle}
                     data-testid='channelTranslationToggle-button'
                     tabIndex={0}

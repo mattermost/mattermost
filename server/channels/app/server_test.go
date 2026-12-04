@@ -5,6 +5,7 @@ package app
 
 import (
 	"bufio"
+	"cmp"
 	"crypto/tls"
 	"errors"
 	"fmt"
@@ -27,6 +28,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
 	"github.com/mattermost/mattermost/server/v8/channels/utils/fileutils"
 	"github.com/mattermost/mattermost/server/v8/config"
@@ -91,15 +93,9 @@ func TestStartServerPortUnavailable(t *testing.T) {
 
 func TestStartServerNoS3Bucket(t *testing.T) {
 	mainHelper.Parallel(t)
-	s3Host := os.Getenv("CI_MINIO_HOST")
-	if s3Host == "" {
-		s3Host = "localhost"
-	}
+	s3Host := cmp.Or(os.Getenv("CI_MINIO_HOST"), "localhost")
 
-	s3Port := os.Getenv("CI_MINIO_PORT")
-	if s3Port == "" {
-		s3Port = "9000"
-	}
+	s3Port := cmp.Or(os.Getenv("CI_MINIO_PORT"), "9000")
 
 	s3Endpoint := fmt.Sprintf("%s:%s", s3Host, s3Port)
 	configStore, _ := config.NewFileStore("config.json", true)
@@ -163,6 +159,14 @@ func TestStartServerTLSSuccess(t *testing.T) {
 	client := &http.Client{Transport: tr}
 	err = checkEndpoint(t, client, "https://localhost:"+strconv.Itoa(s.ListenAddr.Port)+"/")
 	require.NoError(t, err)
+
+	nodeDiagnostics, _ := s.platform.GetSupportPacketDiagnostics(request.TestContext(t))
+	require.NotNil(t, nodeDiagnostics)
+	assert.Equal(t, &model.SupportPacketCertificate{
+		CommonName: "O=Default Company Ltd,L=Default City,C=XX",
+		Issuer:     "O=Default Company Ltd,L=Default City,C=XX",
+		NotAfter:   time.Date(2019, time.October, 6, 20, 3, 45, 0, time.UTC),
+	}, nodeDiagnostics.Diagnostics.TLS.Certificate)
 
 	s.Shutdown()
 	require.NoError(t, serverErr)

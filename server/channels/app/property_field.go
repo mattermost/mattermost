@@ -34,6 +34,90 @@ func propertyFieldOptionsEqual(a, b any) bool {
 	return reflect.DeepEqual(a, b)
 }
 
+// checkRequiredAttributeTransition blocks flipping a channel attribute to
+// required while active, local channels still lack a value. Edge-triggered on
+// false->true only: required can legitimately be true while channels are
+// non-compliant (people are asked for values at creation, conversion and
+// unarchive, but a plugin restore, or a person who can't set a value, still
+// brings a channel back without one), so a level-triggered check would trap
+// admins on unrelated edits to an already-required field.
+func (a *App) checkRequiredAttributeTransition(rctx request.CTX, callerName, groupID string, prev, next *model.PropertyField) error {
+	if !a.Config().FeatureFlags.IsChannelAttributesRequiredEnabled() || !model.MinimumEnterpriseAdvancedLicense(a.License()) {
+		return nil
+	}
+
+	// The store never updates ObjectType, so an existing field keeps its own
+	// whatever the patch claims.
+	objectType := next.ObjectType
+	if prev != nil {
+		objectType = prev.ObjectType
+	}
+	if objectType != model.PropertyFieldObjectTypeChannel || next.TargetType != string(model.PropertyFieldTargetLevelSystem) {
+		return nil
+	}
+
+	if !model.IsPropertyFieldRequired(next) {
+		return nil
+	}
+
+	accessControlGroup, appErr := a.GetPropertyGroup(rctx, model.AccessControlPropertyGroupName)
+	if appErr != nil {
+		return appErr
+	}
+	if accessControlGroup.ID != groupID {
+		return nil
+	}
+
+	// Required on a team-scoped field was never enforced, so moving such a
+	// field to system scope is a false->true transition too.
+	enforced := func(f *model.PropertyField) bool {
+		return f != nil && f.TargetType == string(model.PropertyFieldTargetLevelSystem) && model.IsPropertyFieldRequired(f)
+	}
+	if enforced(prev) {
+		// prev may come from a lagging replica: Required turned off and
+		// straight back on would otherwise read as already required.
+		current, err := a.Srv().propertyService.GetPropertyField(RequestContextWithMaster(rctx), groupID, prev.ID)
+		if err != nil {
+			return model.NewAppError(callerName, "app.property_field.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		}
+		if enforced(current) {
+			return nil
+		}
+	}
+
+	exists, storeErr := a.Srv().Store().Channel().ExistsChannelMissingPropertyValue(groupID, next.ID)
+	if storeErr != nil {
+		return model.NewAppError(callerName, "app.channel.missing_property_values.app_error", nil, "", http.StatusInternalServerError).Wrap(storeErr)
+	}
+	if exists {
+		return model.NewAppError(callerName, "api.property_field.required.channels_missing_values.app_error", nil, "", http.StatusConflict)
+	}
+
+	return nil
+}
+
+// checkRequiredFieldFillable refuses a channel field that would end up
+// required while channel creators can't set it. The access_control hook
+// enforces the same rule on every path; running it here as well makes the
+// refusal win over checkRequiredAttributeTransition's channel scan, which
+// would otherwise answer first with a misleading conflict.
+func (a *App) checkRequiredFieldFillable(rctx request.CTX, callerName, groupID string, prev, next *model.PropertyField) error {
+	if !a.Config().FeatureFlags.IsChannelAttributesRequiredEnabled() || !model.MinimumEnterpriseAdvancedLicense(a.License()) {
+		return nil
+	}
+	if !model.IsPropertyFieldRequired(next) || !a.isAccessControlGroup(groupID) {
+		return nil
+	}
+
+	if err := a.Srv().propertyService.CheckRequiredChannelFieldFillable(rctx, next, prev); err != nil {
+		if appErr := mapPropertyServiceError(callerName, err); appErr != nil {
+			return appErr
+		}
+		return model.NewAppError(callerName, "app.property_field.update.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	return nil
+}
+
 func propertyFieldBroadcastParams(rctx request.CTX, field *model.PropertyField) (teamID, channelID string, ok bool) {
 	switch field.TargetType {
 	case "team":
@@ -68,6 +152,11 @@ func (a *App) publishPropertyFieldEvent(rctx request.CTX, eventType model.Websoc
 	// caller who triggered this event is about to get back themselves.
 	broadcastField := *field
 	broadcastField.Permissions = nil
+	// Same reasoning for bounds and mutability: the event reaches v2 clients
+	// too, and there is no caller to shape it for. Nothing in the webapp reads
+	// either, so a cached copy without them loses nothing.
+	broadcastField.Bounds = nil
+	broadcastField.Mutability = ""
 
 	// It has no recipient to filter options against either, so a field whose
 	// option list not everyone may read must go out with none at all — a
@@ -222,6 +311,18 @@ func (a *App) CreatePropertyField(rctx request.CTX, field *model.PropertyField, 
 				return nil, model.AsAppError(err)
 			}
 		}
+	}
+
+	// Apply the same false-to-true gate as updates so API, plugin and internal
+	// callers cannot bypass the required-attribute rollout by creating a field
+	// already marked required. Since a new field has no ID yet, no existing
+	// channel can hold a value for it; installations with active local channels
+	// must therefore create it optional, backfill values, then mark it required.
+	if err := a.checkRequiredFieldFillable(rctx, "CreatePropertyField", field.GroupID, nil, field); err != nil {
+		return nil, model.AsAppError(err)
+	}
+	if err := a.checkRequiredAttributeTransition(rctx, "CreatePropertyField", field.GroupID, nil, field); err != nil {
+		return nil, model.AsAppError(err)
 	}
 
 	if !bypassProtectedCheck && field.Protected {
@@ -489,6 +590,18 @@ func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*m
 				"cannot update protected field",
 				http.StatusForbidden,
 			)
+		}
+
+		if fillableErr := a.checkRequiredFieldFillable(rctx, "UpdatePropertyFields", groupID, existing, f); fillableErr != nil {
+			return nil, nil, model.AsAppError(fillableErr)
+		}
+		if transitionErr := a.checkRequiredAttributeTransition(rctx, "UpdatePropertyFields", groupID, existing, f); transitionErr != nil {
+			return nil, nil, model.AsAppError(transitionErr)
+		}
+		if a.refusesOptionsInUse() {
+			if droppedErr := a.refuseUpdateDroppingOptionsInUse(rctx, "UpdatePropertyFields", groupID, existing, f); droppedErr != nil {
+				return nil, nil, model.AsAppError(droppedErr)
+			}
 		}
 	}
 

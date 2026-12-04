@@ -72,6 +72,10 @@ func (ms *mockSuite) HasPermissionToChannelAction(rctx request.CTX, userID strin
 	return true
 }
 
+func (ms *mockSuite) HasChannelReadAccessByID(rctx request.CTX, userID string, channelID string) bool {
+	return true
+}
+
 func (ms *mockSuite) MFARequired(rctx request.CTX, method string) *model.AppError {
 	return nil
 }
@@ -226,6 +230,11 @@ func setupTestHelper(dbStore store.Store, dbSettings *model.SqlSettings, enterpr
 
 	tb.Cleanup(func() {
 		th.Shutdown(tb)
+
+		// The testing package keeps a parallel test's cleanups, and whatever they
+		// capture, reachable until every test in the package finishes. Drop the
+		// shut-down service so it doesn't stay in memory for the rest of the run.
+		*th = TestHelper{}
 	})
 
 	return th
