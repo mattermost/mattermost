@@ -46,7 +46,7 @@ function ProfilePicture(props: Props) {
     // Surfaces that position the badge themselves pass statusClass; otherwise place it on the avatar's corner
     const avatarSize = props.size ?? 'md';
     const statusBadgeClassName = props.statusClass || getStatusBadgeClassName(avatarSize);
-    const statusBadgeProps = getStatusBadgeProps(props.status, formatMessage, avatarSize);
+    const statusBadgeProps = getStatusBadgeProps(hideStatus ? undefined : props.status, formatMessage, avatarSize);
 
     if (props.userId) {
         return (
