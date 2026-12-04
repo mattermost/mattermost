@@ -1,6 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import React from 'react';
+
+import {AlertCircleOutlineIcon} from '@mattermost/compass-icons/components';
 import type {ChannelCategory} from '@mattermost/types/channel_categories';
 import type {ServerError} from '@mattermost/types/errors';
 
@@ -17,11 +20,16 @@ import {getChannel, getCurrentChannelId} from 'mattermost-redux/selectors/entiti
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 import {insertMultipleWithoutDuplicates} from 'mattermost-redux/utils/array_utils';
 
-import {getCategoriesForCurrentTeam, getChannelsInCategoryOrder, getDisplayedChannels, makeGetFilteredChannelIdsForCategory} from 'selectors/views/channel_sidebar';
+import {closeModal, openModal} from 'actions/views/modals';
+import {canManageSpaceMembership, getCategoriesForCurrentTeam, getChannelsInCategoryOrder, getDisplayedChannels, makeGetFilteredChannelIdsForCategory} from 'selectors/views/channel_sidebar';
 import {getProductRailFilter, toFullListIndex} from 'selectors/views/product_rail';
 
-import {ActionTypes} from 'utils/constants';
-import type {SidebarDropResult} from 'utils/sidebar_drop';
+import InfoToast from 'components/info_toast/info_toast';
+
+import {ActionTypes, ModalIdentifiers} from 'utils/constants';
+import {getIntl} from 'utils/i18n';
+import {resolveSidebarDrop} from 'utils/sidebar_drop';
+import type {SidebarDropParams, SidebarDropResult} from 'utils/sidebar_drop';
 
 import type {ActionFunc, ActionFuncAsync, DraggingState, GlobalState} from 'types/store';
 
@@ -369,5 +377,59 @@ export function applySidebarDrop(result: SidebarDropResult): ActionFuncAsync<boo
         }
 
         return {data: true};
+    };
+}
+
+function showSidebarNotice(message: string): ActionFunc<boolean> {
+    return (dispatch) => {
+        dispatch(openModal({
+            modalId: ModalIdentifiers.INFO_TOAST,
+            dialogType: InfoToast,
+            dialogProps: {
+                content: {
+                    icon: React.createElement(AlertCircleOutlineIcon, {size: 18}),
+                    message,
+                },
+                position: 'bottom-center',
+                onExited: () => {
+                    dispatch(closeModal(ModalIdentifiers.INFO_TOAST));
+                },
+            },
+        }));
+
+        return {data: true};
+    };
+}
+
+// dropInSidebar carries out the drop of a channel or a space in the sidebar: it works out what the drop means for the
+// user's permissions with resolveSidebarDrop and applies it with applySidebarDrop. When the server refuses the change, or
+// the drop of a channel on a space is not allowed, a notice says so. The result is what the drop did.
+export function dropInSidebar(params: Omit<SidebarDropParams, 'canManage'>): ActionFuncAsync<SidebarDropResult> {
+    return async (dispatch, getState) => {
+        const result = resolveSidebarDrop({
+            ...params,
+            canManage: (channelId) => canManageSpaceMembership(getState(), channelId),
+        });
+
+        const applied = await dispatch(applySidebarDrop(result));
+        if (applied.error) {
+            dispatch(showSidebarNotice(getIntl().formatMessage({
+                id: 'sidebar.space.dropFailed',
+                defaultMessage: 'Couldn\'t update the space. Try again.',
+                description: 'Notice that appears at the bottom of the screen when moving a channel into or out of a space, or moving a space, in the sidebar fails on the server. The change is put back. "Space" is the product\'s name for a group of related channels, boards and playbook runs; keep "space" as a product term.',
+            })));
+            return {error: applied.error};
+        }
+
+        // A channel dropped on a space it can't join, or inside the space's channels, stays out of the space.
+        if (result.kind === 'rejectedToBelow' || (result.kind === 'snapBack' && params.combineTargetId)) {
+            dispatch(showSidebarNotice(getIntl().formatMessage({
+                id: 'sidebar.space.dropNotAllowed',
+                defaultMessage: 'You don\'t have permission to add this channel to the space.',
+                description: 'Notice that appears at the bottom of the screen when someone drops a channel on a space in the sidebar but lacks the permission to manage the channel or the space, so the channel is not added to the space. "Space" is the product\'s name for a group of related channels, boards and playbook runs; keep "space" as a product term.',
+            })));
+        }
+
+        return {data: result};
     };
 }

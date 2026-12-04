@@ -151,7 +151,6 @@ export const Preferences = {
     PRODUCT_RAIL_HIDDEN_ITEMS: 'product_rail_hidden_items',
 
     // In CATEGORY_SIDEBAR_SETTINGS: whether the user collapsed the Spaces section of the sidebar.
-    SPACES_SECTION_COLLAPSED: 'spaces_section_collapsed',
 
     // In CATEGORY_SIDEBAR_SETTINGS: a JSON array of product rail item ids in the order the user dragged them into.
     PRODUCT_RAIL_ORDER: 'product_rail_order',

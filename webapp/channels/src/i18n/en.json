@@ -33209,11 +33209,15 @@
   },
   "sidebar.space.ariaLabel": {
     "defaultMessage": "{name} space",
-    "description": "Screen-reader label of a space's row in the Spaces section of the sidebar; {name} is the space's display name, as entered by a user. A count of mentions or the word \"unread\" may be appended after a comma."
+    "description": "Screen-reader label of a space's row in a category of the sidebar; {name} is the space's display name, as entered by a user. A count of mentions or the word \"unread\" may be appended after a comma."
   },
-  "sidebar.space.childrenAriaLabel": {
-    "defaultMessage": "Channels in {name}",
-    "description": "Screen-reader label of the nested list of channels, boards and playbook runs that belong to a space in the sidebar; {name} is the space's display name, as entered by a user."
+  "sidebar.space.dropFailed": {
+    "defaultMessage": "Couldn't update the space. Try again.",
+    "description": "Notice that appears at the bottom of the screen when moving a channel into or out of a space, or moving a space, in the sidebar fails on the server. The change is put back. \"Space\" is the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term."
+  },
+  "sidebar.space.dropNotAllowed": {
+    "defaultMessage": "You don't have permission to add this channel to the space.",
+    "description": "Notice that appears at the bottom of the screen when someone drops a channel on a space in the sidebar but lacks the permission to manage the channel or the space, so the channel is not added to the space. \"Space\" is the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term."
   },
   "sidebar.space.notMember": {
     "defaultMessage": "You're not a member of this space",
@@ -33249,7 +33253,7 @@
   },
   "sidebar.types.spaces.displayName": {
     "defaultMessage": "SPACES",
-    "description": "Heading of the section of the sidebar that lists spaces, alongside headings such as CHANNELS and DIRECT MESSAGES; all caps by convention."
+    "description": "Heading of the sidebar category that holds new spaces by default, alongside headings such as CHANNELS and DIRECT MESSAGES; all caps by convention."
   },
   "sidebar.types.unreadChannels.ariaLabel": {
     "defaultMessage": "Unread",

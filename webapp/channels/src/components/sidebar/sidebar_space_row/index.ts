@@ -1,6 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import SidebarSpaces from './sidebar_spaces';
+import SidebarSpaceRow from './sidebar_space_row';
 
-export default SidebarSpaces;
+export default SidebarSpaceRow;

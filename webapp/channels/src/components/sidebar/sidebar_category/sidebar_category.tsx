@@ -18,6 +18,8 @@ import type {PreferenceType} from '@mattermost/types/preferences';
 import {CategoryTypes} from 'mattermost-redux/constants/channel_categories';
 import {localizeMessage} from 'mattermost-redux/utils/i18n_utils';
 
+import type {SidebarItem} from 'selectors/views/sidebar_items';
+
 import KeyboardShortcutSequence, {
     KEYBOARD_SHORTCUTS,
 } from 'components/keyboard_shortcuts/keyboard_shortcuts_sequence';
@@ -36,18 +38,24 @@ import AddChannelsCtaButton from '../add_channels_cta_button';
 import InviteMembersButton from '../invite_members_button';
 import {SidebarCategoryHeader} from '../sidebar_category_header';
 import SidebarChannel from '../sidebar_channel';
+import SidebarSpaceRow from '../sidebar_space_row';
 
 type Props = {
     category: ChannelCategory;
     categoryIndex: number;
-    channelIds: string[];
+
+    // What the category lists, top to bottom: channels, spaces and the channels under a space.
+    items: SidebarItem[];
+
+    // Whether the channel being dragged can join a space by being dropped onto the row of it.
+    canCombineDrag?: boolean;
 
     // Hidden because the product rail's section left it with nothing to show.
     hiddenByProductRail?: boolean;
 
     // 'board' while the product rail's Boards item narrows the sidebar, so the Channels category is named for boards.
     channelKind?: ListKind;
-    setChannelRef: (channelId: string, ref: HTMLLIElement) => void;
+    setChannelRef: (channelId: string, ref: HTMLLIElement | null) => void;
     handleOpenMoreDirectChannelsModal: (e: Event) => void;
     isNewCategory: boolean;
     draggingState: DraggingState;
@@ -124,19 +132,45 @@ export default class SidebarCategory extends React.PureComponent<Props, State> {
         }
     };
 
-    renderChannel = (channelId: string, index: number) => {
-        const {setChannelRef, category, draggingState} = this.props;
+    renderItem = (item: SidebarItem, index: number) => {
+        const {setChannelRef, category, draggingState, items} = this.props;
         const isManaged = category.type === CategoryTypes.MANAGED;
+        const isCategoryCollapsed = isManaged ? this.state.isManagedCategoryCollapsed : category.collapsed;
+        const isCategoryDragged = draggingState.type === DraggingStateTypes.CATEGORY && draggingState.id === category.id;
+        const isAutoSortedCategory = isManaged || category.sorting === CategorySorting.Alphabetical || category.sorting === CategorySorting.Recency;
+
+        if (item.kind === 'space' || item.kind === 'spaceHeader') {
+            return (
+                <SidebarSpaceRow
+                    key={item.id}
+                    itemId={item.id}
+                    spaceId={item.spaceId!}
+                    isHeader={item.kind === 'spaceHeader'}
+                    index={index}
+                    childIds={items.filter((other) => other.kind === 'child' && other.spaceId === item.spaceId).map((other) => other.id)}
+                    isInDroppable={!isManaged}
+                    isCollapsed={isCategoryDragged || (isCategoryCollapsed && !item.visibleWhenCollapsed)}
+                    isAutoSortedCategory={isAutoSortedCategory}
+                    setChannelRef={setChannelRef}
+                />
+            );
+        }
+
+        // Dragging a space takes its channels along, so they are out of sight until it lands.
+        const isHiddenForDrag = item.kind === 'child' && Boolean(draggingState.state) && draggingState.id === item.spaceId;
+
         return (
             <SidebarChannel
-                key={channelId}
+                key={item.id}
                 channelIndex={index}
-                channelId={channelId}
+                channelId={item.id}
                 isDraggable={!isManaged}
                 setChannelRef={setChannelRef}
-                isCategoryCollapsed={isManaged ? this.state.isManagedCategoryCollapsed : category.collapsed}
-                isCategoryDragged={draggingState.type === DraggingStateTypes.CATEGORY && draggingState.id === category.id}
-                isAutoSortedCategory={isManaged || category.sorting === CategorySorting.Alphabetical || category.sorting === CategorySorting.Recency}
+                isCategoryCollapsed={isCategoryCollapsed}
+                isCategoryDragged={isCategoryDragged}
+                isAutoSortedCategory={isAutoSortedCategory}
+                isNested={item.depth === 1}
+                isHiddenForDrag={isHiddenForDrag}
             />
         );
     };
@@ -195,10 +229,18 @@ export default class SidebarCategory extends React.PureComponent<Props, State> {
         return false;
     };
 
-    renderNewDropBox = (isDraggingOver: boolean) => {
-        const {draggingState, category, isNewCategory, channelIds} = this.props;
+    isCombineEnabled = () => {
+        const {category, items, canCombineDrag} = this.props;
 
-        if (!isNewCategory || channelIds?.length) {
+        return Boolean(canCombineDrag) &&
+            category.type !== CategoryTypes.MANAGED &&
+            items.some((item) => item.kind === 'space' || item.kind === 'spaceHeader');
+    };
+
+    renderNewDropBox = (isDraggingOver: boolean) => {
+        const {draggingState, category, isNewCategory, items} = this.props;
+
+        if (!isNewCategory || items.length) {
             return null;
         }
 
@@ -246,13 +288,13 @@ export default class SidebarCategory extends React.PureComponent<Props, State> {
     };
 
     showPlaceholder = () => {
-        const {channelIds, draggingState, category, isNewCategory} = this.props;
+        const {items, draggingState, category, isNewCategory} = this.props;
 
         if (category.sorting === CategorySorting.Alphabetical ||
             category.sorting === CategorySorting.Recency ||
             isNewCategory) {
             // Always show the placeholder if the channel being dragged is from the current category
-            if (channelIds.find((id) => id === draggingState.id)) {
+            if (items.find((item) => item.id === draggingState.id)) {
                 return true;
             }
 
@@ -266,7 +308,7 @@ export default class SidebarCategory extends React.PureComponent<Props, State> {
         const {
             category,
             categoryIndex,
-            channelIds,
+            items,
             isNewCategory,
         } = this.props;
 
@@ -274,7 +316,7 @@ export default class SidebarCategory extends React.PureComponent<Props, State> {
             return null;
         }
 
-        if (category.type === CategoryTypes.FAVORITES && !channelIds?.length) {
+        if ((category.type === CategoryTypes.FAVORITES || category.type === CategoryTypes.SPACES) && !items.length) {
             return null;
         }
 
@@ -282,7 +324,7 @@ export default class SidebarCategory extends React.PureComponent<Props, State> {
             return null;
         }
 
-        const renderedChannels = channelIds.map(this.renderChannel);
+        const renderedChannels = items.map(this.renderItem);
 
         let categoryMenu: JSX.Element;
         let newLabel: JSX.Element;
@@ -333,7 +375,7 @@ export default class SidebarCategory extends React.PureComponent<Props, State> {
                 </>
             );
 
-            if (!channelIds || !channelIds.length) {
+            if (!items.length) {
                 isCollapsible = false;
             }
         } else if (category.type !== CategoryTypes.MANAGED) {
@@ -416,6 +458,7 @@ export default class SidebarCategory extends React.PureComponent<Props, State> {
                                 droppableId={category.id}
                                 type='SIDEBAR_CHANNEL'
                                 isDropDisabled={this.isDropDisabled()}
+                                isCombineEnabled={this.isCombineEnabled()}
                             >
                                 {(droppableProvided, droppableSnapshot) => {
                                     return (

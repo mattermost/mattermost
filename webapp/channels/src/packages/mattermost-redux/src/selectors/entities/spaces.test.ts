@@ -127,17 +127,6 @@ describe('spaces selectors', () => {
         });
     });
 
-    describe('isChannelInSpacesSection', () => {
-        const summariesById = {space1: makeSummary('space1')};
-
-        test('is true for a space and for a child of one, false otherwise', () => {
-            expect(Selectors.isChannelInSpacesSection({id: 'space1', space_id: ''}, summariesById)).toBe(true);
-            expect(Selectors.isChannelInSpacesSection({id: 'a', space_id: 'space1'}, summariesById)).toBe(true);
-            expect(Selectors.isChannelInSpacesSection({id: 'b', space_id: 'archivedSpace'}, summariesById)).toBe(false);
-            expect(Selectors.isChannelInSpacesSection({id: 'c', space_id: ''}, summariesById)).toBe(false);
-        });
-    });
-
     describe('filterOutSpaces', () => {
         const channels = [makeChannel('a'), makeChannel('space1'), makeChannel('b', {space_id: 'space1'})];
         const summaries = {team1: [makeSummary('space1')]};

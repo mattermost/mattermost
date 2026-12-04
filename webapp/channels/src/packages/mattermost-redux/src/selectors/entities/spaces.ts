@@ -124,12 +124,6 @@ export function getSpaceSummary(state: GlobalState, spaceId: string): SpaceSumma
     return getSpaceSummariesById(state)[spaceId];
 }
 
-// A channel belongs in the Spaces section of the sidebar, rather than in a category, when it is a space with a
-// summary or when it is a child of one.
-export function isChannelInSpacesSection(channel: Pick<Channel, 'id' | 'space_id'>, summariesById: Record<string, SpaceSummary>): boolean {
-    return Boolean(summariesById[channel.id] || (channel.space_id && summariesById[channel.space_id]));
-}
-
 export const getMySpaceChildrenBySpaceId: (state: GlobalState) => Record<string, Channel[]> = createSelector(
     'getMySpaceChildrenBySpaceId',
     getSpaceSummariesById,

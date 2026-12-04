@@ -1,17 +1,25 @@
-#SidebarContainer .SidebarSpaces {
-    .SidebarSpace {
-        list-style-type: none;
-    }
-
-    .SidebarSpace__row.SidebarChannel {
+#SidebarContainer {
+    .SidebarSpaceRow {
         .SidebarChannelLinkLabel {
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
         }
+
+        &.SidebarSpaceRow--combineTarget {
+            border-radius: 4px;
+            background: rgba(var(--sidebar-text-rgb), 0.16);
+            box-shadow: inset 0 0 0 1px rgba(var(--sidebar-text-rgb), 0.64);
+
+            .SidebarLink,
+            .SidebarSpaceRow__static {
+                background: transparent;
+                color: var(--sidebar-text);
+            }
+        }
     }
 
-    .SidebarSpace__static {
+    .SidebarSpaceRow__static {
         position: relative;
         display: flex;
         width: 100%;
@@ -32,15 +40,9 @@
         .SidebarChannelLinkLabel_wrapper {
             min-width: 0;
         }
-
-        .SidebarChannelLinkLabel {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
     }
 
-    .SidebarSpace__description {
+    .SidebarSpaceRow__description {
         position: absolute;
         overflow: hidden;
         width: 1px;
@@ -49,12 +51,12 @@
         white-space: nowrap;
     }
 
-    .SidebarSpace__children {
-        padding: 0;
-        margin: 0;
+    .SidebarChannel.SidebarChannel--nested .SidebarLink {
+        padding-left: calc(19px + var(--spacing-xl));
+    }
 
-        .SidebarChannel .SidebarLink {
-            padding-left: calc(19px + var(--spacing-xl));
-        }
+    .SidebarChannel.SidebarChannel--hiddenForDrag {
+        height: 0 !important;
+        transition: none;
     }
 }

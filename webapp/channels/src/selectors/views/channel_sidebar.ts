@@ -33,8 +33,6 @@ import {memoizeResult} from 'mattermost-redux/utils/helpers';
 import {filterChannelIdsForSection, getBoardChannelIds, getProductRailFilter} from 'selectors/views/product_rail';
 import {areSidebarItemsEqual, buildSidebarItems, getChannelIdsOfSidebarItems} from 'selectors/views/sidebar_items';
 import type {SidebarItem} from 'selectors/views/sidebar_items';
-import {getSidebarSpaceGroups, getSpacesSectionCollapsed, getVisibleSpaceGroups} from 'selectors/views/space_sidebar';
-import type {VisibleSpaceGroup} from 'selectors/views/space_sidebar';
 
 import {Preferences} from 'utils/constants';
 
@@ -97,18 +95,6 @@ const getUnreadChannelIdsSet = createSelector(
     (unreadChannelIds) => {
         return new Set(unreadChannelIds);
     },
-);
-
-// getVisibleSpaceGroupsForCurrentTeam returns the spaces in the Spaces section of the sidebar, each with the channels
-// of it that are visible given whether the section is collapsed.
-export const getVisibleSpaceGroupsForCurrentTeam: (state: GlobalState) => VisibleSpaceGroup[] = createSelector(
-    'getVisibleSpaceGroupsForCurrentTeam',
-    getSidebarSpaceGroups,
-    getSpacesSectionCollapsed,
-    getCurrentChannelId,
-    getUnreadChannelIdsSet,
-    shouldCollapseCategoryWithUnreads,
-    getVisibleSpaceGroups,
 );
 
 // The ids of the spaces that have a row in the sidebar and of their channels. The Unreads category leaves them where

@@ -18,6 +18,7 @@ import {General} from 'mattermost-redux/constants';
 import {CategoryTypes} from 'mattermost-redux/constants/channel_categories';
 
 import {toFullListIndex} from 'selectors/views/product_rail';
+import type {SidebarItem} from 'selectors/views/sidebar_items';
 
 import {makeAsyncComponent} from 'components/async_load';
 import Scrollbars from 'components/common/scrollbars';
@@ -28,6 +29,7 @@ import SidebarCategory from 'components/sidebar/sidebar_category';
 import {findNextUnreadChannelId} from 'utils/channel_utils';
 import {Constants, DraggingStates, DraggingStateTypes, ModalIdentifiers} from 'utils/constants';
 import {isKeyPressed, cmdOrCtrlPressed} from 'utils/keyboard';
+import type {SidebarDropParams} from 'utils/sidebar_drop';
 import {mod} from 'utils/utils';
 
 import type {ModalData} from 'types/actions';
@@ -39,7 +41,6 @@ const GlobalThreadsLink = makeAsyncComponent('GlobalThreadsLink', lazy(() => imp
 const RecapsLink = makeAsyncComponent('RecapsLink', lazy(() => import('components/recaps_link')));
 const UnreadChannelIndicator = makeAsyncComponent('UnreadChannelIndicator', lazy(() => import('../unread_channel_indicator')));
 const UnreadChannels = makeAsyncComponent('UnreadChannels', lazy(() => import('../unread_channels')));
-const SidebarSpaces = makeAsyncComponent('SidebarSpaces', lazy(() => import('../sidebar_spaces')));
 
 type Props = WrappedComponentProps & {
     currentTeam?: Team;
@@ -49,6 +50,9 @@ type Props = WrappedComponentProps & {
     unreadChannelIds: string[];
     isUnreadFilterEnabled: boolean;
     displayedChannels: Channel[];
+
+    // The rows of each category of the current team, as the categories render them.
+    itemsByCategory: Record<string, SidebarItem[]>;
     newCategoryIds: string[];
     draggingState: DraggingState;
     multiSelectedChannelIds: string[];
@@ -66,13 +70,12 @@ type Props = WrappedComponentProps & {
 
     // The product rail is showing Boards and the team has none the user can see.
     showNoBoards: boolean;
-    spacesEnabled: boolean;
 
     // Categories the product rail's Channels or Boards section leaves empty, which aren't shown.
     categoryIdsHiddenByProductRail: Set<string>;
 
     actions: {
-        moveChannelsInSidebar: (categoryId: string, targetIndex: number, draggableChannelId: string) => void;
+        dropInSidebar: (params: Omit<SidebarDropParams, 'canManage'>) => void;
         moveCategory: (teamId: string, categoryId: string, newIndex: number) => void;
         switchToChannelById: (channelId: string) => void;
         switchToLhsStaticPage: (pageId: string) => void;
@@ -383,6 +386,21 @@ export class SidebarList extends React.PureComponent<Props, State> {
         }
     };
 
+    // The categories that are not rendered: those the product rail leaves empty, and the Spaces category while it has no
+    // space. The ones that are rendered are numbered among themselves, as dragging needs.
+    getHiddenCategoryIds = () => {
+        const {categories, itemsByCategory, categoryIdsHiddenByProductRail} = this.props;
+
+        const emptySpacesCategoryIds = categories.
+            filter((category) => category.type === CategoryTypes.SPACES && !itemsByCategory[category.id]?.length).
+            map((category) => category.id);
+        if (emptySpacesCategoryIds.length === 0) {
+            return categoryIdsHiddenByProductRail;
+        }
+
+        return new Set([...categoryIdsHiddenByProductRail, ...emptySpacesCategoryIds]);
+    };
+
     renderCategory = (category: ChannelCategory, index: number) => {
         return (
             <SidebarCategory
@@ -451,19 +469,75 @@ export class SidebarList extends React.PureComponent<Props, State> {
         droppable[0].style.height = '';
     };
 
+    // A drop of a channel or a space is a place in the flat list of rows the category renders, or, when the dragged row
+    // is held over the row of a space, a combine of the two.
+    dropChannels = (result: DropResult) => {
+        const {categories, itemsByCategory, multiSelectedChannelIds, displayedChannels} = this.props;
+
+        const sourceCategoryId = result.source.droppableId;
+        const destCategoryId = result.destination?.droppableId ?? result.combine?.droppableId;
+        const destCategory = categories.find((category) => category.id === destCategoryId);
+        if (!destCategoryId || !destCategory) {
+            return;
+        }
+
+        const sourceItems = itemsByCategory[sourceCategoryId] ?? [];
+        const destItems = itemsByCategory[destCategoryId] ?? [];
+
+        let destinationIndex = result.destination?.index ?? 0;
+        let combineTargetId: string | undefined;
+        if (result.combine) {
+            const target = destItems.find((item) => item.id === result.combine!.draggableId);
+            const dragged = sourceItems.find((item) => item.id === result.draggableId);
+            if (!target || !dragged) {
+                return;
+            }
+
+            // Only a channel held over the row of another space joins it. Held over any other row, or the row of its own
+            // space, the channel goes just below that row, as if the drop had been a place in the list.
+            const isSpaceRow = target.kind === 'space' || target.kind === 'spaceHeader';
+            const isChannel = dragged.kind === 'channel' || dragged.kind === 'child';
+            if (isSpaceRow && isChannel && target.spaceId !== dragged.spaceId) {
+                combineTargetId = target.id;
+            } else {
+                const withoutDragged = destItems.filter((item) => item.id !== result.draggableId);
+                destinationIndex = withoutDragged.findIndex((item) => item.id === target.id) + 1;
+            }
+        }
+
+        let draggedIds: string[] | undefined;
+        if (multiSelectedChannelIds.includes(result.draggableId)) {
+            const displayedIds = displayedChannels.map((channel) => channel.id);
+            draggedIds = [...multiSelectedChannelIds].sort((a, b) => displayedIds.indexOf(a) - displayedIds.indexOf(b));
+        }
+
+        this.props.actions.dropInSidebar({
+            sourceCategoryId,
+            sourceItems,
+            destCategoryId,
+            destItems,
+            destCategoryChannelIds: destCategory.channel_ids,
+            draggedId: result.draggableId,
+            draggedIds,
+            destinationIndex,
+            combineTargetId,
+        });
+    };
+
     onDragEnd = (result: DropResult) => {
         this.props.onDragEnd(result);
 
-        if (result.reason === 'DROP' && result.destination) {
+        if (result.reason === 'DROP' && (result.destination || result.combine)) {
             if (result.type === 'SIDEBAR_CHANNEL') {
-                this.props.actions.moveChannelsInSidebar(result.destination.droppableId, result.destination.index, result.draggableId);
-            } else if (result.type === 'SIDEBAR_CATEGORY') {
+                this.dropChannels(result);
+            } else if (result.type === 'SIDEBAR_CATEGORY' && result.destination) {
                 // While the product rail hides categories, the shown ones are numbered among
                 // themselves, so a drop needs translating to a place in the full list.
                 let newIndex = result.destination.index;
-                if (this.props.categoryIdsHiddenByProductRail.size > 0) {
+                const hiddenCategoryIds = this.getHiddenCategoryIds();
+                if (hiddenCategoryIds.size > 0) {
                     const nonManagedCategoryIds = this.props.categories.filter((c) => c.type !== CategoryTypes.MANAGED).map((c) => c.id);
-                    const shownCategoryIds = nonManagedCategoryIds.filter((id) => !this.props.categoryIdsHiddenByProductRail.has(id));
+                    const shownCategoryIds = nonManagedCategoryIds.filter((id) => !hiddenCategoryIds.has(id));
                     newIndex = toFullListIndex(shownCategoryIds, nonManagedCategoryIds, result.draggableId, result.destination.index);
                 }
 
@@ -518,9 +592,10 @@ export class SidebarList extends React.PureComponent<Props, State> {
                 );
             }
 
-            // Categories the product rail hides aren't rendered at all, so the ones shown are
+            // Categories that are hidden aren't rendered at all, so the ones shown are
             // numbered without gaps, as dragging needs.
-            const shownCategories = categories.filter((c) => !this.props.categoryIdsHiddenByProductRail.has(c.id));
+            const hiddenCategoryIds = this.getHiddenCategoryIds();
+            const shownCategories = categories.filter((c) => !hiddenCategoryIds.has(c.id));
             const managedCategories = shownCategories.filter((c) => c.type === CategoryTypes.MANAGED);
             const nonManagedCategories = shownCategories.filter((c) => c.type !== CategoryTypes.MANAGED);
 
@@ -539,9 +614,6 @@ export class SidebarList extends React.PureComponent<Props, State> {
                         </div>
                     )}
                     {unreadsCategory}
-                    {this.props.spacesEnabled && (
-                        <SidebarSpaces setChannelRef={this.setChannelRef}/>
-                    )}
                     {renderedManagedCategories}
                     <DragDropContext
                         onDragEnd={this.onDragEnd}

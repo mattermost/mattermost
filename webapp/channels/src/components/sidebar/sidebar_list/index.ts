@@ -13,7 +13,7 @@ import {savePreferences} from 'mattermost-redux/actions/preferences';
 import {markAllInTeamAsRead} from 'mattermost-redux/actions/teams';
 import {Preferences} from 'mattermost-redux/constants';
 import {getCurrentChannelId, getUnreadChannelIds} from 'mattermost-redux/selectors/entities/channels';
-import {getFeatureFlagValue, isSpacesEnabled} from 'mattermost-redux/selectors/entities/general';
+import {getFeatureFlagValue} from 'mattermost-redux/selectors/entities/general';
 import {shouldShowUnreadsCategory, isCollapsedThreadsEnabled, get as getPreference} from 'mattermost-redux/selectors/entities/preferences';
 import {getCurrentTeam} from 'mattermost-redux/selectors/entities/teams';
 import {getThreadCountsInCurrentTeam} from 'mattermost-redux/selectors/entities/threads';
@@ -21,7 +21,7 @@ import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 
 import {switchToChannelById} from 'actions/views/channel';
 import {
-    moveChannelsInSidebar,
+    dropInSidebar,
     setDraggingState,
     stopDragging,
     clearChannelSelection,
@@ -34,6 +34,7 @@ import {
     getDraggingState,
     getCategoriesForCurrentTeam,
     getCategoryIdsHiddenByProductRail,
+    getSidebarItemsByCategoryForCurrentTeam,
     isUnreadFilterEnabled,
 } from 'selectors/views/channel_sidebar';
 import {getFirstBoardInCurrentTeam, getProductRailFilter} from 'selectors/views/product_rail';
@@ -61,6 +62,7 @@ function mapStateToProps(state: GlobalState) {
         isUnreadFilterEnabled: isUnreadFilterEnabled(state),
         unreadChannelIds: getUnreadChannelIds(state),
         displayedChannels: getDisplayedChannels(state),
+        itemsByCategory: getSidebarItemsByCategoryForCurrentTeam(state),
         draggingState: getDraggingState(state),
         newCategoryIds: state.views.channelSidebar.newCategoryIds,
         multiSelectedChannelIds: state.views.channelSidebar.multiSelectedChannelIds,
@@ -69,7 +71,6 @@ function mapStateToProps(state: GlobalState) {
         hasUnreadThreads,
         markAllAsReadWithoutConfirm: getmarkAllAsReadWithoutConfirm(state) === 'true',
         markAllAsReadShortcutEnabled: getFeatureFlagValue(state, 'EnableShiftEscapeToMarkAllRead') === 'true',
-        spacesEnabled: isSpacesEnabled(state),
         showNoBoards: getProductRailFilter(state) === 'boards' && !getFirstBoardInCurrentTeam(state),
         categoryIdsHiddenByProductRail: getCategoryIdsHiddenByProductRail(state),
         currentStaticPageId: getCurrentStaticPageId(state),
@@ -92,7 +93,7 @@ function mapDispatchToProps(dispatch: Dispatch) {
         actions: bindActionCreators({
             close,
             switchToChannelById,
-            moveChannelsInSidebar,
+            dropInSidebar,
             moveCategory,
             setDraggingState,
             stopDragging,

@@ -9,9 +9,12 @@ import type {Channel, ChannelMembership} from '@mattermost/types/channels';
 import {Client4} from 'mattermost-redux/client';
 import {insertWithoutDuplicates} from 'mattermost-redux/utils/array_utils';
 
+import {getSidebarItemsByCategoryForCurrentTeam} from 'selectors/views/channel_sidebar';
+import type {SidebarItem} from 'selectors/views/sidebar_items';
 import configureStore from 'store';
 
 import ReduxTestHelper from 'packages/mattermost-redux/test/test_helper';
+import {ModalIdentifiers} from 'utils/constants';
 import type {SidebarDropResult} from 'utils/sidebar_drop';
 import {TestHelper} from 'utils/test_helper';
 
@@ -553,5 +556,159 @@ describe('applySidebarDrop', () => {
             expect(categoryIdsOf(store).channels).toEqual(['chan1', 'child1']);
             expect(calls.categoryUpdates).toHaveLength(2);
         });
+    });
+});
+
+describe('dropInSidebar', () => {
+    const teamId = 'team1';
+    const userId = 'user1';
+
+    const row = (id: string, kind: SidebarItem['kind'], spaceId?: string): SidebarItem => ({
+        id,
+        kind,
+        spaceId,
+        depth: kind === 'child' ? 1 : 0,
+        visibleWhenCollapsed: false,
+    });
+
+    function makeStore({canManage = true}: {canManage?: boolean} = {}) {
+        return configureStore({
+            entities: {
+                general: {config: {FeatureFlagSpaces: 'true'}, license: {}},
+                spaces: {byTeam: {[teamId]: [{id: 'space1', team_id: teamId, name: 'space1', display_name: 'Space', type: 'O', purpose: '', is_member: true}]}},
+                users: {currentUserId: userId, profiles: {[userId]: {id: userId, roles: 'system_user'}}},
+                roles: {roles: {system_user: {permissions: canManage ? ['manage_public_channel_properties'] : []}}},
+                teams: {currentTeamId: teamId, myMembers: {}},
+                channelCategories: {
+                    byId: {
+                        channelsCategory: {id: 'channelsCategory', team_id: teamId, type: 'channels', channel_ids: ['chan1', 'space1', 'child1'], sorting: CategorySorting.Manual},
+                    },
+                    orderByTeam: {[teamId]: ['channelsCategory']},
+                },
+                channels: {
+                    currentChannelId: 'chan1',
+                    channels: {
+                        space1: TestHelper.getChannelMock({id: 'space1', team_id: teamId, type: 'O'}),
+                        chan1: TestHelper.getChannelMock({id: 'chan1', team_id: teamId, type: 'O'}),
+                        child1: TestHelper.getChannelMock({id: 'child1', team_id: teamId, type: 'O', space_id: 'space1'}),
+                    },
+                    myMembers: {
+                        space1: {channel_id: 'space1', user_id: userId, roles: ''},
+                        chan1: {channel_id: 'chan1', user_id: userId, roles: ''},
+                        child1: {channel_id: 'child1', user_id: userId, roles: ''},
+                    },
+                    roles: {},
+                    channelsInTeam: {[teamId]: new Set(['space1', 'chan1', 'child1'])},
+                },
+            },
+            views: {channelSidebar: {multiSelectedChannelIds: [], lastSelectedChannel: ''}},
+        } as unknown as GlobalState);
+    }
+
+    const rows = [row('chan1', 'channel'), row('space1', 'space', 'space1'), row('child1', 'child', 'space1')];
+
+    const baseParams = {
+        sourceCategoryId: 'channelsCategory',
+        sourceItems: rows,
+        destCategoryId: 'channelsCategory',
+        destItems: rows,
+        destCategoryChannelIds: ['chan1', 'space1', 'child1'],
+        draggedId: 'chan1',
+        destinationIndex: 0,
+    };
+
+    const toast = (store: ReturnType<typeof makeStore>) => store.getState().views.modals.modalState[ModalIdentifiers.INFO_TOAST];
+
+    function mockServer({addStatus = 200}: {addStatus?: number} = {}) {
+        const calls = {categoryUpdates: 0, added: 0};
+        const base = Client4.getBaseRoute();
+
+        nock(base).persist().put((uri) => uri.includes('/channels/categories')).reply(function(_uri, body) {
+            calls.categoryUpdates++;
+            return [200, body];
+        });
+        nock(base).persist().post((uri) => (/\/channels\/[^/]+\/space\/children$/).test(uri)).reply(function(_uri, body) {
+            calls.added++;
+            if (addStatus !== 200) {
+                return [addStatus, {message: 'add failed'}];
+            }
+            return [200, (body as {channel_ids: string[]}).channel_ids.map((id) => ({channel_id: id}))];
+        });
+
+        return calls;
+    }
+
+    beforeAll(() => {
+        ReduxTestHelper.initBasic(Client4);
+    });
+
+    afterAll(() => {
+        ReduxTestHelper.tearDown();
+    });
+
+    afterEach(() => {
+        nock.cleanAll();
+    });
+
+    test('joins a channel dropped on the row of a space when the user can manage both, without a notice', async () => {
+        const store = makeStore();
+        const calls = mockServer();
+
+        const result = await store.dispatch(Actions.dropInSidebar({...baseParams, combineTargetId: 'space1'}));
+
+        expect(result.data).toEqual(expect.objectContaining({kind: 'join', spaceId: 'space1', channelId: 'chan1'}));
+        expect(store.getState().entities.channels.channels.chan1.space_id).toBe('space1');
+        expect(calls.added).toBe(1);
+        expect(toast(store)).toBeUndefined();
+    });
+
+    test('refuses a channel dropped on the row of a space when the user can not manage it, and says so', async () => {
+        const store = makeStore({canManage: false});
+        const calls = mockServer();
+
+        const result = await store.dispatch(Actions.dropInSidebar({...baseParams, combineTargetId: 'space1'}));
+
+        expect(result.data).toEqual({kind: 'snapBack'});
+        expect(store.getState().entities.channels.channels.chan1.space_id).toBeFalsy();
+        expect(store.getState().entities.channelCategories.byId.channelsCategory.channel_ids).toEqual(['chan1', 'space1', 'child1']);
+        expect(calls.added).toBe(0);
+        expect(toast(store).dialogProps.content.message).toBe('You don\'t have permission to add this channel to the space.');
+    });
+
+    test('puts a channel dropped among the channels of a space just below them when the user can not manage it, and says so', async () => {
+        const store = makeStore({canManage: false});
+        mockServer();
+
+        // Between the space row and its channel, after chan1 has left the top of the list.
+        const result = await store.dispatch(Actions.dropInSidebar({...baseParams, destinationIndex: 1}));
+
+        expect(result.data).toEqual(expect.objectContaining({kind: 'rejectedToBelow', spaceId: 'space1'}));
+        expect(store.getState().entities.channels.channels.chan1.space_id).toBeFalsy();
+
+        // The channel is listed after the space and its channels, outside of them.
+        expect(getSidebarItemsByCategoryForCurrentTeam(store.getState()).channelsCategory.map((item) => `${item.kind}:${item.id}`)).toEqual(['space:space1', 'child:child1', 'channel:chan1']);
+        expect(toast(store).dialogProps.content.message).toBe('You don\'t have permission to add this channel to the space.');
+    });
+
+    test('puts everything back and shows an error notice when the server refuses', async () => {
+        const store = makeStore();
+        mockServer({addStatus: 403});
+
+        const result = await store.dispatch(Actions.dropInSidebar({...baseParams, combineTargetId: 'space1'}));
+
+        expect(result.error).toBeDefined();
+        expect(store.getState().entities.channels.channels.chan1.space_id).toBeFalsy();
+        expect(store.getState().entities.channelCategories.byId.channelsCategory.channel_ids).toEqual(['chan1', 'space1', 'child1']);
+        expect(toast(store).dialogProps.content.message).toBe('Couldn\'t update the space. Try again.');
+    });
+
+    test('does not say anything about a plain reorder', async () => {
+        const store = makeStore();
+        mockServer();
+
+        const result = await store.dispatch(Actions.dropInSidebar({...baseParams, draggedId: 'chan1', destinationIndex: 2}));
+
+        expect(result.error).toBeUndefined();
+        expect(toast(store)).toBeUndefined();
     });
 });
