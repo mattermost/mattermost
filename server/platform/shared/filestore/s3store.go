@@ -536,15 +536,13 @@ func (b *S3FileBackend) WriteFileContext(ctx context.Context, fr io.Reader, path
 	} else {
 		// We pass an object size only in situations where bifrost is not
 		// used. Bifrost needs to run in HTTPS, which is not yet deployed.
-		// Len covers *bytes.Buffer, *bytes.Reader and *strings.Reader. A known
-		// size keeps seekable readers unwrapped, so minio-go can retry them.
 		switch t := fr.(type) {
-		case interface{ Len() int }:
-			objSize = int64(t.Len())
 		case *os.File:
 			if s, err2 := t.Stat(); err2 == nil {
 				objSize = s.Size()
 			}
+		default:
+			fr, objSize = readerWithKnownSize(fr)
 		}
 	}
 
@@ -563,6 +561,34 @@ func (b *S3FileBackend) WriteFileContext(ctx context.Context, fr io.Reader, path
 		return counter.n, nil
 	}
 	return info.Size, nil
+}
+
+// readerWithKnownSize returns the number of bytes left in fr, or -1 if it can't
+// tell, along with the reader to upload. Readers that know their length, such
+// as *bytes.Buffer, *bytes.Reader and *strings.Reader, are kept unwrapped so
+// minio-go can seek back and retry them. A reader that is also an io.ReaderAt
+// is rebased onto its current position, because minio-go reads those from
+// offset zero for large uploads.
+func readerWithKnownSize(fr io.Reader) (io.Reader, int64) {
+	l, ok := fr.(interface{ Len() int })
+	if !ok {
+		return fr, -1
+	}
+	size := int64(l.Len())
+
+	ra, isReaderAt := fr.(io.ReaderAt)
+	if !isReaderAt {
+		return fr, size
+	}
+	seeker, isSeeker := fr.(io.Seeker)
+	if !isSeeker {
+		return fr, -1
+	}
+	pos, err := seeker.Seek(0, io.SeekCurrent)
+	if err != nil {
+		return fr, -1
+	}
+	return io.NewSectionReader(ra, pos, size), size
 }
 
 // byteCounter counts the bytes read from an upload of unknown size. minio-go
@@ -603,8 +629,10 @@ func (b *S3FileBackend) AppendFile(fr io.Reader, path string) (int64, error) {
 	}
 	// We pass an object size only in situations where bifrost is not
 	// used. Bifrost needs to run in HTTPS, which is not yet deployed.
-	if l, ok := fr.(interface{ Len() int }); ok && !b.isCloud {
-		objSize = l.Len()
+	if !b.isCloud {
+		var size int64
+		fr, size = readerWithKnownSize(fr)
+		objSize = int(size)
 	}
 	var counter *byteCounter
 	if objSize < 0 {

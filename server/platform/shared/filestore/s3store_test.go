@@ -504,6 +504,71 @@ func TestWriteAndAppendUnknownSize(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, int64(len(appended)), written)
 		assert.Equal(t, int32(2), unknownLengthPuts.Load(), "expected readers with a Len method to be sent with a Content-Length")
+
+		// A partly read reader uploads only what is left, even when the
+		// remainder is large enough for minio-go's multipart upload.
+		prefix := []byte("already read")
+		path = "tests/" + randomString() + ".txt"
+		t.Cleanup(func() {
+			require.NoError(t, googleBackend.RemoveFile(path))
+		})
+		partlyRead := bytes.NewReader(append(append([]byte{}, prefix...), first...))
+		_, err = partlyRead.Read(make([]byte, len(prefix)))
+		require.NoError(t, err)
+		written, err = googleBackend.WriteFile(partlyRead, path)
+		require.NoError(t, err)
+		assert.Equal(t, int64(len(first)), written)
+		data, err := googleBackend.ReadFile(path)
+		require.NoError(t, err)
+		require.Equal(t, first, data)
+	})
+}
+
+func TestReaderWithKnownSize(t *testing.T) {
+	content := []byte("0123456789")
+
+	t.Run("reader without a length is unknown", func(t *testing.T) {
+		r := io.MultiReader(bytes.NewReader(content))
+		got, size := readerWithKnownSize(r)
+		assert.Equal(t, int64(-1), size)
+		assert.Same(t, r, got)
+	})
+
+	t.Run("buffer is kept as is", func(t *testing.T) {
+		buf := bytes.NewBuffer(content)
+		got, size := readerWithKnownSize(buf)
+		assert.Equal(t, int64(len(content)), size)
+		assert.Same(t, buf, got)
+	})
+
+	t.Run("seekable readers start at their current position", func(t *testing.T) {
+		readers := map[string]func() io.Reader{
+			"bytes.Reader":   func() io.Reader { return bytes.NewReader(content) },
+			"strings.Reader": func() io.Reader { return strings.NewReader(string(content)) },
+		}
+		for name, newReader := range readers {
+			t.Run(name, func(t *testing.T) {
+				r := newReader()
+				_, err := io.ReadFull(r, make([]byte, 4))
+				require.NoError(t, err)
+
+				got, size := readerWithKnownSize(r)
+				assert.Equal(t, int64(6), size)
+				_, isReaderAt := got.(io.ReaderAt)
+				_, isSeeker := got.(io.Seeker)
+				assert.True(t, isReaderAt && isSeeker, "expected the reader to stay seekable")
+
+				read, err := io.ReadAll(got)
+				require.NoError(t, err)
+				assert.Equal(t, "456789", string(read))
+
+				ra := got.(io.ReaderAt)
+				buf := make([]byte, 6)
+				_, err = ra.ReadAt(buf, 0)
+				require.NoError(t, err)
+				assert.Equal(t, "456789", string(buf))
+			})
+		}
 	})
 }
 
