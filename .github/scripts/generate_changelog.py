@@ -1220,17 +1220,92 @@ def migration_restated(text: str, migrations: list[str]) -> str | None:
     return None
 
 
+_PLUGIN_FILLER = {"pre", "packaged", "prepackaged", "prepackage", "package", "packages", "the", "a", "mattermost",
+                  "plugin", "plugins", "version", "versions", "to", "from", "of", "bump", "bumped", "bumping",
+                  "update", "updated", "updating", "upgrade", "upgraded", "v", "https", "http", "github", "com",
+                  "releases", "release", "tag"}
+
+
+def _plugin_bump_pattern(package: str, version: str) -> tuple[str, str]:
+    """(regex for the plugin's names, regex for its version number) as a bullet would write them."""
+    slug = package.removeprefix("mattermost-plugin-")
+    names = {package, slug, changelog_release.plugin_display_name(package)}
+    name = "|".join(r"(?<![\w-])" + re.escape(n) + r"(?![\w-])" for n in sorted(names, key=len, reverse=True))
+    return name, r"(?<![\w.])v?" + re.escape(version.lstrip("v")) + r"(?![\w]|\.\d)"
+
+
+def names_plugin_bump(text: str, package: str, version: str) -> bool:
+    """Whether ``text`` announces pre-packaged ``package`` at ``version``: it has that release's link, or
+    says pre-packaged and names the plugin and version ("Prepackaged the Mattermost Agents plugin
+    version 2.13.0."). A bullet that only mentions the version, such as a bug fix, does not count."""
+    if f"github.com/mattermost/{package}/releases/tag/{version}" in text:
+        return True
+    name, number = _plugin_bump_pattern(package, version)
+    return bool(re.search(r"pre-?packag", text, re.IGNORECASE) and re.search(name, text, re.IGNORECASE)
+                and re.search(number, text))
+
+
+def plugin_restated(text: str, bumps: list[tuple[str, str]]) -> str | None:
+    """The ``plugin:`` source of a pre-packaged plugin bump a developer's note only restates, or None.
+    A note that also says what the version changes is kept."""
+    for package, version in bumps:
+        if not names_plugin_bump(text, package, version):
+            continue
+        name, number = _plugin_bump_pattern(package, version)
+        rest = re.sub(number, " ", re.sub(name, " ", text, flags=re.IGNORECASE))
+        rest = re.sub(re.escape(package), " ", rest)
+        if all(word in _PLUGIN_FILLER for word in re.findall(r"[a-z]+", rest.lower())):
+            return f"{PLUGIN_SOURCE}{package}@{version}"
+    return None
+
+
+def _plugin_bumps(derived: list[dict]) -> list[tuple[str, str]]:
+    """(package, version) of each pre-packaged plugin bump in ``derived``; removals are not bumps."""
+    bumps = []
+    for note in derived:
+        if is_plugin_change(sources=[note["source"]]):
+            package, _, version = note["source"][len(PLUGIN_SOURCE):].rpartition("@")
+            if version != "removed":
+                bumps.append((package, version))
+    return bumps
+
+
 def split_restated_notes(notes: list[dict], derived: list[dict]) -> tuple[list[dict], list[dict]]:
-    """Split ``notes`` into those to write and those that only restate a migration already listed."""
+    """Split ``notes`` into those to write and those that only restate a migration or a pre-packaged
+    plugin version already listed from the release diff."""
     migrations = [note["source"][len("migration:"):] for note in derived if note["source"].startswith("migration:")]
+    bumps = _plugin_bumps(derived)
     kept, restated = [], []
     for note in notes:
-        name = None if note.get("derived") or note["source"].startswith(_DIFF_DERIVED) else migration_restated(note["text"], migrations)
+        if note.get("derived") or note["source"].startswith(_DIFF_DERIVED):
+            kept.append(note)
+            continue
+        name = migration_restated(note["text"], migrations)
+        plugin = None if name else plugin_restated(note["text"], bumps)
         if name:
             restated.append({**note, "migration": name})
+        elif plugin:
+            restated.append({**note, "plugin": plugin})
         else:
             kept.append(note)
     return kept, restated
+
+
+def split_listed_plugin_notes(content: str, version_short: str, notes: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Split ``notes`` into those to write and the pre-packaged plugin bumps a bullet of the entry
+    already announces: the bullet an earlier run wrote for the PR that bumped it, as written or as a
+    reviewer reworded it. Its sources list doesn't name the ``plugin:`` source when the release
+    branch got the bump after that run, so it would otherwise be added a second time."""
+    lines = (content or "").split("\n")
+    start = _entry_start(lines, version_short)
+    bumps = dict.fromkeys(_plugin_bumps(notes))
+    if start is None or not bumps:
+        return notes, []
+    end = _region_end(lines, start, r"^## ")
+    bullets = [_bullet_text(lines[i]) for i in range(start, end) if _BULLET_RE.match(lines[i])]
+    listed = {f"{PLUGIN_SOURCE}{package}@{version}" for package, version in bumps
+              if any(names_plugin_bump(text, package, version) for text in bullets)}
+    return [n for n in notes if n["source"] not in listed], [n for n in notes if n["source"] in listed]
 
 
 def dropped_notes(notes: list[dict], referenced: set) -> list[dict]:
@@ -2287,6 +2362,20 @@ def render_status(readiness: dict) -> list[str]:
         lines += [f"- {pr(note['source'])}: migration `{note['migration']}`" for note in restated]
         lines.append("")
 
+    restated_plugins = readiness.get("restated_plugins", [])
+    if restated_plugins:
+        lines += [f"### Notes that only restate a pre-packaged plugin version: {len(restated_plugins)}", "",
+                  "No bullet was written for these, since the release diff's plugin bullet says the same.", ""]
+        lines += [f"- {pr(note['source'])}: `{note['plugin']}`" for note in restated_plugins]
+        lines.append("")
+
+    plugins_listed = readiness.get("plugins_listed", [])
+    if plugins_listed:
+        lines += [f"### Pre-packaged plugin versions the entry already announces: {len(plugins_listed)}", "",
+                  "No second bullet was written: a bullet in the entry already names each of these versions.", ""]
+        lines += [f"- `{source}`" for source in plugins_listed]
+        lines.append("")
+
     blocking = [check for check in readiness["preflight"] if check["status"] == "fail" and check["blocking"]]
     lines += [f"**Generator status: {'NOT READY (preflight failing)' if blocking else 'ready to run'}**", ""]
     return lines
@@ -3264,6 +3353,9 @@ def main():
         all_notes = [note for note in all_notes if note["source"] not in included | withheld]
         print(f"ℹ️  {len(included)} source(s) already in the changelog PR; {len(all_notes)} new note(s) to add")
 
+    all_notes, plugins_listed = split_listed_plugin_notes(content, version_short, all_notes)
+    for note in plugins_listed:
+        print(f"ℹ️  {note['source']} is already announced by a bullet of the {version_short} entry; no second bullet written")
     all_notes, restated = split_restated_notes(all_notes, derived)
     listed = {note["source"][len("migration:"):] for note in derived if note["source"].startswith("migration:")}
     for note in all_notes:
@@ -3272,7 +3364,10 @@ def main():
             note["context"] = (f"This PR added the migration{'s' if len(added) > 1 else ''} "
                                f"{', '.join(f'``{name}``' for name in added)}, listed under Database Schema Changes.")
     for note in restated:
-        print(f"ℹ️  {note['source']} only restates migration {note['migration']}, which is listed under Database Schema Changes; no bullet written")
+        if "plugin" in note:
+            print(f"ℹ️  {note['source']} only restates {note['plugin']}, which the release diff lists; no bullet written")
+        else:
+            print(f"ℹ️  {note['source']} only restates migration {note['migration']}, which is listed under Database Schema Changes; no bullet written")
 
     for number, note in enumerate(all_notes, start=1):
         note["id"] = f"N{number}"
@@ -3544,7 +3639,7 @@ def main():
     # Recorded as included although no bullet was written for them: the migration's own
     # bullet covers the change, and leaving them out would add them back on every run.
     if not proposed_before:
-        included |= {note["source"] for note in restated}
+        included |= {note["source"] for note in restated + plugins_listed}
     not_placed = [
         {"source": note["source"], "id": note["id"], "excerpt": " ".join(note["text"].split())[:160],
          "recorded": note["source"] in recorded_now}
@@ -3558,7 +3653,9 @@ def main():
     for note in not_placed:
         print(f"::warning title=Release note not placed::{note['source']}: the model left this note out of the changelog")
     readiness["not_placed"] = not_placed
-    readiness["restated"] = [{"source": n["source"], "migration": n["migration"]} for n in restated]
+    readiness["restated"] = [{"source": n["source"], "migration": n["migration"]} for n in restated if "migration" in n]
+    readiness["restated_plugins"] = [{"source": n["source"], "plugin": n["plugin"]} for n in restated if "plugin" in n]
+    readiness["plugins_listed"] = [n["source"] for n in plugins_listed]
     # proposed_before is only left set when the run proposed a list instead of updating.
     if not proposed_before:
         pr_body = render_pr_body(pr_body, included)

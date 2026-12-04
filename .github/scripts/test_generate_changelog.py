@@ -1174,6 +1174,63 @@ class MainTest(unittest.TestCase):
                          [{"source": "mattermost/mattermost#2", "migration": "000238_add_number_to_property_field_type"}])
         self.assertIn("### Notes that only restate a migration: 1", (self.out / "summary.md").read_text())
 
+    def test_a_note_that_only_restates_a_plugin_bump_gets_no_bullet(self):
+        self.prs[1] = self._pr(2, NOTE_BODY.replace("Added a thing.", "Prepackaged mattermost-plugin-calls v1.12.6."),
+                               "2026-10-21T10:00:00Z")
+        sent = []
+
+        def polish(notes):
+            sent.extend(note["source"] for note in notes)
+            return gc._raw_bullets(notes), False
+        gc.polish_with_ai = polish
+        gc.main()
+        self.assertNotIn("mattermost/mattermost#2", sent)
+        content = self.changelog.read_text()
+        self.assertEqual(content.count("Calls plugin version"), 1)
+        self.assertNotIn("Prepackaged mattermost-plugin-calls", content)
+        self.assertIn("mattermost/mattermost#2", self._recorded())
+        readiness = self._payload()["readiness"]
+        self.assertEqual(readiness["restated_plugins"],
+                         [{"source": "mattermost/mattermost#2", "plugin": "plugin:mattermost-plugin-calls@v1.12.6"}])
+        self.assertEqual(readiness["restated"], [])
+        self.assertIn("### Notes that only restate a pre-packaged plugin version: 1", (self.out / "summary.md").read_text())
+
+    def test_update_adds_no_second_bullet_for_a_plugin_bump_the_entry_already_announces(self):
+        # v12.2: the bump PR's note was written on one run; the release branch got the bump the next day.
+        for bullet in (" - Prepackaged the Mattermost Calls plugin version 1.12.6.",
+                       " - Pre-packaged Calls plugin version [v1.12.6]"
+                       "(https://github.com/mattermost/mattermost-plugin-calls/releases/tag/v1.12.6)."):
+            entry = ENTRY_V12_1.replace(" - A reviewer rewrote this bullet completely.", bullet)
+            self.changelog.write_text(entry)
+            body = self.tmp / "body.md"
+            body.write_text(gc.render_pr_body("Body\n", {"mattermost/mattermost#1", "mattermost/mattermost#2"}))
+            os.environ.update({"MODE": "update", "PR_BODY_FILE": str(body)})
+            sent = []
+            gc.polish_with_ai = lambda notes: sent.extend(notes) or ("### Bug Fixes\n", True)
+            gc.place_missing_with_ai = lambda notes: ("", True)
+            gc.main()
+            self.assertEqual(sent, [], bullet)
+            self.assertEqual(self.changelog.read_text(), entry, bullet)
+            self.assertIn("plugin:mattermost-plugin-calls@v1.12.6", self._recorded())
+            self.assertEqual(self._payload()["readiness"]["plugins_listed"], ["plugin:mattermost-plugin-calls@v1.12.6"])
+            self.assertIn("### Pre-packaged plugin versions the entry already announces: 1",
+                          (self.out / "summary.md").read_text())
+
+    def test_update_still_adds_a_plugin_bump_only_an_older_entry_announces(self):
+        older = ENTRY_V12_1.replace("v12.1", "v12.0").replace("v12-1", "v12-0").replace(
+            " - A reviewer rewrote this bullet completely.", " - Pre-packaged Calls plugin version v1.12.6.")
+        self.changelog.write_text(ENTRY_V12_1 + "\n" + older)
+        body = self.tmp / "body.md"
+        body.write_text(gc.render_pr_body("Body\n", {"mattermost/mattermost#1", "mattermost/mattermost#2"}))
+        os.environ.update({"MODE": "update", "PR_BODY_FILE": str(body)})
+        gc.polish_with_ai = lambda notes: ("### Improvements\n\n#### User Interface\n" + gc._raw_bullets(notes), True)
+        gc.place_missing_with_ai = lambda notes: ("", True)
+        gc.main()
+        content = self.changelog.read_text()
+        self.assertEqual(content.count("Calls plugin version"), 2)
+        self.assertIn("#### User Interface\n - Pre-packaged Calls plugin version [v1.12.6](https://example.com).", content)
+        self.assertEqual(self._payload()["readiness"]["plugins_listed"], [])
+
     def test_a_note_whose_pr_added_a_listed_migration_tells_the_model_so(self):
         migration = {"source": "migration:000241_move_access_control_group_to_v3", "derived": True,
                      "text": "Database schema migration 000241.", "fallback": "Added database migration ``000241``."}
@@ -1983,6 +2040,47 @@ class PluginPlacementTest(unittest.TestCase):
         self.assertEqual(moved, 2)
         self.assertEqual(ui_bullets(lifted), [PLUGIN_CALLS, PLUGIN_JIRA, " - Added a page.", " - Redesigned the logs page."])
         self.assertEqual(lifted[lifted.index("## Release v12.1"):], entry[entry.index("## Release v12.1"):])
+
+    def test_a_bullet_announcing_a_plugin_bump(self):
+        package, version = "mattermost-plugin-agents", "v2.13.0"
+        for text in ("Pre-packaged Agents plugin version [v2.13.0](https://github.com/mattermost/mattermost-plugin-agents/releases/tag/v2.13.0).",
+                     "Prepackaged the Mattermost Agents plugin version 2.13.0.",
+                     "Prepackage mattermost-plugin-agents v2.13.0",
+                     "Updated the pre-packaged agents plugin to v2.13.0, which adds tool calling."):
+            self.assertTrue(gc.names_plugin_bump(text, package, version), text)
+        for text in ("Fixed an issue in the Agents plugin v2.13.0 where replies were cut off.",
+                     "Prepackaged the Mattermost Agents plugin version 2.13.1.",
+                     "Prepackaged the Mattermost Agents plugin version 12.13.0.",
+                     "Prepackaged the Mattermost Calls plugin version 2.13.0."):
+            self.assertFalse(gc.names_plugin_bump(text, package, version), text)
+        self.assertTrue(gc.names_plugin_bump("Bumping prepackaged mscalendar version to v2.0.1",
+                                             "mattermost-plugin-mscalendar", "v2.0.1"))
+        self.assertTrue(gc.names_plugin_bump("Pre-packaged MS Calendar plugin version v2.0.1.",
+                                             "mattermost-plugin-mscalendar", "v2.0.1"))
+
+    def test_a_note_restates_a_plugin_bump_only_when_it_says_nothing_more(self):
+        bumps = [("mattermost-plugin-calls", "v1.12.7"), ("mattermost-plugin-agents", "v2.13.0")]
+        self.assertEqual(gc.plugin_restated("Prepackaged the Mattermost Agents plugin version 2.13.0.", bumps),
+                         "plugin:mattermost-plugin-agents@v2.13.0")
+        self.assertEqual(gc.plugin_restated("Bumped the pre-packaged mattermost-plugin-calls to v1.12.7.", bumps),
+                         "plugin:mattermost-plugin-calls@v1.12.7")
+        self.assertIsNone(gc.plugin_restated(
+            "Pre-packaged Calls plugin version v1.12.7. Fixed layout regressions in call menus.", bumps))
+        self.assertIsNone(gc.plugin_restated("Prepackaged the Mattermost Agents plugin version 2.12.0.", bumps))
+
+    def test_split_listed_plugin_notes_reads_only_this_entry(self):
+        notes = [{"source": "plugin:mattermost-plugin-agents@v2.13.0", "text": "x"},
+                 {"source": "plugin:mattermost-plugin-mscalendar@v2.0.1", "text": "y"},
+                 {"source": "plugin:mattermost-plugin-jira@removed", "text": "z"},
+                 {"source": "mattermost/mattermost#7", "text": "Prepackaged the MS Calendar plugin version 2.0.1."}]
+        entry = ui_entry(" - Pre-packaged Agents plugin version [v2.13.0]"
+                         "(https://github.com/mattermost/mattermost-plugin-agents/releases/tag/v2.13.0).",
+                         " - Added a page.")
+        entry = entry.replace("## Release v12.1", "## Release v12.1\n - Pre-packaged MS Calendar plugin version v2.0.1.\n\n## Release v12.0")
+        kept, listed = gc.split_listed_plugin_notes(entry, "v12.2", notes)
+        self.assertEqual([n["source"] for n in listed], ["plugin:mattermost-plugin-agents@v2.13.0"])
+        self.assertEqual([n["source"] for n in kept], [n["source"] for n in notes[1:]])
+        self.assertEqual(gc.split_listed_plugin_notes(None, "v12.2", notes), (notes, []))
 
     def test_only_when_no_person_has_edited_it_since_the_bot(self):
         bot = "changelog-bot@example.com"
