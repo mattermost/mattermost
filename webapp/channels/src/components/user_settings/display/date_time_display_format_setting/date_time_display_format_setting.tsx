@@ -93,32 +93,25 @@ export default function DateTimeDisplayFormatSetting({
         if (prevActiveRef.current && !active && areAllSectionsInactive) {
             minRef.current?.focus();
         }
+        prevActiveRef.current = active;
+    }, [active, areAllSectionsInactive]);
 
-        // This component stays mounted while another section is open, so unsaved choices would otherwise
-        // come back, and be saved, the next time the section is opened. Start every edit from what is saved.
-        if (!prevActiveRef.current && active) {
+    // Start every edit from what is saved. This component stays mounted while another section is open, so
+    // unsaved choices would otherwise come back, and be saved, when the section is opened again. The
+    // selections are also reset when the saved values change, for example after saving.
+    const [prevActive, setPrevActive] = useState(active);
+    const [prevSaved, setPrevSaved] = useState({format: effectiveFormat, clock: militaryTime, seconds: showTimestampSeconds});
+    const reopened = active && !prevActive;
+    const savedChanged = prevSaved.format !== effectiveFormat || prevSaved.clock !== militaryTime || prevSaved.seconds !== showTimestampSeconds;
+    if (active !== prevActive || savedChanged) {
+        setPrevActive(active);
+        setPrevSaved({format: effectiveFormat, clock: militaryTime, seconds: showTimestampSeconds});
+        if (reopened || savedChanged) {
             setFormatSelection(effectiveFormat);
             setClockSelection(militaryTime);
             setSecondsSelection(showTimestampSeconds);
         }
-
-        prevActiveRef.current = active;
-
-        // Only react to the section opening or closing, not to preference changes while it is open
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [active, areAllSectionsInactive]);
-
-    useEffect(() => {
-        setFormatSelection(effectiveFormat);
-    }, [effectiveFormat]);
-
-    useEffect(() => {
-        setClockSelection(militaryTime);
-    }, [militaryTime]);
-
-    useEffect(() => {
-        setSecondsSelection(showTimestampSeconds);
-    }, [showTimestampSeconds]);
+    }
 
     const handleUpdateSection = useCallback((section?: string) => {
         if (!section) {
