@@ -132,12 +132,8 @@ describe('Channel members test', () => {
         // # Open the user role dropdown menu
         cy.get(`#userGridRoleDropdown_${user1.username}`).click();
 
-        // * Verify that the menu is opened
-        cy.get('.Menu__content').should('be.visible').within(() => {
-            // # Make the user an admin
-            cy.findByText('Make Channel Admin').should('be.visible');
-            cy.findByText('Make Channel Admin').click();
-        });
+        // # Make the user an admin
+        cy.findByTestId('channelRoleOption-admin').should('be.visible').click();
 
         // # Search for user2
         searchFor(user2.email);
@@ -162,16 +158,13 @@ describe('Channel members test', () => {
         cy.get('#channelMembers .DataGrid_loading').should('not.exist');
 
         // * Assert that the user is now saved as an admin
-        cy.get('#channelMembers .DataGrid_rows').children(0).should('contain', user1.email).and('not.contain', 'New').and('contain', 'Channel Admin');
+        cy.get('#channelMembers .DataGrid_rows').children(0).should('contain', user1.email).and('not.contain', 'New').and('contain', 'Admin');
 
         // # Open the user role dropdown menu
         cy.get(`#userGridRoleDropdown_${user1.username}`).click();
 
-        // * Verify that the menu is opened
-        cy.get('.Menu__content').should('be.visible').within(() => {
-            // # Make the user a regular member again
-            cy.findByText('Make Channel Member').should('be.visible').click();
-        });
+        // # Make the user a regular member again
+        cy.findByTestId('channelRoleOption-member').should('be.visible').click();
 
         // * Assert user1 is now back to being a regular member
         cy.get('#channelMembers .DataGrid_rows').children(0).should('contain', user1.email).and('not.contain', 'New').and('contain', 'Member');

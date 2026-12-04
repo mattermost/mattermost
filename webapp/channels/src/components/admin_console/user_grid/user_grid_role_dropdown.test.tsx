@@ -59,6 +59,14 @@ describe('components/admin_console/user_grid/UserGridRoleDropdown', () => {
             expect(screen.getByRole('button', {name: `Role of member-user: ${label}`})).toHaveTextContent(label);
         });
 
+        test('shows a pending change to Member even though the saved roles still list channel_admin', () => {
+            const pendingMember = {...memberMembership, roles: 'channel_user channel_admin'} as BaseMembership;
+
+            renderDropdown({membership: pendingMember});
+
+            expect(screen.getByRole('button', {name: 'Role of member-user: Member'})).toHaveTextContent('Member');
+        });
+
         test('offers the same options, labels and hints as the members panel', async () => {
             renderDropdown();
 
