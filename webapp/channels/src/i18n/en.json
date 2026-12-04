@@ -19743,6 +19743,10 @@
     "defaultMessage": "Call {label}",
     "description": "Call options menu item that phones the user on one of their numbers; {label} is the name of the profile attribute holding the number, such as \"Mobile\" or \"Work phone\"."
   },
+  "call_options.phone_call": {
+    "defaultMessage": "Phone call",
+    "description": "Heading of the call options menu group listing the phone numbers the other person can be called on."
+  },
   "call_options.phone_sub": {
     "defaultMessage": "{number} • Phone call",
     "description": "Secondary line under a call options menu item that phones the user; {number} is the phone number that will be dialed."
@@ -32705,7 +32709,7 @@
   },
   "start_call_menu.call_settings": {
     "defaultMessage": "Call settings",
-    "description": "Last item of the Start call menu, which opens the Calls tab of the user settings."
+    "description": "Menu item that opens the Calls tab of the user settings."
   },
   "start_call_menu.copy_call_link": {
     "defaultMessage": "Copy call link",
@@ -32714,6 +32718,22 @@
   "start_call_menu.in_call": {
     "defaultMessage": "In call",
     "description": "Label for the call button or menu item while the user is ringing or in a Mattermost call."
+  },
+  "start_call_menu.join_call": {
+    "defaultMessage": "Join call",
+    "description": "Call button and menu item when a call is already going in the channel and this user has not joined it."
+  },
+  "start_call_menu.mattermost_call": {
+    "defaultMessage": "Mattermost call",
+    "description": "Heading of the Start call menu group with ways to call someone within Mattermost, shown when the menu also has another group."
+  },
+  "start_call_menu.other_calls": {
+    "defaultMessage": "Other calls",
+    "description": "Heading of the Start call menu group listing calls from other plugins, such as Zoom or Google Meet."
+  },
+  "start_call_menu.phone_call": {
+    "defaultMessage": "Phone call",
+    "description": "Heading of the Start call menu group listing the phone numbers the other person can be called on."
   },
   "start_call_menu.start_call": {
     "defaultMessage": "Start call",

@@ -40,11 +40,30 @@
     }
 }
 
+// The whole phone-and-chevron button, including hover and the open menu, uses the in-call green.
+.CallMenuButton button.StartCallMenu__button.StartCallMenu__button--inCall,
+.CallMenuButton button.StartCallMenu__button.StartCallMenu__button--inCall:is(:hover, :focus, :focus-visible, :active, [aria-expanded='true']) {
+    background-color: rgba(var(--online-indicator-rgb), 0.12);
+    color: var(--online-indicator);
+    --icon-button-fg: var(--online-indicator);
+}
+
 .StartCallMenu__chevron {
     margin-left: 2px;
 
     @media (prefers-reduced-motion: no-preference) {
         transition: transform 150ms ease-in-out;
+    }
+}
+
+.InCallButton {
+    background: rgba(var(--online-indicator-rgb), 0.12);
+    color: var(--online-indicator);
+
+    &:hover,
+    &:focus-visible {
+        background: rgba(var(--online-indicator-rgb), 0.16);
+        color: var(--online-indicator);
     }
 }
 

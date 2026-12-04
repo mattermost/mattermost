@@ -4,11 +4,12 @@
 import React from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 
+import CellphoneIcon from '@mattermost/compass-icons/components/cellphone';
 import ChevronDownIcon from '@mattermost/compass-icons/components/chevron-down';
 import CogOutlineIcon from '@mattermost/compass-icons/components/cog-outline';
 import LinkVariantIcon from '@mattermost/compass-icons/components/link-variant';
 import PhoneIcon from '@mattermost/compass-icons/components/phone';
-import PhoneOutlineIcon from '@mattermost/compass-icons/components/phone-outline';
+import PhoneInTalkIcon from '@mattermost/compass-icons/components/phone-in-talk';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 
 import * as Menu from 'components/menu';
@@ -26,9 +27,11 @@ type Props = {
     phones: DialablePhone[];
     pluginItems: React.ReactElement[];
     inCall: boolean;
+    canJoin: boolean;
     showCopyCallLink: boolean;
     showCallSettings: boolean;
     onStartCall?: () => void;
+    onJoinCall?: () => void;
     onPhoneCall: (phone: DialablePhone) => void;
     onCopyCallLink: () => void;
     onOpenCallSettings: () => void;
@@ -41,19 +44,36 @@ const StartCallMenu = ({
     phones,
     pluginItems,
     inCall,
+    canJoin,
     showCopyCallLink,
     showCallSettings,
     onStartCall,
+    onJoinCall,
     onPhoneCall,
     onCopyCallLink,
     onOpenCallSettings,
 }: Props) => {
     const {formatMessage} = useIntl();
-    const label = formatMessage({
+    const label = formatMessage(inCall ? inCallMessage : canJoin ? {
+        id: 'start_call_menu.join_call',
+        defaultMessage: 'Join call',
+        description: 'Call button and menu item when a call is already going in the channel and this user has not joined it.',
+    } : {
         id: 'start_call_menu.button',
         defaultMessage: 'Start call',
         description: 'Accessible name and tooltip of the button that opens the call menu in a channel header or profile popover.',
     });
+    const hasMattermostItems = Boolean(onStartCall || onJoinCall || showCopyCallLink || inCall);
+    const showMattermostHeading = hasMattermostItems && (phones.length > 0 || pluginItems.length > 0);
+    const mattermostHeadingId = `${menuId}-mattermostCallHeading`;
+    const mattermostDescribedBy = showMattermostHeading ? mattermostHeadingId : undefined;
+    const showPhoneHeading = hasMattermostItems && phones.length > 0;
+    const phoneHeadingId = `${menuId}-phoneCallHeading`;
+    const phoneDescribedBy = showPhoneHeading ? phoneHeadingId : undefined;
+    const showPhoneSeparator = phones.length > 0 && hasMattermostItems;
+    const showSettingsSeparator = showCallSettings && (hasMattermostItems || phones.length > 0);
+    const showPluginHeading = pluginItems.length > 0 && (hasMattermostItems || phones.length > 0 || showCallSettings);
+    const otherCallsHeadingId = `${menuId}-otherCallsHeading`;
 
     return (
         <Menu.Container
@@ -62,7 +82,17 @@ const StartCallMenu = ({
                 as: StartCallMenuButton,
                 'aria-label': label,
                 disabled,
-                children: startCallMenuButtonIcons,
+                class: inCall ? 'StartCallMenu__button--inCall' : undefined,
+                children: (
+                    <>
+                        <Icon glyph={inCall || canJoin ? <PhoneInTalkIcon/> : <PhoneIcon/>}/>
+                        <Icon
+                            className='StartCallMenu__chevron'
+                            size='12'
+                            glyph={<ChevronDownIcon/>}
+                        />
+                    </>
+                ),
             }}
             menuButtonTooltip={{text: label}}
             menu={{
@@ -72,24 +102,62 @@ const StartCallMenu = ({
             anchorOrigin={{vertical: 'bottom', horizontal: 'right'}}
             transformOrigin={{vertical: 'top', horizontal: 'right'}}
         >
-            {onStartCall && (
+            {showMattermostHeading && (
+                <Menu.Title role='presentation'>
+                    <span id={mattermostHeadingId}>
+                        <FormattedMessage
+                            id='start_call_menu.mattermost_call'
+                            defaultMessage='Mattermost call'
+                            description='Heading of the Start call menu group with ways to call someone within Mattermost, shown when the menu also has another group.'
+                        />
+                    </span>
+                </Menu.Title>
+            )}
+            {(onStartCall || canJoin) && !inCall && (
                 <Menu.Item
                     id={`${menuId}-startCall`}
+                    aria-describedby={mattermostDescribedBy}
                     leadingElement={<PhoneIcon size={18}/>}
-                    labels={inCall ? <FormattedMessage {...inCallMessage}/> : (
+                    labels={
                         <FormattedMessage
                             id='start_call_menu.start_call'
                             defaultMessage='Start call'
                             description='Start call menu item that starts a Mattermost call in the channel or direct message.'
                         />
-                    )}
-                    disabled={inCall}
+                    }
+                    disabled={canJoin || !onStartCall}
                     onClick={onStartCall}
+                />
+            )}
+            {inCall && (
+                <Menu.Item
+                    id={`${menuId}-inCall`}
+                    aria-describedby={mattermostDescribedBy}
+                    leadingElement={<PhoneInTalkIcon size={18}/>}
+                    labels={<FormattedMessage {...inCallMessage}/>}
+                    disabled={true}
+                />
+            )}
+            {canJoin && (
+                <Menu.Item
+                    id={`${menuId}-joinCall`}
+                    aria-describedby={mattermostDescribedBy}
+                    leadingElement={<PhoneInTalkIcon size={18}/>}
+                    labels={
+                        <FormattedMessage
+                            id='start_call_menu.join_call'
+                            defaultMessage='Join call'
+                            description='Call button and menu item when a call is already going in the channel and this user has not joined it.'
+                        />
+                    }
+                    disabled={!onJoinCall}
+                    onClick={onJoinCall}
                 />
             )}
             {showCopyCallLink && (
                 <Menu.Item
                     id={`${menuId}-copyCallLink`}
+                    aria-describedby={mattermostDescribedBy}
                     leadingElement={<LinkVariantIcon size={18}/>}
                     labels={
                         <FormattedMessage
@@ -101,14 +169,24 @@ const StartCallMenu = ({
                     onClick={onCopyCallLink}
                 />
             )}
-            {onStartCall && pluginItems.length > 0 && <Menu.Separator/>}
-            {pluginItems}
-            {phones.length > 0 && <Menu.Separator/>}
+            {showPhoneSeparator && <Menu.Separator/>}
+            {showPhoneHeading && (
+                <Menu.Title role='presentation'>
+                    <span id={phoneHeadingId}>
+                        <FormattedMessage
+                            id='start_call_menu.phone_call'
+                            defaultMessage='Phone call'
+                            description='Heading of the Start call menu group listing the phone numbers the other person can be called on.'
+                        />
+                    </span>
+                </Menu.Title>
+            )}
             {phones.map((phone) => (
                 <Menu.Item
                     key={phone.fieldId}
                     id={`${menuId}-phone-${phone.fieldId}`}
-                    leadingElement={<PhoneOutlineIcon size={18}/>}
+                    aria-describedby={phoneDescribedBy}
+                    leadingElement={<CellphoneIcon size={18}/>}
                     labels={
                         <>
                             <span>
@@ -125,36 +203,41 @@ const StartCallMenu = ({
                     onClick={() => onPhoneCall(phone)}
                 />
             ))}
-            {showCallSettings && <Menu.Separator/>}
+            {showSettingsSeparator && <Menu.Separator/>}
             {showCallSettings && (
                 <Menu.Item
                     id={`${menuId}-callSettings`}
+                    aria-describedby={mattermostDescribedBy}
                     leadingElement={<CogOutlineIcon size={18}/>}
                     labels={
                         <FormattedMessage
                             id='start_call_menu.call_settings'
                             defaultMessage='Call settings'
-                            description='Last item of the Start call menu, which opens the Calls tab of the user settings.'
+                            description='Menu item that opens the Calls tab of the user settings.'
                         />
                     }
                     onClick={onOpenCallSettings}
                 />
             )}
+            {showPluginHeading && <Menu.Separator/>}
+            {showPluginHeading && (
+                <Menu.Title role='presentation'>
+                    <span id={otherCallsHeadingId}>
+                        <FormattedMessage
+                            id='start_call_menu.other_calls'
+                            defaultMessage='Other calls'
+                            description='Heading of the Start call menu group listing calls from other plugins, such as Zoom or Google Meet.'
+                        />
+                    </span>
+                </Menu.Title>
+            )}
+            {pluginItems.map((item) => (
+                showPluginHeading ? React.cloneElement(item, {'aria-describedby': otherCallsHeadingId}) : item
+            ))}
         </Menu.Container>
     );
 };
 
 const StartCallMenuButton = createMenuIconButtonTrigger({size: 'small', className: 'StartCallMenu__button'});
-
-const startCallMenuButtonIcons = (
-    <>
-        <Icon glyph={<PhoneIcon/>}/>
-        <Icon
-            className='StartCallMenu__chevron'
-            size='12'
-            glyph={<ChevronDownIcon/>}
-        />
-    </>
-);
 
 export default StartCallMenu;

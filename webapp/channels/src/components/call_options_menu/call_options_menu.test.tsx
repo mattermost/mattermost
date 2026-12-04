@@ -279,14 +279,17 @@ describe('channel header call button', () => {
         expect(first.startCallAction).not.toHaveBeenCalled();
     });
 
-    test('keeps the Join row for an ongoing channel call alongside other providers', async () => {
+    test('offers Join call when a channel call is ongoing and this user has not joined', async () => {
         const calls = makeStartMenuCallButton(false, {dropdownText: 'Start call', dropdownButton: <span>{'Join call'}</span>});
         const other = makeCallButton(false, {id: 'other', pluginId: 'provider.other', dropdownText: 'Meet elsewhere'});
         const callButtons = [other, calls];
         renderHeaderButton(callButtons, openChannel, makeState({callButtons, calls: {[openChannel.id]: {id: 'call'}}}));
 
-        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
-        expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Join call', 'Meet elsewhere']);
+        const button = screen.getByRole('button', {name: 'Join call'});
+        expect(button).not.toHaveClass('StartCallMenu__button--inCall');
+        await userEvent.click(button);
+        expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Start call', 'Join call', 'Call settings', 'Meet elsewhere']);
+        expect(screen.getByRole('menuitem', {name: 'Start call'})).toHaveAttribute('aria-disabled', 'true');
         await userEvent.click(screen.getByRole('menuitem', {name: 'Join call'}));
         await waitFor(() => expect(calls.startCallAction).toHaveBeenCalledTimes(1));
     });

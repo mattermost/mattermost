@@ -14,7 +14,7 @@ import CallLinkToast from './call_link_toast';
 import {getCallPluginItems} from './call_plugin_items';
 import InCallButton from './in_call_button';
 import StartCallMenu from './start_call_menu';
-import useIsInCall from './use_is_in_call';
+import useIsInCall, {useJoinableCall} from './use_is_in_call';
 import usePhoneCallOptions from './use_phone_call_options';
 import type {DialablePhone} from './use_phone_call_options';
 
@@ -24,6 +24,7 @@ type Props = {
     menuId: string;
     buttonId: string;
     callButton?: CallButtonAction;
+    canStartCall?: boolean;
     otherCallButtons: CallButtonAction[];
     nativeCallButton?: CallButtonAction;
     dmUserId?: string;
@@ -40,6 +41,7 @@ const CallMenuButton = ({
     menuId,
     buttonId,
     callButton,
+    canStartCall = true,
     otherCallButtons,
     nativeCallButton,
     dmUserId,
@@ -50,8 +52,11 @@ const CallMenuButton = ({
     onSelect,
 }: Props) => {
     const containerRef = useRef<HTMLSpanElement>(null);
+    const getCallLink = callButton?.getCallLink;
+    const openCallSettings = callButton?.callSettingsAction;
     const inCall = useIsInCall(callButton, channel?.id, Boolean(callButton));
-    const phones = usePhoneCallOptions(dmUserId, Boolean(dmUserId && callButton?.startPhoneCallAction) && !inCall);
+    const canJoin = useJoinableCall(callButton, channel?.id, Boolean(callButton) && !inCall);
+    const phones = usePhoneCallOptions(dmUserId, Boolean(dmUserId && callButton?.startPhoneCallAction) && canStartCall && !inCall);
     const pluginItems = getCallPluginItems(menuId, otherCallButtons, handleStartCall, nativeCallButton);
     const showInCallButton = inCall && pluginItems.length === 0;
     const focusHandlers = useKeepFocusOnCallButton(containerRef, showInCallButton);
@@ -75,14 +80,14 @@ const CallMenuButton = ({
     }
 
     async function handleCopyCallLink() {
-        if (!callButton?.getCallLink) {
+        if (!getCallLink) {
             return;
         }
         let copied = false;
         try {
             const target = channel ?? await getDMChannel?.();
             if (target) {
-                copied = await copyToClipboard(callButton.getCallLink(target));
+                copied = await copyToClipboard(getCallLink(target));
             }
         } catch {
             // Report link and clipboard failures through the same toast.
@@ -98,11 +103,11 @@ const CallMenuButton = ({
     }
 
     function handleOpenCallSettings() {
-        if (!callButton?.callSettingsAction) {
+        if (!openCallSettings) {
             return;
         }
         onSelect?.();
-        callButton.callSettingsAction();
+        openCallSettings();
     }
 
     if (showInCallButton) {
@@ -134,9 +139,11 @@ const CallMenuButton = ({
                 phones={phones}
                 pluginItems={pluginItems}
                 inCall={inCall}
-                showCopyCallLink={Boolean(callButton?.getCallLink)}
-                showCallSettings={Boolean(callButton?.callSettingsAction)}
-                onStartCall={callButton ? () => handleStartCall(callButton) : undefined}
+                canJoin={canJoin}
+                showCopyCallLink={Boolean(getCallLink)}
+                showCallSettings={Boolean(openCallSettings)}
+                onStartCall={callButton && canStartCall && !canJoin ? () => handleStartCall(callButton) : undefined}
+                onJoinCall={callButton && canJoin ? () => handleStartCall(callButton) : undefined}
                 onPhoneCall={handlePhoneCall}
                 onCopyCallLink={handleCopyCallLink}
                 onOpenCallSettings={handleOpenCallSettings}

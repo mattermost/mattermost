@@ -15,7 +15,7 @@ import type {Channel, ChannelMembership} from '@mattermost/types/channels';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 import {getUserIdFromChannelName, isDirectChannel} from 'mattermost-redux/utils/channel_utils';
 
-import {canOfferGroupStartCallMenu, getSessionsInCalls} from 'selectors/calls';
+import {canOfferGroupStartCallMenu, channelHasCall, getSessionsInCalls} from 'selectors/calls';
 
 import type {DialablePhone} from 'components/call_options_menu';
 import CallOptionsMenu, {CallMenuButton, getCallMenuProviders, hasStartCallMenu, useCanStartCall, usePhoneCallOptions} from 'components/call_options_menu';
@@ -47,7 +47,8 @@ export default function CallButton({pluginCallComponents, currentChannel, channe
     const canOfferStartHere = useSelector((state: GlobalState) => Boolean(primary && currentChannel && !currentChannel.delete_at &&
         (isDM || canOfferGroupStartCallMenu(state, currentChannel.id))));
     const canCall = useCanStartCall(currentChannel?.id ?? '', currentUserId, Boolean(primary));
-    const showPrimaryMenu = canOfferStartHere && canCall && hasStartCallMenu(primary);
+    const callInChannel = useSelector((state: GlobalState) => Boolean(currentChannel && channelHasCall(state, currentChannel.id)));
+    const showPrimaryMenu = (canOfferStartHere || callInChannel) && canCall && hasStartCallMenu(primary);
     const mayOfferPhone = !multiple && !showPrimaryMenu && Boolean(primary?.startPhoneCallAction && dmUserId);
     const callOngoing = useSelector((state: GlobalState) => !showPrimaryMenu && (mayOfferPhone || (multiple && Boolean(primary))) &&
         Object.keys(getSessionsInCalls(state)[currentChannel?.id ?? ''] ?? {}).length > 0);

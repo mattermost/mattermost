@@ -6,8 +6,8 @@ import React from 'react';
 import type {ComponentType} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 
+import CellphoneIcon from '@mattermost/compass-icons/components/cellphone';
 import HeadphonesIcon from '@mattermost/compass-icons/components/headphones';
-import PhoneInTalkIcon from '@mattermost/compass-icons/components/phone-in-talk';
 
 import * as Menu from 'components/menu';
 import type {MenuButtonComponentProps} from 'components/menu';
@@ -49,6 +49,7 @@ const CallOptionsMenu = ({
         defaultMessage: 'Call options',
         description: 'Accessible label for the call button, and the menu it opens, offering ways to call a user from a DM channel header or their profile popover.',
     });
+    const phoneHeadingId = `${menuId}-phoneCallHeading`;
 
     return (
         <Menu.Container
@@ -89,11 +90,24 @@ const CallOptionsMenu = ({
                 }
                 onClick={onStartCall}
             />
+            {phones.length > 0 && <Menu.Separator/>}
+            {phones.length > 0 && (
+                <Menu.Title role='presentation'>
+                    <span id={phoneHeadingId}>
+                        <FormattedMessage
+                            id='call_options.phone_call'
+                            defaultMessage='Phone call'
+                            description='Heading of the call options menu group listing the phone numbers the other person can be called on.'
+                        />
+                    </span>
+                </Menu.Title>
+            )}
             {phones.map((phone) => (
                 <Menu.Item
                     key={phone.fieldId}
                     id={`${menuId}-phone-${phone.fieldId}`}
-                    leadingElement={<PhoneInTalkIcon size={18}/>}
+                    aria-describedby={phones.length > 0 ? phoneHeadingId : undefined}
+                    leadingElement={<CellphoneIcon size={18}/>}
                     labels={
                         <>
                             <span>
