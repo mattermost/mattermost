@@ -226,18 +226,28 @@ components:
           format: int64
         creator_id:
           type: string
-        default_user_read_only:
+        default_user_restriction:
           description: >-
-            Whether regular users who become members of the channel are
-            read-only from the start. Existing members are not changed. Only
-            applicable to public and private channels.
-          type: boolean
-        default_guest_read_only:
+            The restriction applied to regular users who become members of the
+            channel: an empty string for none, `read_only` or `commenter`.
+            Existing members are not changed. Only applicable to public and
+            private channels.
+          type: string
+          enum:
+            - ""
+            - read_only
+            - commenter
+        default_guest_restriction:
           description: >-
-            Whether guests who become members of the channel are read-only from
-            the start. Existing members are not changed. Only applicable to
-            public and private channels.
-          type: boolean
+            The restriction applied to guests who become members of the
+            channel: an empty string for none, `read_only` or `commenter`.
+            Existing members are not changed. Only applicable to public and
+            private channels.
+          type: string
+          enum:
+            - ""
+            - read_only
+            - commenter
     ChannelStats:
       type: object
       properties:
@@ -263,14 +273,22 @@ components:
         scheme_admin:
           description: Whether the member is a channel admin.
           type: boolean
-        scheme_read_only:
+        scheme_restriction:
           description: >-
-            Whether the member is read-only in the channel. A read-only member
-            can read the channel and leave it but cannot post, react, upload,
-            edit, delete or manage the channel. The member's `roles` contain
-            `channel_read_only` instead of `channel_user` or `channel_guest`,
-            and `scheme_admin` is always `false`.
-          type: boolean
+            The member's restriction in the channel: an empty string for none,
+            `read_only` or `commenter`. A read-only member can read the
+            channel and leave it but cannot post, react, upload, edit, delete
+            or manage the channel. A commenter can also reply in threads,
+            react, upload files, and edit or delete their own posts, but cannot
+            start new threads. The member's `roles` contain `channel_read_only`
+            or `channel_commenter` instead of `channel_user` or
+            `channel_guest`, and `scheme_admin` is always `false`. Permissions
+            from the member's team and system roles still apply in addition.
+          type: string
+          enum:
+            - ""
+            - read_only
+            - commenter
         last_viewed_at:
           description: >-
             The time in milliseconds the channel was last viewed by the user.
@@ -379,10 +397,7 @@ components:
           type: string
         type:
           type: string
-          enum: [link, file, board]
-        target_id:
-          type: string
-          description: Mattermost 26-character ID of a referenced Mattermost entity when the bookmark includes one.
+          enum: [link, file]
         original_id:
           description: The ID of the original channel bookmark
           type: string
@@ -403,72 +418,6 @@ components:
           $ref: "#/components/schemas/ChannelBookmarkWithFileInfo"
         deleted:
           $ref: "#/components/schemas/ChannelBookmarkWithFileInfo"
-    View:
-      type: object
-      properties:
-        id:
-          type: string
-          description: The unique identifier of the view
-        channel_id:
-          type: string
-          description: The ID of the channel this view belongs to
-        type:
-          type: string
-          enum: [kanban]
-        creator_id:
-          type: string
-          description: The ID of the user who created this view
-        title:
-          type: string
-          description: The title of the view
-        description:
-          type: string
-          description: The description of the view
-        sort_order:
-          type: integer
-          description: The display order of the view within the channel
-        props:
-          type: object
-          description: Arbitrary key-value properties for the view
-          additionalProperties: true
-        create_at:
-          description: The time in milliseconds the view was created
-          type: integer
-          format: int64
-        update_at:
-          description: The time in milliseconds the view was last updated
-          type: integer
-          format: int64
-        delete_at:
-          description: The time in milliseconds the view was deleted
-          type: integer
-          format: int64
-    ViewPatch:
-      type: object
-      description: Fields that can be updated on a view via PATCH
-      properties:
-        title:
-          type: string
-        description:
-          type: string
-        sort_order:
-          type: integer
-        props:
-          type: object
-          description: Arbitrary key-value properties for the view
-          additionalProperties: true
-    ViewsWithCount:
-      type: object
-      description: Paginated list of views with total count
-      properties:
-        views:
-          type: array
-          items:
-            $ref: "#/components/schemas/View"
-        total_count:
-          type: integer
-          format: int64
-          description: Total number of views matching the query (ignoring pagination)
     Post:
       type: object
       properties:

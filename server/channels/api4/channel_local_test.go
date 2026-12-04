@@ -313,8 +313,8 @@ func TestLocalCreateChannelWithPropertyValues(t *testing.T) {
 		require.Empty(t, valuesFor(t, created.Id))
 	})
 
-	t.Run("board and space channels are refused", func(t *testing.T) {
-		for _, channelType := range []model.ChannelType{model.ChannelTypeOpenBoard, model.ChannelTypePrivateBoard, model.ChannelTypeSpace} {
+	t.Run("space channels are refused", func(t *testing.T) {
+		for _, channelType := range []model.ChannelType{model.ChannelTypeSpace} {
 			req, name := newRequest()
 			req.Type = channelType
 			_, resp, err := th.LocalClient.CreateChannelWithPropertyValues(ctx, req)

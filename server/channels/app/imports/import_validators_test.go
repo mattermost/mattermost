@@ -872,6 +872,28 @@ func TestImportValidateUserChannelsImportData(t *testing.T) {
 	require.NotNil(t, err, "Should have failed with the read-only and admin roles together.")
 	require.Equal(t, "app.import.validate_user_channels_import_data.read_only_and_admin.error", err.Id)
 
+	// Valid (commenter member)
+	data[0].Roles = new("channel_user channel_commenter")
+	err = ValidateUserChannelsImportData(&data)
+	require.Nil(t, err, "Should have succeeded with the commenter role.")
+
+	// Valid (commenter guest)
+	data[0].Roles = new("channel_guest channel_commenter")
+	err = ValidateUserChannelsImportData(&data)
+	require.Nil(t, err, "Should have succeeded with the commenter role on a guest.")
+
+	// Invalid (commenter channel admin)
+	data[0].Roles = new("channel_user channel_admin channel_commenter")
+	err = ValidateUserChannelsImportData(&data)
+	require.NotNil(t, err, "Should have failed with the commenter and admin roles together.")
+	require.Equal(t, "app.import.validate_user_channels_import_data.read_only_and_admin.error", err.Id)
+
+	// Invalid (read-only and commenter together)
+	data[0].Roles = new("channel_user channel_read_only channel_commenter")
+	err = ValidateUserChannelsImportData(&data)
+	require.NotNil(t, err, "Should have failed with the read-only and commenter roles together.")
+	require.Equal(t, "app.import.validate_user_channels_import_data.multiple_restrictions.error", err.Id)
+
 	// Invalid (read-only role with an invalid role name)
 	data[0].Roles = new("channel_read_only Invalid-Role")
 	err = ValidateUserChannelsImportData(&data)

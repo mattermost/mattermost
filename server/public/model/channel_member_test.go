@@ -252,35 +252,44 @@ func TestChannelMemberWithTeamDataMarshalJSON(t *testing.T) {
 	})
 }
 
-func TestChannelMemberSchemeReadOnly(t *testing.T) {
+func TestChannelMemberSchemeRestriction(t *testing.T) {
 	member := ChannelMember{
-		ChannelId:      NewId(),
-		UserId:         NewId(),
-		Roles:          ChannelReadOnlyRoleId,
-		SchemeUser:     true,
-		SchemeReadOnly: true,
-		NotifyProps:    GetDefaultChannelNotifyProps(),
+		ChannelId:         NewId(),
+		UserId:            NewId(),
+		Roles:             ChannelReadOnlyRoleId,
+		SchemeUser:        true,
+		SchemeRestriction: ChannelMemberRestrictionReadOnly,
+		NotifyProps:       GetDefaultChannelNotifyProps(),
 	}
 
-	t.Run("serializes scheme_read_only", func(t *testing.T) {
+	t.Run("serializes scheme_restriction", func(t *testing.T) {
 		data, err := json.Marshal(member)
 		require.NoError(t, err)
 
 		fields := map[string]any{}
 		require.NoError(t, json.Unmarshal(data, &fields))
-		assert.Equal(t, true, fields["scheme_read_only"])
+		assert.Equal(t, ChannelMemberRestrictionReadOnly, fields["scheme_restriction"])
 
-		member.SchemeReadOnly = false
+		member.SchemeRestriction = ChannelMemberRestrictionNone
 		data, err = json.Marshal(member)
 		require.NoError(t, err)
 
 		fields = map[string]any{}
 		require.NoError(t, json.Unmarshal(data, &fields))
-		assert.Equal(t, false, fields["scheme_read_only"])
-		member.SchemeReadOnly = true
+		assert.Equal(t, "", fields["scheme_restriction"])
+		member.SchemeRestriction = ChannelMemberRestrictionReadOnly
 	})
 
 	t.Run("auditable", func(t *testing.T) {
-		assert.Equal(t, true, member.Auditable()["scheme_read_only"])
+		assert.Equal(t, ChannelMemberRestrictionReadOnly, member.Auditable()["scheme_restriction"])
+	})
+
+	t.Run("validator", func(t *testing.T) {
+		assert.True(t, IsValidChannelMemberRestriction(ChannelMemberRestrictionNone))
+		assert.True(t, IsValidChannelMemberRestriction(ChannelMemberRestrictionReadOnly))
+		assert.True(t, IsValidChannelMemberRestriction(ChannelMemberRestrictionCommenter))
+		assert.False(t, IsValidChannelMemberRestriction("Commenter"))
+		assert.False(t, IsValidChannelMemberRestriction("unknown"))
+		assert.False(t, IsValidChannelMemberRestriction("Read_Only"))
 	})
 }

@@ -3,7 +3,7 @@
 
 import React from 'react';
 
-import type {Channel} from '@mattermost/types/channels';
+import type {Channel, ChannelMemberRestriction} from '@mattermost/types/channels';
 import type {Group} from '@mattermost/types/groups';
 import type {Scheme} from '@mattermost/types/schemes';
 
@@ -39,13 +39,13 @@ jest.mock('components/channel_attributes/channel_attributes_form', () => (props:
 ));
 
 type MockChannelMembersProps = {
-    updateRole: (userId: string, schemeUser: boolean, schemeAdmin: boolean, schemeReadOnly?: boolean) => void;
+    updateRole: (userId: string, schemeUser: boolean, schemeAdmin: boolean, schemeRestriction?: ChannelMemberRestriction) => void;
 };
 jest.mock('./channel_members', () => (props: MockChannelMembersProps) => (
     <div>
         {'ChannelMembers'}
-        <button onClick={() => props.updateRole('user-read-only', true, false, true)}>{'MakeReadOnly'}</button>
-        <button onClick={() => props.updateRole('user-admin', true, true, false)}>{'MakeAdminClearReadOnly'}</button>
+        <button onClick={() => props.updateRole('user-read-only', true, false, 'read_only')}>{'MakeReadOnly'}</button>
+        <button onClick={() => props.updateRole('user-admin', true, true, '')}>{'MakeAdminClearReadOnly'}</button>
         <button onClick={() => props.updateRole('user-member', true, false)}>{'MakeMemberWithoutReadOnly'}</button>
     </div>
 ));
@@ -304,7 +304,7 @@ describe('admin_console/team_channel_settings/channel/ChannelDetails', () => {
             await userEvent.click(screen.getByTestId('saveSetting'));
 
             await waitFor(() => {
-                expect(updateChannelMemberSchemeRoles).toHaveBeenCalledWith(testChannel.id, 'user-read-only', true, false, true);
+                expect(updateChannelMemberSchemeRoles).toHaveBeenCalledWith(testChannel.id, 'user-read-only', true, false, 'read_only');
             });
         });
 
@@ -316,7 +316,7 @@ describe('admin_console/team_channel_settings/channel/ChannelDetails', () => {
             await userEvent.click(screen.getByTestId('saveSetting'));
 
             await waitFor(() => {
-                expect(updateChannelMemberSchemeRoles).toHaveBeenCalledWith(testChannel.id, 'user-admin', true, true, false);
+                expect(updateChannelMemberSchemeRoles).toHaveBeenCalledWith(testChannel.id, 'user-admin', true, true, '');
             });
         });
 

@@ -1980,7 +1980,7 @@ describe('Actions.Channels', () => {
         expect(update2.scheme_user).toEqual(false);
     });
 
-    it('updateChannelMemberSchemeRoles with scheme_read_only', async () => {
+    it('updateChannelMemberSchemeRoles with scheme_restriction', async () => {
         TestHelper.mockLogin();
         store.dispatch({
             type: UserTypes.LOGIN_SUCCESS,
@@ -2007,34 +2007,37 @@ describe('Actions.Channels', () => {
             reply(200, OK_RESPONSE);
 
         mockSchemeRolesRequest();
-        await store.dispatch(Actions.updateChannelMemberSchemeRoles(channelId, userId, true, false, true));
-        expect(requestBody).toEqual({scheme_user: true, scheme_admin: false, scheme_read_only: true});
+        await store.dispatch(Actions.updateChannelMemberSchemeRoles(channelId, userId, true, false, 'read_only'));
+        expect(requestBody).toEqual({scheme_user: true, scheme_admin: false, scheme_restriction: 'read_only'});
         let member = store.getState().entities.channels.membersInChannel[channelId][userId];
-        expect(member.scheme_read_only).toBe(true);
+        expect(member.scheme_restriction).toBe('read_only');
         expect(member.scheme_admin).toBe(false);
 
-        // Omitting the flag keeps the stored value and leaves it out of the request.
+        // Omitting the restriction keeps the stored value and leaves it out of the request.
         mockSchemeRolesRequest();
         await store.dispatch(Actions.updateChannelMemberSchemeRoles(channelId, userId, true, false));
         expect(requestBody).toEqual({scheme_user: true, scheme_admin: false});
         member = store.getState().entities.channels.membersInChannel[channelId][userId];
-        expect(member.scheme_read_only).toBe(true);
+        expect(member.scheme_restriction).toBe('read_only');
 
-        // Promoting without the flag clears read-only, as the server does.
+        // Promoting without the flag clears the restriction, as the server does.
         mockSchemeRolesRequest();
         await store.dispatch(Actions.updateChannelMemberSchemeRoles(channelId, userId, true, true));
         expect(requestBody).toEqual({scheme_user: true, scheme_admin: true});
         member = store.getState().entities.channels.membersInChannel[channelId][userId];
         expect(member.scheme_admin).toBe(true);
-        expect(member.scheme_read_only).toBe(false);
+        expect(member.scheme_restriction).toBe('');
 
         mockSchemeRolesRequest();
-        await store.dispatch(Actions.updateChannelMemberSchemeRoles(channelId, userId, true, false, true));
-        mockSchemeRolesRequest();
-        await store.dispatch(Actions.updateChannelMemberSchemeRoles(channelId, userId, true, false, false));
-        expect(requestBody).toEqual({scheme_user: true, scheme_admin: false, scheme_read_only: false});
+        await store.dispatch(Actions.updateChannelMemberSchemeRoles(channelId, userId, true, false, 'commenter'));
+        expect(requestBody).toEqual({scheme_user: true, scheme_admin: false, scheme_restriction: 'commenter'});
         member = store.getState().entities.channels.membersInChannel[channelId][userId];
-        expect(member.scheme_read_only).toBe(false);
+        expect(member.scheme_restriction).toBe('commenter');
+        mockSchemeRolesRequest();
+        await store.dispatch(Actions.updateChannelMemberSchemeRoles(channelId, userId, true, false, ''));
+        expect(requestBody).toEqual({scheme_user: true, scheme_admin: false, scheme_restriction: ''});
+        member = store.getState().entities.channels.membersInChannel[channelId][userId];
+        expect(member.scheme_restriction).toBe('');
     });
 
     it('markGroupChannelOpen', async () => {

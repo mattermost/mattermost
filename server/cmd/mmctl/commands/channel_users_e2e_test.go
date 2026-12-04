@@ -375,7 +375,7 @@ func (s *MmctlE2ETestSuite) TestChannelUsersRemoveCmd() {
 	})
 }
 
-func (s *MmctlE2ETestSuite) TestChannelUsersReadOnlyCmdF() {
+func (s *MmctlE2ETestSuite) TestChannelUsersRestrictionCmdF() {
 	s.SetupTestHelper().InitBasic(s.T())
 
 	s.th.ConfigStore.SetReadOnlyFF(false)
@@ -423,24 +423,24 @@ func (s *MmctlE2ETestSuite) TestChannelUsersReadOnlyCmdF() {
 		_, appErr := s.th.App.AddChannelMember(s.th.Context, user.Id, channel, app.ChannelMemberOpts{})
 		s.Require().Nil(appErr)
 
-		err := channelUsersReadOnlyCmdF(c, channelUsersReadOnlyTestCmd(s.T(), false), []string{channel.Id, user.Id})
+		err := channelUsersRestrictionCmdF(c, channelUsersRestrictionTestCmd(s.T()), []string{channel.Id, "read-only", user.Id})
 		s.Require().Nil(err)
 		s.Require().Len(printer.GetLines(), 1)
 		s.Require().Len(printer.GetErrorLines(), 0)
 
 		member := getMember(user)
-		s.Require().True(member.SchemeReadOnly)
+		s.Require().Equal(model.ChannelMemberRestrictionReadOnly, member.SchemeRestriction)
 		s.Require().True(member.SchemeUser)
 		s.Require().Equal(model.ChannelReadOnlyRoleId, member.Roles)
 
 		printer.Clean()
-		err = channelUsersReadOnlyCmdF(c, channelUsersReadOnlyTestCmd(s.T(), true), []string{channel.Id, user.Id})
+		err = channelUsersRestrictionCmdF(c, channelUsersRestrictionTestCmd(s.T()), []string{channel.Id, "none", user.Id})
 		s.Require().Nil(err)
 		s.Require().Len(printer.GetLines(), 1)
 		s.Require().Len(printer.GetErrorLines(), 0)
 
 		member = getMember(user)
-		s.Require().False(member.SchemeReadOnly)
+		s.Require().Equal(model.ChannelMemberRestrictionNone, member.SchemeRestriction)
 		s.Require().True(member.SchemeUser)
 		s.Require().Equal(model.ChannelUserRoleId, member.Roles)
 	})
@@ -453,23 +453,46 @@ func (s *MmctlE2ETestSuite) TestChannelUsersReadOnlyCmdF() {
 		_, appErr := s.th.App.AddChannelMember(s.th.Context, guest.Id, channel, app.ChannelMemberOpts{})
 		s.Require().Nil(appErr)
 
-		err := channelUsersReadOnlyCmdF(c, channelUsersReadOnlyTestCmd(s.T(), false), []string{channel.Id, guest.Id})
+		err := channelUsersRestrictionCmdF(c, channelUsersRestrictionTestCmd(s.T()), []string{channel.Id, "read-only", guest.Id})
 		s.Require().Nil(err)
 		s.Require().Len(printer.GetErrorLines(), 0)
 
 		member := getMember(guest)
-		s.Require().True(member.SchemeReadOnly)
+		s.Require().Equal(model.ChannelMemberRestrictionReadOnly, member.SchemeRestriction)
 		s.Require().True(member.SchemeGuest)
 		s.Require().Equal(model.ChannelReadOnlyRoleId, member.Roles)
 
-		err = channelUsersReadOnlyCmdF(c, channelUsersReadOnlyTestCmd(s.T(), true), []string{channel.Id, guest.Id})
+		err = channelUsersRestrictionCmdF(c, channelUsersRestrictionTestCmd(s.T()), []string{channel.Id, "none", guest.Id})
 		s.Require().Nil(err)
 		s.Require().Len(printer.GetErrorLines(), 0)
 
 		member = getMember(guest)
-		s.Require().False(member.SchemeReadOnly)
+		s.Require().Equal(model.ChannelMemberRestrictionNone, member.SchemeRestriction)
 		s.Require().True(member.SchemeGuest)
 		s.Require().Equal(model.ChannelGuestRoleId, member.Roles)
+	})
+
+	s.RunForSystemAdminAndLocal("Make a user and a guest commenters and switch them to read-only", func(c client.Client) {
+		enableReadOnlyMembers()
+
+		user := newTeamMember(false)
+		guest := newTeamMember(true)
+		for _, u := range []*model.User{user, guest} {
+			_, appErr := s.th.App.AddChannelMember(s.th.Context, u.Id, channel, app.ChannelMemberOpts{})
+			s.Require().Nil(appErr)
+
+			err := channelUsersRestrictionCmdF(c, channelUsersRestrictionTestCmd(s.T()), []string{channel.Id, "commenter", u.Id})
+			s.Require().Nil(err)
+
+			member := getMember(u)
+			s.Require().Equal(model.ChannelMemberRestrictionCommenter, member.SchemeRestriction)
+			s.Require().Equal(model.ChannelCommenterRoleId, member.Roles)
+
+			err = channelUsersRestrictionCmdF(c, channelUsersRestrictionTestCmd(s.T()), []string{channel.Id, "read-only", u.Id})
+			s.Require().Nil(err)
+			s.Require().Equal(model.ChannelReadOnlyRoleId, getMember(u).Roles)
+		}
+		s.Require().Len(printer.GetErrorLines(), 0)
 	})
 
 	s.RunForSystemAdminAndLocal("A channel admin cannot be made read-only", func(c client.Client) {
@@ -482,20 +505,20 @@ func (s *MmctlE2ETestSuite) TestChannelUsersReadOnlyCmdF() {
 		_, appErr = s.th.App.UpdateChannelMemberSchemeRoles(s.th.Context, channel.Id, user.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 		s.Require().Nil(appErr)
 
-		err := channelUsersReadOnlyCmdF(c, channelUsersReadOnlyTestCmd(s.T(), false), []string{channel.Id, user.Id})
+		err := channelUsersRestrictionCmdF(c, channelUsersRestrictionTestCmd(s.T()), []string{channel.Id, "read-only", user.Id})
 		s.Require().ErrorContains(err, "channel admin")
 		s.Require().Len(printer.GetLines(), 0)
 		s.Require().Len(printer.GetErrorLines(), 1)
 
 		member := getMember(user)
-		s.Require().False(member.SchemeReadOnly)
+		s.Require().Equal(model.ChannelMemberRestrictionNone, member.SchemeRestriction)
 		s.Require().True(member.SchemeAdmin)
 	})
 
 	s.RunForSystemAdminAndLocal("Make a nonexistent user read-only", func(c client.Client) {
 		printer.Clean()
 
-		err := channelUsersReadOnlyCmdF(c, channelUsersReadOnlyTestCmd(s.T(), false), []string{channel.Id, "nonexistent"})
+		err := channelUsersRestrictionCmdF(c, channelUsersRestrictionTestCmd(s.T()), []string{channel.Id, "read-only", "nonexistent"})
 		s.Require().ErrorContains(err, "unable to find user")
 		s.Require().Len(printer.GetLines(), 0)
 		s.Require().Len(printer.GetErrorLines(), 1)
@@ -504,7 +527,7 @@ func (s *MmctlE2ETestSuite) TestChannelUsersReadOnlyCmdF() {
 	s.RunForSystemAdminAndLocal("Make a user read-only in a nonexistent channel", func(c client.Client) {
 		printer.Clean()
 
-		err := channelUsersReadOnlyCmdF(c, channelUsersReadOnlyTestCmd(s.T(), false), []string{"nonexistent", s.th.BasicUser.Id})
+		err := channelUsersRestrictionCmdF(c, channelUsersRestrictionTestCmd(s.T()), []string{"nonexistent", "read-only", s.th.BasicUser.Id})
 		s.Require().EqualError(err, fmt.Sprintf("unable to find channel %q", "nonexistent"))
 		s.Require().Len(printer.GetLines(), 0)
 		s.Require().Len(printer.GetErrorLines(), 0)
@@ -517,11 +540,11 @@ func (s *MmctlE2ETestSuite) TestChannelUsersReadOnlyCmdF() {
 		_, appErr := s.th.App.AddChannelMember(s.th.Context, user.Id, channel, app.ChannelMemberOpts{})
 		s.Require().Nil(appErr)
 
-		err := channelUsersReadOnlyCmdF(s.th.Client, channelUsersReadOnlyTestCmd(s.T(), false), []string{channel.Id, user.Id})
+		err := channelUsersRestrictionCmdF(s.th.Client, channelUsersRestrictionTestCmd(s.T()), []string{channel.Id, "read-only", user.Id})
 		s.Require().ErrorContains(err, "unable to")
 		s.Require().Len(printer.GetLines(), 0)
 		s.Require().Len(printer.GetErrorLines(), 1)
 
-		s.Require().False(getMember(user).SchemeReadOnly)
+		s.Require().Equal(model.ChannelMemberRestrictionNone, getMember(user).SchemeRestriction)
 	})
 }

@@ -118,8 +118,7 @@ func TestChannelSupportsGroupSync(t *testing.T) {
 	require.True(t, (&Channel{Type: ChannelTypePrivate}).SupportsGroupSync())
 	require.False(t, (&Channel{Type: ChannelTypeDirect}).SupportsGroupSync())
 	require.False(t, (&Channel{Type: ChannelTypeGroup}).SupportsGroupSync())
-	require.False(t, (&Channel{Type: ChannelTypeOpenBoard}).SupportsGroupSync())
-	require.False(t, (&Channel{Type: ChannelTypePrivateBoard}).SupportsGroupSync())
+	require.False(t, (&Channel{Type: ChannelTypeSpace}).SupportsGroupSync())
 }
 
 func TestChannelIsValidGroupConstrained(t *testing.T) {
@@ -144,7 +143,7 @@ func TestChannelIsValidGroupConstrained(t *testing.T) {
 		require.Nil(t, c.IsValid())
 	})
 
-	t.Run("group_constrained is rejected on direct, group, and board channels", func(t *testing.T) {
+	t.Run("group_constrained is rejected on direct, group, and space channels", func(t *testing.T) {
 		c := base
 		c.GroupConstrained = NewPointer(true)
 
@@ -154,10 +153,7 @@ func TestChannelIsValidGroupConstrained(t *testing.T) {
 		c.Type = ChannelTypeGroup
 		require.NotNil(t, c.IsValid())
 
-		c.Type = ChannelTypeOpenBoard
-		require.NotNil(t, c.IsValid())
-
-		c.Type = ChannelTypePrivateBoard
+		c.Type = ChannelTypeSpace
 		require.NotNil(t, c.IsValid())
 	})
 }
@@ -226,39 +222,6 @@ func TestChannelTypeSpace(t *testing.T) {
 			Type:        ChannelTypeSpace,
 		}
 		require.Nil(t, o.IsValid())
-	})
-}
-
-func TestChannelIsValidBoard(t *testing.T) {
-	t.Run("rejects non-board type", func(t *testing.T) {
-		c := &Channel{Type: ChannelTypeOpen, TeamId: NewId(), DisplayName: "Board"}
-		err := c.IsValidBoard()
-		require.NotNil(t, err)
-		require.Equal(t, "model.channel.is_valid_board.type.app_error", err.Id)
-	})
-
-	t.Run("rejects missing team_id", func(t *testing.T) {
-		c := &Channel{Type: ChannelTypeOpenBoard, DisplayName: "Board"}
-		err := c.IsValidBoard()
-		require.NotNil(t, err)
-		require.Equal(t, "model.channel.is_valid_board.team_id.app_error", err.Id)
-	})
-
-	t.Run("rejects empty display name", func(t *testing.T) {
-		c := &Channel{Type: ChannelTypeOpenBoard, TeamId: NewId()}
-		err := c.IsValidBoard()
-		require.NotNil(t, err)
-		require.Equal(t, "model.channel.is_valid_board.display_name.app_error", err.Id)
-	})
-
-	t.Run("accepts valid open board", func(t *testing.T) {
-		c := &Channel{Type: ChannelTypeOpenBoard, TeamId: NewId(), DisplayName: "Board"}
-		require.Nil(t, c.IsValidBoard())
-	})
-
-	t.Run("accepts valid private board", func(t *testing.T) {
-		c := &Channel{Type: ChannelTypePrivateBoard, TeamId: NewId(), DisplayName: "Board"}
-		require.Nil(t, c.IsValidBoard())
 	})
 }
 
@@ -466,56 +429,56 @@ func TestChannelPatchAuditableIncludesDisableJoinLeaveMessages(t *testing.T) {
 	require.True(t, ok)
 }
 
-func TestChannelPatchDefaultReadOnly(t *testing.T) {
-	yes, no := true, false
+func TestChannelPatchDefaultRestriction(t *testing.T) {
+	readOnly, none := ChannelMemberRestrictionReadOnly, ChannelMemberRestrictionNone
 
 	t.Run("nil patch fields leave values unchanged", func(t *testing.T) {
-		ch := &Channel{DefaultUserReadOnly: true, DefaultGuestReadOnly: true}
+		ch := &Channel{DefaultUserRestriction: readOnly, DefaultGuestRestriction: readOnly}
 		ch.Patch(&ChannelPatch{})
-		require.True(t, ch.DefaultUserReadOnly)
-		require.True(t, ch.DefaultGuestReadOnly)
+		require.Equal(t, readOnly, ch.DefaultUserRestriction)
+		require.Equal(t, readOnly, ch.DefaultGuestRestriction)
 	})
 
 	t.Run("fields are patched independently", func(t *testing.T) {
 		ch := &Channel{}
-		ch.Patch(&ChannelPatch{DefaultUserReadOnly: &yes})
-		require.True(t, ch.DefaultUserReadOnly)
-		require.False(t, ch.DefaultGuestReadOnly)
+		ch.Patch(&ChannelPatch{DefaultUserRestriction: &readOnly})
+		require.Equal(t, readOnly, ch.DefaultUserRestriction)
+		require.Equal(t, none, ch.DefaultGuestRestriction)
 
-		ch.Patch(&ChannelPatch{DefaultGuestReadOnly: &yes})
-		require.True(t, ch.DefaultUserReadOnly)
-		require.True(t, ch.DefaultGuestReadOnly)
+		ch.Patch(&ChannelPatch{DefaultGuestRestriction: &readOnly})
+		require.Equal(t, readOnly, ch.DefaultUserRestriction)
+		require.Equal(t, readOnly, ch.DefaultGuestRestriction)
 
-		ch.Patch(&ChannelPatch{DefaultUserReadOnly: &no, DefaultGuestReadOnly: &no})
-		require.False(t, ch.DefaultUserReadOnly)
-		require.False(t, ch.DefaultGuestReadOnly)
+		ch.Patch(&ChannelPatch{DefaultUserRestriction: &none, DefaultGuestRestriction: &none})
+		require.Equal(t, none, ch.DefaultUserRestriction)
+		require.Equal(t, none, ch.DefaultGuestRestriction)
 	})
 
 	t.Run("auditable includes the fields", func(t *testing.T) {
-		m := (&Channel{DefaultUserReadOnly: true}).Auditable()
-		require.Equal(t, true, m["default_user_read_only"])
-		require.Equal(t, false, m["default_guest_read_only"])
+		m := (&Channel{DefaultUserRestriction: readOnly}).Auditable()
+		require.Equal(t, readOnly, m["default_user_restriction"])
+		require.Equal(t, none, m["default_guest_restriction"])
 
-		m = (&ChannelPatch{DefaultGuestReadOnly: &yes}).Auditable()
-		require.Contains(t, m, "default_user_read_only")
-		require.Contains(t, m, "default_guest_read_only")
+		m = (&ChannelPatch{DefaultGuestRestriction: &readOnly}).Auditable()
+		require.Contains(t, m, "default_user_restriction")
+		require.Contains(t, m, "default_guest_restriction")
 	})
 
 	t.Run("JSON field names", func(t *testing.T) {
 		var ch Channel
-		require.NoError(t, json.Unmarshal([]byte(`{"default_user_read_only":true,"default_guest_read_only":true}`), &ch))
-		require.True(t, ch.DefaultUserReadOnly)
-		require.True(t, ch.DefaultGuestReadOnly)
+		require.NoError(t, json.Unmarshal([]byte(`{"default_user_restriction":"read_only","default_guest_restriction":"read_only"}`), &ch))
+		require.Equal(t, readOnly, ch.DefaultUserRestriction)
+		require.Equal(t, readOnly, ch.DefaultGuestRestriction)
 
 		var patch ChannelPatch
-		require.NoError(t, json.Unmarshal([]byte(`{"default_user_read_only":false}`), &patch))
-		require.NotNil(t, patch.DefaultUserReadOnly)
-		require.False(t, *patch.DefaultUserReadOnly)
-		require.Nil(t, patch.DefaultGuestReadOnly)
+		require.NoError(t, json.Unmarshal([]byte(`{"default_user_restriction":""}`), &patch))
+		require.NotNil(t, patch.DefaultUserRestriction)
+		require.Equal(t, none, *patch.DefaultUserRestriction)
+		require.Nil(t, patch.DefaultGuestRestriction)
 	})
 }
 
-func TestChannelIsValidDefaultReadOnly(t *testing.T) {
+func TestChannelIsValidDefaultRestriction(t *testing.T) {
 	newChannel := func(channelType ChannelType) *Channel {
 		ch := &Channel{
 			Id:          NewId(),
@@ -537,9 +500,25 @@ func TestChannelIsValidDefaultReadOnly(t *testing.T) {
 	for _, channelType := range []ChannelType{ChannelTypeOpen, ChannelTypePrivate} {
 		t.Run(string(channelType)+" allows both defaults", func(t *testing.T) {
 			ch := newChannel(channelType)
-			ch.DefaultUserReadOnly = true
-			ch.DefaultGuestReadOnly = true
+			ch.DefaultUserRestriction = ChannelMemberRestrictionReadOnly
+			ch.DefaultGuestRestriction = ChannelMemberRestrictionReadOnly
 			require.Nil(t, ch.IsValid())
+		})
+
+		t.Run(string(channelType)+" rejects an unknown user default", func(t *testing.T) {
+			ch := newChannel(channelType)
+			ch.DefaultUserRestriction = "unknown"
+			appErr := ch.IsValid()
+			require.NotNil(t, appErr)
+			require.Equal(t, "model.channel.is_valid.default_restriction_invalid.app_error", appErr.Id)
+		})
+
+		t.Run(string(channelType)+" rejects an unknown guest default", func(t *testing.T) {
+			ch := newChannel(channelType)
+			ch.DefaultGuestRestriction = "unknown"
+			appErr := ch.IsValid()
+			require.NotNil(t, appErr)
+			require.Equal(t, "model.channel.is_valid.default_restriction_invalid.app_error", appErr.Id)
 		})
 	}
 
@@ -550,18 +529,18 @@ func TestChannelIsValidDefaultReadOnly(t *testing.T) {
 
 		t.Run(string(channelType)+" rejects the user default", func(t *testing.T) {
 			ch := newChannel(channelType)
-			ch.DefaultUserReadOnly = true
+			ch.DefaultUserRestriction = ChannelMemberRestrictionReadOnly
 			appErr := ch.IsValid()
 			require.NotNil(t, appErr)
-			require.Equal(t, "model.channel.is_valid.default_read_only.app_error", appErr.Id)
+			require.Equal(t, "model.channel.is_valid.default_restriction.app_error", appErr.Id)
 		})
 
 		t.Run(string(channelType)+" rejects the guest default", func(t *testing.T) {
 			ch := newChannel(channelType)
-			ch.DefaultGuestReadOnly = true
+			ch.DefaultGuestRestriction = ChannelMemberRestrictionReadOnly
 			appErr := ch.IsValid()
 			require.NotNil(t, appErr)
-			require.Equal(t, "model.channel.is_valid.default_read_only.app_error", appErr.Id)
+			require.Equal(t, "model.channel.is_valid.default_restriction.app_error", appErr.Id)
 		})
 	}
 }

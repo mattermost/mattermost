@@ -7,7 +7,7 @@ const known = new Set(Object.values(Permissions).filter((value): value is string
 
 describe('CHANNEL_WRITE_PERMISSIONS', () => {
     it('mirrors isChannelWritePermission in server/channels/app/channel_access.go', () => {
-        expect(CHANNEL_WRITE_PERMISSIONS.size).toBe(15);
+        expect(CHANNEL_WRITE_PERMISSIONS.size).toBe(16);
     });
 
     it('contains only known permissions', () => {

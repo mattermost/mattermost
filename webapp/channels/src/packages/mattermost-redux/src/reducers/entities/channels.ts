@@ -792,17 +792,17 @@ function groupsAssociatedToChannel(state: any = {}, action: MMReduxAction) {
 }
 
 function updateChannelMemberSchemeRoles(state: any, action: AnyAction) {
-    const {channelId, userId, isSchemeUser, isSchemeAdmin, isSchemeReadOnly} = action.data;
+    const {channelId, userId, isSchemeUser, isSchemeAdmin, schemeRestriction} = action.data;
     const channel = state[channelId];
     if (channel) {
         const member = channel[userId];
         if (member) {
-            // The server clears read-only when promoting to admin and keeps the current value when it is omitted.
-            let schemeReadOnly = member.scheme_read_only;
-            if (isSchemeReadOnly !== undefined) {
-                schemeReadOnly = isSchemeReadOnly;
+            // The server clears the restriction when promoting to admin and keeps the current value when it is omitted.
+            let restriction = member.scheme_restriction;
+            if (schemeRestriction !== undefined) {
+                restriction = schemeRestriction;
             } else if (isSchemeAdmin) {
-                schemeReadOnly = false;
+                restriction = '';
             }
 
             return {
@@ -813,7 +813,7 @@ function updateChannelMemberSchemeRoles(state: any, action: AnyAction) {
                         ...state[channelId][userId],
                         scheme_user: isSchemeUser,
                         scheme_admin: isSchemeAdmin,
-                        ...(schemeReadOnly === undefined ? {} : {scheme_read_only: schemeReadOnly}),
+                        ...(restriction === undefined ? {} : {scheme_restriction: restriction}),
                     },
                 },
             };

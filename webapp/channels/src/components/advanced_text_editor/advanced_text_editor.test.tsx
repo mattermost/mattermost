@@ -3457,4 +3457,63 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             expect(screen.queryByPlaceholderText('This channel is read-only. Only members with permission can post here.')).not.toBeInTheDocument();
         });
     });
+
+    describe('commenter channel members', () => {
+        const commenterPermissions = [Permissions.READ_CHANNEL, Permissions.READ_CHANNEL_CONTENT, Permissions.CREATE_POST_REPLY];
+        const withRole = (channelRole: string, permissions: string[]) => mergeObjects(initialState, {
+            entities: {
+                channels: {
+                    roles: {
+                        [channelId]: new Set([channelRole]),
+                    },
+                },
+                roles: {
+                    roles: {
+                        user_roles: {permissions: []},
+                        [channelRole]: {permissions},
+                    },
+                },
+            },
+        });
+        const withCommenterRole = () => withRole('channel_commenter', commenterPermissions);
+
+        it('shows the reply-only placeholder and disables the center editor', () => {
+            renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                />,
+                withCommenterRole(),
+            );
+
+            expect(screen.getByPlaceholderText('You can reply in threads in this channel')).toBeDisabled();
+            expect(screen.queryByPlaceholderText('This channel is read-only. Only members with permission can post here.')).not.toBeInTheDocument();
+        });
+
+        it('enables the reply editor', () => {
+            renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                    location='RHS_COMMENT'
+                    rootId='root_post_id'
+                />,
+                withCommenterRole(),
+            );
+
+            expect(screen.getByPlaceholderText('Reply to this thread...')).toBeEnabled();
+            expect(screen.queryByPlaceholderText('You can reply in threads in this channel')).not.toBeInTheDocument();
+        });
+
+        it('keeps the reply editor disabled for a read-only member', () => {
+            renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                    location='RHS_COMMENT'
+                    rootId='root_post_id'
+                />,
+                withRole('channel_read_only', [Permissions.READ_CHANNEL, Permissions.READ_CHANNEL_CONTENT]),
+            );
+
+            expect(screen.getByPlaceholderText('This channel is read-only. Only members with permission can post here.')).toBeDisabled();
+        });
+    });
 });

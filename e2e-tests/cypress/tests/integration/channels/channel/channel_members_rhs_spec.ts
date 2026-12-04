@@ -217,8 +217,8 @@ describe('Channel members RHS', () => {
             // # Open the Channel Members RHS
             openChannelMembersRhs(testTeam, testChannel);
 
-            // # Click on the Add button
-            cy.uiGetRHS().findByText('Add').should('be.visible').click();
+            // # Click on the Add people button
+            cy.uiGetRHS().findByText('Add people').should('be.visible').click();
 
             // * The modal should appear
             cy.get('.channel-invite').should('be.visible');
@@ -228,28 +228,18 @@ describe('Channel members RHS', () => {
             // # Open the Channel Members RHS
             openChannelMembersRhs(testTeam, testChannel);
 
-            // # Click on the Manage button
-            cy.uiGetRHS().findByText('Manage').should('be.visible').click();
-
-            cy.wait(500);
-
-            // * Can see user with their roles, and change it
+            // * Can see user with their role, and change it from the role menu
             cy.uiGetRHS().findByTestId(`memberline-${user.id}`).should('be.visible').within(() => {
                 cy.contains(`${user.username}`).should('be.visible');
-                cy.findByText('Member').should('be.visible').click();
-                cy.findByText('Make Channel Admin').should('be.visible').click();
+                cy.findByRole('button', {name: /^Role of .*: Member$/}).should('be.visible').click();
             });
+            cy.findByTestId('channelRoleOption-admin').should('be.visible').click();
 
-            // the user line is going to be removed and re-added in another category,
-            // cypress struggle to realize this so we have to wait a few ms
-
-            cy.wait(500);
-
-            // * Can see the user with his new admin role, and change it back
+            // * Can see the user with the new admin role, and change it back
             cy.uiGetRHS().findByTestId(`memberline-${user.id}`).should('be.visible').within(() => {
-                cy.findByText('Admin').should('be.visible').click();
-                cy.findByText('Make Channel Member').should('be.visible').click();
+                cy.findByRole('button', {name: /^Role of .*: Admin$/}).should('be.visible').click();
             });
+            cy.findByTestId('channelRoleOption-member').should('be.visible').click();
         });
     });
 
@@ -273,16 +263,16 @@ describe('Channel members RHS', () => {
             // # Open the Channel Members RHS
             openChannelMembersRhs(testTeam, testChannel);
 
-            // # Click on the Add button
-            cy.uiGetRHS().findByText('Add').should('not.exist');
+            // # Look for the Add people button
+            cy.uiGetRHS().findByText('Add people').should('not.exist');
         });
 
         it('should not be able to manage members', () => {
             // # Open the Channel Members RHS
             openChannelMembersRhs(testTeam, testChannel);
 
-            // # Click on the Manage button
-            cy.uiGetRHS().findByText('Manage').should('not.exist');
+            // * Roles are plain text without a role menu
+            cy.uiGetRHS().findAllByRole('button', {name: /^Role of /}).should('not.exist');
         });
     });
 

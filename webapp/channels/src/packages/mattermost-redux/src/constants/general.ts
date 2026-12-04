@@ -30,6 +30,7 @@ export default {
     CHANNEL_USER_ROLE: 'channel_user',
     CHANNEL_ADMIN_ROLE: 'channel_admin',
     CHANNEL_READ_ONLY_ROLE: 'channel_read_only',
+    CHANNEL_COMMENTER_ROLE: 'channel_commenter',
     SYSTEM_GUEST_ROLE: 'system_guest',
     SYSTEM_USER_ROLE: 'system_user',
     SYSTEM_ADMIN_ROLE: 'system_admin',

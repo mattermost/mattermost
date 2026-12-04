@@ -106,7 +106,7 @@ describe('Channel Settings', () => {
 
         // # Open channel menu and click 'Add Members'
         cy.uiOpenChannelMenu('Members');
-        cy.uiGetButton('Add').click();
+        cy.uiGetButton('Add people').click();
 
         // * Assert that modal appears
         cy.get('#addUsersToChannelModal').should('be.visible');
@@ -167,7 +167,7 @@ describe('Channel Settings', () => {
 
         // # Open channel menu and click 'Add Members'
         cy.uiOpenChannelMenu('Members');
-        cy.uiGetButton('Add').click();
+        cy.uiGetButton('Add people').click();
 
         // * Assert that modal appears
         cy.get('#addUsersToChannelModal').should('be.visible');
@@ -192,7 +192,7 @@ describe('Channel Settings', () => {
 
             // # Open channel menu and click 'Add Members'
             cy.uiOpenChannelMenu('Members');
-            cy.uiGetButton('Add').click();
+            cy.uiGetButton('Add people').click();
 
             // * Assert that modal appears
             cy.get('#addUsersToChannelModal').should('be.visible');
@@ -241,7 +241,7 @@ describe('Channel Settings', () => {
 
                     // # Open channel menu and click 'Add Members'
                     cy.uiOpenChannelMenu('Members');
-                    cy.uiGetButton('Add').click();
+                    cy.uiGetButton('Add people').click();
 
                     // * Assert that modal appears
                     cy.get('#addUsersToChannelModal').should('be.visible');
@@ -287,7 +287,7 @@ describe('Channel Settings', () => {
 
                         // # Open channel menu and click 'Add Members'
                         cy.uiOpenChannelMenu('Members');
-                        cy.uiGetButton('Add').click();
+                        cy.uiGetButton('Add people').click();
 
                         // * Assert that modal appears
                         cy.get('#addUsersToChannelModal').should('be.visible');
@@ -337,7 +337,7 @@ describe('Channel Settings', () => {
 
                     // # Open channel menu and click 'Add Members'
                     cy.uiOpenChannelMenu('Members');
-                    cy.uiGetButton('Add').click();
+                    cy.uiGetButton('Add people').click();
 
                     // * Assert that modal appears
                     cy.get('#addUsersToChannelModal').should('be.visible');
@@ -383,7 +383,7 @@ function verifyMentionedUserAndProfilePopover(postId: string) {
 function addNumberOfUsersToChannel(num = 1, allowExisting = false) {
     // # Open channel menu and click 'Add Members'
     cy.uiOpenChannelMenu('Members');
-    cy.uiGetButton('Add').click();
+    cy.uiGetButton('Add people').click();
     cy.get('#addUsersToChannelModal').should('be.visible');
 
     // * Assert that modal appears

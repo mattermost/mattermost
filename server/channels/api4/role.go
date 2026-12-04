@@ -151,7 +151,7 @@ func patchRole(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec.AddEventPriorState(oldRole)
 	auditRec.AddEventObjectType("role")
 
-	if oldRole.Name == model.ChannelReadOnlyRoleId {
+	if oldRole.Name == model.ChannelReadOnlyRoleId || oldRole.Name == model.ChannelCommenterRoleId {
 		c.Err = model.NewAppError("Api4.PatchRoles", "api.roles.patch_roles.read_only_role.app_error", nil, "", http.StatusForbidden)
 		return
 	}

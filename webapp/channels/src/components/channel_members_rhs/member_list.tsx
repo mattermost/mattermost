@@ -23,7 +23,6 @@ export interface ChannelMember {
 export enum ListItemType {
     Member = 'member',
     FirstSeparator = 'first-separator',
-    Separator = 'separator',
 }
 
 export type ListItem = {
@@ -33,7 +32,6 @@ export type ListItem = {
 export interface Props {
     channel: Channel;
     members: ListItem[];
-    editing: boolean;
     hasNextPage: boolean;
     isNextPageLoading: boolean;
     searchTerms: string;
@@ -48,7 +46,6 @@ const MemberList = ({
     channel,
     members,
     searchTerms,
-    editing,
     openDirectMessage,
     fetchRemoteClusterInfo,
     loadMore,
@@ -84,28 +81,19 @@ const MemberList = ({
 
         switch (members[index].type) {
         case ListItemType.FirstSeparator:
-            return 28;
-        case ListItemType.Separator:
-            return 16 + 28;
+            return 36;
         }
 
         return 48;
     };
 
-    const totalMemberCount = useMemo(
-        () => members.filter((l) => l.type === ListItemType.Member).length,
-        [members],
-    );
-
     const itemData: ItemData = useMemo(() => ({
         members,
         hasNextPage,
         channel,
-        editing,
-        totalMemberCount,
         openDirectMessage,
         fetchRemoteClusterInfo,
-    }), [members, hasNextPage, channel, editing, totalMemberCount, openDirectMessage, fetchRemoteClusterInfo]);
+    }), [members, hasNextPage, channel, openDirectMessage, fetchRemoteClusterInfo]);
 
     if (members.length === 0) {
         return null;

@@ -1,0 +1,8 @@
+.ChannelMembersDropdown__plain {
+    display: flex;
+    align-items: center;
+    color: rgba(var(--center-channel-color-rgb), 0.72);
+    font-size: var(--font-size-75);
+    gap: var(--spacing-xxs);
+    line-height: var(--line-height-75);
+}

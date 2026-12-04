@@ -1,0 +1,13 @@
+.ChannelRoleMenu {
+    &__trigger {
+        flex-shrink: 0;
+    }
+
+    &__unavailable {
+        opacity: 0.4;
+    }
+
+    &__error {
+        padding: var(--spacing-xs) var(--spacing-l) var(--spacing-xxxs);
+    }
+}

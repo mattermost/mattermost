@@ -25,15 +25,11 @@ var (
 type ChannelType string
 
 const (
-	ChannelTypeOpen         ChannelType = "O"
-	ChannelTypePrivate      ChannelType = "P"
-	ChannelTypeDirect       ChannelType = "D"
-	ChannelTypeGroup        ChannelType = "G"
-	ChannelTypeSpace        ChannelType = "S"
-	ChannelTypeOpenBoard    ChannelType = "BO"
-	ChannelTypePrivateBoard ChannelType = "BP"
-
-	ChannelPropsBoardLinkedProperties = "board:linked_properties"
+	ChannelTypeOpen    ChannelType = "O"
+	ChannelTypePrivate ChannelType = "P"
+	ChannelTypeDirect  ChannelType = "D"
+	ChannelTypeGroup   ChannelType = "G"
+	ChannelTypeSpace   ChannelType = "S"
 
 	ChannelGroupMaxUsers       = 8
 	ChannelGroupMinUsers       = 3
@@ -128,10 +124,10 @@ type Channel struct {
 	ManagedCategoryName      string `json:"managed_category_name"`
 	Discoverable             bool   `json:"discoverable"`
 	DisableJoinLeaveMessages bool   `json:"disable_join_leave_messages"`
-	// DefaultUserReadOnly makes regular users read-only when they become members.
-	DefaultUserReadOnly bool `json:"default_user_read_only"`
-	// DefaultGuestReadOnly makes guests read-only when they become members.
-	DefaultGuestReadOnly bool `json:"default_guest_read_only"`
+	// DefaultUserRestriction is the ChannelMemberRestriction applied to regular users when they become members.
+	DefaultUserRestriction string `json:"default_user_restriction"`
+	// DefaultGuestRestriction is the ChannelMemberRestriction applied to guests when they become members.
+	DefaultGuestRestriction string `json:"default_guest_restriction"`
 }
 
 // HasPolicyAction reports whether the channel's policy declares the given
@@ -177,8 +173,8 @@ func (o *Channel) Auditable() map[string]any {
 		"policy_auto_add":             o.PolicyAutoAdd, // this field is only for logging purposes
 		"discoverable":                o.Discoverable,
 		"disable_join_leave_messages": o.DisableJoinLeaveMessages,
-		"default_user_read_only":      o.DefaultUserReadOnly,
-		"default_guest_read_only":     o.DefaultGuestReadOnly,
+		"default_user_restriction":    o.DefaultUserRestriction,
+		"default_guest_restriction":   o.DefaultGuestRestriction,
 	}
 }
 
@@ -219,8 +215,8 @@ type ChannelPatch struct {
 	DefaultCategoryName      *string            `json:"default_category_name"`
 	Discoverable             *bool              `json:"discoverable"`
 	DisableJoinLeaveMessages *bool              `json:"disable_join_leave_messages"`
-	DefaultUserReadOnly      *bool              `json:"default_user_read_only"`
-	DefaultGuestReadOnly     *bool              `json:"default_guest_read_only"`
+	DefaultUserRestriction   *string            `json:"default_user_restriction"`
+	DefaultGuestRestriction  *string            `json:"default_guest_restriction"`
 }
 
 func (c *ChannelPatch) Auditable() map[string]any {
@@ -232,8 +228,8 @@ func (c *ChannelPatch) Auditable() map[string]any {
 		"managed_category_name":       c.ManagedCategoryName,
 		"discoverable":                c.Discoverable,
 		"disable_join_leave_messages": c.DisableJoinLeaveMessages,
-		"default_user_read_only":      c.DefaultUserReadOnly,
-		"default_guest_read_only":     c.DefaultGuestReadOnly,
+		"default_user_restriction":    c.DefaultUserRestriction,
+		"default_guest_restriction":   c.DefaultGuestRestriction,
 	}
 }
 
@@ -361,7 +357,7 @@ func (o *Channel) IsValid() *AppError {
 		return NewAppError("Channel.IsValid", "model.channel.is_valid.1_or_more.app_error", nil, "id="+o.Id, http.StatusBadRequest)
 	}
 
-	if !(o.Type == ChannelTypeOpen || o.Type == ChannelTypePrivate || o.Type == ChannelTypeDirect || o.Type == ChannelTypeGroup || o.Type == ChannelTypeSpace || o.Type == ChannelTypeOpenBoard || o.Type == ChannelTypePrivateBoard) {
+	if !(o.Type == ChannelTypeOpen || o.Type == ChannelTypePrivate || o.Type == ChannelTypeDirect || o.Type == ChannelTypeGroup || o.Type == ChannelTypeSpace) {
 		return NewAppError("Channel.IsValid", "model.channel.is_valid.type.app_error", nil, "id="+o.Id, http.StatusBadRequest)
 	}
 
@@ -408,31 +404,16 @@ func (o *Channel) IsValid() *AppError {
 		return NewAppError("Channel.IsValid", "model.channel.is_valid.discoverable.app_error", nil, "id="+o.Id, http.StatusBadRequest)
 	}
 
-	if (o.DefaultUserReadOnly || o.DefaultGuestReadOnly) && o.IsGroupOrDirect() {
-		return NewAppError("Channel.IsValid", "model.channel.is_valid.default_read_only.app_error", nil, "id="+o.Id, http.StatusBadRequest)
+	if !IsValidChannelMemberRestriction(o.DefaultUserRestriction) || !IsValidChannelMemberRestriction(o.DefaultGuestRestriction) {
+		return NewAppError("Channel.IsValid", "model.channel.is_valid.default_restriction_invalid.app_error", nil, "id="+o.Id, http.StatusBadRequest)
+	}
+
+	if (o.DefaultUserRestriction != ChannelMemberRestrictionNone || o.DefaultGuestRestriction != ChannelMemberRestrictionNone) && o.IsGroupOrDirect() {
+		return NewAppError("Channel.IsValid", "model.channel.is_valid.default_restriction.app_error", nil, "id="+o.Id, http.StatusBadRequest)
 	}
 
 	if o.IsGroupConstrained() && !o.SupportsGroupSync() {
 		return NewAppError("Channel.IsValid", "model.channel.is_valid.group_constrained.app_error", nil, "id="+o.Id, http.StatusBadRequest)
-	}
-
-	return nil
-}
-
-// IsValidBoard performs the input-validation checks specific to board channels:
-// the channel type must be BO/BP, a TeamId must be set, and DisplayName must be
-// non-empty. Callers are expected to TrimSpace DisplayName before calling.
-func (o *Channel) IsValidBoard() *AppError {
-	if !o.IsBoard() {
-		return NewAppError("Channel.IsValidBoard", "model.channel.is_valid_board.type.app_error", nil, "", http.StatusBadRequest)
-	}
-
-	if o.TeamId == "" {
-		return NewAppError("Channel.IsValidBoard", "model.channel.is_valid_board.team_id.app_error", nil, "", http.StatusBadRequest)
-	}
-
-	if o.DisplayName == "" {
-		return NewAppError("Channel.IsValidBoard", "model.channel.is_valid_board.display_name.app_error", nil, "", http.StatusBadRequest)
 	}
 
 	return nil
@@ -471,16 +452,12 @@ func (o *Channel) IsOpen() bool {
 	return o.Type == ChannelTypeOpen
 }
 
-func (o *Channel) IsBoard() bool {
-	return o.Type == ChannelTypeOpenBoard || o.Type == ChannelTypePrivateBoard
-}
-
 func (o *Channel) IsSpace() bool {
 	return o.Type == ChannelTypeSpace
 }
 
 // IsMessageChannel reports whether the channel is one of the message-bearing
-// types (open, private, direct, or group). Returns false for boards and any
+// types (open, private, direct, or group). Returns false for spaces and any
 // future non-message channel types.
 func (o *Channel) IsMessageChannel() bool {
 	switch o.Type {
@@ -488,14 +465,6 @@ func (o *Channel) IsMessageChannel() bool {
 		return true
 	}
 	return false
-}
-
-func (o *Channel) IsOpenBoard() bool {
-	return o.Type == ChannelTypeOpenBoard
-}
-
-func (o *Channel) IsPrivateBoard() bool {
-	return o.Type == ChannelTypePrivateBoard
 }
 
 func (o *Channel) Patch(patch *ChannelPatch) {
@@ -558,12 +527,12 @@ func (o *Channel) Patch(patch *ChannelPatch) {
 		o.DisableJoinLeaveMessages = *patch.DisableJoinLeaveMessages
 	}
 
-	if patch.DefaultUserReadOnly != nil {
-		o.DefaultUserReadOnly = *patch.DefaultUserReadOnly
+	if patch.DefaultUserRestriction != nil {
+		o.DefaultUserRestriction = *patch.DefaultUserRestriction
 	}
 
-	if patch.DefaultGuestReadOnly != nil {
-		o.DefaultGuestReadOnly = *patch.DefaultGuestReadOnly
+	if patch.DefaultGuestRestriction != nil {
+		o.DefaultGuestRestriction = *patch.DefaultGuestRestriction
 	}
 }
 

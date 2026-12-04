@@ -45,7 +45,7 @@ Cypress.Commands.add('uiAddUsersToCurrentChannel', (usernameList) => {
     if (usernameList.length) {
         cy.get('#channelHeaderTitle').click();
         cy.get('#channelMembers').click();
-        cy.uiGetButton('Add').click();
+        cy.uiGetButton('Add people').click();
         cy.get('#addUsersToChannelModal').should('be.visible');
         usernameList.forEach((username) => {
             cy.get('#selectItems input').typeWithForce(`@${username}{enter}`);
@@ -59,7 +59,7 @@ Cypress.Commands.add('uiInviteUsersToCurrentChannel', (usernameList) => {
     if (usernameList.length) {
         cy.get('#channelHeaderTitle').click();
         cy.get('#channelMembers').click();
-        cy.uiGetButton('Add').click();
+        cy.uiGetButton('Add people').click();
         cy.get('#addUsersToChannelModal').should('be.visible');
         usernameList.forEach((username) => {
             cy.get('#selectItems input').typeWithForce(`@${username}{enter}`);

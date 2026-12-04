@@ -30,7 +30,7 @@ func scheduledPostChecks(where string, c *Context, scheduledPost *model.Schedule
 	//	      in app layer.
 	// ***************************************************************
 
-	userCreatePostPermissionCheckWithContext(c, scheduledPost.ChannelId)
+	userCreatePostPermissionCheckWithContext(c, scheduledPost.ChannelId, scheduledPost.RootId)
 	if c.Err != nil {
 		return
 	}
@@ -46,11 +46,6 @@ func scheduledPostChecks(where string, c *Context, scheduledPost *model.Schedule
 	}
 
 	postPriorityCheckWithContext(where, c, scheduledPost.GetPriority(), scheduledPost.RootId)
-	if c.Err != nil {
-		return
-	}
-
-	postCardTypeCheckWithContext(where, c, scheduledPost.Type)
 	if c.Err != nil {
 		return
 	}

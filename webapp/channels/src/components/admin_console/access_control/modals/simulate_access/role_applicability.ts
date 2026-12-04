@@ -87,10 +87,10 @@ export function pickSystemRoleFromTokens(roles: string): string {
  * member roles string (`ChannelMember.roles`). Mirrors the backend's
  * effective-role precedence: channel_admin > channel_guest > channel_user.
  *
- * A read-only member carries channel_read_only in place of channel_user /
- * channel_guest, and the backend reports them to ABAC as that base role. The
- * token does not say which, so `isGuest` (the member's account is a guest)
- * decides between channel_guest and channel_user.
+ * A read-only member or a commenter carries channel_read_only or
+ * channel_commenter in place of channel_user / channel_guest, and the
+ * backend reports them to ABAC as that base role. The token does not say
+ * which, so `isGuest` (the member's account is a guest) decides between channel_guest and channel_user.
  *
  * Returns "" when no recognised channel role is present (e.g. a malformed
  * member record).
@@ -109,7 +109,7 @@ export function pickChannelRoleFromTokens(roles: string, isGuest = false): strin
     if (tokens.includes(General.CHANNEL_USER_ROLE)) {
         return General.CHANNEL_USER_ROLE;
     }
-    if (tokens.includes(General.CHANNEL_READ_ONLY_ROLE)) {
+    if (tokens.includes(General.CHANNEL_READ_ONLY_ROLE) || tokens.includes(General.CHANNEL_COMMENTER_ROLE)) {
         return isGuest ? General.CHANNEL_GUEST_ROLE : General.CHANNEL_USER_ROLE;
     }
     return '';

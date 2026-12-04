@@ -27,8 +27,8 @@ test('MM-T1671 shows a read-only member list for an archived channel', {tag: '@c
     await expect(channelsPage.sidebarRight.container.getByText(adminUser.username).first()).toBeVisible();
 
     // * Verify member management controls are not available for the archived channel
-    await expect(channelsPage.sidebarRight.manageMembersButton).not.toBeVisible();
     await expect(channelsPage.sidebarRight.addMembersButton).not.toBeVisible();
+    await expect(channelsPage.sidebarRight.container.getByRole('button', {name: /^Role of /})).toHaveCount(0);
 });
 
 /**

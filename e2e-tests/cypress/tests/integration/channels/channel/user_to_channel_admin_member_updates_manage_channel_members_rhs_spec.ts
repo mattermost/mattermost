@@ -79,12 +79,12 @@ describe('Change Roles', () => {
     it('MM-T4174 User role to channel admin/member updates channel member modal immediately without refresh', () => {
         // # Go to member modal
         cy.uiGetChannelMemberButton().click();
-        cy.uiGetRHS().findByText('Manage').should('not.exist');
+        cy.uiGetRHS().findAllByRole('button', {name: /^Role of /}).should('not.exist');
 
         // Promote user to a channel admin
         promoteToChannelAdmin(testUser, testChannelId, admin);
 
         // * Check to see if a dropdown exists now
-        cy.uiGetRHS().findByText('Manage').should('be.visible');
+        cy.uiGetRHS().findAllByRole('button', {name: /^Role of /}).should('exist');
     });
 });

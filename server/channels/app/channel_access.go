@@ -184,6 +184,7 @@ func isChannelWritePermission(permission *model.Permission) bool {
 		model.PermissionCreatePost.Id,
 		model.PermissionCreatePostEphemeral.Id,
 		model.PermissionCreatePostPublic.Id,
+		model.PermissionCreatePostReply.Id,
 		model.PermissionDeleteOthersPosts.Id,
 		model.PermissionDeletePost.Id,
 		model.PermissionEditFileAttachment.Id,

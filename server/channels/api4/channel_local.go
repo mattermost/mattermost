@@ -46,11 +46,6 @@ func localCreateChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 	channel := &req.Channel
 
-	if channel.IsBoard() {
-		c.SetInvalidParamWithDetails("type", "cannot create board channels via /channels endpoint")
-		return
-	}
-
 	if channel.IsSpace() {
 		c.SetInvalidParamWithDetails("type", "cannot create space channels via /channels endpoint")
 		return
@@ -320,10 +315,6 @@ func localRemoveChannelMember(c *Context, w http.ResponseWriter, r *http.Request
 func localUpdateChannelMemberSchemeRoles(c *Context, w http.ResponseWriter, r *http.Request) {
 	c.RequireChannelId().RequireUserId()
 	if c.Err != nil {
-		return
-	}
-
-	if rejectBoardChannelByID(c, c.Params.ChannelId) {
 		return
 	}
 

@@ -49,6 +49,7 @@ func init() {
 		ChannelUserRoleId,
 		ChannelAdminRoleId,
 		ChannelReadOnlyRoleId,
+		ChannelCommenterRoleId,
 
 		CustomGroupUserRoleId,
 		SystemCustomGroupAdminRoleId,
@@ -404,6 +405,10 @@ const (
 	// ChannelReadOnlyRoleId replaces the user/guest scheme role in the computed roles of a
 	// read-only channel member. It is one built-in role shared by every scheme.
 	ChannelReadOnlyRoleId = "channel_read_only"
+
+	// ChannelCommenterRoleId replaces the user/guest scheme role in the computed roles of a
+	// commenter channel member. It is one built-in role shared by every scheme.
+	ChannelCommenterRoleId = "channel_commenter"
 
 	CustomGroupUserRoleId = "custom_group_user"
 
@@ -900,7 +905,7 @@ func IsBuiltInRole(roleName string) bool {
 }
 
 // channelScopedBuiltInRoles are the built-in roles valid inside a channel-member role list.
-var channelScopedBuiltInRoles = []string{ChannelGuestRoleId, ChannelUserRoleId, ChannelAdminRoleId, ChannelReadOnlyRoleId}
+var channelScopedBuiltInRoles = []string{ChannelGuestRoleId, ChannelUserRoleId, ChannelAdminRoleId, ChannelReadOnlyRoleId, ChannelCommenterRoleId}
 
 // teamScopedBuiltInRoles are the built-in roles valid inside a team-member role list.
 var teamScopedBuiltInRoles = []string{TeamGuestRoleId, TeamUserRoleId, TeamAdminRoleId}
@@ -1009,6 +1014,25 @@ func MakeDefaultRoles() map[string]*Role {
 		Permissions: []string{
 			PermissionReadChannel.Id,
 			PermissionReadChannelContent.Id,
+		},
+		SchemeManaged: false,
+		BuiltIn:       true,
+	}
+
+	roles[ChannelCommenterRoleId] = &Role{
+		Name:        ChannelCommenterRoleId,
+		DisplayName: fmt.Sprintf("authentication.roles.%s.name", ChannelCommenterRoleId),
+		Description: fmt.Sprintf("authentication.roles.%s.description", ChannelCommenterRoleId),
+		Permissions: []string{
+			PermissionReadChannel.Id,
+			PermissionReadChannelContent.Id,
+			PermissionCreatePostReply.Id,
+			PermissionAddReaction.Id,
+			PermissionRemoveReaction.Id,
+			PermissionUploadFile.Id,
+			PermissionEditPost.Id,
+			PermissionEditFileAttachment.Id,
+			PermissionDeletePost.Id,
 		},
 		SchemeManaged: false,
 		BuiltIn:       true,

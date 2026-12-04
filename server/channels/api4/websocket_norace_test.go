@@ -62,3 +62,31 @@ func TestWebSocket(t *testing.T) {
 	require.Equal(t, resp.Error.Id, "api.websocket_handler.invalid_param.app_error", "should have been invalid param response")
 	require.Equal(t, resp.Error.DetailedError, "", "detailed error not cleared")
 }
+
+func TestWebSocketUserTypingCommenter(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.ReadOnlyChannelMembers = true
+	}).InitBasic(t)
+
+	restriction := model.ChannelMemberRestrictionCommenter
+	_, appErr := th.App.UpdateChannelMemberSchemeRoles(th.Context, th.BasicChannel.Id, th.BasicUser.Id, &model.SchemeRoles{SchemeUser: true, SchemeRestriction: &restriction})
+	require.Nil(t, appErr)
+
+	WebSocketClient, err := th.CreateWebSocketClient()
+	require.NoError(t, err)
+	defer WebSocketClient.Close()
+
+	WebSocketClient.Listen()
+	resp := <-WebSocketClient.ResponseChannel
+	require.Equal(t, model.StatusOk, resp.Status)
+
+	WebSocketClient.UserTyping(th.BasicChannel.Id, th.BasicPost.Id)
+	resp = <-WebSocketClient.ResponseChannel
+	require.Nil(t, resp.Error, "a commenter may type in a thread")
+
+	WebSocketClient.UserTyping(th.BasicChannel.Id, "")
+	resp = <-WebSocketClient.ResponseChannel
+	require.NotNil(t, resp.Error, "a commenter may not type outside a thread")
+	require.Equal(t, "api.websocket_handler.invalid_param.app_error", resp.Error.Id)
+}

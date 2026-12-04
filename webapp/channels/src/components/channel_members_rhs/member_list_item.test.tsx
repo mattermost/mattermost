@@ -55,8 +55,6 @@ describe('components/channel_members_rhs/MemberListItem', () => {
         ],
         hasNextPage: false,
         channel: mockChannel,
-        editing: false,
-        totalMemberCount: 1,
         openDirectMessage: jest.fn(),
         fetchRemoteClusterInfo: jest.fn(),
     };
@@ -67,7 +65,7 @@ describe('components/channel_members_rhs/MemberListItem', () => {
         const separatorData: ItemData = {
             ...baseItemData,
             members: [
-                {type: ListItemType.Separator, data: <span>{'Separator Label'}</span>},
+                {type: ListItemType.FirstSeparator, data: <span>{'Separator Label'}</span>},
             ],
         };
 
@@ -102,7 +100,6 @@ describe('components/channel_members_rhs/MemberListItem', () => {
                 {type: ListItemType.Member, data: mockMember},
                 {type: ListItemType.Member, data: secondMember},
             ],
-            totalMemberCount: 2,
         };
 
         const {rerender} = renderWithContext(

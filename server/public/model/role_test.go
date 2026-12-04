@@ -547,6 +547,8 @@ func TestIsValidChannelMemberRoles(t *testing.T) {
 		{name: "channel guest only", roles: ChannelGuestRoleId, valid: true},
 		{name: "channel read only only", roles: ChannelReadOnlyRoleId, valid: true},
 		{name: "channel read only with custom role", roles: ChannelReadOnlyRoleId + " custom_role", valid: true},
+		{name: "channel commenter only", roles: ChannelCommenterRoleId, valid: true},
+		{name: "channel commenter with custom role", roles: ChannelCommenterRoleId + " custom_role", valid: true},
 		{name: "custom role with channel user", roles: ChannelUserRoleId + " custom_role", valid: true},
 		{name: "prefixed custom team role with channel user", roles: ChannelUserRoleId + " team_custom", valid: true},
 		{name: "prefixed custom system role with channel user", roles: ChannelUserRoleId + " system_custom", valid: true},
@@ -584,6 +586,7 @@ func TestIsValidTeamMemberRoles(t *testing.T) {
 		{name: "prefixed custom system role with team user", roles: TeamUserRoleId + " system_custom", valid: true},
 		{name: "channel user with team user", roles: TeamUserRoleId + " " + ChannelUserRoleId, valid: false},
 		{name: "channel read only with team user", roles: TeamUserRoleId + " " + ChannelReadOnlyRoleId, valid: false},
+		{name: "channel commenter with team user", roles: TeamUserRoleId + " " + ChannelCommenterRoleId, valid: false},
 		{name: "system user with team user", roles: TeamUserRoleId + " " + SystemUserRoleId, valid: false},
 		{name: "system manager with team user", roles: TeamUserRoleId + " " + SystemManagerRoleId, valid: false},
 		{name: "system post all with team user", roles: TeamUserRoleId + " " + SystemPostAllRoleId, valid: false},
@@ -642,6 +645,56 @@ func TestChannelReadOnlyRole(t *testing.T) {
 	}
 }
 
+func TestChannelCommenterRole(t *testing.T) {
+	role := MakeDefaultRoles()[ChannelCommenterRoleId]
+	require.NotNil(t, role)
+
+	assert.Equal(t, ChannelCommenterRoleId, role.Name)
+	assert.Equal(t, "authentication.roles.channel_commenter.name", role.DisplayName)
+	assert.Equal(t, "authentication.roles.channel_commenter.description", role.Description)
+	assert.True(t, role.BuiltIn)
+	assert.False(t, role.SchemeManaged)
+	assert.True(t, IsChannelScopedBuiltInRole(ChannelCommenterRoleId))
+	assert.Contains(t, BuiltInSchemeManagedRoleIDs, ChannelCommenterRoleId)
+
+	assert.ElementsMatch(t, []string{
+		PermissionReadChannel.Id,
+		PermissionReadChannelContent.Id,
+		PermissionCreatePostReply.Id,
+		PermissionAddReaction.Id,
+		PermissionRemoveReaction.Id,
+		PermissionUploadFile.Id,
+		PermissionEditPost.Id,
+		PermissionEditFileAttachment.Id,
+		PermissionDeletePost.Id,
+	}, role.Permissions)
+
+	for _, permission := range []*Permission{
+		PermissionCreatePost,
+		PermissionCreatePostPublic,
+		PermissionEditOthersPosts,
+		PermissionDeleteOthersPosts,
+		PermissionUseChannelMentions,
+		PermissionUseSlashCommands,
+		PermissionManagePublicChannelMembers,
+		PermissionManagePrivateChannelMembers,
+		PermissionManagePublicChannelProperties,
+		PermissionManagePrivateChannelProperties,
+	} {
+		assert.NotContains(t, role.Permissions, permission.Id)
+	}
+
+	for _, name := range []string{ChannelGuestRoleId, ChannelUserRoleId, ChannelAdminRoleId, ChannelReadOnlyRoleId} {
+		assert.NotContains(t, MakeDefaultRoles()[name].Permissions, PermissionCreatePostReply.Id, "create_post already covers replies for %s", name)
+	}
+}
+
+func TestCreatePostReplyPermission(t *testing.T) {
+	assert.Equal(t, "create_post_reply", PermissionCreatePostReply.Id)
+	assert.Equal(t, PermissionScopeChannel, PermissionCreatePostReply.Scope)
+	assert.Contains(t, AllPermissions, PermissionCreatePostReply)
+}
+
 func TestChannelReadOnlyRoleIsNotSchemeManaged(t *testing.T) {
 	for _, role := range MakeDefaultRoles() {
 		if role.Name == ChannelReadOnlyRoleId {
@@ -659,6 +712,7 @@ func TestIsBuiltInRole(t *testing.T) {
 	}{
 		{name: "channel user", roleName: ChannelUserRoleId, builtIn: true},
 		{name: "channel read only", roleName: ChannelReadOnlyRoleId, builtIn: true},
+		{name: "channel commenter", roleName: ChannelCommenterRoleId, builtIn: true},
 		{name: "system manager", roleName: SystemManagerRoleId, builtIn: true},
 		{name: "system custom group admin", roleName: SystemCustomGroupAdminRoleId, builtIn: true},
 		// custom_group_user is built-in even though its role.BuiltIn flag is false.

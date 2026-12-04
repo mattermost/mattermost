@@ -11,14 +11,24 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/utils"
 )
 
-func userCreatePostPermissionCheckWithContext(c *Context, channelId string) {
+// userCreatePostPermissionCheckWithContext requires create_post, or create_post_reply when rootID
+// is set, so a member who may only reply cannot start a thread.
+func userCreatePostPermissionCheckWithContext(c *Context, channelId, rootID string) {
+	session := *c.AppContext.Session()
 	hasPermission := false
-	if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), channelId, model.PermissionCreatePost); ok {
+	if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, session, channelId, model.PermissionCreatePost); ok {
 		hasPermission = true
-	} else if channel, err := c.App.GetChannel(c.AppContext, channelId); err == nil {
-		// Temporary permission check method until advanced permissions, please do not copy
-		if channel.Type == model.ChannelTypeOpen && c.App.SessionHasPermissionToTeam(*c.AppContext.Session(), channel.TeamId, model.PermissionCreatePostPublic) {
+	} else if rootID != "" {
+		if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, session, channelId, model.PermissionCreatePostReply); ok {
 			hasPermission = true
+		}
+	}
+	if !hasPermission {
+		if channel, err := c.App.GetChannel(c.AppContext, channelId); err == nil {
+			// Temporary permission check method until advanced permissions, please do not copy
+			if channel.Type == model.ChannelTypeOpen && c.App.SessionHasPermissionToTeam(session, channel.TeamId, model.PermissionCreatePostPublic) {
+				hasPermission = true
+			}
 		}
 	}
 
@@ -42,13 +52,6 @@ func postHardenedModeCheckWithContext(where string, c *Context, props model.Stri
 func postPriorityCheckWithContext(where string, c *Context, priority *model.PostPriority, rootId string) {
 	appErr := app.PostPriorityCheckWithApp(where, c.App, c.AppContext, c.AppContext.Session().UserId, priority, rootId)
 	if appErr != nil {
-		appErr.Where = where
-		c.Err = appErr
-	}
-}
-
-func postCardTypeCheckWithContext(where string, c *Context, postType string) {
-	if appErr := app.PostCardTypeCheckWithApp(where, c.App, postType); appErr != nil {
 		appErr.Where = where
 		c.Err = appErr
 	}

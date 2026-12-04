@@ -19,6 +19,7 @@ import type {
     ChannelJoinRequestList,
     ChannelJoinRequestPatch,
     ChannelMemberCountsByGroup,
+    ChannelMemberRestriction,
     ChannelMembership,
     ChannelModeration,
     ChannelModerationPatch,
@@ -2243,10 +2244,10 @@ export default class Client4 {
         );
     };
 
-    updateChannelMemberSchemeRoles = (channelId: string, userId: string, isSchemeUser: boolean, isSchemeAdmin: boolean, isSchemeReadOnly?: boolean) => {
-        const body: {scheme_user: boolean; scheme_admin: boolean; scheme_read_only?: boolean} = {scheme_user: isSchemeUser, scheme_admin: isSchemeAdmin};
-        if (isSchemeReadOnly !== undefined) {
-            body.scheme_read_only = isSchemeReadOnly;
+    updateChannelMemberSchemeRoles = (channelId: string, userId: string, isSchemeUser: boolean, isSchemeAdmin: boolean, schemeRestriction?: ChannelMemberRestriction) => {
+        const body: {scheme_user: boolean; scheme_admin: boolean; scheme_restriction?: ChannelMemberRestriction} = {scheme_user: isSchemeUser, scheme_admin: isSchemeAdmin};
+        if (schemeRestriction !== undefined) {
+            body.scheme_restriction = schemeRestriction;
         }
         return this.doFetch<StatusOK>(
             `${this.getChannelRoute(channelId)}/members/${userId}/schemeRoles`,

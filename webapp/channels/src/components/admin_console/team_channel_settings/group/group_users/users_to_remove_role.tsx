@@ -9,6 +9,8 @@ import type {Group} from '@mattermost/types/groups';
 import type {TeamMembership} from '@mattermost/types/teams';
 import type {UserProfile} from '@mattermost/types/users';
 
+import {roleForRestriction, roleLabels} from 'components/channel_role_menu/channel_roles';
+
 type ProfileWithGroups = Partial<UserProfile & {
     groups: Array<Partial<Group>>;
 }>;
@@ -38,8 +40,8 @@ export default function UsersToRemoveRole(props: GroupUsersRoleProps) {
         if (scope === 'channel') {
             if (membership.scheme_admin) {
                 role = 'channel_admin';
-            } else if ((membership as ChannelMembership).scheme_read_only) {
-                role = 'channel_read_only';
+            } else if (roleForRestriction((membership as ChannelMembership).scheme_restriction)) {
+                role = (membership as ChannelMembership).scheme_restriction as string;
             } else if (membership.scheme_user) {
                 role = 'channel_user';
             }
@@ -60,8 +62,12 @@ export default function UsersToRemoveRole(props: GroupUsersRoleProps) {
         localizedRole = intl.formatMessage({id: 'admin.user_grid.channel_admin', defaultMessage: 'Channel Admin'});
         break;
 
-    case 'channel_read_only':
-        localizedRole = intl.formatMessage({id: 'admin.user_grid.channel_read_only', defaultMessage: 'Read-only', description: 'Role label for a channel member who can read the channel but not post, react, or upload; shown in admin console member tables, role dropdowns, and the Role filter.'});
+    case 'commenter':
+        localizedRole = intl.formatMessage(roleLabels.commenter);
+        break;
+
+    case 'read_only':
+        localizedRole = intl.formatMessage(roleLabels.read_only);
         break;
 
     case 'team_user':

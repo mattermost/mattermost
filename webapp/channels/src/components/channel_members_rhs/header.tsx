@@ -6,9 +6,11 @@ import {FormattedMessage, useIntl} from 'react-intl';
 import styled from 'styled-components';
 
 import {
+    AccountPlusOutlineIcon,
     ArrowBackIosIcon,
     CloseIcon,
 } from '@mattermost/compass-icons/components';
+import {Button} from '@mattermost/compass-ui/components/button';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {IconButton} from '@mattermost/compass-ui/components/icon-button';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
@@ -20,13 +22,14 @@ interface Props {
 
     onClose: () => void;
     goBack: () => void;
+    onAddPeople?: () => void;
 }
 
 const HeaderTitle = styled.span`
     line-height: 2.4rem;
 `;
 
-const Header = ({channel, canGoBack, onClose, goBack}: Props) => {
+const Header = ({channel, canGoBack, onClose, goBack, onAddPeople}: Props) => {
     const {formatMessage} = useIntl();
 
     return (
@@ -64,23 +67,40 @@ const Header = ({channel, canGoBack, onClose, goBack}: Props) => {
                 </h2>
             </span>
 
-            <WithTooltip
-                title={
-                    <FormattedMessage
-                        id='rhs_header.closeSidebarTooltip'
-                        defaultMessage='Close'
+            <div className='channel-members-rhs__header-actions'>
+                {onAddPeople && (
+                    <Button
+                        className='add-members'
+                        emphasis='primary'
+                        size='small'
+                        leadingIcon={<Icon glyph={<AccountPlusOutlineIcon/>}/>}
+                        onClick={onAddPeople}
+                    >
+                        <FormattedMessage
+                            id='channel_members_rhs.header.add_people'
+                            defaultMessage='Add people'
+                            description='Button in the header of the channel members panel that opens the dialog to add people to the channel.'
+                        />
+                    </Button>
+                )}
+                <WithTooltip
+                    title={
+                        <FormattedMessage
+                            id='rhs_header.closeSidebarTooltip'
+                            defaultMessage='Close'
+                        />
+                    }
+                >
+                    <IconButton
+                        id='rhsCloseButton'
+                        size='small'
+                        className='sidebar--right__close'
+                        icon={<Icon glyph={<CloseIcon/>}/>}
+                        aria-label={formatMessage({id: 'rhs_header.closeTooltip.icon', defaultMessage: 'Close Sidebar Icon'})}
+                        onClick={onClose}
                     />
-                }
-            >
-                <IconButton
-                    id='rhsCloseButton'
-                    size='small'
-                    className='sidebar--right__close'
-                    icon={<Icon glyph={<CloseIcon/>}/>}
-                    aria-label={formatMessage({id: 'rhs_header.closeTooltip.icon', defaultMessage: 'Close Sidebar Icon'})}
-                    onClick={onClose}
-                />
-            </WithTooltip>
+                </WithTooltip>
+            </div>
         </div>
     );
 };

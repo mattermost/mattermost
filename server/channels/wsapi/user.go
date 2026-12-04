@@ -27,13 +27,18 @@ func (api *API) userTyping(req *model.WebSocketRequest) (map[string]any, *model.
 		return nil, NewInvalidWebSocketParamError(req.Action, "channel_id")
 	}
 
-	if hasPermission, _ := api.App.SessionHasPermissionToChannelRBACOnly(request.EmptyContext(api.App.Log()), req.Session, channelId, model.PermissionCreatePost); !hasPermission {
-		return nil, NewInvalidWebSocketParamError(req.Action, "channel_id")
-	}
-
 	var parentId string
 	if parentId, ok = req.Data["parent_id"].(string); !ok {
 		parentId = ""
+	}
+
+	rctx := request.EmptyContext(api.App.Log())
+	hasPermission, _ := api.App.SessionHasPermissionToChannelRBACOnly(rctx, req.Session, channelId, model.PermissionCreatePost)
+	if !hasPermission && parentId != "" {
+		hasPermission, _ = api.App.SessionHasPermissionToChannelRBACOnly(rctx, req.Session, channelId, model.PermissionCreatePostReply)
+	}
+	if !hasPermission {
+		return nil, NewInvalidWebSocketParamError(req.Action, "channel_id")
 	}
 
 	appErr := api.App.PublishUserTyping(req.Session.UserId, channelId, parentId)

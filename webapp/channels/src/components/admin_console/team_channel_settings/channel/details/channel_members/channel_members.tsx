@@ -4,7 +4,7 @@
 import React from 'react';
 import {FormattedMessage, defineMessage} from 'react-intl';
 
-import type {Channel, ChannelMembership} from '@mattermost/types/channels';
+import type {Channel, ChannelMemberRestriction, ChannelMembership} from '@mattermost/types/channels';
 import type {UserProfile, GetFilteredUsersStatsOpts} from '@mattermost/types/users';
 
 import GeneralConstants from 'mattermost-redux/constants/general';
@@ -14,6 +14,7 @@ import type {FilterOptions} from 'components/admin_console/filter/filter';
 import UserGrid from 'components/admin_console/user_grid/user_grid';
 import type {BaseMembership} from 'components/admin_console/user_grid/user_grid_role_dropdown';
 import ChannelInviteModal from 'components/channel_invite_modal';
+import {roleLabels} from 'components/channel_role_menu/channel_roles';
 import ToggleModalButton from 'components/toggle_modal_button';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
 
@@ -37,7 +38,7 @@ type Props = {
 
     onAddCallback: (users: UserProfile[]) => void;
     onRemoveCallback: (user: UserProfile) => void;
-    updateRole: (userId: string, schemeUser: boolean, schemeAdmin: boolean, schemeReadOnly?: boolean) => void;
+    updateRole: (userId: string, schemeUser: boolean, schemeAdmin: boolean, schemeRestriction?: ChannelMemberRestriction) => void;
 
     isDisabled?: boolean;
 
@@ -137,7 +138,7 @@ export default class ChannelMembers extends React.PureComponent<Props, State> {
     };
 
     private updateMembership = (membership: BaseMembership) => {
-        this.props.updateRole(membership.user_id, membership.scheme_user, membership.scheme_admin, membership.scheme_read_only);
+        this.props.updateRole(membership.user_id, membership.scheme_user, membership.scheme_admin, membership.scheme_restriction);
     };
 
     private onFilter = async (filterOptions: FilterOptions) => {
@@ -199,14 +200,12 @@ export default class ChannelMembers extends React.PureComponent<Props, State> {
                         ),
                         value: false,
                     },
+                    [GeneralConstants.CHANNEL_COMMENTER_ROLE]: {
+                        name: <FormattedMessage {...roleLabels.commenter}/>,
+                        value: false,
+                    },
                     [GeneralConstants.CHANNEL_READ_ONLY_ROLE]: {
-                        name: (
-                            <FormattedMessage
-                                id='admin.user_grid.channel_read_only'
-                                defaultMessage='Read-only'
-                                description='Role label for a channel member who can read the channel but not post, react, or upload; shown in admin console member tables, role dropdowns, and the Role filter.'
-                            />
-                        ),
+                        name: <FormattedMessage {...roleLabels.read_only}/>,
                         value: false,
                     },
                     [GeneralConstants.CHANNEL_ADMIN_ROLE]: {
@@ -228,13 +227,13 @@ export default class ChannelMembers extends React.PureComponent<Props, State> {
                         value: false,
                     },
                 },
-                keys: [GeneralConstants.SYSTEM_GUEST_ROLE, GeneralConstants.CHANNEL_USER_ROLE, GeneralConstants.CHANNEL_READ_ONLY_ROLE, GeneralConstants.CHANNEL_ADMIN_ROLE, GeneralConstants.SYSTEM_ADMIN_ROLE],
+                keys: [GeneralConstants.SYSTEM_GUEST_ROLE, GeneralConstants.CHANNEL_USER_ROLE, GeneralConstants.CHANNEL_COMMENTER_ROLE, GeneralConstants.CHANNEL_READ_ONLY_ROLE, GeneralConstants.CHANNEL_ADMIN_ROLE, GeneralConstants.SYSTEM_ADMIN_ROLE],
             },
         };
 
         if (!this.props.enableGuestAccounts) {
             delete filterOptions.role.values[GeneralConstants.SYSTEM_GUEST_ROLE];
-            filterOptions.role.keys = [GeneralConstants.CHANNEL_USER_ROLE, GeneralConstants.CHANNEL_READ_ONLY_ROLE, GeneralConstants.CHANNEL_ADMIN_ROLE, GeneralConstants.SYSTEM_ADMIN_ROLE];
+            filterOptions.role.keys = [GeneralConstants.CHANNEL_USER_ROLE, GeneralConstants.CHANNEL_COMMENTER_ROLE, GeneralConstants.CHANNEL_READ_ONLY_ROLE, GeneralConstants.CHANNEL_ADMIN_ROLE, GeneralConstants.SYSTEM_ADMIN_ROLE];
         }
         const filterProps = {
             options: filterOptions,

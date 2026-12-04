@@ -282,39 +282,45 @@ describe('channels', () => {
             data: {channelId: 'channel1', userId: 'user1', isSchemeUser: true, isSchemeAdmin: false, ...data},
         });
 
-        test('should set scheme_read_only when provided', () => {
+        test('should set scheme_restriction when provided', () => {
             const state = makeState({});
 
-            const nextState = update(state, {isSchemeReadOnly: true});
+            const nextState = update(state, {schemeRestriction: 'read_only'});
 
-            expect(nextState.membersInChannel.channel1.user1.scheme_read_only).toBe(true);
+            expect(nextState.membersInChannel.channel1.user1.scheme_restriction).toBe('read_only');
             expect(nextState.membersInChannel.channel1.user1.scheme_admin).toBe(false);
             expect(nextState.membersInChannel.channel1.user2).toBe(state.membersInChannel.channel1.user2);
         });
 
-        test('should clear scheme_read_only when provided as false', () => {
-            const nextState = update(makeState({scheme_read_only: true}), {isSchemeReadOnly: false});
+        test('should switch between restrictions', () => {
+            const nextState = update(makeState({scheme_restriction: 'read_only'}), {schemeRestriction: 'commenter'});
 
-            expect(nextState.membersInChannel.channel1.user1.scheme_read_only).toBe(false);
+            expect(nextState.membersInChannel.channel1.user1.scheme_restriction).toBe('commenter');
         });
 
-        test('should keep the current scheme_read_only when omitted', () => {
-            const nextState = update(makeState({scheme_read_only: true}), {});
+        test('should clear scheme_restriction when provided as an empty string', () => {
+            const nextState = update(makeState({scheme_restriction: 'read_only'}), {schemeRestriction: ''});
 
-            expect(nextState.membersInChannel.channel1.user1.scheme_read_only).toBe(true);
+            expect(nextState.membersInChannel.channel1.user1.scheme_restriction).toBe('');
         });
 
-        test('should not add scheme_read_only when it was never set and is omitted', () => {
+        test('should keep the current scheme_restriction when omitted', () => {
+            const nextState = update(makeState({scheme_restriction: 'commenter'}), {});
+
+            expect(nextState.membersInChannel.channel1.user1.scheme_restriction).toBe('commenter');
+        });
+
+        test('should not add scheme_restriction when it was never set and is omitted', () => {
             const nextState = update(makeState({}), {});
 
-            expect(nextState.membersInChannel.channel1.user1).not.toHaveProperty('scheme_read_only');
+            expect(nextState.membersInChannel.channel1.user1).not.toHaveProperty('scheme_restriction');
         });
 
-        test('should clear scheme_read_only when promoting to admin without a flag', () => {
-            const nextState = update(makeState({scheme_read_only: true}), {isSchemeAdmin: true});
+        test('should clear scheme_restriction when promoting to admin without a restriction', () => {
+            const nextState = update(makeState({scheme_restriction: 'commenter'}), {isSchemeAdmin: true});
 
             expect(nextState.membersInChannel.channel1.user1.scheme_admin).toBe(true);
-            expect(nextState.membersInChannel.channel1.user1.scheme_read_only).toBe(false);
+            expect(nextState.membersInChannel.channel1.user1.scheme_restriction).toBe('');
         });
     });
 
