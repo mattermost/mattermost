@@ -337,4 +337,23 @@ describe('DateTimeDisplayFormatSetting', () => {
         ]));
         expect(updateSection).toHaveBeenCalledWith('');
     });
+
+    test('discards unsaved selections when the section is closed and opened again', async () => {
+        const {rerender} = renderWithContext(
+            <DateTimeDisplayFormatSetting {...baseProps}/>,
+            baseState,
+        );
+
+        await userEvent.click(screen.getByLabelText(/24-hour clock \(example: 16:00\)/i));
+        await userEvent.click(screen.getByLabelText(/Relative \(example: 3 hours ago/i));
+        expect(screen.getByLabelText(/24-hour clock \(example: 16:00\)/i)).toBeChecked();
+
+        // Another Display section is opened without saving, then this one is opened again
+        rerender(<DateTimeDisplayFormatSetting {...baseProps} active={false}/>);
+        rerender(<DateTimeDisplayFormatSetting {...baseProps} active={true}/>);
+
+        expect(screen.getByLabelText(/12-hour clock \(example: 4:00 PM\)/i)).toBeChecked();
+        expect(screen.getByLabelText(/Standard \(example: 4:32 PM\)/i)).toBeChecked();
+        expect(screen.getByLabelText(/Show seconds in timestamps/i)).toBeInTheDocument();
+    });
 });

@@ -148,6 +148,8 @@ export type Props = FormatOptions & {
 type State = {
     now: Date;
     prevValue: Props['value'];
+    prevUseRelative: Props['useRelative'];
+    prevUseDate: Props['useDate'];
 };
 
 /**
@@ -164,6 +166,8 @@ class Timestamp extends PureComponent<Props, State> {
         this.state = {
             now: new Date(),
             prevValue: props.value,
+            prevUseRelative: props.useRelative,
+            prevUseDate: props.useDate,
         };
     }
 
@@ -359,8 +363,10 @@ class Timestamp extends PureComponent<Props, State> {
     }
 
     static getDerivedStateFromProps(props: Props, state: State) {
-        if (props.value !== state.prevValue) {
-            return ({now: new Date(), prevValue: props.value});
+        // A format change (for example switching the display preference to Relative) must also take a
+        // fresh "now", or the first label would be computed from whenever this was last refreshed.
+        if (props.value !== state.prevValue || props.useRelative !== state.prevUseRelative || props.useDate !== state.prevUseDate) {
+            return ({now: new Date(), prevValue: props.value, prevUseRelative: props.useRelative, prevUseDate: props.useDate});
         }
 
         return null;

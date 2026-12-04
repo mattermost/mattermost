@@ -24,14 +24,6 @@ jest.mock('./date_time_display_format_setting/index', () => ({
                     data-testid='cancelButton'
                     onClick={() => updateSection('')}
                 />
-                <input
-                    id='dateAndTimeClockFormatA'
-                    type='radio'
-                />
-                <input
-                    id='dateAndTimeClockFormatB'
-                    type='radio'
-                />
             </div>
         ) : (
             <div data-testid='date-and-time-setting-min'/>
@@ -192,20 +184,6 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
 
         await userEvent.click(container.querySelector('.fa-angle-left')!);
         expect(collapseModal).toHaveBeenCalled();
-    });
-
-    test('should update militaryTime state', async () => {
-        const props = {...requiredProps, activeSection: 'date_and_time'};
-        const {container} = renderWithContext(<UserSettingsDisplay {...props}/>);
-
-        const radioA = container.querySelector('#dateAndTimeClockFormatA') as HTMLInputElement;
-        const radioB = container.querySelector('#dateAndTimeClockFormatB') as HTMLInputElement;
-
-        await userEvent.click(radioA);
-        expect(radioA).toBeChecked();
-
-        await userEvent.click(radioB);
-        expect(radioB).toBeChecked();
     });
 
     test('should update teammateNameDisplay state', async () => {

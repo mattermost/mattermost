@@ -355,6 +355,33 @@ describe('components/timestamp/Timestamp day rollover', () => {
         });
     }
 
+    // Switching the display preference to Relative re-renders a mounted Timestamp with the same value, so
+    // the first relative label must use the current time, not the time it was last refreshed.
+    test('should use the current time when the format changes to relative', () => {
+        const {container, rerender} = renderWithContext(
+            <Timestamp
+                value={EARLIER_THAT_EVENING}
+                timeZone='UTC'
+                useTime={false}
+                useRelative={false}
+            />,
+        );
+
+        // Hours pass without any timer firing
+        jest.setSystemTime(new Date('2019-05-04T03:00:00Z'));
+
+        rerender(
+            <Timestamp
+                value={EARLIER_THAT_EVENING}
+                timeZone='UTC'
+                useTime={false}
+                units={['hour']}
+            />,
+        );
+
+        expect(container.textContent).toEqual('7 hours ago');
+    });
+
     test('should relabel Today as Yesterday once the local day changes', () => {
         const {container} = renderWithContext(
             <Timestamp
