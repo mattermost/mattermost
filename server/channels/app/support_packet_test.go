@@ -25,6 +25,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 	smocks "github.com/mattermost/mattermost/server/v8/channels/store/storetest/mocks"
+	"github.com/mattermost/mattermost/server/v8/channels/testlib"
 	"github.com/mattermost/mattermost/server/v8/channels/utils/fileutils"
 	"github.com/mattermost/mattermost/server/v8/config"
 )
@@ -336,6 +337,30 @@ func TestGenerateSupportPacket(t *testing.T) {
 		}
 		assert.True(t, found)
 	})
+}
+
+func TestGenerateSupportPacketHAEnabledNotRunning(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	// With HA enabled but not running (e.g. empty ClusterName or no Cluster license feature),
+	// GetMyClusterInfo returns nil. The packet must still generate, with node files at the root.
+	th.Server.Platform().SetCluster(&testlib.FakeClusterInterface{})
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ClusterSettings.Enable = true
+		*cfg.ClusterSettings.ClusterName = ""
+	})
+
+	var fileDatas []model.FileData
+	require.NotPanics(t, func() {
+		fileDatas = th.App.GenerateSupportPacket(th.Context, &model.SupportPacketOptions{})
+	})
+
+	var names []string
+	for _, f := range fileDatas {
+		names = append(names, f.Filename)
+	}
+	assert.Contains(t, names, "goroutines")
 }
 
 func TestGetPluginsList(t *testing.T) {

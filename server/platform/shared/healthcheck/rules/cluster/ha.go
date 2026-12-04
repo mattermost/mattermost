@@ -20,6 +20,9 @@ func init() {
 const (
 	haConsolePath = "/admin_console/environment/high_availability"
 	haDocsURL     = "https://mattermost.com/pl/high-availability-cluster"
+	// The System Console hides the High Availability page when the license lacks the Cluster feature,
+	// so CLUSTER_NOT_LICENSED links to the license page instead.
+	licenseConsolePath = "/admin_console/about/license"
 
 	redisRecommendedUsers = 100_000
 
@@ -91,7 +94,7 @@ var clusterNotLicensed = healthcheck.Rule{
 	TitleID:       healthcheck.TranslationId("health.rule.cluster_not_licensed.title"),
 	RemediationID: healthcheck.TranslationId("health.rule.cluster_not_licensed.remediation"),
 	DocsURL:       haDocsURL,
-	ConsolePath:   haConsolePath,
+	ConsolePath:   licenseConsolePath,
 	Surface:       healthcheck.SurfaceProduct,
 	Volatility:    healthcheck.VolatilityStable,
 	Subject:       "ClusterSettings.Enable",

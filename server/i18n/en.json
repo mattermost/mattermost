@@ -15217,8 +15217,8 @@
   },
   {
     "id": "health.rule.cluster_not_licensed.remediation",
-    "translation": "Set ClusterSettings.Enable to false and run Mattermost on a single app node. To run high availability instead, upgrade to a license that includes it.",
-    "description": "Health dashboard fix-it step when high availability is enabled on a license without the Cluster feature; 'ClusterSettings.Enable' is the config setting path and should not be translated."
+    "translation": "Set ClusterSettings.Enable to false, for example with mmctl config set ClusterSettings.Enable false, and run Mattermost on a single app node. The System Console does not show the High Availability page on this license. To run high availability instead, upgrade to a license that includes it.",
+    "description": "Health dashboard fix-it step when high availability is enabled on a license without the Cluster feature; 'ClusterSettings.Enable' is the config setting path and 'mmctl config set ClusterSettings.Enable false' is a command; do not translate either."
   },
   {
     "id": "health.rule.cluster_not_licensed.title",
