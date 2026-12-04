@@ -81,3 +81,34 @@ func TestAccessDecisionError(t *testing.T) {
 		require.False(t, contradictory.IsError())
 	})
 }
+
+func TestSubjectClone(t *testing.T) {
+	var nilSubj *Subject
+	require.Nil(t, nilSubj.Clone())
+
+	orig := &Subject{
+		ID:   "user-1",
+		Type: "user",
+		Role: SystemUserRoleId,
+		ScopedRoles: []ScopedRole{
+			{Scope: AccessControlSubjectScopeSystem, Role: SystemUserRoleId},
+		},
+		Attributes: map[string]any{"department": "security"},
+		Session:    map[string]any{"mdm_enrolled": true},
+		Email:      "user@example.com",
+	}
+
+	cloned := orig.Clone()
+	require.Equal(t, orig, cloned)
+	require.NotSame(t, orig, cloned)
+
+	cloned.Role = SystemAdminRoleId
+	cloned.ScopedRoles[0].Role = SystemAdminRoleId
+	cloned.Attributes["department"] = "hr"
+	cloned.Session["mdm_enrolled"] = false
+
+	require.Equal(t, SystemUserRoleId, orig.Role)
+	require.Equal(t, SystemUserRoleId, orig.ScopedRoles[0].Role)
+	require.Equal(t, "security", orig.Attributes["department"])
+	require.Equal(t, true, orig.Session["mdm_enrolled"])
+}

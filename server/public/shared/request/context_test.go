@@ -92,7 +92,8 @@ func TestContext_WithSubject(t *testing.T) {
 
 		require.NotNil(t, newCtx)
 		assert.NotSame(t, originalCtx, newCtx)
-		assert.Same(t, subj, newCtx.Subject())
+		assert.Equal(t, subj, newCtx.Subject())
+		assert.NotSame(t, subj, newCtx.Subject())
 		assert.Nil(t, originalCtx.Subject())
 	})
 
@@ -107,8 +108,37 @@ func TestContext_WithSubject(t *testing.T) {
 		}
 		ctx := TestContext(t).WithSubject(subj)
 
-		assert.Same(t, subj, ctx.WithSubject(other).Subject())
-		assert.Same(t, subj, ctx.WithSubject(nil).Subject())
+		assert.Equal(t, subj, ctx.WithSubject(other).Subject())
+		assert.Equal(t, subj, ctx.WithSubject(nil).Subject())
+	})
+
+	t.Run("clones subject on write and read", func(t *testing.T) {
+		subj := &model.Subject{
+			ID:          "user-1",
+			Type:        "user",
+			Role:        model.SystemUserRoleId,
+			ScopedRoles: []model.ScopedRole{{Scope: model.AccessControlSubjectScopeSystem, Role: model.SystemUserRoleId}},
+			Attributes:  map[string]any{"department": "security"},
+			Session:     map[string]any{"mdm_enrolled": true},
+		}
+		ctx := TestContext(t).WithSubject(subj)
+
+		subj.Role = model.SystemAdminRoleId
+		subj.SetScopedRole(model.AccessControlSubjectScopeChannel, model.ChannelAdminRoleId)
+		subj.Attributes["department"] = "hr"
+		subj.Session["mdm_enrolled"] = false
+
+		got := ctx.Subject()
+		got.Role = model.SystemAdminRoleId
+		got.SetScopedRole(model.AccessControlSubjectScopeChannel, model.ChannelAdminRoleId)
+		got.Attributes["department"] = "sales"
+		got.Session["mdm_enrolled"] = false
+
+		unchanged := ctx.Subject()
+		assert.Equal(t, model.SystemUserRoleId, unchanged.Role)
+		assert.Empty(t, unchanged.RoleForScope(model.AccessControlSubjectScopeChannel))
+		assert.Equal(t, "security", unchanged.Attributes["department"])
+		assert.Equal(t, true, unchanged.Session["mdm_enrolled"])
 	})
 
 	t.Run("returns new context with nil subject when unset", func(t *testing.T) {

@@ -3,6 +3,11 @@
 
 package model
 
+import (
+	"maps"
+	"slices"
+)
+
 // AccessControlSubjectScope* enumerates the supported scopes for ScopedRole.
 const (
 	AccessControlSubjectScopeSystem  = "system"
@@ -161,6 +166,17 @@ func (s *Subject) SetScopedRole(scope, role string) {
 		out = append(out, ScopedRole{Scope: scope, Role: role})
 	}
 	s.ScopedRoles = out
+}
+
+func (s *Subject) Clone() *Subject {
+	if s == nil {
+		return nil
+	}
+	cp := *s
+	cp.ScopedRoles = slices.Clone(s.ScopedRoles)
+	cp.Attributes = maps.Clone(s.Attributes)
+	cp.Session = maps.Clone(s.Session)
+	return &cp
 }
 
 type SubjectSearchOptions struct {
