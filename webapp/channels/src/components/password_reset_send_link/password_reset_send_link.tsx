@@ -6,6 +6,7 @@ import {defineMessage, FormattedMessage, injectIntl} from 'react-intl';
 import type {IntlShape} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
+import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 
 import type {ActionResult} from 'mattermost-redux/types/actions';
 import {isEmail} from 'mattermost-redux/utils/helpers';
@@ -71,19 +72,27 @@ export class PasswordResetSendLink extends React.PureComponent<Props, State> {
                 updateText: (
                     <div
                         id='passwordResetEmailSent'
-                        className='reset-form alert alert-success'
+                        className='reset-form'
                     >
-                        <FormattedMessage
-                            id='password_send.link'
-                            defaultMessage='If the account exists, a password reset email will be sent to:'
-                        />
-                        <div>
-                            <b>{email}</b>
-                        </div>
-                        <br/>
-                        <FormattedMessage
-                            id='password_send.checkInbox'
-                            defaultMessage='Please check your inbox.'
+                        <SectionNotice
+                            type='success'
+                            title={
+                                <FormattedMessage
+                                    id='password_send.link'
+                                    defaultMessage='If the account exists, a password reset email will be sent to:'
+                                />
+                            }
+                            description={
+                                <>
+                                    <div>
+                                        <b>{email}</b>
+                                    </div>
+                                    <FormattedMessage
+                                        id='password_send.checkInbox'
+                                        defaultMessage='Please check your inbox.'
+                                    />
+                                </>
+                            }
                         />
                     </div>
                 ),
