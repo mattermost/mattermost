@@ -78,9 +78,7 @@ func TestGetTranslationsAndLocaleFromRequestLockContention(t *testing.T) {
 
 	stop := make(chan struct{})
 	var wg sync.WaitGroup
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
+	wg.Go(func() {
 		for {
 			select {
 			case <-stop:
@@ -89,7 +87,7 @@ func TestGetTranslationsAndLocaleFromRequestLockContention(t *testing.T) {
 				GetTranslationsAndLocaleFromRequest(r)
 			}
 		}
-	}()
+	})
 
 	// Let the background goroutine get going before sampling.
 	time.Sleep(20 * time.Millisecond)
