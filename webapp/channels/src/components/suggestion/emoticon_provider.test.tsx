@@ -259,5 +259,23 @@ describe('components/EmoticonProvider', () => {
             expect(resultsCallback).toHaveBeenCalledTimes(3);
             expect(resultsCallback).toHaveBeenLastCalledWith(expect.objectContaining({matchedPretext: ':thu'}));
         });
+
+        it('should ignore custom emojis returned for a prefix the user has since typed past', async () => {
+            let resolveFirstSearch: (emojis: CustomEmoji[]) => void = () => {};
+            jest.spyOn(Client4, 'autocompleteCustomEmoji').
+                mockImplementationOnce(() => new Promise((resolve) => {
+                    resolveFirstSearch = resolve;
+                })).
+                mockResolvedValue([]);
+            const provider = new EmoticonProvider();
+
+            provider.handlePretextChanged(':thu', resultsCallback);
+            jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
+            provider.handlePretextChanged(':thum', resultsCallback);
+            resolveFirstSearch([]);
+            await jest.runAllTimersAsync();
+
+            expect(resultsCallback.mock.calls.map(([results]) => results.matchedPretext)).toEqual([':thu', ':thum', ':thum']);
+        });
     });
 });

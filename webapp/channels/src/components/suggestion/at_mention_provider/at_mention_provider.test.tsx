@@ -124,6 +124,26 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
         expect(params.autocompleteUsersInChannel).toHaveBeenCalledTimes(1);
     });
 
+    it('should only show the loading indicator for the latest prefix', () => {
+        const params = {
+            ...baseParams,
+            autocompleteUsersInChannel: jest.fn().mockReturnValue(new Promise(() => {})),
+        };
+        const provider = new AtMentionProvider(params);
+        jest.spyOn(provider, 'getProfilesWithLastViewAtInChannel').mockReturnValue([userid1]);
+        const resultCallback = jest.fn();
+
+        provider.handlePretextChanged('@u', resultCallback);
+        provider.handlePretextChanged('@us', resultCallback);
+        jest.runAllTimers();
+
+        const loadingResults = resultCallback.mock.calls.
+            map(([results]) => results).
+            filter((results) => results.groups.some((group: {key: string}) => group.key === 'otherMembers'));
+        expect(loadingResults).toHaveLength(1);
+        expect(loadingResults[0].matchedPretext).toBe('@us');
+    });
+
     it('should neither query the server nor show the loading indicator once the request is cancelled', () => {
         const params = {
             ...baseParams,

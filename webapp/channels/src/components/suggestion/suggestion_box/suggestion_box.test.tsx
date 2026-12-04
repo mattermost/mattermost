@@ -140,16 +140,18 @@ class ReorderingProvider extends Provider {
 class LocalAndServerProvider extends Provider {
     private localTerms: string[];
     private fetchTerms: (prefix: string) => Promise<string[]>;
+    private pattern: RegExp;
 
-    constructor(localTerms: string[], fetchTerms: (prefix: string) => Promise<string[]>) {
+    constructor(localTerms: string[], fetchTerms: (prefix: string) => Promise<string[]>, trigger = '@') {
         super();
 
         this.localTerms = localTerms;
         this.fetchTerms = fetchTerms;
+        this.pattern = new RegExp(`${trigger}(\\w*)$`);
     }
 
     handlePretextChanged(pretext: string, resultCallback: ResultsCallback<string>) {
-        const captured = (/@(\w*)$/).exec(pretext);
+        const captured = this.pattern.exec(pretext);
         if (!captured) {
             return false;
         }
@@ -361,6 +363,33 @@ describe('SuggestionBox', () => {
 
             expect(fetchTerms).not.toHaveBeenCalled();
             expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+        });
+
+        test('should not query the server for text that another provider took over before typing paused', async () => {
+            const fetchUsers = jest.fn().mockResolvedValue([]);
+            const fetchChannels = jest.fn().mockResolvedValue([]);
+            const user = userEvent.setup({advanceTimers: jest.advanceTimersByTime});
+
+            renderWithContext(
+                <TestWrapper
+                    {...makeBaseProps()}
+                    providers={[
+                        new LocalAndServerProvider(['@tom'], fetchUsers),
+                        new LocalAndServerProvider(['~town'], fetchChannels, '~'),
+                    ]}
+                />,
+            );
+
+            await user.click(getInput());
+            await user.keyboard('@to~to');
+
+            await act(async () => {
+                jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
+            });
+
+            expect(fetchUsers).not.toHaveBeenCalled();
+            expect(fetchChannels).toHaveBeenCalledTimes(1);
+            expect(fetchChannels).toHaveBeenCalledWith('to');
         });
 
         test('should not query the server once unmounted', async () => {
