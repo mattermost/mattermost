@@ -54,7 +54,7 @@ describe('Integrations', () => {
 
             // * Verify system message profile is visible and without status
             cy.findByLabelText('Mattermost Logo').should('be.visible');
-            cy.get('.post__img').find('.status').should('not.exist');
+            cy.get('.post__img').find('.user-status-badge').should('not.exist');
         });
     });
 
