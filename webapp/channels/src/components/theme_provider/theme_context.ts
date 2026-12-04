@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useContext, useEffect} from 'react';
+import React, {useContext, useEffect, useLayoutEffect} from 'react';
 
 export const ThemeContext = React.createContext({
     startUsingUserTheme: () => {},
@@ -15,7 +15,7 @@ export const ThemeContext = React.createContext({
 export function useUserTheme() {
     const context = useContext(ThemeContext);
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         context.startUsingUserTheme();
 
         return () => {

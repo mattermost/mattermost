@@ -8,7 +8,6 @@ import type {Locale} from 'date-fns';
 import isNil from 'lodash/isNil';
 import moment from 'moment';
 import React from 'react';
-import type {LinkHTMLAttributes} from 'react';
 import type {MessageDescriptor} from 'react-intl';
 
 import {isFirefox, isSafari} from '@mattermost/shared/utils/user_agent';
@@ -29,7 +28,6 @@ import {
 import {getPost as getPostAction} from 'mattermost-redux/actions/posts';
 import {getTeamByName as getTeamByNameAction} from 'mattermost-redux/actions/teams';
 import {Client4} from 'mattermost-redux/client';
-import {Preferences} from 'mattermost-redux/constants';
 import {
     getChannel,
     getChannelsNameMapInTeam,
@@ -357,9 +355,13 @@ export function toRgbValues(hexStr: string): string {
     return rgbaStr;
 }
 
-export function applyTheme(theme: Theme) {
-    DesktopApp.updateTheme({...theme, isUsingSystemTheme: false});
+export function applyTheme(theme: Theme, isUsingSystemTheme = false) {
+    DesktopApp.updateTheme({...theme, isUsingSystemTheme});
+    applyThemeStyles(theme);
+}
 
+// A local preview must not change the Desktop app's native appearance.
+export function applyThemeStyles(theme: Theme) {
     if (theme.centerChannelColor) {
         changeCss('.app__body .markdown__table tbody tr:nth-child(2n)', 'background:' + changeOpacity(theme.centerChannelColor, 0.07));
         changeCss('.app__body .channel-header__info .header-dropdown__icon', 'color:' + changeOpacity(theme.centerChannelColor, 0.75));
@@ -556,10 +558,6 @@ export function applyTheme(theme: Theme) {
     });
 }
 
-export function resetTheme() {
-    applyTheme(Preferences.THEMES.denim);
-}
-
 function changeCss(className: string, classValue: string) {
     let styleEl: HTMLStyleElement = document.querySelector('style[data-class="' + className + '"]')!;
     if (!styleEl) {
@@ -607,14 +605,20 @@ function updateCodeTheme(codeTheme: string) {
         }
     });
 
-    const link: HTMLLinkElement = document.querySelector('link.code_theme')!;
-    if (link && cssPath !== (link.attributes as LinkHTMLAttributes<HTMLLinkElement>).href) {
+    const link = document.querySelector<HTMLLinkElement>('link.code_theme');
+    if (link && link.dataset.codeTheme !== codeTheme) {
+        link.dataset.codeTheme = codeTheme;
         changeCss('code.hljs', 'visibility: hidden');
 
         const xmlHTTP = new XMLHttpRequest();
 
         xmlHTTP.open('GET', cssPath, true);
         xmlHTTP.onload = function onLoad() {
+            // Switching Electron back to system mode can change the media query again
+            // before the previous theme's stylesheet has finished loading.
+            if (link.dataset.codeTheme !== codeTheme) {
+                return;
+            }
             link.href = cssPath;
 
             if (isFirefox()) {
@@ -622,6 +626,12 @@ function updateCodeTheme(codeTheme: string) {
                     changeCss('code.hljs', 'visibility: visible');
                 }, {once: true});
             } else {
+                changeCss('code.hljs', 'visibility: visible');
+            }
+        };
+        xmlHTTP.onerror = () => {
+            if (link.dataset.codeTheme === codeTheme) {
+                Reflect.deleteProperty(link.dataset, 'codeTheme');
                 changeCss('code.hljs', 'visibility: visible');
             }
         };

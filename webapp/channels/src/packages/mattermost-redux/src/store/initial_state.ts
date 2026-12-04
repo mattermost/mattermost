@@ -14,6 +14,7 @@ const state: GlobalState = {
         },
         general: {
             config: {},
+            systemDarkMode: false,
             license: {},
             serverVersion: '',
             firstAdminVisitMarketplaceStatus: false,

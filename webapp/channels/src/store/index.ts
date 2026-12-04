@@ -16,6 +16,7 @@ import configureServiceStore from 'mattermost-redux/store';
 
 import {actionOnGlobalItemsWithPrefix, cleanLocalStorage} from 'actions/storage';
 import {clearUserCookie} from 'actions/views/cookie';
+import {getSystemColorSchemeQuery, setSystemDarkMode} from 'actions/views/theme';
 import appReducers from 'reducers';
 import {getBasePath} from 'selectors/general';
 
@@ -40,6 +41,9 @@ export default function configureStore(preloadedState?: DeepPartial<GlobalState>
         appReducers: reducers,
         preloadedState,
     });
+
+    // Theme consumers (including plugins) can read the store before ThemeProvider mounts.
+    store.dispatch(setSystemDarkMode(getSystemColorSchemeQuery()?.matches ?? false));
 
     localForage.ready().then(() => {
         const persistor: Persistor = persistStore(store, null, () => {
