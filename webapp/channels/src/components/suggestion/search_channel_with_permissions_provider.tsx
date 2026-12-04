@@ -7,6 +7,7 @@ import {useIntl} from 'react-intl';
 import type {Channel} from '@mattermost/types/channels';
 
 import {logError} from 'mattermost-redux/actions/errors';
+import {fetchMissingSpaces} from 'mattermost-redux/actions/spaces';
 import {Permissions} from 'mattermost-redux/constants';
 import {
     getChannelsInCurrentTeam,
@@ -161,6 +162,9 @@ export default class SearchChannelWithPermissionsProvider extends Provider {
             prefix = channelPrefix;
             this.startNewRequest(channelPrefix);
             const state = store.getState();
+
+            // Channels of a team are left out until its space summaries have loaded, so a failed load is retried here.
+            store.dispatch(fetchMissingSpaces());
 
             // Dispatch suggestions for local data
             const channels = filterOutSpaces(state, getChannelsInCurrentTeam(state));

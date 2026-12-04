@@ -600,42 +600,9 @@ func (a *App) cleanupDeletedSpace(rctx request.CTX, channel *model.Channel) {
 	a.publishSpaceUpdated(channel.TeamId, channel.Id)
 }
 
-// maxMovedChannelSpaceAttempts bounds how often removeMovedChannelFromSpace follows a channel that other
-// requests keep moving between spaces.
-const maxMovedChannelSpaceAttempts = 3
-
-// removeMovedChannelFromSpace takes a channel that is about to move to another team out of its space,
-// and leaves channel.SpaceId empty. The space is read from the database, as the channel the caller
-// holds may be older than the last change of its space. Each attempt only clears the space it read, so
-// a request that moved the channel meanwhile is not undone: the next attempt reads the space it is in
-// now.
-func (a *App) removeMovedChannelFromSpace(rctx request.CTX, channel *model.Channel) error {
-	for range maxMovedChannelSpaceAttempts {
-		current, err := a.Srv().Store().Channel().Get(channel.Id, false)
-		if err != nil {
-			return model.NewAppError("removeMovedChannelFromSpace", "app.channel.get.find.app_error", map[string]any{"channel_id": channel.Id}, "", http.StatusInternalServerError).Wrap(err)
-		}
-		channel.SpaceId = current.SpaceId
-		if channel.SpaceId == "" {
-			return nil
-		}
-
-		removed, err := a.RemoveChannelFromSpace(rctx, channel.Id, channel.SpaceId)
-		if err != nil {
-			return err
-		}
-		if removed {
-			channel.SpaceId = ""
-			return nil
-		}
-	}
-
-	return model.NewAppError("removeMovedChannelFromSpace", "app.space.child_changed.app_error", nil, "", http.StatusConflict)
-}
-
 // releaseSpaceChildrenOnMove is called after a channel moved to another team. A space cannot contain
 // channels of another team, so a moved space lets go of its children, which stay in the team it
-// left. A moved child leaves its space through removeMovedChannelFromSpace before it is written.
+// left. A moved child leaves its space in the transaction that writes its new team.
 func (a *App) releaseSpaceChildrenOnMove(rctx request.CTX, channel *model.Channel, previousTeamID string) {
 	isSpace, appErr := a.IsSpaceChannel(rctx, channel.Id)
 	if appErr != nil {

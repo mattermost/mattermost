@@ -6,6 +6,7 @@ import {defineMessage, useIntl} from 'react-intl';
 
 import type {Channel} from '@mattermost/types/channels';
 
+import {fetchMissingSpaces} from 'mattermost-redux/actions/spaces';
 import {getMyChannels, getMyChannelMemberships} from 'mattermost-redux/selectors/entities/channels';
 import {filterOutSpaces} from 'mattermost-redux/selectors/entities/spaces';
 import type {ActionResult} from 'mattermost-redux/types/actions.js';
@@ -150,6 +151,9 @@ export default class ChannelMentionProvider extends Provider {
         this.lastCompletedWord = '';
 
         this.startNewRequest(prefix);
+
+        // Channels of a team are left out until its space summaries have loaded, so a failed load is retried here.
+        store.dispatch(fetchMissingSpaces());
 
         const words = prefix.toLowerCase().split(/\s+/);
         const myChannelIds: Record<string, boolean> = {};

@@ -526,7 +526,8 @@ function ChannelSettingsInfoTab({
         setDefaultCategoryName(serverDefaultCategoryName);
         setManagedCategoryName(serverManagedCategoryName);
         setDiscoverable(Boolean(channel?.discoverable));
-        setSpaceId(baselineSpaceId);
+        setSpaceId(liveSpaceId);
+        setBaselineSpaceId(liveSpaceId);
         attributesRef.current?.discard();
         setHasAttributeChanges(false);
 
@@ -540,7 +541,7 @@ function ChannelSettingsInfoTab({
         if (onCancel) {
             onCancel();
         }
-    }, [channel, onCancel, serverDefaultCategoryName, serverManagedCategoryName, baselineSpaceId, setFormError]);
+    }, [channel, onCancel, serverDefaultCategoryName, serverManagedCategoryName, liveSpaceId, setFormError]);
 
     // Calculate if there are errors
     const hasErrors = Boolean(formError) ||

@@ -255,6 +255,24 @@ func (s LocalCacheChannelStore) Update(rctx request.CTX, channel *model.Channel)
 	return updatedChannel, err
 }
 
+func (s LocalCacheChannelStore) UpdateAndRemoveFromSpace(rctx request.CTX, channel *model.Channel) (*model.Channel, string, error) {
+	// The by-name entry of the team the channel is leaving is only known from the stored channel.
+	var previous *model.Channel
+	if channels, getErr := s.ChannelStore.GetMany([]string{channel.Id}, false); getErr == nil && len(channels) == 1 {
+		previous = channels[0]
+	}
+
+	updatedChannel, previousSpaceID, err := s.ChannelStore.UpdateAndRemoveFromSpace(rctx, channel)
+	if err == nil {
+		if previous != nil {
+			s.InvalidateChannelByName(previous.TeamId, previous.Name)
+		}
+		s.InvalidateChannelByName(channel.TeamId, channel.Name)
+		s.rootStore.doInvalidateCacheCluster(s.rootStore.channelByIdCache, channel.Id, nil)
+	}
+	return updatedChannel, previousSpaceID, err
+}
+
 func (s LocalCacheChannelStore) SetSpaceId(channelIDs []string, spaceID string) error {
 	err := s.ChannelStore.SetSpaceId(channelIDs, spaceID)
 	s.invalidateChannelsAfterSpaceChange(channelIDs)

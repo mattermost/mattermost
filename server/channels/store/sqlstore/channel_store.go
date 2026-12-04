@@ -853,6 +853,46 @@ func (s SqlChannelStore) Update(rctx request.CTX, channel *model.Channel) (_ *mo
 	return updatedChannel, nil
 }
 
+// UpdateAndRemoveFromSpace is Update that also takes the channel out of the space it is in, in the same
+// transaction, and returns the ID of that space, or an empty one when the channel was in none. It is
+// for a channel that changes team, as a space only holds channels of its own team. A failed update
+// leaves the channel in its space. Writing the channel first locks its row, so the space read next is
+// the one that is cleared, and a request that sets the space of the channel meanwhile waits for the
+// commit and then fails its check of the team.
+func (s SqlChannelStore) UpdateAndRemoveFromSpace(rctx request.CTX, channel *model.Channel) (_ *model.Channel, previousSpaceID string, err error) {
+	transaction, err := s.GetMaster().Begin()
+	if err != nil {
+		return nil, "", errors.Wrap(err, "begin_transaction")
+	}
+	defer finalizeTransactionX(transaction, &err)
+
+	updatedChannel, err := s.updateChannelT(transaction, channel)
+	if err != nil {
+		return nil, "", err
+	}
+
+	if err = s.upsertPublicChannelT(transaction, updatedChannel); err != nil {
+		return nil, "", errors.Wrap(err, "upsertPublicChannelT: failed to upsert channel")
+	}
+
+	if err = transaction.Get(&previousSpaceID, "SELECT SpaceId FROM Channels WHERE Id = ?", channel.Id); err != nil {
+		return nil, "", errors.Wrapf(err, "failed to get the space of channel with id=%s", channel.Id)
+	}
+
+	if previousSpaceID != "" {
+		if _, err = transaction.Exec("UPDATE Channels SET SpaceId = '' WHERE Id = ?", channel.Id); err != nil {
+			return nil, "", errors.Wrapf(err, "failed to remove channel with id=%s from its space", channel.Id)
+		}
+	}
+
+	if err = transaction.Commit(); err != nil {
+		return nil, "", errors.Wrap(err, "commit_transaction")
+	}
+
+	updatedChannel.SpaceId = ""
+	return updatedChannel, previousSpaceID, nil
+}
+
 func (s SqlChannelStore) updateChannelT(transaction *sqlxTxWrapper, channel *model.Channel) (*model.Channel, error) {
 	channel.PreUpdate()
 
@@ -1094,7 +1134,8 @@ func (s SqlChannelStore) SetSpaceId(channelIDs []string, spaceID string) error {
 // SetSpaceIdIfCurrent is SetSpaceId restricted to the channels whose SpaceId is still
 // expectedSpaceID, and returns the IDs it changed. Checking and writing happen in one statement, so a
 // channel that another request moved in between is left where it is. A channel is only put in a space
-// that exists and is not archived, which is checked in the same statement.
+// that exists, is not archived and is in the team of the channel, which is checked in the same
+// statement, so that a channel that changed team meanwhile is not attached to a space of its old team.
 func (s SqlChannelStore) SetSpaceIdIfCurrent(channelIDs []string, expectedSpaceID, spaceID string) ([]string, error) {
 	if spaceID != "" && !model.IsValidId(spaceID) {
 		return nil, store.NewErrInvalidInput("Channel", "SpaceId", spaceID)
@@ -1114,12 +1155,13 @@ func (s SqlChannelStore) SetSpaceIdIfCurrent(channelIDs []string, expectedSpaceI
 		Where(sq.Eq{"SpaceId": expectedSpaceID}).
 		Suffix("RETURNING Id")
 	if spaceID != "" {
-		// The target has to be live in the same statement, so that a space archived after the caller
-		// looked at it does not get new children. Taking a channel out of a space needs no such check.
+		// The target has to be live and in the team of the channel in the same statement, so that a
+		// space archived, or a channel moved to another team, after the caller looked at them does not
+		// end up with a child that belongs to another team. Taking a channel out of a space needs no such check.
 		query = query.Where(sq.And{
 			sq.Eq{"Type": []model.ChannelType{model.ChannelTypeOpen, model.ChannelTypePrivate}},
 			sq.NotEq{"Id": spaceID},
-			sq.Expr("EXISTS (SELECT 1 FROM Channels AS TargetSpace WHERE TargetSpace.Id = ? AND TargetSpace.DeleteAt = 0)", spaceID),
+			sq.Expr("EXISTS (SELECT 1 FROM Channels AS TargetSpace WHERE TargetSpace.Id = ? AND TargetSpace.DeleteAt = 0 AND TargetSpace.TeamId = Channels.TeamId)", spaceID),
 		})
 	}
 

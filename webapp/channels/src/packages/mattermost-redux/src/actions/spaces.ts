@@ -5,6 +5,7 @@ import {batchActions} from 'redux-batched-actions';
 
 import type {Channel} from '@mattermost/types/channels';
 import type {SpaceChildResult, SpaceSummary} from '@mattermost/types/spaces';
+import type {GlobalState} from '@mattermost/types/store';
 
 import {ChannelTypes, SpaceTypes} from 'mattermost-redux/action_types';
 import {Client4} from 'mattermost-redux/client';
@@ -12,7 +13,7 @@ import {getChannel} from 'mattermost-redux/selectors/entities/channels';
 import {isSpacesEnabled} from 'mattermost-redux/selectors/entities/general';
 import {getMyTeams} from 'mattermost-redux/selectors/entities/teams';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
-import type {ActionFuncAsync} from 'mattermost-redux/types/actions';
+import type {ActionFuncAsync, DispatchFunc, GetStateFunc} from 'mattermost-redux/types/actions';
 
 import {addCreatedChannelToStore} from './channels';
 import {logError} from './errors';
@@ -22,7 +23,21 @@ import {forceLogoutIfNecessary} from './helpers';
 // request for a team is allowed to write to the store.
 const latestFetchByTeam: Record<string, number> = {};
 
-export function fetchSpaces(teamId: string): ActionFuncAsync<SpaceSummary[]> {
+// A team whose summaries have not loaded hides its ordinary channels from pickers, so a failed load is retried
+// instead of waiting for the next team switch: on its own after these delays, a bounded number of times, and
+// whenever a picker asks for the teams that are still missing, at most once per cooldown for each team.
+export const SPACE_FETCH_RETRY_DELAYS_MS = [2000, 10000, 30000];
+export const SPACE_FETCH_RETRY_COOLDOWN_MS = 10000;
+
+const pendingFetchesByTeam: Record<string, number> = {};
+const lastFetchStartByTeam: Record<string, number> = {};
+const retryTimerByTeam: Record<string, ReturnType<typeof setTimeout>> = {};
+
+function hasLoadedSpaces(state: GlobalState, teamId: string): boolean {
+    return Boolean(state.entities.spaces?.byTeam) && teamId in state.entities.spaces.byTeam;
+}
+
+export function fetchSpaces(teamId: string, retryAttempt = 0): ActionFuncAsync<SpaceSummary[]> {
     return async (dispatch, getState) => {
         if (!teamId || !isSpacesEnabled(getState())) {
             return {data: []};
@@ -30,18 +45,24 @@ export function fetchSpaces(teamId: string): ActionFuncAsync<SpaceSummary[]> {
 
         const requestId = (latestFetchByTeam[teamId] ?? 0) + 1;
         latestFetchByTeam[teamId] = requestId;
+        lastFetchStartByTeam[teamId] = Date.now();
+        clearTimeout(retryTimerByTeam[teamId]);
 
         // Logging out clears the summaries, so a response to a request made before it must not put them back:
         // the next session would see the names of spaces it may not be allowed to.
         const requestUserId = getCurrentUserId(getState());
 
         let spaces: SpaceSummary[];
+        pendingFetchesByTeam[teamId] = (pendingFetchesByTeam[teamId] ?? 0) + 1;
         try {
             spaces = await Client4.getSpaces(teamId);
         } catch (error) {
             forceLogoutIfNecessary(error, dispatch, getState);
             dispatch(logError(error));
+            scheduleSpaceFetchRetry(dispatch, getState, teamId, requestId, requestUserId, retryAttempt);
             return {error};
+        } finally {
+            pendingFetchesByTeam[teamId]--;
         }
 
         if (latestFetchByTeam[teamId] === requestId && getCurrentUserId(getState()) === requestUserId) {
@@ -52,6 +73,55 @@ export function fetchSpaces(teamId: string): ActionFuncAsync<SpaceSummary[]> {
         }
 
         return {data: spaces};
+    };
+}
+
+function scheduleSpaceFetchRetry(
+    dispatch: DispatchFunc,
+    getState: GetStateFunc,
+    teamId: string,
+    requestId: number,
+    requestUserId: string,
+    retryAttempt: number,
+) {
+    if (retryAttempt >= SPACE_FETCH_RETRY_DELAYS_MS.length || hasLoadedSpaces(getState(), teamId)) {
+        return;
+    }
+
+    retryTimerByTeam[teamId] = setTimeout(() => {
+        // Another request for the team has started since, and it takes care of what follows.
+        if (latestFetchByTeam[teamId] !== requestId) {
+            return;
+        }
+
+        const state = getState();
+        const stillMember = getMyTeams(state).some((team) => team.id === teamId);
+        if (!stillMember || getCurrentUserId(state) !== requestUserId || hasLoadedSpaces(state, teamId)) {
+            return;
+        }
+
+        dispatch(fetchSpaces(teamId, retryAttempt + 1));
+    }, SPACE_FETCH_RETRY_DELAYS_MS[retryAttempt]);
+}
+
+// Fetches the summaries of the teams that have none, because an earlier load failed or has not started. A team
+// that is loading, or was tried less than a cooldown ago, is left alone, so a picker can ask on every keystroke.
+export function fetchMissingSpaces(): ActionFuncAsync {
+    return async (dispatch, getState) => {
+        const state = getState();
+        if (!isSpacesEnabled(state)) {
+            return {data: true};
+        }
+
+        const now = Date.now();
+        const missing = getMyTeams(state).filter((team) => {
+            return !hasLoadedSpaces(state, team.id) &&
+                !pendingFetchesByTeam[team.id] &&
+                now - (lastFetchStartByTeam[team.id] ?? -Infinity) >= SPACE_FETCH_RETRY_COOLDOWN_MS;
+        });
+
+        await Promise.all(missing.map((team) => dispatch(fetchSpaces(team.id))));
+        return {data: true};
     };
 }
 

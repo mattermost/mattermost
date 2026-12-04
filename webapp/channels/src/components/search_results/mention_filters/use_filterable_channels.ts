@@ -1,11 +1,12 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {useMemo} from 'react';
-import {useSelector} from 'react-redux';
+import {useEffect, useMemo} from 'react';
+import {useDispatch, useSelector} from 'react-redux';
 
 import type {Channel} from '@mattermost/types/channels';
 
+import {fetchMissingSpaces} from 'mattermost-redux/actions/spaces';
 import {
     getAllDirectChannels,
     getChannelsInAllTeams,
@@ -22,6 +23,12 @@ export default function useFilterableChannels(teamId: string | null): Channel[] 
     const directChannels = useSelector(getAllDirectChannels);
     const myMemberships = useSelector(getMyChannelMemberships);
     const spaceFilter = useSelector(getSpaceChannelFilter);
+    const dispatch = useDispatch();
+
+    // Channels of a team are left out until its space summaries have loaded, so a failed load is retried.
+    useEffect(() => {
+        dispatch(fetchMissingSpaces());
+    }, [dispatch]);
 
     return useMemo(() => {
         const inTeams = teamId ? channelsInAllTeams.filter((channel) => channel.team_id === teamId) : channelsInAllTeams;

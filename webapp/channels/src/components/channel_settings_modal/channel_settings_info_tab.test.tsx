@@ -1136,6 +1136,22 @@ describe('ChannelSettingsInfoTab', () => {
             expect(screen.getByRole('combobox', {name: 'Space'})).toHaveTextContent('None');
         });
 
+        it('shows the space the channel is in now on Reset, with no unsaved changes, after it moved elsewhere', async () => {
+            const {rerender} = renderWithContext(<ChannelSettingsInfoTab channel={inSpace('space_a')}/>, spacesState());
+
+            await openSpaceSelect();
+            await userEvent.click(screen.getByRole('option', {name: 'None'}));
+            expect(await screen.findByText('You have unsaved changes')).toBeInTheDocument();
+
+            rerender(<ChannelSettingsInfoTab channel={inSpace('space_b')}/>);
+            expect(screen.getByRole('combobox', {name: 'Space'})).toHaveTextContent('None');
+
+            await userEvent.click(screen.getByRole('button', {name: 'Reset'}));
+
+            expect(screen.getByRole('combobox', {name: 'Space'})).toHaveTextContent('Beta');
+            await waitFor(() => expect(screen.queryByText('You have unsaved changes')).not.toBeInTheDocument());
+        });
+
         it('is disabled with an explanation when the person cannot manage the channel', () => {
             mockChannelPropertiesPermission = false;
             renderWithContext(<ChannelSettingsInfoTab channel={inSpace('space_a')}/>, spacesState());

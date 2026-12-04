@@ -1,9 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useEffect, useRef} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef} from 'react';
 import {useIntl} from 'react-intl';
-import {useSelector} from 'react-redux';
+import {useDispatch, useSelector} from 'react-redux';
 import {components} from 'react-select';
 import type {OptionProps, SingleValueProps, OnChangeValue, DropdownIndicatorProps, OptionsOrGroups, GroupBase} from 'react-select';
 import AsyncSelect from 'react-select/async';
@@ -16,6 +16,7 @@ import {
 } from '@mattermost/compass-icons/components';
 import type {Channel} from '@mattermost/types/channels';
 
+import {fetchMissingSpaces} from 'mattermost-redux/actions/spaces';
 import {getDirectTeammate} from 'mattermost-redux/selectors/entities/channels';
 import {getSpaceChannelFilter, isHiddenAsSpaceChannel} from 'mattermost-redux/selectors/entities/spaces';
 import {getMyTeams, getTeam} from 'mattermost-redux/selectors/entities/teams';
@@ -232,8 +233,11 @@ type Props<O> = {
     validChannelTypes?: string[];
 };
 
-function ForwardPostChannelSelect({onSelect, value, currentBodyHeight, validChannelTypes = ['O', 'P', 'D', 'G']}: Props<ChannelOption>) {
+const DEFAULT_VALID_CHANNEL_TYPES = ['O', 'P', 'D', 'G'];
+
+function ForwardPostChannelSelect({onSelect, value, currentBodyHeight, validChannelTypes = DEFAULT_VALID_CHANNEL_TYPES}: Props<ChannelOption>) {
     const {formatMessage} = useIntl();
+    const dispatch = useDispatch();
     const {current: provider} = useRef<SwitchChannelProvider>(new SwitchChannelProvider());
     const spaceFilter = useSelector(getSpaceChannelFilter);
 
@@ -241,11 +245,21 @@ function ForwardPostChannelSelect({onSelect, value, currentBodyHeight, validChan
         provider.forceDispatch = true;
     }, [provider]);
 
+    // Channels of a team are left out until its space summaries have loaded, so a team whose load failed is
+    // tried again when the modal opens.
+    useEffect(() => {
+        dispatch(fetchMissingSpaces());
+    }, [dispatch]);
+
     const baseStyles = getBaseStyles(currentBodyHeight);
 
-    const isValidChannelType = (channel: Channel) => validChannelTypes.includes(channel.type) && !channel.delete_at && !isHiddenAsSpaceChannel(channel, spaceFilter);
+    const isValidChannelType = useCallback((channel: Channel) => {
+        return validChannelTypes.includes(channel.type) && !channel.delete_at && !isHiddenAsSpaceChannel(channel, spaceFilter);
+    }, [validChannelTypes, spaceFilter]);
 
-    const getDefaultResults = () => {
+    // Built from the current space filter, so that the recent channels of a team whose summaries arrive after
+    // the modal opened appear once they have.
+    const defaultOptions = useMemo(() => {
         let options: OptionsOrGroups<ChannelOption, GroupBase<ChannelOption>> = [];
 
         const handleDefaultResults = (res: ProviderResults<any>) => {
@@ -262,9 +276,7 @@ function ForwardPostChannelSelect({onSelect, value, currentBodyHeight, validChan
 
         provider.fetchAndFormatRecentlyViewedChannels(handleDefaultResults);
         return options;
-    };
-
-    const defaultOptions = useRef<OptionsOrGroups<ChannelOption, GroupBase<ChannelOption>>>(getDefaultResults());
+    }, [provider, formatMessage, isValidChannelType]);
 
     const handleInputChange = (inputValue: string) => {
         return new Promise<ChannelOption[]>((resolve) => {
@@ -301,7 +313,7 @@ function ForwardPostChannelSelect({onSelect, value, currentBodyHeight, validChan
             value={value}
             onChange={onSelect}
             loadOptions={handleInputChange}
-            defaultOptions={defaultOptions.current}
+            defaultOptions={defaultOptions}
             components={{DropdownIndicator, Option, SingleValue}}
             styles={baseStyles}
             placeholder={formatMessage({id: 'forward_post_modal.channel_select.placeholder', defaultMessage: 'Select channel or people'})}

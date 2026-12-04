@@ -3422,6 +3422,22 @@ func (s *TimerLayerChannelStore) Update(rctx request.CTX, channel *model.Channel
 	return result, err
 }
 
+func (s *TimerLayerChannelStore) UpdateAndRemoveFromSpace(rctx request.CTX, channel *model.Channel) (*model.Channel, string, error) {
+	start := time.Now()
+
+	result, resultVar1, err := s.ChannelStore.UpdateAndRemoveFromSpace(rctx, channel)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("ChannelStore.UpdateAndRemoveFromSpace", success, elapsed)
+	}
+	return result, resultVar1, err
+}
+
 func (s *TimerLayerChannelStore) UpdateLastViewedAt(channelIds []string, userID string) (map[string]int64, error) {
 	start := time.Now()
 

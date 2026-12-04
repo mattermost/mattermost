@@ -815,6 +815,35 @@ func TestSpaceLifecycle(t *testing.T) {
 		assert.Empty(t, got.SpaceId)
 	})
 
+	t.Run("a failed move of a channel keeps it in its space", func(t *testing.T) {
+		th := Setup(t).InitBasic(t)
+		enableSpaces(th)
+
+		space := createSpace(th, th.BasicTeam)
+		child := th.CreateChannel(t, th.BasicTeam)
+		_, setErr := th.App.SetChannelsSpace(th.Context, space.Id, []string{child.Id})
+		require.NoError(t, setErr)
+
+		target := th.CreateTeam(t)
+		th.LinkUserToTeam(t, th.BasicUser, target)
+		_, createErr := th.App.CreateChannel(th.Context, &model.Channel{
+			TeamId:      target.Id,
+			DisplayName: "Same name",
+			Name:        child.Name,
+			Type:        model.ChannelTypeOpen,
+		}, false)
+		require.Nil(t, createErr)
+
+		appErr := th.App.MoveChannel(th.Context, target, child.DeepCopy(), th.BasicUser)
+		require.NotNil(t, appErr)
+		assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+
+		got, getErr := th.App.GetChannel(th.Context, child.Id)
+		require.Nil(t, getErr)
+		assert.Equal(t, th.BasicTeam.Id, got.TeamId)
+		assert.Equal(t, space.Id, got.SpaceId, "a failed move leaves the space as it was")
+	})
+
 	t.Run("moving a space to another team releases its children", func(t *testing.T) {
 		th := Setup(t).InitBasic(t)
 		enableSpaces(th)

@@ -723,8 +723,9 @@ func patchChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	// If the channel is now group constrained but wasn't previously, delete members that aren't part of the channel's groups.
 	// The patch above is already committed, so this runs even when the change of space failed.
 	if patch.GroupConstrained != nil && *patch.GroupConstrained && (originalOldChannel.GroupConstrained == nil || !*originalOldChannel.GroupConstrained) {
+		channelID := rchannel.Id
 		c.App.Srv().Go(func() {
-			if err := c.App.DeleteGroupConstrainedChannelMemberships(c.AppContext, &rchannel.Id); err != nil {
+			if err := c.App.DeleteGroupConstrainedChannelMemberships(c.AppContext, &channelID); err != nil {
 				c.Logger.Warn("Error deleting group-constrained channel memberships", mlog.Err(err))
 			}
 		})

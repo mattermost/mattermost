@@ -3455,6 +3455,43 @@ func (_m *ChannelStore) Update(rctx request.CTX, channel *model.Channel) (*model
 	return r0, r1
 }
 
+// UpdateAndRemoveFromSpace provides a mock function with given fields: rctx, channel
+func (_m *ChannelStore) UpdateAndRemoveFromSpace(rctx request.CTX, channel *model.Channel) (*model.Channel, string, error) {
+	ret := _m.Called(rctx, channel)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateAndRemoveFromSpace")
+	}
+
+	var r0 *model.Channel
+	var r1 string
+	var r2 error
+	if rf, ok := ret.Get(0).(func(request.CTX, *model.Channel) (*model.Channel, string, error)); ok {
+		return rf(rctx, channel)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, *model.Channel) *model.Channel); ok {
+		r0 = rf(rctx, channel)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.Channel)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, *model.Channel) string); ok {
+		r1 = rf(rctx, channel)
+	} else {
+		r1 = ret.Get(1).(string)
+	}
+
+	if rf, ok := ret.Get(2).(func(request.CTX, *model.Channel) error); ok {
+		r2 = rf(rctx, channel)
+	} else {
+		r2 = ret.Error(2)
+	}
+
+	return r0, r1, r2
+}
+
 // UpdateLastViewedAt provides a mock function with given fields: channelIds, userID
 func (_m *ChannelStore) UpdateLastViewedAt(channelIds []string, userID string) (map[string]int64, error) {
 	ret := _m.Called(channelIds, userID)

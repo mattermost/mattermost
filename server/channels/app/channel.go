@@ -4307,28 +4307,29 @@ func (a *App) MoveChannel(rctx request.CTX, team *model.Team, channel *model.Cha
 		return model.NewAppError("MoveChannel", "app.channel.sidebar_categories.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 	}
 
-	// A space only holds channels of its own team, so a moved child leaves its space. The write of the
-	// channel below does not touch its space, so the child is taken out of it first, and only while it is
-	// still where it was seen.
-	if err := a.removeMovedChannelFromSpace(rctx, channel); err != nil {
-		return model.AsAppError(err)
-	}
-
+	// A space only holds channels of its own team, so a moved child leaves its space. The store takes it
+	// out of the space in the transaction that writes the new team, so a failed move, such as one into a
+	// team that has a channel of that name, leaves the space as it was.
 	channel.TeamId = team.Id
-	if _, err := a.Srv().Store().Channel().Update(rctx, channel); err != nil {
+	_, previousSpaceID, updateErr := a.Srv().Store().Channel().UpdateAndRemoveFromSpace(rctx, channel)
+	if updateErr != nil {
 		var appErr *model.AppError
 		var uniqueConstraintErr *store.ErrUniqueConstraint
 		var invErr *store.ErrInvalidInput
 		switch {
-		case errors.As(err, &invErr):
-			return model.NewAppError("MoveChannel", "app.channel.update.bad_id", nil, "", http.StatusBadRequest).Wrap(err)
-		case errors.As(err, &uniqueConstraintErr):
-			return model.NewAppError("MoveChannel", store.ChannelExistsError, nil, "", http.StatusBadRequest).Wrap(err)
-		case errors.As(err, &appErr):
+		case errors.As(updateErr, &invErr):
+			return model.NewAppError("MoveChannel", "app.channel.update.bad_id", nil, "", http.StatusBadRequest).Wrap(updateErr)
+		case errors.As(updateErr, &uniqueConstraintErr):
+			return model.NewAppError("MoveChannel", store.ChannelExistsError, nil, "", http.StatusBadRequest).Wrap(updateErr)
+		case errors.As(updateErr, &appErr):
 			return appErr
 		default:
-			return model.NewAppError("MoveChannel", "app.channel.update_channel.internal_error", nil, "", http.StatusInternalServerError).Wrap(err)
+			return model.NewAppError("MoveChannel", "app.channel.update_channel.internal_error", nil, "", http.StatusInternalServerError).Wrap(updateErr)
 		}
+	}
+
+	if previousSpaceID != "" {
+		a.publishSpaceChildrenChanged(rctx, previousSpaceID, []string{channel.Id})
 	}
 
 	a.releaseSpaceChildrenOnMove(rctx, channel, previousTeam.Id)

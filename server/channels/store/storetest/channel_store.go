@@ -137,6 +137,7 @@ func TestChannelStore(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore
 	t.Run("ClearSpaceId", func(t *testing.T) { testChannelStoreClearSpaceId(t, rctx, ss) })
 	t.Run("SetSpaceIdIfCurrent", func(t *testing.T) { testChannelStoreSetSpaceIdIfCurrent(t, rctx, ss) })
 	t.Run("ClearSpaceIdForChannel", func(t *testing.T) { testChannelStoreClearSpaceIdForChannel(t, rctx, ss) })
+	t.Run("UpdateAndRemoveFromSpace", func(t *testing.T) { testChannelStoreUpdateAndRemoveFromSpace(t, rctx, ss) })
 	t.Run("ExcludeChannelIds", func(t *testing.T) { testChannelStoreExcludeChannelIds(t, rctx, ss) })
 	t.Run("GetChannelUnread", func(t *testing.T) { testGetChannelUnread(t, rctx, ss) })
 	t.Run("Get", func(t *testing.T) { testChannelStoreGet(t, rctx, ss, s) })
@@ -940,6 +941,27 @@ func testChannelStoreSetSpaceIdIfCurrent(t *testing.T, rctx request.CTX, ss stor
 		assert.Empty(t, spaceOf(t, stuck.Id))
 	})
 
+	t.Run("a channel is only put in a space of its own team", func(t *testing.T) {
+		movedTeamID := model.NewId()
+		moved := saveSpaceTestChannel(t, rctx, ss, teamID, "Moved to another team", model.ChannelTypeOpen, "")
+
+		// Another request moves the channel to another team after the caller looked at it.
+		moved.TeamId = movedTeamID
+		_, err := ss.Channel().Update(rctx, moved)
+		require.NoError(t, err)
+
+		changed, err := ss.Channel().SetSpaceIdIfCurrent([]string{moved.Id}, "", spaceID)
+		require.NoError(t, err)
+		assert.Empty(t, changed)
+		assert.Empty(t, spaceOf(t, moved.Id))
+
+		sameTeamSpaceID := saveSpaceTestChannel(t, rctx, ss, movedTeamID, "Space of the new team", model.ChannelTypeOpen, "").Id
+		changed, err = ss.Channel().SetSpaceIdIfCurrent([]string{moved.Id}, "", sameTeamSpaceID)
+		require.NoError(t, err)
+		assert.Equal(t, []string{moved.Id}, changed)
+		assert.Equal(t, sameTeamSpaceID, spaceOf(t, moved.Id))
+	})
+
 	t.Run("no channels is a no-op and a malformed id is rejected", func(t *testing.T) {
 		changed, err := ss.Channel().SetSpaceIdIfCurrent(nil, "", spaceID)
 		require.NoError(t, err)
@@ -1005,6 +1027,69 @@ func testChannelStoreClearSpaceIdForChannel(t *testing.T, rctx request.CTX, ss s
 		require.Error(t, err)
 		_, err = ss.Channel().ClearSpaceIdForChannel(model.NewId(), "not-an-id")
 		require.Error(t, err)
+	})
+}
+
+func testChannelStoreUpdateAndRemoveFromSpace(t *testing.T, rctx request.CTX, ss store.Store) {
+	teamID := model.NewId()
+	targetTeamID := model.NewId()
+	spaceID := saveSpaceTestChannel(t, rctx, ss, teamID, "Space", model.ChannelTypeOpen, "").Id
+
+	t.Run("moves the channel to the new team and takes it out of its space", func(t *testing.T) {
+		child := saveSpaceTestChannel(t, rctx, ss, teamID, "Child", model.ChannelTypeOpen, spaceID)
+		sibling := saveSpaceTestChannel(t, rctx, ss, teamID, "Sibling", model.ChannelTypeOpen, spaceID)
+
+		child.TeamId = targetTeamID
+		updated, previousSpaceID, err := ss.Channel().UpdateAndRemoveFromSpace(rctx, child)
+		require.NoError(t, err)
+		assert.Equal(t, spaceID, previousSpaceID)
+		assert.Equal(t, targetTeamID, updated.TeamId)
+		assert.Empty(t, updated.SpaceId)
+
+		got, err := ss.Channel().Get(child.Id, false)
+		require.NoError(t, err)
+		assert.Equal(t, targetTeamID, got.TeamId)
+		assert.Empty(t, got.SpaceId)
+
+		got, err = ss.Channel().Get(sibling.Id, false)
+		require.NoError(t, err)
+		assert.Equal(t, spaceID, got.SpaceId, "the siblings stay in the space")
+	})
+
+	t.Run("a channel in no space is moved and reports no space", func(t *testing.T) {
+		free := saveSpaceTestChannel(t, rctx, ss, teamID, "Free", model.ChannelTypeOpen, "")
+
+		free.TeamId = targetTeamID
+		_, previousSpaceID, err := ss.Channel().UpdateAndRemoveFromSpace(rctx, free)
+		require.NoError(t, err)
+		assert.Empty(t, previousSpaceID)
+
+		got, err := ss.Channel().Get(free.Id, false)
+		require.NoError(t, err)
+		assert.Equal(t, targetTeamID, got.TeamId)
+	})
+
+	t.Run("a failed update leaves the channel in its team and its space", func(t *testing.T) {
+		conflictTeamID := model.NewId()
+		child := saveSpaceTestChannel(t, rctx, ss, teamID, "Conflicted child", model.ChannelTypeOpen, spaceID)
+		_, err := ss.Channel().Save(rctx, &model.Channel{
+			TeamId:      conflictTeamID,
+			DisplayName: "Same name",
+			Name:        child.Name,
+			Type:        model.ChannelTypeOpen,
+		}, -1)
+		require.NoError(t, err)
+
+		moving := child.DeepCopy()
+		moving.TeamId = conflictTeamID
+		_, _, err = ss.Channel().UpdateAndRemoveFromSpace(rctx, moving)
+		var uniqueErr *store.ErrUniqueConstraint
+		require.ErrorAs(t, err, &uniqueErr)
+
+		got, err := ss.Channel().Get(child.Id, false)
+		require.NoError(t, err)
+		assert.Equal(t, teamID, got.TeamId)
+		assert.Equal(t, spaceID, got.SpaceId, "the space is only removed together with the team change")
 	})
 }
 

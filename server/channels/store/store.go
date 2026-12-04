@@ -227,6 +227,10 @@ type ChannelStore interface {
 	CreateDirectChannel(rctx request.CTX, userID *model.User, otherUserID *model.User, channelOptions ...model.ChannelOption) (*model.Channel, error)
 	SaveDirectChannel(rctx request.CTX, channel *model.Channel, member1 *model.ChannelMember, member2 *model.ChannelMember) (*model.Channel, error)
 	Update(rctx request.CTX, channel *model.Channel) (*model.Channel, error)
+	// UpdateAndRemoveFromSpace is Update that also takes the channel out of its space in the same
+	// transaction, and returns the ID of the space it was in, or an empty one. Nothing is changed when
+	// the update fails.
+	UpdateAndRemoveFromSpace(rctx request.CTX, channel *model.Channel) (*model.Channel, string, error)
 	UpdateSidebarChannelCategoryOnMove(channel *model.Channel, newTeamID string) error
 	ClearSidebarOnTeamLeave(userID, teamID string) error
 	PermanentDeleteSidebarByUser(userID string) error

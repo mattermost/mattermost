@@ -134,6 +134,137 @@ describe('Actions.Spaces', () => {
         });
     });
 
+    describe('retrying a failed load', () => {
+        function makeTeamsStore(teamIds: string[], loaded: Record<string, SpaceSummary[]> = {}) {
+            const teams: Record<string, {id: string; delete_at: number}> = {};
+            const myMembers: Record<string, {team_id: string}> = {};
+            for (const id of teamIds) {
+                teams[id] = {id, delete_at: 0};
+                myMembers[id] = {team_id: id};
+            }
+            return configureStore({
+                entities: {
+                    general: {config: {FeatureFlagSpaces: 'true'}},
+                    teams: {currentTeamId: teamIds[0], teams, myMembers},
+                    users: {currentUserId: 'user1'},
+                    spaces: {byTeam: loaded},
+                },
+            } as any);
+        }
+
+        beforeEach(() => {
+            jest.useFakeTimers();
+        });
+
+        afterEach(() => {
+            jest.clearAllTimers();
+            jest.useRealTimers();
+        });
+
+        it('retries on its own after a delay and stores the summaries once a retry succeeds', async () => {
+            const store = makeTeamsStore(['retryBackoff']);
+            const getSpaces = jest.spyOn(Client4, 'getSpaces').
+                mockRejectedValueOnce(new Error('down')).
+                mockRejectedValueOnce(new Error('still down')).
+                mockResolvedValueOnce([makeSummary('space1', {team_id: 'retryBackoff'})]);
+
+            await store.dispatch(Actions.fetchSpaces('retryBackoff'));
+            expect(store.getState().entities.spaces.byTeam).toEqual({});
+
+            await jest.advanceTimersByTimeAsync(Actions.SPACE_FETCH_RETRY_DELAYS_MS[0]);
+            expect(getSpaces).toHaveBeenCalledTimes(2);
+            expect(store.getState().entities.spaces.byTeam).toEqual({});
+
+            await jest.advanceTimersByTimeAsync(Actions.SPACE_FETCH_RETRY_DELAYS_MS[1]);
+            expect(getSpaces).toHaveBeenCalledTimes(3);
+            expect(store.getState().entities.spaces.byTeam.retryBackoff.map((space: SpaceSummary) => space.id)).toEqual(['space1']);
+
+            await jest.advanceTimersByTimeAsync(120000);
+            expect(getSpaces).toHaveBeenCalledTimes(3);
+        });
+
+        it('gives up after a bounded number of retries', async () => {
+            const store = makeTeamsStore(['retryBounded']);
+            const getSpaces = jest.spyOn(Client4, 'getSpaces').mockRejectedValue(new Error('down'));
+
+            await store.dispatch(Actions.fetchSpaces('retryBounded'));
+            await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+
+            expect(getSpaces).toHaveBeenCalledTimes(1 + Actions.SPACE_FETCH_RETRY_DELAYS_MS.length);
+            expect(store.getState().entities.spaces.byTeam).toEqual({});
+        });
+
+        it('stops retrying once the user is no longer in the team', async () => {
+            const store = makeTeamsStore(['retryLeft']);
+            const getSpaces = jest.spyOn(Client4, 'getSpaces').mockRejectedValue(new Error('down'));
+
+            await store.dispatch(Actions.fetchSpaces('retryLeft'));
+            await store.dispatch({type: UserTypes.LOGOUT_SUCCESS, data: {}});
+            await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+
+            expect(getSpaces).toHaveBeenCalledTimes(1);
+        });
+
+        it('fetchMissingSpaces loads only the teams that have no summaries yet', async () => {
+            const store = makeTeamsStore(['missingLoaded', 'missingNew'], {missingLoaded: []});
+            const getSpaces = jest.spyOn(Client4, 'getSpaces').mockResolvedValue([makeSummary('space1', {team_id: 'missingNew'})]);
+
+            await store.dispatch(Actions.fetchMissingSpaces());
+
+            expect(getSpaces).toHaveBeenCalledTimes(1);
+            expect(getSpaces).toHaveBeenCalledWith('missingNew');
+            expect(Object.keys(store.getState().entities.spaces.byTeam).sort()).toEqual(['missingLoaded', 'missingNew']);
+
+            await store.dispatch(Actions.fetchMissingSpaces());
+            expect(getSpaces).toHaveBeenCalledTimes(1);
+        });
+
+        it('fetchMissingSpaces retries a failed team on demand, but not more than once per cooldown', async () => {
+            const store = makeTeamsStore(['missingFailed']);
+            const getSpaces = jest.spyOn(Client4, 'getSpaces').
+                mockRejectedValueOnce(new Error('down')).
+                mockResolvedValueOnce([makeSummary('space1', {team_id: 'missingFailed'})]);
+
+            await store.dispatch(Actions.fetchSpaces('missingFailed'));
+            expect(getSpaces).toHaveBeenCalledTimes(1);
+
+            await store.dispatch(Actions.fetchMissingSpaces());
+            expect(getSpaces).toHaveBeenCalledTimes(1);
+
+            jest.setSystemTime(Date.now() + Actions.SPACE_FETCH_RETRY_COOLDOWN_MS + 1);
+            await store.dispatch(Actions.fetchMissingSpaces());
+            expect(getSpaces).toHaveBeenCalledTimes(2);
+            expect(store.getState().entities.spaces.byTeam.missingFailed.map((space: SpaceSummary) => space.id)).toEqual(['space1']);
+
+            await jest.advanceTimersByTimeAsync(120000);
+            expect(getSpaces).toHaveBeenCalledTimes(2);
+        });
+
+        it('fetchMissingSpaces does not start a second request for a team that is loading', async () => {
+            const store = makeTeamsStore(['missingPending']);
+            const deferred = defer<SpaceSummary[]>();
+            const getSpaces = jest.spyOn(Client4, 'getSpaces').mockReturnValueOnce(deferred.promise);
+
+            const first = store.dispatch(Actions.fetchSpaces('missingPending'));
+            jest.setSystemTime(Date.now() + Actions.SPACE_FETCH_RETRY_COOLDOWN_MS + 1);
+            await store.dispatch(Actions.fetchMissingSpaces());
+            expect(getSpaces).toHaveBeenCalledTimes(1);
+
+            deferred.resolve([]);
+            await first;
+            expect(store.getState().entities.spaces.byTeam.missingPending).toEqual([]);
+        });
+
+        it('fetchMissingSpaces does nothing while the feature is off', async () => {
+            const store = makeStore('false');
+            const getSpaces = jest.spyOn(Client4, 'getSpaces');
+
+            await store.dispatch(Actions.fetchMissingSpaces());
+
+            expect(getSpaces).not.toHaveBeenCalled();
+        });
+    });
+
     describe('createSpace', () => {
         it('adds the new space to the store as a channel and refetches the summaries', async () => {
             const store = makeStore();

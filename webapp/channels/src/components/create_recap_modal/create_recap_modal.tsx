@@ -16,6 +16,7 @@ import {ScheduledRecapChannelModes, ScheduledRecapTimePeriods} from '@mattermost
 
 import {getAgents} from 'mattermost-redux/actions/agents';
 import {createRecap, createScheduledRecap, updateScheduledRecap, getRecapLimitStatus as fetchRecapLimitStatus} from 'mattermost-redux/actions/recaps';
+import {fetchMissingSpaces} from 'mattermost-redux/actions/spaces';
 import {getAgents as getAgentsSelector, getDefaultAgent} from 'mattermost-redux/selectors/entities/agents';
 import {getMyChannels, getUnreadChannelIds} from 'mattermost-redux/selectors/entities/channels';
 import {getRecapLimitStatus} from 'mattermost-redux/selectors/entities/recaps';
@@ -57,6 +58,11 @@ const CreateRecapModal = ({onExited, editScheduledRecap}: Props) => {
     const limitStatus = useSelector(getRecapLimitStatus);
     const defaultAgent = useSelector(getDefaultAgent);
     const [preferredSelectedBotId, setPreferredSelectedBotId] = useSelectedAgent(agents);
+
+    // Channels of a team are left out until its space summaries have loaded, so a failed load is retried.
+    useEffect(() => {
+        dispatch(fetchMissingSpaces());
+    }, [dispatch]);
 
     const [currentStep, setCurrentStep] = useState(1);
     const [recapName, setRecapName] = useState('');
