@@ -4,6 +4,7 @@
 package app
 
 import (
+	"cmp"
 	"database/sql"
 	"errors"
 	"net/http"
@@ -16,10 +17,15 @@ import (
 )
 
 func (a *App) SessionHasPermissionTo(session model.Session, permission *model.Permission) bool {
+	ok, _ := a.sessionHasPermissionToWithError(session, permission.Id)
+	return ok
+}
+
+func (a *App) sessionHasPermissionToWithError(session model.Session, permissionID string) (bool, *model.AppError) {
 	if session.IsUnrestricted() {
-		return true
+		return true, nil
 	}
-	return a.RolesGrantPermission(session.GetUserRoles(), permission.Id)
+	return a.rolesGrantPermissionWithError(session.GetUserRoles(), permissionID)
 }
 
 // SessionHasPermissionToAndNotRestrictedAdmin is a variant of [App.SessionHasPermissionTo] that
@@ -46,21 +52,31 @@ func (a *App) SessionHasPermissionToAny(session model.Session, permissions []*mo
 }
 
 func (a *App) SessionHasPermissionToTeam(session model.Session, teamID string, permission *model.Permission) bool {
+	ok, _ := a.sessionHasPermissionToTeamWithError(session, teamID, permission.Id)
+	return ok
+}
+
+func (a *App) sessionHasPermissionToTeamWithError(session model.Session, teamID string, permissionID string) (bool, *model.AppError) {
 	if teamID == "" {
-		return false
+		return false, model.NewAppError("sessionHasPermissionToTeamWithError", "app.access_control.invalid_resource.app_error", nil, "empty team_id", http.StatusBadRequest)
 	}
 	if session.IsUnrestricted() {
-		return true
+		return true, nil
 	}
 
+	var teamRoleErr *model.AppError
 	teamMember := session.GetTeamByTeamId(teamID)
 	if teamMember != nil {
-		if a.RolesGrantPermission(teamMember.GetRoles(), permission.Id) {
-			return true
+		granted, err := a.rolesGrantPermissionWithError(teamMember.GetRoles(), permissionID)
+		if err != nil {
+			teamRoleErr = err
+		} else if granted {
+			return true, nil
 		}
 	}
 
-	return a.RolesGrantPermission(session.GetUserRoles(), permission.Id)
+	granted, sysRoleErr := a.rolesGrantPermissionWithError(session.GetUserRoles(), permissionID)
+	return granted, cmp.Or(teamRoleErr, sysRoleErr)
 }
 
 // SessionHasPermissionToTeams returns true only if user has access to all teams.
@@ -100,12 +116,12 @@ func (a *App) SessionHasPermissionToTeams(rctx request.CTX, session model.Sessio
 // isMember: the real membership even when the policy denies, so a denial is not
 // misreported as non-member access in the audit trail.
 func (a *App) SessionHasPermissionToChannel(rctx request.CTX, session model.Session, channelID string, permission *model.Permission) (hasPermission bool, isMember bool) {
-	channel, ok := a.channelForPermissionCheck(rctx, channelID)
-	if !ok {
+	channel, appErr := a.channelForPermissionCheck(rctx, channelID)
+	if appErr != nil {
 		return false, false
 	}
 
-	hasPermission, isMember = a.sessionHasPermissionToChannelRBAC(rctx, session, channel, permission)
+	hasPermission, isMember, _ = a.sessionHasPermissionToChannelRBAC(rctx, session, channel, permission.Id)
 	if !hasPermission {
 		return hasPermission, isMember
 	}
@@ -123,57 +139,68 @@ func (a *App) SessionHasPermissionToChannel(rctx request.CTX, session model.Sess
 }
 
 func (a *App) SessionHasPermissionToChannelRBACOnly(rctx request.CTX, session model.Session, channelID string, permission *model.Permission) (hasPermission bool, isMember bool) {
-	channel, ok := a.channelForPermissionCheck(rctx, channelID)
-	if !ok {
-		return false, false
-	}
-
-	return a.sessionHasPermissionToChannelRBAC(rctx, session, channel, permission)
+	hasPermission, isMember, _ = a.sessionHasPermissionToChannelWithError(rctx, session, channelID, permission.Id)
+	return hasPermission, isMember
 }
 
-func (a *App) channelForPermissionCheck(rctx request.CTX, channelID string) (*model.Channel, bool) {
+func (a *App) channelForPermissionCheck(rctx request.CTX, channelID string) (*model.Channel, *model.AppError) {
 	if channelID == "" {
-		return nil, false
+		return nil, model.NewAppError("channelForPermissionCheck", "app.access_control.invalid_resource.app_error", nil, "empty channel_id", http.StatusBadRequest)
 	}
 
 	channel, appErr := a.GetChannel(rctx, channelID)
-	if appErr != nil && appErr.StatusCode == http.StatusNotFound {
-		return nil, false
-	} else if appErr != nil {
-		rctx.Logger().Warn("Failed to get channel", mlog.String("channel_id", channelID), mlog.Err(appErr))
-		return nil, false
+	if appErr != nil {
+		if appErr.StatusCode != http.StatusNotFound {
+			rctx.Logger().Warn("Failed to get channel", mlog.String("channel_id", channelID), mlog.Err(appErr))
+		}
+		return nil, appErr
 	}
 
-	return channel, true
+	return channel, nil
 }
 
-func (a *App) sessionHasPermissionToChannelRBAC(rctx request.CTX, session model.Session, channel *model.Channel, permission *model.Permission) (hasPermission bool, isMember bool) {
-	if session.IsUnrestricted() {
-		return true, false
+func (a *App) sessionHasPermissionToChannelWithError(rctx request.CTX, session model.Session, channelID string, permissionID string) (bool, bool, *model.AppError) {
+	channel, appErr := a.channelForPermissionCheck(rctx, channelID)
+	if appErr != nil {
+		return false, false, appErr
 	}
 
-	isMember = false
+	return a.sessionHasPermissionToChannelRBAC(rctx, session, channel, permissionID)
+}
+
+func (a *App) sessionHasPermissionToChannelRBAC(rctx request.CTX, session model.Session, channel *model.Channel, permissionID string) (hasPermission bool, isMember bool, appErr *model.AppError) {
+	if session.IsUnrestricted() {
+		return true, false, nil
+	}
+
+	var lookupErr *model.AppError
 	ids, err := a.Srv().Store().Channel().GetAllChannelMembersForUser(rctx, session.UserId, true, true)
-	var channelRoles []string
-	if err == nil {
-		if roles, ok := ids[channel.Id]; ok {
-			isMember = true
-			channelRoles = strings.Fields(roles)
-			if a.RolesGrantPermission(channelRoles, permission.Id) {
-				return true, isMember
-			}
+	if err != nil {
+		lookupErr = model.NewAppError("sessionHasPermissionToChannelWithError", "app.channel.get_all_channels.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	} else if roles, ok := ids[channel.Id]; ok {
+		isMember = true
+		granted, roleErr := a.rolesGrantPermissionWithError(strings.Fields(roles), permissionID)
+		if roleErr != nil {
+			lookupErr = roleErr
+		} else if granted {
+			return true, isMember, nil
 		}
 	}
 
-	if a.RolesGrantPermission(session.GetUserRoles(), model.PermissionManageSystem.Id) {
-		return true, isMember
+	sysAdmin, sysAdminErr := a.rolesGrantPermissionWithError(session.GetUserRoles(), model.PermissionManageSystem.Id)
+	if sysAdminErr != nil {
+		lookupErr = cmp.Or(lookupErr, sysAdminErr)
+	} else if sysAdmin {
+		return true, isMember, lookupErr
 	}
 
 	if channel.TeamId != "" {
-		return a.SessionHasPermissionToTeam(session, channel.TeamId, permission), isMember
+		granted, teamErr := a.sessionHasPermissionToTeamWithError(session, channel.TeamId, permissionID)
+		return granted, isMember, cmp.Or(lookupErr, teamErr)
 	}
 
-	return a.SessionHasPermissionTo(session, permission), isMember
+	granted, sysErr := a.sessionHasPermissionToWithError(session, permissionID)
+	return granted, isMember, cmp.Or(lookupErr, sysErr)
 }
 
 // SessionHasPermissionToChannels returns true only if user has access to all channels.
@@ -442,12 +469,17 @@ func (a *App) HasPermissionToUser(rctx request.CTX, askingUserId string, userID 
 }
 
 func (a *App) RolesGrantPermission(roleNames []string, permissionId string) bool {
+	ok, _ := a.rolesGrantPermissionWithError(roleNames, permissionId)
+	return ok
+}
+
+func (a *App) rolesGrantPermissionWithError(roleNames []string, permissionId string) (bool, *model.AppError) {
 	roles, err := a.GetRolesByNames(roleNames)
 	if err != nil {
 		// This should only happen if something is very broken. We can't realistically
 		// recover the situation, so deny permission and log an error.
 		mlog.Error("Failed to get roles from database with role names: "+strings.Join(roleNames, ",")+" ", mlog.Err(err))
-		return false
+		return false, err
 	}
 
 	for _, role := range roles {
@@ -457,11 +489,11 @@ func (a *App) RolesGrantPermission(roleNames []string, permissionId string) bool
 
 		permissions := role.Permissions
 		if slices.Contains(permissions, permissionId) {
-			return true
+			return true, nil
 		}
 	}
 
-	return false
+	return false, nil
 }
 
 // SessionHasPermissionToManageBot returns nil if the session has access to manage the given bot.
