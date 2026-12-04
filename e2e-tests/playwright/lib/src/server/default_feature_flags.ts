@@ -40,6 +40,7 @@ export const defaultFeatureFlags: Record<string, string> = {
     PostAttributes: 'false',
     PropertyFieldRank: 'true',
     RecurringScheduledPosts: 'false',
+    SamlResponseXMLLimits: 'true',
     SessionAttributes: 'false',
     TeamMembershipAccessControl: 'true',
     TestBoolFeature: 'false',
