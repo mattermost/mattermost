@@ -684,7 +684,12 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	rctx := app.RequestContextWithCallerID(c.AppContext, sessionCallerID(c))
 
-	existingField, appErr := c.App.GetPropertyField(rctx, group.ID, c.Params.FieldId)
+	// From the primary: this view's permissions, bounds and mutability are
+	// written back onto the stored field whether or not the patch names them,
+	// so a replica's copy would restore stale values. The permission checks
+	// below also compare the patch against this view, while the enforcement
+	// hook judges the same write against the primary.
+	existingField, appErr := c.App.GetPropertyField(rctx.With(app.RequestContextWithMaster), group.ID, c.Params.FieldId)
 	if appErr != nil {
 		c.Err = appErr
 		return
@@ -800,7 +805,9 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	// Mirrors permissionsChanged above: an options-only patch is gated on
 	// option.write only when the submitted option list actually differs from
-	// what is stored, not merely because it is the only attr present.
+	// the one the caller was served, not merely because it is the only attr
+	// present. The served list, not the stored one: a masked caller's view lists
+	// only the options they may see, and sending that back is not a change.
 	optionsChanged := false
 	if patch.Attrs != nil {
 		if newOptions, ok := (*patch.Attrs)[model.PropertyFieldAttributeOptions]; ok {
@@ -836,12 +843,22 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 	model.AddEventParameterToAuditRec(auditRec, "basis_action", patchAction)
 	addPropertyPermissionBasisMeta(auditRec, basis)
 
+	// The patch is applied to the field as stored, not to the caller's view
+	// (existingField), so a masked caller's edit keeps the options they were not
+	// served. The read hook only filters a read and refuses nothing, so skipping
+	// it here loses no check.
+	storedField, err := c.App.GetStoredPropertyField(rctx, group.ID, c.Params.FieldId)
+	if err != nil {
+		c.Err = model.AsAppError(err)
+		return
+	}
+
 	// Capture original state for audit before the in-place patch. Attrs is
 	// shallow-copied because Patch mutates it.
-	orig := *existingField
-	if existingField.Attrs != nil {
-		orig.Attrs = make(model.StringInterface, len(existingField.Attrs))
-		maps.Copy(orig.Attrs, existingField.Attrs)
+	orig := *storedField
+	if storedField.Attrs != nil {
+		orig.Attrs = make(model.StringInterface, len(storedField.Attrs))
+		maps.Copy(orig.Attrs, storedField.Attrs)
 	}
 	auditRec.AddEventPriorState(&orig)
 
@@ -868,24 +885,24 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	existingField.Permissions = patchedPermissions
-	existingField.Bounds = patchedBounds
-	existingField.Mutability = patchedMutability
-	existingField.Patch(patch, true)
+	storedField.Permissions = patchedPermissions
+	storedField.Bounds = patchedBounds
+	storedField.Mutability = patchedMutability
+	storedField.Patch(patch, true)
 
 	// Anti-lockout, as on create: field.write was checked against the stored
 	// field, so without this a caller could patch in permissions that leave
 	// them unable to edit or delete the field they just changed. An unchanged
 	// echo changes nothing and was gated as such, so it is not judged here.
-	if permissionsChanged && !c.App.SessionHasPermissionToEditPropertyField(rctx, *c.AppContext.Session(), existingField) {
+	if permissionsChanged && !c.App.SessionHasPermissionToEditPropertyField(rctx, *c.AppContext.Session(), storedField) {
 		c.Err = model.NewAppError("patchPropertyField", "api.property_field.patch.caller_cannot_edit.app_error", nil, "", http.StatusForbidden)
 		return
 	}
 
-	existingField.UpdatedBy = c.AppContext.Session().UserId
+	storedField.UpdatedBy = c.AppContext.Session().UserId
 	connectionID := r.Header.Get(model.ConnectionId)
 
-	updatedField, _, updateErr := c.App.UpdatePropertyField(rctx, group.ID, existingField, false, connectionID)
+	updatedField, _, updateErr := c.App.UpdatePropertyField(rctx, group.ID, storedField, false, connectionID)
 	if updateErr != nil {
 		c.Err = updateErr
 		return
@@ -895,7 +912,16 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec.AddEventResultState(updatedField)
 	auditRec.AddEventObjectType("property_field")
 
-	shapedField := c.App.ShapePropertyFieldForCaller(rctx, *c.AppContext.Session(), updatedField, servesV3(c, group))
+	// updatedField is the stored field. What the caller gets back is their own
+	// view of it, as a read would give them, so a masked caller is not shown
+	// the options the update was applied over. Read from the primary: a replica
+	// may not have the update yet.
+	callerView, appErr := c.App.GetPropertyField(rctx.With(app.RequestContextWithMaster), group.ID, updatedField.ID)
+	if appErr != nil {
+		c.Err = appErr
+		return
+	}
+	shapedField := c.App.ShapePropertyFieldForCaller(rctx, *c.AppContext.Session(), callerView, servesV3(c, group))
 
 	if err := json.NewEncoder(w).Encode(shapedField); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))

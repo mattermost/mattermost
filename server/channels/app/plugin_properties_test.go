@@ -4,13 +4,70 @@
 package app
 
 import (
+	"errors"
+	"maps"
+	"net/http"
+	"sync/atomic"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
+	"github.com/mattermost/mattermost/server/v8/channels/store/sqlstore"
 )
+
+// staleNameFieldStore simulates a read replica that has not yet received an
+// update: while lagging is set, a field read not pinned to the primary database
+// returns the field with a stale name. With dropLastOption also set, the stale
+// copy lacks the field's last option too, as if that option were just added.
+type staleNameFieldStore struct {
+	store.PropertyFieldStore
+	lagging        *atomic.Bool
+	dropLastOption atomic.Bool
+}
+
+func (s *staleNameFieldStore) stale(rctx request.CTX, field *model.PropertyField) *model.PropertyField {
+	if !s.lagging.Load() || sqlstore.HasMaster(rctx.Context()) {
+		return field
+	}
+	c := *field
+	c.Name = "stale_" + field.Name
+	if opts, ok := field.Attrs[model.PropertyFieldAttributeOptions].([]any); ok && len(opts) > 0 && s.dropLastOption.Load() {
+		c.Attrs = maps.Clone(field.Attrs)
+		c.Attrs[model.PropertyFieldAttributeOptions] = opts[:len(opts)-1]
+	}
+	return &c
+}
+
+func (s *staleNameFieldStore) Get(rctx request.CTX, groupID, id string) (*model.PropertyField, error) {
+	field, err := s.PropertyFieldStore.Get(rctx, groupID, id)
+	if err != nil {
+		return nil, err
+	}
+	return s.stale(rctx, field), nil
+}
+
+func (s *staleNameFieldStore) GetMany(rctx request.CTX, groupID string, ids []string) ([]*model.PropertyField, error) {
+	fields, err := s.PropertyFieldStore.GetMany(rctx, groupID, ids)
+	if err != nil {
+		return nil, err
+	}
+	for i, field := range fields {
+		fields[i] = s.stale(rctx, field)
+	}
+	return fields, nil
+}
+
+type staleNameStore struct {
+	store.Store
+	fields *staleNameFieldStore
+}
+
+func (s *staleNameStore) PropertyField() store.PropertyFieldStore {
+	return s.fields
+}
 
 // cleanupCPAFields deletes all existing CPA fields to ensure a clean state
 func cleanupCPAFields(t *testing.T, th *TestHelper) {
@@ -1583,6 +1640,232 @@ func TestPluginProperties(t *testing.T) {
 		require.Len(t, activationErrors, 2)
 		require.NoError(t, activationErrors[0])
 		require.NoError(t, activationErrors[1])
+	})
+}
+
+// TestPluginAPIUpdatePropertyFieldReturnsCallerView checks that the plugin API's
+// field updates return the plugin's own view of a masked field, not the stored
+// field. It is not a subtest of TestPluginProperties: run after that test's
+// earlier subtests, the plugin's grants stop matching and its updates are refused.
+func TestPluginAPIUpdatePropertyFieldReturnsCallerView(t *testing.T) {
+	dbStore, sqlStore, dbSettings, searchEngine := setupStores(t)
+	var lagging atomic.Bool
+	wrapped := &staleNameStore{Store: dbStore, fields: &staleNameFieldStore{PropertyFieldStore: dbStore.PropertyField(), lagging: &lagging}}
+	th := setupTestHelper(wrapped, sqlStore, dbSettings, searchEngine, false, true, nil, nil, t).InitBasic(t)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
+	t.Cleanup(func() { _ = th.App.Srv().RemoveLicense() })
+
+	api := th.SetupPluginAPIWithPluginContext(t)
+
+	// The access control group is the one where a plugin may update a
+	// field its own permissions mark protected.
+	group, appErr := th.App.GetPropertyGroup(th.Context, model.AccessControlPropertyGroupName)
+	require.Nil(t, appErr)
+
+	// Masked from everyone, the plugin included, and the plugin holds
+	// no option, so its view of the field lists none.
+	newMaskedField := func() *model.PropertyField {
+		created, appErr := th.App.CreatePropertyField(th.Context, &model.PropertyField{
+			GroupID:    group.ID,
+			Name:       "masked_" + model.NewId(),
+			Type:       model.PropertyFieldTypeSelect,
+			ObjectType: model.PropertyFieldObjectTypeUser,
+			TargetType: "system",
+			Attrs: model.StringInterface{model.PropertyFieldAttributeOptions: []any{
+				map[string]any{"id": model.NewId(), "name": "Alpha"},
+				map[string]any{"id": model.NewId(), "name": "Beta"},
+			}},
+			Permissions: &model.Permissions{
+				Restrictions: &model.Restrictions{
+					Field:  model.WriteOnly{Write: model.PermissionLevelNone},
+					Value:  model.ReadWrite{Read: model.PermissionLevelEveryone, Write: model.PermissionLevelNone},
+					Option: model.ReadWrite{Read: model.PermissionLevelNone, Write: model.PermissionLevelNone},
+				},
+				Grants: []model.Grant{{
+					Identity: model.Identity{Type: model.PropertyOwnerTypePlugin, ID: api.manifest.Id},
+					Allow:    []string{model.PropertyActionFieldWrite, model.PropertyActionOptionRead},
+				}},
+				Masking: &model.Masking{},
+			},
+		}, false, "")
+		require.Nil(t, appErr)
+
+		stored, err := th.Store.PropertyField().Get(th.Context, group.ID, created.ID)
+		require.NoError(t, err)
+		return stored
+	}
+	t.Cleanup(func() { cleanupCPAFields(t, th) })
+	optionNames := func(field *model.PropertyField) []string {
+		var names []string
+		for _, option := range field.Attrs[model.PropertyFieldAttributeOptions].([]any) {
+			names = append(names, option.(map[string]any)["name"].(string))
+		}
+		return names
+	}
+	renamed := func(stored *model.PropertyField) *model.PropertyField {
+		update := *stored
+		update.Name = "renamed_" + model.NewId()
+		return &update
+	}
+
+	t.Run("UpdatePropertyField", func(t *testing.T) {
+		stored := newMaskedField()
+		update := renamed(stored)
+
+		updated, err := api.UpdatePropertyField(group.ID, update)
+		require.NoError(t, err)
+		require.Equal(t, update.Name, updated.Name)
+
+		read, err := api.GetPropertyField(group.ID, stored.ID)
+		require.NoError(t, err)
+		require.Empty(t, optionNames(read))
+		require.Equal(t, optionNames(read), optionNames(updated))
+
+		after, storeErr := th.Store.PropertyField().Get(th.Context, group.ID, stored.ID)
+		require.NoError(t, storeErr)
+		require.ElementsMatch(t, []string{"Alpha", "Beta"}, optionNames(after))
+	})
+
+	t.Run("writing back the field as the plugin read it keeps the options it cannot see", func(t *testing.T) {
+		stored := newMaskedField()
+
+		read, err := api.GetPropertyField(group.ID, stored.ID)
+		require.NoError(t, err)
+		require.Empty(t, optionNames(read))
+		read.Name = "renamed_" + model.NewId()
+
+		updated, err := api.UpdatePropertyField(group.ID, read)
+		require.NoError(t, err)
+		require.Equal(t, read.Name, updated.Name)
+
+		after, storeErr := th.Store.PropertyField().Get(th.Context, group.ID, stored.ID)
+		require.NoError(t, storeErr)
+		require.ElementsMatch(t, []string{"Alpha", "Beta"}, optionNames(after))
+	})
+
+	t.Run("a changed option list sent as a typed slice with a rename is refused", func(t *testing.T) {
+		// The plugin's view lists no options. A typed slice read as empty would
+		// match it, so the change would be taken for an echo and dropped while
+		// the rename was saved.
+		stored := newMaskedField()
+
+		update := renamed(stored)
+		update.Attrs = model.StringInterface{model.PropertyFieldAttributeOptions: model.PropertyOptions[*model.CustomProfileAttributesSelectOption]{
+			{ID: model.NewId(), Name: "Gamma"},
+		}}
+		_, err := api.UpdatePropertyField(group.ID, update)
+		var appErr *model.AppError
+		require.True(t, errors.As(err, &appErr), "want an AppError, got %v", err)
+		require.Equal(t, http.StatusForbidden, appErr.StatusCode)
+
+		after, storeErr := th.Store.PropertyField().Get(th.Context, group.ID, stored.ID)
+		require.NoError(t, storeErr)
+		require.Equal(t, stored.Name, after.Name)
+		require.ElementsMatch(t, []string{"Alpha", "Beta"}, optionNames(after))
+	})
+
+	t.Run("GetStoredPropertyField reads the primary database", func(t *testing.T) {
+		stored := newMaskedField()
+		lagging.Store(true)
+		t.Cleanup(func() { lagging.Store(false) })
+
+		field, err := th.App.GetStoredPropertyField(th.Context, group.ID, stored.ID)
+		require.NoError(t, err)
+		require.Equal(t, stored.Name, field.Name, "a PATCH applied over a replica's copy would write its stale values back")
+	})
+
+	t.Run("a lagging replica does not undo an unmasked option deletion", func(t *testing.T) {
+		// A replica that lacks Beta serves a view that differs from the stored
+		// field just as a masked view does. Read from there, the deletion of
+		// Beta would look like an echo and Beta would be put back.
+		lagging.Store(true)
+		wrapped.fields.dropLastOption.Store(true)
+		t.Cleanup(func() {
+			lagging.Store(false)
+			wrapped.fields.dropLastOption.Store(false)
+		})
+
+		created, appErr := th.App.CreatePropertyField(th.Context, &model.PropertyField{
+			GroupID:    group.ID,
+			Name:       "unmasked_" + model.NewId(),
+			Type:       model.PropertyFieldTypeSelect,
+			ObjectType: model.PropertyFieldObjectTypeUser,
+			TargetType: "system",
+			Attrs: model.StringInterface{model.PropertyFieldAttributeOptions: []any{
+				map[string]any{"id": model.NewId(), "name": "Alpha"},
+				map[string]any{"id": model.NewId(), "name": "Beta"},
+			}},
+			Permissions: &model.Permissions{
+				Restrictions: &model.Restrictions{
+					Field:  model.WriteOnly{Write: model.PermissionLevelNone},
+					Value:  model.ReadWrite{Read: model.PermissionLevelEveryone, Write: model.PermissionLevelNone},
+					Option: model.ReadWrite{Read: model.PermissionLevelEveryone, Write: model.PermissionLevelNone},
+				},
+				Grants: []model.Grant{{
+					Identity: model.Identity{Type: model.PropertyOwnerTypePlugin, ID: api.manifest.Id},
+					Allow:    []string{model.PropertyActionFieldWrite, model.PropertyActionOptionRead, model.PropertyActionOptionWrite},
+				}},
+			},
+		}, false, "")
+		require.Nil(t, appErr)
+		stored, err := th.Store.PropertyField().Get(sqlstore.RequestContextWithMaster(th.Context), group.ID, created.ID)
+		require.NoError(t, err)
+
+		update := renamed(stored)
+		update.Attrs = maps.Clone(stored.Attrs)
+		update.Attrs[model.PropertyFieldAttributeOptions] = stored.Attrs[model.PropertyFieldAttributeOptions].([]any)[:1]
+		_, err = api.UpdatePropertyField(group.ID, update)
+		require.NoError(t, err)
+
+		after, err := th.Store.PropertyField().Get(sqlstore.RequestContextWithMaster(th.Context), group.ID, stored.ID)
+		require.NoError(t, err)
+		require.Equal(t, []string{"Alpha"}, optionNames(after))
+	})
+
+	t.Run("UpdatePropertyField reads the update back from the primary database", func(t *testing.T) {
+		lagging.Store(true)
+		t.Cleanup(func() { lagging.Store(false) })
+
+		update := renamed(newMaskedField())
+		updated, err := api.UpdatePropertyField(group.ID, update)
+		require.NoError(t, err)
+		require.Equal(t, update.Name, updated.Name, "the return value must show the update, not the replica's copy")
+		require.Empty(t, optionNames(updated))
+	})
+
+	t.Run("UpdatePropertyFields reads the update back from the primary database", func(t *testing.T) {
+		lagging.Store(true)
+		t.Cleanup(func() { lagging.Store(false) })
+
+		first, second := newMaskedField(), newMaskedField()
+		updates := []*model.PropertyField{renamed(first), renamed(second)}
+		batch, err := api.UpdatePropertyFields(group.ID, updates)
+		require.NoError(t, err)
+		require.Len(t, batch, 2)
+		for i, field := range batch {
+			require.Equal(t, updates[i].Name, field.Name, "the return value must show the update, not the replica's copy")
+			require.Empty(t, optionNames(field))
+		}
+	})
+
+	t.Run("UpdatePropertyFields", func(t *testing.T) {
+		first, second := newMaskedField(), newMaskedField()
+		updates := []*model.PropertyField{renamed(first), renamed(second)}
+
+		updated, err := api.UpdatePropertyFields(group.ID, updates)
+		require.NoError(t, err)
+		require.Len(t, updated, 2)
+
+		for i, field := range updated {
+			require.Equal(t, updates[i].ID, field.ID)
+			require.Equal(t, updates[i].Name, field.Name)
+			require.Empty(t, optionNames(field))
+		}
+		for _, stored := range []*model.PropertyField{first, second} {
+			after, storeErr := th.Store.PropertyField().Get(th.Context, group.ID, stored.ID)
+			require.NoError(t, storeErr)
+			require.ElementsMatch(t, []string{"Alpha", "Beta"}, optionNames(after))
+		}
 	})
 }
 

@@ -6,6 +6,7 @@ package properties
 import (
 	"encoding/json"
 	"errors"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -1875,6 +1876,180 @@ func TestMaskOptionPage(t *testing.T) {
 		})
 		require.NoError(t, err)
 		assert.ElementsMatch(t, []string{"A"}, listedNames(page), "the fallback context still filters to what the caller holds")
+	})
+}
+
+// TestMaskedCallerFieldUpdateOptions covers a field update on a masked field
+// that carries more than the option list. The caller's own view of the field
+// holds only the options they hold, so an update that changes the option list
+// would delete the ones they cannot see.
+func TestMaskedCallerFieldUpdateOptions(t *testing.T) {
+	th := Setup(t).RegisterCPAPropertyGroup(t)
+	th.service.setLadderCheckerForTests(func(_ request.CTX, _ string, _ *model.PropertyField, _, _ string) bool {
+		return true
+	})
+	t.Cleanup(func() { th.service.setLadderCheckerForTests(nil) })
+
+	options := func() []any {
+		return []any{
+			map[string]any{"id": "opt_a", "name": "A"},
+			map[string]any{"id": "opt_b", "name": "B"},
+		}
+	}
+	setup := func(t *testing.T, name string, masking *model.Masking, holder string) *model.PropertyField {
+		t.Helper()
+		field, err := th.service.CreatePropertyField(th.Context, maskedOptionField(th.CPAGroupID, name, model.PropertyFieldTypeSelect, options(), masking))
+		require.NoError(t, err)
+		writeValueDirect(t, th, field.ID, "user", holder, "opt_a")
+		return field
+	}
+	renamed := func(field *model.PropertyField, opts []any) *model.PropertyField {
+		updated := *field
+		updated.Name = field.Name + "-renamed"
+		updated.Attrs = model.StringInterface{model.PropertyFieldAttributeOptions: opts}
+		return &updated
+	}
+	droppingB := []any{map[string]any{"id": "opt_a", "name": "A"}}
+
+	t.Run("a rename that also changes the options is refused", func(t *testing.T) {
+		caller := model.NewId()
+		field := setup(t, "Update-RenameDropsOption", &model.Masking{}, caller)
+
+		_, _, err := th.service.UpdatePropertyField(RequestContextWithCallerID(th.Context, caller), th.CPAGroupID, renamed(field, droppingB))
+		require.ErrorIs(t, err, ErrAccessDenied)
+
+		stored, err := th.service.getPropertyField(th.Context, th.CPAGroupID, field.ID)
+		require.NoError(t, err)
+		assert.Equal(t, field.Name, stored.Name)
+		assert.ElementsMatch(t, []string{"opt_a", "opt_b"}, optionIDsOf(t, stored))
+	})
+
+	t.Run("a rename that leaves the options as stored is allowed", func(t *testing.T) {
+		caller := model.NewId()
+		field := setup(t, "Update-RenameKeepsOptions", &model.Masking{}, caller)
+
+		updated, _, err := th.service.UpdatePropertyField(RequestContextWithCallerID(th.Context, caller), th.CPAGroupID, renamed(field, options()))
+		require.NoError(t, err)
+		assert.Equal(t, field.Name+"-renamed", updated.Name)
+	})
+
+	t.Run("an options-only change is still refused", func(t *testing.T) {
+		caller := model.NewId()
+		field := setup(t, "Update-OptionsOnly", &model.Masking{}, caller)
+
+		optionsOnly := *field
+		optionsOnly.Attrs = model.StringInterface{model.PropertyFieldAttributeOptions: droppingB}
+		_, _, err := th.service.UpdatePropertyField(RequestContextWithCallerID(th.Context, caller), th.CPAGroupID, &optionsOnly)
+		require.ErrorIs(t, err, ErrAccessDenied)
+	})
+
+	t.Run("a caller in except may rename and change the options", func(t *testing.T) {
+		caller := model.NewId()
+		field := setup(t, "Update-Exempt", &model.Masking{Except: []model.Identity{{Type: model.PropertyOwnerTypeUser, ID: caller}}}, caller)
+
+		_, _, err := th.service.UpdatePropertyField(RequestContextWithCallerID(th.Context, caller), th.CPAGroupID, renamed(field, droppingB))
+		require.NoError(t, err)
+	})
+
+	t.Run("an unmasked field may be renamed with its options changed", func(t *testing.T) {
+		caller := model.NewId()
+		field := setup(t, "Update-Unmasked", nil, caller)
+
+		_, _, err := th.service.UpdatePropertyField(RequestContextWithCallerID(th.Context, caller), th.CPAGroupID, renamed(field, droppingB))
+		require.NoError(t, err)
+	})
+}
+
+// staleOptionsFieldStore wraps a store.PropertyFieldStore so that a read not
+// pinned to the primary database drops the field's last option, as a replica
+// that has not yet received it would.
+type staleOptionsFieldStore struct {
+	store.PropertyFieldStore
+}
+
+func (s *staleOptionsFieldStore) stale(rctx request.CTX, field *model.PropertyField) *model.PropertyField {
+	if store.HasMaster(rctx.Context()) {
+		return field
+	}
+	c := *field
+	c.Attrs = maps.Clone(field.Attrs)
+	options := field.Attrs[model.PropertyFieldAttributeOptions].([]any)
+	c.Attrs[model.PropertyFieldAttributeOptions] = options[:len(options)-1]
+	return &c
+}
+
+func (s *staleOptionsFieldStore) Get(rctx request.CTX, groupID, id string) (*model.PropertyField, error) {
+	field, err := s.PropertyFieldStore.Get(rctx, groupID, id)
+	if err != nil {
+		return nil, err
+	}
+	return s.stale(rctx, field), nil
+}
+
+func (s *staleOptionsFieldStore) GetMany(rctx request.CTX, groupID string, ids []string) ([]*model.PropertyField, error) {
+	fields, err := s.PropertyFieldStore.GetMany(rctx, groupID, ids)
+	if err != nil {
+		return nil, err
+	}
+	for i, field := range fields {
+		fields[i] = s.stale(rctx, field)
+	}
+	return fields, nil
+}
+
+// TestMaskedCallerFieldUpdateJudgedAgainstPrimary covers a masked caller whose
+// update was built from a replica copy missing an option the primary already
+// has. Judged against that copy the update would look like a rename and
+// overwrite the primary's list, deleting the option; judged against the primary
+// it changes the options, and is refused.
+func TestMaskedCallerFieldUpdateJudgedAgainstPrimary(t *testing.T) {
+	th := Setup(t).RegisterCPAPropertyGroup(t)
+	th.service.setLadderCheckerForTests(func(_ request.CTX, _ string, _ *model.PropertyField, _, _ string) bool {
+		return true
+	})
+	t.Cleanup(func() { th.service.setLadderCheckerForTests(nil) })
+
+	caller := model.NewId()
+	field, err := th.service.CreatePropertyField(th.Context, maskedOptionField(th.CPAGroupID, "Update-ReplicaLag", model.PropertyFieldTypeSelect, []any{
+		map[string]any{"id": "opt_a", "name": "A"},
+		map[string]any{"id": "opt_b", "name": "B"},
+		map[string]any{"id": "opt_c", "name": "C"},
+	}, &model.Masking{}))
+	require.NoError(t, err)
+	writeValueDirect(t, th, field.ID, "user", caller, "opt_a")
+
+	original := th.service.fieldStore
+	th.service.fieldStore = &staleOptionsFieldStore{PropertyFieldStore: original}
+	t.Cleanup(func() { th.service.fieldStore = original })
+
+	// The replica copy the handler patched: renamed, option C missing.
+	renamedFromReplica := func() *model.PropertyField {
+		updated := *field
+		updated.Name = field.Name + "-renamed"
+		updated.Attrs = model.StringInterface{model.PropertyFieldAttributeOptions: []any{
+			map[string]any{"id": "opt_a", "name": "A"},
+			map[string]any{"id": "opt_b", "name": "B"},
+		}}
+		return &updated
+	}
+	requireOptionCSurvives := func(t *testing.T) {
+		t.Helper()
+		stored, err := th.dbStore.PropertyField().Get(th.Context, th.CPAGroupID, field.ID)
+		require.NoError(t, err)
+		assert.ElementsMatch(t, []string{"opt_a", "opt_b", "opt_c"}, optionIDsOf(t, stored))
+	}
+	callerCtx := RequestContextWithCallerID(th.Context, caller)
+
+	t.Run("a single update is refused", func(t *testing.T) {
+		_, _, err := th.service.UpdatePropertyField(callerCtx, th.CPAGroupID, renamedFromReplica())
+		require.ErrorIs(t, err, ErrAccessDenied)
+		requireOptionCSurvives(t)
+	})
+
+	t.Run("a batch update is refused", func(t *testing.T) {
+		_, _, _, err := th.service.UpdatePropertyFields(callerCtx, th.CPAGroupID, []*model.PropertyField{renamedFromReplica()})
+		require.ErrorIs(t, err, ErrAccessDenied)
+		requireOptionCSurvives(t)
 	})
 }
 

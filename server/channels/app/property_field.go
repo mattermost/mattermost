@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"maps"
 	"net/http"
-	"reflect"
 	"strings"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -16,22 +15,27 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/app/properties"
 )
 
-// propertyFieldOptionsEqual reports whether two values from
-// PropertyField.Attrs[options] are equivalent. Used to detect a no-op options
-// patch on a linked field — see UpdatePropertyFields' linked-field invariants.
-// Both nil/zero forms compare equal; otherwise reflect.DeepEqual handles the
-// nested map/slice shape produced by JSON unmarshalling.
+// restoreEchoedOptions replaces f's option list with the stored one when f only
+// sends back the list its caller was served (the view). A masked caller's view
+// lists just the options they may see, so a read-modify-write of it would
+// otherwise read as deleting the rest. Any other difference from the view,
+// a reorder included, is a change and is left as sent, so the access hook
+// refuses it.
 //
-// A field read above model.PropertyFieldMaxHydratedOptions has no options key,
-// so a read-modify-write of one compares nil against nil and is allowed through
-// to leave its options untouched. A caller that supplies a real list for such a
-// field is refused before reaching the store, by the option-list invariant in
-// the property service's UpdatePropertyFields.
-func propertyFieldOptionsEqual(a, b any) bool {
-	if a == nil && b == nil {
-		return true
+// A view that carries no list (withheld, options_omitted) is never an echo, and
+// neither is one that matches the stored list, where there is nothing to restore.
+func restoreEchoedOptions(f, view, stored *model.PropertyField) {
+	if !view.Type.SupportsOptions() ||
+		model.PropertyFieldOptionsOmitted(view.Attrs) || model.PropertyFieldOptionsOmitted(stored.Attrs) ||
+		!model.PropertyFieldOptionsChanged(stored.Attrs, view.Attrs) ||
+		!model.PropertyFieldOptionsEqualInOrder(view.Attrs, f.Attrs) {
+		return
 	}
-	return reflect.DeepEqual(a, b)
+	// A copy: f.Attrs may be a map the caller still holds.
+	attrs := make(model.StringInterface, len(f.Attrs)+1)
+	maps.Copy(attrs, f.Attrs)
+	attrs[model.PropertyFieldAttributeOptions] = stored.Attrs[model.PropertyFieldAttributeOptions]
+	f.Attrs = attrs
 }
 
 // checkRequiredAttributeTransition blocks flipping a channel attribute to
@@ -136,27 +140,14 @@ func propertyFieldBroadcastParams(rctx request.CTX, field *model.PropertyField) 
 	}
 }
 
-func (a *App) publishPropertyFieldEvent(rctx request.CTX, eventType model.WebsocketEventType, field *model.PropertyField, connectionID string) {
-	if field == nil || field.IsPSAv1() {
-		return
-	}
-	teamID, channelID, ok := propertyFieldBroadcastParams(rctx, field)
-	if !ok {
-		return
-	}
-	// A broadcast has no single caller to shape permissions for, and no target
-	// narrow enough to make a partial payload safe (a system-scoped field
-	// broadcasts to every connected client) -- so the event drops permissions
-	// entirely rather than shaping them, the same answer the CPA payload and
-	// the access-control autocomplete give. Copy first: field is the object the
-	// caller who triggered this event is about to get back themselves.
+// PropertyFieldForBroadcast returns a copy of field safe to send to every
+// client an event reaches as far as its options go: a field whose option list
+// not everyone may read comes back with none at all. Permissions are left on
+// the copy for the caller to drop or project, as the payload it builds needs.
+func (a *App) PropertyFieldForBroadcast(rctx request.CTX, field *model.PropertyField) *model.PropertyField {
+	// Copy first: field is the object the caller who triggered this event is
+	// about to get back themselves.
 	broadcastField := *field
-	broadcastField.Permissions = nil
-	// Same reasoning for bounds and mutability: the event reaches v2 clients
-	// too, and there is no caller to shape it for. Nothing in the webapp reads
-	// either, so a cached copy without them loses nothing.
-	broadcastField.Bounds = nil
-	broadcastField.Mutability = ""
 
 	// It has no recipient to filter options against either, so a field whose
 	// option list not everyone may read must go out with none at all — a
@@ -175,8 +166,31 @@ func (a *App) publishPropertyFieldEvent(rctx request.CTX, eventType model.Websoc
 		// count is controlled information too.
 		broadcastField.Attrs[model.PropertyFieldAttributeOptionsOmitted] = true
 	}
+	return &broadcastField
+}
 
-	fieldJSON, err := json.Marshal(&broadcastField)
+func (a *App) publishPropertyFieldEvent(rctx request.CTX, eventType model.WebsocketEventType, field *model.PropertyField, connectionID string) {
+	if field == nil || field.IsPSAv1() {
+		return
+	}
+	teamID, channelID, ok := propertyFieldBroadcastParams(rctx, field)
+	if !ok {
+		return
+	}
+	// A broadcast has no single caller to shape permissions for, and no target
+	// narrow enough to make a partial payload safe (a system-scoped field
+	// broadcasts to every connected client) -- so the event drops permissions
+	// entirely rather than shaping them, the same answer the CPA payload and
+	// the access-control autocomplete give.
+	broadcastField := a.PropertyFieldForBroadcast(rctx, field)
+	broadcastField.Permissions = nil
+	// Same reasoning for bounds and mutability: the event reaches v2 clients
+	// too, and there is no caller to shape it for. Nothing in the webapp reads
+	// either, so a cached copy without them loses nothing.
+	broadcastField.Bounds = nil
+	broadcastField.Mutability = ""
+
+	fieldJSON, err := json.Marshal(broadcastField)
 	if err != nil {
 		rctx.Logger().Warn("Failed to encode property field to JSON", mlog.Err(err))
 		return
@@ -360,6 +374,24 @@ func (a *App) GetPropertyField(rctx request.CTX, groupID, fieldID string) (*mode
 	return field, nil
 }
 
+// GetStoredPropertyField reads a field as stored, without the read hook that
+// filters a masked caller's option list. It is for a caller that edits the field
+// and must patch the whole stored field, not the caller's view of it. Never
+// return the result to a caller; serve GetPropertyField's view instead.
+//
+// Read from the primary: the caller patches this copy and writes all of it, so
+// a replica's stale copy would write back older values the patch never named.
+func (a *App) GetStoredPropertyField(rctx request.CTX, groupID, fieldID string) (*model.PropertyField, error) {
+	field, err := a.Srv().Store().PropertyField().Get(RequestContextWithMaster(rctx), groupID, fieldID)
+	if err != nil {
+		if appErr := mapPropertyServiceError("GetStoredPropertyField", err); appErr != nil {
+			return nil, appErr
+		}
+		return nil, model.NewAppError("GetStoredPropertyField", "app.property_field.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	return field, nil
+}
+
 // GetPropertyFields retrieves multiple property fields by their IDs.
 func (a *App) GetPropertyFields(rctx request.CTX, groupID string, ids []string) ([]*model.PropertyField, *model.AppError) {
 	fields, err := a.Srv().propertyService.GetPropertyFields(rctx, groupID, ids)
@@ -499,7 +531,10 @@ func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*m
 	// Load existing fields once. Used for: protected-check (gated by
 	// bypassProtectedCheck), linked-field diff invariants (always-on).
 
-	existingFields, err := a.Srv().propertyService.GetPropertyFields(rctx, groupID, ids)
+	// From the primary, like storedFields below: restoreEchoedOptions takes any
+	// difference between the two for masking, so replica lag would turn an
+	// unmasked caller's option change into an echo.
+	existingFields, err := a.Srv().propertyService.GetPropertyFields(RequestContextWithMaster(rctx), groupID, ids)
 	if err != nil {
 		if appErr := mapPropertyServiceError("UpdatePropertyFields", err); appErr != nil {
 			return nil, nil, appErr
@@ -512,6 +547,18 @@ func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*m
 		existingByID[ex.ID] = ex
 	}
 
+	// existingFields is the caller's view, which lists only the options a masked
+	// caller may see. The stored fields are what the options an echo stands for
+	// come from, and what the linked-field rule judges against.
+	storedFields, err := a.Srv().Store().PropertyField().GetMany(RequestContextWithMaster(rctx), groupID, ids)
+	if err != nil {
+		return nil, nil, model.NewAppError("UpdatePropertyFields", "app.property_field.update.get_existing.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	storedByID := make(map[string]*model.PropertyField, len(storedFields))
+	for _, stored := range storedFields {
+		storedByID[stored.ID] = stored
+	}
+
 	for _, f := range fields {
 		existing, ok := existingByID[f.ID]
 		if !ok {
@@ -519,6 +566,11 @@ func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*m
 			// any input ID is missing, so this branch is defensive.
 			continue
 		}
+		stored, ok := storedByID[f.ID]
+		if !ok {
+			continue
+		}
+		restoreEchoedOptions(f, existing, stored)
 
 		// Rank-type gate: block converting a field to rank while the feature
 		// flag is off (shares the create-path check).
@@ -545,15 +597,9 @@ func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*m
 					http.StatusBadRequest,
 				)
 			}
-			// Compare the options portion of Attrs.
-			var existingOpts, incomingOpts any
-			if existing.Attrs != nil {
-				existingOpts = existing.Attrs[model.PropertyFieldAttributeOptions]
-			}
-			if f.Attrs != nil {
-				incomingOpts = f.Attrs[model.PropertyFieldAttributeOptions]
-			}
-			if !propertyFieldOptionsEqual(existingOpts, incomingOpts) {
+			// Against the stored list, not the caller's view: a masked caller's
+			// view omits options the link's template still carries.
+			if model.PropertyFieldOptionsChanged(stored.Attrs, f.Attrs) {
 				return nil, nil, model.NewAppError(
 					"UpdatePropertyFields",
 					"app.property_field.update.linked_options_change.app_error",
