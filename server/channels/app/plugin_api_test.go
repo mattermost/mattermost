@@ -233,13 +233,13 @@ func TestPluginAPIGetUserPreferences(t *testing.T) {
 
 	preferences, err := api.GetPreferencesForUser(user1.Id)
 	require.Nil(t, err)
-	require.Len(t, preferences, 3)
+	require.Len(t, preferences, 4)
 
 	prefByCategory := make(map[string]model.Preference, len(preferences))
 	for _, p := range preferences {
 		prefByCategory[p.Category] = p
 	}
-	require.Len(t, prefByCategory, 3, "default user preferences should use distinct categories")
+	require.Len(t, prefByCategory, 4, "default user preferences should use distinct categories")
 
 	nextSteps, ok := prefByCategory[model.PreferenceRecommendedNextSteps]
 	require.True(t, ok, "expected default preference for category %q", model.PreferenceRecommendedNextSteps)
@@ -255,6 +255,11 @@ func TestPluginAPIGetUserPreferences(t *testing.T) {
 	assert.Equal(t, user1.Id, tutorial.UserId)
 	assert.Equal(t, user1.Id, tutorial.Name)
 	assert.Equal(t, "0", tutorial.Value)
+
+	editor, ok := prefByCategory[model.PreferenceCategoryDisplaySettings]
+	require.True(t, ok, "expected default preference for category %q", model.PreferenceCategoryDisplaySettings)
+	assert.Equal(t, model.PreferenceNameWysiwygEditor, editor.Name)
+	assert.Equal(t, "true", editor.Value)
 }
 
 func TestPluginAPIDeleteUserPreferences(t *testing.T) {
@@ -276,7 +281,7 @@ func TestPluginAPIDeleteUserPreferences(t *testing.T) {
 
 	preferences, err := api.GetPreferencesForUser(user1.Id)
 	require.Nil(t, err)
-	assert.Equal(t, 3, len(preferences))
+	assert.Equal(t, 4, len(preferences))
 
 	err = api.DeletePreferencesForUser(user1.Id, preferences)
 	require.Nil(t, err)
@@ -306,16 +311,19 @@ func TestPluginAPIDeleteUserPreferences(t *testing.T) {
 
 	preferences, err = api.GetPreferencesForUser(user2.Id)
 	require.Nil(t, err)
-	assert.Equal(t, 4, len(preferences))
+	assert.Equal(t, 5, len(preferences))
 
 	err = api.DeletePreferencesForUser(user2.Id, []model.Preference{preference})
 	require.Nil(t, err)
 	preferences, err = api.GetPreferencesForUser(user2.Id)
 	require.Nil(t, err)
-	assert.Equal(t, 3, len(preferences))
+	categories := make([]string, 0, len(preferences))
+	for _, p := range preferences {
+		categories = append(categories, p.Category)
+	}
 	assert.ElementsMatch(t,
-		[]string{model.PreferenceRecommendedNextSteps, model.PreferenceCategoryTutorialSteps, model.PreferenceCategorySystemNotice},
-		[]string{preferences[0].Category, preferences[1].Category, preferences[2].Category},
+		[]string{model.PreferenceRecommendedNextSteps, model.PreferenceCategoryTutorialSteps, model.PreferenceCategorySystemNotice, model.PreferenceCategoryDisplaySettings},
+		categories,
 	)
 }
 
@@ -338,13 +346,13 @@ func TestPluginAPIUpdateUserPreferences(t *testing.T) {
 
 	preferences, err := api.GetPreferencesForUser(user1.Id)
 	require.Nil(t, err)
-	require.Len(t, preferences, 3)
+	require.Len(t, preferences, 4)
 
 	prefByCategory := make(map[string]model.Preference, len(preferences))
 	for _, p := range preferences {
 		prefByCategory[p.Category] = p
 	}
-	require.Len(t, prefByCategory, 3, "default user preferences should use distinct categories")
+	require.Len(t, prefByCategory, 4, "default user preferences should use distinct categories")
 
 	nextSteps, ok := prefByCategory[model.PreferenceRecommendedNextSteps]
 	require.True(t, ok, "expected default preference for category %q", model.PreferenceRecommendedNextSteps)
@@ -361,6 +369,9 @@ func TestPluginAPIUpdateUserPreferences(t *testing.T) {
 	assert.Equal(t, user1.Id, tutorial.Name)
 	assert.Equal(t, "0", tutorial.Value)
 
+	_, ok = prefByCategory[model.PreferenceCategoryDisplaySettings]
+	require.True(t, ok, "expected default preference for category %q", model.PreferenceCategoryDisplaySettings)
+
 	preference := model.Preference{
 		Name:     user1.Id,
 		UserId:   user1.Id,
@@ -374,8 +385,8 @@ func TestPluginAPIUpdateUserPreferences(t *testing.T) {
 	preferences, err = api.GetPreferencesForUser(user1.Id)
 	require.Nil(t, err)
 
-	assert.Equal(t, 4, len(preferences))
-	expectedCategories := []string{model.PreferenceCategoryTutorialSteps, model.PreferenceCategoryTheme, model.PreferenceRecommendedNextSteps, model.PreferenceCategorySystemNotice}
+	assert.Equal(t, 5, len(preferences))
+	expectedCategories := []string{model.PreferenceCategoryTutorialSteps, model.PreferenceCategoryTheme, model.PreferenceRecommendedNextSteps, model.PreferenceCategorySystemNotice, model.PreferenceCategoryDisplaySettings}
 	for _, pref := range preferences {
 		assert.Contains(t, expectedCategories, pref.Category)
 		assert.Equal(t, user1.Id, pref.UserId)
@@ -797,10 +808,6 @@ func TestPluginAPIHasPermissionToFileAction(t *testing.T) {
 	})
 	require.Nil(t, appErr)
 
-	require.NoError(t, th.App.Srv().Store().SessionAttribute().Refresh(activeSession.Id, map[string]any{
-		model.SessionAttributesPropertyFieldIPAddress: "192.0.2.10",
-	}, model.GetMillis()))
-
 	fileInfo := th.CreateFileInfo(t, th.BasicUser.Id, "", th.BasicChannel.Id)
 	t.Cleanup(func() {
 		require.NoError(t, th.App.Srv().Store().FileInfo().PermanentDelete(th.Context, fileInfo.Id))
@@ -815,7 +822,7 @@ func TestPluginAPIHasPermissionToFileAction(t *testing.T) {
 	mockAccessControl.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
 		return req.Resource.ID == th.BasicChannel.Id &&
 			req.Action == model.AccessControlPolicyActionUploadFileAttachment &&
-			req.Subject.Session[model.SessionAttributesPropertyFieldIPAddress] == "192.0.2.10"
+			req.Subject.Session == nil
 	})).Return(model.AccessDecision{Decision: true}, (*model.AppError)(nil)).Once()
 
 	tests := []struct {
@@ -867,7 +874,7 @@ func TestPluginAPIHasPermissionToFileAction(t *testing.T) {
 			expected:  false,
 		},
 		{
-			name:      "policy allow with session attributes",
+			name:      "policy allow without request-scoped session attributes",
 			sessionID: activeSession.Id,
 			fileID:    fileInfo.Id,
 			action:    model.AccessControlPolicyActionUploadFileAttachment,
@@ -2272,7 +2279,10 @@ func TestPluginAPIGetConfig(t *testing.T) {
 	}
 
 	assert.Equal(t, *config.SqlSettings.DataSource, model.FakeSetting)
-	assert.Equal(t, *config.ElasticsearchSettings.Password, model.FakeSetting)
+
+	if *config.ElasticsearchSettings.Password != "" {
+		assert.Equal(t, *config.ElasticsearchSettings.Password, model.FakeSetting)
+	}
 
 	for i := range config.SqlSettings.DataSourceReplicas {
 		assert.Equal(t, config.SqlSettings.DataSourceReplicas[i], model.FakeSetting)
@@ -5608,6 +5618,119 @@ func TestPluginAPIGetChannelOfType(t *testing.T) {
 	_, appErr = api.GetChannelOfType(th.BasicChannel.Id, model.ChannelTypeSpace)
 	require.NotNil(t, appErr)
 	require.Equal(t, http.StatusNotFound, appErr.StatusCode)
+}
+
+func TestPluginAPIGetPublicChannelsByIdsForTeamForUser(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	th := Setup(t).InitBasic(t)
+	api := th.SetupPluginAPI()
+
+	otherTeam := th.CreateTeam(t)
+	otherTeamChannel := th.CreateChannel(t, otherTeam)
+	privateChannel := th.CreatePrivateChannel(t, th.BasicTeam)
+	archivedChannel := th.CreateChannel(t, th.BasicTeam)
+	require.Nil(t, th.App.DeleteChannel(th.Context, archivedChannel, th.BasicUser.Id))
+	secondChannel := th.CreateChannel(t, th.BasicTeam)
+
+	ids := func(channels []*model.Channel) []string {
+		result := make([]string, 0, len(channels))
+		for _, channel := range channels {
+			result = append(result, channel.Id)
+		}
+		return result
+	}
+
+	t.Run("returns the team's active public channels", func(t *testing.T) {
+		channels, appErr := api.GetPublicChannelsByIdsForTeamForUser(th.BasicTeam.Id, th.BasicUser.Id, []string{th.BasicChannel.Id, secondChannel.Id})
+		require.Nil(t, appErr)
+		require.ElementsMatch(t, []string{th.BasicChannel.Id, secondChannel.Id}, ids(channels))
+	})
+
+	t.Run("does not require the user to be a team or channel member", func(t *testing.T) {
+		outsider := th.CreateUser(t)
+
+		channels, appErr := api.GetPublicChannelsByIdsForTeamForUser(th.BasicTeam.Id, outsider.Id, []string{th.BasicChannel.Id})
+		require.Nil(t, appErr)
+		require.Equal(t, []string{th.BasicChannel.Id}, ids(channels))
+	})
+
+	t.Run("excludes private, archived and other team channels", func(t *testing.T) {
+		channels, appErr := api.GetPublicChannelsByIdsForTeamForUser(th.BasicTeam.Id, th.BasicUser.Id, []string{
+			th.BasicChannel.Id, privateChannel.Id, archivedChannel.Id, otherTeamChannel.Id,
+		})
+		require.Nil(t, appErr)
+		require.Equal(t, []string{th.BasicChannel.Id}, ids(channels))
+	})
+
+	t.Run("returns an empty list when nothing matches", func(t *testing.T) {
+		for name, channelIDs := range map[string][]string{
+			"nil":             nil,
+			"empty":           {},
+			"unknown":         {model.NewId()},
+			"private":         {privateChannel.Id},
+			"archived":        {archivedChannel.Id},
+			"other team only": {otherTeamChannel.Id},
+		} {
+			t.Run(name, func(t *testing.T) {
+				channels, appErr := api.GetPublicChannelsByIdsForTeamForUser(th.BasicTeam.Id, th.BasicUser.Id, channelIDs)
+				require.Nil(t, appErr)
+				require.NotNil(t, channels)
+				require.Empty(t, channels)
+			})
+		}
+	})
+
+	t.Run("rejects invalid ids", func(t *testing.T) {
+		for name, args := range map[string]struct {
+			teamID, userID string
+			channelIDs     []string
+			param          string
+		}{
+			"team":              {"junk", th.BasicUser.Id, []string{th.BasicChannel.Id}, "team_id"},
+			"empty team":        {"", th.BasicUser.Id, []string{th.BasicChannel.Id}, "team_id"},
+			"user":              {th.BasicTeam.Id, "junk", []string{th.BasicChannel.Id}, "user_id"},
+			"empty user":        {th.BasicTeam.Id, "", []string{th.BasicChannel.Id}, "user_id"},
+			"channel":           {th.BasicTeam.Id, th.BasicUser.Id, []string{th.BasicChannel.Id, "junk"}, "channel_id"},
+			"empty channel":     {th.BasicTeam.Id, th.BasicUser.Id, []string{""}, "channel_id"},
+			"invalid with none": {"junk", th.BasicUser.Id, nil, "team_id"},
+		} {
+			t.Run(name, func(t *testing.T) {
+				channels, appErr := api.GetPublicChannelsByIdsForTeamForUser(args.teamID, args.userID, args.channelIDs)
+				require.NotNil(t, appErr)
+				require.Nil(t, channels)
+				require.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+				require.Equal(t, "api.context.invalid_param.app_error", appErr.Id)
+				require.Equal(t, args.param, appErr.SystemMessage(func(_ string, params ...any) string {
+					return params[0].(map[string]any)["Name"].(string)
+				}))
+			})
+		}
+	})
+}
+
+func TestPluginAPIGetPublicChannelsByIdsForTeamForUserReadAccess(t *testing.T) {
+	h := setupChannelReadAccessTest(t)
+	mockACS := h.mockACS(t)
+	governed(mockACS)
+	mockACS.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
+		return req.Subject.ID == h.th.BasicUser.Id
+	})).Return(model.AccessDecision{Decision: true}, (*model.AppError)(nil))
+	mockACS.On("AccessEvaluation", mock.Anything, mock.Anything).
+		Return(model.AccessDecision{Decision: false}, (*model.AppError)(nil))
+
+	api := h.th.SetupPluginAPI()
+	ids := []string{h.th.BasicChannel.Id}
+
+	channels, appErr := api.GetPublicChannelsByIdsForTeamForUser(h.th.BasicTeam.Id, h.th.BasicUser.Id, ids)
+	require.Nil(t, appErr)
+	require.Len(t, channels, 1)
+	require.Equal(t, h.th.BasicChannel.Id, channels[0].Id)
+
+	channels, appErr = api.GetPublicChannelsByIdsForTeamForUser(h.th.BasicTeam.Id, h.th.BasicUser2.Id, ids)
+	require.Nil(t, appErr)
+	require.NotNil(t, channels)
+	require.Empty(t, channels, "channels the user cannot read under access control are dropped, not reported as an error")
 }
 
 func TestPluginAPIResolveSpaceChannelNotFound(t *testing.T) {

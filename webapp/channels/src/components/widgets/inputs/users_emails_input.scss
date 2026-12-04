@@ -9,11 +9,11 @@
 
             &--is-focused,
             &--menu-is-open {
+                border-color: var(--error-text);
+
                 &:hover {
                     border-color: var(--error-text);
                 }
-
-                border-color: var(--error-text);
             }
 
             .users-emails-input__input {
@@ -49,14 +49,14 @@
 
         &--is-focused,
         &--menu-is-open {
-            &:hover {
-                border-color: var(--button-bg);
-            }
-
             padding: 2px;
             border-width: 2px;
             border-color: var(--button-bg);
             transition: none;
+
+            &:hover {
+                border-color: var(--button-bg);
+            }
 
             .users-emails-input__value-container {
                 .users-emails-input__input {

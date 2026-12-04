@@ -30,7 +30,6 @@ export const defaultFeatureFlags: Record<string, string> = {
     EnforceLogPathRoot: 'false',
     Entities: 'false',
     HealthDashboard: 'true',
-    IntegratedBoards: 'false',
     ManagedChannelCategories: 'false',
     MmBlocksEnabled: 'true',
     MobileEphemeralMode: 'false',
@@ -44,6 +43,7 @@ export const defaultFeatureFlags: Record<string, string> = {
     PostAttributes: 'false',
     PostDeliveryTracking: 'false',
     ProductRail: 'false',
+    PropertyFieldBounds: 'false',
     PropertyFieldGraph: 'true',
     PropertyFieldPermissionsV3: 'true',
     PropertyFieldRank: 'true',
@@ -53,5 +53,4 @@ export const defaultFeatureFlags: Record<string, string> = {
     TeamMembershipAccessControl: 'true',
     TestBoolFeature: 'false',
     TestFeature: 'off',
-    WysiwygEditor: 'false',
 };

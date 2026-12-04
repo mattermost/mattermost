@@ -89,10 +89,11 @@ func (s *memoryStore) Upsert(findings []*model.HealthFinding) error {
 	for fp, finding := range deduped {
 		stored := cloneFinding(finding)
 		stored.PreSave()
-		// Title/Remediation/Message are rendered at the read boundary; the store never holds them.
+		// Title/Remediation/Message/ResolvedReason are rendered at the read boundary; the store never holds them.
 		stored.Title = ""
 		stored.Remediation = ""
 		stored.Message = ""
+		stored.ResolvedReason = ""
 
 		// Mute state is owned by Mute/Unmute; an evaluation refresh carries no mute and must not clear an existing mute.
 		if existing, ok := s.findings[fp]; ok && stored.MutedAt == 0 {

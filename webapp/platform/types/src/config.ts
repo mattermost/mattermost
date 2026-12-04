@@ -419,6 +419,7 @@ export type ServiceSettings = {
     EnableHardenedMode: boolean;
     ExperimentalStrictCSRFEnforcement: boolean;
     EnableEmailInvitations: boolean;
+    MaxEmailInvitationsPerUserPerHour: number;
     DisableBotsWhenOwnerIsDeactivated: boolean;
     EnableBotAccountCreation: boolean;
     EnableSVGs: boolean;
@@ -438,6 +439,7 @@ export type ServiceSettings = {
     ManagedResourcePaths: string;
     EnableCustomGroups: boolean;
     AllowSyncedDrafts: boolean;
+    DefaultMessageEditor: 'markdown' | 'rich_text';
     AllowPersistentNotifications: boolean;
     AllowPersistentNotificationsForGuests: boolean;
     PersistentNotificationIntervalMinutes: number;
@@ -576,7 +578,6 @@ export type FileSettings = {
     EnablePublicLink: boolean;
     ExtractContent: boolean;
     ExtractContentTimeout: number;
-    ArchiveRecursion: boolean;
     PublicLinkSalt: string;
     InitialFont: string;
     AmazonS3AccessKeyId: string;

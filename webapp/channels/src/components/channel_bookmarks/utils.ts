@@ -28,7 +28,7 @@ import {copyToClipboard} from 'utils/utils';
 export const MAX_BOOKMARKS_PER_CHANNEL = 50;
 
 export function bookmarkHasLinkUrl(bookmark: ChannelBookmark): boolean {
-    return (bookmark.type === 'link' || bookmark.type === 'board') && Boolean(bookmark.link_url);
+    return bookmark.type === 'link' && Boolean(bookmark.link_url);
 }
 
 export function shouldOpenBookmarkInNewTab(bookmark: ChannelBookmark, siteURL?: string): boolean {
@@ -41,12 +41,12 @@ export function shouldOpenBookmarkInNewTab(bookmark: ChannelBookmark, siteURL?: 
 
 export function copyBookmarkLink(bookmark: ChannelBookmark): void {
     if (bookmarkHasLinkUrl(bookmark)) {
-        copyToClipboard(bookmark.link_url!);
+        copyToClipboard(bookmark.link_url!).catch(() => {});
         return;
     }
 
     if (bookmark.type === 'file' && bookmark.file_id) {
-        copyToClipboard(getFileDownloadUrl(bookmark.file_id));
+        copyToClipboard(getFileDownloadUrl(bookmark.file_id)).catch(() => {});
     }
 }
 
