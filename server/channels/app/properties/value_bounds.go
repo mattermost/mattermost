@@ -503,9 +503,9 @@ func (h *BoundsHook) refuseContainedValuesOutOfBounds(rctx request.CTX, values [
 				if field.ObjectType == model.PropertyFieldObjectTypeChannel {
 					scope = &store.PostValueScope{ChannelID: v.TargetID}
 				}
-				n, examples, err := h.propertyService.valueStore.CountValuesOutsideOptions(child.GroupID, child.ID, allowed, scope, storedValueExamples)
-				if err != nil {
-					return fmt.Errorf("field %s: failed to count the values of field %s: %w", field.ID, child.ID, err)
+				n, examples, countErr := h.propertyService.valueStore.CountValuesOutsideOptions(child.GroupID, child.ID, allowed, scope, storedValueExamples)
+				if countErr != nil {
+					return fmt.Errorf("field %s: failed to count the values of field %s: %w", field.ID, child.ID, countErr)
 				}
 				if n > 0 && breachedFieldID == "" {
 					breachedFieldID = child.ID
