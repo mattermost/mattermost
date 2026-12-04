@@ -13391,6 +13391,22 @@
     "defaultMessage": "Maximum time to live for burn-on-read messages",
     "description": "Setting label for a dropdown on the Posts admin page; time to live is how long an unread burn-on-read message may exist before forced deletion."
   },
+  "admin.posts.defaultMessageEditor.desc": {
+    "defaultMessage": "Sets the editor new users start with. Rich text shows formatting as users type; Markdown shows raw Markdown syntax. Existing users keep their current editor, and anyone can change theirs in Settings > Display > Rich text editing.",
+    "description": "Admin console help text under the Default message editor dropdown on the Posts page; explains it only applies to users created after saving. \"Settings > Display\" is a navigation path in the user Settings modal."
+  },
+  "admin.posts.defaultMessageEditor.markdown": {
+    "defaultMessage": "Markdown",
+    "description": "Dropdown option for the Default message editor setting on the Posts admin page; plain markdown editing."
+  },
+  "admin.posts.defaultMessageEditor.richText": {
+    "defaultMessage": "Rich text",
+    "description": "Dropdown option for the Default message editor setting on the Posts admin page; WYSIWYG rich text editing."
+  },
+  "admin.posts.defaultMessageEditor.title": {
+    "defaultMessage": "Default message editor for new users:",
+    "description": "Setting label (dropdown) on the Site Configuration > Posts admin page choosing which message editor new users start with."
+  },
   "admin.posts.enableUserTypingMessages.desc": {
     "defaultMessage": "This setting determines whether \"user is typing...\" messages are displayed below the message box. Disabling the setting in larger deployments may improve server performance.",
     "description": "Help text under the \"Enable User Typing Messages\" toggle in System Console > Site Configuration > Posts. The quoted \"user is typing...\" is the end-user indicator itself; translate it to match how that indicator reads in this language."
@@ -13474,6 +13490,14 @@
   "admin.posts.sections.drafts.title": {
     "defaultMessage": "Drafts and Scheduled Posts",
     "description": "Section heading on the System Console Posts settings page grouping draft-syncing and scheduled-post settings; 'Drafts' and 'Posts' are nouns."
+  },
+  "admin.posts.sections.messageEditor.description": {
+    "defaultMessage": "Choose how the message editor works for new users.",
+    "description": "Section description under the Message Editor heading on the System Console Posts settings page."
+  },
+  "admin.posts.sections.messageEditor.title": {
+    "defaultMessage": "Message Editor",
+    "description": "Section heading on the System Console Posts settings page grouping message editor settings."
   },
   "admin.posts.sections.performance.description": {
     "defaultMessage": "Configure limits that protect client performance and rendering.",
@@ -34804,8 +34828,8 @@
     "description": "Title of the Display tab in the user Settings modal."
   },
   "user.settings.display.wysiwygEditor.markdown": {
-    "defaultMessage": "Markdown editing (default)",
-    "description": "Radio option for the message editor mode setting; plain markdown editing, marked as the default."
+    "defaultMessage": "Markdown editing",
+    "description": "Radio option for the message editor mode setting; plain markdown editing."
   },
   "user.settings.display.wysiwygEditor.richText": {
     "defaultMessage": "Rich text editing (formatting appears as you type)",
@@ -34816,8 +34840,8 @@
     "description": "Help text for the rich text editing setting explaining the difference between markdown and rich text modes."
   },
   "user.settings.display.wysiwygEditorTitle": {
-    "defaultMessage": "Rich text editing (Beta)",
-    "description": "Setting title for the rich text message editor; '(Beta)' indicates a beta feature."
+    "defaultMessage": "Rich text editing",
+    "description": "Setting title for the rich text message editor."
   },
   "user.settings.general.attributeExtra": {
     "defaultMessage": "This will be shown in your profile popover.",
@@ -36498,6 +36522,26 @@
   "workspace_limits.post_history_banner.text": {
     "defaultMessage": "{limit, number}-message limit reached. Messages sent before {date} are hidden",
     "description": "Announcement banner on Cloud free plans when the message history limit is reached; {limit} is the message count limit and {date} a formatted date."
+  },
+  "wysiwyg_editor.tour_tip.badge": {
+    "defaultMessage": "NEW",
+    "description": "Small badge next to the rich text editor tour tip title marking it as a new feature."
+  },
+  "wysiwyg_editor.tour_tip.description": {
+    "defaultMessage": "See bold, italics, lists, and headings as you type, without writing markdown. You can switch back anytime in Settings > Display > Rich text editing.",
+    "description": "Body of the tour tip shown next to the formatting button in the message composer, inviting users still on markdown to try the rich text editor. \"Settings > Display\" is a navigation path."
+  },
+  "wysiwyg_editor.tour_tip.dismiss": {
+    "defaultMessage": "Not now",
+    "description": "Button in the rich text editor tour tip that closes it without enabling the editor."
+  },
+  "wysiwyg_editor.tour_tip.title": {
+    "defaultMessage": "Try the rich text editor",
+    "description": "Title of the tour tip in the message composer promoting the rich text (WYSIWYG) editor."
+  },
+  "wysiwyg_editor.tour_tip.try_it_out": {
+    "defaultMessage": "Try it out",
+    "description": "Button in the rich text editor tour tip that switches the user to the rich text editor."
   },
   "wysiwyg.link.display_text": {
     "defaultMessage": "Display text",
