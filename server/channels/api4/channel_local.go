@@ -318,10 +318,6 @@ func localUpdateChannelMemberSchemeRoles(c *Context, w http.ResponseWriter, r *h
 		return
 	}
 
-	if rejectBoardChannelByID(c, c.Params.ChannelId) {
-		return
-	}
-
 	if rejectSpaceChannelByID(c, c.Params.ChannelId) {
 		return
 	}
