@@ -649,8 +649,11 @@ type API interface {
 	UpdateChannelMemberRoles(channelId, userID, newRoles string) (*model.ChannelMember, *model.AppError)
 
 	// UpdateChannelMemberSchemeRoles updates a user's scheme roles for a channel, applying the same
-	// rules as the REST endpoint. A nil SchemeReadOnly leaves the member's read-only state unchanged,
-	// except that making the member a channel admin clears it. For guests, only SchemeReadOnly may be set.
+	// rules as the REST endpoint. SchemeRestriction is model.ChannelMemberRestrictionNone (""),
+	// ChannelMemberRestrictionReadOnly ("read_only") or ChannelMemberRestrictionCommenter ("commenter",
+	// replies in threads only). A nil SchemeRestriction leaves the member's restriction unchanged,
+	// except that making the member a channel admin clears it. A restriction cannot be combined with
+	// SchemeAdmin or set in direct and group channels. For guests, only SchemeRestriction may be set.
 	//
 	// @tag Channel
 	// @tag User

@@ -50,14 +50,14 @@ func TestRestoreChannel(t *testing.T) {
 }
 
 func TestUpdateChannelMemberSchemeRoles(t *testing.T) {
-	schemeRoles := &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: model.NewPointer(true)}
+	schemeRoles := &model.SchemeRoles{SchemeUser: true, SchemeRestriction: model.NewPointer(model.ChannelMemberRestrictionReadOnly)}
 
 	t.Run("success", func(t *testing.T) {
 		api := &plugintest.API{}
 		defer api.AssertExpectations(t)
 		client := pluginapi.NewClient(api, &plugintest.Driver{})
 
-		expected := &model.ChannelMember{ChannelId: "channelID", UserId: "userID", SchemeUser: true, SchemeReadOnly: true}
+		expected := &model.ChannelMember{ChannelId: "channelID", UserId: "userID", SchemeUser: true, SchemeRestriction: model.ChannelMemberRestrictionReadOnly}
 		api.On("UpdateChannelMemberSchemeRoles", "channelID", "userID", schemeRoles).Return(expected, nil)
 
 		member, err := client.Channel.UpdateChannelMemberSchemeRoles("channelID", "userID", schemeRoles)

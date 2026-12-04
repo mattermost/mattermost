@@ -6393,32 +6393,46 @@ func TestPluginAPIUpdateChannelMemberSchemeRoles(t *testing.T) {
 	})
 
 	t.Run("sets and clears read-only", func(t *testing.T) {
-		member, appErr := api.UpdateChannelMemberSchemeRoles(channelID, userID, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: model.NewPointer(true)})
+		member, appErr := api.UpdateChannelMemberSchemeRoles(channelID, userID, &model.SchemeRoles{SchemeUser: true, SchemeRestriction: model.NewPointer(model.ChannelMemberRestrictionReadOnly)})
 		require.Nil(t, appErr)
-		assert.True(t, member.SchemeReadOnly)
+		assert.Equal(t, model.ChannelMemberRestrictionReadOnly, member.SchemeRestriction)
 		assert.Equal(t, model.ChannelReadOnlyRoleId, member.Roles)
 
 		stored, appErr := api.GetChannelMember(channelID, userID)
 		require.Nil(t, appErr)
-		assert.True(t, stored.SchemeReadOnly)
+		assert.Equal(t, model.ChannelMemberRestrictionReadOnly, stored.SchemeRestriction)
 
 		member, appErr = api.UpdateChannelMemberSchemeRoles(channelID, userID, &model.SchemeRoles{SchemeUser: true})
 		require.Nil(t, appErr)
-		assert.True(t, member.SchemeReadOnly, "nil SchemeReadOnly keeps the current state")
+		assert.Equal(t, model.ChannelMemberRestrictionReadOnly, member.SchemeRestriction, "nil SchemeRestriction keeps the current state")
 
-		member, appErr = api.UpdateChannelMemberSchemeRoles(channelID, userID, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: model.NewPointer(false)})
+		member, appErr = api.UpdateChannelMemberSchemeRoles(channelID, userID, &model.SchemeRoles{SchemeUser: true, SchemeRestriction: model.NewPointer(model.ChannelMemberRestrictionNone)})
 		require.Nil(t, appErr)
-		assert.False(t, member.SchemeReadOnly)
+		assert.Equal(t, model.ChannelMemberRestrictionNone, member.SchemeRestriction)
 		assert.Equal(t, model.ChannelUserRoleId, member.Roles)
 	})
 
+	t.Run("sets commenter", func(t *testing.T) {
+		member, appErr := api.UpdateChannelMemberSchemeRoles(channelID, userID, &model.SchemeRoles{SchemeUser: true, SchemeRestriction: model.NewPointer(model.ChannelMemberRestrictionCommenter)})
+		require.Nil(t, appErr)
+		assert.Equal(t, model.ChannelMemberRestrictionCommenter, member.SchemeRestriction)
+		assert.Contains(t, member.Roles, model.ChannelCommenterRoleId)
+
+		stored, appErr := api.GetChannelMember(channelID, userID)
+		require.Nil(t, appErr)
+		assert.Equal(t, model.ChannelMemberRestrictionCommenter, stored.SchemeRestriction)
+
+		_, appErr = api.UpdateChannelMemberSchemeRoles(channelID, userID, &model.SchemeRoles{SchemeUser: true, SchemeRestriction: model.NewPointer(model.ChannelMemberRestrictionNone)})
+		require.Nil(t, appErr)
+	})
+
 	t.Run("promoting to admin clears read-only", func(t *testing.T) {
-		_, appErr := api.UpdateChannelMemberSchemeRoles(channelID, userID, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: model.NewPointer(true)})
+		_, appErr := api.UpdateChannelMemberSchemeRoles(channelID, userID, &model.SchemeRoles{SchemeUser: true, SchemeRestriction: model.NewPointer(model.ChannelMemberRestrictionReadOnly)})
 		require.Nil(t, appErr)
 
 		member, appErr := api.UpdateChannelMemberSchemeRoles(channelID, userID, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 		require.Nil(t, appErr)
-		assert.False(t, member.SchemeReadOnly)
+		assert.Equal(t, model.ChannelMemberRestrictionNone, member.SchemeRestriction)
 		assert.True(t, member.SchemeAdmin)
 
 		_, appErr = api.UpdateChannelMemberSchemeRoles(channelID, userID, &model.SchemeRoles{SchemeUser: true})
@@ -6426,14 +6440,14 @@ func TestPluginAPIUpdateChannelMemberSchemeRoles(t *testing.T) {
 	})
 
 	t.Run("read-only and admin together is rejected", func(t *testing.T) {
-		_, appErr := api.UpdateChannelMemberSchemeRoles(channelID, userID, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true, SchemeReadOnly: model.NewPointer(true)})
+		_, appErr := api.UpdateChannelMemberSchemeRoles(channelID, userID, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true, SchemeRestriction: model.NewPointer(model.ChannelMemberRestrictionReadOnly)})
 		require.NotNil(t, appErr)
 		assert.Equal(t, "api.channel.update_channel_member_roles.read_only_and_admin.app_error", appErr.Id)
 	})
 
 	t.Run("direct channels are rejected", func(t *testing.T) {
 		dm := th.CreateDmChannel(t, th.BasicUser2)
-		_, appErr := api.UpdateChannelMemberSchemeRoles(dm.Id, th.BasicUser.Id, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: model.NewPointer(true)})
+		_, appErr := api.UpdateChannelMemberSchemeRoles(dm.Id, th.BasicUser.Id, &model.SchemeRoles{SchemeUser: true, SchemeRestriction: model.NewPointer(model.ChannelMemberRestrictionReadOnly)})
 		require.NotNil(t, appErr)
 		assert.Equal(t, "api.channel.update_channel_member_roles.read_only_direct.app_error", appErr.Id)
 	})
@@ -6444,7 +6458,7 @@ func TestPluginAPIUpdateChannelMemberSchemeRoles(t *testing.T) {
 			th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.ReadOnlyChannelMembers = true })
 		})
 
-		_, appErr := api.UpdateChannelMemberSchemeRoles(channelID, userID, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: model.NewPointer(true)})
+		_, appErr := api.UpdateChannelMemberSchemeRoles(channelID, userID, &model.SchemeRoles{SchemeUser: true, SchemeRestriction: model.NewPointer(model.ChannelMemberRestrictionReadOnly)})
 		require.NotNil(t, appErr)
 		assert.Equal(t, "api.channel.update_channel_member_roles.read_only_disabled.app_error", appErr.Id)
 		assert.Equal(t, http.StatusForbidden, appErr.StatusCode)

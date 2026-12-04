@@ -245,8 +245,8 @@ func (c *ChannelService) UpdateChannelMemberRoles(channelID, userID, newRoles st
 	return channelMember, normalizeAppErr(appErr)
 }
 
-// UpdateChannelMemberSchemeRoles updates a user's scheme roles for a channel, including whether
-// the member is read-only.
+// UpdateChannelMemberSchemeRoles updates a user's scheme roles for a channel, including the member's
+// restriction (none, read-only or commenter) via SchemeRestriction.
 //
 // Minimum server version: 12.2
 func (c *ChannelService) UpdateChannelMemberSchemeRoles(channelID, userID string, schemeRoles *model.SchemeRoles) (*model.ChannelMember, error) {
