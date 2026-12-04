@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {FormattedMessage, injectIntl} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import type {IntlShape} from 'react-intl';
 import ReactSelect from 'react-select';
 import type {StylesConfig, OnChangeValue, AriaOnFocus, AriaOnChange} from 'react-select';
@@ -15,6 +15,7 @@ import SettingItemMax from 'components/setting_item_max';
 
 import type {Language} from 'i18n/i18n';
 import Constants from 'utils/constants';
+import {injectIntl} from 'utils/inject_intl';
 import {isKeyPressed} from 'utils/keyboard';
 
 type Actions = {
