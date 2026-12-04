@@ -90,7 +90,7 @@ describe('components/admin_console/permission_schemes_settings/guest_permissions
             expect(reactionsPermission.permissions).toEqual(['add_reaction', 'remove_reaction']);
         };
 
-        [LicenseSkus.Professional, LicenseSkus.Enterprise, LicenseSkus.EnterpriseAdvanced, LicenseSkus.Entry].forEach((sku) => {
+        [LicenseSkus.E10, LicenseSkus.E20, LicenseSkus.Professional, LicenseSkus.Enterprise, LicenseSkus.EnterpriseAdvanced, LicenseSkus.Entry].forEach((sku) => {
             test(`should include all default permissions with group mentions for ${sku}`, () => {
                 renderWithContext(
                     <GuestPermissionsTree
@@ -109,7 +109,7 @@ describe('components/admin_console/permission_schemes_settings/guest_permissions
             });
         });
 
-        [LicenseSkus.Starter, LicenseSkus.E10].forEach((sku) => {
+        [LicenseSkus.Starter].forEach((sku) => {
             test(`should include all default permissions without group mentions for ${sku}`, () => {
                 renderWithContext(
                     <GuestPermissionsTree

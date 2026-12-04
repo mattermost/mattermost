@@ -50,8 +50,10 @@ export function hasCustomPermissionsSchemesLicense(license: ClientLicense | null
  */
 export function licenseTier(skuShortName: string): number {
     switch (skuShortName) {
+        case 'E10':
         case 'professional':
             return 10;
+        case 'E20':
         case 'enterprise':
             return 20;
         case 'entry':

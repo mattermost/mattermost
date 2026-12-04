@@ -585,8 +585,10 @@ export enum LicenseSkus {
 
 export function getLicenseTier(licenseSku: string): number {
     switch (licenseSku) {
+    case LicenseSkus.E10:
     case LicenseSkus.Professional:
         return 10;
+    case LicenseSkus.E20:
     case LicenseSkus.Enterprise:
         return 20;
     case LicenseSkus.Entry:

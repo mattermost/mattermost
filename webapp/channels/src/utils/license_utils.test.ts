@@ -2,10 +2,37 @@
 // See LICENSE.txt for license information.
 
 import {LicenseSkus} from 'utils/constants';
-import {isLicenseExpired, isLicenseExpiring, isLicensedForDelegatedAdministration, isLicensePastGracePeriod} from 'utils/license_utils';
+import {
+    isLicenseExpired,
+    isLicenseExpiring,
+    isLicensedForDelegatedAdministration,
+    isLicensePastGracePeriod,
+    isMinimumEnterpriseAdvancedLicense,
+    isMinimumEnterpriseLicense,
+    isMinimumProfessionalLicense,
+} from 'utils/license_utils';
 
 describe('license_utils', () => {
     const millisPerDay = 24 * 60 * 60 * 1000;
+
+    describe('minimum license tier', () => {
+        test.each([
+            ['', false, false, false],
+            [LicenseSkus.Starter, false, false, false],
+            [LicenseSkus.E10, true, false, false],
+            [LicenseSkus.Professional, true, false, false],
+            [LicenseSkus.E20, true, true, false],
+            [LicenseSkus.Enterprise, true, true, false],
+            [LicenseSkus.EnterpriseAdvanced, true, true, true],
+            [LicenseSkus.Entry, true, true, true],
+        ])('SKU "%s": professional=%s, enterprise=%s, enterprise advanced=%s', (sku, professional, enterprise, enterpriseAdvanced) => {
+            const license = {IsLicensed: 'true', SkuShortName: sku};
+
+            expect(isMinimumProfessionalLicense(license)).toBe(professional);
+            expect(isMinimumEnterpriseLicense(license)).toBe(enterprise);
+            expect(isMinimumEnterpriseAdvancedLicense(license)).toBe(enterpriseAdvanced);
+        });
+    });
 
     describe('isLicensedForDelegatedAdministration', () => {
         it('should return true for an Enterprise license with LDAPGroups enabled', () => {
