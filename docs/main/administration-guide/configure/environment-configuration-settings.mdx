@@ -1893,7 +1893,7 @@ When **File storage system** is set to **amazons3**, this setting has no effect.
 </colgroup>
 <tbody>
 <tr>
-<td><p>The maximum file size for message attachments and plugin uploads. This value must be specified in mebibytes in the System Console, and in bytes in the <code>config.json</code> file. This value also limits how much of each file is read when extracting document content for search.</p><p>The default is <code>104857600</code> bytes (<strong>100</strong> mebibytes).</p></td>
+<td><p>The maximum file size for message attachments. From Mattermost v12.3, this setting no longer limits plugin uploads below 1 GiB: plugin uploads are limited to 1 GiB, or to this value when it is set higher. This value must be specified in mebibytes in the System Console, and in bytes in the <code>config.json</code> file. This value also limits how much of each file is read when extracting document content for search.</p><p>The default is <code>104857600</code> bytes (<strong>100</strong> mebibytes).</p></td>
 <td><ul><li>System Config path: <strong>Environment &gt; File Storage</strong></li><li><code>config.json</code> setting: <code>FileSettings</code> &gt; <code>MaxFileSize</code> &gt; <code>104857600</code></li><li>Environment variable: <code>MM_FILESETTINGS_MAXFILESIZE</code></li></ul></td>
 </tr>
 </tbody>
@@ -1902,7 +1902,7 @@ When **File storage system** is set to **amazons3**, this setting has no effect.
 <Note>
 
 - Verify server memory can support your setting choice. Large file sizes increase the risk of server crashes and failed uploads due to network disruptions.
-- When [uploading plugin files](/administration-guide/configure/plugins-configuration-settings#upload-plugin), a `Received invalid response from the server` error typically indicates that `MaxFileSize` isn't large enough to support the plugin file upload, and/or that proxy settings may not be sufficient.
+- When [uploading plugin files](/administration-guide/configure/plugins-configuration-settings#upload-plugin), a `Received invalid response from the server` error typically indicates that proxy settings aren't sufficient for the plugin file upload. Increase `MaxFileSize` only for plugin bundles larger than 1 GiB.
 - If you use a proxy or load balancer in front of Mattermost, the following proxy settings must be adjusted accordingly:
   - For NGINX, use `client_max_body_size`.
   - For Apache, use `LimitRequestBody`.
