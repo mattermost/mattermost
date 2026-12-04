@@ -2,7 +2,8 @@
 // See LICENSE.txt for license information.
 
 // Each test changes a branch, and checks what check_changes.mjs says about it:
-// first a finished translation run, then a hand edit on master.
+// a finished translation run, a hand edit on a translations/* branch, and a
+// branch outside a translation run, such as master.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -158,8 +159,8 @@ describe('check_changes.mjs', () => {
         });
     });
 
-    describe('a hand edit', () => {
-        before(() => repo.git('checkout', '-q', 'master'));
+    describe('a hand edit on a translations/* branch', () => {
+        before(() => repo.git('checkout', '-q', '-b', 'translations/fix', 'master'));
         after(() => repo.git('checkout', '-q', 'translations/test'));
 
         test('passes a correct fix without warnings, and does not treat it as a run', () => {
@@ -169,25 +170,6 @@ describe('check_changes.mjs', () => {
             assert.equal(r.status, 0, r.stdout + r.stderr);
             assert.doesNotMatch(r.stdout, /^warning:|translation run/m);
             assert.match(r.stdout, /1 catalog entries changed .*: 0 error\(s\), 0 warning\(s\)/);
-        });
-
-        test('fails a key added to en.json with no description', () => {
-            const r = editJSON('webapp/channels/src/i18n/en.json', (b) => {
-                b['app.added'] = {defaultMessage: 'Export', description: ''};
-            });
-            assert.equal(r.status, 1);
-            assert.match(r.stderr, /en\.json: app\.added: added with no description/);
-
-            const s = editJSON('server/i18n/en.json', (b) => {
-                b.push({id: 'api.added', translation: 'Export failed', description: ' '});
-            });
-            assert.equal(s.status, 1);
-            assert.match(s.stderr, /server\/i18n\/en\.json: api\.added: added with no description/);
-
-            const ok = editJSON('webapp/channels/src/i18n/en.json', (b) => {
-                b['app.added'] = {defaultMessage: 'Export', description: 'Button that exports the channel to a file'};
-            });
-            assert.equal(ok.status, 0, ok.stdout + ok.stderr);
         });
 
         test('fails a fix that breaks a rule, and warns about a likely mistake', () => {
@@ -202,6 +184,114 @@ describe('check_changes.mjs', () => {
             });
             assert.equal(w.status, 0);
             assert.match(w.stdout, /warning: .*app\.title: identical to the English/);
+        });
+    });
+
+    describe('outside a translation run', () => {
+        before(() => repo.git('checkout', '-q', 'master'));
+        after(() => repo.git('checkout', '-q', 'translations/test'));
+
+        test('fails any change to a non-English catalog', () => {
+            const r = editJSON('webapp/channels/src/i18n/ru.json', (b) => {
+                b['app.title'] = 'Параметры канала';
+            });
+            assert.equal(r.status, 1, r.stdout + r.stderr);
+            assert.match(r.stderr, /webapp\/channels\/src\/i18n\/ru\.json: changed outside a translation run/);
+            assert.match(r.stdout, /outside a translation run, so only en\.json is checked/);
+        });
+
+        test('fails removing a key en.json dropped, in either surface', () => {
+            const w = editJSON('webapp/channels/src/i18n/de.json', (b) => {
+                delete b['app.gone'];
+            });
+            assert.equal(w.status, 1);
+            assert.match(w.stderr, /de\.json: changed outside a translation run.*even to remove keys en\.json dropped/);
+
+            const s = editJSON('server/i18n/de.json', (b) => b.pop());
+            assert.equal(s.status, 1);
+            assert.match(s.stderr, /server\/i18n\/de\.json: changed outside a translation run/);
+        });
+
+        test('fails renaming a catalog away', () => {
+            repo.git('mv', 'server/i18n/de.json', 'server/i18n/de.json.bak');
+            try {
+                const r = check();
+                assert.equal(r.status, 1, r.stdout + r.stderr);
+                assert.match(r.stderr, /server\/i18n\/de\.json: changed outside a translation run/);
+            } finally {
+                repo.git('mv', 'server/i18n/de.json.bak', 'server/i18n/de.json');
+            }
+        });
+
+        test('fails adding a catalog', () => {
+            repo.write('server/i18n/fr.json', '[]\n');
+            repo.git('add', 'server/i18n/fr.json');
+            try {
+                const r = check();
+                assert.equal(r.status, 1, r.stdout + r.stderr);
+                assert.match(r.stderr, /server\/i18n\/fr\.json: changed outside a translation run/);
+            } finally {
+                repo.git('rm', '-q', '-f', 'server/i18n/fr.json');
+            }
+        });
+
+        test('fails moving the baseline', () => {
+            const r = editJSON('i18n/baseline.json', (b) => {
+                b.webapp.de = base;
+            });
+            assert.equal(r.status, 1);
+            assert.match(r.stderr, /i18n\/baseline\.json: changed outside a translation run/);
+        });
+
+        test('passes a change to en.json that leaves the translations behind', () => {
+            const r = editJSON('webapp/channels/src/i18n/en.json', (b) => {
+                b['app.count'].defaultMessage = '{total, number} {total, plural, one {channel} other {channels}}';
+                delete b['app.title'];
+                b['app.added'] = {defaultMessage: 'Export', description: 'Button that exports the channel to a file'};
+            });
+            assert.equal(r.status, 0, r.stdout + r.stderr);
+        });
+
+        test('fails a key added to en.json with no description', () => {
+            const r = editJSON('webapp/channels/src/i18n/en.json', (b) => {
+                b['app.added'] = {defaultMessage: 'Export', description: ''};
+            });
+            assert.equal(r.status, 1);
+            assert.match(r.stderr, /en\.json: app\.added: added with no description/);
+
+            const s = editJSON('server/i18n/en.json', (b) => {
+                b.push({id: 'api.added', translation: 'Export failed', description: ' '});
+            });
+            assert.equal(s.status, 1);
+            assert.match(s.stderr, /server\/i18n\/en\.json: api\.added: added with no description/);
+        });
+
+        test('goes by I18N_TRANSLATION_RUN over the branch name', () => {
+            const edit = (env) => {
+                const rel = 'webapp/channels/src/i18n/ru.json';
+                const original = repo.read(rel);
+                repo.write(rel, json({...JSON.parse(original), 'app.title': 'Параметры канала'}));
+                try {
+                    return repo.runWith(env, 'check_changes.mjs', '--base', base);
+                } finally {
+                    repo.write(rel, original);
+                }
+            };
+            const run = edit({I18N_TRANSLATION_RUN: 'true'});
+            assert.equal(run.status, 0, run.stdout + run.stderr);
+
+            repo.git('checkout', '-q', 'translations/fix');
+            try {
+                const r = edit({I18N_TRANSLATION_RUN: 'false'});
+                assert.equal(r.status, 1);
+                assert.match(r.stderr, /changed outside a translation run/);
+            } finally {
+                repo.git('checkout', '-q', 'master');
+            }
+
+            const bad = repo.runWith({I18N_TRANSLATION_RUN: 'yes'}, 'check_changes.mjs', '--base', base);
+            assert.equal(bad.status, 2);
+            assert.match(bad.stderr, /set it to true or false/);
         });
     });
 });
