@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-package commands
+package setup
 
 import (
 	"os"
@@ -371,7 +371,7 @@ func mmConfigConflict(paths systemdPaths, envFile string) error {
 }
 
 func unitForInstall(envFile, installRoot string) string {
-	content := strings.ReplaceAll(shippedMattermostUnit, defaultEnvFile, envFile)
+	content := strings.ReplaceAll(shippedMattermostUnit, DefaultEnvFile, envFile)
 	root := filepath.Clean(installRoot)
 	if root == "" || root == "." || root == "/opt/mattermost" {
 		return content

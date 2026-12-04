@@ -3,7 +3,7 @@
 
 //go:build linux
 
-package commands
+package setup
 
 import (
 	"fmt"
