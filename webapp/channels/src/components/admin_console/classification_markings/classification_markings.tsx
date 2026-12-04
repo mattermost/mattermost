@@ -585,6 +585,11 @@ export default function ClassificationMarkings({disabled}: Props) {
                 !levels.some((l) => l.id === storedLevelId) && draftOnServer ? linkedField : null;
             if (levelBeforePatchField) {
                 const savedValues = await saveUpsertSystemValue(levelBeforePatchField.id, draftLevelId || null);
+
+                // Moved now, not at the end of the save: if a later step fails,
+                // the baseline must match what's stored, or re-picking the old
+                // level reads as no change and its write is skipped.
+                setInitialGlobalBanner((b) => ({...b, level_id: draftLevelId}));
                 dispatch({type: PropertyTypes.RECEIVED_PROPERTY_VALUES, data: {values: savedValues}});
             }
 
@@ -644,6 +649,7 @@ export default function ClassificationMarkings({disabled}: Props) {
                     }
                     throw err;
                 }
+                setInitialGlobalBanner((b) => ({...b, level_id: resolvedBanner.level_id}));
                 dispatch({type: PropertyTypes.RECEIVED_PROPERTY_VALUES, data: {values: savedValues}});
             }
             if (resolvedBanner.enabled) {

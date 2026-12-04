@@ -1503,6 +1503,26 @@ describe('GlobalClassificationIndicators section', () => {
             expect(saveUpsertSpy.mock.invocationCallOrder[0]).toBeLessThan(patchMock.mock.invocationCallOrder[templatePatch]);
         });
 
+        test('writes the old level back after a save that stored the new one and then failed', async () => {
+            const saveUpsertSpy = jest.spyOn(Utils, 'saveUpsertSystemValue').mockResolvedValue([]);
+            const user = await renderBannerOff();
+            jest.spyOn(Utils, 'fetchChannelClassificationField').mockRejectedValueOnce(new Error('channel lookup failed'));
+
+            await user.click(screen.getByTestId('globalBannerLevel').querySelector('.DropDown__control')!);
+            await user.click(await screen.findByText('CONFIDENTIAL'));
+            await user.click(screen.getByText('Save'));
+            await screen.findByText('channel lookup failed');
+            expect(saveUpsertSpy).toHaveBeenCalledWith('linked_field1', 'lvl2');
+
+            await user.click(screen.getByTestId('globalBannerLevel').querySelector('.DropDown__control')!);
+            await user.click(await screen.findByText('UNCLASSIFIED'));
+            await user.click(screen.getByTestId('globalBannerEnabledtrue'));
+            await user.click(screen.getByText('Save'));
+
+            await waitFor(() => expect(saveUpsertSpy).toHaveBeenCalledTimes(2));
+            expect(saveUpsertSpy).toHaveBeenLastCalledWith('linked_field1', 'lvl1');
+        });
+
         test('offers None only while the banner is off, since the banner needs a level', async () => {
             const user = await renderBannerOff();
 
