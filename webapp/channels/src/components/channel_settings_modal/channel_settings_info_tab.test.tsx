@@ -57,12 +57,13 @@ let mockChannelPropertiesPermission = true;
 let mockConvertToPublicPermission = true;
 let mockConvertToPrivatePermission = true;
 let mockDiscoverabilityPermission = true;
+const mockUnmanageableChannelIds = new Set<string>();
 
 jest.mock('mattermost-redux/selectors/entities/roles', () => ({
     haveITeamPermission: jest.fn().mockReturnValue(true),
     haveIChannelPermission: jest.fn().mockImplementation((state, teamId, channelId, permission: string) => {
         if (permission === 'manage_private_channel_properties' || permission === 'manage_public_channel_properties') {
-            return mockChannelPropertiesPermission;
+            return mockChannelPropertiesPermission && !mockUnmanageableChannelIds.has(channelId);
         }
         if (permission === 'convert_public_channel_to_private') {
             return mockConvertToPrivatePermission;
@@ -166,6 +167,7 @@ describe('ChannelSettingsInfoTab', () => {
         mockConvertToPublicPermission = true;
         mockConvertToPrivatePermission = true;
         mockDiscoverabilityPermission = true;
+        mockUnmanageableChannelIds.clear();
     });
 
     it('should render with the correct initial values', () => {
@@ -943,6 +945,158 @@ describe('ChannelSettingsInfoTab', () => {
             const calls = patchChannel.mock.calls;
             const lastPatch = calls[calls.length - 1][1];
             expect(lastPatch).not.toHaveProperty('discoverable');
+        });
+    });
+
+    describe('Space selector', () => {
+        const spaceSummary = (id: string, displayName: string) => ({
+            id,
+            team_id: 'team1',
+            name: id,
+            display_name: displayName,
+            type: 'O' as const,
+            purpose: '',
+            is_member: true,
+        });
+
+        const spacesState = (enabled = true) => ({
+            entities: {
+                general: {config: {FeatureFlagSpaces: enabled ? 'true' : 'false'}},
+                teams: {currentTeamId: 'team1'},
+                spaces: {
+                    byTeam: {
+                        team1: [
+                            spaceSummary('space_a', 'Alpha'),
+                            spaceSummary('space_b', 'Beta'),
+                            spaceSummary('space_c', 'Gamma'),
+                        ],
+                    },
+                },
+            },
+        });
+
+        const inSpace = (spaceId: string) => ({...mockChannel, space_id: spaceId});
+
+        const openSpaceSelect = async () => {
+            await userEvent.click(screen.getByRole('combobox', {name: 'Space'}));
+        };
+
+        beforeEach(() => {
+            mockUnmanageableChannelIds.add('space_c');
+        });
+
+        it('does not render when spaces are not enabled', () => {
+            renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>, spacesState(false));
+
+            expect(screen.queryByRole('combobox', {name: 'Space'})).not.toBeInTheDocument();
+        });
+
+        it('does not render on a space', () => {
+            renderWithContext(<ChannelSettingsInfoTab channel={{...mockChannel, id: 'space_a'}}/>, spacesState());
+
+            expect(screen.queryByRole('combobox', {name: 'Space'})).not.toBeInTheDocument();
+        });
+
+        it('does not render on a direct message', () => {
+            renderWithContext(<ChannelSettingsInfoTab channel={mockDirectMessageChannel}/>, spacesState());
+
+            expect(screen.queryByRole('combobox', {name: 'Space'})).not.toBeInTheDocument();
+        });
+
+        it('does not render when there is no space to choose and the channel is in none', () => {
+            const state = spacesState();
+            state.entities.spaces.byTeam.team1 = [];
+            renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>, state);
+
+            expect(screen.queryByRole('combobox', {name: 'Space'})).not.toBeInTheDocument();
+        });
+
+        it('shows None for a channel that is in no space', () => {
+            renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>, spacesState());
+
+            expect(screen.getByRole('combobox', {name: 'Space'})).toHaveTextContent('None');
+        });
+
+        it('shows the space the channel is in', () => {
+            renderWithContext(<ChannelSettingsInfoTab channel={inSpace('space_a')}/>, spacesState());
+
+            expect(screen.getByRole('combobox', {name: 'Space'})).toHaveTextContent('Alpha');
+        });
+
+        it('lists None and the spaces the person can manage, and no other', async () => {
+            renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>, spacesState());
+
+            await openSpaceSelect();
+
+            expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['None', 'Alpha', 'Beta']);
+        });
+
+        it('keeps the current space listed even when the person cannot manage it', async () => {
+            renderWithContext(<ChannelSettingsInfoTab channel={inSpace('space_c')}/>, spacesState());
+
+            expect(screen.getByRole('combobox', {name: 'Space'})).toHaveTextContent('Gamma');
+
+            await openSpaceSelect();
+
+            expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['None', 'Alpha', 'Beta', 'Gamma']);
+        });
+
+        it('saves the chosen space with the rest of the tab', async () => {
+            const {patchChannel} = require('mattermost-redux/actions/channels');
+            patchChannel.mockReturnValue({type: 'MOCK_ACTION', data: {}});
+            renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>, spacesState());
+
+            await openSpaceSelect();
+            await userEvent.click(screen.getByRole('option', {name: 'Beta'}));
+
+            expect(await screen.findByText('You have unsaved changes')).toBeInTheDocument();
+
+            await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+            expect(patchChannel).toHaveBeenCalledWith('channel1', {space_id: 'space_b'});
+        });
+
+        it('removes the channel from its space when None is chosen', async () => {
+            const {patchChannel} = require('mattermost-redux/actions/channels');
+            patchChannel.mockReturnValue({type: 'MOCK_ACTION', data: {}});
+            renderWithContext(<ChannelSettingsInfoTab channel={inSpace('space_a')}/>, spacesState());
+
+            await openSpaceSelect();
+            await userEvent.click(screen.getByRole('option', {name: 'None'}));
+            await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+            expect(patchChannel).toHaveBeenCalledWith('channel1', {space_id: ''});
+        });
+
+        it('does not send the space when it was not changed', async () => {
+            const {patchChannel} = require('mattermost-redux/actions/channels');
+            patchChannel.mockReturnValue({type: 'MOCK_ACTION', data: {}});
+            renderWithContext(<ChannelSettingsInfoTab channel={inSpace('space_a')}/>, spacesState());
+
+            await userEvent.type(screen.getByTestId('channel_settings_header_textbox'), ' more');
+            await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+            expect(patchChannel).toHaveBeenCalledWith('channel1', {header: 'Initial header more'});
+        });
+
+        it('puts the space back on Reset', async () => {
+            renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>, spacesState());
+
+            await openSpaceSelect();
+            await userEvent.click(screen.getByRole('option', {name: 'Alpha'}));
+            expect(screen.getByRole('combobox', {name: 'Space'})).toHaveTextContent('Alpha');
+
+            await userEvent.click(screen.getByRole('button', {name: 'Reset'}));
+
+            expect(screen.getByRole('combobox', {name: 'Space'})).toHaveTextContent('None');
+        });
+
+        it('is disabled with an explanation when the person cannot manage the channel', () => {
+            mockChannelPropertiesPermission = false;
+            renderWithContext(<ChannelSettingsInfoTab channel={inSpace('space_a')}/>, spacesState());
+
+            expect(screen.getByRole('combobox', {name: 'Space'})).toBeDisabled();
+            expect(screen.getByText("You can't manage this, so you can't change its space.")).toBeInTheDocument();
         });
     });
 

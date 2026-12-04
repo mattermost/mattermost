@@ -14,6 +14,7 @@ import ChannelHeader from 'components/channel_header';
 import deferComponentRender from 'components/deferComponentRender';
 import {DropOverlayIdCenterChannel, FileUploadOverlay} from 'components/file_upload_overlay/file_upload_overlay';
 import PostView from 'components/post_view';
+import SpaceView from 'components/space_view';
 
 import WebSocketClient from 'client/web_websocket_client';
 import type {KindMessages} from 'utils/channel_kind';
@@ -39,6 +40,10 @@ const messages = {
         board: defineMessage({
             id: 'channelView.archivedChannel.board',
             defaultMessage: 'You are viewing an <b>archived board</b>. New messages cannot be posted.',
+        }),
+        space: defineMessage({
+            id: 'channelView.archivedChannel.space',
+            defaultMessage: 'You are viewing an <b>archived space</b>.',
         }),
     },
 } satisfies Record<string, KindMessages>;
@@ -131,6 +136,18 @@ export default class ChannelView extends React.PureComponent<Props, State> {
     }
 
     render() {
+        if (this.props.channelKind === 'space') {
+            return (
+                <div
+                    ref={this.channelViewRef}
+                    id='app-content'
+                    className='app__content'
+                >
+                    <SpaceView channelId={this.props.channelId}/>
+                </div>
+            );
+        }
+
         const {channelViewPluginComponent} = this.props;
         const {focusedPostId} = this.state;
 

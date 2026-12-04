@@ -1,0 +1,112 @@
+.AddToSpaceModal {
+    &__body {
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-l);
+    }
+
+    &__intro {
+        margin: 0;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        font-size: var(--font-size-100);
+        line-height: var(--line-height-100);
+    }
+
+    &__listSection {
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-xs);
+    }
+
+    &__toolbar {
+        display: flex;
+        justify-content: flex-start;
+    }
+
+    &__scroll {
+        max-height: 320px;
+    }
+
+    &__list {
+        display: flex;
+        flex-direction: column;
+        padding: 0;
+        margin: 0;
+        gap: var(--spacing-xxxxs);
+        list-style: none;
+    }
+
+    &__item {
+        display: block;
+        padding: 0;
+        margin: 0;
+    }
+
+    &__row {
+        box-sizing: border-box;
+        padding: var(--spacing-xs) var(--spacing-s);
+        border-radius: var(--radius-m);
+        transition: background-color var(--duration-quick) var(--ease-transition);
+
+        // The checkbox box sits on the first line of the two-line label.
+        > span:first-of-type {
+            margin-top: var(--spacing-xxxxs);
+        }
+
+        &:hover {
+            background-color: rgba(var(--center-channel-color-rgb), 0.04);
+        }
+    }
+
+    &__rowContent {
+        display: flex;
+        min-width: 0;
+        flex: 1;
+        align-items: flex-start;
+        gap: var(--spacing-xs);
+    }
+
+    &__rowIcon {
+        flex-shrink: 0;
+        margin-top: var(--spacing-xxxxs);
+        font-size: var(--font-size-200);
+    }
+
+    &__rowText {
+        display: flex;
+        min-width: 0;
+        flex: 1;
+        flex-direction: column;
+    }
+
+    &__rowName {
+        overflow: hidden;
+        font-size: var(--font-size-100);
+        line-height: var(--line-height-100);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &__rowDetail {
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        font-size: var(--font-size-75);
+        line-height: var(--line-height-75);
+    }
+
+    &__rowError {
+        display: inline-flex;
+        align-items: center;
+        color: var(--error-text);
+        font-size: var(--font-size-75);
+        gap: var(--spacing-xxxs);
+        line-height: var(--line-height-75);
+    }
+
+    &__empty {
+        padding: var(--spacing-l) var(--spacing-s);
+        margin: 0;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        font-size: var(--font-size-100);
+        line-height: var(--line-height-100);
+    }
+}

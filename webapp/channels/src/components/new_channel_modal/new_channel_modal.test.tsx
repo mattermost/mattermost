@@ -591,6 +591,42 @@ describe('components/new_channel_modal', () => {
             expect(payload).not.toHaveProperty('discoverable');
         });
     });
+
+    test('creates the channel in the given space and stays on the current view', async () => {
+        const {switchToChannel} = require('actions/views/channel');
+        (switchToChannel as jest.Mock).mockClear();
+        (createChannel as jest.Mock).mockClear();
+        (createChannel as jest.Mock).mockReturnValue(() => Promise.resolve({data: {id: 'new_channel_id', name: 'new-channel'}}));
+
+        renderWithContext(
+            <NewChannelModal spaceId='space_id'/>,
+            initialState,
+        );
+
+        await userEvent.type(screen.getByPlaceholderText('Enter a name for your new channel'), 'New channel');
+        await userEvent.click(screen.getByRole('button', {name: 'Create channel'}));
+
+        await waitFor(() => expect(createChannel).toHaveBeenCalledTimes(1));
+        expect((createChannel as jest.Mock).mock.calls[0][0]).toMatchObject({space_id: 'space_id', display_name: 'New channel'});
+        expect(closeModal).toHaveBeenCalledWith(ModalIdentifiers.NEW_CHANNEL_MODAL);
+        expect(switchToChannel).not.toHaveBeenCalled();
+    });
+
+    test('does not send a space when none is given', async () => {
+        (createChannel as jest.Mock).mockClear();
+        (createChannel as jest.Mock).mockReturnValue(() => Promise.resolve({data: {id: 'new_channel_id', name: 'new-channel'}}));
+
+        renderWithContext(
+            <NewChannelModal/>,
+            initialState,
+        );
+
+        await userEvent.type(screen.getByPlaceholderText('Enter a name for your new channel'), 'New channel');
+        await userEvent.click(screen.getByRole('button', {name: 'Create channel'}));
+
+        await waitFor(() => expect(createChannel).toHaveBeenCalledTimes(1));
+        expect((createChannel as jest.Mock).mock.calls[0][0]).not.toHaveProperty('space_id');
+    });
 });
 
 describe('components/new_channel_modal - plugin channel-type options', () => {

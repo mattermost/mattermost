@@ -45,6 +45,13 @@ jest.mock('components/deferComponentRender', () => {
 
 jest.mock('components/post_view', () => () => <div data-testid='post-view'/>);
 
+jest.mock('components/space_view', () => ({channelId}: {channelId: string}) => (
+    <div
+        data-testid='space-view'
+        data-channel-id={channelId}
+    />
+));
+
 const channelHeaderMounts = {current: 0};
 jest.mock('components/channel_header', () => {
     const React = require('react');
@@ -115,6 +122,34 @@ describe('components/channel_view', () => {
         expect(screen.queryByText('archived channel')).not.toBeInTheDocument();
         expect(screen.getByText('Close Board')).toBeInTheDocument();
         expect(screen.queryByText('Close Channel')).not.toBeInTheDocument();
+    });
+
+    it('should show the space view instead of the conversation for a space', () => {
+        renderWithContext(
+            <ChannelView
+                {...baseProps}
+                channelKind='space'
+                isChannelBookmarksEnabled={true}
+            />,
+            boardChannelsState('channelId'),
+        );
+
+        expect(screen.getByTestId('space-view')).toHaveAttribute('data-channel-id', 'channelId');
+        expect(screen.queryByTestId('channel-header')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('deferred-post-view')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('advanced-create-post')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('channel-bookmarks-container')).not.toBeInTheDocument();
+    });
+
+    it('should not show the space view for a channel', () => {
+        renderWithContext(
+            <ChannelView {...baseProps}/>,
+            boardChannelsState('channelId'),
+        );
+
+        expect(screen.queryByTestId('space-view')).not.toBeInTheDocument();
+        expect(screen.getByTestId('channel-header')).toBeInTheDocument();
+        expect(screen.getByTestId('advanced-create-post')).toBeInTheDocument();
     });
 
     it('Should have focusedPostId state based on props', () => {
