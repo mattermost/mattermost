@@ -88,7 +88,7 @@ describe('components/admin_console/user_grid/UserGrid', () => {
 
         expect(screen.getByText('1 - 1 of 1')).toBeInTheDocument();
     });
-    describe('channel scope read-only gating', () => {
+    describe('channel scope role gating', () => {
         const channelMember = {user_id: user1.id, scheme_user: true, scheme_admin: false, scheme_restriction: '' as const};
         const channelProps = {
             ...baseProps,
@@ -109,10 +109,10 @@ describe('components/admin_console/user_grid/UserGrid', () => {
         });
 
         const openRoleMenu = async () => {
-            await userEvent.click(screen.getByRole('button', {name: /Member/}));
+            await userEvent.click(screen.getByRole('button', {name: /^Role of /}));
         };
 
-        test('passes the channel down so Make read-only follows the user default', async () => {
+        test('passes the channel down so Commenter and Read-only follow the user default', async () => {
             const {rerender} = renderWithContext(
                 <UserGrid
                     {...channelProps}
@@ -121,8 +121,9 @@ describe('components/admin_console/user_grid/UserGrid', () => {
             );
 
             await openRoleMenu();
-            expect(screen.getByText('Make Channel Admin')).toBeInTheDocument();
-            expect(screen.queryByText('Make read-only')).not.toBeInTheDocument();
+            expect(screen.getByTestId('channelRoleOption-admin')).toBeInTheDocument();
+            expect(screen.getByTestId('channelRoleOption-commenter')).toHaveAttribute('aria-disabled', 'true');
+            expect(screen.getByTestId('channelRoleOption-read_only')).toHaveAttribute('aria-disabled', 'true');
 
             rerender(
                 <UserGrid
@@ -131,7 +132,8 @@ describe('components/admin_console/user_grid/UserGrid', () => {
                 />,
             );
 
-            expect(screen.getByText('Make read-only')).toBeInTheDocument();
+            expect(screen.getByTestId('channelRoleOption-commenter')).not.toHaveAttribute('aria-disabled');
+            expect(screen.getByTestId('channelRoleOption-read_only')).not.toHaveAttribute('aria-disabled');
         });
     });
 });

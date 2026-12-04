@@ -1,50 +1,80 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useCallback, useState} from 'react';
-import {FormattedMessage, defineMessage, useIntl} from 'react-intl';
+import React, {useCallback, useMemo, useState} from 'react';
+import {FormattedMessage, defineMessage, defineMessages, useIntl} from 'react-intl';
 import type {MessageDescriptor} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
-import {CheckIcon, ChevronDownIcon} from '@mattermost/compass-icons/components';
-import type {Channel} from '@mattermost/types/channels';
+import {Divider} from '@mattermost/compass-ui/components/divider';
+import type {Channel, ChannelMemberRestriction} from '@mattermost/types/channels';
 
 import {patchChannel} from 'mattermost-redux/actions/channels';
 import {Permissions} from 'mattermost-redux/constants';
 import {getFeatureFlagValue} from 'mattermost-redux/selectors/entities/general';
 import {haveIChannelPermission} from 'mattermost-redux/selectors/entities/roles';
 
-import * as Menu from 'components/menu';
+import ChannelRoleMenu from 'components/channel_role_menu';
+import type {ChannelRoleMenuItem} from 'components/channel_role_menu';
+import {restrictionForRole, roleForRestriction, roleLabels} from 'components/channel_role_menu/channel_roles';
+import type {ChannelRole} from 'components/channel_role_menu/channel_roles';
 
 import {Constants} from 'utils/constants';
 
 import type {GlobalState} from 'types/store';
 
+import './default_member_role.scss';
+
 type DefaultField = 'default_user_restriction' | 'default_guest_restriction';
 
 type Row = {
     field: DefaultField;
+    regularRole: 'member' | 'guest';
     label: MessageDescriptor;
-    ariaLabel: MessageDescriptor;
+    subtitle: MessageDescriptor;
+    triggerAriaLabel: MessageDescriptor;
     menuAriaLabel: MessageDescriptor;
-    regularRole: MessageDescriptor;
+    regularHint: MessageDescriptor;
 };
 
-const readOnlyRole = defineMessage({
-    id: 'channel_members_rhs.default_role.read_only',
-    defaultMessage: 'Read-only',
-    description: 'Option for the default role of people who join a channel later. They can read the channel but not post, react, or upload.',
+const messages = defineMessages({
+    title: {
+        id: 'channel_members_rhs.default_role.section_title',
+        defaultMessage: 'When people join',
+        description: 'Title of the section in the members panel that sets the role people get when they join or are added to the channel later.',
+    },
+    commenterHint: {
+        id: 'channel_members_rhs.default_role.commenter.hint',
+        defaultMessage: 'New people can reply in threads but not start posts',
+        description: 'One-line description of the Commenter option for the default role of people who join a channel later.',
+    },
+    readOnlyHint: {
+        id: 'channel_members_rhs.default_role.read_only.hint',
+        defaultMessage: 'New people can read but not post',
+        description: 'One-line description of the Read-only option for the default role of people who join a channel later.',
+    },
+    saveError: {
+        id: 'channel_members_rhs.default_role.error',
+        defaultMessage: 'The default role could not be saved. Try again.',
+        description: 'Error shown in the members panel when changing the default role of people who join a channel later fails.',
+    },
 });
 
 const rows: Row[] = [
     {
         field: 'default_user_restriction',
+        regularRole: 'member',
         label: defineMessage({
-            id: 'channel_members_rhs.default_role.members',
-            defaultMessage: 'Members',
+            id: 'channel_members_rhs.default_role.new_members',
+            defaultMessage: 'New members',
             description: 'Label of the row in the members panel that sets the default role of regular members who join a channel later.',
         }),
-        ariaLabel: defineMessage({
+        subtitle: defineMessage({
+            id: 'channel_members_rhs.default_role.members_subtitle',
+            defaultMessage: 'Joining, added or rejoining',
+            description: 'Subtitle of the row that sets the default role of new members, explaining when the default applies.',
+        }),
+        triggerAriaLabel: defineMessage({
             id: 'channel_members_rhs.default_role.members_aria_label',
             defaultMessage: 'Default role for new members: {role}',
             description: 'Accessible name of the button that sets the default role of regular members who join a channel later. {role} is the currently selected role.',
@@ -54,20 +84,26 @@ const rows: Row[] = [
             defaultMessage: 'Choose the default role for new members',
             description: 'Accessible name of the menu for choosing the default role of regular members who join a channel later.',
         }),
-        regularRole: defineMessage({
-            id: 'channel_members_rhs.default_role.member',
-            defaultMessage: 'Member',
-            description: 'Option for the default role of regular members who join a channel later. They can post, react, and upload.',
+        regularHint: defineMessage({
+            id: 'channel_members_rhs.default_role.member.hint',
+            defaultMessage: 'New members can post',
+            description: 'One-line description of the Member option for the default role of regular members who join a channel later.',
         }),
     },
     {
         field: 'default_guest_restriction',
+        regularRole: 'guest',
         label: defineMessage({
-            id: 'channel_members_rhs.default_role.guests',
-            defaultMessage: 'Guests',
+            id: 'channel_members_rhs.default_role.new_guests',
+            defaultMessage: 'New guests',
             description: 'Label of the row in the members panel that sets the default role of guests who join a channel later.',
         }),
-        ariaLabel: defineMessage({
+        subtitle: defineMessage({
+            id: 'channel_members_rhs.default_role.guests_subtitle',
+            defaultMessage: 'Guest accounts added to this channel',
+            description: 'Subtitle of the row that sets the default role of new guests, explaining when the default applies.',
+        }),
+        triggerAriaLabel: defineMessage({
             id: 'channel_members_rhs.default_role.guests_aria_label',
             defaultMessage: 'Default role for new guests: {role}',
             description: 'Accessible name of the button that sets the default role of guests who join a channel later. {role} is the currently selected role.',
@@ -77,10 +113,10 @@ const rows: Row[] = [
             defaultMessage: 'Choose the default role for new guests',
             description: 'Accessible name of the menu for choosing the default role of guests who join a channel later.',
         }),
-        regularRole: defineMessage({
-            id: 'channel_members_rhs.default_role.guest',
-            defaultMessage: 'Guest',
-            description: 'Option for the default role of guests who join a channel later. They can post, react, and upload.',
+        regularHint: defineMessage({
+            id: 'channel_members_rhs.default_role.guest.hint',
+            defaultMessage: 'New guests can post',
+            description: 'One-line description of the Guest option for the default role of guests who join a channel later.',
         }),
     },
 ];
@@ -92,124 +128,95 @@ type Props = {
 export default function DefaultMemberRole({channel}: Props) {
     const {formatMessage} = useIntl();
     const dispatch = useDispatch();
-    const [saving, setSaving] = useState(false);
-    const [error, setError] = useState('');
 
-    const readOnlyMembersEnabled = useSelector((state: GlobalState) => getFeatureFlagValue(state, 'ReadOnlyChannelMembers') === 'true');
+    const restrictionsEnabled = useSelector((state: GlobalState) => getFeatureFlagValue(state, 'ReadOnlyChannelMembers') === 'true');
     const canManageChannelRoles = useSelector((state: GlobalState) => haveIChannelPermission(state, channel.team_id, channel.id, Permissions.MANAGE_CHANNEL_ROLES));
 
-    const select = useCallback(async (field: DefaultField, readOnly: boolean) => {
-        if (saving || (channel[field] === 'read_only') === readOnly) {
-            return;
+    const [saving, setSaving] = useState(false);
+
+    const select = useCallback(async (field: DefaultField, role: ChannelRole): Promise<string | undefined> => {
+        const restriction: ChannelMemberRestriction = restrictionForRole(role);
+        if (saving || (channel[field] || '') === restriction) {
+            return undefined;
         }
 
         setSaving(true);
-        setError('');
-        const result = await dispatch(patchChannel(channel.id, {[field]: readOnly ? 'read_only' : ''}));
+        const result = await dispatch(patchChannel(channel.id, {[field]: restriction}));
         setSaving(false);
 
         const patchError = (result as {error?: {message?: string}} | undefined)?.error;
         if (patchError) {
-            setError(patchError.message || formatMessage({
-                id: 'channel_members_rhs.default_role.error',
-                defaultMessage: 'The default role could not be saved. Try again.',
-                description: 'Error shown in the members panel when changing the default role of people who join a channel later fails.',
-            }));
+            return patchError.message || formatMessage(messages.saveError);
         }
+        return undefined;
     }, [saving, channel, dispatch, formatMessage]);
 
+    const menuRows = useMemo(() => rows.map((row) => {
+        const current = roleForRestriction(channel[row.field]) ?? row.regularRole;
+        const items: ChannelRoleMenuItem[] = [
+            {role: row.regularRole, hint: formatMessage(row.regularHint), selected: current === row.regularRole},
+            {role: 'commenter', hint: formatMessage(messages.commenterHint), selected: current === 'commenter'},
+            {role: 'read_only', hint: formatMessage(messages.readOnlyHint), selected: current === 'read_only'},
+        ];
+        return {row, current, items};
+    }), [channel, formatMessage]);
+
     const isOpenOrPrivate = channel.type === Constants.OPEN_CHANNEL || channel.type === Constants.PRIVATE_CHANNEL;
-    if (!isOpenOrPrivate || !readOnlyMembersEnabled || !canManageChannelRoles) {
+    if (!isOpenOrPrivate || !restrictionsEnabled) {
         return null;
     }
 
     return (
-        <div
-            className='channel-members-rhs__default-role'
-            data-testid='defaultMemberRole'
-        >
-            <div
-                className='channel-members-rhs__default-role-title'
-                id='channelMembersRhsDefaultRoleTitle'
+        <>
+            <section
+                className='DefaultMemberRole'
+                aria-labelledby='channelMembersRhsDefaultRoleTitle'
+                data-testid='defaultMemberRole'
             >
-                <FormattedMessage
-                    id='channel_members_rhs.default_role.title'
-                    defaultMessage='Default role for new members'
-                    description='Title of the section in the members panel that sets the role people get when they join or are added to the channel later.'
-                />
-            </div>
-            {rows.map((row) => {
-                const readOnly = channel[row.field] === 'read_only';
-                const currentRole = formatMessage(readOnly ? readOnlyRole : row.regularRole);
-                const options = [
-                    {readOnly: false, role: row.regularRole},
-                    {readOnly: true, role: readOnlyRole},
-                ];
-
-                return (
-                    <div
-                        key={row.field}
-                        className='channel-members-rhs__default-role-row'
-                    >
-                        <span className='channel-members-rhs__default-role-label'>
-                            {formatMessage(row.label)}
-                        </span>
-                        <Menu.Container
-                            menuButton={{
-                                id: `channelMembersRhsDefaultRole-${row.field}`,
-                                dataTestId: `defaultRoleButton-${row.field}`,
-                                class: 'channel-members-rhs__default-role-trigger',
-                                disabled: saving,
-                                'aria-label': formatMessage(row.ariaLabel, {role: currentRole}),
-                                children: (
-                                    <>
-                                        <span>{currentRole}</span>
-                                        <ChevronDownIcon
-                                            size={12}
-                                            aria-hidden='true'
-                                        />
-                                    </>
-                                ),
-                            }}
-                            menu={{
-                                id: `channelMembersRhsDefaultRoleMenu-${row.field}`,
-                                'aria-label': formatMessage(row.menuAriaLabel),
-                            }}
-                        >
-                            {options.map((option) => {
-                                const checked = option.readOnly === readOnly;
-                                return (
-                                    <Menu.Item
-                                        key={String(option.readOnly)}
-                                        id={`channelMembersRhsDefaultRoleOption-${row.field}-${option.readOnly ? 'read-only' : 'default'}`}
-                                        role='menuitemradio'
-                                        aria-checked={checked}
-                                        forceCloseOnSelect={true}
-                                        labels={<span>{formatMessage(option.role)}</span>}
-                                        trailingElements={checked ? <CheckIcon size={16}/> : undefined}
-                                        onClick={() => select(row.field, option.readOnly)}
-                                    />
-                                );
-                            })}
-                        </Menu.Container>
-                    </div>
-                );
-            })}
-            {error && (
-                <div
-                    className='channel-members-rhs__default-role-error'
-                    role='alert'
+                <h3
+                    className='DefaultMemberRole__title'
+                    id='channelMembersRhsDefaultRoleTitle'
                 >
-                    {error}
-                </div>
-            )}
-            <div className='channel-members-rhs__default-role-help'>
-                <FormattedMessage
-                    id='channel_members_rhs.default_role.help'
-                    defaultMessage='Applies to people who join or are added later. Existing members are unchanged.'
-                    description='Helper text under the default role settings in the members panel.'
-                />
-            </div>
-        </div>
+                    <FormattedMessage {...messages.title}/>
+                </h3>
+                {menuRows.map(({row, current, items}) => {
+                    const currentLabel = formatMessage(roleLabels[current]);
+
+                    return (
+                        <div
+                            key={row.field}
+                            className='DefaultMemberRole__row'
+                        >
+                            <div className='DefaultMemberRole__text'>
+                                <span className='DefaultMemberRole__label'>
+                                    <FormattedMessage {...row.label}/>
+                                </span>
+                                <span className='DefaultMemberRole__subtitle'>
+                                    <FormattedMessage {...row.subtitle}/>
+                                </span>
+                            </div>
+                            {canManageChannelRoles ? (
+                                <ChannelRoleMenu
+                                    id={`channelMembersRhsDefaultRole-${row.field}`}
+                                    value={current}
+                                    items={items}
+                                    triggerAriaLabel={formatMessage(row.triggerAriaLabel, {role: currentLabel})}
+                                    menuAriaLabel={formatMessage(row.menuAriaLabel)}
+                                    onSelect={(role) => select(row.field, role)}
+                                />
+                            ) : (
+                                <span
+                                    className='DefaultMemberRole__value'
+                                    data-testid={`defaultRoleValue-${row.field}`}
+                                >
+                                    {currentLabel}
+                                </span>
+                            )}
+                        </div>
+                    );
+                })}
+            </section>
+            <Divider/>
+        </>
     );
 }

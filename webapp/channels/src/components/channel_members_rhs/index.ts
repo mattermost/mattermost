@@ -39,9 +39,9 @@ import {displayUsername} from 'mattermost-redux/utils/user_utils';
 import {openDirectChannelToUserId} from 'actions/channel_actions';
 import {loadProfilesAndReloadChannelMembers, searchProfilesAndChannelMembers} from 'actions/user_actions';
 import {openModal} from 'actions/views/modals';
-import {closeRightHandSide, goBack, setEditChannelMembers} from 'actions/views/rhs';
+import {closeRightHandSide, goBack} from 'actions/views/rhs';
 import {setChannelMembersRhsSearchTerm} from 'actions/views/search';
-import {getIsEditingMembers, getPreviousRhsState} from 'selectors/rhs';
+import {getPreviousRhsState} from 'selectors/rhs';
 
 import {Constants, RHSStates} from 'utils/constants';
 
@@ -154,7 +154,6 @@ function mapStateToProps(state: GlobalState) {
         prevRhsState === RHSStates.PIN;
 
     const canGoBack = Boolean(hasInfoPrevState);
-    const editing = getIsEditingMembers(state);
 
     const currentUserIsChannelAdmin = currentUser && currentUser.scheme_admin;
     const canManageJoinRequests = canManageChannelJoinRequests(state, channel);
@@ -168,7 +167,6 @@ function mapStateToProps(state: GlobalState) {
         canGoBack,
         canManageMembers,
         channelMembers,
-        editing,
         canManageJoinRequests,
         pendingJoinRequests: canManageJoinRequests ? getPendingChannelJoinRequests(state, channel.id) : [],
     } as Props;
@@ -184,7 +182,6 @@ function mapDispatchToProps(dispatch: Dispatch<AnyAction>) {
             setChannelMembersRhsSearchTerm,
             loadProfilesAndReloadChannelMembers,
             loadMyChannelMemberAndRole,
-            setEditChannelMembers,
             searchProfilesAndChannelMembers,
             fetchRemoteClusterInfo,
             getChannelJoinRequests,

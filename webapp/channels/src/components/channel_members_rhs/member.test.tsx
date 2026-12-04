@@ -30,9 +30,6 @@ describe('components/channel_members_rhs/Member', () => {
             scheme_id: '',
             group_constrained: false,
         },
-        index: 0,
-        totalUsers: 5,
-        editing: false,
         actions: {
             openDirectMessage: jest.fn(),
             fetchRemoteClusterInfo: jest.fn(),
@@ -283,7 +280,63 @@ describe('components/channel_members_rhs/Member', () => {
             initialState,
         );
 
-        expect(screen.getByText('Guest')).toBeInTheDocument();
+        expect(screen.getAllByText('Guest')).toHaveLength(2);
+    });
+
+    test('should not render the guest tag when guest tags are hidden', () => {
+        const guestMember = {
+            ...baseMember,
+            user: {
+                ...mockUser,
+                roles: 'system_guest',
+            },
+        };
+
+        renderWithContext(
+            <Member
+                {...baseProps}
+                member={guestMember}
+            />,
+            {
+                ...initialState,
+                entities: {
+                    ...initialState.entities,
+                    general: {config: {HideGuestTags: 'true'}},
+                },
+            },
+        );
+
+        expect(screen.getAllByText('Guest')).toHaveLength(1);
+    });
+
+    test('should mark the current user row with (you)', () => {
+        renderWithContext(
+            <Member
+                {...baseProps}
+                member={baseMember}
+            />,
+            {
+                ...initialState,
+                entities: {
+                    ...initialState.entities,
+                    users: {currentUserId: 'user_id', profiles: {}},
+                },
+            },
+        );
+
+        expect(screen.getByText('(you)')).toBeInTheDocument();
+    });
+
+    test('should not mark other users with (you)', () => {
+        renderWithContext(
+            <Member
+                {...baseProps}
+                member={baseMember}
+            />,
+            initialState,
+        );
+
+        expect(screen.queryByText('(you)')).not.toBeInTheDocument();
     });
 
     afterEach(() => {

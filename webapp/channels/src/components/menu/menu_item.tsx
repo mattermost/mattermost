@@ -472,7 +472,7 @@ function renderCompassMenuItem({
             destructive={isDestructive}
             active={expanded === true || expanded === 'true'}
             disabled={otherProps.disabled ? true : undefined}
-            aria-disabled={otherProps.disabled ? true : undefined}
+            aria-disabled={otherProps.disabled ? true : passthrough['aria-disabled']}
             onClick={onClick}
             onKeyDown={onKeyDown}
         />

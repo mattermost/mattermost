@@ -30,7 +30,6 @@ import {formatAttributeName} from 'utils/format_attribute_name';
 
 import type {ModalData} from 'types/actions';
 
-import ActionBar from './action_bar';
 import DefaultMemberRole from './default_member_role';
 import Header from './header';
 import MemberList, {ListItemType} from './member_list';
@@ -43,16 +42,6 @@ import './channel_members_rhs.scss';
 const USERS_PER_PAGE = 100;
 
 const messages = {
-    adminTitle: {
-        channel: defineMessage({
-            id: 'channel_members_rhs.list.channel_admin_title',
-            defaultMessage: 'CHANNEL ADMINS',
-        }),
-        board: defineMessage({
-            id: 'channel_members_rhs.list.channel_admin_title.board',
-            defaultMessage: 'BOARD ADMINS',
-        }),
-    },
     policyRecommended: {
         channel: defineMessage({
             id: 'channel_members_rhs.policy_recommended_description',
@@ -84,7 +73,6 @@ export interface Props {
     teamUrl: string;
     channelMembers: ChannelMember[];
     canManageMembers: boolean;
-    editing: boolean;
 
     // Discoverable Private Channels — admin pending join requests queue
     canManageJoinRequests: boolean;
@@ -98,7 +86,6 @@ export interface Props {
         setChannelMembersRhsSearchTerm: (terms: string) => void;
         loadProfilesAndReloadChannelMembers: (page: number, perParge: number, channelId: string, sort: string, options?: Record<string, unknown>, reconcile?: boolean) => void;
         loadMyChannelMemberAndRole: (channelId: string) => void;
-        setEditChannelMembers: (active: boolean) => void;
         searchProfilesAndChannelMembers: (term: string, options: any) => Promise<{data: UserProfile[]}>;
         fetchRemoteClusterInfo: (remoteId: string, includeDeleted?: boolean, forceRefresh?: boolean) => void;
         getChannelJoinRequests: (channelId: string, opts?: {status?: string}) => Promise<unknown>;
@@ -115,7 +102,6 @@ export default function ChannelMembersRHS({
     teamUrl,
     channelMembers,
     canManageMembers,
-    editing = false,
     canManageJoinRequests,
     pendingJoinRequests,
     actions,
@@ -187,47 +173,29 @@ export default function ChannelMembersRHS({
 
     useEffect(() => {
         const listcp: ListItem[] = [];
-        let memberDone = false;
 
-        for (let i = 0; i < channelMembers.length; i++) {
-            const member = channelMembers[i];
-            if (listcp.length === 0) {
-                let text = null;
-                if (member.membership?.scheme_admin === true) {
-                    text = <FormattedMessage {...messages.adminTitle[channelKind]}/>;
-                } else {
-                    text = (
+        if (channelMembers.length > 0) {
+            listcp.push({
+                type: ListItemType.FirstSeparator,
+                data: (
+                    <h3 className='channel-members-rhs__member-list-title'>
                         <FormattedMessage
-                            id='channel_members_rhs.list.channel_members_title'
-                            defaultMessage='MEMBERS'
+                            id='channel_members_rhs.list.members_title'
+                            defaultMessage='Members ({count})'
+                            description='Heading above the list of channel members in the members panel. {count} is the number of members.'
+                            values={{count: membersCount}}
                         />
-                    );
-                    memberDone = true;
-                }
-
-                listcp.push({
-                    type: ListItemType.FirstSeparator,
-                    data: <div className='channel-members-rhs__member-list-separator channel-members-rhs__member-list-separator--first'>{text}</div>,
-                });
-            } else if (!memberDone && member.membership?.scheme_admin === false) {
-                listcp.push({
-                    type: ListItemType.Separator,
-                    data: <div className='channel-members-rhs__member-list-separator'>
-                        <FormattedMessage
-                            id='channel_members_rhs.list.channel_members_title'
-                            defaultMessage='MEMBERS'
-                        />
-                    </div>,
-                });
-                memberDone = true;
-            }
-
-            listcp.push({type: ListItemType.Member, data: member});
+                    </h3>
+                ),
+            });
         }
+
+        channelMembers.forEach((member) => listcp.push({type: ListItemType.Member, data: member}));
+
         if (JSON.stringify(list) !== JSON.stringify(listcp)) {
             setList(listcp);
         }
-    }, [channelMembers, channelKind]);
+    }, [channelMembers, membersCount]);
 
     useEffect(() => {
         if (channel.type === Constants.DM_CHANNEL) {
@@ -319,6 +287,7 @@ export default function ChannelMembersRHS({
                 canGoBack={canGoBack}
                 onClose={actions.closeRightHandSide}
                 goBack={actions.goBack}
+                onAddPeople={canManageMembers ? inviteMembers : undefined}
             />
             {/* Show banner only for channels whose policy gates membership. */}
             {isMembershipPolicy && (
@@ -334,20 +303,8 @@ export default function ChannelMembersRHS({
                 </div>
             )}
 
-            <ActionBar
-                channelType={channel.type}
-                membersCount={membersCount}
-                canManageMembers={canManageMembers}
-                editing={editing}
-                actions={{
-                    startEditing: () => actions.setEditChannelMembers(true),
-                    stopEditing: () => actions.setEditChannelMembers(false),
-                    inviteMembers,
-                }}
-            />
-
             {/* Users with user management permissions have special restrictions in the default channel */}
-            {(editing && isDefaultChannel && !currentUserIsChannelAdmin) && (
+            {(canManageMembers && isDefaultChannel && !currentUserIsChannelAdmin) && (
                 <div className='channel-members-rhs__alert-container'>
                     <AlertBanner
                         mode='info'
@@ -369,16 +326,14 @@ export default function ChannelMembersRHS({
                 </div>
             )}
 
-            {editing && (
-                <DefaultMemberRole channel={channel}/>
-            )}
-
             {showSearch && (
                 <SearchBar
                     terms={searchTerms}
                     onInput={setSearchTerms}
                 />
             )}
+
+            <DefaultMemberRole channel={channel}/>
 
             <div className='channel-members-rhs__members-container'>
                 {showPendingJoinRequests && (
@@ -391,7 +346,6 @@ export default function ChannelMembersRHS({
                     <MemberList
                         searchTerms={searchTerms}
                         members={list}
-                        editing={editing}
                         channel={channel}
                         openDirectMessage={openDirectMessage}
                         fetchRemoteClusterInfo={actions.fetchRemoteClusterInfo}

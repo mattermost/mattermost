@@ -28,6 +28,7 @@ const mockedPatchChannel = patchChannel as jest.Mock;
 
 const membersButtonName = /Default role for new members/;
 const guestsButtonName = /Default role for new guests/;
+const optionName = (label: string) => new RegExp(`^${label}\\b`);
 
 describe('components/channel_members_rhs/DefaultMemberRole', () => {
     const makeChannel = (overrides: Partial<Channel> = {}) => ({
@@ -59,8 +60,11 @@ describe('components/channel_members_rhs/DefaultMemberRole', () => {
             renderControl();
 
             expect(screen.getByTestId('defaultMemberRole')).toBeInTheDocument();
-            expect(screen.getByText('Default role for new members')).toBeInTheDocument();
-            expect(screen.getByText('Applies to people who join or are added later. Existing members are unchanged.')).toBeInTheDocument();
+            expect(screen.getByRole('heading', {name: 'When people join'})).toBeInTheDocument();
+            expect(screen.getByText('New members')).toBeInTheDocument();
+            expect(screen.getByText('Joining, added or rejoining')).toBeInTheDocument();
+            expect(screen.getByText('New guests')).toBeInTheDocument();
+            expect(screen.getByText('Guest accounts added to this channel')).toBeInTheDocument();
         });
 
         test('is shown for a private channel', () => {
@@ -69,11 +73,14 @@ describe('components/channel_members_rhs/DefaultMemberRole', () => {
             expect(screen.getByTestId('defaultMemberRole')).toBeInTheDocument();
         });
 
-        test('is hidden without manage_channel_roles', () => {
+        test('shows the current roles as plain text without manage_channel_roles', () => {
             mockCanManageChannelRoles = false;
-            renderControl();
+            renderControl(makeChannel({default_user_restriction: 'commenter'}));
 
-            expect(screen.queryByTestId('defaultMemberRole')).not.toBeInTheDocument();
+            expect(screen.getByTestId('defaultMemberRole')).toBeInTheDocument();
+            expect(screen.queryByRole('button')).not.toBeInTheDocument();
+            expect(screen.getByTestId('defaultRoleValue-default_user_restriction')).toHaveTextContent('Commenter');
+            expect(screen.getByTestId('defaultRoleValue-default_guest_restriction')).toHaveTextContent('Guest');
         });
 
         test('is hidden when the feature flag is off', () => {
@@ -121,7 +128,7 @@ describe('components/channel_members_rhs/DefaultMemberRole', () => {
             renderControl();
 
             await userEvent.click(screen.getByRole('button', {name: membersButtonName}));
-            await userEvent.click(screen.getByRole('menuitemradio', {name: 'Read-only'}));
+            await userEvent.click(screen.getByRole('menuitemradio', {name: optionName('Read-only')}));
 
             await waitFor(() => {
                 expect(mockedPatchChannel).toHaveBeenCalledTimes(1);
@@ -133,7 +140,7 @@ describe('components/channel_members_rhs/DefaultMemberRole', () => {
             renderControl();
 
             await userEvent.click(screen.getByRole('button', {name: guestsButtonName}));
-            await userEvent.click(screen.getByRole('menuitemradio', {name: 'Read-only'}));
+            await userEvent.click(screen.getByRole('menuitemradio', {name: optionName('Read-only')}));
 
             await waitFor(() => {
                 expect(mockedPatchChannel).toHaveBeenCalledTimes(1);
@@ -141,11 +148,39 @@ describe('components/channel_members_rhs/DefaultMemberRole', () => {
             expect(mockedPatchChannel).toHaveBeenCalledWith('channel_id', {default_guest_restriction: 'read_only'});
         });
 
+        test('choosing Commenter for members patches default_user_restriction', async () => {
+            renderControl();
+
+            await userEvent.click(screen.getByRole('button', {name: membersButtonName}));
+            await userEvent.click(screen.getByRole('menuitemradio', {name: optionName('Commenter')}));
+
+            await waitFor(() => {
+                expect(mockedPatchChannel).toHaveBeenCalledWith('channel_id', {default_user_restriction: 'commenter'});
+            });
+        });
+
+        test('lists every role with a hint and checks the current one', async () => {
+            renderControl(makeChannel({default_guest_restriction: 'commenter'}));
+
+            await userEvent.click(screen.getByRole('button', {name: guestsButtonName}));
+
+            const options = screen.getAllByRole('menuitemradio');
+            expect(options.map((option) => option.getAttribute('data-testid'))).toEqual([
+                'channelRoleOption-guest',
+                'channelRoleOption-commenter',
+                'channelRoleOption-read_only',
+            ]);
+            expect(options.map((option) => option.getAttribute('aria-checked'))).toEqual(['false', 'true', 'false']);
+            expect(screen.getByText('New guests can post')).toBeInTheDocument();
+            expect(screen.getByText('New people can reply in threads but not start posts')).toBeInTheDocument();
+            expect(screen.getByText('New people can read but not post')).toBeInTheDocument();
+        });
+
         test('choosing Member turns the member default off', async () => {
             renderControl(makeChannel({default_user_restriction: 'read_only', default_guest_restriction: 'read_only'}));
 
             await userEvent.click(screen.getByRole('button', {name: membersButtonName}));
-            await userEvent.click(screen.getByRole('menuitemradio', {name: 'Member'}));
+            await userEvent.click(screen.getByRole('menuitemradio', {name: optionName('Member')}));
 
             await waitFor(() => {
                 expect(mockedPatchChannel).toHaveBeenCalledWith('channel_id', {default_user_restriction: ''});
@@ -156,7 +191,7 @@ describe('components/channel_members_rhs/DefaultMemberRole', () => {
             renderControl(makeChannel({default_user_restriction: 'read_only', default_guest_restriction: 'read_only'}));
 
             await userEvent.click(screen.getByRole('button', {name: guestsButtonName}));
-            await userEvent.click(screen.getByRole('menuitemradio', {name: 'Guest'}));
+            await userEvent.click(screen.getByRole('menuitemradio', {name: optionName('Guest')}));
 
             await waitFor(() => {
                 expect(mockedPatchChannel).toHaveBeenCalledWith('channel_id', {default_guest_restriction: ''});
@@ -167,7 +202,7 @@ describe('components/channel_members_rhs/DefaultMemberRole', () => {
             renderControl(makeChannel({default_user_restriction: 'read_only'}));
 
             await userEvent.click(screen.getByRole('button', {name: membersButtonName}));
-            await userEvent.click(screen.getByRole('menuitemradio', {name: 'Read-only'}));
+            await userEvent.click(screen.getByRole('menuitemradio', {name: optionName('Read-only')}));
 
             expect(mockedPatchChannel).not.toHaveBeenCalled();
         });
@@ -177,25 +212,27 @@ describe('components/channel_members_rhs/DefaultMemberRole', () => {
             renderControl();
 
             await userEvent.click(screen.getByRole('button', {name: membersButtonName}));
-            await userEvent.click(screen.getByRole('menuitemradio', {name: 'Read-only'}));
+            await userEvent.click(screen.getByRole('menuitemradio', {name: optionName('Read-only')}));
 
             expect(await screen.findByRole('alert')).toHaveTextContent('Not allowed to do that');
         });
 
-        test('clears the error on the next successful change', async () => {
+        test('keeps the menu open on error and clears it when the retry succeeds', async () => {
             mockedPatchChannel.mockReturnValueOnce(() => Promise.resolve({error: {message: 'Not allowed to do that'}}));
             renderControl();
 
             await userEvent.click(screen.getByRole('button', {name: membersButtonName}));
-            await userEvent.click(screen.getByRole('menuitemradio', {name: 'Read-only'}));
+            await userEvent.click(screen.getByRole('menuitemradio', {name: optionName('Read-only')}));
             expect(await screen.findByRole('alert')).toBeInTheDocument();
 
-            await userEvent.click(screen.getByRole('button', {name: guestsButtonName}));
-            await userEvent.click(screen.getByRole('menuitemradio', {name: 'Read-only'}));
+            expect(screen.getByRole('menu')).toBeInTheDocument();
+
+            await userEvent.click(screen.getByRole('menuitemradio', {name: optionName('Read-only')}));
 
             await waitFor(() => {
                 expect(screen.queryByRole('alert')).not.toBeInTheDocument();
             });
+            expect(mockedPatchChannel).toHaveBeenCalledTimes(2);
         });
     });
 });

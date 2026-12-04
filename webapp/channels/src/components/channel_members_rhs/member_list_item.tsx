@@ -15,14 +15,12 @@ export interface ItemData {
     members: ListItem[];
     hasNextPage: boolean;
     channel: Channel;
-    editing: boolean;
-    totalMemberCount: number;
     openDirectMessage: (user: UserProfile) => void;
     fetchRemoteClusterInfo: (remoteId: string, includeDeleted?: boolean, forceRefresh?: boolean) => void;
 }
 
 const MemberListItem = memo(({index, style, data}: ListChildComponentProps<ItemData>) => {
-    const {members, hasNextPage, channel, editing, totalMemberCount, openDirectMessage, fetchRemoteClusterInfo} = data;
+    const {members, hasNextPage, channel, openDirectMessage, fetchRemoteClusterInfo} = data;
     const isItemLoaded = !hasNextPage || index < members.length;
 
     if (isItemLoaded) {
@@ -36,16 +34,12 @@ const MemberListItem = memo(({index, style, data}: ListChildComponentProps<ItemD
                 >
                     <Member
                         channel={channel}
-                        index={index}
-                        totalUsers={totalMemberCount}
                         member={member}
-                        editing={editing}
                         actions={{openDirectMessage, fetchRemoteClusterInfo}}
                     />
                 </div>
             );
         }
-        case ListItemType.Separator:
         case ListItemType.FirstSeparator:
             return (
                 <div

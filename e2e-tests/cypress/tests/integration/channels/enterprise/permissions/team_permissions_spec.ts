@@ -164,7 +164,7 @@ describe('Team Permissions', () => {
 
             // # Click on `Members`
             cy.get('#channelMembers').should('be.visible').click().wait(TIMEOUTS.HALF_SEC);
-            cy.uiGetButton('Add').click();
+            cy.uiGetButton('Add people').click();
 
             // # Search and select otherUser
             cy.get('#selectItems input').typeWithForce(otherUser.username).wait(TIMEOUTS.HALF_SEC);

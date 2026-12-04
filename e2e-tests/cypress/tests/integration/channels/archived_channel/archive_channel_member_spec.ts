@@ -38,6 +38,7 @@ describe('Archive channel members spec', () => {
         cy.get('#channelMembers').should('be.visible').click();
 
         // * Ensure there are no options to change channel roles or membership
-        cy.uiGetRHS().findByText('Manage').should('not.exist');
+        cy.uiGetRHS().findByText('Add people').should('not.exist');
+        cy.uiGetRHS().findAllByRole('button', {name: /^Role of /}).should('not.exist');
     });
 });

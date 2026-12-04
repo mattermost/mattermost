@@ -1,0 +1,46 @@
+.DefaultMemberRole {
+    display: flex;
+    flex-direction: column;
+    padding: var(--spacing-xs) var(--spacing-xl) 0;
+    gap: var(--spacing-xs);
+
+    &__title {
+        margin: 0;
+        color: var(--center-channel-color);
+        font-size: var(--font-size-100);
+        font-weight: var(--font-weight-semibold);
+        line-height: var(--line-height-100);
+    }
+
+    &__row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--spacing-l);
+    }
+
+    &__text {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+    }
+
+    &__label {
+        color: var(--center-channel-color);
+        font-size: var(--font-size-100);
+        line-height: var(--line-height-100);
+    }
+
+    &__subtitle {
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        font-size: var(--font-size-75);
+        line-height: var(--line-height-75);
+    }
+
+    &__value {
+        flex-shrink: 0;
+        color: rgba(var(--center-channel-color-rgb), 0.72);
+        font-size: var(--font-size-75);
+        line-height: var(--line-height-75);
+    }
+}

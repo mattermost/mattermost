@@ -37,15 +37,12 @@ function verifyMemberDropdownAction(hasActionItem: boolean) {
     // # Click member count to open member rhs
     cy.get('#member_rhs').click();
 
-    cy.uiGetRHS().should('be.visible').within(() => {
-        // # Click "Manage"
-        cy.findByText('Manage').click();
-    });
+    cy.uiGetRHS().should('be.visible');
 
-    // * Check to see any user has dropdown menu
+    // * Check to see any user has a role menu
     if (hasActionItem) {
-        cy.uiGetRHS().findAllByText('Member').should('exist');
+        cy.uiGetRHS().findAllByRole('button', {name: /^Role of /}).should('exist');
     } else {
-        cy.uiGetRHS().findByText('Member').should('not.exist');
+        cy.uiGetRHS().findAllByRole('button', {name: /^Role of /}).should('not.exist');
     }
 }

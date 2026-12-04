@@ -146,6 +146,12 @@ type MenuProps = {
     autoFocusItem?: boolean;
 
     /**
+     * When true, arrow keys also land on items marked aria-disabled, so a menu can keep an
+     * unavailable option reachable and explain why it can't be chosen.
+     */
+    disabledItemsFocusable?: boolean;
+
+    /**
      * Where the popover is portaled; defaults to document.body. A menu inside a
      * focus-enforcing modal must render within the modal's dialog element, or
      * the modal and the popover fight over focus.
@@ -699,6 +705,7 @@ export function Menu(props: Props) {
                                         maxWidth: props.menu.maxWidth,
                                     }}
                                     autoFocusItem={(props.menu.autoFocusItem ?? true) && isMenuOpen && !openedByHover}
+                                    disabledItemsFocusable={props.menu.disabledItemsFocusable}
                                     onKeyDown={handleMenuListKeyDown}
                                 >
                                     {props.children}

@@ -66,7 +66,7 @@ describe('Multi-user group messages', () => {
 
         // # From the dropdown menu, click on "Add members"
         cy.get('#channelMembers').click();
-        cy.uiGetButton('Add').click();
+        cy.uiGetButton('Add people').click();
 
         // # Try to add one more user from the group message's list
         addUsersToGMViaModal(1);

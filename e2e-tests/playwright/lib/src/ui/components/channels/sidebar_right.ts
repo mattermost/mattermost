@@ -19,8 +19,8 @@ export default class ChannelsSidebarRight {
     readonly backButton;
     readonly expandButton;
     readonly collapseButton;
-    readonly manageMembersButton;
     readonly addMembersButton;
+    readonly defaultRoleSection;
     readonly postCreate;
     readonly rhsPostBody;
     readonly scheduledPostIndicator;
@@ -65,8 +65,8 @@ export default class ChannelsSidebarRight {
 
         // Member-management controls shown in the channel members list (RHS). Exact match, since member
         // avatar buttons are named after random usernames (e.g. "user6567add profile image").
-        this.manageMembersButton = container.getByRole('button', {name: 'Manage'});
-        this.addMembersButton = container.getByRole('button', {name: 'Add', exact: true});
+        this.addMembersButton = container.getByRole('button', {name: 'Add people', exact: true});
+        this.defaultRoleSection = container.getByTestId('defaultMemberRole');
 
         this.editTextbox = container.locator('#edit_textbox');
         this.postEdit = new ChannelsPostEdit(container.getByTestId('post-edit-container'));
@@ -83,6 +83,45 @@ export default class ChannelsSidebarRight {
 
     async toBeVisible() {
         await expect(this.container).toBeVisible();
+    }
+
+    /**
+     * Returns the row of a member in the channel members list (RHS).
+     */
+    memberRow(userId: string) {
+        return this.container.getByTestId(`memberline-${userId}`);
+    }
+
+    /**
+     * Returns the button that shows the role of a member and opens their role menu.
+     * It only exists for people who are allowed to change that member's role.
+     */
+    memberRoleButton(userId: string) {
+        return this.memberRow(userId).getByRole('button', {name: /^Role of /});
+    }
+
+    /**
+     * Returns the button of the "When people join" row for new members or new guests.
+     */
+    defaultRoleButton(account: 'members' | 'guests') {
+        const field = account === 'members' ? 'default_user_restriction' : 'default_guest_restriction';
+        return this.container.locator(`[id="channelMembersRhsDefaultRole-${field}"]`);
+    }
+
+    /**
+     * Returns an option of the role menu that is currently open. The menu renders in a portal, so it is
+     * looked up on the page rather than inside the RHS.
+     */
+    roleOption(role: 'admin' | 'member' | 'guest' | 'commenter' | 'read_only') {
+        return this.container.page().getByTestId(`channelRoleOption-${role}`);
+    }
+
+    /**
+     * Opens the role menu with the given button and picks a role.
+     */
+    async chooseRole(button: Locator, role: 'admin' | 'member' | 'guest' | 'commenter' | 'read_only') {
+        await button.click();
+        await this.roleOption(role).click();
     }
 
     async expand() {

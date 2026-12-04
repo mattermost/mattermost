@@ -12,6 +12,7 @@ import {boardChannelsState} from 'utils/channel_kind_test_utils';
 import Constants from 'utils/constants';
 
 import ChannelMembersRHS from './channel_members_rhs';
+import Header from './header';
 import MemberList from './member_list';
 
 // Mock the Redux connected component
@@ -24,7 +25,6 @@ jest.mock('./member_list', () => {
     const ListItemType = {
         Member: 'member',
         FirstSeparator: 'first-separator',
-        Separator: 'separator',
     };
 
     const mockComponent = jest.fn(() => <div data-testid='member-list'>{'Member List Mock'}</div>);
@@ -39,10 +39,6 @@ jest.mock('./default_member_role', () => {
 
 jest.mock('./header', () => {
     return jest.fn(() => <div data-testid='header'>{'Header Mock'}</div>);
-});
-
-jest.mock('./action_bar', () => {
-    return jest.fn(() => <div data-testid='action-bar'>{'Action Bar Mock'}</div>);
 });
 
 jest.mock('./search', () => {
@@ -128,7 +124,6 @@ describe('channel_members_rhs/channel_members_rhs', () => {
             },
         ],
         canManageMembers: true,
-        editing: false,
         actions: {
             openModal: jest.fn(),
             openDirectChannelToUserId: jest.fn().mockResolvedValue({data: {}}),
@@ -137,7 +132,6 @@ describe('channel_members_rhs/channel_members_rhs', () => {
             setChannelMembersRhsSearchTerm: jest.fn(),
             loadProfilesAndReloadChannelMembers: jest.fn(),
             loadMyChannelMemberAndRole: jest.fn(),
-            setEditChannelMembers: jest.fn(),
             searchProfilesAndChannelMembers: jest.fn().mockResolvedValue({data: []}),
             fetchRemoteClusterInfo: jest.fn(),
         },
@@ -152,7 +146,7 @@ describe('channel_members_rhs/channel_members_rhs', () => {
 
         // Check that the main components are rendered
         expect(screen.getByTestId('header')).toBeInTheDocument();
-        expect(screen.getByTestId('action-bar')).toBeInTheDocument();
+        expect(screen.getByTestId('default-member-role')).toBeInTheDocument();
         expect(screen.getByTestId('member-list')).toBeInTheDocument();
     });
 
@@ -272,35 +266,28 @@ describe('channel_members_rhs/channel_members_rhs', () => {
         expect(screen.queryByTestId('search-bar')).not.toBeInTheDocument();
     });
 
-    test('shows the default role control only in manage mode', () => {
+    test('passes onAddPeople to the header only when the user can manage members', () => {
         const {rerender} = renderWithContext(
             <ChannelMembersRHS
                 {...baseProps as any}
             />,
         );
 
-        expect(screen.queryByTestId('default-member-role')).not.toBeInTheDocument();
+        let calls = (Header as unknown as jest.Mock).mock.calls;
+        expect(calls[calls.length - 1][0].onAddPeople).toEqual(expect.any(Function));
 
         rerender(
             <ChannelMembersRHS
                 {...baseProps as any}
-                editing={true}
+                canManageMembers={false}
             />,
         );
 
-        expect(screen.getByTestId('default-member-role')).toBeInTheDocument();
-
-        rerender(
-            <ChannelMembersRHS
-                {...baseProps as any}
-                editing={false}
-            />,
-        );
-
-        expect(screen.queryByTestId('default-member-role')).not.toBeInTheDocument();
+        calls = (Header as unknown as jest.Mock).mock.calls;
+        expect(calls[calls.length - 1][0].onAddPeople).toBeUndefined();
     });
 
-    test('should show alert banner for default channel when editing and not channel admin', () => {
+    test('should show alert banner for default channel when the user can manage members and is not channel admin', () => {
         const props = {
             ...baseProps,
             channel: {
@@ -308,7 +295,6 @@ describe('channel_members_rhs/channel_members_rhs', () => {
                 name: Constants.DEFAULT_CHANNEL,
             },
             currentUserIsChannelAdmin: false,
-            editing: true,
         };
 
         renderWithContext(
@@ -409,22 +395,22 @@ describe('channel_members_rhs/channel_members_rhs', () => {
         expect(screen.queryByText('This channel has recommended members based on user attributes')).not.toBeInTheDocument();
     });
 
-    test('should title the admins section BOARD ADMINS for a board', () => {
+    test('should title the member list with the member count', () => {
         renderWithContext(
             <ChannelMembersRHS
                 {...baseProps as any}
             />,
-            boardChannelsState('channel_id'),
         );
 
         const calls = (MemberList as unknown as jest.Mock).mock.calls;
         const members = calls[calls.length - 1][0].members;
-        const firstSeparator = members.find((item: {type: string}) => item.type === 'first-separator');
+        const titles = members.filter((item: {type: string}) => item.type === 'first-separator');
+        expect(titles).toHaveLength(1);
+        expect(members[0]).toBe(titles[0]);
 
-        renderWithContext(firstSeparator.data, boardChannelsState('channel_id'));
+        renderWithContext(titles[0].data);
 
-        expect(screen.getByText('BOARD ADMINS')).toBeInTheDocument();
-        expect(screen.queryByText('CHANNEL ADMINS')).not.toBeInTheDocument();
+        expect(screen.getByRole('heading', {name: 'Members (3)'})).toBeInTheDocument();
     });
 
     test('requests access control attributes for membership-policy channels when indicators are enabled', () => {
