@@ -46,7 +46,7 @@ type GlobalClassificationIndicatorsProps = {
 export default function GlobalClassificationIndicators({levels, globalBanner, disabled, onChange}: GlobalClassificationIndicatorsProps) {
     const {formatMessage} = useIntl();
 
-    // "None" clears the level, which only an unshown banner allows.
+    // "None" clears the level, offered only while the banner is off: a shown banner needs a level.
     const levelOptions = useMemo((): LevelDropdownOption[] => {
         const options = levels.
             filter((l) => l.name.trim() !== '').

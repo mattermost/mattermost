@@ -1557,8 +1557,8 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
 
             // The server refuses dropping an option the System value holds while
             // a Channels limit reads it, so a value moving off a deleted option
-            // goes before the template PATCH. Saved options only: the editor
-            // offers no other.
+            // goes before the template PATCH. The new value already exists on the
+            // server: the editor offers only saved options.
             const keptOptionIds = new Set((patch.options ?? []).map((option) => option.id));
             const storedSystemOptionIds = [originalSystemValueRef.current].flat().filter((id): id is string => typeof id === 'string');
             const valueBeforeTemplatePatch = !typeChanged && !valueAfterChannelPatch && typeSupportsOptions && patch.options !== undefined &&

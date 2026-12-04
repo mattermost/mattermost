@@ -571,7 +571,7 @@ export default function ClassificationMarkings({disabled}: Props) {
             }
 
             // Written whatever the banner state, since the level also caps
-            // channels; cleared to null only while the banner is off (validate).
+            // channels. validate() lets it be cleared only while the banner is off.
             if (resolvedBanner.level_id !== initialGlobalBanner.level_id) {
                 let savedValues;
                 try {
