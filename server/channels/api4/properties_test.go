@@ -10549,6 +10549,34 @@ func TestGetPropertyBoundsBreaches(t *testing.T) {
 		require.Contains(t, breaches.Targets, hidden.Id)
 	})
 
+	t.Run("a channel that no longer exists is listed to a system admin only", func(t *testing.T) {
+		f := setup(t, model.PermissionLevelMember, nil)
+		f.channel.Permissions.Grants = []model.Grant{{
+			Identity: model.Identity{Type: model.PropertyOwnerTypeUser, ID: th.BasicUser.Id},
+			Allow:    []string{model.PropertyActionFieldWrite},
+		}}
+		_, err := store.PropertyField().Update(group.ID, []*model.PropertyField{f.channel}, map[string]int64{f.channel.ID: f.channel.UpdateAt})
+		require.NoError(t, err)
+		// Values outlive a permanently deleted channel.
+		gone := model.NewId()
+		seed(t, f.system, model.PropertyValueTargetTypeSystem, model.PropertyValueSystemTargetID, "optlow")
+		seed(t, f.channel, model.PropertyValueTargetTypeChannel, gone, "opthigh")
+		seed(t, f.channel, model.PropertyValueTargetTypeChannel, th.BasicChannel.Id, "optmid")
+
+		breaches, resp, err := th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, fieldBody(f.channel), "", 0, 60)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.EqualValues(t, 2, breaches.TotalCount)
+		require.Equal(t, []string{gone, th.BasicChannel.Id}, targetIDs(breaches))
+		require.NotContains(t, breaches.Targets, gone)
+
+		breaches, resp, err = th.Client.GetPropertyBoundsBreaches(context.Background(), group.Name, fieldBody(f.channel), "", 0, 60)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.EqualValues(t, 2, breaches.TotalCount)
+		require.Equal(t, []string{th.BasicChannel.Id}, targetIDs(breaches))
+	})
+
 	t.Run("a body naming both or neither change is refused", func(t *testing.T) {
 		f := setup(t, model.PermissionLevelMember, nil)
 		both := fieldBody(f.channel)

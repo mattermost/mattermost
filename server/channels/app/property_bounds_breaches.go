@@ -58,14 +58,31 @@ func (a *App) GetPropertyBoundsBreaches(rctx request.CTX, groupID string, req *m
 
 // breachesWithReadableTargets returns the values whose target the session on rctx may read, as a
 // value read of that target judges it: a channel by read_channel on it, a post by read_channel on
-// its channel, a user by whether the caller may see them, the system always.
+// its channel, a user by whether the caller may see them, the system always. A channel or post that
+// no longer exists (values outlive a permanently deleted channel) is kept for a system admin only,
+// so they can page to every breach the count includes.
 func (a *App) breachesWithReadableTargets(rctx request.CTX, values []*model.PropertyValue) ([]*model.PropertyValue, error) {
 	session := *rctx.Session()
+	sysAdmin := a.SessionHasPermissionTo(session, model.PermissionManageSystem)
 
-	var postIDs []string
+	var channelIDs, postIDs []string
 	for _, v := range values {
-		if v.TargetType == model.PropertyValueTargetTypePost {
+		switch v.TargetType {
+		case model.PropertyValueTargetTypeChannel:
+			channelIDs = append(channelIDs, v.TargetID)
+		case model.PropertyValueTargetTypePost:
 			postIDs = append(postIDs, v.TargetID)
+		}
+	}
+	// Only a system admin is shown missing channels, so only for them is existence looked up.
+	channelExists := map[string]bool{}
+	if sysAdmin && len(channelIDs) > 0 {
+		channels, err := a.Srv().Store().Channel().GetMany(channelIDs, true)
+		if err != nil && !isNotFoundError(err) {
+			return nil, model.NewAppError("GetPropertyBoundsBreaches", "app.channel.get.find.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		}
+		for _, c := range channels {
+			channelExists[c.Id] = true
 		}
 	}
 	postChannel := map[string]string{}
@@ -97,10 +114,17 @@ func (a *App) breachesWithReadableTargets(rctx request.CTX, values []*model.Prop
 		var reads bool
 		switch v.TargetType {
 		case model.PropertyValueTargetTypeChannel:
-			reads = readsChannel(v.TargetID)
+			if sysAdmin && !channelExists[v.TargetID] {
+				reads = true
+			} else {
+				reads = readsChannel(v.TargetID)
+			}
 		case model.PropertyValueTargetTypePost:
-			channelID, ok := postChannel[v.TargetID]
-			reads = ok && readsChannel(channelID)
+			if channelID, ok := postChannel[v.TargetID]; ok {
+				reads = readsChannel(channelID)
+			} else {
+				reads = sysAdmin
+			}
 		case model.PropertyValueTargetTypeUser:
 			if session.IsUnrestricted() {
 				reads = true
@@ -121,7 +145,7 @@ func (a *App) breachesWithReadableTargets(rctx request.CTX, values []*model.Prop
 }
 
 // addChannelBreachTargets adds a summary of each channel in channelIDs to targets, archived ones
-// included. A channel that no longer exists gets none.
+// included. A channel that no longer exists, listed only to a system admin, gets none.
 func (a *App) addChannelBreachTargets(targets map[string]*model.PropertyBoundsBreachTarget, channelIDs []string) error {
 	if len(channelIDs) == 0 {
 		return nil
