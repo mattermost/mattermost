@@ -28,6 +28,13 @@ describe('spaces reducer', () => {
         expect(state.byTeam.team2).toBe(initial.byTeam.team2);
     });
 
+    test('RECEIVED_SPACES with no spaces still records the team as loaded', () => {
+        const state = reducer(undefined, {type: SpaceTypes.RECEIVED_SPACES, data: {teamId: 'team1', spaces: []}});
+
+        expect(Object.hasOwn(state.byTeam, 'team1')).toBe(true);
+        expect(state.byTeam.team1).toEqual([]);
+    });
+
     test('LEAVE_TEAM drops the team and leaves other teams alone', () => {
         const initial = {byTeam: {team1: [makeSpace('a', 'team1')], team2: [makeSpace('b', 'team2')]}};
 

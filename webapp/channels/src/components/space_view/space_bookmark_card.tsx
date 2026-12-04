@@ -3,7 +3,6 @@
 
 import classNames from 'classnames';
 import React, {memo} from 'react';
-import {defineMessage, useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import type {ChannelBookmark} from '@mattermost/types/channel_bookmarks';
@@ -21,25 +20,17 @@ import type {GlobalState} from 'types/store';
 
 import {getBookmarkDomain} from './utils';
 
-const boardSubtitle = defineMessage({
-    id: 'space_view.bookmarks.subtitle.board',
-    defaultMessage: 'Board',
-});
-
 type Props = {
     bookmark: ChannelBookmark;
     isEditing: boolean;
 };
 
 function SpaceBookmarkCard({bookmark, isEditing}: Props) {
-    const {formatMessage} = useIntl();
     const {href, onClick, linkRef, isFile, icon, displayName, open} = useBookmarkLink(bookmark, false);
     const fileInfo = useSelector((state: GlobalState) => (bookmark.file_id && getFile(state, bookmark.file_id)) || undefined);
 
     let subtitle = '';
-    if (bookmark.type === 'board') {
-        subtitle = formatMessage(boardSubtitle);
-    } else if (bookmarkHasLinkUrl(bookmark)) {
+    if (bookmarkHasLinkUrl(bookmark)) {
         subtitle = getBookmarkDomain(bookmark.link_url!, getSiteURL());
     } else if (fileInfo) {
         subtitle = [fileInfo.extension?.toUpperCase(), fileSizeToString(fileInfo.size)].filter(Boolean).join(' · ');

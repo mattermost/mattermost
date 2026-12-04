@@ -851,9 +851,9 @@ func (a *App) UpdateChannel(rctx request.CTX, channel *model.Channel) (*model.Ch
 		}
 	}
 
-	if err := a.validateChannelSpaceChange(rctx, oldChannel, channel); err != nil {
-		return nil, model.AsAppError(err)
-	}
+	// The space of a channel is not written with the rest of it: a caller that read the channel before
+	// another request moved it would put the old space back. It only changes through ChangeChannelSpace.
+	channel.SpaceId = oldChannel.SpaceId
 
 	// Space backing channels are internal: skip ABAC enforcement and the plugin
 	// ChannelWillBeUpdated hook, matching the other space lifecycle paths.
@@ -885,6 +885,7 @@ func (a *App) UpdateChannel(rctx request.CTX, channel *model.Channel) (*model.Ch
 		if channelErr != nil {
 			return nil, channelErr
 		}
+		channel.SpaceId = oldChannel.SpaceId
 	}
 
 	_, err := a.Srv().Store().Channel().Update(rctx, channel)
@@ -918,14 +919,6 @@ func (a *App) UpdateChannel(rctx request.CTX, channel *model.Channel) (*model.Ch
 	}
 	messageWs.Add("channel", string(channelJSON))
 	a.Publish(messageWs)
-
-	if oldChannel.SpaceId != channel.SpaceId {
-		for _, spaceID := range []string{oldChannel.SpaceId, channel.SpaceId} {
-			if spaceID != "" {
-				a.publishSpaceUpdated(channel.TeamId, spaceID)
-			}
-		}
-	}
 
 	return channel, nil
 }
@@ -4314,9 +4307,14 @@ func (a *App) MoveChannel(rctx request.CTX, team *model.Team, channel *model.Cha
 		return model.NewAppError("MoveChannel", "app.channel.sidebar_categories.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 	}
 
+	// A space only holds channels of its own team, so a moved child leaves its space. The write of the
+	// channel below does not touch its space, so the child is taken out of it first, and only while it is
+	// still where it was seen.
+	if err := a.removeMovedChannelFromSpace(rctx, channel); err != nil {
+		return model.AsAppError(err)
+	}
+
 	channel.TeamId = team.Id
-	// A space only holds channels of its own team, so a moved child leaves its space.
-	channel.SpaceId = ""
 	if _, err := a.Srv().Store().Channel().Update(rctx, channel); err != nil {
 		var appErr *model.AppError
 		var uniqueConstraintErr *store.ErrUniqueConstraint

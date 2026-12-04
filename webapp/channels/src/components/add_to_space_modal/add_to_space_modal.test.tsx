@@ -14,7 +14,7 @@ import {openModal} from 'actions/views/modals';
 
 import NewChannelModal from 'components/new_channel_modal/new_channel_modal';
 
-import {renderWithContext, screen, userEvent, waitFor, within} from 'tests/react_testing_utils';
+import {act, renderWithContext, screen, userEvent, waitFor, within} from 'tests/react_testing_utils';
 import {ModalIdentifiers} from 'utils/constants';
 
 import type {GlobalState} from 'types/store';
@@ -288,6 +288,33 @@ describe('components/add_to_space_modal', () => {
 
         expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't add to this space. Try again.");
         expect(screen.getByRole('checkbox', {name: /^Free channel/})).toBeChecked();
+    });
+
+    test('locks the rows while the add is in flight and unlocks them when the request fails', async () => {
+        let finish: (value: unknown) => void = () => {};
+        (addSpaceChildren as jest.Mock).mockReturnValue(() => new Promise((resolve) => {
+            finish = resolve;
+        }));
+        renderModal();
+
+        await userEvent.click(screen.getByRole('checkbox', {name: /^Free channel/}));
+        expect(screen.getByRole('checkbox', {name: /Second free channel/})).toBeEnabled();
+
+        await userEvent.click(screen.getByRole('button', {name: 'Add 1'}));
+
+        await waitFor(() => {
+            expect(screen.getByRole('checkbox', {name: /^Free channel/})).toBeDisabled();
+        });
+        expect(screen.getByRole('checkbox', {name: /Second free channel/})).toBeDisabled();
+        expect(screen.getByRole('checkbox', {name: /^Free channel/})).toBeChecked();
+
+        await act(async () => {
+            finish({error: {message: 'boom'}});
+        });
+
+        expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't add to this space. Try again.");
+        expect(screen.getByRole('checkbox', {name: /^Free channel/})).toBeEnabled();
+        expect(screen.getByRole('checkbox', {name: /Second free channel/})).toBeEnabled();
     });
 
     test('narrows your own channels as you type and searches public channels on the server', async () => {

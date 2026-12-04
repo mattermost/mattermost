@@ -262,8 +262,8 @@ describe('Actions.Channel', () => {
 });
 
 describe('Actions.Channel autocomplete', () => {
-    const channel = TestHelper.getChannelMock({id: 'channel-1', name: 'roadmap-channel', display_name: 'Roadmap channel', delete_at: 0, type: 'O'});
-    const space = TestHelper.getChannelMock({id: 'space-1', name: 'roadmap-space', display_name: 'Roadmap space', delete_at: 0, type: 'O'});
+    const channel = TestHelper.getChannelMock({id: 'channel-1', team_id: 'team-id', name: 'roadmap-channel', display_name: 'Roadmap channel', delete_at: 0, type: 'O'});
+    const space = TestHelper.getChannelMock({id: 'space-1', team_id: 'team-id', name: 'roadmap-space', display_name: 'Roadmap space', delete_at: 0, type: 'O'});
 
     const stateWithSpace = {
         ...initialState,
@@ -292,7 +292,19 @@ describe('Actions.Channel autocomplete', () => {
         expect(success).toHaveBeenCalledWith([channel]);
     });
 
-    test('keeps every channel when no space is loaded', async () => {
+    test('offers nothing of a team until its spaces have loaded, since any of it could be a space', async () => {
+        const success = jest.fn();
+        const testStore = await mockStore({
+            ...stateWithSpace,
+            entities: {...stateWithSpace.entities, spaces: {byTeam: {}}},
+        });
+
+        await testStore.dispatch(autocompleteChannelsForSearch('road', success));
+
+        expect(success).toHaveBeenCalledWith([]);
+    });
+
+    test('keeps every channel when the feature is off', async () => {
         const success = jest.fn();
         const testStore = await mockStore(initialState);
 

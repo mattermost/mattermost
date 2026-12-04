@@ -490,6 +490,29 @@ func TestChannelStoreSpaceIdInvalidatesCache(t *testing.T) {
 	}
 }
 
+func TestChannelStoreSpaceIdWriteClearsByNameCacheWhenLookupFails(t *testing.T) {
+	logger := mlog.CreateConsoleTestLogger(t)
+
+	mockStore := getMockStore(t)
+	cachedStore, err := NewLocalCacheLayer(mockStore, nil, nil, getMockCacheProvider(), logger)
+	require.NoError(t, err)
+	mockChannelStore := mockStore.Channel().(*mocks.ChannelStore)
+
+	_, err = cachedStore.Channel().GetByNames("team1", []string{"channel3-name"}, true)
+	require.NoError(t, err)
+	_, err = cachedStore.Channel().GetByNames("team1", []string{"channel3-name"}, true)
+	require.NoError(t, err)
+	mockChannelStore.AssertNumberOfCalls(t, "GetByNames", 1)
+
+	changed, err := cachedStore.Channel().SetSpaceIdIfCurrent([]string{"channel3"}, "", "space1")
+	require.NoError(t, err)
+	assert.Equal(t, []string{"channel3"}, changed)
+
+	_, err = cachedStore.Channel().GetByNames("team1", []string{"channel3-name"}, true)
+	require.NoError(t, err)
+	mockChannelStore.AssertNumberOfCalls(t, "GetByNames", 2)
+}
+
 func TestChannelStoreGetManyCache(t *testing.T) {
 	logger := mlog.CreateConsoleTestLogger(t)
 

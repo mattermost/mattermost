@@ -209,7 +209,7 @@
   },
   "accessibility.sections.channelHeader.space": {
     "defaultMessage": "space header region",
-    "description": ""
+    "description": "Aria-label of the channel header landmark region, used for screen-reader navigation; lowercase by convention. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "accessibility.sections.lhsList": {
     "defaultMessage": "channel sidebar region",
@@ -249,7 +249,7 @@
   },
   "accessibility.sidebar.types.private.space": {
     "defaultMessage": "private space",
-    "description": ""
+    "description": "Screen-reader suffix appended to a private channel's name in the sidebar; lowercase, part of a composed aria-label. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "accessibility.sidebar.types.public": {
     "defaultMessage": "public channel",
@@ -261,11 +261,11 @@
   },
   "accessibility.sidebar.types.public.space": {
     "defaultMessage": "public space",
-    "description": ""
+    "description": "Screen-reader suffix appended to a public channel's name in the sidebar; lowercase, part of a composed aria-label. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "accessibility.sidebar.types.space": {
     "defaultMessage": "space",
-    "description": ""
+    "description": "Screen-reader suffix appended to a space's name in the sidebar when it is listed as a row; lowercase, part of a composed aria-label. \"Space\" is the product term for a group of related channels, boards and playbook runs."
   },
   "accessibility.sidebar.types.unread": {
     "defaultMessage": "unread",
@@ -1033,123 +1033,123 @@
   },
   "add_to_space_modal.add": {
     "defaultMessage": "Add",
-    "description": ""
+    "description": "Confirm button of the Add to space dialog while no item is selected (the button is disabled); adds the selected items to the space."
   },
   "add_to_space_modal.add_count": {
     "defaultMessage": "Add {count}",
-    "description": ""
+    "description": "Confirm button of the Add to space dialog once items are selected; {count} is the number of selected items."
   },
   "add_to_space_modal.cancel": {
     "defaultMessage": "Cancel",
-    "description": ""
+    "description": "Button that closes the Add to space dialog without adding anything."
   },
   "add_to_space_modal.create_new": {
     "defaultMessage": "Create new",
-    "description": ""
+    "description": "Button in the toolbar of the Add to space dialog that opens a menu of things to create and add to the space; also the accessible name of that menu."
   },
   "add_to_space_modal.create_new.channel": {
     "defaultMessage": "New channel",
-    "description": ""
+    "description": "Menu item in the \"Create new\" menu of the Add to space dialog; opens the dialog for creating a channel that is then added to the space."
   },
   "add_to_space_modal.empty": {
     "defaultMessage": "No channels, boards or runs found",
-    "description": ""
+    "description": "Empty-state text in the Add to space dialog when no item matches. \"Runs\" are playbook runs."
   },
   "add_to_space_modal.error.archived": {
     "defaultMessage": "This item is archived",
-    "description": ""
+    "description": "Error shown under an item in the Add to space dialog when the item is archived. \"Item\" means a channel, board or playbook run."
   },
   "add_to_space_modal.error.different_team": {
     "defaultMessage": "This item is in a different team",
-    "description": ""
+    "description": "Error shown under an item in the Add to space dialog when the item belongs to a different team than the space."
   },
   "add_to_space_modal.error.generic": {
     "defaultMessage": "Couldn't add this item. Try again.",
-    "description": ""
+    "description": "Error shown under an item in the Add to space dialog when adding it fails for a reason with no specific message. \"Item\" means a channel, board or playbook run."
   },
   "add_to_space_modal.error.in_other_space": {
     "defaultMessage": "This item is already in another space",
-    "description": ""
+    "description": "Error shown under an item in the Add to space dialog when it already belongs to a different space; an item can be in only one space."
   },
   "add_to_space_modal.error.is_space": {
     "defaultMessage": "A space can't be added to another space",
-    "description": ""
+    "description": "Error shown under an item in the Add to space dialog when the item is itself a space; spaces cannot be nested."
   },
   "add_to_space_modal.error.no_permission": {
     "defaultMessage": "You can't manage this, so you can't add it",
-    "description": ""
+    "description": "Error shown under an item in the Add to space dialog when the user is not allowed to manage it. \"Item\" means a channel, board or playbook run."
   },
   "add_to_space_modal.error.not_found": {
     "defaultMessage": "This item no longer exists",
-    "description": ""
+    "description": "Error shown under an item in the Add to space dialog when the item was deleted since the list was loaded. \"Item\" means a channel, board or playbook run."
   },
   "add_to_space_modal.error.partial": {
     "defaultMessage": "{count, plural, one {# item couldn't be added} other {# items couldn't be added}}",
-    "description": ""
+    "description": "Error shown at the bottom of the Add to space dialog when some, but not all, selected items could not be added; {count} is the number of items that failed, with plural branches. \"Item\" means a channel, board or playbook run."
   },
   "add_to_space_modal.error.request": {
     "defaultMessage": "Couldn't add to this space. Try again.",
-    "description": ""
+    "description": "Error shown at the bottom of the Add to space dialog when the whole request to add the selected items fails."
   },
   "add_to_space_modal.error.space_archived": {
     "defaultMessage": "This space is archived",
-    "description": ""
+    "description": "Error shown in the Add to space dialog when the space being added to has been archived."
   },
   "add_to_space_modal.error.type": {
     "defaultMessage": "This kind of item can't be added to a space",
-    "description": ""
+    "description": "Error shown under an item in the Add to space dialog when its kind of item (for example a direct message) cannot be part of a space."
   },
   "add_to_space_modal.intro": {
     "defaultMessage": "Adding something doesn't change who can open it. People in this space who can't open an item won't see it here.",
-    "description": ""
+    "description": "Explanatory paragraph at the top of the Add to space dialog. Adding an item to a space does not change its permissions. \"Item\" means a channel, board or playbook run."
   },
   "add_to_space_modal.kind_with_members": {
     "defaultMessage": "{kind} · {count, plural, one {# member} other {# members}}",
-    "description": ""
+    "description": "Secondary line of an item row in the Add to space dialog; {kind} is the translated kind of the item (\"Channel\" or \"Board\") and {count} is its number of members, with plural branches. The \"·\" is a literal separator, keep it."
   },
   "add_to_space_modal.kind.board": {
     "defaultMessage": "Board",
-    "description": ""
+    "description": "Label of the kind of an item in a row of the Add to space dialog: a board. Shown under the item name, alone or inside \"{kind} · {count} members\"."
   },
   "add_to_space_modal.kind.channel": {
     "defaultMessage": "Channel",
-    "description": ""
+    "description": "Label of the kind of an item in a row of the Add to space dialog: a channel. Shown under the item name, alone or inside \"{kind} · {count} members\"."
   },
   "add_to_space_modal.list.label": {
     "defaultMessage": "Items to add",
-    "description": ""
+    "description": "Accessible label of the list of channels, boards and playbook runs that can be added, in the Add to space dialog."
   },
   "add_to_space_modal.reason.in_another_space": {
     "defaultMessage": "Already in another space",
-    "description": ""
+    "description": "Note shown on a disabled item row in the Add to space dialog when the item is already in another space whose name is not known."
   },
   "add_to_space_modal.reason.in_other_space": {
     "defaultMessage": "Already in {spaceName}",
-    "description": ""
+    "description": "Note shown on a disabled item row in the Add to space dialog when the item is already in another space; {spaceName} is that space's display name, as entered by a user (do not translate)."
   },
   "add_to_space_modal.reason.in_space": {
     "defaultMessage": "Already in this space",
-    "description": ""
+    "description": "Note shown on a disabled item row in the Add to space dialog, instead of its kind, when the item is already in this space."
   },
   "add_to_space_modal.reason.no_permission": {
     "defaultMessage": "You can't manage this, so you can't add it",
-    "description": ""
+    "description": "Note shown on a disabled item row in the Add to space dialog when the user lacks the permission to manage the item, so cannot add it."
   },
   "add_to_space_modal.result_count": {
     "defaultMessage": "{count, plural, =0 {No results} one {# result} other {# results}}",
-    "description": ""
+    "description": "Screen-reader-only announcement of the number of search results in the Add to space dialog; {count} is that number, with plural branches."
   },
   "add_to_space_modal.search.label": {
     "defaultMessage": "Find channels, boards and runs",
-    "description": ""
+    "description": "Accessible label of the search field in the Add to space dialog. \"Runs\" are playbook runs."
   },
   "add_to_space_modal.title": {
     "defaultMessage": "Add to {spaceName}",
-    "description": ""
+    "description": "Title of the Add to space dialog, opened from the Add to space button of a space; {spaceName} is the display name of that space, as entered by a user (do not translate)."
   },
   "add_to_space_modal.title_without_name": {
     "defaultMessage": "Add to space",
-    "description": ""
+    "description": "Title of the Add to space dialog when the name of the space is not available."
   },
   "add_user_to_channel_modal.add": {
     "defaultMessage": "Add",
@@ -18569,7 +18569,7 @@
   },
   "api.channel.add_guest.added.space": {
     "defaultMessage": "{addedUsername} added to the space as a guest by {username}.",
-    "description": ""
+    "description": "System message posted in a channel when a guest user is added; {addedUsername} is the guest added and {username} is the member who added them. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "api.channel.add_member.added": {
     "defaultMessage": "{addedUsername} added to the channel by {username}.",
@@ -18581,7 +18581,7 @@
   },
   "api.channel.add_member.added.space": {
     "defaultMessage": "{addedUsername} added to the space by {username}.",
-    "description": ""
+    "description": "System message posted in a channel when a user is added; {addedUsername} is the user added and {username} is the member who added them. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "api.channel.auto_translation_change.message.disabled": {
     "defaultMessage": "{username} disabled Auto-translation for this channel. All messages will appear in the original language.",
@@ -18593,7 +18593,7 @@
   },
   "api.channel.auto_translation_change.message.disabled.space": {
     "defaultMessage": "{username} disabled Auto-translation for this space. All messages will appear in the original language.",
-    "description": ""
+    "description": "System message posted when a member turns off automatic translation for the channel; {username} is that member. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "api.channel.auto_translation_change.message.enabled": {
     "defaultMessage": "{username} enabled Auto-translation for this channel. All new messages will appear in your preferred language.",
@@ -18605,7 +18605,7 @@
   },
   "api.channel.auto_translation_change.message.enabled.space": {
     "defaultMessage": "{username} enabled Auto-translation for this space. All new messages will appear in your preferred language.",
-    "description": ""
+    "description": "System message posted when a member turns on automatic translation for the channel; {username} is that member. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "api.channel.delete_channel.archived": {
     "defaultMessage": "{username} archived the channel.",
@@ -18617,7 +18617,7 @@
   },
   "api.channel.delete_channel.archived.space": {
     "defaultMessage": "{username} archived the space.",
-    "description": ""
+    "description": "System message posted when a member archives the channel; {username} is that member. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "api.channel.group_message_converted_to.private_channel": {
     "defaultMessage": "{convertedBy} created this channel from a group message with {gmMembers}.",
@@ -18637,7 +18637,7 @@
   },
   "api.channel.guest_join_channel.post_and_forget.space": {
     "defaultMessage": "{username} joined the space as a guest.",
-    "description": ""
+    "description": "System message posted when a guest user joins the channel; {username} is the guest's name. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "api.channel.join_channel.post_and_forget": {
     "defaultMessage": "{username} joined the channel.",
@@ -18649,7 +18649,7 @@
   },
   "api.channel.join_channel.post_and_forget.space": {
     "defaultMessage": "{username} joined the space.",
-    "description": ""
+    "description": "System message posted when a user joins the channel; {username} is that user's name. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "api.channel.leave.left": {
     "defaultMessage": "{username} left the channel.",
@@ -18661,7 +18661,7 @@
   },
   "api.channel.leave.left.space": {
     "defaultMessage": "{username} left the space.",
-    "description": ""
+    "description": "System message posted when a user leaves the channel; {username} is that user's name. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "api.channel.post_convert_channel_to_private.updated_from": {
     "defaultMessage": "{username} converted the channel from public to private",
@@ -18673,7 +18673,7 @@
   },
   "api.channel.post_convert_channel_to_private.updated_from.space": {
     "defaultMessage": "{username} converted the space from public to private",
-    "description": ""
+    "description": "System message posted when a member converts a public channel to private; {username} is that member. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "api.channel.post_update_channel_displayname_message_and_forget.updated_from": {
     "defaultMessage": "{username} updated the channel display name from: {old} to: {new}",
@@ -18685,7 +18685,7 @@
   },
   "api.channel.post_update_channel_displayname_message_and_forget.updated_from.space": {
     "defaultMessage": "{username} updated the space display name from: {old} to: {new}",
-    "description": ""
+    "description": "System message posted when the channel's display name changes; {username} is who changed it, {old} and {new} are the previous and new names. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "api.channel.post_update_channel_header_message_and_forget.removed": {
     "defaultMessage": "{username} removed the channel header (was: {old})",
@@ -18697,7 +18697,7 @@
   },
   "api.channel.post_update_channel_header_message_and_forget.removed.space": {
     "defaultMessage": "{username} removed the space header (was: {old})",
-    "description": ""
+    "description": "System message posted when the channel header text is removed; {username} is who removed it and {old} is the previous header text. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "api.channel.post_update_channel_header_message_and_forget.updated_from": {
     "defaultMessage": "{username} updated the channel header <br></br><strong>From:</strong> {old} <br></br><strong>To:</strong> {new}",
@@ -18709,7 +18709,7 @@
   },
   "api.channel.post_update_channel_header_message_and_forget.updated_from.space": {
     "defaultMessage": "{username} updated the space header <br></br><strong>From:</strong> {old} <br></br><strong>To:</strong> {new}",
-    "description": ""
+    "description": "System message posted when the channel header changes; {username} is who changed it, {old} and {new} are the previous and new header texts, <br> and <strong> are formatting tags to keep. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "api.channel.post_update_channel_header_message_and_forget.updated_to": {
     "defaultMessage": "{username} updated the channel header to: {new}",
@@ -18721,7 +18721,7 @@
   },
   "api.channel.post_update_channel_header_message_and_forget.updated_to.space": {
     "defaultMessage": "{username} updated the space header to: {new}",
-    "description": ""
+    "description": "System message posted when a channel header is set for the first time; {username} is who set it and {new} is the new header text. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "api.channel.remove_member.removed": {
     "defaultMessage": "{removedUsername} was removed from the channel",
@@ -18733,7 +18733,7 @@
   },
   "api.channel.remove_member.removed.space": {
     "defaultMessage": "{removedUsername} was removed from the space",
-    "description": ""
+    "description": "System message posted when a user is removed from the channel; {removedUsername} is the removed user's name. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "api.channel.restore_channel.unarchived": {
     "defaultMessage": "{username} unarchived the channel.",
@@ -18745,7 +18745,7 @@
   },
   "api.channel.restore_channel.unarchived.space": {
     "defaultMessage": "{username} unarchived the space.",
-    "description": ""
+    "description": "System message posted when a member restores (unarchives) the channel; {username} is that member. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "api.team.add_member.added": {
     "defaultMessage": "{addedUsername} added to the team by {username}",
@@ -18801,7 +18801,7 @@
   },
   "app.channel.post_update_channel_purpose_message.removed.space": {
     "defaultMessage": "{username} removed the space purpose (was: {old})",
-    "description": ""
+    "description": "System message posted when the channel purpose is removed; {username} is who removed it and {old} is the previous purpose text. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "app.channel.post_update_channel_purpose_message.updated_from": {
     "defaultMessage": "{username} updated the channel purpose from: {old} to: {new}",
@@ -18813,7 +18813,7 @@
   },
   "app.channel.post_update_channel_purpose_message.updated_from.space": {
     "defaultMessage": "{username} updated the space purpose from: {old} to: {new}",
-    "description": ""
+    "description": "System message posted when the channel purpose changes; {username} is who changed it, {old} and {new} are the previous and new purpose texts. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "app.channel.post_update_channel_purpose_message.updated_to": {
     "defaultMessage": "{username} updated the channel purpose to: {new}",
@@ -18825,7 +18825,7 @@
   },
   "app.channel.post_update_channel_purpose_message.updated_to.space": {
     "defaultMessage": "{username} updated the space purpose to: {new}",
-    "description": ""
+    "description": "System message posted when a channel purpose is set for the first time; {username} is who set it and {new} is the new purpose text. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "app.post.move_thread_command.channel.multiple_messages": {
     "defaultMessage": "A thread with {numMessages, number} messages has been moved: {link}\n",
@@ -19841,7 +19841,7 @@
   },
   "center_panel.archived.closeChannel.space": {
     "defaultMessage": "Close space",
-    "description": ""
+    "description": "Button shown at the bottom of an archived channel (and as a channel menu item) to close/leave the archived channel view. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "center_panel.direct.closeDirectMessage": {
     "defaultMessage": "Close Direct Message",
@@ -19941,7 +19941,7 @@
   },
   "channel_attributes.banner.insert_attribute_menu.space": {
     "defaultMessage": "Space attributes",
-    "description": ""
+    "description": "Screen-reader label for the menu that lists the channel attributes available for the banner text, in Channel Settings > Configuration. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_attributes.banner.remove_attribute": {
     "defaultMessage": "Remove {label}",
@@ -19957,7 +19957,7 @@
   },
   "channel_attributes.banner.token_value_set.space": {
     "defaultMessage": "Value on this space: {value}",
-    "description": ""
+    "description": "Channel Settings > Configuration > banner text editor. Secondary line of a menu item in the \"insert attribute\" picker, showing the attribute's current value on this channel. {value} is that value as entered by a user. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_attributes.banner.token_value_unset": {
     "defaultMessage": "The attribute has no value set and won't render in the banner, but will appear automatically the moment a value is set.",
@@ -19997,7 +19997,7 @@
   },
   "channel_attributes.info.heading.space": {
     "defaultMessage": "Space attributes",
-    "description": ""
+    "description": "Section heading in the channel info right-hand panel above the list of the channel's attributes, such as classification. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_attributes.info.locked": {
     "defaultMessage": "This attribute cannot be changed after it is set",
@@ -20081,7 +20081,7 @@
   },
   "channel_banner.banner_text.help.space": {
     "defaultMessage": "Any single- or double-character symbols between attributes (such as · . / ?) will be removed if those attribute values are not set. Empty attributes will not appear in the banner or elsewhere in the space. The banner is hidden if there is no text available.",
-    "description": ""
+    "description": "Channel Settings > Configuration > channel banner. Help text under the banner text field when attribute tokens can be inserted into the banner. The symbols in parentheses (· . / ?) are literal examples of separator characters and should be kept as they are. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_banner.banner_text.label": {
     "defaultMessage": "Banner text",
@@ -20097,7 +20097,7 @@
   },
   "channel_banner.banner_text.placeholder.space": {
     "defaultMessage": "Space banner text",
-    "description": ""
+    "description": "Placeholder of the channel banner text field on the Configuration tab of Channel Settings. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_banner.label.name": {
     "defaultMessage": "Channel Banner",
@@ -20109,7 +20109,7 @@
   },
   "channel_banner.label.name.space": {
     "defaultMessage": "Space banner",
-    "description": ""
+    "description": "Title of the Channel Banner toggle section on the Configuration tab of Channel Settings; feature name. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_banner.label.subtext": {
     "defaultMessage": "When enabled, a customized banner will display at the top of the channel.",
@@ -20121,7 +20121,7 @@
   },
   "channel_banner.label.subtext.space": {
     "defaultMessage": "When enabled, a customized banner will display at the top of the space.",
-    "description": ""
+    "description": "Help text under the Channel Banner toggle explaining the banner shows at the top of the channel. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_bookmarks.addBookmark": {
     "defaultMessage": "Add a bookmark",
@@ -20309,7 +20309,7 @@
   },
   "channel_header.autotranslationMessage.tooltip.hint.space": {
     "defaultMessage": "This space is being automatically translated to your language",
-    "description": ""
+    "description": "Tooltip body on the auto-translation indicator in the channel header, explaining messages are translated into the user's language. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_header.autotranslationMessage.tooltip.title": {
     "defaultMessage": "Auto-translation is enabled",
@@ -20329,7 +20329,7 @@
   },
   "channel_header.channel_settings.space": {
     "defaultMessage": "Space settings",
-    "description": ""
+    "description": "Menu item in the channel dropdown menu and channel info sidebar; opens the Channel Settings modal. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_header.channelFiles": {
     "defaultMessage": "Channel files",
@@ -20341,7 +20341,7 @@
   },
   "channel_header.channelFiles.space": {
     "defaultMessage": "Space files",
-    "description": ""
+    "description": "Tooltip of the file icon button in the channel header; opens the list of files shared in the channel. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_header.channelHasGuests": {
     "defaultMessage": "Channel has guests",
@@ -20353,7 +20353,7 @@
   },
   "channel_header.channelHasGuests.space": {
     "defaultMessage": "Space has guests",
-    "description": ""
+    "description": "Indicator text in the channel header shown when guest users are members of the channel. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_header.channelMembers": {
     "defaultMessage": "Members",
@@ -20377,7 +20377,7 @@
   },
   "channel_header.delete.space": {
     "defaultMessage": "Archive space",
-    "description": ""
+    "description": "Menu item in the channel name dropdown menu; archives the channel ('Archive' as a verb). This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_header.directchannel": {
     "defaultMessage": "{displayName} (you) Channel Menu",
@@ -20405,7 +20405,7 @@
   },
   "channel_header.headerText.addNewButton.space": {
     "defaultMessage": "Add a space header",
-    "description": ""
+    "description": "Placeholder button text in the channel header description area when no header text is set; opens the edit-header dialog. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_header.lastActive": {
     "defaultMessage": "Last online {timestamp}",
@@ -20425,7 +20425,7 @@
   },
   "channel_header.leave.space": {
     "defaultMessage": "Leave space",
-    "description": ""
+    "description": "Menu item in the channel dropdown menu (and members list, for yourself); removes the current user from the channel. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_header.members": {
     "defaultMessage": "Members",
@@ -20441,7 +20441,7 @@
   },
   "channel_header.mute.space": {
     "defaultMessage": "Mute space",
-    "description": ""
+    "description": "Menu item in the channel dropdown menu; mutes notifications for the channel ('Mute' as a verb). This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_header.muteConversation": {
     "defaultMessage": "Mute",
@@ -20465,7 +20465,7 @@
   },
   "channel_header.otherchannel.space": {
     "defaultMessage": "{displayName} space menu",
-    "description": ""
+    "description": "Aria-label of the channel name dropdown menu button in the channel header; {displayName} is the channel's display name. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_header.pinnedPosts": {
     "defaultMessage": "Pinned messages",
@@ -20497,7 +20497,7 @@
   },
   "channel_header.unarchive.space": {
     "defaultMessage": "Unarchive space",
-    "description": ""
+    "description": "Menu item in the channel dropdown menu; restores an archived channel ('Unarchive' as a verb). This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_header.unmute": {
     "defaultMessage": "Unmute Channel",
@@ -20509,7 +20509,7 @@
   },
   "channel_header.unmute.space": {
     "defaultMessage": "Unmute space",
-    "description": ""
+    "description": "Menu item in the channel dropdown menu; unmutes notifications for the channel ('Unmute' as a verb). This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_header.unmuteConversation": {
     "defaultMessage": "Unmute",
@@ -20533,7 +20533,7 @@
   },
   "channel_info_rhs.about_area_handle.space": {
     "defaultMessage": "Space handle:",
-    "description": ""
+    "description": "Label prefix in the channel info sidebar shown before the channel's URL handle (slug); the handle follows after the colon. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_info_rhs.about_area_id": {
     "defaultMessage": "ID:",
@@ -20549,7 +20549,7 @@
   },
   "channel_info_rhs.about_area.add_channel_header.space": {
     "defaultMessage": "Add a space header",
-    "description": ""
+    "description": "Placeholder link in the channel info sidebar shown when no channel header text is set; opens the header editor. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_info_rhs.about_area.add_channel_purpose": {
     "defaultMessage": "Add a channel purpose",
@@ -20561,7 +20561,7 @@
   },
   "channel_info_rhs.about_area.add_channel_purpose.space": {
     "defaultMessage": "Add a space purpose",
-    "description": ""
+    "description": "Placeholder link in the channel info sidebar shown when no channel purpose is set; opens the purpose editor. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_info_rhs.about_area.channel_header.heading": {
     "defaultMessage": "Channel Header",
@@ -20573,7 +20573,7 @@
   },
   "channel_info_rhs.about_area.channel_header.heading.space": {
     "defaultMessage": "Space header",
-    "description": ""
+    "description": "Section heading in the channel info sidebar above the channel's header text. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_info_rhs.about_area.channel_header.line_limiter.less": {
     "defaultMessage": "less",
@@ -20593,7 +20593,7 @@
   },
   "channel_info_rhs.about_area.channel_purpose.heading.space": {
     "defaultMessage": "Space purpose",
-    "description": ""
+    "description": "Section heading in the channel info sidebar above the channel's purpose text. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_info_rhs.about_area.channel_purpose.line_limiter.less": {
     "defaultMessage": "less",
@@ -20613,7 +20613,7 @@
   },
   "channel_info_rhs.about_area.edit_channel_header.space": {
     "defaultMessage": "Edit space header",
-    "description": ""
+    "description": "Tooltip of the pencil edit button next to the channel header text in the channel info sidebar. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_info_rhs.about_area.edit_channel_name": {
     "defaultMessage": "Rename channel",
@@ -20625,7 +20625,7 @@
   },
   "channel_info_rhs.about_area.edit_channel_name.space": {
     "defaultMessage": "Rename space",
-    "description": ""
+    "description": "Tooltip of the pencil edit button next to the channel name in the channel info sidebar; opens the rename dialog. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_info_rhs.about_area.edit_channel_purpose": {
     "defaultMessage": "Edit channel purpose",
@@ -20637,7 +20637,7 @@
   },
   "channel_info_rhs.about_area.edit_channel_purpose.space": {
     "defaultMessage": "Edit space purpose",
-    "description": ""
+    "description": "Tooltip of the pencil edit button next to the channel purpose text in the channel info sidebar. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_info_rhs.archived.title": {
     "defaultMessage": "This channel is archived.",
@@ -20649,7 +20649,7 @@
   },
   "channel_info_rhs.archived.title.space": {
     "defaultMessage": "This space is archived.",
-    "description": ""
+    "description": "Notice text in the channel info sidebar indicating the channel has been archived. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_info_rhs.archived.unarchive": {
     "defaultMessage": "Unarchive",
@@ -20729,7 +20729,7 @@
   },
   "channel_info_rhs.menu.title.space": {
     "defaultMessage": "Space info actions",
-    "description": ""
+    "description": "Aria-label of the actions list (Files, Members, Pinned, etc.) in the channel info sidebar. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_info_rhs.top_buttons.add_people": {
     "defaultMessage": "Add People",
@@ -20745,7 +20745,7 @@
   },
   "channel_info_rhs.top_buttons.add_people.tooltip.space": {
     "defaultMessage": "Add team members to this space",
-    "description": ""
+    "description": "Tooltip on the add-people button at the top of the channel info right-hand sidebar; opens the add members dialog. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_info_rhs.top_buttons.copied": {
     "defaultMessage": "Copied",
@@ -20765,7 +20765,7 @@
   },
   "channel_info_rhs.top_buttons.copy_link.tooltip.space": {
     "defaultMessage": "Copy link to this space",
-    "description": ""
+    "description": "Tooltip on the copy-link button at the top of the channel info right-hand sidebar; copies the channel's URL. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_info_rhs.top_buttons.favorite": {
     "defaultMessage": "Favorite",
@@ -20781,7 +20781,7 @@
   },
   "channel_info_rhs.top_buttons.favorite.tooltip.space": {
     "defaultMessage": "Add this space to favorites",
-    "description": ""
+    "description": "Tooltip on the favorite button at the top of the channel info right-hand sidebar; adds the channel to the Favorites sidebar category. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_info_rhs.top_buttons.mute": {
     "defaultMessage": "Mute",
@@ -20797,7 +20797,7 @@
   },
   "channel_info_rhs.top_buttons.mute.tooltip.space": {
     "defaultMessage": "Mute notifications for this space",
-    "description": ""
+    "description": "Tooltip on the mute button at the top of the channel info right-hand sidebar; mutes channel notifications. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_invite.addNewMembers": {
     "defaultMessage": "Add people to {channel}",
@@ -20813,7 +20813,7 @@
   },
   "channel_invite.already_member.space": {
     "defaultMessage": "Already in space",
-    "description": ""
+    "description": "Note beside a person in the add-people-to-channel results who is already a member of the channel. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_invite.invite_guest": {
     "defaultMessage": "Invite as a Guest",
@@ -20829,7 +20829,7 @@
   },
   "channel_invite.invite_team_members.guests.message.space": {
     "defaultMessage": "{count, plural, =1 {{firstUser} is a guest user and needs} other {{users} are guest users and need}} to first be invited to the team before you can add them to the space. Once they've joined the team, you can add them to this space.",
-    "description": ""
+    "description": "Warning banner body in the add-people modal when selected guests are not on the team; plural branches on the number of guests, {firstUser} is one guest's name, {users} a name list. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_invite.invite_team_members.guests.messageOverflow": {
     "defaultMessage": "{firstUser} and {others} are guest users and need to first be invited to the team before you can add them to the channel. Once they've joined the team, you can add them to this channel.",
@@ -20841,7 +20841,7 @@
   },
   "channel_invite.invite_team_members.guests.messageOverflow.space": {
     "defaultMessage": "{firstUser} and {others} are guest users and need to first be invited to the team before you can add them to the space. Once they have joined the team, you can add them to this space.",
-    "description": ""
+    "description": "Warning banner in the add-members-to-channel dialog when several selected guests are not on the team; {firstUser} is a username and {others} is a link reading 'N others'. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_invite.invite_team_members.message": {
     "defaultMessage": "You can add {count, plural, =1 {{firstUser}} other {{users}}} to this channel once they are members of the {team} team.",
@@ -20853,7 +20853,7 @@
   },
   "channel_invite.invite_team_members.message.space": {
     "defaultMessage": "You can add {count, plural, =1 {{firstUser}} other {{users}}} to this space once they are members of the {team} team.",
-    "description": ""
+    "description": "Warning banner body in the add-people modal for users not on the team; {firstUser} is one user's name, {users} a name list, {team} the team name. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_invite.invite_team_members.messageOthers": {
     "defaultMessage": "{count} others",
@@ -20869,7 +20869,7 @@
   },
   "channel_invite.invite_team_members.messageOverflow.space": {
     "defaultMessage": "You can add {firstUser} and {others} to this space once they are members of the {team} team.",
-    "description": ""
+    "description": "Warning banner in the add-members-to-channel dialog when several selected users are not on the team; {firstUser} is a username, {others} a 'N others' link, and {team} the team name. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_invite.invite_team_members.title": {
     "defaultMessage": "{count, plural, =1 {1 user was} other {# users were}} not selected because they are not a part of this team",
@@ -20889,7 +20889,7 @@
   },
   "channel_invite.policy_enforced.description.space": {
     "defaultMessage": "Only people who match the specified access rules can be selected and added to this space.",
-    "description": ""
+    "description": "Body of the info banner in the add-people modal for channels with attribute-based access control; explains only matching users can be added. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_invite.policy_enforced.title": {
     "defaultMessage": "Channel access is restricted by user attributes",
@@ -20901,7 +20901,7 @@
   },
   "channel_invite.policy_enforced.title.space": {
     "defaultMessage": "Space access is restricted by user attributes",
-    "description": ""
+    "description": "Title of the info banner in the add-people modal when channel membership is restricted by attribute-based access rules. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_invite.policy_recommended.description": {
     "defaultMessage": "A membership policy suggests who should be members of this channel. You can still add anyone who can join a public channel.",
@@ -20913,7 +20913,7 @@
   },
   "channel_invite.policy_recommended.description.space": {
     "defaultMessage": "A membership policy suggests who should be members of this space. You can still add anyone who can join a public space.",
-    "description": ""
+    "description": "Body of the info banner in the add-people modal for public channels with a recommended-membership policy; anyone can still be added. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_invite.policy_recommended.title": {
     "defaultMessage": "This channel has recommended members based on user attributes",
@@ -20925,7 +20925,7 @@
   },
   "channel_invite.policy_recommended.title.space": {
     "defaultMessage": "This space has recommended members based on user attributes",
-    "description": ""
+    "description": "Title of the info banner in the add-people modal when a membership policy recommends (but does not enforce) members. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_invite.recommended_tag": {
     "defaultMessage": "Recommended",
@@ -20941,7 +20941,7 @@
   },
   "channel_invite.recommended_tag.tooltip.space": {
     "defaultMessage": "Matches the suggested membership for this space",
-    "description": ""
+    "description": "Tooltip on the 'Recommended' tag next to a user in the add-members-to-channel dialog, indicating the user matches the channel's access rules / suggested membership. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_join_request.approve": {
     "defaultMessage": "Approve",
@@ -21097,7 +21097,7 @@
   },
   "channel_members_rhs.header.title.space": {
     "defaultMessage": "Space members",
-    "description": ""
+    "description": "Title of the channel members right-hand panel; the channel name appears as subtitle. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_members_rhs.list.channel_admin_title": {
     "defaultMessage": "CHANNEL ADMINS",
@@ -21109,7 +21109,7 @@
   },
   "channel_members_rhs.list.channel_admin_title.space": {
     "defaultMessage": "SPACE ADMINS",
-    "description": ""
+    "description": "All-caps group heading in the channel members panel above the list of channel admins. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_members_rhs.list.channel_members_title": {
     "defaultMessage": "MEMBERS",
@@ -21141,7 +21141,7 @@
   },
   "channel_members_rhs.policy_enforced_restrictions.space": {
     "defaultMessage": "Space access is restricted by user attributes",
-    "description": ""
+    "description": "Notice in the channel members panel when membership is restricted by attribute-based access rules. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_members_rhs.policy_recommended_description": {
     "defaultMessage": "This channel has recommended members based on user attributes",
@@ -21153,7 +21153,7 @@
   },
   "channel_members_rhs.policy_recommended_description.space": {
     "defaultMessage": "This space has recommended members based on user attributes",
-    "description": ""
+    "description": "Notice in the channel members panel when a membership policy recommends members based on user attributes. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_members_rhs.search_bar.aria.cancel_search_button": {
     "defaultMessage": "cancel members search",
@@ -21245,7 +21245,7 @@
   },
   "channel_modal.name.label.space": {
     "defaultMessage": "Space name",
-    "description": ""
+    "description": "Label of the channel name text field in the create-channel and channel settings forms. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_modal.name.longer": {
     "defaultMessage": "Channel names must have at least 1 character.",
@@ -21289,7 +21289,7 @@
   },
   "channel_modal.type.private.title.space": {
     "defaultMessage": "Private space",
-    "description": ""
+    "description": "Option title in the channel type selector for a private (invite-only) channel. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_modal.type.public.description": {
     "defaultMessage": "Anyone can join",
@@ -21305,7 +21305,7 @@
   },
   "channel_modal.type.public.title.space": {
     "defaultMessage": "Public space",
-    "description": ""
+    "description": "Option title in the channel type selector for a public channel. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_name_form_field.default_channel_url": {
     "defaultMessage": "The URL of the default channel cannot be changed.",
@@ -21321,7 +21321,7 @@
   },
   "channel_notifications.alertBanner.description.space": {
     "defaultMessage": "All other notification preferences for this space are disabled",
-    "description": ""
+    "description": "Body of the banner at the top of the channel notification preferences modal when the channel is muted. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_notifications.alertBanner.title": {
     "defaultMessage": "This channel is muted",
@@ -21333,7 +21333,7 @@
   },
   "channel_notifications.alertBanner.title.space": {
     "defaultMessage": "This space is muted",
-    "description": ""
+    "description": "Title of the banner in the channel notification preferences modal indicating the channel is currently muted. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_notifications.autoFollowThreadsDesc": {
     "defaultMessage": "When enabled, all new replies in this channel will be automatically followed and will appear in your Threads view.",
@@ -21345,7 +21345,7 @@
   },
   "channel_notifications.autoFollowThreadsDesc.space": {
     "defaultMessage": "When enabled, all new replies in this space will be automatically followed and will appear in your Threads view.",
-    "description": ""
+    "description": "Help text under the follow-all-threads setting in the channel notification preferences modal; 'Threads' refers to the Threads view feature. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_notifications.autoFollowThreadsTitle": {
     "defaultMessage": "Follow all threads in this channel",
@@ -21357,7 +21357,7 @@
   },
   "channel_notifications.autoFollowThreadsTitle.space": {
     "defaultMessage": "Follow all threads in this space",
-    "description": ""
+    "description": "Setting title in the channel notification preferences modal for automatically following every thread in the channel. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_notifications.checkbox.autoFollowThreadsTitle": {
     "defaultMessage": "Automatically follow threads in this channel",
@@ -21369,7 +21369,7 @@
   },
   "channel_notifications.checkbox.autoFollowThreadsTitle.space": {
     "defaultMessage": "Automatically follow threads in this space",
-    "description": ""
+    "description": "Checkbox label in the channel notification preferences modal that enables automatically following threads in this channel. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_notifications.checkbox.sameMobileSettingsDesktop": {
     "defaultMessage": "Use the same notification settings as desktop",
@@ -21413,7 +21413,7 @@
   },
   "channel_notifications.ignoreMentionsDesc.space": {
     "defaultMessage": "When enabled, @channel, @here and @all will not trigger mentions or mention notifications in this space",
-    "description": ""
+    "description": "Help text for the ignore-mentions setting in the channel notification preferences modal; @channel, @here and @all are literal mention keywords, do not translate. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_notifications.ignoreMentionsTitle": {
     "defaultMessage": "Ignore mentions for @channel, @here and @all",
@@ -21445,7 +21445,7 @@
   },
   "channel_notifications.muteChannelDesc.space": {
     "defaultMessage": "Turns off notifications for this space. You’ll still see badges if you’re mentioned.",
-    "description": ""
+    "description": "Help text for the mute-channel toggle in the channel notification preferences modal; 'badges' are the unread mention indicators. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_notifications.muteChannelTitle": {
     "defaultMessage": "Mute channel",
@@ -21457,7 +21457,7 @@
   },
   "channel_notifications.muteChannelTitle.space": {
     "defaultMessage": "Mute space",
-    "description": ""
+    "description": "Toggle title in the channel notification preferences modal that mutes the channel ('Mute' as a verb). This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_notifications.NotifyMeTitle": {
     "defaultMessage": "Notify me about…",
@@ -21489,7 +21489,7 @@
   },
   "channel_settings_modal.header.placeholder.space": {
     "defaultMessage": "Enter a header for this space",
-    "description": ""
+    "description": "Placeholder of the channel header text area on the Info tab of Channel Settings. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings_modal.name.placeholder": {
     "defaultMessage": "Enter a name for your channel",
@@ -21501,7 +21501,7 @@
   },
   "channel_settings_modal.name.placeholder.space": {
     "defaultMessage": "Enter a name for your space",
-    "description": ""
+    "description": "Placeholder of the channel name input on the Info tab of Channel Settings. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings_modal.purpose.placeholder": {
     "defaultMessage": "Enter a purpose for this channel (optional)",
@@ -21513,7 +21513,7 @@
   },
   "channel_settings_modal.purpose.placeholder.space": {
     "defaultMessage": "Enter a purpose for this space (optional)",
-    "description": ""
+    "description": "Placeholder of the channel purpose text area on the Info tab of Channel Settings. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.access_rules.advanced_rules_locked": {
     "defaultMessage": "These rules use advanced logic and can't be edited here. Contact a System Admin to change them.",
@@ -21545,7 +21545,7 @@
   },
   "channel_settings.access_rules.auto_sync_disabled_public_description.space": {
     "defaultMessage": "This space will appear as recommended for users who match the rules. Anyone can still join freely.",
-    "description": ""
+    "description": "Description on the Access Rules tab for a public channel with auto-sync off; 'Recommended channels' is a UI section name and should match its translation. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.access_rules.auto_sync_enabled_description": {
     "defaultMessage": "Qualifying users are automatically added as members, and members who no longer match will be removed.",
@@ -21561,7 +21561,7 @@
   },
   "channel_settings.access_rules.auto_sync_enabled_public_description.space": {
     "defaultMessage": "Users who match these rules will be added to this space. They can leave anytime and won't be re-added.",
-    "description": ""
+    "description": "Description on the Access Rules tab for a public channel with auto-sync on; matching users are auto-added but may leave permanently. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.access_rules.auto_sync_requires_expression": {
     "defaultMessage": "Define access rules to enable auto-add members",
@@ -21593,7 +21593,7 @@
   },
   "channel_settings.access_rules.confirm_modal.message.space": {
     "defaultMessage": "Applying these access rules will add <strong>{addCount, number} {addCount, plural, one {user} other {users}}</strong> to the space and remove <strong>{removeCount, number} current space {removeCount, plural, one {member} other {members}}</strong>.",
-    "description": ""
+    "description": "Summary in the access-rules confirmation modal; {addCount}/{removeCount} are numbers of users who will be added/removed, with plural branches; <strong> renders bold. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.access_rules.confirm_modal.no_users": {
     "defaultMessage": "No users in this category",
@@ -21649,7 +21649,7 @@
   },
   "channel_settings.access_rules.error.self_exclusion_message.space": {
     "defaultMessage": "You cannot set this rule because it would remove you from the space. Please update the access rules to make sure you satisfy them and they don't cause any unintended issues.",
-    "description": ""
+    "description": "Error body on the Access Rules tab when the proposed rules would remove the editing user from the channel. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.access_rules.error.self_exclusion_title": {
     "defaultMessage": "Cannot save access rules",
@@ -21689,7 +21689,7 @@
   },
   "channel_settings.access_rules.subtitle_public.space": {
     "defaultMessage": "Define who this space is recommended for. The space stays open to everyone.",
-    "description": ""
+    "description": "Subtitle under the 'Membership Rules' heading in the Channel Settings Access Rules tab for public channels, where rules only produce recommendations and never restrict access. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.access_rules.subtitle.board": {
     "defaultMessage": "Select user attributes and values as rules to restrict board membership",
@@ -21697,7 +21697,7 @@
   },
   "channel_settings.access_rules.subtitle.space": {
     "defaultMessage": "Select user attributes and values as rules to restrict space membership",
-    "description": ""
+    "description": "Subtitle under the Access Rules tab title in channel settings, explaining that attribute rules restrict membership. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.access_rules.title": {
     "defaultMessage": "Access Rules",
@@ -21717,7 +21717,7 @@
   },
   "channel_settings.activity_warning.acknowledge_expose_history.space": {
     "defaultMessage": "I acknowledge this change will expose all historical space messages to more users",
-    "description": ""
+    "description": "Checkbox label the user must tick in the warning modal before applying access-rule changes that expose past channel messages to new members. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.activity_warning.exposing_history_description": {
     "defaultMessage": "Modifying access rules may allow new users to view the entire message history, including messages sent before this change.",
@@ -21733,7 +21733,7 @@
   },
   "channel_settings.activity_warning.exposing_history_title.space": {
     "defaultMessage": "Exposing space history",
-    "description": ""
+    "description": "Title of the warning modal about channel access-rule changes exposing message history. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.activity_warning.save_and_apply": {
     "defaultMessage": "Save and apply",
@@ -21753,7 +21753,7 @@
   },
   "channel_settings.archive.button.aria_label.space": {
     "defaultMessage": "Archive space {displayName}",
-    "description": ""
+    "description": "Screen reader label for the button in Channel Settings that archives the channel; {displayName} is the channel name. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.archive.button.board": {
     "defaultMessage": "Archive this board",
@@ -21761,7 +21761,7 @@
   },
   "channel_settings.archive.button.space": {
     "defaultMessage": "Archive this space",
-    "description": ""
+    "description": "Destructive button on the Archive tab of the Channel Settings modal that starts archiving the channel. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.archive.warning": {
     "defaultMessage": "Archiving a channel removes it from the user interface, but doesn't permanently delete the channel. New messages can't be posted to archived channels.",
@@ -21773,7 +21773,7 @@
   },
   "channel_settings.archive.warning.space": {
     "defaultMessage": "Archiving a space removes it from the user interface, but doesn't permanently delete the space. New messages can't be posted to archived spaces.",
-    "description": ""
+    "description": "Explanatory text on the Archive tab of the Channel Settings modal describing what archiving does. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.channel_info_tab.name": {
     "defaultMessage": "Channel Info",
@@ -21785,7 +21785,7 @@
   },
   "channel_settings.channel_info_tab.name.space": {
     "defaultMessage": "Space info",
-    "description": ""
+    "description": "Heading of the Info tab content in the Channel Settings modal (name, purpose, header fields). This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.classification.description": {
     "defaultMessage": "When enabled, a classification level can be set for the channel with configurable indicators.",
@@ -21797,7 +21797,7 @@
   },
   "channel_settings.classification.description.space": {
     "defaultMessage": "When enabled, a classification level can be set for the space with configurable indicators.",
-    "description": ""
+    "description": "Help text under the Classification toggle on the Configuration tab of Channel Settings (security classification levels). This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.classification.level_label": {
     "defaultMessage": "Classification level",
@@ -21817,7 +21817,7 @@
   },
   "channel_settings.discoverable.description.space": {
     "defaultMessage": "Non-members can see this space in the switcher and shared permalinks. Contents stay hidden until they join.",
-    "description": ""
+    "description": "Help text under the Discoverable toggle for private channels; 'Browse Channels' and 'channel switcher' are UI feature names. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.discoverable.read_only": {
     "defaultMessage": "Only channel admins can change this.",
@@ -21837,7 +21837,7 @@
   },
   "channel_settings.error_attributes_save_failed.space": {
     "defaultMessage": "Couldn't save one or more space attributes. Try again.",
-    "description": ""
+    "description": "Channel Settings > Info tab. Error shown at the bottom of the modal when saving the channel's attribute values failed on the server. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.error_banner_color_required": {
     "defaultMessage": "Banner color is required",
@@ -21857,7 +21857,7 @@
   },
   "channel_settings.error_display_name_required.space": {
     "defaultMessage": "Space name is required",
-    "description": ""
+    "description": "Validation error on the Info tab of Channel Settings when the channel name field is empty. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.error_purpose_length": {
     "defaultMessage": "The text entered exceeds the character limit. The channel purpose is limited to {maxLength} characters.",
@@ -21869,7 +21869,7 @@
   },
   "channel_settings.error_purpose_length.space": {
     "defaultMessage": "The text entered exceeds the character limit. The space purpose is limited to {maxLength} characters.",
-    "description": ""
+    "description": "Validation error when the channel purpose exceeds the limit; {maxLength} is the maximum character count. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.header.label": {
     "defaultMessage": "Channel Header",
@@ -21881,7 +21881,7 @@
   },
   "channel_settings.header.label.space": {
     "defaultMessage": "Space header",
-    "description": ""
+    "description": "Field label for the channel header text area on the Info tab of Channel Settings. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.join_leave_messages.label.name": {
     "defaultMessage": "Join/Leave System Messages",
@@ -21897,7 +21897,7 @@
   },
   "channel_settings.join_leave_messages.label.subtext.space": {
     "defaultMessage": "When enabled, join and leave system messages are shown in this space for all users. When disabled, they are hidden regardless of account-wide Advanced settings. Stored messages reappear if you turn this back on.",
-    "description": ""
+    "description": "Help text for the join/leave messages toggle in Channel Settings > Configuration. 'Advanced settings' refers to the Advanced tab of the user's Settings dialog, where each user has their own join/leave preference. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.modal.archiveTitle": {
     "defaultMessage": "Archive channel?",
@@ -21909,7 +21909,7 @@
   },
   "channel_settings.modal.archiveTitle.space": {
     "defaultMessage": "Archive space?",
-    "description": ""
+    "description": "Title of the confirmation dialog shown before archiving a channel from Channel Settings. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.modal.confirmArchive": {
     "defaultMessage": "Confirm",
@@ -21925,7 +21925,7 @@
   },
   "channel_settings.modal.title.space": {
     "defaultMessage": "Space settings",
-    "description": ""
+    "description": "Title of the Channel Settings modal. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.permissions_policy.action.channel_management_access": {
     "defaultMessage": "Manage channel",
@@ -21941,7 +21941,7 @@
   },
   "channel_settings.permissions_policy.action.channel_management_access.description.space": {
     "defaultMessage": "Allow users to change this space's settings, bookmarks, members and access rules",
-    "description": ""
+    "description": "Description under the 'Manage channel' option in the permission picker of the channel permission rule editor. This wording is used when the channel is an ordinary channel; the .board variant is used for boards. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.permissions_policy.action.channel_read_access": {
     "defaultMessage": "Channel read access",
@@ -21957,7 +21957,7 @@
   },
   "channel_settings.permissions_policy.action.channel_read_access.description.space": {
     "defaultMessage": "Allow users to read the space and its content",
-    "description": ""
+    "description": "Description under the 'Channel read access' option in the permission picker of the channel permission rule editor. This wording is used when the channel is an ordinary channel; the .board variant is used for boards. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.permissions_policy.action.channel_write_access": {
     "defaultMessage": "Channel write access",
@@ -21973,7 +21973,7 @@
   },
   "channel_settings.permissions_policy.action.channel_write_access.description.space": {
     "defaultMessage": "Allow users to post in this space and change its content",
-    "description": ""
+    "description": "Description under the 'Channel write access' option in the permission picker of the channel permission rule editor. This wording is used when the channel is an ordinary channel; the .board variant is used for boards. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.permissions_policy.action.create_bor": {
     "defaultMessage": "Create burn-on-read message",
@@ -21989,7 +21989,7 @@
   },
   "channel_settings.permissions_policy.action.create_bor.description.space": {
     "defaultMessage": "Allow users to send burn-on-read messages in this space",
-    "description": ""
+    "description": "Description shown under the `Create burn-on-read message` option in the permission picker of the channel permission rule editor. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.permissions_policy.action.download": {
     "defaultMessage": "Download files",
@@ -22005,7 +22005,7 @@
   },
   "channel_settings.permissions_policy.action.download.description.space": {
     "defaultMessage": "Allow users to download attached files from this space",
-    "description": ""
+    "description": "Description shown under the 'Download files' option in the permission picker of the channel permission rule editor. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.permissions_policy.action.upload": {
     "defaultMessage": "Upload files",
@@ -22021,7 +22021,7 @@
   },
   "channel_settings.permissions_policy.action.upload.description.space": {
     "defaultMessage": "Allow users to attach files to messages in this space",
-    "description": ""
+    "description": "Description shown under the 'Upload files' option in the permission picker of the channel permission rule editor. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.permissions_policy.add_rule": {
     "defaultMessage": "Add rule",
@@ -22093,7 +22093,7 @@
   },
   "channel_settings.permissions_policy.error.name_unique.space": {
     "defaultMessage": "Rule name \"{name}\" is used more than once. Names must be unique within this space.",
-    "description": ""
+    "description": "Validation error on the Permissions Policy tab for duplicate rule names; {name} is the duplicated rule name. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.permissions_policy.error.self_exclusion_check_failed": {
     "defaultMessage": "Could not confirm that you would keep access to this channel. Please try again.",
@@ -22177,7 +22177,7 @@
   },
   "channel_settings.permissions_policy.load_error.space": {
     "defaultMessage": "Failed to load this space's permission policy. Try closing and reopening the space settings.",
-    "description": ""
+    "description": "Error on the Permissions Policy tab when the channel's permission policy could not be fetched from the server. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.permissions_policy.or_hint": {
     "defaultMessage": "When several rules apply to the same role and action, a user is allowed if any one of them allows them. A system-level policy may still deny the permission even when this channel policy allows it.",
@@ -22189,7 +22189,7 @@
   },
   "channel_settings.permissions_policy.or_hint.space": {
     "defaultMessage": "When several rules apply to the same role and action, a user is allowed if any one of them allows them. A system-level policy may still deny the permission even when this space policy allows it.",
-    "description": ""
+    "description": "Explanatory note on the Permissions Policy tab describing how multiple rules combine (any allowing rule wins) and that system policies can still deny. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.permissions_policy.pagination.next": {
     "defaultMessage": "Next page",
@@ -22225,7 +22225,7 @@
   },
   "channel_settings.permissions_policy.role.channel_guest.description.space": {
     "defaultMessage": "Applies only to guest accounts in this space",
-    "description": ""
+    "description": "Description shown under the 'Channel guest' option in the role dropdown of the channel permission rule editor. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.permissions_policy.role.channel_user": {
     "defaultMessage": "Channel member",
@@ -22281,7 +22281,7 @@
   },
   "channel_settings.permissions_policy.section_title.space": {
     "defaultMessage": "Space permission rules",
-    "description": ""
+    "description": "Section heading in the Channel Settings modal's permissions tab, above the list of access-control rules for the channel. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.permissions_policy.system_banner": {
     "defaultMessage": "System-wide permission policies may also influence access decisions for this channel.",
@@ -22293,7 +22293,7 @@
   },
   "channel_settings.permissions_policy.system_banner.space": {
     "defaultMessage": "System-wide permission policies may also influence access decisions for this space.",
-    "description": ""
+    "description": "Informational banner in the Channel Settings modal's permissions tab, reminding channel admins that global policies also apply. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.plugin_schema_tab.loading": {
     "defaultMessage": "Loading…",
@@ -22309,7 +22309,7 @@
   },
   "channel_settings.policy_enforced.cannot_change_channel_type.space": {
     "defaultMessage": "This space has a membership policy applied. Remove the policy before changing between public and private.",
-    "description": ""
+    "description": "Explanation shown on the Info tab when the public/private selector is disabled because a membership policy is applied to the channel. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.purpose.description": {
     "defaultMessage": "Describe how this channel should be used.",
@@ -22321,7 +22321,7 @@
   },
   "channel_settings.purpose.description.space": {
     "defaultMessage": "Describe how this space should be used.",
-    "description": ""
+    "description": "Help text under the channel purpose field on the Info tab of Channel Settings. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.purpose.header": {
     "defaultMessage": "This is the text that will appear in the header of the channel beside the channel name. You can use markdown to include links by typing [Link Title](http://example.com).",
@@ -22333,7 +22333,7 @@
   },
   "channel_settings.purpose.header.space": {
     "defaultMessage": "This is the text that will appear in the header of the space beside the space name. You can use markdown to include links by typing [Link Title](http://example.com).",
-    "description": ""
+    "description": "Help text under the channel header field explaining where the header appears; the markdown link syntax example should be kept literal. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.purpose.label": {
     "defaultMessage": "Channel Purpose",
@@ -22345,7 +22345,7 @@
   },
   "channel_settings.purpose.label.space": {
     "defaultMessage": "Space purpose",
-    "description": ""
+    "description": "Field label for the channel purpose text area on the Info tab of Channel Settings. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.read_only.message": {
     "defaultMessage": "An access policy prevents you from making changes in this channel.",
@@ -22373,7 +22373,7 @@
   },
   "channel_settings.remove_sharing_confirm.message.space": {
     "defaultMessage": "This will unshare the space <b>{channelName}</b> with the <b>{workspaceNames}</b> connected {count, plural, one {workspace} other {workspaces}}. Are you sure you want to unshare?",
-    "description": ""
+    "description": "Body of the unshare-channel confirmation dialog; {channelName} is the channel, {workspaceNames} lists remote workspaces, plural on {count} workspaces; <b> renders bold. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.remove_sharing_confirm.title": {
     "defaultMessage": "Remove sharing from {count, plural, one {this connection} other {these connections}}?",
@@ -22389,7 +22389,7 @@
   },
   "channel_settings.save_changes_panel.banner_text.empty_error.space": {
     "defaultMessage": "Add banner text, or turn off the space banner.",
-    "description": ""
+    "description": "Channel Settings > Configuration. Error shown in the save-changes panel when the channel banner is turned on but the banner text is empty, and the user is allowed to turn the banner off instead. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.save_changes_panel.banner_text.required_error": {
     "defaultMessage": "Channel banner text cannot be empty when enabled",
@@ -22401,7 +22401,7 @@
   },
   "channel_settings.save_changes_panel.banner_text.required_error.space": {
     "defaultMessage": "Space banner text cannot be empty when enabled",
-    "description": ""
+    "description": "Error in the unsaved-changes panel when the channel banner is enabled but its text is empty. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.save_changes_panel.reset": {
     "defaultMessage": "Reset",
@@ -22429,7 +22429,7 @@
   },
   "channel_settings.share_channel_with_workspaces.description.space": {
     "defaultMessage": "Collaborate with trusted organizations in this space.",
-    "description": ""
+    "description": "Subheading under the 'Share with connected workspaces' section title in the Channel Settings modal, describing the shared-channels feature. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.share_channel_with_workspaces.disable_toggle_tooltip": {
     "defaultMessage": "No connected workspaces are available",
@@ -22469,7 +22469,7 @@
   },
   "channel_settings.share_channel_with_workspaces.workspaces_label_empty.space": {
     "defaultMessage": "This space is not shared with any connected workspaces yet.",
-    "description": ""
+    "description": "Label in the Channel Settings sharing section when the channel is not shared with any connected workspaces; 'workspaces' are other Mattermost servers connected via shared channels. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.share_channel_with_workspaces.workspaces_label.board": {
     "defaultMessage": "Workspaces this board is shared with",
@@ -22477,7 +22477,7 @@
   },
   "channel_settings.share_channel_with_workspaces.workspaces_label.space": {
     "defaultMessage": "Workspaces this space is shared with",
-    "description": ""
+    "description": "List header above the connected workspaces the channel is currently shared with, in the Channel Settings modal. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.sharing_errors": {
     "defaultMessage": "There have been errors while sharing the channel with some workspaces. Please try again.",
@@ -22489,19 +22489,19 @@
   },
   "channel_settings.sharing_errors.space": {
     "defaultMessage": "There have been errors while sharing the space with some workspaces. Please try again.",
-    "description": ""
+    "description": "Error on the Configuration tab when sharing the channel with some remote workspaces failed. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.space.label": {
     "defaultMessage": "Space",
-    "description": ""
+    "description": "Label of the dropdown on the Info tab of Channel Settings that moves a channel into a space. \"Space\" is the product term for a group of related channels, boards and playbook runs; here the channel is not itself a space."
   },
   "channel_settings.space.none": {
     "defaultMessage": "None",
-    "description": ""
+    "description": "Option of the Space dropdown on the Info tab of Channel Settings meaning the channel is not in any space."
   },
   "channel_settings.space.read_only": {
     "defaultMessage": "You can't manage this, so you can't change its space.",
-    "description": ""
+    "description": "Notice under the Space dropdown on the Info tab of Channel Settings, shown instead of the dropdown being editable when the user cannot manage the channel; \"its\" refers to the channel."
   },
   "channel_settings.tab.archive": {
     "defaultMessage": "Archive Channel",
@@ -22513,7 +22513,7 @@
   },
   "channel_settings.tab.archive.space": {
     "defaultMessage": "Archive space",
-    "description": ""
+    "description": "Tab name in the Channel Settings modal sidebar for archiving the channel; compact. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channel_settings.tab.configuration": {
     "defaultMessage": "Configuration",
@@ -22569,7 +22569,7 @@
   },
   "channel_translation.label.subtext.space": {
     "defaultMessage": "When enabled, messages in this space will be translated to members' own languages. Members can opt-out of this from the space menu to view the original message instead.",
-    "description": ""
+    "description": "Help text under the auto-translation toggle explaining messages will be translated into each member's language. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channelHeader.addToFavorites": {
     "defaultMessage": "Add to Favorites",
@@ -22633,7 +22633,7 @@
   },
   "channelView.archivedChannel.space": {
     "defaultMessage": "You are viewing an <b>archived space</b>.",
-    "description": ""
+    "description": "Notice replacing the message input when viewing an archived channel; <b> tags render bold text and must be kept around the equivalent phrase. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "channelView.archivedChannelWithDeactivatedUser": {
     "defaultMessage": "You are viewing an archived channel with a <b>deactivated user</b>. New messages cannot be posted.",
@@ -23077,7 +23077,7 @@
   },
   "combined_system_message.added_to_channel.many_expanded.space": {
     "defaultMessage": "{users} and {lastUser} were **added to the space** by {actor}.",
-    "description": ""
+    "description": "System message in the channel when several users were added; {users} is a comma-separated list of usernames, {lastUser} the final username, {actor} the username of who added them; ** renders bold markdown. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "combined_system_message.added_to_channel.one": {
     "defaultMessage": "{firstUser} **added to the channel** by {actor}.",
@@ -23093,7 +23093,7 @@
   },
   "combined_system_message.added_to_channel.one_you.space": {
     "defaultMessage": "You were **added to the space** by {actor}.",
-    "description": ""
+    "description": "System message shown in the channel when the current user was added to it; {actor} is the name of the user who added them; ** ** is markdown bold and must be kept. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "combined_system_message.added_to_channel.one.board": {
     "defaultMessage": "{firstUser} **added to the board** by {actor}.",
@@ -23101,7 +23101,7 @@
   },
   "combined_system_message.added_to_channel.one.space": {
     "defaultMessage": "{firstUser} **added to the space** by {actor}.",
-    "description": ""
+    "description": "System message in the channel when one user was added; {firstUser} is the added user's username and {actor} who added them; ** renders bold markdown. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "combined_system_message.added_to_channel.two": {
     "defaultMessage": "{firstUser} and {secondUser} **added to the channel** by {actor}.",
@@ -23113,7 +23113,7 @@
   },
   "combined_system_message.added_to_channel.two.space": {
     "defaultMessage": "{firstUser} and {secondUser} **added to the space** by {actor}.",
-    "description": ""
+    "description": "System message in the channel when two users were added; {firstUser} and {secondUser} are usernames, {actor} is who added them; ** renders bold markdown. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "combined_system_message.added_to_team.many_expanded": {
     "defaultMessage": "{users} and {lastUser} were **added to the team** by {actor}.",
@@ -23141,7 +23141,7 @@
   },
   "combined_system_message.join_left_channel.many_expanded.space": {
     "defaultMessage": "{users} and {lastUser} **joined and left the space**.",
-    "description": ""
+    "description": "System message shown when several users joined and then left the channel; {users} is a comma-separated list of usernames and {lastUser} the final username; ** renders bold markdown. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "combined_system_message.join_left_channel.one": {
     "defaultMessage": "{firstUser} **joined and left the channel**.",
@@ -23157,7 +23157,7 @@
   },
   "combined_system_message.join_left_channel.one_you.space": {
     "defaultMessage": "You **joined and left the space**.",
-    "description": ""
+    "description": "Combined system message when the current user both joined and left the channel; ** ** is markdown bold. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "combined_system_message.join_left_channel.one.board": {
     "defaultMessage": "{firstUser} **joined and left the board**.",
@@ -23165,7 +23165,7 @@
   },
   "combined_system_message.join_left_channel.one.space": {
     "defaultMessage": "{firstUser} **joined and left the space**.",
-    "description": ""
+    "description": "System message shown when one user joined and then left the channel; {firstUser} is their username; ** renders bold markdown. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "combined_system_message.join_left_channel.two": {
     "defaultMessage": "{firstUser} and {secondUser} **joined and left the channel**.",
@@ -23177,7 +23177,7 @@
   },
   "combined_system_message.join_left_channel.two.space": {
     "defaultMessage": "{firstUser} and {secondUser} **joined and left the space**.",
-    "description": ""
+    "description": "System message shown when two users joined and then left the channel; {firstUser} and {secondUser} are usernames; ** renders bold markdown. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "combined_system_message.joined_channel.many_expanded": {
     "defaultMessage": "{users} and {lastUser} **joined the channel**.",
@@ -23189,7 +23189,7 @@
   },
   "combined_system_message.joined_channel.many_expanded.space": {
     "defaultMessage": "{users} and {lastUser} **joined the space**.",
-    "description": ""
+    "description": "System message shown when several users joined the channel; {users} is a comma-separated list of usernames and {lastUser} the final username; ** renders bold markdown. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "combined_system_message.joined_channel.one": {
     "defaultMessage": "{firstUser} **joined the channel**.",
@@ -23205,7 +23205,7 @@
   },
   "combined_system_message.joined_channel.one_you.space": {
     "defaultMessage": "You **joined the space**.",
-    "description": ""
+    "description": "System message shown when the current user joined the channel; ** ** is markdown bold. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "combined_system_message.joined_channel.one.board": {
     "defaultMessage": "{firstUser} **joined the board**.",
@@ -23213,7 +23213,7 @@
   },
   "combined_system_message.joined_channel.one.space": {
     "defaultMessage": "{firstUser} **joined the space**.",
-    "description": ""
+    "description": "System message shown when one user joined the channel; {firstUser} is their username; ** renders bold markdown. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "combined_system_message.joined_channel.two": {
     "defaultMessage": "{firstUser} and {secondUser} **joined the channel**.",
@@ -23225,7 +23225,7 @@
   },
   "combined_system_message.joined_channel.two.space": {
     "defaultMessage": "{firstUser} and {secondUser} **joined the space**.",
-    "description": ""
+    "description": "System message shown when two users joined the channel; {firstUser} and {secondUser} are usernames; ** renders bold markdown. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "combined_system_message.joined_team.many_expanded": {
     "defaultMessage": "{users} and {lastUser} **joined the team**.",
@@ -23253,7 +23253,7 @@
   },
   "combined_system_message.left_channel.many_expanded.space": {
     "defaultMessage": "{users} and {lastUser} **left the space**.",
-    "description": ""
+    "description": "System message shown when several users left the channel; {users} is a comma-separated list of usernames and {lastUser} the final username; ** renders bold markdown. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "combined_system_message.left_channel.one": {
     "defaultMessage": "{firstUser} **left the channel**.",
@@ -23269,7 +23269,7 @@
   },
   "combined_system_message.left_channel.one_you.space": {
     "defaultMessage": "You **left the space**.",
-    "description": ""
+    "description": "System message shown when the current user left the channel; ** ** is markdown bold. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "combined_system_message.left_channel.one.board": {
     "defaultMessage": "{firstUser} **left the board**.",
@@ -23277,7 +23277,7 @@
   },
   "combined_system_message.left_channel.one.space": {
     "defaultMessage": "{firstUser} **left the space**.",
-    "description": ""
+    "description": "System message shown when one user left the channel; {firstUser} is their username; ** renders bold markdown. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "combined_system_message.left_channel.two": {
     "defaultMessage": "{firstUser} and {secondUser} **left the channel**.",
@@ -23289,7 +23289,7 @@
   },
   "combined_system_message.left_channel.two.space": {
     "defaultMessage": "{firstUser} and {secondUser} **left the space**.",
-    "description": ""
+    "description": "System message shown when two users left the channel; {firstUser} and {secondUser} are usernames; ** renders bold markdown. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "combined_system_message.left_team.many_expanded": {
     "defaultMessage": "{users} and {lastUser} **left the team**.",
@@ -23317,7 +23317,7 @@
   },
   "combined_system_message.removed_from_channel.many_expanded.space": {
     "defaultMessage": "{users} and {lastUser} were **removed from the space**.",
-    "description": ""
+    "description": "System message shown when several users were removed from the channel; {users} is a comma-separated list of usernames and {lastUser} the final username; ** renders bold markdown. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "combined_system_message.removed_from_channel.one": {
     "defaultMessage": "{firstUser} was **removed from the channel**.",
@@ -23333,7 +23333,7 @@
   },
   "combined_system_message.removed_from_channel.one_you.space": {
     "defaultMessage": "You were **removed from the space**.",
-    "description": ""
+    "description": "System message shown when the current user was removed from the channel; ** ** is markdown bold. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "combined_system_message.removed_from_channel.one.board": {
     "defaultMessage": "{firstUser} was **removed from the board**.",
@@ -23341,7 +23341,7 @@
   },
   "combined_system_message.removed_from_channel.one.space": {
     "defaultMessage": "{firstUser} was **removed from the space**.",
-    "description": ""
+    "description": "System message shown when one user was removed from the channel; {firstUser} is their username; ** renders bold markdown. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "combined_system_message.removed_from_channel.two": {
     "defaultMessage": "{firstUser} and {secondUser} were **removed from the channel**.",
@@ -23353,7 +23353,7 @@
   },
   "combined_system_message.removed_from_channel.two.space": {
     "defaultMessage": "{firstUser} and {secondUser} were **removed from the space**.",
-    "description": ""
+    "description": "System message shown when two users were removed from the channel; {firstUser} and {secondUser} are usernames; ** renders bold markdown. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "combined_system_message.removed_from_team.many_expanded": {
     "defaultMessage": "{users} and {lastUser} were **removed from the team**.",
@@ -23497,7 +23497,7 @@
   },
   "convert_channel.confirm.space": {
     "defaultMessage": "Yes, convert to private space",
-    "description": ""
+    "description": "Confirm button in the convert-to-private-channel modal; phrased as answering the confirmation question. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "convert_channel.title": {
     "defaultMessage": "Convert {display_name} to a Private Channel?",
@@ -23509,7 +23509,7 @@
   },
   "convert_channel.title.space": {
     "defaultMessage": "Convert {display_name} to a private space?",
-    "description": ""
+    "description": "Title of the confirmation modal asking whether to convert a public channel to private; {display_name} is the channel name. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "convertChannel.question1": {
     "defaultMessage": "When you convert <b>{display_name}</b> to a private channel, history and membership are preserved. Publicly shared files remain accessible to anyone with the link. Membership in a private channel is by invitation only.",
@@ -23521,7 +23521,7 @@
   },
   "convertChannel.question1.space": {
     "defaultMessage": "When you convert <b>{display_name}</b> to a private space, history and membership are preserved. Publicly shared files remain accessible to anyone with the link. Membership in a private space is by invitation only.",
-    "description": ""
+    "description": "First paragraph in the confirmation modal for converting a public channel to private; {display_name} is the channel name, <b> tags render it bold. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "convertChannel.question3": {
     "defaultMessage": "Are you sure you want to convert <b>{display_name}</b> to a private channel?",
@@ -23533,7 +23533,7 @@
   },
   "convertChannel.question3.space": {
     "defaultMessage": "Are you sure you want to convert <b>{display_name}</b> to a private space?",
-    "description": ""
+    "description": "Final confirmation question in the convert-to-private-channel modal; {display_name} is the channel name, <b> tags render it bold. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "copied.message": {
     "defaultMessage": "Copied",
@@ -24013,7 +24013,7 @@
   },
   "default_category.help_text.space": {
     "defaultMessage": "Sets the default sidebar category for users when they join the space.",
-    "description": ""
+    "description": "Help text under the default sidebar category selector in channel creation/settings; the category is applied for users when they join. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "default_category.label": {
     "defaultMessage": "Default category (optional)",
@@ -24053,7 +24053,7 @@
   },
   "delete_channel.confirm.space": {
     "defaultMessage": "Confirm archive space",
-    "description": ""
+    "description": "Title of the confirmation modal for archiving a channel; 'ARCHIVE' is deliberately capitalized for emphasis. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "delete_channel.del": {
     "defaultMessage": "Archive",
@@ -24109,7 +24109,7 @@
   },
   "deleteChannelModal.canViewArchivedChannelsWarning.space": {
     "defaultMessage": "This will archive the space from the team. Space contents will still be accessible by space members.",
-    "description": ""
+    "description": "Body text of the archive-channel confirmation dialog when archived channels remain viewable by members. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "deleteChannelModal.confirmArchive": {
     "defaultMessage": "Are you sure you wish to archive the <strong>{display_name}</strong> channel?",
@@ -24121,7 +24121,7 @@
   },
   "deleteChannelModal.confirmArchive.space": {
     "defaultMessage": "Are you sure you wish to archive the <strong>{display_name}</strong> space?",
-    "description": ""
+    "description": "Confirmation question in the archive-channel dialog; {display_name} is the channel's name, <strong> renders bold text. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "demote_to_user_modal.demote": {
     "defaultMessage": "Demote",
@@ -24333,7 +24333,7 @@
   },
   "edit_channel_header_modal.description.space": {
     "defaultMessage": "Edit the text appearing next to the space name in the header.",
-    "description": ""
+    "description": "Label above the text box in the Edit Channel Header modal; 'header' is the channel's description text shown beside its name. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "edit_channel_header_modal.error": {
     "defaultMessage": "The text entered exceeds the character limit. The channel header is limited to {maxLength} characters.",
@@ -24345,7 +24345,7 @@
   },
   "edit_channel_header_modal.error.space": {
     "defaultMessage": "The text entered exceeds the character limit. The space header is limited to {maxLength} characters.",
-    "description": ""
+    "description": "Validation error when the channel header text exceeds the limit; {maxLength} is the maximum character count. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "edit_channel_header_modal.placeholder": {
     "defaultMessage": "Enter the Channel Header",
@@ -24357,7 +24357,7 @@
   },
   "edit_channel_header_modal.placeholder.space": {
     "defaultMessage": "Enter the space header",
-    "description": ""
+    "description": "Placeholder text of the text box in the Edit Channel Header modal. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "edit_channel_header_modal.previewHeader": {
     "defaultMessage": "Edit",
@@ -24385,7 +24385,7 @@
   },
   "edit_channel_private_purpose_modal.body.space": {
     "defaultMessage": "This text appears in the space info.",
-    "description": ""
+    "description": "Explanatory text in the Edit Purpose modal shown for private channels; 'View Info' is the name of another modal. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "edit_channel_purpose_modal.body": {
     "defaultMessage": "Describe how this channel should be used. This text appears in the channel list in the \"More...\" menu and helps others decide whether to join.",
@@ -24397,7 +24397,7 @@
   },
   "edit_channel_purpose_modal.body.space": {
     "defaultMessage": "Describe how this space should be used.",
-    "description": ""
+    "description": "Explanatory text in the Edit Purpose modal for public channels; 'More...' is a menu name in the channel list. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "edit_channel_purpose_modal.cancel": {
     "defaultMessage": "Cancel",
@@ -27085,7 +27085,7 @@
   },
   "intro_messages.anyMember.space": {
     "defaultMessage": "This is the start of {display_name}. Any team member can join and read this space.",
-    "description": ""
+    "description": "Channel intro text at the top of a public channel; {display_name} is the channel's display name. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "intro_messages.creator": {
     "defaultMessage": "Public channel created by {creator} on {date}.",
@@ -27097,7 +27097,7 @@
   },
   "intro_messages.creator.space": {
     "defaultMessage": "Public space created by {creator} on {date}.",
-    "description": ""
+    "description": "Line in the channel intro area of a public channel showing creation info; {creator} is a username and {date} a formatted date. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "intro_messages.creatorPrivate": {
     "defaultMessage": "Private channel created by {creator} on {date}.",
@@ -27109,7 +27109,7 @@
   },
   "intro_messages.creatorPrivate.space": {
     "defaultMessage": "Private space created by {creator} on {date}.",
-    "description": ""
+    "description": "Line in the channel intro (top of a private channel) stating who created it; {creator} is a username and {date} a formatted date. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "intro_messages.default": {
     "defaultMessage": "Welcome to {display_name}. Post messages here that you want everyone to see. Everyone automatically becomes a member of this channel when they join the team.",
@@ -27161,7 +27161,7 @@
   },
   "intro_messages.noCreator.space": {
     "defaultMessage": "Public space created on {date}.",
-    "description": ""
+    "description": "Line in the channel intro area of a public channel whose creator is unknown; {date} is a formatted creation date. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "intro_messages.noCreatorPrivate": {
     "defaultMessage": "Private channel created on {date}.",
@@ -27173,7 +27173,7 @@
   },
   "intro_messages.noCreatorPrivate.space": {
     "defaultMessage": "Private space created on {date}.",
-    "description": ""
+    "description": "Line in the channel intro of a private channel when the creator is unknown; {date} is a formatted creation date. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "intro_messages.notificationPreferences": {
     "defaultMessage": "Notifications",
@@ -27193,7 +27193,7 @@
   },
   "intro_messages.onlyInvited.space": {
     "defaultMessage": "This is the start of {display_name}. Only invited members can see this private space.",
-    "description": ""
+    "description": "Channel intro text at the top of a private channel; {display_name} is the channel's display name. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "intro_messages.purpose": {
     "defaultMessage": " This channel's purpose is: {purpose}",
@@ -27205,7 +27205,7 @@
   },
   "intro_messages.purpose.space": {
     "defaultMessage": " This space's purpose is: {purpose}",
-    "description": ""
+    "description": "Sentence appended directly after the channel intro text when the channel has a purpose set; {purpose} is the admin-entered purpose text; keep the leading space. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "intro_messages.readonly.default": {
     "defaultMessage": "Welcome to {display_name}. Messages can only be posted by admins. Everyone automatically becomes a permanent member of this channel when they join the team.",
@@ -27657,7 +27657,7 @@
   },
   "last_users_message.added_to_channel.type.space": {
     "defaultMessage": "were **added to the space** by {actor}.",
-    "description": ""
+    "description": "Trailing fragment of a collapsed system message, concatenated after '{firstUser} and N others'; describes users added to the channel; {actor} is the username of who added them; ** renders bold markdown. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "last_users_message.added_to_team.type": {
     "defaultMessage": "were **added to the team** by {actor}.",
@@ -27677,7 +27677,7 @@
   },
   "last_users_message.joined_channel.type.space": {
     "defaultMessage": "**joined the space**.",
-    "description": ""
+    "description": "Trailing fragment of a collapsed system message, concatenated after '{firstUser} and N others'; the plural subject is the user list; ** renders bold markdown. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "last_users_message.joined_left_channel.type": {
     "defaultMessage": "**joined and left the channel**.",
@@ -27689,7 +27689,7 @@
   },
   "last_users_message.joined_left_channel.type.space": {
     "defaultMessage": "**joined and left the space**.",
-    "description": ""
+    "description": "Trailing fragment of a collapsed system message, concatenated after '{firstUser} and N others'; the plural subject is the user list; ** renders bold markdown. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "last_users_message.joined_team.type": {
     "defaultMessage": "**joined the team**.",
@@ -27705,7 +27705,7 @@
   },
   "last_users_message.left_channel.type.space": {
     "defaultMessage": "**left the space**.",
-    "description": ""
+    "description": "Trailing fragment of a collapsed system message, concatenated after '{firstUser} and N others'; the plural subject is the user list; ** renders bold markdown. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "last_users_message.left_team.type": {
     "defaultMessage": "**left the team**.",
@@ -27725,7 +27725,7 @@
   },
   "last_users_message.removed_from_channel.type.space": {
     "defaultMessage": "were **removed from the space**.",
-    "description": ""
+    "description": "Trailing fragment of a collapsed system message, concatenated after '{firstUser} and N others'; the plural subject is the user list; ** renders bold markdown. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "last_users_message.removed_from_team.type": {
     "defaultMessage": "were **removed from the team**.",
@@ -27777,7 +27777,7 @@
   },
   "leave_policy_channel_modal.leave.space": {
     "defaultMessage": "Leave space",
-    "description": ""
+    "description": "Confirm button label in the modal shown when leaving a channel whose membership is managed by an access policy. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "leave_policy_channel_modal.message": {
     "defaultMessage": "You're part of this channel's membership policy. If you leave, you will not be automatically re-added.",
@@ -27789,7 +27789,7 @@
   },
   "leave_policy_channel_modal.message.space": {
     "defaultMessage": "You're part of this space's membership policy. If you leave, you will not be automatically re-added.",
-    "description": ""
+    "description": "Body text of the confirmation modal shown when a user tries to leave a channel whose membership is managed by an access policy (they were auto-added and won't be re-added). This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "leave_policy_channel_modal.mute_hint": {
     "defaultMessage": "To stay a member without notifications, you can mute this channel instead.",
@@ -27801,7 +27801,7 @@
   },
   "leave_policy_channel_modal.mute_hint.space": {
     "defaultMessage": "To stay a member without notifications, you can mute this space instead.",
-    "description": ""
+    "description": "Additional hint paragraph in the leave-channel confirmation modal for policy-managed channels, suggesting muting as an alternative to leaving. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "leave_policy_channel_modal.mute_instead": {
     "defaultMessage": "Mute instead",
@@ -27817,7 +27817,7 @@
   },
   "leave_policy_channel_modal.title.space": {
     "defaultMessage": "Leave space {channel}",
-    "description": ""
+    "description": "Title of the confirmation modal for leaving a policy-managed channel; {channel} is the channel's display name. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "leave_private_channel_modal.leave": {
     "defaultMessage": "Yes, leave channel",
@@ -27829,7 +27829,7 @@
   },
   "leave_private_channel_modal.leave.space": {
     "defaultMessage": "Yes, leave space",
-    "description": ""
+    "description": "Confirm button label in the leave-channel confirmation modal (used for both public and private channels). This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "leave_private_channel_modal.message": {
     "defaultMessage": "Are you sure you wish to leave the private channel {channel}? You must be re-invited in order to re-join this channel in the future.",
@@ -27841,7 +27841,7 @@
   },
   "leave_private_channel_modal.message.space": {
     "defaultMessage": "Are you sure you wish to leave the private space {channel}? You must be re-invited in order to re-join this space in the future.",
-    "description": ""
+    "description": "Body text of the confirmation modal when leaving a private channel; {channel} is the channel's display name (rendered in bold). This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "leave_private_channel_modal.title": {
     "defaultMessage": "Leave Private Channel {channel}",
@@ -27853,7 +27853,7 @@
   },
   "leave_private_channel_modal.title.space": {
     "defaultMessage": "Leave private space {channel}",
-    "description": ""
+    "description": "Title of the confirmation modal when leaving a private channel; {channel} is the channel's display name (rendered in bold). This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "leave_public_channel_modal.message": {
     "defaultMessage": "Are you sure you wish to leave the channel {channel}? You can re-join this channel in the future if you change your mind.",
@@ -27865,7 +27865,7 @@
   },
   "leave_public_channel_modal.message.space": {
     "defaultMessage": "Are you sure you wish to leave the space {channel}? You can re-join this space in the future if you change your mind.",
-    "description": ""
+    "description": "Body text of the confirmation modal when leaving a public channel; {channel} is the channel's display name (rendered in bold). This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "leave_public_channel_modal.title": {
     "defaultMessage": "Leave Channel {channel}",
@@ -27877,7 +27877,7 @@
   },
   "leave_public_channel_modal.title.space": {
     "defaultMessage": "Leave space {channel}",
-    "description": ""
+    "description": "Title of the confirmation modal when leaving a public channel; {channel} is the channel's display name (rendered in bold). This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "leave_team_modal_guest_only_private.description": {
     "defaultMessage": "<strong>You will be removed from {num_of_private_channels} private {num_of_private_channels,plural,one {channel} other {channels}} on this team.</strong> You won't be able to rejoin it without an invitation from another team member. Are you sure?",
@@ -28565,7 +28565,7 @@
   },
   "more_channels.channel_purpose.space": {
     "defaultMessage": "Space information: Membership Indicator: Joined, Member count {memberCount}, Purpose: {channelPurpose}",
-    "description": ""
+    "description": "Screen-reader description of a channel row in the Browse Channels modal; {memberCount} is the number of members and {channelPurpose} is the channel's purpose text. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "more_channels.channel_type_filter": {
     "defaultMessage": "Channel type filter",
@@ -28617,7 +28617,7 @@
   },
   "more_channels.discoverable.aria.space": {
     "defaultMessage": "Discoverable private space",
-    "description": ""
+    "description": "Accessibility label for the indicator on a private channel in Browse Channels that is discoverable (users can request to join). This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "more_channels.hide_archived": {
     "defaultMessage": "Hide Archived",
@@ -28649,7 +28649,7 @@
   },
   "more_channels.joinedChannel.space": {
     "defaultMessage": "Joined space {channelName}",
-    "description": ""
+    "description": "Screen-reader-only announcement after the user successfully joins a channel from Browse Channels; {channelName} is the channel's name. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "more_channels.membership_indicator": {
     "defaultMessage": "Membership Indicator: Joined",
@@ -29941,7 +29941,7 @@
   },
   "post_body.check_for_out_of_channel_groups_mentions.message.space": {
     "defaultMessage": "did not get notified by this mention because they are not in the space. They cannot be added to the space because they are not a member of the linked groups. To add them to this space, they must be added to the linked groups.",
-    "description": ""
+    "description": "Ephemeral notice shown after mentioning group members who are not in the channel; concatenated after the list of mentioned usernames (e.g. '@user did not get notified...'); channel membership is controlled by linked LDAP groups. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "post_body.check_for_out_of_channel_mentions.link.and": {
     "defaultMessage": " and ",
@@ -29957,7 +29957,7 @@
   },
   "post_body.check_for_out_of_channel_mentions.link.private.space": {
     "defaultMessage": "add them to this private space",
-    "description": ""
+    "description": "Clickable link text inside the out-of-channel mention notice; adds the mentioned users to the current private channel; embedded mid-sentence. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "post_body.check_for_out_of_channel_mentions.link.public": {
     "defaultMessage": "add them to the channel",
@@ -29969,7 +29969,7 @@
   },
   "post_body.check_for_out_of_channel_mentions.link.public.space": {
     "defaultMessage": "add them to the space",
-    "description": ""
+    "description": "Clickable link text inside the out-of-channel mention notice; adds the mentioned users to the current public channel; embedded mid-sentence. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "post_body.check_for_out_of_channel_mentions.message_last": {
     "defaultMessage": "? They will have access to all message history.",
@@ -29985,7 +29985,7 @@
   },
   "post_body.check_for_out_of_channel_mentions.message.multiple.space": {
     "defaultMessage": "did not get notified by this mention because they are not in the space. Would you like to ",
-    "description": ""
+    "description": "Middle fragment of the ephemeral notice shown after mentioning multiple users not in the channel; preceded by the list of usernames and followed by an 'add them to the channel' link, so keep the trailing space. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "post_body.check_for_out_of_channel_mentions.message.one": {
     "defaultMessage": "did not get notified by this mention because they are not in the channel. Would you like to ",
@@ -29997,7 +29997,7 @@
   },
   "post_body.check_for_out_of_channel_mentions.message.one.space": {
     "defaultMessage": "did not get notified by this mention because they are not in the space. Would you like to ",
-    "description": ""
+    "description": "Middle fragment of the ephemeral notice shown after mentioning one user not in the channel; preceded by the username and followed by an 'add them to the channel' link, so keep the trailing space. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "post_body.check_for_out_of_channel_mentions.others": {
     "defaultMessage": "{numOthers} others",
@@ -30013,7 +30013,7 @@
   },
   "post_body.check_for_out_of_channel_mentions.policy_enforced.space": {
     "defaultMessage": "did not get notified by this mention because they are not in the space.",
-    "description": ""
+    "description": "Ending of the notice shown after mentioning users who aren't in a channel with an access policy, where they can't be invited; preceded by the mentioned usernames. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "post_body.commentedOn": {
     "defaultMessage": "Commented on {name}'s message: ",
@@ -31545,7 +31545,7 @@
   },
   "rename_channel.title.space": {
     "defaultMessage": "Rename space",
-    "description": ""
+    "description": "Title of the modal for renaming a channel. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "request_join_channel.body": {
     "defaultMessage": "A channel admin will review your request. Track updates in Browse Channels under My pending requests. You can withdraw your request at any time.",
@@ -32309,7 +32309,7 @@
   },
   "shared_channel.system_message.no_longer_shared_unknown.space": {
     "defaultMessage": "This space is no longer shared with another workspace.",
-    "description": ""
+    "description": "System message posted in a channel when it stops being shared with a remote workspace whose name is unknown; 'workspace' is another connected Mattermost server. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "shared_channel.system_message.no_longer_shared.board": {
     "defaultMessage": "This board is no longer shared with {workspaceName}.",
@@ -32317,7 +32317,7 @@
   },
   "shared_channel.system_message.no_longer_shared.space": {
     "defaultMessage": "This space is no longer shared with {workspaceName}.",
-    "description": ""
+    "description": "System message posted when a channel stops being shared with a remote workspace; {workspaceName} is the remote workspace's name. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "shared_channel.system_message.now_shared": {
     "defaultMessage": "This channel is now shared with {workspaceName}.",
@@ -32329,7 +32329,7 @@
   },
   "shared_channel.system_message.now_shared.space": {
     "defaultMessage": "This space is now shared with {workspaceName}.",
-    "description": ""
+    "description": "System message posted when a channel starts being shared with a remote workspace; {workspaceName} is the remote workspace's name. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "shared_user_indicator.aria_label": {
     "defaultMessage": "shared user",
@@ -32973,7 +32973,7 @@
   },
   "sidebar_left.sidebar_channel_menu.addMembers.space": {
     "defaultMessage": "Add people",
-    "description": ""
+    "description": "Menu item in a sidebar channel's options menu that opens the add members dialog. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "sidebar_left.sidebar_channel_menu.channels": {
     "defaultMessage": "Channels",
@@ -32993,7 +32993,7 @@
   },
   "sidebar_left.sidebar_channel_menu.dropdownAriaLabel.space": {
     "defaultMessage": "Edit space menu",
-    "description": ""
+    "description": "Accessible label for the dropdown menu of options on a sidebar channel. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "sidebar_left.sidebar_channel_menu.editChannel": {
     "defaultMessage": "Channel options",
@@ -33009,7 +33009,7 @@
   },
   "sidebar_left.sidebar_channel_menu.editChannel.ariaLabel.space": {
     "defaultMessage": "Space options for {channelName}",
-    "description": ""
+    "description": "Accessibility label for the channel options menu button next to a channel in the left sidebar; {channelName} is the channel's name. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "sidebar_left.sidebar_channel_menu.editChannel.board": {
     "defaultMessage": "Board options",
@@ -33017,7 +33017,7 @@
   },
   "sidebar_left.sidebar_channel_menu.editChannel.space": {
     "defaultMessage": "Space options",
-    "description": ""
+    "description": "Tooltip on the '...' button that opens a sidebar channel's options menu. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "sidebar_left.sidebar_channel_menu.favoriteChannel": {
     "defaultMessage": "Favorite",
@@ -33037,7 +33037,7 @@
   },
   "sidebar_left.sidebar_channel_menu.leaveChannel.space": {
     "defaultMessage": "Leave space",
-    "description": ""
+    "description": "Menu item in a sidebar channel's options menu to leave the channel. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "sidebar_left.sidebar_channel_menu.leaveConversation": {
     "defaultMessage": "Close Conversation",
@@ -33081,7 +33081,7 @@
   },
   "sidebar_left.sidebar_channel_menu.muteChannel.space": {
     "defaultMessage": "Mute space",
-    "description": ""
+    "description": "Menu item in the sidebar channel menu that mutes the channel; 'Mute' is a verb. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "sidebar_left.sidebar_channel_menu.unfavoriteChannel": {
     "defaultMessage": "Unfavorite",
@@ -33101,7 +33101,7 @@
   },
   "sidebar_left.sidebar_channel_menu.unmuteChannel.space": {
     "defaultMessage": "Unmute space",
-    "description": ""
+    "description": "Menu item in the sidebar channel menu that unmutes a muted channel; 'Unmute' is a verb. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "sidebar_left.sidebar_channel_modal.channel_name_placeholder": {
     "defaultMessage": "Enter a name for the channel",
@@ -33201,15 +33201,15 @@
   },
   "sidebar.space.ariaLabel": {
     "defaultMessage": "{name} space",
-    "description": ""
+    "description": "Screen-reader label of a space's row in the Spaces section of the sidebar; {name} is the space's display name, as entered by a user. A count of mentions or the word \"unread\" may be appended after a comma."
   },
   "sidebar.space.childrenAriaLabel": {
     "defaultMessage": "Channels in {name}",
-    "description": ""
+    "description": "Screen-reader label of the nested list of channels, boards and playbook runs that belong to a space in the sidebar; {name} is the space's display name, as entered by a user."
   },
   "sidebar.space.notMember": {
     "defaultMessage": "You're not a member of this space",
-    "description": ""
+    "description": "Tooltip and screen-reader description of a space row in the sidebar that the user can see but has not joined, so the row is disabled."
   },
   "sidebar.team_menu.button.teamImage": {
     "defaultMessage": "{teamName} Team Image",
@@ -33241,7 +33241,7 @@
   },
   "sidebar.types.spaces.displayName": {
     "defaultMessage": "SPACES",
-    "description": ""
+    "description": "Heading of the section of the sidebar that lists spaces, alongside headings such as CHANNELS and DIRECT MESSAGES; all caps by convention."
   },
   "sidebar.types.unreadChannels.ariaLabel": {
     "defaultMessage": "Unread",
@@ -33273,7 +33273,7 @@
   },
   "sidebarLeft.browserOrCreateChannelMenu.createNewSpaceMenuItem.primaryLabel": {
     "defaultMessage": "Create new space",
-    "description": ""
+    "description": "Menu item in the \"+\" menu at the top of the sidebar that opens the Create a new space dialog. \"Space\" is the product term for a group of related channels, boards and playbook runs."
   },
   "sidebarLeft.browserOrCreateChannelMenu.createUserGroupMenuItem.primaryLabel": {
     "defaultMessage": "Create new user group",
@@ -33497,139 +33497,135 @@
   },
   "space_modal.alreadyExist": {
     "defaultMessage": "A space with that URL already exists",
-    "description": ""
+    "description": "Error under the URL field of the Create a new space dialog when another space already uses that URL."
   },
   "space_modal.cancel": {
     "defaultMessage": "Cancel",
-    "description": ""
+    "description": "Button that closes the Create a new space dialog without creating anything."
   },
   "space_modal.createNew": {
     "defaultMessage": "Create space",
-    "description": ""
+    "description": "Confirm button of the Create a new space dialog."
   },
   "space_modal.creating": {
     "defaultMessage": "Creating...",
-    "description": ""
+    "description": "Label of the confirm button of the Create a new space dialog while the space is being created."
   },
   "space_modal.error.generic": {
     "defaultMessage": "Something went wrong. Please try again.",
-    "description": ""
+    "description": "Error shown in the footer of the Create a new space dialog when creation fails and the server gives no message."
   },
   "space_modal.handleTooShort": {
     "defaultMessage": "Space URL must be 1 or more lowercase alphanumeric characters",
-    "description": ""
+    "description": "Error under the URL field of the Create a new space dialog when the URL is rejected as too short; the URL may use only lowercase letters and digits."
   },
   "space_modal.modalTitle": {
     "defaultMessage": "Create a new space",
-    "description": ""
+    "description": "Title of the dialog for creating a space. \"Space\" is the product term for a group of related channels, boards and playbook runs."
   },
   "space_modal.name.label": {
     "defaultMessage": "Space name",
-    "description": ""
+    "description": "Label of the name field in the Create a new space dialog."
   },
   "space_modal.name.longer": {
     "defaultMessage": "Space names must have at least 1 character.",
-    "description": ""
+    "description": "Validation error under the name field of the Create a new space dialog when the name is empty."
   },
   "space_modal.name.placeholder": {
     "defaultMessage": "Enter a name for your new space",
-    "description": ""
+    "description": "Placeholder of the name field in the Create a new space dialog."
   },
   "space_modal.name.shorter": {
     "defaultMessage": "Space names must have maximum 64 characters.",
-    "description": ""
+    "description": "Validation error under the name field of the Create a new space dialog when the name is too long; 64 is the literal maximum number of characters."
   },
   "space_modal.purpose.info": {
     "defaultMessage": "Shown at the top of the space.",
-    "description": ""
+    "description": "Help text under the description text area in the Create a new space dialog; the description is displayed at the top of the space."
   },
   "space_modal.purpose.label": {
     "defaultMessage": "Description",
-    "description": ""
+    "description": "Label of the description text area in the Create a new space dialog; its content is the space's purpose."
   },
   "space_modal.purpose.placeholder": {
     "defaultMessage": "Enter a description for this space (optional)",
-    "description": ""
+    "description": "Placeholder of the description text area in the Create a new space dialog."
   },
   "space_modal.purposeTooLong": {
     "defaultMessage": "The description exceeds the maximum of 250 characters",
-    "description": ""
+    "description": "Error under the description text area of the Create a new space dialog; 250 is the literal maximum number of characters."
   },
   "space_modal.type.private.description": {
     "defaultMessage": "Only invited members",
-    "description": ""
+    "description": "Description under the Private space option in the Create a new space dialog."
   },
   "space_modal.type.private.title": {
     "defaultMessage": "Private space",
-    "description": ""
+    "description": "Title of the option for a private space in the type selector of the Create a new space dialog."
   },
   "space_modal.type.public.description": {
     "defaultMessage": "Anyone on the team can find and join",
-    "description": ""
+    "description": "Description under the Public space option in the Create a new space dialog."
   },
   "space_modal.type.public.title": {
     "defaultMessage": "Public space",
-    "description": ""
+    "description": "Title of the option for a public space in the type selector of the Create a new space dialog."
   },
   "space_view.add_to_space": {
     "defaultMessage": "Add to space",
-    "description": ""
+    "description": "Button in the header of a space's page that opens the Add to space dialog, for adding channels, boards and playbook runs to the space."
   },
   "space_view.archived": {
     "defaultMessage": "You are viewing an archived space.",
-    "description": ""
+    "description": "Notice in the header of a space's page shown when the space is archived."
   },
   "space_view.bookmarks.done": {
     "defaultMessage": "Done",
-    "description": ""
+    "description": "Button next to the Bookmarks heading of a space's page, shown in place of Edit while in edit mode; leaves edit mode."
   },
   "space_view.bookmarks.edit": {
     "defaultMessage": "Edit",
-    "description": ""
+    "description": "Button next to the Bookmarks heading of a space's page that switches the bookmark cards to edit mode."
   },
   "space_view.bookmarks.empty": {
     "defaultMessage": "No bookmarks yet.",
-    "description": ""
+    "description": "Empty-state text in the Bookmarks section of a space's page when there are no bookmarks and the user cannot add any."
   },
   "space_view.bookmarks.empty.can_add": {
     "defaultMessage": "Save links and files that people in this space need often.",
-    "description": ""
+    "description": "Empty-state text in the Bookmarks section of a space's page when there are no bookmarks and the user can add some; \"people in this space\" are its members."
   },
   "space_view.bookmarks.list": {
     "defaultMessage": "Bookmarks",
-    "description": ""
-  },
-  "space_view.bookmarks.subtitle.board": {
-    "defaultMessage": "Board",
-    "description": ""
+    "description": "Accessible label of the list of bookmark cards in the Bookmarks section of a space's page."
   },
   "space_view.bookmarks.title": {
     "defaultMessage": "Bookmarks",
-    "description": ""
+    "description": "Heading of the Bookmarks section of a space's page, which lists saved links and files."
   },
   "space_view.created_by": {
     "defaultMessage": "Created by {name} · {date}",
-    "description": ""
+    "description": "Line under the header of a space's page; {name} is the display name of the person who created the space and {date} is the creation date, for example \"Jan 5, 2025\". The \"·\" is a literal separator, keep it."
   },
   "space_view.created_on": {
     "defaultMessage": "Created {date}",
-    "description": ""
+    "description": "Line under the header of a space's page when the creator is not known; {date} is the creation date, for example \"Jan 5, 2025\"."
   },
   "space_view.invite": {
     "defaultMessage": "Invite",
-    "description": ""
+    "description": "Button in the header of a space's page that opens the dialog for inviting people to the space."
   },
   "space_view.members": {
     "defaultMessage": "{count, plural, one {# member} other {# members}}",
-    "description": ""
+    "description": "Label of the button on a space's page that opens the members panel; {count} is the number of members, with plural branches."
   },
   "space_view.menu.copy_link": {
     "defaultMessage": "Copy link",
-    "description": ""
+    "description": "Menu item in the menu of a space's page; copies the link to the space to the clipboard."
   },
   "space_view.menu.label": {
     "defaultMessage": "{displayName} space menu",
-    "description": ""
+    "description": "Accessible label of the menu button in the header of a space's page; {displayName} is the space's display name, as entered by a user."
   },
   "start_trial_form_modal.failureModal.subtitle": {
     "defaultMessage": "There was an issue processing your trial request.",
@@ -33725,7 +33721,7 @@
   },
   "suggestion.archived_space": {
     "defaultMessage": "Archived space",
-    "description": ""
+    "description": "Screen-reader label of the icon shown next to an archived space in the channel switcher (Ctrl+K) results. \"Space\" is the product term for a group of related channels, boards and playbook runs."
   },
   "suggestion.channels": {
     "defaultMessage": "Channels",
@@ -33849,7 +33845,7 @@
   },
   "suggestion.space": {
     "defaultMessage": "Space",
-    "description": ""
+    "description": "Screen-reader label of the layers icon shown next to a space in the channel switcher (Ctrl+K) results. \"Space\" is the product term for a group of related channels, boards and playbook runs."
   },
   "suggestion.user.isCurrent": {
     "defaultMessage": "(you)",
@@ -34893,7 +34889,7 @@
   },
   "unarchive_channel.confirm.space": {
     "defaultMessage": "Confirm unarchive space",
-    "description": ""
+    "description": "Title of the confirmation modal for unarchiving a channel; UNARCHIVE is deliberately capitalized for emphasis. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "unarchive_channel.del": {
     "defaultMessage": "Unarchive",
@@ -34925,7 +34921,7 @@
   },
   "unarchiveChannelModal.viewArchived.question.space": {
     "defaultMessage": "Are you sure you wish to unarchive the <b>{display_name}</b> space?",
-    "description": ""
+    "description": "Confirmation question in the unarchive channel modal; {display_name} is the channel name and <b> tags render bold. This is the wording used when the channel is a space, the product's name for a group of related channels, boards and playbook runs; keep \"space\" as a product term and do not translate it as \"channel\"."
   },
   "unified_labels.remove_all": {
     "defaultMessage": "Remove all labels",

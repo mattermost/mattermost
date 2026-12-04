@@ -44,10 +44,13 @@ type Props = {
     memberCount?: number;
     selected: boolean;
     error?: string;
+
+    /** Locks the row while an add is in flight, so the selection cannot change under it. */
+    isSubmitting?: boolean;
     onToggle: (channelId: string, selected: boolean) => void;
 };
 
-function CandidateRow({channel, disabledReason, memberCount, selected, error, onToggle}: Props) {
+function CandidateRow({channel, disabledReason, memberCount, selected, error, isSubmitting = false, onToggle}: Props) {
     const {formatMessage} = useIntl();
     const kind = useChannelKind(channel);
 
@@ -73,7 +76,7 @@ function CandidateRow({channel, disabledReason, memberCount, selected, error, on
                 size='medium'
                 className='AddToSpaceModal__row'
                 checked={selected}
-                disabled={Boolean(disabledReason)}
+                disabled={Boolean(disabledReason) || isSubmitting}
                 onChange={handleChange}
             >
                 <span className='AddToSpaceModal__rowContent'>

@@ -130,9 +130,11 @@ type Server struct {
 	entityPatternCache      cache.Cache
 	// spaceChannelIDsCache holds the set of IDs of every space channel. spaceCacheGeneration
 	// changes whenever that set is invalidated, so that a read of the database that raced the
-	// invalidation does not put a stale set back.
+	// invalidation does not put a stale set back. spaceCacheMu makes checking the generation and
+	// storing the set one step with respect to bumping the generation and removing the set.
 	spaceChannelIDsCache    cache.Cache
 	spaceCacheGeneration    atomic.Uint64
+	spaceCacheMu            sync.Mutex
 	clusterLeaderListenerId string
 	loggerLicenseListenerId string
 

@@ -611,7 +611,7 @@ func TestSetChannelsSpaceAndRemoveChannelFromSpace(t *testing.T) {
 	})
 }
 
-func TestUpdateChannelSpaceGuards(t *testing.T) {
+func TestChangeChannelSpaceGuards(t *testing.T) {
 	mainHelper.Parallel(t)
 
 	th := Setup(t).InitBasic(t)
@@ -633,33 +633,31 @@ func TestUpdateChannelSpaceGuards(t *testing.T) {
 
 	t.Run("a space cannot be put inside a space", func(t *testing.T) {
 		other := createSpace(th.BasicTeam)
-		other.SpaceId = space.Id
-		_, appErr := th.App.UpdateChannel(th.Context, other)
-		require.NotNil(t, appErr)
-		assert.Equal(t, "app.space.validate_child.child_is_space.app_error", model.AsAppError(appErr).Id)
+		err := th.App.ChangeChannelSpace(th.Context, other, space.Id)
+		require.Error(t, err)
+		assert.Equal(t, "app.space.validate_child.child_is_space.app_error", model.AsAppError(err).Id)
 	})
 
 	t.Run("a channel cannot join a space of another team", func(t *testing.T) {
 		foreign := createSpace(th.CreateTeam(t))
 		channel := th.CreateChannel(t, th.BasicTeam)
-		channel.SpaceId = foreign.Id
-		_, appErr := th.App.UpdateChannel(th.Context, channel)
-		require.NotNil(t, appErr)
-		assert.Equal(t, "app.space.validate_child.different_team.app_error", model.AsAppError(appErr).Id)
+		err := th.App.ChangeChannelSpace(th.Context, channel, foreign.Id)
+		require.Error(t, err)
+		assert.Equal(t, "app.space.validate_child.different_team.app_error", model.AsAppError(err).Id)
 	})
 
 	t.Run("a channel cannot point at something that is not a space", func(t *testing.T) {
 		channel := th.CreateChannel(t, th.BasicTeam)
-		channel.SpaceId = th.BasicChannel.Id
-		_, appErr := th.App.UpdateChannel(th.Context, channel)
-		require.NotNil(t, appErr)
-		assert.Equal(t, "app.space.validate_child.not_a_space.app_error", model.AsAppError(appErr).Id)
+		err := th.App.ChangeChannelSpace(th.Context, channel, th.BasicChannel.Id)
+		require.Error(t, err)
+		assert.Equal(t, "app.space.validate_child.not_a_space.app_error", model.AsAppError(err).Id)
 	})
 
 	t.Run("a valid space is accepted and kept by later updates", func(t *testing.T) {
 		channel := th.CreateChannel(t, th.BasicTeam)
-		channel.SpaceId = space.Id
-		updated, appErr := th.App.UpdateChannel(th.Context, channel)
+		require.NoError(t, th.App.ChangeChannelSpace(th.Context, channel, space.Id))
+
+		updated, appErr := th.App.GetChannel(th.Context, channel.Id)
 		require.Nil(t, appErr)
 		assert.Equal(t, space.Id, updated.SpaceId)
 
@@ -674,10 +672,77 @@ func TestUpdateChannelSpaceGuards(t *testing.T) {
 		defer enableSpaces(th)
 
 		channel := th.CreateChannel(t, th.BasicTeam)
-		channel.SpaceId = space.Id
+		err := th.App.ChangeChannelSpace(th.Context, channel, space.Id)
+		require.Error(t, err)
+		assert.Equal(t, "app.space.not_enabled.app_error", model.AsAppError(err).Id)
+	})
+
+	t.Run("a change is refused with the archived error when the space was archived since it was checked", func(t *testing.T) {
+		archived := createSpace(th.BasicTeam)
+		channel := th.CreateChannel(t, th.BasicTeam)
+
+		// The space is archived behind the app's back, as a request that raced the caller would do.
+		require.NoError(t, th.Store.Channel().Delete(archived.Id, model.GetMillis()))
+
+		changed, err := th.Store.Channel().SetSpaceIdIfCurrent([]string{channel.Id}, "", archived.Id)
+		require.NoError(t, err)
+		assert.Empty(t, changed)
+
+		_, setErr := th.App.SetChannelsSpace(th.Context, archived.Id, []string{channel.Id})
+		require.Error(t, setErr)
+		assert.Equal(t, "app.space.validate_child.space_archived.app_error", model.AsAppError(setErr).Id)
+
+		got, appErr := th.App.GetChannel(th.Context, channel.Id)
+		require.Nil(t, appErr)
+		assert.Empty(t, got.SpaceId)
+	})
+}
+
+func TestUpdateChannelDoesNotChangeSpace(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	th := Setup(t).InitBasic(t)
+	enableSpaces(th)
+
+	createSpace := func() *model.Channel {
+		id := model.NewId()
+		space, appErr := th.App.CreateSpace(th.Context, &model.Channel{
+			DisplayName: "Space " + id,
+			Name:        "space-" + id,
+			Type:        model.ChannelTypeOpen,
+			TeamId:      th.BasicTeam.Id,
+		}, th.BasicUser.Id)
+		require.NoError(t, appErr)
+		return space
+	}
+	space := createSpace()
+	otherSpace := createSpace()
+
+	t.Run("a copy read before the channel was put in a space does not take it out again", func(t *testing.T) {
+		channel := th.CreateChannel(t, th.BasicTeam)
+		stale := channel.DeepCopy()
+		require.NoError(t, th.App.ChangeChannelSpace(th.Context, channel, space.Id))
+
+		stale.Header = "renamed"
+		updated, appErr := th.App.UpdateChannel(th.Context, stale)
+		require.Nil(t, appErr)
+		assert.Equal(t, space.Id, updated.SpaceId)
+
+		got, appErr := th.App.GetChannel(th.Context, channel.Id)
+		require.Nil(t, appErr)
+		assert.Equal(t, "renamed", got.Header)
+		assert.Equal(t, space.Id, got.SpaceId)
+	})
+
+	t.Run("a space written into the channel is not stored", func(t *testing.T) {
+		channel := th.CreateChannel(t, th.BasicTeam)
+		channel.SpaceId = otherSpace.Id
 		_, appErr := th.App.UpdateChannel(th.Context, channel)
-		require.NotNil(t, appErr)
-		assert.Equal(t, "app.space.not_enabled.app_error", model.AsAppError(appErr).Id)
+		require.Nil(t, appErr)
+
+		got, appErr := th.App.GetChannel(th.Context, channel.Id)
+		require.Nil(t, appErr)
+		assert.Empty(t, got.SpaceId)
 	})
 }
 

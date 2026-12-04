@@ -257,19 +257,7 @@ func (s LocalCacheChannelStore) Update(rctx request.CTX, channel *model.Channel)
 
 func (s LocalCacheChannelStore) SetSpaceId(channelIDs []string, spaceID string) error {
 	err := s.ChannelStore.SetSpaceId(channelIDs, spaceID)
-
-	// The by-name cache holds whole channels too, so look the channels up to find their names. A
-	// failed write may still have changed rows, so invalidate whatever the lookup finds regardless.
-	if len(channelIDs) > 0 {
-		if channels, getErr := s.ChannelStore.GetMany(channelIDs, false); getErr == nil {
-			for _, channel := range channels {
-				s.InvalidateChannelByName(channel.TeamId, channel.Name)
-			}
-		}
-	}
-	for _, channelID := range channelIDs {
-		s.InvalidateChannel(channelID)
-	}
+	s.invalidateChannelsAfterSpaceChange(channelIDs)
 	return err
 }
 
@@ -287,10 +275,18 @@ func (s LocalCacheChannelStore) ClearSpaceIdForChannel(channelID, expectedSpaceI
 
 // invalidateChannelsAfterSpaceChange drops the cached copies of channels whose space was written. The
 // by-name cache holds whole channels too, so the channels are looked up to find their names. A failed
-// write may still have changed rows, so whatever the lookup finds is invalidated regardless.
+// write may still have changed rows, so whatever the lookup finds is invalidated regardless. When the
+// lookup fails the names are not known, so the whole by-name cache is cleared on every node instead of
+// leaving entries that still carry the old space.
 func (s LocalCacheChannelStore) invalidateChannelsAfterSpaceChange(channelIDs []string) {
 	if len(channelIDs) > 0 {
-		if channels, getErr := s.ChannelStore.GetMany(channelIDs, false); getErr == nil {
+		channels, getErr := s.ChannelStore.GetMany(channelIDs, false)
+		if getErr != nil {
+			s.rootStore.doClearCacheCluster(s.rootStore.channelByNameCache)
+			if s.rootStore.metrics != nil {
+				s.rootStore.metrics.IncrementMemCacheInvalidationCounter(s.rootStore.channelByNameCache.Name())
+			}
+		} else {
 			for _, channel := range channels {
 				s.InvalidateChannelByName(channel.TeamId, channel.Name)
 			}

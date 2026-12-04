@@ -568,11 +568,16 @@ func patchChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	updatingDiscoverable := patch.Discoverable != nil
 	updatingDisableJoinLeaveMessages := patch.DisableJoinLeaveMessages != nil
 	updatingSpace := patch.SpaceId != nil && *patch.SpaceId != oldChannel.SpaceId
+	// A space_id that names the space the channel is in already is a request for no change.
+	keepingSpace := patch.SpaceId != nil && !updatingSpace
+	updatingOtherThanSpace := updatingProperties || updatingAutoTranslation || patch.BannerInfo != nil || updatingManagedCategory || updatingDiscoverable || updatingDisableJoinLeaveMessages
 
-	if !updatingProperties && !updatingAutoTranslation && patch.BannerInfo == nil && !updatingManagedCategory && !updatingDiscoverable && !updatingDisableJoinLeaveMessages && !updatingSpace {
+	if !updatingOtherThanSpace && !updatingSpace && !keepingSpace {
 		c.Err = model.NewAppError("patchChannel", "api.channel.patch_update_channel.no_changes.app_error", nil, "", http.StatusBadRequest)
 		return
 	}
+	// A patch that only restates the space still has to come from someone who may patch the channel.
+	onlyKeepingSpace := keepingSpace && !updatingOtherThanSpace
 
 	if updatingDiscoverable {
 		if !c.App.Config().FeatureFlags.DiscoverableChannels {
@@ -614,7 +619,7 @@ func patchChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	switch oldChannel.Type {
 	case model.ChannelTypeOpen:
-		if updatingProperties || updatingDisableJoinLeaveMessages {
+		if updatingProperties || updatingDisableJoinLeaveMessages || onlyKeepingSpace {
 			if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), c.Params.ChannelId, model.PermissionManagePublicChannelProperties); !ok {
 				c.SetPermissionError(model.PermissionManagePublicChannelProperties)
 				return
@@ -628,7 +633,7 @@ func patchChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 		}
 
 	case model.ChannelTypePrivate:
-		if updatingProperties || updatingDisableJoinLeaveMessages {
+		if updatingProperties || updatingDisableJoinLeaveMessages || onlyKeepingSpace {
 			if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), c.Params.ChannelId, model.PermissionManagePrivateChannelProperties); !ok {
 				c.SetPermissionError(model.PermissionManagePrivateChannelProperties)
 				return
@@ -698,10 +703,9 @@ func patchChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 		patchWithoutSpace.SpaceId = nil
 		channelPatch = &patchWithoutSpace
 	}
-	onlyUpdatingSpace := updatingSpace && !updatingProperties && !updatingAutoTranslation && patch.BannerInfo == nil && !updatingManagedCategory && !updatingDiscoverable && !updatingDisableJoinLeaveMessages
 
 	var rchannel *model.Channel
-	if onlyUpdatingSpace {
+	if !updatingOtherThanSpace {
 		rchannel = oldChannel
 	} else {
 		rchannel, appErr = c.App.PatchChannel(c.AppContext, oldChannel, channelPatch, c.AppContext.Session().UserId)
@@ -711,26 +715,32 @@ func patchChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	var spaceErr error
 	if updatingSpace {
-		if err := c.App.ChangeChannelSpace(c.AppContext, originalOldChannel, *patch.SpaceId); err != nil {
-			c.Err = model.AsAppError(err)
-			return
-		}
-
-		rchannel, appErr = c.App.GetChannel(c.AppContext, rchannel.Id)
-		if appErr != nil {
-			c.Err = appErr
-			return
-		}
+		spaceErr = c.App.ChangeChannelSpace(c.AppContext, originalOldChannel, *patch.SpaceId)
 	}
 
-	// If the channel is now group constrained but wasn't previously, delete members that aren't part of the channel's groups
+	// If the channel is now group constrained but wasn't previously, delete members that aren't part of the channel's groups.
+	// The patch above is already committed, so this runs even when the change of space failed.
 	if patch.GroupConstrained != nil && *patch.GroupConstrained && (originalOldChannel.GroupConstrained == nil || !*originalOldChannel.GroupConstrained) {
 		c.App.Srv().Go(func() {
 			if err := c.App.DeleteGroupConstrainedChannelMemberships(c.AppContext, &rchannel.Id); err != nil {
 				c.Logger.Warn("Error deleting group-constrained channel memberships", mlog.Err(err))
 			}
 		})
+	}
+
+	if spaceErr != nil {
+		c.Err = model.AsAppError(spaceErr)
+		return
+	}
+
+	if updatingSpace {
+		rchannel, appErr = c.App.GetChannel(c.AppContext, rchannel.Id)
+		if appErr != nil {
+			c.Err = appErr
+			return
+		}
 	}
 
 	if updatingManagedCategory {

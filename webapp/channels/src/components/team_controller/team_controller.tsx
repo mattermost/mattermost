@@ -71,6 +71,7 @@ function TeamController(props: Props) {
         }
 
         props.fetchAllMyChannelMembers();
+        props.fetchSpacesForMyTeams();
         fetchAllChannels();
     }, []);
 

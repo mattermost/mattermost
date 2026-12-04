@@ -64,18 +64,60 @@ export function isSpaceChannel(state: GlobalState, channelId: string): boolean {
     return Boolean(getSpaceSummariesById(state)[channelId]);
 }
 
-// Drops the spaces from a list of channels. A space is not a channel to the people using it, so a list built
-// for choosing a channel (a mention, a search filter, somewhere to forward to) never offers one. Returns the
-// list it was given when there is no space to drop.
-export function filterOutSpaceChannels<T extends Pick<Channel, 'id'>>(channels: T[], summariesById: Record<string, SpaceSummary>): T[] {
-    if (summariesById === emptySummariesById) {
-        return channels;
+// What it takes to tell a space from a channel. A team is loaded once its summaries have arrived, which is
+// when its key exists in byTeam (an empty list is a loaded team with no spaces).
+export type SpaceChannelFilter = {
+    enabled: boolean;
+    summariesById: Record<string, SpaceSummary>;
+    loadedTeamIds: Record<string, true>;
+};
+
+const disabledSpaceChannelFilter: SpaceChannelFilter = {enabled: false, summariesById: emptySummariesById, loadedTeamIds: {}};
+
+export const getSpaceChannelFilter: (state: GlobalState) => SpaceChannelFilter = createSelector(
+    'getSpaceChannelFilter',
+    isSpacesEnabled,
+    getSpacesByTeam,
+    getSpaceSummariesById,
+    (enabled, byTeam, summariesById) => {
+        if (!enabled) {
+            return disabledSpaceChannelFilter;
+        }
+
+        const loadedTeamIds: Record<string, true> = {};
+        for (const teamId of Object.keys(byTeam)) {
+            loadedTeamIds[teamId] = true;
+        }
+        return {enabled, summariesById, loadedTeamIds};
+    },
+);
+
+// A space is not a channel to the people using it, so a list built for choosing a channel (a mention, a search
+// filter, somewhere to forward to) never offers one. Until a team's summaries have loaded there is no telling
+// which of its channels are spaces, so none of them are offered yet. Channels outside any team (direct and
+// group messages) cannot be spaces.
+export function isHiddenAsSpaceChannel(channel: Pick<Channel, 'id' | 'team_id'>, filter: SpaceChannelFilter): boolean {
+    if (!filter.enabled) {
+        return false;
     }
-    return channels.filter((channel) => !summariesById[channel.id]);
+    if (filter.summariesById[channel.id]) {
+        return true;
+    }
+    return Boolean(channel.team_id) && !filter.loadedTeamIds[channel.team_id];
 }
 
-export function filterOutSpaces<T extends Pick<Channel, 'id'>>(state: GlobalState, channels: T[]): T[] {
-    return filterOutSpaceChannels(channels, getSpaceSummariesById(state));
+// Returns the list it was given when nothing is dropped, including while the feature is off.
+export function filterOutSpaceChannels<T extends Pick<Channel, 'id' | 'team_id'>>(channels: T[], filter: SpaceChannelFilter): T[] {
+    if (!filter.enabled) {
+        return channels;
+    }
+
+    const kept = channels.filter((channel) => !isHiddenAsSpaceChannel(channel, filter));
+    return kept.length === channels.length ? channels : kept;
+}
+
+export function filterOutSpaces<T extends Pick<Channel, 'id' | 'team_id'>>(state: GlobalState, channels: T[]): T[] {
+    return filterOutSpaceChannels(channels, getSpaceChannelFilter(state));
 }
 
 export function getSpaceSummary(state: GlobalState, spaceId: string): SpaceSummary | undefined {

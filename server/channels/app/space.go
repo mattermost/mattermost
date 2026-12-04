@@ -146,11 +146,7 @@ func (a *App) getSpaceChannelIDSet(rctx request.CTX) (map[string]bool, error) {
 
 	// An invalidation that landed while the database was being read could have been missed by the
 	// read, so the set is cached only when none did.
-	if srv.spaceCacheGeneration.Load() == generation {
-		if err := srv.spaceChannelIDsCache.SetWithDefaultExpiry(spaceChannelIDsCacheKey, set); err != nil {
-			rctx.Logger().Warn("Failed to cache the space channel IDs", mlog.Err(err))
-		}
-	}
+	srv.cacheSpaceChannelIDsIfCurrent(rctx, generation, set)
 	return set, nil
 }
 
@@ -167,7 +163,25 @@ func (a *App) invalidateSpaceChannelIDs() {
 	}
 }
 
+// cacheSpaceChannelIDsIfCurrent stores the set read while the generation was the given one, unless an
+// invalidation happened since. The check and the store are one step with respect to
+// invalidateLocalSpaceChannelIDs, so an invalidation cannot land between them and leave a stale set.
+func (s *Server) cacheSpaceChannelIDsIfCurrent(rctx request.CTX, generation uint64, set map[string]bool) {
+	s.spaceCacheMu.Lock()
+	defer s.spaceCacheMu.Unlock()
+
+	if s.spaceCacheGeneration.Load() != generation {
+		return
+	}
+	if err := s.spaceChannelIDsCache.SetWithDefaultExpiry(spaceChannelIDsCacheKey, set); err != nil {
+		rctx.Logger().Warn("Failed to cache the space channel IDs", mlog.Err(err))
+	}
+}
+
 func (s *Server) invalidateLocalSpaceChannelIDs() {
+	s.spaceCacheMu.Lock()
+	defer s.spaceCacheMu.Unlock()
+
 	s.spaceCacheGeneration.Add(1)
 	if err := s.spaceChannelIDsCache.Remove(spaceChannelIDsCacheKey); err != nil {
 		s.Log().Warn("Failed to invalidate the space channel IDs cache", mlog.Err(err))
@@ -292,7 +306,9 @@ func (a *App) ValidateSpaceChild(rctx request.CTX, space, child *model.Channel) 
 // SetChannelsSpace makes the channels, that belong to no space, children of the space and returns the
 // IDs of the ones it changed. The caller has already validated the channels with ValidateSpaceChild
 // and checked that the user may do this. A channel that was put in a space after the caller looked is
-// left where it is and is not in the result, so the caller reports it.
+// left where it is and is not in the result, so the caller reports it. When the space was archived
+// after the caller looked, nothing is added to it and the archived error is returned instead (the write is one statement, so it adds all or none of the
+// channels that are still free).
 func (a *App) SetChannelsSpace(rctx request.CTX, spaceID string, channelIDs []string) ([]string, error) {
 	if !a.spacesEnabled() {
 		return nil, spacesNotEnabledError("SetChannelsSpace")
@@ -312,7 +328,29 @@ func (a *App) SetChannelsSpace(rctx request.CTX, spaceID string, channelIDs []st
 	if len(changed) > 0 {
 		a.publishSpaceChildrenChanged(rctx, spaceID, changed)
 	}
+	if len(changed) == 0 {
+		if err := a.checkSpaceStillLive(spaceID); err != nil {
+			return nil, err
+		}
+	}
 	return changed, nil
+}
+
+// checkSpaceStillLive returns the error that explains why a write into the space changed nothing when
+// the space was archived or deleted after the caller looked at it: the store only attaches channels to
+// a space that is live. It returns nil while the space is live.
+func (a *App) checkSpaceStillLive(spaceID string) error {
+	space, err := a.Srv().Store().Channel().Get(spaceID, false)
+	if err != nil {
+		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
+			return model.NewAppError("checkSpaceStillLive", "app.space.validate_child.not_a_space.app_error", nil, "", http.StatusBadRequest).Wrap(err)
+		}
+		return model.NewAppError("checkSpaceStillLive", "app.channel.get.find.app_error", map[string]any{"channel_id": spaceID}, "", http.StatusInternalServerError).Wrap(err)
+	}
+	if space.DeleteAt != 0 {
+		return model.NewAppError("checkSpaceStillLive", "app.space.validate_child.space_archived.app_error", nil, "", http.StatusBadRequest)
+	}
+	return nil
 }
 
 // RemoveChannelFromSpace takes the channel out of the space expectedSpaceID and reports whether it did.
@@ -376,6 +414,11 @@ func (a *App) ChangeChannelSpace(rctx request.CTX, channel *model.Channel, space
 	}
 
 	if !changed {
+		if spaceID != "" {
+			if err := a.checkSpaceStillLive(spaceID); err != nil {
+				return err
+			}
+		}
 		return model.NewAppError("ChangeChannelSpace", "app.space.child_changed.app_error", nil, "", http.StatusConflict)
 	}
 	return nil
@@ -557,9 +600,42 @@ func (a *App) cleanupDeletedSpace(rctx request.CTX, channel *model.Channel) {
 	a.publishSpaceUpdated(channel.TeamId, channel.Id)
 }
 
+// maxMovedChannelSpaceAttempts bounds how often removeMovedChannelFromSpace follows a channel that other
+// requests keep moving between spaces.
+const maxMovedChannelSpaceAttempts = 3
+
+// removeMovedChannelFromSpace takes a channel that is about to move to another team out of its space,
+// and leaves channel.SpaceId empty. The space is read from the database, as the channel the caller
+// holds may be older than the last change of its space. Each attempt only clears the space it read, so
+// a request that moved the channel meanwhile is not undone: the next attempt reads the space it is in
+// now.
+func (a *App) removeMovedChannelFromSpace(rctx request.CTX, channel *model.Channel) error {
+	for range maxMovedChannelSpaceAttempts {
+		current, err := a.Srv().Store().Channel().Get(channel.Id, false)
+		if err != nil {
+			return model.NewAppError("removeMovedChannelFromSpace", "app.channel.get.find.app_error", map[string]any{"channel_id": channel.Id}, "", http.StatusInternalServerError).Wrap(err)
+		}
+		channel.SpaceId = current.SpaceId
+		if channel.SpaceId == "" {
+			return nil
+		}
+
+		removed, err := a.RemoveChannelFromSpace(rctx, channel.Id, channel.SpaceId)
+		if err != nil {
+			return err
+		}
+		if removed {
+			channel.SpaceId = ""
+			return nil
+		}
+	}
+
+	return model.NewAppError("removeMovedChannelFromSpace", "app.space.child_changed.app_error", nil, "", http.StatusConflict)
+}
+
 // releaseSpaceChildrenOnMove is called after a channel moved to another team. A space cannot contain
 // channels of another team, so a moved space lets go of its children, which stay in the team it
-// left. A moved child leaves its space by having its SpaceId cleared before it is written.
+// left. A moved child leaves its space through removeMovedChannelFromSpace before it is written.
 func (a *App) releaseSpaceChildrenOnMove(rctx request.CTX, channel *model.Channel, previousTeamID string) {
 	isSpace, appErr := a.IsSpaceChannel(rctx, channel.Id)
 	if appErr != nil {
@@ -624,6 +700,19 @@ func (a *App) checkNoPostInSpace(rctx request.CTX, channel *model.Channel) error
 		return model.NewAppError("CreatePost", "api.post.create_post.space.app_error", nil, "", http.StatusBadRequest)
 	}
 	return nil
+}
+
+// checkNoPostInSpaceByID is checkNoPostInSpace for a channel known by its ID. A channel that cannot be
+// read is an error as well, so that a post is never let through on a failed lookup.
+func (a *App) checkNoPostInSpaceByID(rctx request.CTX, channelID string) error {
+	channel, err := a.Srv().Store().Channel().Get(channelID, true)
+	if err != nil {
+		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
+			return model.NewAppError("CreatePost", "app.channel.get.existing.app_error", map[string]any{"channel_id": channelID}, "", http.StatusNotFound).Wrap(err)
+		}
+		return model.NewAppError("CreatePost", "app.channel.get.find.app_error", map[string]any{"channel_id": channelID}, "", http.StatusInternalServerError).Wrap(err)
+	}
+	return a.checkNoPostInSpace(rctx, channel)
 }
 
 // ExcludeSpaceChannels returns the channels without the spaces among them. A failed lookup is an

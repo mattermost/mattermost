@@ -148,14 +148,61 @@ describe('spaces selectors', () => {
             expect(Selectors.filterOutSpaces(state, channels).map((channel) => channel.id)).toEqual(['a', 'b']);
         });
 
-        test('returns the list it was given when there is no space', () => {
-            expect(Selectors.filterOutSpaces(makeState(), channels)).toBe(channels);
+        test('returns the list it was given when there is no space to drop', () => {
+            const state = makeState({summaries: {team1: []}});
+            const noSpaces = [makeChannel('a'), makeChannel('b')];
+
+            expect(Selectors.filterOutSpaces(state, noSpaces)).toBe(noSpaces);
         });
 
         test('returns the list it was given while the feature is off', () => {
             const state = makeState({flag: 'false', summaries});
 
             expect(Selectors.filterOutSpaces(state, channels)).toBe(channels);
+            expect(Selectors.filterOutSpaces(makeState({flag: 'false'}), channels)).toBe(channels);
+        });
+
+        test('offers no channel of a team whose summaries have not loaded, which could be a space', () => {
+            const state = makeState({summaries: {}});
+
+            expect(Selectors.filterOutSpaces(state, channels)).toEqual([]);
+        });
+
+        test('offers the channels of a team once its summaries have loaded, and keeps hiding the other teams', () => {
+            const state = makeState({summaries: {team1: [makeSummary('space1')]}});
+            const mixed = [...channels, makeChannel('other', {team_id: 'team2'})];
+
+            expect(Selectors.filterOutSpaces(state, mixed).map((channel) => channel.id)).toEqual(['a', 'b']);
+        });
+
+        test('keeps direct and group messages, which belong to no team, before anything has loaded', () => {
+            const state = makeState({summaries: {}});
+            const direct = [makeChannel('dm', {team_id: '', type: 'D'}), makeChannel('gm', {team_id: '', type: 'G'})];
+
+            expect(Selectors.filterOutSpaces(state, direct)).toBe(direct);
+        });
+
+        test('hides a space of another team when that team has loaded', () => {
+            const state = makeState({summaries: {team1: [], team2: [makeSummary('space2', {team_id: 'team2'})]}});
+            const forwardTargets = [makeChannel('a'), makeChannel('space2', {team_id: 'team2'}), makeChannel('c', {team_id: 'team2'})];
+
+            expect(Selectors.filterOutSpaces(state, forwardTargets).map((channel) => channel.id)).toEqual(['a', 'c']);
+        });
+    });
+
+    describe('getSpaceChannelFilter', () => {
+        test('is the same object until the summaries or the flag change', () => {
+            const state = makeState({summaries: {team1: [makeSummary('space1')]}});
+
+            expect(Selectors.getSpaceChannelFilter(state)).toBe(Selectors.getSpaceChannelFilter(state));
+            expect(Selectors.getSpaceChannelFilter(makeState({flag: 'false'}))).toBe(Selectors.getSpaceChannelFilter(makeState({flag: 'false', summaries: {team1: []}})));
+        });
+
+        test('lists the teams whose summaries have loaded, including those without spaces', () => {
+            const filter = Selectors.getSpaceChannelFilter(makeState({summaries: {team1: [], team2: [makeSummary('space2', {team_id: 'team2'})]}}));
+
+            expect(filter.enabled).toBe(true);
+            expect(Object.keys(filter.loadedTeamIds).sort()).toEqual(['team1', 'team2']);
         });
     });
 });

@@ -685,7 +685,10 @@
         **Spaces:** Setting `space_id` to a space ID adds the channel to that space,
         or moves it there from another space. Setting it to an empty string removes
         the channel from its space. The `Spaces` feature flag is required for a
-        change of space.
+        change of space. A `space_id` that is the space the channel is in already
+        changes nothing, and does not need the flag. When it is the only field of
+        the patch, the caller needs the permission to manage the properties of the
+        channel, and the channel is returned unchanged.
 
         ##### Permissions
 

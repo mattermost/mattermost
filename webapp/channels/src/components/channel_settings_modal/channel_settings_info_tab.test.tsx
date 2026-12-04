@@ -5,7 +5,7 @@ import React from 'react';
 
 import type {ChannelType} from '@mattermost/types/channels';
 
-import {act, renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
+import {act, renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 import {boardChannelsState} from 'utils/channel_kind_test_utils';
 import {TestHelper} from 'utils/test_helper';
 
@@ -1077,6 +1077,51 @@ describe('ChannelSettingsInfoTab', () => {
             await userEvent.click(screen.getByRole('button', {name: 'Save'}));
 
             expect(patchChannel).toHaveBeenCalledWith('channel1', {header: 'Initial header more'});
+        });
+
+        it('does not rewrite a space assigned elsewhere when saving something else', async () => {
+            const {patchChannel} = require('mattermost-redux/actions/channels');
+            patchChannel.mockReturnValue({type: 'MOCK_ACTION', data: {}});
+            const {rerender} = renderWithContext(<ChannelSettingsInfoTab channel={inSpace('space_a')}/>, spacesState());
+
+            rerender(<ChannelSettingsInfoTab channel={inSpace('space_b')}/>);
+            expect(screen.getByRole('combobox', {name: 'Space'})).toHaveTextContent('Beta');
+            expect(screen.queryByText('You have unsaved changes')).not.toBeInTheDocument();
+
+            await userEvent.type(screen.getByTestId('channel_settings_header_textbox'), ' more');
+            await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+            expect(patchChannel).toHaveBeenCalledWith('channel1', {header: 'Initial header more'});
+        });
+
+        it('keeps the pick and sends it when the space changes elsewhere after the person chose one', async () => {
+            const {patchChannel} = require('mattermost-redux/actions/channels');
+            patchChannel.mockReturnValue({type: 'MOCK_ACTION', data: {}});
+            const {rerender} = renderWithContext(<ChannelSettingsInfoTab channel={inSpace('space_a')}/>, spacesState());
+
+            await openSpaceSelect();
+            await userEvent.click(screen.getByRole('option', {name: 'None'}));
+
+            rerender(<ChannelSettingsInfoTab channel={inSpace('space_b')}/>);
+            expect(screen.getByRole('combobox', {name: 'Space'})).toHaveTextContent('None');
+
+            await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+            expect(patchChannel).toHaveBeenCalledWith('channel1', {space_id: ''});
+        });
+
+        it('is not left with unsaved changes once the space is saved', async () => {
+            const {patchChannel} = require('mattermost-redux/actions/channels');
+            patchChannel.mockReturnValue({type: 'MOCK_ACTION', data: {space_id: 'space_b'}});
+            renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>, spacesState());
+
+            await openSpaceSelect();
+            await userEvent.click(screen.getByRole('option', {name: 'Beta'}));
+            await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+            expect(patchChannel).toHaveBeenCalledWith('channel1', {space_id: 'space_b'});
+            await waitFor(() => expect(screen.queryByText('You have unsaved changes')).not.toBeInTheDocument());
+            expect(screen.getByRole('combobox', {name: 'Space'})).toHaveTextContent('Beta');
         });
 
         it('puts the space back on Reset', async () => {

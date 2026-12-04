@@ -113,7 +113,7 @@ func checkSpaceChildPermission(c *Context, op spaceChildOp, space, child *model.
 		if !sessionCanSeeChannel(c, child) {
 			return nil, newSpaceChildNotFoundError()
 		}
-		return nil, newSpaceChildNoPermissionError()
+		return nil, newSpaceChildRemoveNoPermissionError()
 
 	case spaceChildAdd, spaceChildCreate:
 		if !sessionCanManageChannel(c, space) {
@@ -140,6 +140,10 @@ func newSpaceChildNotFoundError() *model.AppError {
 
 func newSpaceChildNoPermissionError() *model.AppError {
 	return model.NewAppError("checkSpaceChildPermission", "api.space.child.no_permission", nil, "", http.StatusForbidden)
+}
+
+func newSpaceChildRemoveNoPermissionError() *model.AppError {
+	return model.NewAppError("checkSpaceChildPermission", "api.space.child.remove_no_permission", nil, "", http.StatusForbidden)
 }
 
 func newSpaceChildInOtherSpaceError() *model.AppError {

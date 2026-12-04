@@ -185,6 +185,21 @@ function ChannelSettingsInfoTab({
     const [discoverable, setDiscoverable] = useState<boolean>(channel?.discoverable ?? false);
     const [spaceId, setSpaceId] = useState(channel.space_id ?? '');
 
+    // The space the channel was in when it was loaded or last saved. Edits and the patch are measured against
+    // this, so saving something else never rewrites a space assignment someone else made in the meantime.
+    const [baselineSpaceId, setBaselineSpaceId] = useState(channel.space_id ?? '');
+    const liveSpaceId = channel.space_id ?? '';
+    const [seenLiveSpaceId, setSeenLiveSpaceId] = useState(liveSpaceId);
+    if (seenLiveSpaceId !== liveSpaceId) {
+        setSeenLiveSpaceId(liveSpaceId);
+
+        // Follow the channel unless the person has already picked another space.
+        if (spaceId === baselineSpaceId) {
+            setSpaceId(liveSpaceId);
+            setBaselineSpaceId(liveSpaceId);
+        }
+    }
+
     // Spaces the person can add this to, plus the one it is in now, so that the current value always has a label.
     const spaceOptions = useMemo(() => {
         const manageable = new Set(manageableSpaceIds);
@@ -246,11 +261,11 @@ function ChannelSettingsInfoTab({
             hasTextChanged(channelUrl, channel.name) ||
             hasTextChanged(channelPurpose, channel.purpose) ||
             channelType !== channel.type ||
-            (showSpaceField && spaceId !== (channel.space_id ?? '')) ||
+            (showSpaceField && spaceId !== baselineSpaceId) ||
             (defaultCategoryName ?? '') !== (serverDefaultCategoryName ?? '') ||
             managedCategoryName !== serverManagedCategoryName ||
             (showDiscoverableToggle && discoverable !== Boolean(channel.discoverable));
-    }, [channel, isDMorGroupChannel, hasAttributeChanges, displayName, channelUrl, channelPurpose, channelHeader, channelType, showSpaceField, spaceId, defaultCategoryName, serverDefaultCategoryName, managedCategoryName, serverManagedCategoryName, discoverable, showDiscoverableToggle]);
+    }, [channel, isDMorGroupChannel, hasAttributeChanges, displayName, channelUrl, channelPurpose, channelHeader, channelType, showSpaceField, spaceId, baselineSpaceId, defaultCategoryName, serverDefaultCategoryName, managedCategoryName, serverManagedCategoryName, discoverable, showDiscoverableToggle]);
 
     useEffect(() => {
         setAreThereUnsavedChanges?.(hasUnsavedChanges);
@@ -421,7 +436,7 @@ function ChannelSettingsInfoTab({
         if (managedCategoryName !== serverManagedCategoryName) {
             updated.managed_category_name = managedCategoryName ?? '';
         }
-        if (showSpaceField && spaceId !== (channel.space_id ?? '')) {
+        if (showSpaceField && spaceId !== baselineSpaceId) {
             updated.space_id = spaceId;
         }
 
@@ -456,14 +471,16 @@ function ChannelSettingsInfoTab({
         setServerDefaultCategoryName(defaultCategoryName);
         setServerManagedCategoryName(managedCategoryName);
         if (updated.space_id !== undefined) {
-            setSpaceId(data?.space_id ?? updated.space_id);
+            const savedSpaceId = data?.space_id ?? updated.space_id;
+            setSpaceId(savedSpaceId);
+            setBaselineSpaceId(savedSpaceId);
         }
         if (data && 'discoverable' in data) {
             setDiscoverable(Boolean(data.discoverable));
         }
 
         return true;
-    }, [channel, displayName, channelType, isDMorGroupChannel, channelUrl, channelPurpose, channelHeader, showSpaceField, spaceId, dispatch, formatMessage, handleServerError, defaultCategoryName, serverDefaultCategoryName, managedCategoryName, serverManagedCategoryName, discoverable, showDiscoverableToggle, channelKind, requiredAttributesEnforced]);
+    }, [channel, displayName, channelType, isDMorGroupChannel, channelUrl, channelPurpose, channelHeader, showSpaceField, spaceId, baselineSpaceId, dispatch, formatMessage, handleServerError, defaultCategoryName, serverDefaultCategoryName, managedCategoryName, serverManagedCategoryName, discoverable, showDiscoverableToggle, channelKind, requiredAttributesEnforced]);
 
     // Handle save changes panel actions
     const handleSaveChanges = useCallback(async () => {
@@ -509,7 +526,7 @@ function ChannelSettingsInfoTab({
         setDefaultCategoryName(serverDefaultCategoryName);
         setManagedCategoryName(serverManagedCategoryName);
         setDiscoverable(Boolean(channel?.discoverable));
-        setSpaceId(channel?.space_id ?? '');
+        setSpaceId(baselineSpaceId);
         attributesRef.current?.discard();
         setHasAttributeChanges(false);
 
@@ -523,7 +540,7 @@ function ChannelSettingsInfoTab({
         if (onCancel) {
             onCancel();
         }
-    }, [channel, onCancel, serverDefaultCategoryName, serverManagedCategoryName, setFormError]);
+    }, [channel, onCancel, serverDefaultCategoryName, serverManagedCategoryName, baselineSpaceId, setFormError]);
 
     // Calculate if there are errors
     const hasErrors = Boolean(formError) ||

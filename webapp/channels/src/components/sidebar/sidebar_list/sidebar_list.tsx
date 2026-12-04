@@ -173,7 +173,7 @@ export class SidebarList extends React.PureComponent<Props, State> {
         return this.props.staticPages.map((item) => item.id);
     };
 
-    setChannelRef = (channelId: string, ref: HTMLElement) => {
+    setChannelRef = (channelId: string, ref: HTMLElement | null) => {
         if (ref) {
             this.channelRefs.set(channelId, ref);
         } else {

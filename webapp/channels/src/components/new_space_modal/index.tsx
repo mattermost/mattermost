@@ -60,6 +60,12 @@ export default function NewSpaceModal() {
     const handleURLChange = useCallback((newURL: string) => {
         setURL(newURL);
         setURLError('');
+        setServerError('');
+    }, []);
+
+    const handleDisplayNameChange = useCallback((newName: string) => {
+        setDisplayName(newName);
+        setServerError('');
     }, []);
 
     const handleCancel = useCallback(() => {
@@ -84,7 +90,8 @@ export default function NewSpaceModal() {
         }
     };
 
-    const hasNoErrors = !urlError && !purposeError && !serverError && !nameInputError;
+    // A request that failed (network, server) says nothing about the fields, so it does not stop another try.
+    const hasNoErrors = !urlError && !purposeError && !nameInputError;
     const canCreate = Boolean(displayName.trim()) && Boolean(currentTeamId) && hasNoErrors && !isSubmitting;
 
     const handleConfirm = async () => {
@@ -101,6 +108,7 @@ export default function NewSpaceModal() {
         };
 
         setIsSubmitting(true);
+        setServerError('');
         const {data: created, error} = await dispatch(createSpace(currentTeamId, space));
         setIsSubmitting(false);
 
@@ -159,7 +167,7 @@ export default function NewSpaceModal() {
                     value={displayName}
                     name='new-space-modal-name'
                     placeholder={formatMessage({id: 'space_modal.name.placeholder', defaultMessage: 'Enter a name for your new space'})}
-                    onDisplayNameChange={setDisplayName}
+                    onDisplayNameChange={handleDisplayNameChange}
                     onURLChange={handleURLChange}
                     onErrorStateChange={setNameInputError}
                     urlError={urlError}

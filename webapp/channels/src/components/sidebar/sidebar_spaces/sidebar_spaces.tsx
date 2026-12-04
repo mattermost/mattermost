@@ -18,7 +18,7 @@ import {SidebarCategoryHeader} from '../sidebar_category_header';
 import './sidebar_spaces.scss';
 
 type Props = {
-    setChannelRef: (channelId: string, ref: HTMLElement) => void;
+    setChannelRef: (channelId: string, ref: HTMLElement | null) => void;
 };
 
 export default function SidebarSpaces({setChannelRef}: Props) {

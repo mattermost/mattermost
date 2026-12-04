@@ -326,6 +326,32 @@ describe('components/space_view', () => {
             expect(within(menu).queryByRole('menuitem', {name: 'Archive space'})).not.toBeInTheDocument();
         });
 
+        test('offers Unarchive, and not Archive, on an archived space to people who can manage the team', async () => {
+            renderWithContext(<SpaceView channelId='space1'/>, buildState({deleteAt: 5, permissions: [...managerPermissions, Permissions.MANAGE_TEAM]}));
+
+            const menu = await openMenu();
+
+            expect(within(menu).getByRole('menuitem', {name: 'Unarchive space'})).toBeInTheDocument();
+            expect(within(menu).queryByRole('menuitem', {name: 'Archive space'})).not.toBeInTheDocument();
+            expect(within(menu).queryByRole('menuitem', {name: 'Space settings'})).not.toBeInTheDocument();
+        });
+
+        test('leaves out Unarchive without the manage team permission', async () => {
+            renderWithContext(<SpaceView channelId='space1'/>, buildState({deleteAt: 5}));
+
+            const menu = await openMenu();
+
+            expect(within(menu).queryByRole('menuitem', {name: 'Unarchive space'})).not.toBeInTheDocument();
+        });
+
+        test('leaves out Unarchive on an active space', async () => {
+            renderWithContext(<SpaceView channelId='space1'/>, buildState({permissions: [...managerPermissions, Permissions.MANAGE_TEAM]}));
+
+            const menu = await openMenu();
+
+            expect(within(menu).queryByRole('menuitem', {name: 'Unarchive space'})).not.toBeInTheDocument();
+        });
+
         test('leaves out leave when the person is not a member', async () => {
             renderWithContext(<SpaceView channelId='space1'/>, buildState({isMember: false}));
 

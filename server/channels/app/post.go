@@ -446,6 +446,13 @@ func (a *App) CreatePost(rctx request.CTX, post *model.Post, channel *model.Chan
 		post = newPost
 		willBePostedPluginIDs = deliveredIDs
 
+		// A plugin can hand back a post for another channel, which the check above did not see.
+		if post.ChannelId != channel.Id {
+			if spaceErr := a.checkNoPostInSpaceByID(rctx, post.ChannelId); spaceErr != nil {
+				return nil, false, model.AsAppError(spaceErr)
+			}
+		}
+
 		// A plugin's replacement keeps the submitted values (restorePriorityAndValues) but can
 		// change the type, so the burn-on-read check above has to hold for it too.
 		if post.Type == model.PostTypeBurnOnRead && len(post.Metadata.GetPropertyValues()) > 0 {

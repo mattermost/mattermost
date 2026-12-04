@@ -91,6 +91,18 @@ describe('components/sidebar/sidebar_spaces', () => {
         expect(screen.queryByTestId('sidebarSpaces')).not.toBeInTheDocument();
     });
 
+    test('hands the row element to setChannelRef and takes it back when the row unmounts', () => {
+        const refs = jest.fn();
+        const {unmount} = renderWithContext(<SidebarSpaces setChannelRef={refs}/>, makeState());
+
+        expect(refs).toHaveBeenCalledWith('space1', expect.any(HTMLElement));
+
+        refs.mockClear();
+        unmount();
+
+        expect(refs).toHaveBeenCalledWith('space1', null);
+    });
+
     test('renders a member space as a link to its space URL with its children beneath it', () => {
         renderWithContext(<SidebarSpaces setChannelRef={setChannelRef}/>, makeState());
 

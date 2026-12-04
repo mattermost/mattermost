@@ -61,6 +61,7 @@ function baseProps(currentTeamId: string): ComponentProps<typeof TeamController>
         fetchChannelsAndMembers: jest.fn(),
         fetchAllMyTeamsChannels: jest.fn().mockResolvedValue({data: []}),
         fetchAllMyChannelMembers: jest.fn(),
+        fetchSpacesForMyTeams: jest.fn(),
         markAsReadOnFocus: jest.fn(),
         initializeTeam: jest.fn().mockResolvedValue({data: team}),
         joinTeam: jest.fn().mockResolvedValue({data: team}),
@@ -80,6 +81,20 @@ function renderController(currentTeamId: string) {
 }
 
 describe('TeamController — team-scoped products', () => {
+    it('loads the spaces of every team on mount', async () => {
+        const props = baseProps('team_id_1');
+        renderWithContext(
+            <MemoryRouter initialEntries={['/myteam/spaces']}>
+                <Route path='/:team'>
+                    <TeamController {...props}/>
+                </Route>
+            </MemoryRouter>,
+        );
+        await act(async () => {});
+
+        expect(props.fetchSpacesForMyTeams).toHaveBeenCalledTimes(1);
+    });
+
     it('renders the team-scoped product when the URL team is the current team', async () => {
         renderController('team_id_1');
         await act(async () => {});

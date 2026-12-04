@@ -296,6 +296,7 @@ export default function AddToSpaceModal({spaceId, onExited}: Props) {
                                         memberCount={memberCounts[channel.id]}
                                         selected={selected.has(channel.id) && !disabledReason}
                                         error={rowErrors[channel.id]}
+                                        isSubmitting={isSubmitting}
                                         onToggle={handleToggle}
                                     />
                                 ))}

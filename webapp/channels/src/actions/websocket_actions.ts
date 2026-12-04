@@ -93,7 +93,7 @@ import {invalidateRenderDecisionsForChannel, clearRenderDecisions} from 'matterm
 import {loadRolesIfNeeded} from 'mattermost-redux/actions/roles';
 import {fetchTeamScheduledPosts} from 'mattermost-redux/actions/scheduled_posts';
 import {fetchChannelRemotes} from 'mattermost-redux/actions/shared_channels';
-import {fetchSpaces} from 'mattermost-redux/actions/spaces';
+import {fetchSpaces, fetchSpacesForMyTeams} from 'mattermost-redux/actions/spaces';
 import {batchFetchStatusesProfilesGroupsFromPosts} from 'mattermost-redux/actions/status_profile_polling';
 import * as TeamActions from 'mattermost-redux/actions/teams';
 import {
@@ -321,7 +321,7 @@ export function reconnect() {
         }
         dispatch(fetchAllMyChannelMembers());
         dispatch(fetchMyCategories(currentTeamId));
-        dispatch(fetchSpaces(currentTeamId));
+        dispatch(fetchSpacesForMyTeams());
         loadProfilesForSidebar();
 
         if (mostRecentPost) {
@@ -561,7 +561,7 @@ export function handleEvent(msg: WebSocketMessage) {
         break;
 
     case WebSocketEvents.SpaceUpdated:
-        dispatch(handleSpaceUpdatedEvent());
+        dispatch(handleSpaceUpdatedEvent(msg));
         break;
 
     case WebSocketEvents.ChannelMemberUpdated:
@@ -867,11 +867,11 @@ function handleChannelConvertedEvent(msg: WebSocketMessages.ChannelConverted) {
     }
 }
 
-export function handleSpaceUpdatedEvent(): ThunkActionFunc<void> {
+export function handleSpaceUpdatedEvent(msg?: WebSocketMessages.SpaceUpdated): ThunkActionFunc<void> {
     return (doDispatch, doGetState) => {
-        const currentTeamId = getCurrentTeamId(doGetState());
-        if (currentTeamId) {
-            doDispatch(fetchSpaces(currentTeamId));
+        const teamId = msg?.broadcast?.team_id || getCurrentTeamId(doGetState());
+        if (teamId) {
+            doDispatch(fetchSpaces(teamId));
         }
     };
 }
@@ -1330,6 +1330,7 @@ async function handleTeamAddedEvent(msg: WebSocketMessages.UserAddedToTeam) {
     const state = getState();
     await dispatch(TeamActions.getMyTeamUnreads(isCollapsedThreadsEnabled(state)));
     await dispatch(fetchChannelsAndMembers(msg.data.team_id));
+    dispatch(fetchSpaces(msg.data.team_id));
     const license = getLicense(state);
     if (license.Cloud === 'true') {
         dispatch(getTeamsUsage());

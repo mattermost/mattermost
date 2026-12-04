@@ -11,7 +11,7 @@ import {
     getChannelsInAllTeams,
     getMyChannelMemberships,
 } from 'mattermost-redux/selectors/entities/channels';
-import {getSpaceSummariesById} from 'mattermost-redux/selectors/entities/spaces';
+import {filterOutSpaceChannels, getSpaceChannelFilter} from 'mattermost-redux/selectors/entities/spaces';
 import {getTeams} from 'mattermost-redux/selectors/entities/teams';
 
 // useFilterableChannels lists the channels the mentions panel can be filtered down to: the ones the
@@ -21,15 +21,15 @@ export default function useFilterableChannels(teamId: string | null): Channel[] 
     const channelsInAllTeams = useSelector(getChannelsInAllTeams);
     const directChannels = useSelector(getAllDirectChannels);
     const myMemberships = useSelector(getMyChannelMemberships);
-    const spaceSummaries = useSelector(getSpaceSummariesById);
+    const spaceFilter = useSelector(getSpaceChannelFilter);
 
     return useMemo(() => {
         const inTeams = teamId ? channelsInAllTeams.filter((channel) => channel.team_id === teamId) : channelsInAllTeams;
 
-        return [...inTeams, ...directChannels].
-            filter((channel) => Object.hasOwn(myMemberships, channel.id) && !spaceSummaries[channel.id]).
+        return filterOutSpaceChannels([...inTeams, ...directChannels], spaceFilter).
+            filter((channel) => Object.hasOwn(myMemberships, channel.id)).
             filter((channel) => channel.delete_at === 0);
-    }, [channelsInAllTeams, directChannels, myMemberships, spaceSummaries, teamId]);
+    }, [channelsInAllTeams, directChannels, myMemberships, spaceFilter, teamId]);
 }
 
 // useTeamNames maps team id to display name, for labelling a channel whose name alone is ambiguous

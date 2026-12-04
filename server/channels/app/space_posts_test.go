@@ -249,3 +249,69 @@ func TestImportSkipsPostsForSpaces(t *testing.T) {
 		})
 	}
 }
+
+func TestPluginReplacementPostCannotLandInSpace(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	th := Setup(t).InitBasic(t)
+	enableSpaces(th)
+
+	id := model.NewId()
+	space, appErr := th.App.CreateSpace(th.Context, &model.Channel{
+		DisplayName: "Space " + id,
+		Name:        "space-" + id,
+		Type:        model.ChannelTypeOpen,
+		TeamId:      th.BasicTeam.Id,
+	}, th.BasicUser.Id)
+	require.NoError(t, appErr)
+	other := th.CreateChannel(t, th.BasicTeam)
+
+	setupPluginAPITest(t, `
+		package main
+
+		import (
+			"strings"
+
+			"github.com/mattermost/mattermost/server/public/model"
+			"github.com/mattermost/mattermost/server/public/plugin"
+		)
+
+		type MyPlugin struct {
+			plugin.MattermostPlugin
+		}
+
+		func (p *MyPlugin) MessageWillBePosted(c *plugin.Context, post *model.Post) (*model.Post, string) {
+			if channelID, ok := strings.CutPrefix(post.Message, "redirect:"); ok {
+				post.ChannelId = channelID
+				return post, ""
+			}
+			return nil, ""
+		}
+
+		func main() {
+			plugin.ClientMain(&MyPlugin{})
+		}
+	`, `{"id": "testredirectpost", "server": {"executable": "backend.exe"}}`, "testredirectpost", th.App, th.Context)
+
+	t.Run("a replacement for a space is refused", func(t *testing.T) {
+		before := postCountIn(t, th, space.Id)
+
+		_, _, appErr := th.App.CreatePost(th.Context, &model.Post{UserId: th.BasicUser.Id, ChannelId: th.BasicChannel.Id, Message: "redirect:" + space.Id}, th.BasicChannel, model.CreatePostFlags{})
+		require.NotNil(t, appErr)
+		assert.Equal(t, "api.post.create_post.space.app_error", appErr.Id)
+		assert.Equal(t, 400, appErr.StatusCode)
+		assert.Equal(t, before, postCountIn(t, th, space.Id))
+	})
+
+	t.Run("a replacement for another channel is saved there", func(t *testing.T) {
+		created, _, appErr := th.App.CreatePost(th.Context, &model.Post{UserId: th.BasicUser.Id, ChannelId: th.BasicChannel.Id, Message: "redirect:" + other.Id}, th.BasicChannel, model.CreatePostFlags{})
+		require.Nil(t, appErr)
+		assert.Equal(t, other.Id, created.ChannelId)
+	})
+
+	t.Run("a replacement for a channel that does not exist is refused", func(t *testing.T) {
+		_, _, appErr := th.App.CreatePost(th.Context, &model.Post{UserId: th.BasicUser.Id, ChannelId: th.BasicChannel.Id, Message: "redirect:" + model.NewId()}, th.BasicChannel, model.CreatePostFlags{})
+		require.NotNil(t, appErr)
+		assert.Equal(t, 404, appErr.StatusCode)
+	})
+}

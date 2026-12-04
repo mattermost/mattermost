@@ -4908,6 +4908,11 @@
     "description": "Result returned by the spaces API for a channel that does not exist or that the user cannot see. The same text is used for both cases so that private channels are not revealed."
   },
   {
+    "id": "api.space.child.remove_no_permission",
+    "translation": "You do not have permission to manage this channel or its space, so it cannot be removed from the space.",
+    "description": "Error returned when a user tries to remove a channel from a space without permission to manage either the space or the channel."
+  },
+  {
     "id": "api.space.child_in_other_space",
     "translation": "The channel already belongs to another space.",
     "description": "Per-channel result returned by the add-channels-to-space API when the channel is already in a different space. The channel has to be removed from that space first, or moved by editing it."

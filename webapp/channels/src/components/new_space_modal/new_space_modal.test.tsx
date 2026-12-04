@@ -138,4 +138,54 @@ describe('components/new_space_modal', () => {
         expect(openModal).not.toHaveBeenCalled();
         expect(closeModal).not.toHaveBeenCalled();
     });
+
+    test('lets the person try again after a request error, and clears the error when retrying', async () => {
+        (createSpace as jest.Mock).
+            mockReturnValueOnce(() => Promise.resolve({error: {message: 'Network down'}})).
+            mockReturnValueOnce(() => Promise.resolve({data: {id: 'space_id', name: 'incident-response'}}));
+
+        renderWithContext(<NewSpaceModal/>, initialState);
+
+        await userEvent.type(screen.getByPlaceholderText('Enter a name for your new space'), 'Incident Response');
+        await userEvent.click(screen.getByRole('button', {name: 'Create space'}));
+
+        expect(await screen.findByText('Network down')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Create space'})).toBeEnabled();
+
+        await userEvent.click(screen.getByRole('button', {name: 'Create space'}));
+
+        await waitFor(() => {
+            expect(createSpace).toHaveBeenCalledTimes(2);
+        });
+        await waitFor(() => {
+            expect(closeModal).toHaveBeenCalledWith(ModalIdentifiers.NEW_SPACE_MODAL);
+        });
+        expect(screen.queryByText('Network down')).not.toBeInTheDocument();
+    });
+
+    test('clears a request error when the name is edited', async () => {
+        (createSpace as jest.Mock).mockReturnValue(() => Promise.resolve({error: {message: 'Network down'}}));
+
+        renderWithContext(<NewSpaceModal/>, initialState);
+
+        await userEvent.type(screen.getByPlaceholderText('Enter a name for your new space'), 'Incident Response');
+        await userEvent.click(screen.getByRole('button', {name: 'Create space'}));
+        expect(await screen.findByText('Network down')).toBeInTheDocument();
+
+        await userEvent.type(screen.getByRole('textbox', {name: /name/i}), '2');
+
+        expect(screen.queryByText('Network down')).not.toBeInTheDocument();
+    });
+
+    test('keeps blocking submission while a field error from the server stands', async () => {
+        (createSpace as jest.Mock).mockReturnValue(() => Promise.resolve({error: {server_error_id: 'store.sql_channel.save_channel.exists.app_error', message: 'exists'}}));
+
+        renderWithContext(<NewSpaceModal/>, initialState);
+
+        await userEvent.type(screen.getByPlaceholderText('Enter a name for your new space'), 'Incident Response');
+        await userEvent.click(screen.getByRole('button', {name: 'Create space'}));
+
+        expect(await screen.findByText('A space with that URL already exists')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Create space'})).toBeDisabled();
+    });
 });

@@ -10,7 +10,6 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"regexp"
 	"strings"
 	"testing"
 
@@ -91,13 +90,58 @@ func rawResponseBody(t *testing.T, resp *http.Response, err error) string {
 	return string(body)
 }
 
-// withoutSpaceIDFields blanks the space_id of a channel, which is how a channel in a space names the
-// space, so that the ID of a space in a response means the space itself is in it.
-func withoutSpaceIDFields(body string) string {
-	return spaceIDFieldPattern.ReplaceAllString(body, "")
+// channelIDsOf reads the IDs of the channels of a response that lists channels, either as a bare list
+// or as an object that holds them under "channels". The space_id of a channel is not read, so that a
+// channel that belongs to a space does not make the space look listed.
+func channelIDsOf(t *testing.T, body string) []string {
+	t.Helper()
+
+	type channelRef struct {
+		Id string `json:"id"`
+	}
+	var list []channelRef
+	if err := json.Unmarshal([]byte(body), &list); err != nil {
+		var wrapped struct {
+			Channels []channelRef `json:"channels"`
+		}
+		require.NoError(t, json.Unmarshal([]byte(body), &wrapped), "the response is neither a list of channels nor an object holding them")
+		list = wrapped.Channels
+	}
+
+	ids := make([]string, 0, len(list))
+	for _, channel := range list {
+		ids = append(ids, channel.Id)
+	}
+	return ids
 }
 
-var spaceIDFieldPattern = regexp.MustCompile(`"space_id":"[a-z0-9]*",?`)
+// membershipChannelIDsOf reads the channel IDs of a response that lists channel memberships.
+func membershipChannelIDsOf(t *testing.T, body string) []string {
+	t.Helper()
+
+	var members []model.ChannelMember
+	require.NoError(t, json.Unmarshal([]byte(body), &members))
+
+	ids := make([]string, 0, len(members))
+	for _, member := range members {
+		ids = append(ids, member.ChannelId)
+	}
+	return ids
+}
+
+// categoryChannelIDsOf reads the channel IDs held by the categories of a response.
+func categoryChannelIDsOf(t *testing.T, body string) []string {
+	t.Helper()
+
+	var categories model.OrderedSidebarCategories
+	require.NoError(t, json.Unmarshal([]byte(body), &categories))
+
+	ids := []string{}
+	for _, category := range categories.Categories {
+		ids = append(ids, category.Channels...)
+	}
+	return ids
+}
 
 func TestSpacesAreLeftOutOfChannelLists(t *testing.T) {
 	mainHelper.Parallel(t)
@@ -122,6 +166,8 @@ func TestSpacesAreLeftOutOfChannelLists(t *testing.T) {
 		wantSpaces func() []string
 		// wantChannels are the channels that are listed either way.
 		wantChannels func() []string
+		// idsOf reads the channel IDs out of the response. It reads a list of channels when left out.
+		idsOf func(t *testing.T, body string) []string
 	}
 
 	owner := func() *model.Client4 { return f.env.owner }
@@ -195,26 +241,26 @@ func TestSpacesAreLeftOutOfChannelLists(t *testing.T) {
 			wantChannels: func() []string { return []string{f.publicChannel.Id, f.privateChannel.Id, f.child.Id} },
 		},
 		{
-			name: "the memberships of a user in a team", client: owner, method: http.MethodGet,
+			name: "the memberships of a user in a team", client: owner, method: http.MethodGet, idsOf: membershipChannelIDsOf,
 			path:         func() string { return "/users/me/teams/" + teamID + "/channels/members" },
 			wantSpaces:   func() []string { return []string{f.publicSpace.Id, f.privateSpace.Id} },
 			wantChannels: func() []string { return []string{f.publicChannel.Id, f.privateChannel.Id, f.child.Id} },
 		},
 		{
-			name: "the memberships of a user", client: owner, method: http.MethodGet,
+			name: "the memberships of a user", client: owner, method: http.MethodGet, idsOf: membershipChannelIDsOf,
 			path:         func() string { return "/users/me/channel_members?per_page=200" },
 			wantSpaces:   func() []string { return []string{f.publicSpace.Id, f.privateSpace.Id} },
 			wantChannels: func() []string { return []string{f.publicChannel.Id, f.privateChannel.Id, f.child.Id} },
 		},
 		{
-			name: "the sidebar categories of a user", client: owner, method: http.MethodGet,
+			name: "the sidebar categories of a user", client: owner, method: http.MethodGet, idsOf: categoryChannelIDsOf,
 			path:         func() string { return "/users/me/teams/" + teamID + "/channels/categories" },
 			wantSpaces:   func() []string { return []string{f.publicSpace.Id, f.privateSpace.Id} },
 			wantChannels: func() []string { return []string{f.publicChannel.Id, f.privateChannel.Id, f.child.Id} },
 		},
 	}
 
-	call := func(t *testing.T, e endpoint, includeSpaces bool) string {
+	call := func(t *testing.T, e endpoint, includeSpaces bool) []string {
 		t.Helper()
 
 		target := e.path()
@@ -226,35 +272,43 @@ func TestSpacesAreLeftOutOfChannelLists(t *testing.T) {
 			target += sep + "include_spaces=" + url.QueryEscape("true")
 		}
 
+		var body string
 		client := e.client()
 		if e.method == http.MethodPost {
 			resp, err := client.DoAPIPost(context.Background(), target, e.body())
-			return withoutSpaceIDFields(rawResponseBody(t, resp, err))
+			body = rawResponseBody(t, resp, err)
+		} else {
+			resp, err := client.DoAPIGet(context.Background(), target, "")
+			body = rawResponseBody(t, resp, err)
 		}
-		resp, err := client.DoAPIGet(context.Background(), target, "")
-		return withoutSpaceIDFields(rawResponseBody(t, resp, err))
+
+		idsOf := e.idsOf
+		if idsOf == nil {
+			idsOf = channelIDsOf
+		}
+		return idsOf(t, body)
 	}
 
 	for _, e := range endpoints {
 		t.Run(e.name+" leaves spaces out by default", func(t *testing.T) {
-			body := call(t, e, false)
+			ids := call(t, e, false)
 
 			for _, spaceID := range f.spaceIDs() {
-				assert.NotContains(t, body, spaceID, "a space is not listed as a channel")
+				assert.NotContains(t, ids, spaceID, "a space is not listed as a channel")
 			}
 			for _, channelID := range e.wantChannels() {
-				assert.Contains(t, body, channelID, "channels, and the channels in a space, are still listed")
+				assert.Contains(t, ids, channelID, "channels, and the channels in a space, are still listed")
 			}
 		})
 
 		t.Run(e.name+" lists spaces when asked to", func(t *testing.T) {
-			body := call(t, e, true)
+			ids := call(t, e, true)
 
 			for _, spaceID := range e.wantSpaces() {
-				assert.Contains(t, body, spaceID)
+				assert.Contains(t, ids, spaceID)
 			}
 			for _, channelID := range e.wantChannels() {
-				assert.Contains(t, body, channelID)
+				assert.Contains(t, ids, channelID)
 			}
 		})
 	}

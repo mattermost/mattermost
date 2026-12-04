@@ -10,6 +10,7 @@ import {ChannelTypes, SpaceTypes} from 'mattermost-redux/action_types';
 import {Client4} from 'mattermost-redux/client';
 import {getChannel} from 'mattermost-redux/selectors/entities/channels';
 import {isSpacesEnabled} from 'mattermost-redux/selectors/entities/general';
+import {getMyTeams} from 'mattermost-redux/selectors/entities/teams';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 import type {ActionFuncAsync} from 'mattermost-redux/types/actions';
 
@@ -30,6 +31,10 @@ export function fetchSpaces(teamId: string): ActionFuncAsync<SpaceSummary[]> {
         const requestId = (latestFetchByTeam[teamId] ?? 0) + 1;
         latestFetchByTeam[teamId] = requestId;
 
+        // Logging out clears the summaries, so a response to a request made before it must not put them back:
+        // the next session would see the names of spaces it may not be allowed to.
+        const requestUserId = getCurrentUserId(getState());
+
         let spaces: SpaceSummary[];
         try {
             spaces = await Client4.getSpaces(teamId);
@@ -39,7 +44,7 @@ export function fetchSpaces(teamId: string): ActionFuncAsync<SpaceSummary[]> {
             return {error};
         }
 
-        if (latestFetchByTeam[teamId] === requestId) {
+        if (latestFetchByTeam[teamId] === requestId && getCurrentUserId(getState()) === requestUserId) {
             dispatch({
                 type: SpaceTypes.RECEIVED_SPACES,
                 data: {teamId, spaces: spaces ?? []},
@@ -47,6 +52,19 @@ export function fetchSpaces(teamId: string): ActionFuncAsync<SpaceSummary[]> {
         }
 
         return {data: spaces};
+    };
+}
+
+// Summaries are kept for every team the user is in, not only the current one: they are what tells a space from a
+// channel in lists that span teams, such as the places a post can be forwarded to.
+export function fetchSpacesForMyTeams(): ActionFuncAsync {
+    return async (dispatch, getState) => {
+        if (!isSpacesEnabled(getState())) {
+            return {data: true};
+        }
+
+        await Promise.all(getMyTeams(getState()).map((team) => dispatch(fetchSpaces(team.id))));
+        return {data: true};
     };
 }
 
@@ -69,11 +87,19 @@ export function createSpace(teamId: string, channel: Partial<Channel> & Pick<Cha
     };
 }
 
-function receivedChannelSpaceIds(channelIds: string[], spaceId: string, getChannelFromState: (id: string) => Channel | undefined) {
+// A response to an add or remove can arrive after a websocket event has already moved the channel somewhere
+// else, so it only changes a channel that is still where the request left it.
+function receivedChannelSpaceIds(
+    channelIds: string[],
+    spaceId: string,
+    getChannelFromState: (id: string) => Channel | undefined,
+    isExpectedPriorSpaceId: (currentSpaceId: string) => boolean,
+) {
     const actions = [];
     for (const channelId of channelIds) {
         const channel = getChannelFromState(channelId);
-        if (channel && (channel.space_id ?? '') !== spaceId) {
+        const currentSpaceId = channel?.space_id ?? '';
+        if (channel && currentSpaceId !== spaceId && isExpectedPriorSpaceId(currentSpaceId)) {
             actions.push({type: ChannelTypes.RECEIVED_CHANNEL, data: {...channel, space_id: spaceId}});
         }
     }
@@ -93,7 +119,7 @@ export function addSpaceChildren(spaceId: string, channelIds: string[]): ActionF
 
         const state = getState();
         const addedIds = results.filter((result) => !result.error).map((result) => result.channel_id);
-        const actions = receivedChannelSpaceIds(addedIds, spaceId, (id) => getChannel(state, id));
+        const actions = receivedChannelSpaceIds(addedIds, spaceId, (id) => getChannel(state, id), (current) => current === '');
         if (actions.length > 0) {
             dispatch(batchActions(actions));
         }
@@ -118,7 +144,7 @@ export function removeSpaceChild(spaceId: string, childId: string): ActionFuncAs
         }
 
         const state = getState();
-        const actions = receivedChannelSpaceIds([childId], '', (id) => getChannel(state, id));
+        const actions = receivedChannelSpaceIds([childId], '', (id) => getChannel(state, id), (current) => current === spaceId);
         if (actions.length > 0) {
             dispatch(batchActions(actions));
         }

@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -51,11 +52,17 @@ func (e *spaceTestEnv) newSpace(t *testing.T, channelType model.ChannelType) *mo
 
 func (e *spaceTestEnv) newSpaceInTeam(t *testing.T, teamID string, channelType model.ChannelType) *model.Channel {
 	t.Helper()
+	return e.newSpaceWithPurpose(t, teamID, channelType, "")
+}
+
+func (e *spaceTestEnv) newSpaceWithPurpose(t *testing.T, teamID string, channelType model.ChannelType, purpose string) *model.Channel {
+	t.Helper()
 	id := model.NewId()
 	space, resp, err := e.owner.CreateSpace(context.Background(), teamID, &model.Channel{
 		DisplayName: "space_" + id,
 		Name:        GenerateTestChannelName(),
 		Type:        channelType,
+		Purpose:     purpose,
 	})
 	require.NoError(t, err)
 	CheckCreatedStatus(t, resp)
@@ -264,7 +271,8 @@ func TestGetSpaces(t *testing.T) {
 		privateSpace := e.newSpace(t, model.ChannelTypePrivate)
 		memberPrivateSpace := e.newSpace(t, model.ChannelTypePrivate)
 		e.joinUser2(t, memberPrivateSpace)
-		labelSpace := e.newSpace(t, model.ChannelTypePrivate)
+		const labelPurpose = "what the private space is for"
+		labelSpace := e.newSpaceWithPurpose(t, th.BasicTeam.Id, model.ChannelTypePrivate, labelPurpose)
 		hiddenSpace := e.newSpace(t, model.ChannelTypePrivate)
 		otherTeam := th.CreateTeam(t)
 		otherTeamSpace := e.newSpaceInTeam(t, otherTeam.Id, model.ChannelTypeOpen)
@@ -289,7 +297,7 @@ func TestGetSpaces(t *testing.T) {
 		label := findSpace(spaces, labelSpace.Id)
 		require.NotNil(t, label, "a private space that a channel of the user belongs to is listed")
 		assert.False(t, label.IsMember)
-		assert.Empty(t, label.Purpose)
+		assert.Equal(t, "", label.Purpose, "the purpose of a private space the user is not in is redacted")
 
 		assert.Nil(t, findSpace(spaces, privateSpace.Id), "an unreferenced private space is hidden")
 		assert.Nil(t, findSpace(spaces, hiddenSpace.Id), "an unreferenced private space is hidden")
@@ -303,6 +311,9 @@ func TestGetSpaces(t *testing.T) {
 			require.NotNil(t, found)
 			assert.True(t, found.IsMember)
 		}
+		ownerLabel := findSpace(ownerSpaces, labelSpace.Id)
+		require.NotNil(t, ownerLabel)
+		assert.Equal(t, labelPurpose, ownerLabel.Purpose, "a member sees the purpose")
 	})
 }
 
@@ -544,7 +555,7 @@ func TestRemoveSpaceChild(t *testing.T) {
 		{name: "manages the space only, private child it cannot read", manageSpace: true, childType: model.ChannelTypePrivate, spaceType: model.ChannelTypePrivate, status: http.StatusOK},
 		{name: "manages the child only", manageChild: true, childType: model.ChannelTypeOpen, spaceType: model.ChannelTypePrivate, status: http.StatusOK},
 		{name: "manages the child only, private", manageChild: true, childType: model.ChannelTypePrivate, spaceType: model.ChannelTypeOpen, status: http.StatusOK},
-		{name: "manages neither", childType: model.ChannelTypeOpen, spaceType: model.ChannelTypeOpen, status: http.StatusForbidden, errorID: "api.space.child.no_permission"},
+		{name: "manages neither", childType: model.ChannelTypeOpen, spaceType: model.ChannelTypeOpen, status: http.StatusForbidden, errorID: "api.space.child.remove_no_permission"},
 		{name: "manages neither, private child it cannot read", childType: model.ChannelTypePrivate, spaceType: model.ChannelTypeOpen, status: http.StatusNotFound, errorID: "api.space.child.not_found"},
 	} {
 		t.Run("user "+tc.name, func(t *testing.T) {
@@ -795,18 +806,90 @@ func TestPatchChannelSpaceId(t *testing.T) {
 		assert.Empty(t, e.spaceIDOf(t, otherSpace.Id))
 	})
 
-	t.Run("space_id on its own that changes nothing is a patch without changes", func(t *testing.T) {
+	t.Run("space_id on its own that names the current space changes nothing and is accepted", func(t *testing.T) {
+		space := e.newSpace(t, model.ChannelTypeOpen)
+		child := e.newChannel(t, model.ChannelTypeOpen)
+		e.putInSpace(t, space, child)
+		before, appErr := th.App.GetChannel(th.Context, child.Id)
+		require.Nil(t, appErr)
+
+		patched, resp, err := e.owner.PatchChannel(ctx, child.Id, &model.ChannelPatch{SpaceId: &space.Id})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.Equal(t, child.Id, patched.Id)
+		assert.Equal(t, space.Id, patched.SpaceId)
+
+		after, appErr := th.App.GetChannel(th.Context, child.Id)
+		require.Nil(t, appErr)
+		assert.Equal(t, before.UpdateAt, after.UpdateAt, "nothing was written")
+
+		loose := e.newChannel(t, model.ChannelTypeOpen)
+		patched, resp, err = e.owner.PatchChannel(ctx, loose.Id, &model.ChannelPatch{SpaceId: new("")})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.Empty(t, patched.SpaceId)
+	})
+
+	t.Run("space_id on its own that names the current space still needs permission to patch the channel", func(t *testing.T) {
 		space := e.newSpace(t, model.ChannelTypeOpen)
 		child := e.newChannel(t, model.ChannelTypeOpen)
 		e.putInSpace(t, space, child)
 
-		_, resp, err := e.owner.PatchChannel(ctx, child.Id, &model.ChannelPatch{SpaceId: &space.Id})
+		_, resp, err := e.user2.PatchChannel(ctx, child.Id, &model.ChannelPatch{SpaceId: &space.Id})
 		require.Error(t, err)
-		CheckBadRequestStatus(t, resp)
+		CheckForbiddenStatus(t, resp)
 
-		_, resp, err = e.owner.PatchChannel(ctx, e.newChannel(t, model.ChannelTypeOpen).Id, &model.ChannelPatch{SpaceId: new("")})
+		e.joinUser2(t, child)
+		_, resp, err = e.user2.PatchChannel(ctx, child.Id, &model.ChannelPatch{SpaceId: &space.Id})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+	})
+
+	t.Run("a patch without space_id and without anything else is still a patch without changes", func(t *testing.T) {
+		_, resp, err := e.owner.PatchChannel(ctx, e.newChannel(t, model.ChannelTypeOpen).Id, &model.ChannelPatch{})
 		require.Error(t, err)
 		CheckBadRequestStatus(t, resp)
+	})
+
+	t.Run("group constrained members are removed even when the change of space fails", func(t *testing.T) {
+		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
+		defer func() {
+			require.Nil(t, th.App.Srv().RemoveLicense())
+		}()
+
+		group := th.CreateGroup(t)
+		groupUser := th.CreateUser(t)
+		th.LinkUserToTeam(t, groupUser, th.BasicTeam)
+		_, appErr := th.App.UpsertGroupMember(group.Id, groupUser.Id)
+		require.Nil(t, appErr)
+
+		channel := e.newChannel(t, model.ChannelTypePrivate)
+		e.joinUser2(t, channel)
+
+		autoAdd := true
+		_, resp, err := th.SystemAdminClient.LinkGroupSyncable(ctx, group.Id, channel.Id, model.GroupSyncableTypeChannel, &model.GroupSyncablePatch{AutoAdd: &autoAdd})
+		require.NoError(t, err)
+		CheckCreatedStatus(t, resp)
+
+		// A space of another team passes the permission checks and is refused only when the space is
+		// written, after the rest of the patch is committed.
+		crossTeamSpace := e.newSpaceInTeam(t, th.CreateTeam(t).Id, model.ChannelTypeOpen)
+
+		_, resp, err = th.SystemAdminClient.PatchChannel(ctx, channel.Id, &model.ChannelPatch{GroupConstrained: new(true), SpaceId: &crossTeamSpace.Id})
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "app.space.validate_child.different_team.app_error")
+
+		stored, appErr := th.App.GetChannel(th.Context, channel.Id)
+		require.Nil(t, appErr)
+		require.NotNil(t, stored.GroupConstrained)
+		require.True(t, *stored.GroupConstrained, "the group constraint was committed")
+		assert.Empty(t, stored.SpaceId)
+
+		require.Eventually(t, func() bool {
+			_, memberResp, memberErr := th.SystemAdminClient.GetChannelMember(ctx, channel.Id, th.BasicUser2.Id, "")
+			return memberErr != nil && memberResp.StatusCode == http.StatusNotFound
+		}, 5*time.Second, 100*time.Millisecond, "the member who is in none of the groups is removed")
 	})
 
 	t.Run("space_id next to other changes", func(t *testing.T) {
@@ -966,7 +1049,9 @@ func TestSpaceChildResultsAreStable(t *testing.T) {
 	space := e.newSpace(t, model.ChannelTypeOpen)
 	child := e.newChannel(t, model.ChannelTypeOpen)
 
-	r, err := e.owner.DoAPIPostJSON(context.Background(), "/channels/"+space.Id+"/space/children", map[string][]string{"channel_ids": {child.Id, model.NewId()}})
+	missingID := model.NewId()
+
+	r, err := e.owner.DoAPIPostJSON(context.Background(), "/channels/"+space.Id+"/space/children", map[string][]string{"channel_ids": {child.Id, missingID}})
 	require.NoError(t, err)
 	defer closeBody(r)
 
@@ -974,5 +1059,5 @@ func TestSpaceChildResultsAreStable(t *testing.T) {
 	require.NoError(t, json.NewDecoder(r.Body).Decode(&raw))
 	require.Len(t, raw, 2)
 	assert.Equal(t, map[string]any{"channel_id": child.Id}, raw[0], "the error is left out for a channel that was added")
-	assert.Equal(t, map[string]any{"channel_id": raw[1]["channel_id"], "error": "api.space.child.not_found"}, raw[1], fmt.Sprint(raw[1]))
+	assert.Equal(t, map[string]any{"channel_id": missingID, "error": "api.space.child.not_found"}, raw[1], fmt.Sprint(raw[1]))
 }

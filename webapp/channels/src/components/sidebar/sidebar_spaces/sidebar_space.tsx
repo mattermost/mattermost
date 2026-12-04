@@ -28,7 +28,7 @@ type Props = {
     teamName: string;
     isSectionCollapsed: boolean;
     isRowCollapsed: boolean;
-    setChannelRef: (channelId: string, ref: HTMLElement) => void;
+    setChannelRef: (channelId: string, ref: HTMLElement | null) => void;
 };
 
 export default function SidebarSpace({group, teamName, isSectionCollapsed, isRowCollapsed, setChannelRef}: Props) {
@@ -53,9 +53,7 @@ export default function SidebarSpace({group, teamName, isSectionCollapsed, isRow
     };
 
     const setRowRef = (element: HTMLDivElement | null) => {
-        if (element) {
-            setChannelRef(space.id, element);
-        }
+        setChannelRef(space.id, element);
     };
 
     let row: React.ReactNode = null;

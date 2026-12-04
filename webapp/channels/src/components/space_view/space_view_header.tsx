@@ -23,8 +23,11 @@ import {makeAsyncComponent} from 'components/async_load';
 import MenuItemArchiveChannel from 'components/channel_header_menu/menu_items/archive_channel';
 import MenuItemChannelSettings from 'components/channel_header_menu/menu_items/channel_settings_menu';
 import MenuItemLeaveChannel from 'components/channel_header_menu/menu_items/leave_channel';
+import MenuItemUnarchiveChannel from 'components/channel_header_menu/menu_items/unarchive_channel';
 import ChannelInviteModal from 'components/channel_invite_modal';
+import {useChannelManagementAccess} from 'components/common/hooks/useChannelManagementAccess';
 import * as Menu from 'components/menu';
+import ChannelPermissionGate from 'components/permissions_gates/channel_permission_gate';
 
 import {Constants, ModalIdentifiers} from 'utils/constants';
 import {getSiteURL, getSpaceUrl} from 'utils/url';
@@ -66,6 +69,11 @@ export default function SpaceViewHeader({channel}: Props) {
 
     const canLeave = isMember && !isDefault && !isGuest(user.roles);
     const showArchive = canArchive && !isDefault && !isArchived;
+
+    // Unarchiving is authorised on manage_team, which the management decision does not reach through the
+    // permission selectors, so ask it here. An archived space mounts no composer to prefetch it.
+    const managementAllowedByPolicy = useChannelManagementAccess(isArchived ? channel.id : '');
+    const showUnarchive = isArchived && !isDefault && managementAllowedByPolicy;
 
     const handleCopyLink = useCallback(() => {
         if (teamName) {
@@ -130,6 +138,18 @@ export default function SpaceViewHeader({channel}: Props) {
                             />
                         )}
                         {showArchive && <MenuItemArchiveChannel channel={channel}/>}
+                        {showUnarchive && (
+                            <ChannelPermissionGate
+                                channelId={channel.id}
+                                teamId={channel.team_id}
+                                permissions={[Permissions.MANAGE_TEAM]}
+                            >
+                                <MenuItemUnarchiveChannel
+                                    channel={channel}
+                                    kind='space'
+                                />
+                            </ChannelPermissionGate>
+                        )}
                     </Menu.Container>
                 </h1>
                 {!isArchived && (

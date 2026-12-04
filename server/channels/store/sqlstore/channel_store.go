@@ -887,8 +887,7 @@ func (s SqlChannelStore) updateChannelT(transaction *sqlxTxWrapper, channel *mod
 			DefaultCategoryName=:DefaultCategoryName,
 			AutoTranslation=:AutoTranslation,
 			Discoverable=:Discoverable,
-			DisableJoinLeaveMessages=:DisableJoinLeaveMessages,
-			SpaceId=:SpaceId
+			DisableJoinLeaveMessages=:DisableJoinLeaveMessages
 		WHERE Id=:Id`, channel)
 	if err != nil {
 		if IsUniqueConstraintError(err, []string{"Name", "channels_name_teamid_key"}) {
@@ -1094,7 +1093,8 @@ func (s SqlChannelStore) SetSpaceId(channelIDs []string, spaceID string) error {
 
 // SetSpaceIdIfCurrent is SetSpaceId restricted to the channels whose SpaceId is still
 // expectedSpaceID, and returns the IDs it changed. Checking and writing happen in one statement, so a
-// channel that another request moved in between is left where it is.
+// channel that another request moved in between is left where it is. A channel is only put in a space
+// that exists and is not archived, which is checked in the same statement.
 func (s SqlChannelStore) SetSpaceIdIfCurrent(channelIDs []string, expectedSpaceID, spaceID string) ([]string, error) {
 	if spaceID != "" && !model.IsValidId(spaceID) {
 		return nil, store.NewErrInvalidInput("Channel", "SpaceId", spaceID)
@@ -1114,9 +1114,12 @@ func (s SqlChannelStore) SetSpaceIdIfCurrent(channelIDs []string, expectedSpaceI
 		Where(sq.Eq{"SpaceId": expectedSpaceID}).
 		Suffix("RETURNING Id")
 	if spaceID != "" {
+		// The target has to be live in the same statement, so that a space archived after the caller
+		// looked at it does not get new children. Taking a channel out of a space needs no such check.
 		query = query.Where(sq.And{
 			sq.Eq{"Type": []model.ChannelType{model.ChannelTypeOpen, model.ChannelTypePrivate}},
 			sq.NotEq{"Id": spaceID},
+			sq.Expr("EXISTS (SELECT 1 FROM Channels AS TargetSpace WHERE TargetSpace.Id = ? AND TargetSpace.DeleteAt = 0)", spaceID),
 		})
 	}
 
