@@ -764,7 +764,8 @@ func checkMsgpackValue(dec *msgpack.Decoder, r *bytes.Reader, depth int, tokens 
 		// extension header in places where it expects a map.
 		return errFrameExtension
 	case msgpcode.IsString(c) || msgpcode.IsBin(c):
-		n, err := dec.DecodeBytesLen()
+		var n int
+		n, err = dec.DecodeBytesLen()
 		if err != nil {
 			return err
 		}
