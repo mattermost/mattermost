@@ -480,7 +480,7 @@ func TestUploadPluginSizeLimit(t *testing.T) {
 		handler := &web.Handler{
 			Srv:         th.Server,
 			HandleFunc:  uploadPlugin,
-			HandlerName: "uploadPlugin",
+			HandlerName: web.GetHandlerName(uploadPlugin),
 			IsLocal:     true,
 			MaxRequestBodySize: func(*model.Config) int64 {
 				return int64(len(tarData)) / 2
@@ -508,14 +508,8 @@ func TestPluginUploadMaxBytes(t *testing.T) {
 		"MaxFileSize above 1 GiB raises the cap":       {maxFileSize: 2 * minPluginUploadSize, expected: 2 * minPluginUploadSize},
 	} {
 		t.Run(name, func(t *testing.T) {
-			cfg := &model.Config{}
-			cfg.SetDefaults()
-			*cfg.FileSettings.MaxFileSize = tc.maxFileSize
-
-			handler := &web.Handler{}
-			setHandlerOpts(handler, handlerParamPluginUpload)
-			require.NotNil(t, handler.MaxRequestBodySize)
-			assert.Equal(t, tc.expected, handler.MaxRequestBodySize(cfg))
+			cfg := &model.Config{FileSettings: model.FileSettings{MaxFileSize: model.NewPointer(tc.maxFileSize)}}
+			assert.Equal(t, tc.expected, pluginUploadMaxBytes(cfg))
 		})
 	}
 }
