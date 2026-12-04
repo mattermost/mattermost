@@ -253,13 +253,16 @@ type ChannelStore interface {
 	// scope's resources, ordered by display name, on teamID when it is set and
 	// only public ones when publicOnly is set.
 	GetChannelIDsInSessionScope(teamID string, resources *model.SessionScopeResources, publicOnly bool) ([]string, error)
+	// GetPublicChannelsForTeamInSessionScope is GetPublicChannelsForTeam limited
+	// to the public channels in a session scope's resources, paged in SQL.
+	GetPublicChannelsForTeamInSessionScope(teamID string, resources *model.SessionScopeResources, offset int, limit int) (model.ChannelList, error)
 	// SearchInTeamInSessionScope is SearchInTeam limited to the channels in a
 	// session scope's resources.
 	SearchInTeamInSessionScope(teamID string, term string, resources *model.SessionScopeResources) (model.ChannelList, error)
 	// AutocompleteInSessionScope is Autocomplete limited to the channels in a
 	// session scope's resources, on teamID when it is set. Of opts it applies
-	// Private (which leaves out shared channels) and ExcludeGroupConstrained,
-	// before the result limit.
+	// Public, Private (which leaves out shared channels), and
+	// ExcludeGroupConstrained, before the result limit.
 	AutocompleteInSessionScope(teamID string, term string, resources *model.SessionScopeResources, opts *model.ChannelSearchOpts) (model.ChannelListWithTeamData, error)
 	GetChannelsByUser(userID string, includeDeleted bool, lastDeleteAt, pageSize int, fromChannelID string) (model.ChannelList, error)
 	GetAllChannelMemberIdsByChannelId(id string) ([]string, error)

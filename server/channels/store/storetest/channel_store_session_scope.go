@@ -104,7 +104,7 @@ func testChannelStoreGetChannelIDsInSessionScope(t *testing.T, rctx request.CTX,
 	} {
 		t.Run(name, func(t *testing.T) {
 			scope := &model.SessionScope{Resources: resources}
-			var want, wantOnOpen, wantPublic []string
+			var want, wantOnOpen, wantPublic, wantPublicOnOpen []string
 			for _, id := range channelIDs {
 				channel, err := ss.Channel().Get(id, false)
 				require.NoError(t, err)
@@ -117,6 +117,9 @@ func testChannelStoreGetChannelIDsInSessionScope(t *testing.T, rctx request.CTX,
 					}
 					if channel.Type == model.ChannelTypeOpen {
 						wantPublic = append(wantPublic, id)
+						if channel.TeamId == open.Id {
+							wantPublicOnOpen = append(wantPublicOnOpen, id)
+						}
 					}
 				}
 			}
@@ -137,6 +140,14 @@ func testChannelStoreGetChannelIDsInSessionScope(t *testing.T, rctx request.CTX,
 			require.NoError(t, err)
 			assert.ElementsMatch(t, wantPublic, onlyOurs(got), "public channels only")
 
+			publicOnOpen, err := ss.Channel().GetPublicChannelsForTeamInSessionScope(open.Id, &resources, 0, 100)
+			require.NoError(t, err)
+			var publicOnOpenIDs []string
+			for _, channel := range publicOnOpen {
+				publicOnOpenIDs = append(publicOnOpenIDs, channel.Id)
+			}
+			assert.ElementsMatch(t, wantPublicOnOpen, publicOnOpenIDs, "paged public channels on team")
+
 			found, err := ss.Channel().AutocompleteInSessionScope("", marker, &resources, nil)
 			require.NoError(t, err)
 			var foundIDs []string
@@ -147,6 +158,14 @@ func testChannelStoreGetChannelIDsInSessionScope(t *testing.T, rctx request.CTX,
 				assert.Equal(t, team.Name, channel.TeamName)
 			}
 			assert.ElementsMatch(t, want, foundIDs, "autocomplete across teams")
+
+			foundPublic, err := ss.Channel().AutocompleteInSessionScope("", marker, &resources, &model.ChannelSearchOpts{Public: true})
+			require.NoError(t, err)
+			var foundPublicIDs []string
+			for _, channel := range foundPublic {
+				foundPublicIDs = append(foundPublicIDs, channel.Id)
+			}
+			assert.ElementsMatch(t, wantPublic, foundPublicIDs, "autocomplete public only")
 
 			found, err = ss.Channel().AutocompleteInSessionScope(open.Id, marker, &resources, nil)
 			require.NoError(t, err)

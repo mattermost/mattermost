@@ -444,26 +444,12 @@ func (a *App) sessionScopeResources(rctx request.CTX, scope *model.SessionScope)
 }
 
 // GetPublicChannelsForTeamInSessionScope is GetPublicChannelsForTeam limited to
-// the scope's channels, paged after the limit is applied.
+// the scope's channels, paged in SQL.
 func (a *App) GetPublicChannelsForTeamInSessionScope(rctx request.CTX, scope *model.SessionScope, teamID string, offset int, limit int) (model.ChannelList, error) {
-	ids, err := a.Srv().Store().Channel().GetChannelIDsInSessionScope(teamID, a.sessionScopeResources(rctx, scope), true)
+	channels, err := a.Srv().Store().Channel().GetPublicChannelsForTeamInSessionScope(teamID, a.sessionScopeResources(rctx, scope), offset, limit)
 	if err != nil {
 		return nil, model.NewAppError("GetPublicChannelsForTeamInSessionScope", "app.channel.get_public_channels.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
-	if offset < 0 || offset >= len(ids) || limit <= 0 {
-		return model.ChannelList{}, nil
-	}
-	ids = ids[offset:min(offset+limit, len(ids))]
-
-	channels, appErr := a.GetChannels(rctx, ids)
-	if appErr != nil {
-		return nil, appErr
-	}
-	position := make(map[string]int, len(ids))
-	for i, id := range ids {
-		position[id] = i
-	}
-	slices.SortFunc(channels, func(x, y *model.Channel) int { return position[x.Id] - position[y.Id] })
 	return channels, nil
 }
 
@@ -478,9 +464,20 @@ func (a *App) SearchChannelsInSessionScope(rctx request.CTX, scope *model.Sessio
 }
 
 // SearchAllChannelsInSessionScope searches the scope's channels across teams,
-// or on teamID when it is set.
+// or on teamID when it is set. Listed private channels are included only when
+// the scope grants read_channel.
 func (a *App) SearchAllChannelsInSessionScope(rctx request.CTX, scope *model.SessionScope, teamID string, term string, opts *model.ChannelSearchOpts) (model.ChannelListWithTeamData, error) {
-	channels, err := a.Srv().Store().Channel().AutocompleteInSessionScope(teamID, strings.TrimSpace(term), a.sessionScopeResources(rctx, scope), opts)
+	var searchOpts model.ChannelSearchOpts
+	if opts != nil {
+		searchOpts = *opts
+	}
+	if !scope.HasPermission(model.PermissionReadChannel.Id) {
+		if searchOpts.Private {
+			return model.ChannelListWithTeamData{}, nil
+		}
+		searchOpts.Public = true
+	}
+	channels, err := a.Srv().Store().Channel().AutocompleteInSessionScope(teamID, strings.TrimSpace(term), a.sessionScopeResources(rctx, scope), &searchOpts)
 	if err != nil {
 		return nil, model.NewAppError("SearchAllChannelsInSessionScope", "app.channel.search.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}

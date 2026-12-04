@@ -2654,6 +2654,22 @@ func (s *TimerLayerChannelStore) GetPublicChannelsForTeam(teamID string, offset 
 	return result, err
 }
 
+func (s *TimerLayerChannelStore) GetPublicChannelsForTeamInSessionScope(teamID string, resources *model.SessionScopeResources, offset int, limit int) (model.ChannelList, error) {
+	start := time.Now()
+
+	result, err := s.ChannelStore.GetPublicChannelsForTeamInSessionScope(teamID, resources, offset, limit)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("ChannelStore.GetPublicChannelsForTeamInSessionScope", success, elapsed)
+	}
+	return result, err
+}
+
 func (s *TimerLayerChannelStore) GetSidebarCategories(userID string, teamID string) (*model.OrderedSidebarCategories, error) {
 	start := time.Now()
 

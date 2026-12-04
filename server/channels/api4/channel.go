@@ -1484,19 +1484,23 @@ func getPublicChannelsForTeam(c *Context, w http.ResponseWriter, r *http.Request
 		return
 	}
 
+	// A page too large to multiply is past the end of any list.
+	if c.Params.PerPage > 0 && c.Params.Page > math.MaxInt/c.Params.PerPage {
+		if err := json.NewEncoder(w).Encode(model.ChannelList{}); err != nil {
+			c.Logger.Warn("Error while writing response", mlog.Err(err))
+		}
+		return
+	}
+	offset := c.Params.Page * c.Params.PerPage
+
 	var channels model.ChannelList
 	var err *model.AppError
 	if scope, scoped := c.AppContext.Session().Scope(); scoped {
-		// A page too large to multiply is past the end of any list.
-		offset := math.MaxInt
-		if c.Params.PerPage == 0 || c.Params.Page <= math.MaxInt/c.Params.PerPage {
-			offset = c.Params.Page * c.Params.PerPage
-		}
 		var scopedErr error
 		channels, scopedErr = c.App.GetPublicChannelsForTeamInSessionScope(c.AppContext, scope, c.Params.TeamId, offset, c.Params.PerPage)
 		err = model.AsAppError(scopedErr)
 	} else {
-		channels, err = c.App.GetPublicChannelsForTeam(c.AppContext, c.Params.TeamId, c.Params.Page*c.Params.PerPage, c.Params.PerPage)
+		channels, err = c.App.GetPublicChannelsForTeam(c.AppContext, c.Params.TeamId, offset, c.Params.PerPage)
 	}
 	if err != nil {
 		c.Err = err
@@ -1897,6 +1901,11 @@ func searchAllChannelsInSessionScope(c *Context, w http.ResponseWriter, props *m
 		}
 	} else if !scope.HasPermission(model.PermissionListTeamChannels.Id) {
 		c.SetPermissionError(model.PermissionListTeamChannels)
+		return
+	}
+
+	if props.Private && !scope.HasPermission(model.PermissionReadChannel.Id) {
+		c.SetPermissionError(model.PermissionReadChannel)
 		return
 	}
 

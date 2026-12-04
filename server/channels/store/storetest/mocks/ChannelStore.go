@@ -2316,6 +2316,36 @@ func (_m *ChannelStore) GetPublicChannelsForTeam(teamID string, offset int, limi
 	return r0, r1
 }
 
+// GetPublicChannelsForTeamInSessionScope provides a mock function with given fields: teamID, resources, offset, limit
+func (_m *ChannelStore) GetPublicChannelsForTeamInSessionScope(teamID string, resources *model.SessionScopeResources, offset int, limit int) (model.ChannelList, error) {
+	ret := _m.Called(teamID, resources, offset, limit)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetPublicChannelsForTeamInSessionScope")
+	}
+
+	var r0 model.ChannelList
+	var r1 error
+	if rf, ok := ret.Get(0).(func(string, *model.SessionScopeResources, int, int) (model.ChannelList, error)); ok {
+		return rf(teamID, resources, offset, limit)
+	}
+	if rf, ok := ret.Get(0).(func(string, *model.SessionScopeResources, int, int) model.ChannelList); ok {
+		r0 = rf(teamID, resources, offset, limit)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(model.ChannelList)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(string, *model.SessionScopeResources, int, int) error); ok {
+		r1 = rf(teamID, resources, offset, limit)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
 // GetSidebarCategories provides a mock function with given fields: userID, teamID
 func (_m *ChannelStore) GetSidebarCategories(userID string, teamID string) (*model.OrderedSidebarCategories, error) {
 	ret := _m.Called(userID, teamID)

@@ -2203,8 +2203,8 @@ func (s *SqlPostStore) buildSearchTeamFilterClause(teamId string, builder sq.Sel
 	}
 
 	return builder.Where(sq.Or{
-		sq.Eq{"TeamId": teamId},
-		sq.Eq{"TeamId": ""},
+		sq.Eq{"Channels.TeamId": teamId},
+		sq.Eq{"Channels.TeamId": ""},
 	})
 }
 
@@ -2215,15 +2215,15 @@ func (s *SqlPostStore) buildSearchChannelFilterClause(channels []string, exclusi
 
 	if byName {
 		if exclusion {
-			return builder.Where(sq.NotEq{"Name": channels})
+			return builder.Where(sq.NotEq{"Channels.Name": channels})
 		}
-		return builder.Where(sq.Eq{"Name": channels})
+		return builder.Where(sq.Eq{"Channels.Name": channels})
 	}
 
 	if exclusion {
-		return builder.Where(sq.NotEq{"Id": channels})
+		return builder.Where(sq.NotEq{"Channels.Id": channels})
 	}
-	return builder.Where(sq.Eq{"Id": channels})
+	return builder.Where(sq.Eq{"Channels.Id": channels})
 }
 
 func (s *SqlPostStore) buildSearchUserFilterClause(users []string, exclusion bool, byUsername bool, builder sq.SelectBuilder) sq.SelectBuilder {
@@ -2451,11 +2451,27 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 		baseQuery = baseQuery.Where(searchClause, tsQueryClause)
 	}
 
-	var inQuery sq.SelectBuilder
 	if params.ScopedChannels != nil {
-		inQuery = sessionScopeChannelIDsQuery(s.getSubQueryBuilder(), params.ScopedChannels)
+		existsQuery := s.getSubQueryBuilder().
+			Select("1").
+			From("Channels").
+			Join("Teams scope_team ON scope_team.Id = Channels.TeamId").
+			Where("Channels.Id = q2.ChannelId")
+		existsQuery = applySessionScopeChannelFilter(existsQuery, "Channels", "scope_team", teamId, params.ScopedChannels)
+		if teamId != "" {
+			existsQuery = existsQuery.Where(sq.Eq{"Channels.TeamId": teamId})
+		}
+		existsQuery = s.buildSearchChannelFilterClause(params.InChannels, false, channelsByName, existsQuery)
+		existsQuery = s.buildSearchChannelFilterClause(params.ExcludedChannels, true, channelsByName, existsQuery)
+
+		existsSQL, existsArgs, err := existsQuery.ToSql()
+		if err != nil {
+			return nil, err
+		}
+
+		baseQuery = baseQuery.Where(fmt.Sprintf("EXISTS (%s)", existsSQL), existsArgs...)
 	} else {
-		inQuery = s.getSubQueryBuilder().Select("Id").
+		inQuery := s.getSubQueryBuilder().Select("Id").
 			From("Channels, ChannelMembers").
 			Where("Id = ChannelId")
 
@@ -2466,18 +2482,18 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 		if !params.SearchWithoutUserId {
 			inQuery = inQuery.Where("ChannelMembers.UserId = ?", userId)
 		}
+
+		inQuery = s.buildSearchTeamFilterClause(teamId, inQuery)
+		inQuery = s.buildSearchChannelFilterClause(params.InChannels, false, channelsByName, inQuery)
+		inQuery = s.buildSearchChannelFilterClause(params.ExcludedChannels, true, channelsByName, inQuery)
+
+		inQueryClause, inQueryClauseArgs, err := inQuery.ToSql()
+		if err != nil {
+			return nil, err
+		}
+
+		baseQuery = baseQuery.Where(fmt.Sprintf("ChannelId IN (%s)", inQueryClause), inQueryClauseArgs...)
 	}
-
-	inQuery = s.buildSearchTeamFilterClause(teamId, inQuery)
-	inQuery = s.buildSearchChannelFilterClause(params.InChannels, false, channelsByName, inQuery)
-	inQuery = s.buildSearchChannelFilterClause(params.ExcludedChannels, true, channelsByName, inQuery)
-
-	inQueryClause, inQueryClauseArgs, err := inQuery.ToSql()
-	if err != nil {
-		return nil, err
-	}
-
-	baseQuery = baseQuery.Where(fmt.Sprintf("ChannelId IN (%s)", inQueryClause), inQueryClauseArgs...)
 
 	var posts []*model.Post
 

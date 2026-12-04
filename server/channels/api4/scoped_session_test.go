@@ -957,10 +957,12 @@ func TestScopedSessionSearch(t *testing.T) {
 		}
 		assert.ElementsMatch(t, listed, paged)
 
-		for name, page := range map[string]int{"a page offset that overflows": 1 << 60, "the largest page": math.MaxInt} {
-			empty, _, pageErr := client.GetPublicChannelsForTeam(ctx, team.Id, page, 100, "")
-			require.NoError(t, pageErr, name)
-			assert.Empty(t, empty, name)
+		for clientName, c := range map[string]*model.Client4{"scoped": client, "unscoped": th.Client} {
+			for name, page := range map[string]int{"a page offset that overflows": 1 << 60, "the largest page": math.MaxInt} {
+				empty, _, pageErr := c.GetPublicChannelsForTeam(ctx, team.Id, page, 100, "")
+				require.NoError(t, pageErr, "%s: %s", clientName, name)
+				assert.Empty(t, empty, "%s: %s", clientName, name)
+			}
 		}
 
 		searched, _, err := client.SearchChannels(ctx, team.Id, &model.ChannelSearch{Term: ""})
@@ -1070,6 +1072,37 @@ func TestScopedSessionChannelAndTeamSearch(t *testing.T) {
 		requireScopeError(t, model.BuildResponse(r), err)
 		_, _, err = th.SystemAdminClient.SearchAllChannels(ctx, &model.ChannelSearch{Term: marker})
 		require.NoError(t, err, "unscoped admins still use it")
+	})
+
+	t.Run("listed private channels require read_channel", func(t *testing.T) {
+		session, err := th.App.CreateScopedSession(th.Context, "com.example.scoped", &model.CreateScopedSessionRequest{
+			UserID: f.bot.Id,
+			Scope: &model.SessionScope{
+				Permissions: []string{model.PermissionListTeamChannels.Id},
+				Resources: model.SessionScopeResources{
+					ChannelIDs:             []string{f.triggering.Id},
+					OpenTeamPublicChannels: true,
+				},
+			},
+			ExpiresAt: model.GetMillis() + 30*60*1000,
+		})
+		require.NoError(t, err)
+		listOnlyClient := th.CreateClient()
+		listOnlyClient.SetToken(session.Token)
+
+		found, _, err := listOnlyClient.SearchAllChannelsForUser(ctx, marker)
+		require.NoError(t, err)
+		assert.Equal(t, []string{f.publicOpen.Id}, ids(found), "listed private channel must not be returned without read_channel")
+
+		r, err := listOnlyClient.DoAPIPostJSON(ctx, "/channels/search?system_console=false", &model.ChannelSearch{Term: marker, TeamIds: []string{f.closedTeam.Id}})
+		require.NoError(t, err)
+		var teamChannels model.ChannelList
+		require.NoError(t, json.NewDecoder(r.Body).Decode(&teamChannels))
+		r.Body.Close()
+		assert.Empty(t, teamChannels, "single-team search must not return listed private channel without read_channel")
+
+		r, err = listOnlyClient.DoAPIPostJSON(ctx, "/channels/search?system_console=false", &model.ChannelSearch{Term: marker, TeamIds: []string{f.closedTeam.Id}, Private: true})
+		requireScopeError(t, model.BuildResponse(r), err)
 	})
 
 	t.Run("teams", func(t *testing.T) {

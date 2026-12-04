@@ -847,6 +847,7 @@ func TestSearchTeamsInSessionScopeListedChannelFailure(t *testing.T) {
 		openTeam := &model.Team{Id: model.NewId(), Name: "listed"}
 		teamStore.ExpectedCalls = nil
 		teamStore.On("SearchAll", mock.Anything).Return([]*model.Team{policyTeam, openTeam}, nil)
+		teamStore.On("GetMany", []string{policyTeam.Id}).Return([]*model.Team{policyTeam}, nil).Once()
 		channelStore.On("GetMany", mock.Anything, true).Return(model.ChannelList{
 			{Id: scope.Resources.ChannelIDs[0], TeamId: policyTeam.Id, Type: model.ChannelTypePrivate},
 		}, nil).Once()
