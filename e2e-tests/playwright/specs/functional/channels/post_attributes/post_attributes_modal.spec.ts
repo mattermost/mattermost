@@ -524,7 +524,7 @@ test('writes select, rank and multiselect attributes', {tag: '@post_attributes'}
         expect((await write).status()).toBe(200);
 
         // * Verify the menu is still open with both options ticked, and the post has the
-        // rank chip and one chip per ticked colour, in the order they were ticked
+        // rank chip and one chip for the ticked colours, joined in the order they were ticked
         await expect(page.getByRole('menuitemcheckbox', {name: 'Red', exact: true})).toHaveAttribute(
             'aria-checked',
             'true',
@@ -537,7 +537,7 @@ test('writes select, rank and multiselect attributes', {tag: '@post_attributes'}
             'aria-checked',
             'false',
         );
-        await expect(chips).toHaveText(['Second', 'Red']);
+        await expect(chips).toHaveText(['Second', 'Red, Blue']);
 
         // # Untick the first option
         write = waitForWrite(page, post.id);
@@ -775,7 +775,7 @@ test(
  * which is what refuses the write.
  *
  * @precondition The PostAttributes feature flag is enabled, and the server has an
- * Enterprise-level licence (Entry counts).
+ * Enterprise Advanced licence (Entry counts).
  */
 test(
     'shows the refusal on the row when a write is refused, and keeps the chip',
@@ -840,3 +840,121 @@ test(
         }
     },
 );
+
+/**
+ * @objective Verify the user pickers in the edit modal are named after their field, that a
+ * multiuser row holding three reviewers is the height of the other rows with its label and
+ * the value on one centre line, that clicking the control focuses its combobox, and that Tab
+ * from the Owner row reaches it.
+ *
+ * @precondition The PostAttributes feature flag is enabled.
+ */
+test('lays out and names the user rows in the modal', {tag: '@post_attributes'}, async ({pw}) => {
+    await skipIfNoPostAttributesLicense();
+    await pw.ensureFeatureFlag('PostAttributes', true);
+
+    const {adminClient, user, userClient, team} = await pw.initSetup();
+    const suffix = pw.random.id();
+    const created: PropertyField[] = [];
+
+    try {
+        await purgeFields(adminClient);
+
+        const owner = await createField(adminClient, fieldName('owner', suffix), {type: 'user', sortOrder: 1});
+        const reviewers = await createField(adminClient, fieldName('reviewers', suffix), {
+            type: 'multiuser',
+            sortOrder: 2,
+        });
+        created.push(owner, reviewers);
+
+        // # Three people with short names, so their chips fit the value's line whatever the font
+        const people = [];
+        for (const name of [`al${suffix}`, `bo${suffix}`, `ca${suffix}`]) {
+            const person = await adminClient.createUser({...(await pw.random.user('x')), username: name}, '', '');
+            await adminClient.addToTeam(team.id, person.id);
+            people.push(person);
+        }
+
+        const channel = await adminClient.getChannelByName(team.id, 'town-square');
+        const post = await userClient.createTestPost({channel_id: channel.id, message: `people ${suffix}`});
+        await setPostValues(adminClient, post.id, [
+            {field_id: owner.id, value: people[0].id},
+            {field_id: reviewers.id, value: people.map((person) => person.id)},
+        ]);
+
+        const {page, channelsPage} = await pw.testBrowser.login(user);
+        await channelsPage.goto(team.name, channel.name);
+        await channelsPage.toBeVisible();
+
+        const postOnScreen = await channelsPage.centerView.getPostById(post.id);
+        await openModalFromPostMenu(channelsPage, postOnScreen);
+        await expect(modalRow(page, reviewers)).toBeVisible();
+
+        // * Verify both pickers' comboboxes are named after their field
+        const ownerCombobox = page.getByRole('combobox', {name: owner.name});
+        const reviewersCombobox = page.getByRole('combobox', {name: reviewers.name});
+        await expect(ownerCombobox).toBeVisible();
+        await expect(reviewersCombobox).toBeVisible();
+
+        // * Verify all three reviewers are drawn as chips before they are measured
+        await expect(modalRow(page, reviewers).locator('.UserProfilePill')).toHaveCount(3);
+
+        // # Size the control to its chips, its indicators and 3px: the chips fill their line, with
+        // less than a search box's width to spare. The width the names happen to take depends
+        // on the font, so it is measured rather than assumed.
+        const controlWidth = await modalRow(page, reviewers).evaluate((row) => {
+            const pills = Array.from(row.querySelectorAll('.UserProfilePill')).map((pill) =>
+                pill.getBoundingClientRect(),
+            );
+            const indicators = row.querySelector('.UserMultiSelector__indicators')!.getBoundingClientRect();
+            const gaps = (pills.length - 1) * 4;
+            return pills.reduce((total, pill) => total + pill.width, 0) + gaps + 2 * 8 + 3 + indicators.width;
+        });
+        await page.addStyleTag({
+            content: `.PostAttributesModalRow .PostAttributesModalRow__users {max-width: ${controlWidth}px;}`,
+        });
+
+        // * Verify the chips sit on one line, filling it
+        // Everything is read in one go, so a modal still sliding in cannot skew the boxes.
+        const layout = await modalRow(page, reviewers).evaluate((row) => {
+            const rect = (selector: string) => row.querySelector(selector)!.getBoundingClientRect();
+            const container = rect('.UserMultiSelector__value-container');
+            const pills = Array.from(row.querySelectorAll('.UserProfilePill')).map((pill) =>
+                pill.getBoundingClientRect(),
+            );
+            const value = rect('.PostAttributesModalRow__value');
+            const label = rect('.PostAttributesModalRow__label');
+
+            return {
+                sameLine: pills.every((pill) => pill.y === pills[0].y),
+                spare: container.right - 8 - Math.max(...pills.map((pill) => pill.right)),
+                valueHeight: value.height,
+                centreGap: Math.abs(value.y + value.height / 2 - (label.y + label.height / 2)),
+            };
+        });
+        expect(layout.sameLine).toBe(true);
+        expect(layout.spare).toBeGreaterThanOrEqual(0);
+        expect(layout.spare).toBeLessThan(6);
+
+        // * Verify the row's value is 28px tall while unfocused, and its label and value share a centre line
+        expect(Math.abs(layout.valueHeight - 28)).toBeLessThanOrEqual(0.5);
+        expect(layout.centreGap).toBeLessThanOrEqual(2);
+
+        // # Click the multiuser control
+        await page.getByTestId(`post-attribute-user-${reviewers.name}`).click();
+
+        // * Verify its combobox took focus
+        await expect(reviewersCombobox).toBeFocused();
+
+        // # Go back to the Owner row and Tab on: past its clear button
+        await ownerCombobox.focus();
+        await page.keyboard.press('Tab');
+        await expect(modalClear(page, owner)).toBeFocused();
+        await page.keyboard.press('Tab');
+
+        // * Verify Tab reached the multiuser control
+        await expect(reviewersCombobox).toBeFocused();
+    } finally {
+        await deleteFields(adminClient, created);
+    }
+});

@@ -27,7 +27,7 @@ import {
 } from 'components/common/token_expiry_picker/token_expiry';
 import TokenExpiryPicker from 'components/common/token_expiry_picker/token_expiry_picker';
 import ConfirmModal from 'components/confirm_modal';
-import CopyText from 'components/copy_text';
+import CopyButton from 'components/copy_button';
 import ExternalLink from 'components/external_link';
 import SaveButton from 'components/save_button';
 import SettingItemMax from 'components/setting_item_max';
@@ -318,9 +318,12 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
                                 />
                                 {state.newToken!.token}
                             </strong>
-                            <CopyText
+                            <CopyButton
                                 label={copyTokenMessage}
-                                value={state.newToken!.token!}
+                                content={state.newToken!.token!}
+                                className='ml-2'
+                                iconButtonProps={{size: 'x-small'}}
+                                testId='copyText'
                             />
                         </>
                     )}
@@ -886,26 +889,28 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
                                 {this.state.tokenError || expiryError}
                             </label>
                         </div>
-                        <SaveButton
-                            savingMessage={
-                                <FormattedMessage
-                                    id='user.settings.tokens.save'
-                                    defaultMessage='Save'
-                                />
-                            }
-                            saving={this.state.saving}
-                            disabled={descriptionEmpty || Boolean(expiryError)}
-                            onClick={this.confirmCreateToken}
-                        />
-                        <Button
-                            emphasis='tertiary'
-                            onClick={this.stopCreatingToken}
-                        >
-                            <FormattedMessage
-                                id='user.settings.tokens.cancel'
-                                defaultMessage='Cancel'
+                        <div className='setting-list-item__buttons'>
+                            <SaveButton
+                                savingMessage={
+                                    <FormattedMessage
+                                        id='user.settings.tokens.save'
+                                        defaultMessage='Save'
+                                    />
+                                }
+                                saving={this.state.saving}
+                                disabled={descriptionEmpty || Boolean(expiryError)}
+                                onClick={this.confirmCreateToken}
                             />
-                        </Button>
+                            <Button
+                                emphasis='tertiary'
+                                onClick={this.stopCreatingToken}
+                            >
+                                <FormattedMessage
+                                    id='user.settings.tokens.cancel'
+                                    defaultMessage='Cancel'
+                                />
+                            </Button>
+                        </div>
                     </div>
                 </div>
             );
@@ -917,6 +922,7 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
             newTokenSection = (
                 <div
                     className='alert alert-warning'
+                    role='alert'
                 >
                     <WarningIcon additionalClassName='mr-2'/>
                     <FormattedMessage
@@ -946,9 +952,12 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
                         />
                         {this.state.newToken!.token}
                     </strong>
-                    <CopyText
+                    <CopyButton
                         label={copyTokenMessage}
-                        value={this.state.newToken!.token!}
+                        content={this.state.newToken!.token!}
+                        className='ml-2'
+                        iconButtonProps={{size: 'x-small'}}
+                        testId='copyText'
                     />
                 </div>
             );

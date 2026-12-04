@@ -659,7 +659,13 @@ func TestExportHealthFindings(t *testing.T) {
 	resolved := newHealthFinding("PUSH_BAD_SCHEME", healthcheck.SurfaceProduct)
 	resolved.State = string(healthcheck.StateResolved)
 	internal := newHealthFinding("PUSH_PROXY_UNREACHABLE", healthcheck.SurfaceInternal)
-	storeHealthFindings(t, th, open, muted, resolved, internal)
+	unknown := newHealthFinding("NODE_CONTAINER_OOM_KILLS", healthcheck.SurfaceProduct)
+	unknown.Subject, unknown.Scope = "Server.ContainerOOMKills", "janus"
+	unknown.Fingerprint = healthcheck.Fingerprint(unknown.Code, unknown.Subject, unknown.Scope)
+	unknown.State = string(healthcheck.StateUnknown)
+	unknown.MessageID = healthcheck.ReasonDiagnosticsUnavailable
+	unknown.Details = map[string]string{"error": "failed to get vm.page_purgeable_count: cannot allocate memory"}
+	storeHealthFindings(t, th, open, muted, resolved, internal, unknown)
 	require.NoError(t, th.App.Srv().Store().HealthFinding().Mute(muted.Fingerprint, th.SystemAdminUser.Id, model.GetMillis()))
 
 	for _, tc := range []struct {
@@ -695,6 +701,10 @@ func TestExportHealthFindings(t *testing.T) {
 			assert.Contains(t, report, model.CurrentVersion)
 			assert.Contains(t, report, "Site URL uses HTTP, not HTTPS")
 			assert.NotContains(t, report, "Push notification server connection test failed")
+
+			assert.Contains(t, report, "cannot allocate memory", "a check that could not run shows its error")
+			assert.NotContains(t, report, "raise the container memory limit", "the report leaves out the remediation of a check that could not run")
+			assert.NotContains(t, report, "/admin_console/plugins/plugin_management", "the report leaves out the setting link of a check that could not run")
 		})
 	}
 

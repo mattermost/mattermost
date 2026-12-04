@@ -40,6 +40,10 @@ describe('Emoji sorting', () => {
                 }
             });
 
+        // # Close the picker so it stops covering the textbox
+        cy.get('#emojiPickerSearch').type('{esc}');
+        cy.get('#emojiPicker').should('not.exist');
+
         const emojiList: string[] = [];
 
         // # Post a guardsman emoji
