@@ -1,12 +1,11 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useCallback, useEffect, useMemo, useRef} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
-import {components} from 'react-select';
+import Select, {components} from 'react-select';
 import type {OptionProps, SingleValueProps, OnChangeValue, DropdownIndicatorProps, OptionsOrGroups, GroupBase} from 'react-select';
-import AsyncSelect from 'react-select/async';
 
 import {
     ChevronDownIcon,
@@ -278,9 +277,9 @@ function ForwardPostChannelSelect({onSelect, value, currentBodyHeight, validChan
         return options;
     }, [provider, formatMessage, isValidChannelType]);
 
-    const handleInputChange = (inputValue: string) => {
+    const searchChannels = useCallback((query: string) => {
         return new Promise<ChannelOption[]>((resolve) => {
-            let callCount = inputValue ? 0 : 1;
+            let callCount = query ? 0 : 1;
             const options: ChannelOption[] = [];
 
             /** we optimistically assume this callback gets invoked twice when we have a value to be passed into the provider.
@@ -304,16 +303,42 @@ function ForwardPostChannelSelect({onSelect, value, currentBodyHeight, validChan
                 }
             };
 
-            provider.handlePretextChanged(inputValue, handleResults);
+            provider.handlePretextChanged(query, handleResults);
         });
-    };
+    }, [provider, isValidChannelType]);
+
+    // The results of a query depend on the space filter, and AsyncSelect would keep showing the ones it loaded
+    // for the query until the query is edited, so the options are loaded here instead. A change of the filter
+    // loads them again, and the results of a search started before it are dropped.
+    const [inputValue, setInputValue] = useState('');
+    const [loaded, setLoaded] = useState<{query: string; options: ChannelOption[]}>();
+    const searchGeneration = useRef(0);
+
+    useEffect(() => {
+        const generation = ++searchGeneration.current;
+        if (!inputValue) {
+            setLoaded(undefined);
+            return;
+        }
+
+        searchChannels(inputValue).then((options) => {
+            if (generation === searchGeneration.current) {
+                setLoaded({query: inputValue, options});
+            }
+        });
+    }, [inputValue, searchChannels]);
+
+    const hasQuery = Boolean(inputValue);
 
     return (
-        <AsyncSelect
+        <Select
             value={value}
             onChange={onSelect}
-            loadOptions={handleInputChange}
-            defaultOptions={defaultOptions}
+            inputValue={inputValue}
+            onInputChange={setInputValue}
+            options={hasQuery ? loaded?.options ?? [] : defaultOptions}
+            isLoading={hasQuery && loaded?.query !== inputValue}
+            filterOption={null}
             components={{DropdownIndicator, Option, SingleValue}}
             styles={baseStyles}
             placeholder={formatMessage({id: 'forward_post_modal.channel_select.placeholder', defaultMessage: 'Select channel or people'})}

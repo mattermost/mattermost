@@ -815,6 +815,38 @@ func TestSpaceLifecycle(t *testing.T) {
 		assert.Empty(t, got.SpaceId)
 	})
 
+	t.Run("moving a channel to another team tells the team of its former space", func(t *testing.T) {
+		th := Setup(t).InitBasic(t)
+		enableSpaces(th)
+
+		space := createSpace(th, th.BasicTeam)
+		child := th.CreateChannel(t, th.BasicTeam)
+		_, setErr := th.App.SetChannelsSpace(th.Context, space.Id, []string{child.Id})
+		require.NoError(t, setErr)
+
+		messages, closeWS := connectFakeWebSocket(t, th, th.BasicUser2.Id, "", []model.WebsocketEventType{
+			model.WebsocketEventSpaceUpdated,
+		})
+		defer closeWS()
+
+		target := th.CreateTeam(t)
+		th.LinkUserToTeam(t, th.BasicUser, target)
+		require.Nil(t, th.App.MoveChannel(th.Context, target, child, th.BasicUser))
+
+		deadline := time.After(10 * time.Second)
+		for {
+			select {
+			case msg := <-messages:
+				if msg.GetBroadcast().TeamId == th.BasicTeam.Id {
+					assert.Equal(t, space.Id, msg.GetData()["space_id"])
+					return
+				}
+			case <-deadline:
+				require.FailNow(t, "timed out waiting for the space_updated event for the former space's team")
+			}
+		}
+	})
+
 	t.Run("a failed move of a channel keeps it in its space", func(t *testing.T) {
 		th := Setup(t).InitBasic(t)
 		enableSpaces(th)

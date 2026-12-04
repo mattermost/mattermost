@@ -952,6 +952,39 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
             expect(switchToChannel).not.toHaveBeenCalled();
         });
 
+        test('does not create a second channel while the channel is being attached to the space', async () => {
+            let resolveAttach!: (value: any) => void;
+            (addSpaceChildren as jest.Mock).mockReturnValue(() => new Promise((resolve) => {
+                resolveAttach = resolve;
+            }));
+            const onCreate = jest.fn().mockResolvedValue({status: 'created', channel: mockChannel});
+            renderWithContext(
+                <NewChannelModal
+                    channelTypePluginId='test-plugin'
+                    spaceId='space_id'
+                    nameLabel='Board name'
+                />,
+                spaceBoardState(onCreate),
+            );
+
+            await createBoard();
+            await waitFor(() => expect(addSpaceChildren).toHaveBeenCalledTimes(1));
+
+            const createButton = screen.getByRole('button', {name: /create board|creating/i});
+            expect(createButton).toBeDisabled();
+            await userEvent.click(createButton);
+            await userEvent.type(screen.getByRole('textbox', {name: 'Board name'}), '{enter}');
+            expect(onCreate).toHaveBeenCalledTimes(1);
+            expect(closeModal).not.toHaveBeenCalled();
+
+            await act(async () => {
+                resolveAttach({data: [{channel_id: 'new_channel_id'}]});
+            });
+
+            await waitFor(() => expect(closeModal).toHaveBeenCalledWith(ModalIdentifiers.NEW_CHANNEL_MODAL));
+            expect(onCreate).toHaveBeenCalledTimes(1);
+        });
+
         test.each([
             ['the request fails', {error: new Error('boom')}],
             ['the server rejects that channel', {data: [{channel_id: 'new_channel_id', error: 'api.space.child.forbidden'}]}],

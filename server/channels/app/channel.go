@@ -4330,6 +4330,8 @@ func (a *App) MoveChannel(rctx request.CTX, team *model.Team, channel *model.Cha
 
 	if previousSpaceID != "" {
 		a.publishSpaceChildrenChanged(rctx, previousSpaceID, []string{channel.Id})
+		// The event above is addressed to the channel's new team, but the space stays in the previous one.
+		a.publishSpaceUpdated(previousTeam.Id, previousSpaceID)
 	}
 
 	a.releaseSpaceChildrenOnMove(rctx, channel, previousTeam.Id)

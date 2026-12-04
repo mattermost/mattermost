@@ -351,58 +351,62 @@ const NewChannelModal = ({channelTypePluginId, modalHeaderText, nameLabel, nameP
         } else if (activePluginOption) {
             const genericError = formatMessage({id: 'channel_modal.error.generic', defaultMessage: 'Something went wrong. Please try again.'});
             setIsSubmitting(true);
-            let result: NewChannelFormResult | undefined;
+
+            // Stays set until the channel is also attached to its space, so the dialog cannot submit twice.
             try {
-                result = await activePluginOption.onCreate(formState);
-            } catch (e) {
-                // eslint-disable-next-line no-console
-                console.error(`ChannelTypeOption ${activePluginOption.pluginId}:${activePluginOption.id} onCreate threw`, e);
-                setServerError(genericError);
+                let result: NewChannelFormResult | undefined;
+                try {
+                    result = await activePluginOption.onCreate(formState);
+                } catch (e) {
+                    // eslint-disable-next-line no-console
+                    console.error(`ChannelTypeOption ${activePluginOption.pluginId}:${activePluginOption.id} onCreate threw`, e);
+                    setServerError(genericError);
+                }
+                if (!result || typeof result !== 'object') {
+                    return;
+                }
+                if (result.status === 'created' && !result.channel) {
+                    // eslint-disable-next-line no-console
+                    console.error(`ChannelTypeOption ${activePluginOption.pluginId}:${activePluginOption.id} returned malformed result`, result);
+                    setServerError(genericError);
+                    return;
+                }
+                if (result.status === 'error' && typeof result.message !== 'string') {
+                    // eslint-disable-next-line no-console
+                    console.error(`ChannelTypeOption ${activePluginOption.pluginId}:${activePluginOption.id} returned malformed result`, result);
+                    setServerError(genericError);
+                    return;
+                }
+                switch (result.status) {
+                case 'created':
+                    if (spaceId) {
+                        // A plugin that ignores formState.spaceId creates the channel outside the space.
+                        if (result.channel.space_id !== spaceId) {
+                            const {data: childResults, error} = await dispatch(addSpaceChildren(spaceId, [result.channel.id]));
+                            const childError = childResults?.find((r) => r.channel_id === result.channel.id)?.error;
+                            if (error || !childResults || childError) {
+                                setServerError(formatMessage({id: 'channel_modal.error.add_to_space', defaultMessage: 'The channel was created but could not be added to the space. Add it from the space instead.', description: "Error shown in the 'Create channel' dialog opened from a space when a plugin created the channel but it could not be attached to the space."}));
+                                return;
+                            }
+                        }
+                    } else {
+                        dispatch(switchToChannel(result.channel));
+                    }
+                    handleOnModalCancel();
+                    break;
+                case 'deferred':
+                    handleOnModalCancel();
+                    break;
+                case 'error':
+                    setServerError(result.message);
+                    break;
+                default:
+                    // eslint-disable-next-line no-console
+                    console.error(`ChannelTypeOption ${activePluginOption.pluginId}:${activePluginOption.id} returned unrecognized status`, result);
+                    setServerError(genericError);
+                }
             } finally {
                 setIsSubmitting(false);
-            }
-            if (!result || typeof result !== 'object') {
-                return;
-            }
-            if (result.status === 'created' && !result.channel) {
-                // eslint-disable-next-line no-console
-                console.error(`ChannelTypeOption ${activePluginOption.pluginId}:${activePluginOption.id} returned malformed result`, result);
-                setServerError(genericError);
-                return;
-            }
-            if (result.status === 'error' && typeof result.message !== 'string') {
-                // eslint-disable-next-line no-console
-                console.error(`ChannelTypeOption ${activePluginOption.pluginId}:${activePluginOption.id} returned malformed result`, result);
-                setServerError(genericError);
-                return;
-            }
-            switch (result.status) {
-            case 'created':
-                if (spaceId) {
-                    // A plugin that ignores formState.spaceId creates the channel outside the space.
-                    if (result.channel.space_id !== spaceId) {
-                        const {data: childResults, error} = await dispatch(addSpaceChildren(spaceId, [result.channel.id]));
-                        const childError = childResults?.find((r) => r.channel_id === result.channel.id)?.error;
-                        if (error || !childResults || childError) {
-                            setServerError(formatMessage({id: 'channel_modal.error.add_to_space', defaultMessage: 'The channel was created but could not be added to the space. Add it from the space instead.', description: "Error shown in the 'Create channel' dialog opened from a space when a plugin created the channel but it could not be attached to the space."}));
-                            return;
-                        }
-                    }
-                } else {
-                    dispatch(switchToChannel(result.channel));
-                }
-                handleOnModalCancel();
-                break;
-            case 'deferred':
-                handleOnModalCancel();
-                break;
-            case 'error':
-                setServerError(result.message);
-                break;
-            default:
-                // eslint-disable-next-line no-console
-                console.error(`ChannelTypeOption ${activePluginOption.pluginId}:${activePluginOption.id} returned unrecognized status`, result);
-                setServerError(genericError);
             }
         }
     };

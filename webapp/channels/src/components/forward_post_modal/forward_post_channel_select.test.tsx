@@ -335,4 +335,38 @@ describe('forward_post_channel_select/ForwardPostChannelSelect recent channels',
         expect(await screen.findByText('Regular channel')).toBeInTheDocument();
         expect(screen.queryByText('The space')).not.toBeInTheDocument();
     });
+
+    it('offers the matches of a query typed before the space summaries of their team loaded, without editing the query', async () => {
+        const handlePretextChanged = jest.fn((_query: string, callback: (results: unknown) => void) => {
+            callback({groups: []});
+            callback({groups: []});
+        });
+        jest.mocked(SwitchChannelProvider).mockImplementation(() => ({
+            fetchAndFormatRecentlyViewedChannels: (callback: (results: unknown) => void) => callback({groups: []}),
+            handlePretextChanged,
+        }) as any);
+
+        const {store} = renderWithContext(
+            <ForwardPostChannelSelect
+                onSelect={jest.fn()}
+                currentBodyHeight={400}
+            />,
+            makeSpacesState(),
+        );
+
+        await userEvent.type(screen.getByRole('combobox'), 'reg');
+        expect(await screen.findByText('No options')).toBeInTheDocument();
+        expect(handlePretextChanged).toHaveBeenCalledWith('reg', expect.any(Function));
+
+        await act(async () => {
+            store.dispatch({
+                type: SpaceTypes.RECEIVED_SPACES,
+                data: {teamId: 'team1', spaces: [{id: spaceChannel.id, team_id: 'team1', name: 'the-space', display_name: 'The space', type: 'O', purpose: '', is_member: true}]},
+            });
+        });
+
+        expect(await screen.findByText('Regular channel')).toBeInTheDocument();
+        expect(screen.queryByText('The space')).not.toBeInTheDocument();
+        expect(screen.getByRole('combobox')).toHaveValue('reg');
+    });
 });
