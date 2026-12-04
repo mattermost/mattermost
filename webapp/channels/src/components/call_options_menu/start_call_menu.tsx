@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {FormattedMessage, useIntl} from 'react-intl';
+import {defineMessage, FormattedMessage, useIntl} from 'react-intl';
 
 import CellphoneIcon from '@mattermost/compass-icons/components/cellphone';
 import ChevronDownIcon from '@mattermost/compass-icons/components/chevron-down';
@@ -19,6 +19,18 @@ import {inCallMessage} from './in_call_button';
 import type {DialablePhone} from './use_phone_call_options';
 
 import './call_options_menu.scss';
+
+const startCallButtonMessage = defineMessage({
+    id: 'start_call_menu.button',
+    defaultMessage: 'Start call',
+    description: 'Accessible name and tooltip of the button that opens the call menu in a channel header or profile popover.',
+});
+
+const joinCallButtonMessage = defineMessage({
+    id: 'start_call_menu.join_call',
+    defaultMessage: 'Join call',
+    description: 'Call button and menu item when a call is already going in the channel and this user has not joined it.',
+});
 
 type Props = {
     menuId: string;
@@ -56,19 +68,11 @@ const StartCallMenu = ({
     onOpenCallSettings,
 }: Props) => {
     const {formatMessage} = useIntl();
-    let buttonMessage = {
-        id: 'start_call_menu.button',
-        defaultMessage: 'Start call',
-        description: 'Accessible name and tooltip of the button that opens the call menu in a channel header or profile popover.',
-    };
+    let buttonMessage = startCallButtonMessage;
     if (inCall) {
         buttonMessage = inCallMessage;
     } else if (canJoin) {
-        buttonMessage = {
-            id: 'start_call_menu.join_call',
-            defaultMessage: 'Join call',
-            description: 'Call button and menu item when a call is already going in the channel and this user has not joined it.',
-        };
+        buttonMessage = joinCallButtonMessage;
     }
     const label = formatMessage(buttonMessage);
     const hasMattermostItems = Boolean(showStartCall || onStartCall || onJoinCall || showCopyCallLink || inCall);

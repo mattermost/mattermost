@@ -19723,33 +19723,9 @@
     "defaultMessage": "Try it out",
     "description": "Button in the burn-on-read onboarding tour tip that enables burn-on-read for the current draft."
   },
-  "call_button.start_call": {
-    "defaultMessage": "Start call",
-    "description": "Label on the channel header button that opens a menu of ways to call the other user in a DM: a Mattermost call or a phone call."
-  },
-  "call_options.aria_label": {
-    "defaultMessage": "Call options",
-    "description": "Accessible label for the call button, and the menu it opens, offering ways to call a user from a DM channel header or their profile popover."
-  },
-  "call_options.audio": {
-    "defaultMessage": "Start an Audio Call",
-    "description": "Call options menu item that starts a voice call through the Mattermost Calls plugin."
-  },
-  "call_options.audio_sub": {
-    "defaultMessage": "Mattermost Call",
-    "description": "Secondary line under the call options menu item that starts an audio call, naming it as a call made within Mattermost rather than a phone call."
-  },
   "call_options.phone": {
     "defaultMessage": "Call {label}",
     "description": "Call options menu item that phones the user on one of their numbers; {label} is the name of the profile attribute holding the number, such as \"Mobile\" or \"Work phone\"."
-  },
-  "call_options.phone_call": {
-    "defaultMessage": "Phone call",
-    "description": "Heading of the call options menu group listing the phone numbers the other person can be called on."
-  },
-  "call_options.phone_sub": {
-    "defaultMessage": "{number} • Phone call",
-    "description": "Secondary line under a call options menu item that phones the user; {number} is the phone number that will be dialed."
   },
   "carousel.nextButton": {
     "defaultMessage": "Next",
@@ -34298,14 +34274,6 @@
   "user_profile.add_user_to_channel": {
     "defaultMessage": "Add to a Channel",
     "description": "Menu option in a user's profile popover that opens a dialog to add that user to a channel."
-  },
-  "user_profile.call.ongoing": {
-    "defaultMessage": "Call with {user} is ongoing",
-    "description": "Tooltip on the disabled call button in a user's profile popover when a call with that user is already in progress; {user} is their display name."
-  },
-  "user_profile.call.start": {
-    "defaultMessage": "Start Call",
-    "description": "Tooltip/label of the button in a user's profile popover that starts a voice call with them."
   },
   "user_profile.close": {
     "defaultMessage": "Close user profile popover",
