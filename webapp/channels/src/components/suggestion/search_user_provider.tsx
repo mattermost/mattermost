@@ -88,7 +88,7 @@ export default class SearchUserProvider extends Provider {
         return Boolean(captured);
     }
 
-    async doAutocomplete(captured: RegExpExecArray | null, teamId: string, resultsCallback: ResultsCallback<UserProfile>) {
+    doAutocomplete(captured: RegExpExecArray | null, teamId: string, resultsCallback: ResultsCallback<UserProfile>) {
         if (!captured) {
             return;
         }
@@ -97,27 +97,29 @@ export default class SearchUserProvider extends Provider {
 
         this.startNewRequest(usernamePrefix);
 
-        const data = await this.autocompleteUsersInTeam(usernamePrefix, teamId);
+        this.debounceServerRequest(async () => {
+            const data = await this.autocompleteUsersInTeam(usernamePrefix, teamId);
 
-        if (this.shouldCancelDispatch(usernamePrefix)) {
-            return;
-        }
+            if (this.shouldCancelDispatch(usernamePrefix)) {
+                return;
+            }
 
-        const users = Object.assign([], data.users);
-        const mentions = users.map((user: UserProfile) => user.username);
+            const users = Object.assign([], data.users);
+            const mentions = users.map((user: UserProfile) => user.username);
 
-        resultsCallback({
-            matchedPretext: usernamePrefix,
-            groups: [{
-                key: 'users',
-                label: defineMessage({
-                    id: 'suggestion.users',
-                    defaultMessage: 'Users',
-                }),
-                terms: mentions,
-                items: users,
-                component: SearchUserSuggestion,
-            }],
+            resultsCallback({
+                matchedPretext: usernamePrefix,
+                groups: [{
+                    key: 'users',
+                    label: defineMessage({
+                        id: 'suggestion.users',
+                        defaultMessage: 'Users',
+                    }),
+                    terms: mentions,
+                    items: users,
+                    component: SearchUserSuggestion,
+                }],
+            });
         });
     }
 

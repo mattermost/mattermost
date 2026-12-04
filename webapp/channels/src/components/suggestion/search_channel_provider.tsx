@@ -44,7 +44,7 @@ export default class SearchChannelProvider extends Provider {
 
         this.startNewRequest(prefix);
 
-        this.autocompleteChannelsForSearch(
+        this.debounceServerRequest(() => this.autocompleteChannelsForSearch(
             prefix,
             teamId,
             async (data: Channel[]) => {
@@ -79,7 +79,7 @@ export default class SearchChannelProvider extends Provider {
                     groups: groupChannelSuggestions(channels, isAtSearch),
                 });
             },
-        );
+        ));
 
         return true;
     }

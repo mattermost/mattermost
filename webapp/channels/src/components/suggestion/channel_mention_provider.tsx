@@ -252,11 +252,11 @@ export default class ChannelMentionProvider extends Provider {
             });
         };
 
-        this.autocompleteChannels(
+        this.debounceServerRequest(() => this.autocompleteChannels(
             prefix,
             (channels: Channel[]) => handleChannels(channels, false),
             () => handleChannels([], true),
-        );
+        ));
 
         return true;
     }

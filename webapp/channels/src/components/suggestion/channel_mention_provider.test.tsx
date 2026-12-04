@@ -14,6 +14,7 @@ import React from 'react';
 import type {Channel} from '@mattermost/types/channels';
 
 import {renderWithContext} from 'tests/react_testing_utils';
+import Constants from 'utils/constants';
 
 import ChannelMentionProvider, {ChannelMentionSuggestion} from './channel_mention_provider';
 
@@ -23,12 +24,35 @@ describe('ChannelMentionProvider.handlePretextChanged', () => {
 
     let provider: ChannelMentionProvider;
     beforeEach(() => {
+        jest.useFakeTimers();
         provider = new ChannelMentionProvider(autocompleteChannels, false);
+    });
+
+    afterEach(() => {
+        jest.useRealTimers();
+    });
+
+    test('should show local results on every keystroke but only search the server once typing pauses', () => {
+        provider.handlePretextChanged('~t', resultsCallback);
+        provider.handlePretextChanged('~to', resultsCallback);
+        provider.handlePretextChanged('~tow', resultsCallback);
+
+        expect(resultsCallback).toHaveBeenCalledTimes(3);
+        expect(resultsCallback).toHaveBeenLastCalledWith(expect.objectContaining({matchedPretext: '~tow'}));
+        expect(autocompleteChannels).not.toHaveBeenCalled();
+
+        jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS - 1);
+        expect(autocompleteChannels).not.toHaveBeenCalled();
+
+        jest.advanceTimersByTime(1);
+        expect(autocompleteChannels).toHaveBeenCalledTimes(1);
+        expect(autocompleteChannels).toHaveBeenCalledWith('tow', expect.anything(), expect.anything());
     });
 
     describe('basic cases', () => {
         test('should not match empty string', () => {
             const matched = provider.handlePretextChanged('', resultsCallback);
+            jest.runOnlyPendingTimers();
 
             expect(matched).toBe(false);
             expect(autocompleteChannels).not.toHaveBeenCalled();
@@ -37,6 +61,7 @@ describe('ChannelMentionProvider.handlePretextChanged', () => {
 
         test('should not match plain text', () => {
             const matched = provider.handlePretextChanged('this is a test', resultsCallback);
+            jest.runOnlyPendingTimers();
 
             expect(matched).toBe(false);
             expect(autocompleteChannels).not.toHaveBeenCalled();
@@ -45,6 +70,7 @@ describe('ChannelMentionProvider.handlePretextChanged', () => {
 
         test('should match a partial channel\'s name', () => {
             const matched = provider.handlePretextChanged('~town-sq', resultsCallback);
+            jest.runOnlyPendingTimers();
 
             expect(matched).toBe(true);
             expect(autocompleteChannels).toHaveBeenCalledWith('town-sq', expect.anything(), expect.anything());
@@ -53,6 +79,7 @@ describe('ChannelMentionProvider.handlePretextChanged', () => {
 
         test('should match a channel\'s name', () => {
             const matched = provider.handlePretextChanged('~town-square', resultsCallback);
+            jest.runOnlyPendingTimers();
 
             expect(matched).toBe(true);
             expect(autocompleteChannels).toHaveBeenCalledWith('town-square', expect.anything(), expect.anything());
@@ -61,6 +88,7 @@ describe('ChannelMentionProvider.handlePretextChanged', () => {
 
         test('should match a channel\'s partial display name', () => {
             const matched = provider.handlePretextChanged('~Town Sq', resultsCallback);
+            jest.runOnlyPendingTimers();
 
             expect(matched).toBe(true);
             expect(autocompleteChannels).toHaveBeenCalledWith('town sq', expect.anything(), expect.anything());
@@ -69,6 +97,7 @@ describe('ChannelMentionProvider.handlePretextChanged', () => {
 
         test('should match a channel\'s display name', () => {
             const matched = provider.handlePretextChanged('~Town Square', resultsCallback);
+            jest.runOnlyPendingTimers();
 
             expect(matched).toBe(true);
             expect(autocompleteChannels).toHaveBeenCalledWith('town square', expect.anything(), expect.anything());
@@ -77,6 +106,7 @@ describe('ChannelMentionProvider.handlePretextChanged', () => {
 
         test('should match part of the text', () => {
             const matched = provider.handlePretextChanged('this is ~town-squ', resultsCallback);
+            jest.runOnlyPendingTimers();
 
             expect(matched).toBe(true);
             expect(autocompleteChannels).toHaveBeenCalledWith('town-squ', expect.anything(), expect.anything());
@@ -85,6 +115,7 @@ describe('ChannelMentionProvider.handlePretextChanged', () => {
 
         test('should only match at the end of the text', () => {
             const matched = provider.handlePretextChanged('this is ~town-square, not ~off-topic', resultsCallback);
+            jest.runOnlyPendingTimers();
 
             expect(matched).toBe(true);
             expect(autocompleteChannels).toHaveBeenCalledWith('off-topic', expect.anything(), expect.anything());
@@ -93,6 +124,7 @@ describe('ChannelMentionProvider.handlePretextChanged', () => {
 
         test('should lower case search term', () => {
             const matched = provider.handlePretextChanged('this is ~town    SQUARE  ', resultsCallback);
+            jest.runOnlyPendingTimers();
 
             expect(matched).toBe(true);
             expect(autocompleteChannels).toHaveBeenCalledWith('town    square  ', expect.anything(), expect.anything());
@@ -103,6 +135,7 @@ describe('ChannelMentionProvider.handlePretextChanged', () => {
     describe('strikethrough text', () => {
         test('should not match the start of strikethrough text', () => {
             const matched = provider.handlePretextChanged('~~', resultsCallback);
+            jest.runOnlyPendingTimers();
 
             expect(matched).toBe(false);
             expect(autocompleteChannels).not.toHaveBeenCalled();
@@ -111,6 +144,7 @@ describe('ChannelMentionProvider.handlePretextChanged', () => {
 
         test('should not match the middle of strikethrough text', () => {
             const matched = provider.handlePretextChanged('~~town square', resultsCallback);
+            jest.runOnlyPendingTimers();
 
             expect(matched).toBe(false);
             expect(autocompleteChannels).not.toHaveBeenCalled();
@@ -119,6 +153,7 @@ describe('ChannelMentionProvider.handlePretextChanged', () => {
 
         test('should not match the end of strikethrough text', () => {
             const matched = provider.handlePretextChanged('~~this is a test~~', resultsCallback);
+            jest.runOnlyPendingTimers();
 
             expect(matched).toBe(false);
             expect(autocompleteChannels).not.toHaveBeenCalled();
@@ -131,6 +166,7 @@ describe('ChannelMentionProvider.handlePretextChanged', () => {
             provider.handleCompleteWord('~town-square');
 
             const matched = provider.handlePretextChanged('This is ~town-square', resultsCallback);
+            jest.runOnlyPendingTimers();
 
             expect(matched).toBe(false);
             expect(autocompleteChannels).not.toHaveBeenCalled();
@@ -141,6 +177,7 @@ describe('ChannelMentionProvider.handlePretextChanged', () => {
             provider.handleCompleteWord('~town-square');
 
             const matched = provider.handlePretextChanged('This is ~town-square and a test', resultsCallback);
+            jest.runOnlyPendingTimers();
 
             expect(matched).toBe(false);
             expect(autocompleteChannels).not.toHaveBeenCalled();
@@ -151,6 +188,7 @@ describe('ChannelMentionProvider.handlePretextChanged', () => {
             provider.handleCompleteWord('~town-square');
 
             const matched = provider.handlePretextChanged('This is ~town-square and not ~off', resultsCallback);
+            jest.runOnlyPendingTimers();
 
             expect(matched).toBe(true);
             expect(autocompleteChannels).toHaveBeenCalledWith('off', expect.anything(), expect.anything());
@@ -164,6 +202,7 @@ describe('ChannelMentionProvider.handlePretextChanged', () => {
         });
 
         let matched = provider.handlePretextChanged('This is ~no-results', resultsCallback);
+        jest.runOnlyPendingTimers();
 
         expect(matched).toBe(true);
         expect(autocompleteChannels).toHaveBeenCalledWith('no-results', expect.anything(), expect.anything());
@@ -173,12 +212,14 @@ describe('ChannelMentionProvider.handlePretextChanged', () => {
         resultsCallback.mockReset();
 
         matched = provider.handlePretextChanged('This is ~no-results in a test', resultsCallback);
+        jest.runOnlyPendingTimers();
 
         expect(matched).toBe(false);
         expect(autocompleteChannels).not.toHaveBeenCalled();
         expect(resultsCallback).not.toHaveBeenCalled();
 
         matched = provider.handlePretextChanged('This is ~no-results in a test using ~town', resultsCallback);
+        jest.runOnlyPendingTimers();
 
         expect(matched).toBe(true);
         expect(autocompleteChannels).toHaveBeenCalledWith('town', expect.anything(), expect.anything());
@@ -190,18 +231,21 @@ describe('ChannelMentionProvider.handlePretextChanged', () => {
             provider.setProps({delayChannelAutocomplete: true});
 
             let matched = provider.handlePretextChanged('~', resultsCallback);
+            jest.runOnlyPendingTimers();
 
             expect(matched).toBe(false);
             expect(autocompleteChannels).not.toHaveBeenCalled();
             expect(resultsCallback).not.toHaveBeenCalled();
 
             matched = provider.handlePretextChanged('~t', resultsCallback);
+            jest.runOnlyPendingTimers();
 
             expect(matched).toBe(false);
             expect(autocompleteChannels).not.toHaveBeenCalled();
             expect(resultsCallback).not.toHaveBeenCalled();
 
             matched = provider.handlePretextChanged('~to', resultsCallback);
+            jest.runOnlyPendingTimers();
 
             expect(matched).toBe(true);
             expect(autocompleteChannels).toHaveBeenCalledWith('to', expect.anything(), expect.anything());
@@ -212,6 +256,7 @@ describe('ChannelMentionProvider.handlePretextChanged', () => {
             provider.setProps({delayChannelAutocomplete: false});
 
             const matched = provider.handlePretextChanged('~', resultsCallback);
+            jest.runOnlyPendingTimers();
 
             expect(matched).toBe(true);
             expect(autocompleteChannels).toHaveBeenCalledWith('', expect.anything(), expect.anything());

@@ -132,7 +132,7 @@ export default class CommandProvider extends Provider {
         }
 
         if (appsEnabled(this.store.getState()) && this.appCommandParser.isAppCommand(pretext)) {
-            this.appCommandParser.getSuggestions(pretext).then((suggestions) => {
+            this.debounceServerRequest(() => this.appCommandParser.getSuggestions(pretext).then((suggestions) => {
                 const matches = suggestions.map((suggestion) => ({
                     ...suggestion,
                     Complete: '/' + suggestion.Complete,
@@ -143,15 +143,17 @@ export default class CommandProvider extends Provider {
                     matchedPretext: pretext,
                     groups: [commandsGroup(matches)],
                 });
-            });
+            }));
             return true;
         }
 
-        if (UserAgent.isMobile()) {
-            this.handleMobile(pretext, resultCallback);
-        } else {
-            this.handleWebapp(pretext, resultCallback);
-        }
+        this.debounceServerRequest(() => {
+            if (UserAgent.isMobile()) {
+                this.handleMobile(pretext, resultCallback);
+            } else {
+                this.handleWebapp(pretext, resultCallback);
+            }
+        });
 
         return true;
     }

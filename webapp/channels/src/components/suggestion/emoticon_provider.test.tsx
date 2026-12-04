@@ -3,8 +3,13 @@
 
 import type {CustomEmoji, Emoji} from '@mattermost/types/emojis';
 
-import {getEmojiMap, getRecentEmojisNames} from 'selectors/emojis';
+import {GeneralTypes} from 'mattermost-redux/action_types';
+import {Client4} from 'mattermost-redux/client';
 
+import {getEmojiMap, getRecentEmojisNames} from 'selectors/emojis';
+import store from 'stores/redux_store';
+
+import Constants from 'utils/constants';
 import EmojiMap from 'utils/emoji_map';
 
 import EmoticonProvider, {
@@ -220,5 +225,39 @@ describe('components/EmoticonProvider', () => {
             'thumbsdown',
             'thumbsdown-custom',
         ]);
+    });
+
+    describe('with custom emoji enabled', () => {
+        beforeEach(() => {
+            jest.useFakeTimers();
+            store.dispatch({type: GeneralTypes.CLIENT_CONFIG_RECEIVED, data: {EnableCustomEmoji: 'true'}});
+            mockedGetEmojiMap.mockReturnValue(emojiMap);
+            mockedGetRecentEmojisNames.mockReturnValue([]);
+        });
+
+        afterEach(() => {
+            store.dispatch({type: GeneralTypes.CLIENT_CONFIG_RECEIVED, data: {EnableCustomEmoji: 'false'}});
+            jest.useRealTimers();
+        });
+
+        it('should suggest known emojis right away and only search custom emojis on the server once typing pauses', async () => {
+            const autocompleteCustomEmoji = jest.spyOn(Client4, 'autocompleteCustomEmoji').mockResolvedValue([]);
+            const provider = new EmoticonProvider();
+
+            provider.handlePretextChanged(':th', resultsCallback);
+            provider.handlePretextChanged(':thu', resultsCallback);
+
+            expect(resultsCallback).toHaveBeenCalledTimes(2);
+            expect(resultsCallback).toHaveBeenLastCalledWith(expect.objectContaining({matchedPretext: ':thu'}));
+            expect(autocompleteCustomEmoji).not.toHaveBeenCalled();
+
+            jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
+            await jest.runAllTimersAsync();
+
+            expect(autocompleteCustomEmoji).toHaveBeenCalledTimes(1);
+            expect(autocompleteCustomEmoji).toHaveBeenCalledWith('thu');
+            expect(resultsCallback).toHaveBeenCalledTimes(3);
+            expect(resultsCallback).toHaveBeenLastCalledWith(expect.objectContaining({matchedPretext: ':thu'}));
+        });
     });
 });

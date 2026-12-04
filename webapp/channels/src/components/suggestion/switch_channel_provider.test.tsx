@@ -344,6 +344,48 @@ describe('components/SwitchChannelProvider', () => {
         expect(wrapped[0].discoverableNonMember).toBeUndefined();
     });
 
+    describe('server searches while typing', () => {
+        beforeEach(() => {
+            jest.useFakeTimers();
+            jest.mocked(Client4.autocompleteUsers).mockClear();
+        });
+
+        afterEach(() => {
+            jest.useRealTimers();
+        });
+
+        it('should show local matches on every keystroke but search the server once typing pauses', () => {
+            const switchProvider = new SwitchChannelProvider();
+            switchProvider.store = mockStore(defaultState);
+            const resultsCallback = jest.fn();
+
+            for (const term of ['o', 'ot', 'oth', 'other']) {
+                switchProvider.handlePretextChanged(term, resultsCallback);
+            }
+
+            expect(resultsCallback).toHaveBeenCalledTimes(4);
+            expect(resultsCallback).toHaveBeenLastCalledWith(expect.objectContaining({matchedPretext: 'other'}));
+            expect(Client4.autocompleteUsers).not.toHaveBeenCalled();
+
+            jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
+
+            expect(Client4.autocompleteUsers).toHaveBeenCalledTimes(1);
+            expect(Client4.autocompleteUsers).toHaveBeenCalledWith('other', '', '');
+        });
+
+        it('should not search the server for text that was cleared before typing paused', () => {
+            const switchProvider = new SwitchChannelProvider();
+            switchProvider.store = mockStore(defaultState);
+            jest.spyOn(switchProvider, 'fetchAndFormatRecentlyViewedChannels').mockImplementation(() => {});
+
+            switchProvider.handlePretextChanged('oth', jest.fn());
+            switchProvider.handlePretextChanged('', jest.fn());
+            jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
+
+            expect(Client4.autocompleteUsers).not.toHaveBeenCalled();
+        });
+    });
+
     it('should not fail if nothing matches', () => {
         const switchProvider = new SwitchChannelProvider();
         const store = mockStore(defaultState);

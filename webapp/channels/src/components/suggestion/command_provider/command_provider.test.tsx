@@ -9,6 +9,7 @@ import type {AutocompleteSuggestion} from '@mattermost/types/integrations';
 import {Client4} from 'mattermost-redux/client';
 
 import {renderWithContext} from 'tests/react_testing_utils';
+import Constants from 'utils/constants';
 
 import CommandProvider, {commandsGroup, CommandSuggestion} from './command_provider';
 
@@ -43,6 +44,37 @@ describe('CommandSuggestion', () => {
 
 describe('CommandProvider', () => {
     describe('handlePretextChanged', () => {
+        beforeEach(() => {
+            jest.useFakeTimers();
+        });
+
+        afterEach(() => {
+            jest.useRealTimers();
+        });
+
+        test('should only fetch command suggestions once typing pauses', () => {
+            const f = Client4.getCommandAutocompleteSuggestionsList;
+            const mockFunc = jest.fn().mockResolvedValue([]);
+            Client4.getCommandAutocompleteSuggestionsList = mockFunc;
+
+            const provider = new CommandProvider({
+                teamId: 'current_team',
+                channelId: 'current_channel',
+                rootId: 'current_root',
+            });
+
+            provider.handlePretextChanged('/j', jest.fn());
+            provider.handlePretextChanged('/ji', jest.fn());
+            provider.handlePretextChanged('/jir', jest.fn());
+            expect(mockFunc).not.toHaveBeenCalled();
+
+            jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
+            expect(mockFunc).toHaveBeenCalledTimes(1);
+            expect(mockFunc.mock.calls[0][0]).toBe('/jir');
+
+            Client4.getCommandAutocompleteSuggestionsList = f;
+        });
+
         test('should fetch command autocomplete results from the server', async () => {
             const f = Client4.getCommandAutocompleteSuggestionsList;
 
@@ -64,6 +96,7 @@ describe('CommandProvider', () => {
 
             const callback = jest.fn();
             provider.handlePretextChanged('/jira issue', callback);
+            jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
             await mockFunc();
 
             const expected = {
@@ -103,6 +136,7 @@ describe('CommandProvider', () => {
 
             const callback = jest.fn();
             provider.handlePretextChanged('/jira issue', callback);
+            jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
             await mockFunc();
 
             const expected = {
@@ -124,6 +158,7 @@ describe('CommandProvider', () => {
 });
 
 test('should forward pretext to handleWebapp unaltered (case-preserving)', () => {
+    jest.useFakeTimers();
     const uaSpy = jest.spyOn(UserAgent, 'isMobile').mockReturnValue(false);
 
     const provider = new CommandProvider({
@@ -138,12 +173,14 @@ test('should forward pretext to handleWebapp unaltered (case-preserving)', () =>
     const webappSpy = jest.spyOn(provider as any, 'handleWebapp').mockImplementation(() => true);
 
     provider.handlePretextChanged(pretext, cb);
+    jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
 
     expect(webappSpy).toHaveBeenCalledTimes(1);
     expect(webappSpy.mock.calls[0][0]).toBe(pretext);
 
     webappSpy.mockRestore();
     uaSpy.mockRestore();
+    jest.useRealTimers();
 });
 
 test('handleWebapp calls backend with command lowercased but args preserved', async () => {

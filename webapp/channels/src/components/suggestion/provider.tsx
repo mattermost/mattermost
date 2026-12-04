@@ -1,6 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import Constants from 'utils/constants';
+
 import type {ProviderResults} from './suggestion_results';
 
 export type ResultsCallback<Item> = (result: ProviderResults<Item>) => void;
@@ -28,6 +30,8 @@ export default abstract class Provider {
 
     triggerCharacter?: string;
 
+    private serverRequestTimeout?: ReturnType<typeof setTimeout>;
+
     constructor() {
         this.latestPrefix = '';
         this.latestComplete = true;
@@ -40,6 +44,21 @@ export default abstract class Provider {
 
     resetRequest() {
         this.requestStarted = false;
+    }
+
+    /**
+     * Runs a server request once the user pauses typing, replacing any request scheduled by an earlier keystroke,
+     * so that typing a word sends one request instead of one per keystroke. Show any local results before calling
+     * this instead of from inside it.
+     */
+    protected debounceServerRequest(request: () => void) {
+        this.cancelServerRequest();
+        this.serverRequestTimeout = setTimeout(request, Constants.SEARCH_TIMEOUT_MILLISECONDS);
+    }
+
+    cancelServerRequest() {
+        clearTimeout(this.serverRequestTimeout);
+        this.serverRequestTimeout = undefined;
     }
 
     startNewRequest(prefix: string) {

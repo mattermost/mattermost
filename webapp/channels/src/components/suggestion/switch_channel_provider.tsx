@@ -710,9 +710,9 @@ export default class SwitchChannelProvider extends Provider {
                 resultsCallback(this.initialFilteredList(channelPrefix, formattedData));
             }
 
-            // Fetch data from the server and dispatch
-            this.fetchUsersAndChannels(channelPrefix, resultsCallback);
+            this.debounceServerRequest(() => this.fetchUsersAndChannels(channelPrefix, resultsCallback));
         } else {
+            this.cancelServerRequest();
             this.fetchAndFormatRecentlyViewedChannels(resultsCallback);
         }
 

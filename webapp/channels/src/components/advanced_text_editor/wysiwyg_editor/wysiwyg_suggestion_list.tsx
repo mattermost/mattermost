@@ -225,14 +225,22 @@ const WysiwygSuggestionList = ({editor, channelId, rootId, onSubmit}: Props) => 
         const handleUpdate = () => {
             const text = getTextBeforeCursor(editor);
 
-            let handled = false;
+            let handler;
             for (const provider of providers) {
-                handled = provider.handlePretextChanged(text, handleReceivedSuggestions);
-                if (handled) {
+                if (provider.handlePretextChanged(text, handleReceivedSuggestions)) {
+                    handler = provider;
                     break;
                 }
             }
-            if (!handled) {
+
+            // Otherwise a provider that no longer matches the text would show results from a request it scheduled earlier
+            for (const provider of providers) {
+                if (provider !== handler) {
+                    provider.cancelServerRequest();
+                }
+            }
+
+            if (!handler) {
                 setIsOpen(false);
                 setResults(EMPTY_RESULTS);
                 setSuggestionBoxAlgn(undefined);
@@ -245,6 +253,10 @@ const WysiwygSuggestionList = ({editor, channelId, rootId, onSubmit}: Props) => 
         return () => {
             editor.off('selectionUpdate', handleUpdate);
             editor.off('update', handleUpdate);
+
+            for (const provider of providers) {
+                provider.cancelServerRequest();
+            }
         };
     }, [editor, providers, handleReceivedSuggestions]);
 

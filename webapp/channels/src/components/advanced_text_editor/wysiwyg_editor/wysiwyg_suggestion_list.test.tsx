@@ -22,7 +22,7 @@ const mockStaleMatchedPretext: {current: string | null} = {current: null};
 
 jest.mock('components/suggestion/command_provider/command_provider', () => ({
     __esModule: true,
-    default: class {
+    default: class extends jest.requireActual('components/suggestion/provider').default {
         handlePretextChanged(pretext: string, resultCallback: (results: any) => void) {
             if (!pretext.startsWith('/')) {
                 return false;
@@ -41,7 +41,7 @@ jest.mock('components/suggestion/command_provider/command_provider', () => ({
 
 jest.mock('components/suggestion/at_mention_provider', () => ({
     __esModule: true,
-    default: class {
+    default: class extends jest.requireActual('components/suggestion/provider').default {
         handlePretextChanged(pretext: string, resultCallback: (results: any) => void) {
             mockAtMentionPretexts.push(pretext);
             const trigger = pretext.lastIndexOf('@');
@@ -62,7 +62,7 @@ jest.mock('components/suggestion/at_mention_provider', () => ({
 
 jest.mock('components/suggestion/channel_mention_provider', () => ({
     __esModule: true,
-    default: class {
+    default: class extends jest.requireActual('components/suggestion/provider').default {
         handlePretextChanged(pretext: string, resultCallback: (results: any) => void) {
             const captured = (/\B(~([^~\r\n]*))$/i).exec(pretext.toLowerCase());
             if (!captured) {
@@ -82,7 +82,7 @@ jest.mock('components/suggestion/channel_mention_provider', () => ({
 
 jest.mock('components/suggestion/emoticon_provider', () => ({
     __esModule: true,
-    default: class {
+    default: class extends jest.requireActual('components/suggestion/provider').default {
         handlePretextChanged() {
             return false;
         }

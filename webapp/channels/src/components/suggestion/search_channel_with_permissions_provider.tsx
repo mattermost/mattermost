@@ -165,8 +165,7 @@ export default class SearchChannelWithPermissionsProvider extends Provider {
             const channels = getChannelsInCurrentTeam(state);
             this.formatChannelsAndDispatch(channelPrefix, resultsCallback, channels);
 
-            // Fetch data from the server and dispatch
-            this.fetchChannels(channelPrefix, resultsCallback);
+            this.debounceServerRequest(() => this.fetchChannels(channelPrefix, resultsCallback));
         }
 
         return true;
