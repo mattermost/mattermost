@@ -625,6 +625,10 @@ export default function ClassificationMarkings({disabled}: Props) {
                 savedLinked = await saveCreateLinkedField(savedTemplate.id, disabledBanner);
             }
 
+            // The banner is off on the server until the re-enable below, so a
+            // failure past here must leave turning it on as a pending change.
+            setInitialGlobalBanner((b) => ({...b, enabled: false}));
+
             // Written whatever the banner state, since the level also caps
             // channels. validate() lets it be cleared only while the banner is off.
             if (!levelBeforePatchField && resolvedBanner.level_id !== initialGlobalBanner.level_id) {

@@ -2810,6 +2810,28 @@ describe('Value rules refusals', () => {
         expect(systemFieldPatches()).toEqual([[], [DISPLAY_BANNER_TOP, DISPLAY_BANNER_BOTTOM]]);
     });
 
+    test('should keep Save enabled when turning the banner back on fails after the level write', async () => {
+        const saveUpsertSpy = jest.spyOn(Utils, 'saveUpsertSystemValue').mockResolvedValue([]);
+        const user = await renderWithBanner(makePropertyField({attrs: {options: LEVELS}}));
+        jest.spyOn(Client4, 'patchPropertyField').mockImplementation(async (_group, objectType, _id, patch) => {
+            if (objectType === CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE) {
+                return makePropertyField({attrs: {options: LEVELS}});
+            }
+            if ((patch.attrs?.actions as string[]).length) {
+                throw new Error('banner patch failed');
+            }
+            return makeLinkedField({attrs: patch.attrs});
+        });
+
+        await pickBannerLevel(user, 'UNCLASSIFIED');
+        await user.click(screen.getByText('Save'));
+
+        expect(await screen.findByText('banner patch failed')).toBeInTheDocument();
+        expect(saveUpsertSpy).toHaveBeenCalledWith('linked_field1', 'lvl1');
+        expect(systemFieldPatches()).toEqual([[], [DISPLAY_BANNER_TOP, DISPLAY_BANNER_BOTTOM]]);
+        expect(screen.getByText('Save').closest('button')).toBeEnabled();
+    });
+
     // Deletes the stored level (CONFIDENTIAL) and adds a level named NEW, whose
     // ID is pending until the levels PATCH.
     async function replaceStoredLevelWithNewOne(user: ReturnType<typeof userEvent.setup>) {
