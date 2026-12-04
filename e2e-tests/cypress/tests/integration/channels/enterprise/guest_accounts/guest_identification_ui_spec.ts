@@ -61,9 +61,7 @@ describe('Verify Guest User Identification in different screens', () => {
         // # Open Channel Members RHS
         cy.get('#channelHeaderTitle').click();
         cy.get('#channelMembers').click().wait(TIMEOUTS.HALF_SEC);
-        cy.uiGetRHS().findByTestId(`memberline-${guestUser.id}`).within(($el) => {
-            cy.wrap($el).get('.Tag').should('be.visible').should('have.text', 'GUEST');
-        });
+        cy.uiGetRHS().findByTestId(`memberline-${guestUser.id}`).find('.channel-members-rhs__guest-tag').should('be.visible').and('have.text', 'Guest');
     });
 
     it('Verify Guest Badge in Team Members dialog', () => {

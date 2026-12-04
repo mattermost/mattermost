@@ -182,7 +182,7 @@ function verifyFocusInAddChannelMemberModal() {
 
     // # Click 'Add Members'
     cy.get('#channelMembers').click();
-    cy.uiGetButton('Add people').click();
+    cy.uiGetRHS().findByRole('button', {name: 'Add people'}).should('be.visible').click();
 
     // * Assert that modal appears
     cy.get('#addUsersToChannelModal').should('be.visible');

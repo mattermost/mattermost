@@ -91,8 +91,8 @@ describe('Channel members RHS', () => {
         // # Open the Channel Members RHS
         openChannelMembersRhs(testTeam, testChannel);
 
-        // * Verify that we can toggle the favorite status
-        cy.uiGetRHS().findByText('3 members').should('be.visible');
+        // * Verify the members heading shows the member count
+        cy.uiGetRHS().findByRole('heading', {name: 'Members (3)'}).should('be.visible');
     });
 
     it('should go back to previous RHS when switching from a channel to a DM', () => {

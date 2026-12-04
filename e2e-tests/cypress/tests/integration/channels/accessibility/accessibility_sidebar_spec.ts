@@ -223,8 +223,9 @@ describe('Accessibility tests for RHS getting focus after buttons actions', () =
         // * Verify RHS is open
         cy.get('#sidebar-right').should('be.visible');
 
-        // * Check that the RHS container is focused
-        cy.get('.sidebar-right-container').find('#rhsCloseButton').should('be.focused');
+        // * Check that the RHS container is focused. Opening the RHS focuses its first control, and
+        // the members panel leads with Add people for users who can manage members.
+        cy.get('.sidebar-right-container').findByRole('button', {name: 'Add people'}).should('be.focused');
     });
 
     it('Focus should be on RHS when opening Channel files', () => {

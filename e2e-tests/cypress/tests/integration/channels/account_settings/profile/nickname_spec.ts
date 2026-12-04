@@ -101,7 +101,7 @@ describe('Settings > Sidebar > General', () => {
 
             // # Open channel menu and click 'Add Members'
             cy.uiOpenChannelMenu('Members');
-            cy.uiGetButton('Add people').click();
+            cy.uiGetRHS().findByRole('button', {name: 'Add people'}).should('be.visible').click();
 
             // * Verify that the modal is open
             cy.get('#addUsersToChannelModal').should('be.visible').findByText(`Add people to ${channel.display_name}`);

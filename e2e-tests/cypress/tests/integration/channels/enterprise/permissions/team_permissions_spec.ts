@@ -129,9 +129,9 @@ describe('Team Permissions', () => {
         // # Open channel members list
         cy.get('.member-rhs__trigger').should('be.visible').click().wait(TIMEOUTS.HALF_SEC);
 
-        // * Verify it does not countains Add or Manage buttons
-        cy.uiGetRHS().contains('button', 'Manage').should('not.exist');
-        cy.uiGetRHS().contains('button', 'Add').should('not.exist');
+        // * Verify it does not contain the Add people button or role menus
+        cy.uiGetRHS().findByRole('button', {name: 'Add people'}).should('not.exist');
+        cy.uiGetRHS().findAllByRole('button', {name: /^Role of /}).should('not.exist');
     });
 
     it('MM-T2878 Member cannot create a private channel', () => {
@@ -164,7 +164,7 @@ describe('Team Permissions', () => {
 
             // # Click on `Members`
             cy.get('#channelMembers').should('be.visible').click().wait(TIMEOUTS.HALF_SEC);
-            cy.uiGetButton('Add people').click();
+            cy.uiGetRHS().findByRole('button', {name: 'Add people'}).should('be.visible').click();
 
             // # Search and select otherUser
             cy.get('#selectItems input').typeWithForce(otherUser.username).wait(TIMEOUTS.HALF_SEC);
@@ -181,16 +181,17 @@ describe('Team Permissions', () => {
 
             // # Click on `Members`
             cy.get('#channelMembers').should('be.visible').click().wait(TIMEOUTS.HALF_SEC);
-            cy.uiGetButton('Manage').click();
 
-            // # Click on `Member`
+            // # Open the role menu of otherUser
             cy.uiGetRHS().findByTestId(`memberline-${otherUser.id}`).within(() => {
-                cy.findByTestId('rolechooser').should('be.visible').and('contain.text', 'Member').click().wait(TIMEOUTS.HALF_SEC);
-                cy.findByTestId('rolechooser').within(() => {
-                    // * Verify the user can be removed
-                    cy.get('.Menu__content.dropdown-menu .MenuItem').eq(1).should('be.visible').and('contain.text', 'Remove from Channel').click();
-                });
+                cy.findByRole('button', {name: /^Role of .*: Member$/}).should('be.visible').click();
             });
+
+            // # Remove the user from the channel
+            cy.findByTestId('removeFromChannel').should('be.visible').click();
+
+            // * Verify the user is removed
+            cy.uiGetRHS().findByTestId(`memberline-${otherUser.id}`).should('not.exist');
         });
     });
 
