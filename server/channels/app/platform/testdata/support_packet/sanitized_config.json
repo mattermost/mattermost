@@ -638,7 +638,9 @@
     },
     "DisplaySettings": {
         "CustomURLSchemes": null,
-        "MaxMarkdownNodes": null
+        "MaxMarkdownNodes": null,
+        "DateTimeDisplayFormat": null,
+        "ShowTimestampSeconds": null
     },
     "GuestAccountsSettings": {
         "Enable": null,
