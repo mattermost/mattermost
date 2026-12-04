@@ -31,6 +31,7 @@ export default abstract class Provider {
     triggerCharacter?: string;
 
     private serverRequestTimeout?: ReturnType<typeof setTimeout>;
+    private pendingServerRequest?: () => void;
 
     constructor() {
         this.latestPrefix = '';
@@ -52,19 +53,29 @@ export default abstract class Provider {
      */
     protected debounceServerRequest(request: () => void) {
         this.cancelServerRequest();
-        this.serverRequestTimeout = setTimeout(() => {
-            this.serverRequestTimeout = undefined;
-            request();
-        }, Constants.SEARCH_TIMEOUT_MILLISECONDS);
+        this.pendingServerRequest = request;
+        this.serverRequestTimeout = setTimeout(() => this.flushServerRequest(), Constants.SEARCH_TIMEOUT_MILLISECONDS);
     }
 
     hasPendingServerRequest() {
-        return this.serverRequestTimeout !== undefined;
+        return this.pendingServerRequest !== undefined;
+    }
+
+    /** Runs the scheduled server request now, for when the user explicitly asks to complete the text. */
+    flushServerRequest() {
+        const request = this.pendingServerRequest;
+        this.clearScheduledServerRequest();
+        request?.();
     }
 
     cancelServerRequest() {
+        this.clearScheduledServerRequest();
+    }
+
+    private clearScheduledServerRequest() {
         clearTimeout(this.serverRequestTimeout);
         this.serverRequestTimeout = undefined;
+        this.pendingServerRequest = undefined;
     }
 
     startNewRequest(prefix: string) {

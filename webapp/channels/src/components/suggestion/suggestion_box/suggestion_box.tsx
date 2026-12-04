@@ -716,6 +716,10 @@ export default class SuggestionBox extends React.PureComponent<SuggestionBoxProp
             return;
         }
 
+        if (complete) {
+            handler.flushServerRequest();
+        }
+
         if (!this.state.suggestionBoxAlgn && ['@', ':', '~', '/'].includes(handler.triggerCharacter ?? '')) {
             const char = handler.triggerCharacter;
             const pxToSubstract = Utils.getPxToSubstract(char);

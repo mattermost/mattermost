@@ -100,6 +100,27 @@ class TestProvider extends Provider {
     }
 }
 
+// Like the command provider, this has no local results and only answers after the user pauses typing.
+class ServerOnlyProvider extends Provider {
+    handlePretextChanged(pretext: string, resultCallback: ResultsCallback<string>) {
+        if (!pretext.startsWith('/')) {
+            return false;
+        }
+
+        this.debounceServerRequest(() => {
+            const terms = [pretext + 'anana'];
+            resultCallback({
+                matchedPretext: pretext,
+                terms,
+                items: terms,
+                component: TestSuggestion,
+            });
+        });
+
+        return true;
+    }
+}
+
 // Emits an initial ordering and then, on demand, a re-ordered set of the same terms to simulate
 // remote results merging in and re-ranking after the local results are already shown.
 class ReorderingProvider extends Provider {
@@ -960,6 +981,26 @@ describe('SuggestionBox', () => {
             await waitFor(() => {
                 expect(getInput()).toHaveValue('@banana ');
             });
+        });
+
+        test('should not wait for the debounce when enter completes text the results do not match yet', async () => {
+            renderWithContext(
+                <TestWrapper
+                    {...makeBaseProps()}
+                    providers={[new ServerOnlyProvider()]}
+                />,
+            );
+
+            await userEvent.click(getInput());
+            await userEvent.keyboard('/');
+
+            await waitFor(() => {
+                expect(screen.getByRole('listbox')).toBeVisible();
+            });
+
+            await userEvent.keyboard('b{enter}');
+
+            expect(getInput()).toHaveValue('/banana ');
         });
 
         test('should keep the text following the caret when completing', async () => {
