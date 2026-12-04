@@ -1766,6 +1766,7 @@ func TestBoundsEnforcementByLicense(t *testing.T) {
 	team := th.CreateTeam(t)
 	opt := func(id string) string { return `"` + id + `"` }
 	channelType := model.PropertyValueTargetTypeChannel
+	base := slices.Clone(th.service.hooks)
 
 	type fixture struct {
 		groupID                      string
@@ -1797,10 +1798,11 @@ func TestBoundsEnforcementByLicense(t *testing.T) {
 				*f.events = append(*f.events, e)
 			}
 		})
-		// The bounds hook acts on every v3 group, so one left over from another subtest would judge
-		// this group's writes and audit into that subtest's sink.
+		// The bounds hook acts on every v3 group, so one left over from another subtest, or from an
+		// earlier setup in this one, would judge this group's writes and audit into another sink.
 		hooks := th.service.hooks
 		t.Cleanup(func() { th.service.hooks = hooks })
+		th.service.hooks = slices.Clone(base)
 		th.service.AddHook(NewAccessControlAttributeValidationHook(th.service, AccessControlAttributeValidationHookConfig{}, groupID))
 		th.service.AddHook(NewBoundsHook(th.service, func() bool { return true }, nil, audit))
 		// Registered after the bounds hook, so it sees what the hook recorded.

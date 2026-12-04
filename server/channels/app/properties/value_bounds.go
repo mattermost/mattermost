@@ -71,7 +71,7 @@ func (h *BoundsHook) boundsBreak(rctx request.CTX, groupID string, e ValueAuditE
 	}
 	if h.valueAudit != nil {
 		if c := valueWriteConditionsFrom(rctx); !enforced && c != nil {
-			c.pendingAudit = append(c.pendingAudit, pendingAuditEvent{audit: h.valueAudit, groupID: groupID, event: e})
+			c.pendingAudit = append(c.pendingAudit, pendingAuditEvent{groupID: groupID, event: e})
 		} else {
 			h.valueAudit.emit(rctx, groupID, e)
 		}

@@ -35,9 +35,8 @@ type valueWriteConditions struct {
 	pendingAudit []pendingAuditEvent
 }
 
-// pendingAuditEvent is a held-back audit event, the hook to emit it and the group whose sink takes it.
+// pendingAuditEvent is a held-back audit event and the group whose sink takes it.
 type pendingAuditEvent struct {
-	audit   *PropertyValueAuditHook
 	groupID string
 	event   ValueAuditEvent
 }

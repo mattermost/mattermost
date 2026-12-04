@@ -114,22 +114,18 @@ func (h *PropertyValueAuditHook) emit(rctx request.CTX, groupID string, e ValueA
 }
 
 // emitPendingBounds emits the bounds_not_enforced events the write's pre-hooks
-// held back for h, now that the write has landed, and removes them so each goes
-// out once.
+// held back, now that the write has landed, and clears them so each goes out
+// once.
 func (h *PropertyValueAuditHook) emitPendingBounds(rctx request.CTX) {
 	c := valueWriteConditionsFrom(rctx)
 	if c == nil {
 		return
 	}
-	var others []pendingAuditEvent
-	for _, p := range c.pendingAudit {
-		if p.audit != h {
-			others = append(others, p)
-			continue
-		}
+	pending := c.pendingAudit
+	c.pendingAudit = nil
+	for _, p := range pending {
 		h.emit(rctx, p.groupID, p.event)
 	}
-	c.pendingAudit = others
 }
 
 // auditWrite emits an audit record for a successful write.
