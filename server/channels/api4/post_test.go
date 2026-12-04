@@ -2221,6 +2221,15 @@ func TestUpdatePost(t *testing.T) {
 		CheckForbiddenStatus(t, resp)
 	})
 
+	t.Run("unknown post", func(t *testing.T) {
+		unknownPost := rpost.Clone()
+		unknownPost.Id = GenerateTestID()
+		_, resp, err := client.UpdatePost(context.Background(), unknownPost.Id, unknownPost)
+		require.Error(t, err)
+		CheckNotFoundStatus(t, resp)
+		CheckErrorID(t, err, "app.post.get.app_error")
+	})
+
 	t.Run("logged out", func(t *testing.T) {
 		_, err := client.Logout(context.Background())
 		require.NoError(t, err)
@@ -2706,7 +2715,20 @@ func TestPatchPost(t *testing.T) {
 		patch := &model.PostPatch{}
 		_, resp, err = client.PatchPost(context.Background(), GenerateTestID(), patch)
 		require.Error(t, err)
-		CheckForbiddenStatus(t, resp)
+		CheckNotFoundStatus(t, resp)
+		CheckErrorID(t, err, "app.post.get.app_error")
+	})
+
+	t.Run("deleted post", func(t *testing.T) {
+		deletedPost, _, createErr := client.CreatePost(context.Background(), &model.Post{ChannelId: channel.Id, Message: "to be deleted"})
+		require.NoError(t, createErr)
+		_, deleteErr := client.DeletePost(context.Background(), deletedPost.Id)
+		require.NoError(t, deleteErr)
+
+		_, patchResp, patchErr := client.PatchPost(context.Background(), deletedPost.Id, &model.PostPatch{Message: new("edited")})
+		require.Error(t, patchErr)
+		CheckNotFoundStatus(t, patchResp)
+		CheckErrorID(t, patchErr, "app.post.get.app_error")
 	})
 
 	t.Run("logged out", func(t *testing.T) {
@@ -3484,7 +3506,15 @@ func TestPinPost(t *testing.T) {
 
 	resp, err = client.PinPost(context.Background(), GenerateTestID())
 	require.Error(t, err)
+	CheckNotFoundStatus(t, resp)
+	CheckErrorID(t, err, "app.post.get.app_error")
+
+	privateChannel := th.CreateChannelWithClient(t, th.SystemAdminClient, model.ChannelTypePrivate)
+	unreadablePost := th.CreatePostWithClient(t, th.SystemAdminClient, privateChannel)
+	resp, err = client.PinPost(context.Background(), unreadablePost.Id)
+	require.Error(t, err)
 	CheckForbiddenStatus(t, resp)
+	CheckErrorID(t, err, "api.context.permissions.app_error")
 
 	_, err = client.Logout(context.Background())
 	require.NoError(t, err)
@@ -3549,7 +3579,15 @@ func TestUnpinPost(t *testing.T) {
 
 	resp, err = client.UnpinPost(context.Background(), GenerateTestID())
 	require.Error(t, err)
+	CheckNotFoundStatus(t, resp)
+	CheckErrorID(t, err, "app.post.get.app_error")
+
+	privateChannel := th.CreateChannelWithClient(t, th.SystemAdminClient, model.ChannelTypePrivate)
+	unreadablePost := th.CreatePostWithClient(t, th.SystemAdminClient, privateChannel)
+	resp, err = client.UnpinPost(context.Background(), unreadablePost.Id)
+	require.Error(t, err)
 	CheckForbiddenStatus(t, resp)
+	CheckErrorID(t, err, "api.context.permissions.app_error")
 
 	_, err = client.Logout(context.Background())
 	require.NoError(t, err)
@@ -6028,6 +6066,67 @@ func TestSearchPostsInChannel(t *testing.T) {
 	require.Lenf(t, posts.Order, 3, "wrong number of posts for 'channel: %v channel: %v'", th.BasicChannel2.Name, channel.Name)
 }
 
+func TestSearchPostsInDirectChannel(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	th := Setup(t).InitBasic(t)
+	th.LoginBasic(t)
+	client := th.Client
+
+	existingDM := th.CreateDmChannel(t, th.BasicUser2)
+	dmPost := th.CreateMessagePostWithClient(t, client, existingDM, "dmsearchterm")
+
+	userWithoutDM := th.CreateUser(t)
+	th.LinkUserToTeam(t, userWithoutDM, th.BasicTeam)
+	dmName := model.GetDMNameFromIds(th.BasicUser.Id, userWithoutDM.Id)
+
+	defaultRolePermissions := th.SaveDefaultRolePermissions(t)
+	defer th.RestoreDefaultRolePermissions(t, defaultRolePermissions)
+	th.RemovePermissionFromRole(t, model.PermissionCreateDirectChannel.Id, model.SystemUserRoleId)
+
+	t.Run("finds posts in an existing DM without create_direct_channel permission", func(t *testing.T) {
+		posts, _, err := client.SearchPosts(context.Background(), th.BasicTeam.Id, "dmsearchterm in:@"+th.BasicUser2.Username, false)
+		require.NoError(t, err)
+		require.Equal(t, []string{dmPost.Id}, posts.Order)
+	})
+
+	t.Run("does not create a DM without create_direct_channel permission", func(t *testing.T) {
+		_, resp, err := client.CreateDirectChannel(context.Background(), th.BasicUser.Id, userWithoutDM.Id)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		posts, _, err := client.SearchPosts(context.Background(), th.BasicTeam.Id, "dmsearchterm in:@"+userWithoutDM.Username, false)
+		require.NoError(t, err)
+		require.Empty(t, posts.Order)
+
+		posts, _, err = client.SearchPostsWithParams(context.Background(), "", &model.SearchParameter{Terms: model.NewPointer("dmsearchterm in:@" + userWithoutDM.Username)})
+		require.NoError(t, err)
+		require.Empty(t, posts.Order)
+
+		_, _, err = client.SearchFiles(context.Background(), th.BasicTeam.Id, "dmsearchterm in:@"+userWithoutDM.Username, false)
+		require.NoError(t, err)
+
+		_, err = th.App.Srv().Store().Channel().GetByName("", dmName, true)
+		var nfErr *store.ErrNotFound
+		require.ErrorAs(t, err, &nfErr)
+	})
+
+	t.Run("creates the DM with create_direct_channel permission", func(t *testing.T) {
+		_, err := th.App.Srv().Store().Channel().GetByName("", dmName, true)
+		var nfErr *store.ErrNotFound
+		require.ErrorAs(t, err, &nfErr)
+
+		th.AddPermissionToRole(t, model.PermissionCreateDirectChannel.Id, model.SystemUserRoleId)
+
+		_, _, err = client.SearchPosts(context.Background(), th.BasicTeam.Id, "dmsearchterm in:@"+userWithoutDM.Username, false)
+		require.NoError(t, err)
+
+		dm, err := th.App.Srv().Store().Channel().GetByName("", dmName, true)
+		require.NoError(t, err)
+		require.Equal(t, model.ChannelTypeDirect, dm.Type)
+	})
+}
+
 func TestSearchPostsFromUser(t *testing.T) {
 	mainHelper.Parallel(t)
 
@@ -6725,6 +6824,13 @@ func TestGetEditHistoryForPost(t *testing.T) {
 		require.Len(t, history, 2)
 		require.Equal(t, "new message edited", history[0].Message)
 		require.Equal(t, "new message", history[1].Message)
+	})
+
+	t.Run("unknown post", func(t *testing.T) {
+		_, resp, err := client.GetEditHistoryForPost(context.Background(), GenerateTestID())
+		require.Error(t, err)
+		CheckNotFoundStatus(t, resp)
+		CheckErrorID(t, err, "app.post.get.app_error")
 	})
 
 	t.Run("logged out", func(t *testing.T) {
@@ -7793,7 +7899,8 @@ func TestRestorePostVersion(t *testing.T) {
 	t.Run("should get error when trying to restore non existent post ori history ID", func(t *testing.T) {
 		restoredPost, response, err := client.RestorePostVersion(context.Background(), model.NewId(), model.NewId())
 		require.Error(t, err)
-		CheckForbiddenStatus(t, response)
+		CheckNotFoundStatus(t, response)
+		CheckErrorID(t, err, "app.post.get.app_error")
 		require.Nil(t, restoredPost)
 
 		post := &model.Post{
@@ -8227,6 +8334,262 @@ func TestRevealPost(t *testing.T) {
 		require.NoError(t, err)
 		defer resp.Body.Close()
 		require.Equal(t, http.StatusOK, resp.StatusCode)
+	})
+
+	// Author post_revealed payload includes the previewed post text when the author is a
+	// member of that channel, and omits it when the author is not, including a direct
+	// channel, a group channel, and a private channel the author was removed from.
+	// A message that contains two permalinks keeps the preview for the channel the author
+	// belongs to and omits the other post text. The reveal response for a member of the
+	// previewed channel still includes the previewed post text.
+	t.Run("post_revealed_permalink_preview", func(t *testing.T) {
+		enableBurnOnReadFeature(th)
+
+		originalSiteURL := *th.App.Config().ServiceSettings.SiteURL
+		originalPermalinkPreviews := *th.App.Config().ServiceSettings.EnablePermalinkPreviews
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.ServiceSettings.SiteURL = "http://mymattermost.com"
+			*cfg.ServiceSettings.EnablePermalinkPreviews = true
+		})
+		t.Cleanup(func() {
+			th.App.UpdateConfig(func(cfg *model.Config) {
+				*cfg.ServiceSettings.SiteURL = originalSiteURL
+				*cfg.ServiceSettings.EnablePermalinkPreviews = originalPermalinkPreviews
+			})
+		})
+
+		recipientListContains := func(recipients any, userID string) bool {
+			switch ids := recipients.(type) {
+			case []string:
+				return slices.Contains(ids, userID)
+			case []any:
+				for _, id := range ids {
+					if s, ok := id.(string); ok && s == userID {
+						return true
+					}
+				}
+			}
+			return false
+		}
+
+		testCases := []struct {
+			name                     string
+			authorInPreviewedChannel bool
+			removeAuthorBeforeReveal bool
+			previewChannelKind       string
+			secondPermalink          bool
+			assertAuthorEvent        bool
+			expectPreviewedPostText  bool
+		}{
+			{
+				name:                     "author event omits previewed post text when author is not a channel member",
+				authorInPreviewedChannel: false,
+				assertAuthorEvent:        true,
+				expectPreviewedPostText:  false,
+			},
+			{
+				name:                     "author event includes previewed post text when author is a channel member",
+				authorInPreviewedChannel: true,
+				assertAuthorEvent:        true,
+				expectPreviewedPostText:  true,
+			},
+			{
+				name:                     "reveal response includes previewed post text",
+				authorInPreviewedChannel: false,
+				assertAuthorEvent:        false,
+			},
+			{
+				name:                    "author event omits previewed post text when the previewed post is in a direct channel",
+				previewChannelKind:      "direct",
+				assertAuthorEvent:       true,
+				expectPreviewedPostText: false,
+			},
+			{
+				name:                    "author event omits previewed post text when the previewed post is in a group channel",
+				previewChannelKind:      "group",
+				assertAuthorEvent:       true,
+				expectPreviewedPostText: false,
+			},
+			{
+				name:                     "author event omits previewed post text when the author is removed from the channel before reveal",
+				authorInPreviewedChannel: true,
+				removeAuthorBeforeReveal: true,
+				assertAuthorEvent:        true,
+				expectPreviewedPostText:  false,
+			},
+			{
+				name:                     "author event includes the first permalink preview and omits the other permalink post text",
+				authorInPreviewedChannel: true,
+				secondPermalink:          true,
+				assertAuthorEvent:        true,
+				expectPreviewedPostText:  true,
+			},
+		}
+
+		for _, tc := range testCases {
+			t.Run(tc.name, func(t *testing.T) {
+				author := th.CreateUser(t)
+				th.LinkUserToTeam(t, author, th.BasicTeam)
+				th.AddUserToChannel(t, author, th.BasicChannel)
+				authorClient := th.CreateClient()
+				_, _, err := authorClient.Login(context.Background(), author.Email, author.Password)
+				require.NoError(t, err)
+				t.Cleanup(func() {
+					_, logoutErr := authorClient.Logout(context.Background())
+					require.NoError(t, logoutErr)
+				})
+
+				revealer := th.CreateUser(t)
+				th.LinkUserToTeam(t, revealer, th.BasicTeam)
+				th.AddUserToChannel(t, revealer, th.BasicChannel)
+				revealerClient := th.CreateClient()
+				_, _, err = revealerClient.Login(context.Background(), revealer.Email, revealer.Password)
+				require.NoError(t, err)
+				t.Cleanup(func() {
+					_, logoutErr := revealerClient.Logout(context.Background())
+					require.NoError(t, logoutErr)
+				})
+
+				var previewedChannel *model.Channel
+				switch tc.previewChannelKind {
+				case "direct":
+					other := th.CreateUser(t)
+					th.LinkUserToTeam(t, other, th.BasicTeam)
+					var cErr error
+					previewedChannel, _, cErr = revealerClient.CreateDirectChannel(context.Background(), revealer.Id, other.Id)
+					require.NoError(t, cErr)
+				case "group":
+					other1 := th.CreateUser(t)
+					other2 := th.CreateUser(t)
+					th.LinkUserToTeam(t, other1, th.BasicTeam)
+					th.LinkUserToTeam(t, other2, th.BasicTeam)
+					var cErr error
+					previewedChannel, _, cErr = revealerClient.CreateGroupChannel(context.Background(), []string{revealer.Id, other1.Id, other2.Id})
+					require.NoError(t, cErr)
+				default:
+					previewedChannel = th.CreateChannelWithClient(t, revealerClient, model.ChannelTypePrivate)
+					if tc.authorInPreviewedChannel {
+						th.AddUserToChannel(t, author, previewedChannel)
+					}
+				}
+				require.NotNil(t, previewedChannel)
+
+				if tc.authorInPreviewedChannel {
+					// Read the channel while the author is a member, before any later removal.
+					_, chResp, chErr := authorClient.GetChannel(context.Background(), previewedChannel.Id)
+					require.NoError(t, chErr)
+					CheckOKStatus(t, chResp)
+				}
+
+				// Marker appears only in the previewed post body, not in the permalink URL.
+				previewedText := "previewedbody" + model.NewId()
+				createdPreview, resp, err := revealerClient.CreatePost(context.Background(), &model.Post{
+					ChannelId: previewedChannel.Id,
+					Message:   previewedText,
+				})
+				require.NoError(t, err)
+				CheckCreatedStatus(t, resp)
+
+				permalink := fmt.Sprintf("%s/%s/pl/%s", *th.App.Config().ServiceSettings.SiteURL, th.BasicTeam.Name, createdPreview.Id)
+				require.NotContains(t, permalink, previewedText)
+				require.Contains(t, permalink, createdPreview.Id)
+
+				secondPreviewedText := ""
+				burnMessage := permalink
+				if tc.secondPermalink {
+					otherChannel := th.CreateChannelWithClient(t, revealerClient, model.ChannelTypePrivate)
+					secondPreviewedText = "otherpreview" + model.NewId()
+					createdOther, otherResp, otherErr := revealerClient.CreatePost(context.Background(), &model.Post{
+						ChannelId: otherChannel.Id,
+						Message:   secondPreviewedText,
+					})
+					require.NoError(t, otherErr)
+					CheckCreatedStatus(t, otherResp)
+
+					otherPermalink := fmt.Sprintf("%s/%s/pl/%s", *th.App.Config().ServiceSettings.SiteURL, th.BasicTeam.Name, createdOther.Id)
+					require.NotContains(t, otherPermalink, secondPreviewedText)
+					require.NotContains(t, otherPermalink, previewedText)
+					// First autolink is the channel the author belongs to. The other permalink follows it.
+					burnMessage = permalink + " " + otherPermalink
+				}
+
+				burnOnReadPost := &model.Post{
+					ChannelId: th.BasicChannel.Id,
+					Message:   burnMessage,
+					Type:      model.PostTypeBurnOnRead,
+				}
+				burnOnReadPost.AddProp(model.PostPropsExpireAt, model.GetMillis()+int64(model.DefaultExpirySeconds*1000))
+
+				createdBurnOnRead, resp, err := authorClient.CreatePost(context.Background(), burnOnReadPost)
+				require.NoError(t, err)
+				CheckCreatedStatus(t, resp)
+				require.Equal(t, author.Id, createdBurnOnRead.UserId)
+
+				if tc.removeAuthorBeforeReveal {
+					th.RemoveUserFromChannel(t, author, previewedChannel)
+				}
+
+				var authorWS *model.WebSocketClient
+				if tc.assertAuthorEvent {
+					authorWS = th.CreateConnectedWebSocketClientWithClient(t, authorClient)
+				}
+
+				revealedPost, resp, err := revealerClient.RevealPost(context.Background(), createdBurnOnRead.Id)
+				require.NoError(t, err)
+				CheckOKStatus(t, resp)
+				require.NotNil(t, revealedPost)
+				require.Equal(t, burnMessage, revealedPost.Message)
+
+				// The revealer belongs to the previewed channel, so the response always carries the preview.
+				revealedJSON, mErr := json.Marshal(revealedPost)
+				require.NoError(t, mErr)
+				require.Contains(t, string(revealedJSON), previewedText, "reveal response should include previewed post text")
+
+				if tc.assertAuthorEvent {
+					var eventPost *model.Post
+					var eventPostJSON string
+					var recipients any
+					require.Eventually(t, func() bool {
+						select {
+						case event := <-authorWS.EventChannel:
+							if event.EventType() != model.WebsocketEventPostRevealed {
+								return false
+							}
+							raw, ok := event.GetData()["post"].(string)
+							if !ok {
+								return false
+							}
+							parsed := &model.Post{}
+							if json.Unmarshal([]byte(raw), parsed) != nil {
+								return false
+							}
+							if parsed.Id != createdBurnOnRead.Id {
+								return false
+							}
+							eventPost = parsed
+							eventPostJSON = raw
+							recipients = event.GetData()["recipients"]
+							return true
+						default:
+							return false
+						}
+					}, 5*time.Second, 100*time.Millisecond, "should have received post_revealed websocket event")
+
+					require.Equal(t, createdBurnOnRead.Id, eventPost.Id)
+					require.Equal(t, burnMessage, eventPost.Message)
+					require.True(t, recipientListContains(recipients, revealer.Id), "author post_revealed event should include the revealing user")
+
+					if tc.expectPreviewedPostText {
+						require.Contains(t, eventPostJSON, previewedText, "author post_revealed payload should include previewed post text")
+					} else {
+						require.NotContains(t, eventPostJSON, previewedText, "author post_revealed payload should omit previewed post text")
+					}
+					if secondPreviewedText != "" {
+						require.NotContains(t, eventPostJSON, secondPreviewedText, "author post_revealed payload should omit the other permalink post text")
+					}
+				}
+			})
+		}
 	})
 }
 

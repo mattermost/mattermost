@@ -5,6 +5,7 @@ package app
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -84,10 +85,7 @@ func setupTestHelper(dbStore store.Store, sqlStore *sqlstore.SqlStore, sqlSettin
 	*memoryConfig.LogSettings.EnableSentry = false // disable error reporting during tests
 
 	// Check for environment variable override for console log level (useful for debugging tests)
-	consoleLevel := os.Getenv("MM_LOGSETTINGS_CONSOLELEVEL")
-	if consoleLevel == "" {
-		consoleLevel = mlog.LvlDebug.Name
-	}
+	consoleLevel := cmp.Or(os.Getenv("MM_LOGSETTINGS_CONSOLELEVEL"), mlog.LvlDebug.Name)
 	*memoryConfig.LogSettings.ConsoleLevel = consoleLevel
 
 	*memoryConfig.AnnouncementSettings.AdminNoticesEnabled = false
@@ -187,22 +185,7 @@ func setupTestHelper(dbStore store.Store, sqlStore *sqlstore.SqlStore, sqlSettin
 
 	th.observeUntaggedPropertyCalls()
 
-	tb.Cleanup(func() {
-		if th.IncludeCacheLayer {
-			// Clean all the caches
-			appErr := th.App.Srv().InvalidateAllCaches()
-			require.Nil(tb, appErr)
-		}
-
-		th.ShutdownApp()
-
-		th.checkNoUntaggedPropertyCaller(tb)
-
-		if th.tempWorkspace != "" {
-			err := os.RemoveAll(th.tempWorkspace)
-			require.NoError(tb, err)
-		}
-	})
+	tb.Cleanup(func() { th.tearDown(tb) })
 
 	return th
 }
@@ -260,14 +243,14 @@ func SetupEnterprise(tb testing.TB, options ...Option) *TestHelper {
 	return setupTestHelper(dbStore, sqlStore, dbSettings, searchEngine, true, true, nil, options, tb)
 }
 
-func SetupConfig(tb testing.TB, updateConfig func(cfg *model.Config)) *TestHelper {
+func SetupConfig(tb testing.TB, updateConfig func(cfg *model.Config), options ...Option) *TestHelper {
 	if testing.Short() {
 		tb.SkipNow()
 	}
 
 	dbStore, sqlStore, dbSettings, searchEngine := setupStores(tb)
 
-	return setupTestHelper(dbStore, sqlStore, dbSettings, searchEngine, false, true, updateConfig, nil, tb)
+	return setupTestHelper(dbStore, sqlStore, dbSettings, searchEngine, false, true, updateConfig, options, tb)
 }
 
 func SetupWithoutPreloadMigrations(tb testing.TB) *TestHelper {
@@ -334,14 +317,14 @@ func SetupEnterpriseWithStoreMock(tb testing.TB) *TestHelper {
 	return th
 }
 
-func SetupWithClusterMock(tb testing.TB, cluster einterfaces.ClusterInterface) *TestHelper {
+func SetupWithClusterMock(tb testing.TB, cluster einterfaces.ClusterInterface, options ...Option) *TestHelper {
 	if testing.Short() {
 		tb.SkipNow()
 	}
 
 	dbStore, sqlStore, dbSettings, searchEngine := setupStores(tb)
 
-	return setupTestHelper(dbStore, sqlStore, dbSettings, searchEngine, true, true, nil, []Option{SetCluster(cluster)}, tb)
+	return setupTestHelper(dbStore, sqlStore, dbSettings, searchEngine, true, true, nil, append([]Option{SetCluster(cluster)}, options...), tb)
 }
 
 func (th *TestHelper) InitBasic(tb testing.TB) *TestHelper {
@@ -647,6 +630,28 @@ func (th *TestHelper) AddReactionToPost(tb testing.TB, post *model.Post, user *m
 	return reaction
 }
 
+func (th *TestHelper) tearDown(tb testing.TB) {
+	if th.IncludeCacheLayer {
+		// Clean all the caches
+		appErr := th.App.Srv().InvalidateAllCaches()
+		require.Nil(tb, appErr)
+	}
+
+	th.ShutdownApp()
+
+	th.checkNoUntaggedPropertyCaller(tb)
+
+	if th.tempWorkspace != "" {
+		err := os.RemoveAll(th.tempWorkspace)
+		require.NoError(tb, err)
+	}
+
+	// The testing package keeps a parallel test's cleanups, and whatever they
+	// capture, reachable until every test in the package finishes. Drop the
+	// shut-down server so it doesn't stay in memory for the rest of the run.
+	*th = TestHelper{}
+}
+
 func (th *TestHelper) ShutdownApp() {
 	done := make(chan bool)
 	go func() {
@@ -714,14 +719,8 @@ func (th *TestHelper) GetSqlStore() *sqlstore.SqlStore {
 }
 
 func (th *TestHelper) ConfigureInbucketMail() {
-	inbucket_host := os.Getenv("CI_INBUCKET_HOST")
-	if inbucket_host == "" {
-		inbucket_host = "localhost"
-	}
-	inbucket_port := os.Getenv("CI_INBUCKET_SMTP_PORT")
-	if inbucket_port == "" {
-		inbucket_port = "10025"
-	}
+	inbucket_host := cmp.Or(os.Getenv("CI_INBUCKET_HOST"), "localhost")
+	inbucket_port := cmp.Or(os.Getenv("CI_INBUCKET_SMTP_PORT"), "10025")
 	th.App.UpdateConfig(func(cfg *model.Config) {
 		*cfg.EmailSettings.SMTPServer = inbucket_host
 		*cfg.EmailSettings.SMTPPort = inbucket_port

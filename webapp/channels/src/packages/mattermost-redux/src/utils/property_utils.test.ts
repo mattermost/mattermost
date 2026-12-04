@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {PropertyField} from '@mattermost/types/properties';
+import type {PropertyField, PropertyFieldOption} from '@mattermost/types/properties';
 
 import {
     canMoveToOption,
@@ -11,6 +11,7 @@ import {
     getPropertyFieldLabel,
     getPropertyFieldOptions,
     getPropertyFieldSyncSources,
+    isChannelFieldFillableByCreators,
     isPropertyFieldEditable,
     isPropertyFieldRequired,
     isPropertyFieldSourceManaged,
@@ -18,6 +19,7 @@ import {
     isPropertyFieldSyncedForAuthService,
     isPropertyValueSet,
     isPSAv1PropertyField,
+    sortOptionsByRank,
 } from './property_utils';
 
 function makeField(overrides: Partial<PropertyField> = {}): PropertyField {
@@ -291,14 +293,75 @@ describe('getOptionRank', () => {
         expect(getOptionRank(makeRankField(), 'mid')).toBe(2);
     });
 
-    test('falls back to position for options cached before the server normalised them', () => {
-        const field = makeField({type: 'rank', attrs: {options: [{id: 'a', name: 'A'}, {id: 'b', name: 'B'}]}});
-        expect(getOptionRank(field, 'a')).toBe(1);
+    test('returns undefined for an option without a stored rank', () => {
+        const field = makeField({type: 'rank', attrs: {options: [{id: 'a', name: 'A'}, {id: 'b', name: 'B', rank: 2}]}});
+        expect(getOptionRank(field, 'a')).toBeUndefined();
         expect(getOptionRank(field, 'b')).toBe(2);
     });
 
     test('returns undefined for an option that is no longer on the field', () => {
         expect(getOptionRank(makeRankField(), 'gone')).toBeUndefined();
+    });
+});
+
+describe('sortOptionsByRank', () => {
+    const ids = (options: PropertyFieldOption[]) => options.map((o) => o.id);
+
+    test('puts the highest rank first', () => {
+        const options: PropertyFieldOption[] = [
+            {id: 'low', name: 'Low', rank: 1},
+            {id: 'top', name: 'Top', rank: 3},
+            {id: 'mid', name: 'Mid', rank: 2},
+        ];
+
+        expect(ids(sortOptionsByRank(options))).toEqual(['top', 'mid', 'low']);
+    });
+
+    test('puts unranked options last, keeping their stored order', () => {
+        const options: PropertyFieldOption[] = [
+            {id: 'u1', name: 'U1'},
+            {id: 'low', name: 'Low', rank: 1},
+            {id: 'u2', name: 'U2'},
+            {id: 'top', name: 'Top', rank: 3},
+        ];
+
+        expect(ids(sortOptionsByRank(options))).toEqual(['top', 'low', 'u1', 'u2']);
+    });
+
+    test('treats rank 0 as ranked: below positive ranks, above unranked', () => {
+        const options: PropertyFieldOption[] = [
+            {id: 'u', name: 'U'},
+            {id: 'zero', name: 'Zero', rank: 0},
+            {id: 'one', name: 'One', rank: 1},
+        ];
+
+        expect(ids(sortOptionsByRank(options))).toEqual(['one', 'zero', 'u']);
+    });
+
+    test('keeps the stored order of equal ranks', () => {
+        const options: PropertyFieldOption[] = [
+            {id: 'a', name: 'A', rank: 2},
+            {id: 'b', name: 'B', rank: 2},
+            {id: 'c', name: 'C', rank: 5},
+        ];
+
+        expect(ids(sortOptionsByRank(options))).toEqual(['c', 'a', 'b']);
+    });
+
+    test('returns a new array and leaves the input untouched', () => {
+        const options: PropertyFieldOption[] = [
+            {id: 'low', name: 'Low', rank: 1},
+            {id: 'top', name: 'Top', rank: 3},
+        ];
+
+        const sorted = sortOptionsByRank(options);
+
+        expect(sorted).not.toBe(options);
+        expect(ids(options)).toEqual(['low', 'top']);
+    });
+
+    test('returns an empty array for no options', () => {
+        expect(sortOptionsByRank([])).toEqual([]);
     });
 });
 
@@ -330,5 +393,92 @@ describe('canMoveToOption', () => {
 
     test('fails closed when the stored option is gone', () => {
         expect(canMoveToOption(makeRankField('raise_only'), 'deleted-option', 'high')).toBe(false);
+    });
+
+    test('fails closed when either option has no stored rank', () => {
+        const field = makeField({
+            type: 'rank',
+            attrs: {
+                change_policy: 'raise_only',
+                options: [
+                    {id: 'low', name: 'LOW', rank: 1},
+                    {id: 'odd', name: 'ODD'},
+                    {id: 'high', name: 'HIGH', rank: 3},
+                ],
+            },
+        });
+
+        expect(canMoveToOption(field, 'low', 'odd')).toBe(false);
+        expect(canMoveToOption(field, 'odd', 'high')).toBe(false);
+        expect(canMoveToOption(field, 'low', 'high')).toBe(true);
+    });
+});
+
+describe('channel field fillability', () => {
+    const channelField = (overrides: Partial<PropertyField> = {}) => makeField({object_type: 'channel', ...overrides});
+
+    describe('legacy permission_values', () => {
+        it.each([
+            ['admin', true],
+            ['member', true],
+            ['creator', true],
+            ['everyone', true],
+            ['sysadmin', false],
+            ['none', false],
+            ['', false],
+        ] as const)('permission_values %s is fillable=%s', (level, expected) => {
+            expect(isChannelFieldFillableByCreators(channelField({permission_values: level}))).toBe(expected);
+        });
+
+        it('treats a missing permission_values as the admin default', () => {
+            expect(isChannelFieldFillableByCreators(channelField())).toBe(true);
+        });
+    });
+
+    it('is never fillable for a field that is not a channel field', () => {
+        expect(isChannelFieldFillableByCreators(makeField({object_type: 'user', permission_values: 'admin'}))).toBe(false);
+    });
+
+    it.each([
+        ['managed by admin', {managed: 'admin'}],
+        ['owned', {owners: [{type: 'plugin', id: 'p'}]}],
+        ['protected', {protected: true}],
+        ['synced', {ldap: 'attr'}],
+        ['source_only access', {access_mode: 'source_only'}],
+        ['shared_only access (masked)', {access_mode: 'shared_only'}],
+    ])('a %s field is not fillable', (_label, attrs) => {
+        const field = channelField({permission_values: 'admin', attrs});
+        expect(isChannelFieldFillableByCreators(field)).toBe(false);
+    });
+
+    describe('permissions', () => {
+        const withRestrictions = (value: {read?: 'member' | 'everyone' | 'creator' | 'admin' | 'none'; write?: 'admin' | 'member' | 'everyone' | 'creator' | 'sysadmin' | 'none'}, optionRead: 'member' | 'everyone' | 'creator' | 'none' = 'everyone', masking?: Record<string, unknown>) => channelField({
+            permission_values: 'sysadmin',
+            permissions: {restrictions: {value, option: {read: optionRead}, field: {}}, grants: [], masking},
+        });
+
+        it.each([
+            ['admin', true],
+            ['member', true],
+            ['everyone', true],
+            ['creator', true],
+            ['sysadmin', false],
+            ['none', false],
+        ] as const)('value.write %s is fillable=%s and wins over the legacy keys', (write, expected) => {
+            expect(isChannelFieldFillableByCreators(withRestrictions({read: 'everyone', write}))).toBe(expected);
+        });
+
+        it('needs members to read the values and options', () => {
+            expect(isChannelFieldFillableByCreators(withRestrictions({read: 'member', write: 'admin'}, 'member'))).toBe(true);
+            expect(isChannelFieldFillableByCreators(withRestrictions({read: 'creator', write: 'admin'}))).toBe(false);
+            expect(isChannelFieldFillableByCreators(withRestrictions({read: 'everyone', write: 'admin'}, 'creator'))).toBe(false);
+            expect(isChannelFieldFillableByCreators(withRestrictions({write: 'admin'}))).toBe(false);
+        });
+
+        it('is not fillable when masked', () => {
+            expect(isChannelFieldFillableByCreators(withRestrictions({read: 'everyone', write: 'admin'}))).toBe(true);
+            const masked = withRestrictions({read: 'everyone', write: 'admin'}, 'everyone', {mask_by_field_id: 'x'});
+            expect(isChannelFieldFillableByCreators(masked)).toBe(false);
+        });
     });
 });

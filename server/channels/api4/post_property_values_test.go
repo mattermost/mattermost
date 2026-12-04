@@ -24,7 +24,9 @@ func setupPostPropertyTest(t *testing.T) *postPropertyTestHelper {
 		cfg.FeatureFlags.PostAttributes = true
 	}).InitBasic(t)
 
-	group, appErr := th.App.GetPropertyGroup(th.Context, model.PostAttributesPropertyGroupName)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+
+	group, appErr := th.App.GetPropertyGroup(th.Context, model.AccessControlPropertyGroupName)
 	require.Nil(t, appErr)
 
 	return &postPropertyTestHelper{TestHelper: th, groupID: group.ID}
@@ -37,8 +39,7 @@ func (th *postPropertyTestHelper) createField(t *testing.T, groupID, name string
 		Name:       name,
 		Type:       model.PropertyFieldTypeText,
 		ObjectType: model.PropertyFieldObjectTypePost,
-		TargetType: string(model.PropertyFieldTargetLevelChannel),
-		TargetID:   th.BasicChannel.Id,
+		TargetType: string(model.PropertyFieldTargetLevelSystem),
 	}, false, "")
 	require.Nil(t, appErr)
 	return field
@@ -67,7 +68,7 @@ func TestGetPostWithPropertyGroups(t *testing.T) {
 		th.setValue(t, th.groupID, th.BasicPost.Id, field.ID, `"confidential"`)
 
 		post, resp, err := th.Client.GetPostWithOptions(context.Background(), th.BasicPost.Id, "",
-			model.GetPostOptions{PropertyGroup: model.PostAttributesPropertyGroupName})
+			model.GetPostOptions{PropertyGroup: model.AccessControlPropertyGroupName})
 		require.NoError(t, err)
 		CheckOKStatus(t, resp)
 		require.NotNil(t, post.Metadata)
@@ -106,7 +107,7 @@ func TestGetPostWithPropertyGroups(t *testing.T) {
 
 	t.Run("an etag is served only when values are not requested", func(t *testing.T) {
 		th := setupPostPropertyTest(t)
-		groupName := model.PostAttributesPropertyGroupName
+		groupName := model.AccessControlPropertyGroupName
 		field := th.createField(t, th.groupID, "sensitivity")
 		th.setValue(t, th.groupID, th.BasicPost.Id, field.ID, `"confidential"`)
 
@@ -132,9 +133,16 @@ func TestGetPostWithPropertyGroups(t *testing.T) {
 
 		t.Run("a comma-separated value is treated as a single, invalid group name", func(t *testing.T) {
 			_, resp, err := th.Client.GetPostWithOptions(context.Background(), th.BasicPost.Id, "",
-				model.GetPostOptions{PropertyGroup: model.PostAttributesPropertyGroupName + "," + model.BoardsPropertyGroupName})
+				model.GetPostOptions{PropertyGroup: model.AccessControlPropertyGroupName + "," + model.BoardsPropertyGroupName})
 			require.Error(t, err)
 			CheckNotFoundStatus(t, resp)
+		})
+
+		t.Run("the post_attributes group resolves", func(t *testing.T) {
+			_, resp, err := th.Client.GetPostWithOptions(context.Background(), th.BasicPost.Id, "",
+				model.GetPostOptions{PropertyGroup: model.PostAttributesPropertyGroupName})
+			require.NoError(t, err)
+			CheckOKStatus(t, resp)
 		})
 
 		t.Run("unknown group is a 404", func(t *testing.T) {
@@ -145,6 +153,9 @@ func TestGetPostWithPropertyGroups(t *testing.T) {
 		})
 
 		t.Run("session_attributes stays gated", func(t *testing.T) {
+			th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
+			t.Cleanup(func() { th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced)) })
+
 			_, resp, err := th.Client.GetPostWithOptions(context.Background(), th.BasicPost.Id, "",
 				model.GetPostOptions{PropertyGroup: model.SessionAttributesPropertyGroupName})
 			require.Error(t, err)
@@ -156,7 +167,7 @@ func TestGetPostWithPropertyGroups(t *testing.T) {
 		th := setupPostPropertyTest(t)
 		opts := model.GetPostOptions{
 			IncludeDeleted: true,
-			PropertyGroup:  model.PostAttributesPropertyGroupName,
+			PropertyGroup:  model.AccessControlPropertyGroupName,
 		}
 
 		field := th.createField(t, th.groupID, "sensitivity")
@@ -221,7 +232,7 @@ func TestGetPostListWithPropertyGroups(t *testing.T) {
 		th.setValue(t, th.groupID, th.BasicPost.Id, field.ID, `"high"`)
 
 		list, resp, err := th.Client.GetPostsForChannelWithOpts(context.Background(), th.BasicChannel.Id, "",
-			model.GetPostsOptions{Page: 0, PerPage: 60, PropertyGroup: model.PostAttributesPropertyGroupName})
+			model.GetPostsOptions{Page: 0, PerPage: 60, PropertyGroup: model.AccessControlPropertyGroupName})
 		require.NoError(t, err)
 		CheckOKStatus(t, resp)
 
@@ -239,7 +250,7 @@ func TestGetPostListWithPropertyGroups(t *testing.T) {
 		th.setValue(t, th.groupID, th.BasicPost.Id, field.ID, `"urgent"`)
 
 		list, resp, err := th.Client.GetPostThreadWithOpts(context.Background(), th.BasicPost.Id, "",
-			model.GetPostsOptions{PropertyGroup: model.PostAttributesPropertyGroupName})
+			model.GetPostsOptions{PropertyGroup: model.AccessControlPropertyGroupName})
 		require.NoError(t, err)
 		CheckOKStatus(t, resp)
 
@@ -256,7 +267,7 @@ func TestGetPostListWithPropertyGroups(t *testing.T) {
 
 		t.Run("a comma-separated value is treated as a single, invalid group name", func(t *testing.T) {
 			_, resp, err := th.Client.GetPostsForChannelWithOpts(context.Background(), th.BasicChannel.Id, "",
-				model.GetPostsOptions{Page: 0, PerPage: 10, PropertyGroup: model.PostAttributesPropertyGroupName + "," + model.BoardsPropertyGroupName})
+				model.GetPostsOptions{Page: 0, PerPage: 10, PropertyGroup: model.AccessControlPropertyGroupName + "," + model.BoardsPropertyGroupName})
 			require.Error(t, err)
 			CheckNotFoundStatus(t, resp)
 		})

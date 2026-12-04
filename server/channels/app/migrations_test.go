@@ -1665,3 +1665,46 @@ func TestDoAppMigrationsRunsLockedToMaster(t *testing.T) {
 	require.Equal(t, "unlock", events[len(events)-1], "migrations must release the lock once finished")
 	require.Contains(t, events[1:len(events)-1], "system", "migration store access must happen while locked to master")
 }
+
+func TestDoFirstAdminSetupCompleteMigration(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	runMigration := func(t *testing.T) bool {
+		t.Helper()
+		_, err := th.App.Srv().Store().System().PermanentDeleteByName(FirstAdminSetupCompleteKey)
+		require.NoError(t, err)
+
+		require.NoError(t, th.Server.doFirstAdminSetupCompleteMigration())
+
+		_, err = th.App.Srv().Store().System().GetByName(FirstAdminSetupCompleteKey)
+		return err == nil
+	}
+
+	// createPostsUntil adds posts until Posts holds total rows.
+	createPostsUntil := func(t *testing.T, total int64) {
+		t.Helper()
+		count, err := th.App.Srv().Store().Post().AnalyticsPostCount(&model.PostCountOptions{})
+		require.NoError(t, err)
+		require.LessOrEqual(t, count, total)
+		for ; count < total; count++ {
+			th.CreatePost(t, th.BasicChannel)
+		}
+	}
+
+	t.Run("no teams", func(t *testing.T) {
+		assert.False(t, runMigration(t))
+	})
+
+	th.InitBasic(t)
+
+	t.Run("fewer posts than an existing installation has", func(t *testing.T) {
+		createPostsUntil(t, 9)
+		assert.False(t, runMigration(t))
+	})
+
+	t.Run("as many posts as an existing installation has", func(t *testing.T) {
+		createPostsUntil(t, 10)
+		assert.True(t, runMigration(t))
+	})
+}

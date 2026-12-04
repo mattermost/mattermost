@@ -15,6 +15,7 @@ import type {DeepPartial} from '@mattermost/types/utilities';
 import PluginState from 'mattermost-redux/constants/plugins';
 import type {ActionResult} from 'mattermost-redux/types/actions';
 
+import BlockableLink from 'components/admin_console/blockable_link';
 import ConfirmModal from 'components/confirm_modal';
 import ExternalLink from 'components/external_link';
 import LoadingScreen from 'components/loading_screen';
@@ -31,9 +32,11 @@ import BooleanSetting from '../boolean_setting';
 import OLDAdminSettings from '../old_admin_settings';
 import type {BaseProps, BaseState} from '../old_admin_settings';
 import PluginMetadataPanel, {formatPluginVersion} from '../plugin_metadata_panel/plugin_metadata_panel';
+import {canViewPluginLogs, pluginLogsPath} from '../server_logs/url_filters';
 import SettingSet from '../setting_set';
 import SettingsGroup from '../settings_group';
 import TextSetting from '../text_setting';
+import type {ConsoleAccess} from '../types';
 
 import './plugin_management.scss';
 
@@ -204,6 +207,9 @@ type PluginItemProps = {
     isDisabled?: boolean;
 
     configEnabled: boolean;
+
+    // Whether to link to the plugin's entries in the server logs
+    showLogsLink?: boolean;
 };
 
 const messages = defineMessages({
@@ -266,6 +272,7 @@ const PluginItem = ({
     isDisabled,
     configEnabled,
     license,
+    showLogsLink = false,
 }: PluginItemProps) => {
     let activateButton: React.ReactNode;
     const activating = pluginStatus.state === PluginState.PLUGIN_STATE_STARTING;
@@ -329,6 +336,21 @@ const PluginItem = ({
                         defaultMessage='Settings'
                     />
                 </Link>
+            </span>
+        );
+    }
+
+    let logsButton = null;
+    if (showLogsLink) {
+        logsButton = (
+            <span>
+                {' - '}
+                <BlockableLink to={pluginLogsPath(pluginStatus.id)}>
+                    <FormattedMessage
+                        id='admin.plugin.viewLogs'
+                        defaultMessage='View logs'
+                    />
+                </BlockableLink>
             </span>
         );
     }
@@ -457,7 +479,12 @@ const PluginItem = ({
     }
 
     if (pluginStatus.id === appsPluginID && !appsFeatureFlagEnabled) {
-        activateButton = (<>{'Plugin disabled by feature flag'}</>);
+        activateButton = (
+            <FormattedMessage
+                id='admin.plugin.disabled_by_feature_flag'
+                defaultMessage='Plugin disabled by feature flag'
+            />
+        );
         removeButton = null;
     }
 
@@ -485,6 +512,7 @@ const PluginItem = ({
                 {activateButton}
                 {removeButton}
                 {settingsButton}
+                {logsButton}
             </div>
             <div>
                 {notices}
@@ -503,6 +531,8 @@ type Props = BaseProps & {
     plugins: any;
     appsFeatureFlagEnabled: boolean;
     license?: ClientLicense;
+
+    consoleAccess?: ConsoleAccess;
     actions: {
         uploadPlugin: (fileData: File, force: boolean) => Promise<ActionResult>;
         removePlugin: (pluginId: string) => Promise<ActionResult>;
@@ -1188,6 +1218,7 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
                         license={this.props.license}
                         isDisabled={this.props.isDisabled}
                         configEnabled={Boolean(this.props.config.PluginSettings?.PluginStates?.[pluginStatus.id]?.Enable)}
+                        showLogsLink={canViewPluginLogs(this.props.config, this.props.consoleAccess)}
                     />
                 );
             });

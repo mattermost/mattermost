@@ -96,7 +96,7 @@
         padding: 0.5em 0;
         border-bottom: solid 1px rgba(0, 0, 0, 0.1);
         font-size: 1.1em;
-        font-weight: bold;
+        font-weight: 600;
 
         .group-name {
             margin-left: 16px;
@@ -357,13 +357,13 @@
         }
 
         .group-users-row {
-            &:nth-child(even) {
-                background: functions.alpha-color(variables.$white, 0.5);
-            }
-
             display: flex;
             align-items: center;
             padding: 10px 15px;
+
+            &:nth-child(even) {
+                background: functions.alpha-color(variables.$white, 0.5);
+            }
 
             .profile-picture {
                 width: 32px;
@@ -430,13 +430,13 @@
             width: 100%;
 
             th {
+                padding: 6px 20px;
+                border-bottom: solid 1px functions.alpha-color(#ccc, 0.75);
+
                 &:first-child {
                     width: 100%;
                     padding-left: 0;
                 }
-
-                padding: 6px 20px;
-                border-bottom: solid 1px functions.alpha-color(#ccc, 0.75);
             }
 
             tr {
@@ -490,7 +490,7 @@
 
     .group-teams-and-channels--header {
         font-size: 1.1em;
-        font-weight: bold;
+        font-weight: 600;
     }
 
     .group-teams-and-channels--body {
@@ -583,7 +583,7 @@
                 justify-content: space-between;
                 border-bottom: 1px solid variables.$dark-gray;
                 font-size: 1.1em;
-                font-weight: bold;
+                font-weight: 600;
             }
         }
     }
