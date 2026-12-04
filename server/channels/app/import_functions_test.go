@@ -908,6 +908,7 @@ func TestImportUserSystemThemePreference(t *testing.T) {
 	}{
 		{"older export without flag", nil},
 		{"explicit manual theme", new("false")},
+		{"explicit system theme", new("true")},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			data := imports.UserImportData{
@@ -919,6 +920,9 @@ func TestImportUserSystemThemePreference(t *testing.T) {
 			user, appErr := th.App.GetUserByUsername(*data.Username)
 			require.Nil(t, appErr)
 			if tt.flag != nil {
+				// Re-importing an older record must not reset an existing user's choice.
+				data.SyncThemeWithOS = nil
+				require.Nil(t, th.App.importUser(th.Context, &data, false, false, model.ImportedUsersUnset, &imports.ImportReport{}))
 				checkPreference(t, th.App, user.Id, model.PreferenceCategoryDisplaySettings, model.PreferenceNameSyncThemeWithOS, *tt.flag)
 				return
 			}

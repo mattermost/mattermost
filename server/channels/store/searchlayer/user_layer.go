@@ -80,8 +80,8 @@ func (s *SearchUserStore) Update(rctx request.CTX, user *model.User, trustedUpda
 	return userUpdate, err
 }
 
-func (s *SearchUserStore) Save(rctx request.CTX, user *model.User, initialPreferences ...model.Preference) (*model.User, error) {
-	nuser, err := s.UserStore.Save(rctx, user, initialPreferences...)
+func (s *SearchUserStore) Save(rctx request.CTX, user *model.User) (*model.User, error) {
+	nuser, err := s.UserStore.Save(rctx, user)
 
 	if err == nil {
 		s.rootStore.indexUser(rctx, nuser)

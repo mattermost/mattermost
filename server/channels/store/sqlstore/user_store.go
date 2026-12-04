@@ -143,7 +143,11 @@ func (us SqlUserStore) validateAutoResponderMessageSize(notifyProps model.String
 	return nil
 }
 
-func (us SqlUserStore) insert(executor sqlxExecutor, user *model.User) (sql.Result, error) {
+func (us SqlUserStore) insert(user *model.User) (sql.Result, error) {
+	if err := us.validateAutoResponderMessageSize(user.NotifyProps); err != nil {
+		return nil, err
+	}
+
 	query := `INSERT INTO Users
 		(Id, CreateAt, UpdateAt, DeleteAt, Username, Password, AuthData, AuthService,
 			Email, EmailVerified, Nickname, FirstName, LastName, Position, Roles, AllowMarketing,
@@ -156,15 +160,12 @@ func (us SqlUserStore) insert(executor sqlxExecutor, user *model.User) (sql.Resu
 			:Locale, :Timezone, :MfaActive, :MfaSecret, :RemoteId, :MfaUsedTimestamps)`
 
 	user.Props = wrapBinaryParamStringMap(us.IsBinaryParamEnabled(), user.Props)
-	return executor.NamedExec(query, user)
+	return us.GetMaster().NamedExec(query, user)
 }
 
 func (us SqlUserStore) InsertUsers(users []*model.User) error {
 	for _, user := range users {
-		if err := us.validateAutoResponderMessageSize(user.NotifyProps); err != nil {
-			return err
-		}
-		_, err := us.insert(us.GetMaster(), user)
+		_, err := us.insert(user)
 		if err != nil {
 			return err
 		}
@@ -173,15 +174,9 @@ func (us SqlUserStore) InsertUsers(users []*model.User) error {
 	return nil
 }
 
-func (us SqlUserStore) Save(rctx request.CTX, user *model.User, initialPreferences ...model.Preference) (_ *model.User, err error) {
+func (us SqlUserStore) Save(rctx request.CTX, user *model.User) (*model.User, error) {
 	if user.Id != "" && !user.IsRemote() {
 		return nil, store.NewErrInvalidInput("User", "id", user.Id)
-	}
-
-	original := user
-	if len(initialPreferences) > 0 {
-		// PreSave assigns an ID and hashes the password. Keep the input retryable if the transaction rolls back.
-		user = user.DeepCopy()
 	}
 
 	if err := user.PreSave(hashers.GetLatestHasher()); err != nil {
@@ -190,22 +185,8 @@ func (us SqlUserStore) Save(rctx request.CTX, user *model.User, initialPreferenc
 	if err := user.IsValid(); err != nil {
 		return nil, err
 	}
-	if err := us.validateAutoResponderMessageSize(user.NotifyProps); err != nil {
-		return nil, err
-	}
 
-	var executor sqlxExecutor = us.GetMaster()
-	var tx *sqlxTxWrapper
-	if len(initialPreferences) > 0 {
-		tx, err = us.GetMaster().Begin()
-		if err != nil {
-			return nil, errors.Wrap(err, "begin user save transaction")
-		}
-		defer finalizeTransactionX(tx, &err)
-		executor = tx
-	}
-
-	if _, err := us.insert(executor, user); err != nil {
+	if _, err := us.insert(user); err != nil {
 		if IsUniqueConstraintError(err, []string{"Email", "users_email_key", "idx_users_email_unique"}) {
 			return nil, store.NewErrInvalidInput("User", "email", user.Email)
 		}
@@ -215,20 +196,7 @@ func (us SqlUserStore) Save(rctx request.CTX, user *model.User, initialPreferenc
 		return nil, errors.Wrapf(err, "failed to save User with userId=%s", user.Id)
 	}
 
-	if tx != nil {
-		for _, preference := range initialPreferences {
-			preference.UserId = user.Id
-			if err := us.Preference().(*SqlPreferenceStore).saveTx(tx, &preference); err != nil {
-				return nil, err
-			}
-		}
-		if err := tx.Commit(); err != nil {
-			return nil, errors.Wrap(err, "commit user save transaction")
-		}
-		*original = *user
-	}
-
-	return original, nil
+	return user, nil
 }
 
 func (us SqlUserStore) DeactivateGuests() ([]string, error) {

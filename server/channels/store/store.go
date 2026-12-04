@@ -521,8 +521,7 @@ type PostStore interface {
 }
 
 type UserStore interface {
-	// Save inserts a user and any initial preferences atomically, assigning the new user ID to each preference.
-	Save(rctx request.CTX, user *model.User, initialPreferences ...model.Preference) (*model.User, error)
+	Save(rctx request.CTX, user *model.User) (*model.User, error)
 	Update(rctx request.CTX, user *model.User, allowRoleUpdate bool) (*model.UserUpdate, error)
 	UpdateNotifyProps(userID string, props map[string]string) error
 	UpdateLastPictureUpdate(userID string) error
