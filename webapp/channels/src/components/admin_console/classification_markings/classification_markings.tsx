@@ -538,11 +538,12 @@ export default function ClassificationMarkings({disabled}: Props) {
         }
 
         if (enabled) {
-            // The server refuses deleting a level the server level holds while a
-            // Channels limit reads it, so a level moving off a deleted one is
-            // written before the levels PATCH. A level not on the server yet, added
-            // in this save or from a newly applied preset, can't be written until
-            // that PATCH adds it, so it keeps the usual order.
+            // The server refuses deleting the level stored as the server level while
+            // a Channels limit reads it, so when that level is being deleted, the
+            // replacement is written before the levels PATCH. A replacement the
+            // server doesn't have yet (a level added or a preset applied in this
+            // save) can't be written until that PATCH adds it, so it keeps the
+            // usual order.
             const storedLevelId = initialGlobalBanner.level_id;
             const draftLevelId = effectiveBanner.level_id;
             const serverOptions = (templateField?.attrs?.options as PropertyFieldOption[] | undefined) ?? [];
