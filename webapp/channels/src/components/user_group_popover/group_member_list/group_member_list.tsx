@@ -157,8 +157,9 @@ const GroupMemberList = (props: Props) => {
     const Item = ({index, style}: ListChildComponentProps) => {
         const status = useSelector((state: GlobalState) => getStatusForUserId(state, members[index]?.user?.id) || UserStatuses.OFFLINE);
 
-        // Remove explicit height provided by VariableSizeList
-        style.height = undefined;
+        // Remove explicit height provided by VariableSizeList. React freezes a style object once it has
+        // been rendered, and VariableSizeList reuses its style objects, so copy it instead of mutating it.
+        const itemStyle = {...style, height: undefined};
 
         if (isUserLoaded(index)) {
             const user = members[index].user;
@@ -167,9 +168,9 @@ const GroupMemberList = (props: Props) => {
             return (
                 <UserListItem
                     className='group-member-list_item'
-                    first={index === 0}
-                    last={index === group.member_count - 1}
-                    style={style}
+                    $first={index === 0}
+                    $last={index === group.member_count - 1}
+                    style={itemStyle}
                     key={user.id}
                     role='listitem'
                 >
@@ -218,9 +219,9 @@ const GroupMemberList = (props: Props) => {
 
         return (
             <LoadingItem
-                style={style}
-                first={index === 0}
-                last={index === members.length}
+                style={itemStyle}
+                $first={index === 0}
+                $last={index === members.length}
             >
                 <LoadingSpinner/>
             </LoadingItem>
@@ -319,12 +320,12 @@ const UserList = styled.div`
     position: relative;
 `;
 
-const UserListItem = styled.div<{first?: boolean; last?: boolean}>`
-    ${(props) => props.first && css `
+const UserListItem = styled.div<{$first?: boolean; $last?: boolean}>`
+    ${(props) => props.$first && css `
         margin-top: ${MARGIN}px;
     `}
 
-    ${(props) => props.last && css `
+    ${(props) => props.$last && css `
         margin-bottom: ${MARGIN}px;
     `}
 
@@ -391,12 +392,12 @@ const DMButton = styled.button`
     }
 `;
 
-const LoadingItem = styled.div<{first?: boolean; last?: boolean}>`
-    ${(props) => props.first && css `
+const LoadingItem = styled.div<{$first?: boolean; $last?: boolean}>`
+    ${(props) => props.$first && css `
         padding-top: ${MARGIN}px;
     `}
 
-    ${(props) => props.last && css `
+    ${(props) => props.$last && css `
         padding-bottom: ${MARGIN}px;
     `}
 
