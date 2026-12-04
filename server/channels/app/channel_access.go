@@ -681,7 +681,19 @@ func (a *App) prepareChannelAccess(rctx request.CTX, userID string, channels []*
 		// No row means not a member, which GetSubjectChannelRole also reports as no role.
 		var role string
 		if cm, ok := memberRoles[channelID]; ok {
-			role = channelRoleForMember(rctx, userID, channelID, cm)
+			var roleErr error
+			role, roleErr = a.channelRoleForMember(rctx, userID, channelID, cm)
+			if roleErr != nil {
+				// Not memoised, so channelAccessSubject resolves this channel on its own
+				// and denies if that fails too.
+				rctx.Logger().Warn("Failed to resolve channel role for channel-access evaluation; reading it per channel",
+					mlog.String("action", action),
+					mlog.String("user_id", userID),
+					mlog.String("channel_id", channelID),
+					mlog.Err(roleErr),
+				)
+				continue
+			}
 		}
 		memo.setChannelRole(channelRoleKey{userID: userID, channelID: channelID}, role)
 	}
