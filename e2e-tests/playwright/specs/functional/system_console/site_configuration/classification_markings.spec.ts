@@ -327,7 +327,7 @@ test.describe('System Console - Classification markings', () => {
 
             // * Banner configuration persisted: enabled, top_and_bottom, NATO UNCLASSIFIED selected.
             // The linked field + property value fetch is async; wait for the level dropdown
-            // (only rendered when the banner is enabled) as the hydration signal.
+            // to show the saved level as the hydration signal.
             await expect(page.getByTestId('globalBannerLevel')).toContainText('NATO UNCLASSIFIED', {timeout: 30000});
             await expect(page.locator('input[name="globalBannerEnabled"][value="true"]')).toBeChecked();
             await expect(page.locator('input[name="globalBannerPlacement"][value="false"]')).toBeChecked();
