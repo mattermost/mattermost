@@ -342,6 +342,38 @@ describe('components/admin_console/server_logs/PlainLogList', () => {
         expect(defaultProps.goToPage).toHaveBeenCalledWith(4);
     });
 
+    describe('copy all', () => {
+        const writeText = jest.fn();
+
+        beforeEach(() => {
+            writeText.mockReset().mockResolvedValue(undefined);
+            Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {writeText}});
+        });
+
+        afterEach(() => {
+            Object.defineProperty(navigator, 'clipboard', {configurable: true, value: undefined});
+        });
+
+        test('should copy every displayed line and confirm it', async () => {
+            renderWithContext(<PlainLogList {...defaultProps}/>);
+
+            await userEvent.click(screen.getByText('Copy all'));
+
+            expect(writeText).toHaveBeenCalledWith(sampleLogs.join('\n'));
+            expect(screen.getByText('Copied!')).toBeInTheDocument();
+        });
+
+        test('should report a failed copy', async () => {
+            writeText.mockRejectedValue(new Error('denied'));
+            renderWithContext(<PlainLogList {...defaultProps}/>);
+
+            await userEvent.click(screen.getByText('Copy all'));
+
+            expect(screen.getByText('Copy failed')).toBeInTheDocument();
+            expect(screen.queryByText('Copied!')).not.toBeInTheDocument();
+        });
+    });
+
     test('should render download link', () => {
         renderWithContext(<PlainLogList {...defaultProps}/>);
 

@@ -1841,6 +1841,7 @@ const AdminDefinition: AdminDefinitionType = {
                             type: 'button',
                             action: testSmtp,
                             key: 'TestSmtpConnection',
+                            skipSaveNeeded: true,
                             label: defineMessage({id: 'admin.environment.smtp.connectionSmtpTest', defaultMessage: 'Test Connection'}),
                             loading: defineMessage({id: 'admin.environment.smtp.testing', defaultMessage: 'Testing...'}),
                             error_message: defineMessage({id: 'admin.environment.smtp.smtpFail', defaultMessage: 'Connection unsuccessful: {error}'}), // eslint-disable-line formatjs/enforce-placeholders -- placeholders provided
@@ -3666,6 +3667,31 @@ const AdminDefinition: AdminDefinitionType = {
                                         },
                                     ],
                                     isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.EXPERIMENTAL.FEATURES)),
+                                },
+                            ],
+                        },
+                        {
+                            key: 'PostSettings.MessageEditor',
+                            title: defineMessage({id: 'admin.posts.sections.messageEditor.title', defaultMessage: 'Message Editor'}),
+                            description: defineMessage({id: 'admin.posts.sections.messageEditor.description', defaultMessage: 'Choose how the message editor works for new users.'}),
+                            settings: [
+                                {
+                                    type: 'dropdown',
+                                    key: 'ServiceSettings.DefaultMessageEditor',
+                                    label: defineMessage({id: 'admin.posts.defaultMessageEditor.title', defaultMessage: 'Default message editor for new users:'}),
+                                    help_text: defineMessage({id: 'admin.posts.defaultMessageEditor.desc', defaultMessage: 'Sets the editor new users start with. Rich text shows formatting as users type; Markdown shows raw Markdown syntax. Existing users keep their current editor, and anyone can change theirs in Settings > Display > Rich text editing.'}),
+                                    help_text_markdown: false,
+                                    options: [
+                                        {
+                                            value: 'rich_text',
+                                            display_name: defineMessage({id: 'admin.posts.defaultMessageEditor.richText', defaultMessage: 'Rich text'}),
+                                        },
+                                        {
+                                            value: 'markdown',
+                                            display_name: defineMessage({id: 'admin.posts.defaultMessageEditor.markdown', defaultMessage: 'Markdown'}),
+                                        },
+                                    ],
+                                    isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.POSTS)),
                                 },
                             ],
                         },

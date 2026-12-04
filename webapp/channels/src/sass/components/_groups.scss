@@ -357,13 +357,13 @@
         }
 
         .group-users-row {
-            &:nth-child(even) {
-                background: functions.alpha-color(variables.$white, 0.5);
-            }
-
             display: flex;
             align-items: center;
             padding: 10px 15px;
+
+            &:nth-child(even) {
+                background: functions.alpha-color(variables.$white, 0.5);
+            }
 
             .profile-picture {
                 width: 32px;
@@ -430,13 +430,13 @@
             width: 100%;
 
             th {
+                padding: 6px 20px;
+                border-bottom: solid 1px functions.alpha-color(#ccc, 0.75);
+
                 &:first-child {
                     width: 100%;
                     padding-left: 0;
                 }
-
-                padding: 6px 20px;
-                border-bottom: solid 1px functions.alpha-color(#ccc, 0.75);
             }
 
             tr {

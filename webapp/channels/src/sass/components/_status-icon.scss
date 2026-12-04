@@ -112,15 +112,15 @@
 
 .status-selector {
     .status {
+        opacity: 1;
+        visibility: visible;
+
         body.enable-animations & {
             transition-delay: 0s;
             transition-duration: variables.$transition-quick;
             transition-property: opacity, visibility;
             transition-timing-function: ease-out, step-start;
         }
-
-        opacity: 1;
-        visibility: visible;
     }
 
     .status-edit {
