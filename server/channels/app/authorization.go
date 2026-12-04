@@ -4,7 +4,6 @@
 package app
 
 import (
-	"cmp"
 	"database/sql"
 	"errors"
 	"net/http"
@@ -64,19 +63,18 @@ func (a *App) sessionHasPermissionToTeamWithError(session model.Session, teamID 
 		return true, nil
 	}
 
-	var teamRoleErr *model.AppError
 	teamMember := session.GetTeamByTeamId(teamID)
 	if teamMember != nil {
 		granted, err := a.rolesGrantPermissionWithError(teamMember.GetRoles(), permissionID)
 		if err != nil {
-			teamRoleErr = err
-		} else if granted {
+			return false, err
+		}
+		if granted {
 			return true, nil
 		}
 	}
 
-	granted, sysRoleErr := a.rolesGrantPermissionWithError(session.GetUserRoles(), permissionID)
-	return granted, cmp.Or(teamRoleErr, sysRoleErr)
+	return a.rolesGrantPermissionWithError(session.GetUserRoles(), permissionID)
 }
 
 // SessionHasPermissionToTeams returns true only if user has access to all teams.
@@ -173,34 +171,37 @@ func (a *App) sessionHasPermissionToChannelRBAC(rctx request.CTX, session model.
 		return true, false, nil
 	}
 
-	var lookupErr *model.AppError
 	ids, err := a.Srv().Store().Channel().GetAllChannelMembersForUser(rctx, session.UserId, true, true)
 	if err != nil {
-		lookupErr = model.NewAppError("sessionHasPermissionToChannelWithError", "app.channel.get_all_channels.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-	} else if roles, ok := ids[channel.Id]; ok {
+		return false, false, model.NewAppError("sessionHasPermissionToChannelWithError", "app.channel.get_all_channels.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	if roles, ok := ids[channel.Id]; ok {
 		isMember = true
 		granted, roleErr := a.rolesGrantPermissionWithError(strings.Fields(roles), permissionID)
 		if roleErr != nil {
-			lookupErr = roleErr
-		} else if granted {
+			return false, isMember, roleErr
+		}
+		if granted {
 			return true, isMember, nil
 		}
 	}
 
 	sysAdmin, sysAdminErr := a.rolesGrantPermissionWithError(session.GetUserRoles(), model.PermissionManageSystem.Id)
 	if sysAdminErr != nil {
-		lookupErr = cmp.Or(lookupErr, sysAdminErr)
-	} else if sysAdmin {
-		return true, isMember, lookupErr
+		return false, isMember, sysAdminErr
+	}
+	if sysAdmin {
+		return true, isMember, nil
 	}
 
 	if channel.TeamId != "" {
 		granted, teamErr := a.sessionHasPermissionToTeamWithError(session, channel.TeamId, permissionID)
-		return granted, isMember, cmp.Or(lookupErr, teamErr)
+		return granted, isMember, teamErr
 	}
 
 	granted, sysErr := a.sessionHasPermissionToWithError(session, permissionID)
-	return granted, isMember, cmp.Or(lookupErr, sysErr)
+	return granted, isMember, sysErr
 }
 
 // SessionHasPermissionToChannels returns true only if user has access to all channels.
