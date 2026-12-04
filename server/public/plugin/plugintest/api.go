@@ -1449,6 +1449,38 @@ func (_m *API) EvaluateAccessControlBatch(userID string, resourceType string, ac
 	return r0, r1
 }
 
+// EvaluateAccessControlEvaluations provides a mock function with given fields: req
+func (_m *API) EvaluateAccessControlEvaluations(req *model.AccessEvaluationsRequest) (*model.AccessEvaluationsResponse, *model.AppError) {
+	ret := _m.Called(req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for EvaluateAccessControlEvaluations")
+	}
+
+	var r0 *model.AccessEvaluationsResponse
+	var r1 *model.AppError
+	if rf, ok := ret.Get(0).(func(*model.AccessEvaluationsRequest) (*model.AccessEvaluationsResponse, *model.AppError)); ok {
+		return rf(req)
+	}
+	if rf, ok := ret.Get(0).(func(*model.AccessEvaluationsRequest) *model.AccessEvaluationsResponse); ok {
+		r0 = rf(req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.AccessEvaluationsResponse)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(*model.AccessEvaluationsRequest) *model.AppError); ok {
+		r1 = rf(req)
+	} else {
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).(*model.AppError)
+		}
+	}
+
+	return r0, r1
+}
+
 // ExecuteSlashCommand provides a mock function with given fields: commandArgs
 func (_m *API) ExecuteSlashCommand(commandArgs *model.CommandArgs) (*model.CommandResponse, error) {
 	ret := _m.Called(commandArgs)

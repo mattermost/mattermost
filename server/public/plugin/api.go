@@ -1911,6 +1911,36 @@ type API interface {
 	// Minimum server version: 12.3
 	EvaluateAccessControlBatch(userID, resourceType, action string, resourceIDs []string) (map[string]*model.AccessDecision, *model.AppError)
 
+	// EvaluateAccessControlEvaluations answers an OpenID AuthZEN Access
+	// Evaluations request: which of several actions req.Subject may take on
+	// the plugin-owned resource req.Resource. req.Subject.Type must be
+	// model.AccessEvaluationSubjectTypeUser, and req.Resource.Type must be
+	// "<callingPluginID>:<type>". Each item in req.Evaluations names an action,
+	// or takes req.Action when it names none; items must leave Resource unset.
+	//
+	// The response has one decision per item, in request order, and every item
+	// gets one. Each decision has the same semantics as EvaluateAccessControl,
+	// including IsNoPolicy(). An item that could not be evaluated, because the
+	// resource has a policy that could not be evaluated or its existence could
+	// not be determined, is a deny whose Context carries the error under
+	// model.AccessDecisionContextKeyError. The user's subject is built once,
+	// but each action is evaluated on its own, so a policy or attribute change
+	// during a call can give a mixed view across the actions.
+	//
+	// The returned error covers invalid requests (including an empty
+	// req.Evaluations or more than 256 items), and the store being unreachable
+	// when no action could be evaluated, because the access control engine is
+	// unavailable or the user could not be loaded or their subject built; the
+	// plugin MUST treat it as a deny for every item. When only some actions
+	// fail to evaluate, an unreachable store gives those items an error deny
+	// instead. A nil response with a nil error means the
+	// server predates this method or the RPC call failed; treat it as a deny
+	// for every item.
+	//
+	// @tag AccessControl
+	// Minimum server version: 12.3
+	EvaluateAccessControlEvaluations(req *model.AccessEvaluationsRequest) (*model.AccessEvaluationsResponse, *model.AppError)
+
 	// SaveAccessControlPolicy creates or updates a policy whose Type is
 	// "<callingPluginID>:<type>". Version is forced to v0.5 and Active to
 	// true. policy.ID must be the resource's stable 26-char ID.

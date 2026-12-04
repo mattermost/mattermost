@@ -9951,6 +9951,35 @@ func (s *apiRPCServer) EvaluateAccessControlBatch(args *Z_EvaluateAccessControlB
 	return nil
 }
 
+type Z_EvaluateAccessControlEvaluationsArgs struct {
+	A *model.AccessEvaluationsRequest
+}
+
+type Z_EvaluateAccessControlEvaluationsReturns struct {
+	A *model.AccessEvaluationsResponse
+	B *model.AppError
+}
+
+func (g *apiRPCClient) EvaluateAccessControlEvaluations(req *model.AccessEvaluationsRequest) (*model.AccessEvaluationsResponse, *model.AppError) {
+	_args := &Z_EvaluateAccessControlEvaluationsArgs{req}
+	_returns := &Z_EvaluateAccessControlEvaluationsReturns{}
+	if err := g.client.Call("Plugin.EvaluateAccessControlEvaluations", _args, _returns); err != nil {
+		log.Printf("RPC call to EvaluateAccessControlEvaluations API failed: %s", err.Error())
+	}
+	return _returns.A, _returns.B
+}
+
+func (s *apiRPCServer) EvaluateAccessControlEvaluations(args *Z_EvaluateAccessControlEvaluationsArgs, returns *Z_EvaluateAccessControlEvaluationsReturns) error {
+	if hook, ok := s.impl.(interface {
+		EvaluateAccessControlEvaluations(req *model.AccessEvaluationsRequest) (*model.AccessEvaluationsResponse, *model.AppError)
+	}); ok {
+		returns.A, returns.B = hook.EvaluateAccessControlEvaluations(args.A)
+	} else {
+		return encodableError(fmt.Errorf("API EvaluateAccessControlEvaluations called but not implemented."))
+	}
+	return nil
+}
+
 type Z_SaveAccessControlPolicyArgs struct {
 	A string
 	B *model.AccessControlPolicy
