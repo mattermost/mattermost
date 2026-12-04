@@ -819,32 +819,41 @@ func TestSpaceLifecycle(t *testing.T) {
 		th := Setup(t).InitBasic(t)
 		enableSpaces(th)
 
-		space := createSpace(th, th.BasicTeam)
-		child := th.CreateChannel(t, th.BasicTeam)
-		_, setErr := th.App.SetChannelsSpace(th.Context, space.Id, []string{child.Id})
-		require.NoError(t, setErr)
-
 		messages, closeWS := connectFakeWebSocket(t, th, th.BasicUser2.Id, "", []model.WebsocketEventType{
 			model.WebsocketEventSpaceUpdated,
 		})
 		defer closeWS()
 
+		waitForFormerTeamEvent := func(spaceID, failMsg string) {
+			deadline := time.After(10 * time.Second)
+			for {
+				select {
+				case msg := <-messages:
+					if msg.GetBroadcast().TeamId == th.BasicTeam.Id && msg.GetData()["space_id"] == spaceID {
+						return
+					}
+				case <-deadline:
+					require.FailNow(t, failMsg)
+				}
+			}
+		}
+
+		space := createSpace(th, th.BasicTeam)
+		child := th.CreateChannel(t, th.BasicTeam)
+		_, setErr := th.App.SetChannelsSpace(th.Context, space.Id, []string{child.Id})
+		require.NoError(t, setErr)
+
+		// The hub delivers in order, so once the sentinel arrives no setup event is left to satisfy the
+		// wait for the move's event.
+		sentinel := model.NewId()
+		th.App.publishSpaceUpdated(th.BasicTeam.Id, sentinel)
+		waitForFormerTeamEvent(sentinel, "timed out waiting for the sentinel event")
+
 		target := th.CreateTeam(t)
 		th.LinkUserToTeam(t, th.BasicUser, target)
 		require.Nil(t, th.App.MoveChannel(th.Context, target, child, th.BasicUser))
 
-		deadline := time.After(10 * time.Second)
-		for {
-			select {
-			case msg := <-messages:
-				if msg.GetBroadcast().TeamId == th.BasicTeam.Id {
-					assert.Equal(t, space.Id, msg.GetData()["space_id"])
-					return
-				}
-			case <-deadline:
-				require.FailNow(t, "timed out waiting for the space_updated event for the former space's team")
-			}
-		}
+		waitForFormerTeamEvent(space.Id, "timed out waiting for the space_updated event for the former space's team")
 	})
 
 	t.Run("a failed move of a channel keeps it in its space", func(t *testing.T) {
