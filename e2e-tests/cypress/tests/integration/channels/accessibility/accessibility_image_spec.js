@@ -78,6 +78,7 @@ describe('Verify Accessibility Support in Different Images', () => {
             ['light', 'dark'].forEach((scheme) => {
                 cy.findByRole('group', {name: `Choose a ${scheme} theme`}).
                     findByRole('img', {name: 'Denim theme icon'}).
+                    scrollIntoView().
                     should('be.visible');
             });
         });
