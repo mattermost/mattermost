@@ -81,7 +81,7 @@ export default function TokenExpiryPicker({
                     id={`${idPrefix}Expiry`}
                     className='token-expiry-row__select'
                     size='medium'
-                    zIndex={ZIndex.POPOVER}
+                    zIndex={ZIndex.MENU}
                     options={options}
                     value={expiryPreset}
                     onChange={(value) => onPresetChange(value as ExpiryPreset)}
