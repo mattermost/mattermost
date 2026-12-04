@@ -15,12 +15,10 @@ import type {UserProfile, UserStatus} from '@mattermost/types/users';
 
 import {getPost as getPostAction} from 'mattermost-redux/actions/posts';
 import {deleteScheduledPost, updateScheduledPost} from 'mattermost-redux/actions/scheduled_posts';
-import {Permissions} from 'mattermost-redux/constants';
 import {PostTypes} from 'mattermost-redux/constants/posts';
 import {isDeactivatedDirectChannel, makeGetChannel} from 'mattermost-redux/selectors/entities/channels';
 import {getConfig} from 'mattermost-redux/selectors/entities/general';
 import {getPost} from 'mattermost-redux/selectors/entities/posts';
-import {haveIChannelPermission} from 'mattermost-redux/selectors/entities/roles';
 import {getCurrentTeamId} from 'mattermost-redux/selectors/entities/teams';
 import {makeGetThreadOrSynthetic} from 'mattermost-redux/selectors/entities/threads';
 
@@ -28,6 +26,7 @@ import type {SubmitPostReturnType} from 'actions/views/create_comment';
 import {removeDraft} from 'actions/views/drafts';
 import {selectPostById} from 'actions/views/rhs';
 import {getBurnOnReadDurationMinutes} from 'selectors/burn_on_read';
+import {canPostInChannel} from 'selectors/drafts';
 import {getConnectionId} from 'selectors/general';
 import {getChannelURL} from 'selectors/urls';
 
@@ -115,7 +114,7 @@ function DraftRow({
     });
 
     const readOnly = !useSelector((state: GlobalState) => {
-        return channel ? haveIChannelPermission(state, channel.team_id, channel.id, Permissions.CREATE_POST) : false;
+        return channel ? canPostInChannel(state, channel.team_id, channel.id, Boolean(rootId)) : false;
     });
 
     const connectionId = useSelector(getConnectionId);

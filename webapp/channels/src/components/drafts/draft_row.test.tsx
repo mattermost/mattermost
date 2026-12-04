@@ -13,8 +13,9 @@ import type {UserProfile, UserStatus} from '@mattermost/types/users';
 
 import {deleteScheduledPost} from 'mattermost-redux/actions/scheduled_posts';
 import {Client4} from 'mattermost-redux/client';
-import {Preferences} from 'mattermost-redux/constants';
+import {Permissions, Preferences} from 'mattermost-redux/constants';
 import {PostTypes} from 'mattermost-redux/constants/posts';
+import {haveIChannelPermission} from 'mattermost-redux/selectors/entities/roles';
 import {getPreferenceKey} from 'mattermost-redux/utils/preference_utils';
 
 import {getDrafts as getDraftsForTeam} from 'actions/views/drafts';
@@ -79,7 +80,7 @@ jest.mock('mattermost-redux/actions/scheduled_posts', () => ({
     updateScheduledPost: jest.fn(() => ({type: 'MOCK_UPDATE_SCHEDULED_POST'})),
 }));
 jest.mock('mattermost-redux/selectors/entities/roles', () => ({
-    haveIChannelPermission: () => true,
+    haveIChannelPermission: jest.fn(() => true),
 }));
 jest.mock('mattermost-redux/selectors/entities/channels', () => ({
     ...jest.requireActual('mattermost-redux/selectors/entities/channels'),
@@ -449,6 +450,39 @@ describe('components/drafts/drafts_row', () => {
 
             await waitFor(() => expect(createPostSpy).toHaveBeenCalledTimes(2));
             expect(deleteDraftSpy).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('commenters', () => {
+        const lastCanSend = () => jest.mocked(DraftActions).mock.calls.at(-1)?.[0].canSend;
+        const replyDraft = {...baseProps.item, rootId: 'root_id'} as PostDraft;
+        const stateWithRoot = {
+            ...initialState,
+            entities: {
+                ...initialState.entities,
+                posts: {posts: {root_id: TestHelper.getPostMock({id: 'root_id', channel_id: channelId})}},
+            },
+        };
+
+        beforeEach(() => {
+            jest.mocked(DraftActions).mockClear();
+            jest.mocked(haveIChannelPermission).mockImplementation((_state, _teamId, _channelId, permission) => permission === Permissions.CREATE_POST_REPLY);
+        });
+
+        afterEach(() => {
+            jest.mocked(haveIChannelPermission).mockImplementation(() => true);
+        });
+
+        it('allows sending a reply draft', () => {
+            renderWithContext(<DraftRow {...{...baseProps, item: replyDraft}}/>, stateWithRoot);
+
+            expect(lastCanSend()).toBe(true);
+        });
+
+        it('withholds sending a root draft', () => {
+            renderWithContext(<DraftRow {...baseProps}/>, stateWithRoot);
+
+            expect(lastCanSend()).toBe(false);
         });
     });
 

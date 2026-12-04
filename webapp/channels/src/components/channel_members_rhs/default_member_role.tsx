@@ -20,7 +20,7 @@ import {Constants} from 'utils/constants';
 
 import type {GlobalState} from 'types/store';
 
-type DefaultField = 'default_user_read_only' | 'default_guest_read_only';
+type DefaultField = 'default_user_restriction' | 'default_guest_restriction';
 
 type Row = {
     field: DefaultField;
@@ -38,7 +38,7 @@ const readOnlyRole = defineMessage({
 
 const rows: Row[] = [
     {
-        field: 'default_user_read_only',
+        field: 'default_user_restriction',
         label: defineMessage({
             id: 'channel_members_rhs.default_role.members',
             defaultMessage: 'Members',
@@ -61,7 +61,7 @@ const rows: Row[] = [
         }),
     },
     {
-        field: 'default_guest_read_only',
+        field: 'default_guest_restriction',
         label: defineMessage({
             id: 'channel_members_rhs.default_role.guests',
             defaultMessage: 'Guests',
@@ -99,13 +99,13 @@ export default function DefaultMemberRole({channel}: Props) {
     const canManageChannelRoles = useSelector((state: GlobalState) => haveIChannelPermission(state, channel.team_id, channel.id, Permissions.MANAGE_CHANNEL_ROLES));
 
     const select = useCallback(async (field: DefaultField, readOnly: boolean) => {
-        if (saving || Boolean(channel[field]) === readOnly) {
+        if (saving || (channel[field] === 'read_only') === readOnly) {
             return;
         }
 
         setSaving(true);
         setError('');
-        const result = await dispatch(patchChannel(channel.id, {[field]: readOnly}));
+        const result = await dispatch(patchChannel(channel.id, {[field]: readOnly ? 'read_only' : ''}));
         setSaving(false);
 
         const patchError = (result as {error?: {message?: string}} | undefined)?.error;
@@ -139,7 +139,7 @@ export default function DefaultMemberRole({channel}: Props) {
                 />
             </div>
             {rows.map((row) => {
-                const readOnly = Boolean(channel[row.field]);
+                const readOnly = channel[row.field] === 'read_only';
                 const currentRole = formatMessage(readOnly ? readOnlyRole : row.regularRole);
                 const options = [
                     {readOnly: false, role: row.regularRole},

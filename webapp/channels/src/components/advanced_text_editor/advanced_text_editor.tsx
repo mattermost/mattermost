@@ -276,10 +276,16 @@ const AdvancedTextEditor = ({
     const aiActionMenuItems = useSelector((state: GlobalState) => state.plugins.components.AIActionMenuItem);
     const {available: aiRewriteEnabled} = useGetAgentsBridgeEnabled();
 
-    const canPost = useSelector((state: GlobalState) => {
+    const canCreateRootPost = useSelector((state: GlobalState) => {
         const channel = getChannel(state, channelId);
         return channel ? haveIChannelPermission(state, channel.team_id, channel.id, Permissions.CREATE_POST) : false;
     });
+    const canCreateReply = useSelector((state: GlobalState) => {
+        const channel = getChannel(state, channelId);
+        return channel ? haveIChannelPermission(state, channel.team_id, channel.id, Permissions.CREATE_POST_REPLY) : false;
+    });
+    const canPost = canCreateRootPost || (Boolean(rootId) && canCreateReply);
+    const canOnlyReply = !canCreateRootPost && canCreateReply;
 
     const writeAllowedByPolicy = useChannelWriteAccess(channelId);
 
@@ -1037,6 +1043,14 @@ const AdvancedTextEditor = ({
             {
                 id: 'create_post.write_access_denied',
                 defaultMessage: 'You do not have permission to post in this channel.',
+            },
+        );
+    } else if (!rootId && canOnlyReply) {
+        createMessage = formatMessage(
+            {
+                id: 'create_post.reply_only',
+                defaultMessage: 'You can reply in threads in this channel',
+                description: 'Placeholder in the disabled message box of a channel where the member can reply in threads but not start new conversations.',
             },
         );
     } else if (readOnlyChannel) {

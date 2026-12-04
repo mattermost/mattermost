@@ -11,7 +11,7 @@ import {TestHelper} from 'utils/test_helper';
 
 import type {GlobalState} from 'types/store';
 
-import {canQuoteFromPost, makeGetDrafts, makeGetDraftsByPrefix, makeGetDraftsCount, makeGetDraft} from './drafts';
+import {canPostInChannel, canQuoteFromPost, makeGetDrafts, makeGetDraftsByPrefix, makeGetDraftsCount, makeGetDraft} from './drafts';
 
 const currentUserId = 'currentUserId';
 const currentChannelId = 'channelId';
@@ -286,6 +286,15 @@ describe('canQuoteFromPost', () => {
         expect(canQuoteFromPost(state, rootPost.id, false)).toBe(false);
     });
 
+    test('should allow a commenter to quote into a thread but not into the channel', () => {
+        const state = withChanges({entities: {roles: {roles: {user_roles: {permissions: [Permissions.CREATE_POST_REPLY]}}}}});
+
+        expect({
+            center: canQuoteFromPost(state, rootPost.id, false),
+            rhs: canQuoteFromPost(state, reply.id, true),
+        }).toEqual({center: false, rhs: true});
+    });
+
     test('should not allow quoting in a DM with a deactivated user', () => {
         const dmChannelId = `${currentUserId}__${otherUserId}`;
         const dmPost = TestHelper.getPostMock({id: 'dm_post_id', channel_id: dmChannelId});
@@ -318,5 +327,42 @@ describe('canQuoteFromPost', () => {
             fake: canQuoteFromPost(fakeRoot, reply.id, true),
             center: canQuoteFromPost(deletedRoot, reply.id, false),
         }).toEqual({deleted: false, fake: false, center: true});
+    });
+});
+
+describe('canPostInChannel', () => {
+    const teamId = 'team_id';
+    const channelId = 'channel_id';
+    const stateWith = (permissions: string[]) => ({
+        entities: {
+            channels: {
+                channels: {[channelId]: TestHelper.getChannelMock({id: channelId, team_id: teamId})},
+                roles: {[channelId]: new Set(['channel_roles'])},
+            },
+            roles: {roles: {channel_roles: {permissions}}},
+            teams: {myMembers: {}},
+            users: {currentUserId: 'user_id', profiles: {user_id: TestHelper.getUserMock({id: 'user_id', roles: ''})}},
+        },
+    } as unknown as GlobalState);
+
+    test('should allow a root post and a reply with create_post', () => {
+        const state = stateWith([Permissions.CREATE_POST]);
+
+        expect(canPostInChannel(state, teamId, channelId, false)).toBe(true);
+        expect(canPostInChannel(state, teamId, channelId, true)).toBe(true);
+    });
+
+    test('should allow only a reply with create_post_reply', () => {
+        const state = stateWith([Permissions.CREATE_POST_REPLY]);
+
+        expect(canPostInChannel(state, teamId, channelId, false)).toBe(false);
+        expect(canPostInChannel(state, teamId, channelId, true)).toBe(true);
+    });
+
+    test('should allow nothing without either permission', () => {
+        const state = stateWith([Permissions.READ_CHANNEL]);
+
+        expect(canPostInChannel(state, teamId, channelId, false)).toBe(false);
+        expect(canPostInChannel(state, teamId, channelId, true)).toBe(false);
     });
 });

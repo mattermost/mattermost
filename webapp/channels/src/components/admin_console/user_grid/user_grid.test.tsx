@@ -89,7 +89,7 @@ describe('components/admin_console/user_grid/UserGrid', () => {
         expect(screen.getByText('1 - 1 of 1')).toBeInTheDocument();
     });
     describe('channel scope read-only gating', () => {
-        const channelMember = {user_id: user1.id, scheme_user: true, scheme_admin: false, scheme_read_only: false};
+        const channelMember = {user_id: user1.id, scheme_user: true, scheme_admin: false, scheme_restriction: '' as const};
         const channelProps = {
             ...baseProps,
             scope: 'channel' as const,
@@ -116,7 +116,7 @@ describe('components/admin_console/user_grid/UserGrid', () => {
             const {rerender} = renderWithContext(
                 <UserGrid
                     {...channelProps}
-                    channel={TestHelper.getChannelMock({default_user_read_only: false})}
+                    channel={TestHelper.getChannelMock({default_user_restriction: '' as const})}
                 />,
             );
 
@@ -127,7 +127,7 @@ describe('components/admin_console/user_grid/UserGrid', () => {
             rerender(
                 <UserGrid
                     {...channelProps}
-                    channel={TestHelper.getChannelMock({default_user_read_only: true})}
+                    channel={TestHelper.getChannelMock({default_user_restriction: 'read_only' as const})}
                 />,
             );
 

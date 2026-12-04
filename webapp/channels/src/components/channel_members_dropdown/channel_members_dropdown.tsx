@@ -5,7 +5,7 @@ import React, {useState, type JSX} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
-import type {Channel, ChannelMembership} from '@mattermost/types/channels';
+import type {Channel, ChannelMemberRestriction, ChannelMembership} from '@mattermost/types/channels';
 import type {UserProfile} from '@mattermost/types/users';
 
 import type {ActionResult} from 'mattermost-redux/types/actions';
@@ -39,7 +39,7 @@ export interface Props {
     readOnlyMembersEnabled?: boolean;
     actions: {
         getChannelStats: (channelId: string) => void;
-        updateChannelMemberSchemeRoles: (channelId: string, userId: string, isSchemeUser: boolean, isSchemeAdmin: boolean, isSchemeReadOnly?: boolean) => Promise<ActionResult>;
+        updateChannelMemberSchemeRoles: (channelId: string, userId: string, isSchemeUser: boolean, isSchemeAdmin: boolean, schemeRestriction?: ChannelMemberRestriction) => Promise<ActionResult>;
         removeChannelMember: (channelId: string, userId: string) => Promise<ActionResult>;
         getChannelMember: (channelId: string, userId: string) => void;
         openModal: <P>(modalData: ModalData<P>) => MMAction;
@@ -109,15 +109,15 @@ export default function ChannelMembersDropdown({
 
     // Guests keep scheme_user false, so the membership's own value is passed back.
     const handleMakeReadOnly = () => {
-        updateChannelMemberSchemeRole(channelMember.scheme_user, false, true);
+        updateChannelMemberSchemeRole(channelMember.scheme_user, false, 'read_only');
     };
 
     const handleRemoveReadOnly = () => {
-        updateChannelMemberSchemeRole(channelMember.scheme_user, false, false);
+        updateChannelMemberSchemeRole(channelMember.scheme_user, false, '');
     };
 
-    const updateChannelMemberSchemeRole = async (schemeUser: boolean, schemeAdmin: boolean, schemeReadOnly?: boolean) => {
-        const {error} = await actions.updateChannelMemberSchemeRoles(channel.id, user.id, schemeUser, schemeAdmin, schemeReadOnly);
+    const updateChannelMemberSchemeRole = async (schemeUser: boolean, schemeAdmin: boolean, schemeRestriction?: ChannelMemberRestriction) => {
+        const {error} = await actions.updateChannelMemberSchemeRoles(channel.id, user.id, schemeUser, schemeAdmin, schemeRestriction);
         if (error) {
             setServerError(error.message);
             return;
@@ -174,7 +174,7 @@ export default function ChannelMembersDropdown({
 
     const isChannelAdmin = UserUtils.isChannelAdmin(channelMember.roles) || channelMember.scheme_admin;
     const isGuest = UserUtils.isGuest(user.roles);
-    const isReadOnly = !isChannelAdmin && (Boolean(channelMember.scheme_read_only) || UserUtils.isChannelReadOnly(channelMember.roles));
+    const isReadOnly = !isChannelAdmin && (channelMember.scheme_restriction === 'read_only' || UserUtils.isChannelReadOnly(channelMember.roles));
     const isMember = !isChannelAdmin && !isGuest && !isReadOnly;
     const isDefaultChannel = channel.name === Constants.DEFAULT_CHANNEL;
     const isDMOrGM = channel.type === Constants.DM_CHANNEL || channel.type === Constants.GM_CHANNEL;
@@ -186,7 +186,7 @@ export default function ChannelMembersDropdown({
 
     const canMakeUserChannelMember = canChangeMemberRoles && isChannelAdmin;
     const canMakeUserChannelAdmin = canChangeMemberRoles && (isMember || (isReadOnly && !isGuest));
-    const defaultsToReadOnly = isGuest ? channel.default_guest_read_only : channel.default_user_read_only;
+    const defaultsToReadOnly = (isGuest ? channel.default_guest_restriction : channel.default_user_restriction) === 'read_only';
     const canMakeUserReadOnly = canChangeMemberRoles && Boolean(readOnlyMembersEnabled) && !isDMOrGM && !isChannelAdmin && !isReadOnly && Boolean(defaultsToReadOnly);
     const canRemoveUserReadOnly = canChangeMemberRoles && isReadOnly;
     const canRemoveUserFromChannel = canRemoveMember && (!channel.group_constrained || user.is_bot) && (!isDefaultChannel || isGuest);

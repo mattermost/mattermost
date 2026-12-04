@@ -5,7 +5,7 @@ import React from 'react';
 import {FormattedMessage} from 'react-intl';
 
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
-import type {Channel, ChannelMembership} from '@mattermost/types/channels';
+import type {Channel, ChannelMemberRestriction, ChannelMembership} from '@mattermost/types/channels';
 import type {TeamMembership} from '@mattermost/types/teams';
 import type {UserProfile} from '@mattermost/types/users';
 
@@ -21,7 +21,7 @@ export type BaseMembership = {
     user_id: string;
     scheme_user: boolean;
     scheme_admin: boolean;
-    scheme_read_only?: boolean;
+    scheme_restriction?: ChannelMemberRestriction;
 };
 
 type Props = {
@@ -72,7 +72,7 @@ export default class UserGridRoleDropdown extends React.PureComponent<Props> {
                     return 'shared_member';
                 } else if (membership.scheme_admin) {
                     return 'channel_admin';
-                } else if ((membership as BaseMembership).scheme_read_only) {
+                } else if ((membership as BaseMembership).scheme_restriction === 'read_only') {
                     return 'channel_read_only';
                 } else if (membership.scheme_user) {
                     return 'channel_user';
@@ -108,7 +108,7 @@ export default class UserGridRoleDropdown extends React.PureComponent<Props> {
             user_id: this.props.user.id,
             scheme_admin: true,
             scheme_user: true,
-            ...(this.props.scope === 'channel' ? {scheme_read_only: false} : {}),
+            ...(this.props.scope === 'channel' ? {scheme_restriction: '' as const} : {}),
         });
     };
 
@@ -117,7 +117,7 @@ export default class UserGridRoleDropdown extends React.PureComponent<Props> {
             user_id: this.props.user.id,
             scheme_admin: false,
             scheme_user: true,
-            ...(this.props.scope === 'channel' ? {scheme_read_only: false} : {}),
+            ...(this.props.scope === 'channel' ? {scheme_restriction: '' as const} : {}),
         });
     };
 
@@ -126,7 +126,7 @@ export default class UserGridRoleDropdown extends React.PureComponent<Props> {
             user_id: this.props.user.id,
             scheme_admin: false,
             scheme_user: Boolean(this.props.membership?.scheme_user),
-            scheme_read_only: true,
+            scheme_restriction: 'read_only',
         });
     };
 
@@ -135,7 +135,7 @@ export default class UserGridRoleDropdown extends React.PureComponent<Props> {
             user_id: this.props.user.id,
             scheme_admin: false,
             scheme_user: Boolean(this.props.membership?.scheme_user),
-            scheme_read_only: false,
+            scheme_restriction: '',
         });
     };
 
@@ -181,13 +181,13 @@ export default class UserGridRoleDropdown extends React.PureComponent<Props> {
 
         const isChannelGuest = this.props.scope === 'channel' && UserUtils.isGuest(user.roles);
         const canMakeReadOnly = Boolean(this.props.readOnlyMembersEnabled);
-        const guestDropdownEnabled = currentRole === 'guest' && isChannelGuest && canMakeReadOnly && Boolean(this.props.channel?.default_guest_read_only);
+        const guestDropdownEnabled = currentRole === 'guest' && isChannelGuest && canMakeReadOnly && Boolean(this.props.channel?.default_guest_restriction === 'read_only');
         const dropdownEnabled = guestDropdownEnabled || !['system_admin', 'guest'].includes(currentRole);
         const isReadOnly = currentRole === 'channel_read_only';
         const showMakeAdmin = ['channel_user', 'team_user'].includes(currentRole) || (isReadOnly && !isChannelGuest);
         const showMakeMember = ['channel_admin', 'team_admin'].includes(currentRole) || (isReadOnly && !isChannelGuest);
         const showMakeReadOnly = canMakeReadOnly && (
-            (currentRole === 'channel_user' && Boolean(this.props.channel?.default_user_read_only)) ||
+            (currentRole === 'channel_user' && Boolean(this.props.channel?.default_user_restriction === 'read_only')) ||
             guestDropdownEnabled
         );
         const showRemoveReadOnly = isReadOnly && isChannelGuest;

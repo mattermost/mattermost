@@ -101,7 +101,7 @@ describe('components/channel_members_rhs/DefaultMemberRole', () => {
         });
 
         test('shows Read-only for the defaults that are on', () => {
-            renderControl(makeChannel({default_user_read_only: true, default_guest_read_only: false}));
+            renderControl(makeChannel({default_user_restriction: 'read_only', default_guest_restriction: ''}));
 
             expect(screen.getByRole('button', {name: 'Default role for new members: Read-only'})).toBeInTheDocument();
             expect(screen.getByRole('button', {name: 'Default role for new guests: Guest'})).toBeInTheDocument();
@@ -111,13 +111,13 @@ describe('components/channel_members_rhs/DefaultMemberRole', () => {
             const {rerender} = renderControl();
             expect(screen.getByRole('button', {name: 'Default role for new guests: Guest'})).toBeInTheDocument();
 
-            rerender(<DefaultMemberRole channel={makeChannel({default_guest_read_only: true})}/>);
+            rerender(<DefaultMemberRole channel={makeChannel({default_guest_restriction: 'read_only'})}/>);
             expect(screen.getByRole('button', {name: 'Default role for new guests: Read-only'})).toBeInTheDocument();
         });
     });
 
     describe('changing a default', () => {
-        test('choosing Read-only for members patches default_user_read_only', async () => {
+        test('choosing Read-only for members patches default_user_restriction', async () => {
             renderControl();
 
             await userEvent.click(screen.getByRole('button', {name: membersButtonName}));
@@ -126,10 +126,10 @@ describe('components/channel_members_rhs/DefaultMemberRole', () => {
             await waitFor(() => {
                 expect(mockedPatchChannel).toHaveBeenCalledTimes(1);
             });
-            expect(mockedPatchChannel).toHaveBeenCalledWith('channel_id', {default_user_read_only: true});
+            expect(mockedPatchChannel).toHaveBeenCalledWith('channel_id', {default_user_restriction: 'read_only'});
         });
 
-        test('choosing Read-only for guests patches default_guest_read_only', async () => {
+        test('choosing Read-only for guests patches default_guest_restriction', async () => {
             renderControl();
 
             await userEvent.click(screen.getByRole('button', {name: guestsButtonName}));
@@ -138,33 +138,33 @@ describe('components/channel_members_rhs/DefaultMemberRole', () => {
             await waitFor(() => {
                 expect(mockedPatchChannel).toHaveBeenCalledTimes(1);
             });
-            expect(mockedPatchChannel).toHaveBeenCalledWith('channel_id', {default_guest_read_only: true});
+            expect(mockedPatchChannel).toHaveBeenCalledWith('channel_id', {default_guest_restriction: 'read_only'});
         });
 
         test('choosing Member turns the member default off', async () => {
-            renderControl(makeChannel({default_user_read_only: true, default_guest_read_only: true}));
+            renderControl(makeChannel({default_user_restriction: 'read_only', default_guest_restriction: 'read_only'}));
 
             await userEvent.click(screen.getByRole('button', {name: membersButtonName}));
             await userEvent.click(screen.getByRole('menuitemradio', {name: 'Member'}));
 
             await waitFor(() => {
-                expect(mockedPatchChannel).toHaveBeenCalledWith('channel_id', {default_user_read_only: false});
+                expect(mockedPatchChannel).toHaveBeenCalledWith('channel_id', {default_user_restriction: ''});
             });
         });
 
         test('choosing Guest turns the guest default off', async () => {
-            renderControl(makeChannel({default_user_read_only: true, default_guest_read_only: true}));
+            renderControl(makeChannel({default_user_restriction: 'read_only', default_guest_restriction: 'read_only'}));
 
             await userEvent.click(screen.getByRole('button', {name: guestsButtonName}));
             await userEvent.click(screen.getByRole('menuitemradio', {name: 'Guest'}));
 
             await waitFor(() => {
-                expect(mockedPatchChannel).toHaveBeenCalledWith('channel_id', {default_guest_read_only: false});
+                expect(mockedPatchChannel).toHaveBeenCalledWith('channel_id', {default_guest_restriction: ''});
             });
         });
 
         test('choosing the current option does not patch the channel', async () => {
-            renderControl(makeChannel({default_user_read_only: true}));
+            renderControl(makeChannel({default_user_restriction: 'read_only'}));
 
             await userEvent.click(screen.getByRole('button', {name: membersButtonName}));
             await userEvent.click(screen.getByRole('menuitemradio', {name: 'Read-only'}));

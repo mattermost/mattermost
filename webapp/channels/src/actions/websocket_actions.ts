@@ -1103,7 +1103,7 @@ function hasChannelRoleChanged(state: GlobalState, member: ChannelMembership): b
     return previous.roles !== member.roles ||
         previous.scheme_admin !== member.scheme_admin ||
         previous.scheme_user !== member.scheme_user ||
-        Boolean(previous.scheme_read_only) !== Boolean(member.scheme_read_only);
+        (previous.scheme_restriction || '') !== (member.scheme_restriction || '');
 }
 
 function debouncePostEvent(wait: number) {

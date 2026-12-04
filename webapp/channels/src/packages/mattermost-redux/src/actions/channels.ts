@@ -12,6 +12,7 @@ import type {
     ChannelJoinRequestList,
     ChannelJoinRequestPatch,
     ChannelNotifyProps,
+    ChannelMemberRestriction,
     ChannelMembership,
     ChannelModerationPatch,
     ChannelPropertyValuePatchItems,
@@ -1443,11 +1444,11 @@ export function updateChannelScheme(channelId: string, schemeId: string) {
     });
 }
 
-export function updateChannelMemberSchemeRoles(channelId: string, userId: string, isSchemeUser: boolean, isSchemeAdmin: boolean, isSchemeReadOnly?: boolean) {
+export function updateChannelMemberSchemeRoles(channelId: string, userId: string, isSchemeUser: boolean, isSchemeAdmin: boolean, schemeRestriction?: ChannelMemberRestriction) {
     return bindClientFunc({
         clientFunc: async () => {
-            await Client4.updateChannelMemberSchemeRoles(channelId, userId, isSchemeUser, isSchemeAdmin, isSchemeReadOnly);
-            return {channelId, userId, isSchemeUser, isSchemeAdmin, isSchemeReadOnly};
+            await Client4.updateChannelMemberSchemeRoles(channelId, userId, isSchemeUser, isSchemeAdmin, schemeRestriction);
+            return {channelId, userId, isSchemeUser, isSchemeAdmin, schemeRestriction};
         },
         onSuccess: ChannelTypes.UPDATED_CHANNEL_MEMBER_SCHEME_ROLES,
     });

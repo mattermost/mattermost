@@ -15,14 +15,14 @@ describe('components/admin_console/user_grid/UserGridRoleDropdown', () => {
     const member = TestHelper.getUserMock({id: 'user-id', username: 'member-user', roles: 'system_user'});
     const guest = TestHelper.getUserMock({id: 'user-id', username: 'guest-user', roles: 'system_guest'});
 
-    const memberMembership: BaseMembership = {user_id: 'user-id', scheme_user: true, scheme_admin: false, scheme_read_only: false};
-    const adminMembership: BaseMembership = {user_id: 'user-id', scheme_user: true, scheme_admin: true, scheme_read_only: false};
-    const readOnlyMembership: BaseMembership = {user_id: 'user-id', scheme_user: true, scheme_admin: false, scheme_read_only: true};
-    const guestMembership: BaseMembership = {user_id: 'user-id', scheme_user: false, scheme_admin: false, scheme_read_only: false};
-    const readOnlyGuestMembership: BaseMembership = {user_id: 'user-id', scheme_user: false, scheme_admin: false, scheme_read_only: true};
+    const memberMembership: BaseMembership = {user_id: 'user-id', scheme_user: true, scheme_admin: false, scheme_restriction: '' as const};
+    const adminMembership: BaseMembership = {user_id: 'user-id', scheme_user: true, scheme_admin: true, scheme_restriction: '' as const};
+    const readOnlyMembership: BaseMembership = {user_id: 'user-id', scheme_user: true, scheme_admin: false, scheme_restriction: 'read_only' as const};
+    const guestMembership: BaseMembership = {user_id: 'user-id', scheme_user: false, scheme_admin: false, scheme_restriction: '' as const};
+    const readOnlyGuestMembership: BaseMembership = {user_id: 'user-id', scheme_user: false, scheme_admin: false, scheme_restriction: 'read_only' as const};
 
     const channelWith = (defaults: Partial<Channel>) => TestHelper.getChannelMock({id: 'channel-id', ...defaults});
-    const channelWithReadOnlyDefaults = channelWith({default_user_read_only: true, default_guest_read_only: true});
+    const channelWithReadOnlyDefaults = channelWith({default_user_restriction: 'read_only' as const, default_guest_restriction: 'read_only' as const});
 
     const renderDropdown = (props: Partial<React.ComponentProps<typeof UserGridRoleDropdown>>) => {
         const handleUpdateMembership = jest.fn();
@@ -57,7 +57,7 @@ describe('components/admin_console/user_grid/UserGridRoleDropdown', () => {
             user_id: 'user-id',
             scheme_user: true,
             scheme_admin: false,
-            scheme_read_only: true,
+            scheme_restriction: 'read_only' as const,
         });
     });
 
@@ -82,7 +82,7 @@ describe('components/admin_console/user_grid/UserGridRoleDropdown', () => {
             user_id: 'user-id',
             scheme_user: true,
             scheme_admin: false,
-            scheme_read_only: false,
+            scheme_restriction: '' as const,
         });
     });
 
@@ -95,7 +95,7 @@ describe('components/admin_console/user_grid/UserGridRoleDropdown', () => {
             user_id: 'user-id',
             scheme_user: true,
             scheme_admin: true,
-            scheme_read_only: false,
+            scheme_restriction: '' as const,
         });
     });
 
@@ -128,7 +128,7 @@ describe('components/admin_console/user_grid/UserGridRoleDropdown', () => {
             user_id: 'user-id',
             scheme_user: false,
             scheme_admin: false,
-            scheme_read_only: true,
+            scheme_restriction: 'read_only' as const,
         });
     });
 
@@ -152,14 +152,14 @@ describe('components/admin_console/user_grid/UserGridRoleDropdown', () => {
             user_id: 'user-id',
             scheme_user: false,
             scheme_admin: false,
-            scheme_read_only: false,
+            scheme_restriction: '' as const,
         });
     });
 
     describe('per-channel read-only defaults', () => {
         test.each([
             ['both defaults are off', {}],
-            ['only the guest default is on', {default_guest_read_only: true}],
+            ['only the guest default is on', {default_guest_restriction: 'read_only' as const}],
         ])('hides Make read-only for a regular member when %s', async (_, defaults) => {
             renderDropdown({channel: channelWith(defaults)});
 
@@ -176,7 +176,7 @@ describe('components/admin_console/user_grid/UserGridRoleDropdown', () => {
         });
 
         test('shows Make read-only for a regular member when the user default is on', async () => {
-            renderDropdown({channel: channelWith({default_user_read_only: true})});
+            renderDropdown({channel: channelWith({default_user_restriction: 'read_only' as const})});
 
             await openMenu();
             expect(screen.getByText('Make read-only')).toBeInTheDocument();
@@ -184,7 +184,7 @@ describe('components/admin_console/user_grid/UserGridRoleDropdown', () => {
 
         test.each([
             ['both defaults are off', {}],
-            ['only the user default is on', {default_user_read_only: true}],
+            ['only the user default is on', {default_user_restriction: 'read_only' as const}],
         ])('shows a guest as a plain label when %s', (_, defaults) => {
             renderDropdown({user: guest, membership: guestMembership, channel: channelWith(defaults)});
 
@@ -193,7 +193,7 @@ describe('components/admin_console/user_grid/UserGridRoleDropdown', () => {
         });
 
         test('shows Make read-only for a guest when the guest default is on', async () => {
-            renderDropdown({user: guest, membership: guestMembership, channel: channelWith({default_guest_read_only: true})});
+            renderDropdown({user: guest, membership: guestMembership, channel: channelWith({default_guest_restriction: 'read_only' as const})});
 
             await openMenu();
             expect(screen.getByText('Make read-only')).toBeInTheDocument();
@@ -201,7 +201,7 @@ describe('components/admin_console/user_grid/UserGridRoleDropdown', () => {
 
         test.each([
             ['both defaults are off', {}],
-            ['both defaults are on', {default_user_read_only: true, default_guest_read_only: true}],
+            ['both defaults are on', {default_user_restriction: 'read_only' as const, default_guest_restriction: 'read_only' as const}],
         ])('always offers Remove read-only for a read-only guest when %s', async (_, defaults) => {
             renderDropdown({user: guest, membership: readOnlyGuestMembership, channel: channelWith(defaults)});
 
@@ -211,7 +211,7 @@ describe('components/admin_console/user_grid/UserGridRoleDropdown', () => {
 
         test.each([
             ['both defaults are off', {}],
-            ['both defaults are on', {default_user_read_only: true, default_guest_read_only: true}],
+            ['both defaults are on', {default_user_restriction: 'read_only' as const, default_guest_restriction: 'read_only' as const}],
         ])('always offers Make Channel Member for a read-only member when %s', async (_, defaults) => {
             renderDropdown({membership: readOnlyMembership, channel: channelWith(defaults)});
 

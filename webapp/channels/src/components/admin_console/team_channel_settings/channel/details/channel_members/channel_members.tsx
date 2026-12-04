@@ -4,7 +4,7 @@
 import React from 'react';
 import {FormattedMessage, defineMessage} from 'react-intl';
 
-import type {Channel, ChannelMembership} from '@mattermost/types/channels';
+import type {Channel, ChannelMemberRestriction, ChannelMembership} from '@mattermost/types/channels';
 import type {UserProfile, GetFilteredUsersStatsOpts} from '@mattermost/types/users';
 
 import GeneralConstants from 'mattermost-redux/constants/general';
@@ -37,7 +37,7 @@ type Props = {
 
     onAddCallback: (users: UserProfile[]) => void;
     onRemoveCallback: (user: UserProfile) => void;
-    updateRole: (userId: string, schemeUser: boolean, schemeAdmin: boolean, schemeReadOnly?: boolean) => void;
+    updateRole: (userId: string, schemeUser: boolean, schemeAdmin: boolean, schemeRestriction?: ChannelMemberRestriction) => void;
 
     isDisabled?: boolean;
 
@@ -137,7 +137,7 @@ export default class ChannelMembers extends React.PureComponent<Props, State> {
     };
 
     private updateMembership = (membership: BaseMembership) => {
-        this.props.updateRole(membership.user_id, membership.scheme_user, membership.scheme_admin, membership.scheme_read_only);
+        this.props.updateRole(membership.user_id, membership.scheme_user, membership.scheme_admin, membership.scheme_restriction);
     };
 
     private onFilter = async (filterOptions: FilterOptions) => {

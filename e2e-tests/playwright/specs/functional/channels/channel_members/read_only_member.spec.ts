@@ -9,7 +9,7 @@ const READ_ONLY_PLACEHOLDER = /This channel is read-only/;
 
 /**
  * Sets up a team with a public channel holding the system admin and a regular user, plus one post from the admin.
- * The channel's default_user_read_only is set after both members joined, so their memberships stay writable while
+ * The channel's default_user_restriction is set after both members joined, so their memberships stay writable while
  * the "Make read-only" actions become available.
  */
 async function setupChannelWithMembers(pw: PlaywrightExtended) {
@@ -24,7 +24,7 @@ async function setupChannelWithMembers(pw: PlaywrightExtended) {
     );
     await adminClient.addToChannel(adminUser.id, channel.id);
     await adminClient.addToChannel(user.id, channel.id);
-    await adminClient.patchChannel(channel.id, {default_user_read_only: true});
+    await adminClient.patchChannel(channel.id, {default_user_restriction: 'read_only'});
 
     const adminPostMessage = `Post from admin ${pw.random.id()}`;
     await adminClient.createPost({channel_id: channel.id, message: adminPostMessage, user_id: adminUser.id});
@@ -129,7 +129,7 @@ test(
         const {adminClient, adminUser, user, channel} = await setupChannelWithMembers(pw);
 
         const initialMember = await adminClient.getChannelMember(channel.id, user.id);
-        expect(initialMember.scheme_read_only).toBeFalsy();
+        expect(initialMember.scheme_restriction || '').toBe('');
 
         const {page} = await pw.testBrowser.login(adminUser);
 
@@ -138,14 +138,14 @@ test(
         await changeMemberRole(page, user.username, 'Member', 'Make read-only', 'Read-only');
 
         // * Verify nothing is persisted before saving
-        expect((await adminClient.getChannelMember(channel.id, user.id)).scheme_read_only).toBeFalsy();
+        expect((await adminClient.getChannelMember(channel.id, user.id)).scheme_restriction || '').toBe('');
 
         await saveChannelConfiguration(page);
 
         // * Verify the membership is stored as read-only
         await expect
-            .poll(async () => (await adminClient.getChannelMember(channel.id, user.id)).scheme_read_only)
-            .toBe(true);
+            .poll(async () => (await adminClient.getChannelMember(channel.id, user.id)).scheme_restriction)
+            .toBe('read_only');
         const readOnlyMember = await adminClient.getChannelMember(channel.id, user.id);
         expect(readOnlyMember.roles).toBe('channel_read_only');
 
@@ -156,8 +156,8 @@ test(
 
         // * Verify the membership is no longer read-only
         await expect
-            .poll(async () => Boolean((await adminClient.getChannelMember(channel.id, user.id)).scheme_read_only))
-            .toBe(false);
+            .poll(async () => (await adminClient.getChannelMember(channel.id, user.id)).scheme_restriction || '')
+            .toBe('');
         const restoredMember = await adminClient.getChannelMember(channel.id, user.id);
         expect(restoredMember.scheme_user).toBe(true);
         expect(restoredMember.roles).not.toContain('channel_read_only');
@@ -189,12 +189,12 @@ test(
         await adminClient.addToChannel(adminUser.id, channel.id);
 
         // # Set new members to default to read-only, then add the user through the API
-        await adminClient.patchChannel(channel.id, {default_user_read_only: true});
+        await adminClient.patchChannel(channel.id, {default_user_restriction: 'read_only'});
         await adminClient.addToChannel(user.id, channel.id);
 
         // * Verify the membership is stored as read-only
         const member = await adminClient.getChannelMember(channel.id, user.id);
-        expect(member.scheme_read_only).toBe(true);
+        expect(member.scheme_restriction).toBe('read_only');
 
         // # Log in as the user and open the channel
         const {channelsPage} = await pw.testBrowser.login(user);

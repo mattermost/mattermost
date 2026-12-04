@@ -38,7 +38,7 @@ export default function UsersToRemoveRole(props: GroupUsersRoleProps) {
         if (scope === 'channel') {
             if (membership.scheme_admin) {
                 role = 'channel_admin';
-            } else if ((membership as ChannelMembership).scheme_read_only) {
+            } else if ((membership as ChannelMembership).scheme_restriction === 'read_only') {
                 role = 'channel_read_only';
             } else if (membership.scheme_user) {
                 role = 'channel_user';

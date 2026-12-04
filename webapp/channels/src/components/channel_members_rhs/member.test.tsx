@@ -156,7 +156,7 @@ describe('components/channel_members_rhs/Member', () => {
             membership: {
                 ...baseMember.membership!,
                 roles: 'channel_read_only',
-                scheme_read_only: true,
+                scheme_restriction: 'read_only',
             },
         };
 

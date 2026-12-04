@@ -9,6 +9,7 @@ import {
     getSuggestionsSplitByMultiple,
     includesAnAdminRole,
     applyRolesFilters,
+    isChannelCommenter,
     isChannelReadOnly,
     nameSuggestionsForUser,
 } from 'mattermost-redux/utils/user_utils';
@@ -508,8 +509,9 @@ describe('user utils', () => {
         const channel = TestHelper.fakeChannelWithId('team_id');
         const user = {...TestHelper.fakeUserWithId(), roles: `${General.SYSTEM_USER_ROLE}`};
         const guest = {...TestHelper.fakeUserWithId(), roles: `${General.SYSTEM_GUEST_ROLE}`};
-        const member = {...TestHelper.fakeChannelMember(user.id, channel.id), scheme_user: true, scheme_admin: false, scheme_read_only: false};
-        const readOnlyMember = {...member, roles: General.CHANNEL_READ_ONLY_ROLE, scheme_read_only: true};
+        const member = {...TestHelper.fakeChannelMember(user.id, channel.id), scheme_user: true, scheme_admin: false, scheme_restriction: '' as const};
+        const readOnlyMember = {...member, roles: General.CHANNEL_READ_ONLY_ROLE, scheme_restriction: 'read_only' as const};
+        const commenterMember = {...member, roles: General.CHANNEL_COMMENTER_ROLE, scheme_restriction: 'commenter' as const};
 
         it('matches a read-only member only against the read-only filter', () => {
             expect(applyRolesFilters(user, [General.CHANNEL_READ_ONLY_ROLE], [], readOnlyMember)).toBe(true);
@@ -518,10 +520,20 @@ describe('user utils', () => {
             expect(applyRolesFilters(user, [General.CHANNEL_USER_ROLE, General.CHANNEL_READ_ONLY_ROLE], [], readOnlyMember)).toBe(true);
         });
 
+        it('matches a commenter only against the commenter filter', () => {
+            expect(applyRolesFilters(user, [General.CHANNEL_COMMENTER_ROLE], [], commenterMember)).toBe(true);
+            expect(applyRolesFilters(user, [General.CHANNEL_USER_ROLE], [], commenterMember)).toBe(false);
+            expect(applyRolesFilters(user, [General.CHANNEL_READ_ONLY_ROLE], [], commenterMember)).toBe(false);
+            expect(applyRolesFilters(user, [General.CHANNEL_COMMENTER_ROLE], [], readOnlyMember)).toBe(false);
+            expect(applyRolesFilters(user, [General.CHANNEL_COMMENTER_ROLE], [], member)).toBe(false);
+            expect(applyRolesFilters(user, [], [General.CHANNEL_COMMENTER_ROLE], commenterMember)).toBe(false);
+            expect(applyRolesFilters(user, [General.CHANNEL_COMMENTER_ROLE], [], {...commenterMember, scheme_admin: true})).toBe(false);
+        });
+
         it('keeps regular members out of the read-only filter and in the member filter', () => {
             expect(applyRolesFilters(user, [General.CHANNEL_READ_ONLY_ROLE], [], member)).toBe(false);
             expect(applyRolesFilters(user, [General.CHANNEL_USER_ROLE], [], member)).toBe(true);
-            expect(applyRolesFilters(user, [General.CHANNEL_READ_ONLY_ROLE], [], {...member, scheme_read_only: undefined})).toBe(false);
+            expect(applyRolesFilters(user, [General.CHANNEL_READ_ONLY_ROLE], [], {...member, scheme_restriction: undefined})).toBe(false);
         });
 
         it('does not match a membership without a read-only flag, such as a team membership', () => {
@@ -553,6 +565,15 @@ describe('user utils', () => {
             expect(isChannelReadOnly('channel_user channel_read_only')).toBe(true);
             expect(isChannelReadOnly('channel_user')).toBe(false);
             expect(isChannelReadOnly('')).toBe(false);
+        });
+    });
+
+    describe('isChannelCommenter', () => {
+        it('detects the channel_commenter role token', () => {
+            expect(isChannelCommenter('channel_commenter')).toBe(true);
+            expect(isChannelCommenter('channel_user channel_commenter')).toBe(true);
+            expect(isChannelCommenter('channel_read_only')).toBe(false);
+            expect(isChannelCommenter('')).toBe(false);
         });
     });
 

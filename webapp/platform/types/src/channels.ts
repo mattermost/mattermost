@@ -47,6 +47,8 @@ export function channelBannerEnabled(banner: ChannelBanner | undefined): boolean
     return Boolean(banner.enabled) && Boolean(banner.text) && Boolean(banner.background_color);
 }
 
+export type ChannelMemberRestriction = '' | 'read_only' | 'commenter';
+
 export type Channel = {
     id: string;
     create_at: number;
@@ -103,8 +105,8 @@ export type Channel = {
     autotranslation?: boolean;
     discoverable?: boolean;
     disable_join_leave_messages?: boolean;
-    default_user_read_only?: boolean;
-    default_guest_read_only?: boolean;
+    default_user_restriction?: ChannelMemberRestriction;
+    default_guest_restriction?: ChannelMemberRestriction;
 
     // Create-only: attribute values to store with the channel. Sent so the server
     // can refuse a channel that would not satisfy its own required attributes.
@@ -228,8 +230,8 @@ export type ChannelMembership = {
     scheme_user: boolean;
     scheme_admin: boolean;
 
-    /** True when the member can read the channel but not post, react, upload or manage it */
-    scheme_read_only?: boolean;
+    /** Restricts what the member can do in the channel: read only, or reply in threads only */
+    scheme_restriction?: ChannelMemberRestriction;
     post_root_id?: string;
     autotranslation_disabled?: boolean;
 };

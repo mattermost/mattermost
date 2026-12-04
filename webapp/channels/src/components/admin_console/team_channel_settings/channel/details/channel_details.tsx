@@ -7,7 +7,7 @@ import {FormattedMessage} from 'react-intl';
 
 import type {AccessControlPolicy, AccessControlPolicyRule} from '@mattermost/types/access_control';
 import {getMembershipRule, buildRulesWithMembership, getAutoAddFromRules, autoAddModeForToggle} from '@mattermost/types/access_control';
-import type {Channel, ChannelModeration as ChannelPermissions, ChannelModerationPatch, ChannelPropertyValuePatchItems} from '@mattermost/types/channels';
+import type {Channel, ChannelMemberRestriction, ChannelModeration as ChannelPermissions, ChannelModerationPatch, ChannelPropertyValuePatchItems} from '@mattermost/types/channels';
 import {SyncableType} from '@mattermost/types/groups';
 import type {SyncablePatch, Group} from '@mattermost/types/groups';
 import type {JobTypeBase} from '@mattermost/types/jobs';
@@ -78,7 +78,7 @@ interface ChannelDetailsState {
         [userId: string]: {
             schemeUser: boolean;
             schemeAdmin: boolean;
-            schemeReadOnly?: boolean;
+            schemeRestriction?: ChannelMemberRestriction;
         };
     };
     saveNeeded: boolean;
@@ -143,7 +143,7 @@ export type ChannelDetailsActions = {
     loadScheme: (schemeID: string) => Promise<ActionResult>;
     addChannelMember: (channelId: string, userId: string, postRootId?: string) => Promise<ActionResult>;
     removeChannelMember: (channelId: string, userId: string) => Promise<ActionResult>;
-    updateChannelMemberSchemeRoles: (channelId: string, userId: string, isSchemeUser: boolean, isSchemeAdmin: boolean, isSchemeReadOnly?: boolean) => Promise<ActionResult>;
+    updateChannelMemberSchemeRoles: (channelId: string, userId: string, isSchemeUser: boolean, isSchemeAdmin: boolean, schemeRestriction?: ChannelMemberRestriction) => Promise<ActionResult>;
     deleteChannel: (channelId: string) => Promise<ActionResult>;
     unarchiveChannel: (channelId: string, propertyValues?: ChannelPropertyValuePatchItems) => Promise<ActionResult>;
     getAccessControlPolicy: (channelId: string) => Promise<ActionResult>;
@@ -1008,11 +1008,11 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
             const rolesToPromote: any[] = [];
             const rolesToDemote: any[] = [];
             userRolesToUpdate.forEach((userId) => {
-                const {schemeUser, schemeAdmin, schemeReadOnly} = rolesToUpdate[userId];
+                const {schemeUser, schemeAdmin, schemeRestriction} = rolesToUpdate[userId];
                 if (schemeAdmin) {
-                    rolesToPromote.push(updateChannelMemberSchemeRoles(channelID, userId, schemeUser, schemeAdmin, schemeReadOnly));
+                    rolesToPromote.push(updateChannelMemberSchemeRoles(channelID, userId, schemeUser, schemeAdmin, schemeRestriction));
                 } else {
-                    rolesToDemote.push(updateChannelMemberSchemeRoles(channelID, userId, schemeUser, schemeAdmin, schemeReadOnly));
+                    rolesToDemote.push(updateChannelMemberSchemeRoles(channelID, userId, schemeUser, schemeAdmin, schemeRestriction));
                 }
             });
 
@@ -1065,9 +1065,9 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
         return !isLocalArchived && isServerArchived;
     };
 
-    private addRolesToUpdate = (userId: string, schemeUser: boolean, schemeAdmin: boolean, schemeReadOnly?: boolean) => {
+    private addRolesToUpdate = (userId: string, schemeUser: boolean, schemeAdmin: boolean, schemeRestriction?: ChannelMemberRestriction) => {
         const {rolesToUpdate} = this.state;
-        rolesToUpdate[userId] = {schemeUser, schemeAdmin, schemeReadOnly};
+        rolesToUpdate[userId] = {schemeUser, schemeAdmin, schemeRestriction};
         this.setState({rolesToUpdate: {...rolesToUpdate}, saveNeeded: true});
         this.props.actions.setNavigationBlocked(true);
     };

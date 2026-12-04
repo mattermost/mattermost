@@ -178,5 +178,17 @@ export function canQuoteFromPost(state: GlobalState, postId: string, isRHS: bool
         }
     }
 
-    return haveIChannelPermission(state, channel.team_id, channel.id, Permissions.CREATE_POST);
+    return canPostInChannel(state, channel.team_id, channel.id, isRHS);
+}
+
+/**
+ * Whether the current user can post in the channel's message box. A reply, which has a root post,
+ * needs create_post or create_post_reply. A root post needs create_post.
+ */
+export function canPostInChannel(state: GlobalState, teamId: string, channelId: string, isReply: boolean): boolean {
+    if (haveIChannelPermission(state, teamId, channelId, Permissions.CREATE_POST)) {
+        return true;
+    }
+
+    return isReply && haveIChannelPermission(state, teamId, channelId, Permissions.CREATE_POST_REPLY);
 }
