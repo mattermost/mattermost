@@ -222,6 +222,17 @@ describe('channel header call button', () => {
         await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalledWith(dmChannel, channelMember));
     });
 
+    test('lets a third-party provider start a call when Mattermost Calls is not installed', async () => {
+        const callButton = makeCallButton(false, {pluginId: 'provider.zoom'});
+        renderHeaderButton([callButton], openChannel, makeState({callButtons: [callButton], callsInstalled: false}));
+
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        const startItem = screen.getByRole('menuitem', {name: 'Start call'});
+        expect(startItem).not.toHaveAttribute('aria-disabled', 'true');
+        await userEvent.click(startItem);
+        await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalled());
+    });
+
     test('outside a DM, uses the new menu for an older plugin', async () => {
         const callButton = makeCallButton();
         renderHeaderButton([callButton], openChannel);

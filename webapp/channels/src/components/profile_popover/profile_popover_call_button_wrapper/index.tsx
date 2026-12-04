@@ -8,6 +8,7 @@ import {getChannelByName} from 'mattermost-redux/selectors/entities/channels';
 
 import {CallMenuButton, getCallMenuProviders, useCanStartCall, useDMCallActions} from 'components/call_options_menu';
 
+import {suitePluginIds} from 'utils/constants';
 import {getDirectChannelName} from 'utils/utils';
 
 import type {GlobalState} from 'types/store';
@@ -29,10 +30,11 @@ const CallButton = ({
     const shouldRenderButton = useCanStartCall(dmChannel?.id ?? '', currentUserId);
     const callButtons = useSelector((state: GlobalState) => state.plugins.components?.CallButton);
     const {primary: callButtonAction, others} = getCallMenuProviders(callButtons);
+    const isThirdParty = Boolean(callButtonAction?.pluginId && callButtonAction.pluginId !== suitePluginIds.calls);
     const {getDMChannel, startDMCall} = useDMCallActions(userId, dmChannel);
 
-    // Hide the button when this person is not allowed to call here. Extra plugins still get the menu.
-    if (!callButtons?.length || (!shouldRenderButton && others.length === 0)) {
+    // Hide the button when this person is not allowed to start a Mattermost call and nothing else is offered.
+    if (!callButtons?.length || (!isThirdParty && !shouldRenderButton && others.length === 0)) {
         return null;
     }
 
@@ -41,7 +43,7 @@ const CallButton = ({
             menuId='profilePopoverStartCallMenu'
             buttonId='startCallButton'
             callButton={callButtonAction}
-            canStartCall={Boolean(shouldRenderButton && callButtonAction?.startCallAction)}
+            canStartCall={Boolean(callButtonAction?.startCallAction && (isThirdParty || shouldRenderButton))}
             otherCallButtons={others}
             dmUserId={userId}
             channel={dmChannel}

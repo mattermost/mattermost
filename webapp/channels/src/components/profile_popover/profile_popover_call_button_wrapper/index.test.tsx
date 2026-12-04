@@ -15,8 +15,6 @@ describe('CallButton', () => {
     const mockStore = (state: any) => configure({
         ...state,
         entities: {
-            general: {config: {}, license: {}},
-            teams: {currentTeamId: '', teams: {}},
             ...state.entities,
             general: {config: {}, license: {}, ...state.entities?.general},
             teams: {currentTeamId: '', teams: {}, ...state.entities?.teams},

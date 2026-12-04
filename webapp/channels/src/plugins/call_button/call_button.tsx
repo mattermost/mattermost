@@ -14,7 +14,7 @@ import {canOfferGroupStartCallMenu} from 'selectors/calls';
 
 import {CallMenuButton, getCallMenuProviders, useCanStartCall} from 'components/call_options_menu';
 
-import {Constants} from 'utils/constants';
+import {Constants, suitePluginIds} from 'utils/constants';
 
 import type {GlobalState} from 'types/store';
 import type {CallButtonAction} from 'types/store/plugins';
@@ -38,7 +38,8 @@ export default function CallButton({pluginCallComponents, currentChannel, channe
     const dmUserId = isDM && !currentChannel.delete_at ? getUserIdFromChannelName(currentUserId, currentChannel.name) : undefined;
     const canOfferStartHere = useSelector((state: GlobalState) => Boolean(primary && currentChannel && !currentChannel.delete_at &&
         (isDM || canOfferGroupStartCallMenu(state, currentChannel.id))));
-    const canCall = useCanStartCall(currentChannel?.id ?? '', currentUserId, Boolean(primary));
+    const isThirdParty = Boolean(primary?.pluginId && primary.pluginId !== suitePluginIds.calls);
+    const canCall = useCanStartCall(currentChannel?.id ?? '', currentUserId, !isThirdParty);
 
     useEffect(() => {
         if (prevSidebarOpen.current && !sidebarOpen) {
@@ -75,7 +76,7 @@ export default function CallButton({pluginCallComponents, currentChannel, channe
                 menuId='startCallMenu'
                 buttonId='startCallMenuButton'
                 callButton={primary}
-                canStartCall={Boolean(canOfferStartHere && canCall && primary?.startCallAction)}
+                canStartCall={Boolean(primary?.startCallAction && (isThirdParty || (canOfferStartHere && canCall)))}
                 otherCallButtons={others}
                 dmUserId={dmUserId}
                 channel={currentChannel}
