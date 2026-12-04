@@ -183,6 +183,9 @@ func TestReadGoldenPackets(t *testing.T) {
 				{Code: "OAUTH_PROBE_FAILED", State: healthcheck.StateUnknown, Subject: model.ServiceGoogle},
 				{Code: "OAUTH_PROBE_FAILED", State: healthcheck.StateUnknown, Subject: model.ServiceOffice365},
 				{Code: "OAUTH_PROBE_FAILED", State: healthcheck.StateUnknown, Subject: model.ServiceOpenid},
+				// app-2 runs as a regular user, and app-3 predates the running_as_root field.
+				{Code: "PROCESS_RUNS_AS_ROOT", State: healthcheck.StateFiring, Subject: "Server.RunningAsRoot", Scope: "app-1.example.com"},
+				{Code: "PROCESS_RUNS_AS_ROOT", State: healthcheck.StateUnknown, Subject: "Server.RunningAsRoot", Scope: "app-3.example.com"},
 				{Code: "PUSH_BAD_SCHEME", State: healthcheck.StateFiring, Subject: pushSubject},
 				{Code: "PUSH_ID_ONLY", State: healthcheck.StateFiring, Subject: "EmailSettings.PushNotificationContents"},
 				{Code: "SAML_ENCRYPT_OFF", State: healthcheck.StateFiring, Subject: "SamlSettings.Encrypt"},
