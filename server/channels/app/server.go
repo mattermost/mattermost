@@ -128,6 +128,11 @@ type Server struct {
 	openGraphDataCache      cache.Cache
 	entityCardCache         cache.Cache
 	entityPatternCache      cache.Cache
+	// spaceChannelIDsCache holds the set of IDs of every space channel. spaceCacheGeneration
+	// changes whenever that set is invalidated, so that a read of the database that raced the
+	// invalidation does not put a stale set back.
+	spaceChannelIDsCache    cache.Cache
+	spaceCacheGeneration    atomic.Uint64
 	clusterLeaderListenerId string
 	loggerLicenseListenerId string
 
@@ -567,6 +572,14 @@ func NewServer(options ...Option) (*Server, error) {
 		DefaultExpiry: entityPatternTTL,
 	}); err != nil {
 		return nil, errors.Wrap(err, "Unable to create entity pattern cache")
+	}
+
+	if s.spaceChannelIDsCache, err = s.platform.CacheProvider().NewCache(&cache.CacheOptions{
+		Name:          "space_channel_ids",
+		Size:          1,
+		DefaultExpiry: spaceChannelIDsCacheTTL,
+	}); err != nil {
+		return nil, errors.Wrap(err, "Unable to create space channel ids cache")
 	}
 
 	s.createPushNotificationsHub(request.EmptyContext(s.Log()))

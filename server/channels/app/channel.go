@@ -843,6 +843,10 @@ func (a *App) UpdateChannel(rctx request.CTX, channel *model.Channel) (*model.Ch
 		}
 	}
 
+	if err := a.validateChannelSpaceChange(rctx, oldChannel, channel); err != nil {
+		return nil, model.AsAppError(err)
+	}
+
 	// Space backing channels are internal: skip ABAC enforcement and the plugin
 	// ChannelWillBeUpdated hook, matching the other space lifecycle paths.
 	if !channel.IsSpace() {
@@ -4060,6 +4064,15 @@ func (a *App) ViewChannel(rctx request.CTX, view *model.ChannelView, userID stri
 }
 
 func (a *App) PermanentDeleteChannel(rctx request.CTX, channel *model.Channel) *model.AppError {
+	// Looked up before the channel is gone. A failed lookup is logged and not fatal: the delete goes
+	// ahead, and children that still point at the channel are left out of the space summaries.
+	wasSpace, spaceErr := a.IsSpaceChannel(rctx, channel.Id)
+	if spaceErr != nil {
+		rctx.Logger().Warn("Failed to check whether a channel being deleted is a space",
+			mlog.String("channel_id", channel.Id),
+			mlog.Err(spaceErr))
+	}
+
 	if err := a.Srv().Store().Post().PermanentDeleteByChannel(rctx, channel.Id); err != nil {
 		return model.NewAppError("PermanentDeleteChannel", "app.post.permanent_delete_by_channel.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
@@ -4093,6 +4106,10 @@ func (a *App) PermanentDeleteChannel(rctx request.CTX, channel *model.Channel) *
 	a.cleanupChannelAccessControlPolicy(rctx, channel)
 
 	a.Srv().Platform().InvalidateCacheForChannel(channel)
+
+	if wasSpace {
+		a.cleanupDeletedSpace(rctx, channel)
+	}
 
 	if channel.IsSpace() {
 		return nil
@@ -4175,6 +4192,8 @@ func (a *App) MoveChannel(rctx request.CTX, team *model.Team, channel *model.Cha
 	}
 
 	channel.TeamId = team.Id
+	// A space only holds channels of its own team, so a moved child leaves its space.
+	channel.SpaceId = ""
 	if _, err := a.Srv().Store().Channel().Update(rctx, channel); err != nil {
 		var appErr *model.AppError
 		var uniqueConstraintErr *store.ErrUniqueConstraint
@@ -4190,6 +4209,8 @@ func (a *App) MoveChannel(rctx request.CTX, team *model.Team, channel *model.Cha
 			return model.NewAppError("MoveChannel", "app.channel.update_channel.internal_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
 	}
+
+	a.releaseSpaceChildrenOnMove(rctx, channel, previousTeam.Id)
 
 	if incomingWebhooks, err := a.GetIncomingWebhooksForTeamPage(previousTeam.Id, 0, 10000000); err != nil {
 		rctx.Logger().Warn("Failed to get incoming webhooks", mlog.Err(err))

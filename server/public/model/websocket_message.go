@@ -125,6 +125,7 @@ const (
 	WebsocketEventSharedChannelRemoteUpdated WebsocketEventType = "shared_channel_remote_updated"
 	WebsocketEventChannelJoinRequestCreated  WebsocketEventType = "channel_join_request_created"
 	WebsocketEventChannelJoinRequestUpdated  WebsocketEventType = "channel_join_request_updated"
+	WebsocketEventSpaceUpdated               WebsocketEventType = "space_updated"
 
 	WebSocketMsgTypeResponse = "response"
 	WebSocketMsgTypeEvent    = "event"

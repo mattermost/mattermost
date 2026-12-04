@@ -22,6 +22,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/app/imaging"
+	"github.com/mattermost/mattermost/server/v8/channels/app/properties"
 	"github.com/mattermost/mattermost/server/v8/channels/jobs"
 	"github.com/mattermost/mattermost/server/v8/config"
 	"github.com/mattermost/mattermost/server/v8/einterfaces"
@@ -78,6 +79,12 @@ type Channels struct {
 
 	importMarkerGroupID string
 	importMarkerFieldID string
+
+	// channelTypeField holds the IDs of the channel type attribute that marks spaces, once known:
+	// its property group, the field, and the ID of its space option. Nil until setup finds or
+	// creates the field. channelTypeEnsureMu serializes the creation and repair of the field.
+	channelTypeField    atomic.Pointer[properties.ChannelTypeField]
+	channelTypeEnsureMu sync.Mutex
 
 	AccountMigration einterfaces.AccountMigrationInterface
 	Compliance       einterfaces.ComplianceInterface

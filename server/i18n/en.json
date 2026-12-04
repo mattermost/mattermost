@@ -12718,6 +12718,91 @@
     "description": "API error when trying to create/delete session attribute fields or change disallowed properties; 'enabled', 'ttl_seconds' and 'grace_period_seconds' are literal API field names and should stay untranslated."
   },
   {
+    "id": "app.space.create.invalid_type.app_error",
+    "translation": "Only public and private channels can be spaces.",
+    "description": "Error returned when creating a space with a channel type other than public or private."
+  },
+  {
+    "id": "app.space.create.mark.app_error",
+    "translation": "Unable to create the space.",
+    "description": "Error returned when a new space's channel was created but could not be marked as a space, in which case the channel is deleted again."
+  },
+  {
+    "id": "app.space.field_unavailable.app_error",
+    "translation": "Spaces are unavailable because the channel attribute that marks them could not be set up.",
+    "description": "Error returned when the server cannot find, create or repair the channel type attribute that marks a channel as a space, for example because an attribute of that name has an unsupported type."
+  },
+  {
+    "id": "app.space.get_ids.app_error",
+    "translation": "Unable to determine which channels are spaces.",
+    "description": "Error returned when the server cannot read which channels are marked as spaces."
+  },
+  {
+    "id": "app.space.get_summaries.app_error",
+    "translation": "Unable to get the spaces of the team.",
+    "description": "Error returned when the server cannot read the spaces that a user can see in a team."
+  },
+  {
+    "id": "app.space.invalid_id.app_error",
+    "translation": "The space ID is not valid.",
+    "description": "Error returned when the ID of the space in a request is not a valid ID."
+  },
+  {
+    "id": "app.space.nested.app_error",
+    "translation": "A space cannot belong to another space.",
+    "description": "Error returned when a request would put a space inside another space, for example by creating a space that already has a space ID or setting a space ID on a space."
+  },
+  {
+    "id": "app.space.not_enabled.app_error",
+    "translation": "Spaces are not enabled.",
+    "description": "Error returned when a request to create a space, or to add a channel to one, is made while the Spaces feature is turned off."
+  },
+  {
+    "id": "app.space.set_children.app_error",
+    "translation": "Unable to change the space of the channels.",
+    "description": "Error returned when the server cannot save that channels were added to a space or removed from it."
+  },
+  {
+    "id": "app.space.validate_child.child_archived.app_error",
+    "translation": "An archived channel cannot be added to a space.",
+    "description": "Error returned when an archived channel is added to a space."
+  },
+  {
+    "id": "app.space.validate_child.child_is_space.app_error",
+    "translation": "A space cannot be added to another space.",
+    "description": "Error returned when a channel that is itself a space is added to a space."
+  },
+  {
+    "id": "app.space.validate_child.child_type.app_error",
+    "translation": "Only public and private channels can be added to a space.",
+    "description": "Error returned when a direct message, group message or other channel type is added to a space."
+  },
+  {
+    "id": "app.space.validate_child.different_team.app_error",
+    "translation": "A channel can only be added to a space of the same team.",
+    "description": "Error returned when a channel is added to a space that belongs to a different team."
+  },
+  {
+    "id": "app.space.validate_child.missing.app_error",
+    "translation": "The space and the channel to add to it are required.",
+    "description": "Error returned when a space or the channel to add to it is missing from the request."
+  },
+  {
+    "id": "app.space.validate_child.not_a_space.app_error",
+    "translation": "The channel is not a space.",
+    "description": "Error returned when a channel is added to a channel that is not a space."
+  },
+  {
+    "id": "app.space.validate_child.same_channel.app_error",
+    "translation": "A space cannot be added to itself.",
+    "description": "Error returned when a space is added as a child of itself."
+  },
+  {
+    "id": "app.space.validate_child.space_archived.app_error",
+    "translation": "Channels cannot be added to an archived space.",
+    "description": "Error returned when a channel is added to a space that has been archived."
+  },
+  {
     "id": "app.status.get.app_error",
     "translation": "Encountered an error retrieving the status.",
     "description": "API error when fetching a user's availability status (online/away/etc.) fails; 'status' means user presence, not HTTP status."
