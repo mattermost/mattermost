@@ -55,10 +55,13 @@ type SupportPacketDiagnostics struct {
 
 	Server struct {
 		// Machine
-		OS               string  `yaml:"os"`
-		Architecture     string  `yaml:"architecture"`
-		Hostname         *string `yaml:"hostname,omitempty"`
-		InstallationType string  `yaml:"installation_type"`
+		OS                 string                  `yaml:"os"`
+		Architecture       string                  `yaml:"architecture"`
+		OSRelease          *SupportPacketOSRelease `yaml:"os_release,omitempty"`
+		KernelRelease      *string                 `yaml:"kernel_release,omitempty"`
+		RunningInContainer *bool                   `yaml:"running_in_container,omitempty"`
+		Hostname           *string                 `yaml:"hostname,omitempty"`
+		InstallationType   string                  `yaml:"installation_type"`
 
 		// Capacity
 		CPUCores                     int      `yaml:"cpu_cores"`
@@ -87,6 +90,7 @@ type SupportPacketDiagnostics struct {
 		GoMemoryLimitMB     *uint64   `yaml:"go_memory_limit_mb,omitempty"`
 		OpenFileDescriptors *int64    `yaml:"open_file_descriptors,omitempty"`
 		MaxFileDescriptors  *int64    `yaml:"max_file_descriptors,omitempty"`
+		RunningAsRoot       *bool     `yaml:"running_as_root,omitempty"`
 
 		// Software
 		Version   string `yaml:"version"`
@@ -207,6 +211,15 @@ type SupportPacketDiagnostics struct {
 	OAuthProviders OAuthProviders `yaml:"oauth_providers,omitempty"`
 }
 
+// SupportPacketOSRelease holds the identifying fields of os-release(5). Fields other than ID are empty
+// when the file doesn't set them.
+type SupportPacketOSRelease struct {
+	ID         string `yaml:"id"`
+	VersionID  string `yaml:"version_id,omitempty"`
+	PlatformID string `yaml:"platform_id,omitempty"`
+	PrettyName string `yaml:"pretty_name,omitempty"`
+}
+
 // OAuthProviderStatus reports the connectivity status of a single OAuth2/OpenID Connect provider.
 type OAuthProviderStatus struct {
 	Status string `yaml:"status,omitempty"` // ok / fail / disabled
@@ -248,6 +261,10 @@ func NewSupportPacketCertificate(cert *x509.Certificate, err error) *SupportPack
 }
 
 // SupportPacketStats reports workspace-scale analytics. Every field is a pointer: a nil value means the underlying query failed, which is not the same as zero.
+//
+// Posts is an estimate from the database's table statistics, not necessarily an exact count. It is
+// also nil when the statistics of a large Posts table are missing or out of date. Packets from older
+// servers hold an exact count.
 type SupportPacketStats struct {
 	RegisteredUsers     *int64 `yaml:"registered_users,omitempty"`
 	ActiveUsers         *int64 `yaml:"active_users,omitempty"`

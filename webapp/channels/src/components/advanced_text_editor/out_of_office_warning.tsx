@@ -40,7 +40,7 @@ const OutOfOfficeWarning = ({displayName}: Props) => {
             />
             <FormattedMessage
                 id='advanced_create_post.outOfOfficeWarning'
-                defaultMessage='{displayName} is Out of Office.'
+                defaultMessage='{displayName} is out of office.'
                 values={{displayName}}
             />
         </Container>
