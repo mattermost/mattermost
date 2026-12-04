@@ -56,15 +56,21 @@ const StartCallMenu = ({
     onOpenCallSettings,
 }: Props) => {
     const {formatMessage} = useIntl();
-    const label = formatMessage(inCall ? inCallMessage : canJoin ? {
-        id: 'start_call_menu.join_call',
-        defaultMessage: 'Join call',
-        description: 'Call button and menu item when a call is already going in the channel and this user has not joined it.',
-    } : {
+    let buttonMessage = {
         id: 'start_call_menu.button',
         defaultMessage: 'Start call',
         description: 'Accessible name and tooltip of the button that opens the call menu in a channel header or profile popover.',
-    });
+    };
+    if (inCall) {
+        buttonMessage = inCallMessage;
+    } else if (canJoin) {
+        buttonMessage = {
+            id: 'start_call_menu.join_call',
+            defaultMessage: 'Join call',
+            description: 'Call button and menu item when a call is already going in the channel and this user has not joined it.',
+        };
+    }
+    const label = formatMessage(buttonMessage);
     const hasMattermostItems = Boolean(showStartCall || onStartCall || onJoinCall || showCopyCallLink || inCall);
     const showMattermostHeading = hasMattermostItems;
     const mattermostHeadingId = `${menuId}-mattermostCallHeading`;
