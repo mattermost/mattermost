@@ -87,6 +87,7 @@ type SupportPacketDiagnostics struct {
 		GoMemoryLimitMB     *uint64   `yaml:"go_memory_limit_mb,omitempty"`
 		OpenFileDescriptors *int64    `yaml:"open_file_descriptors,omitempty"`
 		MaxFileDescriptors  *int64    `yaml:"max_file_descriptors,omitempty"`
+		RunningAsRoot       *bool     `yaml:"running_as_root,omitempty"`
 
 		// Software
 		Version   string `yaml:"version"`
