@@ -210,7 +210,13 @@ export function addChannelToInitialCategory(channel: Channel, setOnServer = fals
         }
 
         // Add the new channel to the Channels category on the channel's team
-        if (categories.some((category) => category.channel_ids.some((channelId) => channelId === channel.id))) {
+        const currentCategory = categories.find((category) => category.channel_ids.includes(channel.id));
+        if (currentCategory) {
+            // The event that a space was created can arrive before the response of the request that created it, when the
+            // space is not known yet and it was put in Channels. The creator knows better and moves it to Spaces.
+            if (isSpace === true && currentCategory?.type === CategoryTypes.CHANNELS) {
+                return dispatch(moveSpaceFromChannelsToSpaces(channel, currentCategory, setOnServer));
+            }
             return {data: false};
         }
         const channelsCategory = getInitialCategoryForChannel(state, channel, isSpace ?? isSpaceChannel(state, channel.id));
@@ -232,6 +238,27 @@ export function addChannelToInitialCategory(channel: Channel, setOnServer = fals
                 ...channelsCategory,
                 channel_ids: insertWithoutDuplicates(channelsCategory.channel_ids, channel.id, 0),
             },
+        });
+    };
+}
+
+function moveSpaceFromChannelsToSpaces(channel: Channel, channelsCategory: ChannelCategory, setOnServer: boolean): ActionFuncAsync {
+    return async (dispatch, getState) => {
+        const spacesCategory = getCategoryInTeamByType(getState(), channel.team_id, CategoryTypes.SPACES);
+        if (!spacesCategory) {
+            return {data: false};
+        }
+
+        if (setOnServer) {
+            return dispatch(addChannelToCategory(spacesCategory.id, channel.id));
+        }
+
+        return dispatch({
+            type: ChannelCategoryTypes.RECEIVED_CATEGORIES,
+            data: [
+                {...spacesCategory, channel_ids: insertWithoutDuplicates(spacesCategory.channel_ids, channel.id, 0)},
+                {...channelsCategory, channel_ids: removeItem(channelsCategory.channel_ids, channel.id)},
+            ],
         });
     };
 }

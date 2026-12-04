@@ -373,10 +373,10 @@ describe('applySidebarDrop', () => {
 
     const spaceOf = (store: ReturnType<typeof makeStore>, id: string) => store.getState().entities.channels.channels[id].space_id ?? '';
 
-    type Calls = {categoryUpdates: unknown[]; added: Array<{space: string; body: unknown}>; removed: string[]};
+    type Calls = {categoryUpdates: unknown[]; added: Array<{space: string; body: unknown}>; removed: string[]; patched: Array<{channel: string; body: unknown}>};
 
-    function mockServer({categoriesStatus = 200, addResults, removeStatus = 200}: {categoriesStatus?: number; addResults?: Record<string, Array<{channel_id: string; error?: string}> | number>; removeStatus?: number} = {}) {
-        const calls: Calls = {categoryUpdates: [], added: [], removed: []};
+    function mockServer({categoriesStatus = 200, addResults, removeStatus = 200, patchStatus = 200}: {categoriesStatus?: number; addResults?: Record<string, Array<{channel_id: string; error?: string}> | number>; removeStatus?: number; patchStatus?: number} = {}) {
+        const calls: Calls = {categoryUpdates: [], added: [], removed: [], patched: []};
         const base = Client4.getBaseRoute();
 
         nock(base).persist().put((uri) => uri.includes('/channels/categories')).reply(function(_uri, body) {
@@ -395,6 +395,14 @@ describe('applySidebarDrop', () => {
         nock(base).persist().delete((uri) => (/\/channels\/[^/]+\/space\/children\/[^/]+$/).test(uri)).reply(function(uri) {
             calls.removed.push(uri.split('/channels/')[1].split('/')[0]);
             return [removeStatus, removeStatus === 200 ? {status: 'OK'} : {message: 'remove failed'}];
+        });
+        nock(base).persist().put((uri) => (/\/channels\/[^/]+\/patch$/).test(uri)).reply(function(uri, body) {
+            const channel = uri.split('/channels/')[1].split('/')[0];
+            calls.patched.push({channel, body});
+            if (patchStatus !== 200) {
+                return [patchStatus, {message: 'patch failed'}];
+            }
+            return [200, TestHelper.getChannelMock({id: channel, team_id: teamId, type: 'O', space_id: (body as {space_id: string}).space_id})];
         });
 
         return calls;
@@ -501,30 +509,48 @@ describe('applySidebarDrop', () => {
             expect(spaceOf(store, 'chan1')).toBe('');
         });
 
-        test('leaves the old space before it joins the new one', async () => {
+        test('moves the channel between spaces with a single patch of its space', async () => {
             const store = makeStore('space1');
             const calls = mockServer();
 
             const result = await store.dispatch(Actions.applySidebarDrop({kind: 'join', spaceId: 'space2', leaveSpaceId: 'space1', channelId: 'child1', categoryId: 'spacesCategory', index: 2}));
 
             expect(result).toEqual({data: true});
-            expect(calls.removed).toEqual(['space1']);
-            expect(calls.added).toEqual([{space: 'space2', body: {channel_ids: ['child1']}}]);
+            expect(calls.patched).toEqual([{channel: 'child1', body: {space_id: 'space2'}}]);
+            expect(calls.removed).toHaveLength(0);
+            expect(calls.added).toHaveLength(0);
             expect(spaceOf(store, 'child1')).toBe('space2');
             expect(categoryIdsOf(store)).toEqual({spaces: ['space1', 'space2', 'child1'], channels: ['chan1']});
         });
 
-        test('puts the channel back in the old space when the new one does not take it', async () => {
+        test.each([
+            ['refuses the change', 403],
+            ['finds that the channel has moved meanwhile', 409],
+            ['fails', 500],
+        ])('keeps the channel in its old space, with no other request about it, when the server %s', async (_name, patchStatus) => {
             const store = makeStore('space1');
-            const calls = mockServer({addResults: {space2: 500}});
+            const calls = mockServer({patchStatus});
 
             const result = await store.dispatch(Actions.applySidebarDrop({kind: 'join', spaceId: 'space2', leaveSpaceId: 'space1', channelId: 'child1', categoryId: 'spacesCategory', index: 2}));
 
             expect(result.error).toBeDefined();
-            expect(calls.removed).toEqual(['space1']);
-            expect(calls.added.map((added) => added.space)).toEqual(['space2', 'space1']);
+            expect(calls.patched).toHaveLength(1);
+            expect(calls.removed).toHaveLength(0);
+            expect(calls.added).toHaveLength(0);
             expect(spaceOf(store, 'child1')).toBe('space1');
             expect(categoryIdsOf(store)).toEqual({spaces: ['space1', 'space2'], channels: ['chan1', 'child1']});
+            expect(calls.categoryUpdates).toHaveLength(2);
+        });
+
+        test('does not patch the channel when the category move fails', async () => {
+            const store = makeStore('space1');
+            const calls = mockServer({categoriesStatus: 500});
+
+            const result = await store.dispatch(Actions.applySidebarDrop({kind: 'join', spaceId: 'space2', leaveSpaceId: 'space1', channelId: 'child1', categoryId: 'spacesCategory', index: 2}));
+
+            expect(result.error).toBeDefined();
+            expect(calls.patched).toHaveLength(0);
+            expect(spaceOf(store, 'child1')).toBe('space1');
         });
     });
 

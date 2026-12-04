@@ -132,7 +132,7 @@ export const getChannelIdsKeptOutOfUnreadsCategory: (state: GlobalState) => Set<
     };
 })();
 
-type SidebarItemsContext = Omit<Parameters<typeof buildSidebarItems>[0], 'categoryChannelIds' | 'sortedChannelIds'>;
+type SidebarItemsContext = Omit<Parameters<typeof buildSidebarItems>[0], 'categoryId' | 'categoryChannelIds' | 'sortedChannelIds'>;
 
 const getSidebarItemsContext: (state: GlobalState) => SidebarItemsContext = createSelector(
     'getSidebarItemsContext',
@@ -188,11 +188,12 @@ export function makeGetSidebarItemsForCategory(): (state: GlobalState, category:
 
     const select = createSelector(
         'makeGetSidebarItemsForCategory',
+        (_: GlobalState, category: ChannelCategory) => category.id,
         (_: GlobalState, category: ChannelCategory) => category.channel_ids,
         getSortedChannelIds,
         getSidebarItemsContext,
-        (categoryChannelIds, sortedChannelIds, context) => {
-            const items = buildSidebarItems({...context, categoryChannelIds, sortedChannelIds});
+        (categoryId, categoryChannelIds, sortedChannelIds, context) => {
+            const items = buildSidebarItems({...context, categoryId, categoryChannelIds, sortedChannelIds});
             if (areSidebarItemsEqual(items, lastItems)) {
                 return lastItems;
             }

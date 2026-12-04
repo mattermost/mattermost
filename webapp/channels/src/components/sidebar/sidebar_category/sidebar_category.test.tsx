@@ -264,7 +264,7 @@ describe('components/sidebar/sidebar_category', () => {
     describe('with spaces', () => {
         const channel = (id: string) => ({id, kind: 'channel' as const, depth: 0 as const, visibleWhenCollapsed: false});
         const space = (id: string, visibleWhenCollapsed = false) => ({id, kind: 'space' as const, spaceId: id, depth: 0 as const, visibleWhenCollapsed});
-        const header = (spaceId: string) => ({id: `spaceHeader_${spaceId}`, kind: 'spaceHeader' as const, spaceId, depth: 0 as const, visibleWhenCollapsed: false});
+        const header = (spaceId: string) => ({id: `spaceHeader_category1_${spaceId}`, kind: 'spaceHeader' as const, spaceId, depth: 0 as const, visibleWhenCollapsed: false});
         const child = (id: string, spaceId: string) => ({id, kind: 'child' as const, spaceId, depth: 1 as const, visibleWhenCollapsed: false});
 
         const items = [
@@ -295,7 +295,7 @@ describe('components/sidebar/sidebar_category', () => {
                 'space-space1',
                 'channel-child1',
                 'channel-child2',
-                'space-spaceHeader_space2',
+                'space-spaceHeader_category1_space2',
                 'channel-child3',
                 'channel-channel2',
             ]);
@@ -314,9 +314,9 @@ describe('components/sidebar/sidebar_category', () => {
             expect(screen.getByTestId('channel-child1')).toHaveAttribute('data-nested', 'true');
             expect(screen.getByTestId('space-space1')).toHaveAttribute('data-header', 'false');
             expect(screen.getByTestId('space-space1')).toHaveAttribute('data-child-ids', 'child1,child2');
-            expect(screen.getByTestId('space-spaceHeader_space2')).toHaveAttribute('data-header', 'true');
-            expect(screen.getByTestId('space-spaceHeader_space2')).toHaveAttribute('data-space-id', 'space2');
-            expect(screen.getByTestId('space-spaceHeader_space2')).toHaveAttribute('data-child-ids', 'child3');
+            expect(screen.getByTestId('space-spaceHeader_category1_space2')).toHaveAttribute('data-header', 'true');
+            expect(screen.getByTestId('space-spaceHeader_category1_space2')).toHaveAttribute('data-space-id', 'space2');
+            expect(screen.getByTestId('space-spaceHeader_category1_space2')).toHaveAttribute('data-child-ids', 'child3');
         });
 
         test('keeps a space row in view while its category is collapsed if one of its channels is', () => {

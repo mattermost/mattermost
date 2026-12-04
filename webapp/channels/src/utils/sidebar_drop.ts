@@ -221,8 +221,23 @@ export function resolveSidebarDrop(params: SidebarDropParams): SidebarDropResult
         return {kind: 'moveBlock', categoryId: destCategoryId, channelIds: movedIds, index};
     }
 
+    // The children of a header are ordered together where the first of them is, because the header goes where the first one
+    // is. Moving one alone could carry the header past the channels between them.
+    const reorderHeaderGroup = (spaceId: string): SidebarDropResult => {
+        const group = rest.filter((item) => item.kind === 'child' && item.spaceId === spaceId).map((item) => item.id);
+        const before = rest.slice(0, restPosition).filter((item) => item.kind === 'child' && item.spaceId === spaceId).length;
+        const channelIds = [...group.slice(0, before), draggedId, ...group.slice(before)];
+
+        const groupSet = new Set(channelIds);
+        const anchor = destCategoryChannelIds.findIndex((id) => groupSet.has(id));
+        return {kind: 'reorder', categoryId: destCategoryId, channelIds, index: Math.max(0, anchor)};
+    };
+
     if (blockSpaceId) {
         if (dragged.kind === 'child' && blockSpaceId === draggedSpaceId) {
+            if (rest.some((item) => item.kind === 'spaceHeader' && item.spaceId === blockSpaceId)) {
+                return reorderHeaderGroup(blockSpaceId);
+            }
             return {kind: 'reorder', categoryId: destCategoryId, channelIds: [draggedId], index: indexInsideBlock(blockSpaceId)};
         }
 

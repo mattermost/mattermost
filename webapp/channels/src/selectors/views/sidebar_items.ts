@@ -11,7 +11,8 @@ import type {ProductRailFilter} from 'selectors/views/product_rail';
 // - 'space': the row of a space the user is a member of, followed by its channels. spaceId is the space's own id.
 // - 'child': a channel under its space, whose row is either a 'space' or a 'spaceHeader'. depth is 1.
 // - 'spaceHeader': a title that is not a channel, standing in for a space the user is not a member of above the
-//   channels of it that the category holds. Its id is spaceHeader_<spaceId>.
+//   channels of it that the category holds. Its id is spaceHeader_<categoryId>_<spaceId>: the channels of a space can sit
+//   in several categories, and every row of the sidebar needs an id of its own for drag and drop.
 export type SidebarItemKind = 'channel' | 'space' | 'child' | 'spaceHeader';
 
 export type SidebarItem = {
@@ -28,11 +29,12 @@ export type SidebarItem = {
 
 export const SPACE_HEADER_ID_PREFIX = 'spaceHeader_';
 
-export function getSpaceHeaderId(spaceId: string): string {
-    return SPACE_HEADER_ID_PREFIX + spaceId;
+export function getSpaceHeaderId(categoryId: string, spaceId: string): string {
+    return `${SPACE_HEADER_ID_PREFIX}${categoryId}_${spaceId}`;
 }
 
 export type SidebarItemsParams = {
+    categoryId: string;
 
     // The category's own channel ids: the channels that sit in it, as opposed to the ones shown under a space in it.
     categoryChannelIds: string[];
@@ -70,6 +72,7 @@ export type SidebarItemsParams = {
 // first of them is, followed by the others in that category.
 export function buildSidebarItems(params: SidebarItemsParams): SidebarItem[] {
     const {
+        categoryId,
         categoryChannelIds,
         sortedChannelIds,
         channels,
@@ -159,7 +162,7 @@ export function buildSidebarItems(params: SidebarItemsParams): SidebarItem[] {
                 }
 
                 items.push({
-                    id: getSpaceHeaderId(spaceId),
+                    id: getSpaceHeaderId(categoryId, spaceId),
                     kind: 'spaceHeader',
                     spaceId,
                     depth: 0,

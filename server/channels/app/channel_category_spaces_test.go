@@ -5,8 +5,10 @@ package app
 
 import (
 	"encoding/json"
+	"errors"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -14,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
 
 func categoryByType(t *testing.T, categories *model.OrderedSidebarCategories, categoryType model.SidebarCategoryType) *model.SidebarCategoryWithChannels {
@@ -421,6 +424,91 @@ func TestSidebarCategoryEventsLeaveTheSpacesCategoryToClientsThatKnowIt(t *testi
 	})
 }
 
+// orphanLookupFailingStore lets the first calls of GetOrphanedSidebarChannelIDs through and fails the ones after.
+type orphanLookupFailingStore struct {
+	store.Store
+	channel *orphanLookupFailingChannelStore
+}
+
+func (s *orphanLookupFailingStore) Channel() store.ChannelStore {
+	return s.channel
+}
+
+type orphanLookupFailingChannelStore struct {
+	store.ChannelStore
+	succeed int
+	calls   atomic.Int32
+}
+
+func (s *orphanLookupFailingChannelStore) GetOrphanedSidebarChannelIDs(userID, teamID string) ([]string, error) {
+	if int(s.calls.Add(1)) > s.succeed {
+		return nil, errors.New("replica down")
+	}
+	return s.ChannelStore.GetOrphanedSidebarChannelIDs(userID, teamID)
+}
+
+func TestUpdateSidebarCategoriesWhenTheOrphanSpaceLookupFailsAfterTheUpdate(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	enableSpaces(th)
+	createSpaceForSidebar(t, th)
+
+	channel := th.CreateChannel(t, th.BasicTeam)
+	th.AddUserToChannel(t, th.BasicUser, channel)
+
+	muted, appErr := th.App.CreateSidebarCategory(th.Context, th.BasicUser.Id, th.BasicTeam.Id, &model.SidebarCategoryWithChannels{
+		SidebarCategory: model.SidebarCategory{DisplayName: "muted", Muted: true},
+	})
+	require.Nil(t, appErr)
+
+	unmuted, appErr := th.App.CreateSidebarCategory(th.Context, th.BasicUser.Id, th.BasicTeam.Id, &model.SidebarCategoryWithChannels{
+		SidebarCategory: model.SidebarCategory{DisplayName: "unmuted"},
+		Channels:        []string{channel.Id},
+	})
+	require.Nil(t, appErr)
+
+	original := th.App.Srv().Store()
+	failing := &orphanLookupFailingStore{Store: original, channel: &orphanLookupFailingChannelStore{ChannelStore: original.Channel(), succeed: 1}}
+	th.App.Srv().SetStore(failing)
+	t.Cleanup(func() { th.App.Srv().SetStore(original) })
+
+	messages, closeWS := connectFakeWebSocket(t, th, th.BasicUser.Id, th.BasicTeam.Id, []model.WebsocketEventType{model.WebsocketEventSidebarCategoryUpdated})
+	defer closeWS()
+
+	updated, appErr := th.App.UpdateSidebarCategories(th.Context, th.BasicUser.Id, th.BasicTeam.Id, []*model.SidebarCategoryWithChannels{
+		{
+			SidebarCategory: model.SidebarCategory{Id: muted.Id, DisplayName: muted.DisplayName, Muted: true},
+			Channels:        []string{channel.Id},
+		},
+		{
+			SidebarCategory: model.SidebarCategory{Id: unmuted.Id, DisplayName: unmuted.DisplayName},
+			Channels:        []string{},
+		},
+	})
+	require.Nil(t, appErr)
+	require.EqualValues(t, 2, failing.channel.calls.Load(), "the lookup after the update ran and failed")
+
+	var mutedCategory *model.SidebarCategoryWithChannels
+	for _, category := range updated {
+		if category.Id == muted.Id {
+			mutedCategory = category
+		}
+	}
+	require.NotNil(t, mutedCategory)
+	assert.Equal(t, []string{channel.Id}, mutedCategory.Channels)
+
+	member, appErr := th.App.GetChannelMember(th.Context, channel.Id, th.BasicUser.Id)
+	require.Nil(t, appErr)
+	assert.True(t, member.IsChannelMuted(), "the channel that moved into a muted category is muted")
+
+	select {
+	case event := <-messages:
+		assert.Equal(t, model.WebsocketEventSidebarCategoryUpdated, event.EventType())
+	case <-time.After(10 * time.Second):
+		require.Fail(t, "did not receive the event")
+	}
+}
+
 func TestWithSpacesCategoryInOrder(t *testing.T) {
 	mainHelper.Parallel(t)
 
@@ -451,35 +539,59 @@ func TestWithSpacesCategoryInOrder(t *testing.T) {
 func TestMoveOrphanSpaces(t *testing.T) {
 	mainHelper.Parallel(t)
 
-	newCategories := func() []*model.SidebarCategoryWithChannels {
-		return []*model.SidebarCategoryWithChannels{
-			{SidebarCategory: model.SidebarCategory{Type: model.SidebarCategoryFavorites}, Channels: []string{"fav"}},
-			{SidebarCategory: model.SidebarCategory{Type: model.SidebarCategorySpaces}, Channels: []string{"placed"}},
-			{SidebarCategory: model.SidebarCategory{Type: model.SidebarCategoryChannels}, Channels: []string{"explicit", "s1", "ch", "s2"}},
-			{SidebarCategory: model.SidebarCategory{Type: model.SidebarCategoryDirectMessages}, Channels: []string{"dm"}},
-		}
+	type layout struct {
+		favorites, spaces, channels, directMessages []string
 	}
 
-	t.Run("moves the orphan spaces and keeps the order", func(t *testing.T) {
-		categories := newCategories()
-		moveOrphanSpaces(categories, []string{"s1", "s2"})
+	cases := []struct {
+		name       string
+		orphans    []string
+		categories int
+		want       layout
+	}{
+		{
+			name:       "moves the orphan spaces and keeps the order",
+			orphans:    []string{"s1", "s2"},
+			categories: 4,
+			want:       layout{[]string{"fav"}, []string{"placed", "s1", "s2"}, []string{"explicit", "ch"}, []string{"dm"}},
+		},
+		{
+			name:       "does nothing without orphan spaces",
+			categories: 4,
+			want:       layout{[]string{"fav"}, []string{"placed"}, []string{"explicit", "s1", "ch", "s2"}, []string{"dm"}},
+		},
+		{
+			name:       "leaves Channels alone when the orphan spaces are not in it",
+			orphans:    []string{"s3"},
+			categories: 2,
+			want:       layout{[]string{"fav"}, []string{"placed", "s3"}, []string{"explicit", "s1", "ch", "s2"}, []string{"dm"}},
+		},
+		{
+			name:       "leaves a space that another category holds where it is",
+			orphans:    []string{"fav", "s1"},
+			categories: 4,
+			want:       layout{[]string{"fav"}, []string{"placed", "s1"}, []string{"explicit", "ch", "s2"}, []string{"dm"}},
+		},
+		{
+			name:       "does not list a space twice when Spaces holds it already",
+			orphans:    []string{"placed", "s2"},
+			categories: 4,
+			want:       layout{[]string{"fav"}, []string{"placed", "s2"}, []string{"explicit", "s1", "ch"}, []string{"dm"}},
+		},
+	}
 
-		assert.Equal(t, []string{"fav"}, categories[0].Channels)
-		assert.Equal(t, []string{"placed", "s1", "s2"}, categories[1].Channels)
-		assert.Equal(t, []string{"explicit", "ch"}, categories[2].Channels)
-		assert.Equal(t, []string{"dm"}, categories[3].Channels)
-	})
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			categories := []*model.SidebarCategoryWithChannels{
+				{SidebarCategory: model.SidebarCategory{Type: model.SidebarCategoryFavorites}, Channels: []string{"fav"}},
+				{SidebarCategory: model.SidebarCategory{Type: model.SidebarCategorySpaces}, Channels: []string{"placed"}},
+				{SidebarCategory: model.SidebarCategory{Type: model.SidebarCategoryChannels}, Channels: []string{"explicit", "s1", "ch", "s2"}},
+				{SidebarCategory: model.SidebarCategory{Type: model.SidebarCategoryDirectMessages}, Channels: []string{"dm"}},
+			}
 
-	t.Run("does nothing without orphan spaces", func(t *testing.T) {
-		categories := newCategories()
-		moveOrphanSpaces(categories, nil)
-		assert.Equal(t, newCategories(), categories)
-	})
+			moveOrphanSpaces(categories[:tc.categories], tc.orphans)
 
-	t.Run("leaves Channels alone when the orphan spaces are not in it", func(t *testing.T) {
-		categories := newCategories()
-		moveOrphanSpaces(categories[:2], []string{"s3"})
-		assert.Equal(t, []string{"placed", "s3"}, categories[1].Channels)
-		assert.Equal(t, newCategories()[2], categories[2])
-	})
+			assert.Equal(t, tc.want, layout{categories[0].Channels, categories[1].Channels, categories[2].Channels, categories[3].Channels})
+		})
+	}
 }

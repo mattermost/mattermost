@@ -565,12 +565,12 @@ describe('SidebarList', () => {
         });
 
         test('passes a drop on the header of a space the user is not in as a combine too', () => {
-            const rows = items([['spaceHeader_space2', 'spaceHeader', 'space2'], ['childC', 'child', 'space2']]);
+            const rows = items([['spaceHeader_category1_space2', 'spaceHeader', 'space2'], ['childC', 'child', 'space2']]);
             const {props, instance} = setup({itemsByCategory: {category1: rows, category2: otherRows}});
 
-            instance.onDragEnd(drop('channelC', {droppableId: 'category2', index: 0}, null, {draggableId: 'spaceHeader_space2', droppableId: 'category1'}));
+            instance.onDragEnd(drop('channelC', {droppableId: 'category2', index: 0}, null, {draggableId: 'spaceHeader_category1_space2', droppableId: 'category1'}));
 
-            expect(props.actions.dropInSidebar).toHaveBeenCalledWith(expect.objectContaining({combineTargetId: 'spaceHeader_space2'}));
+            expect(props.actions.dropInSidebar).toHaveBeenCalledWith(expect.objectContaining({combineTargetId: 'spaceHeader_category1_space2'}));
         });
 
         test('treats a drop on the row of its own space as the place just below that row', () => {

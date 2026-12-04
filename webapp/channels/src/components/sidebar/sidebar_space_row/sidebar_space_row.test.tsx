@@ -157,7 +157,7 @@ describe('components/sidebar/sidebar_space_row', () => {
     });
 
     test('renders the header of a space the user is not in as a disabled row that is not a link', () => {
-        renderRow({itemId: 'spaceHeader_space2', spaceId: 'space2', isHeader: true, childIds: ['child2']});
+        renderRow({itemId: 'spaceHeader_category1_space2', spaceId: 'space2', isHeader: true, childIds: ['child2']});
 
         expect(screen.queryByRole('link', {name: /Security reviews/})).not.toBeInTheDocument();
 
@@ -169,16 +169,16 @@ describe('components/sidebar/sidebar_space_row', () => {
     });
 
     test('shows the mentions of the channels under the header of a space the user is not in', () => {
-        renderRow({itemId: 'spaceHeader_space2', spaceId: 'space2', isHeader: true, childIds: ['child2']});
+        renderRow({itemId: 'spaceHeader_category1_space2', spaceId: 'space2', isHeader: true, childIds: ['child2']});
 
         expect(screen.getByText('Security reviews').closest('[aria-disabled="true"]')).toHaveTextContent('3');
     });
 
     test('does not drag a header', () => {
-        renderRow({itemId: 'spaceHeader_space2', spaceId: 'space2', isHeader: true, childIds: ['child2']});
+        renderRow({itemId: 'spaceHeader_category1_space2', spaceId: 'space2', isHeader: true, childIds: ['child2']});
 
         expect(screen.getByTestId('sidebarSpaceHeader')).not.toHaveAttribute('data-rfd-drag-handle-draggable-id');
-        expect(screen.getByTestId('sidebarSpaceHeader')).toHaveAttribute('data-rfd-draggable-id', 'spaceHeader_space2');
+        expect(screen.getByTestId('sidebarSpaceHeader')).toHaveAttribute('data-rfd-draggable-id', 'spaceHeader_category1_space2');
     });
 
     test('can be dragged as a space', () => {
@@ -200,7 +200,7 @@ describe('components/sidebar/sidebar_space_row', () => {
 
     test('highlights the header of a space the user is not in while a channel is held over it', () => {
         mockSnapshot = {combineTargetFor: 'channel1'};
-        renderRow({itemId: 'spaceHeader_space2', spaceId: 'space2', isHeader: true, childIds: ['child2']});
+        renderRow({itemId: 'spaceHeader_category1_space2', spaceId: 'space2', isHeader: true, childIds: ['child2']});
 
         expect(screen.getByTestId('sidebarSpaceHeader')).toHaveClass('SidebarSpaceRow--combineTarget');
     });

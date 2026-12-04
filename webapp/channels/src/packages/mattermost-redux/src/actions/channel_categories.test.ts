@@ -607,6 +607,76 @@ describe('addChannelToInitialCategory', () => {
             expect(categoriesById.channelsCategory.channel_ids).toEqual(['newSpace', 'publicChannel1']);
         });
 
+        describe('that the event of its creation put in Channels before the response arrived', () => {
+            const placedInChannels = {...channelsCategory, channel_ids: ['newSpace', 'publicChannel1']};
+
+            test('moves to the Spaces category when the creator says it is a space', async () => {
+                const store = makeStore({spacesCategory, channelsCategory: placedInChannels});
+
+                const result = await store.dispatch(Actions.addChannelToInitialCategory(newSpace as Channel, false, true));
+
+                expect(result.error).toBeUndefined();
+                const categoriesById = getAllCategoriesByIds(store.getState());
+                expect(categoriesById.spacesCategory.channel_ids).toEqual(['newSpace', 'space1']);
+                expect(categoriesById.channelsCategory.channel_ids).toEqual(['publicChannel1']);
+            });
+
+            test('moves to the Spaces category on the server too when asked to set it there', async () => {
+                const currentUserId = TestHelper.generateId();
+                const store = configureStore({
+                    entities: {
+                        general: {config: {FeatureFlagSpaces: 'true'}},
+                        users: {currentUserId},
+                        channelCategories: {
+                            byId: {spacesCategory, channelsCategory: placedInChannels},
+                            orderByTeam: {team1: ['spacesCategory', 'channelsCategory']},
+                        },
+                    },
+                });
+
+                const scope = nock(Client4.getBaseRoute()).
+                    put(`/users/${currentUserId}/teams/team1/channels/categories`).
+                    query({include_spaces: 'true'}).
+                    reply(200, [
+                        {...spacesCategory, channel_ids: ['newSpace', 'space1']},
+                        {...channelsCategory, channel_ids: ['publicChannel1']},
+                    ]);
+
+                await store.dispatch(Actions.addChannelToInitialCategory(newSpace as Channel, true, true));
+
+                expect(scope.isDone()).toBe(true);
+                const categoriesById = getAllCategoriesByIds(store.getState());
+                expect(categoriesById.spacesCategory.channel_ids).toEqual(['newSpace', 'space1']);
+                expect(categoriesById.channelsCategory.channel_ids).toEqual(['publicChannel1']);
+            });
+
+            test.each([
+                ['the creator does not say that it is a space', undefined],
+                ['the creator says that it is not a space', false],
+            ])('stays in Channels when %s', async (_name, isSpace) => {
+                const store = makeStore({spacesCategory, channelsCategory: placedInChannels});
+
+                const result = await store.dispatch(Actions.addChannelToInitialCategory(newSpace as Channel, false, isSpace));
+
+                expect(result).toEqual({data: false});
+                const categoriesById = getAllCategoriesByIds(store.getState());
+                expect(categoriesById.spacesCategory.channel_ids).toEqual(['space1']);
+                expect(categoriesById.channelsCategory.channel_ids).toEqual(['newSpace', 'publicChannel1']);
+            });
+
+            test('stays where the user put it when that is neither Channels nor Spaces', async () => {
+                const favorites = {id: 'favorites', team_id: 'team1', type: CategoryTypes.FAVORITES, channel_ids: ['newSpace']};
+                const store = makeStore({spacesCategory, channelsCategory, favorites});
+
+                const result = await store.dispatch(Actions.addChannelToInitialCategory(newSpace as Channel, true, true));
+
+                expect(result).toEqual({data: false});
+                const categoriesById = getAllCategoriesByIds(store.getState());
+                expect(categoriesById.favorites.channel_ids).toEqual(['newSpace']);
+                expect(categoriesById.spacesCategory.channel_ids).toEqual(['space1']);
+            });
+        });
+
         test('an ordinary channel stays out of the Spaces category', () => {
             const store = makeStore({spacesCategory, channelsCategory});
 

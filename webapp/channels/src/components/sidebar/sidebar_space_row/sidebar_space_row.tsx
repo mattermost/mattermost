@@ -29,8 +29,8 @@ import './sidebar_space_row.scss';
 
 type Props = {
 
-    // The id of the row in its category's list: the space's id, or spaceHeader_<id> for the title of a space the user is
-    // not a member of.
+    // The id of the row in its category's list: the space's id, or spaceHeader_<categoryId>_<spaceId> for the title of a
+    // space the user is not a member of.
     itemId: string;
     spaceId: string;
 

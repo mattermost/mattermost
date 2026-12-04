@@ -22,8 +22,8 @@ function space(id: string): SidebarItem {
     return {id, kind: 'space', spaceId: id, depth: 0, visibleWhenCollapsed: false};
 }
 
-function header(spaceId: string): SidebarItem {
-    return {id: `spaceHeader_${spaceId}`, kind: 'spaceHeader', spaceId, depth: 0, visibleWhenCollapsed: false};
+function header(spaceId: string, categoryId = 'headers'): SidebarItem {
+    return {id: `spaceHeader_${categoryId}_${spaceId}`, kind: 'spaceHeader', spaceId, depth: 0, visibleWhenCollapsed: false};
 }
 
 function child(id: string, spaceId: string): SidebarItem {
@@ -43,10 +43,15 @@ const otherChannelIds = ['D', 'T', 't1', 'E'];
 const headerItems = [channel('X'), header('U'), child('u1', 'U'), child('u2', 'U'), channel('Y')];
 const headerChannelIds = ['X', 'u1', 'Y', 'u2'];
 
+// Category "moreHeaders": u3 is a channel of the same space U that the user keeps in another category.
+const moreHeaderItems = [channel('Z'), header('U', 'moreHeaders'), child('u3', 'U')];
+const moreHeaderChannelIds = ['Z', 'u3'];
+
 const categories: Record<string, {items: SidebarItem[]; channelIds: string[]}> = {
     main: {items: mainItems, channelIds: mainChannelIds},
     other: {items: otherItems, channelIds: otherChannelIds},
     headers: {items: headerItems, channelIds: headerChannelIds},
+    moreHeaders: {items: moreHeaderItems, channelIds: moreHeaderChannelIds},
 };
 
 type Case = {
@@ -161,11 +166,34 @@ describe('resolveSidebarDrop', () => {
                 expected: {kind: 'reorder', categoryId: 'main', channelIds: ['c1'], index: 4},
             },
             {
-                name: 'moves a channel of a header above its sibling, before the channel under the drop',
+                name: 'moves a channel of a header above its sibling by ordering the group where its first channel is',
                 from: 'headers',
                 dragged: 'u2',
                 index: 2,
-                expected: {kind: 'reorder', categoryId: 'headers', channelIds: ['u2'], index: 1},
+                expected: {kind: 'reorder', categoryId: 'headers', channelIds: ['u2', 'u1'], index: 1},
+            },
+            {
+                name: 'moves a channel of a header below its sibling without carrying the header past the channels between them',
+                from: 'headers',
+                dragged: 'u1',
+                index: 3,
+                expected: {kind: 'reorder', categoryId: 'headers', channelIds: ['u2', 'u1'], index: 1},
+            },
+            {
+                name: 'moves a channel of a header from another category into the group, ordering the group where its first channel is',
+                from: 'moreHeaders',
+                to: 'headers',
+                dragged: 'u3',
+                index: 4,
+                expected: {kind: 'reorder', categoryId: 'headers', channelIds: ['u1', 'u2', 'u3'], index: 1},
+            },
+            {
+                name: 'moves a channel of a header from another category into the group, above the first channel',
+                from: 'moreHeaders',
+                to: 'headers',
+                dragged: 'u3',
+                index: 2,
+                expected: {kind: 'reorder', categoryId: 'headers', channelIds: ['u3', 'u1', 'u2'], index: 1},
             },
             {
                 name: 'moves several selected channels together after the channel above the drop',
@@ -260,7 +288,7 @@ describe('resolveSidebarDrop', () => {
                 name: 'joins the space of the header a channel is combined onto',
                 from: 'headers',
                 dragged: 'Y',
-                combine: 'spaceHeader_U',
+                combine: 'spaceHeader_headers_U',
                 expected: {kind: 'join', spaceId: 'U', channelId: 'Y', categoryId: 'headers', index: 3},
             },
             {
@@ -415,7 +443,7 @@ describe('resolveSidebarDrop', () => {
             {name: 'when a channel is dropped where it was', dragged: 'B', index: 5, expected: {kind: 'snapBack'}},
             {name: 'when a space is dropped where it was', dragged: 'S', index: 1, expected: {kind: 'snapBack'}},
             {name: 'when the last channel of a block is dropped where it was', dragged: 'e1', index: 4, expected: {kind: 'snapBack'}},
-            {name: 'when a header is dragged', dragged: 'spaceHeader_U', from: 'headers', index: 0, expected: {kind: 'snapBack'}},
+            {name: 'when a header is dragged', dragged: 'spaceHeader_headers_U', from: 'headers', index: 0, expected: {kind: 'snapBack'}},
             {name: 'when the dragged row is unknown', dragged: 'nothing', index: 0, expected: {kind: 'snapBack'}},
             {
                 name: 'when a channel of one space goes into another and the user cannot manage the channel',
@@ -497,8 +525,8 @@ describe('resolveSidebarDrop', () => {
 // What the sidebar shows once a result is applied: the result's index is applied to the category's channel_ids and the
 // space of the channel is changed, then the category is laid out again.
 describe('resolveSidebarDrop and buildSidebarItems together', () => {
-    const spaceOf: Record<string, string> = {c1: 'S', c2: 'S', e1: 'S', t1: 'T'};
-    const allIds = ['A', 'B', 'C', 'S', 'c1', 'c2', 'e1', 'D', 'E', 'T', 't1'];
+    const spaceOf: Record<string, string> = {c1: 'S', c2: 'S', e1: 'S', t1: 'T', u1: 'U', u2: 'U'};
+    const allIds = ['A', 'B', 'C', 'S', 'c1', 'c2', 'e1', 'D', 'E', 'T', 't1', 'X', 'Y', 'u1', 'u2'];
 
     function layout(channelIds: string[], spaces: Record<string, string>, memberOf: string[]): SidebarItem[] {
         const channels: Record<string, Channel> = {};
@@ -514,6 +542,7 @@ describe('resolveSidebarDrop and buildSidebarItems together', () => {
             (childrenBySpaceId[spaces[id]] ||= []).push(channels[id]);
         }
         return buildSidebarItems({
+            categoryId: 'main',
             categoryChannelIds: channelIds,
             sortedChannelIds: channelIds,
             channels,
@@ -578,5 +607,36 @@ describe('resolveSidebarDrop and buildSidebarItems together', () => {
 
         // e1 sits in another category, so the category's own list never holds it unless it moved here.
         expect(show(layout(nextIds, nextSpaces, ['S']))).toEqual(expected);
+    });
+
+    describe('under the header of a space the user is not in', () => {
+        const headerIds = ['X', 'u1', 'Y', 'u2'];
+        const headerRows = layout(headerIds, spaceOf, []);
+
+        test('the layout of the fixture has the header over the group, where its first channel is', () => {
+            expect(show(headerRows)).toEqual(['X', 'spaceHeader_main_U', '  u1', '  u2', 'Y']);
+        });
+
+        test.each([
+            {name: 'a channel moved below its sibling', dragged: 'u1', index: 3},
+            {name: 'a channel moved above its sibling', dragged: 'u2', index: 2},
+        ])('$name keeps the header where it was', ({dragged, index}) => {
+            const result = resolveSidebarDrop({
+                sourceCategoryId: 'main',
+                sourceItems: headerRows,
+                destCategoryId: 'main',
+                destItems: headerRows,
+                destCategoryChannelIds: headerIds,
+                draggedId: dragged,
+                destinationIndex: index,
+                canManage: () => true,
+            });
+
+            expect(result.kind).toBe('reorder');
+            const channelIdsToMove = result.kind === 'reorder' ? result.channelIds : [];
+            const nextIds = insertMultipleWithoutDuplicates(headerIds, channelIdsToMove, result.kind === 'reorder' ? result.index : 0);
+
+            expect(show(layout(nextIds, spaceOf, []))).toEqual(['X', 'spaceHeader_main_U', '  u2', '  u1', 'Y']);
+        });
     });
 });

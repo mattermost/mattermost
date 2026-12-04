@@ -186,14 +186,14 @@ describe('makeGetSidebarItemsForCategory', () => {
 
         expect(shape(getItems(state, 'cat1'))).toEqual([
             'channel:plain1',
-            'spaceHeader:spaceHeader_space',
+            'spaceHeader:spaceHeader_cat1_space',
             '  child:childA',
             '  child:childB',
             'channel:plain2',
         ]);
 
         const header = getItems(state, 'cat1')[1];
-        expect(header).toMatchObject({id: getSpaceHeaderId('space'), kind: 'spaceHeader', spaceId: 'space', depth: 0});
+        expect(header).toMatchObject({id: getSpaceHeaderId('cat1', 'space'), kind: 'spaceHeader', spaceId: 'space', depth: 0});
     });
 
     test('groups the children under their header separately in each category', () => {
@@ -203,8 +203,11 @@ describe('makeGetSidebarItemsForCategory', () => {
             summaries: [makeSummary('space', {is_member: false})],
         });
 
-        expect(shape(getItems(state, 'cat1'))).toEqual(['spaceHeader:spaceHeader_space', '  child:childA', '  child:childB']);
-        expect(shape(getItems(state, 'cat2'))).toEqual(['spaceHeader:spaceHeader_space', '  child:childC']);
+        expect(shape(getItems(state, 'cat1'))).toEqual(['spaceHeader:spaceHeader_cat1_space', '  child:childA', '  child:childB']);
+        expect(shape(getItems(state, 'cat2'))).toEqual(['spaceHeader:spaceHeader_cat2_space', '  child:childC']);
+
+        const ids = [...getItems(state, 'cat1'), ...getItems(state, 'cat2')].map((item) => item.id);
+        expect(new Set(ids).size).toBe(ids.length);
     });
 
     test('groups the children under a header when the space is in none of the categories', () => {
@@ -214,7 +217,7 @@ describe('makeGetSidebarItemsForCategory', () => {
             summaries: [spaceSummary],
         });
 
-        expect(shape(getItems(state, 'cat1'))).toEqual(['spaceHeader:spaceHeader_space', '  child:childA', 'channel:plain1']);
+        expect(shape(getItems(state, 'cat1'))).toEqual(['spaceHeader:spaceHeader_cat1_space', '  child:childA', 'channel:plain1']);
     });
 
     test('treats the children of a space without a summary as ordinary channels', () => {
@@ -282,7 +285,7 @@ describe('makeGetSidebarItemsForCategory', () => {
 
             const items = getItems(state, 'cat1').filter((item) => item.visibleWhenCollapsed).map((item) => item.id);
 
-            expect(items).toEqual([getSpaceHeaderId('space'), 'childB']);
+            expect(items).toEqual([getSpaceHeaderId('cat1', 'space'), 'childB']);
         });
     });
 
@@ -311,7 +314,7 @@ describe('makeGetSidebarItemsForCategory', () => {
                 showUnreadsCategory: true,
             });
 
-            expect(shape(getItems(state, 'cat1'))).toEqual(['spaceHeader:spaceHeader_space', '  child:childB', 'channel:plain2']);
+            expect(shape(getItems(state, 'cat1'))).toEqual(['spaceHeader:spaceHeader_cat1_space', '  child:childB', 'channel:plain2']);
             expect(ChannelSidebar.getUnreadChannels(state).map((channel) => channel.id)).toEqual(['childA']);
         });
 
@@ -357,6 +360,7 @@ describe('makeGetSidebarItemsForCategory', () => {
 
         function baseParams(): SidebarItemsParams {
             return {
+                categoryId: 'cat1',
                 categoryChannelIds: ['space', 'childA', 'childB', 'plain1'],
                 sortedChannelIds: ['space', 'childA', 'childB', 'plain1'],
                 channels: {space, childA, childB, plain1},

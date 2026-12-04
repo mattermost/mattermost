@@ -9,6 +9,7 @@ import type {ServerError} from '@mattermost/types/errors';
 
 import {ChannelCategoryTypes, ChannelTypes} from 'mattermost-redux/action_types';
 import {createCategory as createCategoryRedux, moveChannelsToCategory} from 'mattermost-redux/actions/channel_categories';
+import {patchChannel} from 'mattermost-redux/actions/channels';
 import {logError} from 'mattermost-redux/actions/errors';
 import {forceLogoutIfNecessary} from 'mattermost-redux/actions/helpers';
 import {addSpaceChildren, removeSpaceChild} from 'mattermost-redux/actions/spaces';
@@ -322,7 +323,7 @@ export function applySidebarDrop(result: SidebarDropResult): ActionFuncAsync<boo
         }
 
         const newSpaceId = result.kind === 'join' ? result.spaceId : '';
-        const previousSpaceId = result.kind === 'join' ? result.leaveSpaceId : result.spaceId;
+        const leavingSpaceId = result.kind === 'leave' ? result.spaceId : undefined;
 
         const showChannelInSpace = (spaceId: string) => {
             const channel = getChannel(getState(), channelId);
@@ -331,7 +332,7 @@ export function applySidebarDrop(result: SidebarDropResult): ActionFuncAsync<boo
             }
         };
 
-        const revert = async (undoSpaceRemoval: boolean) => {
+        const revert = async () => {
             dispatch({type: ChannelCategoryTypes.RECEIVED_CATEGORIES, data: originalCategories});
             showChannelInSpace(originalChannel?.space_id ?? '');
 
@@ -340,10 +341,6 @@ export function applySidebarDrop(result: SidebarDropResult): ActionFuncAsync<boo
             } catch (error) {
                 forceLogoutIfNecessary(error, dispatch, getState);
                 dispatch(logError(error));
-            }
-
-            if (undoSpaceRemoval && previousSpaceId) {
-                await dispatch(addSpaceChildren(previousSpaceId, [channelId]));
             }
         };
 
@@ -357,21 +354,25 @@ export function applySidebarDrop(result: SidebarDropResult): ActionFuncAsync<boo
             return {error: moved.error};
         }
 
-        let removedFromPreviousSpace = false;
-        if (previousSpaceId) {
-            const removed = await dispatch(removeSpaceChild(previousSpaceId, channelId));
+        if (leavingSpaceId) {
+            const removed = await dispatch(removeSpaceChild(leavingSpaceId, channelId));
             if (removed.error) {
-                await revert(false);
+                await revert();
                 return {error: removed.error};
             }
-            removedFromPreviousSpace = true;
-        }
-
-        if (result.kind === 'join') {
+        } else if (result.kind === 'join' && result.leaveSpaceId) {
+            // A single patch moves the channel between spaces only while it is still in the one it was read in, so a
+            // refusal leaves it where it was and there is nothing to undo on the server but the category move.
+            const patched = await dispatch(patchChannel(channelId, {space_id: result.spaceId}));
+            if (patched.error) {
+                await revert();
+                return {error: patched.error};
+            }
+        } else if (result.kind === 'join') {
             const added = await dispatch(addSpaceChildren(result.spaceId, [channelId]));
             const childError = added.data?.find((childResult) => childResult.channel_id === channelId)?.error;
             if (added.error || childError) {
-                await revert(removedFromPreviousSpace);
+                await revert();
                 return {error: added.error ?? toServerError({message: childError, server_error_id: childError})};
             }
         }

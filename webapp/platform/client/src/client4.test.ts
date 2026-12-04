@@ -676,7 +676,7 @@ describe('Client4', () => {
             expect(query).not.toHaveProperty('include_spaces');
         });
 
-        test('the channel lists that are not the user\'s own do not ask for spaces', async () => {
+        test('the memberships of the user always ask for the spaces, which the permission checks need', async () => {
             let query: Record<string, unknown> = {};
             const scope = nock(client.getBaseRoute()).
                 get('/users/user1/channel_members').
@@ -688,7 +688,7 @@ describe('Client4', () => {
 
             await client.getAllChannelsMembers('user1');
             expect(scope.isDone()).toBe(true);
-            expect(query).not.toHaveProperty('include_spaces');
+            expect(query).toHaveProperty('include_spaces', 'true');
         });
     });
 
@@ -730,7 +730,7 @@ describe('Client4', () => {
 
             // Create a mock endpoint for getAllChannelsMembers that returns NDJSON data
             nock(client.getBaseRoute()).
-                get(`/users/${userId}/channel_members${buildQueryString({page, per_page: 60})}`).
+                get(`/users/${userId}/channel_members${buildQueryString({page, per_page: 60, include_spaces: true})}`).
                 reply(200, ndjsonData, {'Content-Type': 'application/x-ndjson'});
 
             // Call the getAllChannelsMembers method which will use our implementation for NDJSON

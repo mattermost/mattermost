@@ -176,15 +176,32 @@ func (a *App) getOrphanSpaceIDs(rctx request.CTX, userID, teamID string) ([]stri
 }
 
 // moveOrphanSpaces takes the given orphan spaces out of the Channels category and adds the ones that the
-// Spaces category does not hold to its end, when the categories have them.
+// Spaces category does not hold to its end, when the categories have them. The orphan spaces come from the
+// primary database while the categories may come from a replica, so a space that the categories already
+// place in any other category is not an orphan and is left where it is.
 func moveOrphanSpaces(categories []*model.SidebarCategoryWithChannels, orphanSpaceIDs []string) {
 	if len(orphanSpaceIDs) == 0 {
 		return
 	}
 
+	placed := map[string]bool{}
+	for _, category := range categories {
+		if category.Type == model.SidebarCategoryChannels || category.Type == model.SidebarCategorySpaces {
+			continue
+		}
+		for _, channelID := range category.Channels {
+			placed[channelID] = true
+		}
+	}
+
 	orphans := make(map[string]bool, len(orphanSpaceIDs))
 	for _, channelID := range orphanSpaceIDs {
-		orphans[channelID] = true
+		if !placed[channelID] {
+			orphans[channelID] = true
+		}
+	}
+	if len(orphans) == 0 {
+		return
 	}
 
 	for _, category := range categories {
@@ -195,7 +212,7 @@ func moveOrphanSpaces(categories []*model.SidebarCategoryWithChannels, orphanSpa
 			})
 		case model.SidebarCategorySpaces:
 			for _, channelID := range orphanSpaceIDs {
-				if !slices.Contains(category.Channels, channelID) {
+				if orphans[channelID] && !slices.Contains(category.Channels, channelID) {
 					category.Channels = append(category.Channels, channelID)
 				}
 			}
@@ -321,15 +338,22 @@ func (a *App) UpdateSidebarCategories(rctx request.CTX, userID, teamID string, c
 	}
 
 	if a.spacesEnabled() {
-		// The categories before the update are compared with the ones after it to find the channels that moved
-		// from a category to another, so both show the spaces that were in no category in the Spaces category.
-		moveOrphanSpaces(originalCategories, orphanSpacesBefore)
-
+		// The update is committed, so a failed lookup must not stop the event or the muting below. Without the
+		// lookup, neither list is relocated, which keeps them comparable for the muting.
 		orphanSpacesAfter, orphanErr := a.getOrphanSpaceIDs(rctx, userID, teamID)
 		if orphanErr != nil {
-			return nil, model.AsAppError(orphanErr)
+			rctx.Logger().Warn(
+				"Failed to find the spaces that are in no category after updating the categories",
+				mlog.String("user_id", userID),
+				mlog.String("team_id", teamID),
+				mlog.Err(orphanErr),
+			)
+		} else {
+			// The categories before the update are compared with the ones after it to find the channels that moved
+			// from a category to another, so both show the spaces that were in no category in the Spaces category.
+			moveOrphanSpaces(originalCategories, orphanSpacesBefore)
+			moveOrphanSpaces(updatedCategories, orphanSpacesAfter)
 		}
-		moveOrphanSpaces(updatedCategories, orphanSpacesAfter)
 	}
 
 	message := model.NewWebSocketEvent(model.WebsocketEventSidebarCategoryUpdated, teamID, "", userID, nil, "")
