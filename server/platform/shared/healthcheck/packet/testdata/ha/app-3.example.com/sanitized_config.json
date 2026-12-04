@@ -92,6 +92,10 @@
         "SignatureAlgorithm": "RSAwithSHA256",
         "IdAttribute": "objectGUID"
     },
+    "IntuneSettings": {
+        "Enable": false,
+        "AuthService": ""
+    },
     "ClusterSettings": {
         "Enable": true,
         "ClusterName": "production",

@@ -47,6 +47,11 @@ func (l *SupportPacketLicense) MinimumEnterprise() bool {
 	return l != nil && MinimumEnterpriseLicense(&License{SkuShortName: l.SkuShortName})
 }
 
+// MinimumEnterpriseAdvanced reports whether the license is at least Enterprise Advanced, as MinimumEnterpriseAdvancedLicense does for a License.
+func (l *SupportPacketLicense) MinimumEnterpriseAdvanced() bool {
+	return l != nil && MinimumEnterpriseAdvancedLicense(&License{SkuShortName: l.SkuShortName})
+}
+
 // SupportPacketDiagnostics reports one node's diagnostics. A nil pointer field was not collected, which is not the same as zero.
 type SupportPacketDiagnostics struct {
 	Version int `yaml:"version"`
