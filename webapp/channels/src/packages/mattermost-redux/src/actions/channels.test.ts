@@ -2188,7 +2188,7 @@ describe('Actions.Channels', () => {
         });
 
         nock(Client4.getBaseRoute()).get(
-            '/users/some-user-id/channel_members?page=-1&per_page=60').
+            '/users/some-user-id/channel_members?page=-1&per_page=60&include_spaces=true').
             reply(200, [...Array(500).keys()].map((index) => (
                 {
                     channel_id: `channel-${index}`,

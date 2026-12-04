@@ -2002,7 +2002,7 @@ export default class Client4 {
 
     getAllChannelsMembers = (userId: string, page = 0, perPage = PER_PAGE_DEFAULT) => {
         return this.doFetch<ChannelMembership[]>(
-            `${this.getUserRoute(userId)}/channel_members${buildQueryString({page, per_page: perPage})}`,
+            `${this.getUserRoute(userId)}/channel_members${buildQueryString({page, per_page: perPage, include_spaces: true})}`,
             {method: 'get'},
         );
     };
