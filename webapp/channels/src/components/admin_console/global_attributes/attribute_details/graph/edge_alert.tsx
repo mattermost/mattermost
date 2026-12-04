@@ -4,6 +4,8 @@
 import React from 'react';
 import {defineMessages, useIntl} from 'react-intl';
 
+import {GRAPH_MAX_DEPTH, GRAPH_MAX_PARENTS_PER_VALUE} from 'components/property_fields/graph';
+
 import type {CheckParentEdgeInvalid} from './graph_utils';
 
 type Props = {
@@ -22,10 +24,10 @@ export function GraphParentEdgeAlert({result, childName, parentName, className, 
         text = formatMessage(messages.cycleError, {parent: parentName, child: childName});
         break;
     case 'depth':
-        text = formatMessage(messages.depthError, {name: childName, n: result.depth});
+        text = formatMessage(messages.depthError, {name: childName, n: result.depth, max: GRAPH_MAX_DEPTH});
         break;
     case 'max-parents':
-        text = formatMessage(messages.maxParentsError);
+        text = formatMessage(messages.maxParentsError, {max: GRAPH_MAX_PARENTS_PER_VALUE});
         break;
     case 'self':
         return null;
@@ -51,11 +53,11 @@ const messages = defineMessages({
         defaultMessage: "{parent} can't be a parent of {child} — {child} already grants {parent}, so this would loop back on itself.",
     },
     depthError: {
-        id: 'admin.global_attributes.attribute_details.options.graph.parent_edge.depth',
-        defaultMessage: 'Adding this parent pushes "{name}" to depth {n}; the limit is 100.',
+        id: 'admin.global_attributes.attribute_details.options.graph.parent_edge.depth_limit',
+        defaultMessage: 'Adding this parent pushes "{name}" to depth {n}; the limit is {max, number}.',
     },
     maxParentsError: {
-        id: 'admin.global_attributes.attribute_details.options.graph.parent_edge.max_parents',
-        defaultMessage: 'An option can have at most 100 parents.',
+        id: 'admin.global_attributes.attribute_details.options.graph.parent_edge.parent_limit',
+        defaultMessage: 'A value can have at most {max, plural, one {# parent} other {# parents}}.',
     },
 });

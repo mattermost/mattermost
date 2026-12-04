@@ -12,6 +12,7 @@ import (
 	"slices"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/i18n"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
@@ -70,7 +71,7 @@ func (ps *PropertyService) createPropertyField(rctx request.CTX, field *model.Pr
 		// type -- a flat list collides with an inherited one as badly as a
 		// graph does.
 		if suppliedOptions && field.LinkedFieldID != nil && *field.LinkedFieldID != "" {
-			return nil, optionsChangeRefused(
+			return nil, optionsChangeRefused(i18n.TranslationId("app.property_field.options.linked_create_with_options.app_error"), map[string]any{"SourceFieldId": *field.LinkedFieldID},
 				"a field linking to field %s takes its option list from that field, so it cannot be created carrying one",
 				*field.LinkedFieldID)
 		}
@@ -173,7 +174,7 @@ func (ps *PropertyService) createPropertyField(rctx request.CTX, field *model.Pr
 		// the template's. The legacy path above refuses the same combination
 		// for the same reason.
 		if suppliedOptions {
-			return nil, optionsChangeRefused(
+			return nil, optionsChangeRefused(i18n.TranslationId("app.property_field.options.linked_template_create_with_options.app_error"), map[string]any{"SourceFieldId": *field.LinkedFieldID},
 				"a field linking to template %s takes its option list from that template, so it cannot be created carrying one",
 				*field.LinkedFieldID)
 		}
