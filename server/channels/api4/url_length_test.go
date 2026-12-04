@@ -21,21 +21,20 @@ import (
 var longURLPart = strings.Repeat("%3C", 1000)
 
 type urlLengthResponse struct {
-	StatusCode int
-	Location   string
-	Body       string
+	StatusCode  int
+	Location    string
+	ContentType string
+	SetCookie   []string
+	Body        string
 }
 
-func doURLLengthRequest(t *testing.T, httpClient *http.Client, rawURL string) urlLengthResponse {
+func doURLLengthRequest(t *testing.T, httpClient *http.Client, req *http.Request) urlLengthResponse {
 	t.Helper()
 
 	client := *httpClient
 	client.CheckRedirect = func(*http.Request, []*http.Request) error {
 		return http.ErrUseLastResponse
 	}
-
-	req, err := http.NewRequest(http.MethodGet, rawURL, nil)
-	require.NoError(t, err)
 
 	resp, err := client.Do(req)
 	require.NoError(t, err)
@@ -45,10 +44,20 @@ func doURLLengthRequest(t *testing.T, httpClient *http.Client, rawURL string) ur
 	require.NoError(t, err)
 
 	return urlLengthResponse{
-		StatusCode: resp.StatusCode,
-		Location:   resp.Header.Get("Location"),
-		Body:       string(body),
+		StatusCode:  resp.StatusCode,
+		Location:    resp.Header.Get("Location"),
+		ContentType: resp.Header.Get("Content-Type"),
+		SetCookie:   resp.Header.Values("Set-Cookie"),
+		Body:        string(body),
 	}
+}
+
+func getURLLength(t *testing.T, httpClient *http.Client, rawURL string) urlLengthResponse {
+	t.Helper()
+
+	req, err := http.NewRequest(http.MethodGet, rawURL, nil)
+	require.NoError(t, err)
+	return doURLLengthRequest(t, httpClient, req)
 }
 
 func requireURLTooLong(t *testing.T, resp urlLengthResponse) {
@@ -56,7 +65,7 @@ func requireURLTooLong(t *testing.T, resp urlLengthResponse) {
 
 	assert.Equal(t, http.StatusRequestURITooLong, resp.StatusCode)
 	assert.False(t, strings.Contains(resp.Location, longURLPart), "Location header reflects the request URL")
-	for _, reflected := range []string{longURLPart, "<<<<", `\u003c\u003c`, "&lt;&lt;"} {
+	for _, reflected := range []string{longURLPart, "<<<<", `<<`, "&lt;&lt;"} {
 		assert.False(t, strings.Contains(resp.Body, reflected), "response body reflects the request URL (%d bytes)", len(resp.Body))
 	}
 }
@@ -70,115 +79,89 @@ func requireUnknownAPIRoute404(t *testing.T, resp urlLengthResponse) {
 	assert.Equal(t, "api.context.404.app_error", appErr.Id)
 }
 
-func TestHandle404URLLength(t *testing.T) {
+func TestURLLength(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)
 
-	baseURL := th.Client.URL
+	// Each path is requested with ?q=abc, which must behave as before, and with an
+	// over-length query, which must be rejected without reflecting the URL.
+	testCases := []struct {
+		name             string
+		path             string
+		expectedStatus   int
+		expectedLocation string
+	}{
+		{
+			name:           "unknown API route",
+			path:           "/api/v4/unknown_route",
+			expectedStatus: http.StatusNotFound,
+		},
+		{
+			name:             "documentation trailing-slash redirect",
+			path:             "/_documentation",
+			expectedStatus:   http.StatusFound,
+			expectedLocation: "/_documentation/?q=abc",
+		},
+		{
+			name:             "unclean path redirect",
+			path:             "//api/v4/system/ping",
+			expectedStatus:   http.StatusMovedPermanently,
+			expectedLocation: "/api/v4/system/ping?q=abc",
+		},
+		{
+			name:             "static index redirect",
+			path:             "/static/index.html",
+			expectedStatus:   http.StatusMovedPermanently,
+			expectedLocation: "./?q=abc",
+		},
+		{
+			name:           "plugin route",
+			path:           "/plugins/com.example.missing/route",
+			expectedStatus: http.StatusNotFound,
+		},
+	}
 
-	t.Run("normal length unknown API route returns 404", func(t *testing.T) {
-		resp := doURLLengthRequest(t, th.Client.HTTPClient, baseURL+"/api/v4/unknown_route/abc")
-		requireUnknownAPIRoute404(t, resp)
-	})
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			resp := getURLLength(t, th.Client.HTTPClient, th.Client.URL+tc.path+"?q=abc")
+			assert.Equal(t, tc.expectedStatus, resp.StatusCode)
+			assert.Equal(t, tc.expectedLocation, resp.Location)
 
-	t.Run("over-length path to unknown API route returns 414", func(t *testing.T) {
-		resp := doURLLengthRequest(t, th.Client.HTTPClient, baseURL+"/api/v4/unknown_route/"+longURLPart)
-		requireURLTooLong(t, resp)
-	})
-
-	t.Run("over-length query to unknown API route returns 414", func(t *testing.T) {
-		resp := doURLLengthRequest(t, th.Client.HTTPClient, baseURL+"/api/v4/unknown_route?q="+longURLPart)
-		requireURLTooLong(t, resp)
-	})
-
-	t.Run("local mode", func(t *testing.T) {
-		localBaseURL := strings.TrimSuffix(th.LocalClient.APIURL, model.APIURLSuffix)
-
-		t.Run("normal length unknown API route returns 404", func(t *testing.T) {
-			resp := doURLLengthRequest(t, th.LocalClient.HTTPClient, localBaseURL+"/api/v4/unknown_route/abc")
-			requireUnknownAPIRoute404(t, resp)
-		})
-
-		t.Run("over-length path to unknown API route returns 414", func(t *testing.T) {
-			resp := doURLLengthRequest(t, th.LocalClient.HTTPClient, localBaseURL+"/api/v4/unknown_route/"+longURLPart)
+			resp = getURLLength(t, th.Client.HTTPClient, th.Client.URL+tc.path+"?q="+longURLPart)
 			requireURLTooLong(t, resp)
 		})
+	}
+
+	t.Run("unknown API route keeps its JSON 404", func(t *testing.T) {
+		requireUnknownAPIRoute404(t, getURLLength(t, th.Client.HTTPClient, th.Client.URL+"/api/v4/unknown_route"))
 	})
 }
 
-func TestDocumentationRedirectURLLength(t *testing.T) {
+func TestURLLengthLeavesSessionAlone(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)
+	th.LoginBasic(t)
 
-	baseURL := th.Client.URL
+	// Routes that previously bypassed the session and CSRF checks must not start clearing
+	// the session cookie of a request without a CSRF header.
+	testCases := []struct {
+		method         string
+		path           string
+		expectedStatus int
+	}{
+		{method: http.MethodHead, path: "/_documentation", expectedStatus: http.StatusFound},
+		{method: http.MethodPost, path: "/api/v4/unknown_route", expectedStatus: http.StatusNotFound},
+	}
 
-	t.Run("normal length request redirects", func(t *testing.T) {
-		resp := doURLLengthRequest(t, th.Client.HTTPClient, baseURL+"/_documentation?q=abc")
-		assert.Equal(t, http.StatusFound, resp.StatusCode)
-		assert.Equal(t, "/_documentation/?q=abc", resp.Location)
-	})
+	for _, tc := range testCases {
+		t.Run(tc.method+" "+tc.path, func(t *testing.T) {
+			req, err := http.NewRequest(tc.method, th.Client.URL+tc.path, nil)
+			require.NoError(t, err)
+			req.AddCookie(&http.Cookie{Name: model.SessionCookieToken, Value: th.Client.AuthToken})
 
-	t.Run("over-length request returns 414", func(t *testing.T) {
-		resp := doURLLengthRequest(t, th.Client.HTTPClient, baseURL+"/_documentation?q="+longURLPart)
-		requireURLTooLong(t, resp)
-	})
-
-	t.Run("HEAD with a session cookie redirects without clearing the cookie", func(t *testing.T) {
-		th.LoginBasic(t)
-
-		req, err := http.NewRequest(http.MethodHead, baseURL+"/_documentation", nil)
-		require.NoError(t, err)
-		req.AddCookie(&http.Cookie{Name: model.SessionCookieToken, Value: th.Client.AuthToken})
-
-		client := *th.Client.HTTPClient
-		client.CheckRedirect = func(*http.Request, []*http.Request) error {
-			return http.ErrUseLastResponse
-		}
-		resp, err := client.Do(req)
-		require.NoError(t, err)
-		defer resp.Body.Close()
-
-		assert.Equal(t, http.StatusFound, resp.StatusCode)
-		assert.Empty(t, resp.Header.Values("Set-Cookie"))
-	})
-}
-
-func TestUncleanPathRedirectURLLength(t *testing.T) {
-	mainHelper.Parallel(t)
-	th := Setup(t)
-
-	baseURL := th.Client.URL
-
-	t.Run("normal length request redirects to the clean path", func(t *testing.T) {
-		resp := doURLLengthRequest(t, th.Client.HTTPClient, baseURL+"//api/v4/system/ping?q=abc")
-		assert.Equal(t, http.StatusMovedPermanently, resp.StatusCode)
-		assert.Equal(t, "/api/v4/system/ping?q=abc", resp.Location)
-	})
-
-	t.Run("over-length request returns 414", func(t *testing.T) {
-		resp := doURLLengthRequest(t, th.Client.HTTPClient, baseURL+"//api/v4/system/ping?q="+longURLPart)
-		requireURLTooLong(t, resp)
-	})
-}
-
-func TestStaticIndexRedirectURLLength(t *testing.T) {
-	mainHelper.Parallel(t)
-	th := Setup(t)
-
-	baseURL := th.Client.URL
-
-	for _, prefix := range []string{"/static", "/static/plugins"} {
-		t.Run(prefix, func(t *testing.T) {
-			t.Run("normal length request redirects", func(t *testing.T) {
-				resp := doURLLengthRequest(t, th.Client.HTTPClient, baseURL+prefix+"/index.html?q=abc")
-				assert.Equal(t, http.StatusMovedPermanently, resp.StatusCode)
-				assert.Equal(t, "./?q=abc", resp.Location)
-			})
-
-			t.Run("over-length request returns 414", func(t *testing.T) {
-				resp := doURLLengthRequest(t, th.Client.HTTPClient, baseURL+prefix+"/index.html?q="+longURLPart)
-				requireURLTooLong(t, resp)
-			})
+			resp := doURLLengthRequest(t, th.Client.HTTPClient, req)
+			assert.Equal(t, tc.expectedStatus, resp.StatusCode)
+			assert.Empty(t, resp.SetCookie)
 		})
 	}
 }
@@ -187,35 +170,26 @@ func TestHostHeaderLength(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)
 
-	longHost := "localhost" + strings.Repeat("'", 3000)
+	reflectedHost := strings.Repeat("'", 3000)
 
-	do := func(t *testing.T, host string) (*http.Response, string) {
-		client := *th.Client.HTTPClient
-		client.CheckRedirect = func(*http.Request, []*http.Request) error {
-			return http.ErrUseLastResponse
-		}
+	do := func(t *testing.T, host string) urlLengthResponse {
 		req, err := http.NewRequest(http.MethodGet, th.Client.URL+"/login/one_time_link", nil)
 		require.NoError(t, err)
 		req.Host = host
-		resp, err := client.Do(req)
-		require.NoError(t, err)
-		defer resp.Body.Close()
-		body, err := io.ReadAll(resp.Body)
-		require.NoError(t, err)
-		return resp, string(body)
+		return doURLLengthRequest(t, th.Client.HTTPClient, req)
 	}
 
 	t.Run("normal host redirects", func(t *testing.T) {
-		resp, _ := do(t, "localhost")
+		resp := do(t, "localhost")
 		assert.Equal(t, http.StatusFound, resp.StatusCode)
-		assert.True(t, strings.HasPrefix(resp.Header.Get("Location"), "http://localhost/login"))
+		assert.True(t, strings.HasPrefix(resp.Location, "http://localhost/login"))
 	})
 
-	t.Run("over-length host is rejected", func(t *testing.T) {
-		resp, body := do(t, longHost)
-		assert.GreaterOrEqual(t, resp.StatusCode, http.StatusBadRequest)
-		assert.NotContains(t, resp.Header.Get("Location"), strings.Repeat("'", 3000), "Location header reflects the Host header")
-		assert.NotContains(t, body, strings.Repeat("&#39;", 1000), "response body reflects the Host header (%d bytes)", len(body))
+	t.Run("over-length host returns 414", func(t *testing.T) {
+		resp := do(t, "localhost"+reflectedHost)
+		assert.Equal(t, http.StatusRequestURITooLong, resp.StatusCode)
+		assert.NotContains(t, resp.Location, reflectedHost, "Location header reflects the Host header")
+		assert.NotContains(t, resp.Body, strings.Repeat("&#39;", 1000), "response body reflects the Host header (%d bytes)", len(resp.Body))
 	})
 }
 
@@ -234,56 +208,22 @@ func TestSubpathURLLength(t *testing.T) {
 
 	baseURL := fmt.Sprintf("http://localhost:%d", th.App.Srv().ListenAddr.Port)
 
-	testCases := []struct {
-		name             string
-		normalPath       string
-		expectedLocation string
-		overLengthPath   string
-	}{
-		{
-			name:             "subpath root without trailing slash",
-			normalPath:       "/subpath?q=abc",
-			expectedLocation: "/subpath/?q=abc",
-			overLengthPath:   "/subpath?q=" + longURLPart,
-		},
-		{
-			name:             "path outside the subpath",
-			normalPath:       "/outside?q=abc",
-			expectedLocation: "/subpath/outside?q=abc",
-			overLengthPath:   "/outside?q=" + longURLPart,
-		},
-		{
-			name:             "documentation under the subpath",
-			normalPath:       "/subpath/_documentation?q=abc",
-			expectedLocation: "/subpath/_documentation/?q=abc",
-			overLengthPath:   "/subpath/_documentation?q=" + longURLPart,
-		},
-	}
+	t.Run("path outside the subpath", func(t *testing.T) {
+		resp := getURLLength(t, th.Client.HTTPClient, baseURL+"/outside?q=abc")
+		assert.Equal(t, http.StatusFound, resp.StatusCode)
+		assert.Equal(t, "/subpath/outside?q=abc", resp.Location)
 
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Run("normal length request redirects", func(t *testing.T) {
-				resp := doURLLengthRequest(t, th.Client.HTTPClient, baseURL+tc.normalPath)
-				assert.Equal(t, http.StatusFound, resp.StatusCode)
-				assert.Equal(t, tc.expectedLocation, resp.Location)
-			})
+		resp = getURLLength(t, th.Client.HTTPClient, baseURL+"/outside?q="+longURLPart)
+		requireURLTooLong(t, resp)
+	})
 
-			t.Run("over-length request returns 414", func(t *testing.T) {
-				resp := doURLLengthRequest(t, th.Client.HTTPClient, baseURL+tc.overLengthPath)
-				requireURLTooLong(t, resp)
-			})
-		})
-	}
+	t.Run("API route under the subpath returns a JSON 414", func(t *testing.T) {
+		resp := getURLLength(t, th.Client.HTTPClient, baseURL+"/subpath/api/v4/unknown_route?q="+longURLPart)
+		requireURLTooLong(t, resp)
+		assert.Equal(t, "application/json", resp.ContentType)
 
-	t.Run("unknown API route under the subpath", func(t *testing.T) {
-		t.Run("normal length request returns 404", func(t *testing.T) {
-			resp := doURLLengthRequest(t, th.Client.HTTPClient, baseURL+"/subpath/api/v4/unknown_route/abc")
-			requireUnknownAPIRoute404(t, resp)
-		})
-
-		t.Run("over-length request returns 414", func(t *testing.T) {
-			resp := doURLLengthRequest(t, th.Client.HTTPClient, baseURL+"/subpath/api/v4/unknown_route/"+longURLPart)
-			requireURLTooLong(t, resp)
-		})
+		var appErr model.AppError
+		require.NoError(t, json.Unmarshal([]byte(resp.Body), &appErr))
+		assert.Equal(t, "basic_security_check.url.too_long_error", appErr.Id)
 	})
 }

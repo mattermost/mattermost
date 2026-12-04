@@ -426,7 +426,7 @@ func Init(srv *app.Server) (*API, error) {
 		api.BaseRoutes.Root.Handle("/manualtest", api.APIHandler(manualtesting.ManualTest)).Methods(http.MethodGet)
 	}
 
-	srv.Router.Handle("/api/v4/{anything:.*}", api.APIHandler(handle404))
+	srv.Router.Handle("/api/v4/{anything:.*}", http.HandlerFunc(api.Handle404))
 
 	InitLocal(srv)
 
@@ -546,13 +546,14 @@ func InitLocal(srv *app.Server) *API {
 	api.InitStatusLocal()
 	api.InitHealthDashboardLocal()
 
-	srv.LocalRouter.Handle("/api/v4/{anything:.*}", api.APILocal(handle404))
+	srv.LocalRouter.Handle("/api/v4/{anything:.*}", http.HandlerFunc(api.Handle404))
 
 	return api
 }
 
-func handle404(c *Context, w http.ResponseWriter, r *http.Request) {
-	web.Handle404(c.App, w, r)
+func (api *API) Handle404(w http.ResponseWriter, r *http.Request) {
+	app := app.New(app.ServerConnector(api.srv.Channels()))
+	web.Handle404(app, w, r)
 }
 
 var ReturnStatusOK = web.ReturnStatusOK

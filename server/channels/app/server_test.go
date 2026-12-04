@@ -9,12 +9,14 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"html"
 	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -720,34 +722,6 @@ func TestEmailBatchingSettingChanged(t *testing.T) {
 	}
 }
 
-func TestSubpathNotFoundRedirectURLLength(t *testing.T) {
-	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		*cfg.ServiceSettings.SiteURL = "http://localhost:8065/subpath"
-	})
-
-	t.Run("normal length request redirects into the subpath", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodGet, "/outside?q=abc", nil)
-		rec := httptest.NewRecorder()
-		th.App.Srv().RootRouter.ServeHTTP(rec, req)
-
-		assert.Equal(t, http.StatusFound, rec.Code)
-		assert.Equal(t, "/subpath/outside?q=abc", rec.Header().Get("Location"))
-	})
-
-	t.Run("over-length request returns 414", func(t *testing.T) {
-		longQuery := strings.Repeat("%3C", 1000)
-		req := httptest.NewRequest(http.MethodGet, "/outside?q="+longQuery, nil)
-		require.Greater(t, len(req.RequestURI), *th.App.Config().ServiceSettings.MaximumURLLength)
-		rec := httptest.NewRecorder()
-		th.App.Srv().RootRouter.ServeHTTP(rec, req)
-
-		assert.Equal(t, http.StatusRequestURITooLong, rec.Code)
-		assert.False(t, strings.Contains(rec.Header().Get("Location"), longQuery), "Location header reflects the request URL")
-		assert.False(t, strings.Contains(rec.Body.String(), longQuery), "response body reflects the request URL")
-	})
-}
-
 func TestHTTPRedirectURLLength(t *testing.T) {
 	longQuery := strings.Repeat("%3C", 1000)
 	longHost := strings.Repeat("a", 3000) + ".example.com"
@@ -794,4 +768,57 @@ func TestHTTPRedirectURLLength(t *testing.T) {
 			assert.NotContains(t, rec.Body.String(), longHost)
 		})
 	}
+}
+
+func TestURLTooLongErrorPageDoesNotRedirectLoop(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		*cfg.ServiceSettings.MaximumURLLength = 30
+	})
+	handler := limitURLLength(th.Server.maximumURLLength, th.Server.renderURLTooLong, http.NotFoundHandler())
+
+	// Follow the error page the way a browser would, until it settles on a page that no
+	// longer sends us anywhere else.
+	nextURL := "/thisurlismorethan30characterslong"
+	var visited []string
+	for range 5 {
+		visited = append(visited, nextURL)
+
+		req := httptest.NewRequest(http.MethodGet, nextURL, nil)
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		require.Equal(t, http.StatusRequestURITooLong, rec.Code)
+
+		nextURL = nextBrowserLocation(rec)
+		if nextURL == "" {
+			body := rec.Body.String()
+			assert.Contains(t, body, "<h2>Error</h2>")
+			assert.Contains(t, body, "URL is too long")
+			assert.NotContains(t, body, "/error?")
+			return
+		}
+	}
+
+	require.Fail(t, "the URL too long error page kept redirecting the browser", "visited: %v", visited)
+}
+
+// nextBrowserLocation returns the URL the response sends the browser to through any of the
+// mechanisms the error page uses, or an empty string if the browser stays on the page.
+func nextBrowserLocation(rec *httptest.ResponseRecorder) string {
+	if location := rec.Header().Get("Location"); location != "" {
+		return location
+	}
+
+	body := rec.Body.String()
+	for _, pattern := range []*regexp.Regexp{
+		regexp.MustCompile(`window\.location = '([^']+)'`),
+		regexp.MustCompile(`http-equiv="refresh" content="0; url=([^"]+)"`),
+		regexp.MustCompile(`href="([^"]+)"`),
+	} {
+		if matches := pattern.FindStringSubmatch(body); len(matches) == 2 {
+			return html.UnescapeString(strings.NewReplacer(`\u0026`, "&", `\u003D`, "=").Replace(matches[1]))
+		}
+	}
+
+	return ""
 }
