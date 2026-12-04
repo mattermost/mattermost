@@ -206,6 +206,17 @@ describe('UserAccessTokenSection component', () => {
         fireEvent.change(container.querySelector(selector)!, {target: {value}});
     };
 
+    // The expiry preset is a compass-ui Select: open its menu, then pick an option
+    // (options select on pointer up).
+    const openExpiryMenu = (id: string) => {
+        fireEvent.click(document.querySelector(`#${id}`)!);
+    };
+
+    const choosePreset = (id: string, label: string) => {
+        openExpiryMenu(id);
+        fireEvent.pointerUp(screen.getByRole('option', {name: label}));
+    };
+
     const clickSave = () => {
         fireEvent.click(screen.getByText('Save'));
     };
@@ -232,7 +243,7 @@ describe('UserAccessTokenSection component', () => {
             const {container} = renderSection();
             startCreating();
             change(container, '#newTokenDescription', 'my token');
-            change(container, '#newTokenExpiry', 'custom');
+            choosePreset('newTokenExpiry', 'Custom date…');
             change(container, '#newTokenExpiryCustom', '');
             clickSave();
             expect(screen.getByText('An expiry date is required.')).toBeInTheDocument();
@@ -242,7 +253,7 @@ describe('UserAccessTokenSection component', () => {
             const {container} = renderSection();
             startCreating();
             change(container, '#newTokenDescription', 'my token');
-            change(container, '#newTokenExpiry', 'custom');
+            choosePreset('newTokenExpiry', 'Custom date…');
             change(container, '#newTokenExpiryCustom', '2020-01-01');
             clickSave();
             expect(screen.getByText('Expiry must be in the future.')).toBeInTheDocument();
@@ -252,7 +263,7 @@ describe('UserAccessTokenSection component', () => {
             const {container} = renderSection({maxLifetimeDays: 30});
             startCreating();
             change(container, '#newTokenDescription', 'my token');
-            change(container, '#newTokenExpiry', 'custom');
+            choosePreset('newTokenExpiry', 'Custom date…');
             change(container, '#newTokenExpiryCustom', '2027-01-01');
             clickSave();
             expect(screen.getByText('Expiry can be at most 30 days from now.')).toBeInTheDocument();
@@ -290,7 +301,7 @@ describe('UserAccessTokenSection component', () => {
             const {container} = renderSection();
             startCreating();
             change(container, '#newTokenDescription', 'my token');
-            change(container, '#newTokenExpiry', 'custom');
+            choosePreset('newTokenExpiry', 'Custom date…');
             change(container, '#newTokenExpiryCustom', '');
 
             // The error appears and Save is disabled without the user having to click
@@ -303,7 +314,7 @@ describe('UserAccessTokenSection component', () => {
             const {container} = renderSection({maxLifetimeDays: 30});
             startCreating();
             change(container, '#newTokenDescription', 'my token');
-            change(container, '#newTokenExpiry', 'custom');
+            choosePreset('newTokenExpiry', 'Custom date…');
             change(container, '#newTokenExpiryCustom', '');
             expect(screen.getByText('Save').closest('button')).toBeDisabled();
 
@@ -317,14 +328,16 @@ describe('UserAccessTokenSection component', () => {
         test('hides the "No expiry" option and shows the enforced hint when a maximum lifetime is set', () => {
             renderSection({maxLifetimeDays: 30});
             startCreating();
-            expect(screen.queryByText('No expiry')).not.toBeInTheDocument();
+            openExpiryMenu('newTokenExpiry');
+            expect(screen.queryByRole('option', {name: 'No expiry'})).not.toBeInTheDocument();
             expect(screen.getByText('Your administrator requires all personal access tokens to have an expiry date.')).toBeInTheDocument();
         });
 
         test('offers the "No expiry" option when no maximum lifetime is set', () => {
             renderSection({maxLifetimeDays: 0});
             startCreating();
-            expect(screen.getByText('No expiry')).toBeInTheDocument();
+            openExpiryMenu('newTokenExpiry');
+            expect(screen.getByRole('option', {name: 'No expiry'})).toBeInTheDocument();
         });
     });
 
@@ -332,20 +345,22 @@ describe('UserAccessTokenSection component', () => {
         test('hides presets longer than the configured maximum and shows the hint', () => {
             renderSection({maxLifetimeDays: 30});
             startCreating();
-            expect(screen.getByText('7 days')).toBeInTheDocument();
-            expect(screen.getByText('30 days')).toBeInTheDocument();
-            expect(screen.queryByText('90 days')).not.toBeInTheDocument();
-            expect(screen.queryByText('1 year')).not.toBeInTheDocument();
+            openExpiryMenu('newTokenExpiry');
+            expect(screen.getByRole('option', {name: '7 days'})).toBeInTheDocument();
+            expect(screen.getByRole('option', {name: '30 days'})).toBeInTheDocument();
+            expect(screen.queryByRole('option', {name: '90 days'})).not.toBeInTheDocument();
+            expect(screen.queryByRole('option', {name: '1 year'})).not.toBeInTheDocument();
             expect(screen.getByText('Tokens can be valid for up to 30 days.')).toBeInTheDocument();
         });
 
         test('shows all presets when no maximum is configured', () => {
             renderSection({maxLifetimeDays: 0});
             startCreating();
-            expect(screen.getByText('7 days')).toBeInTheDocument();
-            expect(screen.getByText('30 days')).toBeInTheDocument();
-            expect(screen.getByText('90 days')).toBeInTheDocument();
-            expect(screen.getByText('1 year')).toBeInTheDocument();
+            openExpiryMenu('newTokenExpiry');
+            expect(screen.getByRole('option', {name: '7 days'})).toBeInTheDocument();
+            expect(screen.getByRole('option', {name: '30 days'})).toBeInTheDocument();
+            expect(screen.getByRole('option', {name: '90 days'})).toBeInTheDocument();
+            expect(screen.getByRole('option', {name: '1 year'})).toBeInTheDocument();
         });
     });
 
@@ -414,7 +429,7 @@ describe('UserAccessTokenSection component', () => {
             });
 
             fireEvent.click(screen.getByText('Regenerate'));
-            change(document.body, '#regenerateTokenExpiry', '7d');
+            choosePreset('regenerateTokenExpiry', '7 days');
             fireEvent.click(screen.getByText('Yes, Regenerate'));
 
             await screen.findByText(/new-secret/);
@@ -428,7 +443,7 @@ describe('UserAccessTokenSection component', () => {
             });
 
             fireEvent.click(screen.getByText('Regenerate'));
-            change(document.body, '#regenerateTokenExpiry', 'custom');
+            choosePreset('regenerateTokenExpiry', 'Custom date…');
             change(document.body, '#regenerateTokenExpiryCustom', '');
 
             expect(screen.getByText('Yes, Regenerate').closest('button')).toBeDisabled();

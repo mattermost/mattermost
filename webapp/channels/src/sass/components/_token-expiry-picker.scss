@@ -1,0 +1,19 @@
+// Label + select row used by the personal access token and bot token forms.
+// The grid is Bootstrap 3, so the row is made a flex container here.
+.token-expiry-row {
+    display: flex;
+    align-items: flex-start;
+
+    .token-expiry-row__label {
+        display: flex;
+        align-items: center;
+
+        // Match the height of the small compass-ui Select so the text sits level with it
+        min-height: 32px;
+        margin: 0;
+    }
+
+    .token-expiry-row__select {
+        min-width: 180px;
+    }
+}

@@ -49,9 +49,11 @@ test.describe('Bot account personal access token expiry @bot_accounts @personal_
         await expect(page.getByText('Default access token', {exact: true})).toBeVisible();
         const defaultTokenExpiry = page.locator('#defaultTokenExpiry');
         await expect(defaultTokenExpiry).toBeVisible();
-        await expect(defaultTokenExpiry.locator('option', {hasText: 'No expiry'})).toHaveCount(0);
-        await expect(defaultTokenExpiry.locator('option', {hasText: '30 days'})).toHaveCount(1);
-        await expect(defaultTokenExpiry.locator('option', {hasText: '90 days'})).toHaveCount(0);
+        await defaultTokenExpiry.click();
+        await expect(page.getByRole('option', {name: 'No expiry'})).toHaveCount(0);
+        await expect(page.getByRole('option', {name: '30 days'})).toHaveCount(1);
+        await expect(page.getByRole('option', {name: '90 days'})).toHaveCount(0);
+        await page.getByRole('option', {name: '30 days'}).click();
         await expect(
             page.getByText('Your administrator requires all personal access tokens to have an expiry date.'),
         ).toBeVisible();
@@ -76,9 +78,9 @@ test.describe('Bot account personal access token expiry @bot_accounts @personal_
         const confirmModal = page.locator('#confirmModal');
         await expect(confirmModal.getByText('Regenerate Token?')).toBeVisible();
         await expect(confirmModal.locator('#regenerateBotTokenExpiry')).toBeVisible();
-        await expect(
-            confirmModal.locator('#regenerateBotTokenExpiry').locator('option', {hasText: 'No expiry'}),
-        ).toHaveCount(0);
+        await confirmModal.locator('#regenerateBotTokenExpiry').click();
+        await expect(page.getByRole('option', {name: 'No expiry'})).toHaveCount(0);
+        await page.getByRole('option', {name: '30 days'}).click();
         await confirmModal.getByRole('button', {name: 'Yes, Regenerate'}).click();
 
         // * The rotated secret is revealed using the same one-time-copy pattern.

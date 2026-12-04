@@ -165,15 +165,15 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
         idPrefix: string,
         expiryPreset: ExpiryPreset,
         customExpiryDate: string,
-        onPresetChange: (e: React.ChangeEvent<HTMLSelectElement>) => void,
+        onPresetChange: (preset: ExpiryPreset) => void,
         onCustomDateChange: (e: React.ChangeEvent<HTMLInputElement>) => void,
     ) => {
         const {maxLifetimeDays} = this.props;
 
         return (
-            <div className='row pt-3'>
+            <div className='row pt-3 token-expiry-row'>
                 <label
-                    className='col-sm-auto control-label pr-3'
+                    className='col-sm-auto control-label pr-3 token-expiry-row__label'
                     htmlFor={`${idPrefix}Expiry`}
                 >
                     <FormattedMessage
@@ -222,8 +222,8 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
         });
     };
 
-    handleExpiryPresetChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-        this.setState({expiryPreset: e.target.value as ExpiryPreset, tokenError: ''});
+    handleExpiryPresetChange = (expiryPreset: ExpiryPreset) => {
+        this.setState({expiryPreset, tokenError: ''});
     };
 
     handleCustomExpiryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -465,8 +465,7 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
         }
     };
 
-    handleRegenerateExpiryPresetChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-        const regenerateExpiryPreset = e.target.value as ExpiryPreset;
+    handleRegenerateExpiryPresetChange = (regenerateExpiryPreset: ExpiryPreset) => {
         this.setState({
             regenerateExpiryPreset,
             confirmDisabled: Boolean(this.getExpirySelectionValidationError(regenerateExpiryPreset, this.state.regenerateCustomExpiryDate)),
@@ -508,8 +507,14 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
                             type='danger'
                             title={
                                 <FormattedMessage
-                                    id='user.settings.tokens.confirmRegenerate.description'
-                                    defaultMessage={'The current secret for this token will stop working immediately. Any integrations using it will need to be updated with the new secret. You cannot undo this action.'}
+                                    id='user.settings.tokens.confirmRegenerate.title'
+                                    defaultMessage='The current secret for this token will stop working immediately.'
+                                />
+                            }
+                            description={
+                                <FormattedMessage
+                                    id='user.settings.tokens.confirmRegenerate.details'
+                                    defaultMessage='Any integrations using it will need to be updated with the new secret. You cannot undo this action.'
                                 />
                             }
                         />

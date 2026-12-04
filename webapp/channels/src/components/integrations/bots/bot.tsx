@@ -212,16 +212,16 @@ export default class Bot extends React.PureComponent<Props, State> {
         return getExpiryValidationError(expiryPreset, customExpiryDate, this.props.maxLifetimeDays, this.isExpiryEnforced(), this.isUserOwnedBot());
     };
 
-    handleExpiryPresetChange = (e: ChangeEvent<HTMLSelectElement>): void => {
-        this.setState({expiryPreset: e.target.value as ExpiryPreset, error: ''});
+    handleExpiryPresetChange = (expiryPreset: ExpiryPreset): void => {
+        this.setState({expiryPreset, error: ''});
     };
 
     handleCustomExpiryChange = (e: ChangeEvent<HTMLInputElement>): void => {
         this.setState({customExpiryDate: e.target.value, error: ''});
     };
 
-    handleRegenerateExpiryPresetChange = (e: ChangeEvent<HTMLSelectElement>): void => {
-        this.setState({regenerateExpiryPreset: e.target.value as ExpiryPreset});
+    handleRegenerateExpiryPresetChange = (regenerateExpiryPreset: ExpiryPreset): void => {
+        this.setState({regenerateExpiryPreset});
     };
 
     handleRegenerateCustomExpiryChange = (e: ChangeEvent<HTMLInputElement>): void => {
@@ -337,7 +337,7 @@ export default class Bot extends React.PureComponent<Props, State> {
         idPrefix: string,
         expiryPreset: ExpiryPreset,
         customExpiryDate: string,
-        onPresetChange: (e: ChangeEvent<HTMLSelectElement>) => void,
+        onPresetChange: (preset: ExpiryPreset) => void,
         onCustomDateChange: (e: ChangeEvent<HTMLInputElement>) => void,
     ): JSX.Element | null => {
         if (!this.isUserOwnedBot()) {
@@ -345,9 +345,9 @@ export default class Bot extends React.PureComponent<Props, State> {
         }
 
         return (
-            <div className='row pt-3 align-items-center'>
+            <div className='row pt-3 token-expiry-row'>
                 <label
-                    className='col-sm-auto control-label pr-3 mb-0'
+                    className='col-sm-auto control-label pr-3 token-expiry-row__label'
                     htmlFor={`${idPrefix}Expiry`}
                 >
                     <FormattedMessage
@@ -364,7 +364,6 @@ export default class Bot extends React.PureComponent<Props, State> {
                         enforceExpiry={this.isExpiryEnforced()}
                         onPresetChange={onPresetChange}
                         onCustomDateChange={onCustomDateChange}
-                        selectClassName='form-control form-sm'
                     />
                 </div>
             </div>
@@ -902,8 +901,14 @@ export default class Bot extends React.PureComponent<Props, State> {
                                 type='danger'
                                 title={
                                     <FormattedMessage
-                                        id='user.settings.tokens.confirmRegenerate.description'
-                                        defaultMessage='The current secret for this token will stop working immediately. Any integrations using it will need to be updated with the new secret. You cannot undo this action.'
+                                        id='user.settings.tokens.confirmRegenerate.title'
+                                        defaultMessage='The current secret for this token will stop working immediately.'
+                                    />
+                                }
+                                description={
+                                    <FormattedMessage
+                                        id='user.settings.tokens.confirmRegenerate.details'
+                                        defaultMessage='Any integrations using it will need to be updated with the new secret. You cannot undo this action.'
                                     />
                                 }
                             />

@@ -80,16 +80,18 @@ test.describe('Personal Access Tokens expiry @personal_access_tokens', () => {
         // * The expiry select offers "No expiry", every preset, and a custom option
         const expirySelect = modal.locator('#newTokenExpiry');
         await expect(expirySelect).toBeVisible();
-        await expect(expirySelect.locator('option', {hasText: 'No expiry'})).toHaveCount(1);
-        await expect(expirySelect.locator('option', {hasText: '7 days'})).toHaveCount(1);
-        await expect(expirySelect.locator('option', {hasText: '30 days'})).toHaveCount(1);
-        await expect(expirySelect.locator('option', {hasText: '90 days'})).toHaveCount(1);
-        await expect(expirySelect.locator('option', {hasText: '1 year'})).toHaveCount(1);
-        await expect(expirySelect.locator('option', {hasText: /Custom date/})).toHaveCount(1);
+        await expirySelect.click();
+        const page = channelsPage.page;
+        await expect(page.getByRole('option', {name: 'No expiry'})).toHaveCount(1);
+        await expect(page.getByRole('option', {name: '7 days'})).toHaveCount(1);
+        await expect(page.getByRole('option', {name: '30 days'})).toHaveCount(1);
+        await expect(page.getByRole('option', {name: '90 days'})).toHaveCount(1);
+        await expect(page.getByRole('option', {name: '1 year'})).toHaveCount(1);
+        await expect(page.getByRole('option', {name: /Custom date/})).toHaveCount(1);
 
         // * The custom date input is hidden until the custom option is chosen
         await expect(modal.locator('#newTokenExpiryCustom')).toBeHidden();
-        await expirySelect.selectOption('custom');
+        await page.getByRole('option', {name: /Custom date/}).click();
         await expect(modal.locator('#newTokenExpiryCustom')).toBeVisible();
     });
 
@@ -108,7 +110,8 @@ test.describe('Personal Access Tokens expiry @personal_access_tokens', () => {
 
         // # Provide a description, pick the custom preset, then clear the date
         await modal.locator('#newTokenDescription').fill('My token');
-        await modal.locator('#newTokenExpiry').selectOption('custom');
+        await modal.locator('#newTokenExpiry').click();
+        await channelsPage.page.getByRole('option', {name: /Custom date/}).click();
         await modal.locator('#newTokenExpiryCustom').fill('');
 
         // * The inline validation error surfaces and Save is disabled, so no token can be created
@@ -132,18 +135,22 @@ test.describe('Personal Access Tokens expiry @personal_access_tokens', () => {
 
         // * "No expiry" and presets longer than the maximum are hidden; the enforced hint shows
         const expirySelect = modal.locator('#newTokenExpiry');
-        await expect(expirySelect.locator('option', {hasText: 'No expiry'})).toHaveCount(0);
-        await expect(expirySelect.locator('option', {hasText: '90 days'})).toHaveCount(0);
-        await expect(expirySelect.locator('option', {hasText: '1 year'})).toHaveCount(0);
-        await expect(expirySelect.locator('option', {hasText: '7 days'})).toHaveCount(1);
-        await expect(expirySelect.locator('option', {hasText: '30 days'})).toHaveCount(1);
+        await expirySelect.click();
+        const page = channelsPage.page;
+        await expect(page.getByRole('option', {name: 'No expiry'})).toHaveCount(0);
+        await expect(page.getByRole('option', {name: '90 days'})).toHaveCount(0);
+        await expect(page.getByRole('option', {name: '1 year'})).toHaveCount(0);
+        await expect(page.getByRole('option', {name: '7 days'})).toHaveCount(1);
+        await expect(page.getByRole('option', {name: '30 days'})).toHaveCount(1);
+        await page.getByRole('option', {name: '7 days'}).click();
         await expect(
             modal.getByText('Your administrator requires all personal access tokens to have an expiry date.'),
         ).toBeVisible();
 
         // # Choose a custom date beyond the configured maximum
         await modal.locator('#newTokenDescription').fill('My token');
-        await expirySelect.selectOption('custom');
+        await expirySelect.click();
+        await page.getByRole('option', {name: /Custom date/}).click();
         await modal.locator('#newTokenExpiryCustom').fill(isoPlusDays(60));
 
         // * The over-the-limit error surfaces inline and Save is disabled
@@ -261,7 +268,8 @@ test.describe('Personal Access Tokens expiry @personal_access_tokens', () => {
         // # Regenerate, choosing a 7-day expiry instead of the "no expiry" default
         await tokenRow.getByRole('link', {name: 'Regenerate'}).click();
         const confirmModal = channelsPage.page.locator('#confirmModal');
-        await confirmModal.locator('#regenerateTokenExpiry').selectOption('7d');
+        await confirmModal.locator('#regenerateTokenExpiry').click();
+        await channelsPage.page.getByRole('option', {name: '7 days'}).click();
         await confirmModal.getByRole('button', {name: 'Yes, Regenerate'}).click();
 
         // * The rotated token now has a future expiry set
