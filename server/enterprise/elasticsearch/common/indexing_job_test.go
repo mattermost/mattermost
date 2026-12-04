@@ -4,6 +4,7 @@
 package common
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"maps"
@@ -24,11 +25,13 @@ func TestBulkIndexChannelsWithDeletedChannels(t *testing.T) {
 	// Create test channels - one active, one deleted
 	activeChannel := &model.Channel{
 		Id:       "ch1",
+		TeamId:   "team1",
 		Type:     model.ChannelTypeOpen,
 		DeleteAt: 0,
 	}
 	deletedChannel := &model.Channel{
 		Id:       "ch2",
+		TeamId:   "team1",
 		Type:     model.ChannelTypeOpen,
 		DeleteAt: 123456,
 	}
@@ -40,10 +43,8 @@ func TestBulkIndexChannelsWithDeletedChannels(t *testing.T) {
 	mockStore.On("Channel").Return(mockChannelStore)
 	defer mockStore.AssertExpectations(t)
 
-	// Since these are open channels, GetAllChannelMemberIdsByChannelId won't be called
-	// But GetTeamMembersForChannel will be called for both channels
-	mockChannelStore.On("GetTeamMembersForChannel", mock.AnythingOfType("*request.Context"), "ch1").Return([]string{"team1"}, nil)
-	mockChannelStore.On("GetTeamMembersForChannel", mock.AnythingOfType("*request.Context"), "ch2").Return([]string{"team1"}, nil)
+	mockChannelStore.On("GetAllChannelMemberIdsByChannelIds", mock.MatchedBy(func(ids []string) bool { return len(ids) == 0 })).Return(map[string][]string{}, nil)
+	mockChannelStore.On("GetTeamMembersForTeams", mock.AnythingOfType("*request.Context"), []string{"team1"}).Return(map[string][]string{"team1": {"user1"}}, nil)
 
 	// Track which channels were actually indexed
 	indexedChannels := make(map[string]bool)
@@ -66,6 +67,45 @@ func TestBulkIndexChannelsWithDeletedChannels(t *testing.T) {
 	assert.Equal(t, deletedChannel, lastChannel)
 	assert.True(t, indexedChannels["ch1"], "Active channel should be indexed")
 	assert.True(t, indexedChannels["ch2"], "Deleted channel should also be indexed")
+}
+
+func TestBulkIndexChannelsMemberLookupErrors(t *testing.T) {
+	channels := []*model.Channel{{Id: "ch1", TeamId: "team1", Type: model.ChannelTypePrivate}}
+
+	config := &model.Config{}
+	config.ElasticsearchSettings.IndexPrefix = new("test_")
+
+	run := func(t *testing.T, mockChannelStore *mocks.ChannelStore) *model.AppError {
+		mockStore := &mocks.Store{}
+		mockStore.On("Channel").Return(mockChannelStore)
+
+		addItemToBulkProcessorFn := func(_, _, _ string, _ io.ReadSeeker) error {
+			require.Fail(t, "no document should be indexed when a member lookup fails")
+			return nil
+		}
+
+		_, appErr := BulkIndexChannels(config, mockStore, mlog.CreateConsoleTestLogger(t), addItemToBulkProcessorFn, channels, IndexingProgress{})
+		return appErr
+	}
+
+	t.Run("channel member lookup fails", func(t *testing.T) {
+		mockChannelStore := &mocks.ChannelStore{}
+		mockChannelStore.On("GetAllChannelMemberIdsByChannelIds", []string{"ch1"}).Return(nil, errors.New("db down"))
+
+		appErr := run(t, mockChannelStore)
+		require.NotNil(t, appErr)
+		assert.Equal(t, "ent.elasticsearch.getAllChannelMembers.error", appErr.Id)
+	})
+
+	t.Run("team member lookup fails", func(t *testing.T) {
+		mockChannelStore := &mocks.ChannelStore{}
+		mockChannelStore.On("GetAllChannelMemberIdsByChannelIds", []string{"ch1"}).Return(map[string][]string{"ch1": {"user1"}}, nil)
+		mockChannelStore.On("GetTeamMembersForTeams", mock.AnythingOfType("*request.Context"), []string{"team1"}).Return(nil, errors.New("db down"))
+
+		appErr := run(t, mockChannelStore)
+		require.NotNil(t, appErr)
+		assert.Equal(t, "ent.elasticsearch.getAllTeamMembers.error", appErr.Id)
+	})
 }
 
 func TestCurrentProgressCapsAt100(t *testing.T) {
@@ -231,7 +271,7 @@ func TestSetEntityCount(t *testing.T) {
 
 	t.Run("stores counts on success", func(t *testing.T) {
 		m := setupEntityCountMocks()
-		m.post.On("AnalyticsPostCount", mock.Anything).Return(int64(500), nil)
+		m.post.On("AnalyticsPostCountEstimate").Return(int64(500), true, nil)
 		m.channel.On("AnalyticsTypeCount", "", model.ChannelType("")).Return(int64(200), nil)
 		m.user.On("Count", mock.Anything).Return(int64(50), nil)
 		m.fileInfo.On("CountAll").Return(int64(300), nil)
@@ -252,7 +292,7 @@ func TestSetEntityCount(t *testing.T) {
 
 	t.Run("falls back to job data on query failure", func(t *testing.T) {
 		m := setupEntityCountMocks()
-		m.post.On("AnalyticsPostCount", mock.Anything).Return(int64(0), fmt.Errorf("timeout"))
+		m.post.On("AnalyticsPostCountEstimate").Return(int64(0), false, fmt.Errorf("timeout"))
 		m.channel.On("AnalyticsTypeCount", "", model.ChannelType("")).Return(int64(0), fmt.Errorf("timeout"))
 		m.user.On("Count", mock.Anything).Return(int64(0), fmt.Errorf("timeout"))
 		m.fileInfo.On("CountAll").Return(int64(0), fmt.Errorf("timeout"))
@@ -272,9 +312,29 @@ func TestSetEntityCount(t *testing.T) {
 		assert.Equal(t, int64(75000), progress.TotalFilesCount)
 	})
 
+	t.Run("falls back to job data when the post count estimate is unknown", func(t *testing.T) {
+		m := setupEntityCountMocks()
+		m.post.On("AnalyticsPostCountEstimate").Return(int64(0), false, nil)
+
+		job := &model.Job{
+			Data: model.StringMap{
+				"index_posts":       "true",
+				"index_channels":    "false",
+				"index_users":       "false",
+				"index_files":       "false",
+				"total_posts_count": "8000000",
+			},
+		}
+
+		progress := setEntityCount(mlog.CreateConsoleTestLogger(t), &jobs.JobServer{Store: m.store}, IndexingProgress{}, job)
+
+		assert.Equal(t, int64(8000000), progress.TotalPostsCount)
+		assert.Equal(t, "8000000", job.Data["total_posts_count"])
+	})
+
 	t.Run("uses max of fallback and done count", func(t *testing.T) {
 		m := setupEntityCountMocks()
-		m.post.On("AnalyticsPostCount", mock.Anything).Return(int64(0), fmt.Errorf("timeout"))
+		m.post.On("AnalyticsPostCountEstimate").Return(int64(0), false, fmt.Errorf("timeout"))
 
 		job := &model.Job{
 			Data: model.StringMap{

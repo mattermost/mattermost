@@ -31,6 +31,9 @@ type UserSelectorStubProps = {
     id: string;
     isMulti: boolean;
     disabled?: boolean;
+    menuPlacement?: string;
+    menuPosition?: string;
+    menuShouldScrollIntoView?: boolean;
     singleSelectInitialValue?: string;
     singleSelectOnChange?: (userId: string) => void;
     multiSelectInitialValue?: string[];
@@ -39,11 +42,16 @@ type UserSelectorStubProps = {
 
 jest.mock('components/admin_console/content_flagging/user_multiselector/user_multiselector', () => ({
     __esModule: true,
-    UserSelector: ({id, isMulti, disabled, singleSelectInitialValue, singleSelectOnChange, multiSelectInitialValue, multiSelectOnChange}: UserSelectorStubProps) => {
+    UserSelector: ({id, isMulti, disabled, menuPlacement, menuPosition, menuShouldScrollIntoView, singleSelectInitialValue, singleSelectOnChange, multiSelectInitialValue, multiSelectOnChange}: UserSelectorStubProps) => {
         const stored = isMulti ? (multiSelectInitialValue ?? []) : [singleSelectInitialValue ?? ''];
 
         return (
-            <div data-testid={`user-selector-${id}`}>
+            <div
+                data-testid={`user-selector-${id}`}
+                data-menu-placement={menuPlacement}
+                data-menu-position={menuPosition}
+                data-menu-should-scroll-into-view={menuShouldScrollIntoView === undefined ? undefined : String(menuShouldScrollIntoView)}
+            >
                 <span data-testid={`${id}-value`}>{stored.filter(Boolean).join(',')}</span>
                 <button
                     data-testid={`${id}-pick`}
@@ -167,8 +175,8 @@ function makeState(fields: PropertyField[], values: Array<PropertyValue<unknown>
                 fields: {byId, byObjectType: {post: {[GROUP_ID]: byId}}},
                 values: {byTargetId, byFieldId: {}},
                 groups: {
-                    byId: {[GROUP_ID]: {id: GROUP_ID, name: 'post_attributes'}},
-                    byName: {post_attributes: {id: GROUP_ID, name: 'post_attributes'}},
+                    byId: {[GROUP_ID]: {id: GROUP_ID, name: 'access_control'}},
+                    byName: {access_control: {id: GROUP_ID, name: 'access_control'}},
                 },
             },
         },
@@ -450,7 +458,7 @@ describe('PostAttributesModal', () => {
         await waitFor(() => expect(patchSpy).toHaveBeenCalledTimes(1));
 
         expect(patchSpy).toHaveBeenCalledWith(
-            'post_attributes',
+            'access_control',
             'post',
             POST_ID,
             [{field_id: 'field_1', value: 'opt_unclassified'}],
@@ -591,7 +599,7 @@ describe('PostAttributesModal', () => {
         await userEvent.click(screen.getByTestId('post-attribute-clear-classification'));
 
         await waitFor(() => expect(patchSpy).toHaveBeenCalledWith(
-            'post_attributes',
+            'access_control',
             'post',
             POST_ID,
             [{field_id: 'field_1', value: ''}],
@@ -802,11 +810,20 @@ describe('PostAttributesModal', () => {
 
             await waitFor(() => expect(patchSpy).toHaveBeenCalledTimes(1));
             expect(patchSpy).toHaveBeenCalledWith(
-                'post_attributes',
+                'access_control',
                 'post',
                 POST_ID,
                 [{field_id: 'field_user', value: 'user_carol'}],
             );
+        });
+
+        test("the modal's user picker passes react-select no menu placement, position or scroll setting", () => {
+            renderModal([multiuserField], [makeValue({field_id: 'field_multiuser', value: ['user_alice']})]);
+
+            const selector = screen.getByTestId('user-selector-postAttributeValueUser-field_multiuser');
+            expect(selector).not.toHaveAttribute('data-menu-placement');
+            expect(selector).not.toHaveAttribute('data-menu-position');
+            expect(selector).not.toHaveAttribute('data-menu-should-scroll-into-view');
         });
 
         test('picking a user for a multiuser field writes one item carrying the whole array', async () => {
@@ -818,7 +835,7 @@ describe('PostAttributesModal', () => {
 
             await waitFor(() => expect(patchSpy).toHaveBeenCalledTimes(1));
             expect(patchSpy).toHaveBeenCalledWith(
-                'post_attributes',
+                'access_control',
                 'post',
                 POST_ID,
                 [{field_id: 'field_multiuser', value: ['user_alice', 'user_carol']}],
@@ -834,7 +851,7 @@ describe('PostAttributesModal', () => {
 
             await waitFor(() => expect(patchSpy).toHaveBeenCalledTimes(1));
             expect(patchSpy).toHaveBeenCalledWith(
-                'post_attributes',
+                'access_control',
                 'post',
                 POST_ID,
                 [{field_id: 'field_multiuser', value: ['user_alice']}],
@@ -898,7 +915,7 @@ describe('PostAttributesModal', () => {
         await userEvent.click(screen.getByRole('menuitemcheckbox', {name: /UNCLASSIFIED/}));
 
         await waitFor(() => expect(patchSpy).toHaveBeenCalledWith(
-            'post_attributes',
+            'access_control',
             'post',
             POST_ID,
             [{field_id: 'field_multi', value: ['opt_secret', 'opt_unclassified']}],

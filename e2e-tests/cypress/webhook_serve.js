@@ -337,8 +337,21 @@ async function openDialog(dialog) {
     }
 }
 
+function getWideTableDialog(triggerId, webhookUrl) {
+    const dialog = webhookUtils.getFullDialog(triggerId, webhookUrl);
+    dialog.dialog.introduction_text = [
+        'Dialog introduction',
+        '',
+        '| One | Two | Three | Four | Five | Six |',
+        '| --- | --- | --- | --- | --- | --- |',
+        ...Array.from({length: 30}, (_, i) => `| Row ${i} | ${'Long cell text '.repeat(8)} | Data | ${'Long cell text '.repeat(8)} | Data | Last |`),
+    ].join('\n');
+    return dialog;
+}
+
 function onDialogRequest(req, res) {
-    return handleDialogOpen(req, res, webhookUtils.getFullDialog, 'Full dialog triggered via slash command!');
+    const getDialog = req.body.text?.trim() === 'wide_table' ? getWideTableDialog : webhookUtils.getFullDialog;
+    return handleDialogOpen(req, res, getDialog, 'Full dialog triggered via slash command!');
 }
 
 function onSimpleDialogRequest(req, res) {

@@ -283,6 +283,50 @@
           $ref: "#/components/responses/NotFound"
         "501":
           $ref: "#/components/responses/NotImplemented"
+  "/api/v4/properties/groups/{group_name}/{object_type}/fields/missing_values/summary":
+    get:
+      tags:
+        - properties
+      summary: Summarize channels missing a value for a new channel attribute
+      description: >
+        Returns counts for the active channels that would lack a value for a
+        channel attribute that has not been created yet.
+
+        ##### Permissions
+
+        Must have `manage_system` permission. Requires the `ChannelAttributes`
+        feature flag and an Enterprise Advanced license.
+      operationId: GetChannelAttributeComplianceSummaryForNewField
+      parameters:
+        - name: group_name
+          in: path
+          description: The name of the property group. Only `access_control` is supported.
+          required: true
+          schema:
+            type: string
+        - name: object_type
+          in: path
+          description: The type of object the property field applies to. Only `channel` is supported.
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Summary retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChannelAttributeComplianceSummary"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
   "/api/v4/properties/groups/{group_name}/fields/search":
     post:
       tags:
@@ -438,9 +482,9 @@
         Rows are sorted by display name (falling back to the field name),
         ignoring case. Resource types this server does not offer (channels
         below Enterprise Advanced or with channel attributes disabled, posts
-        with post attributes disabled) are left out of rows and of
-        `applies_to`, and the Classification Markings template is left out
-        unless Classification Markings is available.
+        below Enterprise Advanced or with post attributes disabled) are left
+        out of rows and of `applies_to`, and the Classification Markings
+        template is left out unless Classification Markings is available.
 
         ##### Permissions
 
@@ -486,7 +530,8 @@
                     of that type. A type this server does not offer (channel
                     attributes need the ChannelAttributes feature flag and an
                     Enterprise Advanced licence, post attributes the
-                    PostAttributes feature flag) lists nothing. Omit for every
+                    PostAttributes feature flag and an Enterprise Advanced
+                    licence) lists nothing. Omit for every
                     resource type.
       responses:
         "200":
@@ -639,8 +684,11 @@
           $ref: "#/components/responses/NotFound"
         "409":
           description: >
-            Name conflict with an existing field, or cannot change type of a
-            field that has active linked dependents.
+            Name conflict with an existing field, cannot change type of a
+            field that has active linked dependents, or the update drops
+            options that channels use. Such an option is applied to one or
+            more channels, archived ones included, and can't be removed; the
+            error ID is `api.property_field.options.delete.in_use.app_error`.
           content:
             application/json:
               schema:
@@ -1044,12 +1092,275 @@
           $ref: "#/components/responses/NotFound"
         "409":
           description: >
-            The field changed while the request was being processed. Retry the
-            request.
+            Either the field changed while the request was being processed,
+            and the request can be retried, or an option is applied to one or
+            more channels, archived ones included, and can't be deleted. The
+            second case has the error ID
+            `api.property_field.options.delete.in_use.app_error` and deletes
+            nothing.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/AppError"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+  "/api/v4/properties/groups/{group_name}/{object_type}/fields/{field_id}/options/in_use":
+    post:
+      tags:
+        - properties
+      summary: Get which property field options are in use
+      description: >
+        Report which of the given options can't be deleted because a value of
+        any channel, archived or not, holds them on the field or on any channel
+        field linking to it. Only those options are returned: never how many
+        channels hold them, or which. None are returned while required channel
+        attributes are not enforced, or for a field its plugin or sync source
+        manages, since their options can be deleted.
+
+
+        __Minimum server version__: 12.0
+
+
+        ##### Permissions
+
+
+        Reading the field's options (any authenticated user for a
+        system-level field, `view_team` on the team for a team-level field,
+        and `read_channel` on the channel for a channel-level field), plus
+        permission to manage the field's options, as deleting them requires.
+      operationId: GetPropertyFieldOptionsInUse
+      parameters:
+        - name: group_name
+          in: path
+          description: The name of the property group
+          required: true
+          schema:
+            type: string
+        - name: object_type
+          in: path
+          description: The object type of the property field
+          required: true
+          schema:
+            type: string
+        - name: field_id
+          in: path
+          description: Property field ID
+          required: true
+          schema:
+            type: string
+      requestBody:
+        description: >
+          The option IDs to check. At least one is required, and at most 200
+          are accepted.
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: string
+      responses:
+        "200":
+          description: Options in use retrieval successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  option_ids:
+                    type: array
+                    description: The requested options that are in use
+                    items:
+                      type: string
+        "400":
+          description: >
+            No option ID was sent, more than 200 were, or one is not a valid
+            ID.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+  "/api/v4/properties/groups/{group_name}/{object_type}/fields/{field_id}/missing_values":
+    get:
+      tags:
+        - properties
+      summary: List channels missing a value for a channel attribute
+      description: >
+        Lists the active channels that have no value for the channel attribute,
+        with each channel's admins. Shared channels are included for information
+        but are marked with `is_local: false` and do not block making the
+        attribute required.
+
+        ##### Permissions
+
+        Must have `manage_system` permission and permission to edit the
+        property field. The field must apply to every team (`target_type`
+        `system`) and not be deleted. Requires the `ChannelAttributes` feature
+        flag and an Enterprise Advanced license.
+      operationId: GetChannelsMissingAttributeValue
+      parameters:
+        - name: group_name
+          in: path
+          description: The name of the property group. Only `access_control` is supported.
+          required: true
+          schema:
+            type: string
+        - name: object_type
+          in: path
+          description: The type of object the property field applies to. Only `channel` is supported.
+          required: true
+          schema:
+            type: string
+        - name: field_id
+          in: path
+          description: Property field ID
+          required: true
+          schema:
+            type: string
+        - name: page
+          in: query
+          description: The page to select.
+          schema:
+            type: integer
+            default: 0
+        - name: per_page
+          in: query
+          description: The number of channels per page.
+          schema:
+            type: integer
+            default: 60
+      responses:
+        "200":
+          description: Channels missing a value retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChannelsMissingAttributeValueList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+  "/api/v4/properties/groups/{group_name}/{object_type}/fields/{field_id}/missing_values/summary":
+    get:
+      tags:
+        - properties
+      summary: Summarize channels missing a value for a channel attribute
+      description: >
+        Returns how many active channels have no value for the channel attribute,
+        how many channel admins could be notified, and a preview of the message
+        they would receive.
+
+        ##### Permissions
+
+        Must have `manage_system` permission and permission to edit the
+        property field. The field must apply to every team (`target_type`
+        `system`) and not be deleted. Requires the `ChannelAttributes` feature
+        flag and an Enterprise Advanced license.
+      operationId: GetChannelAttributeComplianceSummary
+      parameters:
+        - name: group_name
+          in: path
+          description: The name of the property group. Only `access_control` is supported.
+          required: true
+          schema:
+            type: string
+        - name: object_type
+          in: path
+          description: The type of object the property field applies to. Only `channel` is supported.
+          required: true
+          schema:
+            type: string
+        - name: field_id
+          in: path
+          description: Property field ID
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Summary retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChannelAttributeComplianceSummary"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+  "/api/v4/properties/groups/{group_name}/{object_type}/fields/{field_id}/missing_values/notify":
+    post:
+      tags:
+        - properties
+      summary: Notify channel admins about a missing channel attribute value
+      description: >
+        Sends a direct message from the system bot to the admins of every active
+        channel that has no value for the channel attribute. Messages are sent
+        in the background after the response. Can be sent at most once an hour
+        per attribute.
+
+        ##### Permissions
+
+        Must have `manage_system` permission and permission to edit the
+        property field. The field must apply to every team (`target_type`
+        `system`) and not be deleted. Requires the `ChannelAttributes` feature
+        flag and an Enterprise Advanced license.
+      operationId: NotifyChannelAdminsOfMissingAttributeValue
+      parameters:
+        - name: group_name
+          in: path
+          description: The name of the property group. Only `access_control` is supported.
+          required: true
+          schema:
+            type: string
+        - name: object_type
+          in: path
+          description: The type of object the property field applies to. Only `channel` is supported.
+          required: true
+          schema:
+            type: string
+        - name: field_id
+          in: path
+          description: Property field ID
+          required: true
+          schema:
+            type: string
+      responses:
+        "202":
+          description: Notification accepted and queued for background delivery
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChannelAttributeNotifyResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "501":
           $ref: "#/components/responses/NotImplemented"
   "/api/v4/properties/groups/{group_name}/{object_type}/values/{target_id}":

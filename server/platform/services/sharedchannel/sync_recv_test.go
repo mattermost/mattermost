@@ -377,6 +377,117 @@ func TestUpsertSyncPost(t *testing.T) {
 		mockApp.AssertCalled(t, "UpdatePost", mock.Anything, mock.Anything, allowsMmBlocks)
 	})
 
+	// UpdatePost takes the incoming metadata as is, so values a remote sends with an edit would
+	// otherwise go out in post_edited without being saved, the same as they are dropped on create.
+	t.Run("drops property values from an edit", func(t *testing.T) {
+		postID := model.NewId()
+		existing := &model.Post{Id: postID, ChannelId: channelID, Message: "original", RemoteId: new(remoteID)}
+
+		scs, mockApp, _ := setup(t, existing)
+		var passed *model.Post
+		capture := mock.MatchedBy(func(p *model.Post) bool {
+			passed = p
+			return true
+		})
+		updated := &model.Post{Id: postID, ChannelId: channelID, Message: "updated"}
+		mockApp.On("UpdatePost", mock.Anything, capture, mock.Anything).Return(updated, false, (*model.AppError)(nil))
+
+		edited := &model.Post{Id: postID, ChannelId: channelID, Message: "updated", Metadata: &model.PostMetadata{
+			PropertyValues: []*model.PropertyValue{
+				{GroupID: model.NewId(), FieldID: model.NewId(), Value: []byte(`"value"`)},
+			},
+		}}
+		_, err := scs.upsertSyncPost(edited, channel, rc, nil)
+
+		require.NoError(t, err)
+		require.NotNil(t, passed, "the edit must reach UpdatePost")
+		require.NotNil(t, passed.Metadata)
+		assert.Nil(t, passed.Metadata.PropertyValues)
+		assert.Equal(t, "updated", passed.Message)
+	})
+
+	t.Run("create", func(t *testing.T) {
+		userID := model.NewId()
+
+		// setupCreate wires the store so the received post doesn't exist locally and its
+		// author belongs to the sending remote, and captures the post handed to CreatePost.
+		setupCreate := func(t *testing.T, postID string) (*Service, *MockAppIface, **model.Post) {
+			mockPostStore := &mocks.PostStore{}
+			mockPostStore.On("GetSingle", mock.Anything, postID, true).Return(nil, store.NewErrNotFound("Post", postID))
+
+			mockUserStore := &mocks.UserStore{}
+			mockUserStore.On("Get", mock.Anything, userID).Return(&model.User{Id: userID, RemoteId: new(remoteID)}, nil)
+
+			mockStore := &mocks.Store{}
+			mockStore.On("Post").Return(mockPostStore)
+			mockStore.On("User").Return(mockUserStore)
+
+			logger := mlog.CreateConsoleTestLogger(t)
+			mockServer := &MockServerIface{}
+			mockServer.On("GetStore").Return(mockStore)
+			mockServer.On("Log").Return(logger)
+
+			var created *model.Post
+			mockApp := &MockAppIface{}
+			mockApp.On("CreatePost", mock.Anything, mock.AnythingOfType("*model.Post"), channel, mock.AnythingOfType("model.CreatePostFlags")).
+				Run(func(args mock.Arguments) {
+					created = args.Get(1).(*model.Post)
+				}).
+				Return(&model.Post{Id: postID}, false, (*model.AppError)(nil)).Once()
+
+			return &Service{server: mockServer, app: mockApp}, mockApp, &created
+		}
+
+		newMetadata := func(postID string) *model.PostMetadata {
+			return &model.PostMetadata{
+				Priority: &model.PostPriority{
+					Priority:     new(model.PostPriorityUrgent),
+					RequestedAck: new(true),
+				},
+				Acknowledgements: []*model.PostAcknowledgement{
+					{UserId: userID, PostId: postID, ChannelId: channelID, AcknowledgedAt: 1234},
+				},
+			}
+		}
+
+		t.Run("drops property values from a new post", func(t *testing.T) {
+			postID := model.NewId()
+			scs, mockApp, created := setupCreate(t, postID)
+
+			metadata := newMetadata(postID)
+			metadata.PropertyValues = []*model.PropertyValue{
+				{GroupID: model.NewId(), FieldID: model.NewId(), Value: []byte(`"value"`)},
+			}
+			post := &model.Post{Id: postID, ChannelId: channelID, UserId: userID, Message: "hello", Metadata: metadata}
+
+			_, err := scs.upsertSyncPost(post, channel, rc, nil)
+
+			require.NoError(t, err)
+			mockApp.AssertExpectations(t)
+			require.NotNil(t, *created)
+			require.NotNil(t, (*created).Metadata)
+			assert.Nil(t, (*created).Metadata.PropertyValues)
+			expected := newMetadata(postID)
+			assert.Equal(t, expected.Priority, (*created).Metadata.Priority)
+			assert.Equal(t, expected.Acknowledgements, (*created).Metadata.Acknowledgements)
+		})
+
+		t.Run("leaves a new post without property values unchanged", func(t *testing.T) {
+			postID := model.NewId()
+			scs, mockApp, created := setupCreate(t, postID)
+
+			post := &model.Post{Id: postID, ChannelId: channelID, UserId: userID, Message: "hello", Metadata: newMetadata(postID)}
+
+			_, err := scs.upsertSyncPost(post, channel, rc, nil)
+
+			require.NoError(t, err)
+			mockApp.AssertExpectations(t)
+			require.NotNil(t, *created)
+			assert.Equal(t, "hello", (*created).Message)
+			assert.Equal(t, newMetadata(postID), (*created).Metadata)
+		})
+	})
+
 	t.Run("ignores a re-sent unchanged post with a rewritten mention", func(t *testing.T) {
 		postID := model.NewId()
 		existing := &model.Post{Id: postID, ChannelId: channelID, Message: "hello @admin:test-remote", RemoteId: new(remoteID)}
@@ -609,5 +720,358 @@ func TestUpsertSyncAcknowledgement(t *testing.T) {
 
 		require.NoError(t, err)
 		mockApp.AssertCalled(t, "SaveAcknowledgementForPostWithModel", mock.Anything, hasRemoteID)
+	})
+}
+
+func TestUpsertSyncUserGuestRole(t *testing.T) {
+	newServiceWithGuests := func(t *testing.T, userStore *mocks.UserStore, mockApp *MockAppIface, guestsEnabled bool) *Service {
+		mockStore := &mocks.Store{}
+		mockStore.On("User").Return(userStore)
+
+		cfg := &model.Config{}
+		cfg.SetDefaults()
+		cfg.GuestAccountsSettings.Enable = model.NewPointer(guestsEnabled)
+
+		mockServer := &MockServerIface{}
+		mockServer.On("GetStore").Return(mockStore)
+		mockServer.On("Log").Return(mlog.CreateConsoleTestLogger(t))
+		mockServer.On("Config").Return(cfg)
+
+		mockApp.On("NotifySharedChannelUserUpdate", mock.Anything).Return()
+
+		return &Service{
+			server:   mockServer,
+			platform: &remoteEmailTestPlatform{},
+			app:      mockApp,
+		}
+	}
+	newService := func(t *testing.T, userStore *mocks.UserStore, mockApp *MockAppIface) *Service {
+		return newServiceWithGuests(t, userStore, mockApp, true)
+	}
+
+	t.Run("insert", func(t *testing.T) {
+		tests := []struct {
+			name      string
+			roles     string
+			wantRoles string
+		}{
+			{name: "guest stays guest", roles: model.SystemGuestRoleId, wantRoles: model.SystemGuestRoleId},
+			{name: "user stays user", roles: model.SystemUserRoleId, wantRoles: model.SystemUserRoleId},
+			{name: "admin becomes user", roles: model.SystemAdminRoleId + " " + model.SystemUserRoleId, wantRoles: model.SystemUserRoleId},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				rc := &model.RemoteCluster{RemoteId: model.NewId(), Name: "test-remote"}
+				incoming := &model.User{Id: model.NewId(), Username: "alice", Email: "alice@example.com", Roles: tt.roles}
+
+				userStore := &mocks.UserStore{}
+				userStore.On("Get", mock.Anything, incoming.Id).Return(nil, store.NewErrNotFound("User", incoming.Id))
+				userStore.On("Save", mock.Anything, mock.MatchedBy(func(u *model.User) bool {
+					return u.Roles == tt.wantRoles
+				})).Return(incoming, nil)
+
+				mockApp := &MockAppIface{}
+				scs := newService(t, userStore, mockApp)
+
+				saved, err := scs.upsertSyncUser(request.TestContext(t), incoming, nil, rc, true)
+				require.NoError(t, err)
+				assert.Equal(t, tt.wantRoles, saved.Roles)
+				mockApp.AssertNotCalled(t, "DemoteUserToGuest", mock.Anything, mock.Anything)
+				mockApp.AssertNotCalled(t, "PromoteGuestToUser", mock.Anything, mock.Anything, mock.Anything)
+			})
+		}
+	})
+
+	t.Run("update", func(t *testing.T) {
+		tests := []struct {
+			name          string
+			existingRoles string
+			incomingRoles string
+			oldSender     bool
+			wantDemote    bool
+			wantPromote   bool
+		}{
+			{name: "user demoted to guest", existingRoles: model.SystemUserRoleId, incomingRoles: model.SystemGuestRoleId, wantDemote: true},
+			{name: "guest promoted to user", existingRoles: model.SystemGuestRoleId, incomingRoles: model.SystemUserRoleId, wantPromote: true},
+			{name: "old sender demotes user to guest", existingRoles: model.SystemUserRoleId, incomingRoles: model.SystemGuestRoleId, oldSender: true, wantDemote: true},
+			{name: "old sender cannot promote guest", existingRoles: model.SystemGuestRoleId, incomingRoles: model.SystemUserRoleId, oldSender: true},
+			{name: "guest unchanged", existingRoles: model.SystemGuestRoleId, incomingRoles: model.SystemGuestRoleId},
+			{name: "user unchanged", existingRoles: model.SystemUserRoleId, incomingRoles: model.SystemUserRoleId},
+			{name: "admin roles from remote ignored", existingRoles: model.SystemUserRoleId, incomingRoles: model.SystemAdminRoleId + " " + model.SystemUserRoleId},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				rc := &model.RemoteCluster{RemoteId: model.NewId(), Name: "test-remote"}
+				existing := &model.User{
+					Id:       model.NewId(),
+					Username: "alice:test-remote",
+					Email:    model.NewId(),
+					RemoteId: model.NewPointer(rc.RemoteId),
+					Roles:    tt.existingRoles,
+				}
+				incoming := &model.User{Id: existing.Id, Username: "alice", Email: "alice@example.com", Roles: tt.incomingRoles}
+
+				wantRoles := tt.existingRoles
+				if tt.wantDemote {
+					wantRoles = model.SystemGuestRoleId
+				}
+				if tt.wantPromote {
+					wantRoles = model.SystemUserRoleId
+				}
+				refreshed := existing.DeepCopy()
+				refreshed.Roles = wantRoles
+
+				userStore := &mocks.UserStore{}
+				userStore.On("Get", mock.Anything, existing.Id).Return(existing, nil).Once()
+				userStore.On("Get", mock.Anything, existing.Id).Return(refreshed, nil).Once()
+				userStore.On("Update", mock.Anything, mock.Anything, false).Return(func(_ request.CTX, u *model.User, _ bool) *model.UserUpdate {
+					// Update does not change roles.
+					updated := u.DeepCopy()
+					updated.Roles = tt.existingRoles
+					return &model.UserUpdate{New: updated}
+				}, nil)
+
+				mockApp := &MockAppIface{}
+				if tt.wantDemote {
+					mockApp.On("DemoteUserToGuest", mock.Anything, mock.MatchedBy(func(u *model.User) bool {
+						return u.Id == existing.Id
+					})).Return(nil).Once()
+				}
+				if tt.wantPromote {
+					mockApp.On("PromoteGuestToUser", mock.Anything, mock.MatchedBy(func(u *model.User) bool {
+						return u.Id == existing.Id
+					}), "").Return(nil).Once()
+				}
+				scs := newService(t, userStore, mockApp)
+
+				saved, err := scs.upsertSyncUser(request.TestContext(t), incoming, nil, rc, !tt.oldSender)
+				require.NoError(t, err)
+				assert.Equal(t, wantRoles, saved.Roles)
+				mockApp.AssertExpectations(t)
+				if !tt.wantDemote {
+					mockApp.AssertNotCalled(t, "DemoteUserToGuest", mock.Anything, mock.Anything)
+				}
+				if !tt.wantPromote {
+					mockApp.AssertNotCalled(t, "PromoteGuestToUser", mock.Anything, mock.Anything, mock.Anything)
+				}
+			})
+		}
+	})
+
+	t.Run("insert deactivates guest when guest accounts are disabled", func(t *testing.T) {
+		rc := &model.RemoteCluster{RemoteId: model.NewId(), Name: "test-remote"}
+		incoming := &model.User{Id: model.NewId(), Username: "alice", Email: "alice@example.com", Roles: model.SystemGuestRoleId}
+
+		userStore := &mocks.UserStore{}
+		userStore.On("Get", mock.Anything, incoming.Id).Return(nil, store.NewErrNotFound("User", incoming.Id))
+		userStore.On("Save", mock.Anything, mock.MatchedBy(func(u *model.User) bool {
+			return u.Roles == model.SystemGuestRoleId && u.DeleteAt > 0
+		})).Return(incoming, nil)
+
+		scs := newServiceWithGuests(t, userStore, &MockAppIface{}, false)
+
+		saved, err := scs.upsertSyncUser(request.TestContext(t), incoming, nil, rc, true)
+		require.NoError(t, err)
+		assert.Positive(t, saved.DeleteAt)
+	})
+
+	t.Run("insert keeps user active when guest accounts are disabled", func(t *testing.T) {
+		rc := &model.RemoteCluster{RemoteId: model.NewId(), Name: "test-remote"}
+		incoming := &model.User{Id: model.NewId(), Username: "alice", Email: "alice@example.com", Roles: model.SystemUserRoleId}
+
+		userStore := &mocks.UserStore{}
+		userStore.On("Get", mock.Anything, incoming.Id).Return(nil, store.NewErrNotFound("User", incoming.Id))
+		userStore.On("Save", mock.Anything, mock.MatchedBy(func(u *model.User) bool {
+			return u.Roles == model.SystemUserRoleId && u.DeleteAt == 0
+		})).Return(incoming, nil)
+
+		scs := newServiceWithGuests(t, userStore, &MockAppIface{}, false)
+
+		saved, err := scs.upsertSyncUser(request.TestContext(t), incoming, nil, rc, true)
+		require.NoError(t, err)
+		assert.Zero(t, saved.DeleteAt)
+	})
+
+	t.Run("demote deactivates user when guest accounts are disabled", func(t *testing.T) {
+		rc := &model.RemoteCluster{RemoteId: model.NewId(), Name: "test-remote"}
+		existing := &model.User{
+			Id:       model.NewId(),
+			Username: "alice:test-remote",
+			Email:    model.NewId(),
+			RemoteId: model.NewPointer(rc.RemoteId),
+			Roles:    model.SystemUserRoleId,
+		}
+		incoming := &model.User{Id: existing.Id, Username: "alice", Email: "alice@example.com", Roles: model.SystemGuestRoleId}
+
+		demoted := existing.DeepCopy()
+		demoted.Roles = model.SystemGuestRoleId
+		deactivated := demoted.DeepCopy()
+		deactivated.DeleteAt = model.GetMillis()
+
+		userStore := &mocks.UserStore{}
+		userStore.On("Get", mock.Anything, existing.Id).Return(existing, nil).Once()
+		userStore.On("Get", mock.Anything, existing.Id).Return(demoted, nil).Once()
+		userStore.On("Update", mock.Anything, mock.Anything, false).Return(func(_ request.CTX, u *model.User, _ bool) *model.UserUpdate {
+			updated := u.DeepCopy()
+			updated.Roles = model.SystemUserRoleId
+			return &model.UserUpdate{New: updated}
+		}, nil)
+
+		mockApp := &MockAppIface{}
+		mockApp.On("DemoteUserToGuest", mock.Anything, mock.Anything).Return(nil).Once()
+		mockApp.On("UpdateActive", mock.Anything, demoted, false).Return(deactivated, nil).Once()
+		scs := newServiceWithGuests(t, userStore, mockApp, false)
+
+		saved, err := scs.upsertSyncUser(request.TestContext(t), incoming, nil, rc, true)
+		require.NoError(t, err)
+		assert.Equal(t, model.SystemGuestRoleId, saved.Roles)
+		assert.Positive(t, saved.DeleteAt)
+		mockApp.AssertExpectations(t)
+	})
+
+	t.Run("active guest is deactivated when guest accounts are disabled", func(t *testing.T) {
+		rc := &model.RemoteCluster{RemoteId: model.NewId(), Name: "test-remote"}
+		existing := &model.User{
+			Id:       model.NewId(),
+			Username: "alice:test-remote",
+			Email:    model.NewId(),
+			RemoteId: model.NewPointer(rc.RemoteId),
+			Roles:    model.SystemGuestRoleId,
+		}
+		incoming := &model.User{Id: existing.Id, Username: "alice", Email: "alice@example.com", Roles: model.SystemGuestRoleId}
+
+		userStore := &mocks.UserStore{}
+		userStore.On("Get", mock.Anything, existing.Id).Return(existing, nil).Once()
+		userStore.On("Update", mock.Anything, mock.Anything, false).Return(func(_ request.CTX, u *model.User, _ bool) *model.UserUpdate {
+			return &model.UserUpdate{New: u.DeepCopy()}
+		}, nil)
+
+		deactivated := existing.DeepCopy()
+		deactivated.DeleteAt = model.GetMillis()
+
+		mockApp := &MockAppIface{}
+		mockApp.On("UpdateActive", mock.Anything, mock.MatchedBy(func(u *model.User) bool {
+			return u.Id == existing.Id
+		}), false).Return(deactivated, nil).Once()
+		scs := newServiceWithGuests(t, userStore, mockApp, false)
+
+		saved, err := scs.upsertSyncUser(request.TestContext(t), incoming, nil, rc, true)
+		require.NoError(t, err)
+		assert.Positive(t, saved.DeleteAt)
+		mockApp.AssertExpectations(t)
+		mockApp.AssertNotCalled(t, "DemoteUserToGuest", mock.Anything, mock.Anything)
+	})
+
+	t.Run("guest kept by old sender is deactivated when guest accounts are disabled", func(t *testing.T) {
+		rc := &model.RemoteCluster{RemoteId: model.NewId(), Name: "test-remote"}
+		existing := &model.User{
+			Id:       model.NewId(),
+			Username: "alice:test-remote",
+			Email:    model.NewId(),
+			RemoteId: model.NewPointer(rc.RemoteId),
+			Roles:    model.SystemGuestRoleId,
+		}
+		incoming := &model.User{Id: existing.Id, Username: "alice", Email: "alice@example.com", Roles: model.SystemUserRoleId}
+
+		userStore := &mocks.UserStore{}
+		userStore.On("Get", mock.Anything, existing.Id).Return(existing, nil).Once()
+		userStore.On("Update", mock.Anything, mock.Anything, false).Return(func(_ request.CTX, u *model.User, _ bool) *model.UserUpdate {
+			updated := u.DeepCopy()
+			updated.Roles = model.SystemGuestRoleId
+			return &model.UserUpdate{New: updated}
+		}, nil)
+
+		deactivated := existing.DeepCopy()
+		deactivated.DeleteAt = model.GetMillis()
+
+		mockApp := &MockAppIface{}
+		mockApp.On("UpdateActive", mock.Anything, mock.MatchedBy(func(u *model.User) bool {
+			return u.Id == existing.Id
+		}), false).Return(deactivated, nil).Once()
+		scs := newServiceWithGuests(t, userStore, mockApp, false)
+
+		saved, err := scs.upsertSyncUser(request.TestContext(t), incoming, nil, rc, false)
+		require.NoError(t, err)
+		assert.Equal(t, model.SystemGuestRoleId, saved.Roles)
+		assert.Positive(t, saved.DeleteAt)
+		mockApp.AssertExpectations(t)
+		mockApp.AssertNotCalled(t, "PromoteGuestToUser", mock.Anything, mock.Anything, mock.Anything)
+	})
+
+	t.Run("insert bot with guest role as user", func(t *testing.T) {
+		rc := &model.RemoteCluster{RemoteId: model.NewId(), Name: "test-remote"}
+		incoming := &model.User{Id: model.NewId(), Username: "botty", Email: "botty@example.com", Roles: model.SystemGuestRoleId, IsBot: true}
+
+		userStore := &mocks.UserStore{}
+		userStore.On("Get", mock.Anything, incoming.Id).Return(nil, store.NewErrNotFound("User", incoming.Id))
+		userStore.On("Save", mock.Anything, mock.MatchedBy(func(u *model.User) bool {
+			return u.Roles == model.SystemUserRoleId && u.DeleteAt == 0
+		})).Return(incoming, nil)
+
+		scs := newServiceWithGuests(t, userStore, &MockAppIface{}, false)
+
+		saved, err := scs.upsertSyncUser(request.TestContext(t), incoming, nil, rc, true)
+		require.NoError(t, err)
+		assert.Equal(t, model.SystemUserRoleId, saved.Roles)
+		assert.Zero(t, saved.DeleteAt)
+	})
+
+	t.Run("update ignores guest role for bot", func(t *testing.T) {
+		rc := &model.RemoteCluster{RemoteId: model.NewId(), Name: "test-remote"}
+		existing := &model.User{
+			Id:       model.NewId(),
+			Username: "botty:test-remote",
+			Email:    model.NewId(),
+			RemoteId: model.NewPointer(rc.RemoteId),
+			Roles:    model.SystemUserRoleId,
+			IsBot:    true,
+		}
+		incoming := &model.User{Id: existing.Id, Username: "botty", Email: "botty@example.com", Roles: model.SystemGuestRoleId, IsBot: true}
+
+		userStore := &mocks.UserStore{}
+		userStore.On("Get", mock.Anything, existing.Id).Return(existing, nil).Once()
+		userStore.On("Update", mock.Anything, mock.Anything, false).Return(func(_ request.CTX, u *model.User, _ bool) *model.UserUpdate {
+			updated := u.DeepCopy()
+			updated.Roles = model.SystemUserRoleId
+			return &model.UserUpdate{New: updated}
+		}, nil)
+
+		mockApp := &MockAppIface{}
+		scs := newServiceWithGuests(t, userStore, mockApp, false)
+
+		saved, err := scs.upsertSyncUser(request.TestContext(t), incoming, nil, rc, true)
+		require.NoError(t, err)
+		assert.Equal(t, model.SystemUserRoleId, saved.Roles)
+		assert.Zero(t, saved.DeleteAt)
+		mockApp.AssertNotCalled(t, "DemoteUserToGuest", mock.Anything, mock.Anything)
+		mockApp.AssertNotCalled(t, "UpdateActive", mock.Anything, mock.Anything, mock.Anything)
+	})
+
+	t.Run("update returns error when demote fails", func(t *testing.T) {
+		rc := &model.RemoteCluster{RemoteId: model.NewId(), Name: "test-remote"}
+		existing := &model.User{
+			Id:       model.NewId(),
+			Username: "alice:test-remote",
+			Email:    model.NewId(),
+			RemoteId: model.NewPointer(rc.RemoteId),
+			Roles:    model.SystemUserRoleId,
+		}
+		incoming := &model.User{Id: existing.Id, Username: "alice", Email: "alice@example.com", Roles: model.SystemGuestRoleId}
+
+		userStore := &mocks.UserStore{}
+		userStore.On("Get", mock.Anything, existing.Id).Return(existing, nil).Once()
+		userStore.On("Update", mock.Anything, mock.Anything, false).Return(func(_ request.CTX, u *model.User, _ bool) *model.UserUpdate {
+			updated := u.DeepCopy()
+			updated.Roles = model.SystemUserRoleId
+			return &model.UserUpdate{New: updated}
+		}, nil)
+
+		mockApp := &MockAppIface{}
+		mockApp.On("DemoteUserToGuest", mock.Anything, mock.Anything).
+			Return(model.NewAppError("DemoteUserToGuest", "test", nil, "", http.StatusInternalServerError))
+		scs := newService(t, userStore, mockApp)
+
+		_, err := scs.upsertSyncUser(request.TestContext(t), incoming, nil, rc, true)
+		require.Error(t, err)
 	})
 }

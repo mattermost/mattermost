@@ -48,7 +48,7 @@ func TestDBPostgresUnsupported(t *testing.T) {
 	}{
 		{"leader diagnostics absent", newSnapshot(defaultConfig(), nil, nil), unknownDiagWant},
 		{"version not collected", newSnapshot(defaultConfig(), nil, versionDiag(nil)), unknownDiagWant},
-		{"identity section failed", failSection(newSnapshot(defaultConfig(), nil, versionDiag(new("14.9"))), model.SectionDatabaseIdentity), unknownDiagWant},
+		{"identity section failed", failSection(newSnapshot(defaultConfig(), nil, versionDiag(new("14.9"))), model.SectionDatabaseIdentity), unknownDiagWant.withError("boom")},
 		{"14.9", newSnapshot(defaultConfig(), nil, versionDiag(new("14.9"))), firing},
 		{"15.4 with distribution suffix", newSnapshot(defaultConfig(), nil, versionDiag(new("15.4 (Debian 15.4-1.pgdg120+1)"))), resolvedWant},
 		{"16", newSnapshot(defaultConfig(), nil, versionDiag(new("16"))), resolvedWant},
