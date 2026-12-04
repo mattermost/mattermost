@@ -633,6 +633,21 @@ export function removePlugin(pluginId: string): ActionFuncAsync {
     };
 }
 
+export function revertPlugin(pluginId: string): ActionFuncAsync {
+    return async (dispatch, getState) => {
+        let data;
+        try {
+            data = await Client4.revertPlugin(pluginId);
+        } catch (error) {
+            forceLogoutIfNecessary(error as ServerError, dispatch, getState);
+            dispatch(logError(error as ServerError));
+            return {error};
+        }
+
+        return {data};
+    };
+}
+
 export function enablePlugin(pluginId: string): ActionFuncAsync {
     return async (dispatch, getState) => {
         try {

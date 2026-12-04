@@ -515,6 +515,7 @@ function pluginStatuses(state: Record<string, PluginStatusRedux> = {}, action: M
                 state: pluginState,
                 error: plugin.error,
                 instances,
+                revert_version: (nextState[id] && nextState[id].revert_version) || plugin.revert_version,
             };
         }
 

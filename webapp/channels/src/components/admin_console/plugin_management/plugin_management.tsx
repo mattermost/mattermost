@@ -181,6 +181,7 @@ type PluginStatus = {
     version: string;
     name: string;
     instances: any[];
+    revert_version?: string;
     settings_schema?: {
         header: string;
         footer: string;
@@ -198,9 +199,11 @@ type PluginItemProps = {
     };
     license?: ClientLicense;
     removing: boolean;
+    reverting: boolean;
     handleEnable: (e: any) => any;
     handleDisable: (e: any) => any;
     handleRemove: (e: any) => any;
+    handleRevert: (e: any) => any;
     showInstances: boolean;
     hasSettings: boolean;
     appsFeatureFlagEnabled: boolean;
@@ -236,6 +239,7 @@ const messages = defineMessages({
     uploadSuccessUpgraded: {id: 'admin.plugin.upload.success_upgraded', defaultMessage: 'Successfully upgraded plugin: {pluginName} ({previousVersion} → {version})'},
     uploadSuccessDowngraded: {id: 'admin.plugin.upload.success_downgraded', defaultMessage: 'Successfully downgraded plugin: {pluginName} ({previousVersion} → {version})'},
     uploadSuccessSame: {id: 'admin.plugin.upload.success_same', defaultMessage: 'Successfully replaced plugin: {pluginName} (same version {version})'},
+    revertSuccess: {id: 'admin.plugin.revert.success', defaultMessage: 'Reverted plugin: {pluginName} to bundled {version}'},
 });
 
 export const searchableStrings = [
@@ -263,9 +267,11 @@ const PluginItem = ({
     pluginStatus,
     plugin,
     removing,
+    reverting,
     handleEnable,
     handleDisable,
     handleRemove,
+    handleRevert,
     showInstances,
     hasSettings,
     appsFeatureFlagEnabled,
@@ -384,6 +390,35 @@ const PluginItem = ({
         </span>
     );
 
+    // Offered when the plugin was installed by upload, from a URL or from the Marketplace and the
+    // server ships a version of it to go back to.
+    let revertButton: React.ReactNode = null;
+    if (pluginStatus.revert_version) {
+        revertButton = (
+            <span>
+                {' - '}
+                <a
+                    data-plugin-id={pluginStatus.id}
+                    className={reverting || isDisabled ? 'disabled' : ''}
+                    onClick={handleRevert}
+                >
+                    {reverting ? (
+                        <FormattedMessage
+                            id='admin.plugin.reverting'
+                            defaultMessage='Reverting...'
+                        />
+                    ) : (
+                        <FormattedMessage
+                            id='admin.plugin.revert'
+                            defaultMessage='Revert to bundled {version}'
+                            values={{version: formatPluginVersion(pluginStatus.revert_version)}}
+                        />
+                    )}
+                </a>
+            </span>
+        );
+    }
+
     let description;
     if (pluginStatus.description) {
         description = (
@@ -486,6 +521,7 @@ const PluginItem = ({
             />
         );
         removeButton = null;
+        revertButton = null;
     }
 
     // Enabling would only ever return 403 from the server-side add-on gate.
@@ -511,6 +547,7 @@ const PluginItem = ({
             <div className='pt-2'>
                 {activateButton}
                 {removeButton}
+                {revertButton}
                 {settingsButton}
                 {logsButton}
             </div>
@@ -536,6 +573,7 @@ type Props = BaseProps & {
     actions: {
         uploadPlugin: (fileData: File, force: boolean) => Promise<ActionResult>;
         removePlugin: (pluginId: string) => Promise<ActionResult>;
+        revertPlugin: (pluginId: string) => Promise<ActionResult>;
         getPlugins: () => Promise<ActionResult>;
         getPluginStatuses: () => Promise<ActionResult>;
         enablePlugin: (pluginId: string) => Promise<ActionResult>;
@@ -560,6 +598,7 @@ type State = BaseState & {
     confirmOverwriteInstallModal: boolean;
     showRemoveModal: boolean;
     resolveRemoveModal: string | null;
+    showRevertModal: boolean;
     enable: boolean;
     enableUploads: boolean;
     allowInsecureDownloadUrl: boolean;
@@ -570,6 +609,7 @@ type State = BaseState & {
     requirePluginSignature: boolean;
     restrictUnauthenticatedWebappPlugins: boolean;
     removing: string | null;
+    reverting: string | null;
     draggingUpload: boolean;
 };
 export class PluginManagement extends OLDAdminSettings<Props, State> {
@@ -593,6 +633,8 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
             confirmOverwriteInstallModal: false,
             showRemoveModal: false,
             resolveRemoveModal: null,
+            showRevertModal: false,
+            reverting: null,
             draggingUpload: false,
         });
         this.fileInput = React.createRef();
@@ -980,6 +1022,40 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
         }
     };
 
+    showRevertPluginModal = (e: React.SyntheticEvent) => {
+        if (this.props.isDisabled) {
+            return;
+        }
+        e.preventDefault();
+        const pluginId = e.currentTarget.getAttribute('data-plugin-id');
+        this.setState({showRevertModal: true, reverting: pluginId});
+    };
+
+    handleRevertPluginCancel = () => {
+        this.setState({showRevertModal: false, reverting: null});
+    };
+
+    handleRevertPlugin = async () => {
+        this.setState({showRevertModal: false, lastMessage: null, serverError: null});
+        const pluginId = this.state.reverting;
+        if (pluginId === null) {
+            return;
+        }
+
+        const pluginName = this.props.pluginStatuses[pluginId]?.name || pluginId;
+        const {data, error} = await this.props.actions.revertPlugin(pluginId);
+        if (error) {
+            this.setState({reverting: null, serverError: error.message});
+            return;
+        }
+
+        await Promise.all([this.props.actions.getPlugins(), this.props.actions.getPluginStatuses()]);
+        this.setState({
+            reverting: null,
+            lastMessage: this.props.intl.formatMessage(messages.revertSuccess, {pluginName, version: formatPluginVersion(data?.version ?? '')}),
+        });
+    };
+
     handleEnable = async (e: React.KeyboardEvent) => {
         e.preventDefault();
         if (this.props.isDisabled) {
@@ -1025,6 +1101,41 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
                 conflict={this.state.overwriteUploadConflict}
                 onConfirm={this.handleOverwriteUploadPlugin}
                 onCancel={this.handleOverwriteUploadPluginCancel}
+            />
+        );
+    };
+
+    renderRevertPluginModal = () => {
+        const pluginStatus = this.state.reverting ? this.props.pluginStatuses[this.state.reverting] : undefined;
+
+        return (
+            <ConfirmModal
+                show={this.state.showRevertModal}
+                title={
+                    <FormattedMessage
+                        id='admin.plugin.revert_modal.title'
+                        defaultMessage='Revert to bundled version?'
+                    />
+                }
+                message={
+                    <FormattedMessage
+                        id='admin.plugin.revert_modal.desc'
+                        defaultMessage='{pluginName} {version} will be removed and replaced with {revertVersion}, the version bundled with this server. The plugin stays enabled or disabled as it is now, and its settings are kept.'
+                        values={{
+                            pluginName: pluginStatus?.name || this.state.reverting,
+                            version: formatPluginVersion(pluginStatus?.version ?? ''),
+                            revertVersion: formatPluginVersion(pluginStatus?.revert_version ?? ''),
+                        }}
+                    />
+                }
+                confirmButtonText={
+                    <FormattedMessage
+                        id='admin.plugin.revert_modal.confirm'
+                        defaultMessage='Revert'
+                    />
+                }
+                onConfirm={this.handleRevertPlugin}
+                onCancel={this.handleRevertPluginCancel}
             />
         );
     };
@@ -1209,9 +1320,11 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
                         pluginStatus={pluginStatus}
                         plugin={p}
                         removing={this.state.removing === pluginStatus.id}
+                        reverting={this.state.reverting === pluginStatus.id}
                         handleEnable={this.handleEnable}
                         handleDisable={this.handleDisable}
                         handleRemove={this.showRemovePluginModal}
+                        handleRevert={this.showRevertPluginModal}
                         showInstances={showInstances}
                         hasSettings={hasSettings}
                         appsFeatureFlagEnabled={this.props.appsFeatureFlagEnabled}
@@ -1305,6 +1418,8 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
             this.handleRemovePlugin,
             this.handleRemovePluginCancel,
         );
+
+        const revertPluginModal = this.state.showRevertModal && this.renderRevertPluginModal();
 
         return (
             <div className='admin-console__wrapper PluginManagement'>
@@ -1472,6 +1587,7 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
                     </SettingsGroup>
                     {overwriteUploadPluginModal}
                     {removePluginModal}
+                    {revertPluginModal}
                 </div>
             </div>
         );

@@ -512,6 +512,43 @@ func (s *MmctlUnitTestSuite) TestPluginListCmd() {
 	})
 }
 
+func (s *MmctlUnitTestSuite) TestPluginRevertCmd() {
+	s.Run("Revert one plugin with error", func() {
+		printer.Clean()
+		args := "plugin"
+		mockError := errors.New("mock error")
+
+		s.client.
+			EXPECT().
+			RevertPlugin(context.TODO(), args).
+			Return(nil, &model.Response{StatusCode: http.StatusBadRequest}, mockError).
+			Times(1)
+
+		err := pluginRevertCmdF(s.client, &cobra.Command{}, []string{args})
+		s.Require().ErrorContains(err, "mock error")
+		s.Require().Len(printer.GetLines(), 0)
+		s.Require().Len(printer.GetErrorLines(), 1)
+		s.Require().Equal("Unable to revert plugin: "+args+". Error: "+mockError.Error(), printer.GetErrorLines()[0])
+	})
+
+	s.Run("Revert one plugin with no error", func() {
+		printer.Clean()
+		args := "plugin"
+
+		s.client.
+			EXPECT().
+			RevertPlugin(context.TODO(), args).
+			Return(&model.Manifest{Id: args, Version: "1.2.3"}, &model.Response{StatusCode: http.StatusOK}, nil).
+			Times(1)
+
+		err := pluginRevertCmdF(s.client, &cobra.Command{}, []string{args})
+		s.Require().NoError(err)
+		s.Require().Len(printer.GetLines(), 1)
+		s.Require().Equal("Reverted plugin: "+args+" to version 1.2.3", printer.GetLines()[0])
+		s.Require().Len(printer.GetErrorLines(), 0)
+	})
+}
+
 func (s *MmctlUnitTestSuite) TestPluginDeleteCmd() {
 	s.Run("Delete one plugin with error", func() {
 		printer.Clean()

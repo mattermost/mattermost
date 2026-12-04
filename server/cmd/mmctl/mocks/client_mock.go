@@ -2495,6 +2495,22 @@ func (mr *MockClientMockRecorder) RevealPost(ctx, postID any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RevealPost", reflect.TypeOf((*MockClient)(nil).RevealPost), ctx, postID)
 }
 
+// RevertPlugin mocks base method.
+func (m *MockClient) RevertPlugin(ctx context.Context, id string) (*model.Manifest, *model.Response, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RevertPlugin", ctx, id)
+	ret0, _ := ret[0].(*model.Manifest)
+	ret1, _ := ret[1].(*model.Response)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// RevertPlugin indicates an expected call of RevertPlugin.
+func (mr *MockClientMockRecorder) RevertPlugin(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RevertPlugin", reflect.TypeOf((*MockClient)(nil).RevertPlugin), ctx, id)
+}
+
 // RevokeUserAccessToken mocks base method.
 func (m *MockClient) RevokeUserAccessToken(ctx context.Context, tokenID string) (*model.Response, error) {
 	m.ctrl.T.Helper()

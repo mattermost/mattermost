@@ -10968,6 +10968,26 @@
     "description": "Admin console error when restarting a plugin after upgrading it fails."
   },
   {
+    "id": "app.plugin.revert.automatic_prepackaged_disabled.app_error",
+    "translation": "Unable to revert the plugin: automatic installation of prepackaged plugins is disabled.",
+    "description": "Returned when reverting a plugin to its prepackaged version while PluginSettings.AutomaticPrepackagedPlugins is off."
+  },
+  {
+    "id": "app.plugin.revert.not_in_filestore.app_error",
+    "translation": "Unable to revert the plugin: it was not installed by upload, from a URL or from the Marketplace.",
+    "description": "Returned when reverting a plugin to its prepackaged version but no copy of it is in the file store."
+  },
+  {
+    "id": "app.plugin.revert.not_prepackaged.app_error",
+    "translation": "Unable to revert the plugin: no version of it is prepackaged with the server.",
+    "description": "Returned when reverting a plugin to its prepackaged version but the server does not ship one."
+  },
+  {
+    "id": "app.plugin.revert.open_bundle.app_error",
+    "translation": "Unable to open the prepackaged plugin bundle.",
+    "description": "Returned when the prepackaged bundle or signature of a plugin being reverted cannot be opened."
+  },
+  {
     "id": "app.plugin.seek.app_error",
     "translation": "Unable to reset the read position to the start of the plugin bundle.",
     "description": "Internal error when rewinding the plugin bundle file stream before re-reading it fails; admin/log-facing."

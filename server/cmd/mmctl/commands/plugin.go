@@ -54,6 +54,16 @@ var PluginDeleteCmd = &cobra.Command{
 	ValidArgsFunction: validateArgsWithClient(pluginIDCompletionF),
 }
 
+var PluginRevertCmd = &cobra.Command{
+	Use:               "revert [plugins]",
+	Short:             "Revert plugins to their prepackaged versions",
+	Long:              "Remove plugins installed by upload, from a URL or from the Marketplace, and install the versions prepackaged with the server in their place. Each plugin stays enabled or disabled as it was.",
+	Example:           `  plugin revert com.mattermost.calls`,
+	RunE:              withClient(pluginRevertCmdF),
+	Args:              cobra.MinimumNArgs(1),
+	ValidArgsFunction: validateArgsWithClient(pluginIDCompletionF),
+}
+
 var PluginEnableCmd = &cobra.Command{
 	Use:               "enable [plugins]",
 	Short:             "Enable plugins",
@@ -127,6 +137,7 @@ func init() {
 		PluginAddCmd,
 		PluginInstallURLCmd,
 		PluginDeleteCmd,
+		PluginRevertCmd,
 		PluginEnableCmd,
 		PluginDisableCmd,
 		PluginListCmd,
@@ -188,6 +199,21 @@ func pluginDeleteCmdF(c client.Client, cmd *cobra.Command, args []string) error 
 			multiErr = multierror.Append(multiErr, fmt.Errorf("Unable to delete plugin. %w", err))
 		} else {
 			printer.Print("Deleted plugin: " + plugin)
+		}
+	}
+
+	return multiErr.ErrorOrNil()
+}
+
+func pluginRevertCmdF(c client.Client, cmd *cobra.Command, args []string) error {
+	var multiErr *multierror.Error
+	for _, plugin := range args {
+		manifest, _, err := c.RevertPlugin(context.TODO(), plugin)
+		if err != nil {
+			printer.PrintError("Unable to revert plugin: " + plugin + ". Error: " + err.Error())
+			multiErr = multierror.Append(multiErr, fmt.Errorf("Unable to revert plugin. %w", err))
+		} else {
+			printer.Print("Reverted plugin: " + plugin + " to version " + manifest.Version)
 		}
 	}
 

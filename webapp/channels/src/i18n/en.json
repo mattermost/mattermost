@@ -13067,6 +13067,30 @@
     "defaultMessage": "Removing...",
     "description": "Transient in-progress label shown in place of the Remove button while a plugin is being uninstalled; ellipsis indicates ongoing action."
   },
+  "admin.plugin.revert": {
+    "defaultMessage": "Revert to bundled {version}",
+    "description": ""
+  },
+  "admin.plugin.revert_modal.confirm": {
+    "defaultMessage": "Revert",
+    "description": ""
+  },
+  "admin.plugin.revert_modal.desc": {
+    "defaultMessage": "{pluginName} {version} will be removed and replaced with {revertVersion}, the version bundled with this server. The plugin stays enabled or disabled as it is now, and its settings are kept.",
+    "description": ""
+  },
+  "admin.plugin.revert_modal.title": {
+    "defaultMessage": "Revert to bundled version?",
+    "description": ""
+  },
+  "admin.plugin.revert.success": {
+    "defaultMessage": "Reverted plugin: {pluginName} to bundled {version}",
+    "description": ""
+  },
+  "admin.plugin.reverting": {
+    "defaultMessage": "Reverting...",
+    "description": ""
+  },
   "admin.plugin.settingsButton": {
     "defaultMessage": "Settings",
     "description": "Link label on an installed plugin entry in Plugin Management that navigates to that plugin's settings page in the System Console."

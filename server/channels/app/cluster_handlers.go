@@ -28,6 +28,15 @@ func (s *Server) clusterRemovePluginHandler(msg *model.ClusterMessage) {
 	s.Channels().removePluginFromClusterMessage(data.Id)
 }
 
+func (s *Server) clusterRevertPluginHandler(msg *model.ClusterMessage) {
+	var data model.PluginEventData
+	if jsonErr := json.Unmarshal(msg.Data, &data); jsonErr != nil {
+		s.Log().Warn("Failed to decode from JSON", mlog.Err(jsonErr))
+		return
+	}
+	s.Channels().revertPluginFromClusterMessage(data.Id)
+}
+
 func (s *Server) clusterPluginEventHandler(msg *model.ClusterMessage) {
 	if msg.Props == nil {
 		s.Log().Warn("ClusterMessage.Props for plugin event should not be nil")
@@ -73,6 +82,7 @@ func (s *Server) clusterSharedChannelSyncTaskHandler(msg *model.ClusterMessage) 
 func (s *Server) registerClusterHandlers() {
 	s.platform.RegisterClusterMessageHandler(model.ClusterEventInstallPlugin, s.clusterInstallPluginHandler)
 	s.platform.RegisterClusterMessageHandler(model.ClusterEventRemovePlugin, s.clusterRemovePluginHandler)
+	s.platform.RegisterClusterMessageHandler(model.ClusterEventRevertPlugin, s.clusterRevertPluginHandler)
 	s.platform.RegisterClusterMessageHandler(model.ClusterEventPluginEvent, s.clusterPluginEventHandler)
 	s.platform.RegisterClusterMessageHandler(clusterEventInvalidateChannelGuardCache, s.Channels().clusterInvalidateGuardCacheHandler)
 	s.platform.RegisterClusterMessageHandler(model.ClusterEventReloadSaml, s.clusterReloadSamlHandler)

@@ -2402,3 +2402,95 @@ func TestUploadReservedPlugin(t *testing.T) {
 		require.NotEqual(t, model.CoreServerPluginID, b.Manifest.Id)
 	}
 }
+
+func TestRevertPlugin(t *testing.T) {
+	path, _ := fileutils.FindDir("tests")
+
+	th := SetupConfig(t, func(cfg *model.Config) {
+		*cfg.PluginSettings.Enable = true
+		*cfg.PluginSettings.EnableUploads = true
+		*cfg.PluginSettings.AutomaticPrepackagedPlugins = true
+		cfg.PluginSettings.SignaturePublicKeyFiles = []string{
+			filepath.Join(path, "development-private-key.asc"),
+		}
+	}).InitBasic(t)
+
+	// testplugin 0.0.1 is prepackaged with the server.
+	th.App.GetPluginsEnvironment().SetPrepackagedPlugins([]*plugin.PrepackagedPlugin{{
+		Path:          filepath.Join(path, "testplugin.tar.gz"),
+		SignaturePath: filepath.Join(path, "testplugin.tar.gz.sig"),
+		Manifest:      &model.Manifest{Id: "testplugin", Version: "0.0.1"},
+	}}, nil)
+
+	uploadedTar, err := os.ReadFile(filepath.Join(path, "testplugin-v0.0.2.tar.gz"))
+	require.NoError(t, err)
+
+	// Statuses have no local mode route, so they are always read as the system admin.
+	revertVersion := func(t *testing.T) string {
+		t.Helper()
+
+		statuses, _, err := th.SystemAdminClient.GetPluginStatuses(context.Background())
+		require.NoError(t, err)
+		for _, s := range statuses {
+			if s.PluginId == "testplugin" {
+				return s.RevertVersion
+			}
+		}
+		return ""
+	}
+
+	t.Run("no permission", func(t *testing.T) {
+		manifest, resp, err := th.Client.RevertPlugin(context.Background(), "testplugin")
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+		require.Nil(t, manifest)
+	})
+
+	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
+		manifest, resp, err := client.RevertPlugin(context.Background(), "testplugin")
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		require.Nil(t, manifest)
+	}, "not installed from the file store")
+
+	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
+		manifest, _, err := client.UploadPluginForced(context.Background(), bytes.NewReader(uploadedTar))
+		require.NoError(t, err)
+		require.Equal(t, "0.0.2", manifest.Version)
+		require.Equal(t, "0.0.1", revertVersion(t))
+
+		manifest, _, err = client.RevertPlugin(context.Background(), "testplugin")
+		require.NoError(t, err)
+		require.Equal(t, "testplugin", manifest.Id)
+		require.Equal(t, "0.0.1", manifest.Version)
+
+		exists, appErr := th.App.FileExists(filepath.Join("plugins", "testplugin.tar.gz"))
+		require.Nil(t, appErr)
+		require.False(t, exists)
+
+		statuses, _, err := th.SystemAdminClient.GetPluginStatuses(context.Background())
+		require.NoError(t, err)
+		found := false
+		for _, s := range statuses {
+			if s.PluginId == "testplugin" {
+				found = true
+				require.Equal(t, "0.0.1", s.Version)
+				require.Empty(t, s.RevertVersion)
+			}
+		}
+		require.True(t, found, "testplugin should still be installed")
+
+		_, err = client.RemovePlugin(context.Background(), "testplugin")
+		require.NoError(t, err)
+	}, "revert uploaded plugin")
+
+	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.PluginSettings.Enable = false })
+		defer th.App.UpdateConfig(func(cfg *model.Config) { *cfg.PluginSettings.Enable = true })
+
+		manifest, resp, err := client.RevertPlugin(context.Background(), "testplugin")
+		require.Error(t, err)
+		CheckNotImplementedStatus(t, resp)
+		require.Nil(t, manifest)
+	}, "plugins disabled")
+}

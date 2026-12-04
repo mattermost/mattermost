@@ -22,6 +22,10 @@ type PluginStatus struct {
 	Name        string `json:"name"`
 	Description string `json:"description"`
 	Version     string `json:"version"`
+
+	// RevertVersion is the prepackaged version the plugin can be reverted to, replacing the
+	// version installed by upload, from a URL or from the Marketplace. Empty if it cannot be.
+	RevertVersion string `json:"revert_version,omitempty"`
 }
 
 type PluginStatuses []*PluginStatus

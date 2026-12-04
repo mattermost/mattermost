@@ -98,6 +98,8 @@ func (ch *Channels) getClusterPluginStatuses() (model.PluginStatuses, *model.App
 		pluginStatuses = append(pluginStatuses, clusterPluginStatuses...)
 	}
 
+	ch.setPluginRevertVersions(pluginStatuses)
+
 	return pluginStatuses, nil
 }
 
