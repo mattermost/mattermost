@@ -28,6 +28,22 @@ const (
 	ChannelMemberNotifyPropsMaxRunes = 800000
 )
 
+const (
+	ChannelMemberRestrictionNone      = ""
+	ChannelMemberRestrictionReadOnly  = "read_only"
+	ChannelMemberRestrictionCommenter = "commenter"
+)
+
+// IsValidChannelMemberRestriction reports whether restriction is a value a
+// channel member or a channel default may hold.
+func IsValidChannelMemberRestriction(restriction string) bool {
+	switch restriction {
+	case ChannelMemberRestrictionNone, ChannelMemberRestrictionReadOnly:
+		return true
+	}
+	return false
+}
+
 type ChannelUnread struct {
 	TeamId             string    `json:"team_id"`
 	ChannelId          string    `json:"channel_id"`
@@ -67,7 +83,7 @@ type ChannelMember struct {
 	SchemeGuest             bool      `json:"scheme_guest"`
 	SchemeUser              bool      `json:"scheme_user"`
 	SchemeAdmin             bool      `json:"scheme_admin"`
-	SchemeReadOnly          bool      `json:"scheme_read_only"`
+	SchemeRestriction       string    `json:"scheme_restriction"`
 	ExplicitRoles           string    `json:"explicit_roles"`
 	AutoTranslationDisabled bool      `json:"autotranslation_disabled"`
 }
@@ -88,7 +104,7 @@ func (o *ChannelMember) Auditable() map[string]any {
 		"scheme_guest":         o.SchemeGuest,
 		"scheme_user":          o.SchemeUser,
 		"scheme_admin":         o.SchemeAdmin,
-		"scheme_read_only":     o.SchemeReadOnly,
+		"scheme_restriction":   o.SchemeRestriction,
 		"explicit_roles":       o.ExplicitRoles,
 	}
 }

@@ -3012,7 +3012,7 @@ func (a *App) BuildAccessControlSubjectForSession(rctx request.CTX, channelID st
 //  1. Look up the membership's role fields; map SchemeAdmin → channel_admin, SchemeUser → channel_user,
 //     SchemeGuest → channel_guest.
 //  2. Inspect the Roles tokens on the channel member for the channel role names.
-//  3. A row whose only role signal is read-only (SchemeReadOnly or the channel_read_only token)
+//  3. A row whose only role signal is a restriction (SchemeRestriction or a restricted channel role token)
 //     resolves to channel_guest for a guest account and channel_user otherwise. If the account
 //     cannot be read, an error is returned.
 //
@@ -3023,7 +3023,7 @@ func (a *App) BuildAccessControlSubjectForSession(rctx request.CTX, channelID st
 // Returns ("", nil) when no channel role can be determined — either
 // because the user is not a member of the channel, or because the
 // ChannelMember row exists but is in an inconsistent shape (no scheme
-// flag set, no recognised channel-role token in Roles and no read-only signal). Callers
+// flag set, no recognised channel-role token in Roles and no restriction signal). Callers
 // (e.g. attachChannelScopedRole, BuildAccessControlSubject) gate on the
 // empty string and skip the channel scope rather than evaluating against
 // a fabricated role. Inconsistent-row cases are logged at WARN with the
@@ -3051,6 +3051,11 @@ func (a *App) GetSubjectChannelRole(rctx request.CTX, userID, channelID string) 
 		return "", model.NewAppError("GetSubjectChannelRole", "app.access_control.get_channel_role.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 	return role, nil
+}
+
+func isRestrictedChannelRole(roleName string) bool {
+	_, ok := restrictionForChannelRole(roleName)
+	return ok
 }
 
 // channelRoleForMember maps a user's membership role fields in a channel to its
@@ -3097,12 +3102,12 @@ func (a *App) channelRoleForMember(rctx request.CTX, userID, channelID string, c
 		return model.ChannelGuestRoleId, nil
 	}
 
-	// A read-only member normally keeps SchemeUser or SchemeGuest, so it resolves above.
-	// A row carrying only the read-only signal falls back to the member's account type,
-	// the lane the read-only member belongs to. Returning "" here would skip the channel
+	// A restricted member normally keeps SchemeUser or SchemeGuest, so it resolves above.
+	// A row carrying only the restriction signal falls back to the member's account type,
+	// the lane the restricted member belongs to. Returning "" here would skip the channel
 	// scope and let the user past channel-role-targeted rules, so a failed read is an
 	// error instead of a guess.
-	if cm.SchemeReadOnly || slices.Contains(tokens, model.ChannelReadOnlyRoleId) {
+	if cm.SchemeRestriction != model.ChannelMemberRestrictionNone || slices.ContainsFunc(tokens, isRestrictedChannelRole) {
 		user, appErr := a.GetUser(rctx, userID)
 		if appErr != nil {
 			return "", appErr
@@ -3114,7 +3119,7 @@ func (a *App) channelRoleForMember(rctx request.CTX, userID, channelID string, c
 	}
 
 	// ChannelMember row exists but neither the scheme flags, the
-	// Roles tokens nor a read-only signal identify a channel role. This shouldn't
+	// Roles tokens nor a restriction signal identify a channel role. This shouldn't
 	// happen on healthy data — schemes set SchemeUser by default, and
 	// pre-scheme rows still carry channel_user / channel_admin /
 	// channel_guest tokens. We used to fall back to guessing from the

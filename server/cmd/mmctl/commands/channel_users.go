@@ -188,7 +188,11 @@ func channelUsersReadOnlyCmdF(c client.Client, cmd *cobra.Command, args []string
 	var result *multierror.Error
 	users := getUsersFromUserArgs(c, args[1:])
 	for i, user := range users {
-		err := setUserChannelReadOnly(c, channel, user, args[i+1], !remove)
+		restriction := model.ChannelMemberRestrictionReadOnly
+		if remove {
+			restriction = model.ChannelMemberRestrictionNone
+		}
+		err := setUserChannelReadOnly(c, channel, user, args[i+1], restriction)
 		if err != nil {
 			printer.PrintError(err.Error())
 			result = multierror.Append(result, err)
@@ -198,7 +202,8 @@ func channelUsersReadOnlyCmdF(c client.Client, cmd *cobra.Command, args []string
 	return result.ErrorOrNil()
 }
 
-func setUserChannelReadOnly(c client.Client, channel *model.Channel, user *model.User, userArg string, readOnly bool) error {
+func setUserChannelReadOnly(c client.Client, channel *model.Channel, user *model.User, userArg string, restriction string) error {
+	readOnly := restriction == model.ChannelMemberRestrictionReadOnly
 	if user == nil {
 		return fmt.Errorf("unable to find user %q", userArg)
 	}
@@ -208,7 +213,7 @@ func setUserChannelReadOnly(c client.Client, channel *model.Channel, user *model
 		return fmt.Errorf("unable to get the membership of %q in %q. Error: %w", userArg, channel.Name, err)
 	}
 
-	if member.SchemeReadOnly == readOnly {
+	if member.SchemeRestriction == restriction {
 		if readOnly {
 			printer.Print(fmt.Sprintf("%q is already read-only in %q", userArg, channel.Name))
 		} else {
@@ -221,10 +226,10 @@ func setUserChannelReadOnly(c client.Client, channel *model.Channel, user *model
 		return fmt.Errorf("unable to make %q read-only in %q: the user is a channel admin, demote them first", userArg, channel.Name)
 	}
 
-	// Guests keep their guest role, so only the read-only flag is sent for them.
+	// Guests keep their guest role, so only the restriction is sent for them.
 	schemeRoles := &model.SchemeRoles{
-		SchemeUser:     !member.SchemeGuest,
-		SchemeReadOnly: &readOnly,
+		SchemeUser:        !member.SchemeGuest,
+		SchemeRestriction: &restriction,
 	}
 	if _, err := c.UpdateChannelMemberSchemeRoles(context.TODO(), channel.Id, user.Id, schemeRoles); err != nil {
 		return fmt.Errorf("unable to update %q in %q. Error: %w", userArg, channel.Name, err)

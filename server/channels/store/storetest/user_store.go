@@ -1293,15 +1293,15 @@ func testUserStoreChannelRolesReadOnlyFilter(t *testing.T, rctx request.CTX, ss 
 	member := newUser("rofmember")
 	addMember(member, model.ChannelMember{SchemeUser: true})
 	readOnly := newUser("rofreadonly")
-	addMember(readOnly, model.ChannelMember{SchemeUser: true, SchemeReadOnly: true})
+	addMember(readOnly, model.ChannelMember{SchemeUser: true, SchemeRestriction: model.ChannelMemberRestrictionReadOnly})
 	guest := newUser("rofguest")
 	addMember(guest, model.ChannelMember{SchemeGuest: true})
 	readOnlyGuest := newUser("rofroguest")
-	addMember(readOnlyGuest, model.ChannelMember{SchemeGuest: true, SchemeReadOnly: true})
+	addMember(readOnlyGuest, model.ChannelMember{SchemeGuest: true, SchemeRestriction: model.ChannelMemberRestrictionReadOnly})
 
 	// The store never writes read-only together with admin, but a row can still carry both.
 	staleAdmin := newUser("rofstale")
-	addMember(staleAdmin, model.ChannelMember{SchemeUser: true, SchemeReadOnly: true})
+	addMember(staleAdmin, model.ChannelMember{SchemeUser: true, SchemeRestriction: model.ChannelMemberRestrictionReadOnly})
 	_, execErr := s.GetMaster().Exec(`UPDATE ChannelMembers SET SchemeAdmin = true WHERE ChannelId = $1 AND UserId = $2`, channel.Id, staleAdmin.Id)
 	require.NoError(t, execErr)
 

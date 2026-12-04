@@ -669,7 +669,7 @@
         `manage_private_channel_banner` is required (Channel Banner feature and Enterprise license required).
         - **Direct or group message channel:** Must be a member of the channel; only `header` and (when allowed)
         `autotranslation` can be updated.
-        - **Default read-only for new members:** For `default_user_read_only` and `default_guest_read_only`,
+        - **Default restriction for new members:** For `default_user_restriction` and `default_guest_restriction`,
         `manage_channel_roles` is required on the channel, in addition to the permissions above for other fields.
       operationId: PatchChannel
       parameters:
@@ -724,22 +724,30 @@
                   description: Default sidebar category name for members when joining this channel.
                     Set to an empty string to clear. Requires `EnableChannelCategorySorting`
                     to be enabled on the server.
-                default_user_read_only:
-                  type: boolean
-                  description: When true, regular users who become members of the channel
-                    are read-only from the start. Existing members are not changed. Setting
-                    it to true requires the `ReadOnlyChannelMembers` feature flag and the
-                    `manage_channel_roles` permission on the channel; setting it to false
-                    requires only the permission. Not allowed for direct or group message
-                    channels.
-                default_guest_read_only:
-                  type: boolean
-                  description: When true, guests who become members of the channel are
-                    read-only from the start. Existing members are not changed. Setting it
-                    to true requires the `ReadOnlyChannelMembers` feature flag and the
-                    `manage_channel_roles` permission on the channel; setting it to false
-                    requires only the permission. Not allowed for direct or group message
-                    channels.
+                default_user_restriction:
+                  type: string
+                  enum:
+                    - ""
+                    - read_only
+                  description: The restriction applied to regular users who become members
+                    of the channel. An empty string means no restriction and `read_only`
+                    makes them read-only from the start. Existing members are not changed.
+                    Setting a non-empty value requires the `ReadOnlyChannelMembers` feature
+                    flag and the `manage_channel_roles` permission on the channel; setting
+                    an empty string requires only the permission. Not allowed for direct or
+                    group message channels.
+                default_guest_restriction:
+                  type: string
+                  enum:
+                    - ""
+                    - read_only
+                  description: The restriction applied to guests who become members of the
+                    channel. An empty string means no restriction and `read_only` makes
+                    them read-only from the start. Existing members are not changed.
+                    Setting a non-empty value requires the `ReadOnlyChannelMembers` feature
+                    flag and the `manage_channel_roles` permission on the channel; setting
+                    an empty string requires only the permission. Not allowed for direct or
+                    group message channels.
         description: Channel patch object; include only the fields to update. At least
           one field must be provided.
         required: true
@@ -1959,25 +1967,27 @@
         channel admin.
 
 
-        The optional `scheme_read_only` property marks the member read-only.
+        The optional `scheme_restriction` property restricts the member. Its
+        value is an empty string (no restriction) or `read_only`.
         A read-only member can read the channel, follow threads, mark the
         channel read and leave it, but cannot post, reply, react, upload, edit
         or delete posts, mention, use slash commands, manage members, or edit
         or delete the channel. Permissions granted by the member's team or
         system roles, such as `team_admin` or `team_post_all`, still apply.
-        When `scheme_read_only` is omitted the member's
-        current read-only state is kept, except that setting
+        When `scheme_restriction` is omitted the member's
+        current restriction is kept, except that setting
         `scheme_admin=true` clears it, since a channel admin is never
-        read-only. Setting `scheme_read_only=true` together with
+        restricted. Setting a non-empty `scheme_restriction` together with
         `scheme_admin=true` is rejected with a `400`, as is using it on a
-        member of a direct or group message channel. Setting it to `true`
+        member of a direct or group message channel or sending an unknown
+        value. Setting a non-empty value
         requires the read-only channel members feature flag
         (`ReadOnlyChannelMembers`) to be enabled and returns `403` otherwise;
-        setting it to `false` is always allowed.
+        clearing it with an empty string is always allowed.
 
 
-        Guests can only have their read-only state toggled: send
-        `scheme_read_only` with `scheme_admin=false, scheme_user=false`. Any
+        Guests can only have their restriction changed: send
+        `scheme_restriction` with `scheme_admin=false, scheme_user=false`. Any
         other scheme change for a guest is rejected with a `400`.
 
 
@@ -2013,14 +2023,18 @@
                   type: boolean
                 scheme_user:
                   type: boolean
-                scheme_read_only:
-                  type: boolean
+                scheme_restriction:
+                  type: string
+                  enum:
+                    - ""
+                    - read_only
                   description: >-
-                    Whether the member is read-only in the channel. Optional:
-                    when omitted the current value is kept, and
-                    `scheme_admin=true` clears it. Cannot be `true` together
-                    with `scheme_admin=true`, and cannot be set on direct or
-                    group message channels. Setting it to `true` requires the
+                    The member's restriction in the channel: an empty string
+                    for none, or `read_only`. Optional: when omitted the
+                    current value is kept, and `scheme_admin=true` clears it.
+                    Cannot be non-empty together with `scheme_admin=true`, and
+                    cannot be set on direct or group message channels.
+                    Setting a non-empty value requires the
                     `ReadOnlyChannelMembers` feature flag.
         description: Scheme properties.
         required: true

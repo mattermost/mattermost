@@ -18,7 +18,7 @@ import (
 func readOnlyOnlyRow(t *testing.T, th *TestHelper, userID, channelID string) {
 	t.Helper()
 	_, err := th.SQLStore.GetMaster().Exec(
-		"UPDATE ChannelMembers SET SchemeUser = false, SchemeGuest = false, SchemeAdmin = false, SchemeReadOnly = true, Roles = '' WHERE UserId = ? AND ChannelId = ?",
+		"UPDATE ChannelMembers SET SchemeUser = false, SchemeGuest = false, SchemeAdmin = false, SchemeRestriction = 'read_only', Roles = '' WHERE UserId = ? AND ChannelId = ?",
 		userID, channelID,
 	)
 	require.NoError(t, err)
@@ -42,7 +42,7 @@ func TestReadOnlyOnlyChannelMemberRole(t *testing.T) {
 	memberRow, err := th.App.Srv().Store().Channel().GetChannelMemberRoles(th.Context, user.Id, []string{th.BasicChannel.Id}, false)
 	require.NoError(t, err)
 	require.False(t, memberRow[th.BasicChannel.Id].SchemeUser, "the row must carry no user flag for this to be meaningful")
-	require.True(t, memberRow[th.BasicChannel.Id].SchemeReadOnly)
+	require.Equal(t, model.ChannelMemberRestrictionReadOnly, memberRow[th.BasicChannel.Id].SchemeRestriction)
 
 	cases := []struct {
 		name     string

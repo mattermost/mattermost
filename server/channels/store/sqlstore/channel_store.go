@@ -86,7 +86,7 @@ type channelMember struct {
 	SchemeUser         sql.NullBool
 	SchemeAdmin        sql.NullBool
 	SchemeGuest        sql.NullBool
-	SchemeReadOnly     sql.NullBool
+	SchemeRestriction  sql.NullString
 	MentionCountRoot   int64
 	MsgCountRoot       int64
 }
@@ -107,7 +107,7 @@ func NewMapFromChannelMemberModel(cm *model.ChannelMember) map[string]any {
 		"SchemeGuest":             sql.NullBool{Valid: true, Bool: cm.SchemeGuest},
 		"SchemeUser":              sql.NullBool{Valid: true, Bool: cm.SchemeUser},
 		"SchemeAdmin":             sql.NullBool{Valid: true, Bool: cm.SchemeAdmin},
-		"SchemeReadOnly":          sql.NullBool{Valid: true, Bool: cm.SchemeReadOnly},
+		"SchemeRestriction":       cm.SchemeRestriction,
 		"AutoTranslationDisabled": cm.AutoTranslationDisabled,
 	}
 }
@@ -126,7 +126,7 @@ type channelMemberWithSchemeRoles struct {
 	SchemeGuest                   sql.NullBool
 	SchemeUser                    sql.NullBool
 	SchemeAdmin                   sql.NullBool
-	SchemeReadOnly                sql.NullBool
+	SchemeRestriction             sql.NullString
 	TeamSchemeDefaultGuestRole    sql.NullString
 	TeamSchemeDefaultUserRole     sql.NullString
 	TeamSchemeDefaultAdminRole    sql.NullString
@@ -147,19 +147,19 @@ type channelMemberWithTeamWithSchemeRoles struct {
 type channelMemberWithTeamWithSchemeRolesList []channelMemberWithTeamWithSchemeRoles
 
 func channelMemberSliceColumns() []string {
-	return []string{"ChannelId", "UserId", "Roles", "LastViewedAt", "MsgCount", "MsgCountRoot", "MentionCount", "MentionCountRoot", "UrgentMentionCount", "NotifyProps", "LastUpdateAt", "SchemeUser", "SchemeAdmin", "SchemeGuest", "SchemeReadOnly", "AutoTranslationDisabled"}
+	return []string{"ChannelId", "UserId", "Roles", "LastViewedAt", "MsgCount", "MsgCountRoot", "MentionCount", "MentionCountRoot", "UrgentMentionCount", "NotifyProps", "LastUpdateAt", "SchemeUser", "SchemeAdmin", "SchemeGuest", "SchemeRestriction", "AutoTranslationDisabled"}
 }
 
 // nullSafeChannelMemberSliceColumns is channelMemberSliceColumns, optionally qualified with table, with
-// the nullable SchemeReadOnly column coalesced so rows that predate it scan into model.ChannelMember.
+// the nullable SchemeRestriction column coalesced so rows that predate it scan into model.ChannelMember.
 func nullSafeChannelMemberSliceColumns(table string) []string {
 	columns := channelMemberSliceColumns()
 	if table != "" {
 		columns = qualify(table, columns)
 	}
 	for i, c := range columns {
-		if strings.HasSuffix(c, "SchemeReadOnly") {
-			columns[i] = "COALESCE(" + c + ", FALSE) AS SchemeReadOnly"
+		if strings.HasSuffix(c, "SchemeRestriction") {
+			columns[i] = "COALESCE(" + c + ", '') AS SchemeRestriction"
 		}
 	}
 	return columns
@@ -200,8 +200,8 @@ func channelSliceColumns(isSelect bool, prefix ...string) []string {
 		p + "DefaultCategoryName",
 		p + "Discoverable",
 		p + "DisableJoinLeaveMessages",
-		p + "DefaultUserReadOnly",
-		p + "DefaultGuestReadOnly",
+		p + "DefaultUserRestriction",
+		p + "DefaultGuestRestriction",
 	}
 
 	if isSelect {
@@ -220,13 +220,13 @@ func channelSliceColumns(isSelect bool, prefix ...string) []string {
 }
 
 // coalesceChannelNullableColumns wraps the nullable channel columns so that rows
-// that predate them scan into model.Channel as false.
+// that predate them scan into model.Channel as an empty restriction.
 func coalesceChannelNullableColumns(columns []string) []string {
 	result := make([]string, len(columns))
 	for i, c := range columns {
 		result[i] = c
-		if strings.HasSuffix(c, "DefaultUserReadOnly") || strings.HasSuffix(c, "DefaultGuestReadOnly") {
-			result[i] = "COALESCE(" + c + ", FALSE) AS " + c[strings.LastIndex(c, ".")+1:]
+		if strings.HasSuffix(c, "DefaultUserRestriction") || strings.HasSuffix(c, "DefaultGuestRestriction") {
+			result[i] = "COALESCE(" + c + ", '') AS " + c[strings.LastIndex(c, ".")+1:]
 		}
 	}
 	return result
@@ -258,8 +258,8 @@ func channelToSlice(channel *model.Channel) []any {
 		channel.DefaultCategoryName,
 		channel.Discoverable,
 		channel.DisableJoinLeaveMessages,
-		channel.DefaultUserReadOnly,
-		channel.DefaultGuestReadOnly,
+		channel.DefaultUserRestriction,
+		channel.DefaultGuestRestriction,
 	}
 }
 
@@ -279,31 +279,60 @@ func channelMemberToSlice(member *model.ChannelMember) []any {
 	resultSlice = append(resultSlice, member.SchemeUser)
 	resultSlice = append(resultSlice, member.SchemeAdmin)
 	resultSlice = append(resultSlice, member.SchemeGuest)
-	resultSlice = append(resultSlice, member.SchemeReadOnly)
+	resultSlice = append(resultSlice, member.SchemeRestriction)
 	resultSlice = append(resultSlice, member.AutoTranslationDisabled)
 	return resultSlice
 }
 
+// channelRoleForRestriction returns the built-in channel role that replaces the scheme user or
+// guest role for a member holding restriction.
+func channelRoleForRestriction(restriction string) (string, bool) {
+	switch restriction {
+	case model.ChannelMemberRestrictionReadOnly:
+		return model.ChannelReadOnlyRoleId, true
+	}
+	return "", false
+}
+
+// restrictionForChannelRoleToken maps a restricted-role token in the Roles column to its restriction.
+func restrictionForChannelRoleToken(role string) (string, bool) {
+	switch role {
+	case model.ChannelReadOnlyRoleId:
+		return model.ChannelMemberRestrictionReadOnly, true
+	}
+	return "", false
+}
+
+// normalizeChannelMemberRestriction treats a value the store does not recognise as no restriction.
+func normalizeChannelMemberRestriction(restriction string) string {
+	if _, ok := channelRoleForRestriction(restriction); ok {
+		return restriction
+	}
+	return model.ChannelMemberRestrictionNone
+}
+
 type channelMemberWithSchemeRolesList []channelMemberWithSchemeRoles
 
-func getChannelRoles(schemeGuest, schemeUser, schemeAdmin, schemeReadOnly bool, defaultTeamGuestRole, defaultTeamUserRole, defaultTeamAdminRole, defaultChannelGuestRole, defaultChannelUserRole, defaultChannelAdminRole string,
+func getChannelRoles(schemeGuest, schemeUser, schemeAdmin bool, schemeRestriction string, defaultTeamGuestRole, defaultTeamUserRole, defaultTeamAdminRole, defaultChannelGuestRole, defaultChannelUserRole, defaultChannelAdminRole string,
 	roles []string,
 ) rolesInfo {
 	result := rolesInfo{
-		roles:          []string{},
-		explicitRoles:  []string{},
-		schemeGuest:    schemeGuest,
-		schemeUser:     schemeUser,
-		schemeAdmin:    schemeAdmin,
-		schemeReadOnly: schemeReadOnly,
+		roles:             []string{},
+		explicitRoles:     []string{},
+		schemeGuest:       schemeGuest,
+		schemeUser:        schemeUser,
+		schemeAdmin:       schemeAdmin,
+		schemeRestriction: normalizeChannelMemberRestriction(schemeRestriction),
 	}
 
 	// Identify any scheme derived roles that are in "Roles" field due to not yet being migrated, and exclude
 	// them from ExplicitRoles field.
 	for _, role := range roles {
+		if restriction, ok := restrictionForChannelRoleToken(role); ok {
+			result.schemeRestriction = restriction
+			continue
+		}
 		switch role {
-		case model.ChannelReadOnlyRoleId:
-			result.schemeReadOnly = true
 		case model.ChannelGuestRoleId:
 			result.schemeGuest = true
 		case model.ChannelUserRoleId:
@@ -316,19 +345,20 @@ func getChannelRoles(schemeGuest, schemeUser, schemeAdmin, schemeReadOnly bool, 
 		}
 	}
 
-	// Read-only is the most restrictive role and always wins: it replaces the user/guest scheme role in
-	// Roles, and an admin flag stored alongside it is ignored.
-	if result.schemeReadOnly {
+	// A restriction replaces the user/guest scheme role in Roles, and an admin flag stored
+	// alongside it is ignored.
+	restrictedRole, restricted := channelRoleForRestriction(result.schemeRestriction)
+	if restricted {
 		result.schemeAdmin = false
 	}
 
 	// Add any scheme derived roles that are not in the Roles field due to being Implicit from the Scheme, and add
 	// them to the Roles field for backwards compatibility reasons.
 	var schemeImpliedRoles []string
-	if result.schemeReadOnly {
-		schemeImpliedRoles = append(schemeImpliedRoles, model.ChannelReadOnlyRoleId)
+	if restricted {
+		schemeImpliedRoles = append(schemeImpliedRoles, restrictedRole)
 	}
-	if result.schemeGuest && !result.schemeReadOnly {
+	if result.schemeGuest && !restricted {
 		if defaultChannelGuestRole != "" {
 			schemeImpliedRoles = append(schemeImpliedRoles, defaultChannelGuestRole)
 		} else if defaultTeamGuestRole != "" {
@@ -337,7 +367,7 @@ func getChannelRoles(schemeGuest, schemeUser, schemeAdmin, schemeReadOnly bool, 
 			schemeImpliedRoles = append(schemeImpliedRoles, model.ChannelGuestRoleId)
 		}
 	}
-	if result.schemeUser && !result.schemeReadOnly {
+	if result.schemeUser && !restricted {
 		if defaultChannelUserRole != "" {
 			schemeImpliedRoles = append(schemeImpliedRoles, defaultChannelUserRole)
 		} else if defaultTeamUserRole != "" {
@@ -370,7 +400,7 @@ func (db channelMemberWithSchemeRoles) ToModel() *model.ChannelMember {
 	schemeGuest := db.SchemeGuest.Valid && db.SchemeGuest.Bool
 	schemeUser := db.SchemeUser.Valid && db.SchemeUser.Bool
 	schemeAdmin := db.SchemeAdmin.Valid && db.SchemeAdmin.Bool
-	schemeReadOnly := db.SchemeReadOnly.Valid && db.SchemeReadOnly.Bool
+	schemeRestriction := db.SchemeRestriction.String
 
 	defaultTeamGuestRole := ""
 	if db.TeamSchemeDefaultGuestRole.Valid {
@@ -403,7 +433,7 @@ func (db channelMemberWithSchemeRoles) ToModel() *model.ChannelMember {
 	}
 
 	rolesResult := getChannelRoles(
-		schemeGuest, schemeUser, schemeAdmin, schemeReadOnly,
+		schemeGuest, schemeUser, schemeAdmin, schemeRestriction,
 		defaultTeamGuestRole, defaultTeamUserRole, defaultTeamAdminRole,
 		defaultChannelGuestRole, defaultChannelUserRole, defaultChannelAdminRole,
 		strings.Fields(db.Roles),
@@ -423,7 +453,7 @@ func (db channelMemberWithSchemeRoles) ToModel() *model.ChannelMember {
 		SchemeAdmin:             rolesResult.schemeAdmin,
 		SchemeUser:              rolesResult.schemeUser,
 		SchemeGuest:             rolesResult.schemeGuest,
-		SchemeReadOnly:          rolesResult.schemeReadOnly,
+		SchemeRestriction:       rolesResult.schemeRestriction,
 		ExplicitRoles:           strings.Join(rolesResult.explicitRoles, " "),
 		AutoTranslationDisabled: db.AutoTranslationDisabled,
 	}
@@ -436,7 +466,7 @@ func (db channelMemberWithTeamWithSchemeRoles) ToModel() *model.ChannelMemberWit
 	schemeGuest := db.SchemeGuest.Valid && db.SchemeGuest.Bool
 	schemeUser := db.SchemeUser.Valid && db.SchemeUser.Bool
 	schemeAdmin := db.SchemeAdmin.Valid && db.SchemeAdmin.Bool
-	schemeReadOnly := db.SchemeReadOnly.Valid && db.SchemeReadOnly.Bool
+	schemeRestriction := db.SchemeRestriction.String
 
 	defaultTeamGuestRole := ""
 	if db.TeamSchemeDefaultGuestRole.Valid {
@@ -469,7 +499,7 @@ func (db channelMemberWithTeamWithSchemeRoles) ToModel() *model.ChannelMemberWit
 	}
 
 	rolesResult := getChannelRoles(
-		schemeGuest, schemeUser, schemeAdmin, schemeReadOnly,
+		schemeGuest, schemeUser, schemeAdmin, schemeRestriction,
 		defaultTeamGuestRole, defaultTeamUserRole, defaultTeamAdminRole,
 		defaultChannelGuestRole, defaultChannelUserRole, defaultChannelAdminRole,
 		strings.Fields(db.Roles),
@@ -490,7 +520,7 @@ func (db channelMemberWithTeamWithSchemeRoles) ToModel() *model.ChannelMemberWit
 			SchemeAdmin:             rolesResult.schemeAdmin,
 			SchemeUser:              rolesResult.schemeUser,
 			SchemeGuest:             rolesResult.schemeGuest,
-			SchemeReadOnly:          rolesResult.schemeReadOnly,
+			SchemeRestriction:       rolesResult.schemeRestriction,
 			ExplicitRoles:           strings.Join(rolesResult.explicitRoles, " "),
 			AutoTranslationDisabled: db.AutoTranslationDisabled,
 		},
@@ -526,7 +556,7 @@ type allChannelMember struct {
 	SchemeGuest                   sql.NullBool
 	SchemeUser                    sql.NullBool
 	SchemeAdmin                   sql.NullBool
-	SchemeReadOnly                sql.NullBool
+	SchemeRestriction             sql.NullString
 	TeamSchemeDefaultGuestRole    sql.NullString
 	TeamSchemeDefaultUserRole     sql.NullString
 	TeamSchemeDefaultAdminRole    sql.NullString
@@ -541,14 +571,20 @@ func (db allChannelMember) Process() (string, string) {
 	// Add any scheme derived roles that are not in the Roles field due to being Implicit from the Scheme, and add
 	// them to the Roles field for backwards compatibility reasons.
 	var schemeImpliedRoles []string
-	schemeReadOnly := db.SchemeReadOnly.Valid && db.SchemeReadOnly.Bool || slices.Contains(roles, model.ChannelReadOnlyRoleId)
-	if schemeReadOnly {
+	restriction := db.SchemeRestriction.String
+	for _, role := range roles {
+		if tokenRestriction, ok := restrictionForChannelRoleToken(role); ok {
+			restriction = tokenRestriction
+		}
+	}
+	restrictedRole, restricted := channelRoleForRestriction(restriction)
+	if restricted {
 		roles = slices.DeleteFunc(roles, func(role string) bool {
 			return role == model.ChannelGuestRoleId || role == model.ChannelUserRoleId || role == model.ChannelAdminRoleId
 		})
-		schemeImpliedRoles = append(schemeImpliedRoles, model.ChannelReadOnlyRoleId)
+		schemeImpliedRoles = append(schemeImpliedRoles, restrictedRole)
 	}
-	if !schemeReadOnly && db.SchemeGuest.Valid && db.SchemeGuest.Bool {
+	if !restricted && db.SchemeGuest.Valid && db.SchemeGuest.Bool {
 		if db.ChannelSchemeDefaultGuestRole.Valid && db.ChannelSchemeDefaultGuestRole.String != "" {
 			schemeImpliedRoles = append(schemeImpliedRoles, db.ChannelSchemeDefaultGuestRole.String)
 		} else if db.TeamSchemeDefaultGuestRole.Valid && db.TeamSchemeDefaultGuestRole.String != "" {
@@ -557,7 +593,7 @@ func (db allChannelMember) Process() (string, string) {
 			schemeImpliedRoles = append(schemeImpliedRoles, model.ChannelGuestRoleId)
 		}
 	}
-	if !schemeReadOnly && db.SchemeUser.Valid && db.SchemeUser.Bool {
+	if !restricted && db.SchemeUser.Valid && db.SchemeUser.Bool {
 		if db.ChannelSchemeDefaultUserRole.Valid && db.ChannelSchemeDefaultUserRole.String != "" {
 			schemeImpliedRoles = append(schemeImpliedRoles, db.ChannelSchemeDefaultUserRole.String)
 		} else if db.TeamSchemeDefaultUserRole.Valid && db.TeamSchemeDefaultUserRole.String != "" {
@@ -566,7 +602,7 @@ func (db allChannelMember) Process() (string, string) {
 			schemeImpliedRoles = append(schemeImpliedRoles, model.ChannelUserRoleId)
 		}
 	}
-	if !schemeReadOnly && db.SchemeAdmin.Valid && db.SchemeAdmin.Bool {
+	if !restricted && db.SchemeAdmin.Valid && db.SchemeAdmin.Bool {
 		if db.ChannelSchemeDefaultAdminRole.Valid && db.ChannelSchemeDefaultAdminRole.String != "" {
 			schemeImpliedRoles = append(schemeImpliedRoles, db.ChannelSchemeDefaultAdminRole.String)
 		} else if db.TeamSchemeDefaultAdminRole.Valid && db.TeamSchemeDefaultAdminRole.String != "" {
@@ -592,7 +628,7 @@ func (db allChannelMember) memberRoles() store.ChannelMemberRoles {
 		db.SchemeGuest.Valid && db.SchemeGuest.Bool,
 		db.SchemeUser.Valid && db.SchemeUser.Bool,
 		db.SchemeAdmin.Valid && db.SchemeAdmin.Bool,
-		db.SchemeReadOnly.Valid && db.SchemeReadOnly.Bool,
+		db.SchemeRestriction.String,
 		db.TeamSchemeDefaultGuestRole.String,
 		db.TeamSchemeDefaultUserRole.String,
 		db.TeamSchemeDefaultAdminRole.String,
@@ -602,11 +638,11 @@ func (db allChannelMember) memberRoles() store.ChannelMemberRoles {
 		strings.Fields(db.Roles),
 	)
 	return store.ChannelMemberRoles{
-		Roles:          strings.Join(rolesResult.roles, " "),
-		SchemeGuest:    rolesResult.schemeGuest,
-		SchemeUser:     rolesResult.schemeUser,
-		SchemeAdmin:    rolesResult.schemeAdmin,
-		SchemeReadOnly: rolesResult.schemeReadOnly,
+		Roles:             strings.Join(rolesResult.roles, " "),
+		SchemeGuest:       rolesResult.schemeGuest,
+		SchemeUser:        rolesResult.schemeUser,
+		SchemeAdmin:       rolesResult.schemeAdmin,
+		SchemeRestriction: rolesResult.schemeRestriction,
 	}
 }
 
@@ -661,7 +697,7 @@ func (s *SqlChannelStore) initializeQueries() {
 			"ChannelMembers.SchemeUser",
 			"ChannelMembers.SchemeAdmin",
 			"ChannelMembers.SchemeGuest",
-			"ChannelMembers.SchemeReadOnly",
+			"COALESCE(ChannelMembers.SchemeRestriction, '') AS SchemeRestriction",
 			"TeamScheme.DefaultChannelGuestRole TeamSchemeDefaultGuestRole",
 			"TeamScheme.DefaultChannelUserRole TeamSchemeDefaultUserRole",
 			"TeamScheme.DefaultChannelAdminRole TeamSchemeDefaultAdminRole",
@@ -950,8 +986,8 @@ func (s SqlChannelStore) updateChannelT(transaction *sqlxTxWrapper, channel *mod
 			AutoTranslation=:AutoTranslation,
 			Discoverable=:Discoverable,
 			DisableJoinLeaveMessages=:DisableJoinLeaveMessages,
-			DefaultUserReadOnly=:DefaultUserReadOnly,
-			DefaultGuestReadOnly=:DefaultGuestReadOnly
+			DefaultUserRestriction=:DefaultUserRestriction,
+			DefaultGuestRestriction=:DefaultGuestRestriction
 		WHERE Id=:Id`, channel)
 	if err != nil {
 		if IsUniqueConstraintError(err, []string{"Name", "channels_name_teamid_key"}) {
@@ -1897,7 +1933,7 @@ var channelMembersWithSchemeSelectQuery = `
 		ChannelMembers.SchemeUser,
 		ChannelMembers.SchemeAdmin,
 		ChannelMembers.SchemeGuest,
-		ChannelMembers.SchemeReadOnly,
+		COALESCE(ChannelMembers.SchemeRestriction, '') AS SchemeRestriction,
 		ChannelMembers.AutoTranslationDisabled,
 		COALESCE(Teams.DisplayName, '') TeamDisplayName,
 		COALESCE(Teams.Name, '') TeamName,
@@ -2073,7 +2109,7 @@ func (s SqlChannelStore) saveMultipleMembers(members []*model.ChannelMember) (_ 
 		defaultChannelUserRole := defaultChannelRolesByChannel[member.ChannelId].User.String
 		defaultChannelAdminRole := defaultChannelRolesByChannel[member.ChannelId].Admin.String
 		rolesResult := getChannelRoles(
-			member.SchemeGuest, member.SchemeUser, member.SchemeAdmin, member.SchemeReadOnly,
+			member.SchemeGuest, member.SchemeUser, member.SchemeAdmin, member.SchemeRestriction,
 			defaultTeamGuestRole, defaultTeamUserRole, defaultTeamAdminRole,
 			defaultChannelGuestRole, defaultChannelUserRole, defaultChannelAdminRole,
 			strings.Fields(member.ExplicitRoles),
@@ -2082,7 +2118,7 @@ func (s SqlChannelStore) saveMultipleMembers(members []*model.ChannelMember) (_ 
 		newMember.SchemeGuest = rolesResult.schemeGuest
 		newMember.SchemeUser = rolesResult.schemeUser
 		newMember.SchemeAdmin = rolesResult.schemeAdmin
-		newMember.SchemeReadOnly = rolesResult.schemeReadOnly
+		newMember.SchemeRestriction = rolesResult.schemeRestriction
 		newMember.Roles = strings.Join(rolesResult.roles, " ")
 		newMember.ExplicitRoles = strings.Join(rolesResult.explicitRoles, " ")
 		newMembers = append(newMembers, &newMember)
@@ -2634,7 +2670,7 @@ func (s SqlChannelStore) GetMemberForPost(postId string, userId string) (*model.
 			ChannelMembers.SchemeUser,
 			ChannelMembers.SchemeAdmin,
 			ChannelMembers.SchemeGuest,
-			ChannelMembers.SchemeReadOnly,
+			ChannelMembers.SchemeRestriction,
 			ChannelMembers.AutoTranslationDisabled,
 			TeamScheme.DefaultChannelGuestRole TeamSchemeDefaultGuestRole,
 			TeamScheme.DefaultChannelUserRole TeamSchemeDefaultUserRole,
@@ -2669,7 +2705,7 @@ func (s SqlChannelStore) allChannelMembersForUserQuery(userID string, includeDel
 	query := s.getQueryBuilder().
 		Select(`
 				ChannelMembers.ChannelId, ChannelMembers.Roles, ChannelMembers.SchemeGuest,
-				ChannelMembers.SchemeUser, ChannelMembers.SchemeAdmin, ChannelMembers.SchemeReadOnly,
+				ChannelMembers.SchemeUser, ChannelMembers.SchemeAdmin, ChannelMembers.SchemeRestriction,
 				TeamScheme.DefaultChannelGuestRole TeamSchemeDefaultGuestRole,
 				TeamScheme.DefaultChannelUserRole TeamSchemeDefaultUserRole,
 				TeamScheme.DefaultChannelAdminRole TeamSchemeDefaultAdminRole,
@@ -2693,7 +2729,7 @@ func scanAllChannelMember(rows rowScanner) (allChannelMember, error) {
 	var cm allChannelMember
 	err := rows.Scan(
 		&cm.ChannelId, &cm.Roles, &cm.SchemeGuest, &cm.SchemeUser,
-		&cm.SchemeAdmin, &cm.SchemeReadOnly, &cm.TeamSchemeDefaultGuestRole, &cm.TeamSchemeDefaultUserRole,
+		&cm.SchemeAdmin, &cm.SchemeRestriction, &cm.TeamSchemeDefaultGuestRole, &cm.TeamSchemeDefaultUserRole,
 		&cm.TeamSchemeDefaultAdminRole, &cm.ChannelSchemeDefaultGuestRole,
 		&cm.ChannelSchemeDefaultUserRole, &cm.ChannelSchemeDefaultAdminRole,
 	)
@@ -4458,7 +4494,7 @@ func (s SqlChannelStore) MigrateChannelMembers(fromChannelId string, fromUserId 
 			SchemeUser,
 			SchemeAdmin,
 			SchemeGuest,
-			SchemeReadOnly
+			SchemeRestriction
 		FROM
 			ChannelMembers
 		WHERE
@@ -4489,12 +4525,12 @@ func (s SqlChannelStore) MigrateChannelMembers(fromChannelId string, fromUserId 
 		if !member.SchemeGuest.Valid {
 			member.SchemeGuest = sql.NullBool{Bool: false, Valid: true}
 		}
-		if !member.SchemeReadOnly.Valid {
-			member.SchemeReadOnly = sql.NullBool{Bool: false, Valid: true}
+		if !member.SchemeRestriction.Valid {
+			member.SchemeRestriction = sql.NullString{String: model.ChannelMemberRestrictionNone, Valid: true}
 		}
 		for _, role := range roles {
-			if role == model.ChannelReadOnlyRoleId {
-				member.SchemeReadOnly = sql.NullBool{Bool: true, Valid: true}
+			if restriction, ok := restrictionForChannelRoleToken(role); ok {
+				member.SchemeRestriction = sql.NullString{String: restriction, Valid: true}
 			} else if role == model.ChannelAdminRoleId {
 				member.SchemeAdmin = sql.NullBool{Bool: true, Valid: true}
 			} else if role == model.ChannelUserRoleId {
@@ -4518,7 +4554,7 @@ func (s SqlChannelStore) MigrateChannelMembers(fromChannelId string, fromUserId 
 				SchemeUser=:SchemeUser,
 				SchemeAdmin=:SchemeAdmin,
 				SchemeGuest=:SchemeGuest,
-				SchemeReadOnly=:SchemeReadOnly,
+				SchemeRestriction=:SchemeRestriction,
 				MentionCountRoot=:MentionCountRoot,
 				MsgCountRoot=:MsgCountRoot
 			WHERE ChannelId=:ChannelId AND UserId=:UserId`, &member); err != nil {
@@ -4691,7 +4727,7 @@ func (s SqlChannelStore) GetChannelMembersForExport(userId string, teamId string
 		ChannelMembers.SchemeUser,
 		ChannelMembers.SchemeAdmin,
 		(ChannelMembers.SchemeGuest IS NOT NULL AND ChannelMembers.SchemeGuest) as SchemeGuest,
-		(ChannelMembers.SchemeReadOnly IS NOT NULL AND ChannelMembers.SchemeReadOnly) as SchemeReadOnly,
+		COALESCE(ChannelMembers.SchemeRestriction, '') as SchemeRestriction,
 		Channels.Name as ChannelName,
 		ChannelMembers.AutoTranslationDisabled
 	FROM
@@ -4747,7 +4783,7 @@ func (s SqlChannelStore) GetAllDirectChannelsForExportAfter(limit int, afterId s
 		channelIds = append(channelIds, channel.Id)
 	}
 	query = s.getQueryBuilder().
-		Select("u.Username as Username, ChannelId, UserId, cm.Roles as Roles, LastViewedAt, MsgCount, MsgCountRoot, MentionCount, MentionCountRoot, COALESCE(UrgentMentionCount, 0) UrgentMentionCount, cm.NotifyProps as NotifyProps, LastUpdateAt, SchemeUser, SchemeAdmin, (SchemeGuest IS NOT NULL AND SchemeGuest) as SchemeGuest, (SchemeReadOnly IS NOT NULL AND SchemeReadOnly) as SchemeReadOnly, cm.AutoTranslationDisabled as AutoTranslationDisabled").
+		Select("u.Username as Username, ChannelId, UserId, cm.Roles as Roles, LastViewedAt, MsgCount, MsgCountRoot, MentionCount, MentionCountRoot, COALESCE(UrgentMentionCount, 0) UrgentMentionCount, cm.NotifyProps as NotifyProps, LastUpdateAt, SchemeUser, SchemeAdmin, (SchemeGuest IS NOT NULL AND SchemeGuest) as SchemeGuest, COALESCE(SchemeRestriction, '') as SchemeRestriction, cm.AutoTranslationDisabled as AutoTranslationDisabled").
 		From("ChannelMembers cm").
 		Join("Users u ON ( u.Id = cm.UserId )").
 		Where(sq.Eq{"cm.ChannelId": channelIds})
@@ -4825,7 +4861,7 @@ func (s SqlChannelStore) UpdateMembersRole(channelID string, adminIDs []string) 
 		Set("SchemeAdmin", sq.Case().When(sq.Eq{"UserId": adminIDs}, "true").Else("false")).
 		Where(sq.Eq{"ChannelId": channelID}).
 		Where(sq.Or{sq.Eq{"SchemeGuest": false}, sq.Expr("SchemeGuest IS NULL")}).
-		Where(sq.Or{sq.Eq{"SchemeReadOnly": false}, sq.Expr("SchemeReadOnly IS NULL")}).
+		Where(sq.Or{sq.Eq{"SchemeRestriction": model.ChannelMemberRestrictionNone}, sq.Expr("SchemeRestriction IS NULL")}).
 		Where(
 			sq.Or{
 				// New admins

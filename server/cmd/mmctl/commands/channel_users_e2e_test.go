@@ -429,7 +429,7 @@ func (s *MmctlE2ETestSuite) TestChannelUsersReadOnlyCmdF() {
 		s.Require().Len(printer.GetErrorLines(), 0)
 
 		member := getMember(user)
-		s.Require().True(member.SchemeReadOnly)
+		s.Require().Equal(model.ChannelMemberRestrictionReadOnly, member.SchemeRestriction)
 		s.Require().True(member.SchemeUser)
 		s.Require().Equal(model.ChannelReadOnlyRoleId, member.Roles)
 
@@ -440,7 +440,7 @@ func (s *MmctlE2ETestSuite) TestChannelUsersReadOnlyCmdF() {
 		s.Require().Len(printer.GetErrorLines(), 0)
 
 		member = getMember(user)
-		s.Require().False(member.SchemeReadOnly)
+		s.Require().Equal(model.ChannelMemberRestrictionNone, member.SchemeRestriction)
 		s.Require().True(member.SchemeUser)
 		s.Require().Equal(model.ChannelUserRoleId, member.Roles)
 	})
@@ -458,7 +458,7 @@ func (s *MmctlE2ETestSuite) TestChannelUsersReadOnlyCmdF() {
 		s.Require().Len(printer.GetErrorLines(), 0)
 
 		member := getMember(guest)
-		s.Require().True(member.SchemeReadOnly)
+		s.Require().Equal(model.ChannelMemberRestrictionReadOnly, member.SchemeRestriction)
 		s.Require().True(member.SchemeGuest)
 		s.Require().Equal(model.ChannelReadOnlyRoleId, member.Roles)
 
@@ -467,7 +467,7 @@ func (s *MmctlE2ETestSuite) TestChannelUsersReadOnlyCmdF() {
 		s.Require().Len(printer.GetErrorLines(), 0)
 
 		member = getMember(guest)
-		s.Require().False(member.SchemeReadOnly)
+		s.Require().Equal(model.ChannelMemberRestrictionNone, member.SchemeRestriction)
 		s.Require().True(member.SchemeGuest)
 		s.Require().Equal(model.ChannelGuestRoleId, member.Roles)
 	})
@@ -488,7 +488,7 @@ func (s *MmctlE2ETestSuite) TestChannelUsersReadOnlyCmdF() {
 		s.Require().Len(printer.GetErrorLines(), 1)
 
 		member := getMember(user)
-		s.Require().False(member.SchemeReadOnly)
+		s.Require().Equal(model.ChannelMemberRestrictionNone, member.SchemeRestriction)
 		s.Require().True(member.SchemeAdmin)
 	})
 
@@ -522,6 +522,6 @@ func (s *MmctlE2ETestSuite) TestChannelUsersReadOnlyCmdF() {
 		s.Require().Len(printer.GetLines(), 0)
 		s.Require().Len(printer.GetErrorLines(), 1)
 
-		s.Require().False(getMember(user).SchemeReadOnly)
+		s.Require().Equal(model.ChannelMemberRestrictionNone, getMember(user).SchemeRestriction)
 	})
 }

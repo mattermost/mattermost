@@ -226,18 +226,24 @@ components:
           format: int64
         creator_id:
           type: string
-        default_user_read_only:
+        default_user_restriction:
           description: >-
-            Whether regular users who become members of the channel are
-            read-only from the start. Existing members are not changed. Only
-            applicable to public and private channels.
-          type: boolean
-        default_guest_read_only:
+            The restriction applied to regular users who become members of the
+            channel: an empty string for none, or `read_only`. Existing members
+            are not changed. Only applicable to public and private channels.
+          type: string
+          enum:
+            - ""
+            - read_only
+        default_guest_restriction:
           description: >-
-            Whether guests who become members of the channel are read-only from
-            the start. Existing members are not changed. Only applicable to
-            public and private channels.
-          type: boolean
+            The restriction applied to guests who become members of the
+            channel: an empty string for none, or `read_only`. Existing members
+            are not changed. Only applicable to public and private channels.
+          type: string
+          enum:
+            - ""
+            - read_only
     ChannelStats:
       type: object
       properties:
@@ -263,14 +269,18 @@ components:
         scheme_admin:
           description: Whether the member is a channel admin.
           type: boolean
-        scheme_read_only:
+        scheme_restriction:
           description: >-
-            Whether the member is read-only in the channel. A read-only member
-            can read the channel and leave it but cannot post, react, upload,
-            edit, delete or manage the channel. The member's `roles` contain
-            `channel_read_only` instead of `channel_user` or `channel_guest`,
-            and `scheme_admin` is always `false`.
-          type: boolean
+            The member's restriction in the channel: an empty string for none,
+            or `read_only`. A read-only member can read the channel and leave
+            it but cannot post, react, upload, edit, delete or manage the
+            channel. The member's `roles` contain `channel_read_only` instead
+            of `channel_user` or `channel_guest`, and `scheme_admin` is always
+            `false`.
+          type: string
+          enum:
+            - ""
+            - read_only
         last_viewed_at:
           description: >-
             The time in milliseconds the channel was last viewed by the user.

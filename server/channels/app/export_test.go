@@ -146,13 +146,17 @@ func TestExportUserChannelsReadOnly(t *testing.T) {
 
 	t.Run("converter emits the read-only token next to the base role", func(t *testing.T) {
 		member := func(guest, user, admin, readOnly bool) *model.ChannelMemberForExport {
+			restriction := model.ChannelMemberRestrictionNone
+			if readOnly {
+				restriction = model.ChannelMemberRestrictionReadOnly
+			}
 			return &model.ChannelMemberForExport{
 				ChannelMember: model.ChannelMember{
-					NotifyProps:    model.GetDefaultChannelNotifyProps(),
-					SchemeGuest:    guest,
-					SchemeUser:     user,
-					SchemeAdmin:    admin,
-					SchemeReadOnly: readOnly,
+					NotifyProps:       model.GetDefaultChannelNotifyProps(),
+					SchemeGuest:       guest,
+					SchemeUser:        user,
+					SchemeAdmin:       admin,
+					SchemeRestriction: restriction,
 				},
 			}
 		}
@@ -188,9 +192,9 @@ func TestExportUserChannelsReadOnly(t *testing.T) {
 		th.LinkUserToTeam(t, regularUser, th.BasicTeam)
 		th.AddUserToChannel(t, regularUser, th.BasicChannel)
 
-		_, appErr := th.App.UpdateChannelMemberSchemeRoles(th.Context, th.BasicChannel.Id, th.BasicUser2.Id, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: new(true)})
+		_, appErr := th.App.UpdateChannelMemberSchemeRoles(th.Context, th.BasicChannel.Id, th.BasicUser2.Id, &model.SchemeRoles{SchemeUser: true, SchemeRestriction: new(model.ChannelMemberRestrictionReadOnly)})
 		require.Nil(t, appErr)
-		_, appErr = th.App.UpdateChannelMemberSchemeRoles(th.Context, th.BasicChannel.Id, guest.Id, &model.SchemeRoles{SchemeReadOnly: new(true)})
+		_, appErr = th.App.UpdateChannelMemberSchemeRoles(th.Context, th.BasicChannel.Id, guest.Id, &model.SchemeRoles{SchemeRestriction: new(model.ChannelMemberRestrictionReadOnly)})
 		require.Nil(t, appErr)
 
 		rolesInBasicChannel := func(user *model.User) string {
@@ -227,7 +231,11 @@ func TestBulkExportImportReadOnlyChannelMembers(t *testing.T) {
 
 	setReadOnly := func(user *model.User, readOnly bool) {
 		t.Helper()
-		roles := &model.SchemeRoles{SchemeUser: !user.IsGuest(), SchemeReadOnly: &readOnly}
+		restriction := model.ChannelMemberRestrictionNone
+		if readOnly {
+			restriction = model.ChannelMemberRestrictionReadOnly
+		}
+		roles := &model.SchemeRoles{SchemeUser: !user.IsGuest(), SchemeRestriction: &restriction}
 		_, appErr := th.App.UpdateChannelMemberSchemeRoles(th.Context, th.BasicChannel.Id, user.Id, roles)
 		require.Nil(t, appErr)
 	}
@@ -271,7 +279,7 @@ func TestBulkExportImportReadOnlyChannelMembers(t *testing.T) {
 
 	member, appErr := th.App.GetChannelMember(th.Context, th.BasicChannel.Id, th.BasicUser2.Id)
 	require.Nil(t, appErr)
-	assert.True(t, member.SchemeReadOnly)
+	assert.Equal(t, model.ChannelMemberRestrictionReadOnly, member.SchemeRestriction)
 	assert.True(t, member.SchemeUser)
 	assert.Equal(t, model.ChannelReadOnlyRoleId, member.Roles)
 
@@ -279,14 +287,14 @@ func TestBulkExportImportReadOnlyChannelMembers(t *testing.T) {
 	require.Nil(t, appErr)
 	member, appErr = th.App.GetChannelMember(th.Context, th.BasicChannel.Id, importedGuest.Id)
 	require.Nil(t, appErr)
-	assert.True(t, member.SchemeReadOnly)
+	assert.Equal(t, model.ChannelMemberRestrictionReadOnly, member.SchemeRestriction)
 	assert.True(t, member.SchemeGuest)
 	assert.False(t, member.SchemeUser)
 	assert.Equal(t, model.ChannelReadOnlyRoleId, member.Roles)
 
 	member, appErr = th.App.GetChannelMember(th.Context, th.BasicChannel.Id, regularUser.Id)
 	require.Nil(t, appErr)
-	assert.False(t, member.SchemeReadOnly)
+	assert.Equal(t, model.ChannelMemberRestrictionNone, member.SchemeRestriction)
 	assert.Equal(t, model.ChannelUserRoleId, member.Roles)
 }
 
@@ -297,10 +305,10 @@ func TestBulkExportImportChannelDefaultReadOnly(t *testing.T) {
 
 	userDefault := th.CreateChannel(t, th.BasicTeam)
 	guestDefault := th.CreateChannel(t, th.BasicTeam)
-	userDefault.DefaultUserReadOnly = true
+	userDefault.DefaultUserRestriction = model.ChannelMemberRestrictionReadOnly
 	_, appErr := th.App.UpdateChannel(th.Context, userDefault)
 	require.Nil(t, appErr)
-	guestDefault.DefaultGuestReadOnly = true
+	guestDefault.DefaultGuestRestriction = model.ChannelMemberRestrictionReadOnly
 	_, appErr = th.App.UpdateChannel(th.Context, guestDefault)
 	require.Nil(t, appErr)
 
@@ -316,15 +324,15 @@ func TestBulkExportImportChannelDefaultReadOnly(t *testing.T) {
 	}
 	require.Contains(t, exportedChannels, userDefault.Name)
 	require.Contains(t, exportedChannels, guestDefault.Name)
-	assert.Equal(t, true, exportedChannels[userDefault.Name]["default_user_read_only"])
-	assert.Equal(t, false, exportedChannels[userDefault.Name]["default_guest_read_only"])
-	assert.Equal(t, false, exportedChannels[guestDefault.Name]["default_user_read_only"])
-	assert.Equal(t, true, exportedChannels[guestDefault.Name]["default_guest_read_only"])
+	assert.Equal(t, model.ChannelMemberRestrictionReadOnly, exportedChannels[userDefault.Name]["default_user_restriction"])
+	assert.Equal(t, model.ChannelMemberRestrictionNone, exportedChannels[userDefault.Name]["default_guest_restriction"])
+	assert.Equal(t, model.ChannelMemberRestrictionNone, exportedChannels[guestDefault.Name]["default_user_restriction"])
+	assert.Equal(t, model.ChannelMemberRestrictionReadOnly, exportedChannels[guestDefault.Name]["default_guest_restriction"])
 
-	userDefault.DefaultUserReadOnly = false
+	userDefault.DefaultUserRestriction = model.ChannelMemberRestrictionNone
 	_, appErr = th.App.UpdateChannel(th.Context, userDefault)
 	require.Nil(t, appErr)
-	guestDefault.DefaultGuestReadOnly = false
+	guestDefault.DefaultGuestRestriction = model.ChannelMemberRestrictionNone
 	_, appErr = th.App.UpdateChannel(th.Context, guestDefault)
 	require.Nil(t, appErr)
 
@@ -333,13 +341,13 @@ func TestBulkExportImportChannelDefaultReadOnly(t *testing.T) {
 
 	got, appErr := th.App.GetChannel(th.Context, userDefault.Id)
 	require.Nil(t, appErr)
-	assert.True(t, got.DefaultUserReadOnly)
-	assert.False(t, got.DefaultGuestReadOnly)
+	assert.Equal(t, model.ChannelMemberRestrictionReadOnly, got.DefaultUserRestriction)
+	assert.Equal(t, model.ChannelMemberRestrictionNone, got.DefaultGuestRestriction)
 
 	got, appErr = th.App.GetChannel(th.Context, guestDefault.Id)
 	require.Nil(t, appErr)
-	assert.False(t, got.DefaultUserReadOnly)
-	assert.True(t, got.DefaultGuestReadOnly)
+	assert.Equal(t, model.ChannelMemberRestrictionNone, got.DefaultUserRestriction)
+	assert.Equal(t, model.ChannelMemberRestrictionReadOnly, got.DefaultGuestRestriction)
 }
 
 func TestCopyEmojiImages(t *testing.T) {

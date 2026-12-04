@@ -238,10 +238,10 @@ func (sc *SchemeConveyor) Scheme() *Scheme {
 }
 
 type SchemeRoles struct {
-	SchemeAdmin    bool  `json:"scheme_admin"`
-	SchemeUser     bool  `json:"scheme_user"`
-	SchemeGuest    bool  `json:"scheme_guest"`
-	SchemeReadOnly *bool `json:"scheme_read_only,omitempty"`
+	SchemeAdmin       bool    `json:"scheme_admin"`
+	SchemeUser        bool    `json:"scheme_user"`
+	SchemeGuest       bool    `json:"scheme_guest"`
+	SchemeRestriction *string `json:"scheme_restriction,omitempty"`
 }
 
 func (s *SchemeRoles) Auditable() map[string]any {

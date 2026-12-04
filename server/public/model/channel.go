@@ -124,10 +124,10 @@ type Channel struct {
 	ManagedCategoryName      string `json:"managed_category_name"`
 	Discoverable             bool   `json:"discoverable"`
 	DisableJoinLeaveMessages bool   `json:"disable_join_leave_messages"`
-	// DefaultUserReadOnly makes regular users read-only when they become members.
-	DefaultUserReadOnly bool `json:"default_user_read_only"`
-	// DefaultGuestReadOnly makes guests read-only when they become members.
-	DefaultGuestReadOnly bool `json:"default_guest_read_only"`
+	// DefaultUserRestriction is the ChannelMemberRestriction applied to regular users when they become members.
+	DefaultUserRestriction string `json:"default_user_restriction"`
+	// DefaultGuestRestriction is the ChannelMemberRestriction applied to guests when they become members.
+	DefaultGuestRestriction string `json:"default_guest_restriction"`
 }
 
 // HasPolicyAction reports whether the channel's policy declares the given
@@ -173,8 +173,8 @@ func (o *Channel) Auditable() map[string]any {
 		"policy_auto_add":             o.PolicyAutoAdd, // this field is only for logging purposes
 		"discoverable":                o.Discoverable,
 		"disable_join_leave_messages": o.DisableJoinLeaveMessages,
-		"default_user_read_only":      o.DefaultUserReadOnly,
-		"default_guest_read_only":     o.DefaultGuestReadOnly,
+		"default_user_restriction":    o.DefaultUserRestriction,
+		"default_guest_restriction":   o.DefaultGuestRestriction,
 	}
 }
 
@@ -215,8 +215,8 @@ type ChannelPatch struct {
 	DefaultCategoryName      *string            `json:"default_category_name"`
 	Discoverable             *bool              `json:"discoverable"`
 	DisableJoinLeaveMessages *bool              `json:"disable_join_leave_messages"`
-	DefaultUserReadOnly      *bool              `json:"default_user_read_only"`
-	DefaultGuestReadOnly     *bool              `json:"default_guest_read_only"`
+	DefaultUserRestriction   *string            `json:"default_user_restriction"`
+	DefaultGuestRestriction  *string            `json:"default_guest_restriction"`
 }
 
 func (c *ChannelPatch) Auditable() map[string]any {
@@ -228,8 +228,8 @@ func (c *ChannelPatch) Auditable() map[string]any {
 		"managed_category_name":       c.ManagedCategoryName,
 		"discoverable":                c.Discoverable,
 		"disable_join_leave_messages": c.DisableJoinLeaveMessages,
-		"default_user_read_only":      c.DefaultUserReadOnly,
-		"default_guest_read_only":     c.DefaultGuestReadOnly,
+		"default_user_restriction":    c.DefaultUserRestriction,
+		"default_guest_restriction":   c.DefaultGuestRestriction,
 	}
 }
 
@@ -404,8 +404,12 @@ func (o *Channel) IsValid() *AppError {
 		return NewAppError("Channel.IsValid", "model.channel.is_valid.discoverable.app_error", nil, "id="+o.Id, http.StatusBadRequest)
 	}
 
-	if (o.DefaultUserReadOnly || o.DefaultGuestReadOnly) && o.IsGroupOrDirect() {
-		return NewAppError("Channel.IsValid", "model.channel.is_valid.default_read_only.app_error", nil, "id="+o.Id, http.StatusBadRequest)
+	if !IsValidChannelMemberRestriction(o.DefaultUserRestriction) || !IsValidChannelMemberRestriction(o.DefaultGuestRestriction) {
+		return NewAppError("Channel.IsValid", "model.channel.is_valid.default_restriction_invalid.app_error", nil, "id="+o.Id, http.StatusBadRequest)
+	}
+
+	if (o.DefaultUserRestriction != ChannelMemberRestrictionNone || o.DefaultGuestRestriction != ChannelMemberRestrictionNone) && o.IsGroupOrDirect() {
+		return NewAppError("Channel.IsValid", "model.channel.is_valid.default_restriction.app_error", nil, "id="+o.Id, http.StatusBadRequest)
 	}
 
 	if o.IsGroupConstrained() && !o.SupportsGroupSync() {
@@ -523,12 +527,12 @@ func (o *Channel) Patch(patch *ChannelPatch) {
 		o.DisableJoinLeaveMessages = *patch.DisableJoinLeaveMessages
 	}
 
-	if patch.DefaultUserReadOnly != nil {
-		o.DefaultUserReadOnly = *patch.DefaultUserReadOnly
+	if patch.DefaultUserRestriction != nil {
+		o.DefaultUserRestriction = *patch.DefaultUserRestriction
 	}
 
-	if patch.DefaultGuestReadOnly != nil {
-		o.DefaultGuestReadOnly = *patch.DefaultGuestReadOnly
+	if patch.DefaultGuestRestriction != nil {
+		o.DefaultGuestRestriction = *patch.DefaultGuestRestriction
 	}
 }
 

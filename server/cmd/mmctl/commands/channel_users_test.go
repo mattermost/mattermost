@@ -244,7 +244,7 @@ func (s *MmctlUnitTestSuite) TestChannelUsersReadOnlyCmdF() {
 		expectMember(&model.ChannelMember{ChannelId: channelID, UserId: userID, SchemeUser: true})
 		s.client.
 			EXPECT().
-			UpdateChannelMemberSchemeRoles(context.TODO(), channelID, userID, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: model.NewPointer(true)}).
+			UpdateChannelMemberSchemeRoles(context.TODO(), channelID, userID, &model.SchemeRoles{SchemeUser: true, SchemeRestriction: model.NewPointer(model.ChannelMemberRestrictionReadOnly)}).
 			Return(&model.Response{}, nil).
 			Times(1)
 
@@ -263,7 +263,7 @@ func (s *MmctlUnitTestSuite) TestChannelUsersReadOnlyCmdF() {
 		expectMember(&model.ChannelMember{ChannelId: channelID, UserId: userID, SchemeGuest: true})
 		s.client.
 			EXPECT().
-			UpdateChannelMemberSchemeRoles(context.TODO(), channelID, userID, &model.SchemeRoles{SchemeReadOnly: model.NewPointer(true)}).
+			UpdateChannelMemberSchemeRoles(context.TODO(), channelID, userID, &model.SchemeRoles{SchemeRestriction: model.NewPointer(model.ChannelMemberRestrictionReadOnly)}).
 			Return(&model.Response{}, nil).
 			Times(1)
 
@@ -293,7 +293,7 @@ func (s *MmctlUnitTestSuite) TestChannelUsersReadOnlyCmdF() {
 
 		expectChannel()
 		expectUser()
-		expectMember(&model.ChannelMember{ChannelId: channelID, UserId: userID, SchemeUser: true, SchemeReadOnly: true})
+		expectMember(&model.ChannelMember{ChannelId: channelID, UserId: userID, SchemeUser: true, SchemeRestriction: model.ChannelMemberRestrictionReadOnly})
 
 		err := channelUsersReadOnlyCmdF(s.client, channelUsersReadOnlyTestCmd(s.T(), false), []string{channelArg, userEmail})
 		s.Require().Nil(err)
@@ -307,10 +307,10 @@ func (s *MmctlUnitTestSuite) TestChannelUsersReadOnlyCmdF() {
 
 		expectChannel()
 		expectUser()
-		expectMember(&model.ChannelMember{ChannelId: channelID, UserId: userID, SchemeUser: true, SchemeReadOnly: true})
+		expectMember(&model.ChannelMember{ChannelId: channelID, UserId: userID, SchemeUser: true, SchemeRestriction: model.ChannelMemberRestrictionReadOnly})
 		s.client.
 			EXPECT().
-			UpdateChannelMemberSchemeRoles(context.TODO(), channelID, userID, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: model.NewPointer(false)}).
+			UpdateChannelMemberSchemeRoles(context.TODO(), channelID, userID, &model.SchemeRoles{SchemeUser: true, SchemeRestriction: model.NewPointer(model.ChannelMemberRestrictionNone)}).
 			Return(&model.Response{}, nil).
 			Times(1)
 
@@ -326,10 +326,10 @@ func (s *MmctlUnitTestSuite) TestChannelUsersReadOnlyCmdF() {
 
 		expectChannel()
 		expectUser()
-		expectMember(&model.ChannelMember{ChannelId: channelID, UserId: userID, SchemeGuest: true, SchemeReadOnly: true})
+		expectMember(&model.ChannelMember{ChannelId: channelID, UserId: userID, SchemeGuest: true, SchemeRestriction: model.ChannelMemberRestrictionReadOnly})
 		s.client.
 			EXPECT().
-			UpdateChannelMemberSchemeRoles(context.TODO(), channelID, userID, &model.SchemeRoles{SchemeReadOnly: model.NewPointer(false)}).
+			UpdateChannelMemberSchemeRoles(context.TODO(), channelID, userID, &model.SchemeRoles{SchemeRestriction: model.NewPointer(model.ChannelMemberRestrictionNone)}).
 			Return(&model.Response{}, nil).
 			Times(1)
 
@@ -428,7 +428,7 @@ func (s *MmctlUnitTestSuite) TestChannelUsersReadOnlyCmdF() {
 		expectMember(&model.ChannelMember{ChannelId: channelID, UserId: userID, SchemeUser: true})
 		s.client.
 			EXPECT().
-			UpdateChannelMemberSchemeRoles(context.TODO(), channelID, userID, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: model.NewPointer(true)}).
+			UpdateChannelMemberSchemeRoles(context.TODO(), channelID, userID, &model.SchemeRoles{SchemeUser: true, SchemeRestriction: model.NewPointer(model.ChannelMemberRestrictionReadOnly)}).
 			Return(&model.Response{}, errors.New("mock error")).
 			Times(1)
 
@@ -459,7 +459,7 @@ func (s *MmctlUnitTestSuite) TestChannelUsersReadOnlyCmdF() {
 		expectMember(&model.ChannelMember{ChannelId: channelID, UserId: userID, SchemeUser: true})
 		s.client.
 			EXPECT().
-			UpdateChannelMemberSchemeRoles(context.TODO(), channelID, userID, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: model.NewPointer(true)}).
+			UpdateChannelMemberSchemeRoles(context.TODO(), channelID, userID, &model.SchemeRoles{SchemeUser: true, SchemeRestriction: model.NewPointer(model.ChannelMemberRestrictionReadOnly)}).
 			Return(&model.Response{}, nil).
 			Times(1)
 

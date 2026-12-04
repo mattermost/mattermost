@@ -197,6 +197,11 @@ func ValidateChannelImportData(data *ChannelImportData) *model.AppError {
 		return model.NewAppError("BulkImport", "app.import.validate_channel_import_data.scheme_invalid.error", nil, "", http.StatusBadRequest)
 	}
 
+	if (data.DefaultUserRestriction != nil && !model.IsValidChannelMemberRestriction(*data.DefaultUserRestriction)) ||
+		(data.DefaultGuestRestriction != nil && !model.IsValidChannelMemberRestriction(*data.DefaultGuestRestriction)) {
+		return model.NewAppError("BulkImport", "app.import.validate_channel_import_data.default_restriction_invalid.error", nil, "", http.StatusBadRequest)
+	}
+
 	return nil
 }
 
