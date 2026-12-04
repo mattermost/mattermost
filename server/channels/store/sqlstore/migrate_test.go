@@ -13,6 +13,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/channels/store/storetest"
+	"github.com/mattermost/morph"
 	"github.com/mattermost/morph/models"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -244,11 +245,48 @@ func TestMigrateWithPlanVerification(t *testing.T) {
 		requireRejected(t, store, migrator, plan)
 	})
 
-	t.Run("rejects a newer unknown migration that is not applied", func(t *testing.T) {
+	t.Run("skips a newer unknown migration that is not applied", func(t *testing.T) {
 		store, migrator, plan := setup(t)
-		plan.Migrations = []*models.Migration{unknownMigration(plan.Migrations[0].Version+1, "future")}
+		before := schemaVersion(t, store)
+		plan.Migrations = []*models.Migration{unknownMigration(uint32(before)+1, "future")}
 		plan.RevertMigrations = nil
-		requireRejected(t, store, migrator, plan)
+
+		require.NoError(t, migrator.MigrateWithPlan(plan, false))
+		assert.False(t, markerExists(t, store), "SQL of a skipped migration must not run")
+		assert.Equal(t, before, schemaVersion(t, store))
+	})
+
+	t.Run("downgrades a partially applied upgrade with a plan saved by a newer binary", func(t *testing.T) {
+		store, migrator, _ := setup(t)
+		latestEmbedded := schemaVersion(t, store)
+
+		const failedTable = "plan_verification_failed"
+		appliedDown := unknownMigration(uint32(latestEmbedded)+1, "applied")
+		failedDown := unknownMigration(uint32(latestEmbedded)+2, "failed")
+		failedDown.Bytes = []byte("CREATE TABLE " + failedTable + " (id int);")
+		up := func(down *models.Migration) *models.Migration {
+			m := *down
+			m.Direction = models.Up
+			m.RawName = fmt.Sprintf("%06d_%s.up.sql", m.Version, m.Name)
+			return &m
+		}
+
+		_, err := store.GetMaster().Exec("INSERT INTO db_migrations (Version, Name) VALUES ($1, $2)", appliedDown.Version, appliedDown.Name)
+		require.NoError(t, err)
+
+		plan := models.NewPlan(
+			[]*models.Migration{up(appliedDown), up(failedDown)},
+			[]*models.Migration{appliedDown, failedDown},
+			false,
+		)
+		morph.SwapPlanDirection(plan)
+
+		require.NoError(t, migrator.MigrateWithPlan(plan, false))
+		assert.True(t, markerExists(t, store), "the applied migration must be reverted")
+		failedReverted, err := store.tableExists(failedTable)
+		require.NoError(t, err)
+		assert.False(t, failedReverted, "the migration that was never applied must be skipped")
+		assert.Equal(t, latestEmbedded, schemaVersion(t, store))
 	})
 
 	t.Run("applies a newer applied migration unknown to this binary", func(t *testing.T) {

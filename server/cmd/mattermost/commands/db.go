@@ -65,7 +65,8 @@ var DowngradeCmd = &cobra.Command{
 	Long: "Downgrade the database with the given plan or migration numbers. " +
 		"The plan will be read from filestore hence the path should be relative to file store root. " +
 		"A plan is only accepted if its migrations match the ones shipped with this binary, so use " +
-		"the same Mattermost version that saved it, or pass migration numbers instead.",
+		"the same Mattermost version that saved it. Migration numbers can be passed instead when this " +
+		"binary ships every migration applied to the database.",
 	RunE: downgradeCmdF,
 	Args: cobra.ExactArgs(1),
 }
@@ -290,8 +291,8 @@ func downgradeCmdF(command *cobra.Command, args []string) error {
 
 	err = migrator.MigrateWithPlan(&plan, dryRun)
 	if errors.Is(err, sqlstore.ErrUntrustedMigrationPlan) {
-		return fmt.Errorf("%w. A plan can only be used with the Mattermost version that saved it; "+
-			"run \"mattermost db downgrade <versions>\" to downgrade with this binary's own migrations", err)
+		return fmt.Errorf("%w. Run the downgrade with the Mattermost version that saved the plan, "+
+			"either with this plan or with \"mattermost db downgrade <versions>\"", err)
 	}
 	if err != nil {
 		return errors.Wrap(err, "failed to migrate with the plan")

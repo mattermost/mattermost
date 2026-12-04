@@ -180,21 +180,24 @@ func (m *Migrator) GeneratePlan(shouldRecover bool) (*models.Plan, error) {
 // MigrateWithPlan migrates the database using the provided plan. The plan is
 // rejected unless every migration in it can be vouched for by this binary.
 func (m *Migrator) MigrateWithPlan(plan *models.Plan, dryRun bool) error {
-	if err := m.verifyPlan(plan); err != nil {
+	verified, err := m.verifyPlan(plan)
+	if err != nil {
 		return err
 	}
 
-	return m.engine.ApplyPlan(plan)
+	return m.engine.ApplyPlan(verified)
 }
 
 // verifyPlan requires each plan entry to match the embedded migration of the
-// same file name. Entries unknown to this binary are only accepted when they
-// are newer than every embedded migration and already applied to the
-// database, which is the case when downgrading with an older binary.
-func (m *Migrator) verifyPlan(plan *models.Plan) error {
+// same file name, and returns the plan to apply. Entries unknown to this binary
+// must be newer than every embedded migration, which is the case when
+// downgrading with an older binary. They are kept if already applied to the
+// database and left out otherwise, since there is nothing to revert, e.g. when
+// the upgrade that saved the plan failed part way through.
+func (m *Migrator) verifyPlan(plan *models.Plan) (*models.Plan, error) {
 	src, err := m.store.embeddedMigrationSource()
 	if err != nil {
-		return fmt.Errorf("failed to read embedded migrations: %w", err)
+		return nil, fmt.Errorf("failed to read embedded migrations: %w", err)
 	}
 
 	embedded := make(map[string]*models.Migration)
@@ -206,7 +209,7 @@ func (m *Migrator) verifyPlan(plan *models.Plan) error {
 
 	appliedMigrations, err := m.store.GetAppliedMigrations()
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	type versionName struct {
@@ -218,27 +221,50 @@ func (m *Migrator) verifyPlan(plan *models.Plan) error {
 		applied[versionName{uint32(migration.Version), migration.Name}] = true
 	}
 
-	for _, migration := range slices.Concat(plan.Migrations, plan.RevertMigrations) {
-		if migration == nil {
-			return fmt.Errorf("%w: plan contains an empty migration", ErrUntrustedMigrationPlan)
-		}
-
-		if expected, ok := embedded[migration.RawName]; ok {
-			if migration.Version != expected.Version ||
-				migration.Name != expected.Name ||
-				migration.Direction != expected.Direction ||
-				!bytes.Equal(migration.Bytes, expected.Bytes) {
-				return fmt.Errorf("%w: %s differs from the embedded migration", ErrUntrustedMigrationPlan, migration.RawName)
+	verify := func(migrations []*models.Migration) ([]*models.Migration, error) {
+		kept := make([]*models.Migration, 0, len(migrations))
+		for _, migration := range migrations {
+			if migration == nil {
+				return nil, fmt.Errorf("%w: plan contains an empty migration", ErrUntrustedMigrationPlan)
 			}
-			continue
-		}
 
-		if migration.Version <= latestVersion || !applied[versionName{migration.Version, migration.Name}] {
-			return fmt.Errorf("%w: %s is neither embedded nor a newer applied migration", ErrUntrustedMigrationPlan, migration.RawName)
+			if expected, ok := embedded[migration.RawName]; ok {
+				if migration.Version != expected.Version ||
+					migration.Name != expected.Name ||
+					migration.Direction != expected.Direction ||
+					!bytes.Equal(migration.Bytes, expected.Bytes) {
+					return nil, fmt.Errorf("%w: %s differs from the embedded migration", ErrUntrustedMigrationPlan, migration.RawName)
+				}
+				kept = append(kept, migration)
+				continue
+			}
+
+			if migration.Version <= latestVersion {
+				return nil, fmt.Errorf("%w: %s is neither embedded nor newer than the embedded migrations", ErrUntrustedMigrationPlan, migration.RawName)
+			}
+
+			if applied[versionName{migration.Version, migration.Name}] {
+				kept = append(kept, migration)
+			} else {
+				m.store.Logger().Info("Skipping migration from the plan that is not applied and unknown to this binary", mlog.String("migration", migration.RawName))
+			}
 		}
+		return kept, nil
 	}
 
-	return nil
+	migrations, err := verify(plan.Migrations)
+	if err != nil {
+		return nil, err
+	}
+	revertMigrations, err := verify(plan.RevertMigrations)
+	if err != nil {
+		return nil, err
+	}
+
+	verified := *plan
+	verified.Migrations = migrations
+	verified.RevertMigrations = revertMigrations
+	return &verified, nil
 }
 
 // PreMigrate runs the pre-migration handlers that normally execute during
