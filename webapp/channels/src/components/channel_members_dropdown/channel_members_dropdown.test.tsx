@@ -307,6 +307,37 @@ describe('components/channel_members_dropdown', () => {
                 expect(screen.getByText('Make read-only')).toBeInTheDocument();
             });
 
+            test('updates the available options when the channel default changes', async () => {
+                const props = {
+                    ...baseProps,
+                    channel: channelWith({default_user_read_only: false}),
+                    user: memberUser,
+                    channelMember: regularMember,
+                    canChangeMemberRoles: true,
+                    readOnlyMembersEnabled: true,
+                };
+                const {rerender} = renderWithContext(<ChannelMembersDropdown {...props}/>);
+
+                await openMenu();
+                expect(screen.queryByText('Make read-only')).not.toBeInTheDocument();
+
+                rerender(
+                    <ChannelMembersDropdown
+                        {...props}
+                        channel={channelWith({default_user_read_only: true})}
+                    />,
+                );
+                expect(screen.getByText('Make read-only')).toBeInTheDocument();
+
+                rerender(
+                    <ChannelMembersDropdown
+                        {...props}
+                        channel={channelWith({default_user_read_only: false})}
+                    />,
+                );
+                expect(screen.queryByText('Make read-only')).not.toBeInTheDocument();
+            });
+
             test.each([
                 ['both defaults are off', {}],
                 ['only the user default is on', {default_user_read_only: true}],

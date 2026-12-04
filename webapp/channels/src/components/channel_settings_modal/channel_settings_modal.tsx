@@ -16,7 +16,7 @@ import type {Channel} from '@mattermost/types/channels';
 
 import Permissions from 'mattermost-redux/constants/permissions';
 import {getChannel} from 'mattermost-redux/selectors/entities/channels';
-import {getConfig, getFeatureFlagValue, getLicense, isChannelPermissionPoliciesEnabled} from 'mattermost-redux/selectors/entities/general';
+import {getConfig, getLicense, isChannelPermissionPoliciesEnabled} from 'mattermost-redux/selectors/entities/general';
 import {haveIChannelPermissionRBACOnly, haveISystemPermission, isChannelManagementDenied} from 'mattermost-redux/selectors/entities/roles';
 
 import {getBasePath, isChannelAccessControlEnabled} from 'selectors/general';
@@ -191,12 +191,7 @@ function ChannelSettingsModalBody({channel, isOpen, onExited, focusOriginElement
         return haveISystemPermission(state, {permission: Permissions.MANAGE_SHARED_CHANNELS});
     });
     const canManageJoinLeaveMessages = !isDMorGM && canManageChannelProperties;
-    const readOnlyMembersEnabled = useSelector((state: GlobalState) => getFeatureFlagValue(state, 'ReadOnlyChannelMembers') === 'true');
-    const canManageChannelRoles = useSelector((state: GlobalState) =>
-        haveIChannelPermissionRBACOnly(state, channel.team_id, channel.id, Permissions.MANAGE_CHANNEL_ROLES),
-    );
-    const canManageDefaultReadOnly = (channel.type === Constants.OPEN_CHANNEL || channel.type === Constants.PRIVATE_CHANNEL) && readOnlyMembersEnabled && canManageChannelRoles;
-    const shouldShowConfigurationTab = canManageBanner || canManageChannelTranslation || canManageSharedChannels || canManageJoinLeaveMessages || canManageDefaultReadOnly;
+    const shouldShowConfigurationTab = canManageBanner || canManageChannelTranslation || canManageSharedChannels || canManageJoinLeaveMessages;
     const shouldShowInfoTab = canManageChannelProperties;
 
     const canArchivePrivateChannels = useSelector((state: GlobalState) =>
@@ -436,7 +431,6 @@ function ChannelSettingsModalBody({channel, isOpen, onExited, focusOriginElement
                 canManageBanner={canManageBanner}
                 canManageSharedChannels={canManageSharedChannels}
                 canManageJoinLeaveMessages={canManageJoinLeaveMessages}
-                canManageDefaultReadOnly={canManageDefaultReadOnly}
                 isReadOnly={isReadOnly}
             />
         );

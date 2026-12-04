@@ -33,6 +33,10 @@ jest.mock('./member_list', () => {
     });
 });
 
+jest.mock('./default_member_role', () => {
+    return jest.fn(() => <div data-testid='default-member-role'>{'Default Member Role Mock'}</div>);
+});
+
 jest.mock('./header', () => {
     return jest.fn(() => <div data-testid='header'>{'Header Mock'}</div>);
 });
@@ -266,6 +270,34 @@ describe('channel_members_rhs/channel_members_rhs', () => {
         );
 
         expect(screen.queryByTestId('search-bar')).not.toBeInTheDocument();
+    });
+
+    test('shows the default role control only in manage mode', () => {
+        const {rerender} = renderWithContext(
+            <ChannelMembersRHS
+                {...baseProps as any}
+            />,
+        );
+
+        expect(screen.queryByTestId('default-member-role')).not.toBeInTheDocument();
+
+        rerender(
+            <ChannelMembersRHS
+                {...baseProps as any}
+                editing={true}
+            />,
+        );
+
+        expect(screen.getByTestId('default-member-role')).toBeInTheDocument();
+
+        rerender(
+            <ChannelMembersRHS
+                {...baseProps as any}
+                editing={false}
+            />,
+        );
+
+        expect(screen.queryByTestId('default-member-role')).not.toBeInTheDocument();
     });
 
     test('should show alert banner for default channel when editing and not channel admin', () => {

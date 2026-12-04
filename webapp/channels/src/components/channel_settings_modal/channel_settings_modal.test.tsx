@@ -23,8 +23,6 @@ let mockPrivateChannelPermission = true;
 let mockPublicChannelPermission = true;
 let mockManageChannelAccessRulesPermission = false;
 let mockManageSharedChannelsPermission = false;
-let mockManageChannelRolesPermission = true;
-let mockManageChannelPropertiesPermission = true;
 let mockIsChannelManagementDenied = false;
 const mockGetBasePath = jest.fn(() => '');
 const mockSettingsSidebar = jest.fn();
@@ -57,12 +55,6 @@ jest.mock('mattermost-redux/selectors/entities/roles', () => {
         }
         if (permission === 'manage_channel_access_rules') {
             return mockManageChannelAccessRulesPermission;
-        }
-        if (permission === 'manage_channel_roles') {
-            return mockManageChannelRolesPermission;
-        }
-        if (permission === 'manage_public_channel_properties' || permission === 'manage_private_channel_properties') {
-            return mockManageChannelPropertiesPermission;
         }
         return true;
     };
@@ -145,12 +137,11 @@ jest.mock('./channel_settings_info_tab', () => {
 });
 
 jest.mock('./channel_settings_configuration_tab', () => {
-    return function MockConfigTab({canManageBanner, canManageJoinLeaveMessages, canManageDefaultReadOnly}: {canManageBanner?: boolean; canManageJoinLeaveMessages?: boolean; canManageDefaultReadOnly?: boolean}): JSX.Element {
+    return function MockConfigTab({canManageBanner, canManageJoinLeaveMessages}: {canManageBanner?: boolean; canManageJoinLeaveMessages?: boolean}): JSX.Element {
         return (
             <div data-testid='config-tab'>
                 {canManageBanner && <div data-testid='banner-section'>{'Banner'}</div>}
                 {canManageJoinLeaveMessages && <div data-testid='join-leave-section'>{'JoinLeave'}</div>}
-                {canManageDefaultReadOnly && <div data-testid='default-read-only-section'>{'DefaultReadOnly'}</div>}
             </div>
         );
     };
@@ -407,8 +398,6 @@ describe('ChannelSettingsModal', () => {
         mockPublicChannelPermission = true;
         mockManageChannelAccessRulesPermission = false; // Default to no access rules permission
         mockManageSharedChannelsPermission = false;
-        mockManageChannelRolesPermission = true;
-        mockManageChannelPropertiesPermission = true;
         mockIsChannelManagementDenied = false;
         mockGetBasePath.mockReturnValue('');
         mockChannelSettingsPluginTab.mockClear();
@@ -613,63 +602,6 @@ describe('ChannelSettingsModal', () => {
         renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
         await userEvent.click(screen.getByTestId('configuration-tab-button'));
         expect(screen.getByTestId('join-leave-section')).toBeInTheDocument();
-    });
-
-    describe('default read-only section', () => {
-        const stateWithFlag = (enabled: boolean) => {
-            const testState = makeTestState();
-            Object.assign(testState.entities.general.config, {FeatureFlagReadOnlyChannelMembers: enabled ? 'true' : 'false'});
-            return testState;
-        };
-
-        it('should show on an open channel when the feature flag is on and the user can manage channel roles', async () => {
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, stateWithFlag(true));
-            await userEvent.click(screen.getByTestId('configuration-tab-button'));
-            expect(screen.getByTestId('default-read-only-section')).toBeInTheDocument();
-        });
-
-        it('should show on a private channel when the feature flag is on and the user can manage channel roles', async () => {
-            const testState = stateWithFlag(true);
-            testState.entities.channels.channels[channelId].type = General.PRIVATE_CHANNEL;
-
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
-            await userEvent.click(screen.getByTestId('configuration-tab-button'));
-            expect(screen.getByTestId('default-read-only-section')).toBeInTheDocument();
-        });
-
-        it('should not show when the feature flag is off', async () => {
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, stateWithFlag(false));
-            await userEvent.click(screen.getByTestId('configuration-tab-button'));
-            expect(screen.queryByTestId('default-read-only-section')).not.toBeInTheDocument();
-        });
-
-        it('should not show without manage_channel_roles', async () => {
-            mockManageChannelRolesPermission = false;
-
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, stateWithFlag(true));
-            await userEvent.click(screen.getByTestId('configuration-tab-button'));
-            expect(screen.queryByTestId('default-read-only-section')).not.toBeInTheDocument();
-        });
-
-        it('should be enough on its own to show the configuration tab', async () => {
-            mockManageChannelPropertiesPermission = false;
-
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, stateWithFlag(true));
-            await userEvent.click(screen.getByTestId('configuration-tab-button'));
-            expect(screen.queryByTestId('join-leave-section')).not.toBeInTheDocument();
-            expect(screen.getByTestId('default-read-only-section')).toBeInTheDocument();
-        });
-
-        it.each([
-            ['DM', General.DM_CHANNEL],
-            ['GM', General.GM_CHANNEL],
-        ])('should not show the configuration tab for a %s', (_, type) => {
-            const testState = stateWithFlag(true);
-            testState.entities.channels.channels[channelId].type = type;
-
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
-            expect(screen.queryByTestId('configuration-tab-button')).not.toBeInTheDocument();
-        });
     });
 
     it('should not show configuration tab for DM channel (join/leave not applicable to DMs)', async () => {
