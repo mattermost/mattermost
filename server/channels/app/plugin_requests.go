@@ -217,6 +217,16 @@ func (ch *Channels) servePluginRequest(w http.ResponseWriter, r *http.Request, h
 	newQuery.Del("access_token")
 	r.URL.RawQuery = newQuery.Encode()
 
+	// RequestURI is forwarded to the plugin process verbatim, so it must not keep the
+	// access_token either. Its path keeps the /plugins/{plugin_id} prefix and original encoding.
+	if r.RequestURI != "" {
+		requestPath, _, _ := strings.Cut(r.RequestURI, "?")
+		r.RequestURI = requestPath
+		if r.URL.RawQuery != "" {
+			r.RequestURI += "?" + r.URL.RawQuery
+		}
+	}
+
 	app := New(ServerConnector(ch))
 	rctx := request.EmptyContext(
 		ch.srv.Log().With(
