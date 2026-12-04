@@ -452,6 +452,44 @@ func TestChannelStoreUpdateInvalidatesCache(t *testing.T) {
 	})
 }
 
+func TestChannelStoreSpaceIdInvalidatesCache(t *testing.T) {
+	channelId := "channel1"
+	logger := mlog.CreateConsoleTestLogger(t)
+
+	tests := []struct {
+		name  string
+		write func(t *testing.T, s store.Store)
+	}{
+		{"SetSpaceId", func(t *testing.T, s store.Store) {
+			require.NoError(t, s.Channel().SetSpaceId([]string{channelId}, "space1"))
+		}},
+		{"ClearSpaceId", func(t *testing.T, s store.Store) {
+			require.NoError(t, s.Channel().ClearSpaceId("space1"))
+		}},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name+" invalidates the cached channel", func(t *testing.T) {
+			mockStore := getMockStore(t)
+			mockCacheProvider := getMockCacheProvider()
+			cachedStore, err := NewLocalCacheLayer(mockStore, nil, nil, mockCacheProvider, logger)
+			require.NoError(t, err)
+
+			_, err = cachedStore.Channel().Get(channelId, true)
+			require.NoError(t, err)
+			_, err = cachedStore.Channel().Get(channelId, true)
+			require.NoError(t, err)
+			mockStore.Channel().(*mocks.ChannelStore).AssertNumberOfCalls(t, "Get", 1)
+
+			tc.write(t, cachedStore)
+
+			_, err = cachedStore.Channel().Get(channelId, true)
+			require.NoError(t, err)
+			mockStore.Channel().(*mocks.ChannelStore).AssertNumberOfCalls(t, "Get", 2)
+		})
+	}
+}
+
 func TestChannelStoreGetManyCache(t *testing.T) {
 	logger := mlog.CreateConsoleTestLogger(t)
 

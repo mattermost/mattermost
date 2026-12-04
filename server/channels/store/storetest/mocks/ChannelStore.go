@@ -269,6 +269,24 @@ func (_m *ChannelStore) ClearSidebarOnTeamLeave(userID string, teamID string) er
 	return r0
 }
 
+// ClearSpaceId provides a mock function with given fields: spaceID
+func (_m *ChannelStore) ClearSpaceId(spaceID string) error {
+	ret := _m.Called(spaceID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ClearSpaceId")
+	}
+
+	var r0 error
+	if rf, ok := ret.Get(0).(func(string) error); ok {
+		r0 = rf(spaceID)
+	} else {
+		r0 = ret.Error(0)
+	}
+
+	return r0
+}
+
 // CountChannelAdminAssignmentsForChannelsMissingPropertyValue provides a mock function with given fields: groupID, fieldID
 func (_m *ChannelStore) CountChannelAdminAssignmentsForChannelsMissingPropertyValue(groupID string, fieldID string) (int64, int64, error) {
 	ret := _m.Called(groupID, fieldID)
@@ -1478,6 +1496,36 @@ func (_m *ChannelStore) GetChannelsWithUnreadsAndWithMentions(rctx request.CTX, 
 	}
 
 	return r0, r1, r2, r3
+}
+
+// GetChildrenOfSpace provides a mock function with given fields: spaceID
+func (_m *ChannelStore) GetChildrenOfSpace(spaceID string) ([]*model.Channel, error) {
+	ret := _m.Called(spaceID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetChildrenOfSpace")
+	}
+
+	var r0 []*model.Channel
+	var r1 error
+	if rf, ok := ret.Get(0).(func(string) ([]*model.Channel, error)); ok {
+		return rf(spaceID)
+	}
+	if rf, ok := ret.Get(0).(func(string) []*model.Channel); ok {
+		r0 = rf(spaceID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]*model.Channel)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(string) error); ok {
+		r1 = rf(spaceID)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
 }
 
 // GetDeleted provides a mock function with given fields: teamID, offset, limit, userID, skipTeamMembershipCheck
@@ -3363,6 +3411,24 @@ func (_m *ChannelStore) SetShared(channelID string, shared bool) error {
 	var r0 error
 	if rf, ok := ret.Get(0).(func(string, bool) error); ok {
 		r0 = rf(channelID, shared)
+	} else {
+		r0 = ret.Error(0)
+	}
+
+	return r0
+}
+
+// SetSpaceId provides a mock function with given fields: channelIDs, spaceID
+func (_m *ChannelStore) SetSpaceId(channelIDs []string, spaceID string) error {
+	ret := _m.Called(channelIDs, spaceID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SetSpaceId")
+	}
+
+	var r0 error
+	if rf, ok := ret.Get(0).(func([]string, string) error); ok {
+		r0 = rf(channelIDs, spaceID)
 	} else {
 		r0 = ret.Error(0)
 	}

@@ -1551,6 +1551,22 @@ func (s *TimerLayerChannelStore) ClearSidebarOnTeamLeave(userID string, teamID s
 	return err
 }
 
+func (s *TimerLayerChannelStore) ClearSpaceId(spaceID string) error {
+	start := time.Now()
+
+	err := s.ChannelStore.ClearSpaceId(spaceID)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("ChannelStore.ClearSpaceId", success, elapsed)
+	}
+	return err
+}
+
 func (s *TimerLayerChannelStore) CountChannelAdminAssignmentsForChannelsMissingPropertyValue(groupID string, fieldID string) (int64, int64, error) {
 	start := time.Now()
 
@@ -2205,6 +2221,22 @@ func (s *TimerLayerChannelStore) GetChannelsWithUnreadsAndWithMentions(rctx requ
 		s.Root.Metrics.ObserveStoreMethodDuration("ChannelStore.GetChannelsWithUnreadsAndWithMentions", success, elapsed)
 	}
 	return result, resultVar1, resultVar2, err
+}
+
+func (s *TimerLayerChannelStore) GetChildrenOfSpace(spaceID string) ([]*model.Channel, error) {
+	start := time.Now()
+
+	result, err := s.ChannelStore.GetChildrenOfSpace(spaceID)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("ChannelStore.GetChildrenOfSpace", success, elapsed)
+	}
+	return result, err
 }
 
 func (s *TimerLayerChannelStore) GetDeleted(teamID string, offset int, limit int, userID string, skipTeamMembershipCheck bool) (model.ChannelList, error) {
@@ -3364,6 +3396,22 @@ func (s *TimerLayerChannelStore) SetShared(channelID string, shared bool) error 
 			success = "true"
 		}
 		s.Root.Metrics.ObserveStoreMethodDuration("ChannelStore.SetShared", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerChannelStore) SetSpaceId(channelIDs []string, spaceID string) error {
+	start := time.Now()
+
+	err := s.ChannelStore.SetSpaceId(channelIDs, spaceID)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("ChannelStore.SetSpaceId", success, elapsed)
 	}
 	return err
 }

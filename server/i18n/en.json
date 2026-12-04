@@ -17550,6 +17550,11 @@
     "description": "Validation error when a channel's purpose (description) text fails validation, e.g. too long."
   },
   {
+    "id": "model.channel.is_valid.space_id.app_error",
+    "translation": "Invalid space ID. A channel's space must be a valid ID other than the channel itself, and only public and private channels can belong to a space.",
+    "description": "API validation error when a channel's space ID is not a valid ID, refers to the channel itself, or is set on a channel that is not a public or private channel."
+  },
+  {
     "id": "model.channel.is_valid.type.app_error",
     "translation": "Invalid type.",
     "description": "API validation error when saving a channel whose type code (open, private, direct, group) is not recognized."

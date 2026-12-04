@@ -182,6 +182,7 @@ func channelSliceColumns(isSelect bool, prefix ...string) []string {
 		p + "DefaultCategoryName",
 		p + "Discoverable",
 		p + "DisableJoinLeaveMessages",
+		p + "SpaceId",
 	}
 
 	if isSelect {
@@ -224,6 +225,7 @@ func channelToSlice(channel *model.Channel) []any {
 		channel.DefaultCategoryName,
 		channel.Discoverable,
 		channel.DisableJoinLeaveMessages,
+		channel.SpaceId,
 	}
 }
 
@@ -925,7 +927,8 @@ func (s SqlChannelStore) updateChannelT(transaction *sqlxTxWrapper, channel *mod
 			DefaultCategoryName=:DefaultCategoryName,
 			AutoTranslation=:AutoTranslation,
 			Discoverable=:Discoverable,
-			DisableJoinLeaveMessages=:DisableJoinLeaveMessages
+			DisableJoinLeaveMessages=:DisableJoinLeaveMessages,
+			SpaceId=:SpaceId
 		WHERE Id=:Id`, channel)
 	if err != nil {
 		if IsUniqueConstraintError(err, []string{"Name", "channels_name_teamid_key"}) {
@@ -1098,6 +1101,72 @@ func (s SqlChannelStore) GetMany(ids []string, allowFromCache bool) (model.Chann
 	}
 
 	return channels, nil
+}
+
+// GetChildrenOfSpace returns the non-deleted channels that belong to the given space, ordered by
+// display name.
+func (s SqlChannelStore) GetChildrenOfSpace(spaceID string) ([]*model.Channel, error) {
+	query := s.getQueryBuilder().
+		Select(channelSliceColumns(true)...).
+		From("Channels").
+		Where(sq.Eq{"Channels.SpaceId": spaceID, "Channels.DeleteAt": 0}).
+		OrderBy("Channels.DisplayName ASC", "Channels.Id ASC")
+
+	channels := []*model.Channel{}
+	if err := s.GetReplica().SelectBuilder(&channels, query); err != nil {
+		return nil, errors.Wrapf(err, "failed to get children of space with id=%s", spaceID)
+	}
+
+	return channels, nil
+}
+
+// SetSpaceId makes the given channels children of the space, or removes them from their space when
+// spaceID is empty, and bumps their UpdateAt. Only open and private channels can belong to a space,
+// and a channel cannot be its own space, so other channels are left untouched when setting.
+func (s SqlChannelStore) SetSpaceId(channelIDs []string, spaceID string) error {
+	if spaceID != "" && !model.IsValidId(spaceID) {
+		return store.NewErrInvalidInput("Channel", "SpaceId", spaceID)
+	}
+	if len(channelIDs) == 0 {
+		return nil
+	}
+
+	query := s.getQueryBuilder().
+		Update("Channels").
+		Set("SpaceId", spaceID).
+		Set("UpdateAt", model.GetMillis()).
+		Where(sq.Eq{"Id": channelIDs})
+	if spaceID != "" {
+		query = query.Where(sq.And{
+			sq.Eq{"Type": []model.ChannelType{model.ChannelTypeOpen, model.ChannelTypePrivate}},
+			sq.NotEq{"Id": spaceID},
+		})
+	}
+
+	if _, err := s.GetMaster().ExecBuilder(query); err != nil {
+		return errors.Wrapf(err, "failed to set space id=%s on %d channels", spaceID, len(channelIDs))
+	}
+
+	return nil
+}
+
+// ClearSpaceId removes every channel, deleted or not, from the given space and bumps their UpdateAt.
+func (s SqlChannelStore) ClearSpaceId(spaceID string) error {
+	if spaceID == "" {
+		return store.NewErrInvalidInput("Channel", "SpaceId", spaceID)
+	}
+
+	query := s.getQueryBuilder().
+		Update("Channels").
+		Set("SpaceId", "").
+		Set("UpdateAt", model.GetMillis()).
+		Where(sq.Eq{"SpaceId": spaceID})
+
+	if _, err := s.GetMaster().ExecBuilder(query); err != nil {
+		return errors.Wrapf(err, "failed to clear space id=%s from channels", spaceID)
+	}
+
+	return nil
 }
 
 // Delete records the given deleted timestamp to the channel in question.

@@ -113,6 +113,111 @@ func TestChannelIsValidDiscoverable(t *testing.T) {
 	})
 }
 
+func TestChannelIsValidSpaceId(t *testing.T) {
+	base := Channel{
+		Id:          NewId(),
+		CreateAt:    GetMillis(),
+		UpdateAt:    GetMillis(),
+		DisplayName: "x",
+		Name:        "valid-name",
+		Header:      "h",
+		Purpose:     "p",
+		Type:        ChannelTypeOpen,
+	}
+
+	tests := []struct {
+		name    string
+		mutate  func(c *Channel)
+		isValid bool
+	}{
+		{"empty space id is valid", func(c *Channel) {}, true},
+		{"valid space id on open channel", func(c *Channel) { c.SpaceId = NewId() }, true},
+		{"valid space id on private channel", func(c *Channel) { c.Type = ChannelTypePrivate; c.SpaceId = NewId() }, true},
+		{"malformed space id", func(c *Channel) { c.SpaceId = "not-an-id" }, false},
+		{"space id too long", func(c *Channel) { c.SpaceId = NewId() + "x" }, false},
+		{"space id equal to channel id", func(c *Channel) { c.SpaceId = c.Id }, false},
+		{"space id on direct channel", func(c *Channel) {
+			c.Type = ChannelTypeDirect
+			c.Name = GetDMNameFromIds(NewId(), NewId())
+			c.SpaceId = NewId()
+		}, false},
+		{"space id on group channel", func(c *Channel) {
+			c.Type = ChannelTypeGroup
+			c.Name = NewId()
+			c.SpaceId = NewId()
+		}, false},
+		{"space id on docs space channel", func(c *Channel) { c.Type = ChannelTypeSpace; c.SpaceId = NewId() }, false},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			c := base
+			tc.mutate(&c)
+			appErr := c.IsValid()
+			if tc.isValid {
+				require.Nil(t, appErr)
+				return
+			}
+			require.NotNil(t, appErr)
+			require.Equal(t, "model.channel.is_valid.space_id.app_error", appErr.Id)
+		})
+	}
+}
+
+func TestChannelPatchSpaceId(t *testing.T) {
+	spaceID := NewId()
+
+	t.Run("sets the space id", func(t *testing.T) {
+		c := Channel{Id: NewId(), Type: ChannelTypeOpen}
+		c.Patch(&ChannelPatch{SpaceId: &spaceID})
+		require.Equal(t, spaceID, c.SpaceId)
+	})
+
+	t.Run("empty string clears the space id", func(t *testing.T) {
+		c := Channel{Id: NewId(), Type: ChannelTypeOpen, SpaceId: spaceID}
+		empty := ""
+		c.Patch(&ChannelPatch{SpaceId: &empty})
+		require.Empty(t, c.SpaceId)
+	})
+
+	t.Run("nil leaves the space id alone", func(t *testing.T) {
+		c := Channel{Id: NewId(), Type: ChannelTypeOpen, SpaceId: spaceID}
+		c.Patch(&ChannelPatch{})
+		require.Equal(t, spaceID, c.SpaceId)
+	})
+}
+
+func TestChannelSpaceIdJSON(t *testing.T) {
+	spaceID := NewId()
+
+	b, err := json.Marshal(&Channel{SpaceId: spaceID})
+	require.NoError(t, err)
+	require.Contains(t, string(b), `"space_id":"`+spaceID+`"`)
+
+	var c Channel
+	require.NoError(t, json.Unmarshal(b, &c))
+	require.Equal(t, spaceID, c.SpaceId)
+
+	b, err = json.Marshal(&ChannelPatch{})
+	require.NoError(t, err)
+	require.NotContains(t, string(b), "space_id")
+
+	b, err = json.Marshal(&ChannelPatch{SpaceId: &spaceID})
+	require.NoError(t, err)
+	require.Contains(t, string(b), `"space_id":"`+spaceID+`"`)
+}
+
+func TestChannelAuditableIncludesSpaceId(t *testing.T) {
+	spaceID := NewId()
+	require.Equal(t, spaceID, (&Channel{SpaceId: spaceID}).Auditable()["space_id"])
+	require.Equal(t, &spaceID, (&ChannelPatch{SpaceId: &spaceID}).Auditable()["space_id"])
+}
+
+func TestChannelDeepCopyKeepsSpaceId(t *testing.T) {
+	c := &Channel{Id: NewId(), SpaceId: NewId()}
+	require.Equal(t, c.SpaceId, c.DeepCopy().SpaceId)
+}
+
 func TestChannelSupportsGroupSync(t *testing.T) {
 	require.True(t, (&Channel{Type: ChannelTypeOpen}).SupportsGroupSync())
 	require.True(t, (&Channel{Type: ChannelTypePrivate}).SupportsGroupSync())

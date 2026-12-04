@@ -131,6 +131,10 @@ func TestChannelStore(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore
 	t.Run("CreateDirectChannel", func(t *testing.T) { testChannelStoreCreateDirectChannel(t, rctx, ss) })
 	t.Run("GetMembersWithCursorPagination", func(t *testing.T) { testChannelStoreGetMembersWithCursorPagination(t, rctx, ss) })
 	t.Run("Update", func(t *testing.T) { testChannelStoreUpdate(t, rctx, ss) })
+	t.Run("SpaceIdRoundTrip", func(t *testing.T) { testChannelStoreSpaceIdRoundTrip(t, rctx, ss) })
+	t.Run("GetChildrenOfSpace", func(t *testing.T) { testChannelStoreGetChildrenOfSpace(t, rctx, ss) })
+	t.Run("SetSpaceId", func(t *testing.T) { testChannelStoreSetSpaceId(t, rctx, ss) })
+	t.Run("ClearSpaceId", func(t *testing.T) { testChannelStoreClearSpaceId(t, rctx, ss) })
 	t.Run("GetChannelUnread", func(t *testing.T) { testGetChannelUnread(t, rctx, ss) })
 	t.Run("Get", func(t *testing.T) { testChannelStoreGet(t, rctx, ss, s) })
 	t.Run("GetMany", func(t *testing.T) { testChannelStoreGetMany(t, rctx, ss, s) })
@@ -604,6 +608,228 @@ func testChannelStoreGetMembersWithCursorPagination(t *testing.T, rctx request.C
 	})
 	require.NoError(t, nErr)
 	require.Len(t, membersAfter, 1, "should have found only 1 member created after the timestamp")
+}
+
+func saveSpaceTestChannel(t *testing.T, rctx request.CTX, ss store.Store, teamID, displayName string, channelType model.ChannelType, spaceID string) *model.Channel {
+	t.Helper()
+
+	channel, err := ss.Channel().Save(rctx, &model.Channel{
+		TeamId:      teamID,
+		DisplayName: displayName,
+		Name:        NewTestID(),
+		Type:        channelType,
+		SpaceId:     spaceID,
+	}, -1)
+	require.NoError(t, err)
+	return channel
+}
+
+func testChannelStoreSpaceIdRoundTrip(t *testing.T, rctx request.CTX, ss store.Store) {
+	teamID := model.NewId()
+	spaceID := model.NewId()
+
+	t.Run("Save and Get", func(t *testing.T) {
+		saved := saveSpaceTestChannel(t, rctx, ss, teamID, "Child", model.ChannelTypeOpen, spaceID)
+		assert.Equal(t, spaceID, saved.SpaceId)
+
+		got, err := ss.Channel().Get(saved.Id, false)
+		require.NoError(t, err)
+		assert.Equal(t, spaceID, got.SpaceId)
+
+		many, err := ss.Channel().GetMany([]string{saved.Id}, false)
+		require.NoError(t, err)
+		require.Len(t, many, 1)
+		assert.Equal(t, spaceID, many[0].SpaceId)
+	})
+
+	t.Run("channel without a space has an empty SpaceId", func(t *testing.T) {
+		saved := saveSpaceTestChannel(t, rctx, ss, teamID, "Loose", model.ChannelTypePrivate, "")
+
+		got, err := ss.Channel().Get(saved.Id, false)
+		require.NoError(t, err)
+		assert.Empty(t, got.SpaceId)
+	})
+
+	t.Run("Update sets and clears SpaceId", func(t *testing.T) {
+		saved := saveSpaceTestChannel(t, rctx, ss, teamID, "Updatable", model.ChannelTypePrivate, "")
+
+		saved.SpaceId = spaceID
+		_, err := ss.Channel().Update(rctx, saved)
+		require.NoError(t, err)
+		got, err := ss.Channel().Get(saved.Id, false)
+		require.NoError(t, err)
+		assert.Equal(t, spaceID, got.SpaceId)
+
+		saved.SpaceId = ""
+		_, err = ss.Channel().Update(rctx, saved)
+		require.NoError(t, err)
+		got, err = ss.Channel().Get(saved.Id, false)
+		require.NoError(t, err)
+		assert.Empty(t, got.SpaceId)
+	})
+
+	t.Run("invalid SpaceId is rejected", func(t *testing.T) {
+		_, err := ss.Channel().Save(rctx, &model.Channel{
+			TeamId:      teamID,
+			DisplayName: "Bad",
+			Name:        NewTestID(),
+			Type:        model.ChannelTypeOpen,
+			SpaceId:     "not-an-id",
+		}, -1)
+		require.Error(t, err)
+
+		dm := &model.Channel{
+			TeamId:      teamID,
+			DisplayName: "Bad",
+			Name:        NewTestID(),
+			Type:        model.ChannelTypeGroup,
+			SpaceId:     spaceID,
+		}
+		_, err = ss.Channel().Save(rctx, dm, -1)
+		require.Error(t, err)
+	})
+}
+
+func testChannelStoreGetChildrenOfSpace(t *testing.T, rctx request.CTX, ss store.Store) {
+	teamID := model.NewId()
+	spaceID := model.NewId()
+	otherSpaceID := model.NewId()
+
+	charlie := saveSpaceTestChannel(t, rctx, ss, teamID, "Charlie", model.ChannelTypeOpen, spaceID)
+	alpha := saveSpaceTestChannel(t, rctx, ss, teamID, "Alpha", model.ChannelTypePrivate, spaceID)
+	bravo := saveSpaceTestChannel(t, rctx, ss, teamID, "Bravo", model.ChannelTypeOpen, spaceID)
+	archived := saveSpaceTestChannel(t, rctx, ss, teamID, "Archived", model.ChannelTypeOpen, spaceID)
+	require.NoError(t, ss.Channel().Delete(archived.Id, model.GetMillis()))
+	saveSpaceTestChannel(t, rctx, ss, teamID, "Elsewhere", model.ChannelTypeOpen, otherSpaceID)
+	saveSpaceTestChannel(t, rctx, ss, teamID, "Loose", model.ChannelTypeOpen, "")
+
+	children, err := ss.Channel().GetChildrenOfSpace(spaceID)
+	require.NoError(t, err)
+	require.Len(t, children, 3)
+	assert.Equal(t, []string{alpha.Id, bravo.Id, charlie.Id}, []string{children[0].Id, children[1].Id, children[2].Id})
+	for _, child := range children {
+		assert.Equal(t, spaceID, child.SpaceId)
+	}
+
+	children, err = ss.Channel().GetChildrenOfSpace(model.NewId())
+	require.NoError(t, err)
+	assert.Empty(t, children)
+}
+
+func testChannelStoreSetSpaceId(t *testing.T, rctx request.CTX, ss store.Store) {
+	teamID := model.NewId()
+	spaceID := model.NewId()
+
+	t.Run("sets SpaceId and bumps UpdateAt only on the given channels", func(t *testing.T) {
+		a := saveSpaceTestChannel(t, rctx, ss, teamID, "A", model.ChannelTypeOpen, "")
+		b := saveSpaceTestChannel(t, rctx, ss, teamID, "B", model.ChannelTypePrivate, "")
+		untouched := saveSpaceTestChannel(t, rctx, ss, teamID, "C", model.ChannelTypeOpen, "")
+
+		time.Sleep(2 * time.Millisecond)
+		require.NoError(t, ss.Channel().SetSpaceId([]string{a.Id, b.Id}, spaceID))
+
+		for _, before := range []*model.Channel{a, b} {
+			got, err := ss.Channel().Get(before.Id, false)
+			require.NoError(t, err)
+			assert.Equal(t, spaceID, got.SpaceId)
+			assert.Greater(t, got.UpdateAt, before.UpdateAt)
+		}
+
+		got, err := ss.Channel().Get(untouched.Id, false)
+		require.NoError(t, err)
+		assert.Empty(t, got.SpaceId)
+		assert.Equal(t, untouched.UpdateAt, got.UpdateAt)
+	})
+
+	t.Run("moves a channel between spaces", func(t *testing.T) {
+		otherSpaceID := model.NewId()
+		ch := saveSpaceTestChannel(t, rctx, ss, teamID, "Mover", model.ChannelTypeOpen, spaceID)
+
+		require.NoError(t, ss.Channel().SetSpaceId([]string{ch.Id}, otherSpaceID))
+
+		got, err := ss.Channel().Get(ch.Id, false)
+		require.NoError(t, err)
+		assert.Equal(t, otherSpaceID, got.SpaceId)
+	})
+
+	t.Run("empty spaceID clears SpaceId", func(t *testing.T) {
+		ch := saveSpaceTestChannel(t, rctx, ss, teamID, "Leaver", model.ChannelTypeOpen, spaceID)
+		time.Sleep(2 * time.Millisecond)
+
+		require.NoError(t, ss.Channel().SetSpaceId([]string{ch.Id}, ""))
+
+		got, err := ss.Channel().Get(ch.Id, false)
+		require.NoError(t, err)
+		assert.Empty(t, got.SpaceId)
+		assert.Greater(t, got.UpdateAt, ch.UpdateAt)
+	})
+
+	t.Run("no channels is a no-op", func(t *testing.T) {
+		require.NoError(t, ss.Channel().SetSpaceId(nil, spaceID))
+		require.NoError(t, ss.Channel().SetSpaceId([]string{}, spaceID))
+	})
+
+	t.Run("rejects a malformed space id", func(t *testing.T) {
+		ch := saveSpaceTestChannel(t, rctx, ss, teamID, "Strict", model.ChannelTypeOpen, "")
+		require.Error(t, ss.Channel().SetSpaceId([]string{ch.Id}, "not-an-id"))
+
+		got, err := ss.Channel().Get(ch.Id, false)
+		require.NoError(t, err)
+		assert.Empty(t, got.SpaceId)
+	})
+
+	t.Run("skips channels that cannot belong to a space", func(t *testing.T) {
+		group := saveSpaceTestChannel(t, rctx, ss, teamID, "Group", model.ChannelTypeGroup, "")
+		self := saveSpaceTestChannel(t, rctx, ss, teamID, "Self", model.ChannelTypeOpen, "")
+
+		require.NoError(t, ss.Channel().SetSpaceId([]string{group.Id}, spaceID))
+		require.NoError(t, ss.Channel().SetSpaceId([]string{self.Id}, self.Id))
+
+		got, err := ss.Channel().Get(group.Id, false)
+		require.NoError(t, err)
+		assert.Empty(t, got.SpaceId)
+
+		got, err = ss.Channel().Get(self.Id, false)
+		require.NoError(t, err)
+		assert.Empty(t, got.SpaceId)
+	})
+}
+
+func testChannelStoreClearSpaceId(t *testing.T, rctx request.CTX, ss store.Store) {
+	teamID := model.NewId()
+	spaceID := model.NewId()
+	otherSpaceID := model.NewId()
+
+	a := saveSpaceTestChannel(t, rctx, ss, teamID, "A", model.ChannelTypeOpen, spaceID)
+	b := saveSpaceTestChannel(t, rctx, ss, teamID, "B", model.ChannelTypePrivate, spaceID)
+	archived := saveSpaceTestChannel(t, rctx, ss, teamID, "Archived", model.ChannelTypeOpen, spaceID)
+	require.NoError(t, ss.Channel().Delete(archived.Id, model.GetMillis()))
+	elsewhere := saveSpaceTestChannel(t, rctx, ss, teamID, "Elsewhere", model.ChannelTypeOpen, otherSpaceID)
+
+	time.Sleep(2 * time.Millisecond)
+	require.NoError(t, ss.Channel().ClearSpaceId(spaceID))
+
+	for _, before := range []*model.Channel{a, b} {
+		got, err := ss.Channel().Get(before.Id, false)
+		require.NoError(t, err)
+		assert.Empty(t, got.SpaceId)
+		assert.Greater(t, got.UpdateAt, before.UpdateAt)
+	}
+
+	got, err := ss.Channel().Get(archived.Id, true)
+	require.NoError(t, err)
+	assert.Empty(t, got.SpaceId)
+
+	got, err = ss.Channel().Get(elsewhere.Id, false)
+	require.NoError(t, err)
+	assert.Equal(t, otherSpaceID, got.SpaceId)
+	assert.Equal(t, elsewhere.UpdateAt, got.UpdateAt)
+
+	children, err := ss.Channel().GetChildrenOfSpace(spaceID)
+	require.NoError(t, err)
+	assert.Empty(t, children)
+
+	require.Error(t, ss.Channel().ClearSpaceId(""))
 }
 
 func testChannelStoreUpdate(t *testing.T, rctx request.CTX, ss store.Store) {

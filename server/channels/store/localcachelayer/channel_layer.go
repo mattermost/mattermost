@@ -255,6 +255,38 @@ func (s LocalCacheChannelStore) Update(rctx request.CTX, channel *model.Channel)
 	return updatedChannel, err
 }
 
+func (s LocalCacheChannelStore) SetSpaceId(channelIDs []string, spaceID string) error {
+	err := s.ChannelStore.SetSpaceId(channelIDs, spaceID)
+
+	// The by-name cache holds whole channels too, so look the channels up to find their names. A
+	// failed write may still have changed rows, so invalidate whatever the lookup finds regardless.
+	if len(channelIDs) > 0 {
+		if channels, getErr := s.ChannelStore.GetMany(channelIDs, false); getErr == nil {
+			for _, channel := range channels {
+				s.InvalidateChannelByName(channel.TeamId, channel.Name)
+			}
+		}
+	}
+	for _, channelID := range channelIDs {
+		s.InvalidateChannel(channelID)
+	}
+	return err
+}
+
+func (s LocalCacheChannelStore) ClearSpaceId(spaceID string) error {
+	err := s.ChannelStore.ClearSpaceId(spaceID)
+
+	// The affected channels are not known to the caller, and may include deleted ones that the
+	// by-name caches can still serve, so drop both caches entirely.
+	s.rootStore.doClearCacheCluster(s.rootStore.channelByIdCache)
+	s.rootStore.doClearCacheCluster(s.rootStore.channelByNameCache)
+	if s.rootStore.metrics != nil {
+		s.rootStore.metrics.IncrementMemCacheInvalidationCounter(s.rootStore.channelByIdCache.Name())
+		s.rootStore.metrics.IncrementMemCacheInvalidationCounter(s.rootStore.channelByNameCache.Name())
+	}
+	return err
+}
+
 func (s LocalCacheChannelStore) Get(id string, allowFromCache bool) (*model.Channel, error) {
 	if allowFromCache {
 		var cacheItem *model.Channel

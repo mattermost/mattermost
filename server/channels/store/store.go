@@ -236,6 +236,13 @@ type ChannelStore interface {
 	GetBoardChannel(id string) (*model.Channel, error)
 	GetChannelOfType(rctx request.CTX, id string, channelType model.ChannelType) (*model.Channel, error)
 	GetMany(ids []string, allowFromCache bool) (model.ChannelList, error)
+	// GetChildrenOfSpace returns the non-deleted channels that belong to the space, ordered by display name.
+	GetChildrenOfSpace(spaceID string) ([]*model.Channel, error)
+	// SetSpaceId sets the space of the given channels and bumps their UpdateAt. An empty spaceID removes
+	// the channels from their space.
+	SetSpaceId(channelIDs []string, spaceID string) error
+	// ClearSpaceId removes every channel that references spaceID from that space.
+	ClearSpaceId(spaceID string) error
 	InvalidateChannel(id string)
 	InvalidateChannelByName(teamID, name string)
 	Delete(channelID string, timestamp int64) error

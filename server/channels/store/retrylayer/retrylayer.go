@@ -1680,6 +1680,27 @@ func (s *RetryLayerChannelStore) ClearSidebarOnTeamLeave(userID string, teamID s
 
 }
 
+func (s *RetryLayerChannelStore) ClearSpaceId(spaceID string) error {
+
+	tries := 0
+	for {
+		err := s.ChannelStore.ClearSpaceId(spaceID)
+		if err == nil {
+			return nil
+		}
+		if !isRepeatableError(err) {
+			return err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
 func (s *RetryLayerChannelStore) CountChannelAdminAssignmentsForChannelsMissingPropertyValue(groupID string, fieldID string) (int64, int64, error) {
 
 	tries := 0
@@ -2535,6 +2556,27 @@ func (s *RetryLayerChannelStore) GetChannelsWithUnreadsAndWithMentions(rctx requ
 		if tries >= 3 {
 			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
 			return result, resultVar1, resultVar2, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerChannelStore) GetChildrenOfSpace(spaceID string) ([]*model.Channel, error) {
+
+	tries := 0
+	for {
+		result, err := s.ChannelStore.GetChildrenOfSpace(spaceID)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
 		}
 		timepkg.Sleep(100 * timepkg.Millisecond)
 	}
@@ -3938,6 +3980,27 @@ func (s *RetryLayerChannelStore) SetShared(channelID string, shared bool) error 
 	tries := 0
 	for {
 		err := s.ChannelStore.SetShared(channelID, shared)
+		if err == nil {
+			return nil
+		}
+		if !isRepeatableError(err) {
+			return err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerChannelStore) SetSpaceId(channelIDs []string, spaceID string) error {
+
+	tries := 0
+	for {
+		err := s.ChannelStore.SetSpaceId(channelIDs, spaceID)
 		if err == nil {
 			return nil
 		}

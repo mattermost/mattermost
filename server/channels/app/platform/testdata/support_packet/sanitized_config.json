@@ -776,6 +776,7 @@
         "EnforceLogPathRoot": false,
         "HealthDashboard": false,
         "EnableBrotliCompression": false,
-        "OpenIdAttributeSync": false
+        "OpenIdAttributeSync": false,
+        "Spaces": false
     }
 }
