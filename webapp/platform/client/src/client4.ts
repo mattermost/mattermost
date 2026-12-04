@@ -2334,14 +2334,14 @@ export default class Client4 {
 
     createChannelCategory = (userId: string, teamId: string, category: Partial<ChannelCategory>) => {
         return this.doFetch<ChannelCategory>(
-            `${this.getChannelCategoriesRoute(userId, teamId)}`,
+            `${this.getChannelCategoriesRoute(userId, teamId)}${buildQueryString({include_spaces: true})}`,
             {method: 'post', body: JSON.stringify(category)},
         );
     };
 
     updateChannelCategories = (userId: string, teamId: string, categories: ChannelCategory[]) => {
         return this.doFetch<ChannelCategory[]>(
-            `${this.getChannelCategoriesRoute(userId, teamId)}`,
+            `${this.getChannelCategoriesRoute(userId, teamId)}${buildQueryString({include_spaces: true})}`,
             {method: 'put', body: JSON.stringify(categories)},
         );
     };
@@ -2362,14 +2362,14 @@ export default class Client4 {
 
     getChannelCategory = (userId: string, teamId: string, categoryId: string) => {
         return this.doFetch<ChannelCategory>(
-            `${this.getChannelCategoriesRoute(userId, teamId)}/${categoryId}`,
+            `${this.getChannelCategoriesRoute(userId, teamId)}/${categoryId}${buildQueryString({include_spaces: true})}`,
             {method: 'get'},
         );
     };
 
     updateChannelCategory = (userId: string, teamId: string, category: ChannelCategory) => {
         return this.doFetch<ChannelCategory>(
-            `${this.getChannelCategoriesRoute(userId, teamId)}/${category.id}`,
+            `${this.getChannelCategoriesRoute(userId, teamId)}/${category.id}${buildQueryString({include_spaces: true})}`,
             {method: 'put', body: JSON.stringify(category)},
         );
     };

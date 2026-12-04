@@ -56,6 +56,7 @@ describe('patchCategory', () => {
 
         nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories/${category1.id}`).
+            query({include_spaces: 'true'}).
             reply(200, {...category1, display_name: 'Category A'});
 
         await store.dispatch(Actions.patchCategory(category1.id, {
@@ -71,6 +72,7 @@ describe('patchCategory', () => {
 
         nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories/${category1.id}`).
+            query({include_spaces: 'true'}).
             reply(200, {...category1, sorting: CategorySorting.Alphabetical});
 
         await store.dispatch(Actions.patchCategory(category1.id, {
@@ -99,6 +101,7 @@ describe('patchCategory', () => {
 
         const mock = nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories/${category1.id}`).
+            query({include_spaces: 'true'}).
             delay(50).
             reply(200, {...category1, display_name: 'Category A'});
 
@@ -123,6 +126,7 @@ describe('patchCategory', () => {
 
         const mock = nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories/${category1.id}`).
+            query({include_spaces: 'true'}).
             delay(50).
             reply(500, {message: 'test error'});
 
@@ -165,6 +169,7 @@ describe('setCategorySorting', () => {
 
         const mock = nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories/${category1.id}`).
+            query({include_spaces: 'true'}).
             reply(200, {...category1, sorting: CategorySorting.Recency});
 
         await store.dispatch(Actions.setCategorySorting('category1', CategorySorting.Recency));
@@ -196,6 +201,7 @@ describe('setCategoryMuted', () => {
 
         const mock = nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories/${category1.id}`).
+            query({include_spaces: 'true'}).
             reply(200, {...category1, muted: true});
 
         await store.dispatch(Actions.setCategoryMuted('category1', true));
@@ -235,6 +241,7 @@ describe('setCategoryMuted', () => {
 
         nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories/${category1.id}`).
+            query({include_spaces: 'true'}).
             reply(200, {...category1, muted: true});
 
         await store.dispatch(Actions.setCategoryMuted('category1', true));
@@ -278,6 +285,7 @@ describe('setCategoryMuted', () => {
 
         nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories/${category1.id}`).
+            query({include_spaces: 'true'}).
             reply(200, {...category1, muted: false});
 
         await store.dispatch(Actions.setCategoryMuted('category1', false));
@@ -583,6 +591,7 @@ describe('addChannelToCategory', () => {
 
         nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories`).
+            query({include_spaces: 'true'}).
             reply(200, [{...category1, channel_ids: ['channel5', 'channel1', 'channel2']}]);
 
         await store.dispatch(Actions.addChannelToCategory('category1', 'channel5'));
@@ -616,6 +625,7 @@ describe('addChannelToCategory', () => {
 
         nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories`).
+            query({include_spaces: 'true'}).
             reply(200, [
                 {...category1, channel_ids: ['channel3', 'channel1', 'channel2']},
                 {...category2, channel_ids: ['channel4']},
@@ -660,6 +670,7 @@ describe('moveChannelToCategory', () => {
 
         nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories`).
+            query({include_spaces: 'true'}).
             reply(200, [{...category1, channel_ids: ['channel1', 'channel5', 'channel2']}]);
 
         await store.dispatch(Actions.moveChannelToCategory('category1', 'channel5', 1));
@@ -672,6 +683,7 @@ describe('moveChannelToCategory', () => {
 
         nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories`).
+            query({include_spaces: 'true'}).
             reply(200, [{...category1, channel_ids: ['channel1', 'channel5', 'channel6', 'channel2']}]);
 
         await store.dispatch(Actions.moveChannelToCategory('category1', 'channel6', 2));
@@ -705,6 +717,7 @@ describe('moveChannelToCategory', () => {
 
         nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories`).
+            query({include_spaces: 'true'}).
             reply(200, [
                 {...category1, channel_ids: ['channel2']},
                 {...category2, channel_ids: ['channel3', 'channel4', 'channel1']},
@@ -737,6 +750,7 @@ describe('moveChannelToCategory', () => {
 
         nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories`).
+            query({include_spaces: 'true'}).
             reply(200, [{...category1, channel_ids: ['channel1', 'channel5', 'channel2', 'channel3', 'channel4']}]);
 
         await store.dispatch(Actions.moveChannelToCategory('category1', 'channel5', 1));
@@ -747,6 +761,7 @@ describe('moveChannelToCategory', () => {
 
         nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories`).
+            query({include_spaces: 'true'}).
             reply(200, [{...category1, channel_ids: ['channel5', 'channel2', 'channel3', 'channel1', 'channel4']}]);
 
         await store.dispatch(Actions.moveChannelToCategory('category1', 'channel1', 3));
@@ -795,6 +810,7 @@ describe('moveChannelToCategory', () => {
 
         nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories`).
+            query({include_spaces: 'true'}).
             reply(200, [
                 {...favoritesCategory, channel_ids: ['channel1']},
                 {...otherCategory, channel_ids: []},
@@ -811,6 +827,7 @@ describe('moveChannelToCategory', () => {
 
         nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories`).
+            query({include_spaces: 'true'}).
             reply(200, [
                 {...favoritesCategory, channel_ids: []},
                 {...otherCategory, channel_ids: ['channel1']},
@@ -850,6 +867,7 @@ describe('moveChannelToCategory', () => {
                     return body.find((category: ChannelCategory) => category.id === 'category1').sorting !== CategorySorting.Manual &&
                         body.find((category: ChannelCategory) => category.id === 'category2').sorting === CategorySorting.Manual;
                 }).
+                query({include_spaces: 'true'}).
                 reply(200, [
                     {...category1, channel_ids: ['channel2']},
                     {...category2, channel_ids: ['channel1', 'channel3', 'channel4'], sorting: CategorySorting.Manual},
@@ -866,6 +884,7 @@ describe('moveChannelToCategory', () => {
                     return body.find((category: ChannelCategory) => category.id === 'category1').sorting === CategorySorting.Manual &&
                         body.find((category: ChannelCategory) => category.id === 'category2').sorting === CategorySorting.Manual;
                 }).
+                query({include_spaces: 'true'}).
                 reply(200, [
                     {...category1, channel_ids: ['channel2', 'channel1'], sorting: CategorySorting.Manual},
                     {...category2, channel_ids: ['channel3', 'channel4'], sorting: CategorySorting.Manual},
@@ -901,6 +920,7 @@ describe('moveChannelToCategory', () => {
                     return body.find((category: ChannelCategory) => category.id === 'category1').sorting !== CategorySorting.Manual &&
                         body.find((category: ChannelCategory) => category.id === 'category2').sorting !== CategorySorting.Manual;
                 }).
+                query({include_spaces: 'true'}).
                 reply(200, [
                     {...category1, channel_ids: ['channel2']},
                     {...category2, channel_ids: ['channel1', 'channel3', 'channel4']},
@@ -917,6 +937,7 @@ describe('moveChannelToCategory', () => {
                     return body.find((category: ChannelCategory) => category.id === 'category1').sorting !== CategorySorting.Manual &&
                         body.find((category: ChannelCategory) => category.id === 'category2').sorting !== CategorySorting.Manual;
                 }).
+                query({include_spaces: 'true'}).
                 reply(200, [
                     {...category1, channel_ids: ['channel2', 'channel1']},
                     {...category2, channel_ids: ['channel3', 'channel4']},
@@ -950,6 +971,7 @@ describe('moveChannelToCategory', () => {
 
         nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories`).
+            query({include_spaces: 'true'}).
             delayBody(100).
             reply(200, [
                 {...category1, channel_ids: ['channel2']},
@@ -992,6 +1014,7 @@ describe('moveChannelToCategory', () => {
 
         nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories`).
+            query({include_spaces: 'true'}).
             delayBody(100).
             reply(400);
 
@@ -1066,6 +1089,7 @@ describe('moveChannelsToCategory', () => {
 
         nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories`).
+            query({include_spaces: 'true'}).
             reply(200, [{...category1, channel_ids: ['channel1', 'channel5', 'channel6', 'channel2']}]);
 
         await store.dispatch(Actions.moveChannelsToCategory('category1', ['channel5', 'channel6'], 1));
@@ -1078,6 +1102,7 @@ describe('moveChannelsToCategory', () => {
 
         nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories`).
+            query({include_spaces: 'true'}).
             reply(200, [{...category1, channel_ids: ['channel1', 'channel5', 'channel6', 'channel7', 'channel8', 'channel2']}]);
 
         await store.dispatch(Actions.moveChannelsToCategory('category1', ['channel7', 'channel8'], 3));
@@ -1111,6 +1136,7 @@ describe('moveChannelsToCategory', () => {
 
         nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories`).
+            query({include_spaces: 'true'}).
             reply(200, [
                 {...category1, channel_ids: ['channel2']},
                 {...category2, channel_ids: ['channel4', 'channel5', 'channel6', 'channel1', 'channel3']},
@@ -1143,6 +1169,7 @@ describe('moveChannelsToCategory', () => {
 
         nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories`).
+            query({include_spaces: 'true'}).
             reply(200, [{...category1, channel_ids: ['channel1', 'channel5', 'channel3', 'channel2', 'channel4']}]);
 
         await store.dispatch(Actions.moveChannelsToCategory('category1', ['channel5', 'channel3'], 1));
@@ -1153,6 +1180,7 @@ describe('moveChannelsToCategory', () => {
 
         nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories`).
+            query({include_spaces: 'true'}).
             reply(200, [{...category1, channel_ids: ['channel5', 'channel3', 'channel2', 'channel1', 'channel4']}]);
 
         await store.dispatch(Actions.moveChannelsToCategory('category1', ['channel1', 'channel4'], 3));
@@ -1201,6 +1229,7 @@ describe('moveChannelsToCategory', () => {
 
         nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories`).
+            query({include_spaces: 'true'}).
             reply(200, [
                 {...favoritesCategory, channel_ids: ['channel1', 'channel2']},
                 {...otherCategory, channel_ids: []},
@@ -1218,6 +1247,7 @@ describe('moveChannelsToCategory', () => {
 
         nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories`).
+            query({include_spaces: 'true'}).
             reply(200, [
                 {...favoritesCategory, channel_ids: []},
                 {...otherCategory, channel_ids: ['channel1']},
@@ -1258,6 +1288,7 @@ describe('moveChannelsToCategory', () => {
                     return body.find((category: ChannelCategory) => category.id === 'category1').sorting !== CategorySorting.Manual &&
                         body.find((category: ChannelCategory) => category.id === 'category2').sorting === CategorySorting.Manual;
                 }).
+                query({include_spaces: 'true'}).
                 reply(200, [
                     {...category1, channel_ids: ['channel2']},
                     {...category2, channel_ids: ['channel1', 'channel3', 'channel4'], sorting: CategorySorting.Manual},
@@ -1274,6 +1305,7 @@ describe('moveChannelsToCategory', () => {
                     return body.find((category: ChannelCategory) => category.id === 'category1').sorting === CategorySorting.Manual &&
                         body.find((category: ChannelCategory) => category.id === 'category2').sorting === CategorySorting.Manual;
                 }).
+                query({include_spaces: 'true'}).
                 reply(200, [
                     {...category1, channel_ids: ['channel2', 'channel1'], sorting: CategorySorting.Manual},
                     {...category2, channel_ids: ['channel3', 'channel4'], sorting: CategorySorting.Manual},
@@ -1309,6 +1341,7 @@ describe('moveChannelsToCategory', () => {
                     return body.find((category: ChannelCategory) => category.id === 'category1').sorting !== CategorySorting.Manual &&
                         body.find((category: ChannelCategory) => category.id === 'category2').sorting !== CategorySorting.Manual;
                 }).
+                query({include_spaces: 'true'}).
                 reply(200, [
                     {...category1, channel_ids: ['channel2']},
                     {...category2, channel_ids: ['channel1', 'channel3', 'channel4']},
@@ -1325,6 +1358,7 @@ describe('moveChannelsToCategory', () => {
                     return body.find((category: ChannelCategory) => category.id === 'category1').sorting !== CategorySorting.Manual &&
                         body.find((category: ChannelCategory) => category.id === 'category2').sorting !== CategorySorting.Manual;
                 }).
+                query({include_spaces: 'true'}).
                 reply(200, [
                     {...category1, channel_ids: ['channel2', 'channel1']},
                     {...category2, channel_ids: ['channel3', 'channel4']},
@@ -1357,6 +1391,7 @@ describe('moveChannelsToCategory', () => {
 
         nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories`).
+            query({include_spaces: 'true'}).
             reply(200, [
                 {...category1, channel_ids: ['channel2']},
                 {...category2, channel_ids: ['channel1', 'channel3', 'channel4'], sorting: CategorySorting.Manual},
@@ -1370,6 +1405,7 @@ describe('moveChannelsToCategory', () => {
 
         nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories`).
+            query({include_spaces: 'true'}).
             reply(200, [
                 {...category1, channel_ids: ['channel2', 'channel1'], sorting: CategorySorting.Manual},
                 {...category2, channel_ids: ['channel3', 'channel4'], sorting: CategorySorting.Manual},
@@ -1402,6 +1438,7 @@ describe('moveChannelsToCategory', () => {
 
         nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories`).
+            query({include_spaces: 'true'}).
             delayBody(100).
             reply(200, [
                 {...category1, channel_ids: ['channel2']},
@@ -1444,6 +1481,7 @@ describe('moveChannelsToCategory', () => {
 
         nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories`).
+            query({include_spaces: 'true'}).
             delayBody(100).
             reply(400);
 
@@ -1484,6 +1522,7 @@ describe('createCategory', () => {
 
         const mock = nock(Client4.getBaseRoute()).
             post(`/users/${currentUserId}/teams/${teamId}/channels/categories`).
+            query({include_spaces: 'true'}).
             reply(200, {
                 display_name: categoryName,
                 team_id: teamId,
@@ -1525,6 +1564,7 @@ describe('renameCategory', () => {
 
         const mock = nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories/${category.id}`).
+            query({include_spaces: 'true'}).
             reply(200, {...category, display_name: 'new name'});
 
         await store.dispatch(Actions.renameCategory(category.id, 'new name'));
