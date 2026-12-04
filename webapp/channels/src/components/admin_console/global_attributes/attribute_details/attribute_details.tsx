@@ -1524,8 +1524,9 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
 
             // Writes the System value only if it changed. The server checks it
             // against any Channels limit, so the callers below place it before
-            // or after the channel PATCH.
-            const writeSystemValue = async (): Promise<boolean> => {
+            // or after the channel PATCH. errorKind differs by position: before
+            // the template PATCH nothing has been saved yet.
+            const writeSystemValue = async (errorKind: 'applies_to_failed' | 'applies_to_partial_save'): Promise<boolean> => {
                 const systemField = persistedLinkedFieldsRef.current.system;
                 if (!systemField || !appliesTo.includes('system') || sameValue(systemValue, originalSystemValueRef.current)) {
                     return true;
@@ -1536,7 +1537,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                 } catch (error) {
                     finalizeSave(explainedFailure(error) ?? {
                         success: false,
-                        errorKind: 'applies_to_partial_save',
+                        errorKind,
                         serverErrorMessage: null,
                         failedResourceTypes: ['system'],
                     });
@@ -1627,7 +1628,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                 return;
             }
 
-            if (valueBeforeTemplatePatch && !(await writeSystemValue())) {
+            if (valueBeforeTemplatePatch && !(await writeSystemValue('applies_to_failed'))) {
                 return;
             }
 
@@ -1672,7 +1673,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
             if (!typeChanged && !(await deleteRemovedLinkedFields('applies_to_remove_partial_save'))) {
                 return;
             }
-            if (!valueAfterChannelPatch && !valueBeforeTemplatePatch && !(await writeSystemValue())) {
+            if (!valueAfterChannelPatch && !valueBeforeTemplatePatch && !(await writeSystemValue('applies_to_partial_save'))) {
                 return;
             }
 
@@ -1709,7 +1710,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                 // A new System field holds no value yet; a Channels field created
                 // after it may compare with the one written here.
                 // eslint-disable-next-line no-await-in-loop
-                if (type === 'system' && !(await writeSystemValue())) {
+                if (type === 'system' && !(await writeSystemValue('applies_to_partial_save'))) {
                     return;
                 }
             }
@@ -1784,7 +1785,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
             if (!channelPatchFirst && !(await patchPersistedChannelField())) {
                 return;
             }
-            if (valueAfterChannelPatch && !(await writeSystemValue())) {
+            if (valueAfterChannelPatch && !(await writeSystemValue('applies_to_partial_save'))) {
                 return;
             }
 

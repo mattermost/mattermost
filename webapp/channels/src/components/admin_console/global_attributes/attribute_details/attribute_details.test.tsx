@@ -4645,6 +4645,29 @@ describe('AttributeDetails', () => {
                     expect(patchPropertyField.mock.calls[0][3].attrs?.options).toEqual([expect.objectContaining({id: 'opt-1'})]);
                 });
 
+                it('says nothing was saved when the value write before the template PATCH fails', async () => {
+                    mockLoadedField(rankTemplateWithLevels(), [
+                        makeLinked('system', 'system-field', {type: 'rank'}),
+                        makeLinked('channel', 'channel-field', {type: 'rank', bounds: atOrBelowParent}),
+                    ]);
+                    mockSystemValues([{field_id: 'system-field', value: 'opt-2'}]);
+                    const patchPropertyField = jest.spyOn(Client4, 'patchPropertyField');
+                    jest.spyOn(Client4, 'patchSystemPropertyValues').mockRejectedValue(new Error('boom'));
+
+                    renderEdit(rulesState);
+                    await waitForForm();
+                    await userEvent.click(screen.getAllByRole('button', {name: 'Remove option'})[1]);
+                    await userEvent.click(screen.getByTestId('attributeAppliesToRow-system-toggle'));
+                    await pickValue('Secret');
+                    await userEvent.click(screen.getByTestId('saveSetting'));
+
+                    const banner = await screen.findByTestId('attributeSaveError');
+                    expect(banner).toHaveTextContent("Couldn't apply this attribute to System. Nothing was saved");
+                    expect(banner).not.toHaveTextContent('The attribute was saved');
+                    expect(patchPropertyField).not.toHaveBeenCalled();
+                    expect(mockHistoryPush).not.toHaveBeenCalled();
+                });
+
                 it('shows the server\'s message when it refuses the value', async () => {
                     mockLoadedField(makeTemplate(), [makeLinked('system', 'system-field')]);
                     mockSystemValues([]);
