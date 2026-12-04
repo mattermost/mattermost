@@ -77,6 +77,7 @@ function makeState(
     values: Array<PropertyValue<unknown>>,
     bannerInfo?: {enabled?: boolean; text?: string; background_color?: string; attribute_banner_disabled?: boolean},
     flag = 'true',
+    requiredFlag = 'true',
 ): PartialState {
     const byTargetId: Record<string, Record<string, PropertyValue<unknown>>> = {};
     for (const v of values) {
@@ -86,7 +87,7 @@ function makeState(
     return {
         entities: {
             general: {
-                config: {FeatureFlagChannelAttributes: flag},
+                config: {FeatureFlagChannelAttributes: flag, FeatureFlagChannelAttributesRequired: requiredFlag},
                 license: {IsLicensed: 'true', SkuShortName: 'advanced'},
             },
             channels: {
@@ -568,6 +569,16 @@ describe('useChannelClassificationBanner — generic designated attributes', () 
 
             expect(result.current.hasClassification).toBe(true);
             expect(result.current.bannerText).toBe('AURORA');
+        });
+
+        test('a required attribute leaves the opt-out in place while required enforcement is off', () => {
+            const {result} = renderHookWithContext(
+                () => useChannelClassificationBanner(CHANNEL_ID),
+                makeState([programField({required: true})], [value('program', 'opt1')], {enabled: false, text: '{{program}}', attribute_banner_disabled: true}, 'true', 'false'),
+            );
+
+            expect(result.current.hasClassification).toBe(false);
+            expect(result.current.bannerText).toBeUndefined();
         });
 
         test('a legacy string required value leaves the opt-out in place', () => {

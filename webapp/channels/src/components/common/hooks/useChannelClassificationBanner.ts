@@ -20,7 +20,7 @@ import {
     SYSTEM_TARGET_TYPE,
 } from 'mattermost-redux/constants/properties';
 import {getChannelBanner} from 'mattermost-redux/selectors/entities/channels';
-import {getFeatureFlagValue, getLicense} from 'mattermost-redux/selectors/entities/general';
+import {getFeatureFlagValue, getLicense, isChannelAttributesRequiredEnabled} from 'mattermost-redux/selectors/entities/general';
 import type {ResolvedChannelAttribute} from 'mattermost-redux/selectors/entities/properties';
 import {getChannelAttributeFields, getChannelBannerFields, getPropertyValueForTargetField, makeGetResolvedChannelAttributes} from 'mattermost-redux/selectors/entities/properties';
 import {isPropertyFieldRequired} from 'mattermost-redux/utils/property_utils';
@@ -106,6 +106,7 @@ export default function useChannelClassificationBanner(channelId: string): Chann
 
     const attributesEnabled = useSelector((state: GlobalState) => getFeatureFlagValue(state, 'ChannelAttributes') === 'true');
     const hasAdvancedLicense = isMinimumEnterpriseAdvancedLicense(useSelector(getLicense));
+    const requiredAttributesEnforced = useSelector(isChannelAttributesRequiredEnabled);
     const channelFields = useSelector(getChannelAttributeFields);
 
     // All of them, in sort_order: designation is the admin's default for what a
@@ -229,7 +230,7 @@ export default function useChannelClassificationBanner(channelId: string): Chann
 
             // A required attribute mandates the banner, overriding any opt-out the
             // channel saved before the attribute became required.
-            const bannerRequired = designatedFields.some(isPropertyFieldRequired);
+            const bannerRequired = requiredAttributesEnforced && designatedFields.some(isPropertyFieldRequired);
 
             if (channelBannerInfo?.attribute_banner_disabled && !bannerRequired) {
                 return {...noBanner, classificationIsBannerDesignated};
@@ -344,5 +345,5 @@ export default function useChannelClassificationBanner(channelId: string): Chann
             bannerText,
             position,
         };
-    }, [propertyValue, classification.levels, channelBannerInfo, designatedFields, position, namedAttributes]);
+    }, [propertyValue, classification.levels, channelBannerInfo, designatedFields, requiredAttributesEnforced, position, namedAttributes]);
 }
