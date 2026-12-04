@@ -40,7 +40,7 @@ type BadgePlacement = {
  *   20-28px -> xx-small, drawn as a 10px box (ring 1px)
  *   32-40px -> x-small (ring 1px)
  *   48-72px -> small (ring 1.5px; offset 2 at 56-72px)
- *   80-120px -> medium, drawn as a 20px box (ring 2px; offset 1 at 80px, 4 at 96px, 7 at 120px)
+ *   96-120px -> medium, drawn as a 20px box (ring 2px; offset 4 at 96px, 7 at 120px)
  *   128px -> large (offset 4, ring 2px)
  */
 const avatarBadgePlacement: Partial<Record<StatusBadgeAvatarSize, BadgePlacement>> = {
