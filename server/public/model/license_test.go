@@ -872,3 +872,22 @@ func TestMinimumEnterpriseAdvancedLicense(t *testing.T) {
 		})
 	}
 }
+
+func TestHasEnterpriseMarketplacePlugins(t *testing.T) {
+	for sku, expected := range map[string]bool{
+		"":                                false,
+		LicenseShortSkuE10:                true,
+		LicenseShortSkuE20:                true,
+		LicenseShortSkuProfessional:       true,
+		LicenseShortSkuEnterprise:         true,
+		LicenseShortSkuEnterpriseAdvanced: true,
+	} {
+		license := NewTestLicenseSKU(sku)
+		*license.Features.EnterprisePlugins = false
+		assert.Equal(t, expected, license.HasEnterpriseMarketplacePlugins(), sku)
+	}
+
+	t.Run("EnterprisePlugins feature grants without a tier", func(t *testing.T) {
+		assert.True(t, NewTestLicense("enterprise_plugins").HasEnterpriseMarketplacePlugins())
+	})
+}

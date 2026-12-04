@@ -444,7 +444,6 @@ func (l *License) IsSanctionedTrial() bool {
 
 func (l *License) HasEnterpriseMarketplacePlugins() bool {
 	return *l.Features.EnterprisePlugins ||
-		l.SkuShortName == LicenseShortSkuE20 ||
 		MinimumProfessionalLicense(l)
 }
 
