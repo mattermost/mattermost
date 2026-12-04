@@ -13,9 +13,9 @@
 import * as TIMEOUTS from '@/fixtures/timeouts';
 
 describe('Integrations', () => {
-    const away = {name: 'away', ariaLabel: 'Away', message: 'You are now away', className: 'icon-clock'};
-    const offline = {name: 'offline', ariaLabel: 'Offline', message: 'You are now offline', className: 'icon-circle-outline'};
-    const online = {name: 'online', ariaLabel: 'Online', message: 'You are now online', className: 'icon-check', profileClassName: 'icon-check-circle'};
+    const away = {name: 'away', ariaLabel: 'Away', message: 'You are now away'};
+    const offline = {name: 'offline', ariaLabel: 'Offline', message: 'You are now offline'};
+    const online = {name: 'online', ariaLabel: 'Online', message: 'You are now online'};
 
     before(() => {
         // # Login as test user and go to off-topic
