@@ -75,9 +75,9 @@
         left: 0;
         max-height: 240px;
         padding: 4px 0;
+        border-radius: var(--radius-s);
         margin: 4px 0 0;
         background: var(--center-channel-bg);
-        border-radius: var(--radius-s);
         box-shadow: var(--elevation-4);
         list-style: none;
         overflow-y: auto;
