@@ -759,6 +759,7 @@
         "PostDeliveryTracking": false,
         "EnforceLogPathRoot": false,
         "HealthDashboard": false,
-        "OpenIdAttributeSync": false
+        "OpenIdAttributeSync": false,
+        "SamlResponseXMLLimits": false
     }
 }
