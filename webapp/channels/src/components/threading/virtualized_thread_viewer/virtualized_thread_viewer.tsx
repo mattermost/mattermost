@@ -43,6 +43,8 @@ type Props = {
     isThreadView: boolean;
     newMessagesSeparatorActions: NewMessagesSeparatorActionComponent[];
     inputPlaceholder?: string;
+    agentMode?: boolean;
+    onStop?: () => void;
     measureRhsOpened: () => void;
     isChannelAutotranslated: boolean;
 };
@@ -454,6 +456,8 @@ class ThreadViewerVirtualized extends PureComponent<Props, State> {
                     isThreadView={this.props.isThreadView}
                     teammate={this.props.directTeammate}
                     threadId={this.props.selected.id}
+                    agentMode={this.props.agentMode}
+                    onStop={this.props.onStop}
                 />
             </div>
         );

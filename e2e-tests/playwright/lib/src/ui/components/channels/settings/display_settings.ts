@@ -14,6 +14,7 @@ export type DisplaySettingsSection =
     | 'showLinkPreviews'
     | 'collapseImagePreviews'
     | 'messageDisplay'
+    | 'wysiwygEditor'
     | 'clickToReply'
     | 'channelDisplayMode'
     | 'collapseCategoryWithUnreads'
@@ -31,6 +32,7 @@ const sectionTitles: Record<DisplaySettingsSection, string> = {
     showLinkPreviews: 'Website Link Previews',
     collapseImagePreviews: 'Default Appearance of Image Previews',
     messageDisplay: 'Message Display',
+    wysiwygEditor: 'Rich text editing',
     clickToReply: 'Click to open threads',
     channelDisplayMode: 'Channel Display',
     collapseCategoryWithUnreads: 'Collapse category with unread channels',
@@ -56,6 +58,7 @@ export default class DisplaySettings {
     readonly showLinkPreviewsEditButton;
     readonly collapseImagePreviewsEditButton;
     readonly messageDisplayEditButton;
+    readonly wysiwygEditorEditButton;
     readonly clickToReplyEditButton;
     readonly channelDisplayModeEditButton;
     readonly collapseCategoryWithUnreadsEditButton;
@@ -79,6 +82,7 @@ export default class DisplaySettings {
         this.showLinkPreviewsEditButton = container.locator('#linkpreviewEdit');
         this.collapseImagePreviewsEditButton = container.locator('#collapseEdit');
         this.messageDisplayEditButton = container.locator('#message_displayEdit');
+        this.wysiwygEditorEditButton = container.locator('#wysiwygEditorEdit');
         this.clickToReplyEditButton = container.locator('#click_to_replyEdit');
         this.channelDisplayModeEditButton = container.locator('#channel_display_modeEdit');
         this.collapseCategoryWithUnreadsEditButton = container.locator('#collapse_category_with_unreadsEdit');

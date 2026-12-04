@@ -6,6 +6,7 @@ import {FormattedMessage} from 'react-intl';
 import type {RouteComponentProps} from 'react-router';
 
 import {Button} from '@mattermost/compass-ui/components/button';
+import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 import type {TermsOfService as ReduxTermsOfService} from '@mattermost/types/terms_of_service';
 
 import type {ActionResult} from 'mattermost-redux/types/actions';
@@ -16,7 +17,6 @@ import * as GlobalActions from 'actions/global_actions';
 import AnnouncementBar from 'components/announcement_bar';
 import LoadingScreen from 'components/loading_screen';
 import LogoutIcon from 'components/widgets/icons/fa_logout_icon';
-import WarningIcon from 'components/widgets/icons/fa_warning_icon';
 
 import {getHistory} from 'utils/browser_history';
 import {Constants} from 'utils/constants';
@@ -222,11 +222,11 @@ export default class TermsOfService extends React.PureComponent<TermsOfServicePr
                             </Button>
                         </div>
                         {Boolean(this.state.serverError) && (
-                            <div className='terms-of-service__server-error alert alert-warning'>
-                                <WarningIcon/>
-                                {' '}
-                                {this.state.serverError}
-                            </div>
+                            <SectionNotice
+                                className='terms-of-service__server-error'
+                                type='warning'
+                                title={this.state.serverError}
+                            />
                         )}
                     </div>
                 </div>

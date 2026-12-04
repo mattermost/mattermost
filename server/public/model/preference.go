@@ -31,7 +31,6 @@ const (
 	// - "unread_scroll_position"
 	// - "sync_drafts"
 	// - "attach_app_logs"
-	// - "feature_enabled_markdown_preview" <- deprecated in favor of "formatting"
 	PreferenceCategoryAdvancedSettings = "advanced_settings"
 	// PreferenceCategoryFlaggedPost is used to store the user's saved posts.
 	// The Name field is the post ID.
@@ -51,6 +50,7 @@ const (
 	// - PreferenceNameColorizeUsernames
 	// - PreferenceNameChannelDisplayMode
 	// - PreferenceNameNameFormat
+	// - PreferenceNameWysiwygEditor
 	PreferenceCategoryDisplaySettings = "display_settings"
 	// PreferenceCategorySystemNotice is used store system admin notices.
 	// Possible Name values are not defined here. It can be anything with the notice name.
@@ -89,6 +89,7 @@ const (
 	PreferenceNameUseMilitaryTime         = "use_military_time"
 	PreferenceNameShowTimestampSeconds    = "show_timestamp_seconds"
 	PreferenceNameDateTimeDisplayFormat   = "datetime_display_format"
+	PreferenceNameWysiwygEditor           = "wysiwyg_editor"
 
 	PreferenceNameShowUnreadSection = "show_unread_section"
 	PreferenceLimitVisibleDmsGms    = "limit_visible_dms_gms"
