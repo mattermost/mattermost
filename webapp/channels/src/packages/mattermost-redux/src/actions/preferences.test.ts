@@ -304,6 +304,27 @@ describe('Actions.Preferences', () => {
         });
     });
 
+    it('retains failed override deletions and retries only the remaining teams', async () => {
+        const userId = TestHelper.basicUser!.id;
+        const overrides = Array.from({length: 101}, (_, i) => ({
+            user_id: userId, category: 'theme', name: `team${i}`, value: '{"type":"Sapphire"}',
+        }));
+        const globalTheme = {...overrides[0], name: ''};
+        store.dispatch({type: PreferenceTypes.RECEIVED_PREFERENCES, data: [globalTheme, ...overrides]});
+
+        const route = `/${userId}/preferences/delete`;
+        nock(Client4.getUsersRoute()).post(route, overrides.slice(0, 100)).reply(200, OK_RESPONSE);
+        nock(Client4.getUsersRoute()).post(route, overrides.slice(100)).reply(503, {message: 'Unavailable'});
+        const remaining = {'theme--': globalTheme, 'theme--team100': overrides[100]};
+
+        expect((await store.dispatch(Actions.deleteTeamSpecificThemes())).error).toBeDefined();
+        expect(store.getState().entities.preferences.myPreferences).toEqual(remaining);
+
+        nock(Client4.getUsersRoute()).post(route, overrides.slice(100)).reply(200, OK_RESPONSE);
+        expect(await store.dispatch(Actions.deleteTeamSpecificThemes())).toEqual({data: true});
+        expect(store.getState().entities.preferences.myPreferences).toEqual({'theme--': globalTheme});
+    });
+
     it('deleteTeamSpecificThemes', async () => {
         const user = TestHelper.basicUser!;
         TestHelper.mockLogin();

@@ -76,3 +76,44 @@ test('Follows OS appearance and restores the manual team theme', {tag: '@display
     await channelsPage.toBeVisible();
     await expect(root).toHaveCSS('--center-channel-bg', manual);
 });
+
+/**
+ * @objective Apply the restored manual theme to all teams when explicitly requested while disabling sync.
+ */
+test('Applies a scope-only theme change when disabling sync', {tag: '@display_settings'}, async ({pw}) => {
+    const {user, userClient, team, adminClient} = await pw.initSetup();
+    const otherTeam = await adminClient.createTeam(await pw.random.team());
+    await adminClient.addToTeam(otherTeam.id, user.id);
+    const manual = '#d8eaff';
+    await userClient.savePreferences(user.id, [
+        {user_id: user.id, category: 'display_settings', name: 'sync_theme_with_os', value: 'true'},
+        {
+            user_id: user.id,
+            category: 'theme',
+            name: team.id,
+            value: JSON.stringify({type: 'custom', centerChannelBg: manual}),
+        },
+    ]);
+
+    // # Disable sync and change the scope without changing the restored palette.
+    const {page, channelsPage} = await pw.testBrowser.login(user);
+    await channelsPage.goto(team.name, 'town-square');
+    await channelsPage.toBeVisible();
+    const modal = await channelsPage.openSettings();
+    const display = await modal.openDisplayTab();
+    await display.themeEditButton.click();
+    await display.container.getByLabel('Sync with OS appearance').uncheck();
+    const allTeams = display.container.getByRole('checkbox', {name: /all my teams/});
+    await expect(allTeams).not.toBeChecked();
+    await allTeams.check();
+    await display.container.getByRole('button', {name: 'Save', exact: true}).click();
+    await expect(display.themeEditButton).toBeVisible();
+    await modal.close();
+
+    // * The other team now uses the same palette, and there is no stale team override.
+    await channelsPage.goto(otherTeam.name, 'town-square');
+    await channelsPage.toBeVisible();
+    await expect(page.locator(':root')).toHaveCSS('--center-channel-bg', manual);
+    const prefs = await userClient.getUserPreferences(user.id);
+    expect(prefs.filter((pref) => pref.category === 'theme').map((pref) => pref.name)).toEqual(['']);
+});

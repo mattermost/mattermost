@@ -137,16 +137,20 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
         if (syncEnabled) {
             return actions.saveSystemThemePreferences({enabled: true, light: lightTheme, dark: darkTheme});
         }
-        if (previouslySynced) {
-            // Disabling sync alone must not rewrite a manual preference or delete team themes.
-            if (deepEqual(manualTheme, this.props.manualTheme)) {
-                return actions.saveSystemThemePreferences({enabled: false});
-            }
-            return actions.saveSystemThemePreferences({enabled: false, manual: manualTheme, teamId: applyToAllTeams ? '' : currentTeamId});
+
+        // Disabling sync alone restores existing team choices without rewriting them.
+        if (previouslySynced && applyToAllTeams === this.props.applyToAllTeams && deepEqual(manualTheme, this.props.manualTheme)) {
+            return actions.saveSystemThemePreferences({enabled: false});
         }
 
-        const result = await actions.saveTheme(applyToAllTeams ? '' : currentTeamId, manualTheme);
-        return result.error || !applyToAllTeams ? result : actions.deleteTeamSpecificThemes();
+        const teamId = applyToAllTeams ? '' : currentTeamId;
+        let result: ActionResult;
+        if (previouslySynced) {
+            result = await actions.saveSystemThemePreferences({enabled: false, manual: manualTheme, teamId});
+        } else {
+            result = await actions.saveTheme(teamId, manualTheme);
+        }
+        return result.data && applyToAllTeams ? actions.deleteTeamSpecificThemes() : result;
     }
 
     submitTheme = async () => {

@@ -260,7 +260,27 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
         expect(requiredProps.actions.saveSystemThemePreferences).toHaveBeenCalledWith({enabled: false, manual: Preferences.THEMES.quartz, teamId: ''});
         expect(requiredProps.actions.saveTheme).not.toHaveBeenCalled();
-        expect(requiredProps.actions.deleteTeamSpecificThemes).not.toHaveBeenCalled();
+        await waitFor(() => expect(requiredProps.actions.deleteTeamSpecificThemes).toHaveBeenCalledTimes(1));
+    });
+
+    it.each([true, false])('saves a scope-only change to all teams: %s when disabling sync', async (allTeams) => {
+        renderWithContext(
+            <UserSettingsTheme
+                {...requiredProps}
+                selected={true}
+                syncEnabled={true}
+                applyToAllTeams={!allTeams}
+            />,
+        );
+        await userEvent.click(syncCheckbox());
+        await userEvent.click(screen.getByRole('checkbox', {name: /all my teams/}));
+        await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+        expect(requiredProps.actions.saveSystemThemePreferences).toHaveBeenCalledWith({
+            enabled: false,
+            manual: requiredProps.manualTheme,
+            teamId: allTeams ? '' : requiredProps.currentTeamId,
+        });
+        expect(requiredProps.actions.deleteTeamSpecificThemes).toHaveBeenCalledTimes(allTeams ? 1 : 0);
     });
 
     it('does not write or delete a team override when disabling sync fails', async () => {

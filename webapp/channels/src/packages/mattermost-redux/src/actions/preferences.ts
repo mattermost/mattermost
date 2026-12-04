@@ -107,8 +107,7 @@ export function saveTheme(teamId: string, theme: Theme): ActionFuncAsync {
             value: JSON.stringify(theme),
         };
 
-        await dispatch(savePreferences(currentUserId, [preference]));
-        return {data: true};
+        return dispatch(saveThemePreferences(currentUserId, [preference]));
     };
 }
 
@@ -132,6 +131,12 @@ export function saveSystemThemePreferences(selection: ThemeSelection): ActionFun
             preferences.push({user_id: userId, category: Preferences.CATEGORY_DARK_THEME, name: '', value: JSON.stringify(selection.dark)});
         }
 
+        return dispatch(saveThemePreferences(userId, preferences));
+    };
+}
+
+function saveThemePreferences(userId: string, preferences: PreferenceType[]): ActionFuncAsync<boolean> {
+    return async (dispatch, getState) => {
         const {error} = await dispatch(bindClientFunc({
             clientFunc: Client4.savePreferences,
             params: [userId, preferences],
@@ -140,9 +145,10 @@ export function saveSystemThemePreferences(selection: ThemeSelection): ActionFun
             return {error};
         }
 
-        if (userId === getCurrentUserId(getState())) {
-            dispatch({type: PreferenceTypes.RECEIVED_PREFERENCES, data: preferences});
+        if (userId !== getCurrentUserId(getState())) {
+            return {data: false};
         }
+        dispatch({type: PreferenceTypes.RECEIVED_PREFERENCES, data: preferences});
         return {data: true};
     };
 }
@@ -155,8 +161,25 @@ export function deleteTeamSpecificThemes(): ActionFuncAsync {
         const currentUserId = getCurrentUserId(state);
 
         const toDelete = themePreferences.filter((pref) => pref.name !== '');
-        if (toDelete.length > 0) {
-            await dispatch(deletePreferences(currentUserId, toDelete));
+
+        // The preferences API accepts up to 100 entries per request.
+        const batchSize = 100;
+        for (let i = 0; i < toDelete.length; i += batchSize) {
+            const batch = toDelete.slice(i, i + batchSize);
+
+            // Stop at the first failed batch so the remaining overrides can be retried.
+            // eslint-disable-next-line no-await-in-loop
+            const {error} = await dispatch(bindClientFunc({
+                clientFunc: Client4.deletePreferences,
+                params: [currentUserId, batch],
+            }));
+            if (error) {
+                return {error};
+            }
+            if (currentUserId !== getCurrentUserId(getState())) {
+                break;
+            }
+            dispatch({type: PreferenceTypes.DELETED_PREFERENCES, data: batch});
         }
 
         return {data: true};

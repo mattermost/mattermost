@@ -23,7 +23,7 @@ function mapStateToProps(state: GlobalState) {
         darkTheme: getDarkTheme(state),
         syncEnabled: getIsSystemThemeEnabled(state),
         systemDarkMode: getSystemDarkMode(state),
-        applyToAllTeams: getThemePreferences(state).length <= 1,
+        applyToAllTeams: getThemePreferences(state).every((pref) => !pref.name),
         showAllTeamsCheckbox: getMyTeamsCount(state) > 1,
     };
 }
