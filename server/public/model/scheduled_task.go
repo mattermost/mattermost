@@ -33,6 +33,10 @@ func CreateRecurringTaskFromNextIntervalTime(name string, function TaskFunc, int
 }
 
 func createTask(name string, function TaskFunc, interval time.Duration, recurring bool, fromNextIntervalTime bool, now func() time.Time) *ScheduledTask {
+	if interval <= 0 {
+		panic(fmt.Sprintf("scheduled task %q: non-positive interval %s", name, interval))
+	}
+
 	task := &ScheduledTask{
 		Name:                 name,
 		Interval:             interval,
@@ -74,6 +78,8 @@ func createTask(name string, function TaskFunc, interval time.Duration, recurrin
 // runAtIntervalMarks runs the task at wall-clock multiples of its interval. Timers measure
 // monotonic time, which drifts from the wall clock whenever the wall clock is stepped, so every
 // wait targets an absolute wall-clock mark and is re-checked against the wall clock on wake-up.
+// A run therefore never starts before its mark. The wall clock is only read when a timer fires,
+// so a forward step during a wait delays that run by the size of the step.
 func (task *ScheduledTask) runAtIntervalMarks(now func() time.Time) {
 	current := now()
 	next := current.Truncate(task.Interval)
