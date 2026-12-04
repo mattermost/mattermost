@@ -50,7 +50,9 @@ test('Theme settings should be keyboard accessible', async ({axe, pw}) => {
     // * The theme section should be open
     await displaySettings.verifySectionIsExpanded('theme');
 
-    // * The Premade Themes option should be focused
+    // * Focus starts on the sync control before the manual theme picker.
+    await expect(page.getByLabel('Sync with OS appearance')).toBeFocused();
+    await page.keyboard.press('Tab');
     await expect(page.getByLabel('Premade Themes')).toBeFocused();
 
     // * The theme section for premade themes should have no accessibility violations
