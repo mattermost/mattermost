@@ -26,6 +26,12 @@ import {shouldOpenInNewTab} from 'utils/url';
 import {copyToClipboard} from 'utils/utils';
 
 export const MAX_BOOKMARKS_PER_CHANNEL = 50;
+export const MAX_BOOKMARK_TITLE_LENGTH = 64;
+
+// The server counts the limit in code points, so a surrogate pair must not be split or counted twice.
+export function truncateBookmarkTitle(title: string): string {
+    return Array.from(title).slice(0, MAX_BOOKMARK_TITLE_LENGTH).join('');
+}
 
 export function bookmarkHasLinkUrl(bookmark: ChannelBookmark): boolean {
     return (bookmark.type === 'link' || bookmark.type === 'board') && Boolean(bookmark.link_url);
