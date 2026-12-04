@@ -460,8 +460,9 @@ export default class PluginRegistry {
 
         this.dispatchPluginComponentWithData('CallButton', data);
 
-        // Not also registered as a mobile channel header button. That slot is a plain
-        // icon or a single "Start call" row, and it cannot show the Start call menu.
+        // The mobile channel header lists these with the channel header buttons, which use `action`.
+        this.dispatchPluginComponentWithData('MobileChannelHeaderButton', {...data, action: data.startCallAction});
+
         return id;
     });
 
