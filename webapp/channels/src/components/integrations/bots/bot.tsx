@@ -345,9 +345,9 @@ export default class Bot extends React.PureComponent<Props, State> {
         }
 
         return (
-            <div className='row pt-2'>
+            <div className='row pt-3 align-items-center'>
                 <label
-                    className='col-sm-auto control-label pr-3'
+                    className='col-sm-auto control-label pr-3 mb-0'
                     htmlFor={`${idPrefix}Expiry`}
                 >
                     <FormattedMessage
