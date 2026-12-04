@@ -338,10 +338,10 @@ test('clears a value with the trash button, dropping chip and card row', {tag: '
         await expect(chips.getByText('SECRET', {exact: true})).toHaveCount(0);
         await expect(chips.getByText('NOFORN', {exact: true})).toBeVisible();
 
-        // * Verify the row kept its place — it is declared `always` — and lost the
-        // trash button, there being nothing left to clear
+        // * Verify the row kept its place — it is declared `always` — with a placeholder
+        // in place of the value, and lost the trash button, there being nothing left to clear
         await expect(modalRow(page, classification)).toBeVisible();
-        await expect(modalTrigger(page, classification)).toHaveText('');
+        await expect(modalTrigger(page, classification)).toHaveText('Select a value');
         await expect(clear).toHaveCount(0);
 
         // # Close the modal and hover what is left of the row
@@ -562,9 +562,9 @@ test('opens the modal on a post with no values, listing always fields', {tag: '@
         await expect(modal).toBeVisible();
 
         // * Verify the `always` field has a row waiting to be filled in, with a
-        // control and nothing in it
+        // control showing a placeholder
         await expect(modalRow(page, classification)).toBeVisible();
-        await expect(modalTrigger(page, classification)).toHaveText('');
+        await expect(modalTrigger(page, classification)).toHaveText('Select a value');
 
         // * Verify it is genuinely writable from here, rather than a label on an
         // empty row
@@ -676,9 +676,19 @@ test('adds an attribute from the picker and gives it a first value', {tag: '@pos
         await add.click();
         await pickerItem(page, classification).click();
 
-        // * Verify the row arrived with nothing in it
+        // * Verify the row arrived with its value menu already open
         await expect(modalRow(page, classification)).toBeVisible();
-        await expect(modalTrigger(page, classification)).toHaveText('');
+        await expect(page.getByRole('menuitemradio', {name: 'SECRET', exact: true})).toBeVisible();
+
+        // # Close the menu without picking
+        await page.keyboard.press('Escape');
+
+        // * Verify the menu closed, the modal did not, and the row shows a placeholder
+        // saying how to set a value rather than nothing at all
+        await expect(page.getByRole('menuitemradio', {name: 'SECRET', exact: true})).toHaveCount(0);
+        await expect(modal).toBeVisible();
+        await expect(modalTrigger(page, classification)).toBeVisible();
+        await expect(modalTrigger(page, classification)).toHaveText('Select a value');
 
         // * Verify adding wrote nothing. The trash button appears only when there is
         // something to clear, so its absence is the row saying it holds no value — an
@@ -701,7 +711,10 @@ test('adds an attribute from the picker and gives it a first value', {tag: '@pos
         // first has any reason to come back.
         await pickerItem(page, caveat).click();
         await expect(modalRow(page, caveat)).toBeVisible();
-        await expect(modalTrigger(page, caveat)).toHaveText('');
+        await expect(page.getByRole('menuitemradio', {name: 'NOFORN', exact: true})).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('menuitemradio', {name: 'NOFORN', exact: true})).toHaveCount(0);
+        await expect(modalTrigger(page, caveat)).toHaveText('Select a value');
 
         // # Set a value on the new row, waiting on the write itself rather than on
         // elapsed time
@@ -803,7 +816,7 @@ test('omits the field picker when every field already has a row', {tag: '@post_a
 
         // * Verify the field has its row, unset and waiting
         await expect(modalRow(page, classification)).toBeVisible();
-        await expect(modalTrigger(page, classification)).toHaveText('');
+        await expect(modalTrigger(page, classification)).toHaveText('Select a value');
 
         // * Verify the user may write it. Without this the picker's absence would have
         // a second explanation — a field nobody may fill in is not a candidate either.

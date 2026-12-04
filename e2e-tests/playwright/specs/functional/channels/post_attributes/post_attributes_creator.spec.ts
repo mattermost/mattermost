@@ -112,8 +112,8 @@ test(
         await openModalFromPostMenu(a.channelsPage, postForA);
         await expect(a.page.locator(MODAL)).toBeVisible();
         await a.page.getByTestId('post-attributes-add').click();
+        // Adding the field opens its value menu by itself
         await pickerItem(a.page, field).click();
-        await modalTrigger(a.page, field).click();
 
         const written = a.page.waitForResponse(
             (response) =>
