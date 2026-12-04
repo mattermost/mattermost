@@ -1111,6 +1111,7 @@ func TestClearRefusal(t *testing.T) {
 	self := model.PropertyBoundsRule{Operator: model.PropertyBoundsOperatorAtOrAbove, Reference: model.PropertyBoundsReferenceSelf}
 	parent := model.PropertyBoundsRule{Operator: model.PropertyBoundsOperatorAtOrBelow, Reference: model.PropertyBoundsReferenceParent}
 	cases := map[string]struct {
+		objectType string
 		mutability model.PropertyFieldMutability
 		bounds     model.PropertyBounds
 		wantID     string
@@ -1120,14 +1121,15 @@ func TestClearRefusal(t *testing.T) {
 		"parent rule only":      {bounds: model.PropertyBounds{parent}},
 		"write-once":            {mutability: model.PropertyFieldMutabilityWriteOnce, wantID: "app.property_value.write_once.app_error"},
 		"set-on-create":         {mutability: model.PropertyFieldMutabilitySetOnCreate, wantID: "app.property_value.set_on_create.app_error"},
-		"unrecognised":          {mutability: "frozen", wantID: "app.property_value.set_on_create.app_error"},
+		"unrecognised":          {mutability: "frozen", wantID: "app.property_value.mutability_unknown.app_error"},
+		"unrecognised, channel": {objectType: model.PropertyFieldObjectTypeChannel, mutability: "frozen", wantID: "app.property_value.mutability_unknown.app_error"},
 		"self rule":             {bounds: model.PropertyBounds{self}, wantID: "app.property_value.bounds_violated.app_error"},
 		"self and parent rules": {bounds: model.PropertyBounds{parent, self}, wantID: "app.property_value.bounds_violated.app_error"},
 		"write-once, self rule": {mutability: model.PropertyFieldMutabilityWriteOnce, bounds: model.PropertyBounds{self}, wantID: "app.property_value.write_once.app_error"},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			field := &model.PropertyField{ID: model.NewId(), Mutability: tc.mutability, Bounds: tc.bounds}
+			field := &model.PropertyField{ID: model.NewId(), ObjectType: tc.objectType, Mutability: tc.mutability, Bounds: tc.bounds}
 			_, err := clearRefusal(field)
 			if err != nil {
 				err = boundsRefusal(err)
@@ -1960,6 +1962,7 @@ func TestBoundsEnforcementByLicense(t *testing.T) {
 	team := th.CreateTeam(t)
 	opt := func(id string) string { return `"` + id + `"` }
 	channelType := model.PropertyValueTargetTypeChannel
+	base := slices.Clone(th.service.hooks)
 
 	type fixture struct {
 		groupID                      string
@@ -1985,15 +1988,23 @@ func TestBoundsEnforcementByLicense(t *testing.T) {
 		})
 
 		audit := NewPropertyValueAuditHook()
-		audit.RegisterGroup(groupID, func(_ request.CTX, e ValueAuditEvent) { *f.events = append(*f.events, e) })
-		// The bounds hook acts on every v3 group, so one left over from another subtest would judge
-		// this group's writes and audit into that subtest's sink.
+		// Only the bounds events: the hook also records every write that lands.
+		audit.RegisterGroup(groupID, func(_ request.CTX, e ValueAuditEvent) {
+			if e.Action == ValueAuditActionBoundsRefused || e.Action == ValueAuditActionBoundsNotEnforced {
+				*f.events = append(*f.events, e)
+			}
+		})
+		// The bounds hook acts on every v3 group, so one left over from another subtest, or from an
+		// earlier setup in this one, would judge this group's writes and audit into another sink.
 		hooks := th.service.hooks
 		t.Cleanup(func() { th.service.hooks = hooks })
+		th.service.hooks = slices.Clone(base)
 		th.service.AddHook(NewAccessControlAttributeValidationHook(th.service, AccessControlAttributeValidationHookConfig{}, groupID))
 		th.service.AddHook(NewBoundsHook(th.service, func() bool { return true }, nil, audit, nil))
 		// Registered after the bounds hook, so it sees what the hook recorded.
 		th.service.AddHook(&recordingHook{record: func(c *valueWriteConditions) { *f.recorded += len(c.read) }})
+		// Its post-hooks emit the breaks let through, once the write lands.
+		th.service.AddHook(audit)
 
 		prev := th.service.licenseProvider
 		th.service.licenseProvider = provider
@@ -2222,6 +2233,54 @@ func TestBoundsEnforcementByLicense(t *testing.T) {
 		}
 	})
 
+	t.Run("a lapse audits a break only once its write lands", func(t *testing.T) {
+		f := setup(t, enterprise)
+		target := model.NewId()
+		seed(f.locked, channelType, target, `"a"`)
+
+		// The break passes the checks, then the store refuses a second row for the target.
+		_, err := th.service.CreatePropertyValue(rctx, pv(f.locked, channelType, target, `"b"`))
+		require.Error(t, err)
+		assert.Equal(t, `"a"`, stored(f.locked, target))
+		assert.Empty(t, *f.events)
+
+		_, err = th.service.UpsertPropertyValue(rctx, pv(f.locked, channelType, target, `"b"`))
+		require.NoError(t, err)
+		require.Len(t, *f.events, 1)
+		assert.Equal(t, ValueAuditActionBoundsNotEnforced, (*f.events)[0].Action)
+		assert.Equal(t, "write_once", (*f.events)[0].BoundsRule)
+	})
+
+	t.Run("a failed read of the row for the audit record changes nothing but the record", func(t *testing.T) {
+		for _, l := range licenses {
+			f := setup(t, l.provider)
+			seed(f.system, model.PropertyValueTargetTypeSystem, model.PropertyValueSystemTargetID, opt("optmid"))
+			target := model.NewId()
+			// The parent-only field's own row is read only for the audit record, so failing every read
+			// of it fails only that one.
+			original := th.service.valueStore
+			th.service.valueStore = &fieldSearchFailingValueStore{PropertyValueStore: original, fieldID: f.below.ID}
+			buffer := captureMaskingFailureLog(t, th)
+
+			_, err := th.service.UpsertPropertyValue(rctx, pv(f.below, channelType, target, opt("opthigh")))
+			th.service.valueStore = original
+
+			want := opt("opthigh")
+			wantAction := ValueAuditActionBoundsNotEnforced
+			if l.enforced {
+				requireAppErrorID(t, err, "app.property_value.bounds_violated.app_error", http.StatusForbidden)
+				want, wantAction = "", ValueAuditActionBoundsRefused
+			} else {
+				require.NoError(t, err, l.name)
+			}
+			assert.Equal(t, want, stored(f.below, target), l.name)
+			require.Len(t, *f.events, 1, l.name)
+			assert.Equal(t, wantAction, (*f.events)[0].Action, l.name)
+			assert.Nil(t, (*f.events)[0].Prev, l.name)
+			requireWarnLogged(t, th, buffer, "Failed to read the stored value for the bounds audit record")
+		}
+	})
+
 	// The deletes of a set locked value, by license: each is refused and audited once with no
 	// provider, and goes ahead and is audited as not enforced during a lapse.
 	for _, l := range licenses {
@@ -2372,4 +2431,17 @@ func TestBoundsEnforcementByLicense(t *testing.T) {
 			assert.Empty(t, *f.events)
 		})
 	}
+}
+
+// fieldSearchFailingValueStore fails every value search of one field and passes the rest through.
+type fieldSearchFailingValueStore struct {
+	store.PropertyValueStore
+	fieldID string
+}
+
+func (s *fieldSearchFailingValueStore) SearchPropertyValues(rctx request.CTX, opts model.PropertyValueSearchOpts) ([]*model.PropertyValue, error) {
+	if opts.FieldID == s.fieldID {
+		return nil, errors.New("forced failure for test")
+	}
+	return s.PropertyValueStore.SearchPropertyValues(rctx, opts)
 }

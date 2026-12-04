@@ -12067,6 +12067,11 @@
     "description": "API error returned when a property-value request contains invalid parameters; generic validation failure."
   },
   {
+    "id": "app.property_value.mutability_unknown.app_error",
+    "translation": "{{.FieldName}} can't be changed.",
+    "description": "API error (403) when a write tries to set, change or clear a value of a field whose stored mutability this server doesn't recognise, for example one saved by a newer server during a rolling upgrade; the write is refused rather than letting the lock stop applying. FieldName is the field's name."
+  },
+  {
     "id": "app.property_value.required.app_error",
     "translation": "This attribute is required and cannot be left empty.",
     "description": "API error when a user tries to clear or leave blank the value of an attribute an admin has marked required."
@@ -12083,8 +12088,8 @@
   },
   {
     "id": "app.property_value.set_on_create.app_error",
-    "translation": "{{.FieldName}} can only be set when the object is created.",
-    "description": "API error (403) when a write tries to set, change or clear a value of a field, other than a channel field, that allows its value to be set only by the request that creates the object; FieldName is the field's name."
+    "translation": "{{.FieldName}} can only be set when the post is created.",
+    "description": "API error (403) when a write tries to set, change or clear a post field's value whose field allows it to be set only by the request that creates the post (channel fields use set_on_create_channel); FieldName is the field's name."
   },
   {
     "id": "app.property_value.set_on_create_channel.app_error",
