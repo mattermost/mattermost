@@ -12,6 +12,7 @@ import (
 	"slices"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/i18n"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
@@ -70,7 +71,7 @@ func (ps *PropertyService) createPropertyField(rctx request.CTX, field *model.Pr
 		// type -- a flat list collides with an inherited one as badly as a
 		// graph does.
 		if suppliedOptions && field.LinkedFieldID != nil && *field.LinkedFieldID != "" {
-			return nil, optionsChangeRefused(
+			return nil, optionsChangeRefused(i18n.TranslationId("app.property_field.options.linked_create_with_options.app_error"), map[string]any{"SourceFieldId": *field.LinkedFieldID},
 				"a field linking to field %s takes its option list from that field, so it cannot be created carrying one",
 				*field.LinkedFieldID)
 		}
@@ -173,7 +174,7 @@ func (ps *PropertyService) createPropertyField(rctx request.CTX, field *model.Pr
 		// the template's. The legacy path above refuses the same combination
 		// for the same reason.
 		if suppliedOptions {
-			return nil, optionsChangeRefused(
+			return nil, optionsChangeRefused(i18n.TranslationId("app.property_field.options.linked_template_create_with_options.app_error"), map[string]any{"SourceFieldId": *field.LinkedFieldID},
 				"a field linking to template %s takes its option list from that template, so it cannot be created carrying one",
 				*field.LinkedFieldID)
 		}
@@ -269,6 +270,20 @@ func (ps *PropertyService) createPropertyField(rctx request.CTX, field *model.Pr
 
 	if err := ps.defaultPropertyFieldPermissions(field, source); err != nil {
 		return nil, err
+	}
+
+	// Judged here rather than in a hook: only now are a linked field's
+	// permissions final.
+	if field.ObjectType == model.PropertyFieldObjectTypeChannel && ps.requiredFillableEnforced() {
+		accessControl, err := ps.groupConvertsAttrs(field.GroupID)
+		if err != nil {
+			return nil, fmt.Errorf("CreatePropertyField: %w", err)
+		}
+		if accessControl {
+			if err := ps.CheckRequiredChannelFieldFillable(rctx, field, nil); err != nil {
+				return nil, err
+			}
+		}
 	}
 
 	// Check for hierarchical name conflicts
@@ -1202,6 +1217,12 @@ func (ps *PropertyService) updatePropertyFieldsIfUnchanged(rctx request.CTX, gro
 		// masking must not put a dependent that members can already write
 		// under it.
 		if err := ps.validateDependentSelfWritableHoldings(field, existing, incoming); err != nil {
+			return nil, nil, nil, err
+		}
+
+		// And a template gaining masking must not leave a required channel
+		// field linked to it unfillable by channel creators.
+		if err := ps.validateDependentRequiredFillable(field, existing, incoming); err != nil {
 			return nil, nil, nil, err
 		}
 
