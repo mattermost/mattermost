@@ -4,7 +4,7 @@ sidebar_position: 4
 ---
 **Don't let attackers silence your incident response team. Deploy sovereign, encrypted collaboration that operates completely outside your compromised infrastructure.**
 
-When cyberattacks, infrastructure failures, or security breaches disrupt primary systems, organizations must maintain the ability to coordinate securely and act decisively. Traditional communication tools often become liabilities under these conditions, prone to compromise, unavailable during outages, or unable to support secure workflows. The operational and financial consequences of downtime can be catastrophic, underscoring the need for an independent collaboration environment.
+When cyberattacks, infrastructure failures, security breaches, or a vulnerability that affects many systems at once disrupt primary systems, organizations must maintain the ability to coordinate securely and act decisively. Traditional communication tools often become liabilities under these conditions, prone to compromise, unavailable during outages, or unable to support secure workflows. The operational and financial consequences of downtime can be catastrophic, underscoring the need for an independent collaboration environment.
 
 Mattermost provides a secure, mission-resilient out-of-band (OOB) collaboration platform that operates outside your primary infrastructure. Whether deployed as a self-hosted Kubernetes instance, Linux server in your local data center, or in sovereign hosting environments, the platform ensures real-time coordination remains available during network outages, security incidents, or critical decision windows. Built for security-conscious teams across commercial, government, and regulated industries, Mattermost supports integrated incident workflows and enterprise-level access control to enable business continuity, even under duress.
 
@@ -44,6 +44,18 @@ Cyber breaches demand swift, coordinated action across affected teams. Every del
 - **Integrate with your existing security stack** including ServiceNow, Grafana, Splunk, and other SOC tools via the [Mattermost integrations platform](/integrations-guide/integrations-guide-index).
 - **Reduce mean time to resolution (MTTR)** by executing [structured incident playbooks](/end-user-guide/workflow-automation/workflow-automation-index) that handle triage, task assignment, and escalation with full visibility and auditability.
 - **Support compliance reporting** with automated documentation and audit trails helping organizations to meet NIS2, HIPAA, PCI DSS, GDPR, and government security requirements.
+
+## Mass-Vulnerability Incident Response
+
+When a weakness is disclosed in a widely used cryptographic algorithm or component, it can affect many products at once, including the identity provider, network, and collaboration tools a response would normally rely on. The NSA's December 2026 advisory on post-quantum cryptography lists a cryptographic algorithm inventory as the first immediate action. That inventory gives the response its starting list of affected systems. The primary collaboration platform is likely on that list, and it is connected to many of the other systems on it through identity, network, and integrations.
+
+**Benefits**
+
+- **Run the response on a separate platform** with its own identity, network, and hosting, so the response channel doesn't depend on the systems under review. [Plan an out-of-band deployment](/deployment-guide/deployment-scenarios/deploy-oob).
+- **Start from your cryptographic algorithm inventory** by pulling the affected systems from your asset management tool, or from a recent copy kept out of band, and assigning an owner to each one with [incident response playbooks](/end-user-guide/workflow-automation/workflow-automation-index).
+- **Coordinate with vendors and outside specialists** using [guest accounts](/administration-guide/onboard/guest-accounts) limited to the channels they need.
+- **Rehearse before it's needed** by running mass-vulnerability tabletop exercises in the same out-of-band environment the real response will use.
+- **Keep a record of every decision** with [audit logging](/administration-guide/manage/logging#audit-logging) for post-incident review and regulatory reporting.
 
 ## Get Started
 
