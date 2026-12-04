@@ -21,6 +21,7 @@ import Provider from './provider';
 import type {ResultsCallback} from './provider';
 import {SuggestionContainer} from './suggestion';
 import type {SuggestionProps} from './suggestion';
+import type {ProviderResults} from './suggestion_results';
 
 export const MIN_CHANNEL_LINK_LENGTH = 2;
 
@@ -87,6 +88,7 @@ export default class ChannelMentionProvider extends Provider {
     private lastPrefixTrimmed: string;
     private lastPrefixWithNoResults: string;
     private lastCompletedWord: string;
+    private lastResults?: ProviderResults<Channel>;
     triggerCharacter: string;
     private delayChannelAutocomplete: boolean;
     autocompleteChannels: (term: string, success: (channels: Channel[]) => void, error: () => void) => Promise<ActionResult>;
@@ -132,10 +134,14 @@ export default class ChannelMentionProvider extends Provider {
         if (this.lastPrefixTrimmed && prefix.trim() === this.lastPrefixTrimmed) {
             // Don't keep searching if the user keeps typing spaces, and keep the request that is still scheduled or in flight
             this.requestStarted = hadRequest;
+            if (this.lastResults) {
+                resultCallback({...this.lastResults, matchedPretext: captured[1]});
+            }
             return true;
         }
 
         this.lastPrefixTrimmed = prefix.trim();
+        this.lastResults = undefined;
 
         if (this.lastPrefixWithNoResults && prefix.startsWith(this.lastPrefixWithNoResults)) {
             // Just give up since we know it won't return any results
@@ -189,13 +195,14 @@ export default class ChannelMentionProvider extends Provider {
             //
             return sortChannelsByTypeAndDisplayName('en', a, b);
         });
-        resultCallback({
+        this.lastResults = {
             groups: [
                 myChannelsGroup(myChannels),
                 moreChannelsGroup([], true),
             ],
             matchedPretext: captured[1],
-        });
+        };
+        resultCallback(this.lastResults);
 
         // Clone myChannels since we've returned it above, but we'll be mutating it more further below
         myChannels = [...myChannels];
@@ -245,13 +252,14 @@ export default class ChannelMentionProvider extends Provider {
                 return sortChannelsByTypeAndDisplayName('en', a, b);
             });
 
-            resultCallback({
+            this.lastResults = {
                 matchedPretext: captured[1],
                 groups: [
                     myChannelsGroup(myChannels),
                     moreChannelsGroup(moreChannels, false),
                 ],
-            });
+            };
+            resultCallback(this.lastResults);
         };
 
         this.debounceServerRequest(() => this.autocompleteChannels(

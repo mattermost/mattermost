@@ -63,12 +63,23 @@ describe('ChannelMentionProvider.handlePretextChanged', () => {
 
         expect(autocompleteChannels).toHaveBeenCalledTimes(1);
         expect(autocompleteChannels).toHaveBeenCalledWith('town', expect.anything(), expect.anything());
-        expect(resultsCallback).toHaveBeenCalledTimes(2);
+        expect(resultsCallback).toHaveBeenCalledTimes(3);
         expect(resultsCallback).toHaveBeenLastCalledWith(expect.objectContaining({
             groups: expect.arrayContaining([
                 expect.objectContaining({key: 'moreChannels', items: [expect.objectContaining({id: 'remote'})]}),
             ]),
         }));
+    });
+
+    test('should report the current text as matched when only trailing whitespace is typed', () => {
+        provider.handlePretextChanged('/join ~town', resultsCallback);
+        const typed = resultsCallback.mock.calls[0][0];
+
+        provider.handlePretextChanged('/join ~town ', resultsCallback);
+
+        expect(autocompleteChannels).not.toHaveBeenCalled();
+        expect(resultsCallback).toHaveBeenCalledTimes(2);
+        expect(resultsCallback).toHaveBeenLastCalledWith({...typed, matchedPretext: '~town '});
     });
 
     describe('basic cases', () => {
