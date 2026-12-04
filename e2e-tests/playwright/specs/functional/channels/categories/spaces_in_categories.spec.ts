@@ -161,11 +161,23 @@ async function initSpacesSetup(pw: PlaywrightExtended): Promise<SpacesFixture> {
     return {adminClient, userClient, user, team, suffix, label: (name) => `${name} ${suffix}`};
 }
 
+/**
+ * The initial loading screen fades out over the app after it renders, and catches the mouse until it is gone.
+ */
+async function waitForLoadingScreen(page: Page) {
+    await expect(page.locator('#initialPageLoadingScreen')).toBeHidden();
+}
+
 async function openSidebar(pw: PlaywrightExtended, user: UserProfile, team: Team) {
     const {channelsPage, page} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
+    await waitForLoadingScreen(page);
     return {channelsPage, page};
+}
+
+function nestedLabels(category: Locator): Locator {
+    return category.locator('li.SidebarChannel--nested .SidebarChannelLinkLabel');
 }
 
 async function getSpaceId(adminClient: Client4, channel: Channel) {
@@ -235,7 +247,7 @@ test.describe('Spaces in sidebar categories', () => {
 
             // * Verify the space and its channel start in the SPACES category, the channel nested under the space
             await expect.poll(() => rowLabels(spaces, all)).toEqual([spaceName, childName]);
-            await expect(spaces.locator('li.SidebarChannel--nested')).toHaveText(childName);
+            await expect(nestedLabels(spaces)).toHaveText(childName);
             await expect.poll(() => rowLabels(channels, all)).toEqual([alphaName, bravoName]);
 
             // # Drag the space between the two channels
@@ -243,13 +255,14 @@ test.describe('Spaces in sidebar categories', () => {
 
             // * Verify the space is interleaved with the channels, and its own channel moved with it
             await expect.poll(() => rowLabels(channels, all)).toEqual([alphaName, spaceName, childName, bravoName]);
-            await expect(channels.locator('li.SidebarChannel--nested')).toHaveText(childName);
+            await expect(nestedLabels(channels)).toHaveText(childName);
 
             // * Verify the SPACES category is gone as it has nothing left
             await expect(sidebarCategory(page, SPACES_CATEGORY)).toHaveCount(0);
 
             // * Verify the order is kept on reload
             await page.reload();
+            await waitForLoadingScreen(page);
             await expect
                 .poll(() => rowLabels(sidebarCategory(page, CHANNELS_CATEGORY), all))
                 .toEqual([alphaName, spaceName, childName, bravoName]);
@@ -280,12 +293,13 @@ test.describe('Spaces in sidebar categories', () => {
 
         // * Verify the second channel is now first, and both are still under the space
         await expect.poll(() => rowLabels(spaces, all)).toEqual([spaceName, secondName, firstName]);
-        await expect(spaces.locator('li.SidebarChannel--nested')).toHaveText([secondName, firstName]);
+        await expect(nestedLabels(spaces)).toHaveText([secondName, firstName]);
         expect(await getSpaceId(adminClient, first)).toBe(space.id);
         expect(await getSpaceId(adminClient, second)).toBe(space.id);
 
         // * Verify the order is kept on reload
         await page.reload();
+        await waitForLoadingScreen(page);
         await expect
             .poll(() => rowLabels(sidebarCategory(page, SPACES_CATEGORY), all))
             .toEqual([spaceName, secondName, firstName]);
@@ -326,7 +340,7 @@ test.describe('Spaces in sidebar categories', () => {
 
         // * Verify the channel is nested under the space and left the CHANNELS category
         await expect.poll(() => rowLabels(spaces, all)).toEqual([spaceName, looseName]);
-        await expect(spaces.locator('li.SidebarChannel--nested')).toHaveText(looseName);
+        await expect(nestedLabels(spaces)).toHaveText(looseName);
         await expect.poll(() => rowLabels(channels, all)).toEqual([alphaName, bravoName]);
         await expect.poll(() => getSpaceId(adminClient, loose)).toBe(space.id);
 
@@ -335,7 +349,7 @@ test.describe('Spaces in sidebar categories', () => {
 
         // * Verify the channel is an ordinary channel again, between the two
         await expect.poll(() => rowLabels(channels, all)).toEqual([alphaName, looseName, bravoName]);
-        await expect(channels.locator('li.SidebarChannel--nested')).toHaveCount(0);
+        await expect(nestedLabels(channels)).toHaveCount(0);
         await expect.poll(() => rowLabels(spaces, all)).toEqual([spaceName]);
         await expect.poll(() => getSpaceId(adminClient, loose)).toBe('');
     });
