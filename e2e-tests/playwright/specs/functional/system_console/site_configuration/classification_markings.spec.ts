@@ -265,7 +265,9 @@ test.describe('System Console - Classification markings', () => {
 
             // * The section now appears
             await expect(page.getByText('Global Classification Indicators')).toBeVisible();
-            await expect(page.getByText('Set the server classification level and configure the global classification banner.')).toBeVisible();
+            await expect(
+                page.getByText('Set the server classification level and configure the global classification banner.'),
+            ).toBeVisible();
             await expect(page.getByText('Global Classification Banner', {exact: true})).toBeVisible();
         },
     );
@@ -420,9 +422,7 @@ test.describe('System Console - Classification markings', () => {
             await page.getByRole('button', {name: 'Save', exact: true}).click();
 
             // * Validation error is shown
-            await expect(
-                page.getByText(/The server classification level no longer exists/i),
-            ).toBeVisible();
+            await expect(page.getByText(/The server classification level no longer exists/i)).toBeVisible();
 
             // # Pick a valid replacement level (click the react-select control directly)
             await page.getByTestId('globalBannerLevel').locator('.DropDown__control').click();
