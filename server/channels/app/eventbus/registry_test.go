@@ -5,6 +5,7 @@ package eventbus
 
 import (
 	"slices"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -44,18 +45,50 @@ func TestRegistry(t *testing.T) {
 		assert.Equal(t, publisherID, catalog.Actions[0].PublisherID)
 	})
 
-	t.Run("an inactive plugin can't register groups or events", func(t *testing.T) {
+	t.Run("an inactive plugin can't register or subscribe", func(t *testing.T) {
 		tb := newTestBus(t, 0)
 		tb.hooks.setInactive(publisherID, true)
 		err := tb.RegisterGroup(publisherID, model.EventGroup{Name: "items", Label: "Items"})
 		require.ErrorIs(t, err, model.ErrPluginNotActive)
 		err = tb.RegisterEvent(publisherID, itemEvent("item_created", ""))
 		require.ErrorIs(t, err, model.ErrPluginNotActive)
+		err = tb.RegisterAction(publisherID, createItemAction())
+		require.ErrorIs(t, err, model.ErrPluginNotActive)
+		err = tb.SetSubscriptions(publisherID, []model.EventSubscription{{ID: "s", Event: "*"}}, model.SubscriptionOptions{})
+		require.ErrorIs(t, err, model.ErrPluginNotActive)
 
-		catalog, err := tb.Catalog(subscriberID)
+		catalog, err := tb.Catalog(publisherID)
 		require.NoError(t, err)
 		assert.Empty(t, catalog.Groups)
 		assert.Empty(t, catalog.Events)
+		assert.Empty(t, catalog.Actions)
+	})
+
+	t.Run("the active check runs under the lock that drop takes", func(t *testing.T) {
+		tb := newTestBus(t, 0)
+		// It reports active only while the lock is held, so the call succeeds only if the check
+		// can't interleave with a drop.
+		heldBy := func(mu *sync.RWMutex) func() bool {
+			return func() bool {
+				if mu.TryLock() {
+					mu.Unlock()
+					return false
+				}
+				return true
+			}
+		}
+		require.NoError(t, tb.registry.registerGroup(publisherID, model.EventGroup{Name: "items", Label: "Items"}, heldBy(&tb.registry.mu)))
+		require.NoError(t, tb.registry.registerEvent(publisherID, itemEvent("item_created", "items"), heldBy(&tb.registry.mu)))
+		require.NoError(t, tb.registry.registerAction(publisherID, createItemAction(), heldBy(&tb.registry.mu)))
+		opts := queueOptions{size: 1, workers: 1}
+		assert.True(t, tb.subs.set(subscriberID, []*model.EventSubscription{{ID: "s", Event: "*"}}, opts, heldBy(&tb.subs.mu), func(prevDone <-chan struct{}) *queue {
+			return newQueue(subscriberID, opts, tb.limits, prevDone, tb.deliver)
+		}))
+
+		assert.False(t, tb.subs.set(otherID, []*model.EventSubscription{{ID: "s", Event: "*"}}, opts, func() bool { return false }, func(<-chan struct{}) *queue {
+			require.FailNow(t, "no queue is started for an inactive plugin")
+			return nil
+		}))
 	})
 
 	t.Run("re-registering replaces the entry", func(t *testing.T) {
@@ -75,7 +108,7 @@ func TestRegistry(t *testing.T) {
 		replaced.Label = "Create a new item"
 		require.NoError(t, tb.RegisterAction(publisherID, replaced))
 
-		catalog, err := tb.Catalog(subscriberID)
+		catalog, err := tb.Catalog(publisherID)
 		require.NoError(t, err)
 		require.Len(t, catalog.Groups, 1)
 		assert.Equal(t, "Things", catalog.Groups[0].Label)
@@ -176,7 +209,7 @@ func TestCatalog(t *testing.T) {
 	for _, g := range catalog.Groups {
 		groupKeys = append(groupKeys, g.PublisherID+"/"+g.Name)
 	}
-	assert.Equal(t, []string{publisherID + "/a", publisherID + "/z", publisher2ID + "/b"}, groupKeys)
+	assert.Equal(t, []string{publisherID + "/a", publisherID + "/z"}, groupKeys, "publisher2's group b holds nothing")
 
 	eventKeys := []string{}
 	for _, s := range catalog.Events {
@@ -230,6 +263,35 @@ func TestCatalog(t *testing.T) {
 		changed, err := tb.Catalog(subscriberID)
 		require.NoError(t, err)
 		assert.NotEqual(t, catalog.Hash, changed.Hash)
+	})
+
+	t.Run("other plugins see only groups holding something visible to them", func(t *testing.T) {
+		tb := newTestBus(t, 0)
+		for _, name := range []string{"open", "secret", "calls", "empty"} {
+			require.NoError(t, tb.RegisterGroup(publisherID, model.EventGroup{Name: name, Label: name}))
+		}
+		require.NoError(t, tb.RegisterEvent(publisherID, itemEvent("open_event", "open")))
+		secret := itemEvent("secret_event", "secret")
+		secret.Visibility = model.EventVisibilityAllowlist
+		secret.AllowedSubscribers = []string{subscriberID}
+		require.NoError(t, tb.RegisterEvent(publisherID, secret))
+		action := createItemAction()
+		action.Group = "calls"
+		action.AllowedCallers = []string{subscriberID}
+		require.NoError(t, tb.RegisterAction(publisherID, action))
+
+		groupNames := func(callerID string) []string {
+			catalog, err := tb.Catalog(callerID)
+			require.NoError(t, err)
+			var names []string
+			for _, g := range catalog.Groups {
+				names = append(names, g.Name)
+			}
+			return names
+		}
+		assert.Equal(t, []string{"calls", "empty", "open", "secret"}, groupNames(publisherID))
+		assert.Equal(t, []string{"calls", "open", "secret"}, groupNames(subscriberID))
+		assert.Equal(t, []string{"open"}, groupNames(otherID))
 	})
 
 	t.Run("callers see only events visible to them and actions they may call", func(t *testing.T) {

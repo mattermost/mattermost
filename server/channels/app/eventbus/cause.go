@@ -142,8 +142,8 @@ func (b *Bus) admitEmit(pluginID, event string, cause model.EventCause, opts *mo
 			if !b.hooks.CanActOnBehalf(pluginID) {
 				return causeClaims{}, b.refuse("origin_user", model.ErrActingUserNotAllowed.Wrapf("%s may not start a chain on behalf of %s", pluginID, originUserID))
 			}
-			if !b.hooks.UserIsActive(originUserID) {
-				return causeClaims{}, b.refuse("origin_user", model.ErrActingUserInvalid.Wrapf("%s", originUserID))
+			if !model.IsValidId(originUserID) || !b.hooks.UserIsActive(originUserID) {
+				return causeClaims{}, b.refuse("origin_user", model.ErrActingUserInvalid.Wrapf("origin user %s", originUserID))
 			}
 		}
 		if !b.rootLimiter.allow(pluginID) {

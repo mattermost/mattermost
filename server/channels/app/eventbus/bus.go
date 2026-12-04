@@ -176,35 +176,50 @@ func (b *Bus) isEnabled() bool {
 	return b.enabled == nil || b.enabled()
 }
 
+// checkActive reports ErrPluginNotActive for a call still in flight after the plugin was dropped,
+// and returns the check to repeat under the lock that the drop takes.
+func (b *Bus) checkActive(pluginID string) (func() bool, error) {
+	isActive := func() bool { return b.hooks.IsActive(pluginID) }
+	if !isActive() {
+		return nil, model.ErrPluginNotActive.Wrapf("%s", pluginID)
+	}
+	return isActive, nil
+}
+
 func (b *Bus) RegisterGroup(pluginID string, group model.EventGroup) error {
 	if !b.isEnabled() {
 		return model.ErrEventBusDisabled
 	}
-	// A call still in flight when the plugin was dropped must not register it again.
-	if !b.hooks.IsActive(pluginID) {
-		return model.ErrPluginNotActive.Wrapf("%s", pluginID)
+	isActive, err := b.checkActive(pluginID)
+	if err != nil {
+		return err
 	}
-	return b.registry.registerGroup(pluginID, group)
+	return b.registry.registerGroup(pluginID, group, isActive)
 }
 
 func (b *Bus) RegisterEvent(pluginID string, event model.EventDescriptor) error {
 	if !b.isEnabled() {
 		return model.ErrEventBusDisabled
 	}
-	if !b.hooks.IsActive(pluginID) {
-		return model.ErrPluginNotActive.Wrapf("%s", pluginID)
+	isActive, err := b.checkActive(pluginID)
+	if err != nil {
+		return err
 	}
-	return b.registry.registerEvent(pluginID, event)
+	return b.registry.registerEvent(pluginID, event, isActive)
 }
 
 func (b *Bus) RegisterAction(pluginID string, action model.ActionDescriptor) error {
 	if !b.isEnabled() {
 		return model.ErrEventBusDisabled
 	}
+	isActive, err := b.checkActive(pluginID)
+	if err != nil {
+		return err
+	}
 	if !b.hooks.Implements(pluginID, plugin.OnActionCallID) {
 		return model.ErrActionHookMissing
 	}
-	return b.registry.registerAction(pluginID, action)
+	return b.registry.registerAction(pluginID, action, isActive)
 }
 
 // Emit validates the payload against the plugin's registered event and publishes it. It
@@ -258,7 +273,7 @@ func (b *Bus) Emit(pluginID, name string, payload map[string]model.EventValue, c
 	return nil
 }
 
-// Catalog returns every registered group, and the events and actions callerID may see.
+// Catalog returns the groups, events and actions callerID may see.
 func (b *Bus) Catalog(callerID string) (*model.EventCatalog, error) {
 	if !b.isEnabled() {
 		return nil, model.ErrEventBusDisabled

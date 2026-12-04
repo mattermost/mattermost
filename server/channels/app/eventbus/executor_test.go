@@ -50,6 +50,7 @@ func TestExecuteAction(t *testing.T) {
 		}
 
 		req := createItemRequest()
+		req.ActingUserID = callerBotID
 		req.Attributes = map[string]string{"run_as": "author"}
 		resp, err := tb.ExecuteAction(subscriberID, req, tb.deliveryCause(t, subscriberID, 0, ""))
 		require.NoError(t, err)
@@ -198,6 +199,15 @@ func TestExecuteAction(t *testing.T) {
 			wantErr: model.ErrActingUserInvalid,
 		},
 		{
+			name: "requested acting user other than the caller's bot",
+			req: func() *model.ActionRequest {
+				r := createItemRequest()
+				r.ActingUserID = model.NewId()
+				return r
+			},
+			wantErr: model.ErrActingUserNotAllowed,
+		},
+		{
 			name: "transport error",
 			setup: func(tb *testBus) {
 				tb.hooks.onActionCall = func(string, *model.ActionCall) (*model.ActionResult, error) {
@@ -266,6 +276,18 @@ func TestExecuteAction(t *testing.T) {
 
 		_, err := tb.ExecuteAction(subscriberID, createItemRequest(), tb.deliveryCause(t, subscriberID, 0, ""))
 		require.ErrorIs(t, err, model.ErrActionCallerNotAllowed)
+	})
+
+	t.Run("a plugin may call its own action outside its allowlist", func(t *testing.T) {
+		tb := newActionBus(t)
+		action := createItemAction()
+		action.AllowedCallers = []string{otherID}
+		require.NoError(t, tb.RegisterAction(publisherID, action))
+		tb.hooks.bots[publisherID] = "publisherbotuserid"
+
+		_, err := tb.ExecuteAction(publisherID, createItemRequest(), tb.deliveryCause(t, publisherID, 0, ""))
+		require.NoError(t, err)
+		assert.Len(t, tb.hooks.actionCalls(publisherID), 1)
 	})
 
 	t.Run("target changes during the bot lookup are enforced", func(t *testing.T) {

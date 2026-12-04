@@ -21,6 +21,10 @@ func (b *Bus) SetSubscriptions(pluginID string, subs []model.EventSubscription, 
 	if !b.isEnabled() {
 		return model.ErrEventBusDisabled
 	}
+	isActive, err := b.checkActive(pluginID)
+	if err != nil {
+		return err
+	}
 	if !b.hooks.Implements(pluginID, plugin.OnEventID) {
 		return model.ErrSubscriberHookMissing
 	}
@@ -33,7 +37,7 @@ func (b *Bus) SetSubscriptions(pluginID string, subs []model.EventSubscription, 
 
 	normalized := make([]*model.EventSubscription, 0, len(subs))
 	for _, sub := range subs {
-		n, err := b.normalizeSubscription(sub)
+		n, err := b.normalizeSubscription(pluginID, sub)
 		if err != nil {
 			return err
 		}
@@ -44,9 +48,11 @@ func (b *Bus) SetSubscriptions(pluginID string, subs []model.EventSubscription, 
 		size:    b.clampOption(opts.QueueSize, b.queueSize, b.maxQueueSize()),
 		workers: b.clampOption(opts.Workers, 1, b.maxWorkers()),
 	}
-	b.subs.set(pluginID, normalized, qopts, func(prevDone <-chan struct{}) *queue {
+	if !b.subs.set(pluginID, normalized, qopts, isActive, func(prevDone <-chan struct{}) *queue {
 		return newQueue(pluginID, qopts, b.limits, prevDone, b.deliver)
-	})
+	}) {
+		return model.ErrPluginNotActive.Wrapf("%s", pluginID)
+	}
 	return nil
 }
 
@@ -59,8 +65,9 @@ func (b *Bus) clampOption(requested, fallback, maximum int) int {
 }
 
 // normalizeSubscription copies sub and checks its filters against the declared fields when the
-// pattern names a registered event. Filters on other patterns are checked when matching.
-func (b *Bus) normalizeSubscription(sub model.EventSubscription) (*model.EventSubscription, error) {
+// pattern names a registered event the plugin may see. Filters on other patterns are checked when
+// matching, so the error never reveals an event hidden from the plugin.
+func (b *Bus) normalizeSubscription(pluginID string, sub model.EventSubscription) (*model.EventSubscription, error) {
 	pattern, err := model.ParseEventPattern(sub.Event)
 	if err != nil {
 		return nil, model.ErrEventSubscriptionInvalid.Wrapf("subscription %q: %v", sub.ID, err)
@@ -68,7 +75,7 @@ func (b *Bus) normalizeSubscription(sub model.EventSubscription) (*model.EventSu
 
 	var declared map[string]model.EventValueType
 	if pattern.Kind == model.EventPatternExact {
-		if event, ok := b.registry.event(pattern.Publisher, pattern.Name); ok {
+		if event, ok := b.registry.event(pattern.Publisher, pattern.Name); ok && (event.PublisherID == pluginID || event.IsVisibleTo(pluginID)) {
 			declared = make(map[string]model.EventValueType, len(event.Fields))
 			for _, field := range event.Fields {
 				declared[field.Key] = field.Type
@@ -142,13 +149,18 @@ func (s *subscriptionSet) retire(pluginID string) {
 	s.rebuildIndex()
 }
 
-func (s *subscriptionSet) set(pluginID string, subs []*model.EventSubscription, opts queueOptions, newQueue func(prevDone <-chan struct{}) *queue) {
+// set reports false, changing nothing, if isActive fails. It is checked under the write lock,
+// which drop also takes, so a call racing with deactivation can't start a queue after the drop.
+func (s *subscriptionSet) set(pluginID string, subs []*model.EventSubscription, opts queueOptions, isActive func() bool, newQueue func(prevDone <-chan struct{}) *queue) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	if !isActive() {
+		return false
+	}
 	if len(subs) == 0 {
 		s.retire(pluginID)
-		return
+		return true
 	}
 	existing := s.subscribers[pluginID]
 	// New queue options replace the queue, dropping what is pending.
@@ -176,6 +188,7 @@ func (s *subscriptionSet) set(pluginID string, subs []*model.EventSubscription, 
 	}
 	existing.byID = byID
 	s.rebuildIndex()
+	return true
 }
 
 func (s *subscriptionSet) drop(pluginID string) {
@@ -272,7 +285,7 @@ func subscriptionMatches(ref subRef, env *eventEnvelope) bool {
 	if ref.pluginID == env.PublisherID && !ref.sub.IncludeOwn {
 		return false
 	}
-	if !env.isVisibleTo(ref.pluginID) {
+	if ref.pluginID != env.PublisherID && !env.isVisibleTo(ref.pluginID) {
 		return false
 	}
 	for key, want := range ref.sub.Filters {
@@ -334,7 +347,7 @@ func (b *Bus) dispatch(env *eventEnvelope) {
 			Event:           env.fullName(),
 			PublisherID:     env.PublisherID,
 			Version:         env.Version,
-			Payload:         env.Payload,
+			Payload:         maps.Clone(env.Payload),
 			SubscriptionIDs: ids,
 			TraceID:         env.TraceID,
 			Hop:             env.Hop,

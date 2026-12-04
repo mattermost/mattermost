@@ -109,14 +109,14 @@ func (b *Bus) ExecuteAction(callerID string, req *model.ActionRequest, cause mod
 }
 
 // callableAction returns the target's action descriptor if the target can be called now and the
-// caller is allowed to call it.
+// caller is allowed to call it. A plugin may always call its own actions.
 func (b *Bus) callableAction(callerID string, req *model.ActionRequest) (model.ActionDescriptor, error) {
 	action, ok := b.registry.action(req.PluginID, req.Action)
 	// A target still in OnActivate is listed but can't be called yet, so it counts as not active.
 	if !ok || !b.hooks.IsActive(req.PluginID) || b.hooks.IsStarting(req.PluginID) || !b.hooks.Implements(req.PluginID, plugin.OnActionCallID) {
 		return model.ActionDescriptor{}, model.ErrActionNotFound.Wrapf("%s/%s", req.PluginID, req.Action)
 	}
-	if !action.IsCallerAllowed(callerID) {
+	if callerID != req.PluginID && !action.IsCallerAllowed(callerID) {
 		return model.ActionDescriptor{}, model.ErrActionCallerNotAllowed.Wrapf("%s may not call %s/%s", callerID, req.PluginID, req.Action)
 	}
 	return action, nil

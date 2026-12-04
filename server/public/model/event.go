@@ -311,9 +311,9 @@ type SubscriptionOptions struct {
 type EventCause string
 
 type EmitOptions struct {
-	// OriginUserID is the user whose action started the chain. It applies only to emits that
-	// start a chain; an emit that continues one keeps the chain's origin. Only plugins listed in
-	// PluginSettings.EventBusActOnBehalfPluginIds may set it.
+	// OriginUserID is the user whose action started the chain. It must be an active user. It
+	// applies only to emits that start a chain; an emit that continues one keeps the chain's
+	// origin. Only plugins listed in PluginSettings.EventBusActOnBehalfPluginIds may set it.
 	OriginUserID string `json:"origin_user_id,omitempty"`
 }
 
@@ -339,7 +339,8 @@ type ActionRequest struct {
 	PluginID string                `json:"plugin_id"`
 	Action   string                `json:"action"`
 	Fields   map[string]EventValue `json:"fields"`
-	// ActingUserID is the requested acting user. The server decides the user the target sees.
+	// ActingUserID is the requested acting user: empty or the caller's bot, or the chain's origin
+	// user. Any other user is refused.
 	ActingUserID string            `json:"acting_user_id,omitempty"`
 	Attributes   map[string]string `json:"attributes,omitempty"`
 }

@@ -367,6 +367,8 @@ func (env *Environment) startPluginServer(pluginInfo *model.BundleInfo, opts ...
 
 	if err := sup.Hooks().OnActivate(); err != nil {
 		sup.Shutdown()
+		// The plugin must no longer count as active when the callback runs, as in deactivateAndTeardown.
+		env.setPluginState(pluginInfo.Manifest.Id, model.PluginStateFailedToStart)
 		if env.onDeactivate != nil {
 			env.onDeactivate(pluginInfo.Manifest.Id)
 		}

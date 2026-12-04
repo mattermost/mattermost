@@ -227,7 +227,7 @@ func TestCausesVerifyAcrossNodes(t *testing.T) {
 }
 
 func TestActingUserRules(t *testing.T) {
-	const originID = "originuserid"
+	const originID = "originuseridoriginuserid12"
 	call := func(tb *testBus, acting string) error {
 		req := createItemRequest()
 		req.ActingUserID = acting
@@ -269,7 +269,7 @@ func TestActingUserRules(t *testing.T) {
 }
 
 func TestRootOriginUserRequiresGrant(t *testing.T) {
-	const originID = "originuserid"
+	const originID = "originuseridoriginuserid12"
 	setup := func(t *testing.T) *testBus {
 		tb := newTestBus(t, 0)
 		tb.registerItemEvents(t)

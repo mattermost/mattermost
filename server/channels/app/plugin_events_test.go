@@ -768,6 +768,22 @@ func TestPluginEventBus(t *testing.T) {
 		assert.Positive(t, metrics.count("IncrementPluginEventRefusal", "cause_required"))
 	})
 
+	t.Run("a bot ID rewritten in the caller's KV store is not trusted", func(t *testing.T) {
+		botID := waitForPluginRecord[string](t, th, eventSubscriberID, "bot_id")
+		require.Nil(t, th.App.SetPluginKey(eventSubscriberID, botUserKey, []byte(th.SystemAdminUser.Id)))
+		t.Cleanup(func() { require.Nil(t, th.App.SetPluginKey(eventSubscriberID, botUserKey, []byte(botID))) })
+
+		_, err := subscriberAPI.ExecuteAction(createItem("tampered-bot", ""), deliveryCause(t, "tampered-bot", nil))
+		require.NoError(t, err)
+		call := waitForPluginRecord[model.ActionCall](t, th, eventPublisherID, "action_call_tampered-bot")
+		assert.Equal(t, botID, call.ActingUserID)
+	})
+
+	t.Run("calling a plugin without OnActionCall fails", func(t *testing.T) {
+		_, err := (&eventBusHooks{ch: th.App.ch}).OnActionCall(eventSubscriberID, &model.ActionCall{})
+		require.Error(t, err)
+	})
+
 	t.Run("SetSubscriptions requires OnEvent", func(t *testing.T) {
 		err := publisherAPI.SetSubscriptions([]model.EventSubscription{{ID: "s", Event: "*"}}, model.SubscriptionOptions{})
 		require.ErrorIs(t, err, model.ErrSubscriberHookMissing)

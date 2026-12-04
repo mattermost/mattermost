@@ -198,10 +198,11 @@ func TestEmitDeliversToEverySubscriberOnce(t *testing.T) {
 		require.NoError(t, tb.SetSubscriptions(id, []model.EventSubscription{{ID: "s", Event: "*"}}, model.SubscriptionOptions{}))
 	}
 
+	originUserID := model.NewId()
 	require.NoError(t, tb.Emit(publisherID, "item_created", map[string]model.EventValue{
 		"item_id": {Text: "i1"},
 		"count":   model.EventIntValue(2),
-	}, "", &model.EmitOptions{OriginUserID: "user1"}))
+	}, "", &model.EmitOptions{OriginUserID: originUserID}))
 
 	sub := waitForDeliveries(t, tb.hooks, subscriberID, 1)
 	other := waitForDeliveries(t, tb.hooks, otherID, 1)
@@ -223,7 +224,7 @@ func TestEmitDeliversToEverySubscriberOnce(t *testing.T) {
 	assert.Equal(t, []string{"s"}, d.SubscriptionIDs)
 	assert.NotEmpty(t, d.TraceID)
 	assert.Equal(t, 0, d.Hop)
-	assert.Equal(t, "user1", d.OriginUserID)
+	assert.Equal(t, originUserID, d.OriginUserID)
 	assert.Positive(t, d.EmittedAt)
 
 	assert.NotEmpty(t, d.Cause)
@@ -234,11 +235,64 @@ func TestEmitDeliversToEverySubscriberOnce(t *testing.T) {
 	assert.Equal(t, causeKindDelivery, claims.Kind)
 	assert.Equal(t, d.TraceID, claims.TraceID)
 	assert.Equal(t, subscriberID, claims.PluginID)
-	assert.Equal(t, "user1", claims.OriginUserID)
+	assert.Equal(t, originUserID, claims.OriginUserID)
 	assert.Equal(t, []string{publisherID + "/item_created"}, claims.Path)
+
+	d.Payload["item_id"] = model.EventTextValue("changed")
+	assert.Equal(t, "i1", other[0].Payload["item_id"].Text, "each subscriber gets its own payload map")
+}
+
+func TestEmitValidatesOriginUser(t *testing.T) {
+	tb := newTestBus(t, 0)
+	tb.registerItemEvents(t)
+	inactiveUserID := model.NewId()
+	tb.hooks.inactiveUsers[inactiveUserID] = true
+	tb.hooks.grants[publisherID] = true
+
+	for name, userID := range map[string]string{"malformed": "user1", "inactive": inactiveUserID} {
+		t.Run(name, func(t *testing.T) {
+			err := tb.Emit(publisherID, "item_created", itemPayload("i1"), "", &model.EmitOptions{OriginUserID: userID})
+			require.ErrorIs(t, err, model.ErrActingUserInvalid)
+		})
+	}
+}
+
+func TestSubscriptionToHiddenEventRevealsNothing(t *testing.T) {
+	tb := newTestBus(t, 0)
+	secret := itemEvent("secret", "")
+	secret.Visibility = model.EventVisibilityAllowlist
+	secret.AllowedSubscribers = []string{subscriberID}
+	require.NoError(t, tb.RegisterEvent(publisherID, secret))
+
+	undeclared := []model.EventSubscription{{
+		ID:      "probe",
+		Event:   publisherID + "/secret",
+		Filters: map[string]model.EventValue{"undeclared": model.EventTextValue("x")},
+	}}
+	require.NoError(t, tb.SetSubscriptions(otherID, undeclared, model.SubscriptionOptions{}),
+		"a hidden event is treated like an unregistered one")
+	require.ErrorIs(t, tb.SetSubscriptions(subscriberID, undeclared, model.SubscriptionOptions{}), model.ErrEventSubscriptionInvalid)
+}
+
+func TestIncludeOwnDeliversOwnAllowlistedEvents(t *testing.T) {
+	tb := newTestBus(t, 0)
+	tb.registerFlush(t)
+	secret := itemEvent("secret", "")
+	secret.Visibility = model.EventVisibilityAllowlist
+	secret.AllowedSubscribers = []string{subscriberID}
+	require.NoError(t, tb.RegisterEvent(publisherID, secret))
+
+	require.NoError(t, tb.SetSubscriptions(publisherID, []model.EventSubscription{
+		{ID: "own", Event: publisherID + "/secret", IncludeOwn: true},
+		flushSubscription,
+	}, model.SubscriptionOptions{}))
+	require.NoError(t, tb.Emit(publisherID, "secret", itemPayload("1"), "", nil))
+	tb.flush(t, publisherID)
+	assert.Equal(t, []string{publisherID + "/secret"}, receivedEvents(tb.hooks.delivered(publisherID)))
 }
 
 func TestEmitContinuesTheCauseChain(t *testing.T) {
+	chainOriginID := model.NewId()
 	tb := newTestBus(t, 0)
 	tb.registerItemEvents(t)
 	require.NoError(t, tb.RegisterEvent(otherID, itemEvent("reply", "")))
@@ -249,7 +303,7 @@ func TestEmitContinuesTheCauseChain(t *testing.T) {
 		require.NoError(t, tb.SetSubscriptions(id, []model.EventSubscription{{ID: "s", Event: event}}, model.SubscriptionOptions{}))
 	}
 
-	require.NoError(t, tb.Emit(publisherID, "item_created", itemPayload("root"), "", &model.EmitOptions{OriginUserID: "user1"}))
+	require.NoError(t, tb.Emit(publisherID, "item_created", itemPayload("root"), "", &model.EmitOptions{OriginUserID: chainOriginID}))
 	root := waitForDeliveries(t, tb.hooks, subscriberID, 1)[0]
 	rootForOther := waitForDeliveries(t, tb.hooks, otherID, 1)[0]
 
@@ -271,7 +325,7 @@ func TestEmitContinuesTheCauseChain(t *testing.T) {
 		d := deliveredWith("from-delivery")
 		assert.Equal(t, root.TraceID, d.TraceID)
 		assert.Equal(t, 1, d.Hop)
-		assert.Equal(t, "user1", d.OriginUserID)
+		assert.Equal(t, chainOriginID, d.OriginUserID)
 	})
 
 	t.Run("an emit with a call token is delivered at hop + 1 on the same trace", func(t *testing.T) {
@@ -286,7 +340,7 @@ func TestEmitContinuesTheCauseChain(t *testing.T) {
 		d := deliveredWith("from-call")
 		assert.Equal(t, root.TraceID, d.TraceID)
 		assert.Equal(t, 1, d.Hop)
-		assert.Equal(t, "user1", d.OriginUserID)
+		assert.Equal(t, chainOriginID, d.OriginUserID)
 	})
 
 	t.Run("a cause bound to another plugin or tampered with is refused", func(t *testing.T) {

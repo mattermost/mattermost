@@ -4,6 +4,7 @@
 package app
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 
@@ -11,6 +12,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/plugin"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/app/eventbus"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/einterfaces"
 )
 
@@ -76,6 +78,11 @@ func (h *eventBusHooks) OnActionCall(pluginID string, call *model.ActionCall) (*
 	if err != nil {
 		return nil, err
 	}
+	// The generated client returns an empty result without calling a plugin that lacks the hook,
+	// which would look like a successful call.
+	if !h.Implements(pluginID, plugin.OnActionCallID) {
+		return nil, fmt.Errorf("plugin %s does not implement OnActionCall", pluginID)
+	}
 	result, appErr, err := hooks.OnActionCallWithRPCErr(&plugin.Context{}, call)
 	if err != nil {
 		return nil, err
@@ -94,8 +101,16 @@ func (h *eventBusHooks) BotUserID(pluginID string) (string, error) {
 	if appErr != nil {
 		return "", fmt.Errorf("failed to look up the bot of plugin %s: %w", pluginID, appErr)
 	}
+	// The plugin can write this key itself, so trust it only if it names an existing bot the
+	// plugin owns.
 	if len(botID) > 0 {
-		return string(botID), nil
+		bot, err := h.ch.srv.Store().Bot().Get(string(botID), false)
+		if err == nil && bot.OwnerId == pluginID {
+			return bot.UserId, nil
+		}
+		if _, ok := errors.AsType[*store.ErrNotFound](err); err != nil && !ok {
+			return "", fmt.Errorf("failed to look up bot %s of plugin %s: %w", botID, pluginID, err)
+		}
 	}
 
 	bots, err := h.ch.srv.Store().Bot().GetAll(&model.BotGetOptions{OwnerId: pluginID, PerPage: 1})
