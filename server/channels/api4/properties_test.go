@@ -10622,7 +10622,7 @@ func TestGetPropertyBoundsBreaches(t *testing.T) {
 		require.Contains(t, breaches.Targets, th.BasicChannel.Id)
 	})
 
-	t.Run("channel bodies in access_control need Enterprise Advanced, as channel attribute reads do", func(t *testing.T) {
+	t.Run("channel and system bodies in access_control need Enterprise Advanced, as channel attribute reads do", func(t *testing.T) {
 		// Without any Enterprise license the access_control group can't be read at all.
 		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
 		defer func() { require.Nil(t, th.App.Srv().RemoveLicense()) }()
@@ -10636,10 +10636,25 @@ func TestGetPropertyBoundsBreaches(t *testing.T) {
 			TargetType: string(model.PropertyFieldTargetLevelSystem),
 		})
 		require.NoError(t, err)
+		// A system body lists channel values and the posts judged against the server's value.
+		systemField, err := store.PropertyField().Create(&model.PropertyField{
+			GroupID:    acGroup.ID,
+			Name:       "attr_" + model.NewId(),
+			Type:       model.PropertyFieldTypeSelect,
+			ObjectType: model.PropertyFieldObjectTypeSystem,
+			TargetType: string(model.PropertyFieldTargetLevelSystem),
+			Permissions: &model.Permissions{Restrictions: &model.Restrictions{
+				Value:  model.ReadWrite{Read: model.PermissionLevelEveryone, Write: model.PermissionLevelSysadmin},
+				Option: model.ReadWrite{Read: model.PermissionLevelEveryone, Write: model.PermissionLevelSysadmin},
+				Field:  model.WriteOnly{Write: model.PermissionLevelSysadmin},
+			}},
+		})
+		require.NoError(t, err)
 
 		for name, body := range map[string]*model.PropertyBoundsBreachesRequest{
-			"field": fieldBody(channelField),
-			"value": {Value: &model.PropertyValue{FieldID: channelField.ID, TargetType: model.PropertyValueTargetTypeChannel, TargetID: th.BasicChannel.Id, Value: json.RawMessage(`"optlow"`)}},
+			"field":        fieldBody(channelField),
+			"value":        {Value: &model.PropertyValue{FieldID: channelField.ID, TargetType: model.PropertyValueTargetTypeChannel, TargetID: th.BasicChannel.Id, Value: json.RawMessage(`"optlow"`)}},
+			"system value": {Value: &model.PropertyValue{FieldID: systemField.ID, TargetType: model.PropertyValueTargetTypeSystem, TargetID: model.PropertyValueSystemTargetID, Value: json.RawMessage(`"optlow"`)}},
 		} {
 			_, resp, err := th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), acGroup.Name, body, "", 0, 60)
 			require.Error(t, err, name)

@@ -1302,7 +1302,9 @@ func getPropertyBoundsBreaches(c *Context, w http.ResponseWriter, r *http.Reques
 			c.Err = model.NewAppError("getPropertyBoundsBreaches", "api.property.bounds_breaches.invalid_body.app_error", nil, "", http.StatusBadRequest)
 			return
 		}
-		if !requireResourceAttributeLicense(c, group, "getPropertyBoundsBreaches", value.TargetType) {
+		// Whatever the body's target, a container change lists only channel and post values
+		// (a user value contains nothing), so every value body is gated as a channel one.
+		if !requireResourceAttributeLicense(c, group, "getPropertyBoundsBreaches", model.PropertyFieldObjectTypeChannel) {
 			return
 		}
 		field := getLiveBoundsField(c, rctx, group.ID, value.FieldID)
