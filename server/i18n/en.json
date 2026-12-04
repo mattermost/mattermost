@@ -11583,9 +11583,27 @@
     "description": "Server error when adding new selectable options to a custom property field fails in the database."
   },
   {
+    "id": "app.property_field.options.cursor_incomplete.app_error",
+    "translation": "A cursor names the option a page continues after by both its identifier and its creation time.",
+    "description": "API error when a request to list a property field's options gives only one of the two parts of a page cursor: an option's ID and its creation time."
+  },
+  {
     "id": "app.property_field.options.delete.app_error",
     "translation": "Unable to delete the property field options.",
     "description": "Server error when deleting selectable options from a custom property field fails in the database."
+  },
+  {
+    "id": "app.property_field.options.field_deleted.app_error",
+    "translation": "Field {{.FieldId}} has been deleted.",
+    "description": "API error when a request to change a property field's options (the values of an attribute, such as a hierarchical attribute's values) is rejected. {{.FieldId}} is a field's internal ID."
+  },
+  {
+    "id": "app.property_field.options.field_too_many.app_error",
+    "translation": {
+      "one": "The field would hold {{.Count}} option, and no field may hold more than {{.Max}}.",
+      "other": "The field would hold {{.Count}} options, and no field may hold more than {{.Max}}."
+    },
+    "description": "API error when a request to change a property field's options (the values of an attribute, such as a hierarchical attribute's values) is rejected. {{.Count}} is the number of options the field would end up with, which selects the plural form; {{.Max}} is the limit per field."
   },
   {
     "id": "app.property_field.options.get.app_error",
@@ -11600,12 +11618,153 @@
   {
     "id": "app.property_field.options.invalid.app_error",
     "translation": "The property field options were rejected: {{.Reason}}.",
-    "description": "API error when a request to change a property field's options is rejected as a whole. {{.Reason}} is an untranslated English explanation (e.g. 'field X has been deleted')."
+    "description": "API error when a request to change a property field's options is rejected by validation that reports its reason only in English. {{.Reason}} is that untranslated English explanation."
   },
   {
     "id": "app.property_field.options.invalid_item.app_error",
-    "translation": "The property field option at index {{.Index}} {{.Reason}}.",
-    "description": "API error when one option in a request to change a property field's options is rejected. {{.Index}} is the zero-based position of that option in the request; {{.Reason}} is an untranslated English verb phrase (e.g. 'names option \"Red\", which field X already has')."
+    "translation": "The option at index {{.Index}} is not valid: {{.Reason}}",
+    "description": "API error when one option in a request to change a property field's options fails validation. {{.Index}} is the zero-based position of that option in the request; {{.Reason}} is an untranslated English explanation from that validation."
+  },
+  {
+    "id": "app.property_field.options.item.duplicate.app_error",
+    "translation": "The option at index {{.Index}} names option \"{{.OptionId}}\", which is already in the list.",
+    "description": "API error when one option in a request to change a property field's options is rejected. {{.Index}} is the zero-based position of that option in the request. {{.OptionId}} is an option's internal ID."
+  },
+  {
+    "id": "app.property_field.options.item.has_child.app_error",
+    "translation": "The option at index {{.Index}} names option \"{{.OptionId}}\", which option \"{{.ChildId}}\" is still below; remove that one too or move it first.",
+    "description": "API error when one option in a request to change a property field's options is rejected. {{.Index}} is the zero-based position of that option in the request. Deleting the option would leave another value without the value it sits under. {{.OptionId}} and {{.ChildId}} are options' internal IDs."
+  },
+  {
+    "id": "app.property_field.options.item.id_supplied.app_error",
+    "translation": "The option at index {{.Index}} carries the ID \"{{.OptionId}}\", but an option's ID is assigned when it is created.",
+    "description": "API error when one option in a request to change a property field's options is rejected. {{.Index}} is the zero-based position of that option in the request. {{.OptionId}} is an option's internal ID."
+  },
+  {
+    "id": "app.property_field.options.item.inherited_change.app_error",
+    "translation": "The option at index {{.Index}} names option \"{{.OptionId}}\", which field {{.FieldId}} inherits from field {{.SourceFieldId}}; change it there instead.",
+    "description": "API error when one option in a request to change a property field's options is rejected. {{.Index}} is the zero-based position of that option in the request. {{.OptionId}} is an option's internal ID. {{.FieldId}} is a field's internal ID. {{.SourceFieldId}} is the internal ID of the field it inherits its options from."
+  },
+  {
+    "id": "app.property_field.options.item.inherited_delete.app_error",
+    "translation": "The option at index {{.Index}} names option \"{{.OptionId}}\", which field {{.FieldId}} inherits from field {{.SourceFieldId}}; delete it there instead.",
+    "description": "API error when one option in a request to change a property field's options is rejected. {{.Index}} is the zero-based position of that option in the request. {{.OptionId}} is an option's internal ID. {{.FieldId}} is a field's internal ID. {{.SourceFieldId}} is the internal ID of the field it inherits its options from."
+  },
+  {
+    "id": "app.property_field.options.item.name_taken.app_error",
+    "translation": "The option at index {{.Index}} is named \"{{.Name}}\", which field {{.FieldId}} already has.",
+    "description": "API error when one option in a request to change a property field's options is rejected. {{.Index}} is the zero-based position of that option in the request. {{.Name}} is an option name as the admin wrote it. {{.FieldId}} is a field's internal ID."
+  },
+  {
+    "id": "app.property_field.options.item.no_option.app_error",
+    "translation": "The option at index {{.Index}} names no option.",
+    "description": "API error when one option in a request to change a property field's options is rejected. {{.Index}} is the zero-based position of that option in the request. The item has no name or ID."
+  },
+  {
+    "id": "app.property_field.options.item.not_an_option.app_error",
+    "translation": "The item at index {{.Index}} is not an option.",
+    "description": "API error when one option in a request to change a property field's options is rejected. {{.Index}} is the zero-based position of that option in the request. The item is not an object with an option's fields."
+  },
+  {
+    "id": "app.property_field.options.item.not_on_field.app_error",
+    "translation": "The option at index {{.Index}} names option \"{{.OptionId}}\", which field {{.FieldId}} does not have.",
+    "description": "API error when one option in a request to change a property field's options is rejected. {{.Index}} is the zero-based position of that option in the request. {{.OptionId}} is an option's internal ID. {{.FieldId}} is a field's internal ID."
+  },
+  {
+    "id": "app.property_field.options.item.parent_inherited.app_error",
+    "translation": "The option \"{{.Name}}\" at index {{.Index}} is put under \"{{.ParentName}}\", which field {{.FieldId}} inherits from field {{.SourceFieldId}}; an option can only be put under one of its own field's options.",
+    "description": "API error when one option in a request to change a property field's options is rejected. {{.Index}} is the zero-based position of that option in the request. {{.Name}} is an option name as the admin wrote it. {{.ParentName}} is the name of the value it is put under. {{.FieldId}} is a field's internal ID. {{.SourceFieldId}} is the internal ID of the field it inherits its options from."
+  },
+  {
+    "id": "app.property_field.options.item.parent_missing.app_error",
+    "translation": "The option \"{{.Name}}\" at index {{.Index}} is put under \"{{.ParentName}}\", but field {{.FieldId}} has no option called that.",
+    "description": "API error when one option in a request to change a property field's options is rejected. {{.Index}} is the zero-based position of that option in the request. {{.Name}} is an option name as the admin wrote it. {{.ParentName}} is the name of the value it is put under. {{.FieldId}} is a field's internal ID."
+  },
+  {
+    "id": "app.property_field.options.item.parent_self.app_error",
+    "translation": "The option \"{{.Name}}\" at index {{.Index}} is put under itself.",
+    "description": "API error when one option in a request to change a property field's options is rejected. {{.Index}} is the zero-based position of that option in the request. {{.Name}} is an option name as the admin wrote it."
+  },
+  {
+    "id": "app.property_field.options.item.parents_without_hierarchy.app_error",
+    "translation": "The option at index {{.Index}} carries parents, but the options of a {{.Type}} field form no hierarchy.",
+    "description": "API error when one option in a request to change a property field's options is rejected. {{.Index}} is the zero-based position of that option in the request. 'Parents' are the values an option sits under in a hierarchical attribute. {{.Type}} is the field's internal type identifier, such as text or select, and is not translated."
+  },
+  {
+    "id": "app.property_field.options.item.rename_taken.app_error",
+    "translation": "The option at index {{.Index}} renames option \"{{.OptionId}}\" to \"{{.Name}}\", which field {{.FieldId}} already has.",
+    "description": "API error when one option in a request to change a property field's options is rejected. {{.Index}} is the zero-based position of that option in the request. {{.OptionId}} is an option's internal ID. {{.Name}} is the new name. {{.FieldId}} is a field's internal ID."
+  },
+  {
+    "id": "app.property_field.options.leaves_out_parent.app_error",
+    "translation": "The option list leaves out option \"{{.OptionId}}\", which option \"{{.ChildId}}\" is still below; leave that one out as well or move it first.",
+    "description": "API error when a request to change a property field's options (the values of an attribute, such as a hierarchical attribute's values) is rejected. The list would remove a value that another value still sits under in the hierarchy. {{.OptionId}} and {{.ChildId}} are options' internal IDs."
+  },
+  {
+    "id": "app.property_field.options.linked_create_with_options.app_error",
+    "translation": "A field linking to field {{.SourceFieldId}} takes its option list from that field, so it cannot be created with one of its own.",
+    "description": "API error when a request creates a property field that links to another field and also supplies options. {{.SourceFieldId}} is the internal ID of the field it inherits its options from."
+  },
+  {
+    "id": "app.property_field.options.linked_field_owns_none.app_error",
+    "translation": "Field {{.FieldId}} serves the option hierarchy of the template it links to and cannot own options of its own; change them on field {{.SourceFieldId}} instead.",
+    "description": "API error when a request to change a property field's options (the values of an attribute, such as a hierarchical attribute's values) is rejected. {{.FieldId}} is a field's internal ID. {{.SourceFieldId}} is the internal ID of the field it inherits its options from."
+  },
+  {
+    "id": "app.property_field.options.linked_template_create_with_options.app_error",
+    "translation": "A field linking to template {{.SourceFieldId}} takes its option list from that template, so it cannot be created with one of its own.",
+    "description": "API error when a request creates a property field that links to a template field and also supplies options. {{.SourceFieldId}} is the template field's internal ID."
+  },
+  {
+    "id": "app.property_field.options.name_held_by_dependent.app_error",
+    "translation": "Field {{.FieldId}} already has a local option named \"{{.Name}}\", and it serves this field's options as well, so the name would refer to two options there.",
+    "description": "API error when a request to change a property field's options (the values of an attribute, such as a hierarchical attribute's values) is rejected. {{.Name}} is an option name as the admin wrote it. {{.FieldId}} is the internal ID of a field that links to this one and has an option of its own with the same name."
+  },
+  {
+    "id": "app.property_field.options.none_named.app_error",
+    "translation": "The request names no options.",
+    "description": "API error when a request to change a property field's options (the values of an attribute, such as a hierarchical attribute's values) is rejected."
+  },
+  {
+    "id": "app.property_field.options.not_addressable.app_error",
+    "translation": "Field {{.FieldId}} predates addressable options; its option list is part of the field.",
+    "description": "API error when a request to change a property field's options (the values of an attribute, such as a hierarchical attribute's values) is rejected. {{.FieldId}} is a field's internal ID. An older field keeps its options inside the field itself, so they cannot be changed one by one."
+  },
+  {
+    "id": "app.property_field.options.not_from_store.app_error",
+    "translation": "A field's options can only be changed through a field read from the store.",
+    "description": "API error when a request to change a property field's options (the values of an attribute, such as a hierarchical attribute's values) is rejected. Reported to plugins and integrations that pass a field they built themselves instead of one they read."
+  },
+  {
+    "id": "app.property_field.options.page_size_not_positive.app_error",
+    "translation": "A page of options has to be asked for with a positive page size.",
+    "description": "API error when a request to list a property field's options asks for a page size of zero or less."
+  },
+  {
+    "id": "app.property_field.options.page_too_large.app_error",
+    "translation": {
+      "one": "The request asks for {{.Count}} option, and no page may be larger than {{.Max}}.",
+      "other": "The request asks for {{.Count}} options, and no page may be larger than {{.Max}}."
+    },
+    "description": "API error when a request to list a property field's options asks for too large a page. {{.Count}} is the page size asked for, which selects the plural form; {{.Max}} is the largest page allowed."
+  },
+  {
+    "id": "app.property_field.options.rank_order.app_error",
+    "translation": "The options of a ranked field carry an order, which is set by writing them as the field's option list.",
+    "description": "API error when a request to change a property field's options (the values of an attribute, such as a hierarchical attribute's values) is rejected. A ranked field's options cannot be changed one by one; the whole list is written with the field."
+  },
+  {
+    "id": "app.property_field.options.too_many_named.app_error",
+    "translation": {
+      "one": "The request names {{.Count}} option, and no more than {{.Max}} may be named in one call.",
+      "other": "The request names {{.Count}} options, and no more than {{.Max}} may be named in one call."
+    },
+    "description": "API error when a request to change a property field's options (the values of an attribute, such as a hierarchical attribute's values) is rejected. {{.Count}} is the number of options in the request, which selects the plural form; {{.Max}} is the limit per request."
+  },
+  {
+    "id": "app.property_field.options.type_has_no_options.app_error",
+    "translation": "A field of type {{.Type}} has no options.",
+    "description": "API error when a request to change a property field's options (the values of an attribute, such as a hierarchical attribute's values) is rejected. {{.Type}} is the field's internal type identifier, such as text or select, and is not translated."
   },
   {
     "id": "app.property_field.options.update.app_error",

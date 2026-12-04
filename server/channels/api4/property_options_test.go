@@ -512,7 +512,7 @@ func TestPropertyFieldOptions(t *testing.T) {
 					namedOption("Sea Program"),
 					namedOption("Air Program"),
 				},
-				contains: `at index 1 names option "Air Program", which field`,
+				contains: `at index 1 is named "Air Program", which field`,
 			},
 			{
 				name: "a parent that resolves to nothing",
@@ -520,7 +520,7 @@ func TestPropertyFieldOptions(t *testing.T) {
 					namedOption("Sea Program"),
 					namedOption("Frigate Program", "Naval Program"),
 				},
-				contains: `at index 1 puts option "Frigate Program" under "Naval Program"`,
+				contains: `"Frigate Program" at index 1 is put under "Naval Program"`,
 			},
 			{
 				name: "an identifier the caller chose",
@@ -528,7 +528,7 @@ func TestPropertyFieldOptions(t *testing.T) {
 					namedOption("Sea Program"),
 					{ID: model.NewId(), Name: "Frigate Program"},
 				},
-				contains: "at index 1 carries the id",
+				contains: "at index 1 carries the ID",
 			},
 			{
 				name: "two options with the same name",
