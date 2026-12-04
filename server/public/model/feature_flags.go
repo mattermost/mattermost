@@ -82,6 +82,13 @@ type FeatureFlags struct {
 	// (MM_LOG_PATH, or the default logs dir) aborts server startup and is rejected
 	// on config save. When off, the same paths only produce an error log line.
 	EnforceLogPathRoot bool
+
+	// FEATURE_FLAG_REMOVAL: SamlResponseXMLLimits - Remove this kill switch once
+	// the bound on SAML login responses is proven in production (MM-72158). When
+	// on, a SAML response whose XML, including its decrypted assertions, has too
+	// many elements or attributes, or too many encrypted assertions, is rejected
+	// before it is parsed.
+	SamlResponseXMLLimits bool
 }
 
 func (f *FeatureFlags) SetDefaults() {
@@ -113,6 +120,8 @@ func (f *FeatureFlags) SetDefaults() {
 	f.ContentFlagging = false
 	f.MobileSSOCodeExchange = false
 	f.EnforceLogPathRoot = false
+
+	f.SamlResponseXMLLimits = true
 }
 
 // ToMap returns the feature flags as a map[string]string
