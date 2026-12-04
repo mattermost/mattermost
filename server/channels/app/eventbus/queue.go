@@ -46,7 +46,9 @@ type queue struct {
 	ch       chan *queuedDelivery
 	stop     chan struct{}
 	stopOnce sync.Once
-	done     chan struct{}
+	// workersDone closes when the workers exit; done closes once their OnEvent calls return too.
+	workersDone chan struct{}
+	done        chan struct{}
 
 	maxBytes int64
 	bytes    atomic.Int64
@@ -61,13 +63,14 @@ type queue struct {
 // never has deliveries from two queues in progress at once, even across re-subscription.
 func newQueue(pluginID string, opts queueOptions, limits Limits, prevDone <-chan struct{}, handle func(q *queue, qd *queuedDelivery)) *queue {
 	q := &queue{
-		pluginID: pluginID,
-		opts:     opts,
-		ch:       make(chan *queuedDelivery, opts.size),
-		stop:     make(chan struct{}),
-		done:     make(chan struct{}),
-		maxBytes: limits.MaxQueueBytes,
-		maxStuck: int64(limits.MaxStuckCalls) * int64(opts.workers),
+		pluginID:    pluginID,
+		opts:        opts,
+		ch:          make(chan *queuedDelivery, opts.size),
+		stop:        make(chan struct{}),
+		workersDone: make(chan struct{}),
+		done:        make(chan struct{}),
+		maxBytes:    limits.MaxQueueBytes,
+		maxStuck:    int64(limits.MaxStuckCalls) * int64(opts.workers),
 	}
 	go q.run(prevDone, handle)
 	return q
@@ -82,6 +85,7 @@ func (q *queue) run(prevDone <-chan struct{}, handle func(q *queue, qd *queuedDe
 			// A queue created after this one waits on done, so done must not close before the
 			// predecessor's delivery finishes.
 			<-prevDone
+			close(q.workersDone)
 			return
 		}
 	}
@@ -90,6 +94,7 @@ func (q *queue) run(prevDone <-chan struct{}, handle func(q *queue, qd *queuedDe
 		wg.Go(func() { q.work(handle) })
 	}
 	wg.Wait()
+	close(q.workersDone)
 	q.calls.Wait()
 }
 

@@ -452,12 +452,24 @@ func TestResubscribingWaitsForATimedOutCall(t *testing.T) {
 	require.Eventually(t, func() bool { return tb.metrics.count("timeout:"+subscriberID) == 1 }, 5*time.Second, 5*time.Millisecond)
 
 	// A new queue must not get a fresh stuck allowance while the timed-out call still runs.
+	old := tb.subs.subscribers[subscriberID].queue
 	require.NoError(t, tb.SetSubscriptions(subscriberID, subs, model.SubscriptionOptions{Workers: 2}))
 	require.NoError(t, tb.Emit(publisherID, "item_created", itemPayload("after"), "", nil))
 
-	time.Sleep(50 * time.Millisecond)
+	// Once the old workers have exited, only the timed-out call keeps the old queue open, and the
+	// new queue's workers wait for it to close.
+	waitClosed(t, old.workersDone)
+	assert.Never(t, func() bool {
+		select {
+		case <-old.done:
+			return true
+		default:
+			return false
+		}
+	}, 50*time.Millisecond, 5*time.Millisecond, "the old queue stays open while its call runs")
 	assert.Empty(t, tb.hooks.delivered(subscriberID), "the new queue waits for the timed-out call")
 	release()
+	waitClosed(t, old.done)
 
 	waitForDeliveries(t, tb.hooks, subscriberID, 2)
 	assert.Equal(t, []string{"block", "after"}, itemIDs(tb.hooks.delivered(subscriberID)))
