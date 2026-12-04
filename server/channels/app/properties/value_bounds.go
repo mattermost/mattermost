@@ -489,14 +489,15 @@ func (h *BoundsHook) refuseContainedValuesOutOfBounds(rctx request.CTX, values [
 		var breaches storedValueBreaches
 		var breachedFieldID string
 		for _, child := range children {
-			for _, rule := range child.Bounds {
-				if rule.Reference != model.PropertyBoundsReferenceParent {
-					continue
-				}
-				allowed, err := allowedByRule(ranks, rule.Operator, newRank)
-				if err != nil {
-					return boundsRefusal(fmt.Errorf("field %s: %w", child.ID, err))
-				}
+			allowed, limited, err := allowedByEveryRule(child.Bounds, func(rule model.PropertyBoundsRule) bool {
+				return rule.Reference == model.PropertyBoundsReferenceParent
+			}, func(rule model.PropertyBoundsRule) ([]string, error) {
+				return allowedByRule(ranks, rule.Operator, newRank)
+			})
+			if err != nil {
+				return boundsRefusal(fmt.Errorf("field %s: %w", child.ID, err))
+			}
+			if limited {
 				// A channel's posts are those in the channel; every channel and user is held to the server.
 				var scope *store.PostValueScope
 				if field.ObjectType == model.PropertyFieldObjectTypeChannel {

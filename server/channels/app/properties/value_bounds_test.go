@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 
@@ -1618,6 +1619,31 @@ func TestRefuseContainedValuesOutOfBounds(t *testing.T) {
 		seedSystem(f, "optmid")
 		channel(f, "opthigh")
 		require.NoError(t, systemWrite(f, `"optmid"`))
+	})
+
+	t.Run("a value breaking two parent rules is counted once", func(t *testing.T) {
+		both := append(slices.Clone(below), above...)
+		// requireOneBreach checks the refusal counts one value and names it once.
+		requireOneBreach := func(t *testing.T, err error, id, target string) {
+			t.Helper()
+			requireAppErrorID(t, err, id, http.StatusConflict)
+			var appErr *model.AppError
+			require.ErrorAs(t, err, &appErr)
+			assert.Contains(t, appErr.DetailedError, ": 1 contained values")
+			assert.Equal(t, 1, strings.Count(appErr.DetailedError, target), appErr.DetailedError)
+		}
+
+		// An option the template lacks is outside both rules.
+		f := setupAll(t, nil, nil, both)
+		x := channel(f, "opthigh")
+		gone := post(f, x, "optgone")
+		requireOneBreach(t, write(f, x, `"optmid"`), containedChannelID, gone)
+
+		// Posts in a channel with no value fall back to the server through a channel field with both rules.
+		f = setupAll(t, both, nil, both)
+		seedSystem(f, "opthigh")
+		fallback := post(f, channel(f, ""), "optgone")
+		requireOneBreach(t, systemWrite(f, `"optmid"`), containedID, fallback)
 	})
 
 	// searches counts the field searches whose object types are exactly types, in any order.

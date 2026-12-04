@@ -54,6 +54,29 @@ func allowedByRule(ranks map[string]int, op model.PropertyBoundsOperator, refRan
 	return allowed, nil
 }
 
+// allowedByEveryRule returns the options that pass every rule of bounds that keep accepts, as
+// allowedFor reports each, so a value breaking several rules is counted once. It returns false when
+// keep accepts none.
+func allowedByEveryRule(bounds model.PropertyBounds, keep func(model.PropertyBoundsRule) bool, allowedFor func(model.PropertyBoundsRule) ([]string, error)) ([]string, bool, error) {
+	var allowed []string
+	limited := false
+	for _, rule := range bounds {
+		if !keep(rule) {
+			continue
+		}
+		ruleAllowed, err := allowedFor(rule)
+		if err != nil {
+			return nil, false, err
+		}
+		if !limited {
+			allowed, limited = slices.Clone(ruleAllowed), true
+			continue
+		}
+		allowed = slices.DeleteFunc(allowed, func(id string) bool { return !slices.Contains(ruleAllowed, id) })
+	}
+	return allowed, limited, nil
+}
+
 // allowedBySystemValue returns the options in ranks that pass rule against the system's value of
 // parent, and false when the system holds no value, which sets no limit. A value that can't be
 // ranked wraps errBoundsCheckFailed. Messages name IDs, never a value.
@@ -153,23 +176,23 @@ func (ps *PropertyService) fallbackPostBreaches(rctx request.CTX, channelField *
 		if inc, ok := incoming[postField.ID]; ok {
 			postField = inc
 		}
-		for _, rule := range postField.Bounds {
-			if rule.Reference != model.PropertyBoundsReferenceParent || !slices.Contains(channelBounds, rule) || (only != nil && rule != *only) {
-				continue
-			}
-			allowed, err := allowedFor(rule)
-			if err != nil {
-				return breaches, "", fmt.Errorf("field %s: %w", postField.ID, err)
-			}
-			count, examples, err := ps.valueStore.CountValuesOutsideOptions(postField.GroupID, postField.ID, allowed, &store.PostValueScope{ChannelFieldID: channelField.ID}, storedValueExamples)
-			if err != nil {
-				return breaches, "", fmt.Errorf("field %s: failed to count the stored values of post field %s: %w", channelField.ID, postField.ID, err)
-			}
-			if count > 0 && firstFieldID == "" {
-				firstFieldID = postField.ID
-			}
-			breaches.add(count, examples)
+		allowed, limited, err := allowedByEveryRule(postField.Bounds, func(rule model.PropertyBoundsRule) bool {
+			return rule.Reference == model.PropertyBoundsReferenceParent && slices.Contains(channelBounds, rule) && (only == nil || rule == *only)
+		}, allowedFor)
+		if err != nil {
+			return breaches, "", fmt.Errorf("field %s: %w", postField.ID, err)
 		}
+		if !limited {
+			continue
+		}
+		count, examples, err := ps.valueStore.CountValuesOutsideOptions(postField.GroupID, postField.ID, allowed, &store.PostValueScope{ChannelFieldID: channelField.ID}, storedValueExamples)
+		if err != nil {
+			return breaches, "", fmt.Errorf("field %s: failed to count the stored values of post field %s: %w", channelField.ID, postField.ID, err)
+		}
+		if count > 0 && firstFieldID == "" {
+			firstFieldID = postField.ID
+		}
+		breaches.add(count, examples)
 	}
 	return breaches, firstFieldID, nil
 }
