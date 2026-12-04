@@ -2452,24 +2452,20 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 	}
 
 	if params.ScopedChannels != nil {
-		existsQuery := s.getSubQueryBuilder().
-			Select("1").
-			From("Channels").
-			Join("Teams scope_team ON scope_team.Id = Channels.TeamId").
-			Where("Channels.Id = q2.ChannelId")
-		existsQuery = applySessionScopeChannelFilter(existsQuery, "Channels", "scope_team", teamId, params.ScopedChannels)
-		if teamId != "" {
-			existsQuery = existsQuery.Where(sq.Eq{"Channels.TeamId": teamId})
+		if !sessionScopeHasResources(params.ScopedChannels) {
+			list.MakeNonNil()
+			return list, nil
 		}
-		existsQuery = s.buildSearchChannelFilterClause(params.InChannels, false, channelsByName, existsQuery)
-		existsQuery = s.buildSearchChannelFilterClause(params.ExcludedChannels, true, channelsByName, existsQuery)
+		inQuery := sessionScopeChannelInQuery(s.getSubQueryBuilder(), teamId, params.ScopedChannels)
+		inQuery = s.buildSearchChannelFilterClause(params.InChannels, false, channelsByName, inQuery)
+		inQuery = s.buildSearchChannelFilterClause(params.ExcludedChannels, true, channelsByName, inQuery)
 
-		existsSQL, existsArgs, err := existsQuery.ToSql()
+		inQueryClause, inQueryClauseArgs, err := inQuery.ToSql()
 		if err != nil {
 			return nil, err
 		}
 
-		baseQuery = baseQuery.Where(fmt.Sprintf("EXISTS (%s)", existsSQL), existsArgs...)
+		baseQuery = baseQuery.Where(fmt.Sprintf("ChannelId IN (%s)", inQueryClause), inQueryClauseArgs...)
 	} else {
 		inQuery := s.getSubQueryBuilder().Select("Id").
 			From("Channels, ChannelMembers").
