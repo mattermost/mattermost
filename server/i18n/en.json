@@ -15466,6 +15466,26 @@
     "description": "Health dashboard finding title when the Mattermost server runs on an operating system other than Linux."
   },
   {
+    "id": "health.rule.es_cjk_plugins_missing.message",
+    "translation": "EnableCJKAnalyzers is on, but the server found none of the CJK analysis plugins (analysis-nori, analysis-kuromoji, analysis-smartcn) on the search cluster, so it built the post index template without CJK analyzers. Korean, Japanese and Chinese search works no better than with the setting off. A plugin list the server could not read looks the same.",
+    "description": "Health dashboard finding detail when CJK analyzers are enabled but the server found no CJK analysis plugin on the search cluster; 'EnableCJKAnalyzers' is a config setting name, the names in parentheses are plugin names, and 'CJK' stands for Chinese, Japanese and Korean. None of them should be translated."
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.message.unavailable",
+    "translation": "The plugin list was not collected because the server could not read the search cluster version.",
+    "description": "Health dashboard reason shown when the search engine plugin list is missing, so the CJK analysis plugin check's status is unknown."
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.remediation",
+    "translation": "Install at least one of analysis-nori, analysis-kuromoji or analysis-smartcn on every search node and restart those nodes. If the plugins are already installed, check that the Mattermost search user can list plugins (GET _cat/plugins). Then restart every Mattermost server, so each one reloads the plugin list and writes the post index template with the CJK analyzers, and rebuild the post index so existing indexes get the CJK subfields. Alternatively, turn off EnableCJKAnalyzers.",
+    "description": "Health dashboard fix-it step when CJK analyzers are enabled but no CJK analysis plugin was found; plugin names, 'GET _cat/plugins' and 'EnableCJKAnalyzers' are literal and should not be translated, and 'CJK' stands for Chinese, Japanese and Korean."
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.title",
+    "translation": "CJK analyzers are enabled without a CJK analysis plugin",
+    "description": "Health dashboard finding title when EnableCJKAnalyzers is on but the search cluster does not report any of the Chinese, Japanese or Korean analysis plugins; 'CJK' stands for Chinese, Japanese and Korean."
+  },
+  {
     "id": "health.rule.es_live_batch_sync.message",
     "translation": "Each new post is indexed synchronously with its own request. On busy servers this overloads the search cluster and delays indexing.",
     "description": "Health dashboard finding detail when LiveIndexingBatchSize is 1."
