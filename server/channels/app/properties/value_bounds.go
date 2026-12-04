@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
@@ -459,16 +460,17 @@ func (h *BoundsHook) enforceBounds(rctx request.CTX, values []*model.PropertyVal
 		rowRead := storedValueMatters(field)
 		// A parent-only field never reads the object's own row, so read it here, only on a break and
 		// once per value. It is not recorded as a write condition: that write must not fail because
-		// its own row moved.
-		auditRow := func() (*model.PropertyValue, error) {
+		// its own row moved. It only fills the audit record, so a failed read changes neither the
+		// decision nor the error the caller gets.
+		auditRow := func() *model.PropertyValue {
 			if !rowRead {
+				rowRead = true
 				var err error
 				if row, err = h.storedRow(rctx, field, v.TargetID); err != nil {
-					return nil, err
+					rctx.Logger().Warn("Failed to read the stored value for the bounds audit record", mlog.String("field_id", field.ID), mlog.String("target_id", v.TargetID), mlog.Err(err))
 				}
-				rowRead = true
 			}
-			return row, nil
+			return row
 		}
 		if err := checkMutability(field, storedValue, next); err != nil {
 			if refusal := h.boundsBreak(rctx, field.GroupID, boundsEvent(&checked, row, string(field.Mutability.OrMutable()), 0), err); refusal != nil {
@@ -494,11 +496,7 @@ func (h *BoundsHook) enforceBounds(rctx request.CTX, values []*model.PropertyVal
 			if !isBoundsRefusal(err) {
 				return err
 			}
-			prev, readErr := auditRow()
-			if readErr != nil {
-				return readErr
-			}
-			if refusal := h.boundsBreak(rctx, field.GroupID, boundsEvent(&checked, prev, string(rule.Operator)+" "+string(rule.Reference), 0), err); refusal != nil {
+			if refusal := h.boundsBreak(rctx, field.GroupID, boundsEvent(&checked, auditRow(), string(rule.Operator)+" "+string(rule.Reference), 0), err); refusal != nil {
 				return refusal
 			}
 		}

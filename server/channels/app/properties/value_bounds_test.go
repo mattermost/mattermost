@@ -2028,6 +2028,36 @@ func TestBoundsEnforcementByLicense(t *testing.T) {
 		}
 	})
 
+	t.Run("a failed read of the row for the audit record changes nothing but the record", func(t *testing.T) {
+		for _, l := range licenses {
+			f := setup(t, l.provider)
+			seed(f.system, model.PropertyValueTargetTypeSystem, model.PropertyValueSystemTargetID, opt("optmid"))
+			target := model.NewId()
+			// The parent-only field's own row is read only for the audit record, so failing every read
+			// of it fails only that one.
+			original := th.service.valueStore
+			th.service.valueStore = &fieldSearchFailingValueStore{PropertyValueStore: original, fieldID: f.below.ID}
+			buffer := captureMaskingFailureLog(t, th)
+
+			_, err := th.service.UpsertPropertyValue(rctx, pv(f.below, channelType, target, opt("opthigh")))
+			th.service.valueStore = original
+
+			want := opt("opthigh")
+			wantAction := ValueAuditActionBoundsNotEnforced
+			if l.enforced {
+				requireAppErrorID(t, err, "app.property_value.bounds_violated.app_error", http.StatusForbidden)
+				want, wantAction = "", ValueAuditActionBoundsRefused
+			} else {
+				require.NoError(t, err, l.name)
+			}
+			assert.Equal(t, want, stored(f.below, target), l.name)
+			require.Len(t, *f.events, 1, l.name)
+			assert.Equal(t, wantAction, (*f.events)[0].Action, l.name)
+			assert.Nil(t, (*f.events)[0].Prev, l.name)
+			requireWarnLogged(t, th, buffer, "Failed to read the stored value for the bounds audit record")
+		}
+	})
+
 	// The deletes of a set locked value, by license: each is refused and audited once with no
 	// provider, and goes ahead and is audited as not enforced during a lapse.
 	for _, l := range licenses {
@@ -2178,4 +2208,17 @@ func TestBoundsEnforcementByLicense(t *testing.T) {
 			assert.Empty(t, *f.events)
 		})
 	}
+}
+
+// fieldSearchFailingValueStore fails every value search of one field and passes the rest through.
+type fieldSearchFailingValueStore struct {
+	store.PropertyValueStore
+	fieldID string
+}
+
+func (s *fieldSearchFailingValueStore) SearchPropertyValues(rctx request.CTX, opts model.PropertyValueSearchOpts) ([]*model.PropertyValue, error) {
+	if opts.FieldID == s.fieldID {
+		return nil, errors.New("forced failure for test")
+	}
+	return s.PropertyValueStore.SearchPropertyValues(rctx, opts)
 }
