@@ -80,16 +80,16 @@ func TestKVListWithOptionsRPCErrors(t *testing.T) {
 	})
 }
 
-type stubEvaluateAccessControlActionsAPI struct {
+type stubEvaluateAccessControlEvaluationsAPI struct {
 	API
-	fn func(userID, resourceType, resourceID string, actions []string) (map[string]*model.AccessDecision, *model.AppError)
+	fn func(req *model.AccessEvaluationsRequest) (*model.AccessEvaluationsResponse, *model.AppError)
 }
 
-func (s *stubEvaluateAccessControlActionsAPI) EvaluateAccessControlActions(userID, resourceType, resourceID string, actions []string) (map[string]*model.AccessDecision, *model.AppError) {
-	return s.fn(userID, resourceType, resourceID, actions)
+func (s *stubEvaluateAccessControlEvaluationsAPI) EvaluateAccessControlEvaluations(req *model.AccessEvaluationsRequest) (*model.AccessEvaluationsResponse, *model.AppError) {
+	return s.fn(req)
 }
 
-func TestEvaluateAccessControlActionsRPC(t *testing.T) {
+func TestEvaluateAccessControlEvaluationsRPC(t *testing.T) {
 	newClient := func(t *testing.T, receiver any) *apiRPCClient {
 		t.Helper()
 		serverConn, clientConn := net.Pipe()
@@ -104,70 +104,64 @@ func TestEvaluateAccessControlActionsRPC(t *testing.T) {
 		return &apiRPCClient{client: client}
 	}
 
-	t.Run("populated map round-trips over RPC", func(t *testing.T) {
-		noPolicy := model.NewNoPolicyAccessDecision()
-		var gotUserID, gotResourceType, gotResourceID string
-		var gotActions []string
-		c := newClient(t, &apiRPCServer{impl: &stubEvaluateAccessControlActionsAPI{
-			fn: func(userID, resourceType, resourceID string, actions []string) (map[string]*model.AccessDecision, *model.AppError) {
-				gotUserID = userID
-				gotResourceType = resourceType
-				gotResourceID = resourceID
-				gotActions = actions
-				return map[string]*model.AccessDecision{
-					"read":   {Decision: true},
-					"write":  {Decision: false},
-					"manage": &noPolicy,
-				}, nil
+	req := &model.AccessEvaluationsRequest{
+		Subject:  model.AccessEvaluationSubject{Type: model.AccessEvaluationSubjectTypeUser, ID: "user1"},
+		Resource: &model.Resource{Type: "com.example.p:agent", ID: "res1"},
+		Action:   &model.AccessEvaluationAction{Name: "read"},
+		Evaluations: []model.AccessEvaluationItem{
+			{},
+			{Action: &model.AccessEvaluationAction{Name: "write"}},
+			{Action: &model.AccessEvaluationAction{Name: "manage"}},
+			{Action: &model.AccessEvaluationAction{Name: "share"}},
+		},
+	}
+
+	t.Run("request and ordered decisions round-trip over RPC", func(t *testing.T) {
+		var got *model.AccessEvaluationsRequest
+		c := newClient(t, &apiRPCServer{impl: &stubEvaluateAccessControlEvaluationsAPI{
+			fn: func(r *model.AccessEvaluationsRequest) (*model.AccessEvaluationsResponse, *model.AppError) {
+				got = r
+				return &model.AccessEvaluationsResponse{Evaluations: []model.AccessDecision{
+					{Decision: true},
+					{Decision: false},
+					model.NewNoPolicyAccessDecision(),
+					model.NewErrorAccessDecision(http.StatusServiceUnavailable, "unavailable"),
+				}}, nil
 			},
 		}})
 
-		got, appErr := c.EvaluateAccessControlActions("user1", "com.example.p:agent", "res1", []string{"read", "write", "manage"})
+		resp, appErr := c.EvaluateAccessControlEvaluations(req)
 		require.Nil(t, appErr)
-		require.Equal(t, "user1", gotUserID)
-		require.Equal(t, "com.example.p:agent", gotResourceType)
-		require.Equal(t, "res1", gotResourceID)
-		require.Equal(t, []string{"read", "write", "manage"}, gotActions)
-		require.Len(t, got, 3)
-		require.True(t, got["read"].Decision)
-		require.False(t, got["read"].IsNoPolicy())
-		require.False(t, got["write"].Decision)
-		require.False(t, got["write"].IsNoPolicy())
-		require.True(t, got["manage"].IsNoPolicy())
-	})
-
-	t.Run("empty non-nil map stays non-nil over RPC", func(t *testing.T) {
-		c := newClient(t, &apiRPCServer{impl: &stubEvaluateAccessControlActionsAPI{
-			fn: func(_, _, _ string, _ []string) (map[string]*model.AccessDecision, *model.AppError) {
-				return map[string]*model.AccessDecision{}, nil
-			},
-		}})
-
-		got, appErr := c.EvaluateAccessControlActions("user1", "com.example.p:agent", "res1", nil)
-		require.Nil(t, appErr)
-		require.NotNil(t, got)
-		require.Empty(t, got)
+		require.Equal(t, req, got)
+		require.Len(t, resp.Evaluations, 4)
+		require.True(t, resp.Evaluations[0].Decision)
+		require.False(t, resp.Evaluations[0].IsNoPolicy())
+		require.False(t, resp.Evaluations[1].Decision)
+		require.True(t, resp.Evaluations[2].IsNoPolicy())
+		require.False(t, resp.Evaluations[3].Decision)
+		require.Equal(t, map[string]any{"status": http.StatusServiceUnavailable, "message": "unavailable"},
+			resp.Evaluations[3].Context[model.AccessDecisionContextKeyError])
 	})
 
 	t.Run("AppError round-trips over RPC", func(t *testing.T) {
-		c := newClient(t, &apiRPCServer{impl: &stubEvaluateAccessControlActionsAPI{
-			fn: func(_, _, _ string, _ []string) (map[string]*model.AccessDecision, *model.AppError) {
-				return nil, model.NewAppError("EvaluateAccessControlActions", "test.err", nil, "boom", http.StatusBadRequest)
+		c := newClient(t, &apiRPCServer{impl: &stubEvaluateAccessControlEvaluationsAPI{
+			fn: func(_ *model.AccessEvaluationsRequest) (*model.AccessEvaluationsResponse, *model.AppError) {
+				return nil, model.NewAppError("EvaluateAccessControlEvaluations", "test.err", nil, "boom", http.StatusBadRequest)
 			},
 		}})
 
-		got, appErr := c.EvaluateAccessControlActions("user1", "com.example.p:agent", "res1", []string{"read"})
-		require.Nil(t, got)
+		resp, appErr := c.EvaluateAccessControlEvaluations(req)
+		require.Nil(t, resp)
 		require.NotNil(t, appErr)
 		require.Equal(t, "test.err", appErr.Id)
 		require.Equal(t, http.StatusBadRequest, appErr.StatusCode)
 	})
 
-	t.Run("server without method returns nil map and nil error", func(t *testing.T) {
+	t.Run("server without method returns nil response and nil error", func(t *testing.T) {
 		c := newClient(t, &legacyRPCServer{})
 
-		got, appErr := c.EvaluateAccessControlActions("user1", "com.example.p:agent", "res1", []string{"read"})
-		require.Nil(t, got)
+		resp, appErr := c.EvaluateAccessControlEvaluations(req)
+		require.Nil(t, resp)
 		require.Nil(t, appErr)
 	})
 }

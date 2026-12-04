@@ -1875,10 +1875,10 @@ func (api *apiTimerLayer) EvaluateAccessControlBatch(userID, resourceType, actio
 	return _returnsA, _returnsB
 }
 
-func (api *apiTimerLayer) EvaluateAccessControlActions(userID, resourceType, resourceID string, actions []string) (map[string]*model.AccessDecision, *model.AppError) {
+func (api *apiTimerLayer) EvaluateAccessControlEvaluations(req *model.AccessEvaluationsRequest) (*model.AccessEvaluationsResponse, *model.AppError) {
 	startTime := timePkg.Now()
-	_returnsA, _returnsB := api.apiImpl.EvaluateAccessControlActions(userID, resourceType, resourceID, actions)
-	api.recordTime(startTime, "EvaluateAccessControlActions", _returnsB == nil)
+	_returnsA, _returnsB := api.apiImpl.EvaluateAccessControlEvaluations(req)
+	api.recordTime(startTime, "EvaluateAccessControlEvaluations", _returnsB == nil)
 	return _returnsA, _returnsB
 }
 

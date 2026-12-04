@@ -1417,38 +1417,6 @@ func (_m *API) EvaluateAccessControl(userID string, resourceType string, resourc
 	return r0, r1
 }
 
-// EvaluateAccessControlActions provides a mock function with given fields: userID, resourceType, resourceID, actions
-func (_m *API) EvaluateAccessControlActions(userID string, resourceType string, resourceID string, actions []string) (map[string]*model.AccessDecision, *model.AppError) {
-	ret := _m.Called(userID, resourceType, resourceID, actions)
-
-	if len(ret) == 0 {
-		panic("no return value specified for EvaluateAccessControlActions")
-	}
-
-	var r0 map[string]*model.AccessDecision
-	var r1 *model.AppError
-	if rf, ok := ret.Get(0).(func(string, string, string, []string) (map[string]*model.AccessDecision, *model.AppError)); ok {
-		return rf(userID, resourceType, resourceID, actions)
-	}
-	if rf, ok := ret.Get(0).(func(string, string, string, []string) map[string]*model.AccessDecision); ok {
-		r0 = rf(userID, resourceType, resourceID, actions)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(map[string]*model.AccessDecision)
-		}
-	}
-
-	if rf, ok := ret.Get(1).(func(string, string, string, []string) *model.AppError); ok {
-		r1 = rf(userID, resourceType, resourceID, actions)
-	} else {
-		if ret.Get(1) != nil {
-			r1 = ret.Get(1).(*model.AppError)
-		}
-	}
-
-	return r0, r1
-}
-
 // EvaluateAccessControlBatch provides a mock function with given fields: userID, resourceType, action, resourceIDs
 func (_m *API) EvaluateAccessControlBatch(userID string, resourceType string, action string, resourceIDs []string) (map[string]*model.AccessDecision, *model.AppError) {
 	ret := _m.Called(userID, resourceType, action, resourceIDs)
@@ -1472,6 +1440,38 @@ func (_m *API) EvaluateAccessControlBatch(userID string, resourceType string, ac
 
 	if rf, ok := ret.Get(1).(func(string, string, string, []string) *model.AppError); ok {
 		r1 = rf(userID, resourceType, action, resourceIDs)
+	} else {
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).(*model.AppError)
+		}
+	}
+
+	return r0, r1
+}
+
+// EvaluateAccessControlEvaluations provides a mock function with given fields: req
+func (_m *API) EvaluateAccessControlEvaluations(req *model.AccessEvaluationsRequest) (*model.AccessEvaluationsResponse, *model.AppError) {
+	ret := _m.Called(req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for EvaluateAccessControlEvaluations")
+	}
+
+	var r0 *model.AccessEvaluationsResponse
+	var r1 *model.AppError
+	if rf, ok := ret.Get(0).(func(*model.AccessEvaluationsRequest) (*model.AccessEvaluationsResponse, *model.AppError)); ok {
+		return rf(req)
+	}
+	if rf, ok := ret.Get(0).(func(*model.AccessEvaluationsRequest) *model.AccessEvaluationsResponse); ok {
+		r0 = rf(req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.AccessEvaluationsResponse)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(*model.AccessEvaluationsRequest) *model.AppError); ok {
+		r1 = rf(req)
 	} else {
 		if ret.Get(1) != nil {
 			r1 = ret.Get(1).(*model.AppError)

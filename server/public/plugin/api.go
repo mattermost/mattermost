@@ -1911,39 +1911,32 @@ type API interface {
 	// Minimum server version: 12.3
 	EvaluateAccessControlBatch(userID, resourceType, action string, resourceIDs []string) (map[string]*model.AccessDecision, *model.AppError)
 
-	// EvaluateAccessControlActions evaluates whether userID may perform each of
-	// actions on the single plugin-owned resource (resourceType, resourceID)
-	// and returns one decision per action, keyed by action. The user's subject
-	// is built once for the whole call, so this is the method to use when
-	// deciding which of many actions a single user may take on one resource.
-	// It is the per-action counterpart of EvaluateAccessControlBatch and shares
-	// its semantics (an omitted action is a deny, IsNoPolicy() is a vacuous
-	// allow).
+	// EvaluateAccessControlEvaluations answers an OpenID AuthZEN Access
+	// Evaluations request: which of several actions req.Subject may take on
+	// the plugin-owned resource req.Resource. req.Subject.Type must be
+	// model.AccessEvaluationSubjectTypeUser, and req.Resource.Type must be
+	// "<callingPluginID>:<type>". Each item in req.Evaluations names an action,
+	// or takes req.Action when it names none; items must leave Resource unset.
 	//
-	// The subject is built once but each action is evaluated on its own, so a
-	// policy or attribute change during a call can give a mixed view across
-	// the actions.
+	// The response has one decision per item, in request order, and every item
+	// gets one. Each decision has the same semantics as EvaluateAccessControl,
+	// including IsNoPolicy(). An item that could not be evaluated, because the
+	// resource has a policy that could not be evaluated or its existence could
+	// not be determined, is a deny whose Context carries the error under
+	// model.AccessDecisionContextKeyError. The user's subject is built once,
+	// but each action is evaluated on its own, so a policy or attribute change
+	// during a call can give a mixed view across the actions.
 	//
-	// Each decision has the same semantics as EvaluateAccessControl, including
-	// IsNoPolicy(): it reports that no policy of resourceType exists for the
-	// resource, so the plugin can apply its own defaults. When an action could
-	// not be evaluated, the server checks whether such a policy exists and
-	// reports IsNoPolicy() only if none does. An action that is missing from
-	// the returned map has a policy that could not be evaluated, or its
-	// existence could not be determined, and the plugin MUST treat it as a
-	// deny. Duplicate actions are collapsed. The returned error covers
-	// failures that affect the whole call (invalid arguments, more than 256
-	// distinct actions, or the access control engine being unavailable while
-	// the resource has a policy or the store is unreachable); the plugin MUST
-	// treat it as a deny for every action.
-	//
-	// A successful call returns a non-nil map, even when it is empty. A nil
-	// map with a nil error means the server predates this method or the RPC
-	// call failed; treat it as a deny for every action.
+	// The returned error covers invalid requests (including an empty
+	// req.Evaluations or more than 256 items) and the store being unreachable
+	// while the access control engine is unavailable; the plugin MUST treat it
+	// as a deny for every item. A nil response with a nil error means the
+	// server predates this method or the RPC call failed; treat it as a deny
+	// for every item.
 	//
 	// @tag AccessControl
 	// Minimum server version: 12.3
-	EvaluateAccessControlActions(userID, resourceType, resourceID string, actions []string) (map[string]*model.AccessDecision, *model.AppError)
+	EvaluateAccessControlEvaluations(req *model.AccessEvaluationsRequest) (*model.AccessEvaluationsResponse, *model.AppError)
 
 	// SaveAccessControlPolicy creates or updates a policy whose Type is
 	// "<callingPluginID>:<type>". Version is forced to v0.5 and Active to

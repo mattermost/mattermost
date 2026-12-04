@@ -9951,34 +9951,31 @@ func (s *apiRPCServer) EvaluateAccessControlBatch(args *Z_EvaluateAccessControlB
 	return nil
 }
 
-type Z_EvaluateAccessControlActionsArgs struct {
-	A string
-	B string
-	C string
-	D []string
+type Z_EvaluateAccessControlEvaluationsArgs struct {
+	A *model.AccessEvaluationsRequest
 }
 
-type Z_EvaluateAccessControlActionsReturns struct {
-	A map[string]*model.AccessDecision
+type Z_EvaluateAccessControlEvaluationsReturns struct {
+	A *model.AccessEvaluationsResponse
 	B *model.AppError
 }
 
-func (g *apiRPCClient) EvaluateAccessControlActions(userID, resourceType, resourceID string, actions []string) (map[string]*model.AccessDecision, *model.AppError) {
-	_args := &Z_EvaluateAccessControlActionsArgs{userID, resourceType, resourceID, actions}
-	_returns := &Z_EvaluateAccessControlActionsReturns{}
-	if err := g.client.Call("Plugin.EvaluateAccessControlActions", _args, _returns); err != nil {
-		log.Printf("RPC call to EvaluateAccessControlActions API failed: %s", err.Error())
+func (g *apiRPCClient) EvaluateAccessControlEvaluations(req *model.AccessEvaluationsRequest) (*model.AccessEvaluationsResponse, *model.AppError) {
+	_args := &Z_EvaluateAccessControlEvaluationsArgs{req}
+	_returns := &Z_EvaluateAccessControlEvaluationsReturns{}
+	if err := g.client.Call("Plugin.EvaluateAccessControlEvaluations", _args, _returns); err != nil {
+		log.Printf("RPC call to EvaluateAccessControlEvaluations API failed: %s", err.Error())
 	}
 	return _returns.A, _returns.B
 }
 
-func (s *apiRPCServer) EvaluateAccessControlActions(args *Z_EvaluateAccessControlActionsArgs, returns *Z_EvaluateAccessControlActionsReturns) error {
+func (s *apiRPCServer) EvaluateAccessControlEvaluations(args *Z_EvaluateAccessControlEvaluationsArgs, returns *Z_EvaluateAccessControlEvaluationsReturns) error {
 	if hook, ok := s.impl.(interface {
-		EvaluateAccessControlActions(userID, resourceType, resourceID string, actions []string) (map[string]*model.AccessDecision, *model.AppError)
+		EvaluateAccessControlEvaluations(req *model.AccessEvaluationsRequest) (*model.AccessEvaluationsResponse, *model.AppError)
 	}); ok {
-		returns.A, returns.B = hook.EvaluateAccessControlActions(args.A, args.B, args.C, args.D)
+		returns.A, returns.B = hook.EvaluateAccessControlEvaluations(args.A)
 	} else {
-		return encodableError(fmt.Errorf("API EvaluateAccessControlActions called but not implemented."))
+		return encodableError(fmt.Errorf("API EvaluateAccessControlEvaluations called but not implemented."))
 	}
 	return nil
 }
