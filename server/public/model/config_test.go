@@ -462,6 +462,24 @@ func TestServiceSettingsIsValid(t *testing.T) {
 			},
 			ExpectError: false,
 		},
+		"DefaultMessageEditor is markdown": {
+			ServiceSettings: ServiceSettings{
+				DefaultMessageEditor: new(DefaultMessageEditorMarkdown),
+			},
+			ExpectError: false,
+		},
+		"DefaultMessageEditor is rich_text": {
+			ServiceSettings: ServiceSettings{
+				DefaultMessageEditor: new(DefaultMessageEditorRichText),
+			},
+			ExpectError: false,
+		},
+		"DefaultMessageEditor is invalid": {
+			ServiceSettings: ServiceSettings{
+				DefaultMessageEditor: new("wysiwyg"),
+			},
+			ExpectError: true,
+		},
 		"FeatureFlagSyncIntervalSeconds is zero": {
 			ServiceSettings: ServiceSettings{
 				FeatureFlagSyncIntervalSeconds: new(0),

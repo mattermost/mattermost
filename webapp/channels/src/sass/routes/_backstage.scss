@@ -507,15 +507,18 @@
 
 .bot-list__item {
     padding: 8px 12px;
-    background: rgba(var(--center-channel-color-rgb), 0.04);
     font-size: 13px;
 
     &:first-child {
         border: none;
     }
 
-    &:hover {
-        background: rgba(var(--center-channel-color-rgb), 0.08);
+    &:not(.alert) {
+        background: rgba(var(--center-channel-color-rgb), 0.04);
+
+        &:hover {
+            background: rgba(var(--center-channel-color-rgb), 0.08);
+        }
     }
 
     &.alert {

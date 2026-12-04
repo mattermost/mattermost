@@ -29,7 +29,7 @@ import {
 } from 'components/common/token_expiry_picker/token_expiry';
 import TokenExpiryPicker from 'components/common/token_expiry_picker/token_expiry_picker';
 import ConfirmModal from 'components/confirm_modal';
-import CopyText from 'components/copy_text';
+import CopyButton from 'components/copy_button';
 import Markdown from 'components/markdown';
 import SaveButton from 'components/save_button';
 import WarningIcon from 'components/widgets/icons/fa_warning_icon';
@@ -724,6 +724,7 @@ export default class Bot extends React.PureComponent<Props, State> {
                 <div
                     key={'created'}
                     className='bot-list__notice'
+                    role='alert'
                 >
                     <SectionNotice
                         type='warning'
@@ -756,9 +757,12 @@ export default class Bot extends React.PureComponent<Props, State> {
                                     />
                                     {this.state.token.token}
                                 </strong>
-                                <CopyText
+                                <CopyButton
                                     label={copyTokenMessage}
-                                    value={this.state.token.token}
+                                    content={this.state.token.token}
+                                    className='ml-2'
+                                    iconButtonProps={{size: 'x-small'}}
+                                    testId='copyText'
                                 />
                                 <div className='mt-2'>
                                     <Button

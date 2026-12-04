@@ -436,6 +436,7 @@ export type ServiceSettings = {
     ManagedResourcePaths: string;
     EnableCustomGroups: boolean;
     AllowSyncedDrafts: boolean;
+    DefaultMessageEditor: 'markdown' | 'rich_text';
     AllowPersistentNotifications: boolean;
     AllowPersistentNotificationsForGuests: boolean;
     PersistentNotificationIntervalMinutes: number;

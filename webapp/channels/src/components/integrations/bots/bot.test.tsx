@@ -5,7 +5,6 @@ import React from 'react';
 
 import {fireEvent, renderWithContext, screen, waitFor} from 'tests/react_testing_utils';
 import {TestHelper as UtilsTestHelper} from 'utils/test_helper';
-import * as Utils from 'utils/utils';
 
 import Bot from './bot';
 
@@ -33,6 +32,10 @@ describe('components/integrations/bots/Bot', () => {
 
     beforeEach(() => {
         jest.clearAllMocks();
+    });
+
+    afterEach(() => {
+        Object.defineProperty(navigator, 'clipboard', {configurable: true, value: undefined});
     });
 
     it('plugin-managed bot shows the managing plugin id', () => {
@@ -458,7 +461,8 @@ describe('components/integrations/bots/Bot', () => {
         const owner = UtilsTestHelper.getUserMock({id: bot.owner_id, username: 'owner1'});
         const user = UtilsTestHelper.getUserMock({id: bot.user_id});
         const createUserAccessToken = jest.fn().mockResolvedValue({data: UtilsTestHelper.getUserAccessTokenMock({id: 't1', user_id: bot.user_id, token: 'new-secret'})});
-        const copyToClipboard = jest.spyOn(Utils, 'copyToClipboard').mockImplementation(jest.fn());
+        const writeText = jest.fn().mockResolvedValue(undefined);
+        Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {writeText}});
 
         renderWithContext(
             <Bot
@@ -478,9 +482,11 @@ describe('components/integrations/bots/Bot', () => {
         fireEvent.click(screen.getByText('Save'));
 
         await screen.findByText(/new-secret/);
-        fireEvent.click(screen.getByLabelText('Copy Token'));
+        expect(screen.getByRole('alert')).toHaveTextContent('new-secret');
+        fireEvent.click(screen.getByRole('button', {name: 'Copy Token'}));
 
-        expect(copyToClipboard).toHaveBeenCalledWith('new-secret');
+        expect(writeText).toHaveBeenCalledWith('new-secret');
+        expect(await screen.findByRole('button', {name: 'Copied'})).toBeInTheDocument();
     });
 
     describe('section notices', () => {

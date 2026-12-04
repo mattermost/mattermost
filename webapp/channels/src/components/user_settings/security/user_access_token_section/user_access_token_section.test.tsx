@@ -158,6 +158,10 @@ describe('UserAccessTokenSection component', () => {
     const FROZEN_NOW = new Date(2026, 5, 15, 12, 0, 0).getTime();
     const DAY_MS = 24 * 60 * 60 * 1000;
 
+    afterEach(() => {
+        Object.defineProperty(navigator, 'clipboard', {configurable: true, value: undefined});
+    });
+
     beforeAll(() => {
         jest.useFakeTimers().setSystemTime(FROZEN_NOW);
     });
@@ -261,7 +265,9 @@ describe('UserAccessTokenSection component', () => {
             expect(props.actions.createUserAccessToken).not.toHaveBeenCalled();
         });
 
-        test('shows a copy button for a newly created token secret', async () => {
+        test('announces a newly created token secret and copies it', async () => {
+            const writeText = jest.fn().mockResolvedValue(undefined);
+            Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {writeText}});
             const createUserAccessToken = jest.fn().mockResolvedValue({data: {id: 'created-token-id', description: 'my token', is_active: true, token: 'created-secret'}});
             const {container} = renderSection({
                 actions: {...getBaseProps().actions, createUserAccessToken},
@@ -272,7 +278,12 @@ describe('UserAccessTokenSection component', () => {
             clickSave();
 
             expect(await screen.findByText(/created-secret/)).toBeInTheDocument();
-            expect(screen.getByLabelText('Copy Token')).toBeInTheDocument();
+            expect(screen.getByText(/created-secret/).closest('[role="alert"]')).toHaveTextContent('Please copy the access token below');
+
+            fireEvent.click(screen.getByRole('button', {name: 'Copy Token'}));
+
+            expect(writeText).toHaveBeenCalledWith('created-secret');
+            expect(await screen.findByRole('button', {name: 'Copied'})).toBeInTheDocument();
         });
 
         test('surfaces the expiry error inline and disables Save when a custom date is cleared, without clicking Save', () => {

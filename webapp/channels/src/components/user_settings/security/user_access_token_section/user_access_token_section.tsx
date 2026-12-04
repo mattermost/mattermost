@@ -28,7 +28,7 @@ import {
 } from 'components/common/token_expiry_picker/token_expiry';
 import TokenExpiryPicker from 'components/common/token_expiry_picker/token_expiry_picker';
 import ConfirmModal from 'components/confirm_modal';
-import CopyText from 'components/copy_text';
+import CopyButton from 'components/copy_button';
 import ExternalLink from 'components/external_link';
 import SaveButton from 'components/save_button';
 import SettingItemMax from 'components/setting_item_max';
@@ -319,9 +319,12 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
                                 />
                                 {state.newToken!.token}
                             </strong>
-                            <CopyText
+                            <CopyButton
                                 label={copyTokenMessage}
-                                value={state.newToken!.token!}
+                                content={state.newToken!.token!}
+                                className='ml-2'
+                                iconButtonProps={{size: 'x-small'}}
+                                testId='copyText'
                             />
                         </>
                     )}
@@ -923,44 +926,49 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
             }
 
             newTokenSection = (
-                <SectionNotice
-                    type='warning'
-                    title={
-                        <FormattedMessage
-                            id='user.settings.tokens.copy'
-                            defaultMessage="Please copy the access token below. You won't be able to see it again!"
-                        />
-                    }
-                    description={
-                        <>
-                            <div className='whitespace--nowrap overflow--ellipsis'>
-                                <FormattedMessage
-                                    id='user.settings.tokens.name'
-                                    defaultMessage='Token Description: '
-                                />
-                                {this.state.newToken!.description}
-                            </div>
-                            <div className='whitespace--nowrap overflow--ellipsis'>
-                                <FormattedMessage
-                                    id='user.settings.tokens.id'
-                                    defaultMessage='Token ID: '
-                                />
-                                {this.state.newToken!.id}
-                            </div>
-                            <strong className='word-break--all'>
-                                <FormattedMessage
-                                    id='user.settings.tokens.token'
-                                    defaultMessage='Access Token: '
-                                />
-                                {this.state.newToken!.token}
-                            </strong>
-                            <CopyText
-                                label={copyTokenMessage}
-                                value={this.state.newToken!.token!}
+                <div role='alert'>
+                    <SectionNotice
+                        type='warning'
+                        title={
+                            <FormattedMessage
+                                id='user.settings.tokens.copy'
+                                defaultMessage="Please copy the access token below. You won't be able to see it again!"
                             />
-                        </>
-                    }
-                />
+                        }
+                        description={
+                            <>
+                                <div className='whitespace--nowrap overflow--ellipsis'>
+                                    <FormattedMessage
+                                        id='user.settings.tokens.name'
+                                        defaultMessage='Token Description: '
+                                    />
+                                    {this.state.newToken!.description}
+                                </div>
+                                <div className='whitespace--nowrap overflow--ellipsis'>
+                                    <FormattedMessage
+                                        id='user.settings.tokens.id'
+                                        defaultMessage='Token ID: '
+                                    />
+                                    {this.state.newToken!.id}
+                                </div>
+                                <strong className='word-break--all'>
+                                    <FormattedMessage
+                                        id='user.settings.tokens.token'
+                                        defaultMessage='Access Token: '
+                                    />
+                                    {this.state.newToken!.token}
+                                </strong>
+                                <CopyButton
+                                    label={copyTokenMessage}
+                                    content={this.state.newToken!.token!}
+                                    className='ml-2'
+                                    iconButtonProps={{size: 'x-small'}}
+                                    testId='copyText'
+                                />
+                            </>
+                        }
+                    />
+                </div>
             );
         } else {
             newTokenSection = (
