@@ -49,8 +49,20 @@ var ChannelUsersListCmd = &cobra.Command{
 	RunE: withClient(channelUsersListCmdF),
 }
 
+var ChannelUsersReadOnlyCmd = &cobra.Command{
+	Use:   "read-only [channel] [users]",
+	Short: "Make channel members read-only",
+	Long: `Make some channel members read-only, so they can read the channel but not post, react or otherwise contribute.
+Use the --remove flag to give them back their regular access. Channel admins must be demoted before they can be made read-only.`,
+	Example: `  channel users read-only myteam:mychannel user@example.com username
+  channel users read-only myteam:mychannel user@example.com username --remove`,
+	RunE: withClient(channelUsersReadOnlyCmdF),
+}
+
 func init() {
 	ChannelUsersRemoveCmd.Flags().Bool("all-users", false, "Remove all users from the indicated channel.")
+
+	ChannelUsersReadOnlyCmd.Flags().Bool("remove", false, "Remove the read-only restriction from the indicated users instead of adding it.")
 
 	ChannelUsersListCmd.Flags().Int("page", 0, "Page number to fetch for the list of channel users")
 	ChannelUsersListCmd.Flags().Int("per-page", DefaultPageSize, "Number of channel users to be fetched")
@@ -60,6 +72,7 @@ func init() {
 		ChannelUsersAddCmd,
 		ChannelUsersRemoveCmd,
 		ChannelUsersListCmd,
+		ChannelUsersReadOnlyCmd,
 	)
 
 	ChannelCmd.AddCommand(ChannelUsersCmd)
@@ -158,6 +171,71 @@ func removeAllUsersFromChannel(c client.Client, channel *model.Channel) error {
 	}
 
 	return result.ErrorOrNil()
+}
+
+func channelUsersReadOnlyCmdF(c client.Client, cmd *cobra.Command, args []string) error {
+	if len(args) < 2 {
+		return errors.New("not enough arguments")
+	}
+
+	remove, _ := cmd.Flags().GetBool("remove")
+
+	channel := getChannelFromChannelArg(c, args[0])
+	if channel == nil {
+		return errors.Errorf("unable to find channel %q", args[0])
+	}
+
+	var result *multierror.Error
+	users := getUsersFromUserArgs(c, args[1:])
+	for i, user := range users {
+		err := setUserChannelReadOnly(c, channel, user, args[i+1], !remove)
+		if err != nil {
+			printer.PrintError(err.Error())
+			result = multierror.Append(result, err)
+		}
+	}
+
+	return result.ErrorOrNil()
+}
+
+func setUserChannelReadOnly(c client.Client, channel *model.Channel, user *model.User, userArg string, readOnly bool) error {
+	if user == nil {
+		return fmt.Errorf("unable to find user %q", userArg)
+	}
+
+	member, _, err := c.GetChannelMember(context.TODO(), channel.Id, user.Id, "")
+	if err != nil {
+		return fmt.Errorf("unable to get the membership of %q in %q. Error: %w", userArg, channel.Name, err)
+	}
+
+	if member.SchemeReadOnly == readOnly {
+		if readOnly {
+			printer.Print(fmt.Sprintf("%q is already read-only in %q", userArg, channel.Name))
+		} else {
+			printer.Print(fmt.Sprintf("%q is not read-only in %q, nothing to change", userArg, channel.Name))
+		}
+		return nil
+	}
+
+	if readOnly && member.SchemeAdmin {
+		return fmt.Errorf("unable to make %q read-only in %q: the user is a channel admin, demote them first", userArg, channel.Name)
+	}
+
+	// Guests keep their guest role, so only the read-only flag is sent for them.
+	schemeRoles := &model.SchemeRoles{
+		SchemeUser:     !member.SchemeGuest,
+		SchemeReadOnly: &readOnly,
+	}
+	if _, err := c.UpdateChannelMemberSchemeRoles(context.TODO(), channel.Id, user.Id, schemeRoles); err != nil {
+		return fmt.Errorf("unable to update %q in %q. Error: %w", userArg, channel.Name, err)
+	}
+
+	if readOnly {
+		printer.Print(fmt.Sprintf("%q is now read-only in %q", userArg, channel.Name))
+	} else {
+		printer.Print(fmt.Sprintf("%q is no longer read-only in %q", userArg, channel.Name))
+	}
+	return nil
 }
 
 // channelUserOut is the output format for a channel member, combining the

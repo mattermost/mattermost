@@ -124,6 +124,10 @@ type Channel struct {
 	ManagedCategoryName      string `json:"managed_category_name"`
 	Discoverable             bool   `json:"discoverable"`
 	DisableJoinLeaveMessages bool   `json:"disable_join_leave_messages"`
+	// DefaultUserReadOnly makes regular users read-only when they become members.
+	DefaultUserReadOnly bool `json:"default_user_read_only"`
+	// DefaultGuestReadOnly makes guests read-only when they become members.
+	DefaultGuestReadOnly bool `json:"default_guest_read_only"`
 }
 
 // HasPolicyAction reports whether the channel's policy declares the given
@@ -169,6 +173,8 @@ func (o *Channel) Auditable() map[string]any {
 		"policy_auto_add":             o.PolicyAutoAdd, // this field is only for logging purposes
 		"discoverable":                o.Discoverable,
 		"disable_join_leave_messages": o.DisableJoinLeaveMessages,
+		"default_user_read_only":      o.DefaultUserReadOnly,
+		"default_guest_read_only":     o.DefaultGuestReadOnly,
 	}
 }
 
@@ -209,6 +215,8 @@ type ChannelPatch struct {
 	DefaultCategoryName      *string            `json:"default_category_name"`
 	Discoverable             *bool              `json:"discoverable"`
 	DisableJoinLeaveMessages *bool              `json:"disable_join_leave_messages"`
+	DefaultUserReadOnly      *bool              `json:"default_user_read_only"`
+	DefaultGuestReadOnly     *bool              `json:"default_guest_read_only"`
 }
 
 func (c *ChannelPatch) Auditable() map[string]any {
@@ -220,6 +228,8 @@ func (c *ChannelPatch) Auditable() map[string]any {
 		"managed_category_name":       c.ManagedCategoryName,
 		"discoverable":                c.Discoverable,
 		"disable_join_leave_messages": c.DisableJoinLeaveMessages,
+		"default_user_read_only":      c.DefaultUserReadOnly,
+		"default_guest_read_only":     c.DefaultGuestReadOnly,
 	}
 }
 
@@ -394,6 +404,10 @@ func (o *Channel) IsValid() *AppError {
 		return NewAppError("Channel.IsValid", "model.channel.is_valid.discoverable.app_error", nil, "id="+o.Id, http.StatusBadRequest)
 	}
 
+	if (o.DefaultUserReadOnly || o.DefaultGuestReadOnly) && o.IsGroupOrDirect() {
+		return NewAppError("Channel.IsValid", "model.channel.is_valid.default_read_only.app_error", nil, "id="+o.Id, http.StatusBadRequest)
+	}
+
 	if o.IsGroupConstrained() && !o.SupportsGroupSync() {
 		return NewAppError("Channel.IsValid", "model.channel.is_valid.group_constrained.app_error", nil, "id="+o.Id, http.StatusBadRequest)
 	}
@@ -507,6 +521,14 @@ func (o *Channel) Patch(patch *ChannelPatch) {
 
 	if patch.DisableJoinLeaveMessages != nil {
 		o.DisableJoinLeaveMessages = *patch.DisableJoinLeaveMessages
+	}
+
+	if patch.DefaultUserReadOnly != nil {
+		o.DefaultUserReadOnly = *patch.DefaultUserReadOnly
+	}
+
+	if patch.DefaultGuestReadOnly != nil {
+		o.DefaultGuestReadOnly = *patch.DefaultGuestReadOnly
 	}
 }
 

@@ -220,6 +220,12 @@ type FeatureFlags struct {
 	// already linked keep their link, and their values stay sync-locked and
 	// untouched.
 	OpenIdAttributeSync bool
+
+	// FEATURE_FLAG_REMOVAL: ReadOnlyChannelMembers - Remove this when the feature is GA.
+	// Gates marking a channel member read-only: when off, the server rejects turning
+	// read-only on. Enforcement of the read-only role applies whatever this flag says,
+	// so members already marked read-only stay restricted.
+	ReadOnlyChannelMembers bool
 }
 
 func (f *FeatureFlags) SetDefaults() {
@@ -304,6 +310,8 @@ func (f *FeatureFlags) SetDefaults() {
 	f.EnableBrotliCompression = false
 
 	f.OpenIdAttributeSync = true
+
+	f.ReadOnlyChannelMembers = false
 }
 
 // isValid rejects feature flag combinations that are no longer supported.

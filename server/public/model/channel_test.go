@@ -429,6 +429,106 @@ func TestChannelPatchAuditableIncludesDisableJoinLeaveMessages(t *testing.T) {
 	require.True(t, ok)
 }
 
+func TestChannelPatchDefaultReadOnly(t *testing.T) {
+	yes, no := true, false
+
+	t.Run("nil patch fields leave values unchanged", func(t *testing.T) {
+		ch := &Channel{DefaultUserReadOnly: true, DefaultGuestReadOnly: true}
+		ch.Patch(&ChannelPatch{})
+		require.True(t, ch.DefaultUserReadOnly)
+		require.True(t, ch.DefaultGuestReadOnly)
+	})
+
+	t.Run("fields are patched independently", func(t *testing.T) {
+		ch := &Channel{}
+		ch.Patch(&ChannelPatch{DefaultUserReadOnly: &yes})
+		require.True(t, ch.DefaultUserReadOnly)
+		require.False(t, ch.DefaultGuestReadOnly)
+
+		ch.Patch(&ChannelPatch{DefaultGuestReadOnly: &yes})
+		require.True(t, ch.DefaultUserReadOnly)
+		require.True(t, ch.DefaultGuestReadOnly)
+
+		ch.Patch(&ChannelPatch{DefaultUserReadOnly: &no, DefaultGuestReadOnly: &no})
+		require.False(t, ch.DefaultUserReadOnly)
+		require.False(t, ch.DefaultGuestReadOnly)
+	})
+
+	t.Run("auditable includes the fields", func(t *testing.T) {
+		m := (&Channel{DefaultUserReadOnly: true}).Auditable()
+		require.Equal(t, true, m["default_user_read_only"])
+		require.Equal(t, false, m["default_guest_read_only"])
+
+		m = (&ChannelPatch{DefaultGuestReadOnly: &yes}).Auditable()
+		require.Contains(t, m, "default_user_read_only")
+		require.Contains(t, m, "default_guest_read_only")
+	})
+
+	t.Run("JSON field names", func(t *testing.T) {
+		var ch Channel
+		require.NoError(t, json.Unmarshal([]byte(`{"default_user_read_only":true,"default_guest_read_only":true}`), &ch))
+		require.True(t, ch.DefaultUserReadOnly)
+		require.True(t, ch.DefaultGuestReadOnly)
+
+		var patch ChannelPatch
+		require.NoError(t, json.Unmarshal([]byte(`{"default_user_read_only":false}`), &patch))
+		require.NotNil(t, patch.DefaultUserReadOnly)
+		require.False(t, *patch.DefaultUserReadOnly)
+		require.Nil(t, patch.DefaultGuestReadOnly)
+	})
+}
+
+func TestChannelIsValidDefaultReadOnly(t *testing.T) {
+	newChannel := func(channelType ChannelType) *Channel {
+		ch := &Channel{
+			Id:          NewId(),
+			CreateAt:    GetMillis(),
+			UpdateAt:    GetMillis(),
+			DisplayName: "Display",
+			Name:        "channel-name",
+			Type:        channelType,
+		}
+		if channelType == ChannelTypeGroup {
+			ch.Name = strings.Repeat("a", 40)
+		}
+		if channelType == ChannelTypeDirect {
+			ch.Name = NewId() + "__" + NewId()
+		}
+		return ch
+	}
+
+	for _, channelType := range []ChannelType{ChannelTypeOpen, ChannelTypePrivate} {
+		t.Run(string(channelType)+" allows both defaults", func(t *testing.T) {
+			ch := newChannel(channelType)
+			ch.DefaultUserReadOnly = true
+			ch.DefaultGuestReadOnly = true
+			require.Nil(t, ch.IsValid())
+		})
+	}
+
+	for _, channelType := range []ChannelType{ChannelTypeDirect, ChannelTypeGroup} {
+		t.Run(string(channelType)+" allows no defaults set", func(t *testing.T) {
+			require.Nil(t, newChannel(channelType).IsValid())
+		})
+
+		t.Run(string(channelType)+" rejects the user default", func(t *testing.T) {
+			ch := newChannel(channelType)
+			ch.DefaultUserReadOnly = true
+			appErr := ch.IsValid()
+			require.NotNil(t, appErr)
+			require.Equal(t, "model.channel.is_valid.default_read_only.app_error", appErr.Id)
+		})
+
+		t.Run(string(channelType)+" rejects the guest default", func(t *testing.T) {
+			ch := newChannel(channelType)
+			ch.DefaultGuestReadOnly = true
+			appErr := ch.IsValid()
+			require.NotNil(t, appErr)
+			require.Equal(t, "model.channel.is_valid.default_read_only.app_error", appErr.Id)
+		})
+	}
+}
+
 func TestGroupMessageConversionRequestBody(t *testing.T) {
 	t.Run("today's body decodes without property values", func(t *testing.T) {
 		var body GroupMessageConversionRequestBody

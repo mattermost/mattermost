@@ -79,11 +79,82 @@ func testNewMapFromChannelMemberModel(t *testing.T) {
 	assert.Equal(t, sql.NullBool{Bool: false, Valid: true}, db["SchemeGuest"])
 	assert.Equal(t, sql.NullBool{Bool: true, Valid: true}, db["SchemeUser"])
 	assert.Equal(t, sql.NullBool{Bool: true, Valid: true}, db["SchemeAdmin"])
+	assert.Equal(t, sql.NullBool{Bool: false, Valid: true}, db["SchemeReadOnly"])
 	assert.Equal(t, m.ExplicitRoles, db["Roles"])
 	assert.Equal(t, m.AutoTranslationDisabled, db["AutoTranslationDisabled"])
 }
 
 func testChannelMemberWithSchemeRolesToModel(t *testing.T) {
+	t.Run("ReadOnly_NullFlagReadsAsFalse", func(t *testing.T) {
+		db := channelMemberWithSchemeRoles{
+			SchemeUser:     sql.NullBool{Valid: true, Bool: true},
+			SchemeReadOnly: sql.NullBool{Valid: false},
+		}
+
+		cm := db.ToModel()
+
+		assert.False(t, cm.SchemeReadOnly)
+		assert.Equal(t, "channel_user", cm.Roles)
+	})
+
+	t.Run("ReadOnly_ReplacesUserRoleUnderSchemes", func(t *testing.T) {
+		db := channelMemberWithSchemeRoles{
+			Roles:                         "custom_role",
+			SchemeUser:                    sql.NullBool{Valid: true, Bool: true},
+			SchemeReadOnly:                sql.NullBool{Valid: true, Bool: true},
+			TeamSchemeDefaultUserRole:     sql.NullString{Valid: true, String: "team_scheme_user"},
+			ChannelSchemeDefaultUserRole:  sql.NullString{Valid: true, String: "channel_scheme_user"},
+			ChannelSchemeDefaultGuestRole: sql.NullString{Valid: true, String: "channel_scheme_guest"},
+		}
+
+		cm := db.ToModel()
+
+		assert.Equal(t, "custom_role channel_read_only", cm.Roles)
+		assert.Equal(t, "custom_role", cm.ExplicitRoles)
+		assert.True(t, cm.SchemeUser)
+		assert.True(t, cm.SchemeReadOnly)
+	})
+
+	t.Run("ReadOnly_ReplacesGuestRole", func(t *testing.T) {
+		db := channelMemberWithSchemeRoles{
+			SchemeGuest:    sql.NullBool{Valid: true, Bool: true},
+			SchemeReadOnly: sql.NullBool{Valid: true, Bool: true},
+		}
+
+		cm := db.ToModel()
+
+		assert.Equal(t, "channel_read_only", cm.Roles)
+		assert.True(t, cm.SchemeGuest)
+		assert.True(t, cm.SchemeReadOnly)
+	})
+
+	t.Run("ReadOnly_DropsAdmin", func(t *testing.T) {
+		db := channelMemberWithSchemeRoles{
+			SchemeUser:     sql.NullBool{Valid: true, Bool: true},
+			SchemeAdmin:    sql.NullBool{Valid: true, Bool: true},
+			SchemeReadOnly: sql.NullBool{Valid: true, Bool: true},
+		}
+
+		cm := db.ToModel()
+
+		assert.Equal(t, "channel_read_only", cm.Roles)
+		assert.False(t, cm.SchemeAdmin)
+		assert.True(t, cm.SchemeReadOnly)
+	})
+
+	t.Run("ReadOnly_LegacyRoleNameFoldsIntoFlag", func(t *testing.T) {
+		db := channelMemberWithSchemeRoles{
+			Roles:      "channel_read_only custom_role",
+			SchemeUser: sql.NullBool{Valid: true, Bool: true},
+		}
+
+		cm := db.ToModel()
+
+		assert.Equal(t, "custom_role channel_read_only", cm.Roles)
+		assert.Equal(t, "custom_role", cm.ExplicitRoles)
+		assert.True(t, cm.SchemeReadOnly)
+	})
+
 	t.Run("BasicProperties", func(t *testing.T) {
 		// Test all the non-roles properties here.
 		db := channelMemberWithSchemeRoles{
@@ -1001,6 +1072,42 @@ func testChannelMemberWithSchemeRolesToModel(t *testing.T) {
 }
 
 func testAllChannelMemberProcess(t *testing.T) {
+	t.Run("ReadOnly", func(t *testing.T) {
+		db := allChannelMember{
+			Roles:                        "custom_role",
+			SchemeUser:                   sql.NullBool{Valid: true, Bool: true},
+			SchemeAdmin:                  sql.NullBool{Valid: true, Bool: true},
+			SchemeReadOnly:               sql.NullBool{Valid: true, Bool: true},
+			ChannelSchemeDefaultUserRole: sql.NullString{Valid: true, String: "channel_scheme_user"},
+		}
+
+		_, roles := db.Process()
+
+		assert.Equal(t, "custom_role channel_read_only", roles)
+	})
+
+	t.Run("ReadOnly_UnmigratedRoleNames", func(t *testing.T) {
+		db := allChannelMember{
+			Roles:      "channel_user channel_read_only",
+			SchemeUser: sql.NullBool{Valid: true, Bool: true},
+		}
+
+		_, roles := db.Process()
+
+		assert.Equal(t, "channel_read_only", roles)
+	})
+
+	t.Run("NullReadOnlyFlag", func(t *testing.T) {
+		db := allChannelMember{
+			SchemeUser:     sql.NullBool{Valid: true, Bool: true},
+			SchemeReadOnly: sql.NullBool{Valid: false},
+		}
+
+		_, roles := db.Process()
+
+		assert.Equal(t, "channel_user", roles)
+	})
+
 	t.Run("Unmigrated_User", func(t *testing.T) {
 		db := allChannelMember{
 			Roles:                         "channel_user",

@@ -28,14 +28,16 @@ func importLineFromChannel(channel *model.ChannelForExport) *imports.LineImportD
 	return &imports.LineImportData{
 		Type: "channel",
 		Channel: &imports.ChannelImportData{
-			Team:        &channel.TeamName,
-			Name:        &channel.Name,
-			DisplayName: &channel.DisplayName,
-			Type:        &channel.Type,
-			Header:      &channel.Header,
-			Purpose:     &channel.Purpose,
-			Scheme:      channel.SchemeName,
-			DeletedAt:   &channel.DeleteAt,
+			Team:                 &channel.TeamName,
+			Name:                 &channel.Name,
+			DisplayName:          &channel.DisplayName,
+			Type:                 &channel.Type,
+			Header:               &channel.Header,
+			Purpose:              &channel.Purpose,
+			Scheme:               channel.SchemeName,
+			DeletedAt:            &channel.DeleteAt,
+			DefaultUserReadOnly:  &channel.DefaultUserReadOnly,
+			DefaultGuestReadOnly: &channel.DefaultGuestReadOnly,
 		},
 	}
 }
@@ -226,6 +228,9 @@ func importUserChannelDataFromChannelMemberAndPreferences(member *model.ChannelM
 	}
 	if member.SchemeGuest {
 		rolesList = append(rolesList, model.ChannelGuestRoleId)
+	}
+	if member.SchemeReadOnly {
+		rolesList = append(rolesList, model.ChannelReadOnlyRoleId)
 	}
 	props := member.NotifyProps
 	notifyProps := imports.UserChannelNotifyPropsImportData{}

@@ -3,6 +3,7 @@
 
 import type {AnyAction} from 'redux';
 
+import type {ChannelMembership} from '@mattermost/types/channels';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
 import {ChannelTypes, UserTypes, PostTypes, AdminTypes} from 'mattermost-redux/action_types';
@@ -263,6 +264,57 @@ describe('channels', () => {
 
             expect(nextState).not.toBe(state);
             expect(nextState.stats.channel1.member_count).toEqual(101);
+        });
+    });
+
+    describe('UPDATED_CHANNEL_MEMBER_SCHEME_ROLES', () => {
+        const makeState = (member: Partial<ChannelMembership>) => deepFreeze(channelsReducer({
+            membersInChannel: {
+                channel1: {
+                    user1: {user_id: 'user1', channel_id: 'channel1', roles: 'channel_user', scheme_user: true, scheme_admin: false, ...member},
+                    user2: {user_id: 'user2', channel_id: 'channel1', roles: 'channel_user', scheme_user: true, scheme_admin: false},
+                },
+            },
+        } as unknown as ReducerState, {} as AnyAction));
+
+        const update = (state: ReducerState, data: Record<string, unknown>) => channelsReducer(state, {
+            type: ChannelTypes.UPDATED_CHANNEL_MEMBER_SCHEME_ROLES,
+            data: {channelId: 'channel1', userId: 'user1', isSchemeUser: true, isSchemeAdmin: false, ...data},
+        });
+
+        test('should set scheme_read_only when provided', () => {
+            const state = makeState({});
+
+            const nextState = update(state, {isSchemeReadOnly: true});
+
+            expect(nextState.membersInChannel.channel1.user1.scheme_read_only).toBe(true);
+            expect(nextState.membersInChannel.channel1.user1.scheme_admin).toBe(false);
+            expect(nextState.membersInChannel.channel1.user2).toBe(state.membersInChannel.channel1.user2);
+        });
+
+        test('should clear scheme_read_only when provided as false', () => {
+            const nextState = update(makeState({scheme_read_only: true}), {isSchemeReadOnly: false});
+
+            expect(nextState.membersInChannel.channel1.user1.scheme_read_only).toBe(false);
+        });
+
+        test('should keep the current scheme_read_only when omitted', () => {
+            const nextState = update(makeState({scheme_read_only: true}), {});
+
+            expect(nextState.membersInChannel.channel1.user1.scheme_read_only).toBe(true);
+        });
+
+        test('should not add scheme_read_only when it was never set and is omitted', () => {
+            const nextState = update(makeState({}), {});
+
+            expect(nextState.membersInChannel.channel1.user1).not.toHaveProperty('scheme_read_only');
+        });
+
+        test('should clear scheme_read_only when promoting to admin without a flag', () => {
+            const nextState = update(makeState({scheme_read_only: true}), {isSchemeAdmin: true});
+
+            expect(nextState.membersInChannel.channel1.user1.scheme_admin).toBe(true);
+            expect(nextState.membersInChannel.channel1.user1.scheme_read_only).toBe(false);
         });
     });
 

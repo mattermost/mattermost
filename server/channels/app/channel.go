@@ -94,6 +94,11 @@ func (a *App) JoinDefaultChannels(rctx request.CTX, teamID string, user *model.U
 			SchemeAdmin: shouldBeAdmin,
 			NotifyProps: model.GetDefaultChannelNotifyProps(),
 		}
+		if user.IsGuest() {
+			cm.SchemeReadOnly = channel.DefaultGuestReadOnly
+		} else {
+			cm.SchemeReadOnly = channel.DefaultUserReadOnly && !shouldBeAdmin
+		}
 
 		_, nErr = a.Srv().Store().Channel().SaveMember(rctx, cm)
 		if nErr == nil && shouldBeAdmin {
@@ -1588,6 +1593,12 @@ func (a *App) updateChannelMemberRolesInternal(rctx request.CTX, channelID strin
 	}
 	wasSchemeAdmin := member.SchemeAdmin
 
+	if slices.Contains(strings.Fields(newRoles), model.ChannelReadOnlyRoleId) {
+		if err := a.checkChannelMemberReadOnlyAllowed(rctx, channelID, member.SchemeReadOnly, false, "UpdateChannelMemberRoles"); err != nil {
+			return nil, false, model.AsAppError(err)
+		}
+	}
+
 	schemeGuestRole, schemeUserRole, schemeAdminRole, err := a.GetSchemeRolesForChannel(rctx, channelID)
 	if err != nil {
 		return nil, false, err
@@ -1599,6 +1610,7 @@ func (a *App) updateChannelMemberRolesInternal(rctx request.CTX, channelID strin
 	member.SchemeGuest = false
 	member.SchemeUser = false
 	member.SchemeAdmin = false
+	member.SchemeReadOnly = false
 
 	for roleName := range strings.FieldsSeq(newRoles) {
 		var role *model.Role
@@ -1606,6 +1618,11 @@ func (a *App) updateChannelMemberRolesInternal(rctx request.CTX, channelID strin
 		if err != nil {
 			err.StatusCode = http.StatusBadRequest
 			return nil, false, err
+		}
+
+		if roleName == model.ChannelReadOnlyRoleId {
+			member.SchemeReadOnly = true
+			continue
 		}
 
 		if !role.SchemeManaged {
@@ -1626,6 +1643,21 @@ func (a *App) updateChannelMemberRolesInternal(rctx request.CTX, channelID strin
 			default:
 				// If not part of the scheme for this channel, then it is not allowed to apply it as an explicit role.
 				return nil, false, model.NewAppError("UpdateChannelMemberRoles", "api.channel.update_channel_member_roles.scheme_role.app_error", nil, "role_name="+roleName, http.StatusBadRequest)
+			}
+		}
+	}
+
+	if member.SchemeReadOnly {
+		if member.SchemeAdmin {
+			return nil, false, model.NewAppError("UpdateChannelMemberRoles", "api.channel.update_channel_member_roles.read_only_and_admin.app_error", nil, "", http.StatusBadRequest)
+		}
+
+		// The read-only role replaces the base scheme role, so a request without one keeps the member's base role.
+		if !member.SchemeUser && !member.SchemeGuest {
+			if prevSchemeGuestValue {
+				member.SchemeGuest = true
+			} else {
+				member.SchemeUser = true
 			}
 		}
 	}
@@ -1659,16 +1691,16 @@ func (a *App) updateChannelMemberRolesInternal(rctx request.CTX, channelID strin
 }
 
 // UpdateChannelMemberSchemeRoles sets a channel member's scheme roles.
-func (a *App) UpdateChannelMemberSchemeRoles(rctx request.CTX, channelID string, userID string, isSchemeGuest bool, isSchemeUser bool, isSchemeAdmin bool) (*model.ChannelMember, *model.AppError) {
-	updated, _, err := a.updateChannelMemberSchemeRoles(rctx, channelID, userID, isSchemeGuest, isSchemeUser, isSchemeAdmin)
+func (a *App) UpdateChannelMemberSchemeRoles(rctx request.CTX, channelID string, userID string, schemeRoles *model.SchemeRoles) (*model.ChannelMember, *model.AppError) {
+	updated, _, err := a.updateChannelMemberSchemeRoles(rctx, channelID, userID, schemeRoles)
 	return updated, model.AsAppError(err)
 }
 
 // UpdateChannelMemberSchemeRolesAndNotifyNewAdmin is UpdateChannelMemberSchemeRoles
 // for a person changing roles through the REST API; see
 // UpdateChannelMemberRolesAndNotifyNewAdmin.
-func (a *App) UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(rctx request.CTX, channelID string, userID string, isSchemeGuest bool, isSchemeUser bool, isSchemeAdmin bool) (*model.ChannelMember, error) {
-	updated, promoted, err := a.updateChannelMemberSchemeRoles(rctx, channelID, userID, isSchemeGuest, isSchemeUser, isSchemeAdmin)
+func (a *App) UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(rctx request.CTX, channelID string, userID string, schemeRoles *model.SchemeRoles) (*model.ChannelMember, error) {
+	updated, promoted, err := a.updateChannelMemberSchemeRoles(rctx, channelID, userID, schemeRoles)
 	if err != nil {
 		return nil, err
 	}
@@ -1678,32 +1710,87 @@ func (a *App) UpdateChannelMemberSchemeRolesAndNotifyNewAdmin(rctx request.CTX, 
 	return updated, nil
 }
 
-func (a *App) updateChannelMemberSchemeRoles(rctx request.CTX, channelID string, userID string, isSchemeGuest bool, isSchemeUser bool, isSchemeAdmin bool) (*model.ChannelMember, bool, error) {
+// checkChannelMemberReadOnlyAllowed returns an error when a channel member cannot be made read-only in
+// the channel. alreadyReadOnly is whether the member already is, which is not blocked by the feature
+// flag so an existing read-only member can still be edited. ignoreFeatureFlag skips only the feature flag
+// check, which bulk import needs so that data exported with the flag on still imports with it off.
+func (a *App) checkChannelMemberReadOnlyAllowed(rctx request.CTX, channelID string, alreadyReadOnly bool, ignoreFeatureFlag bool, where string) error {
+	channel, appErr := a.GetChannel(rctx, channelID)
+	if appErr != nil {
+		return appErr
+	}
+
+	if channel.IsGroupOrDirect() {
+		return model.NewAppError(where, "api.channel.update_channel_member_roles.read_only_direct.app_error", nil, "", http.StatusBadRequest)
+	}
+
+	if !ignoreFeatureFlag && !alreadyReadOnly && !a.Config().FeatureFlags.ReadOnlyChannelMembers {
+		return model.NewAppError(where, "api.channel.update_channel_member_roles.read_only_disabled.app_error", nil, "", http.StatusForbidden)
+	}
+
+	return nil
+}
+
+func (a *App) updateChannelMemberSchemeRoles(rctx request.CTX, channelID string, userID string, schemeRoles *model.SchemeRoles) (*model.ChannelMember, bool, error) {
+	return a.updateChannelMemberSchemeRolesInternal(rctx, channelID, userID, schemeRoles, false)
+}
+
+// updateChannelMemberSchemeRolesInternal is updateChannelMemberSchemeRoles with the option, for bulk
+// import only, to turn read-only on while the ReadOnlyChannelMembers feature flag is off. The direct
+// message and admin checks still apply.
+func (a *App) updateChannelMemberSchemeRolesInternal(rctx request.CTX, channelID string, userID string, schemeRoles *model.SchemeRoles, ignoreReadOnlyFeatureFlag bool) (*model.ChannelMember, bool, error) {
+	if schemeRoles == nil {
+		return nil, false, model.NewAppError("UpdateChannelMemberSchemeRoles", "api.context.invalid_body_param.app_error", map[string]any{"Name": "scheme_roles"}, "", http.StatusBadRequest)
+	}
+
 	member, err := a.GetChannelMember(rctx, channelID, userID)
 	if err != nil {
 		return nil, false, err
 	}
 	wasSchemeAdmin := member.SchemeAdmin
 
+	readOnly := schemeRoles.SchemeReadOnly
+	if readOnly != nil && *readOnly {
+		if err := a.checkChannelMemberReadOnlyAllowed(rctx, channelID, member.SchemeReadOnly, ignoreReadOnlyFeatureFlag, "UpdateChannelMemberSchemeRoles"); err != nil {
+			return nil, false, err
+		}
+
+		if schemeRoles.SchemeAdmin {
+			return nil, false, model.NewAppError("UpdateChannelMemberSchemeRoles", "api.channel.update_channel_member_roles.read_only_and_admin.app_error", nil, "", http.StatusBadRequest)
+		}
+	}
+
 	if member.SchemeGuest {
-		return nil, false, model.NewAppError("UpdateChannelMemberSchemeRoles", "api.channel.update_channel_member_roles.guest.app_error", nil, "", http.StatusBadRequest)
-	}
+		onlyTogglesReadOnly := readOnly != nil && !schemeRoles.SchemeAdmin && !schemeRoles.SchemeUser
+		if !onlyTogglesReadOnly {
+			return nil, false, model.NewAppError("UpdateChannelMemberSchemeRoles", "api.channel.update_channel_member_roles.guest.app_error", nil, "", http.StatusBadRequest)
+		}
 
-	if isSchemeGuest {
-		return nil, false, model.NewAppError("UpdateChannelMemberSchemeRoles", "api.channel.update_channel_member_roles.user_and_guest.app_error", nil, "", http.StatusBadRequest)
-	}
+		member.SchemeReadOnly = *readOnly
+	} else {
+		if schemeRoles.SchemeGuest {
+			return nil, false, model.NewAppError("UpdateChannelMemberSchemeRoles", "api.channel.update_channel_member_roles.user_and_guest.app_error", nil, "", http.StatusBadRequest)
+		}
 
-	if !isSchemeUser {
-		return nil, false, model.NewAppError("UpdateChannelMemberSchemeRoles", "api.channel.update_channel_member_roles.unset_user_scheme.app_error", nil, "", http.StatusBadRequest)
-	}
+		if !schemeRoles.SchemeUser {
+			return nil, false, model.NewAppError("UpdateChannelMemberSchemeRoles", "api.channel.update_channel_member_roles.unset_user_scheme.app_error", nil, "", http.StatusBadRequest)
+		}
 
-	member.SchemeAdmin = isSchemeAdmin
-	member.SchemeUser = isSchemeUser
-	member.SchemeGuest = isSchemeGuest
+		member.SchemeAdmin = schemeRoles.SchemeAdmin
+		member.SchemeUser = schemeRoles.SchemeUser
+		member.SchemeGuest = schemeRoles.SchemeGuest
+
+		switch {
+		case readOnly != nil:
+			member.SchemeReadOnly = *readOnly
+		case schemeRoles.SchemeAdmin:
+			member.SchemeReadOnly = false
+		}
+	}
 
 	// If the migration is not completed, we also need to check the default channel_admin/channel_user roles are not present in the roles field.
 	if err = a.IsPhase2MigrationCompleted(); err != nil {
-		member.ExplicitRoles = removeRoles([]string{model.ChannelGuestRoleId, model.ChannelUserRoleId, model.ChannelAdminRoleId}, member.ExplicitRoles)
+		member.ExplicitRoles = removeRoles([]string{model.ChannelGuestRoleId, model.ChannelUserRoleId, model.ChannelAdminRoleId, model.ChannelReadOnlyRoleId}, member.ExplicitRoles)
 	}
 
 	updated, err := a.updateChannelMember(rctx, member)
@@ -2072,13 +2159,16 @@ func (a *App) addUserToChannel(rctx request.CTX, user *model.User, channel *mode
 		SchemeUser:  !user.IsGuest(),
 	}
 
-	if !user.IsGuest() {
+	if user.IsGuest() {
+		newMember.SchemeReadOnly = channel.DefaultGuestReadOnly
+	} else {
 		var userShouldBeAdmin bool
 		userShouldBeAdmin, appErr := a.UserIsInAdminRoleGroup(user.Id, channel.Id, model.GroupSyncableTypeChannel)
 		if appErr != nil {
 			return nil, appErr
 		}
 		newMember.SchemeAdmin = userShouldBeAdmin
+		newMember.SchemeReadOnly = channel.DefaultUserReadOnly && !userShouldBeAdmin
 	}
 
 	if channel.Type == model.ChannelTypePrivate {
@@ -4639,7 +4729,7 @@ func (a *App) ConvertGroupMessageToChannel(rctx request.CTX, convertedByUserId s
 	a.Srv().Platform().InvalidateCacheForChannel(originalChannel)
 
 	// the user conversion the GM becomes the channel admin.
-	_, promoted, err := a.updateChannelMemberSchemeRoles(rctx, gmConversionRequest.ChannelID, convertedByUserId, false, true, true)
+	_, promoted, err := a.updateChannelMemberSchemeRoles(rctx, gmConversionRequest.ChannelID, convertedByUserId, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 	appErr = model.AsAppError(err)
 	if appErr != nil {
 		if !a.requiredChannelAttributesEnabled() {
@@ -4699,7 +4789,7 @@ func (a *App) revertConvertedGroupMessage(rctx request.CTX, original, converted 
 	if _, revertErr = a.UpdateChannel(rctx, toRestore); revertErr == nil {
 		a.Srv().Platform().InvalidateCacheForChannel(original)
 		if roles != nil {
-			_, _, err := a.updateChannelMemberSchemeRoles(rctx, original.Id, roles.userID, false, true, roles.wasAdmin)
+			_, _, err := a.updateChannelMemberSchemeRoles(rctx, original.Id, roles.userID, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: roles.wasAdmin})
 			revertErr = model.AsAppError(err)
 		}
 	}
@@ -5308,7 +5398,7 @@ func (a *App) SetChannelMembers(rctx request.CTX, channel *model.Channel, desire
 
 			result := &model.SetChannelMembersResponse{}
 			for _, userID := range batch {
-				if _, appErr := a.UpdateChannelMemberSchemeRoles(rctx, channel.Id, userID, false, true, true); appErr != nil {
+				if _, appErr := a.UpdateChannelMemberSchemeRoles(rctx, channel.Id, userID, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true}); appErr != nil {
 					result.Errors = append(result.Errors, model.SetChannelMembersError{
 						UserID: userID,
 						ID:     appErr.Id,
@@ -5339,7 +5429,7 @@ func (a *App) SetChannelMembers(rctx request.CTX, channel *model.Channel, desire
 
 			result := &model.SetChannelMembersResponse{}
 			for _, userID := range batch {
-				if _, appErr := a.UpdateChannelMemberSchemeRoles(rctx, channel.Id, userID, false, true, false); appErr != nil {
+				if _, appErr := a.UpdateChannelMemberSchemeRoles(rctx, channel.Id, userID, &model.SchemeRoles{SchemeUser: true}); appErr != nil {
 					result.Errors = append(result.Errors, model.SetChannelMembersError{
 						UserID: userID,
 						ID:     appErr.Id,

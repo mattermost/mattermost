@@ -213,6 +213,37 @@ func TestGetRolesByNames(t *testing.T) {
 	})
 }
 
+func TestPatchReadOnlyRole(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	readOnlyRole, appErr := th.App.GetRoleByName(th.Context, model.ChannelReadOnlyRoleId)
+	require.Nil(t, appErr)
+	originalPermissions := append([]string{}, readOnlyRole.Permissions...)
+
+	patch := &model.RolePatch{
+		Permissions: &[]string{model.PermissionReadChannel.Id, model.PermissionReadChannelContent.Id, model.PermissionCreatePost.Id},
+	}
+
+	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
+		_, resp, err := client.PatchRole(context.Background(), readOnlyRole.Id, patch)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		_, resp, err = client.PatchRole(context.Background(), readOnlyRole.Id, &model.RolePatch{Permissions: &originalPermissions})
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+	})
+
+	_, resp, err := th.Client.PatchRole(context.Background(), readOnlyRole.Id, patch)
+	require.Error(t, err)
+	CheckForbiddenStatus(t, resp)
+
+	reloaded, appErr := th.App.GetRoleByName(th.Context, model.ChannelReadOnlyRoleId)
+	require.Nil(t, appErr)
+	require.ElementsMatch(t, originalPermissions, reloaded.Permissions)
+}
+
 func TestPatchRole(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)

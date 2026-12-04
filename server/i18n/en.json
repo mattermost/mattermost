@@ -755,6 +755,11 @@
     "description": "API error when updating a channel would modify a managed sidebar category the user cannot change; 'category' is a sidebar category."
   },
   {
+    "id": "api.channel.patch_update_channel.default_read_only_disabled.app_error",
+    "translation": "Read-only channel members are not enabled on this server, so new members cannot default to read-only.",
+    "description": "API error (403) returned when a request tries to make new channel members read-only by default while the read-only channel members feature is turned off on the server."
+  },
+  {
     "id": "api.channel.patch_update_channel.feature_not_available.app_error",
     "translation": "Auto translation feature is not available.",
     "description": "API error when a channel update tries to use automatic message translation but the feature is unavailable on the server."
@@ -988,6 +993,21 @@
     "id": "api.channel.update_channel_member_roles.guest_and_user.app_error",
     "translation": "Invalid channel member update: A user must be a guest or a user but not both.",
     "description": "API error returned when a member role update assigns both the guest and regular user roles at once, which is invalid."
+  },
+  {
+    "id": "api.channel.update_channel_member_roles.read_only_and_admin.app_error",
+    "translation": "Invalid channel member update: A channel member cannot be both read-only and a channel admin.",
+    "description": "API error (400) returned when a channel member role update asks for the read-only role together with the channel admin role. Shown to a channel admin as the reason the change was rejected."
+  },
+  {
+    "id": "api.channel.update_channel_member_roles.read_only_direct.app_error",
+    "translation": "Invalid channel member update: Members of direct and group messages cannot be made read-only.",
+    "description": "API error (400) returned when a channel admin tries to make a member read-only in a direct or group message channel, where read-only members are not supported."
+  },
+  {
+    "id": "api.channel.update_channel_member_roles.read_only_disabled.app_error",
+    "translation": "Invalid channel member update: Read-only channel members are not enabled on this server.",
+    "description": "API error (403) returned when a channel admin tries to make a member read-only while the read-only channel members feature is turned off on the server."
   },
   {
     "id": "api.channel.update_channel_member_roles.scheme_role.app_error",
@@ -4766,6 +4786,11 @@
     "id": "api.roles.patch_roles.not_allowed_permission.error",
     "translation": "One or more of the following permissions that you are trying to add or remove is not allowed",
     "description": "API error when a role update tries to grant or revoke a permission that cannot be changed through this endpoint; shown to system admins."
+  },
+  {
+    "id": "api.roles.patch_roles.read_only_role.app_error",
+    "translation": "The read-only channel role is built in and cannot be modified.",
+    "description": "API error (403) returned to a system admin who tries to change the permissions of the built-in read-only channel member role, which is fixed."
   },
   {
     "id": "api.saml.invalid_email_token.app_error",
@@ -9790,6 +9815,11 @@
     "id": "app.import.validate_user_channels_import_data.invalid_roles.error",
     "translation": "Invalid roles for User's Channel Membership.",
     "description": "Bulk-import validation error when a user's channel membership lists invalid roles."
+  },
+  {
+    "id": "app.import.validate_user_channels_import_data.read_only_and_admin.error",
+    "translation": "A channel membership cannot have both the channel_read_only and channel_admin roles.",
+    "description": "Bulk-import validation error when a user's channel membership lists the channel_read_only role together with channel_admin; 'channel_read_only' and 'channel_admin' are literal role names."
   },
   {
     "id": "app.import.validate_user_import_data.advanced_props_email_interval.error",
@@ -17318,6 +17348,11 @@
     "id": "model.channel.is_valid.creator_id.app_error",
     "translation": "Invalid creator id.",
     "description": "API validation error when saving a channel; the ID of the user who created the channel is malformed."
+  },
+  {
+    "id": "model.channel.is_valid.default_read_only.app_error",
+    "translation": "Direct and group message channels cannot default new members to read-only.",
+    "description": "Channel validation error; the per-channel default that makes new members read-only is only supported on public and private channels."
   },
   {
     "id": "model.channel.is_valid.discoverable.app_error",

@@ -96,3 +96,25 @@ func TestAuditModelTypeConvCommandArgs(t *testing.T) {
 		})
 	}
 }
+
+func TestAuditSchemeRoles(t *testing.T) {
+	t.Run("unset read only flag audits as false", func(t *testing.T) {
+		roles := newAuditSchemeRoles(&SchemeRoles{SchemeUser: true})
+		assert.True(t, roles.SchemeUser)
+		assert.False(t, roles.SchemeReadOnly)
+	})
+
+	t.Run("read only flag is audited", func(t *testing.T) {
+		roles := newAuditSchemeRoles(&SchemeRoles{SchemeUser: true, SchemeReadOnly: new(true)})
+		assert.True(t, roles.SchemeReadOnly)
+	})
+
+	t.Run("conversion handles values and pointers", func(t *testing.T) {
+		val := SchemeRoles{SchemeReadOnly: new(true)}
+		for _, input := range []any{val, &val} {
+			converted, ok := AuditModelTypeConv(input)
+			require.True(t, ok)
+			assert.True(t, converted.(auditSchemeRoles).SchemeReadOnly)
+		}
+	})
+}

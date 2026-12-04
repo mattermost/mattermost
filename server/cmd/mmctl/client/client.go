@@ -19,6 +19,8 @@ type Client interface {
 	RemoveUserFromChannel(ctx context.Context, channelID, userID string) (*model.Response, error)
 	GetChannelMembers(ctx context.Context, channelID string, page, perPage int, etag string) (model.ChannelMembers, *model.Response, error)
 	AddChannelMember(ctx context.Context, channelID, userID string) (*model.ChannelMember, *model.Response, error)
+	GetChannelMember(ctx context.Context, channelID, userID, etag string) (*model.ChannelMember, *model.Response, error)
+	UpdateChannelMemberSchemeRoles(ctx context.Context, channelID, userID string, schemeRoles *model.SchemeRoles) (*model.Response, error)
 	DeleteChannel(ctx context.Context, channelID string) (*model.Response, error)
 	PermanentDeleteChannel(ctx context.Context, channelID string) (*model.Response, error)
 	MoveChannel(ctx context.Context, channelID, teamID string, force bool) (*model.Channel, *model.Response, error)

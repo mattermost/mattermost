@@ -35,9 +35,11 @@ export interface Props {
     channelAdminLabel?: JSX.Element;
     channelMemberLabel?: JSX.Element;
     guestLabel?: JSX.Element;
+    readOnlyLabel?: JSX.Element;
+    readOnlyMembersEnabled?: boolean;
     actions: {
         getChannelStats: (channelId: string) => void;
-        updateChannelMemberSchemeRoles: (channelId: string, userId: string, isSchemeUser: boolean, isSchemeAdmin: boolean) => Promise<ActionResult>;
+        updateChannelMemberSchemeRoles: (channelId: string, userId: string, isSchemeUser: boolean, isSchemeAdmin: boolean, isSchemeReadOnly?: boolean) => Promise<ActionResult>;
         removeChannelMember: (channelId: string, userId: string) => Promise<ActionResult>;
         getChannelMember: (channelId: string, userId: string) => void;
         openModal: <P>(modalData: ModalData<P>) => MMAction;
@@ -56,6 +58,8 @@ export default function ChannelMembersDropdown({
     channelAdminLabel,
     channelMemberLabel,
     guestLabel,
+    readOnlyLabel,
+    readOnlyMembersEnabled,
     actions,
 }: Props) {
     const intl = useIntl();
@@ -96,15 +100,24 @@ export default function ChannelMembersDropdown({
     };
 
     const handleMakeChannelAdmin = () => {
-        updateChannelMemberSchemeRole(true);
+        updateChannelMemberSchemeRole(true, true);
     };
 
     const handleMakeChannelMember = () => {
-        updateChannelMemberSchemeRole(false);
+        updateChannelMemberSchemeRole(true, false);
     };
 
-    const updateChannelMemberSchemeRole = async (schemeAdmin: boolean) => {
-        const {error} = await actions.updateChannelMemberSchemeRoles(channel.id, user.id, true, schemeAdmin);
+    // Guests keep scheme_user false, so the membership's own value is passed back.
+    const handleMakeReadOnly = () => {
+        updateChannelMemberSchemeRole(channelMember.scheme_user, false, true);
+    };
+
+    const handleRemoveReadOnly = () => {
+        updateChannelMemberSchemeRole(channelMember.scheme_user, false, false);
+    };
+
+    const updateChannelMemberSchemeRole = async (schemeUser: boolean, schemeAdmin: boolean, schemeReadOnly?: boolean) => {
+        const {error} = await actions.updateChannelMemberSchemeRoles(channel.id, user.id, schemeUser, schemeAdmin, schemeReadOnly);
         if (error) {
             setServerError(error.message);
             return;
@@ -114,7 +127,7 @@ export default function ChannelMembersDropdown({
         actions.getChannelMember(channel.id, user.id);
     };
 
-    const renderRole = (isChannelAdmin: boolean, isGuest: boolean) => {
+    const renderRole = (isChannelAdmin: boolean, isGuest: boolean, isReadOnly: boolean) => {
         if (isChannelAdmin) {
             if (channelAdminLabel) {
                 return channelAdminLabel;
@@ -123,6 +136,17 @@ export default function ChannelMembersDropdown({
                 <FormattedMessage
                     id='channel_members_dropdown.channel_admin'
                     defaultMessage='Channel Admin'
+                />
+            );
+        } else if (isReadOnly) {
+            if (readOnlyLabel) {
+                return readOnlyLabel;
+            }
+            return (
+                <FormattedMessage
+                    id='channel_members_dropdown.channel_read_only'
+                    defaultMessage='Read-only'
+                    description='Role label in the channel member management dropdown identifying members who can read the channel but not post, react, or upload.'
                 />
             );
         } else if (isGuest) {
@@ -150,21 +174,26 @@ export default function ChannelMembersDropdown({
 
     const isChannelAdmin = UserUtils.isChannelAdmin(channelMember.roles) || channelMember.scheme_admin;
     const isGuest = UserUtils.isGuest(user.roles);
-    const isMember = !isChannelAdmin && !isGuest;
+    const isReadOnly = !isChannelAdmin && (Boolean(channelMember.scheme_read_only) || UserUtils.isChannelReadOnly(channelMember.roles));
+    const isMember = !isChannelAdmin && !isGuest && !isReadOnly;
     const isDefaultChannel = channel.name === Constants.DEFAULT_CHANNEL;
-    const currentRole = renderRole(isChannelAdmin, isGuest);
+    const isDMOrGM = channel.type === Constants.DM_CHANNEL || channel.type === Constants.GM_CHANNEL;
+    const currentRole = renderRole(isChannelAdmin, isGuest, isReadOnly);
 
     if (user.remote_id) {
         return (<></>);
     }
 
     const canMakeUserChannelMember = canChangeMemberRoles && isChannelAdmin;
-    const canMakeUserChannelAdmin = canChangeMemberRoles && isMember;
+    const canMakeUserChannelAdmin = canChangeMemberRoles && (isMember || (isReadOnly && !isGuest));
+    const defaultsToReadOnly = isGuest ? channel.default_guest_read_only : channel.default_user_read_only;
+    const canMakeUserReadOnly = canChangeMemberRoles && Boolean(readOnlyMembersEnabled) && !isDMOrGM && !isChannelAdmin && !isReadOnly && Boolean(defaultsToReadOnly);
+    const canRemoveUserReadOnly = canChangeMemberRoles && isReadOnly;
     const canRemoveUserFromChannel = canRemoveMember && (!channel.group_constrained || user.is_bot) && (!isDefaultChannel || isGuest);
     const removeFromChannelText = user.id === currentUserId ? intl.formatMessage({id: 'channel_header.leave', defaultMessage: 'Leave Channel'}) : intl.formatMessage({id: 'channel_members_dropdown.remove_from_channel', defaultMessage: 'Remove from Channel'});
     const removeFromChannelTestId = user.id === currentUserId ? 'leaveChannel' : 'removeFromChannel';
 
-    if (canMakeUserChannelMember || canMakeUserChannelAdmin || canRemoveUserFromChannel) {
+    if (canMakeUserChannelMember || canMakeUserChannelAdmin || canMakeUserReadOnly || canRemoveUserReadOnly || canRemoveUserFromChannel) {
         const removeMenu = (
             <Menu.ItemAction
                 data-testid={removeFromChannelTestId}
@@ -190,6 +219,22 @@ export default function ChannelMembersDropdown({
                 text={intl.formatMessage({id: 'channel_members_dropdown.make_channel_member', defaultMessage: 'Make Channel Member'})}
             />
         );
+        const makeReadOnlyMenu = (
+            <Menu.ItemAction
+                id={`${user.username}-make-channel-read-only`}
+                show={canMakeUserReadOnly}
+                onClick={handleMakeReadOnly}
+                text={intl.formatMessage({id: 'channel_members_dropdown.make_channel_read_only', defaultMessage: 'Make read-only', description: 'Menu option in a channel member role dropdown that stops the member from posting, reacting, or uploading while still letting them read the channel.'})}
+            />
+        );
+        const removeReadOnlyMenu = (
+            <Menu.ItemAction
+                id={`${user.username}-remove-read-only`}
+                show={canRemoveUserReadOnly}
+                onClick={handleRemoveReadOnly}
+                text={intl.formatMessage({id: 'channel_members_dropdown.remove_read_only', defaultMessage: 'Remove read-only', description: 'Menu option in a channel member role dropdown that lets a read-only member post, react, and upload again.'})}
+            />
+        );
         return (
             <MenuWrapper>
                 <button
@@ -206,7 +251,9 @@ export default function ChannelMembersDropdown({
                     ariaLabel={intl.formatMessage({id: 'channel_members_dropdown.menuAriaLabel', defaultMessage: 'Change the role of channel member'})}
                 >
                     {canMakeUserChannelMember ? makeMemberMenu : null}
+                    {canRemoveUserReadOnly ? removeReadOnlyMenu : null}
                     {canMakeUserChannelAdmin ? makeAdminMenu : null}
+                    {canMakeUserReadOnly ? makeReadOnlyMenu : null}
                     {canRemoveUserFromChannel ? removeMenu : null}
                     {serverError && (
                         <div className='has-error'>

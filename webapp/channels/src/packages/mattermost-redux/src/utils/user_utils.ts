@@ -84,6 +84,10 @@ export function isChannelAdmin(roles: string): boolean {
     return spaceSeparatedStringIncludes(General.CHANNEL_ADMIN_ROLE, roles);
 }
 
+export function isChannelReadOnly(roles: string): boolean {
+    return spaceSeparatedStringIncludes(General.CHANNEL_READ_ONLY_ROLE, roles);
+}
+
 export function hasUserAccessTokenRole(roles: string): boolean {
     return spaceSeparatedStringIncludes(General.SYSTEM_USER_ACCESS_TOKEN_ROLE, roles);
 }
@@ -222,6 +226,7 @@ export function sortByUsername(a: UserProfile, b: UserProfile): number {
 
 function checkUserHasRole(user: UserProfile, userIsNotAdminOrGuest: boolean, membership: TeamMembership | ChannelMembership | undefined, role: string) {
     const isSystemRole = role.includes('system');
+    const isReadOnlyMember = Boolean((membership as ChannelMembership | undefined)?.scheme_read_only);
     return (
         (
 
@@ -237,7 +242,8 @@ function checkUserHasRole(user: UserProfile, userIsNotAdminOrGuest: boolean, mem
                 (role === General.TEAM_ADMIN_ROLE && membership?.scheme_admin) ||
                 (role === General.CHANNEL_ADMIN_ROLE && membership?.scheme_admin) ||
                 (role === General.TEAM_USER_ROLE && membership?.scheme_user && !membership?.scheme_admin) ||
-                (role === General.CHANNEL_USER_ROLE && membership?.scheme_user && !membership?.scheme_admin)
+                (role === General.CHANNEL_USER_ROLE && membership?.scheme_user && !membership?.scheme_admin && !isReadOnlyMember) ||
+                (role === General.CHANNEL_READ_ONLY_ROLE && isReadOnlyMember && !membership?.scheme_admin)
             )
         )
     );

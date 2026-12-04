@@ -3415,4 +3415,46 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             });
         });
     });
+
+    describe('read-only channel members', () => {
+        const withChannelRole = (channelRole: string, permissions: string[]) => mergeObjects(initialState, {
+            entities: {
+                channels: {
+                    roles: {
+                        [channelId]: new Set([channelRole]),
+                    },
+                },
+                roles: {
+                    roles: {
+                        user_roles: {permissions: []},
+                        [channelRole]: {permissions},
+                    },
+                },
+            },
+        });
+
+        it('shows the read-only placeholder and disables the editor for a channel_read_only member', () => {
+            renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                />,
+                withChannelRole('channel_read_only', [Permissions.READ_CHANNEL, Permissions.READ_CHANNEL_CONTENT]),
+            );
+
+            const textbox = screen.getByPlaceholderText('This channel is read-only. Only members with permission can post here.');
+            expect(textbox).toBeDisabled();
+        });
+
+        it('lets a channel_user member post when their role has create_post', () => {
+            renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                />,
+                withChannelRole('channel_user', [Permissions.READ_CHANNEL, Permissions.CREATE_POST]),
+            );
+
+            expect(screen.getByPlaceholderText('Write to Test Channel')).toBeEnabled();
+            expect(screen.queryByPlaceholderText('This channel is read-only. Only members with permission can post here.')).not.toBeInTheDocument();
+        });
+    });
 });

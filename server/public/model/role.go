@@ -48,6 +48,7 @@ func init() {
 		ChannelGuestRoleId,
 		ChannelUserRoleId,
 		ChannelAdminRoleId,
+		ChannelReadOnlyRoleId,
 
 		CustomGroupUserRoleId,
 		SystemCustomGroupAdminRoleId,
@@ -399,6 +400,10 @@ const (
 	ChannelGuestRoleId = "channel_guest"
 	ChannelUserRoleId  = "channel_user"
 	ChannelAdminRoleId = "channel_admin"
+
+	// ChannelReadOnlyRoleId replaces the user/guest scheme role in the computed roles of a
+	// read-only channel member. It is one built-in role shared by every scheme.
+	ChannelReadOnlyRoleId = "channel_read_only"
 
 	CustomGroupUserRoleId = "custom_group_user"
 
@@ -895,12 +900,12 @@ func IsBuiltInRole(roleName string) bool {
 }
 
 // channelScopedBuiltInRoles are the built-in roles valid inside a channel-member role list.
-var channelScopedBuiltInRoles = []string{ChannelGuestRoleId, ChannelUserRoleId, ChannelAdminRoleId}
+var channelScopedBuiltInRoles = []string{ChannelGuestRoleId, ChannelUserRoleId, ChannelAdminRoleId, ChannelReadOnlyRoleId}
 
 // teamScopedBuiltInRoles are the built-in roles valid inside a team-member role list.
 var teamScopedBuiltInRoles = []string{TeamGuestRoleId, TeamUserRoleId, TeamAdminRoleId}
 
-// IsChannelScopedBuiltInRole returns true for the three built-in roles that are
+// IsChannelScopedBuiltInRole returns true for the built-in roles that are
 // valid inside a channel-member role list.
 func IsChannelScopedBuiltInRole(roleName string) bool {
 	return slices.Contains(channelScopedBuiltInRoles, roleName)
@@ -994,6 +999,18 @@ func MakeDefaultRoles() map[string]*Role {
 			PermissionOrderBookmarkPrivateChannel.Id,
 		},
 		SchemeManaged: true,
+		BuiltIn:       true,
+	}
+
+	roles[ChannelReadOnlyRoleId] = &Role{
+		Name:        ChannelReadOnlyRoleId,
+		DisplayName: fmt.Sprintf("authentication.roles.%s.name", ChannelReadOnlyRoleId),
+		Description: fmt.Sprintf("authentication.roles.%s.description", ChannelReadOnlyRoleId),
+		Permissions: []string{
+			PermissionReadChannel.Id,
+			PermissionReadChannelContent.Id,
+		},
+		SchemeManaged: false,
 		BuiltIn:       true,
 	}
 

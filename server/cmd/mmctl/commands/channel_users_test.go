@@ -7,9 +7,11 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"testing"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/pkg/errors"
+	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/v8/cmd/mmctl/printer"
 
@@ -175,6 +177,295 @@ func (s *MmctlUnitTestSuite) TestChannelUsersAddCmdF() {
 		s.Require().ErrorContains(err, userEmail)
 		s.Require().ErrorContains(err, channelName)
 		s.Len(printer.GetLines(), 0)
+		s.Len(printer.GetErrorLines(), 1)
+	})
+}
+
+func channelUsersReadOnlyTestCmd(t *testing.T, remove bool) *cobra.Command {
+	cmd := newTestCmd(t, ChannelUsersReadOnlyCmd)
+	if remove {
+		require.NoError(t, cmd.Flags().Set("remove", "true"))
+	}
+	return cmd
+}
+
+func (s *MmctlUnitTestSuite) TestChannelUsersReadOnlyCmdF() {
+	channelArg := teamID + ":" + channelName
+	mockTeam := model.Team{Id: teamID}
+	mockChannel := model.Channel{Id: channelID, Name: channelName}
+	mockUser := model.User{Id: userID, Email: userEmail}
+
+	expectChannel := func() {
+		s.client.
+			EXPECT().
+			GetTeam(context.TODO(), teamID, "").
+			Return(&mockTeam, &model.Response{}, nil).
+			Times(1)
+		s.client.
+			EXPECT().
+			GetChannelByNameIncludeDeleted(context.TODO(), channelName, teamID, "").
+			Return(&mockChannel, &model.Response{}, nil).
+			Times(1)
+	}
+	expectUser := func() {
+		s.client.
+			EXPECT().
+			GetUserByEmail(context.TODO(), userEmail, "").
+			Return(&mockUser, &model.Response{}, nil).
+			Times(1)
+	}
+	expectMember := func(member *model.ChannelMember) {
+		s.client.
+			EXPECT().
+			GetChannelMember(context.TODO(), channelID, userID, "").
+			Return(member, &model.Response{}, nil).
+			Times(1)
+	}
+
+	s.Run("Not enough command line parameters", func() {
+		printer.Clean()
+
+		err := channelUsersReadOnlyCmdF(s.client, channelUsersReadOnlyTestCmd(s.T(), false), []string{channelArg})
+		s.EqualError(err, "not enough arguments")
+		s.Len(printer.GetLines(), 0)
+		s.Len(printer.GetErrorLines(), 0)
+
+		err = channelUsersReadOnlyCmdF(s.client, channelUsersReadOnlyTestCmd(s.T(), false), []string{})
+		s.EqualError(err, "not enough arguments")
+		s.Len(printer.GetLines(), 0)
+		s.Len(printer.GetErrorLines(), 0)
+	})
+
+	s.Run("Make a user read-only", func() {
+		printer.Clean()
+
+		expectChannel()
+		expectUser()
+		expectMember(&model.ChannelMember{ChannelId: channelID, UserId: userID, SchemeUser: true})
+		s.client.
+			EXPECT().
+			UpdateChannelMemberSchemeRoles(context.TODO(), channelID, userID, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: model.NewPointer(true)}).
+			Return(&model.Response{}, nil).
+			Times(1)
+
+		err := channelUsersReadOnlyCmdF(s.client, channelUsersReadOnlyTestCmd(s.T(), false), []string{channelArg, userEmail})
+		s.Require().Nil(err)
+		s.Require().Len(printer.GetLines(), 1)
+		s.Equal(fmt.Sprintf("%q is now read-only in %q", userEmail, channelName), printer.GetLines()[0])
+		s.Len(printer.GetErrorLines(), 0)
+	})
+
+	s.Run("Make a guest read-only", func() {
+		printer.Clean()
+
+		expectChannel()
+		expectUser()
+		expectMember(&model.ChannelMember{ChannelId: channelID, UserId: userID, SchemeGuest: true})
+		s.client.
+			EXPECT().
+			UpdateChannelMemberSchemeRoles(context.TODO(), channelID, userID, &model.SchemeRoles{SchemeReadOnly: model.NewPointer(true)}).
+			Return(&model.Response{}, nil).
+			Times(1)
+
+		err := channelUsersReadOnlyCmdF(s.client, channelUsersReadOnlyTestCmd(s.T(), false), []string{channelArg, userEmail})
+		s.Require().Nil(err)
+		s.Require().Len(printer.GetLines(), 1)
+		s.Equal(fmt.Sprintf("%q is now read-only in %q", userEmail, channelName), printer.GetLines()[0])
+		s.Len(printer.GetErrorLines(), 0)
+	})
+
+	s.Run("A channel admin cannot be made read-only", func() {
+		printer.Clean()
+
+		expectChannel()
+		expectUser()
+		expectMember(&model.ChannelMember{ChannelId: channelID, UserId: userID, SchemeUser: true, SchemeAdmin: true})
+
+		err := channelUsersReadOnlyCmdF(s.client, channelUsersReadOnlyTestCmd(s.T(), false), []string{channelArg, userEmail})
+		s.Require().ErrorContains(err, "channel admin")
+		s.Require().ErrorContains(err, userEmail)
+		s.Len(printer.GetLines(), 0)
+		s.Len(printer.GetErrorLines(), 1)
+	})
+
+	s.Run("A user who is already read-only is left unchanged", func() {
+		printer.Clean()
+
+		expectChannel()
+		expectUser()
+		expectMember(&model.ChannelMember{ChannelId: channelID, UserId: userID, SchemeUser: true, SchemeReadOnly: true})
+
+		err := channelUsersReadOnlyCmdF(s.client, channelUsersReadOnlyTestCmd(s.T(), false), []string{channelArg, userEmail})
+		s.Require().Nil(err)
+		s.Require().Len(printer.GetLines(), 1)
+		s.Equal(fmt.Sprintf("%q is already read-only in %q", userEmail, channelName), printer.GetLines()[0])
+		s.Len(printer.GetErrorLines(), 0)
+	})
+
+	s.Run("Remove read-only from a user", func() {
+		printer.Clean()
+
+		expectChannel()
+		expectUser()
+		expectMember(&model.ChannelMember{ChannelId: channelID, UserId: userID, SchemeUser: true, SchemeReadOnly: true})
+		s.client.
+			EXPECT().
+			UpdateChannelMemberSchemeRoles(context.TODO(), channelID, userID, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: model.NewPointer(false)}).
+			Return(&model.Response{}, nil).
+			Times(1)
+
+		err := channelUsersReadOnlyCmdF(s.client, channelUsersReadOnlyTestCmd(s.T(), true), []string{channelArg, userEmail})
+		s.Require().Nil(err)
+		s.Require().Len(printer.GetLines(), 1)
+		s.Equal(fmt.Sprintf("%q is no longer read-only in %q", userEmail, channelName), printer.GetLines()[0])
+		s.Len(printer.GetErrorLines(), 0)
+	})
+
+	s.Run("Remove read-only from a guest", func() {
+		printer.Clean()
+
+		expectChannel()
+		expectUser()
+		expectMember(&model.ChannelMember{ChannelId: channelID, UserId: userID, SchemeGuest: true, SchemeReadOnly: true})
+		s.client.
+			EXPECT().
+			UpdateChannelMemberSchemeRoles(context.TODO(), channelID, userID, &model.SchemeRoles{SchemeReadOnly: model.NewPointer(false)}).
+			Return(&model.Response{}, nil).
+			Times(1)
+
+		err := channelUsersReadOnlyCmdF(s.client, channelUsersReadOnlyTestCmd(s.T(), true), []string{channelArg, userEmail})
+		s.Require().Nil(err)
+		s.Require().Len(printer.GetLines(), 1)
+		s.Equal(fmt.Sprintf("%q is no longer read-only in %q", userEmail, channelName), printer.GetLines()[0])
+		s.Len(printer.GetErrorLines(), 0)
+	})
+
+	s.Run("Remove read-only from a user who is not read-only reports no change", func() {
+		printer.Clean()
+
+		expectChannel()
+		expectUser()
+		expectMember(&model.ChannelMember{ChannelId: channelID, UserId: userID, SchemeUser: true})
+
+		err := channelUsersReadOnlyCmdF(s.client, channelUsersReadOnlyTestCmd(s.T(), true), []string{channelArg, userEmail})
+		s.Require().Nil(err)
+		s.Require().Len(printer.GetLines(), 1)
+		s.Equal(fmt.Sprintf("%q is not read-only in %q, nothing to change", userEmail, channelName), printer.GetLines()[0])
+		s.Len(printer.GetErrorLines(), 0)
+	})
+
+	s.Run("Nonexistent channel", func() {
+		printer.Clean()
+
+		s.client.
+			EXPECT().
+			GetTeam(context.TODO(), teamID, "").
+			Return(&mockTeam, &model.Response{}, nil).
+			Times(1)
+		s.client.
+			EXPECT().
+			GetChannelByNameIncludeDeleted(context.TODO(), channelName, teamID, "").
+			Return(nil, &model.Response{}, nil).
+			Times(1)
+		s.client.
+			EXPECT().
+			GetChannel(context.TODO(), channelName).
+			Return(nil, &model.Response{}, nil).
+			Times(1)
+
+		err := channelUsersReadOnlyCmdF(s.client, channelUsersReadOnlyTestCmd(s.T(), false), []string{channelArg, userEmail})
+		s.EqualError(err, fmt.Sprintf("unable to find channel %q", channelArg))
+		s.Len(printer.GetLines(), 0)
+		s.Len(printer.GetErrorLines(), 0)
+	})
+
+	s.Run("Nonexistent user", func() {
+		printer.Clean()
+		nilUserArg := "nonexistent-user"
+
+		expectChannel()
+		s.client.
+			EXPECT().
+			GetUserByUsername(context.TODO(), nilUserArg, "").
+			Return(nil, &model.Response{}, nil).
+			Times(1)
+		s.client.
+			EXPECT().
+			GetUser(context.TODO(), nilUserArg, "").
+			Return(nil, &model.Response{}, nil).
+			Times(1)
+
+		err := channelUsersReadOnlyCmdF(s.client, channelUsersReadOnlyTestCmd(s.T(), false), []string{channelArg, nilUserArg})
+		s.Require().ErrorContains(err, "unable to find user")
+		s.Require().ErrorContains(err, nilUserArg)
+		s.Len(printer.GetLines(), 0)
+		s.Len(printer.GetErrorLines(), 1)
+	})
+
+	s.Run("User who is not a channel member", func() {
+		printer.Clean()
+
+		expectChannel()
+		expectUser()
+		s.client.
+			EXPECT().
+			GetChannelMember(context.TODO(), channelID, userID, "").
+			Return(nil, &model.Response{}, errors.New("mock error")).
+			Times(1)
+
+		err := channelUsersReadOnlyCmdF(s.client, channelUsersReadOnlyTestCmd(s.T(), false), []string{channelArg, userEmail})
+		s.Require().ErrorContains(err, "unable to get the membership")
+		s.Require().ErrorContains(err, userEmail)
+		s.Len(printer.GetLines(), 0)
+		s.Len(printer.GetErrorLines(), 1)
+	})
+
+	s.Run("Error updating the member", func() {
+		printer.Clean()
+
+		expectChannel()
+		expectUser()
+		expectMember(&model.ChannelMember{ChannelId: channelID, UserId: userID, SchemeUser: true})
+		s.client.
+			EXPECT().
+			UpdateChannelMemberSchemeRoles(context.TODO(), channelID, userID, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: model.NewPointer(true)}).
+			Return(&model.Response{}, errors.New("mock error")).
+			Times(1)
+
+		err := channelUsersReadOnlyCmdF(s.client, channelUsersReadOnlyTestCmd(s.T(), false), []string{channelArg, userEmail})
+		s.Require().ErrorContains(err, "unable to update")
+		s.Require().ErrorContains(err, userEmail)
+		s.Require().ErrorContains(err, channelName)
+		s.Len(printer.GetLines(), 0)
+		s.Len(printer.GetErrorLines(), 1)
+	})
+
+	s.Run("Continues with the remaining users after a failure", func() {
+		printer.Clean()
+		nilUserArg := "nonexistent-user"
+
+		expectChannel()
+		s.client.
+			EXPECT().
+			GetUserByUsername(context.TODO(), nilUserArg, "").
+			Return(nil, &model.Response{}, nil).
+			Times(1)
+		s.client.
+			EXPECT().
+			GetUser(context.TODO(), nilUserArg, "").
+			Return(nil, &model.Response{}, nil).
+			Times(1)
+		expectUser()
+		expectMember(&model.ChannelMember{ChannelId: channelID, UserId: userID, SchemeUser: true})
+		s.client.
+			EXPECT().
+			UpdateChannelMemberSchemeRoles(context.TODO(), channelID, userID, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: model.NewPointer(true)}).
+			Return(&model.Response{}, nil).
+			Times(1)
+
+		err := channelUsersReadOnlyCmdF(s.client, channelUsersReadOnlyTestCmd(s.T(), false), []string{channelArg, nilUserArg, userEmail})
+		s.Require().ErrorContains(err, nilUserArg)
+		s.Len(printer.GetLines(), 1)
 		s.Len(printer.GetErrorLines(), 1)
 	})
 }

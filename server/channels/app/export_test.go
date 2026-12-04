@@ -141,6 +141,207 @@ func TestExportUserChannels(t *testing.T) {
 	}
 }
 
+func TestExportUserChannelsReadOnly(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	t.Run("converter emits the read-only token next to the base role", func(t *testing.T) {
+		member := func(guest, user, admin, readOnly bool) *model.ChannelMemberForExport {
+			return &model.ChannelMemberForExport{
+				ChannelMember: model.ChannelMember{
+					NotifyProps:    model.GetDefaultChannelNotifyProps(),
+					SchemeGuest:    guest,
+					SchemeUser:     user,
+					SchemeAdmin:    admin,
+					SchemeReadOnly: readOnly,
+				},
+			}
+		}
+
+		for name, tc := range map[string]struct {
+			member   *model.ChannelMemberForExport
+			expected string
+		}{
+			"user":            {member(false, true, false, false), "channel_user"},
+			"read-only user":  {member(false, true, false, true), "channel_user channel_read_only"},
+			"guest":           {member(true, false, false, false), "channel_guest"},
+			"read-only guest": {member(true, false, false, true), "channel_guest channel_read_only"},
+			"admin":           {member(false, true, true, false), "channel_admin channel_user"},
+		} {
+			t.Run(name, func(t *testing.T) {
+				data := importUserChannelDataFromChannelMemberAndPreferences(tc.member, &model.Preferences{})
+				require.NotNil(t, data.Roles)
+				assert.Equal(t, tc.expected, *data.Roles)
+			})
+		}
+	})
+
+	t.Run("read-only members reach the export from the store", func(t *testing.T) {
+		th := SetupConfig(t, func(cfg *model.Config) {
+			cfg.FeatureFlags.ReadOnlyChannelMembers = true
+		}).InitBasic(t)
+
+		guest := th.CreateGuest(t)
+		th.LinkUserToTeam(t, guest, th.BasicTeam)
+		th.AddUserToChannel(t, guest, th.BasicChannel)
+		th.AddUserToChannel(t, th.BasicUser2, th.BasicChannel)
+		regularUser := th.CreateUser(t)
+		th.LinkUserToTeam(t, regularUser, th.BasicTeam)
+		th.AddUserToChannel(t, regularUser, th.BasicChannel)
+
+		_, appErr := th.App.UpdateChannelMemberSchemeRoles(th.Context, th.BasicChannel.Id, th.BasicUser2.Id, &model.SchemeRoles{SchemeUser: true, SchemeReadOnly: new(true)})
+		require.Nil(t, appErr)
+		_, appErr = th.App.UpdateChannelMemberSchemeRoles(th.Context, th.BasicChannel.Id, guest.Id, &model.SchemeRoles{SchemeReadOnly: new(true)})
+		require.Nil(t, appErr)
+
+		rolesInBasicChannel := func(user *model.User) string {
+			memberships, appErr := th.App.buildUserChannelMemberships(th.Context, user.Id, th.BasicTeam.Id, false, nil)
+			require.Nil(t, appErr)
+			for _, membership := range *memberships {
+				if *membership.Name == th.BasicChannel.Name {
+					return *membership.Roles
+				}
+			}
+			require.Fail(t, "channel not exported", "user %s", user.Id)
+			return ""
+		}
+
+		assert.Equal(t, "channel_user channel_read_only", rolesInBasicChannel(th.BasicUser2))
+		assert.Equal(t, "channel_guest channel_read_only", rolesInBasicChannel(guest))
+		assert.Equal(t, "channel_user", rolesInBasicChannel(regularUser))
+	})
+}
+
+func TestBulkExportImportReadOnlyChannelMembers(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.ReadOnlyChannelMembers = true
+	}).InitBasic(t)
+
+	guest := th.CreateGuest(t)
+	th.LinkUserToTeam(t, guest, th.BasicTeam)
+	th.AddUserToChannel(t, guest, th.BasicChannel)
+	th.AddUserToChannel(t, th.BasicUser2, th.BasicChannel)
+	regularUser := th.CreateUser(t)
+	th.LinkUserToTeam(t, regularUser, th.BasicTeam)
+	th.AddUserToChannel(t, regularUser, th.BasicChannel)
+
+	setReadOnly := func(user *model.User, readOnly bool) {
+		t.Helper()
+		roles := &model.SchemeRoles{SchemeUser: !user.IsGuest(), SchemeReadOnly: &readOnly}
+		_, appErr := th.App.UpdateChannelMemberSchemeRoles(th.Context, th.BasicChannel.Id, user.Id, roles)
+		require.Nil(t, appErr)
+	}
+	setReadOnly(th.BasicUser2, true)
+	setReadOnly(guest, true)
+
+	var exported bytes.Buffer
+	appErr := th.App.BulkExport(th.Context, &exported, "somePath", nil, model.BulkExportOpts{})
+	require.Nil(t, appErr)
+
+	// The guest is imported under a new identity: re-importing an existing user whose roles are
+	// unchanged does not carry the user's roles into the channel membership import.
+	importedGuestUsername := model.NewUsername()
+	importedGuestEmail := strings.ToLower(model.NewId()) + "@localhost"
+	exportedJSONL := bytes.ReplaceAll(exported.Bytes(), []byte(guest.Username), []byte(importedGuestUsername))
+	exportedJSONL = bytes.ReplaceAll(exportedJSONL, []byte(guest.Email), []byte(importedGuestEmail))
+
+	exportedRoles := map[string]string{}
+	for _, line := range parseExportLines(t, bytes.NewBuffer(exportedJSONL))["user"] {
+		user := line["user"].(map[string]any)
+		teams, _ := user["teams"].([]any)
+		for _, team := range teams {
+			channels, _ := team.(map[string]any)["channels"].([]any)
+			for _, channel := range channels {
+				channelData := channel.(map[string]any)
+				if channelData["name"] == th.BasicChannel.Name {
+					exportedRoles[user["username"].(string)] = channelData["roles"].(string)
+				}
+			}
+		}
+	}
+	assert.Equal(t, "channel_user channel_read_only", exportedRoles[th.BasicUser2.Username])
+	assert.Equal(t, "channel_guest channel_read_only", exportedRoles[importedGuestUsername])
+	assert.Equal(t, "channel_user", exportedRoles[regularUser.Username])
+
+	setReadOnly(th.BasicUser2, false)
+	th.App.UpdateConfig(func(cfg *model.Config) { cfg.FeatureFlags.ReadOnlyChannelMembers = false })
+
+	_, _, appErr = th.App.BulkImportWithPathAndOpts(th.Context, bytes.NewReader(exportedJSONL), nil, false, true, 1, "", model.BulkImportOpts{ImportedUsers: model.ImportedUsersActive})
+	require.Nil(t, appErr)
+
+	member, appErr := th.App.GetChannelMember(th.Context, th.BasicChannel.Id, th.BasicUser2.Id)
+	require.Nil(t, appErr)
+	assert.True(t, member.SchemeReadOnly)
+	assert.True(t, member.SchemeUser)
+	assert.Equal(t, model.ChannelReadOnlyRoleId, member.Roles)
+
+	importedGuest, appErr := th.App.GetUserByUsername(importedGuestUsername)
+	require.Nil(t, appErr)
+	member, appErr = th.App.GetChannelMember(th.Context, th.BasicChannel.Id, importedGuest.Id)
+	require.Nil(t, appErr)
+	assert.True(t, member.SchemeReadOnly)
+	assert.True(t, member.SchemeGuest)
+	assert.False(t, member.SchemeUser)
+	assert.Equal(t, model.ChannelReadOnlyRoleId, member.Roles)
+
+	member, appErr = th.App.GetChannelMember(th.Context, th.BasicChannel.Id, regularUser.Id)
+	require.Nil(t, appErr)
+	assert.False(t, member.SchemeReadOnly)
+	assert.Equal(t, model.ChannelUserRoleId, member.Roles)
+}
+
+func TestBulkExportImportChannelDefaultReadOnly(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	require.False(t, th.App.Config().FeatureFlags.ReadOnlyChannelMembers)
+
+	userDefault := th.CreateChannel(t, th.BasicTeam)
+	guestDefault := th.CreateChannel(t, th.BasicTeam)
+	userDefault.DefaultUserReadOnly = true
+	_, appErr := th.App.UpdateChannel(th.Context, userDefault)
+	require.Nil(t, appErr)
+	guestDefault.DefaultGuestReadOnly = true
+	_, appErr = th.App.UpdateChannel(th.Context, guestDefault)
+	require.Nil(t, appErr)
+
+	var exported bytes.Buffer
+	appErr = th.App.BulkExport(th.Context, &exported, "somePath", nil, model.BulkExportOpts{})
+	require.Nil(t, appErr)
+	exportedJSONL := exported.Bytes()
+
+	exportedChannels := map[string]map[string]any{}
+	for _, line := range parseExportLines(t, bytes.NewBuffer(exportedJSONL))["channel"] {
+		channel := line["channel"].(map[string]any)
+		exportedChannels[channel["name"].(string)] = channel
+	}
+	require.Contains(t, exportedChannels, userDefault.Name)
+	require.Contains(t, exportedChannels, guestDefault.Name)
+	assert.Equal(t, true, exportedChannels[userDefault.Name]["default_user_read_only"])
+	assert.Equal(t, false, exportedChannels[userDefault.Name]["default_guest_read_only"])
+	assert.Equal(t, false, exportedChannels[guestDefault.Name]["default_user_read_only"])
+	assert.Equal(t, true, exportedChannels[guestDefault.Name]["default_guest_read_only"])
+
+	userDefault.DefaultUserReadOnly = false
+	_, appErr = th.App.UpdateChannel(th.Context, userDefault)
+	require.Nil(t, appErr)
+	guestDefault.DefaultGuestReadOnly = false
+	_, appErr = th.App.UpdateChannel(th.Context, guestDefault)
+	require.Nil(t, appErr)
+
+	_, _, appErr = th.App.BulkImportWithPathAndOpts(th.Context, bytes.NewReader(exportedJSONL), nil, false, true, 1, "", model.BulkImportOpts{ImportedUsers: model.ImportedUsersActive})
+	require.Nil(t, appErr)
+
+	got, appErr := th.App.GetChannel(th.Context, userDefault.Id)
+	require.Nil(t, appErr)
+	assert.True(t, got.DefaultUserReadOnly)
+	assert.False(t, got.DefaultGuestReadOnly)
+
+	got, appErr = th.App.GetChannel(th.Context, guestDefault.Id)
+	require.Nil(t, appErr)
+	assert.False(t, got.DefaultUserReadOnly)
+	assert.True(t, got.DefaultGuestReadOnly)
+}
+
 func TestCopyEmojiImages(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := SetupWithStoreMock(t)
@@ -1412,7 +1613,7 @@ func TestExportSchemes(t *testing.T) {
 		err := th1.App.Srv().Store().System().Save(&model.System{Name: model.MigrationKeyAdvancedPermissionsPhase2, Value: "true"})
 		require.NoError(t, err)
 
-		builtInRoles := 24
+		builtInRoles := 25
 		defaultChannelSchemeRoles := 3
 
 		// Verify the roles count is expected prior to scheme creation.
@@ -1509,7 +1710,7 @@ func TestExportSchemes(t *testing.T) {
 		err := th1.App.Srv().Store().System().Save(&model.System{Name: model.MigrationKeyAdvancedPermissionsPhase2, Value: "true"})
 		require.NoError(t, err)
 
-		builtInRoles := 24
+		builtInRoles := 25
 		defaultTeamSchemeRoles := 10
 
 		// Verify the roles count is expected prior to scheme creation.

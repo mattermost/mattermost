@@ -9,6 +9,7 @@ import {
     getSuggestionsSplitByMultiple,
     includesAnAdminRole,
     applyRolesFilters,
+    isChannelReadOnly,
     nameSuggestionsForUser,
 } from 'mattermost-redux/utils/user_utils';
 
@@ -500,6 +501,58 @@ describe('user utils', () => {
             expect(applyRolesFilters(guestUser, [General.SYSTEM_GUEST_ROLE], [], adminMembership)).toBe(true);
             expect(applyRolesFilters(guestUser, [General.SYSTEM_USER_ROLE, General.TEAM_USER_ROLE, General.TEAM_ADMIN_ROLE, General.CHANNEL_USER_ROLE, General.CHANNEL_ADMIN_ROLE], [], adminMembership)).toBe(false);
             expect(applyRolesFilters(guestUser, [], [General.SYSTEM_GUEST_ROLE], adminMembership)).toBe(false);
+        });
+    });
+
+    describe('Utils.applyRolesFilters with read-only channel members', () => {
+        const channel = TestHelper.fakeChannelWithId('team_id');
+        const user = {...TestHelper.fakeUserWithId(), roles: `${General.SYSTEM_USER_ROLE}`};
+        const guest = {...TestHelper.fakeUserWithId(), roles: `${General.SYSTEM_GUEST_ROLE}`};
+        const member = {...TestHelper.fakeChannelMember(user.id, channel.id), scheme_user: true, scheme_admin: false, scheme_read_only: false};
+        const readOnlyMember = {...member, roles: General.CHANNEL_READ_ONLY_ROLE, scheme_read_only: true};
+
+        it('matches a read-only member only against the read-only filter', () => {
+            expect(applyRolesFilters(user, [General.CHANNEL_READ_ONLY_ROLE], [], readOnlyMember)).toBe(true);
+            expect(applyRolesFilters(user, [General.CHANNEL_USER_ROLE], [], readOnlyMember)).toBe(false);
+            expect(applyRolesFilters(user, [General.CHANNEL_ADMIN_ROLE], [], readOnlyMember)).toBe(false);
+            expect(applyRolesFilters(user, [General.CHANNEL_USER_ROLE, General.CHANNEL_READ_ONLY_ROLE], [], readOnlyMember)).toBe(true);
+        });
+
+        it('keeps regular members out of the read-only filter and in the member filter', () => {
+            expect(applyRolesFilters(user, [General.CHANNEL_READ_ONLY_ROLE], [], member)).toBe(false);
+            expect(applyRolesFilters(user, [General.CHANNEL_USER_ROLE], [], member)).toBe(true);
+            expect(applyRolesFilters(user, [General.CHANNEL_READ_ONLY_ROLE], [], {...member, scheme_read_only: undefined})).toBe(false);
+        });
+
+        it('does not match a membership without a read-only flag, such as a team membership', () => {
+            const teamMember = {...TestHelper.fakeTeamMember(user.id, 'team_id'), scheme_user: true, scheme_admin: false};
+            expect(applyRolesFilters(user, [General.CHANNEL_READ_ONLY_ROLE], [], teamMember)).toBe(false);
+            expect(applyRolesFilters(user, [General.CHANNEL_READ_ONLY_ROLE], [], undefined)).toBe(false);
+        });
+
+        it('excludes read-only members with the exclude filter', () => {
+            expect(applyRolesFilters(user, [], [General.CHANNEL_READ_ONLY_ROLE], readOnlyMember)).toBe(false);
+            expect(applyRolesFilters(user, [], [General.CHANNEL_READ_ONLY_ROLE], member)).toBe(true);
+            expect(applyRolesFilters(user, [], [General.CHANNEL_USER_ROLE], readOnlyMember)).toBe(true);
+        });
+
+        it('never reports an admin as read-only', () => {
+            const adminMember = {...readOnlyMember, scheme_admin: true};
+            expect(applyRolesFilters(user, [General.CHANNEL_READ_ONLY_ROLE], [], adminMember)).toBe(false);
+            expect(applyRolesFilters(user, [General.CHANNEL_ADMIN_ROLE], [], adminMember)).toBe(true);
+        });
+
+        it('ignores channel memberships for guests, as for the other channel roles', () => {
+            expect(applyRolesFilters(guest, [General.CHANNEL_READ_ONLY_ROLE], [], readOnlyMember)).toBe(false);
+        });
+    });
+
+    describe('isChannelReadOnly', () => {
+        it('detects the channel_read_only role token', () => {
+            expect(isChannelReadOnly('channel_read_only')).toBe(true);
+            expect(isChannelReadOnly('channel_user channel_read_only')).toBe(true);
+            expect(isChannelReadOnly('channel_user')).toBe(false);
+            expect(isChannelReadOnly('')).toBe(false);
         });
     });
 

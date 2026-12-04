@@ -2522,6 +2522,38 @@ describe('channel read access on role changes', () => {
             expect(testStore.getActions()).toContainEqual({type: 'MOCK_RECONCILE_CHANNEL_READ_ACCESS'});
         });
 
+        test.each([
+            ['made read-only', {roles: 'channel_read_only', scheme_read_only: true}],
+            ['made read-only without a role change', {scheme_read_only: true}],
+        ])('reconciles when the current user is %s', (_, changes) => {
+            const testStore = configureStore(stateWithMember(true));
+
+            testStore.dispatch(handleChannelMemberUpdatedEvent(memberUpdated(changes)));
+
+            expect(testStore.getActions()).toContainEqual({type: 'MOCK_RECONCILE_CHANNEL_READ_ACCESS'});
+        });
+
+        test('reconciles when read-only is removed', () => {
+            const readOnlyMember = {...member, roles: 'channel_read_only', scheme_read_only: true};
+            const testStore = configureStore(mergeObjects(stateWithMember(true), {
+                entities: {channels: {myMembers: {[channelId]: readOnlyMember}}},
+            }));
+
+            testStore.dispatch(handleChannelMemberUpdatedEvent(wsMessage<WebSocketMessages.ChannelMemberUpdated>({
+                data: {channelMember: JSON.stringify({...member, scheme_read_only: false})},
+            })));
+
+            expect(testStore.getActions()).toContainEqual({type: 'MOCK_RECONCILE_CHANNEL_READ_ACCESS'});
+        });
+
+        test('treats a missing and a false scheme_read_only as the same role', () => {
+            const testStore = configureStore(stateWithMember(true));
+
+            testStore.dispatch(handleChannelMemberUpdatedEvent(memberUpdated({scheme_read_only: false})));
+
+            expect(testStore.getActions()).not.toContainEqual({type: 'MOCK_RECONCILE_CHANNEL_READ_ACCESS'});
+        });
+
         test('invalidates the cached decisions for the channel when the role changes', () => {
             const testStore = configureStore(stateWithMember(true));
 

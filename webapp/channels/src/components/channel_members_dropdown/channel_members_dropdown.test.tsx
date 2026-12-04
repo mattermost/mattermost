@@ -2,6 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
+import {FormattedMessage} from 'react-intl';
 
 import type {Channel, ChannelMembership} from '@mattermost/types/channels';
 import type {UserProfile} from '@mattermost/types/users';
@@ -193,5 +194,298 @@ describe('components/channel_members_dropdown', () => {
                     channel: expect.objectContaining({id: props.channel.id}),
                 }),
             }));
+    });
+
+    describe('read-only members', () => {
+        const memberUser = {id: 'user-1', username: 'member-user', roles: 'system_user'} as UserProfile;
+        const guestUser = {id: 'user-1', username: 'guest-user', roles: 'system_guest'} as UserProfile;
+
+        const regularMember = {
+            roles: 'channel_user',
+            scheme_user: true,
+            scheme_admin: false,
+            scheme_read_only: false,
+        } as ChannelMembership;
+        const readOnlyMember = {
+            roles: 'channel_read_only',
+            scheme_user: true,
+            scheme_admin: false,
+            scheme_read_only: true,
+        } as ChannelMembership;
+        const guestMember = {
+            roles: 'channel_guest',
+            scheme_user: false,
+            scheme_admin: false,
+            scheme_read_only: false,
+        } as ChannelMembership;
+        const readOnlyGuestMember = {
+            roles: 'channel_read_only',
+            scheme_user: false,
+            scheme_admin: false,
+            scheme_read_only: true,
+        } as ChannelMembership;
+
+        const channelWithReadOnlyDefaults = {...channel, default_user_read_only: true, default_guest_read_only: true} as Channel;
+
+        const renderDropdown = (overrides: Partial<React.ComponentProps<typeof ChannelMembersDropdown>>) => {
+            const updateChannelMemberSchemeRoles = jest.fn().mockResolvedValue({data: true});
+            const props = {
+                ...baseProps,
+                channel: channelWithReadOnlyDefaults,
+                user: memberUser,
+                channelMember: regularMember,
+                canChangeMemberRoles: true,
+                readOnlyMembersEnabled: true,
+                ...overrides,
+                actions: {
+                    ...baseProps.actions,
+                    updateChannelMemberSchemeRoles,
+                    ...overrides.actions,
+                },
+            };
+            renderWithContext(<ChannelMembersDropdown {...props}/>);
+            return props.actions;
+        };
+
+        const openMenu = async () => {
+            await userEvent.click(screen.getByRole('button', {name: /Channel Member|Channel Guest|Channel Admin|Read-only/}));
+        };
+
+        test('shows the Read-only label instead of Channel Member', () => {
+            renderDropdown({channelMember: readOnlyMember});
+
+            expect(screen.getByRole('button', {name: /Read-only/})).toBeInTheDocument();
+            expect(screen.queryByText('Channel Member')).not.toBeInTheDocument();
+        });
+
+        test('uses the custom read-only label when provided', () => {
+            const customLabel = {id: 'test.custom_read_only', defaultMessage: 'Custom read-only'};
+            renderDropdown({channelMember: readOnlyMember, readOnlyLabel: <FormattedMessage {...customLabel}/>});
+
+            expect(screen.getByText('Custom read-only')).toBeInTheDocument();
+        });
+
+        test('detects a read-only member from the roles string', () => {
+            renderDropdown({channelMember: {...readOnlyMember, scheme_read_only: undefined}});
+
+            expect(screen.getByRole('button', {name: /Read-only/})).toBeInTheDocument();
+        });
+
+        test('offers making a member read-only and keeps scheme_user', async () => {
+            const actions = renderDropdown({});
+
+            await openMenu();
+            expect(screen.getByText('Make Channel Admin')).toBeInTheDocument();
+            await userEvent.click(screen.getByText('Make read-only'));
+
+            await waitFor(() => {
+                expect(actions.updateChannelMemberSchemeRoles).toHaveBeenCalledWith(channel.id, 'user-1', true, false, true);
+            });
+            expect(actions.getChannelMember).toHaveBeenCalledWith(channel.id, 'user-1');
+            expect(actions.getChannelStats).toHaveBeenCalledWith(channel.id);
+        });
+
+        describe('per-channel read-only defaults', () => {
+            const channelWith = (defaults: Partial<Channel>) => ({...channel, ...defaults}) as Channel;
+
+            test.each([
+                ['both defaults are off', {}],
+                ['only the guest default is on', {default_guest_read_only: true}],
+                ['both defaults are explicitly false', {default_user_read_only: false, default_guest_read_only: false}],
+            ])('hides making a member read-only when %s', async (_, defaults) => {
+                renderDropdown({channel: channelWith(defaults)});
+
+                await openMenu();
+                expect(screen.getByText('Make Channel Admin')).toBeInTheDocument();
+                expect(screen.queryByText('Make read-only')).not.toBeInTheDocument();
+            });
+
+            test('shows making a member read-only when the user default is on', async () => {
+                renderDropdown({channel: channelWith({default_user_read_only: true})});
+
+                await openMenu();
+                expect(screen.getByText('Make read-only')).toBeInTheDocument();
+            });
+
+            test('updates the available options when the channel default changes', async () => {
+                const props = {
+                    ...baseProps,
+                    channel: channelWith({default_user_read_only: false}),
+                    user: memberUser,
+                    channelMember: regularMember,
+                    canChangeMemberRoles: true,
+                    readOnlyMembersEnabled: true,
+                };
+                const {rerender} = renderWithContext(<ChannelMembersDropdown {...props}/>);
+
+                await openMenu();
+                expect(screen.queryByText('Make read-only')).not.toBeInTheDocument();
+
+                rerender(
+                    <ChannelMembersDropdown
+                        {...props}
+                        channel={channelWith({default_user_read_only: true})}
+                    />,
+                );
+                expect(screen.getByText('Make read-only')).toBeInTheDocument();
+
+                rerender(
+                    <ChannelMembersDropdown
+                        {...props}
+                        channel={channelWith({default_user_read_only: false})}
+                    />,
+                );
+                expect(screen.queryByText('Make read-only')).not.toBeInTheDocument();
+            });
+
+            test.each([
+                ['both defaults are off', {}],
+                ['only the user default is on', {default_user_read_only: true}],
+            ])('hides making a guest read-only when %s', async (_, defaults) => {
+                renderDropdown({channel: channelWith(defaults), user: guestUser, channelMember: guestMember});
+
+                await openMenu();
+                expect(screen.getByText('Remove from Channel')).toBeInTheDocument();
+                expect(screen.queryByText('Make read-only')).not.toBeInTheDocument();
+            });
+
+            test('shows making a guest read-only when the guest default is on', async () => {
+                renderDropdown({channel: channelWith({default_guest_read_only: true}), user: guestUser, channelMember: guestMember});
+
+                await openMenu();
+                expect(screen.getByText('Make read-only')).toBeInTheDocument();
+            });
+
+            test.each([
+                ['both defaults are off', {}],
+                ['both defaults are on', {default_user_read_only: true, default_guest_read_only: true}],
+            ])('always offers removing read-only from a read-only member when %s', async (_, defaults) => {
+                renderDropdown({channel: channelWith(defaults), channelMember: readOnlyMember});
+
+                await openMenu();
+                expect(screen.getByText('Remove read-only')).toBeInTheDocument();
+                expect(screen.queryByText('Make read-only')).not.toBeInTheDocument();
+            });
+
+            test.each([
+                ['both defaults are off', {}],
+                ['both defaults are on', {default_user_read_only: true, default_guest_read_only: true}],
+            ])('always offers removing read-only from a read-only guest when %s', async (_, defaults) => {
+                renderDropdown({channel: channelWith(defaults), user: guestUser, channelMember: readOnlyGuestMember});
+
+                await openMenu();
+                expect(screen.getByText('Remove read-only')).toBeInTheDocument();
+            });
+        });
+
+        test('hides making a member read-only when the feature flag is off', async () => {
+            renderDropdown({readOnlyMembersEnabled: false});
+
+            await openMenu();
+            expect(screen.getByText('Make Channel Admin')).toBeInTheDocument();
+            expect(screen.queryByText('Make read-only')).not.toBeInTheDocument();
+        });
+
+        test.each([
+            ['DM', 'D'],
+            ['GM', 'G'],
+        ])('hides making a member read-only in a %s', async (_, type) => {
+            renderDropdown({channel: {...channelWithReadOnlyDefaults, type} as Channel});
+
+            await openMenu();
+            expect(screen.queryByText('Make read-only')).not.toBeInTheDocument();
+        });
+
+        test.each([
+            ['a regular member', regularMember],
+            ['a read-only member', readOnlyMember],
+        ])('hides read-only actions for %s without permission to change roles', async (_, member) => {
+            renderDropdown({channelMember: member, canChangeMemberRoles: false, canRemoveMember: true});
+
+            await openMenu();
+            expect(screen.getByText('Remove from Channel')).toBeInTheDocument();
+            expect(screen.queryByText('Make read-only')).not.toBeInTheDocument();
+            expect(screen.queryByText('Remove read-only')).not.toBeInTheDocument();
+        });
+
+        test('offers removing read-only and making an admin for a read-only member', async () => {
+            const actions = renderDropdown({channelMember: readOnlyMember});
+
+            await openMenu();
+            expect(screen.queryByText('Make read-only')).not.toBeInTheDocument();
+            expect(screen.queryByText('Make Channel Member')).not.toBeInTheDocument();
+            await userEvent.click(screen.getByText('Remove read-only'));
+
+            await waitFor(() => {
+                expect(actions.updateChannelMemberSchemeRoles).toHaveBeenCalledWith(channel.id, 'user-1', true, false, false);
+            });
+        });
+
+        test('still offers removing read-only when the feature flag is off', async () => {
+            renderDropdown({channelMember: readOnlyMember, readOnlyMembersEnabled: false});
+
+            await openMenu();
+            expect(screen.getByText('Remove read-only')).toBeInTheDocument();
+        });
+
+        test('makes a read-only member an admin without sending a read-only flag', async () => {
+            const actions = renderDropdown({channelMember: readOnlyMember});
+
+            await openMenu();
+            await userEvent.click(screen.getByText('Make Channel Admin'));
+
+            await waitFor(() => {
+                expect(actions.updateChannelMemberSchemeRoles).toHaveBeenCalledWith(channel.id, 'user-1', true, true, undefined);
+            });
+        });
+
+        test('shows the error when the update fails', async () => {
+            renderDropdown({
+                actions: {
+                    ...baseProps.actions,
+                    updateChannelMemberSchemeRoles: jest.fn().mockResolvedValue({error: {message: 'Not allowed'}}),
+                },
+            });
+
+            await openMenu();
+            await userEvent.click(screen.getByText('Make read-only'));
+
+            expect(await screen.findByText('Not allowed')).toBeInTheDocument();
+        });
+
+        test('a guest can be made read-only with scheme_user kept false and cannot be made admin', async () => {
+            const actions = renderDropdown({user: guestUser, channelMember: guestMember});
+
+            expect(screen.getByRole('button', {name: /Channel Guest/})).toBeInTheDocument();
+            await openMenu();
+            expect(screen.queryByText('Make Channel Admin')).not.toBeInTheDocument();
+            await userEvent.click(screen.getByText('Make read-only'));
+
+            await waitFor(() => {
+                expect(actions.updateChannelMemberSchemeRoles).toHaveBeenCalledWith(channel.id, 'user-1', false, false, true);
+            });
+        });
+
+        test('a read-only guest can have read-only removed but cannot be made admin', async () => {
+            const actions = renderDropdown({user: guestUser, channelMember: readOnlyGuestMember});
+
+            expect(screen.getByRole('button', {name: /Read-only/})).toBeInTheDocument();
+            await openMenu();
+            expect(screen.queryByText('Make Channel Admin')).not.toBeInTheDocument();
+            await userEvent.click(screen.getByText('Remove read-only'));
+
+            await waitFor(() => {
+                expect(actions.updateChannelMemberSchemeRoles).toHaveBeenCalledWith(channel.id, 'user-1', false, false, false);
+            });
+        });
+
+        test('channel admins keep their existing options', async () => {
+            renderDropdown({channelMember: {roles: 'channel_user channel_admin', scheme_user: true, scheme_admin: true, scheme_read_only: false} as ChannelMembership});
+
+            await openMenu();
+            expect(screen.getByText('Make Channel Member')).toBeInTheDocument();
+            expect(screen.queryByText('Make read-only')).not.toBeInTheDocument();
+            expect(screen.queryByText('Remove read-only')).not.toBeInTheDocument();
+        });
     });
 });

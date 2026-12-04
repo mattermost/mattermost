@@ -251,3 +251,36 @@ func TestChannelMemberWithTeamDataMarshalJSON(t *testing.T) {
 		assert.Equal(t, otherUserId, fields["user_id"])
 	})
 }
+
+func TestChannelMemberSchemeReadOnly(t *testing.T) {
+	member := ChannelMember{
+		ChannelId:      NewId(),
+		UserId:         NewId(),
+		Roles:          ChannelReadOnlyRoleId,
+		SchemeUser:     true,
+		SchemeReadOnly: true,
+		NotifyProps:    GetDefaultChannelNotifyProps(),
+	}
+
+	t.Run("serializes scheme_read_only", func(t *testing.T) {
+		data, err := json.Marshal(member)
+		require.NoError(t, err)
+
+		fields := map[string]any{}
+		require.NoError(t, json.Unmarshal(data, &fields))
+		assert.Equal(t, true, fields["scheme_read_only"])
+
+		member.SchemeReadOnly = false
+		data, err = json.Marshal(member)
+		require.NoError(t, err)
+
+		fields = map[string]any{}
+		require.NoError(t, json.Unmarshal(data, &fields))
+		assert.Equal(t, false, fields["scheme_read_only"])
+		member.SchemeReadOnly = true
+	})
+
+	t.Run("auditable", func(t *testing.T) {
+		assert.Equal(t, true, member.Auditable()["scheme_read_only"])
+	})
+}

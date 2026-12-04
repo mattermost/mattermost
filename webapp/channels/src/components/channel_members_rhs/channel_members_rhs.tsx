@@ -31,6 +31,7 @@ import {formatAttributeName} from 'utils/format_attribute_name';
 import type {ModalData} from 'types/actions';
 
 import ActionBar from './action_bar';
+import DefaultMemberRole from './default_member_role';
 import Header from './header';
 import MemberList, {ListItemType} from './member_list';
 import type {ChannelMember, ListItem} from './member_list';
@@ -366,6 +367,10 @@ export default function ChannelMembersRHS({
                         })}
                     />
                 </div>
+            )}
+
+            {editing && (
+                <DefaultMemberRole channel={channel}/>
             )}
 
             {showSearch && (

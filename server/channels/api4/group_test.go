@@ -3457,7 +3457,7 @@ func TestPatchGroupChannel_SchemeAdminRequiresElevatedPermission(t *testing.T) {
 		require.NoError(t, err)
 		CheckCreatedStatus(t, response)
 
-		_, appErr = th.App.UpdateChannelMemberSchemeRoles(th.Context, channel.Id, th.BasicUser.Id, false, true, true)
+		_, appErr = th.App.UpdateChannelMemberSchemeRoles(th.Context, channel.Id, th.BasicUser.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 		require.Nil(t, appErr)
 
 		patch := &model.GroupSyncablePatch{
@@ -4222,7 +4222,7 @@ func TestGroupConstrainedSyncableLink(t *testing.T) {
 				require.True(t, channelMember.SchemeUser)
 				require.False(t, channelMember.SchemeAdmin)
 				if tc.asChannelSchemeAdmin {
-					channelMember, memberErr = th.App.UpdateChannelMemberSchemeRoles(th.Context, channel.Id, th.BasicUser.Id, false, true, true)
+					channelMember, memberErr = th.App.UpdateChannelMemberSchemeRoles(th.Context, channel.Id, th.BasicUser.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 					require.Nil(t, memberErr)
 					require.True(t, channelMember.SchemeAdmin)
 				}
@@ -4349,7 +4349,7 @@ func TestLinkGroupChannel_FirstLinkTeamPermission(t *testing.T) {
 		channel := th.CreateChannelWithClientAndTeam(t, th.SystemAdminClient, model.ChannelTypeOpen, team.Id)
 		th.AddUserToChannel(t, th.BasicUser, channel)
 
-		_, appErr := th.App.UpdateChannelMemberSchemeRoles(th.Context, channel.Id, th.BasicUser.Id, false, true, true)
+		_, appErr := th.App.UpdateChannelMemberSchemeRoles(th.Context, channel.Id, th.BasicUser.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 		require.Nil(t, appErr)
 		if asTeamSchemeAdmin {
 			_, appErr = th.App.UpdateTeamMemberSchemeRoles(th.Context, team.Id, th.BasicUser.Id, false, true, true)
@@ -4449,7 +4449,7 @@ func TestGetGroups_NotAssociatedToChannelPermissions(t *testing.T) {
 	})
 
 	t.Run("channel admin without manage_public_channel_members is rejected", func(t *testing.T) {
-		_, appErr := th.App.UpdateChannelMemberSchemeRoles(th.Context, channel.Id, th.BasicUser.Id, false, true, true)
+		_, appErr := th.App.UpdateChannelMemberSchemeRoles(th.Context, channel.Id, th.BasicUser.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 		require.Nil(t, appErr)
 		th.RemovePermissionFromRole(t, model.PermissionManagePublicChannelMembers.Id, model.ChannelUserRoleId)
 		t.Cleanup(func() {
@@ -4462,7 +4462,7 @@ func TestGetGroups_NotAssociatedToChannelPermissions(t *testing.T) {
 	})
 
 	t.Run("channel admin with manage_public_channel_members on channel_admin is allowed", func(t *testing.T) {
-		_, appErr := th.App.UpdateChannelMemberSchemeRoles(th.Context, channel.Id, th.BasicUser.Id, false, true, true)
+		_, appErr := th.App.UpdateChannelMemberSchemeRoles(th.Context, channel.Id, th.BasicUser.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 		require.Nil(t, appErr)
 		th.RemovePermissionFromRole(t, model.PermissionManagePublicChannelMembers.Id, model.ChannelUserRoleId)
 		th.AddPermissionToRole(t, model.PermissionManagePublicChannelMembers.Id, model.ChannelAdminRoleId)
@@ -4655,7 +4655,7 @@ func TestChannelGroupSyncableAccess(t *testing.T) {
 			if tc.isChannelMember {
 				th.AddUserToChannel(t, th.BasicUser, channel)
 				if tc.asChannelSchemeAdmin {
-					_, appErr := th.App.UpdateChannelMemberSchemeRoles(th.Context, channel.Id, th.BasicUser.Id, false, true, true)
+					_, appErr := th.App.UpdateChannelMemberSchemeRoles(th.Context, channel.Id, th.BasicUser.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 					require.Nil(t, appErr)
 				}
 			}
@@ -4923,7 +4923,7 @@ func TestGetGroups_ChannelQueryPermissions(t *testing.T) {
 			if tc.isChannelMember {
 				th.AddUserToChannel(t, th.BasicUser, channel)
 				if tc.asChannelSchemeAdmin {
-					_, appErr := th.App.UpdateChannelMemberSchemeRoles(th.Context, channel.Id, th.BasicUser.Id, false, true, true)
+					_, appErr := th.App.UpdateChannelMemberSchemeRoles(th.Context, channel.Id, th.BasicUser.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 					require.Nil(t, appErr)
 				}
 			}

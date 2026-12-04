@@ -417,7 +417,7 @@ func TestScopedImportPreservesExistingUserIdentity(t *testing.T) {
 		require.Nil(t, appErr)
 		_, appErr = th.App.AddChannelMember(th.Context, victim.Id, channel, ChannelMemberOpts{})
 		require.Nil(t, appErr)
-		_, appErr = th.App.UpdateChannelMemberSchemeRoles(th.Context, channel.Id, victim.Id, false, true, true)
+		_, appErr = th.App.UpdateChannelMemberSchemeRoles(th.Context, channel.Id, victim.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 		require.Nil(t, appErr)
 		_, appErr = th.App.UpdateChannelMemberNotifyProps(th.Context, map[string]string{
 			model.DesktopNotifyProp:    model.ChannelNotifyAll,

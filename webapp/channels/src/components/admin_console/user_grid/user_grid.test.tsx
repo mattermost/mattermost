@@ -6,7 +6,7 @@ import React from 'react';
 import type {TeamMembership} from '@mattermost/types/teams';
 import type {UserProfile} from '@mattermost/types/users';
 
-import {renderWithContext, screen} from 'tests/react_testing_utils';
+import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 import {TestHelper} from 'utils/test_helper';
 
 import UserGrid from './user_grid';
@@ -87,5 +87,51 @@ describe('components/admin_console/user_grid/UserGrid', () => {
         );
 
         expect(screen.getByText('1 - 1 of 1')).toBeInTheDocument();
+    });
+    describe('channel scope read-only gating', () => {
+        const channelMember = {user_id: user1.id, scheme_user: true, scheme_admin: false, scheme_read_only: false};
+        const channelProps = {
+            ...baseProps,
+            scope: 'channel' as const,
+            users: [user1],
+            memberships: {[user1.id]: channelMember},
+            totalCount: 1,
+            readOnlyMembersEnabled: true,
+        };
+
+        // DataGrid hides every non-fixed column when its container has no width, which is always the case in jsdom.
+        beforeEach(() => {
+            jest.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1000);
+        });
+
+        afterEach(() => {
+            jest.restoreAllMocks();
+        });
+
+        const openRoleMenu = async () => {
+            await userEvent.click(screen.getByRole('button', {name: /Member/}));
+        };
+
+        test('passes the channel down so Make read-only follows the user default', async () => {
+            const {rerender} = renderWithContext(
+                <UserGrid
+                    {...channelProps}
+                    channel={TestHelper.getChannelMock({default_user_read_only: false})}
+                />,
+            );
+
+            await openRoleMenu();
+            expect(screen.getByText('Make Channel Admin')).toBeInTheDocument();
+            expect(screen.queryByText('Make read-only')).not.toBeInTheDocument();
+
+            rerender(
+                <UserGrid
+                    {...channelProps}
+                    channel={TestHelper.getChannelMock({default_user_read_only: true})}
+                />,
+            );
+
+            expect(screen.getByText('Make read-only')).toBeInTheDocument();
+        });
     });
 });

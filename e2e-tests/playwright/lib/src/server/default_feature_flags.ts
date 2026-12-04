@@ -47,6 +47,7 @@ export const defaultFeatureFlags: Record<string, string> = {
     PropertyFieldGraph: 'true',
     PropertyFieldPermissionsV3: 'true',
     PropertyFieldRank: 'true',
+    ReadOnlyChannelMembers: 'false',
     RecurringScheduledPosts: 'false',
     ResourceAttributesInPolicies: 'true',
     SessionAttributes: 'true',

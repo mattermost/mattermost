@@ -90,11 +90,12 @@ func wildcardSearchTerm(term string) string {
 }
 
 type rolesInfo struct {
-	roles         []string
-	explicitRoles []string
-	schemeGuest   bool
-	schemeUser    bool
-	schemeAdmin   bool
+	roles          []string
+	explicitRoles  []string
+	schemeGuest    bool
+	schemeUser     bool
+	schemeAdmin    bool
+	schemeReadOnly bool
 }
 
 func getTeamRoles(schemeGuest, schemeUser, schemeAdmin bool, defaultTeamGuestRole, defaultTeamUserRole, defaultTeamAdminRole string, roles []string) rolesInfo {

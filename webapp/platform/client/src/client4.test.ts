@@ -293,6 +293,57 @@ describe('Client4', () => {
         });
     });
 
+    describe('updateChannelMemberSchemeRoles', () => {
+        let client: Client4;
+
+        beforeEach(() => {
+            client = new Client4();
+            client.setUrl('http://mattermost.example.com');
+        });
+
+        test('sends scheme_read_only when provided', async () => {
+            let body: unknown;
+            nock(client.getBaseRoute()).
+                put('/channels/ch1/members/user1/schemeRoles', (requestBody) => {
+                    body = requestBody;
+                    return true;
+                }).
+                reply(200, {status: 'OK'});
+
+            await client.updateChannelMemberSchemeRoles('ch1', 'user1', true, false, true);
+
+            expect(body).toEqual({scheme_user: true, scheme_admin: false, scheme_read_only: true});
+        });
+
+        test('sends scheme_read_only false so read-only can be removed', async () => {
+            let body: unknown;
+            nock(client.getBaseRoute()).
+                put('/channels/ch1/members/user1/schemeRoles', (requestBody) => {
+                    body = requestBody;
+                    return true;
+                }).
+                reply(200, {status: 'OK'});
+
+            await client.updateChannelMemberSchemeRoles('ch1', 'user1', false, false, false);
+
+            expect(body).toEqual({scheme_user: false, scheme_admin: false, scheme_read_only: false});
+        });
+
+        test('leaves scheme_read_only out of the body when omitted', async () => {
+            let body: unknown;
+            nock(client.getBaseRoute()).
+                put('/channels/ch1/members/user1/schemeRoles', (requestBody) => {
+                    body = requestBody;
+                    return true;
+                }).
+                reply(200, {status: 'OK'});
+
+            await client.updateChannelMemberSchemeRoles('ch1', 'user1', true, true);
+
+            expect(body).toEqual({scheme_user: true, scheme_admin: true});
+        });
+    });
+
     describe('content flagging routes', () => {
         let client: Client4;
 

@@ -2492,6 +2492,42 @@ func TestGetSubjectChannelRole(t *testing.T) {
 		assert.Equal(t, model.ChannelAdminRoleId, role)
 	})
 
+	t.Run("read-only members keep their user or guest channel role", func(t *testing.T) {
+		user := th.CreateUser(t)
+		th.LinkUserToTeam(t, user, th.BasicTeam)
+		th.AddUserToChannel(t, user, th.BasicChannel)
+
+		guest, appErr := th.App.CreateGuest(th.Context, &model.User{
+			Email:    strings.ToLower(model.NewId()) + "success+test@example.com",
+			Username: "guest" + model.NewId(),
+			Password: model.NewTestPassword(),
+		})
+		require.Nil(t, appErr)
+		_, _, appErr = th.App.AddUserToTeam(th.Context, th.BasicTeam.Id, guest.Id, "")
+		require.Nil(t, appErr)
+		th.AddUserToChannel(t, guest, th.BasicChannel)
+
+		for _, tc := range []struct {
+			name     string
+			user     *model.User
+			expected string
+		}{
+			{"user", user, model.ChannelUserRoleId},
+			{"guest", guest, model.ChannelGuestRoleId},
+		} {
+			member, appErr := th.App.GetChannelMember(th.Context, th.BasicChannel.Id, tc.user.Id)
+			require.Nil(t, appErr, tc.name)
+			member.SchemeReadOnly = true
+			member, appErr = th.App.updateChannelMember(th.Context, member)
+			require.Nil(t, appErr, tc.name)
+			require.Equal(t, model.ChannelReadOnlyRoleId, member.Roles, tc.name)
+
+			role, appErr := th.App.GetSubjectChannelRole(th.Context, tc.user.Id, th.BasicChannel.Id)
+			require.Nil(t, appErr, tc.name)
+			assert.Equal(t, tc.expected, role, tc.name)
+		}
+	})
+
 	// Non-members have no channel-scoped role to report. The function's
 	// contract — documented in the docstring — is to return ("", nil)
 	// and let the caller decide; previously it synthesised a guess from
@@ -2531,17 +2567,63 @@ func TestGetSubjectChannelRole(t *testing.T) {
 		th.AddUserToChannel(t, user, th.BasicChannel)
 		requireRole(t, model.ChannelUserRoleId)
 
-		_, appErr := th.App.UpdateChannelMemberSchemeRoles(th.Context, th.BasicChannel.Id, user.Id, false, true, true)
+		_, appErr := th.App.UpdateChannelMemberSchemeRoles(th.Context, th.BasicChannel.Id, user.Id, &model.SchemeRoles{SchemeUser: true, SchemeAdmin: true})
 		require.Nil(t, appErr)
 		requireRole(t, model.ChannelAdminRoleId)
 
-		_, appErr = th.App.UpdateChannelMemberSchemeRoles(th.Context, th.BasicChannel.Id, user.Id, false, true, false)
+		_, appErr = th.App.UpdateChannelMemberSchemeRoles(th.Context, th.BasicChannel.Id, user.Id, &model.SchemeRoles{SchemeUser: true})
 		require.Nil(t, appErr)
 		requireRole(t, model.ChannelUserRoleId)
 
 		appErr = th.App.RemoveUserFromChannel(th.Context, user.Id, th.SystemAdminUser.Id, th.BasicChannel)
 		require.Nil(t, appErr)
 		requireRole(t, "")
+	})
+}
+
+func TestChannelRoleForMemberReadOnly(t *testing.T) {
+	th := Setup(t)
+	user := th.CreateUser(t)
+	guest := th.CreateGuest(t)
+
+	tests := []struct {
+		name     string
+		user     *model.User
+		member   store.ChannelMemberRoles
+		expected string
+	}{
+		{"read-only user", user, store.ChannelMemberRoles{Roles: model.ChannelReadOnlyRoleId, SchemeUser: true, SchemeReadOnly: true}, model.ChannelUserRoleId},
+		{"read-only guest", guest, store.ChannelMemberRoles{Roles: model.ChannelReadOnlyRoleId, SchemeGuest: true, SchemeReadOnly: true}, model.ChannelGuestRoleId},
+		{"read-only user without scheme flags", user, store.ChannelMemberRoles{Roles: model.ChannelReadOnlyRoleId + " " + model.ChannelUserRoleId, SchemeReadOnly: true}, model.ChannelUserRoleId},
+		{"token-only read-only user", user, store.ChannelMemberRoles{Roles: model.ChannelReadOnlyRoleId}, model.ChannelUserRoleId},
+		{"token-only read-only guest", guest, store.ChannelMemberRoles{Roles: model.ChannelReadOnlyRoleId}, model.ChannelGuestRoleId},
+		{"flag-only read-only user", user, store.ChannelMemberRoles{SchemeReadOnly: true}, model.ChannelUserRoleId},
+		{"flag-only read-only guest", guest, store.ChannelMemberRoles{SchemeReadOnly: true}, model.ChannelGuestRoleId},
+		{"no recognisable role or read-only signal", user, store.ChannelMemberRoles{}, ""},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			role, err := th.App.channelRoleForMember(th.Context, tc.user.Id, model.NewId(), tc.member)
+			require.NoError(t, err)
+			assert.Equal(t, tc.expected, role)
+		})
+	}
+
+	t.Run("a failed user lookup is an error, not a role", func(t *testing.T) {
+		for _, member := range []store.ChannelMemberRoles{
+			{Roles: model.ChannelReadOnlyRoleId},
+			{SchemeReadOnly: true},
+		} {
+			role, err := th.App.channelRoleForMember(th.Context, model.NewId(), model.NewId(), member)
+			require.Error(t, err)
+			assert.Empty(t, role)
+		}
+	})
+
+	t.Run("the user is not read when a flag or token already names the role", func(t *testing.T) {
+		role, err := th.App.channelRoleForMember(th.Context, model.NewId(), model.NewId(), store.ChannelMemberRoles{Roles: model.ChannelUserRoleId})
+		require.NoError(t, err)
+		assert.Equal(t, model.ChannelUserRoleId, role)
 	})
 }
 

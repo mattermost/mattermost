@@ -33,10 +33,11 @@ type Props = {
     searchTerm: string;
     loading?: boolean;
     enableGuestAccounts: boolean;
+    readOnlyMembersEnabled?: boolean;
 
     onAddCallback: (users: UserProfile[]) => void;
     onRemoveCallback: (user: UserProfile) => void;
-    updateRole: (userId: string, schemeUser: boolean, schemeAdmin: boolean) => void;
+    updateRole: (userId: string, schemeUser: boolean, schemeAdmin: boolean, schemeReadOnly?: boolean) => void;
 
     isDisabled?: boolean;
 
@@ -136,7 +137,7 @@ export default class ChannelMembers extends React.PureComponent<Props, State> {
     };
 
     private updateMembership = (membership: BaseMembership) => {
-        this.props.updateRole(membership.user_id, membership.scheme_user, membership.scheme_admin);
+        this.props.updateRole(membership.user_id, membership.scheme_user, membership.scheme_admin, membership.scheme_read_only);
     };
 
     private onFilter = async (filterOptions: FilterOptions) => {
@@ -198,6 +199,16 @@ export default class ChannelMembers extends React.PureComponent<Props, State> {
                         ),
                         value: false,
                     },
+                    [GeneralConstants.CHANNEL_READ_ONLY_ROLE]: {
+                        name: (
+                            <FormattedMessage
+                                id='admin.user_grid.channel_read_only'
+                                defaultMessage='Read-only'
+                                description='Role label for a channel member who can read the channel but not post, react, or upload; shown in admin console member tables, role dropdowns, and the Role filter.'
+                            />
+                        ),
+                        value: false,
+                    },
                     [GeneralConstants.CHANNEL_ADMIN_ROLE]: {
                         name: (
                             <FormattedMessage
@@ -217,13 +228,13 @@ export default class ChannelMembers extends React.PureComponent<Props, State> {
                         value: false,
                     },
                 },
-                keys: [GeneralConstants.SYSTEM_GUEST_ROLE, GeneralConstants.CHANNEL_USER_ROLE, GeneralConstants.CHANNEL_ADMIN_ROLE, GeneralConstants.SYSTEM_ADMIN_ROLE],
+                keys: [GeneralConstants.SYSTEM_GUEST_ROLE, GeneralConstants.CHANNEL_USER_ROLE, GeneralConstants.CHANNEL_READ_ONLY_ROLE, GeneralConstants.CHANNEL_ADMIN_ROLE, GeneralConstants.SYSTEM_ADMIN_ROLE],
             },
         };
 
         if (!this.props.enableGuestAccounts) {
             delete filterOptions.role.values[GeneralConstants.SYSTEM_GUEST_ROLE];
-            filterOptions.role.keys = [GeneralConstants.CHANNEL_USER_ROLE, GeneralConstants.CHANNEL_ADMIN_ROLE, GeneralConstants.SYSTEM_ADMIN_ROLE];
+            filterOptions.role.keys = [GeneralConstants.CHANNEL_USER_ROLE, GeneralConstants.CHANNEL_READ_ONLY_ROLE, GeneralConstants.CHANNEL_ADMIN_ROLE, GeneralConstants.SYSTEM_ADMIN_ROLE];
         }
         const filterProps = {
             options: filterOptions,
@@ -273,7 +284,9 @@ export default class ChannelMembers extends React.PureComponent<Props, State> {
                     excludeUsers={usersToRemove}
                     term={searchTerm}
                     scope={'channel'}
+                    channel={this.props.channel}
                     readOnly={isDisabled}
+                    readOnlyMembersEnabled={this.props.readOnlyMembersEnabled}
                     filterProps={filterProps}
                 />
             </AdminPanel>

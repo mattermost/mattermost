@@ -67,6 +67,7 @@ type ChannelMember struct {
 	SchemeGuest             bool      `json:"scheme_guest"`
 	SchemeUser              bool      `json:"scheme_user"`
 	SchemeAdmin             bool      `json:"scheme_admin"`
+	SchemeReadOnly          bool      `json:"scheme_read_only"`
 	ExplicitRoles           string    `json:"explicit_roles"`
 	AutoTranslationDisabled bool      `json:"autotranslation_disabled"`
 }
@@ -87,6 +88,7 @@ func (o *ChannelMember) Auditable() map[string]any {
 		"scheme_guest":         o.SchemeGuest,
 		"scheme_user":          o.SchemeUser,
 		"scheme_admin":         o.SchemeAdmin,
+		"scheme_read_only":     o.SchemeReadOnly,
 		"explicit_roles":       o.ExplicitRoles,
 	}
 }
