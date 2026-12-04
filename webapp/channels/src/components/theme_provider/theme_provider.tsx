@@ -2,21 +2,20 @@
 // See LICENSE.txt for license information.
 
 import React, {useLayoutEffect, useMemo, useState} from 'react';
-import {useDispatch, useSelector} from 'react-redux';
+import {shallowEqual, useDispatch, useSelector} from 'react-redux';
 
 import {Preferences} from 'mattermost-redux/constants';
 import {getIsSystemThemeEnabled, getTheme} from 'mattermost-redux/selectors/entities/preferences';
 
 import {getSystemColorSchemeQuery, setSystemDarkMode} from 'actions/views/theme';
 
-import {applyTheme, applyThemeStyles} from 'utils/utils';
-
-import type {GlobalState} from 'types/store';
+import {applyThemeStyles, updateDesktopTheme} from 'utils/utils';
 
 import {ThemeContext} from './theme_context';
 
 export default function ThemeProvider({children}: {children: React.ReactNode}) {
     const dispatch = useDispatch();
+    const [ready, setReady] = useState(false);
     useLayoutEffect(() => {
         const query = getSystemColorSchemeQuery();
         const onChange = (event: MediaQueryListEvent) => dispatch(setSystemDarkMode(event.matches));
@@ -29,6 +28,10 @@ export default function ThemeProvider({children}: {children: React.ReactNode}) {
 
         // Keep the snapshot current even in manual mode so enabling sync applies the right slot immediately.
         dispatch(setSystemDarkMode(query?.matches ?? false));
+
+        // Child routes register their theme in layout effects, too. Wait for those updates and the
+        // snapshot before applying or publishing anything; a transient Denim can change Electron's appearance.
+        setReady(true);
         return () => {
             if (query?.removeEventListener) {
                 query.removeEventListener('change', onChange);
@@ -43,19 +46,22 @@ export default function ThemeProvider({children}: {children: React.ReactNode}) {
     // in the wrong order.
     const [usingUserTheme, setUsingUserTheme] = useState(0);
 
-    const themed = usingUserTheme > 0;
-    const theme = useSelector((state: GlobalState) => (themed ? getTheme(state) : Preferences.THEMES.denim));
+    // The light and manual selectors can resolve the same custom palette to separate objects.
+    const accountTheme = useSelector(getTheme, shallowEqual);
     const syncWithOS = useSelector(getIsSystemThemeEnabled);
+    const pageTheme = usingUserTheme > 0 ? accountTheme : Preferences.THEMES.denim;
+    const desktopTheme = syncWithOS ? accountTheme : pageTheme;
 
     useLayoutEffect(() => {
-        if (!themed && syncWithOS) {
-            // Fixed-theme routes (and the first render before a route claims the user theme)
-            // must not force Electron's nativeTheme out of system mode.
-            applyThemeStyles(theme);
-        } else {
-            applyTheme(theme, syncWithOS);
+        if (ready) {
+            applyThemeStyles(pageTheme);
         }
-    }, [theme, themed, syncWithOS]);
+    }, [pageTheme, ready]);
+    useLayoutEffect(() => {
+        if (ready) {
+            updateDesktopTheme(desktopTheme, syncWithOS);
+        }
+    }, [desktopTheme, syncWithOS, ready]);
 
     const context = useMemo(() => ({
         startUsingUserTheme: () => setUsingUserTheme((count) => count + 1),

@@ -10,7 +10,7 @@ import moment from 'moment';
 import React from 'react';
 import type {MessageDescriptor} from 'react-intl';
 
-import {isFirefox, isSafari} from '@mattermost/shared/utils/user_agent';
+import {isSafari} from '@mattermost/shared/utils/user_agent';
 import type {Channel} from '@mattermost/types/channels';
 import type {Address} from '@mattermost/types/cloud';
 import type {FileInfo} from '@mattermost/types/files';
@@ -356,8 +356,12 @@ export function toRgbValues(hexStr: string): string {
 }
 
 export function applyTheme(theme: Theme, isUsingSystemTheme = false) {
-    DesktopApp.updateTheme({...theme, isUsingSystemTheme});
+    updateDesktopTheme(theme, isUsingSystemTheme);
     applyThemeStyles(theme);
+}
+
+export function updateDesktopTheme(theme: Theme, isUsingSystemTheme: boolean) {
+    DesktopApp.updateTheme({...theme, isUsingSystemTheme});
 }
 
 // A local preview must not change the Desktop app's native appearance.
@@ -593,56 +597,56 @@ function changeCss(className: string, classValue: string) {
     }
 }
 
-let latestCodeThemeRequest = 0;
+let currentCodeTheme: {link: HTMLLinkElement; name: string} | undefined;
 
 function updateCodeTheme(codeTheme: string) {
-    let cssPath = '';
-    Constants.THEME_ELEMENTS.forEach((element) => {
-        if (element.id === 'codeTheme') {
-            element.themes?.forEach((theme) => {
-                if (codeTheme === theme.id) {
-                    cssPath = theme.cssURL!;
-                }
-            });
-        }
-    });
-
     const link = document.querySelector<HTMLLinkElement>('link.code_theme');
-    if (link && link.dataset.codeTheme !== codeTheme) {
-        const requestId = ++latestCodeThemeRequest;
-        link.dataset.codeTheme = codeTheme;
-        changeCss('code.hljs', 'visibility: hidden');
-
-        const xmlHTTP = new XMLHttpRequest();
-
-        xmlHTTP.open('GET', cssPath, true);
-        xmlHTTP.onload = function onLoad() {
-            // Switching Electron back to system mode can change the media query again
-            // before the previous theme's stylesheet has finished loading.
-            if (requestId !== latestCodeThemeRequest) {
-                return;
-            }
-            link.href = cssPath;
-
-            if (isFirefox()) {
-                link.addEventListener('load', () => {
-                    if (requestId === latestCodeThemeRequest) {
-                        changeCss('code.hljs', 'visibility: visible');
-                    }
-                }, {once: true});
-            } else {
-                changeCss('code.hljs', 'visibility: visible');
-            }
-        };
-        xmlHTTP.onerror = () => {
-            if (requestId === latestCodeThemeRequest) {
-                Reflect.deleteProperty(link.dataset, 'codeTheme');
-                changeCss('code.hljs', 'visibility: visible');
-            }
-        };
-
-        xmlHTTP.send();
+    if (!link || (currentCodeTheme?.link === link && currentCodeTheme.name === codeTheme)) {
+        return;
     }
+
+    const cssPath = Constants.THEME_ELEMENTS.find((element) => element.id === 'codeTheme')?.themes?.find((theme) => theme.id === codeTheme)?.cssURL;
+    if (!cssPath) {
+        return;
+    }
+
+    const request = {link, name: codeTheme};
+    currentCodeTheme = request;
+    changeCss('code.hljs', 'visibility: hidden');
+
+    const recover = () => {
+        if (currentCodeTheme === request) {
+            currentCodeTheme = undefined; // Allow another attempt at the same theme.
+            changeCss('code.hljs', 'visibility: visible');
+        }
+    };
+
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', cssPath, true);
+    xhr.onerror = recover;
+    xhr.onload = () => {
+        if (currentCodeTheme !== request) {
+            return;
+        }
+        if (xhr.status < 200 || xhr.status >= 300) {
+            recover();
+            return;
+        }
+
+        // Each attempt owns its link events as well as its XHR. A late load or error from
+        // the first A in an A → B → A switch must not complete the second A.
+        const stylesheet = link.cloneNode(false) as HTMLLinkElement;
+        request.link = stylesheet;
+        stylesheet.onerror = recover;
+        stylesheet.onload = () => {
+            if (currentCodeTheme === request) {
+                changeCss('code.hljs', 'visibility: visible');
+            }
+        };
+        stylesheet.href = cssPath;
+        link.replaceWith(stylesheet);
+    };
+    xhr.send();
 }
 
 export function placeCaretAtEnd(el: HTMLInputElement | HTMLTextAreaElement) {

@@ -15,6 +15,7 @@ import configureStore from 'store';
 import {act, renderWithContext} from 'tests/react_testing_utils';
 import Constants from 'utils/constants';
 import DesktopApp from 'utils/desktop_api';
+import {applyThemeStyles} from 'utils/utils';
 
 import ThemeProvider, {WithUserTheme} from './index';
 
@@ -29,6 +30,7 @@ const syncPreference = (enabled: boolean) => ({
 
 const syncEnabled = {
     entities: {
+        users: {currentUserId: 'user'},
         preferences: {
             myPreferences: {
                 [getPreferenceKey(Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.SYNC_THEME_WITH_OS)]: syncPreference(true),
@@ -65,10 +67,14 @@ describe('ThemeProvider', () => {
 
     it('updates all theme consumers, CSS and Desktop without reloading', () => {
         const changeAppearance = mockSystemAppearance(true);
+
+        // The OS switched after store creation, before the themed route registered.
+        jest.mocked(window.matchMedia).mockReturnValueOnce({matches: false} as MediaQueryList);
         const desktop = jest.spyOn(DesktopApp, 'updateTheme');
         const {store, unmount} = renderWithContext(app, syncEnabled);
         const {onyx, denim} = Preferences.THEMES;
         expect(desktop.mock.calls).toEqual([[{...onyx, isUsingSystemTheme: true}]]);
+        expect(cssVars).toHaveBeenCalledTimes(1);
         expect(cssVars).toHaveBeenLastCalledWith({variables: expect.objectContaining({'center-channel-bg': onyx.centerChannelBg})});
 
         act(() => changeAppearance(false));
@@ -77,10 +83,12 @@ describe('ThemeProvider', () => {
         expect(cssVars).toHaveBeenLastCalledWith({variables: expect.objectContaining({'center-channel-bg': denim.centerChannelBg})});
 
         // The visual theme stays Denim. Electron still needs the changed native-theme mode.
+        jest.mocked(cssVars).mockClear();
         act(() => {
             store.dispatch({type: PreferenceTypes.RECEIVED_PREFERENCES, data: [syncPreference(false)]});
         });
         expect(desktop).toHaveBeenLastCalledWith({...denim, isUsingSystemTheme: false});
+        expect(cssVars).not.toHaveBeenCalled();
 
         desktop.mockClear();
         act(() => changeAppearance(true));
@@ -99,46 +107,43 @@ describe('ThemeProvider', () => {
         expect(getSystemDarkMode(store.getState())).toBe(true);
     });
 
-    it('does not change native appearance from a fixed-theme route while syncing', () => {
-        mockSystemAppearance(true);
+    it('keeps fixed routes Denim while Desktop follows the synced account palette', () => {
+        const changeAppearance = mockSystemAppearance(true);
         const desktop = jest.spyOn(DesktopApp, 'updateTheme');
         renderWithContext(<ThemeProvider>{null}</ThemeProvider>, syncEnabled);
-        expect(desktop).not.toHaveBeenCalled();
+        expect(desktop.mock.calls).toEqual([[{...Preferences.THEMES.onyx, isUsingSystemTheme: true}]]);
         expect(cssVars).toHaveBeenLastCalledWith({variables: expect.objectContaining({'center-channel-bg': Preferences.THEMES.denim.centerChannelBg})});
+        act(() => changeAppearance(false));
+        expect(desktop).toHaveBeenLastCalledWith({...Preferences.THEMES.denim, isUsingSystemTheme: true});
+        expect(cssVars).toHaveBeenCalledTimes(1);
     });
 
-    it('does not let a slower stylesheet from an earlier appearance replace the active code theme', () => {
-        const codeThemes = Constants.THEME_ELEMENTS.find((element) => element.id === 'codeTheme')!.themes!;
-        for (const theme of codeThemes) {
-            jest.replaceProperty(theme, 'cssURL', `/${theme.id}.css`);
-        }
-        const requests: XMLHttpRequest[] = [];
-        jest.spyOn(XMLHttpRequest.prototype, 'send').mockImplementation(function(this: XMLHttpRequest) {
-            requests.push(this);
-        });
-        const link = document.createElement('link');
-        link.className = 'code_theme';
-        document.head.appendChild(link);
-        try {
-            const changeAppearance = mockSystemAppearance(false);
-            renderWithContext(app, syncEnabled);
-            act(() => changeAppearance(true));
-            expect(requests).toHaveLength(2);
-            requests[1].dispatchEvent(new Event('load'));
-            requests[0].dispatchEvent(new Event('load'));
-            expect(link).toHaveAttribute('href', `/${Preferences.THEMES.onyx.codeTheme}.css`);
+    it('does not publish an intermediate Denim on a themed manual-mode mount', () => {
+        const desktop = jest.spyOn(DesktopApp, 'updateTheme');
+        renderWithContext(app, {entities: {general: {config: {DefaultTheme: 'indigo'}}}});
+        expect(desktop.mock.calls).toEqual([[{...Preferences.THEMES.indigo, isUsingSystemTheme: false}]]);
+        expect(cssVars).toHaveBeenCalledTimes(1);
+    });
 
-            act(() => changeAppearance(false));
-            act(() => changeAppearance(true));
-            act(() => changeAppearance(false));
-            expect(requests).toHaveLength(5);
-            requests[2].dispatchEvent(new Event('error'));
-            requests[4].dispatchEvent(new Event('load'));
-            requests[3].dispatchEvent(new Event('load'));
-            expect(link).toHaveAttribute('href', `/${Preferences.THEMES.denim.codeTheme}.css`);
-        } finally {
-            link.remove();
-        }
+    it('can enable sync without reapplying a custom palette shared by manual and light modes', () => {
+        mockSystemAppearance(false);
+        const desktop = jest.spyOn(DesktopApp, 'updateTheme');
+        const preference = {
+            user_id: 'user',
+            category: Preferences.CATEGORY_THEME,
+            name: '',
+            value: JSON.stringify({...Preferences.THEMES.indigo, type: 'custom'}),
+        };
+        const {store} = renderWithContext(app, {entities: {preferences: {myPreferences: {
+            [getPreferenceKey(preference.category, preference.name)]: preference,
+        }}}});
+        jest.mocked(cssVars).mockClear();
+        desktop.mockClear();
+        act(() => {
+            store.dispatch({type: PreferenceTypes.RECEIVED_PREFERENCES, data: [syncPreference(true)]});
+        });
+        expect(desktop.mock.calls).toEqual([[{...getTheme(store.getState()), isUsingSystemTheme: true}]]);
+        expect(cssVars).not.toHaveBeenCalled();
     });
 
     it('snapshots and removes the listener in older media query implementations', () => {
@@ -160,5 +165,92 @@ describe('ThemeProvider', () => {
         });
         expect(getSystemDarkMode(store.getState())).toBe(false);
         expect(getTheme(store.getState())).toBe(Preferences.THEMES.denim);
+    });
+});
+
+describe('code theme stylesheet', () => {
+    const requests: XMLHttpRequest[] = [];
+    const link = () => document.querySelector<HTMLLinkElement>('link.code_theme')!;
+
+    function codeVisibility() {
+        const code = document.createElement('code');
+        code.className = 'hljs';
+        document.body.appendChild(code);
+        const visibility = getComputedStyle(code).visibility;
+        code.remove();
+        return visibility;
+    }
+
+    function finishRequest(index: number, status: number) {
+        Object.defineProperty(requests[index], 'status', {value: status});
+        requests[index].dispatchEvent(new Event('load'));
+    }
+
+    beforeEach(() => {
+        for (const theme of Constants.THEME_ELEMENTS.find((element) => element.id === 'codeTheme')!.themes!) {
+            jest.replaceProperty(theme, 'cssURL', `/${theme.id}.css`);
+        }
+        jest.spyOn(XMLHttpRequest.prototype, 'send').mockImplementation(function(this: XMLHttpRequest) {
+            requests.push(this);
+        });
+        const placeholder = document.createElement('link');
+        placeholder.className = 'code_theme';
+        document.head.appendChild(placeholder);
+    });
+
+    afterEach(() => {
+        link().remove();
+        requests.length = 0;
+        jest.restoreAllMocks();
+    });
+
+    it('recovers and retries the same theme after either an HTTP failure or a stylesheet error', () => {
+        const theme = Preferences.THEMES.onyx;
+        applyThemeStyles(theme);
+        expect(codeVisibility()).toBe('hidden');
+        finishRequest(0, 503);
+        expect(link()).not.toHaveAttribute('href');
+        expect(codeVisibility()).toBe('visible');
+
+        applyThemeStyles(theme);
+        finishRequest(1, 200);
+        expect(codeVisibility()).toBe('hidden');
+        link().dispatchEvent(new Event('error'));
+        expect(codeVisibility()).toBe('visible');
+
+        applyThemeStyles(theme);
+        finishRequest(2, 200);
+        expect(link()).toHaveAttribute('href', `/${theme.codeTheme}.css`);
+        link().dispatchEvent(new Event('load'));
+        expect(codeVisibility()).toBe('visible');
+        applyThemeStyles(theme);
+        expect(requests).toHaveLength(3);
+    });
+
+    it('ignores stale requests and link events even when returning to the same palette', () => {
+        const {denim, onyx} = Preferences.THEMES;
+        applyThemeStyles(denim);
+        applyThemeStyles(onyx);
+        applyThemeStyles(denim);
+        finishRequest(2, 200);
+        const firstDenim = link();
+        finishRequest(0, 200);
+        requests[1].dispatchEvent(new Event('error'));
+        expect(link()).toBe(firstDenim);
+
+        applyThemeStyles(onyx);
+        applyThemeStyles(denim);
+        finishRequest(4, 200);
+        finishRequest(3, 200);
+        expect(link()).toHaveAttribute('href', `/${denim.codeTheme}.css`);
+        expect(link()).not.toBe(firstDenim);
+
+        firstDenim.dispatchEvent(new Event('load'));
+        firstDenim.dispatchEvent(new Event('error'));
+        expect(codeVisibility()).toBe('hidden');
+        link().dispatchEvent(new Event('load'));
+        expect(codeVisibility()).toBe('visible');
+        applyThemeStyles(denim);
+        expect(requests).toHaveLength(5);
     });
 });
