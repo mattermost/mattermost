@@ -489,10 +489,34 @@ func TestCJKAnalyzersWithPrefixedPluginNames(t *testing.T) {
 				return common.SimpleQueryStringFields(t, bodies[0])
 			}
 
-			t.Run("a CJK query searches the CJK sub-fields", func(t *testing.T) {
-				fields := searchFields(t, "검색")
-				require.Contains(t, fields, []string{"message", "message.nori", "message.kuromoji", "message.smartcn"})
-				require.Contains(t, fields, []string{"attachments", "attachments.nori", "attachments.kuromoji", "attachments.smartcn"})
+			t.Run("a Korean query only searches the nori sub-field", func(t *testing.T) {
+				require.ElementsMatch(t, [][]string{
+					{"message", "message.nori"},
+					{"attachments", "attachments.nori"},
+				}, common.DistinctTextFieldLists(searchFields(t, "버거")))
+			})
+
+			t.Run("a Japanese query only searches the kuromoji sub-field", func(t *testing.T) {
+				require.ElementsMatch(t, [][]string{
+					{"message", "message.kuromoji"},
+					{"attachments", "attachments.kuromoji"},
+				}, common.DistinctTextFieldLists(searchFields(t, "食べる")))
+			})
+
+			t.Run("a Chinese query searches the kuromoji and smartcn sub-fields", func(t *testing.T) {
+				require.ElementsMatch(t, [][]string{
+					{"message", "message.kuromoji", "message.smartcn"},
+					{"attachments", "attachments.kuromoji", "attachments.smartcn"},
+				}, common.DistinctTextFieldLists(searchFields(t, "电脑")))
+			})
+
+			t.Run("excluded terms pick their sub-fields from their own script", func(t *testing.T) {
+				require.ElementsMatch(t, [][]string{
+					{"message", "message.kuromoji", "message.smartcn"},
+					{"attachments", "attachments.kuromoji", "attachments.smartcn"},
+					{"message", "message.nori"},
+					{"attachments", "attachments.nori"},
+				}, common.DistinctTextFieldLists(searchFields(t, "电脑 -버거")))
 			})
 
 			t.Run("a non-CJK query only searches the base fields", func(t *testing.T) {

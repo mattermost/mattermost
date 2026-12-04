@@ -217,6 +217,22 @@ func SimpleQueryStringFields(t *testing.T, body []byte) [][]string {
 	return collected
 }
 
+// DistinctTextFieldLists returns the distinct field lists of the message and attachments
+// simple_query_string clauses, which appear in both the search and the highlight query.
+func DistinctTextFieldLists(fields [][]string) [][]string {
+	var distinct [][]string
+	for _, fieldList := range fields {
+		if fieldList[0] != "message" && fieldList[0] != "attachments" {
+			continue
+		}
+		if !slices.ContainsFunc(distinct, func(seen []string) bool { return slices.Equal(seen, fieldList) }) {
+			distinct = append(distinct, fieldList)
+		}
+	}
+
+	return distinct
+}
+
 // RequireOnlyBaseFields asserts that the given search field lists cover the base message and
 // attachments fields and target no analyzer sub-field such as message.nori.
 func RequireOnlyBaseFields(t *testing.T, fields [][]string) {
