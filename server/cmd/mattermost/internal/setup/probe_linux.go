@@ -16,10 +16,19 @@ import (
 	"golang.org/x/sys/unix"
 )
 
+// probeDirWritableAs changes credentials on the current OS thread. The probe
+// runs on a goroutine that exits with its thread still locked, so Go discards
+// that thread instead of handing it back to other goroutines.
 func probeDirWritableAs(dir string, uid, gid int) error {
-	runtime.LockOSThread()
-	defer runtime.UnlockOSThread()
+	result := make(chan error, 1)
+	go func() {
+		runtime.LockOSThread()
+		result <- probeOnLockedThread(dir, uid, gid)
+	}()
+	return <-result
+}
 
+func probeOnLockedThread(dir string, uid, gid int) error {
 	groups, err := serviceGroups(uid, gid)
 	if err != nil {
 		return err
@@ -88,12 +97,9 @@ func dropDACCapabilities() (func(), error) {
 		return nil, fmt.Errorf("cannot read capabilities: %w", err)
 	}
 	saved := data
+	// Only the effective set: a capability removed from the permitted set can't be raised again.
 	for _, cap := range []int{unix.CAP_DAC_OVERRIDE, unix.CAP_DAC_READ_SEARCH, unix.CAP_FOWNER} {
-		word := cap / 32
-		bit := uint32(1) << (uint(cap) % 32)
-		data[word].Effective &^= bit
-		data[word].Permitted &^= bit
-		data[word].Inheritable &^= bit
+		data[cap/32].Effective &^= uint32(1) << (uint(cap) % 32)
 	}
 	if err := unix.Capset(&hdr, &data[0]); err != nil {
 		return nil, fmt.Errorf("cannot drop directory-override capabilities: %w", err)
