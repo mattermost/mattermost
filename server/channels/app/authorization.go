@@ -134,9 +134,11 @@ func (a *App) SessionHasPermissionToChannel(rctx request.CTX, session model.Sess
 					return false, isMember
 				}
 				reqSubject = scoped
-			} else if built, buildErr := a.BuildAccessControlSubjectForSession(evalCtx, channelID); buildErr == nil {
-				evalCtx = evalCtx.WithSubject(built)
-				reqSubject = *built
+			} else if evalCtx.Subject() == nil {
+				if built, buildErr := a.BuildAccessControlSubjectForSession(evalCtx, channelID); buildErr == nil {
+					evalCtx = evalCtx.WithSubject(built)
+					reqSubject = *built
+				}
 			}
 		}
 
@@ -770,6 +772,9 @@ func (a *App) AccessEvaluation(rctx request.CTX, req model.AccessRequest) (model
 	if ctxSubject == nil {
 		missingErr := model.NewAppError("AccessEvaluation", "app.access_control.missing_subject.app_error", nil, "", http.StatusForbidden)
 		return withDecisionMembership(model.NewErrorAccessDecision(missingErr), rbac), missingErr
+	}
+	if ctxSubject.ID != s.UserId {
+		return withDecisionMembership(model.AccessDecision{Decision: false}, rbac), nil
 	}
 
 	req.Subject = ctxSubject.WithResourceScope(req.Subject.ResourceScopedRoles())
