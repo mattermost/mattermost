@@ -170,31 +170,58 @@ export type Theme = {
 };
 
 const getDefaultTheme = createSelector('getDefaultTheme', getConfig, (config): Theme => {
-    if (config.DefaultTheme && config.DefaultTheme in Preferences.THEMES) {
-        const theme: Theme = Preferences.THEMES[config.DefaultTheme as ThemeKey];
-        if (theme) {
-            return theme;
-        }
+    if (config.DefaultTheme && Object.hasOwn(Preferences.THEMES, config.DefaultTheme)) {
+        return Preferences.THEMES[config.DefaultTheme as ThemeKey];
     }
 
     // If no config.DefaultTheme or value doesn't refer to a valid theme name...
     return Preferences.THEMES.denim;
 });
 
-export const getTheme: (state: GlobalState) => Theme = createShallowSelector(
-    'getTheme',
+function resolveTheme(preference: PreferenceType | undefined, defaultTheme: Theme): Theme {
+    if (!preference?.value) {
+        return defaultTheme;
+    }
+
+    // Older servers accepted malformed theme preferences. A bad slot shouldn't prevent loading the app.
+    let theme: unknown;
+    try {
+        theme = JSON.parse(preference.value);
+    } catch {
+        return defaultTheme;
+    }
+    if (!theme || typeof theme !== 'object' || Array.isArray(theme) || !Object.values(theme).every((value) => typeof value === 'string')) {
+        return defaultTheme;
+    }
+
+    return setThemeDefaults(theme as Partial<Theme>);
+}
+
+export const getManualTheme: (state: GlobalState) => Theme = createShallowSelector(
+    'getManualTheme',
     getThemePreference,
     getDefaultTheme,
-    (themePreference, defaultTheme): Theme => {
-        const themeValue: Theme | string = themePreference?.value ?? defaultTheme;
-
-        // A custom theme will be a JSON-serialized object stored in a preference
-        // At this point, the theme should be a plain object
-        const theme: Theme = typeof themeValue === 'string' ? JSON.parse(themeValue) : themeValue;
-
-        return setThemeDefaults(theme);
-    },
+    resolveTheme,
 );
+
+export const getLightTheme: (state: GlobalState) => Theme = createShallowSelector(
+    'getLightTheme',
+    (state: GlobalState) => getPreferenceObject(state, Preferences.CATEGORY_THEME, ''),
+    getDefaultTheme,
+    resolveTheme,
+);
+
+export const getDarkTheme: (state: GlobalState) => Theme = createShallowSelector(
+    'getDarkTheme',
+    (state: GlobalState) => getPreferenceObject(state, Preferences.CATEGORY_DARK_THEME, ''),
+    (preference) => resolveTheme(preference, Preferences.THEMES.onyx),
+);
+
+export function getIsSystemThemeEnabled(state: GlobalState): boolean {
+    return get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.SYNC_THEME_WITH_OS) === 'true';
+}
+
+export const getTheme = getManualTheme;
 
 export function makeGetStyleFromTheme<Style>(): (state: GlobalState, getStyleFromTheme: (theme: Theme) => Style) => Style {
     return createSelector(

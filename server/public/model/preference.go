@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"regexp"
 	"strconv"
-	"strings"
 	"unicode/utf8"
 )
 
@@ -51,6 +50,7 @@ const (
 	// - PreferenceNameChannelDisplayMode
 	// - PreferenceNameNameFormat
 	// - PreferenceNameWysiwygEditor
+	// - PreferenceNameSyncThemeWithOS
 	PreferenceCategoryDisplaySettings = "display_settings"
 	// PreferenceCategorySystemNotice is used store system admin notices.
 	// Possible Name values are not defined here. It can be anything with the notice name.
@@ -75,8 +75,11 @@ const (
 	PreferenceRecommendedNextSteps         = PreferenceCategoryRecommendedNextSteps
 	PreferenceCategoryRecommendedNextSteps = "recommended_next_steps"
 
-	// PreferenceCategoryTheme has the name for the team id where theme is set.
+	// PreferenceCategoryTheme stores the global (empty name) or team-specific theme.
+	// In system theme mode, its global value is the light theme.
 	PreferenceCategoryTheme = "theme"
+	// PreferenceCategoryDarkTheme stores the global dark theme (empty name).
+	PreferenceCategoryDarkTheme = "dark_theme"
 
 	PreferenceNameAttachAppLogs           = "attach_app_logs"
 	PreferenceNameCollapsedThreadsEnabled = "collapsed_reply_threads"
@@ -88,6 +91,7 @@ const (
 	PreferenceNameNameFormat              = "name_format"
 	PreferenceNameUseMilitaryTime         = "use_military_time"
 	PreferenceNameWysiwygEditor           = "wysiwyg_editor"
+	PreferenceNameSyncThemeWithOS         = "sync_theme_with_os"
 
 	PreferenceNameShowUnreadSection = "show_unread_section"
 	PreferenceLimitVisibleDmsGms    = "limit_visible_dms_gms"
@@ -147,9 +151,9 @@ func (o *Preference) IsValid() *AppError {
 		return NewAppError("Preference.IsValid", "model.preference.is_valid.value.app_error", nil, "value="+o.Value, http.StatusBadRequest)
 	}
 
-	if o.Category == PreferenceCategoryTheme {
-		var unused map[string]string
-		if err := json.NewDecoder(strings.NewReader(o.Value)).Decode(&unused); err != nil {
+	if o.isTheme() {
+		var props map[string]string
+		if err := json.Unmarshal([]byte(o.Value), &props); err != nil || props == nil {
 			return NewAppError("Preference.IsValid", "model.preference.is_valid.theme.app_error", nil, "value="+o.Value, http.StatusBadRequest).Wrap(err)
 		}
 	}
@@ -166,12 +170,18 @@ func (o *Preference) IsValid() *AppError {
 
 var preUpdateColorPattern = regexp.MustCompile(`^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$`)
 
+func (o *Preference) isTheme() bool {
+	return o.Category == PreferenceCategoryTheme || o.Category == PreferenceCategoryDarkTheme
+}
+
 func (o *Preference) PreUpdate() {
-	if o.Category == PreferenceCategoryTheme {
+	if o.isTheme() {
 		// decode the value of theme (a map of strings to string) and eliminate any invalid values
 		var props map[string]string
-		// just continue, the invalid preference value should get caught by IsValid before saving
-		json.NewDecoder(strings.NewReader(o.Value)).Decode(&props)
+		if err := json.Unmarshal([]byte(o.Value), &props); err != nil || props == nil {
+			// Leave malformed values intact for IsValid to reject before saving.
+			return
+		}
 
 		// blank out any invalid theme values
 		for name, value := range props {
