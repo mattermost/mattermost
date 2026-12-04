@@ -128,7 +128,7 @@ func (b *Bus) refuse(limit string, err error) error {
 
 // admitEmit decides whether pluginID may emit event with cause, charges the limits, and returns
 // the claims for the envelope. An empty cause starts a new trace, rate-limited per publisher;
-// only a plugin granted the right may start it on behalf of a user, and that is audited.
+// starting it on behalf of a user is audited.
 // Delivery and call tokens may both be used to emit.
 func (b *Bus) admitEmit(pluginID, event string, cause model.EventCause, opts *model.EmitOptions) (causeClaims, error) {
 	link := pluginID + "/" + event
@@ -138,13 +138,8 @@ func (b *Bus) admitEmit(pluginID, event string, cause model.EventCause, opts *mo
 		if opts != nil {
 			originUserID = opts.OriginUserID
 		}
-		if originUserID != "" {
-			if !b.hooks.CanActOnBehalf(pluginID) {
-				return causeClaims{}, b.refuse("origin_user", model.ErrActingUserNotAllowed.Wrapf("%s may not start a chain on behalf of %s", pluginID, originUserID))
-			}
-			if !model.IsValidId(originUserID) || !b.hooks.UserIsActive(originUserID) {
-				return causeClaims{}, b.refuse("origin_user", model.ErrActingUserInvalid.Wrapf("origin user %s", originUserID))
-			}
+		if originUserID != "" && (!model.IsValidId(originUserID) || !b.hooks.UserIsActive(originUserID)) {
+			return causeClaims{}, b.refuse("origin_user", model.ErrActingUserInvalid.Wrapf("origin user %s", originUserID))
 		}
 		if !b.rootLimiter.allow(pluginID) {
 			return causeClaims{}, b.refuse("root_rate", model.ErrEventRootRateLimited.Wrapf("%s may start at most %.0f traces per second", pluginID, b.limits.RootRate))

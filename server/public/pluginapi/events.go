@@ -55,8 +55,7 @@ func (e *EventService) Catalog() (*model.EventCatalog, error) {
 
 // EmitRoot emits an event that starts a new chain. Use it only for events that originate
 // outside the bus: a user request, webhook, timer or native plugin hook. The server rate-limits
-// it per publisher. Setting opts.OriginUserID requires the admin grant in
-// PluginSettings.EventBusActOnBehalfPluginIds.
+// it per publisher. Setting opts.OriginUserID is audited.
 //
 // Inside an OnEvent or action handler, use ctx.Emit instead. It continues the current chain so
 // the server can enforce loop limits, whereas EmitRoot would restart them.

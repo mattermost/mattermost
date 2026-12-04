@@ -85,11 +85,7 @@ func (q *queue) run(prevDone <-chan struct{}, handle func(q *queue, qd *queuedDe
 	}
 	var wg sync.WaitGroup
 	for range q.opts.workers {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			q.work(handle)
-		}()
+		wg.Go(func() { q.work(handle) })
 	}
 	wg.Wait()
 }
@@ -240,7 +236,9 @@ func (b *Bus) callOnEvent(q *queue, d *model.EventDelivery) error {
 		q.stuck.Add(1)
 		b.metrics.IncrementPluginEventTimeout(q.pluginID)
 		go func() {
-			<-result
+			if err := <-result; err != nil {
+				b.logger.Debug("Timed-out OnEvent call returned an error", mlog.String("subscriber", q.pluginID), mlog.Err(err))
+			}
 			q.stuck.Add(-1)
 		}()
 		return fmt.Errorf("OnEvent did not return within %s", b.limits.DeliveryTimeout)

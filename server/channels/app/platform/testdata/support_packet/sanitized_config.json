@@ -631,10 +631,7 @@
         "RequirePluginSignature": null,
         "MarketplaceURL": null,
         "SignaturePublicKeyFiles": null,
-        "RestrictUnauthenticatedWebappPlugins": null,
-        "EventBusActOnBehalfPluginIds": null,
-        "EventBusMaxQueueSize": null,
-        "EventBusMaxWorkers": null
+        "RestrictUnauthenticatedWebappPlugins": null
     },
     "DisplaySettings": {
         "CustomURLSchemes": null,

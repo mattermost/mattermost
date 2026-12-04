@@ -2052,9 +2052,7 @@ type API interface {
 	// EmitEvent emits an event the calling plugin registered. It returns once the event is
 	// queued for subscribers, without waiting for them. Pass the cause from the delivery or
 	// action call that led to this emit, or an empty cause to start a new chain. A new chain may
-	// name an origin user in opts only if an admin listed the plugin in
-	// PluginSettings.EventBusActOnBehalfPluginIds; each such chain is audited. The server
-	// issues causes and binds each to one plugin; an invalid cause is refused. Plugins should
+	// name an active origin user in opts; each such chain is audited. The server issues causes and binds each to one plugin; an invalid cause is refused. Plugins should
 	// normally use the pluginapi event helpers, which forward the cause automatically.
 	//
 	// @tag EventBus

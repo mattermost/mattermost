@@ -253,9 +253,8 @@ func TestActingUserRules(t *testing.T) {
 		assert.Equal(t, originID, acting(tb))
 	})
 
-	t.Run("any other user is refused, even with the grant", func(t *testing.T) {
+	t.Run("any other user is refused", func(t *testing.T) {
 		tb := newActionBus(t)
-		tb.hooks.grants[subscriberID] = true
 		err := call(tb, "someoneelse")
 		require.ErrorIs(t, err, model.ErrActingUserNotAllowed)
 		assert.Empty(t, tb.hooks.actionCalls(publisherID))
@@ -268,7 +267,7 @@ func TestActingUserRules(t *testing.T) {
 	})
 }
 
-func TestRootOriginUserRequiresGrant(t *testing.T) {
+func TestRootOriginUser(t *testing.T) {
 	const originID = "originuseridoriginuserid12"
 	setup := func(t *testing.T) *testBus {
 		tb := newTestBus(t, 0)
@@ -280,23 +279,15 @@ func TestRootOriginUserRequiresGrant(t *testing.T) {
 		return tb.Emit(publisherID, "item_created", itemPayload("x"), cause, &model.EmitOptions{OriginUserID: origin})
 	}
 
-	t.Run("an ungranted plugin may not name an origin user", func(t *testing.T) {
-		tb := setup(t)
-		require.ErrorIs(t, emit(tb, originID, ""), model.ErrActingUserNotAllowed)
-		assert.Empty(t, tb.hooks.audits)
-		assert.Equal(t, 1, tb.metrics.count("refusal:origin_user"))
-	})
-
-	t.Run("an ungranted plugin may start a chain without one", func(t *testing.T) {
+	t.Run("a chain may start without one", func(t *testing.T) {
 		tb := setup(t)
 		require.NoError(t, emit(tb, "", ""))
 		assert.Empty(t, waitForDeliveries(t, tb.hooks, subscriberID, 1)[0].OriginUserID)
 		assert.Empty(t, tb.hooks.audits)
 	})
 
-	t.Run("a granted plugin's chain carries the origin user and is audited", func(t *testing.T) {
+	t.Run("the chain carries the origin user and is audited", func(t *testing.T) {
 		tb := setup(t)
-		tb.hooks.grants[publisherID] = true
 		require.NoError(t, emit(tb, originID, ""))
 		d := waitForDeliveries(t, tb.hooks, subscriberID, 1)[0]
 		assert.Equal(t, originID, d.OriginUserID)
@@ -305,10 +296,10 @@ func TestRootOriginUserRequiresGrant(t *testing.T) {
 
 	t.Run("the origin user must be active", func(t *testing.T) {
 		tb := setup(t)
-		tb.hooks.grants[publisherID] = true
 		tb.hooks.inactiveUsers[originID] = true
 		require.ErrorIs(t, emit(tb, originID, ""), model.ErrActingUserInvalid)
 		assert.Empty(t, tb.hooks.audits)
+		assert.Equal(t, 1, tb.metrics.count("refusal:origin_user"))
 	})
 
 	t.Run("a continued chain keeps its origin and ignores the option", func(t *testing.T) {
@@ -413,8 +404,7 @@ func TestSubscriberWorkers(t *testing.T) {
 
 	t.Run("options are clamped to the admin maximums", func(t *testing.T) {
 		tb := newTestBusWith(t, func(o *Options) {
-			o.MaxWorkers = func() int { return 3 }
-			o.MaxQueueSize = func() int { return 50 }
+			o.Limits = Limits{MaxWorkers: 3, MaxQueueSize: 50}
 		})
 		tb.registerItemEvents(t)
 		subs := []model.EventSubscription{{ID: "s", Event: "*"}}

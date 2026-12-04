@@ -30,7 +30,7 @@ func (b *Bus) ExecuteAction(callerID string, req *model.ActionRequest, cause mod
 		return nil, err
 	}
 
-	if _, err := b.callableAction(callerID, req); err != nil {
+	if _, err = b.callableAction(callerID, req); err != nil {
 		return nil, err
 	}
 	actingUserID, err := b.resolveActingUser(callerID, req, inherited)

@@ -45,8 +45,8 @@ func (b *Bus) SetSubscriptions(pluginID string, subs []model.EventSubscription, 
 	}
 
 	qopts := queueOptions{
-		size:    b.clampOption(opts.QueueSize, b.queueSize, b.maxQueueSize()),
-		workers: b.clampOption(opts.Workers, 1, b.maxWorkers()),
+		size:    b.clampOption(opts.QueueSize, b.queueSize, b.limits.MaxQueueSize),
+		workers: b.clampOption(opts.Workers, 1, b.limits.MaxWorkers),
 	}
 	if !b.subs.set(pluginID, normalized, qopts, isActive, func(prevDone <-chan struct{}) *queue {
 		return newQueue(pluginID, qopts, b.limits, prevDone, b.deliver)

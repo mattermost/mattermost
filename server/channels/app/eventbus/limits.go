@@ -40,6 +40,9 @@ type Limits struct {
 	RootRate  float64
 	RootBurst int
 
+	// MaxQueueSize and MaxWorkers cap what a subscriber may request in its SubscriptionOptions.
+	MaxQueueSize int
+	MaxWorkers   int
 	// MaxQueueBytes caps the encoded payload bytes pending in one subscriber's queue.
 	MaxQueueBytes int64
 	// DeliveryTimeout is how long a worker waits for OnEvent before moving on.
@@ -67,6 +70,12 @@ func (l Limits) withDefaults() Limits {
 	}
 	if l.RootBurst <= 0 {
 		l.RootBurst = DefaultRootBurst
+	}
+	if l.MaxQueueSize <= 0 {
+		l.MaxQueueSize = DefaultMaxQueueSize
+	}
+	if l.MaxWorkers <= 0 {
+		l.MaxWorkers = DefaultMaxWorkers
 	}
 	if l.MaxQueueBytes <= 0 {
 		l.MaxQueueBytes = DefaultMaxQueueBytes

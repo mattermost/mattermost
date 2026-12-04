@@ -313,7 +313,7 @@ type EventCause string
 type EmitOptions struct {
 	// OriginUserID is the user whose action started the chain. It must be an active user. It
 	// applies only to emits that start a chain; an emit that continues one keeps the chain's
-	// origin. Only plugins listed in PluginSettings.EventBusActOnBehalfPluginIds may set it.
+	// origin. Starting a chain on behalf of a user is audited.
 	OriginUserID string `json:"origin_user_id,omitempty"`
 }
 

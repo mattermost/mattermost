@@ -161,5 +161,4 @@ func TestActionsRegisterAndServe(t *testing.T) {
 		require.NotNil(t, appErr)
 		assert.Equal(t, http.StatusNotFound, appErr.StatusCode)
 	})
-
 }

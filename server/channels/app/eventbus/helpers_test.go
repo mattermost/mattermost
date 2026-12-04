@@ -36,7 +36,6 @@ type fakeHooks struct {
 	inactiveUsers map[string]bool
 	deliveries    map[string][]*model.EventDelivery
 	calls         map[string][]*model.ActionCall
-	grants        map[string]bool
 	audits        []string
 
 	// onEvent, if set, runs before the delivery is recorded. It may block.
@@ -56,7 +55,6 @@ func newFakeHooks() *fakeHooks {
 		inactiveUsers: map[string]bool{},
 		deliveries:    map[string][]*model.EventDelivery{},
 		calls:         map[string][]*model.ActionCall{},
-		grants:        map[string]bool{},
 	}
 }
 
@@ -134,12 +132,6 @@ func (f *fakeHooks) UserIsActive(userID string) bool {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return !f.inactiveUsers[userID]
-}
-
-func (f *fakeHooks) CanActOnBehalf(pluginID string) bool {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return f.grants[pluginID]
 }
 
 func (f *fakeHooks) AuditActOnBehalf(pluginID, event, userID, traceID string) {

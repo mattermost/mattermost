@@ -453,11 +453,6 @@ func TestPluginEventBus(t *testing.T) {
 			ActingUserID: actingUserID,
 		}
 	}
-	grantActOnBehalf := func(pluginIDs ...string) {
-		th.App.UpdateConfig(func(cfg *model.Config) {
-			cfg.PluginSettings.EventBusActOnBehalfPluginIds = pluginIDs
-		})
-	}
 	actOnBehalfAudits := func() []map[string]any {
 		return audits.recordsFor(model.AuditEventPluginEventBusActOnBehalf)
 	}
@@ -485,14 +480,6 @@ func TestPluginEventBus(t *testing.T) {
 	})
 
 	t.Run("root emit, delivery, action call and chained emit", func(t *testing.T) {
-		err := publisherAPI.EmitEvent("item_created",
-			map[string]model.EventValue{"item_id": model.EventTextValue("ungranted")},
-			"", &model.EmitOptions{OriginUserID: th.BasicUser.Id})
-		require.ErrorIs(t, err, model.ErrActingUserNotAllowed, "naming an origin user needs the admin grant")
-		assert.Equal(t, 1, metrics.count("IncrementPluginEventRefusal", "origin_user"))
-		assert.Empty(t, actOnBehalfAudits(), "a refused emit is not audited")
-
-		grantActOnBehalf(eventPublisherID)
 		require.NoError(t, publisherAPI.EmitEvent("item_created",
 			map[string]model.EventValue{"item_id": model.EventTextValue("root")},
 			"", &model.EmitOptions{OriginUserID: th.BasicUser.Id}))
@@ -668,7 +655,7 @@ func TestPluginEventBus(t *testing.T) {
 		require.NoError(t, err, "each delivery has its own limit")
 	})
 
-	t.Run("actions run as the chain's origin user only while the grant allows it", func(t *testing.T) {
+	t.Run("actions run as the chain's origin user while that user is active", func(t *testing.T) {
 		before := len(actOnBehalfAudits())
 
 		_, err := subscriberAPI.ExecuteAction(createItem("as-origin", th.BasicUser.Id),
@@ -686,11 +673,6 @@ func TestPluginEventBus(t *testing.T) {
 		require.ErrorIs(t, err, model.ErrActingUserInvalid, "an origin user deactivated mid-chain can't be acted as")
 		require.ErrorIs(t, emitItem(t, "gone-origin-again", &model.EmitOptions{OriginUserID: user.Id}), model.ErrActingUserInvalid)
 		assert.Len(t, actOnBehalfAudits(), before+2, "only chains that start are audited")
-
-		grantActOnBehalf()
-		t.Cleanup(func() { grantActOnBehalf(eventPublisherID) })
-		require.ErrorIs(t, emitItem(t, "revoked", &model.EmitOptions{OriginUserID: th.BasicUser.Id}), model.ErrActingUserNotAllowed)
-		assert.Len(t, actOnBehalfAudits(), before+2)
 	})
 
 	t.Run("an expired cause is refused", func(t *testing.T) {
@@ -705,17 +687,9 @@ func TestPluginEventBus(t *testing.T) {
 			{ID: "created", Event: eventPublisherID + "/item_created"},
 			{ID: "group", Event: eventPublisherID + "/items/*"},
 		}
-		// The admin maximums cap what the subscriber asks for: one worker and one queued delivery.
-		th.App.UpdateConfig(func(cfg *model.Config) {
-			cfg.PluginSettings.EventBusMaxQueueSize = model.NewPointer(1)
-			cfg.PluginSettings.EventBusMaxWorkers = model.NewPointer(1)
-		})
-		require.NoError(t, subscriberAPI.SetSubscriptions(subs, model.SubscriptionOptions{QueueSize: 100, Workers: 4}))
+		// One worker and one queued delivery.
+		require.NoError(t, subscriberAPI.SetSubscriptions(subs, model.SubscriptionOptions{QueueSize: 1, Workers: 1}))
 		t.Cleanup(func() {
-			th.App.UpdateConfig(func(cfg *model.Config) {
-				cfg.PluginSettings.EventBusMaxQueueSize = model.NewPointer(eventbus.DefaultMaxQueueSize)
-				cfg.PluginSettings.EventBusMaxWorkers = model.NewPointer(eventbus.DefaultMaxWorkers)
-			})
 			require.NoError(t, subscriberAPI.SetSubscriptions(subs, model.SubscriptionOptions{}))
 		})
 

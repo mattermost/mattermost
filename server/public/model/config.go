@@ -3760,12 +3760,6 @@ type PluginSettings struct {
 	// RestrictUnauthenticatedWebappPlugins limits the webapp plugins exposed to clients without a
 	// session to those whose manifest sets webapp.pre_auth.
 	RestrictUnauthenticatedWebappPlugins *bool `access:"plugins,write_restrictable,cloud_restrictable"`
-	// EventBusActOnBehalfPluginIds lists the plugins allowed to start event bus chains on behalf of
-	// a user, whose identity the chain's action calls may then use.
-	EventBusActOnBehalfPluginIds []string `access:"plugins,write_restrictable,cloud_restrictable"` // telemetry: none
-	// EventBusMaxQueueSize and EventBusMaxWorkers cap what a plugin may request for its event queue.
-	EventBusMaxQueueSize *int `access:"plugins,write_restrictable,cloud_restrictable"`
-	EventBusMaxWorkers   *int `access:"plugins,write_restrictable,cloud_restrictable"`
 }
 
 func (s *PluginSettings) SetDefaults(ls LogSettings, ms MetricsSettings) {
@@ -3853,18 +3847,6 @@ func (s *PluginSettings) SetDefaults(ls LogSettings, ms MetricsSettings) {
 	// Existing installations are reset to false by an app migration on upgrade.
 	if s.RestrictUnauthenticatedWebappPlugins == nil {
 		s.RestrictUnauthenticatedWebappPlugins = new(true)
-	}
-
-	if s.EventBusActOnBehalfPluginIds == nil {
-		s.EventBusActOnBehalfPluginIds = []string{}
-	}
-
-	if s.EventBusMaxQueueSize == nil {
-		s.EventBusMaxQueueSize = new(1000)
-	}
-
-	if s.EventBusMaxWorkers == nil {
-		s.EventBusMaxWorkers = new(8)
 	}
 }
 

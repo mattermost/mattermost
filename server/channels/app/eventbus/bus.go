@@ -34,9 +34,6 @@ type HookInvoker interface {
 	OnActionCall(pluginID string, call *model.ActionCall) (*model.ActionResult, error)
 	BotUserID(pluginID string) (string, error)
 	UserIsActive(userID string) bool
-	// CanActOnBehalf reports whether an admin granted the plugin the right to start chains on
-	// behalf of a user.
-	CanActOnBehalf(pluginID string) bool
 	// AuditActOnBehalf records that the plugin started a trace on behalf of userID.
 	AuditActOnBehalf(pluginID, event, userID, traceID string)
 }
@@ -70,11 +67,7 @@ type Options struct {
 	// means a random key, valid on this node only.
 	CauseKey func() []byte
 	Limits   Limits
-	// MaxQueueSize and MaxWorkers return the admin maximums for a subscriber's SubscriptionOptions.
-	// Nil means the defaults.
-	MaxQueueSize func() int
-	MaxWorkers   func() int
-	Metrics      Metrics
+	Metrics  Metrics
 	// Now is the clock; nil means time.Now.
 	Now func() time.Time
 }
@@ -88,9 +81,6 @@ type Bus struct {
 	limits    Limits
 	metrics   Metrics
 	now       func() time.Time
-
-	maxQueueSize func() int
-	maxWorkers   func() int
 
 	traces      *expiringCounter
 	calls       *expiringCounter
@@ -135,9 +125,6 @@ func New(opts Options) (*Bus, error) {
 		metrics:   opts.Metrics,
 		now:       opts.Now,
 
-		maxQueueSize: cmpFunc(opts.MaxQueueSize, DefaultMaxQueueSize),
-		maxWorkers:   cmpFunc(opts.MaxWorkers, DefaultMaxWorkers),
-
 		traces:      newExpiringCounter(opts.Now),
 		calls:       newExpiringCounter(opts.Now),
 		rootLimiter: newRootLimiter(opts.Now, limits.RootRate, limits.RootBurst),
@@ -159,17 +146,6 @@ func New(opts Options) (*Bus, error) {
 func (b *Bus) Close() {
 	b.unsubscribe()
 	b.subs.dropAll()
-}
-
-func cmpFunc(f func() int, fallback int) func() int {
-	return func() int {
-		if f != nil {
-			if v := f(); v > 0 {
-				return v
-			}
-		}
-		return fallback
-	}
 }
 
 func (b *Bus) isEnabled() bool {

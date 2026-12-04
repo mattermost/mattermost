@@ -6,7 +6,6 @@ package app
 import (
 	"errors"
 	"fmt"
-	"slices"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
@@ -30,12 +29,6 @@ func newEventBus(ch *Channels, configure ...func(*eventbus.Options)) (*eventbus.
 				return *key
 			}
 			return nil
-		},
-		MaxQueueSize: func() int {
-			return model.SafeDereference(ch.cfgSvc.Config().PluginSettings.EventBusMaxQueueSize)
-		},
-		MaxWorkers: func() int {
-			return model.SafeDereference(ch.cfgSvc.Config().PluginSettings.EventBusMaxWorkers)
 		},
 		Metrics: &eventBusMetrics{metrics: ch.srv.GetMetrics},
 	}
@@ -126,10 +119,6 @@ func (h *eventBusHooks) BotUserID(pluginID string) (string, error) {
 func (h *eventBusHooks) UserIsActive(userID string) bool {
 	user, err := h.ch.srv.Store().User().Get(request.EmptyContext(h.ch.srv.Log()), userID)
 	return err == nil && user.DeleteAt == 0
-}
-
-func (h *eventBusHooks) CanActOnBehalf(pluginID string) bool {
-	return slices.Contains(h.ch.cfgSvc.Config().PluginSettings.EventBusActOnBehalfPluginIds, pluginID)
 }
 
 func (h *eventBusHooks) AuditActOnBehalf(pluginID, event, userID, traceID string) {

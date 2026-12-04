@@ -193,7 +193,6 @@ func TestEmitDeliversToEverySubscriberOnce(t *testing.T) {
 	tb := newTestBus(t, 0)
 	tb.registerItemEvents(t)
 
-	tb.hooks.grants[publisherID] = true
 	for _, id := range []string{subscriberID, otherID} {
 		require.NoError(t, tb.SetSubscriptions(id, []model.EventSubscription{{ID: "s", Event: "*"}}, model.SubscriptionOptions{}))
 	}
@@ -247,7 +246,6 @@ func TestEmitValidatesOriginUser(t *testing.T) {
 	tb.registerItemEvents(t)
 	inactiveUserID := model.NewId()
 	tb.hooks.inactiveUsers[inactiveUserID] = true
-	tb.hooks.grants[publisherID] = true
 
 	for name, userID := range map[string]string{"malformed": "user1", "inactive": inactiveUserID} {
 		t.Run(name, func(t *testing.T) {
@@ -298,7 +296,6 @@ func TestEmitContinuesTheCauseChain(t *testing.T) {
 	require.NoError(t, tb.RegisterEvent(otherID, itemEvent("reply", "")))
 	require.NoError(t, tb.RegisterAction(publisherID, createItemAction()))
 	tb.hooks.bots[subscriberID] = callerBotID
-	tb.hooks.grants[publisherID] = true
 	for id, event := range map[string]string{subscriberID: "*", otherID: publisherID + "/*"} {
 		require.NoError(t, tb.SetSubscriptions(id, []model.EventSubscription{{ID: "s", Event: event}}, model.SubscriptionOptions{}))
 	}
