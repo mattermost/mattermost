@@ -416,6 +416,10 @@ func (h *BoundsHook) storedRow(rctx request.CTX, field *model.PropertyField, tar
 // simultaneous first writes both passing write-once. Without enforcement nothing is recorded: a
 // write that can't be refused must not fail because a stored value moved.
 func (h *BoundsHook) enforceBounds(rctx request.CTX, values []*model.PropertyValue, fieldMap map[string]*model.PropertyField) error {
+	if err := refuseChildWrittenWithAncestor(values, fieldMap); err != nil {
+		return err
+	}
+
 	var governed []*model.PropertyValue
 	seen := make(map[store.PropertyValueKey]struct{})
 	targetsByField := make(map[string][]string)
@@ -529,6 +533,40 @@ func (h *BoundsHook) enforceBounds(rctx request.CTX, values []*model.PropertyVal
 	return h.refuseContainedValuesOutOfBounds(rctx, values, fieldMap)
 }
 
+// refuseChildWrittenWithAncestor refuses a request that writes a field carrying a parent rule
+// together with a field above it on the same template. The parent rule reads the ancestor's stored
+// value and the contained-values check reads the child's, so neither sees the other's value from the
+// same request. REST writes one object type per request; a plugin's batch can mix them. Checked by
+// field, not value, so a clear counts as a write.
+func refuseChildWrittenWithAncestor(values []*model.PropertyValue, fieldMap map[string]*model.PropertyField) error {
+	// Template ID -> object type -> a field of that type written in the request.
+	written := map[string]map[string]string{}
+	for _, v := range values {
+		field, ok := fieldMap[v.FieldID]
+		if !ok || field.LinkSourceID() == "" {
+			continue
+		}
+		if written[field.LinkSourceID()] == nil {
+			written[field.LinkSourceID()] = map[string]string{}
+		}
+		written[field.LinkSourceID()][field.ObjectType] = field.ID
+	}
+	for _, v := range values {
+		field, ok := fieldMap[v.FieldID]
+		if !ok || field.LinkSourceID() == "" || !slices.ContainsFunc(field.Bounds, func(r model.PropertyBoundsRule) bool {
+			return r.Reference == model.PropertyBoundsReferenceParent
+		}) {
+			continue
+		}
+		for t := model.PropertyFieldParentObjectType(field.ObjectType); t != ""; t = model.PropertyFieldParentObjectType(t) {
+			if ancestorID, ok := written[field.LinkSourceID()][t]; ok {
+				return fmt.Errorf("field %s: written in the same request as field %s above it, which its parent rule reads: %w", field.ID, ancestorID, ErrInvalidValue)
+			}
+		}
+	}
+	return nil
+}
+
 // refuseContainedValuesOutOfBounds refuses a request that sets a channel's or the server's value
 // when the objects beneath would end up out of bounds under a child field's parent rule (without
 // Enterprise Advanced it audits the break and lets the write go ahead). Only
@@ -581,28 +619,29 @@ nextValue:
 		var breaches storedValueBreaches
 		var breachedFieldID string
 		for _, child := range children {
-			for _, rule := range child.Bounds {
-				if rule.Reference != model.PropertyBoundsReferenceParent {
-					continue
+			allowed, limited, err := allowedByEveryRule(child.Bounds, func(rule model.PropertyBoundsRule) bool {
+				return rule.Reference == model.PropertyBoundsReferenceParent
+			}, func(rule model.PropertyBoundsRule) ([]string, error) {
+				return allowedByRule(ranks, rule.Operator, newRank)
+			})
+			if err != nil {
+				if !isBoundsRefusal(err) {
+					return err
 				}
-				allowed, err := allowedByRule(ranks, rule.Operator, newRank)
-				if err != nil {
-					if !isBoundsRefusal(err) {
-						return err
-					}
-					if refusal := h.boundsBreak(rctx, field.GroupID, boundsEvent(v, storedRow, boundsRuleContainedValues, 0), fmt.Errorf("field %s: %w", child.ID, err)); refusal != nil {
-						return refusal
-					}
-					continue nextValue
+				if refusal := h.boundsBreak(rctx, field.GroupID, boundsEvent(v, storedRow, boundsRuleContainedValues, 0), fmt.Errorf("field %s: %w", child.ID, err)); refusal != nil {
+					return refusal
 				}
+				continue nextValue
+			}
+			if limited {
 				// A channel's posts are those in the channel; every channel and user is held to the server.
 				var scope *store.PostValueScope
 				if field.ObjectType == model.PropertyFieldObjectTypeChannel {
 					scope = &store.PostValueScope{ChannelID: v.TargetID}
 				}
-				n, examples, err := h.propertyService.valueStore.CountValuesOutsideOptions(child.GroupID, child.ID, allowed, scope, storedValueExamples)
-				if err != nil {
-					return fmt.Errorf("field %s: failed to count the values of field %s: %w", field.ID, child.ID, err)
+				n, examples, countErr := h.propertyService.valueStore.CountValuesOutsideOptions(child.GroupID, child.ID, allowed, scope, storedValueExamples)
+				if countErr != nil {
+					return fmt.Errorf("field %s: failed to count the values of field %s: %w", field.ID, child.ID, countErr)
 				}
 				if n > 0 && breachedFieldID == "" {
 					breachedFieldID = child.ID
@@ -633,10 +672,15 @@ nextValue:
 		}
 		if breaches.Count > 0 {
 			examples := strings.Join(breaches.Examples, ", ")
+			details := fmt.Sprintf("field %s: target %s: %d contained values of field %s out of bounds, e.g. %s", field.ID, v.TargetID, breaches.Count, breachedFieldID, examples)
+			// Writing a channel's value doesn't mean the writer may read its posts' values, so the
+			// count and post IDs stay in the details, which clients don't get. Writing the server's
+			// value takes manage_system.
 			err := model.NewAppError("UpsertPropertyValues", "app.property_value.bounds_contained_values.app_error",
-				map[string]any{"Count": breaches.Count, "Examples": examples},
-				fmt.Sprintf("field %s: target %s: %d contained values of field %s out of bounds, e.g. %s", field.ID, v.TargetID, breaches.Count, breachedFieldID, examples),
-				http.StatusConflict)
+				map[string]any{"Count": breaches.Count, "Examples": examples}, details, http.StatusConflict)
+			if field.ObjectType == model.PropertyFieldObjectTypeChannel {
+				err = model.NewAppError("UpsertPropertyValues", "app.property_value.bounds_contained_values_channel.app_error", nil, details, http.StatusConflict)
+			}
 			if err := h.boundsBreak(rctx, field.GroupID, boundsEvent(v, storedRow, boundsRuleContainedValues, breaches.Count), err); err != nil {
 				return err
 			}

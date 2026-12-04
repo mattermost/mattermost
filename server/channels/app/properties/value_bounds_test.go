@@ -6,8 +6,10 @@ package properties
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 
@@ -874,6 +876,41 @@ func TestEnforceParentRules(t *testing.T) {
 			assert.NotContains(t, appErr.Error(), secret)
 		}
 	})
+
+	t.Run("a batch writing a channel and the system together is refused", func(t *testing.T) {
+		// Its own group, so no other subtest's values limit the writes accepted at the end.
+		gid, createIn, _ := boundsSetup(t, th, rctx)
+		sys := createIn(model.PropertyFieldObjectTypeSystem, nil)
+		ch := createIn(model.PropertyFieldObjectTypeChannel, below)
+		unruled := createIn(model.PropertyFieldObjectTypeChannel, nil)
+		channelID := model.NewId()
+		sysValue := func(raw string) *model.PropertyValue {
+			return &model.PropertyValue{GroupID: gid, FieldID: sys.ID, TargetType: model.PropertyValueTargetTypeSystem, TargetID: model.PropertyValueSystemTargetID, Value: json.RawMessage(raw)}
+		}
+		chValue := func(f *model.PropertyField, raw string) *model.PropertyValue {
+			return &model.PropertyValue{GroupID: gid, FieldID: f.ID, TargetType: model.PropertyValueTargetTypeChannel, TargetID: channelID, Value: json.RawMessage(raw)}
+		}
+		storedCount := func() int {
+			vals, err := th.dbStore.PropertyValue().SearchPropertyValues(rctx, model.PropertyValueSearchOpts{GroupID: gid, PerPage: 10})
+			require.NoError(t, err)
+			return len(vals)
+		}
+
+		// Each check reads the other's stored value, so High->Low and Low->High would both pass.
+		_, err := th.service.UpsertPropertyValues(rctx, []*model.PropertyValue{chValue(ch, opt("opthigh")), sysValue(opt("optlow"))})
+		require.ErrorIs(t, err, ErrInvalidValue)
+		_, err = th.service.UpsertPropertyValues(rctx, []*model.PropertyValue{chValue(ch, `null`), sysValue(`null`)})
+		require.ErrorIs(t, err, ErrInvalidValue, "a clear counts as a write")
+		assert.Equal(t, 0, storedCount())
+
+		_, err = th.service.UpsertPropertyValues(rctx, []*model.PropertyValue{chValue(unruled, opt("opthigh")), sysValue(opt("optlow"))})
+		require.NoError(t, err, "a channel field with no parent rule can go with the system")
+
+		_, err = th.service.UpsertPropertyValues(rctx, []*model.PropertyValue{chValue(ch, opt("optlow"))})
+		require.NoError(t, err)
+		_, err = th.service.UpsertPropertyValues(rctx, []*model.PropertyValue{sysValue(opt("optmid"))})
+		require.NoError(t, err)
+	})
 }
 
 func TestBoundsHookValidateValueWrite(t *testing.T) {
@@ -1382,6 +1419,7 @@ func TestRefuseContainedValuesOutOfBounds(t *testing.T) {
 	self := model.PropertyBounds{{Operator: model.PropertyBoundsOperatorAtOrAbove, Reference: model.PropertyBoundsReferenceSelf}}
 	team := th.CreateTeam(t)
 	const containedID = "app.property_value.bounds_contained_values.app_error"
+	const containedChannelID = "app.property_value.bounds_contained_values_channel.app_error"
 	const checkFailedID = "app.property_value.bounds_check_failed.app_error"
 	channelType := model.PropertyValueTargetTypeChannel
 
@@ -1458,10 +1496,15 @@ func TestRefuseContainedValuesOutOfBounds(t *testing.T) {
 		post(f, x, "optlow")
 
 		err := write(f, x, `"optlow"`)
-		requireAppErrorID(t, err, containedID, http.StatusConflict)
+		requireAppErrorID(t, err, containedChannelID, http.StatusConflict)
 		var appErr *model.AppError
 		require.ErrorAs(t, err, &appErr)
 		assert.Contains(t, appErr.DetailedError, ": target "+x+": 1 contained values of field "+f.postField.ID+" out of bounds, e.g. "+mid)
+		// The writer may not be allowed to read the posts' values, so only the details name them. The
+		// translate func prints whatever params the message would be filled from.
+		appErr.Translate(func(id string, args ...any) string { return fmt.Sprint(id, args) })
+		assert.NotContains(t, appErr.Message, mid)
+		assert.NotContains(t, appErr.Message, "1")
 		assert.Equal(t, `"optmid"`, stored(f, x))
 
 		require.NoError(t, write(f, x, `"opthigh"`))
@@ -1485,7 +1528,7 @@ func TestRefuseContainedValuesOutOfBounds(t *testing.T) {
 		f := setup(t, below)
 		y := channel(f, "")
 		post(f, y, "opthigh")
-		requireAppErrorID(t, write(f, y, `"optmid"`), containedID, http.StatusConflict)
+		requireAppErrorID(t, write(f, y, `"optmid"`), containedChannelID, http.StatusConflict)
 		assert.Equal(t, "", stored(f, y))
 		require.NoError(t, write(f, y, `"opthigh"`))
 	})
@@ -1502,7 +1545,7 @@ func TestRefuseContainedValuesOutOfBounds(t *testing.T) {
 		f := setup(t, above)
 		x := channel(f, "optlow")
 		post(f, x, "optlow")
-		requireAppErrorID(t, write(f, x, `"optmid"`), containedID, http.StatusConflict)
+		requireAppErrorID(t, write(f, x, `"optmid"`), containedChannelID, http.StatusConflict)
 		require.NoError(t, write(f, x, `"optlow"`))
 	})
 
@@ -1530,7 +1573,7 @@ func TestRefuseContainedValuesOutOfBounds(t *testing.T) {
 			{GroupID: f.channelField.GroupID, FieldID: f.channelField.ID, TargetType: channelType, TargetID: y, Value: json.RawMessage(`"opthigh"`)},
 			{GroupID: f.channelField.GroupID, FieldID: f.channelField.ID, TargetType: channelType, TargetID: x, Value: json.RawMessage(`"optlow"`)},
 		})
-		requireAppErrorID(t, err, containedID, http.StatusConflict)
+		requireAppErrorID(t, err, containedChannelID, http.StatusConflict)
 		assert.Equal(t, `"optmid"`, stored(f, x))
 		assert.Equal(t, `"optmid"`, stored(f, y))
 	})
@@ -1549,7 +1592,7 @@ func TestRefuseContainedValuesOutOfBounds(t *testing.T) {
 		f := setup(t, below)
 		x := channel(f, "optmid")
 		post(f, x, "optgone")
-		requireAppErrorID(t, write(f, x, `"opthigh"`), containedID, http.StatusConflict)
+		requireAppErrorID(t, write(f, x, `"opthigh"`), containedChannelID, http.StatusConflict)
 	})
 
 	t.Run("a refusal never names an option", func(t *testing.T) {
@@ -1661,6 +1704,31 @@ func TestRefuseContainedValuesOutOfBounds(t *testing.T) {
 		require.NoError(t, systemWrite(f, `"optmid"`))
 	})
 
+	t.Run("a value breaking two parent rules is counted once", func(t *testing.T) {
+		both := append(slices.Clone(below), above...)
+		// requireOneBreach checks the refusal counts one value and names it once.
+		requireOneBreach := func(t *testing.T, err error, id, target string) {
+			t.Helper()
+			requireAppErrorID(t, err, id, http.StatusConflict)
+			var appErr *model.AppError
+			require.ErrorAs(t, err, &appErr)
+			assert.Contains(t, appErr.DetailedError, ": 1 contained values")
+			assert.Equal(t, 1, strings.Count(appErr.DetailedError, target), appErr.DetailedError)
+		}
+
+		// An option the template lacks is outside both rules.
+		f := setupAll(t, nil, nil, both)
+		x := channel(f, "opthigh")
+		gone := post(f, x, "optgone")
+		requireOneBreach(t, write(f, x, `"optmid"`), containedChannelID, gone)
+
+		// Posts in a channel with no value fall back to the server through a channel field with both rules.
+		f = setupAll(t, both, nil, both)
+		seedSystem(f, "opthigh")
+		fallback := post(f, channel(f, ""), "optgone")
+		requireOneBreach(t, systemWrite(f, `"optmid"`), containedID, fallback)
+	})
+
 	// searches counts the field searches whose object types are exactly types, in any order.
 	searches := func(c *fieldSearchRecorder, types ...string) int {
 		n := 0
@@ -1696,7 +1764,7 @@ func TestRefuseContainedValuesOutOfBounds(t *testing.T) {
 		post(f, x, "optmid")
 		c := record(t)
 
-		requireAppErrorID(t, write(f, x, `"optlow"`), containedID, http.StatusConflict)
+		requireAppErrorID(t, write(f, x, `"optlow"`), containedChannelID, http.StatusConflict)
 		assert.Equal(t, `"optmid"`, stored(f, x))
 		// Two searches prove a second page was read, even if CreateAt ties put the ruled field on page one.
 		assert.Equal(t, 2, searches(c, model.PropertyFieldObjectTypePost))
