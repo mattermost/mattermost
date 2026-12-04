@@ -13,16 +13,20 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"net"
+	"net/http"
 	"net/http/httptest"
 	"net/http/httputil"
 	"net/url"
 	"os"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	s3 "github.com/minio/minio-go/v7"
+	"github.com/minio/minio-go/v7/pkg/credentials"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -424,4 +428,113 @@ func TestWriteFileVideoMimeTypes(t *testing.T) {
 			}()
 		})
 	}
+}
+
+func TestWriteAndAppendUnknownSize(t *testing.T) {
+	s3Host := cmp.Or(os.Getenv("CI_MINIO_HOST"), "localhost")
+
+	s3Port := cmp.Or(os.Getenv("CI_MINIO_PORT"), "9000")
+
+	s3Endpoint := fmt.Sprintf("%s:%s", s3Host, s3Port)
+
+	cfg := FileBackendSettings{
+		DriverName:                         model.ImageDriverS3,
+		AmazonS3AccessKeyId:                model.MinioAccessKey,
+		AmazonS3SecretAccessKey:            model.MinioSecretKey,
+		AmazonS3Bucket:                     "unknown-size-" + strings.ToLower(model.NewId()),
+		AmazonS3Endpoint:                   s3Endpoint,
+		AmazonS3SSL:                        false,
+		AmazonS3RequestTimeoutMilliseconds: 30000,
+	}
+
+	fileBackend, err := NewS3FileBackend(cfg)
+	require.NoError(t, err)
+	require.NoError(t, fileBackend.MakeBucket())
+
+	// The first part of an append must be at least 5MiB for the server-side compose.
+	first := bytes.Repeat([]byte("a"), 5*1024*1024)
+	appended := []byte("appended data")
+
+	testWriteAndAppend := func(t *testing.T, fileBackend *S3FileBackend) {
+		path := "tests/" + randomString() + ".txt"
+		t.Cleanup(func() {
+			require.NoError(t, fileBackend.RemoveFile(path))
+		})
+
+		written, err := fileBackend.WriteFile(io.MultiReader(bytes.NewReader(first)), path)
+		require.NoError(t, err)
+		assert.Equal(t, int64(len(first)), written)
+
+		written, err = fileBackend.AppendFile(io.MultiReader(bytes.NewReader(appended)), path)
+		require.NoError(t, err)
+		assert.Equal(t, int64(len(appended)), written)
+
+		data, err := fileBackend.ReadFile(path)
+		require.NoError(t, err)
+		require.Equal(t, append(first, appended...), data)
+	}
+
+	t.Run("S3 endpoint", func(t *testing.T) {
+		testWriteAndAppend(t, fileBackend)
+	})
+
+	// minio-go uploads objects of unknown size to Google Cloud Storage in a
+	// single PUT and reports the size it was given (-1) instead of the bytes sent.
+	t.Run("Google Cloud Storage endpoint", func(t *testing.T) {
+		googleBackend, err := NewS3FileBackend(cfg)
+		require.NoError(t, err)
+
+		var unknownLengthPuts atomic.Int32
+		googleBackend.client = newGoogleEndpointS3Client(t, s3Endpoint, &unknownLengthPuts)
+
+		testWriteAndAppend(t, googleBackend)
+		assert.Equal(t, int32(2), unknownLengthPuts.Load(), "expected the write and the append to each be sent as a single PUT without a Content-Length")
+	})
+}
+
+// newGoogleEndpointS3Client returns a client addressed to storage.googleapis.com
+// whose requests are sent to the given MinIO endpoint through a TLS proxy. Like
+// GCS, the proxy accepts uploads without a Content-Length, which MinIO rejects.
+func newGoogleEndpointS3Client(t *testing.T, minioEndpoint string, unknownLengthPuts *atomic.Int32) *s3.Client {
+	proxy := httputil.NewSingleHostReverseProxy(&url.URL{Scheme: "http", Host: minioEndpoint})
+	director := proxy.Director
+	proxy.Director = func(r *http.Request) {
+		host := r.Host
+		director(r)
+		// The request is signed for the original host.
+		r.Host = host
+	}
+
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPut && r.ContentLength < 0 {
+			unknownLengthPuts.Add(1)
+		}
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		r.Body = io.NopCloser(bytes.NewReader(body))
+		r.ContentLength = int64(len(body))
+		r.TransferEncoding = nil
+		proxy.ServeHTTP(w, r)
+	}))
+	t.Cleanup(server.Close)
+
+	transport := server.Client().Transport.(*http.Transport).Clone()
+	transport.TLSClientConfig.InsecureSkipVerify = true
+	transport.DialContext = func(ctx context.Context, network, _ string) (net.Conn, error) {
+		return (&net.Dialer{}).DialContext(ctx, network, server.Listener.Addr().String())
+	}
+
+	client, err := s3.New("storage.googleapis.com", &s3.Options{
+		Creds:        credentials.NewStaticV4(model.MinioAccessKey, model.MinioSecretKey, ""),
+		Secure:       true,
+		Region:       "us-east-1",
+		BucketLookup: s3.BucketLookupPath,
+		Transport:    transport,
+	})
+	require.NoError(t, err)
+
+	return client
 }

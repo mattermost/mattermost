@@ -547,12 +547,35 @@ func (b *S3FileBackend) WriteFileContext(ctx context.Context, fr io.Reader, path
 		}
 	}
 
+	var counter *byteCounter
+	if objSize < 0 {
+		counter = &byteCounter{r: fr}
+		fr = counter
+	}
+
 	info, err := b.client.PutObject(ctx, b.bucket, path, fr, objSize, options)
 	if err != nil {
 		return info.Size, errors.Wrapf(err, "unable write the data in the file %s", path)
 	}
 
+	if counter != nil {
+		return counter.n, nil
+	}
 	return info.Size, nil
+}
+
+// byteCounter counts the bytes read from an upload of unknown size. minio-go
+// reports the size passed in (-1) rather than the bytes sent when it uploads
+// such an object in a single PUT, as it does for Google Cloud Storage.
+type byteCounter struct {
+	r io.Reader
+	n int64
+}
+
+func (c *byteCounter) Read(p []byte) (int, error) {
+	n, err := c.r.Read(p)
+	c.n += int64(n)
+	return n, err
 }
 
 func (b *S3FileBackend) AppendFile(fr io.Reader, path string) (int64, error) {
@@ -582,6 +605,11 @@ func (b *S3FileBackend) AppendFile(fr io.Reader, path string) (int64, error) {
 	if buf, ok := fr.(*bytes.Buffer); ok && !b.isCloud {
 		objSize = buf.Len()
 	}
+	var counter *byteCounter
+	if objSize < 0 {
+		counter = &byteCounter{r: fr}
+		fr = counter
+	}
 	info, err := b.client.PutObject(ctx2, b.bucket, partName, fr, int64(objSize), options)
 	if err != nil {
 		return 0, errors.Wrapf(err, "unable append the data in the file %s", path)
@@ -610,6 +638,9 @@ func (b *S3FileBackend) AppendFile(fr io.Reader, path string) (int64, error) {
 	_, err = b.client.ComposeObject(ctx3, dstOpts, src1Opts, src2Opts)
 	if err != nil {
 		return 0, errors.Wrapf(err, "unable append the data in the file %s", path)
+	}
+	if counter != nil {
+		return counter.n, nil
 	}
 	return info.Size, nil
 }
