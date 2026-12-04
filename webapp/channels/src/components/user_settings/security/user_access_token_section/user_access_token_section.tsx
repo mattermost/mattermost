@@ -889,26 +889,28 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
                                 {this.state.tokenError || expiryError}
                             </label>
                         </div>
-                        <SaveButton
-                            savingMessage={
-                                <FormattedMessage
-                                    id='user.settings.tokens.save'
-                                    defaultMessage='Save'
-                                />
-                            }
-                            saving={this.state.saving}
-                            disabled={descriptionEmpty || Boolean(expiryError)}
-                            onClick={this.confirmCreateToken}
-                        />
-                        <Button
-                            emphasis='tertiary'
-                            onClick={this.stopCreatingToken}
-                        >
-                            <FormattedMessage
-                                id='user.settings.tokens.cancel'
-                                defaultMessage='Cancel'
+                        <div className='setting-list-item__buttons'>
+                            <SaveButton
+                                savingMessage={
+                                    <FormattedMessage
+                                        id='user.settings.tokens.save'
+                                        defaultMessage='Save'
+                                    />
+                                }
+                                saving={this.state.saving}
+                                disabled={descriptionEmpty || Boolean(expiryError)}
+                                onClick={this.confirmCreateToken}
                             />
-                        </Button>
+                            <Button
+                                emphasis='tertiary'
+                                onClick={this.stopCreatingToken}
+                            >
+                                <FormattedMessage
+                                    id='user.settings.tokens.cancel'
+                                    defaultMessage='Cancel'
+                                />
+                            </Button>
+                        </div>
                     </div>
                 </div>
             );
