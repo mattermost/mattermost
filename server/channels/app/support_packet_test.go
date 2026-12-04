@@ -351,9 +351,11 @@ func TestGenerateSupportPacketHAEnabledNotRunning(t *testing.T) {
 		*cfg.ClusterSettings.ClusterName = ""
 	})
 
+	// Skip the CPU profile: it is process-global and would collide with TestGenerateSupportPacket running in parallel.
+	var noCPUProfile time.Duration
 	var fileDatas []model.FileData
 	require.NotPanics(t, func() {
-		fileDatas = th.App.GenerateSupportPacket(th.Context, &model.SupportPacketOptions{})
+		fileDatas = th.App.GenerateSupportPacket(th.Context, &model.SupportPacketOptions{CPUProfileDuration: &noCPUProfile})
 	})
 
 	var names []string
