@@ -476,7 +476,7 @@ func TestCJKAnalyzersWithPrefixedPluginNames(t *testing.T) {
 
 			channels := model.ChannelList{{Id: model.NewId(), TeamId: model.NewId(), Type: model.ChannelTypeOpen}}
 
-			searchFields := func(t *testing.T, terms string) [][]string {
+			searchBody := func(t *testing.T, terms string) []byte {
 				t.Helper()
 
 				recorder.ResetSearches()
@@ -486,7 +486,13 @@ func TestCJKAnalyzersWithPrefixedPluginNames(t *testing.T) {
 				bodies := recorder.SearchBodies()
 				require.Len(t, bodies, 1)
 
-				return common.SimpleQueryStringFields(t, bodies[0])
+				return bodies[0]
+			}
+
+			searchFields := func(t *testing.T, terms string) [][]string {
+				t.Helper()
+
+				return common.SimpleQueryStringFields(t, searchBody(t, terms))
 			}
 
 			t.Run("a Korean query only searches the nori sub-field", func(t *testing.T) {
@@ -511,12 +517,16 @@ func TestCJKAnalyzersWithPrefixedPluginNames(t *testing.T) {
 			})
 
 			t.Run("excluded terms pick their sub-fields from their own script", func(t *testing.T) {
+				byQuery := common.SimpleQueryStringFieldsByQuery(t, searchBody(t, "电脑 -버거"))
+
 				require.ElementsMatch(t, [][]string{
 					{"message", "message.kuromoji", "message.smartcn"},
 					{"attachments", "attachments.kuromoji", "attachments.smartcn"},
+				}, common.DistinctTextFieldLists(byQuery["电脑"]))
+				require.ElementsMatch(t, [][]string{
 					{"message", "message.nori"},
 					{"attachments", "attachments.nori"},
-				}, common.DistinctTextFieldLists(searchFields(t, "电脑 -버거")))
+				}, common.DistinctTextFieldLists(byQuery["버거"]))
 			})
 
 			t.Run("a non-CJK query only searches the base fields", func(t *testing.T) {

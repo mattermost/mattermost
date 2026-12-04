@@ -184,15 +184,30 @@ func TemplateAnalyzers(t *testing.T, body []byte) []string {
 func SimpleQueryStringFields(t *testing.T, body []byte) [][]string {
 	t.Helper()
 
+	var collected [][]string
+	for _, lists := range SimpleQueryStringFieldsByQuery(t, body) {
+		collected = append(collected, lists...)
+	}
+
+	return collected
+}
+
+// SimpleQueryStringFieldsByQuery collects the field list of every simple_query_string clause in a
+// search request body, grouped by the query string of the clause.
+func SimpleQueryStringFieldsByQuery(t *testing.T, body []byte) map[string][][]string {
+	t.Helper()
+
 	var doc any
 	require.NoError(t, json.Unmarshal(body, &doc))
 
-	var collected [][]string
+	collected := map[string][][]string{}
 	var walk func(node any)
 	walk = func(node any) {
 		switch typed := node.(type) {
 		case map[string]any:
 			if clause, ok := typed["simple_query_string"].(map[string]any); ok {
+				query, ok := clause["query"].(string)
+				require.True(t, ok, "simple_query_string clause without query: %v", clause)
 				rawFields, ok := clause["fields"].([]any)
 				require.True(t, ok, "simple_query_string clause without fields: %v", clause)
 				fields := make([]string, 0, len(rawFields))
@@ -201,7 +216,7 @@ func SimpleQueryStringFields(t *testing.T, body []byte) [][]string {
 					require.True(t, ok, "non-string field name: %v", rawField)
 					fields = append(fields, field)
 				}
-				collected = append(collected, fields)
+				collected[query] = append(collected[query], fields)
 			}
 			for _, value := range typed {
 				walk(value)
