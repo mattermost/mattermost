@@ -66,14 +66,24 @@ export default function TokenExpiryPicker({
 
     return (
         <>
-            <Select
-                id={`${idPrefix}Expiry`}
-                className='token-expiry-row__select'
-                size='small'
-                options={options}
-                value={expiryPreset}
-                onChange={(value) => onPresetChange(value as ExpiryPreset)}
-            />
+            {/* While the menu is open, Escape only closes the menu; it must not also dismiss a surrounding modal. */}
+            <div
+                role='presentation'
+                onKeyDown={(e) => {
+                    if (e.key === 'Escape' && (e.target as HTMLElement).getAttribute('aria-expanded') === 'true') {
+                        e.stopPropagation();
+                    }
+                }}
+            >
+                <Select
+                    id={`${idPrefix}Expiry`}
+                    className='token-expiry-row__select'
+                    size='small'
+                    options={options}
+                    value={expiryPreset}
+                    onChange={(value) => onPresetChange(value as ExpiryPreset)}
+                />
+            </div>
             {expiryPreset === 'custom' && (
                 <input
                     id={`${idPrefix}ExpiryCustom`}
