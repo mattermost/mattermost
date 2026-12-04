@@ -356,7 +356,7 @@ func runSetup(opts Options, env setupEnv) error {
 	}
 	env.warnUnitBinary()
 
-	contents := renderEnvFile(mmConfig, dataSource)
+	contents := renderEnvFile(mmConfig, dataSource, logRootFor(env.installRoot, dirSpec))
 	if err := writeEnvFile(opts.EnvFile, contents); err != nil {
 		return err
 	}

@@ -190,6 +190,21 @@ func resolveUnderRoot(root, path string) string {
 	return filepath.Join(root, filepath.Clean(path))
 }
 
+// logRootFor returns the MM_LOG_PATH value for the configured log directory.
+// The server only reads logs under MM_LOG_PATH or <installRoot>/logs, so a
+// directory outside the default needs the variable for Server Logs and
+// support packets to work.
+func logRootFor(installRoot string, dirs *modelConfigDirs) string {
+	if dirs == nil || dirs.logs == "" {
+		return ""
+	}
+	logs := resolveUnderRoot(installRoot, dirs.logs)
+	if logs == filepath.Join(installRoot, "logs") {
+		return ""
+	}
+	return logs
+}
+
 func writeEnvFile(path, contents string) error {
 	if existing, err := os.ReadFile(path); err == nil && string(existing) == contents {
 		if err := os.Chmod(path, 0600); err != nil {

@@ -74,9 +74,37 @@ func TestSystemdQuoteRoundTrip(t *testing.T) {
 	t.Parallel()
 	raw := `postgres://mmuser:se cret"\@db/mattermost`
 	require.Equal(t, raw, systemdUnquote(systemdQuote(raw)))
-	vals := parseEnvFile(renderEnvFile(raw, raw))
+	vals := parseEnvFile(renderEnvFile(raw, raw, "/var/log/mattermost"))
 	require.Equal(t, raw, vals["MM_CONFIG"])
 	require.Equal(t, raw, vals["MM_SQLSETTINGS_DATASOURCE"])
+	require.Equal(t, "/var/log/mattermost", vals["MM_LOG_PATH"])
+
+	_, hasLogPath := parseEnvFile(renderEnvFile(raw, "", ""))["MM_LOG_PATH"]
+	require.False(t, hasLogPath)
+}
+
+func TestLogRootFor(t *testing.T) {
+	t.Parallel()
+	root := "/opt/mattermost"
+	for name, tc := range map[string]struct {
+		logs string
+		want string
+	}{
+		"unset":               {logs: "", want: ""},
+		"relative default":    {logs: "./logs", want: ""},
+		"absolute default":    {logs: "/opt/mattermost/logs/", want: ""},
+		"setup state dir":     {logs: "/var/log/mattermost", want: "/var/log/mattermost"},
+		"relative custom":     {logs: "custom-logs", want: "/opt/mattermost/custom-logs"},
+		"no config directory": {logs: "-", want: ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var dirs *modelConfigDirs
+			if tc.logs != "-" {
+				dirs = &modelConfigDirs{logs: tc.logs}
+			}
+			require.Equal(t, tc.want, logRootFor(root, dirs))
+		})
+	}
 }
 
 func TestPrivilegedListenWarning(t *testing.T) {
@@ -293,7 +321,7 @@ func TestShippedUnitMatchesFile(t *testing.T) {
 func TestWriteEnvFileMode(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(t.TempDir(), "mattermost.env")
-	contents := renderEnvFile("postgres://mmuser:secret@db/mattermost", "postgres://mmuser:secret@db/mattermost")
+	contents := renderEnvFile("postgres://mmuser:secret@db/mattermost", "postgres://mmuser:secret@db/mattermost", "")
 	require.NoError(t, writeEnvFile(path, contents))
 	info, err := os.Stat(path)
 	require.NoError(t, err)
@@ -586,6 +614,7 @@ func TestSetupNewInstallDoesNotImportShippedConfig(t *testing.T) {
 	require.NoError(t, err)
 	require.Contains(t, string(data), "MM_CONFIG="+systemdQuote(opts.DatabaseURL)+"\n")
 	require.Contains(t, string(data), "MM_SQLSETTINGS_DATASOURCE="+systemdQuote(opts.DatabaseURL)+"\n")
+	require.Contains(t, string(data), "MM_LOG_PATH="+systemdQuote(env.state.logs)+"\n")
 	info, err := os.Stat(opts.EnvFile)
 	require.NoError(t, err)
 	require.Equal(t, os.FileMode(0600), info.Mode().Perm())
@@ -621,7 +650,7 @@ func TestSetupFileStoreOmitsDataSourceOverride(t *testing.T) {
 	require.Contains(t, calls.order, "schema")
 	data, err := os.ReadFile(opts.EnvFile)
 	require.NoError(t, err)
-	require.Equal(t, "MM_CONFIG="+systemdQuote(defaultFileConfig)+"\n", string(data))
+	require.Equal(t, "MM_CONFIG="+systemdQuote(defaultFileConfig)+"\nMM_LOG_PATH="+systemdQuote(env.state.logs)+"\n", string(data))
 }
 
 func TestSetupExistingJoinSkipsSeedAndSiteURL(t *testing.T) {
