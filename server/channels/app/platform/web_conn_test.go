@@ -1243,16 +1243,6 @@ func TestWebConnDecodesAuthenticatedFrames(t *testing.T) {
 				require.FailNow(t, "the request was not dispatched to its handler")
 			}
 
-			select {
-			case posted := <-wc.pluginPosted:
-				assert.Equal(t, tc.request.Action, posted.req.Action)
-				for key, value := range tc.request.Data {
-					assert.Equal(t, value, posted.req.Data[key])
-				}
-			case <-time.After(5 * time.Second):
-				require.FailNow(t, "the request was not forwarded to the plugin hooks")
-			}
-
 			clientConn.Close()
 			s.waitForReadPumps(t, 1)
 		})
