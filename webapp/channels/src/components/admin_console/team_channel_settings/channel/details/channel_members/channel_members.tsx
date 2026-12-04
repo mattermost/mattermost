@@ -284,6 +284,7 @@ export default class ChannelMembers extends React.PureComponent<Props, State> {
                     excludeUsers={usersToRemove}
                     term={searchTerm}
                     scope={'channel'}
+                    channel={this.props.channel}
                     readOnly={isDisabled}
                     readOnlyMembersEnabled={this.props.readOnlyMembersEnabled}
                     filterProps={filterProps}

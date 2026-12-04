@@ -3012,6 +3012,9 @@ func (a *App) BuildAccessControlSubjectForSession(rctx request.CTX, channelID st
 //  1. Look up the membership's role fields; map SchemeAdmin → channel_admin, SchemeUser → channel_user,
 //     SchemeGuest → channel_guest.
 //  2. Inspect the Roles tokens on the channel member for the channel role names.
+//  3. A row whose only role signal is read-only (SchemeReadOnly or the channel_read_only token)
+//     resolves to channel_guest for a guest account and channel_user otherwise. If the account
+//     cannot be read, an error is returned.
 //
 // The role fields come from the cached membership of this one user in this one channel rather
 // than a ChannelMember read, because this runs on the websocket hub for every recipient of
@@ -3020,7 +3023,7 @@ func (a *App) BuildAccessControlSubjectForSession(rctx request.CTX, channelID st
 // Returns ("", nil) when no channel role can be determined — either
 // because the user is not a member of the channel, or because the
 // ChannelMember row exists but is in an inconsistent shape (no scheme
-// flag set and no recognised channel-role token in Roles). Callers
+// flag set, no recognised channel-role token in Roles and no read-only signal). Callers
 // (e.g. attachChannelScopedRole, BuildAccessControlSubject) gate on the
 // empty string and skip the channel scope rather than evaluating against
 // a fabricated role. Inconsistent-row cases are logged at WARN with the
@@ -3043,21 +3046,26 @@ func (a *App) GetSubjectChannelRole(rctx request.CTX, userID, channelID string) 
 		return "", nil
 	}
 
-	return channelRoleForMember(rctx, userID, channelID, cm), nil
+	role, err := a.channelRoleForMember(rctx, userID, channelID, cm)
+	if err != nil {
+		return "", model.NewAppError("GetSubjectChannelRole", "app.access_control.get_channel_role.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	return role, nil
 }
 
 // channelRoleForMember maps a user's membership role fields in a channel to its
 // channel-scoped role, as GetSubjectChannelRole describes. It is shared with callers
 // that resolve many channels at once, so a batch resolves each exactly as a single
-// lookup would.
-func channelRoleForMember(rctx request.CTX, userID, channelID string, cm store.ChannelMemberRoles) string {
+// lookup would. It returns an error when the role depends on a user read that fails;
+// callers must treat that as a denial and never as "no channel scope".
+func (a *App) channelRoleForMember(rctx request.CTX, userID, channelID string, cm store.ChannelMemberRoles) (string, error) {
 	switch {
 	case cm.SchemeAdmin:
-		return model.ChannelAdminRoleId
+		return model.ChannelAdminRoleId, nil
 	case cm.SchemeGuest:
-		return model.ChannelGuestRoleId
+		return model.ChannelGuestRoleId, nil
 	case cm.SchemeUser:
-		return model.ChannelUserRoleId
+		return model.ChannelUserRoleId, nil
 	}
 
 	// Inspect the Roles tokens deterministically rather than returning
@@ -3080,17 +3088,33 @@ func channelRoleForMember(rctx request.CTX, userID, channelID string, cm store.C
 	// and `channel_guest` is the sole recognised token in the row.
 	tokens := strings.Fields(cm.Roles)
 	if slices.Contains(tokens, model.ChannelAdminRoleId) {
-		return model.ChannelAdminRoleId
+		return model.ChannelAdminRoleId, nil
 	}
 	if slices.Contains(tokens, model.ChannelUserRoleId) {
-		return model.ChannelUserRoleId
+		return model.ChannelUserRoleId, nil
 	}
 	if slices.Contains(tokens, model.ChannelGuestRoleId) {
-		return model.ChannelGuestRoleId
+		return model.ChannelGuestRoleId, nil
 	}
 
-	// ChannelMember row exists but neither the scheme flags nor the
-	// Roles tokens identify a recognised channel role. This shouldn't
+	// A read-only member normally keeps SchemeUser or SchemeGuest, so it resolves above.
+	// A row carrying only the read-only signal falls back to the member's account type,
+	// the lane the read-only member belongs to. Returning "" here would skip the channel
+	// scope and let the user past channel-role-targeted rules, so a failed read is an
+	// error instead of a guess.
+	if cm.SchemeReadOnly || slices.Contains(tokens, model.ChannelReadOnlyRoleId) {
+		user, appErr := a.GetUser(rctx, userID)
+		if appErr != nil {
+			return "", appErr
+		}
+		if user.IsGuest() {
+			return model.ChannelGuestRoleId, nil
+		}
+		return model.ChannelUserRoleId, nil
+	}
+
+	// ChannelMember row exists but neither the scheme flags, the
+	// Roles tokens nor a read-only signal identify a channel role. This shouldn't
 	// happen on healthy data — schemes set SchemeUser by default, and
 	// pre-scheme rows still carry channel_user / channel_admin /
 	// channel_guest tokens. We used to fall back to guessing from the
@@ -3108,7 +3132,7 @@ func channelRoleForMember(rctx request.CTX, userID, channelID string, cm store.C
 		mlog.Bool("scheme_user", cm.SchemeUser),
 		mlog.Bool("scheme_guest", cm.SchemeGuest),
 	)
-	return ""
+	return "", nil
 }
 
 // ResolveSystemRole returns the highest-precedence base system role token

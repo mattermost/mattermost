@@ -73,6 +73,7 @@ type Props = {
     canManageBanner?: boolean;
     canManageSharedChannels?: boolean;
     canManageJoinLeaveMessages?: boolean;
+    canManageDefaultReadOnly?: boolean;
 
     // The sections here stay visible under a channel_management_access denial (their
     // permissions come from the RBAC-only check) and every control is disabled instead.
@@ -115,6 +116,7 @@ function ChannelSettingsConfigurationTab({
     canManageBanner,
     canManageSharedChannels = false,
     canManageJoinLeaveMessages = false,
+    canManageDefaultReadOnly = false,
     isReadOnly = false,
 }: Props) {
     const {formatMessage, formatList} = useIntl();
@@ -428,6 +430,30 @@ function ChannelSettingsConfigurationTab({
         setDisableJoinLeaveMessages((prev) => !prev);
     }, []);
 
+    // Default read-only section
+    const defaultUserReadOnlyHeading = formatMessage({id: 'channel_settings.default_read_only.users.label.name', defaultMessage: 'New members are read-only', description: 'Title of a toggle setting in Channel Settings > Configuration. When on, regular users who join the channel are read-only until a channel admin removes it.'});
+    const defaultUserReadOnlySubHeading = formatMessage({id: 'channel_settings.default_read_only.users.label.subtext', defaultMessage: 'When enabled, people who join this channel can read it but not post, react or upload until a channel admin removes read-only. Existing members are not affected.', description: 'Help text for the new members are read-only toggle in Channel Settings > Configuration.'});
+    const defaultGuestReadOnlyHeading = formatMessage({id: 'channel_settings.default_read_only.guests.label.name', defaultMessage: 'New guests are read-only', description: 'Title of a toggle setting in Channel Settings > Configuration. When on, guests who join the channel are read-only until a channel admin removes it.'});
+    const defaultGuestReadOnlySubHeading = formatMessage({id: 'channel_settings.default_read_only.guests.label.subtext', defaultMessage: 'When enabled, guests who join this channel can read it but not post, react or upload until a channel admin removes read-only. Existing guests are not affected.', description: 'Help text for the new guests are read-only toggle in Channel Settings > Configuration.'});
+
+    const initialDefaultUserReadOnly = Boolean(channel.default_user_read_only);
+    const [defaultUserReadOnly, setDefaultUserReadOnly] = useState(initialDefaultUserReadOnly);
+    const hasDefaultUserReadOnlyChanges = defaultUserReadOnly !== initialDefaultUserReadOnly;
+
+    const initialDefaultGuestReadOnly = Boolean(channel.default_guest_read_only);
+    const [defaultGuestReadOnly, setDefaultGuestReadOnly] = useState(initialDefaultGuestReadOnly);
+    const hasDefaultGuestReadOnlyChanges = defaultGuestReadOnly !== initialDefaultGuestReadOnly;
+
+    const hasDefaultReadOnlyChanges = canManageDefaultReadOnly && (hasDefaultUserReadOnlyChanges || hasDefaultGuestReadOnlyChanges);
+
+    const handleDefaultUserReadOnlyToggle = useCallback(() => {
+        setDefaultUserReadOnly((prev) => !prev);
+    }, []);
+
+    const handleDefaultGuestReadOnlyToggle = useCallback(() => {
+        setDefaultGuestReadOnly((prev) => !prev);
+    }, []);
+
     // Shared channels section
     const initialRemotes = useSelector((state: GlobalState) => getRemotesForChannel(state, channel.id));
     const userEditedSharingRef = useRef(false);
@@ -528,6 +554,7 @@ function ChannelSettingsConfigurationTab({
         hasAutoTranslationChanges ||
         hasClassificationChanges ||
         (canManageJoinLeaveMessages && hasJoinLeaveMessagesChanges) ||
+        hasDefaultReadOnlyChanges ||
         (canManageSharedChannels && hasWorkspaceChanges);
 
     useEffect(() => {
@@ -638,7 +665,15 @@ function ChannelSettingsConfigurationTab({
             updated.disable_join_leave_messages = disableJoinLeaveMessages;
         }
 
-        if (hasAutoTranslationChanges || hasBannerChanges || (canManageClassification && hasClassificationChanges && classificationEnabled && selectedClassificationId) || (canManageJoinLeaveMessages && hasJoinLeaveMessagesChanges)) {
+        if (canManageDefaultReadOnly && hasDefaultUserReadOnlyChanges) {
+            updated.default_user_read_only = defaultUserReadOnly;
+        }
+
+        if (canManageDefaultReadOnly && hasDefaultGuestReadOnlyChanges) {
+            updated.default_guest_read_only = defaultGuestReadOnly;
+        }
+
+        if (hasAutoTranslationChanges || hasBannerChanges || (canManageClassification && hasClassificationChanges && classificationEnabled && selectedClassificationId) || (canManageJoinLeaveMessages && hasJoinLeaveMessagesChanges) || hasDefaultReadOnlyChanges) {
             const {error} = await dispatch(patchChannel(channel.id, updated));
             if (error) {
                 handleServerError(error as ServerError);
@@ -733,6 +768,7 @@ function ChannelSettingsConfigurationTab({
         canManageClassification,
         canManageSharedChannels,
         canManageJoinLeaveMessages,
+        canManageDefaultReadOnly,
         bannerLockedByClassification,
         bannerRequiredByAttribute,
         bannerSectionOn,
@@ -748,12 +784,17 @@ function ChannelSettingsConfigurationTab({
         hasBannerChanges,
         hasClassificationChanges,
         hasJoinLeaveMessagesChanges,
+        hasDefaultUserReadOnlyChanges,
+        hasDefaultGuestReadOnlyChanges,
+        hasDefaultReadOnlyChanges,
         hasWorkspaceChanges,
         initialBannerInfo,
         initialClassificationState.enabled,
         initialIsChannelAutotranslated,
         isChannelAutotranslated,
         disableJoinLeaveMessages,
+        defaultUserReadOnly,
+        defaultGuestReadOnly,
         selectedClassificationId,
         savedSharing,
         updatedChannelBanner,
@@ -829,6 +870,8 @@ function ChannelSettingsConfigurationTab({
         setBannerToggleTouched(false);
         setIsChannelAutotranslated(initialIsChannelAutotranslated);
         setDisableJoinLeaveMessages(initialDisableJoinLeaveMessages);
+        setDefaultUserReadOnly(initialDefaultUserReadOnly);
+        setDefaultGuestReadOnly(initialDefaultGuestReadOnly);
         setFormError('');
         setSaveChangesPanelState(undefined);
         setCharacterLimitExceeded(false);
@@ -841,7 +884,7 @@ function ChannelSettingsConfigurationTab({
             setWorkspaceRemotes(copyRemotes(savedSharing.remotes));
             userEditedSharingRef.current = false;
         }
-    }, [canManageSharedChannels, initialBannerInfo, initialClassificationState, initialDisableJoinLeaveMessages, initialIsChannelAutotranslated, savedSharing]);
+    }, [canManageSharedChannels, initialBannerInfo, initialClassificationState, initialDefaultGuestReadOnly, initialDefaultUserReadOnly, initialDisableJoinLeaveMessages, initialIsChannelAutotranslated, savedSharing]);
 
     const handleClose = useCallback(() => {
         setSaveChangesPanelState(undefined);
@@ -1091,7 +1134,43 @@ function ChannelSettingsConfigurationTab({
                 </Switch>
             )}
 
-            {(canManageSharedChannels || canManageClassification || canManageBanner || canManageJoinLeaveMessages) && canManageChannelTranslation && (
+            {(canManageSharedChannels || canManageClassification || canManageBanner || canManageJoinLeaveMessages) && canManageDefaultReadOnly && (
+                <div className='ChannelSettingsModal__configurationTab__configurationDivider'/>
+            )}
+
+            {canManageDefaultReadOnly && (
+                <>
+                    <Switch
+                        id='channelDefaultUserReadOnlyToggle'
+                        size='medium'
+                        checked={defaultUserReadOnly}
+                        disabled={isReadOnly}
+                        onChange={handleDefaultUserReadOnlyToggle}
+                        data-testid='channelDefaultUserReadOnlyToggle-button'
+                        tabIndex={0}
+                        semiBold={true}
+                        secondaryLabel={defaultUserReadOnlySubHeading}
+                    >
+                        {defaultUserReadOnlyHeading}
+                    </Switch>
+                    <div className='ChannelSettingsModal__configurationTab__configurationDivider'/>
+                    <Switch
+                        id='channelDefaultGuestReadOnlyToggle'
+                        size='medium'
+                        checked={defaultGuestReadOnly}
+                        disabled={isReadOnly}
+                        onChange={handleDefaultGuestReadOnlyToggle}
+                        data-testid='channelDefaultGuestReadOnlyToggle-button'
+                        tabIndex={0}
+                        semiBold={true}
+                        secondaryLabel={defaultGuestReadOnlySubHeading}
+                    >
+                        {defaultGuestReadOnlyHeading}
+                    </Switch>
+                </>
+            )}
+
+            {(canManageSharedChannels || canManageClassification || canManageBanner || canManageJoinLeaveMessages || canManageDefaultReadOnly) && canManageChannelTranslation && (
                 <div className='ChannelSettingsModal__configurationTab__configurationDivider'/>
             )}
 

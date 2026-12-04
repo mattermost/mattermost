@@ -4,7 +4,7 @@
 import React, {type JSX} from 'react';
 import {FormattedMessage} from 'react-intl';
 
-import type {ChannelMembership} from '@mattermost/types/channels';
+import type {Channel, ChannelMembership} from '@mattermost/types/channels';
 import type {TeamMembership} from '@mattermost/types/teams';
 import type {UserProfile} from '@mattermost/types/users';
 
@@ -23,6 +23,7 @@ import './user_grid.scss';
 type Props = {
     users: UserProfile[];
     scope: 'team' | 'channel';
+    channel?: Channel;
     memberships: {[userId: string]: BaseMembership | TeamMembership | ChannelMembership};
 
     excludeUsers: {[userId: string]: UserProfile};
@@ -164,7 +165,7 @@ export default class UserGrid extends React.PureComponent<Props, State> {
 
     private getRows = (): Row[] => {
         const {page, membershipsToUpdate} = this.state;
-        const {memberships, users, excludeUsers, includeUsers, totalCount, term, scope, readOnly, readOnlyMembersEnabled} = this.props;
+        const {memberships, users, excludeUsers, includeUsers, totalCount, term, scope, channel, readOnly, readOnlyMembersEnabled} = this.props;
         const {startCount, endCount} = this.getPaginationProps();
 
         let usersToDisplay = users;
@@ -215,6 +216,7 @@ export default class UserGrid extends React.PureComponent<Props, State> {
                             membership={membership}
                             handleUpdateMembership={this.updateMembership}
                             scope={scope}
+                            channel={channel}
                             isDisabled={readOnly}
                             readOnlyMembersEnabled={readOnlyMembersEnabled}
                         />

@@ -669,6 +669,8 @@
         `manage_private_channel_banner` is required (Channel Banner feature and Enterprise license required).
         - **Direct or group message channel:** Must be a member of the channel; only `header` and (when allowed)
         `autotranslation` can be updated.
+        - **Default read-only for new members:** For `default_user_read_only` and `default_guest_read_only`,
+        `manage_channel_roles` is required on the channel, in addition to the permissions above for other fields.
       operationId: PatchChannel
       parameters:
         - name: channel_id
@@ -722,6 +724,22 @@
                   description: Default sidebar category name for members when joining this channel.
                     Set to an empty string to clear. Requires `EnableChannelCategorySorting`
                     to be enabled on the server.
+                default_user_read_only:
+                  type: boolean
+                  description: When true, regular users who become members of the channel
+                    are read-only from the start. Existing members are not changed. Setting
+                    it to true requires the `ReadOnlyChannelMembers` feature flag and the
+                    `manage_channel_roles` permission on the channel; setting it to false
+                    requires only the permission. Not allowed for direct or group message
+                    channels.
+                default_guest_read_only:
+                  type: boolean
+                  description: When true, guests who become members of the channel are
+                    read-only from the start. Existing members are not changed. Setting it
+                    to true requires the `ReadOnlyChannelMembers` feature flag and the
+                    `manage_channel_roles` permission on the channel; setting it to false
+                    requires only the permission. Not allowed for direct or group message
+                    channels.
         description: Channel patch object; include only the fields to update. At least
           one field must be provided.
         required: true

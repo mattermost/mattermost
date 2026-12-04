@@ -21471,6 +21471,22 @@
     "defaultMessage": "Classification",
     "description": "Title of the security classification section on the Configuration tab of Channel Settings."
   },
+  "channel_settings.default_read_only.guests.label.name": {
+    "defaultMessage": "New guests are read-only",
+    "description": "Title of a toggle setting in Channel Settings > Configuration. When on, guests who join the channel are read-only until a channel admin removes it."
+  },
+  "channel_settings.default_read_only.guests.label.subtext": {
+    "defaultMessage": "When enabled, guests who join this channel can read it but not post, react or upload until a channel admin removes read-only. Existing guests are not affected.",
+    "description": "Help text for the new guests are read-only toggle in Channel Settings > Configuration."
+  },
+  "channel_settings.default_read_only.users.label.name": {
+    "defaultMessage": "New members are read-only",
+    "description": "Title of a toggle setting in Channel Settings > Configuration. When on, regular users who join the channel are read-only until a channel admin removes it."
+  },
+  "channel_settings.default_read_only.users.label.subtext": {
+    "defaultMessage": "When enabled, people who join this channel can read it but not post, react or upload until a channel admin removes read-only. Existing members are not affected.",
+    "description": "Help text for the new members are read-only toggle in Channel Settings > Configuration."
+  },
   "channel_settings.discoverable.description": {
     "defaultMessage": "Non-members can see this channel in Browse Channels, the channel switcher, and shared permalinks. Message contents stay hidden until they join.",
     "description": "Help text under the Discoverable toggle for private channels; 'Browse Channels' and 'channel switcher' are UI feature names."

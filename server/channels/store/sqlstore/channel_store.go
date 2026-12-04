@@ -200,9 +200,12 @@ func channelSliceColumns(isSelect bool, prefix ...string) []string {
 		p + "DefaultCategoryName",
 		p + "Discoverable",
 		p + "DisableJoinLeaveMessages",
+		p + "DefaultUserReadOnly",
+		p + "DefaultGuestReadOnly",
 	}
 
 	if isSelect {
+		columns = coalesceChannelNullableColumns(columns)
 		p = cmp.Or(p, "Channels.")
 
 		columns = append(columns, fmt.Sprintf("EXISTS (SELECT 1 FROM AccessControlPolicies acp WHERE acp.ID = %sId AND acp.Type = 'channel') AS PolicyEnforced", p))
@@ -214,6 +217,19 @@ func channelSliceColumns(isSelect bool, prefix ...string) []string {
 	}
 
 	return columns
+}
+
+// coalesceChannelNullableColumns wraps the nullable channel columns so that rows
+// that predate them scan into model.Channel as false.
+func coalesceChannelNullableColumns(columns []string) []string {
+	result := make([]string, len(columns))
+	for i, c := range columns {
+		result[i] = c
+		if strings.HasSuffix(c, "DefaultUserReadOnly") || strings.HasSuffix(c, "DefaultGuestReadOnly") {
+			result[i] = "COALESCE(" + c + ", FALSE) AS " + c[strings.LastIndex(c, ".")+1:]
+		}
+	}
+	return result
 }
 
 func channelToSlice(channel *model.Channel) []any {
@@ -242,6 +258,8 @@ func channelToSlice(channel *model.Channel) []any {
 		channel.DefaultCategoryName,
 		channel.Discoverable,
 		channel.DisableJoinLeaveMessages,
+		channel.DefaultUserReadOnly,
+		channel.DefaultGuestReadOnly,
 	}
 }
 
@@ -971,7 +989,9 @@ func (s SqlChannelStore) updateChannelT(transaction *sqlxTxWrapper, channel *mod
 			DefaultCategoryName=:DefaultCategoryName,
 			AutoTranslation=:AutoTranslation,
 			Discoverable=:Discoverable,
-			DisableJoinLeaveMessages=:DisableJoinLeaveMessages
+			DisableJoinLeaveMessages=:DisableJoinLeaveMessages,
+			DefaultUserReadOnly=:DefaultUserReadOnly,
+			DefaultGuestReadOnly=:DefaultGuestReadOnly
 		WHERE Id=:Id`, channel)
 	if err != nil {
 		if IsUniqueConstraintError(err, []string{"Name", "channels_name_teamid_key"}) {
@@ -4815,7 +4835,7 @@ func (s SqlChannelStore) GetAllDirectChannelsForExportAfter(limit int, afterId s
 
 func (s SqlChannelStore) GetChannelsBatchForIndexing(startTime int64, startChannelID string, limit int) ([]*model.Channel, error) {
 	query := s.getQueryBuilder().
-		Select(channelSliceColumns(false)...).
+		Select(coalesceChannelNullableColumns(channelSliceColumns(false))...).
 		From("Channels").
 		Where("(CreateAt, Id) > (?, ?)", startTime, startChannelID).
 		Where(sq.Eq{"Type": messageChannelTypes}).

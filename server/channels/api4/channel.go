@@ -194,6 +194,13 @@ func createChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	if channel.DefaultUserReadOnly || channel.DefaultGuestReadOnly {
+		if !c.App.Config().FeatureFlags.ReadOnlyChannelMembers {
+			c.Err = model.NewAppError("createChannel", "api.channel.patch_update_channel.default_read_only_disabled.app_error", nil, "", http.StatusForbidden)
+			return
+		}
+	}
+
 	propertyValues, appErr := channelAttributeValuesForCreate(c, channel, license, req.PropertyValues)
 	if appErr != nil {
 		c.Err = appErr
@@ -536,8 +543,9 @@ func patchChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	updatingManagedCategory := patch.ManagedCategoryName != nil
 	updatingDiscoverable := patch.Discoverable != nil
 	updatingDisableJoinLeaveMessages := patch.DisableJoinLeaveMessages != nil
+	updatingDefaultReadOnly := patch.DefaultUserReadOnly != nil || patch.DefaultGuestReadOnly != nil
 
-	if !updatingProperties && !updatingAutoTranslation && patch.BannerInfo == nil && !updatingManagedCategory && !updatingDiscoverable && !updatingDisableJoinLeaveMessages {
+	if !updatingProperties && !updatingAutoTranslation && patch.BannerInfo == nil && !updatingManagedCategory && !updatingDiscoverable && !updatingDisableJoinLeaveMessages && !updatingDefaultReadOnly {
 		c.Err = model.NewAppError("patchChannel", "api.channel.patch_update_channel.no_changes.app_error", nil, "", http.StatusBadRequest)
 		return
 	}
@@ -578,6 +586,22 @@ func patchChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	if updatingDisableJoinLeaveMessages && (oldChannel.Type == model.ChannelTypeGroup || oldChannel.Type == model.ChannelTypeDirect) {
 		c.Err = model.NewAppError("patchChannel", "api.channel.patch_update_channel.update_direct_or_group_messages_not_allowed.app_error", nil, "", http.StatusBadRequest)
 		return
+	}
+
+	if updatingDefaultReadOnly {
+		if oldChannel.IsGroupOrDirect() {
+			c.Err = model.NewAppError("patchChannel", "api.channel.patch_update_channel.update_direct_or_group_messages_not_allowed.app_error", nil, "", http.StatusBadRequest)
+			return
+		}
+		if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), c.Params.ChannelId, model.PermissionManageChannelRoles); !ok {
+			c.SetPermissionError(model.PermissionManageChannelRoles)
+			return
+		}
+		enablingDefaultReadOnly := (patch.DefaultUserReadOnly != nil && *patch.DefaultUserReadOnly) || (patch.DefaultGuestReadOnly != nil && *patch.DefaultGuestReadOnly)
+		if enablingDefaultReadOnly && !c.App.Config().FeatureFlags.ReadOnlyChannelMembers {
+			c.Err = model.NewAppError("patchChannel", "api.channel.patch_update_channel.default_read_only_disabled.app_error", nil, "", http.StatusForbidden)
+			return
+		}
 	}
 
 	switch oldChannel.Type {

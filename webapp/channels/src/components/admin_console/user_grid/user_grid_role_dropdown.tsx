@@ -5,7 +5,7 @@ import React from 'react';
 import {FormattedMessage} from 'react-intl';
 
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
-import type {ChannelMembership} from '@mattermost/types/channels';
+import type {Channel, ChannelMembership} from '@mattermost/types/channels';
 import type {TeamMembership} from '@mattermost/types/teams';
 import type {UserProfile} from '@mattermost/types/users';
 
@@ -28,6 +28,7 @@ type Props = {
     user: UserProfile;
     membership?: BaseMembership | TeamMembership | ChannelMembership;
     scope: 'team' | 'channel';
+    channel?: Channel;
     handleUpdateMembership: (membership: BaseMembership) => void;
     isDisabled?: boolean;
     readOnlyMembersEnabled?: boolean;
@@ -180,12 +181,15 @@ export default class UserGridRoleDropdown extends React.PureComponent<Props> {
 
         const isChannelGuest = this.props.scope === 'channel' && UserUtils.isGuest(user.roles);
         const canMakeReadOnly = Boolean(this.props.readOnlyMembersEnabled);
-        const guestDropdownEnabled = currentRole === 'guest' && isChannelGuest && canMakeReadOnly;
+        const guestDropdownEnabled = currentRole === 'guest' && isChannelGuest && canMakeReadOnly && Boolean(this.props.channel?.default_guest_read_only);
         const dropdownEnabled = guestDropdownEnabled || !['system_admin', 'guest'].includes(currentRole);
         const isReadOnly = currentRole === 'channel_read_only';
         const showMakeAdmin = ['channel_user', 'team_user'].includes(currentRole) || (isReadOnly && !isChannelGuest);
         const showMakeMember = ['channel_admin', 'team_admin'].includes(currentRole) || (isReadOnly && !isChannelGuest);
-        const showMakeReadOnly = canMakeReadOnly && (currentRole === 'channel_user' || guestDropdownEnabled);
+        const showMakeReadOnly = canMakeReadOnly && (
+            (currentRole === 'channel_user' && Boolean(this.props.channel?.default_user_read_only)) ||
+            guestDropdownEnabled
+        );
         const showRemoveReadOnly = isReadOnly && isChannelGuest;
 
         if (!dropdownEnabled) {
