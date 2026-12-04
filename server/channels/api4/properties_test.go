@@ -10477,6 +10477,16 @@ func TestGetPropertyBoundsBreaches(t *testing.T) {
 		return &model.PropertyBoundsBreachesRequest{Value: &model.PropertyValue{FieldID: f.channel.ID, TargetType: model.PropertyValueTargetTypeChannel, TargetID: channelID, Value: json.RawMessage(`"` + optionID + `"`)}}
 	}
 
+	grantFieldWrite := func(t *testing.T, f *model.PropertyField) {
+		t.Helper()
+		f.Permissions.Grants = []model.Grant{{
+			Identity: model.Identity{Type: model.PropertyOwnerTypeUser, ID: th.BasicUser.Id},
+			Allow:    []string{model.PropertyActionFieldWrite},
+		}}
+		_, err := store.PropertyField().Update(group.ID, []*model.PropertyField{f}, map[string]int64{f.ID: f.UpdateAt})
+		require.NoError(t, err)
+	}
+
 	t.Run("a field body lists the channels the rule would break, archived ones too, as the save refuses them", func(t *testing.T) {
 		f := setup(t, model.PermissionLevelMember, nil)
 		archived := th.CreatePublicChannel(t)
@@ -10523,12 +10533,7 @@ func TestGetPropertyBoundsBreaches(t *testing.T) {
 
 	t.Run("a field body leaves out, but counts, channels the caller can't read", func(t *testing.T) {
 		f := setup(t, model.PermissionLevelMember, nil)
-		f.channel.Permissions.Grants = []model.Grant{{
-			Identity: model.Identity{Type: model.PropertyOwnerTypeUser, ID: th.BasicUser.Id},
-			Allow:    []string{model.PropertyActionFieldWrite},
-		}}
-		_, err := store.PropertyField().Update(group.ID, []*model.PropertyField{f.channel}, map[string]int64{f.channel.ID: f.channel.UpdateAt})
-		require.NoError(t, err)
+		grantFieldWrite(t, f.channel)
 		hidden := th.CreateChannelWithClient(t, th.SystemAdminClient, model.ChannelTypePrivate)
 		seed(t, f.system, model.PropertyValueTargetTypeSystem, model.PropertyValueSystemTargetID, "optlow")
 		seed(t, f.channel, model.PropertyValueTargetTypeChannel, hidden.Id, "opthigh")
@@ -10551,12 +10556,7 @@ func TestGetPropertyBoundsBreaches(t *testing.T) {
 
 	t.Run("a channel that no longer exists is listed to a system admin only", func(t *testing.T) {
 		f := setup(t, model.PermissionLevelMember, nil)
-		f.channel.Permissions.Grants = []model.Grant{{
-			Identity: model.Identity{Type: model.PropertyOwnerTypeUser, ID: th.BasicUser.Id},
-			Allow:    []string{model.PropertyActionFieldWrite},
-		}}
-		_, err := store.PropertyField().Update(group.ID, []*model.PropertyField{f.channel}, map[string]int64{f.channel.ID: f.channel.UpdateAt})
-		require.NoError(t, err)
+		grantFieldWrite(t, f.channel)
 		// Values outlive a permanently deleted channel.
 		gone := model.NewId()
 		seed(t, f.system, model.PropertyValueTargetTypeSystem, model.PropertyValueSystemTargetID, "optlow")
@@ -10575,6 +10575,71 @@ func TestGetPropertyBoundsBreaches(t *testing.T) {
 		CheckOKStatus(t, resp)
 		require.EqualValues(t, 2, breaches.TotalCount)
 		require.Equal(t, []string{th.BasicChannel.Id}, targetIDs(breaches))
+	})
+
+	t.Run("a field body leaves out, but counts, posts in channels the caller can't read", func(t *testing.T) {
+		f := setup(t, model.PermissionLevelEveryone, nil)
+		// The rule is what the body proposes, so the post field starts without it.
+		f.post.Bounds = nil
+		grantFieldWrite(t, f.post)
+		hiddenChannel := th.CreateChannelWithClient(t, th.SystemAdminClient, model.ChannelTypePrivate)
+		hidden := th.CreatePostWithClient(t, th.SystemAdminClient, hiddenChannel)
+		visible := th.CreatePost(t)
+		seed(t, f.channel, model.PropertyValueTargetTypeChannel, hiddenChannel.Id, "optlow")
+		seed(t, f.channel, model.PropertyValueTargetTypeChannel, th.BasicChannel.Id, "optlow")
+		seed(t, f.post, model.PropertyValueTargetTypePost, hidden.Id, "opthigh")
+		seed(t, f.post, model.PropertyValueTargetTypePost, visible.Id, "opthigh")
+
+		breaches, resp, err := th.Client.GetPropertyBoundsBreaches(context.Background(), group.Name, fieldBody(f.post), "", 0, 60)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.EqualValues(t, 2, breaches.TotalCount)
+		require.Equal(t, []string{visible.Id}, targetIDs(breaches))
+
+		breaches, resp, err = th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, fieldBody(f.post), "", 0, 60)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.EqualValues(t, 2, breaches.TotalCount)
+		require.ElementsMatch(t, []string{hidden.Id, visible.Id}, targetIDs(breaches))
+	})
+
+	t.Run("a field body leaves out, but counts, users the caller can't see", func(t *testing.T) {
+		th.RemovePermissionFromRole(t, model.PermissionViewMembers.Id, model.SystemUserRoleId)
+		defer th.AddPermissionToRole(t, model.PermissionViewMembers.Id, model.SystemUserRoleId)
+		userField, err := store.PropertyField().Create(&model.PropertyField{
+			GroupID:    group.ID,
+			Name:       "user " + model.NewId(),
+			Type:       model.PropertyFieldTypeSelect,
+			ObjectType: model.PropertyFieldObjectTypeUser,
+			TargetType: string(model.PropertyFieldTargetLevelSystem),
+			Attrs: model.StringInterface{model.PropertyFieldAttributeOptions: []any{
+				map[string]any{"id": "optkept", "name": "KEPT"},
+			}},
+			Permissions: &model.Permissions{Restrictions: &model.Restrictions{
+				Value:  model.ReadWrite{Read: model.PermissionLevelEveryone, Write: model.PermissionLevelSysadmin},
+				Option: model.ReadWrite{Read: model.PermissionLevelEveryone, Write: model.PermissionLevelSysadmin},
+				Field:  model.WriteOnly{Write: model.PermissionLevelSysadmin},
+			}},
+		})
+		require.NoError(t, err)
+		grantFieldWrite(t, userField)
+		// Shares no team or channel with BasicUser.
+		stranger := th.CreateUser(t)
+		// Values naming an option the field doesn't have: a lock would leave them stuck.
+		seed(t, userField, model.PropertyValueTargetTypeUser, stranger.Id, "optgone")
+		seed(t, userField, model.PropertyValueTargetTypeUser, th.BasicUser2.Id, "optgone")
+		body := &model.PropertyBoundsBreachesRequest{Field: &model.PropertyField{ID: userField.ID, Mutability: model.PropertyFieldMutabilityWriteOnce}}
+
+		breaches, resp, err := th.Client.GetPropertyBoundsBreaches(context.Background(), group.Name, body, "", 0, 60)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.EqualValues(t, 2, breaches.TotalCount)
+		require.Equal(t, []string{th.BasicUser2.Id}, targetIDs(breaches))
+
+		breaches, resp, err = th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, body, "", 0, 60)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.ElementsMatch(t, []string{stranger.Id, th.BasicUser2.Id}, targetIDs(breaches))
 	})
 
 	t.Run("a body naming both or neither change is refused", func(t *testing.T) {
