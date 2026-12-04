@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-package commands
+package setup
 
 import (
 	"bufio"
@@ -285,7 +285,7 @@ func TestShippedUnitMatchesFile(t *testing.T) {
 	t.Parallel()
 	_, source, _, ok := runtime.Caller(0)
 	require.True(t, ok)
-	data, err := os.ReadFile(filepath.Join(filepath.Dir(source), "..", "..", "..", "build", "mattermost.service"))
+	data, err := os.ReadFile(filepath.Join(filepath.Dir(source), "..", "..", "..", "..", "build", "mattermost.service"))
 	require.NoError(t, err)
 	require.Equal(t, shippedMattermostUnit, string(data))
 }
@@ -387,7 +387,7 @@ func currentIDs(t *testing.T) (int, int) {
 	return uid, gid
 }
 
-func newTestSetup(t *testing.T) (setupEnv, setupOptions, *bytes.Buffer, *setupCalls) {
+func newTestSetup(t *testing.T) (setupEnv, Options, *bytes.Buffer, *setupCalls) {
 	t.Helper()
 	buf := &bytes.Buffer{}
 	calls := &setupCalls{}
@@ -459,9 +459,9 @@ func newTestSetup(t *testing.T) (setupEnv, setupOptions, *bytes.Buffer, *setupCa
 		},
 		now: func() time.Time { return time.Unix(1_700_000_000, 0).UTC() },
 	}
-	opts := setupOptions{
+	opts := Options{
 		DatabaseURL:    "postgres://mmuser:secret@db.example.com:5432/mattermost?sslmode=disable",
-		ConfigStore:    configStoreDatabase,
+		ConfigStore:    ConfigStoreDatabase,
 		ConfigStoreSet: true,
 		SiteURL:        "https://mattermost.example.com",
 		SiteURLSet:     true,

@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-package commands
+package setup
 
 import (
 	"net"
@@ -242,7 +242,7 @@ func writeEnvFile(path, contents string) error {
 // service create certificate files without renaming the root-owned env file.
 func ensureConfigDir(dir string) error {
 	mode := os.FileMode(0755)
-	shared := filepath.Clean(dir) == filepath.Dir(defaultEnvFile)
+	shared := filepath.Clean(dir) == filepath.Dir(DefaultEnvFile)
 	if shared {
 		mode = 01770
 	}

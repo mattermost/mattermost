@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-package commands
+package setup
 
 import (
 	"fmt"
@@ -22,8 +22,13 @@ import (
 // The server logs and continues below this version; setup does the same.
 const minimumRequiredPostgresVersion = 150000
 
+// Defaults for the setup command's --env-file and --config-store flags.
 const (
-	defaultEnvFile       = "/etc/mattermost/mattermost.env"
+	DefaultEnvFile      = "/etc/mattermost/mattermost.env"
+	ConfigStoreDatabase = "database"
+)
+
+const (
 	defaultFileConfig    = "/etc/mattermost/config.json"
 	mattermostUser       = "mattermost"
 	mattermostHome       = "/var/lib/mattermost"
@@ -32,7 +37,6 @@ const (
 	statePluginDir       = "/var/lib/mattermost/plugins"
 	stateClientPluginDir = "/var/lib/mattermost/client/plugins"
 	defaultGossipPort    = 8074
-	configStoreDatabase  = "database"
 	configStoreFile      = "file"
 	newInstallationLine  = "This is a new installation."
 	existingInstallLine  = "This is an existing installation."
@@ -73,8 +77,8 @@ func validateSiteURL(raw string) error {
 
 func validateConfigStore(raw string) (string, error) {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
-	case "", configStoreDatabase:
-		return configStoreDatabase, nil
+	case "", ConfigStoreDatabase:
+		return ConfigStoreDatabase, nil
 	case configStoreFile:
 		return configStoreFile, nil
 	default:
