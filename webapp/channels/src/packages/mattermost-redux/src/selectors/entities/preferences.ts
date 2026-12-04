@@ -113,26 +113,6 @@ export const getTeammateNameDisplaySetting: (state: GlobalState) => string = cre
 
 export const getThemePreferences = makeGetCategory('getThemePreferences', Preferences.CATEGORY_THEME);
 
-const getThemePreference = createSelector(
-    'getThemePreference',
-    getMyPreferences,
-    (state) => state.entities.teams.currentTeamId,
-    (myPreferences, currentTeamId) => {
-        // Prefer the user's current team-specific theme over the user's current global theme
-        let themePreference;
-
-        if (currentTeamId) {
-            themePreference = myPreferences[getPreferenceKey(Preferences.CATEGORY_THEME, currentTeamId)];
-        }
-
-        if (!themePreference) {
-            themePreference = myPreferences[getPreferenceKey(Preferences.CATEGORY_THEME, '')];
-        }
-
-        return themePreference;
-    },
-);
-
 export type ThemeKey = 'denim' | 'sapphire' | 'quartz' | 'indigo' | 'onyx';
 
 export type LegacyThemeType = 'Mattermost' | 'Organization' | 'Mattermost Dark' | 'Windows Dark';
@@ -190,24 +170,37 @@ function resolveTheme(preference: PreferenceType | undefined, defaultTheme: Them
     } catch {
         return defaultTheme;
     }
-    if (!theme || typeof theme !== 'object' || Array.isArray(theme) || !Object.values(theme).every((value) => typeof value === 'string')) {
+    if (!theme || typeof theme !== 'object' || Array.isArray(theme)) {
         return defaultTheme;
+    }
+
+    for (const [key, value] of Object.entries(theme)) {
+        if (value === null) {
+            // A live preference event can precede a reload of the sanitized server value.
+            // The server decodes null strings as "" and replaces invalid colors with white.
+            (theme as Record<string, unknown>)[key] = ['image', 'type', 'codeTheme'].includes(key) ? '' : '#ffffff';
+        } else if (typeof value !== 'string') {
+            return defaultTheme;
+        }
     }
 
     return setThemeDefaults(theme as Partial<Theme>);
 }
 
-export const getManualTheme: (state: GlobalState) => Theme = createShallowSelector(
-    'getManualTheme',
-    getThemePreference,
-    getDefaultTheme,
-    resolveTheme,
-);
-
 export const getLightTheme: (state: GlobalState) => Theme = createShallowSelector(
     'getLightTheme',
     (state: GlobalState) => getPreferenceObject(state, Preferences.CATEGORY_THEME, ''),
     getDefaultTheme,
+    resolveTheme,
+);
+
+export const getManualTheme: (state: GlobalState) => Theme = createShallowSelector(
+    'getManualTheme',
+    (state: GlobalState) => {
+        const teamId = state.entities.teams.currentTeamId;
+        return teamId ? getPreferenceObject(state, Preferences.CATEGORY_THEME, teamId) : undefined;
+    },
+    getLightTheme,
     resolveTheme,
 );
 

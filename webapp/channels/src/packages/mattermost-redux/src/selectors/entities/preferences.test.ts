@@ -578,7 +578,22 @@ describe('Selectors.Preferences', () => {
             expect(Selectors.getDarkTheme(state)).toEqual(Preferences.THEMES.onyx);
         });
 
-        it.each(['invalid JSON', 'null', '[]', '{"sidebarBg":42}'])('falls back for a malformed slot: %s', (value) => {
+        it('treats a legacy null team theme as unset', () => {
+            const state = stateWith({'theme--team1': {value: 'null'}, 'theme--': {value: '{"type":"Sapphire"}'}});
+
+            expect(Selectors.getManualTheme(state)).toEqual(Preferences.THEMES.sapphire);
+        });
+
+        it('normalizes null properties in live theme preferences as the server does on save', () => {
+            const live = stateWith({
+                'theme--': {value: '{"type":"Indigo","image":null}'},
+                'dark_theme--': {value: '{"type":"custom","sidebarBg":null,"codeTheme":null}'},
+            });
+            expect(Selectors.getLightTheme(live)).toEqual(Preferences.THEMES.indigo);
+            expect(Selectors.getDarkTheme(live)).toMatchObject({type: 'custom', sidebarBg: '#ffffff', codeTheme: ''});
+        });
+
+        it.each(['invalid JSON', 'null', '[]', '{"sidebarBg":42}', '{"type":"Indigo","image":{}}'])('falls back for a malformed slot: %s', (value) => {
             const state = stateWith({'theme--': {value}, 'dark_theme--': {value}});
 
             expect(Selectors.getLightTheme(state)).toEqual(Preferences.THEMES.quartz);

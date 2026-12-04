@@ -5,6 +5,7 @@ package model
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -152,8 +153,7 @@ func (o *Preference) IsValid() *AppError {
 	}
 
 	if o.isTheme() {
-		var props map[string]string
-		if err := json.Unmarshal([]byte(o.Value), &props); err != nil || props == nil {
+		if _, err := o.decodeTheme(); err != nil {
 			return NewAppError("Preference.IsValid", "model.preference.is_valid.theme.app_error", nil, "value="+o.Value, http.StatusBadRequest).Wrap(err)
 		}
 	}
@@ -174,11 +174,23 @@ func (o *Preference) isTheme() bool {
 	return o.Category == PreferenceCategoryTheme || o.Category == PreferenceCategoryDarkTheme
 }
 
+func (o *Preference) decodeTheme() (map[string]string, error) {
+	var props map[string]string
+	if err := json.Unmarshal([]byte(o.Value), &props); err != nil {
+		return nil, err
+	}
+	// Older servers stored JSON null for unset global and team-specific themes.
+	// Existing bulk exports can contain these values in the original theme category.
+	if props == nil && o.Category != PreferenceCategoryTheme {
+		return nil, errors.New("expected a theme object")
+	}
+	return props, nil
+}
+
 func (o *Preference) PreUpdate() {
 	if o.isTheme() {
-		// decode the value of theme (a map of strings to string) and eliminate any invalid values
-		var props map[string]string
-		if err := json.Unmarshal([]byte(o.Value), &props); err != nil || props == nil {
+		props, err := o.decodeTheme()
+		if err != nil {
 			// Leave malformed values intact for IsValid to reject before saving.
 			return
 		}

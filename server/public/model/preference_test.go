@@ -54,7 +54,7 @@ func TestPreferenceIsValid(t *testing.T) {
 			pref := Preference{UserId: NewId(), Category: category, Value: `{"color":"#faf"}`}
 			require.Nil(t, pref.IsValid())
 
-			for _, invalid := range []string{`garbage`, `{"color":123}`, `[]`, `null`, `{} trailing`} {
+			for _, invalid := range []string{`garbage`, `{"color":123}`, `[]`, `{} trailing`} {
 				pref.Value = invalid
 				require.NotNil(t, pref.IsValid(), invalid)
 
@@ -64,6 +64,18 @@ func TestPreferenceIsValid(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("null is only allowed for legacy global and team-specific themes", func(t *testing.T) {
+		for _, name := range []string{"", NewId()} {
+			pref := Preference{UserId: NewId(), Category: PreferenceCategoryTheme, Name: name, Value: `null`}
+			pref.PreUpdate()
+			require.Nil(t, pref.IsValid())
+			require.Equal(t, "null", pref.Value)
+		}
+		dark := Preference{UserId: NewId(), Category: PreferenceCategoryDarkTheme, Value: `null`}
+		dark.PreUpdate()
+		require.NotNil(t, dark.IsValid())
+	})
 
 	t.Run("MM-57913 should be able to store an array of 200 IDs for the team sidebar order preference", func(t *testing.T) {
 		preference.Category = "teams_order"

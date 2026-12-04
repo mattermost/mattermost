@@ -37,6 +37,14 @@ var exportablePreferences = map[imports.ComparablePreference]string{
 		Name:     "",
 	}: "Theme",
 	{
+		Category: model.PreferenceCategoryDarkTheme,
+		Name:     "",
+	}: "DarkTheme",
+	{
+		Category: model.PreferenceCategoryDisplaySettings,
+		Name:     model.PreferenceNameSyncThemeWithOS,
+	}: "SyncThemeWithOS",
+	{
 		Category: model.PreferenceCategoryAdvancedSettings,
 		Name:     "formatting",
 	}: "UseFormatting",
