@@ -235,9 +235,17 @@ const StartCallMenu = ({
                     </span>
                 </Menu.Title>
             )}
-            {pluginItems.map((item) => (
-                showPluginHeading ? React.cloneElement(item, {'aria-describedby': otherCallsHeadingId}) : item
-            ))}
+            {pluginItems.map((item) => {
+                if (!showPluginHeading) {
+                    return item;
+                }
+
+                // Plugin rows are built as menu items. Name the heading so a screen reader ties each row to "Other calls".
+                return React.cloneElement(
+                    item as React.ReactElement<{'aria-describedby'?: string}>,
+                    {'aria-describedby': otherCallsHeadingId},
+                );
+            })}
         </Menu.Container>
     );
 };
