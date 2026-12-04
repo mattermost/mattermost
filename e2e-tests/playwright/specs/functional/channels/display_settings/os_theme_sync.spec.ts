@@ -188,13 +188,17 @@ test('Applies a scope-only theme change when disabling sync', {tag: '@display_se
         releaseSave();
     }
 
-    // * The other team now uses the same palette, and there is no stale team override.
+    // * Sync is off on the server and only the global theme remains.
     await expect
         .poll(async () => {
             const prefs = await userClient.getUserPreferences(user.id);
-            return prefs.filter((pref) => pref.category === 'theme').map((pref) => pref.name);
+            return {
+                sync: prefs.find((pref) => pref.category === 'display_settings' && pref.name === 'sync_theme_with_os')
+                    ?.value,
+                themeScopes: prefs.filter((pref) => pref.category === 'theme').map((pref) => pref.name),
+            };
         })
-        .toEqual(['']);
+        .toEqual({sync: 'false', themeScopes: ['']});
     await channelsPage.goto(otherTeam.name, 'town-square');
     await channelsPage.toBeVisible();
     await expect(page.locator(':root')).toHaveCSS('--center-channel-bg', manual);
