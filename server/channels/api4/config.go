@@ -596,7 +596,7 @@ func restoreHistoricalConfig(c *Context, w http.ResponseWriter, r *http.Request)
 
 	oldCfg, newCfg := appCfg, cfg
 	if dryRun {
-		if appErr := config.ValidateAllowedThemesChange(appCfg, cfg); appErr != nil {
+		if appErr = config.ValidateAllowedThemesChange(appCfg, cfg); appErr != nil {
 			c.Err = appErr
 			return
 		}
