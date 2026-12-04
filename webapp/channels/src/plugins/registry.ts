@@ -388,19 +388,19 @@ export default class PluginRegistry {
      *   Formerly `action`, which is still accepted.
      * - icon - Optional icon for the plugin's labelled row; the desktop menu defaults to a phone icon.
      * - dropdownText - Optional label for a standard menu row. Takes precedence over dropdownButton.
-     * - startPhoneCallAction - Optional. A function that places an outbound phone call, passed the number, the user
-     *   it belongs to, and the label and ID of the profile attribute it came from. When given, and the other person
-     *   in a DM or profile popover has a phone number, the call button offers a phone call to each number.
-     *   Formerly `phoneAction`, which is still accepted.
+     * - startPhoneCallAction - Optional. A function that places an outbound phone call. It is passed one object with
+     *   `number`, `userId` (the user the number belongs to), `label`, and `fieldId` (the profile attribute it came from).
+     *   When given, and the other person in a DM or profile popover has a phone number, the call button offers a
+     *   phone call to each number. Formerly `phoneAction`, which is still accepted.
      * - callSettingsAction - Optional. A function that opens the user's call settings.
      * - isInCall - Optional. A selector, passed the state and a channel ID, that returns true while the current
      *   user is starting, ringing, or in a call in that channel. Without it, a call counts once a session joins.
-     *   It runs on every store update, so it must be cheap and return a boolean.
+     *   It runs on every store update, so it must be cheap and return a boolean. When set, Mattermost offers
+     *   Join call only for calls that Mattermost Calls runs, not for calls started by this plugin.
      * - getCallLink - Optional. Returns the link to join a call in the given channel, including DMs and GMs.
      *   When provided, the Start call menu offers Copy call link without starting a call.
-     *   Mattermost Calls keeps its own Join row for an ongoing channel call.
-     * Returns an unique identifier
-     * Minimum required version: 6.5
+     * Returns a unique identifier
+     * Minimum required version: 12.3
      */
     registerCallButtonAction = reArg([
         'button',
@@ -460,9 +460,8 @@ export default class PluginRegistry {
 
         this.dispatchPluginComponentWithData('CallButton', data);
 
-        // The mobile channel header lists these with the channel header buttons, which use `action`.
-        this.dispatchPluginComponentWithData('MobileChannelHeaderButton', {...data, action: data.startCallAction});
-
+        // Not also registered as a mobile channel header button. That slot is a plain
+        // icon or a single "Start call" row, and it cannot show the Start call menu.
         return id;
     });
 
