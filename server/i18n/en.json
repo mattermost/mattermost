@@ -12014,7 +12014,12 @@
   {
     "id": "app.property_value.bounds_contained_values.app_error",
     "translation": "{{.Count}} values inside would be out of bounds after this change, for example on {{.Examples}}. Change those values first.",
-    "description": "API error (409) when a channel's or the server's property value is changed while values beneath it (posts in that channel, or channels, users and posts that fall back to the server value) would then break a parent bounds rule; Examples lists up to five IDs of those posts, channels or users."
+    "description": "API error (409) when the server's property value is changed while values beneath it (channels, users, and posts that fall back to the server value) would then break a parent bounds rule; Examples lists up to five IDs of those channels, users or posts."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values_channel.app_error",
+    "translation": "Posts in this channel would be out of bounds after this change. Change those values first.",
+    "description": "API error (409) when a channel's property value is changed while some of its posts' values would then break a parent bounds rule. It names no count and no post IDs, since the writer may not be allowed to see the posts' values."
   },
   {
     "id": "app.property_value.bounds_violated.app_error",
