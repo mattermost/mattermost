@@ -275,11 +275,11 @@ export class DotMenuClass extends React.PureComponent<Props, State> {
     };
 
     copyLink = () => {
-        Utils.copyToClipboard(`${this.props.teamUrl}/pl/${this.props.post.id}`);
+        Utils.copyToClipboard(`${this.props.teamUrl}/pl/${this.props.post.id}`).catch(() => {});
     };
 
     copyText = () => {
-        Utils.copyToClipboard(getMessageToCopy(this.props.post, this.props.isChannelAutotranslated, this.props.intl.locale));
+        Utils.copyToClipboard(getMessageToCopy(this.props.post, this.props.isChannelAutotranslated, this.props.intl.locale)).catch(() => {});
     };
 
     handleQuote = (): void => {

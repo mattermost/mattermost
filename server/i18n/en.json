@@ -10322,9 +10322,12 @@
     "description": "Internal API error when posting the upgrade-request notification message to admins fails."
   },
   {
-    "id": "app.notify_expiring_access_tokens.bot_dm",
-    "translation": "The personal access token \"{{.Description}}\" for bot account @{{.BotUsername}} will expire in {{.Days}} days or less. Open **Integrations > Bot Accounts** to regenerate it before it stops working.",
-    "description": "Direct message from the system bot to a bot's owner warning that one of the bot's personal access tokens expires soon. {{.Description}} is the token's description, {{.BotUsername}} the bot's username, {{.Days}} the number of days (7 or 3). 'Integrations > Bot Accounts' is a menu path; match the translated UI labels. Keep the Markdown ** markers."
+    "id": "app.notify_expiring_access_tokens.bot_dm_days",
+    "translation": {
+      "one": "The personal access token \"{{.Description}}\" for bot account @{{.BotUsername}} will expire in {{.Days}} day or less. Open **Integrations > Bot Accounts** to regenerate it before it stops working.",
+      "other": "The personal access token \"{{.Description}}\" for bot account @{{.BotUsername}} will expire in {{.Days}} days or less. Open **Integrations > Bot Accounts** to regenerate it before it stops working."
+    },
+    "description": "Direct message from the system bot to a bot's owner warning that one of the bot's personal access tokens expires soon. {{.Description}} is the token's description, {{.BotUsername}} the bot's username, {{.Days}} the number of days, which selects the plural form (in practice 7 or 3). 'Integrations > Bot Accounts' is a menu path; match the translated UI labels. Keep the Markdown ** markers."
   },
   {
     "id": "app.notify_expiring_access_tokens.bot_dm_final",
@@ -10332,9 +10335,12 @@
     "description": "Direct message from the system bot to a bot's owner warning that one of the bot's personal access tokens expires within a day. {{.Description}} is the token's description, {{.BotUsername}} the bot's username. 'Integrations > Bot Accounts' is a menu path; match the translated UI labels. Keep the Markdown ** markers."
   },
   {
-    "id": "app.notify_expiring_access_tokens.dm",
-    "translation": "Your personal access token \"{{.Description}}\" will expire in {{.Days}} days or less. Open **Profile > Security** to regenerate it before it stops working.",
-    "description": "Bot direct message warning a user their personal access token is about to expire; {{.Description}} is the token's name and {{.Days}} the days remaining; '**Profile > Security**' is a markdown-bold menu path."
+    "id": "app.notify_expiring_access_tokens.dm_days",
+    "translation": {
+      "one": "Your personal access token \"{{.Description}}\" will expire in {{.Days}} day or less. Open **Profile > Security** to regenerate it before it stops working.",
+      "other": "Your personal access token \"{{.Description}}\" will expire in {{.Days}} days or less. Open **Profile > Security** to regenerate it before it stops working."
+    },
+    "description": "Bot direct message warning a user their personal access token is about to expire; {{.Description}} is the token's name and {{.Days}} the days remaining, which selects the plural form (in practice 7 or 3); '**Profile > Security**' is a markdown-bold menu path."
   },
   {
     "id": "app.notify_expiring_access_tokens.dm_final",
@@ -16240,6 +16246,21 @@
     "description": "Health dashboard finding title when the plugin framework is turned off, so no plugins run."
   },
   {
+    "id": "health.rule.process_runs_as_root.message",
+    "translation": "The Mattermost server process runs as root, and so do the plugins it starts. A flaw in the server or in any plugin would give an attacker full control of the host.",
+    "description": "Health dashboard finding detail when the Mattermost server process on a node runs with the root user's privileges (effective user ID 0); 'root' is the Unix superuser account name, do not translate it."
+  },
+  {
+    "id": "health.rule.process_runs_as_root.remediation",
+    "translation": "Run the Mattermost service as a dedicated non-root user that owns the Mattermost directory, for example with User=mattermost in the systemd unit. If root was only needed to bind port 80 or 443, add AmbientCapabilities=CAP_NET_BIND_SERVICE to the systemd unit or run setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost, or put a reverse proxy in front of Mattermost and bind it to a high port such as 8065. The official Docker image runs as user ID 2000, so root in a container means the user was overridden. With rootless Docker or user namespaces, root in the container is an unprivileged user on the host, and you can mute this finding.",
+    "description": "Health dashboard fix-it step for a server process that runs as root. 'User=mattermost' and 'AmbientCapabilities=CAP_NET_BIND_SERVICE' are systemd settings, the setcap command is a literal shell command and 'root' is the Unix superuser account name; do not translate them. 'Rootless Docker' and 'user namespaces' are container features where root inside the container has no privileges on the host."
+  },
+  {
+    "id": "health.rule.process_runs_as_root.title",
+    "translation": "Server runs as root",
+    "description": "Health dashboard finding title when the Mattermost server process on a node runs as the root user; 'root' is the Unix superuser account name, do not translate it."
+  },
+  {
     "id": "health.rule.push_bad_scheme.message.http",
     "translation": "PushNotificationServer {{.url}} uses http://, so push notifications are sent in cleartext.",
     "description": "Health dashboard finding detail when the push notification server URL starts with http:// instead of https://; {{.url}} is the configured URL. 'PushNotificationServer' is a config setting name and should not be translated."
@@ -17990,6 +18011,11 @@
     "description": "Config validation error shown to system admins; 'DCR' means OAuth Dynamic Client Registration, and 'http://'/'https://' are literal scheme prefixes."
   },
   {
+    "id": "model.config.is_valid.default_message_editor.app_error",
+    "translation": "DefaultMessageEditor setting must be either markdown or rich_text.",
+    "description": "Config validation error shown to system admins; 'DefaultMessageEditor' is the config setting name and 'markdown'/'rich_text' are literal option values."
+  },
+  {
     "id": "model.config.is_valid.directory.app_error",
     "translation": "Invalid Local Storage Directory. Must be a non-empty string.",
     "description": "Config validation error shown to system admins when the local file storage directory setting is empty; 'Local Storage Directory' is the setting's display name."
@@ -18451,7 +18477,7 @@
   },
   {
     "id": "model.config.is_valid.message_export.global_relay.custom_smtp_port.app_error",
-    "translation": "Message export job GlobalRelaySettings.CustomSMTPPort must be a valid port number.",
+    "translation": "Message export GlobalRelaySettings.CustomSMTPPort must be a valid port number.",
     "description": "Configuration validation error for compliance message export to Global Relay with a custom SMTP server. 'Global Relay' is a vendor name and 'GlobalRelaySettings.CustomSMTPPort' a config setting name; keep both in English."
   },
   {

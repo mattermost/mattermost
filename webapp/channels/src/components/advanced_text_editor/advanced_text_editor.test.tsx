@@ -584,6 +584,70 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         );
     });
 
+    describe('rich text editor tour tip', () => {
+        const plusTourSeen = {
+            [`${COMPOSER_PLUS_TOUR_TIP_PREFERENCE}--${currentUserId}`]: {
+                category: COMPOSER_PLUS_TOUR_TIP_PREFERENCE,
+                name: currentUserId,
+                user_id: currentUserId,
+                value: '1',
+            },
+        };
+        const stateWithPostPermission = mergeObjects(initialState, {
+            entities: {
+                roles: {
+                    roles: {
+                        user_roles: {permissions: [Permissions.CREATE_POST]},
+                    },
+                },
+                preferences: {myPreferences: plusTourSeen},
+            },
+        });
+
+        it('should show on the plus button in the channel composer for markdown users', () => {
+            renderWithContext(<AdvancedTextEditor {...baseProps}/>, stateWithPostPermission);
+
+            expect(screen.getByTestId('composer-plus')).toContainElement(screen.getByTestId('wysiwyg-editor-tour'));
+        });
+
+        it('should wait until the plus button tour has been seen', () => {
+            renderWithContext(
+                <AdvancedTextEditor {...baseProps}/>,
+                mergeObjects(initialState, {
+                    entities: {roles: {roles: {user_roles: {permissions: [Permissions.CREATE_POST]}}}},
+                }),
+            );
+
+            expect(screen.getByTestId('composer-plus-tour')).toBeInTheDocument();
+            expect(screen.queryByTestId('wysiwyg-editor-tour')).not.toBeInTheDocument();
+        });
+
+        it.each([
+            ['thread replies', {rootId: 'root_post_id'}],
+            ['post edits', {isInEditMode: true}],
+        ])('should not show for %s', (_, props) => {
+            renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                    {...props}
+                />,
+                stateWithPostPermission,
+            );
+
+            expect(screen.queryByTestId('wysiwyg-editor-tour')).not.toBeInTheDocument();
+        });
+
+        it('should not show while message preview is active', async () => {
+            renderWithContext(<AdvancedTextEditor {...baseProps}/>, stateWithPostPermission);
+
+            await userEvent.type(screen.getByPlaceholderText('Write to Test Channel'), 'some text');
+            expect(screen.getByTestId('wysiwyg-editor-tour')).toBeInTheDocument();
+
+            await userEvent.click(screen.getByRole('button', {name: 'preview'}));
+            expect(screen.queryByTestId('wysiwyg-editor-tour')).not.toBeInTheDocument();
+        });
+    });
+
     describe('with the rich text editor', () => {
         // jsdom doesn't lay out ranges, which the editor measures to scroll on focus.
         beforeAll(() => {
@@ -601,7 +665,6 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                 <AdvancedTextEditor {...baseProps}/>,
                 mergeObjects(initialState, {
                     entities: {
-                        general: {config: {FeatureFlagWysiwygEditor: 'true'}},
                         preferences: {
                             myPreferences: {
                                 [`${Preferences.CATEGORY_DISPLAY_SETTINGS}--${Preferences.WYSIWYG_EDITOR}`]: {
@@ -621,6 +684,56 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             });
             return {...result, typeInEditor};
         };
+
+        it('should leave preview when the editor preference changes elsewhere', async () => {
+            const {container, updateStoreState} = renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                    rootId='root_post_id'
+                />,
+                mergeObjects(initialState, {
+                    entities: {roles: {roles: {user_roles: {permissions: [Permissions.CREATE_POST]}}}},
+                }),
+            );
+
+            await userEvent.type(screen.getByPlaceholderText('Reply to this thread...'), 'some text');
+            await userEvent.click(screen.getByRole('button', {name: 'preview'}));
+            expect(container.querySelector('.textarea-wrapper-preview')).toBeInTheDocument();
+
+            updateStoreState({
+                entities: {
+                    preferences: {
+                        myPreferences: {
+                            [`${Preferences.CATEGORY_DISPLAY_SETTINGS}--${Preferences.WYSIWYG_EDITOR}`]: {
+                                category: Preferences.CATEGORY_DISPLAY_SETTINGS,
+                                name: Preferences.WYSIWYG_EDITOR,
+                                user_id: currentUserId,
+                                value: 'true',
+                            },
+                        },
+                    },
+                },
+            });
+
+            expect(container.querySelector('.WysiwygEditor .ProseMirror')).toBeInTheDocument();
+
+            updateStoreState({
+                entities: {
+                    preferences: {
+                        myPreferences: {
+                            [`${Preferences.CATEGORY_DISPLAY_SETTINGS}--${Preferences.WYSIWYG_EDITOR}`]: {
+                                category: Preferences.CATEGORY_DISPLAY_SETTINGS,
+                                name: Preferences.WYSIWYG_EDITOR,
+                                user_id: currentUserId,
+                                value: 'false',
+                            },
+                        },
+                    },
+                },
+            });
+
+            expect(container.querySelector('.textarea-wrapper-preview')).not.toBeInTheDocument();
+        });
 
         it('should save and show rich text typed right before a channel switch without waiting', () => {
             jest.useFakeTimers();
