@@ -4616,6 +4616,35 @@ describe('AttributeDetails', () => {
                     expect(calls).toEqual(['patch template', 'patch channel', 'write value']);
                 });
 
+                it('moves the value off a deleted option before the template drops it', async () => {
+                    mockLoadedField(rankTemplateWithLevels(), [
+                        makeLinked('system', 'system-field', {type: 'rank'}),
+                        makeLinked('channel', 'channel-field', {type: 'rank', bounds: atOrBelowParent}),
+                    ]);
+                    mockSystemValues([{field_id: 'system-field', value: 'opt-2'}]);
+                    const calls: string[] = [];
+                    const patchPropertyField = jest.spyOn(Client4, 'patchPropertyField').mockImplementation((_group, objectType, id) => {
+                        calls.push(`patch ${objectType}`);
+                        return Promise.resolve(objectType === 'template' ? rankTemplateWithLevels() : makeLinked('channel', id, {type: 'rank'}));
+                    });
+                    const patchSystemPropertyValues = jest.spyOn(Client4, 'patchSystemPropertyValues').mockImplementation(() => {
+                        calls.push('write value');
+                        return Promise.resolve([]);
+                    });
+
+                    renderEdit(rulesState);
+                    await waitForForm();
+                    await userEvent.click(screen.getAllByRole('button', {name: 'Remove option'})[1]);
+                    await userEvent.click(screen.getByTestId('attributeAppliesToRow-system-toggle'));
+                    await pickValue('Secret');
+                    await userEvent.click(screen.getByTestId('saveSetting'));
+
+                    await waitFor(() => expect(mockHistoryPush).toHaveBeenCalled());
+                    expect(calls).toEqual(['write value', 'patch template', 'patch channel']);
+                    expect(patchSystemPropertyValues).toHaveBeenCalledWith('access_control', [{field_id: 'system-field', value: 'opt-1'}]);
+                    expect(patchPropertyField.mock.calls[0][3].attrs?.options).toEqual([expect.objectContaining({id: 'opt-1'})]);
+                });
+
                 it('shows the server\'s message when it refuses the value', async () => {
                     mockLoadedField(makeTemplate(), [makeLinked('system', 'system-field')]);
                     mockSystemValues([]);

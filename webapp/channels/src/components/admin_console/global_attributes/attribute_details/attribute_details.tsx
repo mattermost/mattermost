@@ -1555,6 +1555,15 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
             const persistedChannel = persisted.channel;
             const valueAfterChannelPatch = Boolean(persistedChannel && parseValueRules(persistedChannel).limit !== 'none') && appliesTo.includes('channel') && channelResource.rules.limit === 'none';
 
+            // The server refuses dropping an option the System value holds while
+            // a Channels limit reads it, so a value moving off a deleted option
+            // goes before the template PATCH. Saved options only: the editor
+            // offers no other.
+            const keptOptionIds = new Set((patch.options ?? []).map((option) => option.id));
+            const storedSystemOptionIds = [originalSystemValueRef.current].flat().filter((id): id is string => typeof id === 'string');
+            const valueBeforeTemplatePatch = !typeChanged && !valueAfterChannelPatch && typeSupportsOptions && patch.options !== undefined &&
+                storedSystemOptionIds.some((id) => !keptOptionIds.has(id));
+
             // The server refuses deleting the channel field while a post limit
             // compares with it, so removing Channels writes the post rules first.
             // Otherwise they go after the creates: a new post limit needs a
@@ -1618,6 +1627,10 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                 return;
             }
 
+            if (valueBeforeTemplatePatch && !(await writeSystemValue())) {
+                return;
+            }
+
             try {
                 await updateAttributeField(GLOBAL_ATTRIBUTES_OBJECT_TYPE, fieldId, patch);
             } catch (error) {
@@ -1659,7 +1672,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
             if (!typeChanged && !(await deleteRemovedLinkedFields('applies_to_remove_partial_save'))) {
                 return;
             }
-            if (!valueAfterChannelPatch && !(await writeSystemValue())) {
+            if (!valueAfterChannelPatch && !valueBeforeTemplatePatch && !(await writeSystemValue())) {
                 return;
             }
 
@@ -1830,7 +1843,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         }
 
         finalizeSave(outcome);
-    }, [dispatch, canSave, isEditMode, fieldId, objectType, nameUnchanged, displayName, currentName, fieldType, typeChanged, options, optionsOwnedBySync, wasSyncedWhenLoaded, externalLinks, appliesTo, channelResource, postRules, rulesEnabled, finalizeSave, confirmRemoveAppliesTo, userVisibility, userManaged, userRemoveLocked, allowedResourceTypes, systemValue, systemValueDeferred]);
+    }, [dispatch, canSave, isEditMode, fieldId, objectType, nameUnchanged, displayName, currentName, fieldType, typeChanged, options, optionsOwnedBySync, wasSyncedWhenLoaded, externalLinks, appliesTo, channelResource, postRules, rulesEnabled, finalizeSave, confirmRemoveAppliesTo, userVisibility, userManaged, userRemoveLocked, allowedResourceTypes, systemValue, systemValueDeferred, typeSupportsOptions]);
 
     const handleChannelResourceChange = useCallback((next: ChannelResourceConfig) => {
         setChannelResource(next);
