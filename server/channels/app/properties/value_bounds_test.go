@@ -1791,7 +1791,12 @@ func TestBoundsEnforcementByLicense(t *testing.T) {
 		})
 
 		audit := NewPropertyValueAuditHook()
-		audit.RegisterGroup(groupID, func(_ request.CTX, e ValueAuditEvent) { *f.events = append(*f.events, e) })
+		// Only the bounds events: the hook also records every write that lands.
+		audit.RegisterGroup(groupID, func(_ request.CTX, e ValueAuditEvent) {
+			if e.Action == ValueAuditActionBoundsRefused || e.Action == ValueAuditActionBoundsNotEnforced {
+				*f.events = append(*f.events, e)
+			}
+		})
 		// The bounds hook acts on every v3 group, so one left over from another subtest would judge
 		// this group's writes and audit into that subtest's sink.
 		hooks := th.service.hooks
@@ -1800,6 +1805,8 @@ func TestBoundsEnforcementByLicense(t *testing.T) {
 		th.service.AddHook(NewBoundsHook(th.service, func() bool { return true }, nil, audit))
 		// Registered after the bounds hook, so it sees what the hook recorded.
 		th.service.AddHook(&recordingHook{record: func(c *valueWriteConditions) { *f.recorded += len(c.read) }})
+		// Its post-hooks emit the breaks let through, once the write lands.
+		th.service.AddHook(audit)
 
 		prev := th.service.licenseProvider
 		th.service.licenseProvider = provider
@@ -2026,6 +2033,24 @@ func TestBoundsEnforcementByLicense(t *testing.T) {
 			assert.Equal(t, opt("opthigh"), stored(f.below, target), l.name)
 			assert.Equal(t, opt("optlow"), stored(f.system, model.PropertyValueSystemTargetID), l.name)
 		}
+	})
+
+	t.Run("a lapse audits a break only once its write lands", func(t *testing.T) {
+		f := setup(t, enterprise)
+		target := model.NewId()
+		seed(f.locked, channelType, target, `"a"`)
+
+		// The break passes the checks, then the store refuses a second row for the target.
+		_, err := th.service.CreatePropertyValue(rctx, pv(f.locked, channelType, target, `"b"`))
+		require.Error(t, err)
+		assert.Equal(t, `"a"`, stored(f.locked, target))
+		assert.Empty(t, *f.events)
+
+		_, err = th.service.UpsertPropertyValue(rctx, pv(f.locked, channelType, target, `"b"`))
+		require.NoError(t, err)
+		require.Len(t, *f.events, 1)
+		assert.Equal(t, ValueAuditActionBoundsNotEnforced, (*f.events)[0].Action)
+		assert.Equal(t, "write_once", (*f.events)[0].BoundsRule)
 	})
 
 	t.Run("a failed read of the row for the audit record changes nothing but the record", func(t *testing.T) {

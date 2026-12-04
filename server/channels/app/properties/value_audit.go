@@ -23,7 +23,9 @@ const (
 	// refused.
 	ValueAuditActionBoundsRefused = "bounds_refused"
 	// ValueAuditActionBoundsNotEnforced records a write that would have been
-	// refused and went ahead because the license lacks Enterprise Advanced.
+	// refused and went ahead because the license lacks Enterprise Advanced. It
+	// is emitted only once the write has landed, so a write that fails after
+	// its checks leaves none.
 	ValueAuditActionBoundsNotEnforced = "bounds_not_enforced"
 )
 
@@ -111,6 +113,25 @@ func (h *PropertyValueAuditHook) emit(rctx request.CTX, groupID string, e ValueA
 	sink(rctx, e)
 }
 
+// emitPendingBounds emits the bounds_not_enforced events the write's pre-hooks
+// held back for h, now that the write has landed, and removes them so each goes
+// out once.
+func (h *PropertyValueAuditHook) emitPendingBounds(rctx request.CTX) {
+	c := valueWriteConditionsFrom(rctx)
+	if c == nil {
+		return
+	}
+	var others []pendingAuditEvent
+	for _, p := range c.pendingAudit {
+		if p.audit != h {
+			others = append(others, p)
+			continue
+		}
+		h.emit(rctx, p.groupID, p.event)
+	}
+	c.pendingAudit = others
+}
+
 // auditWrite emits an audit record for a successful write.
 func (h *PropertyValueAuditHook) auditWrite(rctx request.CTX, action string, value *model.PropertyValue) {
 	if value == nil {
@@ -141,11 +162,13 @@ func (h *PropertyValueAuditHook) auditCreate(rctx request.CTX, value *model.Prop
 }
 
 func (h *PropertyValueAuditHook) PostCreatePropertyValue(rctx request.CTX, value *model.PropertyValue) error {
+	h.emitPendingBounds(rctx)
 	h.auditCreate(rctx, value)
 	return nil
 }
 
 func (h *PropertyValueAuditHook) PostCreatePropertyValues(rctx request.CTX, values []*model.PropertyValue) error {
+	h.emitPendingBounds(rctx)
 	for _, v := range values {
 		h.auditCreate(rctx, v)
 	}
@@ -153,11 +176,13 @@ func (h *PropertyValueAuditHook) PostCreatePropertyValues(rctx request.CTX, valu
 }
 
 func (h *PropertyValueAuditHook) PostUpdatePropertyValue(rctx request.CTX, value *model.PropertyValue) error {
+	h.emitPendingBounds(rctx)
 	h.auditWrite(rctx, ValueAuditActionUpdate, value)
 	return nil
 }
 
 func (h *PropertyValueAuditHook) PostUpdatePropertyValues(rctx request.CTX, values []*model.PropertyValue) error {
+	h.emitPendingBounds(rctx)
 	for _, v := range values {
 		h.auditWrite(rctx, ValueAuditActionUpdate, v)
 	}
@@ -165,11 +190,13 @@ func (h *PropertyValueAuditHook) PostUpdatePropertyValues(rctx request.CTX, valu
 }
 
 func (h *PropertyValueAuditHook) PostUpsertPropertyValue(rctx request.CTX, value *model.PropertyValue) error {
+	h.emitPendingBounds(rctx)
 	h.auditWrite(rctx, ValueAuditActionUpsert, value)
 	return nil
 }
 
 func (h *PropertyValueAuditHook) PostUpsertPropertyValues(rctx request.CTX, values []*model.PropertyValue) error {
+	h.emitPendingBounds(rctx)
 	for _, v := range values {
 		h.auditWrite(rctx, ValueAuditActionUpsert, v)
 	}
@@ -177,6 +204,7 @@ func (h *PropertyValueAuditHook) PostUpsertPropertyValues(rctx request.CTX, valu
 }
 
 func (h *PropertyValueAuditHook) PostDeletePropertyValue(rctx request.CTX, groupID, valueID string, deleted *model.PropertyValue) error {
+	h.emitPendingBounds(rctx)
 	event := ValueAuditEvent{
 		Action:  ValueAuditActionDelete,
 		ValueID: valueID,
@@ -195,6 +223,7 @@ func (h *PropertyValueAuditHook) PostDeletePropertyValue(rctx request.CTX, group
 }
 
 func (h *PropertyValueAuditHook) PostDeletePropertyValuesForTarget(rctx request.CTX, groupID, targetType, targetID string) error {
+	h.emitPendingBounds(rctx)
 	h.emit(rctx, groupID, ValueAuditEvent{
 		Action:     ValueAuditActionDeleteForTarget,
 		TargetType: targetType,
@@ -204,6 +233,7 @@ func (h *PropertyValueAuditHook) PostDeletePropertyValuesForTarget(rctx request.
 }
 
 func (h *PropertyValueAuditHook) PostDeletePropertyValuesForField(rctx request.CTX, groupID, fieldID string) error {
+	h.emitPendingBounds(rctx)
 	h.emit(rctx, groupID, ValueAuditEvent{
 		Action:  ValueAuditActionDeleteForField,
 		FieldID: fieldID,

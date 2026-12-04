@@ -56,7 +56,8 @@ func boundsEvent(written, stored *model.PropertyValue, rule string, affected int
 
 // boundsBreak handles a write that breaks a rule or mutability, err being the refusal. It audits
 // the break once, as refused or, without Enterprise Advanced, as not enforced, and returns err to
-// refuse the write, or nil to let it go ahead. e carries what the call site knows; the action and
+// refuse the write, or nil to let it go ahead. A refusal is audited at once; a break let through is
+// held on the request's write record until the write lands. e carries what the call site knows; the action and
 // the reason are set here.
 func (h *BoundsHook) boundsBreak(rctx request.CTX, groupID string, e ValueAuditEvent, err error) error {
 	enforced := h.propertyService.boundsEnforced()
@@ -69,7 +70,11 @@ func (h *BoundsHook) boundsBreak(rctx request.CTX, groupID string, e ValueAuditE
 		e.BoundsReason = ValueAuditBoundsReasonCheckFailed
 	}
 	if h.valueAudit != nil {
-		h.valueAudit.emit(rctx, groupID, e)
+		if c := valueWriteConditionsFrom(rctx); !enforced && c != nil {
+			c.pendingAudit = append(c.pendingAudit, pendingAuditEvent{audit: h.valueAudit, groupID: groupID, event: e})
+		} else {
+			h.valueAudit.emit(rctx, groupID, e)
+		}
 	}
 	if !enforced {
 		return nil
