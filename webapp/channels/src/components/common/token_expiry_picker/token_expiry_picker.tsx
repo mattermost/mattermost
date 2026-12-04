@@ -78,7 +78,7 @@ export default function TokenExpiryPicker({
                 <Select
                     id={`${idPrefix}Expiry`}
                     className='token-expiry-row__select'
-                    size='small'
+                    size='medium'
                     options={options}
                     value={expiryPreset}
                     onChange={(value) => onPresetChange(value as ExpiryPreset)}
