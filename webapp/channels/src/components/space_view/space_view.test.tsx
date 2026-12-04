@@ -184,6 +184,7 @@ describe('components/space_view', () => {
         expect(screen.getByTestId('avatars')).toHaveAttribute('data-user-ids', 'creator,me');
         expect(screen.getByTestId('avatars')).toHaveAttribute('data-total', '12');
         expect(screen.getByRole('button', {name: '12 members'})).toBeInTheDocument();
+        expect(screen.getByTestId('avatars').parentElement).toBe(screen.getByRole('button', {name: '12 members'}).parentElement);
     });
 
     test('shows only the date when the creator is not known', () => {

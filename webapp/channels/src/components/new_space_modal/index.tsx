@@ -204,7 +204,7 @@ export default function NewSpaceModal() {
                             <span>
                                 <FormattedMessage
                                     id='space_modal.purpose.info'
-                                    defaultMessage='This will be displayed when browsing for spaces.'
+                                    defaultMessage='Shown at the top of the space.'
                                 />
                             </span>
                         </div>

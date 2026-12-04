@@ -19,14 +19,15 @@
 
     &__titleRow {
         display: flex;
-        flex-wrap: wrap;
         align-items: center;
-        justify-content: space-between;
         gap: var(--spacing-l);
     }
 
     &__title {
+        display: flex;
         min-width: 0;
+        flex: 1 1 auto;
+        align-items: center;
         margin: 0;
         color: var(--center-channel-color);
         font-family: var(--font-family-heading);
@@ -37,7 +38,9 @@
 
     &__titleButton {
         display: inline-flex;
+        min-width: 0;
         max-width: 100%;
+        flex: 0 1 auto;
         align-items: center;
         padding: 0 var(--spacing-xs);
         border: 0;
@@ -59,17 +62,25 @@
             box-shadow: 0 0 0 2px rgba(var(--button-bg-rgb), 0.56);
             outline: none;
         }
+
+        svg {
+            flex-shrink: 0;
+        }
     }
 
     &__titleText {
+        overflow: hidden;
         min-width: 0;
-        overflow-wrap: anywhere;
         text-align: left;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     &__actions {
         display: flex;
+        flex-shrink: 0;
         align-items: center;
+        margin-left: auto;
         gap: var(--spacing-xs);
     }
 
@@ -106,6 +117,12 @@
         flex-wrap: wrap;
         align-items: center;
         gap: var(--spacing-m);
+    }
+
+    &__members {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-xxs);
     }
 
     &__created {

@@ -77,25 +77,29 @@ export default function SpaceViewDetails({channel}: Props) {
                         />
                     )}
                 </span>
-                {memberIds.length > 0 && (
-                    <Avatars
-                        userIds={memberIds}
-                        totalUsers={memberCount}
-                        size='sm'
-                    />
-                )}
-                {memberCount !== undefined && (
-                    <Button
-                        emphasis='quaternary'
-                        size='small'
-                        onClick={openMembers}
-                    >
-                        <FormattedMessage
-                            id='space_view.members'
-                            defaultMessage='{count, plural, one {# member} other {# members}}'
-                            values={{count: memberCount}}
-                        />
-                    </Button>
+                {(memberIds.length > 0 || memberCount !== undefined) && (
+                    <div className='SpaceView__members'>
+                        {memberIds.length > 0 && (
+                            <Avatars
+                                userIds={memberIds}
+                                totalUsers={memberCount}
+                                size='sm'
+                            />
+                        )}
+                        {memberCount !== undefined && (
+                            <Button
+                                emphasis='quaternary'
+                                size='small'
+                                onClick={openMembers}
+                            >
+                                <FormattedMessage
+                                    id='space_view.members'
+                                    defaultMessage='{count, plural, one {# member} other {# members}}'
+                                    values={{count: memberCount}}
+                                />
+                            </Button>
+                        )}
+                    </div>
                 )}
             </div>
         </div>

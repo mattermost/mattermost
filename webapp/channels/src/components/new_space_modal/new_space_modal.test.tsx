@@ -67,6 +67,8 @@ describe('components/new_space_modal', () => {
         expect(screen.getByPlaceholderText('Enter a name for your new space')).toBeInTheDocument();
         expect(screen.getByText('Space name')).toBeInTheDocument();
         expect(screen.getByLabelText('Description')).toBeInTheDocument();
+        expect(screen.getByText('Shown at the top of the space.')).toBeInTheDocument();
+        expect(screen.queryByText(/browsing/i)).not.toBeInTheDocument();
         expect(screen.getByText('Anyone on the team can find and join')).toBeInTheDocument();
         expect(screen.getByText('Only invited members')).toBeInTheDocument();
         expect(screen.getByRole('button', {name: 'Create space'})).toBeDisabled();

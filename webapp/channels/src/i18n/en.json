@@ -33724,7 +33724,7 @@
     "description": ""
   },
   "space_modal.purpose.info": {
-    "defaultMessage": "This will be displayed when browsing for spaces.",
+    "defaultMessage": "Shown at the top of the space.",
     "description": ""
   },
   "space_modal.purpose.label": {

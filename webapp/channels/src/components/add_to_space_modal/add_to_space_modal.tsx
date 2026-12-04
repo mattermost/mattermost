@@ -272,6 +272,7 @@ export default function AddToSpaceModal({spaceId, onExited}: Props) {
                     <Scrollbar
                         className='AddToSpaceModal__scroll'
                         size='wide'
+                        alwaysVisible={true}
                     >
                         {candidates.length === 0 ? (
                             <p className='AddToSpaceModal__empty'>

@@ -59,6 +59,8 @@ const channels: Channel[] = [
     makeChannel({id: 'c_in', name: 'in', display_name: 'Already here channel', space_id: 'space1'}),
     makeChannel({id: 'c_other', name: 'other', display_name: 'Elsewhere channel', space_id: 'space2'}),
     makeChannel({id: 'c_locked', name: 'locked', display_name: 'Locked channel', type: 'P'}),
+    makeChannel({id: 'c_private_other', name: 'case-0417-soc', display_name: 'case-0417-soc', type: 'P', space_id: 'space2'}),
+    makeChannel({id: 'c_private_in', name: 'case-0417-hr', display_name: 'case-0417-hr', type: 'P', space_id: 'space1'}),
     makeChannel({id: 'c_archived', name: 'archived', display_name: 'Archived channel', delete_at: 5}),
     makeChannel({id: 'dm1', name: 'me__you', display_name: 'You', type: 'D', team_id: ''}),
 ];
@@ -141,12 +143,26 @@ describe('components/add_to_space_modal', () => {
         const list = screen.getByRole('list', {name: 'Items to add'});
         const names = within(list).getAllByRole('checkbox').map((checkbox) => checkbox.closest('label')?.textContent);
 
-        expect(names).toHaveLength(5);
+        expect(names).toHaveLength(7);
         expect(within(list).getByText('Free channel')).toBeInTheDocument();
         expect(within(list).queryByText('Launch')).not.toBeInTheDocument();
         expect(within(list).queryByText('Other space')).not.toBeInTheDocument();
         expect(within(list).queryByText('You')).not.toBeInTheDocument();
         expect(within(list).queryByText('Archived channel')).not.toBeInTheDocument();
+    });
+
+    test('lists channels that are already in a space as disabled rows that say which space', () => {
+        renderModal();
+
+        const list = screen.getByRole('list', {name: 'Items to add'});
+
+        const privateInOther = within(list).getByRole('checkbox', {name: /case-0417-soc/});
+        expect(privateInOther).toBeDisabled();
+        expect(privateInOther.closest('label')).toHaveTextContent('Already in Other space');
+
+        const privateInThis = within(list).getByRole('checkbox', {name: /case-0417-hr/});
+        expect(privateInThis).toBeDisabled();
+        expect(privateInThis.closest('label')).toHaveTextContent('Already in this space');
     });
 
     test('shows the kind and the member count under a row that can be added', () => {
@@ -287,6 +303,21 @@ describe('components/add_to_space_modal', () => {
         const list = await screen.findByRole('list', {name: 'Items to add'});
         expect(within(list).getAllByRole('checkbox')).toHaveLength(1);
         expect(within(list).getByRole('checkbox', {name: /Town hall/})).toBeEnabled();
+    });
+
+    test('lists a public channel the user has not joined as disabled when the server search finds it inside another space', async () => {
+        (searchChannels as jest.Mock).mockReturnValue(() => Promise.resolve({data: [
+            makeChannel({id: 'c_unjoined', name: 'town-archive', display_name: 'Town archive', space_id: 'space2'}),
+            publicFromServer,
+        ]}));
+        renderModal();
+
+        await userEvent.type(screen.getByLabelText('Find channels, boards and runs'), 'town');
+
+        const unjoined = await screen.findByRole('checkbox', {name: /Town archive/});
+        expect(unjoined).toBeDisabled();
+        expect(unjoined.closest('label')).toHaveTextContent('Already in Other space');
+        expect(screen.getByRole('checkbox', {name: /Town hall/})).toBeEnabled();
     });
 
     test('never offers spaces, direct messages or private channels from a server search', async () => {
