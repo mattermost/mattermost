@@ -81,3 +81,54 @@ func TestAccessDecisionError(t *testing.T) {
 		require.False(t, contradictory.IsError())
 	})
 }
+
+func TestSubjectClone(t *testing.T) {
+	t.Run("nil subject returns nil", func(t *testing.T) {
+		var nilSubj *Subject
+		require.Nil(t, nilSubj.Clone())
+	})
+
+	t.Run("deep copies slices and maps", func(t *testing.T) {
+		orig := &Subject{
+			ID:   "user-1",
+			Type: "user",
+			Role: SystemUserRoleId,
+			ScopedRoles: []ScopedRole{
+				{Scope: AccessControlSubjectScopeSystem, Role: SystemUserRoleId},
+			},
+			Attributes: map[string]any{
+				"department": "security",
+				"tags":       []any{"blue", "green"},
+				"labels":     []string{"l1", "l2"},
+				"nested":     map[string]any{"level": "high"},
+			},
+			Session: map[string]any{
+				"mdm_enrolled": true,
+			},
+			Email:         "user@example.com",
+			EmailVerified: true,
+			IsBot:         false,
+			CreateAt:      12345,
+		}
+
+		cloned := orig.Clone()
+		require.Equal(t, orig, cloned)
+		require.NotSame(t, orig, cloned)
+
+		cloned.Role = SystemAdminRoleId
+		cloned.ScopedRoles[0].Role = SystemAdminRoleId
+		cloned.Attributes["department"] = "hr"
+		cloned.Attributes["tags"].([]any)[0] = "red"
+		cloned.Attributes["labels"].([]string)[0] = "changed"
+		cloned.Attributes["nested"].(map[string]any)["level"] = "low"
+		cloned.Session["mdm_enrolled"] = false
+
+		require.Equal(t, SystemUserRoleId, orig.Role)
+		require.Equal(t, SystemUserRoleId, orig.ScopedRoles[0].Role)
+		require.Equal(t, "security", orig.Attributes["department"])
+		require.Equal(t, "blue", orig.Attributes["tags"].([]any)[0])
+		require.Equal(t, "l1", orig.Attributes["labels"].([]string)[0])
+		require.Equal(t, "high", orig.Attributes["nested"].(map[string]any)["level"])
+		require.Equal(t, true, orig.Session["mdm_enrolled"])
+	})
+}

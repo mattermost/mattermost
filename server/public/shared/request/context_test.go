@@ -92,7 +92,8 @@ func TestContext_WithSubject(t *testing.T) {
 
 		require.NotNil(t, newCtx)
 		assert.NotSame(t, originalCtx, newCtx)
-		assert.Same(t, subj, newCtx.Subject())
+		assert.Equal(t, subj, newCtx.Subject())
+		assert.NotSame(t, subj, newCtx.Subject())
 		assert.Nil(t, originalCtx.Subject())
 	})
 
@@ -108,6 +109,47 @@ func TestContext_WithSubject(t *testing.T) {
 		require.NotNil(t, newCtx)
 		assert.NotSame(t, originalCtx, newCtx)
 		assert.Nil(t, newCtx.Subject())
-		assert.Same(t, subj, originalCtx.Subject())
+		assert.Equal(t, subj, originalCtx.Subject())
+	})
+
+	t.Run("subject is immutable after initiating on context", func(t *testing.T) {
+		subj := &model.Subject{
+			ID:   "user-1",
+			Type: "user",
+			Role: model.SystemUserRoleId,
+			ScopedRoles: []model.ScopedRole{
+				{Scope: model.AccessControlSubjectScopeSystem, Role: model.SystemUserRoleId},
+			},
+			Attributes: map[string]any{
+				"department": "security",
+				"tags":       []any{"blue", "green"},
+			},
+			Session: map[string]any{
+				"mdm_enrolled": true,
+			},
+		}
+		ctx := TestContext(t).WithSubject(subj)
+
+		// Mutating the input subject after WithSubject must not affect the context.
+		subj.Role = model.SystemAdminRoleId
+		subj.SetScopedRole(model.AccessControlSubjectScopeChannel, model.ChannelAdminRoleId)
+		subj.Attributes["department"] = "hr"
+		subj.Attributes["tags"].([]any)[0] = "red"
+		subj.Session["mdm_enrolled"] = false
+
+		// Mutating the Subject returned by Subject() must not affect subsequent reads.
+		got := ctx.Subject()
+		got.Role = model.SystemAdminRoleId
+		got.SetScopedRole(model.AccessControlSubjectScopeChannel, model.ChannelAdminRoleId)
+		got.Attributes["department"] = "sales"
+		got.Attributes["tags"].([]any)[1] = "yellow"
+		got.Session["mdm_enrolled"] = false
+
+		unchanged := ctx.Subject()
+		assert.Equal(t, model.SystemUserRoleId, unchanged.Role)
+		assert.Equal(t, "", unchanged.RoleForScope(model.AccessControlSubjectScopeChannel))
+		assert.Equal(t, "security", unchanged.Attributes["department"])
+		assert.Equal(t, []any{"blue", "green"}, unchanged.Attributes["tags"])
+		assert.Equal(t, true, unchanged.Session["mdm_enrolled"])
 	})
 }

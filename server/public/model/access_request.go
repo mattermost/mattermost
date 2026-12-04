@@ -3,6 +3,8 @@
 
 package model
 
+import "slices"
+
 // AccessControlSubjectScope* enumerates the supported scopes for ScopedRole.
 const (
 	AccessControlSubjectScopeSystem  = "system"
@@ -161,6 +163,50 @@ func (s *Subject) SetScopedRole(scope, role string) {
 		out = append(out, ScopedRole{Scope: scope, Role: role})
 	}
 	s.ScopedRoles = out
+}
+
+// Clone returns a deep copy of s so callers can modify fields, ScopedRoles,
+// Attributes, or Session without mutating the original Subject.
+func (s *Subject) Clone() *Subject {
+	if s == nil {
+		return nil
+	}
+	cp := *s
+	cp.ScopedRoles = slices.Clone(s.ScopedRoles)
+	cp.Attributes = cloneSubjectMap(s.Attributes)
+	cp.Session = cloneSubjectMap(s.Session)
+	return &cp
+}
+
+func cloneSubjectMap(in map[string]any) map[string]any {
+	if in == nil {
+		return nil
+	}
+	out := make(map[string]any, len(in))
+	for k, v := range in {
+		out[k] = cloneSubjectValue(v)
+	}
+	return out
+}
+
+func cloneSubjectValue(v any) any {
+	switch typed := v.(type) {
+	case map[string]any:
+		return cloneSubjectMap(typed)
+	case []any:
+		if typed == nil {
+			return []any(nil)
+		}
+		cp := make([]any, len(typed))
+		for i, elem := range typed {
+			cp[i] = cloneSubjectValue(elem)
+		}
+		return cp
+	case []string:
+		return slices.Clone(typed)
+	default:
+		return v
+	}
 }
 
 type SubjectSearchOptions struct {
