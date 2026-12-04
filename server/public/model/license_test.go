@@ -724,14 +724,14 @@ func TestMinimumProfessionalLicense(t *testing.T) {
 			&License{
 				SkuShortName: LicenseShortSkuE10,
 			},
-			false,
+			true,
 		},
 		{
 			"E20 license",
 			&License{
 				SkuShortName: LicenseShortSkuE20,
 			},
-			false,
+			true,
 		},
 		{
 			"unknown license",
@@ -793,7 +793,7 @@ func TestMinimumEnterpriseLicense(t *testing.T) {
 			&License{
 				SkuShortName: LicenseShortSkuE20,
 			},
-			false,
+			true,
 		},
 		{
 			"unknown license",

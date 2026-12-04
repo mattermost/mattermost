@@ -21,7 +21,7 @@ func TestSupportPacketLicenseMinimumEnterprise(t *testing.T) {
 	for sku, expected := range map[string]bool{
 		"":                                false,
 		LicenseShortSkuE10:                false,
-		LicenseShortSkuE20:                false,
+		LicenseShortSkuE20:                true,
 		LicenseShortSkuProfessional:       false,
 		LicenseShortSkuEnterprise:         true,
 		LicenseShortSkuEnterpriseAdvanced: true,

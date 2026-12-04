@@ -53,7 +53,7 @@ func TestScheduleJob(t *testing.T) {
 		})).Return(func(job *model.Job) *model.Job { return job }, nil).Once()
 	}
 
-	for _, sku := range []string{model.LicenseShortSkuProfessional, model.LicenseShortSkuEnterprise} {
+	for _, sku := range []string{model.LicenseShortSkuProfessional, model.LicenseShortSkuEnterprise, model.LicenseShortSkuE10, model.LicenseShortSkuE20} {
 		t.Run("creates a job when none is pending or in progress ("+sku+")", func(t *testing.T) {
 			scheduler, mockStore := newScheduler(t, func() *model.License { return model.NewTestLicenseSKU(sku) })
 			expectRunning(mockStore, nil)
@@ -95,7 +95,7 @@ func TestScheduleJob(t *testing.T) {
 	}{
 		"skips while a job is pending": {license: enterpriseLicense(), pendingJobs: true},
 		"skips without a license":      {license: nil},
-		"skips below Professional":     {license: model.NewTestLicenseSKU(model.LicenseShortSkuE20)},
+		"skips below Professional":     {license: model.NewTestLicense()},
 	} {
 		t.Run(name, func(t *testing.T) {
 			scheduler, _ := newScheduler(t, func() *model.License { return tc.license })

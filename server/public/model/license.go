@@ -42,6 +42,8 @@ const (
 )
 
 var LicenseToLicenseTier = map[string]int{
+	LicenseShortSkuE10:                ProfessionalTier,
+	LicenseShortSkuE20:                EnterpriseTier,
 	LicenseShortSkuProfessional:       ProfessionalTier,
 	LicenseShortSkuEnterprise:         EnterpriseTier,
 	LicenseShortSkuEnterpriseAdvanced: EnterpriseAdvancedTier,

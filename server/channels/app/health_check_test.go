@@ -95,6 +95,14 @@ func TestRunHealthCheckGating(t *testing.T) {
 		assert.Empty(t, listHealthFindings(t, th))
 	})
 
+	t.Run("a legacy E20 license runs the check", func(t *testing.T) {
+		th, svc := setupHealthCheck(t, true)
+		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuE20))
+
+		require.NoError(t, th.App.runHealthCheck(th.Context, svc))
+		assert.NotEmpty(t, listHealthFindings(t, th))
+	})
+
 	th, svc := setupHealthCheck(t, true)
 
 	t.Run("no license fails and writes nothing", func(t *testing.T) {
@@ -105,7 +113,7 @@ func TestRunHealthCheckGating(t *testing.T) {
 	})
 
 	t.Run("license below Professional fails and writes nothing", func(t *testing.T) {
-		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuE20))
+		th.App.Srv().SetLicense(model.NewTestLicense())
 
 		require.Error(t, th.App.runHealthCheck(th.Context, svc))
 		assert.Empty(t, listHealthFindings(t, th))
