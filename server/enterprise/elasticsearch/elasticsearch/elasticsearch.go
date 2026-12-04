@@ -207,6 +207,10 @@ func (es *ElasticsearchInterfaceImpl) Start(ctx context.Context) *model.AppError
 		if common.HasAnalysisPlugin(es.plugins, "analysis-smartcn") {
 			opts = append(opts, common.WithSmartCNAnalyzer())
 		}
+
+		if len(opts) == 0 && !common.SiteHealthCanRun(es.Platform.Config(), es.Platform.License()) {
+			es.Platform.Log().Warn("EnableCJKAnalyzers is set but no CJK analyzer plugins found installed. Please review elasticsearch settings.")
+		}
 	}
 
 	// Set up posts index template.

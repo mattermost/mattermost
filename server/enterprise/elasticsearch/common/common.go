@@ -68,6 +68,12 @@ func HasAnalysisPlugin(plugins []string, name string) bool {
 	return false
 }
 
+// SiteHealthCanRun reports whether this server runs Site Health checks, mirroring the gates on the
+// health_check job. Warnings that a Site Health rule replaces are still logged when it cannot run.
+func SiteHealthCanRun(cfg *model.Config, license *model.License) bool {
+	return cfg.FeatureFlags.HealthDashboard && model.MinimumProfessionalLicense(license)
+}
+
 type ESPost struct {
 	Id          string   `json:"id"`
 	TeamId      string   `json:"team_id"`
