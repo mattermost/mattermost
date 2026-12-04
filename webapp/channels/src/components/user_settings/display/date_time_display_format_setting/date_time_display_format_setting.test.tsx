@@ -313,4 +313,28 @@ describe('DateTimeDisplayFormatSetting', () => {
 
         expect(savePreferences).toHaveBeenCalledWith('target_user_id', expect.any(Array));
     });
+
+    test('pressing Enter saves the current selections, not the ones from when the section opened', async () => {
+        const savePreferences = jest.spyOn(preferencesActions, 'savePreferences').mockReturnValue({type: 'MOCK_SAVE'} as never);
+        jest.spyOn(preferencesActions, 'deletePreferences').mockReturnValue({type: 'MOCK_DELETE'} as never);
+        const updateSection = jest.fn();
+
+        renderWithContext(
+            <DateTimeDisplayFormatSetting
+                {...baseProps}
+                updateSection={updateSection}
+            />,
+            baseState,
+        );
+
+        await userEvent.click(screen.getByLabelText(/24-hour clock \(example: 16:00\)/i));
+        await userEvent.click(screen.getByLabelText(/Date and Time \(example/i));
+        await userEvent.keyboard('{Enter}');
+
+        expect(savePreferences).toHaveBeenCalledWith(userId, expect.arrayContaining([
+            expect.objectContaining({name: Preferences.USE_MILITARY_TIME, value: 'true'}),
+            expect.objectContaining({name: Preferences.DATETIME_DISPLAY_FORMAT, value: TimestampFormat.DATE_AND_TIME}),
+        ]));
+        expect(updateSection).toHaveBeenCalledWith('');
+    });
 });

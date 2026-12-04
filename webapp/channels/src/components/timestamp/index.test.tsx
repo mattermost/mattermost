@@ -7,7 +7,7 @@ import mergeObjects from 'packages/mattermost-redux/test/merge_objects';
 
 import type {GlobalState} from 'types/store';
 
-import {mapStateToProps} from './index';
+import {getSupportedTimeZone, mapStateToProps} from './index';
 
 describe('mapStateToProps', () => {
     const currentUserId = 'user-id';
@@ -164,5 +164,18 @@ describe('mapStateToProps', () => {
             expect(props).not.toHaveProperty('useTime');
             expect(props).toHaveProperty('useDate');
         });
+    });
+});
+
+describe('getSupportedTimeZone', () => {
+    test('keeps zones Intl recognises and tolerates an empty value', () => {
+        expect(getSupportedTimeZone('America/New_York')).toBe('America/New_York');
+        expect(getSupportedTimeZone('UTC')).toBe('UTC');
+        expect(getSupportedTimeZone(undefined)).toBeUndefined();
+    });
+
+    test('falls back to UTC for a zone Intl rejects', () => {
+        expect(getSupportedTimeZone('Not/AZone')).toBe('UTC');
+        expect(getSupportedTimeZone('Not/AZone')).toBe('UTC');
     });
 });

@@ -117,59 +117,75 @@ export default function DateTimeDisplayFormatSetting({
         updateSection(section);
     }, [effectiveFormat, militaryTime, showTimestampSeconds, updateSection]);
 
+    // SettingItemMax registers its Enter-key handler once on mount, so it keeps calling the first
+    // handleSubmit it was given. Read the current selections from a ref so that saving with the
+    // keyboard uses what the user chose, the same as clicking Save.
+    const latestRef = useRef({userId, clockSelection, secondsSelection, formatSelection, configFormat, configSeconds, updateSection});
+    latestRef.current = {userId, clockSelection, secondsSelection, formatSelection, configFormat, configSeconds, updateSection};
+
     const handleSubmit = useCallback(async () => {
+        const {
+            userId: targetUserId,
+            clockSelection: clock,
+            secondsSelection: seconds,
+            formatSelection: format,
+            configFormat: defaultFormat,
+            configSeconds: defaultSeconds,
+            updateSection: closeSection,
+        } = latestRef.current;
+
         const preferencesToSave: PreferenceType[] = [];
         const preferencesToDelete: PreferenceType[] = [];
 
         const clockPreference: PreferenceType = {
-            user_id: userId,
+            user_id: targetUserId,
             category: Preferences.CATEGORY_DISPLAY_SETTINGS,
             name: Preferences.USE_MILITARY_TIME,
-            value: clockSelection,
+            value: clock,
         };
 
         const secondsPreference: PreferenceType = {
-            user_id: userId,
+            user_id: targetUserId,
             category: Preferences.CATEGORY_DISPLAY_SETTINGS,
             name: Preferences.SHOW_TIMESTAMP_SECONDS,
-            value: secondsSelection,
+            value: seconds,
         };
 
         const formatPreference: PreferenceType = {
-            user_id: userId,
+            user_id: targetUserId,
             category: Preferences.CATEGORY_DISPLAY_SETTINGS,
             name: Preferences.DATETIME_DISPLAY_FORMAT,
-            value: formatSelection,
+            value: format,
         };
 
-        if (clockSelection === Preferences.USE_MILITARY_TIME_DEFAULT) {
+        if (clock === Preferences.USE_MILITARY_TIME_DEFAULT) {
             preferencesToDelete.push(clockPreference);
         } else {
             preferencesToSave.push(clockPreference);
         }
 
-        if (secondsSelection === (configSeconds ? 'true' : 'false')) {
+        if (seconds === (defaultSeconds ? 'true' : 'false')) {
             preferencesToDelete.push(secondsPreference);
         } else {
             preferencesToSave.push(secondsPreference);
         }
 
-        if (formatSelection === configFormat) {
+        if (format === defaultFormat) {
             preferencesToDelete.push(formatPreference);
         } else {
             preferencesToSave.push(formatPreference);
         }
 
         if (preferencesToDelete.length > 0) {
-            await dispatch(deletePreferences(userId, preferencesToDelete));
+            await dispatch(deletePreferences(targetUserId, preferencesToDelete));
         }
 
         if (preferencesToSave.length > 0) {
-            await dispatch(savePreferences(userId, preferencesToSave));
+            await dispatch(savePreferences(targetUserId, preferencesToSave));
         }
 
-        updateSection('');
-    }, [clockSelection, configFormat, configSeconds, dispatch, formatSelection, secondsSelection, updateSection, userId]);
+        closeSection('');
+    }, [dispatch]);
 
     const summary = intl.formatMessage({
         id: 'user.settings.display.dateAndTimeSummary',

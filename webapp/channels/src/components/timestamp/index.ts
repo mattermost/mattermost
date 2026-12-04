@@ -48,12 +48,36 @@ function withoutExplicitOverrides(formatProps: TimestampFormatProps, ownProps: P
     return Object.fromEntries(entries) as TimestampFormatProps;
 }
 
+const timeZoneSupport = new Map<string, boolean>();
+
+/**
+ * Time zones are free text on the server, so a stored value may be one Intl rejects. Formatting with
+ * such a value would render raw Date strings, so fall back to UTC like a user with no time zone set.
+ */
+export function getSupportedTimeZone(timeZone: string | undefined): string | undefined {
+    if (!timeZone) {
+        return timeZone;
+    }
+
+    let supported = timeZoneSupport.get(timeZone);
+    if (supported === undefined) {
+        try {
+            supported = Boolean(new Intl.DateTimeFormat(undefined, {timeZone}));
+        } catch {
+            supported = false;
+        }
+        timeZoneSupport.set(timeZone, supported);
+    }
+
+    return supported ? timeZone : 'UTC';
+}
+
 export function mapStateToProps(state: GlobalState, ownProps: Props) {
-    const timeZone: TimestampProps['timeZone'] = getUserCurrentTimezone(ownProps.userTimezone ?? getCurrentTimezoneFull(state)) || undefined;
+    const timeZone: TimestampProps['timeZone'] = getSupportedTimeZone(getUserCurrentTimezone(ownProps.userTimezone ?? getCurrentTimezoneFull(state))) || undefined;
     const useMilitaryTime = getBool(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.USE_MILITARY_TIME, false);
     const hourCycle: TimestampProps['hourCycle'] = ownProps.hourCycle || (useMilitaryTime ? 'h23' : 'h12');
 
-    const props = {timeZone: ownProps.timeZone || timeZone, hourCycle};
+    const props = {timeZone: getSupportedTimeZone(ownProps.timeZone) || timeZone, hourCycle};
 
     if (!ownProps.usePreferredFormat) {
         return props;
