@@ -153,20 +153,23 @@ function saveThemePreferences(userId: string, preferences: PreferenceType[]): Ac
     };
 }
 
-export function deleteTeamSpecificThemes(isCurrent: () => boolean = () => true): ActionFuncAsync {
+export function deleteTeamSpecificThemes(expectedUserId?: string): ActionFuncAsync {
     return async (dispatch, getState) => {
         const state = getState();
 
-        const themePreferences: PreferenceType[] = getThemePreferences(state);
-        const currentUserId = getCurrentUserId(state);
+        const currentUserId = expectedUserId ?? getCurrentUserId(state);
+        if (currentUserId !== getCurrentUserId(state)) {
+            return {data: false};
+        }
 
+        const themePreferences: PreferenceType[] = getThemePreferences(state);
         const toDelete = themePreferences.filter((pref) => pref.name !== '');
 
         // The preferences API accepts up to 100 entries per request.
         const batchSize = 100;
         for (let i = 0; i < toDelete.length; i += batchSize) {
-            if (!isCurrent()) {
-                break;
+            if (currentUserId !== getCurrentUserId(getState())) {
+                return {data: false};
             }
             const batch = toDelete.slice(i, i + batchSize);
 
@@ -180,7 +183,7 @@ export function deleteTeamSpecificThemes(isCurrent: () => boolean = () => true):
                 return {error};
             }
             if (currentUserId !== getCurrentUserId(getState())) {
-                break;
+                return {data: false};
             }
             dispatch({type: PreferenceTypes.DELETED_PREFERENCES, data: batch});
         }

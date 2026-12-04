@@ -9,7 +9,8 @@ import {Checkbox} from '@mattermost/compass-ui/components/checkbox';
 import {isDesktopApp} from '@mattermost/shared/utils/user_agent';
 
 import type {saveSystemThemePreferences} from 'mattermost-redux/actions/preferences';
-import type {Theme} from 'mattermost-redux/selectors/entities/preferences';
+import {isThemeAllowed} from 'mattermost-redux/selectors/entities/preferences';
+import type {Theme, ThemeKey} from 'mattermost-redux/selectors/entities/preferences';
 import type {ActionResult} from 'mattermost-redux/types/actions';
 
 import ExternalLink from 'components/external_link';
@@ -30,6 +31,10 @@ type Settings = Record<ThemeField, Theme> & {
 
 type Props = Settings & {
     currentTeamId: string;
+    currentUserId: string;
+    allowedThemeKeys: ThemeKey[];
+    savedLightTheme: Theme;
+    savedDarkTheme: Theme;
     theme: Theme; // The effective persisted theme, which can change while the editor is open.
     systemDarkMode: boolean;
     selected: boolean;
@@ -40,8 +45,9 @@ type Props = Settings & {
     showAllTeamsCheckbox: boolean;
     actions: {
         saveTheme: (teamId: string, theme: Theme) => Promise<ActionResult>;
-        deleteTeamSpecificThemes: (isCurrent?: () => boolean) => Promise<ActionResult>;
+        deleteTeamSpecificThemes: (expectedUserId: string) => Promise<ActionResult>;
         saveSystemThemePreferences: (selection: Parameters<typeof saveSystemThemePreferences>[0]) => Promise<ActionResult>;
+        notifySaveFailed: (userId: string) => void;
     };
 };
 
@@ -53,13 +59,31 @@ type State = {
 
 const initialState: State = {draft: {}, isSaving: false, saveFailed: false};
 
+function manualSelectionChanged(settings: Settings, props: Props) {
+    return !deepEqual(settings.manualTheme, props.manualTheme) || settings.applyToAllTeams !== props.applyToAllTeams;
+}
+
+function isDirty(draft: Partial<Settings>, props: Props) {
+    const settings = {...props, ...draft};
+    if (settings.syncEnabled !== props.syncEnabled) {
+        return true;
+    }
+
+    if (settings.syncEnabled) {
+        return Boolean((draft.lightTheme && !deepEqual(draft.lightTheme, props.savedLightTheme)) ||
+            (draft.darkTheme && !deepEqual(draft.darkTheme, props.savedDarkTheme)));
+    }
+
+    return manualSelectionChanged(settings, props);
+}
+
 export default class ThemeSetting extends React.PureComponent<Props, State> {
     state = initialState;
     private minRef = React.createRef<SettingItemMin>();
     private saveRequest = 0;
     private previewFrame?: number;
 
-    componentDidUpdate(prevProps: Props) {
+    componentDidUpdate(prevProps: Props, prevState: State) {
         if (prevProps.selected && !this.props.selected) {
             this.restoreTheme();
             this.setState(initialState);
@@ -70,10 +94,20 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
             return;
         }
 
-        const appearanceChanged = prevProps.systemDarkMode !== this.props.systemDarkMode ||
-            prevProps.theme !== this.props.theme || prevProps.syncEnabled !== this.props.syncEnabled;
-        const hasPreview = !this.state.saveFailed && !this.state.isSaving && Object.keys(this.state.draft).length > 0;
-        if (this.props.selected && appearanceChanged && hasPreview) {
+        if (!this.props.selected || this.state.isSaving) {
+            return;
+        }
+
+        const dirty = isDirty(this.state.draft, this.props);
+        if (dirty !== isDirty(prevState.draft, prevProps) || (prevState.isSaving && this.state.saveFailed)) {
+            this.props.setRequireConfirm?.(dirty);
+        }
+
+        const appearanceChanged = prevProps.systemDarkMode !== this.props.systemDarkMode || prevProps.theme !== this.props.theme ||
+            prevProps.syncEnabled !== this.props.syncEnabled || prevProps.allowedThemeKeys !== this.props.allowedThemeKeys ||
+            prevProps.allowCustomThemes !== this.props.allowCustomThemes;
+        const hasPreview = !this.state.saveFailed && Object.keys(this.state.draft).length > 0;
+        if (appearanceChanged && hasPreview) {
             // The provider applies OS changes and remote preference updates, too.
             // Keep the draft visible until the user finishes editing.
             if (this.previewFrame !== undefined) {
@@ -90,7 +124,28 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
     }
 
     private get settings(): Settings {
-        return {...this.props, ...this.state.draft};
+        const {draft} = this.state;
+        return {
+            syncEnabled: draft.syncEnabled ?? this.props.syncEnabled,
+            applyToAllTeams: draft.applyToAllTeams ?? this.props.applyToAllTeams,
+            manualTheme: draft.manualTheme ?? this.props.manualTheme,
+            lightTheme: this.themeForSlot('lightTheme'),
+            darkTheme: this.themeForSlot('darkTheme'),
+        };
+    }
+
+    private themeForSlot(slot: 'lightTheme' | 'darkTheme') {
+        const draft = this.state.draft[slot];
+        return draft && !this.isSlotInvalid(slot) ? draft : this.props[slot];
+    }
+
+    private isSlotInvalid(slot: 'lightTheme' | 'darkTheme') {
+        const draft = this.state.draft[slot];
+        return Boolean(draft && !isThemeAllowed(draft, this.props.allowedThemeKeys, this.props.allowCustomThemes));
+    }
+
+    private get hasInvalidSelection() {
+        return (this.state.draft.syncEnabled ?? this.props.syncEnabled) && (this.isSlotInvalid('lightTheme') || this.isSlotInvalid('darkTheme'));
     }
 
     private restoreTheme() {
@@ -109,31 +164,20 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
         applyTheme(theme, settings.syncEnabled || this.props.syncEnabled);
     }
 
-    private manualSelectionChanged(settings: Settings) {
-        return !deepEqual(settings.manualTheme, this.props.manualTheme) || settings.applyToAllTeams !== this.props.applyToAllTeams;
-    }
-
     updateDraft = <K extends keyof Settings>(key: K, value: Settings[K], preview = false) => {
         const resumePreview = this.state.saveFailed;
         this.setState(({draft}) => {
             const nextDraft = {...draft};
-            if (deepEqual(value, this.props[key])) {
+            const saved = {...this.props, lightTheme: this.props.savedLightTheme, darkTheme: this.props.savedDarkTheme};
+            if (deepEqual(value, saved[key])) {
                 delete nextDraft[key];
             } else {
                 nextDraft[key] = value;
             }
             return {draft: nextDraft, saveFailed: false};
         }, () => {
-            const settings = this.settings;
-            let dirty = false;
-            if (settings.syncEnabled) {
-                dirty = !deepEqual(settings.lightTheme, this.props.lightTheme) || !deepEqual(settings.darkTheme, this.props.darkTheme);
-            } else {
-                dirty = this.manualSelectionChanged(settings);
-            }
-            this.props.setRequireConfirm?.(dirty || settings.syncEnabled !== this.props.syncEnabled);
             if (preview || resumePreview) {
-                this.preview(settings);
+                this.preview(this.settings);
             }
         });
     };
@@ -142,8 +186,8 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
     updateLightTheme = (theme: Theme) => this.updateDraft('lightTheme', theme, !this.props.systemDarkMode);
     updateDarkTheme = (theme: Theme) => this.updateDraft('darkTheme', theme, this.props.systemDarkMode);
 
-    private async saveSettings(isCurrent: () => boolean): Promise<ActionResult> {
-        const {actions, currentTeamId, syncEnabled: previouslySynced} = this.props;
+    private async saveSettings(): Promise<ActionResult> {
+        const {actions, currentTeamId, currentUserId, syncEnabled: previouslySynced} = this.props;
         const settings = this.settings;
         const {syncEnabled, manualTheme, applyToAllTeams} = settings;
 
@@ -153,7 +197,7 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
         }
 
         // Disabling sync alone restores existing team choices without rewriting them.
-        if (previouslySynced && !this.manualSelectionChanged(settings)) {
+        if (previouslySynced && !manualSelectionChanged(settings, this.props)) {
             return actions.saveSystemThemePreferences({enabled: false});
         }
 
@@ -164,18 +208,20 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
         } else {
             result = await actions.saveTheme(teamId, manualTheme);
         }
-        return result.data && applyToAllTeams && isCurrent() ? actions.deleteTeamSpecificThemes(isCurrent) : result;
+        return result.data && applyToAllTeams ? actions.deleteTeamSpecificThemes(currentUserId) : result;
     }
 
     submitTheme = async () => {
-        if (this.state.isSaving) {
+        if (this.state.isSaving || this.hasInvalidSelection) {
             return;
         }
         const request = ++this.saveRequest;
+        const {currentUserId, actions} = this.props;
         const isCurrent = () => this.saveRequest === request;
+        this.props.setRequireConfirm?.(false);
         this.setState({isSaving: true, saveFailed: false});
         try {
-            const {error} = await this.saveSettings(isCurrent);
+            const {error} = await this.saveSettings();
             if (error) {
                 throw error;
             }
@@ -183,12 +229,13 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
             if (isCurrent()) {
                 this.restoreTheme();
                 this.setState({isSaving: false, saveFailed: true});
+            } else {
+                actions.notifySaveFailed(currentUserId);
             }
             return;
         }
 
         if (isCurrent()) {
-            this.props.setRequireConfirm?.(false);
             this.props.updateSection('');
             this.setState({isSaving: false});
         }
@@ -265,12 +312,14 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
                             <>
                                 <ThemePicker
                                     scheme='light'
+                                    invalid={this.isSlotInvalid('lightTheme')}
                                     theme={lightTheme}
                                     updateTheme={this.updateLightTheme}
                                     allowCustomThemes={allowCustomThemes}
                                 />
                                 <ThemePicker
                                     scheme='dark'
+                                    invalid={this.isSlotInvalid('darkTheme')}
                                     theme={darkTheme}
                                     updateTheme={this.updateDarkTheme}
                                     allowCustomThemes={allowCustomThemes}
@@ -318,6 +367,8 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
                 submit={this.submitTheme}
                 disableEnterSubmit={true}
                 saving={this.state.isSaving}
+                disableCancel={this.state.isSaving}
+                isValid={!this.hasInvalidSelection}
                 serverError={this.state.saveFailed && (
                     <FormattedMessage
                         id='user.settings.display.theme.saveFailed'

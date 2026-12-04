@@ -78,7 +78,7 @@ test('Follows OS appearance and restores the manual team theme', {tag: '@display
 });
 
 /**
- * @objective Apply the restored manual theme to all teams when explicitly requested while disabling sync.
+ * @objective Finish an all-teams save when the user closes Settings while the request is in flight.
  */
 test('Applies a scope-only theme change when disabling sync', {tag: '@display_settings'}, async ({pw}) => {
     const {user, userClient, team, adminClient} = await pw.initSetup();
@@ -106,14 +106,81 @@ test('Applies a scope-only theme change when disabling sync', {tag: '@display_se
     const allTeams = display.container.getByRole('checkbox', {name: /all my teams/});
     await expect(allTeams).not.toBeChecked();
     await allTeams.check();
-    await display.container.getByRole('button', {name: 'Save', exact: true}).click();
-    await expect(display.themeEditButton).toBeVisible();
-    await modal.close();
+    const preferencesUrl = `**/api/v4/users/${user.id}/preferences`;
+    let pauseReached!: () => void;
+    const savePaused = new Promise<void>((resolve) => {
+        pauseReached = resolve;
+    });
+    let releaseSave!: () => void;
+    const saving = new Promise<void>((resolve) => {
+        releaseSave = resolve;
+    });
+    await page.route(preferencesUrl, async (route) => {
+        const request = route.request();
+        if (
+            request.method() === 'PUT' &&
+            request
+                .postDataJSON()
+                .some(
+                    (pref: {name: string; value: string}) =>
+                        pref.name === 'sync_theme_with_os' && pref.value === 'false',
+                )
+        ) {
+            pauseReached();
+            await saving;
+        }
+        await route.continue();
+    });
+    try {
+        await display.container.getByRole('button', {name: 'Save', exact: true}).click();
+        await savePaused;
+        await modal.close();
+        await expect(page.getByRole('button', {name: 'Yes, Discard'})).not.toBeVisible();
+    } finally {
+        releaseSave();
+    }
 
     // * The other team now uses the same palette, and there is no stale team override.
+    await expect
+        .poll(async () => {
+            const prefs = await userClient.getUserPreferences(user.id);
+            return prefs.filter((pref) => pref.category === 'theme').map((pref) => pref.name);
+        })
+        .toEqual(['']);
     await channelsPage.goto(otherTeam.name, 'town-square');
     await channelsPage.toBeVisible();
     await expect(page.locator(':root')).toHaveCSS('--center-channel-bg', manual);
-    const prefs = await userClient.getUserPreferences(user.id);
-    expect(prefs.filter((pref) => pref.category === 'theme').map((pref) => pref.name)).toEqual(['']);
+});
+
+/**
+ * @objective Prompt before discarding a draft that becomes active again after another device enables sync.
+ */
+test('Keeps the discard prompt for a draft reactivated by a remote save', {tag: '@display_settings'}, async ({pw}) => {
+    const {user, userClient, team} = await pw.initSetup();
+    const {page, channelsPage} = await pw.testBrowser.login(user);
+    await channelsPage.goto(team.name, 'town-square');
+    await channelsPage.toBeVisible();
+    const modal = await channelsPage.openSettings();
+    const display = await modal.openDisplayTab();
+    await display.themeEditButton.click();
+
+    // # Draft a synced light theme, return to manual mode, then enable sync from another client.
+    const sync = display.container.getByLabel('Sync with OS appearance');
+    await sync.check();
+    const quartz = display.container
+        .getByRole('group', {name: 'Choose a light theme'})
+        .getByRole('button', {name: 'Quartz'});
+    await quartz.click();
+    await sync.uncheck();
+    await userClient.savePreferences(user.id, [
+        {user_id: user.id, category: 'display_settings', name: 'sync_theme_with_os', value: 'true'},
+    ]);
+
+    // * The draft is active again, so closing the editor must ask before discarding it.
+    await expect(quartz).toHaveAttribute('aria-pressed', 'true');
+    await modal.closeButton.click();
+    const discard = page.getByRole('button', {name: 'Yes, Discard'});
+    await expect(discard).toBeVisible();
+    await discard.click();
+    await expect(modal.container).not.toBeVisible();
 });

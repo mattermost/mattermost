@@ -224,12 +224,16 @@ export const getAllowedThemeKeys = createSelector(
     },
 );
 
-function getAllowedTheme(theme: Theme, defaultTheme: Theme, allowedKeys: ThemeKey[], allowCustom: boolean): Theme {
+export function isThemeAllowed(theme: Theme, allowedKeys: ThemeKey[], allowCustom: boolean): boolean {
     const key = theme.type?.toLowerCase();
     const builtIn = key && Object.hasOwn(Preferences.THEMES, key);
 
     // Custom themes saved by older clients may have no type.
-    if (builtIn ? allowedKeys.some((allowed) => allowed === key) : allowCustom) {
+    return builtIn ? allowedKeys.some((allowed) => allowed === key) : allowCustom;
+}
+
+function getAllowedTheme(theme: Theme, defaultTheme: Theme, allowedKeys: ThemeKey[], allowCustom: boolean): Theme {
+    if (isThemeAllowed(theme, allowedKeys, allowCustom)) {
         return theme;
     }
     if (allowedKeys.length && !allowedKeys.some((allowed) => Preferences.THEMES[allowed].type === defaultTheme.type)) {

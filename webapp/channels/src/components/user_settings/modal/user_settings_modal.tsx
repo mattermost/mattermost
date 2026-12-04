@@ -359,6 +359,7 @@ class UserSettingsModal extends React.PureComponent<Props, State> {
                 id='accountSettingsModal'
                 className='a11y__modal settings-modal UserSettingsModal'
                 show={this.state.show}
+                preventClose={true}
                 onHide={this.handleHide}
                 onExited={this.handleHidden}
                 ariaLabel={modalTitle}

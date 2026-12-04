@@ -325,21 +325,28 @@ describe('Actions.Preferences', () => {
         expect(store.getState().entities.preferences.myPreferences).toEqual({'theme--': globalTheme});
     });
 
-    it('does not start another override deletion batch after the editor is discarded', async () => {
+    it('does not delete another account’s overrides when the account changes before cleanup', async () => {
+        const userId = TestHelper.basicUser!.id;
+        const override = {user_id: userId, category: 'theme', name: 'team', value: '{"type":"Sapphire"}'};
+        store.dispatch({type: PreferenceTypes.RECEIVED_PREFERENCES, data: [override]});
+        expect(await store.dispatch(Actions.deleteTeamSpecificThemes('previous-user'))).toEqual({data: false});
+        expect(store.getState().entities.preferences.myPreferences).toEqual({'theme--team': override});
+    });
+
+    it('does not apply a stale deletion response or start another batch after the account changes', async () => {
         const userId = TestHelper.basicUser!.id;
         const overrides = Array.from({length: 101}, (_, i) => ({
             user_id: userId, category: 'theme', name: `team${i}`, value: '{"type":"Sapphire"}',
         }));
         store.dispatch({type: PreferenceTypes.RECEIVED_PREFERENCES, data: overrides});
 
-        let current = true;
         const firstBatch = nock(Client4.getUsersRoute()).post(`/${userId}/preferences/delete`, overrides.slice(0, 100)).reply(() => {
-            current = false;
+            store.dispatch({type: UserTypes.RECEIVED_ME, data: {...TestHelper.basicUser!, id: 'other-user'}});
             return [200, OK_RESPONSE];
         });
-        expect(await store.dispatch(Actions.deleteTeamSpecificThemes(() => current))).toEqual({data: true});
+        expect(await store.dispatch(Actions.deleteTeamSpecificThemes(userId))).toEqual({data: false});
         expect(firstBatch.isDone()).toBe(true);
-        expect(store.getState().entities.preferences.myPreferences).toEqual({'theme--team100': overrides[100]});
+        expect(Object.values(store.getState().entities.preferences.myPreferences)).toHaveLength(101);
     });
 
     it('deleteTeamSpecificThemes', async () => {

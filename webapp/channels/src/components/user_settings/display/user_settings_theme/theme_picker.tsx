@@ -16,9 +16,10 @@ type Props = {
     updateTheme: (theme: Theme) => void;
     allowCustomThemes: boolean;
     scheme?: 'light' | 'dark';
+    invalid?: boolean;
 };
 
-export default function ThemePicker({theme, updateTheme, allowCustomThemes, scheme}: Props) {
+export default function ThemePicker({theme, updateTheme, allowCustomThemes, scheme, invalid}: Props) {
     const [showCustom, setShowCustom] = useState(theme.type === 'custom' || (Boolean(scheme) && !theme.type));
     const idPrefix = scheme ? `${scheme}-` : '';
     const Group = scheme ? 'fieldset' : 'div';
@@ -41,6 +42,16 @@ export default function ThemePicker({theme, updateTheme, allowCustomThemes, sche
                         />
                     )}
                 </legend>
+            )}
+            {invalid && (
+                <p role='alert'>
+                    <FormattedMessage
+                        id='user.settings.display.theme.selectionNoLongerAllowed'
+                        defaultMessage='Your organization no longer allows your selected {scheme, select, dark {dark theme} other {light theme}}. Choose another theme to save.'
+                        description='Warning in an OS theme picker when an admin policy change disallows the unsaved selection. Scheme identifies the light or dark picker.'
+                        values={{scheme}}
+                    />
+                </p>
             )}
             {allowCustomThemes && (
                 <div className='settings-radio-group-inline'>

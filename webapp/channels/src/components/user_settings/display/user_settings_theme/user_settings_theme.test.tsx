@@ -32,9 +32,13 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         manualTheme: Preferences.THEMES.denim,
         lightTheme: Preferences.THEMES.sapphire,
         darkTheme: Preferences.THEMES.onyx,
+        savedLightTheme: Preferences.THEMES.sapphire,
+        savedDarkTheme: Preferences.THEMES.onyx,
         syncEnabled: false,
         systemDarkMode: false,
         currentTeamId: 'teamId',
+        currentUserId: 'userId',
+        allowedThemeKeys: ['denim', 'onyx', 'quartz', 'sapphire', 'indigo'],
         selected: false,
         updateSection: jest.fn(),
         setRequireConfirm: jest.fn(),
@@ -42,6 +46,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
             saveTheme: jest.fn().mockResolvedValue({data: true}),
             deleteTeamSpecificThemes: jest.fn().mockResolvedValue({data: true}),
             saveSystemThemePreferences: jest.fn().mockResolvedValue({data: true}),
+            notifySaveFailed: jest.fn(),
         },
         allowCustomThemes: true,
         showAllTeamsCheckbox: true,
@@ -132,6 +137,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
             ...requiredProps,
             selected: true,
             actions: {
+                ...requiredProps.actions,
                 saveTheme: jest.fn().mockResolvedValue({data: true}),
                 deleteTeamSpecificThemes: jest.fn().mockResolvedValue({data: true}),
                 saveSystemThemePreferences: jest.fn(),
@@ -253,6 +259,60 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         }
     });
 
+    it('revalidates an active draft when the allowed built-ins change and keeps a valid edit in the other slot', async () => {
+        const props = {...requiredProps, selected: true, syncEnabled: true, theme: requiredProps.lightTheme};
+        const {rerender, updateStoreState} = renderWithContext(<UserSettingsTheme {...props}/>);
+        await userEvent.click(lightPicker().getByRole('button', {name: 'Quartz'}));
+        await userEvent.click(darkPicker().getByRole('button', {name: 'Indigo'}));
+        expect(applyTheme).toHaveBeenLastCalledWith(Preferences.THEMES.quartz, true);
+
+        updateStoreState({entities: {general: {config: {AllowedThemes: 'denim,indigo,onyx'}}}});
+        rerender(
+            <UserSettingsTheme
+                {...props}
+                allowedThemeKeys={['denim', 'indigo', 'onyx']}
+                lightTheme={Preferences.THEMES.denim}
+            />,
+        );
+        expect(lightPicker().getByRole('alert')).toHaveTextContent(/no longer allows your selected light theme/);
+        expect(lightPicker().queryByRole('button', {name: 'Quartz'})).not.toBeInTheDocument();
+        await waitFor(() => expect(applyTheme).toHaveBeenLastCalledWith(Preferences.THEMES.denim, true));
+        expect(darkPicker().getByRole('button', {name: 'Indigo', pressed: true})).toBeVisible();
+        const save = screen.getByRole('button', {name: 'Save'});
+        expect(save).toBeDisabled();
+        await userEvent.click(save);
+        expect(props.actions.saveSystemThemePreferences).not.toHaveBeenCalled();
+
+        await userEvent.click(lightPicker().getByRole('button', {name: 'Denim'}));
+        expect(lightPicker().queryByRole('alert')).not.toBeInTheDocument();
+        await userEvent.click(save);
+        expect(props.actions.saveSystemThemePreferences).toHaveBeenCalledWith({enabled: true, light: Preferences.THEMES.denim, dark: Preferences.THEMES.indigo});
+    });
+
+    it('requires a valid replacement for a revoked custom draft without writing an untouched slot', async () => {
+        const props = {...requiredProps, selected: true, syncEnabled: true, systemDarkMode: true, theme: requiredProps.darkTheme};
+        const {rerender} = renderWithContext(<UserSettingsTheme {...props}/>);
+        await userEvent.click(darkPicker().getByRole('radio', {name: 'Custom Theme'}));
+        await userEvent.click(darkPicker().getByRole('button', {name: /Center Channel Styles/}));
+        await userEvent.selectOptions(darkPicker().getByRole('combobox', {name: 'Code Theme'}), 'github');
+        expect(applyTheme).toHaveBeenLastCalledWith(expect.objectContaining({type: 'custom'}), true);
+
+        rerender(
+            <UserSettingsTheme
+                {...props}
+                allowCustomThemes={false}
+            />,
+        );
+        expect(darkPicker().queryByRole('radio', {name: 'Custom Theme'})).not.toBeInTheDocument();
+        expect(darkPicker().getByRole('alert')).toHaveTextContent(/no longer allows your selected dark theme/);
+        await waitFor(() => expect(applyTheme).toHaveBeenLastCalledWith(props.darkTheme, true));
+        const save = screen.getByRole('button', {name: 'Save'});
+        expect(save).toBeDisabled();
+        await userEvent.click(darkPicker().getByRole('button', {name: 'Quartz'}));
+        await userEvent.click(save);
+        expect(props.actions.saveSystemThemePreferences).toHaveBeenCalledWith({enabled: true, dark: Preferences.THEMES.quartz});
+    });
+
     it('returns to the manual team theme when disabling sync without rewriting any overrides', async () => {
         renderWithContext(
             <UserSettingsTheme
@@ -363,9 +423,13 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         expect(requiredProps.actions.deleteTeamSpecificThemes).not.toHaveBeenCalled();
     });
 
-    it.each(['discard', 'unmount'])('does not delete overrides after %s while an all-teams save is pending', async (exit) => {
-        let finishSave!: (result: {data: boolean}) => void;
-        const save = jest.fn(() => new Promise<{data: boolean}>((resolve) => {
+    it.each([
+        ['close section', true],
+        ['unmount', true],
+        ['unmount', false],
+    ] as const)('finishes a submitted all-teams save after %s only on success: %s', async (exit, succeeds) => {
+        let finishSave!: (result: {data: true} | {error: Error}) => void;
+        const save = jest.fn(() => new Promise<{data: true} | {error: Error}>((resolve) => {
             finishSave = resolve;
         }));
         const props = {...requiredProps, syncEnabled: true, applyToAllTeams: false, actions: {...requiredProps.actions, saveSystemThemePreferences: save}};
@@ -377,10 +441,28 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         );
         await userEvent.click(syncCheckbox());
         await userEvent.click(screen.getByRole('checkbox', {name: /all my teams/}));
+        expect(props.setRequireConfirm).toHaveBeenLastCalledWith(true);
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
         expect(save).toHaveBeenCalledWith({enabled: false, manual: props.manualTheme, teamId: ''});
-        if (exit === 'discard') {
-            await userEvent.click(screen.getByRole('button', {name: 'Cancel'}));
+        expect(props.setRequireConfirm).toHaveBeenLastCalledWith(false);
+        expect(screen.getByRole('button', {name: 'Cancel'})).toBeDisabled();
+        jest.mocked(props.setRequireConfirm!).mockClear();
+        rerender(
+            <UserSettingsTheme
+                {...props}
+                selected={true}
+                syncEnabled={false}
+                applyToAllTeams={true}
+            />,
+        );
+        rerender(
+            <UserSettingsTheme
+                {...props}
+                selected={true}
+            />,
+        );
+        expect(props.setRequireConfirm).not.toHaveBeenCalled();
+        if (exit === 'close section') {
             rerender(
                 <UserSettingsTheme
                     {...props}
@@ -390,8 +472,15 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         } else {
             unmount();
         }
-        await act(async () => finishSave({data: true}));
-        expect(props.actions.deleteTeamSpecificThemes).not.toHaveBeenCalled();
+        await act(async () => finishSave(succeeds ? {data: true} : {error: new Error('offline')}));
+        if (succeeds) {
+            expect(props.actions.deleteTeamSpecificThemes).toHaveBeenCalledWith(props.currentUserId);
+            expect(props.actions.notifySaveFailed).not.toHaveBeenCalled();
+        } else {
+            expect(props.actions.deleteTeamSpecificThemes).not.toHaveBeenCalled();
+            expect(props.actions.notifySaveFailed).toHaveBeenCalledWith(props.currentUserId);
+        }
+        expect(props.updateSection).not.toHaveBeenCalled();
     });
 
     it('saves only edited slots and reapplies the draft when the persisted palette changes', async () => {
@@ -413,6 +502,30 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         expect(props.actions.saveSystemThemePreferences).toHaveBeenCalledWith({enabled: true, light: Preferences.THEMES.quartz});
         unmount();
         expect(applyTheme).toHaveBeenLastCalledWith(Preferences.THEMES.indigo, true);
+    });
+
+    it('recalculates the discard prompt for changes to the saved mode and to an inactive slot', async () => {
+        const props = {...requiredProps, selected: true, systemDarkMode: true};
+        const {rerender} = renderWithContext(<UserSettingsTheme {...props}/>);
+        await userEvent.click(syncCheckbox());
+        await userEvent.click(lightPicker().getByRole('button', {name: 'Quartz'}));
+        await userEvent.click(syncCheckbox());
+        expect(props.setRequireConfirm).toHaveBeenLastCalledWith(false);
+
+        const synced = {...props, syncEnabled: true, theme: props.darkTheme};
+        rerender(<UserSettingsTheme {...synced}/>);
+        expect(lightPicker().getByRole('button', {name: 'Quartz', pressed: true})).toBeVisible();
+        expect(props.setRequireConfirm).toHaveBeenLastCalledWith(true);
+        rerender(
+            <UserSettingsTheme
+                {...synced}
+                lightTheme={Preferences.THEMES.quartz}
+                savedLightTheme={Preferences.THEMES.quartz}
+            />,
+        );
+        expect(props.setRequireConfirm).toHaveBeenLastCalledWith(false);
+        rerender(<UserSettingsTheme {...synced}/>);
+        expect(props.setRequireConfirm).toHaveBeenLastCalledWith(true);
     });
 
     it('releases the desktop pin on opt-in, follows the resulting scheme change, and restores manual mode on close', async () => {
@@ -453,10 +566,12 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
         expect(screen.getByText('Could not save your theme settings. Try again.')).toBeVisible();
         expect(applyTheme).toHaveBeenLastCalledWith(requiredProps.theme, false);
+        expect(requiredProps.setRequireConfirm).toHaveBeenLastCalledWith(true);
         expect(requiredProps.actions.deleteTeamSpecificThemes).not.toHaveBeenCalled();
         expect(requiredProps.updateSection).not.toHaveBeenCalled();
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
         expect(save).toHaveBeenLastCalledWith({enabled: true, light: Preferences.THEMES.indigo});
         expect(requiredProps.updateSection).toHaveBeenCalledWith('');
+        expect(requiredProps.setRequireConfirm).toHaveBeenLastCalledWith(false);
     });
 });

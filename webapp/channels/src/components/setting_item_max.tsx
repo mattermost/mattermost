@@ -46,6 +46,7 @@ type Props = {
     extraContentBeforeSettingList?: ReactNode;
     isFullWidth?: boolean;
     cancelButtonText?: ReactNode;
+    disableCancel?: boolean;
     shiftEnter?: boolean;
     saveButtonText?: string;
     saveButtonVariant?: ButtonVariant;
@@ -72,6 +73,7 @@ const SettingItemMax = ({
     title: titleFromProps,
     inputs: inputsFromProps,
     cancelButtonText: cancelButtonTextFromProps,
+    disableCancel,
     extraContentBeforeSettingList,
 }: Props) => {
     const settingList = useRef<HTMLDivElement>(null);
@@ -295,6 +297,7 @@ const SettingItemMax = ({
                             <Button
                                 id='cancelSetting'
                                 data-testid='cancelButton'
+                                disabled={disableCancel}
                                 emphasis='tertiary'
                                 onClick={handleUpdateSection}
                             >

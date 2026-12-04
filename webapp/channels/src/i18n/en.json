@@ -34827,6 +34827,10 @@
     "defaultMessage": "Could not save your theme settings. Try again.",
     "description": "Error shown in Display settings when saving theme preferences fails."
   },
+  "user.settings.display.theme.selectionNoLongerAllowed": {
+    "defaultMessage": "Your organization no longer allows your selected {scheme, select, dark {dark theme} other {light theme}}. Choose another theme to save.",
+    "description": "Warning in an OS theme picker when an admin policy change disallows the unsaved selection. Scheme identifies the light or dark picker."
+  },
   "user.settings.display.theme.syncWithOS": {
     "defaultMessage": "Sync with OS appearance",
     "description": "Checkbox label in Display settings for following the operating system appearance across all teams."
