@@ -16,6 +16,7 @@ import type {Props} from './sidebar_header';
 describe('SidebarHeader', () => {
     const defaultProps: Props = {
         showNewChannelModal: jest.fn(),
+        showNewSpaceModal: jest.fn(),
         showMoreChannelsModal: jest.fn(),
         invitePeopleModal: jest.fn(),
         showCreateCategoryModal: jest.fn(),

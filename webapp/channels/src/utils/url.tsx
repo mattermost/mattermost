@@ -76,6 +76,10 @@ export function getRelativeChannelURL(teamName: string, channelName: string): st
     return `/${teamName}/channels/${channelName}`;
 }
 
+export function getSpaceUrl(teamName: string, spaceName: string): string {
+    return `/${teamName}/spaces/${spaceName}`;
+}
+
 export function isUrlSafe(url: string): boolean {
     let unescaped: string;
 

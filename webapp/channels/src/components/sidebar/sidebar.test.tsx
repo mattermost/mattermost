@@ -84,6 +84,7 @@ describe('components/sidebar', () => {
         actions: {
             createCategory: jest.fn(),
             fetchMyCategories: jest.fn(),
+            fetchSpaces: jest.fn(),
             openModal: jest.fn(),
             closeModal: jest.fn(),
             clearChannelSelection: jest.fn(),
@@ -114,6 +115,32 @@ describe('components/sidebar', () => {
         );
 
         expect(screen.queryByRole('application', {name: /channel sidebar region/i})).toBeNull();
+    });
+
+    describe('spaces', () => {
+        beforeEach(() => {
+            baseProps.actions.fetchSpaces.mockClear();
+        });
+
+        test('should fetch the spaces of the team on mount and when the team changes', () => {
+            const {rerender} = renderWithContext(
+                <Sidebar {...baseProps}/>,
+                initialState,
+            );
+
+            expect(baseProps.actions.fetchSpaces).toHaveBeenCalledTimes(1);
+            expect(baseProps.actions.fetchSpaces).toHaveBeenLastCalledWith(currentTeam.id);
+
+            rerender(
+                <Sidebar
+                    {...baseProps}
+                    teamId='other_team_id'
+                />,
+            );
+
+            expect(baseProps.actions.fetchSpaces).toHaveBeenCalledTimes(2);
+            expect(baseProps.actions.fetchSpaces).toHaveBeenLastCalledWith('other_team_id');
+        });
     });
 
     describe('unreads category', () => {

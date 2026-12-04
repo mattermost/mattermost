@@ -99,6 +99,7 @@ describe('Actions', () => {
     describe('getPathFromIdentifier', () => {
         test.each([
             {desc: 'identifier is a channel name', expected: 'channel_name', path: 'channels', identifier: 'channelName'},
+            {desc: 'identifier is a space name', expected: 'channel_name', path: 'spaces', identifier: 'spaceName'},
             {desc: 'identifier is a group id', expected: 'group_channel_group_id', path: 'channels', identifier: '9c992e32cc7b3e5651f68b0ead4935fdf40d67ff'},
             {desc: 'channel exists and is type G', expected: 'group_channel_group_id', path: 'channels', identifier: 'some-group-channel'},
             {desc: 'identifier is a group id', expected: 'group_channel_group_id', path: 'messages', identifier: '9c992e32cc7b3e5651f68b0ead4935fdf40d67ff'},
@@ -315,6 +316,89 @@ describe('Actions', () => {
 
             await testStore.dispatch((goToDirectChannelByUserIds({params: {team: 'team2', identifier: 'current_user_id__user_id2', path: '/'}, url: ''} as Match, history as any)));
             expect(history.replace).toHaveBeenCalledWith('/team2/messages/@user2');
+        });
+    });
+
+    describe('space URLs', () => {
+        const space = {id: 'channel_id3', name: 'achannel3', team_id: 'team_id1', type: 'O' as const};
+        const summary = {id: 'channel_id3', team_id: 'team_id1', name: 'achannel3', display_name: 'A space', type: 'O' as const, purpose: '', is_member: true};
+
+        const stateWith = (flag: string, summaries: Array<typeof summary> | undefined) => ({
+            ...initialState,
+            entities: {
+                ...initialState.entities,
+                channels: {
+                    ...initialState.entities.channels,
+                    myMembers: {...initialState.entities.channels.myMembers, channel_id3: {channel_id: 'channel_id3', user_id: 'current_user_id'}},
+                },
+                general: {...initialState.entities.general, config: {FeatureFlagSpaces: flag}},
+                spaces: {byTeam: summaries ? {team_id1: summaries} : {}},
+            },
+        });
+
+        const enter = async (state: ReturnType<typeof stateWith>, path: string, identifier: string) => {
+            const testStore = await mockStore(state);
+            const history = {replace: jest.fn()};
+            const match = {params: {team: 'team1', identifier, path}, url: `/team1/${path}/${identifier}`} as Match;
+
+            await testStore.dispatch(goToChannelByChannelName(match, history as any));
+
+            return history;
+        };
+
+        test('a space opened at its channel URL is replaced with its space URL', async () => {
+            const history = await enter(stateWith('true', [summary]), 'channels', 'achannel3');
+
+            expect(history.replace).toHaveBeenCalledWith('/team1/spaces/achannel3');
+            expect(emitChannelClickEvent).toHaveBeenCalledWith(space);
+        });
+
+        test('keeps what follows the name of the space, such as a post id', async () => {
+            const testStore = await mockStore(stateWith('true', [summary]));
+            const history = {replace: jest.fn()};
+            const match = {params: {team: 'team1', identifier: 'achannel3', path: 'channels'}, url: '/team1/channels/achannel3/postid'} as Match;
+
+            await testStore.dispatch(goToChannelByChannelName(match, history as any));
+
+            expect(history.replace).toHaveBeenCalledWith('/team1/spaces/achannel3/postid');
+        });
+
+        test('a space opened at its space URL stays there', async () => {
+            const history = await enter(stateWith('true', [summary]), 'spaces', 'achannel3');
+
+            expect(history.replace).not.toHaveBeenCalled();
+            expect(emitChannelClickEvent).toHaveBeenCalledWith(space);
+        });
+
+        test('a channel that is not a space opened at a space URL is replaced with its channel URL', async () => {
+            const history = await enter(stateWith('true', []), 'spaces', 'achannel3');
+
+            expect(history.replace).toHaveBeenCalledWith('/team1/channels/achannel3');
+            expect(emitChannelClickEvent).toHaveBeenCalledWith(space);
+        });
+
+        test('a channel opened at its channel URL stays there', async () => {
+            const history = await enter(stateWith('true', []), 'channels', 'achannel3');
+
+            expect(history.replace).not.toHaveBeenCalled();
+        });
+
+        test('fetches the spaces of the team first when they have not loaded', async () => {
+            const testStore = await mockStore(stateWith('true', undefined));
+            const history = {replace: jest.fn()};
+            const scope = nock(Client4.getBaseRoute()).get('/teams/team_id1/spaces').reply(200, [summary]);
+            TestHelper.initBasic(Client4);
+
+            await testStore.dispatch(goToChannelByChannelName({params: {team: 'team1', identifier: 'achannel3', path: 'channels'}, url: '/team1/channels/achannel3'} as Match, history as any));
+
+            expect(scope.isDone()).toBe(true);
+            TestHelper.tearDown();
+        });
+
+        test('with the feature off, a space URL is replaced with the channel URL and no lookup happens', async () => {
+            const history = await enter(stateWith('false', [summary]), 'spaces', 'achannel3');
+
+            expect(history.replace).toHaveBeenCalledWith('/team1/channels/achannel3');
         });
     });
 

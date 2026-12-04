@@ -93,6 +93,7 @@ import {invalidateRenderDecisionsForChannel, clearRenderDecisions} from 'matterm
 import {loadRolesIfNeeded} from 'mattermost-redux/actions/roles';
 import {fetchTeamScheduledPosts} from 'mattermost-redux/actions/scheduled_posts';
 import {fetchChannelRemotes} from 'mattermost-redux/actions/shared_channels';
+import {fetchSpaces} from 'mattermost-redux/actions/spaces';
 import {batchFetchStatusesProfilesGroupsFromPosts} from 'mattermost-redux/actions/status_profile_polling';
 import * as TeamActions from 'mattermost-redux/actions/teams';
 import {
@@ -319,6 +320,7 @@ export function reconnect() {
         }
         dispatch(fetchAllMyChannelMembers());
         dispatch(fetchMyCategories(currentTeamId));
+        dispatch(fetchSpaces(currentTeamId));
         loadProfilesForSidebar();
 
         if (mostRecentPost) {
@@ -555,6 +557,10 @@ export function handleEvent(msg: WebSocketMessage) {
 
     case WebSocketEvents.ChannelUpdated:
         dispatch(handleChannelUpdatedEvent(msg));
+        break;
+
+    case WebSocketEvents.SpaceUpdated:
+        dispatch(handleSpaceUpdatedEvent());
         break;
 
     case WebSocketEvents.ChannelMemberUpdated:
@@ -858,6 +864,15 @@ function handleChannelConvertedEvent(msg: WebSocketMessages.ChannelConverted) {
             });
         }
     }
+}
+
+export function handleSpaceUpdatedEvent(): ThunkActionFunc<void> {
+    return (doDispatch, doGetState) => {
+        const currentTeamId = getCurrentTeamId(doGetState());
+        if (currentTeamId) {
+            doDispatch(fetchSpaces(currentTeamId));
+        }
+    };
 }
 
 export function handleChannelUpdatedEvent(msg: WebSocketMessages.ChannelUpdated): ThunkActionFunc<void> {

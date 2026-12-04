@@ -148,6 +148,7 @@ describe('SidebarList', () => {
         markAllAsReadShortcutEnabled: false,
         isProductRailShown: false,
         showNoBoards: false,
+        spacesEnabled: false,
         categoryIdsHiddenByProductRail: new Set<string>(),
         currentStaticPageId: '',
         staticPages: [],

@@ -17,6 +17,7 @@ import {getChannel, getChannelMessageCounts, getCurrentChannelId, getMyChannelMe
 import {getConfig} from 'mattermost-redux/selectors/entities/general';
 import {getCurrentUserLocale} from 'mattermost-redux/selectors/entities/i18n';
 import {getMyPreferences, getTeammateNameDisplaySetting, getVisibleDmGmLimit, isCollapsedThreadsEnabled} from 'mattermost-redux/selectors/entities/preferences';
+import {getSpaceSummariesById, isChannelInSpacesSection} from 'mattermost-redux/selectors/entities/spaces';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 import {
     calculateUnreadCount,
@@ -87,6 +88,27 @@ export function makeFilterArchivedChannels(): (state: GlobalState, channels: Cha
         getCurrentChannelId,
         (channels: Channel[], currentChannelId: string) => {
             const filtered = channels.filter((channel) => channel && (channel.id === currentChannelId || channel.delete_at === 0));
+
+            return filtered.length === channels.length ? channels : filtered;
+        },
+    );
+}
+
+// makeFilterSpaceChannels returns a selector that removes spaces and the channels inside them from a list of channels,
+// because the sidebar shows those in its Spaces section instead of in a category. A channel only leaves its category
+// while its space has a summary, so children of a space the user can no longer see stay where they were.
+// The selector returns the original array if no channels are filtered out.
+export function makeFilterSpaceChannels(): (state: GlobalState, channels: Channel[]) => Channel[] {
+    return createSelector(
+        'makeFilterSpaceChannels',
+        (state: GlobalState, channels: Channel[]) => channels,
+        getSpaceSummariesById,
+        (channels: Channel[], summariesById) => {
+            if (Object.keys(summariesById).length === 0) {
+                return channels;
+            }
+
+            const filtered = channels.filter((channel) => !channel || !isChannelInSpacesSection(channel, summariesById));
 
             return filtered.length === channels.length ? channels : filtered;
         },
@@ -392,6 +414,7 @@ export function makeGetChannelIdsForCategory() {
 // Returns a selector that takes an array of channels and the category they belong to and returns the array sorted and
 // with inactive DMs/GMs and archived channels filtered out.
 export function makeFilterAndSortChannelsForCategory() {
+    const filterSpaceChannels = makeFilterSpaceChannels();
     const filterArchivedChannels = makeFilterArchivedChannels();
     const filterAutoclosedDMs = makeFilterAutoclosedDMs();
 
@@ -402,6 +425,7 @@ export function makeFilterAndSortChannelsForCategory() {
     return (state: GlobalState, originalChannels: Channel[], category: ChannelCategory) => {
         let channels = originalChannels;
 
+        channels = filterSpaceChannels(state, channels);
         channels = filterArchivedChannels(state, channels);
         channels = filterManuallyClosedDMs(state, channels);
 

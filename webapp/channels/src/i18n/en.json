@@ -251,6 +251,10 @@
     "defaultMessage": "public board",
     "description": "Screen-reader suffix appended to a public channel's name in the sidebar; lowercase, part of a composed aria-label. This is the wording used when the channel is a board."
   },
+  "accessibility.sidebar.types.space": {
+    "defaultMessage": "space",
+    "description": ""
+  },
   "accessibility.sidebar.types.unread": {
     "defaultMessage": "unread",
     "description": "Screen-reader word appended to a sidebar channel's aria-label when it has unread messages; part of a composed label."
@@ -32435,6 +32439,18 @@
     "defaultMessage": "Manually",
     "description": "Sorting option label meaning channels in a sidebar category are ordered manually by the user (drag and drop); adverb."
   },
+  "sidebar.space.ariaLabel": {
+    "defaultMessage": "{name} space",
+    "description": ""
+  },
+  "sidebar.space.childrenAriaLabel": {
+    "defaultMessage": "Channels in {name}",
+    "description": ""
+  },
+  "sidebar.space.notMember": {
+    "defaultMessage": "You're not a member of this space",
+    "description": ""
+  },
   "sidebar.team_menu.button.teamImage": {
     "defaultMessage": "{teamName} Team Image",
     "description": "Alt text for a team's icon image in the team sidebar; {teamName} is the team's display name."
@@ -32463,6 +32479,10 @@
     "defaultMessage": "FAVORITES",
     "description": "All-caps header of the Favorites category in the channel sidebar; compact space."
   },
+  "sidebar.types.spaces.displayName": {
+    "defaultMessage": "SPACES",
+    "description": ""
+  },
   "sidebar.types.unreadChannels.ariaLabel": {
     "defaultMessage": "Unread",
     "description": "Accessible name for the Unreads category's options menu in the channel sidebar; 'Unread' is an adjective describing channels."
@@ -32490,6 +32510,10 @@
   "sidebarLeft.browserOrCreateChannelMenu.createNewChannelMenuItem.primaryLabel": {
     "defaultMessage": "Create new channel",
     "description": "Menu item in the sidebar's + menu that opens the create channel dialog."
+  },
+  "sidebarLeft.browserOrCreateChannelMenu.createNewSpaceMenuItem.primaryLabel": {
+    "defaultMessage": "Create new space",
+    "description": ""
   },
   "sidebarLeft.browserOrCreateChannelMenu.createUserGroupMenuItem.primaryLabel": {
     "defaultMessage": "Create new user group",
@@ -32710,6 +32734,82 @@
   "slash_commands.header": {
     "defaultMessage": "Slash Commands",
     "description": "Breadcrumb link on the slash command setup confirmation page; navigates back to the Slash Commands list."
+  },
+  "space_modal.alreadyExist": {
+    "defaultMessage": "A space with that URL already exists",
+    "description": ""
+  },
+  "space_modal.cancel": {
+    "defaultMessage": "Cancel",
+    "description": ""
+  },
+  "space_modal.createNew": {
+    "defaultMessage": "Create space",
+    "description": ""
+  },
+  "space_modal.creating": {
+    "defaultMessage": "Creating...",
+    "description": ""
+  },
+  "space_modal.error.generic": {
+    "defaultMessage": "Something went wrong. Please try again.",
+    "description": ""
+  },
+  "space_modal.handleTooShort": {
+    "defaultMessage": "Space URL must be 1 or more lowercase alphanumeric characters",
+    "description": ""
+  },
+  "space_modal.modalTitle": {
+    "defaultMessage": "Create a new space",
+    "description": ""
+  },
+  "space_modal.name.label": {
+    "defaultMessage": "Space name",
+    "description": ""
+  },
+  "space_modal.name.longer": {
+    "defaultMessage": "Space names must have at least 1 character.",
+    "description": ""
+  },
+  "space_modal.name.placeholder": {
+    "defaultMessage": "Enter a name for your new space",
+    "description": ""
+  },
+  "space_modal.name.shorter": {
+    "defaultMessage": "Space names must have maximum 64 characters.",
+    "description": ""
+  },
+  "space_modal.purpose.info": {
+    "defaultMessage": "This will be displayed when browsing for spaces.",
+    "description": ""
+  },
+  "space_modal.purpose.label": {
+    "defaultMessage": "Description",
+    "description": ""
+  },
+  "space_modal.purpose.placeholder": {
+    "defaultMessage": "Enter a description for this space (optional)",
+    "description": ""
+  },
+  "space_modal.purposeTooLong": {
+    "defaultMessage": "The description exceeds the maximum of 250 characters",
+    "description": ""
+  },
+  "space_modal.type.private.description": {
+    "defaultMessage": "Only invited members",
+    "description": ""
+  },
+  "space_modal.type.private.title": {
+    "defaultMessage": "Private space",
+    "description": ""
+  },
+  "space_modal.type.public.description": {
+    "defaultMessage": "Anyone on the team can find and join",
+    "description": ""
+  },
+  "space_modal.type.public.title": {
+    "defaultMessage": "Public space",
+    "description": ""
   },
   "start_trial_form_modal.failureModal.subtitle": {
     "defaultMessage": "There was an issue processing your trial request.",

@@ -39,6 +39,7 @@ const GlobalThreadsLink = makeAsyncComponent('GlobalThreadsLink', lazy(() => imp
 const RecapsLink = makeAsyncComponent('RecapsLink', lazy(() => import('components/recaps_link')));
 const UnreadChannelIndicator = makeAsyncComponent('UnreadChannelIndicator', lazy(() => import('../unread_channel_indicator')));
 const UnreadChannels = makeAsyncComponent('UnreadChannels', lazy(() => import('../unread_channels')));
+const SidebarSpaces = makeAsyncComponent('SidebarSpaces', lazy(() => import('../sidebar_spaces')));
 
 type Props = WrappedComponentProps & {
     currentTeam?: Team;
@@ -65,6 +66,7 @@ type Props = WrappedComponentProps & {
 
     // The product rail is showing Boards and the team has none the user can see.
     showNoBoards: boolean;
+    spacesEnabled: boolean;
 
     // Categories the product rail's Channels or Boards section leaves empty, which aren't shown.
     categoryIdsHiddenByProductRail: Set<string>;
@@ -101,7 +103,7 @@ const categoryHeaderHeight = 32;
 const scrollMarginWithUnread = 55;
 
 export class SidebarList extends React.PureComponent<Props, State> {
-    channelRefs: Map<string, HTMLLIElement>;
+    channelRefs: Map<string, HTMLElement>;
     scrollbar: React.RefObject<HTMLDivElement | null>;
     animate: SpringSystem;
     scrollAnimation: Spring;
@@ -171,7 +173,7 @@ export class SidebarList extends React.PureComponent<Props, State> {
         return this.props.staticPages.map((item) => item.id);
     };
 
-    setChannelRef = (channelId: string, ref: HTMLLIElement) => {
+    setChannelRef = (channelId: string, ref: HTMLElement) => {
         if (ref) {
             this.channelRefs.set(channelId, ref);
         } else {
@@ -537,6 +539,9 @@ export class SidebarList extends React.PureComponent<Props, State> {
                         </div>
                     )}
                     {unreadsCategory}
+                    {this.props.spacesEnabled && (
+                        <SidebarSpaces setChannelRef={this.setChannelRef}/>
+                    )}
                     {renderedManagedCategories}
                     <DragDropContext
                         onDragEnd={this.onDragEnd}

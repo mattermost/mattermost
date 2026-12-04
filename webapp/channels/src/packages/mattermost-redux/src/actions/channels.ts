@@ -60,21 +60,9 @@ export function selectChannel(channelId: string) {
     };
 }
 
-export function createChannel(channel: Channel, userId: string): ActionFuncAsync<Channel> {
+// addCreatedChannelToStore adds a channel that the current user just created, and their membership of it, to the store.
+export function addCreatedChannelToStore(created: ServerChannel, userId: string): ActionFuncAsync<Channel> {
     return async (dispatch, getState) => {
-        let created;
-        try {
-            created = await Client4.createChannel(channel);
-        } catch (error) {
-            forceLogoutIfNecessary(error, dispatch, getState);
-            dispatch({
-                type: ChannelTypes.CREATE_CHANNEL_FAILURE,
-                error,
-            });
-            dispatch(logError(error));
-            return {error};
-        }
-
         const member = {
             channel_id: created.id,
             user_id: userId,
@@ -108,6 +96,25 @@ export function createChannel(channel: Channel, userId: string): ActionFuncAsync
         dispatch(addChannelToInitialCategory(created, true));
 
         return {data: created};
+    };
+}
+
+export function createChannel(channel: Channel, userId: string): ActionFuncAsync<Channel> {
+    return async (dispatch, getState) => {
+        let created;
+        try {
+            created = await Client4.createChannel(channel);
+        } catch (error) {
+            forceLogoutIfNecessary(error, dispatch, getState);
+            dispatch({
+                type: ChannelTypes.CREATE_CHANNEL_FAILURE,
+                error,
+            });
+            dispatch(logError(error));
+            return {error};
+        }
+
+        return dispatch(addCreatedChannelToStore(created, userId));
     };
 }
 

@@ -132,6 +132,7 @@ import type {Scheme} from '@mattermost/types/schemes';
 import type {Session} from '@mattermost/types/sessions';
 import type {CompleteOnboardingRequest} from '@mattermost/types/setup';
 import type {RemoteClusterInfo, SharedChannelRemote} from '@mattermost/types/shared_channels';
+import type {SpaceChildResult, SpaceSummary} from '@mattermost/types/spaces';
 import type {
     GetTeamMembersOpts,
     MemberInviteProfile,
@@ -1830,6 +1831,34 @@ export default class Client4 {
         return this.doFetch<ServerChannel>(
             `${this.getChannelsRoute()}`,
             {method: 'post', body: JSON.stringify(channel)},
+        );
+    };
+
+    createSpace = (teamId: string, channel: PartialExcept<Channel, 'name' | 'display_name' | 'type'>) => {
+        return this.doFetch<ServerChannel>(
+            `${this.getTeamRoute(teamId)}/spaces`,
+            {method: 'post', body: JSON.stringify(channel)},
+        );
+    };
+
+    getSpaces = (teamId: string) => {
+        return this.doFetch<SpaceSummary[]>(
+            `${this.getTeamRoute(teamId)}/spaces`,
+            {method: 'get'},
+        );
+    };
+
+    addSpaceChildren = (spaceId: string, channelIds: string[]) => {
+        return this.doFetch<SpaceChildResult[]>(
+            `${this.getChannelRoute(spaceId)}/space/children`,
+            {method: 'post', body: JSON.stringify({channel_ids: channelIds})},
+        );
+    };
+
+    removeSpaceChild = (spaceId: string, childId: string) => {
+        return this.doFetch<StatusOK>(
+            `${this.getChannelRoute(spaceId)}/space/children/${childId}`,
+            {method: 'delete'},
         );
     };
 

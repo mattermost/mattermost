@@ -30,6 +30,7 @@ const CreateUserGroupsModal = makeAsyncComponent('CreateUserGroupsModal', lazy((
 const InvitationModal = makeAsyncComponent('InvitationModal', lazy(() => import('components/invitation_modal')));
 const KeyboardShortcutsModal = makeAsyncComponent('KeyboardShortcutsModal', lazy(() => import('components/keyboard_shortcuts/keyboard_shortcuts_modal/keyboard_shortcuts_modal')));
 const NewChannelModal = makeAsyncComponent('NewChannelModal', lazy(() => import('components/new_channel_modal/new_channel_modal')));
+const NewSpaceModal = makeAsyncComponent('NewSpaceModal', lazy(() => import('components/new_space_modal')));
 const UserSettingsModal = makeAsyncComponent('UserSettingsModal', lazy(() => import('components/user_settings/modal')));
 
 type Props = {
@@ -40,6 +41,7 @@ type Props = {
     isOpen: boolean;
     actions: {
         fetchMyCategories: (teamId: string) => void;
+        fetchSpaces: (teamId: string) => void;
         openModal: <P>(modalData: ModalData<P>) => void;
         closeModal: (modalId: string) => void;
         clearChannelSelection: () => void;
@@ -73,6 +75,7 @@ export default class Sidebar extends React.PureComponent<Props, State> {
     componentDidMount() {
         if (this.props.teamId) {
             this.props.actions.fetchMyCategories(this.props.teamId);
+            this.props.actions.fetchSpaces(this.props.teamId);
         }
 
         window.addEventListener('click', this.handleClickClearChannelSelection);
@@ -82,6 +85,7 @@ export default class Sidebar extends React.PureComponent<Props, State> {
     componentDidUpdate(prevProps: Props) {
         if (this.props.teamId && prevProps.teamId !== this.props.teamId) {
             this.props.actions.fetchMyCategories(this.props.teamId);
+            this.props.actions.fetchSpaces(this.props.teamId);
         }
     }
 
@@ -172,6 +176,14 @@ export default class Sidebar extends React.PureComponent<Props, State> {
         this.closeEditRHS();
     };
 
+    showNewSpaceModal = () => {
+        this.props.actions.openModal({
+            modalId: ModalIdentifiers.NEW_SPACE_MODAL,
+            dialogType: NewSpaceModal,
+        });
+        this.closeEditRHS();
+    };
+
     showCreateUserGroupModal = () => {
         this.props.actions.openModal({
             modalId: ModalIdentifiers.USER_GROUPS_CREATE,
@@ -240,6 +252,7 @@ export default class Sidebar extends React.PureComponent<Props, State> {
                 {this.props.isMobileView ? <MobileSidebarHeader/> : (
                     <SidebarHeader
                         showNewChannelModal={this.showNewChannelModal}
+                        showNewSpaceModal={this.showNewSpaceModal}
                         showMoreChannelsModal={this.showMoreChannelsModal}
                         showCreateUserGroupModal={this.showCreateUserGroupModal}
                         invitePeopleModal={this.invitePeopleModal}

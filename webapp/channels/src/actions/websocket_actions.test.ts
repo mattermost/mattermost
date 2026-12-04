@@ -31,6 +31,7 @@ import {
     receivedNewPost,
 } from 'mattermost-redux/actions/posts';
 import {fetchChannelRemotes} from 'mattermost-redux/actions/shared_channels';
+import {fetchSpaces} from 'mattermost-redux/actions/spaces';
 import {batchFetchStatusesProfilesGroupsFromPosts} from 'mattermost-redux/actions/status_profile_polling';
 import {getUser} from 'mattermost-redux/actions/users';
 import {Client4} from 'mattermost-redux/client';
@@ -83,6 +84,7 @@ import {
     handleCustomAttributesUpdated,
     handleCustomAttributesDeleted,
     handleJobUpdated,
+    handleSpaceUpdatedEvent,
 } from './websocket_actions';
 
 jest.mock('mattermost-redux/actions/posts', () => ({
@@ -96,6 +98,11 @@ jest.mock('mattermost-redux/actions/posts', () => ({
 jest.mock('mattermost-redux/actions/channel_categories', () => ({
     ...jest.requireActual('mattermost-redux/actions/channel_categories'),
     fetchMyCategories: jest.fn(),
+}));
+
+jest.mock('mattermost-redux/actions/spaces', () => ({
+    ...jest.requireActual('mattermost-redux/actions/spaces'),
+    fetchSpaces: jest.fn((teamId) => ({type: 'MOCK_FETCH_SPACES', teamId})),
 }));
 
 jest.mock('mattermost-redux/actions/status_profile_polling', () => ({
@@ -302,6 +309,34 @@ describe('handleEvent', () => {
         const msg = wsMessage<WebSocketMessages.ChannelUpdated>({event: WebSocketEvents.ChannelUpdated});
 
         handleEvent(msg);
+
+        expect(store.dispatch).toHaveBeenCalled();
+    });
+});
+
+describe('handleSpaceUpdatedEvent', () => {
+    const state = {
+        entities: {
+            general: {config: {}},
+            teams: {currentTeamId: 'team1', teams: {team1: {id: 'team1', name: 'team1'}}},
+        },
+    } as unknown as GlobalState;
+
+    beforeEach(() => {
+        jest.mocked(fetchSpaces).mockClear();
+    });
+
+    test('refetches the spaces of the current team', () => {
+        const testStore = configureStore(state);
+
+        testStore.dispatch(handleSpaceUpdatedEvent());
+
+        expect(fetchSpaces).toHaveBeenCalledTimes(1);
+        expect(testStore.getActions()).toEqual([{type: 'MOCK_FETCH_SPACES', teamId: 'team1'}]);
+    });
+
+    test('is what a space_updated event runs', () => {
+        handleEvent(wsMessage<WebSocketMessages.SpaceUpdated>({event: WebSocketEvents.SpaceUpdated, data: {space_id: 'space1'}}));
 
         expect(store.dispatch).toHaveBeenCalled();
     });
@@ -957,6 +992,11 @@ describe('reconnect', () => {
     test('should call fetchMyCategories when socket reconnects', () => {
         reconnect();
         expect(fetchMyCategories).toHaveBeenCalledWith('currentTeamId');
+    });
+
+    test('should call fetchSpaces when socket reconnects', () => {
+        reconnect();
+        expect(fetchSpaces).toHaveBeenCalledWith('currentTeamId');
     });
 
     test('should reconcile channel read access without delay when socket reconnects', () => {

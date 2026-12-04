@@ -34,6 +34,7 @@ import SchemeTypes from './schemes';
 import ScheduledPostTypes from './scheudled_posts';
 import SearchTypes from './search';
 import SharedChannelTypes from './shared_channels';
+import SpaceTypes from './spaces';
 import TeamTypes from './teams';
 import ThreadTypes from './threads';
 import UserTypes from './users';
@@ -74,6 +75,7 @@ export {
     AgentTypes,
     RenderPermissionTypes,
     HealthTypes,
+    SpaceTypes,
     WebSocketTypes,
 };
 

@@ -301,6 +301,10 @@ export type ChannelJoinRequestUpdated = BaseWebSocketMessage<WebSocketEvents.Cha
     channel_id: string;
 }>;
 
+export type SpaceUpdated = BaseWebSocketMessage<WebSocketEvents.SpaceUpdated, {
+    space_id: string;
+}>;
+
 // Team and team member messages
 
 export type Team =
