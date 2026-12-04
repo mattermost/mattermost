@@ -130,11 +130,11 @@ describe('profile popover call button', () => {
         const callButton = makeCallButton();
         renderPopoverButton(makeState({callButtons: [callButton]}));
 
-        await userEvent.click(screen.getByRole('button', {name: 'Call options'}));
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
 
-        expect(screen.getByText('Start an Audio Call')).toBeInTheDocument();
+        expect(screen.getByRole('menuitem', {name: 'Start call'})).toBeInTheDocument();
         expect(screen.getByText('Call DSN')).toBeInTheDocument();
-        expect(screen.getByText('312-555-0174 • Phone call')).toBeInTheDocument();
+        expect(screen.getByText('312-555-0174')).toBeInTheDocument();
         expect(callButton.startCallAction).not.toHaveBeenCalled();
     });
 
@@ -143,7 +143,7 @@ describe('profile popover call button', () => {
         const hide = jest.fn();
         renderPopoverButton(makeState({callButtons: [callButton]}), hide);
 
-        await userEvent.click(screen.getByRole('button', {name: 'Call options'}));
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
         await userEvent.click(screen.getByText('Call DSN'));
 
         await waitFor(() => expect(callButton.startPhoneCallAction).toHaveBeenCalledWith({number: '312-555-0174', userId, label: 'DSN', fieldId: 'dsn'}));
@@ -155,8 +155,8 @@ describe('profile popover call button', () => {
         const callButton = makeCallButton();
         renderPopoverButton(makeState({callButtons: [callButton]}));
 
-        await userEvent.click(screen.getByRole('button', {name: 'Call options'}));
-        await userEvent.click(screen.getByText('Start an Audio Call'));
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        await userEvent.click(screen.getByRole('menuitem', {name: 'Start call'}));
 
         await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalledWith(dmChannel, channelMember));
     });
@@ -164,22 +164,25 @@ describe('profile popover call button', () => {
     test.each([
         ['the plugin has no phone action', {callButtons: [makeCallButton(false)]}],
         ['outbound dialing is off', {callButtons: [makeCallButton()], dialing: false}],
-    ])('keeps the plain button when %s', async (_label, opts) => {
+    ])('opens the new menu when %s', async (_label, opts) => {
         renderPopoverButton(makeState(opts));
 
-        expect(screen.queryByRole('button', {name: 'Call options'})).not.toBeInTheDocument();
-        await userEvent.click(screen.getByLabelText('Start Call'));
-        expect(opts.callButtons[0].startCallAction).toHaveBeenCalledWith(dmChannel, channelMember);
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        await userEvent.click(screen.getByRole('menuitem', {name: 'Start call'}));
+        await waitFor(() => expect(opts.callButtons[0].startCallAction).toHaveBeenCalledWith(dmChannel, channelMember));
     });
 
-    test('keeps the disabled button while a call is ongoing', () => {
+    test('offers Join call when the other person is already in the direct message call', async () => {
+        const callButton = makeCallButton();
         renderPopoverButton(makeState({
-            callButtons: [makeCallButton()],
+            callButtons: [callButton],
             sessions: {[dmChannel.id]: {session1: {user_id: userId}}},
         }));
 
-        expect(screen.queryByRole('button', {name: 'Call options'})).not.toBeInTheDocument();
-        expect(screen.getByLabelText('Call with Leonard Riley is ongoing')).toBeDisabled();
+        await userEvent.click(screen.getByRole('button', {name: 'Join call'}));
+        expect(screen.queryByRole('menuitem', {name: 'Start call'})).not.toBeInTheDocument();
+        await userEvent.click(screen.getByRole('menuitem', {name: 'Join call'}));
+        await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalledTimes(1));
     });
 });
 
@@ -199,9 +202,9 @@ describe('channel header call button', () => {
         const callButton = makeCallButton();
         renderHeaderButton([callButton]);
 
-        expect(screen.getByText('Start call')).toBeInTheDocument();
-        await userEvent.click(screen.getByRole('button', {name: 'Call options'}));
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
 
+        expect(screen.getByRole('menuitem', {name: 'Start call'})).toBeInTheDocument();
         expect(screen.getByText('Call DSN')).toBeInTheDocument();
         expect(callButton.startCallAction).not.toHaveBeenCalled();
     });
@@ -210,22 +213,22 @@ describe('channel header call button', () => {
         const callButton = makeCallButton();
         renderHeaderButton([callButton]);
 
-        await userEvent.click(screen.getByRole('button', {name: 'Call options'}));
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
         await userEvent.click(screen.getByText('Call DSN'));
         await waitFor(() => expect(callButton.startPhoneCallAction).toHaveBeenCalledWith({number: '312-555-0174', userId, label: 'DSN', fieldId: 'dsn'}));
 
-        await userEvent.click(screen.getByRole('button', {name: 'Call options'}));
-        await userEvent.click(screen.getByText('Start an Audio Call'));
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        await userEvent.click(screen.getByRole('menuitem', {name: 'Start call'}));
         await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalledWith(dmChannel, channelMember));
     });
 
-    test('outside a DM, keeps the button from an older plugin', async () => {
+    test('outside a DM, uses the new menu for an older plugin', async () => {
         const callButton = makeCallButton();
         renderHeaderButton([callButton], openChannel);
 
-        expect(screen.queryByRole('button', {name: 'Call options'})).not.toBeInTheDocument();
-        await userEvent.click(screen.getByText('Plugin call button'));
-        expect(callButton.startCallAction).toHaveBeenCalled();
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        await userEvent.click(screen.getByRole('menuitem', {name: 'Start call'}));
+        await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalled());
     });
 
     test('in a group message, offers a link but no phone numbers and starts the call in the group', async () => {
@@ -240,26 +243,41 @@ describe('channel header call button', () => {
         await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalledWith(groupChannel, {...channelMember, channel_id: groupChannel.id}));
     });
 
-    test.each([
-        ['group calls are unavailable', openChannel, {groupCallsAllowed: false}],
-        ['a channel call can be joined', openChannel, {calls: {[openChannel.id]: {id: 'call'}}}],
-        ['the channel is archived', {...privateChannel, delete_at: 1}, {}],
-    ] as const)('leaves the plugin in charge when %s', (_label, channel, opts) => {
-        const callButtons = [makeStartMenuCallButton()];
-        renderHeaderButton(callButtons, channel, makeState({callButtons, ...opts}));
+    test('disables Start call when group calls are unavailable', async () => {
+        const callButton = makeStartMenuCallButton();
+        renderHeaderButton([callButton], openChannel, makeState({callButtons: [callButton], groupCallsAllowed: false}));
 
-        expect(screen.getByRole('button', {name: 'Plugin call button'})).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        expect(screen.getByRole('menuitem', {name: 'Start call'})).toHaveAttribute('aria-disabled', 'true');
     });
 
-    test('keeps the plugin button while a call is ongoing', () => {
+    test('offers Join call when a channel call can be joined', async () => {
+        const callButton = makeStartMenuCallButton();
+        renderHeaderButton([callButton], openChannel, makeState({callButtons: [callButton], calls: {[openChannel.id]: {id: 'call'}}}));
+
+        await userEvent.click(screen.getByRole('button', {name: 'Join call'}));
+        expect(screen.queryByRole('menuitem', {name: 'Start call'})).not.toBeInTheDocument();
+        expect(screen.getByRole('menuitem', {name: 'Join call'})).toBeEnabled();
+    });
+
+    test('disables Start call in an archived channel', async () => {
+        const callButton = makeStartMenuCallButton();
+        const archived = {...privateChannel, delete_at: 1};
+        renderHeaderButton([callButton], archived, makeState({callButtons: [callButton]}));
+
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        expect(screen.getByRole('menuitem', {name: 'Start call'})).toHaveAttribute('aria-disabled', 'true');
+    });
+
+    test('offers Join call while someone else is in the direct-message call', async () => {
         const callButton = makeCallButton();
         renderHeaderButton([callButton], dmChannel, makeState({
             callButtons: [callButton],
             sessions: {[dmChannel.id]: {session1: {user_id: userId}}},
         }));
 
-        expect(screen.queryByRole('button', {name: 'Call options'})).not.toBeInTheDocument();
-        expect(screen.getByText('Plugin call button')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Join call'})).toBeInTheDocument();
+        expect(screen.queryByText('Plugin call button')).not.toBeInTheDocument();
     });
 
     test('with only third-party providers, uses the new menu without a blank first group', async () => {
@@ -272,6 +290,7 @@ describe('channel header call button', () => {
         trigger.focus();
         await userEvent.keyboard('{Enter}');
         expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['First service', 'Second service']);
+        expect(screen.getByText('Other calls')).toBeInTheDocument();
         expect(screen.queryByRole('separator')).not.toBeInTheDocument();
         await waitFor(() => expect(screen.getByRole('menuitem', {name: 'First service'})).toHaveFocus());
         await userEvent.keyboard('{ArrowDown}{Enter}');
@@ -288,8 +307,8 @@ describe('channel header call button', () => {
         const button = screen.getByRole('button', {name: 'Join call'});
         expect(button).not.toHaveClass('StartCallMenu__button--inCall');
         await userEvent.click(button);
-        expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Start call', 'Join call', 'Call settings', 'Meet elsewhere']);
-        expect(screen.getByRole('menuitem', {name: 'Start call'})).toHaveAttribute('aria-disabled', 'true');
+        expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Join call', 'Call settings', 'Meet elsewhere']);
+        expect(screen.queryByRole('menuitem', {name: 'Start call'})).not.toBeInTheDocument();
         await userEvent.click(screen.getByRole('menuitem', {name: 'Join call'}));
         await waitFor(() => expect(calls.startCallAction).toHaveBeenCalledTimes(1));
     });
@@ -333,7 +352,7 @@ describe.each(['header', 'profile'])('call providers in the %s', (surface) => {
 
         await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
         expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
-            'Start call', 'Copy call link', 'Video meeting', 'Audio meeting', 'Custom meeting', 'Call DSN312-555-0174', 'Call settings',
+            'Start call', 'Copy call link', 'Call DSN312-555-0174', 'Call settings', 'Video meeting', 'Audio meeting', 'Custom meeting',
         ]);
         expect(screen.getByRole('menuitem', {name: 'Video meeting'})).toContainElement(screen.getByTestId('brandIcon'));
         const defaultPhone = screen.getByRole('menuitem', {name: 'Start call'}).querySelector('svg');
@@ -360,7 +379,7 @@ describe.each(['header', 'profile'])('call providers in the %s', (surface) => {
         const other = makeCallButton(false, {id: 'other', pluginId: 'provider.other', dropdownText: 'Other service'});
         renderProviders([calls, other], inCallSessions);
 
-        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        await userEvent.click(screen.getByRole('button', {name: 'In call'}));
         expect(screen.getByRole('menuitem', {name: 'In call'})).toHaveAttribute('aria-disabled', 'true');
         await userEvent.click(screen.getByRole('menuitem', {name: 'Other service'}));
         await waitFor(() => expect(other.startCallAction).toHaveBeenCalledTimes(1));
@@ -407,11 +426,12 @@ describe.each([
         await openMenu();
 
         expect(menuItemNames()).toEqual(['Start call', 'Call settings']);
+        expect(screen.getByText('Mattermost call')).toBeInTheDocument();
         expect(screen.getAllByRole('separator')).toHaveLength(1);
         expect(callButton.startCallAction).not.toHaveBeenCalled();
     });
 
-    test('with phone numbers, puts them between separators, with no headings', async () => {
+    test('with phone numbers, puts them between separators and titles each section', async () => {
         const callButton = makeStartMenuCallButton();
         renderButton(callButton, makeState({callButtons: [callButton]}));
 
@@ -419,7 +439,8 @@ describe.each([
 
         expect(menuItemNames()).toEqual(['Start call', 'Call DSN312-555-0174', 'Call settings']);
         expect(screen.getAllByRole('separator')).toHaveLength(2);
-        expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+        expect(screen.getByText('Mattermost call')).toBeInTheDocument();
+        expect(screen.getByText('Phone call')).toBeInTheDocument();
     });
 
     test('runs each action through the plugin', async () => {
@@ -450,6 +471,7 @@ describe.each([
         await openMenu();
 
         expect(menuItemNames()).toEqual(['Start call']);
+        expect(screen.getByText('Mattermost call')).toBeInTheDocument();
         expect(screen.queryByRole('separator')).not.toBeInTheDocument();
     });
 

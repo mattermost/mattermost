@@ -87,7 +87,8 @@ const CallMenuButton = ({
         try {
             const target = channel ?? await getDMChannel?.();
             if (target) {
-                copied = await copyToClipboard(getCallLink(target));
+                await copyToClipboard(getCallLink(target));
+                copied = true;
             }
         } catch {
             // Report link and clipboard failures through the same toast.
@@ -140,6 +141,7 @@ const CallMenuButton = ({
                 pluginItems={pluginItems}
                 inCall={inCall}
                 canJoin={canJoin}
+                showStartCall={Boolean(callButton)}
                 showCopyCallLink={Boolean(getCallLink)}
                 showCallSettings={Boolean(openCallSettings)}
                 onStartCall={callButton && canStartCall && !canJoin ? () => handleStartCall(callButton) : undefined}

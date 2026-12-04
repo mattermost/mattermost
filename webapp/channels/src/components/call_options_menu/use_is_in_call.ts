@@ -10,8 +10,8 @@ import {channelHasCall, getSessionsInCalls} from 'selectors/calls';
 import type {GlobalState} from 'types/store';
 import type {CallButtonAction} from 'types/store/plugins';
 
-// hasStartCallMenu reports whether the call plugin supports the Start call menu. Older plugins don't pass
-// any of its fields and keep the call button they had before.
+// hasStartCallMenu reports whether the plugin sent the extra menu actions. The menu is shown either way.
+// These actions only add Copy call link, Call settings, or the plugin's own in-call check.
 export function hasStartCallMenu(callButton?: CallButtonAction): boolean {
     return Boolean(callButton?.callSettingsAction || callButton?.isInCall || callButton?.getCallLink);
 }

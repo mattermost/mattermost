@@ -28,6 +28,7 @@ type Props = {
     pluginItems: React.ReactElement[];
     inCall: boolean;
     canJoin: boolean;
+    showStartCall: boolean;
     showCopyCallLink: boolean;
     showCallSettings: boolean;
     onStartCall?: () => void;
@@ -45,6 +46,7 @@ const StartCallMenu = ({
     pluginItems,
     inCall,
     canJoin,
+    showStartCall,
     showCopyCallLink,
     showCallSettings,
     onStartCall,
@@ -63,16 +65,17 @@ const StartCallMenu = ({
         defaultMessage: 'Start call',
         description: 'Accessible name and tooltip of the button that opens the call menu in a channel header or profile popover.',
     });
-    const hasMattermostItems = Boolean(onStartCall || onJoinCall || showCopyCallLink || inCall);
-    const showMattermostHeading = hasMattermostItems && (phones.length > 0 || pluginItems.length > 0);
+    const hasMattermostItems = Boolean(showStartCall || onStartCall || onJoinCall || showCopyCallLink || inCall);
+    const showMattermostHeading = hasMattermostItems;
     const mattermostHeadingId = `${menuId}-mattermostCallHeading`;
     const mattermostDescribedBy = showMattermostHeading ? mattermostHeadingId : undefined;
-    const showPhoneHeading = hasMattermostItems && phones.length > 0;
+    const showPhoneHeading = phones.length > 0;
     const phoneHeadingId = `${menuId}-phoneCallHeading`;
     const phoneDescribedBy = showPhoneHeading ? phoneHeadingId : undefined;
     const showPhoneSeparator = phones.length > 0 && hasMattermostItems;
     const showSettingsSeparator = showCallSettings && (hasMattermostItems || phones.length > 0);
-    const showPluginHeading = pluginItems.length > 0 && (hasMattermostItems || phones.length > 0 || showCallSettings);
+    const showPluginHeading = pluginItems.length > 0;
+    const showPluginSeparator = pluginItems.length > 0 && (hasMattermostItems || phones.length > 0 || showCallSettings);
     const otherCallsHeadingId = `${menuId}-otherCallsHeading`;
 
     return (
@@ -98,6 +101,7 @@ const StartCallMenu = ({
             menu={{
                 id: menuId,
                 'aria-label': label,
+                minWidth: '240px',
             }}
             anchorOrigin={{vertical: 'bottom', horizontal: 'right'}}
             transformOrigin={{vertical: 'top', horizontal: 'right'}}
@@ -108,12 +112,12 @@ const StartCallMenu = ({
                         <FormattedMessage
                             id='start_call_menu.mattermost_call'
                             defaultMessage='Mattermost call'
-                            description='Heading of the Start call menu group with ways to call someone within Mattermost, shown when the menu also has another group.'
+                            description='Heading of the Start call menu group with ways to call someone within Mattermost.'
                         />
                     </span>
                 </Menu.Title>
             )}
-            {(onStartCall || canJoin) && !inCall && (
+            {(showStartCall || onStartCall) && !inCall && !canJoin && (
                 <Menu.Item
                     id={`${menuId}-startCall`}
                     aria-describedby={mattermostDescribedBy}
@@ -125,7 +129,7 @@ const StartCallMenu = ({
                             description='Start call menu item that starts a Mattermost call in the channel or direct message.'
                         />
                     }
-                    disabled={canJoin || !onStartCall}
+                    disabled={!onStartCall}
                     onClick={onStartCall}
                 />
             )}
@@ -219,7 +223,7 @@ const StartCallMenu = ({
                     onClick={onOpenCallSettings}
                 />
             )}
-            {showPluginHeading && <Menu.Separator/>}
+            {showPluginSeparator && <Menu.Separator/>}
             {showPluginHeading && (
                 <Menu.Title role='presentation'>
                     <span id={otherCallsHeadingId}>

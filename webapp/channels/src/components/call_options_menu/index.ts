@@ -1,7 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-export {default} from './call_options_menu';
 export {default as CallMenuButton} from './call_menu_button';
 export {getCallMenuProviders} from './call_plugin_items';
 export {default as useCanStartCall, canStartCall} from './use_can_start_call';

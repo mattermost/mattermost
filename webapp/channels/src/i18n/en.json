@@ -32725,7 +32725,7 @@
   },
   "start_call_menu.mattermost_call": {
     "defaultMessage": "Mattermost call",
-    "description": "Heading of the Start call menu group with ways to call someone within Mattermost, shown when the menu also has another group."
+    "description": "Heading of the Start call menu group with ways to call someone within Mattermost."
   },
   "start_call_menu.other_calls": {
     "defaultMessage": "Other calls",

@@ -488,7 +488,7 @@ describe('components/ProfilePopover', () => {
         const [props, initialState] = getBasePropsAndState();
 
         renderWithPluginReducers(<ProfilePopover {...props}/>, initialState);
-        expect(await screen.findByLabelText('Start Call')).toBeInTheDocument();
+        expect(await screen.findByLabelText('Start call')).toBeInTheDocument();
     });
 
     test('should not show start call button when plugin is disabled', async () => {
@@ -497,7 +497,7 @@ describe('components/ProfilePopover', () => {
 
         renderWithPluginReducers(<ProfilePopover {...props}/>, initialState);
         await act(async () => {
-            expect(screen.queryByLabelText('Start Call')).not.toBeInTheDocument();
+            expect(screen.queryByLabelText('Start call')).not.toBeInTheDocument();
         });
     });
 
@@ -514,8 +514,8 @@ describe('components/ProfilePopover', () => {
         })['plugins-com.mattermost.calls'].sessions = {dmChannelId: {currentUser: {user_id: 'currentUser'}}};
 
         renderWithPluginReducers(<ProfilePopover {...props}/>, initialState);
-        const button = (await screen.findByLabelText('Call with user is ongoing')).closest('button');
-        expect(button).toBeDisabled();
+        const button = await screen.findByLabelText('In call');
+        expect(button).toHaveAttribute('aria-pressed', 'true');
     });
 
     test('should not show start call button when calls in channel have been explicitly disabled', async () => {
@@ -532,8 +532,8 @@ describe('components/ProfilePopover', () => {
 
         renderWithPluginReducers(<ProfilePopover {...props}/>, initialState);
         await act(async () => {
-            expect(await screen.queryByLabelText('Start Call')).not.toBeInTheDocument();
-            expect(await screen.queryByLabelText('Call with user is ongoing')).not.toBeInTheDocument();
+            expect(await screen.queryByLabelText('Start call')).not.toBeInTheDocument();
+            expect(await screen.queryByLabelText('In call')).not.toBeInTheDocument();
         });
     });
 
@@ -551,7 +551,7 @@ describe('components/ProfilePopover', () => {
 
         renderWithPluginReducers(<ProfilePopover {...props}/>, initialState);
         await act(async () => {
-            expect(await screen.queryByLabelText('Start Call')).not.toBeInTheDocument();
+            expect(await screen.queryByLabelText('Start call')).not.toBeInTheDocument();
         });
     });
 
@@ -577,7 +577,7 @@ describe('components/ProfilePopover', () => {
         })['plugins-com.mattermost.calls'].channels = {dmChannelId: {enabled: true}};
 
         renderWithPluginReducers(<ProfilePopover {...props}/>, initialState);
-        expect(await screen.findByLabelText('Start Call')).toBeInTheDocument();
+        expect(await screen.findByLabelText('Start call')).toBeInTheDocument();
     });
 
     test('should show start call button for admin when calls test mode is on', async () => {
@@ -603,7 +603,7 @@ describe('components/ProfilePopover', () => {
         };
 
         renderWithPluginReducers(<ProfilePopover {...props}/>, initialState);
-        expect(await screen.findByLabelText('Start Call')).toBeInTheDocument();
+        expect(await screen.findByLabelText('Start call')).toBeInTheDocument();
     });
 
     test('should display attributes if attribute exists for user', async () => {
