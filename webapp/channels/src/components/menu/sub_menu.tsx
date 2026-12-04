@@ -178,6 +178,10 @@ export function SubMenu(props: Props) {
                     anchorOrigin={originOfAnchorAndTransform.anchorOrigin}
                     transformOrigin={originOfAnchorAndTransform.transformOrigin}
                     className='menu_menuStyled AsSubMenu'
+
+                    // When every item is disabled, focus lands on the popover rather than the list, so
+                    // the list's own Escape handling never runs.
+                    onClose={closeSubMenu}
                 >
                     {subMenuHeader}
                     <MuiMenuList

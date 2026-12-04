@@ -4,15 +4,19 @@
 import classNames from 'classnames';
 import React, {useEffect} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
+import {useSelector} from 'react-redux';
 
 import {SendIcon} from '@mattermost/compass-icons/components';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {IconButton} from '@mattermost/compass-ui/components/icon-button';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import type {Channel} from '@mattermost/types/channels';
+import type {GlobalState} from '@mattermost/types/store';
 import type {UserProfile} from '@mattermost/types/users';
 
 import {Client4} from 'mattermost-redux/client';
+import {hasDirectChannelWithUser} from 'mattermost-redux/selectors/entities/channels';
+import {canStartDmGm, isDmGmReadDenied} from 'mattermost-redux/selectors/entities/render_permissions';
 import {isGuest} from 'mattermost-redux/utils/user_utils';
 
 import ChannelMembersDropdown from 'components/channel_members_dropdown';
@@ -38,6 +42,10 @@ interface Props {
 
 const Member = ({channel, member, index, totalUsers, editing, actions}: Props) => {
     const {formatMessage} = useIntl();
+    const dmGmReadDenied = useSelector(isDmGmReadDenied);
+
+    // Messaging a member the user has no DM with yet starts a conversation.
+    const startDenied = useSelector((state: GlobalState) => !hasDirectChannelWithUser(state, member.user.id) && !canStartDmGm(state));
 
     // Fetch remote info when component mounts for remote users
     useEffect(() => {
@@ -136,9 +144,12 @@ const Member = ({channel, member, index, totalUsers, editing, actions}: Props) =
                     />
                 )}
             </div>
-            {!editing && (
+            {!editing && !dmGmReadDenied && (
                 <WithTooltip
-                    title={formatMessage({
+                    title={startDenied ? formatMessage({
+                        id: 'user_profile.send.dm.start_denied',
+                        defaultMessage: 'You can\'t start new direct messages',
+                    }) : formatMessage({
                         id: 'channel_members_rhs.member.send_message',
                         defaultMessage: 'Send message',
                     })}
@@ -147,7 +158,8 @@ const Member = ({channel, member, index, totalUsers, editing, actions}: Props) =
                         size='small'
                         className='channel-members-rhs__send-message'
                         icon={<Icon glyph={<SendIcon/>}/>}
-                        onClick={() => actions.openDirectMessage(member.user)}
+                        aria-disabled={startDenied || undefined}
+                        onClick={startDenied ? undefined : () => actions.openDirectMessage(member.user)}
                         aria-label={formatMessage({
                             id: 'channel_members_rhs.member.send_message',
                             defaultMessage: 'Send message',

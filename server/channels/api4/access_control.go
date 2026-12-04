@@ -96,13 +96,38 @@ func searchAccessControlDecisionActions(c *Context, w http.ResponseWriter, r *ht
 		c.Err = appErr
 		return
 	}
-	// Fail closed on resource types we can't authorize: only channel decisions are exposed
-	// today, so anything else is rejected rather than silently skipping the access check.
+	// Fail closed on resource types we can't authorize: only channel and system
+	// permission decisions are exposed, so anything else is rejected rather than
+	// silently skipping the access check.
 	switch req.Resource.Type {
 	case model.AccessControlPolicyTypeChannel:
 		if hasPermission, _ := c.App.SessionHasPermissionToChannelRBACOnly(c.AppContext, *c.AppContext.Session(), req.Resource.ID, model.PermissionReadChannel); !hasPermission {
 			c.SetPermissionError(model.PermissionReadChannel)
 			return
+		}
+	case model.AccessControlPolicyTypePermission:
+		// The system resource is about the session user alone, so there is nothing to
+		// authorize, but only the system resource itself has decisions.
+		if req.Resource.ID != "" {
+			c.Err = model.NewAppError("searchAccessControlDecisionActions", "api.access_control.decision.unsupported_resource_type.app_error", map[string]any{"Type": req.Resource.Type}, "", http.StatusBadRequest)
+			return
+		}
+		// A conversation named as context must be one the session user can read, and
+		// a direct or group message: its members become context.other_user.
+		if req.Context != nil && req.Context.ChannelID != "" {
+			if hasPermission, _ := c.App.SessionHasPermissionToChannelRBACOnly(c.AppContext, *c.AppContext.Session(), req.Context.ChannelID, model.PermissionReadChannel); !hasPermission {
+				c.SetPermissionError(model.PermissionReadChannel)
+				return
+			}
+			channel, appErr := c.App.GetChannel(c.AppContext, req.Context.ChannelID)
+			if appErr != nil {
+				c.Err = appErr
+				return
+			}
+			if !channel.IsGroupOrDirect() {
+				c.Err = model.NewAppError("searchAccessControlDecisionActions", "model.access_control_decision.is_valid.context.app_error", nil, "", http.StatusBadRequest)
+				return
+			}
 		}
 	default:
 		c.Err = model.NewAppError("searchAccessControlDecisionActions", "api.access_control.decision.unsupported_resource_type.app_error", map[string]any{"Type": req.Resource.Type}, "", http.StatusBadRequest)

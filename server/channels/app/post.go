@@ -905,6 +905,7 @@ func (a *App) SendEphemeralPost(rctx request.CTX, userID string, post *model.Pos
 		rctx.Logger().Warn("Failed to encode post to JSON", mlog.Err(jsonErr))
 	}
 	message.Add("post", postJSON)
+	a.setupBroadcastHookForDirectAndGroupReadAccessByID(post.ChannelId, message)
 	a.Publish(message)
 
 	return post, isMemberForPreviews
@@ -939,6 +940,7 @@ func (a *App) UpdateEphemeralPost(rctx request.CTX, userID string, post *model.P
 		rctx.Logger().Warn("Failed to encode post to JSON", mlog.Err(jsonErr))
 	}
 	message.Add("post", postJSON)
+	a.setupBroadcastHookForDirectAndGroupReadAccessByID(post.ChannelId, message)
 	a.Publish(message)
 
 	return post, isMemberForPreviews
@@ -1436,6 +1438,10 @@ func (a *App) setupBroadcastHookForPermalink(rctx request.CTX, post *model.Post,
 			return nil
 		}
 		return appErr
+	}
+
+	if a.conversationPreviewWithheld(rctx, permalinkPreviewedChannel) {
+		return nil
 	}
 
 	// Add metadata back to post for HTTP response if post author has permission
@@ -1983,8 +1989,9 @@ func (a *App) fillFlaggedPostPage(rctx request.CTX, userID string, offset, limit
 }
 
 func (a *App) GetFlaggedPosts(rctx request.CTX, userID string, offset int, limit int) (*model.PostList, *model.AppError) {
+	hidden := a.DirectAndGroupHidden(rctx, userID)
 	postList, err := a.fillFlaggedPostPage(rctx, userID, offset, limit, func(off, lim int) (*model.PostList, error) {
-		return a.Srv().Store().Post().GetFlaggedPosts(userID, off, lim)
+		return a.Srv().Store().Post().GetFlaggedPosts(userID, off, lim, hidden)
 	})
 	if err != nil {
 		return nil, model.NewAppError("GetFlaggedPosts", "app.post.get_flagged_posts.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -2011,8 +2018,9 @@ func (a *App) GetFlaggedPosts(rctx request.CTX, userID string, offset int, limit
 }
 
 func (a *App) GetFlaggedPostsForTeam(rctx request.CTX, userID, teamID string, offset int, limit int) (*model.PostList, *model.AppError) {
+	hidden := a.DirectAndGroupHidden(rctx, userID)
 	postList, err := a.fillFlaggedPostPage(rctx, userID, offset, limit, func(off, lim int) (*model.PostList, error) {
-		return a.Srv().Store().Post().GetFlaggedPostsForTeam(userID, teamID, off, lim)
+		return a.Srv().Store().Post().GetFlaggedPostsForTeam(userID, teamID, off, lim, hidden)
 	})
 	if err != nil {
 		return nil, model.NewAppError("GetFlaggedPostsForTeam", "app.post.get_flagged_posts.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -2039,6 +2047,13 @@ func (a *App) GetFlaggedPostsForTeam(rctx request.CTX, userID, teamID string, of
 }
 
 func (a *App) GetFlaggedPostsForChannel(rctx request.CTX, userID, channelID string, offset int, limit int) (*model.PostList, *model.AppError) {
+	// Every post of a hidden conversation would be filtered out, so skip the paging.
+	if a.DirectAndGroupHidden(rctx, userID) {
+		if channel, appErr := a.GetChannel(rctx, channelID); appErr == nil && channel.IsGroupOrDirect() {
+			return model.NewPostList(), nil
+		}
+	}
+
 	postList, err := a.fillFlaggedPostPage(rctx, userID, offset, limit, func(off, lim int) (*model.PostList, error) {
 		return a.Srv().Store().Post().GetFlaggedPostsForChannel(userID, channelID, off, lim)
 	})
@@ -2539,6 +2554,12 @@ func (a *App) parseAndFetchChannelIdByNameFromInFilter(rctx request.CTX, channel
 		if !a.HasPermissionTo(rctx, userID, model.PermissionCreateDirectChannel) {
 			return nil, model.NewAppError("parseAndFetchChannelIdByNameFromInFilter", "api.context.permissions.app_error", nil, "", http.StatusForbidden)
 		}
+		// Searching a conversation that doesn't exist yet would start it.
+		if allowed, byOtherUser := a.DMGMStartAllowedForSession(rctx, userID, []string{user.Id}); byOtherUser {
+			return nil, model.NewAppError("parseAndFetchChannelIdByNameFromInFilter", "api.channel.dm_gm_start.recipient_denied.app_error", nil, "", http.StatusForbidden)
+		} else if !allowed {
+			return nil, model.NewAppError("parseAndFetchChannelIdByNameFromInFilter", "api.channel.dm_gm_start.abac_denied.app_error", nil, "", http.StatusForbidden)
+		}
 		channel, err = a.GetOrCreateDirectChannel(rctx, userID, user.Id)
 		if err != nil {
 			return nil, err
@@ -2721,10 +2742,12 @@ func (a *App) SearchPostsForUser(rctx request.CTX, terms string, userID string, 
 	}
 
 	finalParamsList := []*model.SearchParams{}
+	hidden := a.DirectAndGroupHidden(rctx, userID)
 
 	for _, params := range paramsList {
 		params.OrTerms = isOrSearch
 		params.IncludeDeletedChannels = includeDeletedChannels
+		params.ExcludeDirectAndGroupChannels = hidden
 		// Don't allow users to search for "*"
 		if params.Terms != "*" {
 			// Convert channel names to channel IDs. A name only identifies a channel within one
@@ -3302,6 +3325,10 @@ func (a *App) GetPostIfAuthorized(rctx request.CTX, postID string, session *mode
 	// generic error without a policy evaluation. Nothing above bypasses this check, so
 	// every allowed path, the public-channel fallback included, still meets it.
 	if !a.HasChannelReadAccess(rctx, session.UserId, channel) {
+		if channel.IsGroupOrDirect() {
+			return nil, model.NewAppError("GetPostIfAuthorized", "api.channel.dm_gm_read_access.abac_denied.app_error", nil,
+				"userId="+session.UserId+", channelId="+channel.Id, http.StatusForbidden), false
+		}
 		return nil, model.NewAppError("GetPostIfAuthorized", "api.channel.channel_read_access.abac_denied.app_error", nil,
 			"userId="+session.UserId+", channelId="+channel.Id, http.StatusForbidden), false
 	}
@@ -3527,6 +3554,7 @@ func (a *App) SetPostReminder(rctx request.CTX, postID, userID string, targetTim
 		rctx.Logger().Warn("Failed to encode post to JSON", mlog.Err(jsonErr))
 	}
 	message.Add("post", postJSON)
+	a.setupBroadcastHookForDirectAndGroupReadAccessByID(ephemeralPost.ChannelId, message)
 	a.Publish(message)
 
 	return nil
@@ -4746,6 +4774,7 @@ func (a *App) publishPostBurnedEvent(postID string, channelID string, userID str
 	)
 
 	event.Add("post_id", postID)
+	a.setupBroadcastHookForDirectAndGroupReadAccessByID(channelID, event)
 	a.Publish(event)
 
 	return nil
@@ -4765,6 +4794,7 @@ func (a *App) publishAllRecipientsRevealedEvent(rctx request.CTX, post *model.Po
 	event.Add("post_id", post.Id)
 	event.Add("sender_expire_at", senderExpireAt)
 
+	a.setupBroadcastHookForDirectAndGroupReadAccessByID(post.ChannelId, event)
 	a.Publish(event)
 
 	return nil
