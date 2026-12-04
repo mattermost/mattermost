@@ -24,8 +24,9 @@ jest.mock('mattermost-redux/actions/threads');
 jest.mock('actions/views/threads');
 jest.mock('actions/post_actions');
 jest.mock('utils/utils');
+const mockReadAloud = jest.fn();
 jest.mock('hooks/useReadout', () => ({
-    useReadout: () => jest.fn(),
+    useReadout: () => mockReadAloud,
 }));
 jest.mock('utils/popouts/popout_windows', () => ({
     canPopout: jest.fn(() => true),
@@ -101,6 +102,7 @@ describe('components/threading/common/thread_menu', () => {
     };
 
     beforeEach(() => {
+        jest.mocked(copyToClipboard).mockResolvedValue();
         props = {
             idPrefix: 'test-thread-menu',
             threadId,
@@ -317,6 +319,26 @@ describe('components/threading/common/thread_menu', () => {
         await waitFor(() => {
             expect(copyToClipboard).toHaveBeenCalledWith(`http://localhost:8065/team-name-1/pl/${threadId}`);
             expect(mockDispatch).not.toHaveBeenCalled();
+            expect(mockReadAloud).toHaveBeenCalledWith('Link copied');
         });
+    });
+
+    test('should not announce a link copy that failed', async () => {
+        jest.mocked(copyToClipboard).mockRejectedValue(new Error('Unable to copy to the clipboard'));
+
+        renderWithContext(
+            <ThreadMenu
+                {...props}
+            />,
+            baseState,
+        );
+
+        await userEvent.click(screen.getByRole('button', {name: 'More Actions'}));
+        await userEvent.click(screen.getByRole('menuitem', {name: /Copy link/}));
+
+        await waitFor(() => {
+            expect(copyToClipboard).toHaveBeenCalled();
+        });
+        expect(mockReadAloud).not.toHaveBeenCalled();
     });
 });

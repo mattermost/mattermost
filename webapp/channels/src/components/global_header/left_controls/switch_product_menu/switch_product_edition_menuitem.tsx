@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {FormattedMessage} from 'react-intl';
+import {defineMessages, FormattedMessage} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import {getLicense} from 'mattermost-redux/selectors/entities/general';
@@ -23,10 +23,9 @@ export default function ProductSwitcherEditionFooter() {
 
     const isEntryLicense = isLicensedVersion && isEntrySKU;
 
-    let badgeLabel = 'TEAM EDITION';
-    if (isEntryLicense) {
-        badgeLabel = 'ENTRY EDITION';
-    }
+    const badgeLabel = (
+        <FormattedMessage {...(isEntryLicense ? messages.entryEditionBadge : messages.teamEditionBadge)}/>
+    );
 
     let label = (
         <FormattedMessage
@@ -81,3 +80,14 @@ export default function ProductSwitcherEditionFooter() {
         </>
     );
 }
+
+const messages = defineMessages({
+    teamEditionBadge: {
+        id: 'globalHeader.productSwitcherMenu.editionMenuitem.teamEditionBadge',
+        defaultMessage: 'Team Edition',
+    },
+    entryEditionBadge: {
+        id: 'globalHeader.productSwitcherMenu.editionMenuitem.entryEditionBadge',
+        defaultMessage: 'Entry Edition',
+    },
+});

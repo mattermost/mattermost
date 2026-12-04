@@ -445,24 +445,11 @@ func (es *ElasticsearchInterfaceImpl) getFieldVariants(fieldName string, query s
 	variants := []string{fieldName}
 
 	if es.Platform.Config().ElasticsearchSettings.EnableCJKAnalyzers == nil ||
-		!*es.Platform.Config().ElasticsearchSettings.EnableCJKAnalyzers ||
-		!model.ContainsCJK(query) {
+		!*es.Platform.Config().ElasticsearchSettings.EnableCJKAnalyzers {
 		return variants
 	}
 
-	if common.HasAnalysisPlugin(es.plugins, "analysis-nori") {
-		variants = append(variants, fieldName+".nori")
-	}
-
-	if common.HasAnalysisPlugin(es.plugins, "analysis-kuromoji") {
-		variants = append(variants, fieldName+".kuromoji")
-	}
-
-	if common.HasAnalysisPlugin(es.plugins, "analysis-smartcn") {
-		variants = append(variants, fieldName+".smartcn")
-	}
-
-	return variants
+	return append(variants, common.CJKFieldVariants(fieldName, query, es.plugins)...)
 }
 
 func (es *ElasticsearchInterfaceImpl) SearchPosts(channels model.ChannelList, searchParams []*model.SearchParams, page, perPage int) ([]string, model.PostSearchMatches, *model.AppError) {
@@ -627,7 +614,7 @@ func (es *ElasticsearchInterfaceImpl) SearchPosts(channels model.ChannelList, se
 						},
 					}, {
 						Term: map[string]types.TermQuery{
-							"urls": {Value: params.Terms},
+							"urls": {Value: strings.ToLower(params.Terms), CaseInsensitive: new(true)},
 						},
 					},
 				}
@@ -673,7 +660,7 @@ func (es *ElasticsearchInterfaceImpl) SearchPosts(channels model.ChannelList, se
 							},
 						}, {
 							Term: map[string]types.TermQuery{
-								"urls": {Value: params.ExcludedTerms},
+								"urls": {Value: strings.ToLower(params.ExcludedTerms), CaseInsensitive: new(true)},
 							},
 						},
 					}},
