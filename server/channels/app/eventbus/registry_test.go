@@ -80,11 +80,12 @@ func TestRegistry(t *testing.T) {
 		require.NoError(t, tb.registry.registerGroup(publisherID, model.EventGroup{Name: "items", Label: "Items"}, heldBy(&tb.registry.mu)))
 		require.NoError(t, tb.registry.registerEvent(publisherID, itemEvent("item_created", "items"), heldBy(&tb.registry.mu)))
 		require.NoError(t, tb.registry.registerAction(publisherID, createItemAction(), heldBy(&tb.registry.mu)))
-		assert.True(t, tb.subs.set(subscriberID, []*model.EventSubscription{{ID: "s", Event: "*"}}, heldBy(&tb.subs.mu), func(prevDone <-chan struct{}) *queue {
-			return newQueue(subscriberID, 1, prevDone, tb.deliver)
+		opts := queueOptions{size: 1, workers: 1}
+		assert.True(t, tb.subs.set(subscriberID, []*model.EventSubscription{{ID: "s", Event: "*"}}, opts, heldBy(&tb.subs.mu), func(prevDone <-chan struct{}) *queue {
+			return newQueue(subscriberID, opts, tb.limits, prevDone, tb.deliver)
 		}))
 
-		assert.False(t, tb.subs.set(otherID, []*model.EventSubscription{{ID: "s", Event: "*"}}, func() bool { return false }, func(<-chan struct{}) *queue {
+		assert.False(t, tb.subs.set(otherID, []*model.EventSubscription{{ID: "s", Event: "*"}}, opts, func() bool { return false }, func(<-chan struct{}) *queue {
 			require.FailNow(t, "no queue is started for an inactive plugin")
 			return nil
 		}))

@@ -2064,15 +2064,19 @@ type API interface {
 
 	// EmitEvent emits an event the calling plugin registered. It returns once the event is
 	// queued for subscribers, without waiting for them. Pass the cause from the delivery or
-	// action call that led to this emit, or an empty cause to start a new chain.
+	// action call that led to this emit, or an empty cause to start a new chain. A new chain may
+	// name an active origin user in opts; each such chain is audited. The server issues causes and binds each to one plugin; an invalid cause is refused. Plugins should
+	// normally use the pluginapi event helpers, which forward the cause automatically.
 	//
 	// @tag EventBus
 	// Minimum server version: 12.3
 	EmitEvent(name string, payload map[string]model.EventValue, cause model.EventCause, opts *model.EmitOptions) error
 
 	// ExecuteAction calls an action another plugin registered and returns its declared results.
-	// Pass the cause from the delivery that led to this call, or an empty cause for a call that
-	// starts a new chain.
+	// The cause must be the delivery cause of the event being handled; an empty cause or the
+	// cause of an action call is refused. Each delivery cause allows a limited number of calls.
+	// The acting user the target sees is the caller's bot, unless ActingUserID names the chain's
+	// origin user.
 	//
 	// @tag EventBus
 	// Minimum server version: 12.3

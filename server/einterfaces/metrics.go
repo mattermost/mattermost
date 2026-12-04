@@ -70,6 +70,12 @@ type MetricsInterface interface {
 	IncrementUserIndexCounter()
 	IncrementChannelIndexCounter()
 
+	IncrementPluginEventEmit(publisher string)
+	IncrementPluginEventDelivery(subscriber string)
+	IncrementPluginEventDrop(event, reason string)
+	IncrementPluginEventTimeout(subscriber string)
+	IncrementPluginEventRefusal(limit string)
+
 	ObservePluginHookDuration(pluginID, hookName string, success bool, elapsed float64)
 	ObservePluginMultiHookIterationDuration(pluginID string, elapsed float64)
 	ObservePluginMultiHookDuration(elapsed float64)

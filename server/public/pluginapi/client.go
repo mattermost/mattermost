@@ -10,6 +10,7 @@ import (
 type Client struct {
 	api plugin.API
 
+	Actions       *ActionService
 	Audit         AuditService
 	Bot           BotService
 	Channel       ChannelService
@@ -18,6 +19,7 @@ type Client struct {
 	SlashCommand  SlashCommandService
 	OAuth         OAuthService
 	Emoji         EmojiService
+	Events        *EventService
 	File          FileService
 	Frontend      FrontendService
 	Group         GroupService
@@ -42,6 +44,7 @@ func NewClient(api plugin.API, driver plugin.Driver) *Client {
 	return &Client{
 		api: api,
 
+		Actions:       &ActionService{api: api},
 		Audit:         AuditService{api: api},
 		Bot:           BotService{api: api},
 		Channel:       ChannelService{api: api},
@@ -50,6 +53,7 @@ func NewClient(api plugin.API, driver plugin.Driver) *Client {
 		SlashCommand:  SlashCommandService{api: api},
 		OAuth:         OAuthService{api: api},
 		Emoji:         EmojiService{api: api},
+		Events:        &EventService{api: api},
 		File:          FileService{api: api},
 		Frontend:      FrontendService{api: api},
 		Group:         GroupService{api: api},
