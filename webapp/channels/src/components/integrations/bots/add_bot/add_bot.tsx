@@ -242,9 +242,9 @@ export default class AddBot extends React.PureComponent<Props, State> {
         return getExpiryValidationError(this.state.expiryPreset, this.state.customExpiryDate, this.props.maxLifetimeDays, this.props.maxLifetimeDays > 0, !this.props.bot);
     };
 
-    updateExpiryPreset = (expiryPreset: ExpiryPreset) => {
+    updateExpiryPreset = (e: ChangeEvent<HTMLSelectElement>) => {
         this.setState({
-            expiryPreset,
+            expiryPreset: e.target.value as ExpiryPreset,
             error: '',
         });
     };

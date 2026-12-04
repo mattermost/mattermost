@@ -212,16 +212,16 @@ export default class Bot extends React.PureComponent<Props, State> {
         return getExpiryValidationError(expiryPreset, customExpiryDate, this.props.maxLifetimeDays, this.isExpiryEnforced(), this.isUserOwnedBot());
     };
 
-    handleExpiryPresetChange = (expiryPreset: ExpiryPreset): void => {
-        this.setState({expiryPreset, error: ''});
+    handleExpiryPresetChange = (e: ChangeEvent<HTMLSelectElement>): void => {
+        this.setState({expiryPreset: e.target.value as ExpiryPreset, error: ''});
     };
 
     handleCustomExpiryChange = (e: ChangeEvent<HTMLInputElement>): void => {
         this.setState({customExpiryDate: e.target.value, error: ''});
     };
 
-    handleRegenerateExpiryPresetChange = (regenerateExpiryPreset: ExpiryPreset): void => {
-        this.setState({regenerateExpiryPreset});
+    handleRegenerateExpiryPresetChange = (e: ChangeEvent<HTMLSelectElement>): void => {
+        this.setState({regenerateExpiryPreset: e.target.value as ExpiryPreset});
     };
 
     handleRegenerateCustomExpiryChange = (e: ChangeEvent<HTMLInputElement>): void => {
@@ -337,7 +337,7 @@ export default class Bot extends React.PureComponent<Props, State> {
         idPrefix: string,
         expiryPreset: ExpiryPreset,
         customExpiryDate: string,
-        onPresetChange: (preset: ExpiryPreset) => void,
+        onPresetChange: (e: ChangeEvent<HTMLSelectElement>) => void,
         onCustomDateChange: (e: ChangeEvent<HTMLInputElement>) => void,
     ): JSX.Element | null => {
         if (!this.isUserOwnedBot()) {
@@ -364,6 +364,7 @@ export default class Bot extends React.PureComponent<Props, State> {
                         enforceExpiry={this.isExpiryEnforced()}
                         onPresetChange={onPresetChange}
                         onCustomDateChange={onCustomDateChange}
+                        selectClassName='form-control form-sm'
                     />
                 </div>
             </div>

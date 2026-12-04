@@ -7,13 +7,9 @@
     .token-expiry-row__label {
         display: flex;
 
-        // Match the height of the medium compass-ui Select so the text sits level with it
-        min-height: 40px;
+        // Match the height of the native select (.form-sm) so the text sits level with it
+        min-height: 32px;
         align-items: center;
         margin: 0;
-    }
-
-    .token-expiry-row__select {
-        min-width: 180px;
     }
 }

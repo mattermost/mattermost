@@ -165,7 +165,7 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
         idPrefix: string,
         expiryPreset: ExpiryPreset,
         customExpiryDate: string,
-        onPresetChange: (preset: ExpiryPreset) => void,
+        onPresetChange: (e: React.ChangeEvent<HTMLSelectElement>) => void,
         onCustomDateChange: (e: React.ChangeEvent<HTMLInputElement>) => void,
     ) => {
         const {maxLifetimeDays} = this.props;
@@ -222,8 +222,8 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
         });
     };
 
-    handleExpiryPresetChange = (expiryPreset: ExpiryPreset) => {
-        this.setState({expiryPreset, tokenError: ''});
+    handleExpiryPresetChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+        this.setState({expiryPreset: e.target.value as ExpiryPreset, tokenError: ''});
     };
 
     handleCustomExpiryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -465,7 +465,8 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
         }
     };
 
-    handleRegenerateExpiryPresetChange = (regenerateExpiryPreset: ExpiryPreset) => {
+    handleRegenerateExpiryPresetChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+        const regenerateExpiryPreset = e.target.value as ExpiryPreset;
         this.setState({
             regenerateExpiryPreset,
             confirmDisabled: Boolean(this.getExpirySelectionValidationError(regenerateExpiryPreset, this.state.regenerateCustomExpiryDate)),
