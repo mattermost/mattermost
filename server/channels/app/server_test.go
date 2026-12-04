@@ -756,6 +756,7 @@ func TestHTTPRedirectURLLength(t *testing.T) {
 	testCases := []struct {
 		name             string
 		target           string
+		host             string
 		expectedStatus   int
 		expectedLocation string
 	}{
@@ -772,7 +773,8 @@ func TestHTTPRedirectURLLength(t *testing.T) {
 		},
 		{
 			name:           "over-length host returns 414",
-			target:         "http://" + longHost + "/login",
+			target:         "/login",
+			host:           longHost,
 			expectedStatus: http.StatusRequestURITooLong,
 		},
 	}
@@ -780,6 +782,9 @@ func TestHTTPRedirectURLLength(t *testing.T) {
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet, tc.target, nil)
+			if tc.host != "" {
+				req.Host = tc.host
+			}
 			rec := httptest.NewRecorder()
 			handler.ServeHTTP(rec, req)
 

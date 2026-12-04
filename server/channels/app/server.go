@@ -1252,6 +1252,8 @@ func (s *Server) Start() error {
 	case model.ServiceEnvironmentDev:
 	}
 
+	handler = limitURLLength(s.maximumURLLength, s.renderURLTooLong, handler)
+
 	if allowedOrigins := *s.platform.Config().ServiceSettings.AllowCorsFrom; allowedOrigins != "" {
 		exposedCorsHeaders := *s.platform.Config().ServiceSettings.CorsExposedHeaders
 		allowCredentials := *s.platform.Config().ServiceSettings.CorsAllowCredentials
@@ -1285,8 +1287,6 @@ func (s *Server) Start() error {
 		s.RateLimiter = rateLimiter
 		handler = rateLimiter.RateLimitHandler(handler)
 	}
-
-	handler = limitURLLength(s.maximumURLLength, s.renderURLTooLong, handler)
 
 	// Creating a logger for logging errors from http.Server at error level
 	errStdLog := s.Log().With(mlog.String("source", "httpserver")).StdLogger(mlog.LvlError)
