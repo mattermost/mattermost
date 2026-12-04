@@ -4632,6 +4632,33 @@ describe('AttributeDetails', () => {
                     expect(await screen.findByTestId('attributeSaveError')).toHaveTextContent(refusal);
                     expect(mockHistoryPush).not.toHaveBeenCalled();
                 });
+
+                it('writes the value into a System field recreated after a failed save deleted the old one', async () => {
+                    mockLoadedField(makeTemplate(), [makeLinked('system', 'system-field')]);
+                    mockSystemValues([{field_id: 'system-field', value: 'Engineering'}]);
+                    jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue(makeTemplate());
+                    jest.spyOn(Client4, 'deletePropertyField').mockResolvedValue({status: 'OK'});
+                    jest.spyOn(Client4, 'createPropertyField').
+                        mockRejectedValueOnce(new Error('boom')).
+                        mockImplementation((_group, objectType) => Promise.resolve(makeLinked(objectType as 'system' | 'user', `new-${objectType}`)));
+                    const patchSystemPropertyValues = jest.spyOn(Client4, 'patchSystemPropertyValues').mockResolvedValue([]);
+
+                    renderEdit(rulesState);
+                    await waitForForm();
+                    await userEvent.click(screen.getByTestId('attributeAppliesToRow-system-toggle'));
+                    await userEvent.click(screen.getByTestId('attributeAppliesToRow-system-remove'));
+                    await waitFor(() => expect(screen.queryByTestId('attributeAppliesToRow-system')).not.toBeInTheDocument());
+                    await addResource('Users', 'user');
+                    await userEvent.click(screen.getByTestId('saveSetting'));
+                    await userEvent.click(await screen.findByRole('button', {name: /remove and save/i}));
+                    expect(await screen.findByTestId('attributeSaveError')).toBeInTheDocument();
+
+                    await addResource('System', 'system');
+                    await userEvent.click(screen.getByTestId('saveSetting'));
+
+                    await waitFor(() => expect(mockHistoryPush).toHaveBeenCalled());
+                    expect(patchSystemPropertyValues).toHaveBeenCalledWith('access_control', [{field_id: 'new-system', value: 'Engineering'}]);
+                });
             });
         });
     });

@@ -1577,6 +1577,12 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                         await deleteLinkedAttributeField(type, existing.id);
                         syncUserAttributeFieldDelete(dispatch, type, existing.id);
                         delete persistedLinkedFieldsRef.current[type];
+
+                        // The value went with the field; a System row re-added
+                        // after a failed save must write its draft again.
+                        if (type === 'system') {
+                            originalSystemValueRef.current = null;
+                        }
                     } catch (error) {
                         finalizeSave(explainedFailure(error) ?? {
                             success: false,
