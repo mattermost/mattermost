@@ -111,8 +111,10 @@
 }
 
 .userAccountMenu_menuButton {
-    // The badge circle and its offline colour must match the header surface the avatar sits on
-    --status-badge-bg: var(--global-header-background);
+    // The badge circle and its offline colour must match the header surface the avatar sits on. The header has no
+    // background of its own; it shows the page background, which is --sidebar-header-bg (not the team bar colour
+    // behind --global-header-background, which differs on some themes).
+    --status-badge-bg: var(--sidebar-header-bg);
     --status-badge-offline-color: rgba(var(--global-header-text-rgb), 0.4);
 
     position: relative;
@@ -127,13 +129,13 @@
     margin-inline-start: 8px;
 
     &:hover, &[aria-expanded="true"] {
-        --status-badge-bg: color-mix(in srgb, var(--sidebar-text) 8%, var(--global-header-background));
+        --status-badge-bg: color-mix(in srgb, var(--sidebar-text) 8%, var(--sidebar-header-bg));
 
         background: var(--sidebar-text-08);
     }
 
     &.withCustomStatus {
-        --status-badge-bg: color-mix(in srgb, var(--global-header-text) 16%, var(--global-header-background));
+        --status-badge-bg: color-mix(in srgb, var(--global-header-text) 16%, var(--sidebar-header-bg));
 
         background: rgba(var(--global-header-text-rgb), 0.16);
     }
@@ -170,7 +172,8 @@
     line-height: 0;
 }
 
-// Keep the offline ring as visible as the previous hard-coded icon colour
+// Keep the offline ring the neutral grey the previous icon used: it is visible on the light desktop menu and on the
+// dark right-hand menu at phone widths, which the centre-channel text colour is not
 .userAccountMenu_offlineMenuItem_icon {
-    --status-badge-offline-color: rgba(var(--center-channel-color-rgb), 0.56);
+    --status-badge-offline-color: rgba(141, 147, 165, 0.56);
 }
