@@ -49,7 +49,7 @@ func TestOpenSearchIndexerClientTimesOutStalledResponse(t *testing.T) {
 	cfg.ElasticsearchSettings.RequestTimeoutSeconds = model.NewPointer(1)
 	cfg.ElasticsearchSettings.Sniff = model.NewPointer(false)
 
-	client, appErr := createIndexerClient(mlog.CreateConsoleTestLogger(t), cfg, nil)
+	client, appErr := createIndexerClient(mlog.CreateConsoleTestLogger(t), cfg, nil, nil)
 	require.Nil(t, appErr)
 
 	bi, err := opensearchutil.NewBulkIndexer(opensearchutil.BulkIndexerConfig{
