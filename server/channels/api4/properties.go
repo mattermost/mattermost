@@ -1273,7 +1273,7 @@ func getPropertyBoundsBreaches(c *Context, w http.ResponseWriter, r *http.Reques
 	switch targetType {
 	case "", model.PropertyValueTargetTypeChannel, model.PropertyValueTargetTypePost, model.PropertyValueTargetTypeUser, model.PropertyValueTargetTypeSystem:
 	default:
-		c.Err = model.NewAppError("getPropertyBoundsBreaches", "api.property.bounds_breaches.invalid_body.app_error", nil, "", http.StatusBadRequest)
+		c.SetInvalidURLParam("target_type")
 		return
 	}
 

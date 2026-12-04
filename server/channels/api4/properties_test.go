@@ -10782,6 +10782,6 @@ func TestGetPropertyBoundsBreaches(t *testing.T) {
 
 		_, resp, err = th.SystemAdminClient.GetPropertyBoundsBreaches(context.Background(), group.Name, body, "template", 0, 60)
 		CheckBadRequestStatus(t, resp)
-		CheckErrorID(t, err, "api.property.bounds_breaches.invalid_body.app_error")
+		CheckErrorID(t, err, "api.context.invalid_url_param.app_error")
 	})
 }
