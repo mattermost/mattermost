@@ -19,7 +19,8 @@ type handlerFunc func(*Context, http.ResponseWriter, *http.Request)
 type APIHandlerOption string
 
 const (
-	handlerParamFileAPI = APIHandlerOption("fileAPI")
+	handlerParamFileAPI      = APIHandlerOption("fileAPI")
+	handlerParamPluginUpload = APIHandlerOption("pluginUpload")
 )
 
 // APIHandler provides a handler for API endpoints which do not require the user to be logged in order for access to be
@@ -282,6 +283,8 @@ func setHandlerOpts(handler *web.Handler, opts ...APIHandlerOption) {
 		switch option {
 		case handlerParamFileAPI:
 			handler.FileAPI = true
+		case handlerParamPluginUpload:
+			handler.MaxRequestBodySize = pluginUploadMaxBytes
 		}
 	}
 }
