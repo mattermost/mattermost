@@ -471,6 +471,26 @@ function apiSaveJoinLeaveMessagesPreference(userId: string, enable = true) {
 Cypress.Commands.add('apiSaveJoinLeaveMessagesPreference', apiSaveJoinLeaveMessagesPreference);
 
 /**
+ * Saves the user's message editor preference.
+ * Test users are pinned to the Markdown editor unless a spec opts into rich text.
+ * @param {string} userId - User ID
+ * @param {boolean} enabled - true for the rich text editor, false for Markdown
+ *
+ * @example
+ *   cy.apiSaveWysiwygEditorPreference('user-id', false);
+ */
+function apiSaveWysiwygEditorPreference(userId: string, enabled: boolean): ChainableT<Cypress.Response<unknown>> {
+    return cy.apiSaveUserPreference([{
+        user_id: userId,
+        category: 'display_settings',
+        name: 'wysiwyg_editor',
+        value: enabled.toString(),
+    }], userId);
+}
+
+Cypress.Commands.add('apiSaveWysiwygEditorPreference', apiSaveWysiwygEditorPreference);
+
+/**
  * Disables tutorials for user by marking them finished
  */
 function apiDisableTutorials(userId: string) {
@@ -511,6 +531,12 @@ function apiDisableTutorials(userId: string) {
             name: 'channel_with_board_tip_showed',
             value: '{"channel_with_board_tip_showed":true}',
         },
+        {
+            user_id: userId,
+            category: 'wysiwyg_editor_tour_tip',
+            name: userId,
+            value: '1',
+        },
     ];
 
     return cy.apiSaveUserPreference(preferences, userId);
@@ -545,6 +571,7 @@ declare global {
             apiBoardsWelcomePageViewed: typeof apiBoardsWelcomePageViewed;
             apiSaveJoinLeaveMessagesPreference: typeof apiSaveJoinLeaveMessagesPreference;
             apiDisableTutorials: typeof apiDisableTutorials;
+            apiSaveWysiwygEditorPreference: typeof apiSaveWysiwygEditorPreference;
         }
     }
 }

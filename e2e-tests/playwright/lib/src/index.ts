@@ -11,6 +11,7 @@ export {
     exportUpgradePathProjectSelection,
     getUpgradeFromServerImage,
     getUpgradeToServerImage,
+    installedRestrictUnauthenticatedWebappPlugins,
     isUpgradeFromProjectSelected,
     isUpgradePathProjectSelected,
     isUpgradeToPhaseProjectSelected,
@@ -66,9 +67,17 @@ export {
     installAndEnablePlugin,
     getPluginStatus,
     isPluginActive,
+    buildWebappPluginBundle,
+    ensureTestWebappPlugins,
+    postAuthTestPluginId,
+    preAuthTestPluginId,
+    removeTestWebappPlugins,
+    testWebappPluginMarkerTestId,
+    testWebappPluginRoute,
 } from './server';
 export type {
     EnsureDemoPluginOptions,
+    WebappPluginBundleOptions,
     InbucketEmail,
     LdapUser,
     KeycloakUser,
@@ -134,7 +143,12 @@ export {
 } from './ui/components';
 export type {PriorityOption} from './ui/components';
 
-export {setWysiwygUserPreference, WYSIWYG_PREF_CATEGORY, WYSIWYG_PREF_NAME} from './wysiwyg_helpers';
+export {
+    setWysiwygUserPreference,
+    WYSIWYG_EDITOR_TOUR_TIP_CATEGORY,
+    WYSIWYG_PREF_CATEGORY,
+    WYSIWYG_PREF_NAME,
+} from './wysiwyg_helpers';
 
 export {TextInputSetting} from './ui/components/system_console/base_components';
 

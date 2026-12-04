@@ -3,7 +3,11 @@
 
 package model
 
-import "github.com/mattermost/mattermost/server/public/shared/i18n"
+import (
+	"maps"
+
+	"github.com/mattermost/mattermost/server/public/shared/i18n"
+)
 
 // HealthFinding is one persisted health-rule outcome.
 type HealthFinding struct {
@@ -32,11 +36,17 @@ type HealthFinding struct {
 
 	// Title, Remediation, Message, DocsURL and ConsolePath are filled only at the API/mmctl
 	// boundary, the text from the request locale; they are always empty in a store result.
+	// Remediation, DocsURL and ConsolePath fix the problem the rule detects, so they are set
+	// only for a firing finding.
 	Title       string `json:"title,omitempty"`
 	Remediation string `json:"remediation,omitempty"`
 	Message     string `json:"message,omitempty"`
 	DocsURL     string `json:"docs_url,omitempty"`
 	ConsolePath string `json:"console_path,omitempty"`
+	// ResolvedReason says why a resolved finding was resolved when its check did not pass,
+	// such as HealthFindingResolvedReasonNodeLeft. It is stored in Details and moved here by
+	// Render, so clients never see it among the details.
+	ResolvedReason string `json:"resolved_reason,omitempty"`
 
 	FirstSeenAt int64 `json:"first_seen_at"`
 	LastSeenAt  int64 `json:"last_seen_at"`
@@ -51,8 +61,27 @@ type HealthFinding struct {
 	MutedBy string `json:"muted_by,omitempty"`
 }
 
+const (
+	// HealthFindingDetailResolvedReason records why a finding was resolved when it was not
+	// because its check passed.
+	HealthFindingDetailResolvedReason = "resolved_reason"
+	// HealthFindingResolvedReasonNodeLeft marks a node-scoped finding whose node is no longer
+	// part of the deployment, so its check no longer runs.
+	HealthFindingResolvedReasonNodeLeft = "node_left"
+)
+
 func (f *HealthFinding) IsMuted() bool {
 	return f != nil && f.MutedAt > 0
+}
+
+// IsNodeLeft reports whether the finding was resolved because its node left the deployment,
+// for a stored finding and for one Render returned.
+func (f *HealthFinding) IsNodeLeft() bool {
+	if f == nil || f.State != "resolved" {
+		return false
+	}
+	return f.ResolvedReason == HealthFindingResolvedReasonNodeLeft ||
+		f.Details[HealthFindingDetailResolvedReason] == HealthFindingResolvedReasonNodeLeft
 }
 
 // PreSave normalizes mute state before persistence. Mute is owned by Mute/Unmute,
@@ -76,10 +105,18 @@ func (f *HealthFinding) Render(t i18n.TranslateFunc, text RuleText) *HealthFindi
 
 	rendered := *f
 	rendered.Title = translateFindingText(t, text.TitleID, args)
-	rendered.Remediation = translateFindingText(t, text.RemediationID, args)
 	rendered.Message = translateFindingText(t, f.MessageID, args)
-	rendered.DocsURL = text.DocsURL
-	rendered.ConsolePath = text.ConsolePath
+	if f.State == "firing" {
+		rendered.Remediation = translateFindingText(t, text.RemediationID, args)
+		rendered.DocsURL = text.DocsURL
+		rendered.ConsolePath = text.ConsolePath
+	}
+	if reason, ok := f.Details[HealthFindingDetailResolvedReason]; ok {
+		rendered.ResolvedReason = reason
+		// The copy shares Details with f, which must not change.
+		rendered.Details = maps.Clone(f.Details)
+		delete(rendered.Details, HealthFindingDetailResolvedReason)
+	}
 
 	return &rendered
 }

@@ -1,5 +1,11 @@
 .IconMessage {
     .content {
+        display: flex;
+        flex-direction: column;
+        align-content: center;
+        justify-content: center;
+        text-align: center;
+
         &.success {
             padding-bottom: 2px;
             padding-left: 7px;
@@ -8,12 +14,6 @@
                 margin-left: 68px;
             }
         }
-
-        display: flex;
-        flex-direction: column;
-        align-content: center;
-        justify-content: center;
-        text-align: center;
 
         .IconMessage-h3 {
             margin-top: 43px;

@@ -26,6 +26,10 @@ global.window = Object.create(window);
 // use node-fetch despite some mismatched parameters.
 globalThis.fetch = nodeFetch as unknown as typeof fetch;
 
+// p-queue only calls node:events.setMaxListeners when it can reach Node's process, which jsdom exposes but
+// browsers don't. Node rejects its eventemitter3-based queue, so hide the lookup like a browser would.
+Object.defineProperty(process, 'getBuiltinModule', {value: undefined});
+
 const supportedCommands = ['copy', 'insertText'];
 
 Object.defineProperty(document, 'queryCommandSupported', {
@@ -34,6 +38,7 @@ Object.defineProperty(document, 'queryCommandSupported', {
 
 Object.defineProperty(document, 'execCommand', {
     value: (cmd: string) => supportedCommands.includes(cmd),
+    writable: true,
 });
 
 document.documentElement.style.fontSize = '12px';

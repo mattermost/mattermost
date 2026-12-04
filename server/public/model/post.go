@@ -66,7 +66,6 @@ const (
 	PostCustomTypePrefix              = "custom_"
 	PostTypeReminder                  = "reminder"
 	PostTypeBurnOnRead                = "burn_on_read"
-	PostTypeCard                      = "card"
 	// PostTypeSharedChannelState is a system post for share/unshare events; the client translates using props.
 	// Name must fit Posts.Type varchar(26) (see store migrations).
 	PostTypeSharedChannelState = "system_shared_chan_state"
@@ -115,6 +114,7 @@ const (
 	PostPropsAIGeneratedByUsername    = "ai_generated_by_username"
 	PostPropsExpireAt                 = "expire_at"
 	PostPropsReadDurationSeconds      = "read_duration"
+	PostPropsRemoveLinkPreview        = "remove_link_preview"
 	// Shared-channel state posts (PostTypeSharedChannelState): props for client-side i18n.
 	PostPropsSharedChannelState         = "shared_channel_state"
 	PostPropsSharedChannelWorkspaceName = "workspace_name"
@@ -518,8 +518,6 @@ type PostCountOptions struct {
 	ExcludeDeleted     bool
 	ExcludeSystemPosts bool
 	UsersPostsOnly     bool
-	// AllowFromCache looks up cache only when ExcludeDeleted and UsersPostsOnly are true and rest are falsy.
-	AllowFromCache bool
 
 	// retrieves posts in the inclusive range: [SinceUpdateAt + LastPostId, UntilUpdateAt]
 	SincePostID   string
@@ -604,7 +602,6 @@ func (o *Post) IsValid(maxPostSize int) *AppError {
 		PostTypeGMConvertedToChannel,
 		PostTypeAutotranslationChange,
 		PostTypeBurnOnRead,
-		PostTypeCard,
 		PostTypeSharedChannelState:
 	default:
 		if !strings.HasPrefix(o.Type, PostCustomTypePrefix) {

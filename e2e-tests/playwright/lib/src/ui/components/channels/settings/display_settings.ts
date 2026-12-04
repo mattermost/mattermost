@@ -14,8 +14,10 @@ export type DisplaySettingsSection =
     | 'showLinkPreviews'
     | 'collapseImagePreviews'
     | 'messageDisplay'
+    | 'wysiwygEditor'
     | 'clickToReply'
     | 'channelDisplayMode'
+    | 'collapseCategoryWithUnreads'
     | 'oneClickReactions'
     | 'emojiPicker'
     | 'language';
@@ -30,8 +32,10 @@ const sectionTitles: Record<DisplaySettingsSection, string> = {
     showLinkPreviews: 'Website Link Previews',
     collapseImagePreviews: 'Default Appearance of Image Previews',
     messageDisplay: 'Message Display',
+    wysiwygEditor: 'Rich text editing',
     clickToReply: 'Click to open threads',
     channelDisplayMode: 'Channel Display',
+    collapseCategoryWithUnreads: 'Collapse category with unread channels',
     oneClickReactions: 'Quick reactions on messages',
     emojiPicker: 'Render emoticons as emojis',
     language: 'Language',
@@ -54,8 +58,10 @@ export default class DisplaySettings {
     readonly showLinkPreviewsEditButton;
     readonly collapseImagePreviewsEditButton;
     readonly messageDisplayEditButton;
+    readonly wysiwygEditorEditButton;
     readonly clickToReplyEditButton;
     readonly channelDisplayModeEditButton;
+    readonly collapseCategoryWithUnreadsEditButton;
     readonly oneClickReactionsEditButton;
     readonly emojiPickerEditButton;
     readonly languageEditButton;
@@ -76,8 +82,10 @@ export default class DisplaySettings {
         this.showLinkPreviewsEditButton = container.locator('#linkpreviewEdit');
         this.collapseImagePreviewsEditButton = container.locator('#collapseEdit');
         this.messageDisplayEditButton = container.locator('#message_displayEdit');
+        this.wysiwygEditorEditButton = container.locator('#wysiwygEditorEdit');
         this.clickToReplyEditButton = container.locator('#click_to_replyEdit');
         this.channelDisplayModeEditButton = container.locator('#channel_display_modeEdit');
+        this.collapseCategoryWithUnreadsEditButton = container.locator('#collapse_category_with_unreadsEdit');
         this.oneClickReactionsEditButton = container.locator('#one_click_reactions_enabledEdit');
         this.emojiPickerEditButton = container.locator('#renderEmoticonsAsEmojiEdit');
         this.languageEditButton = container.locator('#languagesEdit');
