@@ -61,7 +61,6 @@ import {SendMessageTour} from 'components/tours/onboarding_tour';
 import {useLatest} from 'hooks/useLatest';
 import Constants, {
     Locations,
-    PostTypes,
     StoragePrefixes,
     Preferences,
     AdvancedTextEditor as AdvancedTextEditorConst,
@@ -196,6 +195,9 @@ const AdvancedTextEditor = ({
     onStop,
 }: Props) => {
     const stopActive = Boolean(agentMode && onStop);
+    const stopActiveRef = useRef(stopActive);
+    stopActiveRef.current = stopActive;
+    const isStopActive = useCallback(() => stopActiveRef.current, []);
 
     // rootId is typed as required, but plugins reach this component through the untyped
     // window.Components bridge and may omit it. Every draft carries '' rather than undefined
@@ -614,23 +616,20 @@ const AdvancedTextEditor = ({
         isBurnOnReadSendable: burnOnReadSendable,
     } = useBurnOnRead(draft, handleDraftChange, focusTextbox, showPreview, false, burnOnReadBlockedReason, !agentMode && hasSeenComposerPlusTour);
     const visiblePriorityLabels = agentMode ? undefined : priorityLabels;
-    const visibleBurnOnReadLabels = agentMode ? undefined : burnOnReadLabels;
+    const visibleBurnOnReadLabels = burnOnReadLabels;
     const addAttributesBlockedReason = !agentMode && hasBurnOnReadSet ? formatMessage({
         id: 'post_attributes.composer.cannot_add_burn_on_read',
         defaultMessage: 'Burn-on-read messages can’t have attributes',
         description: 'Tooltip on the disabled button for adding attributes in the message composer while the message being written is set to burn-on-read.',
     }) : undefined;
     const sanitizeDraftForSubmit = useCallback((d: PostDraft): PostDraft => {
-        if (!agentMode || (!d.metadata?.priority && d.type !== PostTypes.BURN_ON_READ)) {
+        if (!agentMode || !d.metadata?.priority) {
             return d;
         }
-        const nextMetadata = d.metadata?.priority ? {...d.metadata} : d.metadata;
-        if (nextMetadata) {
-            delete nextMetadata.priority;
-        }
+        const nextMetadata = {...d.metadata};
+        delete nextMetadata.priority;
         return {
             ...d,
-            type: d.type === PostTypes.BURN_ON_READ ? undefined : d.type,
             metadata: nextMetadata,
         };
     }, [agentMode]);
@@ -655,6 +654,7 @@ const AdvancedTextEditor = ({
         isInEditMode,
         postId,
         agentMode ? undefined : composerAttributes.values,
+        isStopActive,
     );
 
     const handleSubmitWithErrorHandling = useCallback((submittingDraft?: PostDraft, schedulingInfo?: SchedulingInfo, options?: CreatePostOptions) => {
@@ -718,7 +718,7 @@ const AdvancedTextEditor = ({
         focusTextbox();
     }, [draft, handleDraftChange, focusTextbox]);
 
-    const isDraftSendable = agentMode ? !stopActive : (isValidPersistentNotifications && burnOnReadSendable);
+    const isDraftSendable = agentMode ? (!stopActive && burnOnReadSendable) : (isValidPersistentNotifications && burnOnReadSendable);
 
     const handleSubmitWrapper = useCallback(() => {
         if (readOnlyChannel) {
@@ -985,7 +985,7 @@ const AdvancedTextEditor = ({
     });
     const handleStopClick = useCallback(() => {
         onStop?.();
-        focusTextbox();
+        focusTextbox(true);
     }, [onStop, focusTextbox]);
     const sendButton = readOnlyChannel || isInEditMode ? null : (
         <SendButton
@@ -1302,7 +1302,7 @@ const AdvancedTextEditor = ({
             {rewritePopover}
         </div>
     );
-    const sendActions = showPlus && (
+    const sendActions = (showPlus || stopActive) && (
         <TexteditorActions
             ref={editorActionsRef}
             placement='bottom'

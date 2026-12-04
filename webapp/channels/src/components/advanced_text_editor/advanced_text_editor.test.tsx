@@ -2705,7 +2705,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                         config: {
                             FeatureFlagPostAttributes: 'true',
                         },
-                        license: {IsLicensed: 'true', SkuShortName: 'enterprise'},
+                        license: {IsLicensed: 'true', SkuShortName: 'advanced'},
                     },
                     properties: {
                         fields: {
@@ -2763,7 +2763,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             expect(screen.queryByRole('menuitem', {name: 'Add attributes'})).not.toBeInTheDocument();
         });
 
-        it('hides burn-on-read label and strips hidden priority and burn-on-read metadata from restored drafts on submit in agent mode', async () => {
+        it('strips hidden priority metadata from restored drafts on submit while preserving visible burn-on-read drafts in agent mode', async () => {
             const stateWithHiddenMetadata = mergeObjects(agentChromeState, {
                 storage: {
                     storage: {
@@ -2791,6 +2791,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                 />,
                 stateWithHiddenMetadata,
             );
+            expect(screen.getByTestId('post-priority-label')).toBeInTheDocument();
             expect(screen.getByTestId('burn-on-read-label')).toBeInTheDocument();
 
             rerender(
@@ -2799,14 +2800,15 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                     agentMode={true}
                 />,
             );
-            expect(screen.queryByTestId('burn-on-read-label')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('post-priority-label')).not.toBeInTheDocument();
+            expect(screen.getByTestId('burn-on-read-label')).toBeInTheDocument();
 
             await userEvent.click(screen.getByTestId('SendMessageButton'));
 
             expect(mockedOnSubmit).toHaveBeenCalledTimes(1);
             const submittedDraft = mockedOnSubmit.mock.calls[0][2];
             expect(submittedDraft.message).toBe('hello agent');
-            expect(submittedDraft.type).toBeUndefined();
+            expect(submittedDraft.type).toBe(PostTypes.BURN_ON_READ);
             expect(submittedDraft.metadata?.priority).toBeUndefined();
         });
 
