@@ -34835,6 +34835,10 @@
     "defaultMessage": "Automatically switch between light and dark themes when your system does. Your OS is currently set to {mode, select, dark {dark} other {light}}.",
     "description": "Help text under the sync checkbox in Display settings. Mode is the current operating system color scheme."
   },
+  "user.settings.display.theme.syncWithOSHelp": {
+    "defaultMessage": "Automatically switch between light and dark themes when your system does.",
+    "description": "Help text in desktop Display settings when the operating system appearance is not known."
+  },
   "user.settings.display.theme.title": {
     "defaultMessage": "Theme",
     "description": "Setting row title in Settings > Display for the color theme."

@@ -215,12 +215,55 @@ export function getIsSystemThemeEnabled(state: GlobalState): boolean {
         get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.SYNC_THEME_WITH_OS) === 'true';
 }
 
+export const getAllowedThemeKeys = createSelector(
+    'getAllowedThemeKeys',
+    (state: GlobalState) => getConfig(state).AllowedThemes,
+    (allowedThemes) => {
+        const configured = allowedThemes?.split(',').map((theme) => theme.trim()).filter(Boolean) || [];
+        return (Object.keys(Preferences.THEMES) as ThemeKey[]).filter((key) => !configured.length || configured.includes(key));
+    },
+);
+
+function getAllowedTheme(theme: Theme, defaultTheme: Theme, allowedKeys: ThemeKey[], allowCustom: boolean): Theme {
+    const key = theme.type?.toLowerCase();
+    const builtIn = key && Object.hasOwn(Preferences.THEMES, key);
+
+    // Custom themes saved by older clients may have no type.
+    if (builtIn ? allowedKeys.some((allowed) => allowed === key) : allowCustom) {
+        return theme;
+    }
+    if (allowedKeys.length && !allowedKeys.some((allowed) => Preferences.THEMES[allowed].type === defaultTheme.type)) {
+        return Preferences.THEMES[allowedKeys[0]];
+    }
+
+    return defaultTheme;
+}
+
+export const getAllowCustomThemes = (state: GlobalState) => getConfig(state).AllowCustomThemes === 'true';
+
+export const getSyncedLightTheme = createSelector(
+    'getSyncedLightTheme',
+    getLightTheme,
+    getDefaultTheme,
+    getAllowedThemeKeys,
+    getAllowCustomThemes,
+    getAllowedTheme,
+);
+
+export const getSyncedDarkTheme = createSelector(
+    'getSyncedDarkTheme',
+    getDarkTheme,
+    getAllowedThemeKeys,
+    getAllowCustomThemes,
+    (theme, allowedKeys, allowCustom) => getAllowedTheme(theme, Preferences.THEMES.onyx, allowedKeys, allowCustom),
+);
+
 export function getTheme(state: GlobalState): Theme {
     if (!getIsSystemThemeEnabled(state)) {
         return getManualTheme(state);
     }
 
-    return getSystemDarkMode(state) ? getDarkTheme(state) : getLightTheme(state);
+    return getSystemDarkMode(state) ? getSyncedDarkTheme(state) : getSyncedLightTheme(state);
 }
 
 export function makeGetStyleFromTheme<Style>(): (state: GlobalState, getStyleFromTheme: (theme: Theme) => Style) => Style {

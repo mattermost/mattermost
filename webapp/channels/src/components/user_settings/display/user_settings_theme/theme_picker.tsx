@@ -19,7 +19,7 @@ type Props = {
 };
 
 export default function ThemePicker({theme, updateTheme, allowCustomThemes, scheme}: Props) {
-    const [showCustom, setShowCustom] = useState(theme.type === 'custom');
+    const [showCustom, setShowCustom] = useState(theme.type === 'custom' || (Boolean(scheme) && !theme.type));
     const idPrefix = scheme ? `${scheme}-` : '';
     const Group = scheme ? 'fieldset' : 'div';
 

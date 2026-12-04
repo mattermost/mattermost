@@ -593,6 +593,37 @@ describe('Selectors.Preferences', () => {
             expect(Selectors.getDarkTheme(live)).toMatchObject({type: 'custom', sidebarBg: '#ffffff', codeTheme: ''});
         });
 
+        it('uses an available built-in for both missing slots, including the effective theme', () => {
+            const state = stateWith({'display_settings--sync_theme_with_os': {value: 'true'}});
+            state.entities.general.config.AllowedThemes = ' denim, ,';
+            expect(Selectors.getAllowedThemeKeys(state)).toEqual(['denim']);
+            expect(Selectors.getSyncedLightTheme(state)).toBe(Preferences.THEMES.denim);
+            expect(Selectors.getSyncedDarkTheme(state)).toBe(Preferences.THEMES.denim);
+            state.entities.general.systemDarkMode = true;
+            expect(Selectors.getTheme(state)).toBe(Preferences.THEMES.denim);
+        });
+
+        it('respects the allowed list and custom policy without modifying the saved manual theme', () => {
+            const preferences = {
+                'theme--': {value: JSON.stringify({sidebarBg: '#abcdef'})},
+                'dark_theme--': {value: JSON.stringify({type: 'Windows Dark'})},
+            };
+            const withPolicy = (custom: string, allowed: string) => {
+                const state = stateWith(preferences);
+                state.entities.general.config = {...state.entities.general.config, AllowCustomThemes: custom, AllowedThemes: allowed};
+                return state;
+            };
+
+            const allowed = withPolicy('true', 'quartz,onyx');
+            expect(Selectors.getSyncedLightTheme(allowed).sidebarBg).toBe('#abcdef');
+            expect(Selectors.getSyncedDarkTheme(allowed)).toBe(Preferences.THEMES.onyx);
+
+            const restricted = withPolicy('false', 'quartz');
+            expect(Selectors.getSyncedLightTheme(restricted)).toBe(Preferences.THEMES.quartz);
+            expect(Selectors.getSyncedDarkTheme(restricted)).toBe(Preferences.THEMES.quartz);
+            expect(Selectors.getTheme(restricted).sidebarBg).toBe('#abcdef');
+        });
+
         it.each(['invalid JSON', 'null', '[]', '{"sidebarBg":42}', '{"type":"Indigo","image":{}}'])('falls back for a malformed slot: %s', (value) => {
             const state = stateWith({'theme--': {value}, 'dark_theme--': {value}});
 

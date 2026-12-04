@@ -325,6 +325,23 @@ describe('Actions.Preferences', () => {
         expect(store.getState().entities.preferences.myPreferences).toEqual({'theme--': globalTheme});
     });
 
+    it('does not start another override deletion batch after the editor is discarded', async () => {
+        const userId = TestHelper.basicUser!.id;
+        const overrides = Array.from({length: 101}, (_, i) => ({
+            user_id: userId, category: 'theme', name: `team${i}`, value: '{"type":"Sapphire"}',
+        }));
+        store.dispatch({type: PreferenceTypes.RECEIVED_PREFERENCES, data: overrides});
+
+        let current = true;
+        const firstBatch = nock(Client4.getUsersRoute()).post(`/${userId}/preferences/delete`, overrides.slice(0, 100)).reply(() => {
+            current = false;
+            return [200, OK_RESPONSE];
+        });
+        expect(await store.dispatch(Actions.deleteTeamSpecificThemes(() => current))).toEqual({data: true});
+        expect(firstBatch.isDone()).toBe(true);
+        expect(store.getState().entities.preferences.myPreferences).toEqual({'theme--team100': overrides[100]});
+    });
+
     it('deleteTeamSpecificThemes', async () => {
         const user = TestHelper.basicUser!;
         TestHelper.mockLogin();

@@ -281,6 +281,7 @@ export class CustomThemeChooser extends React.PureComponent<Props> {
         const sidebarElements: JSX.Element[] = [];
         const centerChannelElements: JSX.Element[] = [];
         const linkAndButtonElements: JSX.Element[] = [];
+        const groups: Record<string, JSX.Element[]> = {sidebarElements, centerChannelElements, linkAndButtonElements};
         Constants.THEME_ELEMENTS.forEach((element, index) => {
             if (element.id === 'codeTheme') {
                 const codeThemeOptions: JSX.Element[] = [];
@@ -344,53 +345,19 @@ export class CustomThemeChooser extends React.PureComponent<Props> {
                         </div>
                     </div>,
                 );
-            } else if (element.group === 'centerChannelElements') {
-                centerChannelElements.push(
+            } else {
+                const color = theme[element.id] || (element.id === 'mentionBg' && theme.mentionBj);
+                const group = groups[element.group] ?? linkAndButtonElements;
+                group.push(
                     <div
                         className='col-sm-6 form-group element'
-                        key={'custom-theme-key' + index}
-                    >
-                        <ColorChooser
-                            id={element.id}
-                            idPrefix={idPrefix}
-                            label={<FormattedMessage {...messages[element.id]}/>}
-                            value={theme[element.id] || ''}
-                            onChange={this.handleColorChange}
-                        />
-                    </div>,
-                );
-            } else if (element.group === 'sidebarElements') {
-                // Need to support old typo mentionBj element for mentionBg
-                let color = theme[element.id];
-                if (!color && element.id === 'mentionBg') {
-                    color = theme.mentionBj;
-                }
-
-                sidebarElements.push(
-                    <div
-                        className='col-sm-6 form-group element'
-                        key={'custom-theme-key' + index}
+                        key={element.id}
                     >
                         <ColorChooser
                             id={element.id}
                             idPrefix={idPrefix}
                             label={<FormattedMessage {...messages[element.id]}/>}
                             value={color || ''}
-                            onChange={this.handleColorChange}
-                        />
-                    </div>,
-                );
-            } else {
-                linkAndButtonElements.push(
-                    <div
-                        className='col-sm-6 form-group element'
-                        key={'custom-theme-key' + index}
-                    >
-                        <ColorChooser
-                            id={element.id}
-                            idPrefix={idPrefix}
-                            label={<FormattedMessage {...messages[element.id]}/>}
-                            value={theme[element.id] || ''}
                             onChange={this.handleColorChange}
                         />
                     </div>,

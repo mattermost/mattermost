@@ -4,18 +4,26 @@
 import React, {useState} from 'react';
 import type {ComponentProps} from 'react';
 
+import {isDesktopApp} from '@mattermost/shared/utils/user_agent';
+
 import {Preferences} from 'mattermost-redux/constants';
 
-import {renderWithContext, screen, userEvent, waitFor, within} from 'tests/react_testing_utils';
-import {applyTheme, applyThemeStyles} from 'utils/utils';
+import {act, renderWithContext, screen, userEvent, waitFor, within} from 'tests/react_testing_utils';
+import {applyTheme} from 'utils/utils';
 
 import UserSettingsTheme from './user_settings_theme';
 
+import ConnectedUserSettingsTheme from './index';
+
 jest.mock('utils/utils', () => ({
     applyTheme: jest.fn(),
-    applyThemeStyles: jest.fn(),
     toTitleCase: jest.fn(),
     a11yFocus: jest.fn(),
+}));
+
+jest.mock('@mattermost/shared/utils/user_agent', () => ({
+    ...jest.requireActual('@mattermost/shared/utils/user_agent'),
+    isDesktopApp: jest.fn(),
 }));
 
 describe('components/user_settings/display/user_settings_theme/user_settings_theme', () => {
@@ -43,6 +51,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
 
     beforeEach(() => {
         jest.clearAllMocks();
+        jest.mocked(isDesktopApp).mockReturnValue(false);
     });
 
     it('should saveTheme', async () => {
@@ -161,14 +170,13 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         expect(syncCheckbox()).not.toBeChecked();
         expect(syncCheckbox()).toHaveAccessibleDescription(/Your OS is currently set to light/);
         await userEvent.click(syncCheckbox());
-        expect(applyThemeStyles).toHaveBeenLastCalledWith(requiredProps.lightTheme);
+        expect(applyTheme).toHaveBeenLastCalledWith(requiredProps.lightTheme, true);
         expect(screen.queryByRole('checkbox', {name: /all my teams/})).not.toBeInTheDocument();
 
         await userEvent.click(lightPicker().getByRole('button', {name: 'Indigo'}));
-        expect(applyThemeStyles).toHaveBeenLastCalledWith(Preferences.THEMES.indigo);
-        jest.mocked(applyThemeStyles).mockClear();
+        expect(applyTheme).toHaveBeenLastCalledWith(Preferences.THEMES.indigo, true);
+        jest.mocked(applyTheme).mockClear();
         await userEvent.click(darkPicker().getByRole('button', {name: 'Quartz'}));
-        expect(applyThemeStyles).not.toHaveBeenCalled();
         expect(applyTheme).not.toHaveBeenCalled();
         expect(lightPicker().getByRole('button', {name: 'Indigo', pressed: true})).toBeVisible();
         expect(darkPicker().getByRole('button', {name: 'Quartz', pressed: true})).toBeVisible();
@@ -224,6 +232,24 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
             expect(picker.getByRole('button', {name: 'Onyx'})).toBeVisible();
             expect(picker.getByRole('button', {name: 'Denim'})).toBeVisible();
             expect(picker.queryByRole('button', {name: 'Quartz'})).not.toBeInTheDocument();
+        }
+    });
+
+    it('selects and previews an allowed fallback when a fresh account enables sync on a dark device', async () => {
+        renderWithContext(
+            <ConnectedUserSettingsTheme
+                selected={true}
+                areAllSectionsInactive={false}
+                updateSection={jest.fn()}
+                allowCustomThemes={false}
+            />,
+            {entities: {general: {systemDarkMode: true, config: {AllowedThemes: 'denim', AllowCustomThemes: 'false'}}}},
+        );
+        await userEvent.click(syncCheckbox());
+        expect(applyTheme).toHaveBeenLastCalledWith(Preferences.THEMES.denim, true);
+        for (const picker of [lightPicker(), darkPicker()]) {
+            expect(picker.getByRole('button', {name: 'Denim', pressed: true})).toBeVisible();
+            expect(picker.queryByRole('button', {name: 'Onyx'})).not.toBeInTheDocument();
         }
     });
 
@@ -337,6 +363,82 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         expect(requiredProps.actions.deleteTeamSpecificThemes).not.toHaveBeenCalled();
     });
 
+    it.each(['discard', 'unmount'])('does not delete overrides after %s while an all-teams save is pending', async (exit) => {
+        let finishSave!: (result: {data: boolean}) => void;
+        const save = jest.fn(() => new Promise<{data: boolean}>((resolve) => {
+            finishSave = resolve;
+        }));
+        const props = {...requiredProps, syncEnabled: true, applyToAllTeams: false, actions: {...requiredProps.actions, saveSystemThemePreferences: save}};
+        const {rerender, unmount} = renderWithContext(
+            <UserSettingsTheme
+                {...props}
+                selected={true}
+            />,
+        );
+        await userEvent.click(syncCheckbox());
+        await userEvent.click(screen.getByRole('checkbox', {name: /all my teams/}));
+        await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+        expect(save).toHaveBeenCalledWith({enabled: false, manual: props.manualTheme, teamId: ''});
+        if (exit === 'discard') {
+            await userEvent.click(screen.getByRole('button', {name: 'Cancel'}));
+            rerender(
+                <UserSettingsTheme
+                    {...props}
+                    selected={false}
+                />,
+            );
+        } else {
+            unmount();
+        }
+        await act(async () => finishSave({data: true}));
+        expect(props.actions.deleteTeamSpecificThemes).not.toHaveBeenCalled();
+    });
+
+    it('saves only edited slots and reapplies the draft when the persisted palette changes', async () => {
+        const props = {...requiredProps, selected: true, syncEnabled: true, theme: requiredProps.lightTheme};
+        const {rerender, unmount} = renderWithContext(<UserSettingsTheme {...props}/>);
+        await userEvent.click(lightPicker().getByRole('button', {name: 'Quartz'}));
+        jest.mocked(applyTheme).mockClear();
+        rerender(
+            <UserSettingsTheme
+                {...props}
+                theme={Preferences.THEMES.indigo}
+                lightTheme={Preferences.THEMES.indigo}
+                darkTheme={Preferences.THEMES.sapphire}
+            />,
+        );
+        await waitFor(() => expect(applyTheme).toHaveBeenLastCalledWith(Preferences.THEMES.quartz, true));
+        expect(darkPicker().getByRole('button', {name: 'Sapphire', pressed: true})).toBeVisible();
+        await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+        expect(props.actions.saveSystemThemePreferences).toHaveBeenCalledWith({enabled: true, light: Preferences.THEMES.quartz});
+        unmount();
+        expect(applyTheme).toHaveBeenLastCalledWith(Preferences.THEMES.indigo, true);
+    });
+
+    it('releases the desktop pin on opt-in, follows the resulting scheme change, and restores manual mode on close', async () => {
+        jest.mocked(isDesktopApp).mockReturnValue(true);
+        const props = {...requiredProps, selected: true, systemDarkMode: true};
+        const {rerender, unmount} = renderWithContext(<UserSettingsTheme {...props}/>);
+        expect(syncCheckbox()).not.toHaveAccessibleDescription(/currently set to/);
+        await userEvent.click(syncCheckbox());
+        expect(applyTheme).toHaveBeenLastCalledWith(props.darkTheme, true);
+        rerender(
+            <UserSettingsTheme
+                {...props}
+                systemDarkMode={false}
+            />,
+        );
+        await waitFor(() => expect(applyTheme).toHaveBeenLastCalledWith(props.lightTheme, true));
+        expect(syncCheckbox()).toHaveAccessibleDescription(/currently set to light/);
+
+        // A light slot may contain a dark palette: applying it must not pin the media query back to dark.
+        await userEvent.click(lightPicker().getByRole('button', {name: 'Onyx'}));
+        expect(applyTheme).toHaveBeenLastCalledWith(Preferences.THEMES.onyx, true);
+        expect(jest.mocked(applyTheme).mock.calls.every(([, system]) => system)).toBe(true);
+        unmount();
+        expect(applyTheme).toHaveBeenLastCalledWith(props.theme, false);
+    });
+
     it('restores the effective theme on save failure and lets the user retry', async () => {
         const save = jest.fn().mockResolvedValueOnce({error: new Error('offline')}).mockResolvedValue({data: true});
         renderWithContext(
@@ -354,7 +456,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         expect(requiredProps.actions.deleteTeamSpecificThemes).not.toHaveBeenCalled();
         expect(requiredProps.updateSection).not.toHaveBeenCalled();
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
-        expect(save).toHaveBeenLastCalledWith({enabled: true, light: Preferences.THEMES.indigo, dark: requiredProps.darkTheme});
+        expect(save).toHaveBeenLastCalledWith({enabled: true, light: Preferences.THEMES.indigo});
         expect(requiredProps.updateSection).toHaveBeenCalledWith('');
     });
 });
