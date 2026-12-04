@@ -8,6 +8,8 @@ import {FormattedMessage, useIntl} from 'react-intl';
 import {Select} from '@mattermost/compass-ui/components/select';
 import type {SelectOption} from '@mattermost/compass-ui/components/select';
 
+import {ZIndex} from 'utils/constants';
+
 import type {ExpiryPreset} from './token_expiry';
 import {isExpiryPresetAllowed, isoPlusDays, todayIso} from './token_expiry';
 
@@ -79,6 +81,7 @@ export default function TokenExpiryPicker({
                     id={`${idPrefix}Expiry`}
                     className='token-expiry-row__select'
                     size='medium'
+                    zIndex={ZIndex.POPOVER}
                     options={options}
                     value={expiryPreset}
                     onChange={(value) => onPresetChange(value as ExpiryPreset)}
