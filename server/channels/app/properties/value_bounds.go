@@ -386,8 +386,11 @@ func (h *BoundsHook) storedRow(rctx request.CTX, field *model.PropertyField, tar
 // simultaneous first writes both passing write-once. Without enforcement nothing is recorded: a
 // write that can't be refused must not fail because a stored value moved.
 func (h *BoundsHook) enforceBounds(rctx request.CTX, values []*model.PropertyValue, fieldMap map[string]*model.PropertyField) error {
-	if err := refuseChildWrittenWithAncestor(values, fieldMap); err != nil {
-		return err
+	// Without enforcement the rule itself isn't refusing, so neither is the batch shape that dodges it.
+	if h.propertyService.boundsEnforced() {
+		if err := refuseChildWrittenWithAncestor(values, fieldMap); err != nil {
+			return err
+		}
 	}
 
 	var governed []*model.PropertyValue
