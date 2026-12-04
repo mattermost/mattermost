@@ -10,7 +10,7 @@ import {InformationOutlineIcon, PlusIcon} from '@mattermost/compass-icons/compon
 import {Checkbox} from '@mattermost/compass-ui/components/checkbox';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
-import type {PropertyField} from '@mattermost/types/properties';
+import type {PropertyField, PropertyFieldOption} from '@mattermost/types/properties';
 
 import PropertyTypes from 'mattermost-redux/action_types/properties';
 import {DISPLAY_BANNER_TOP} from 'mattermost-redux/constants/properties';
@@ -540,12 +540,15 @@ export default function ClassificationMarkings({disabled}: Props) {
         if (enabled) {
             // The server refuses deleting a level the server level holds while a
             // Channels limit reads it, so a level moving off a deleted one is
-            // written before the levels PATCH. A level added in this save has no
-            // ID until that PATCH, so it keeps the usual order.
+            // written before the levels PATCH. A level not on the server yet, added
+            // in this save or from a newly applied preset, can't be written until
+            // that PATCH adds it, so it keeps the usual order.
             const storedLevelId = initialGlobalBanner.level_id;
             const draftLevelId = effectiveBanner.level_id;
+            const serverOptions = (templateField?.attrs?.options as PropertyFieldOption[] | undefined) ?? [];
+            const draftOnServer = !draftLevelId || serverOptions.some((o) => o.id === draftLevelId);
             const levelBeforePatchField = templateField && storedLevelId && draftLevelId !== storedLevelId &&
-                !levels.some((l) => l.id === storedLevelId) && !draftLevelId.startsWith(PENDING_LEVEL_PREFIX) ? linkedField : null;
+                !levels.some((l) => l.id === storedLevelId) && draftOnServer ? linkedField : null;
             if (levelBeforePatchField) {
                 const savedValues = await saveUpsertSystemValue(levelBeforePatchField.id, draftLevelId || null);
                 dispatch({type: PropertyTypes.RECEIVED_PROPERTY_VALUES, data: {values: savedValues}});

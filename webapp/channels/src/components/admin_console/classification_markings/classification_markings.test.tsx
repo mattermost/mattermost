@@ -2846,6 +2846,23 @@ describe('Value rules refusals', () => {
         expect(saveUpsertSpy.mock.invocationCallOrder[0]).toBeGreaterThan(templatePatchCallOrder()!);
     });
 
+    test('should write a level from a newly applied preset after the levels PATCH that adds it', async () => {
+        const saveUpsertSpy = jest.spyOn(Utils, 'saveUpsertSystemValue').mockResolvedValue([]);
+        const ukLevels = presets.find((p) => p.id === 'uk')!.levels;
+
+        const user = await renderWithBanner(makePropertyField({attrs: {options: ukLevels.map((l) => ({...l, id: `srv_${l.rank}`}))}}));
+        await user.click(screen.getByText('Custom classification levels'));
+        await user.click(screen.getByText('UK (GSCP)'));
+        await user.click(screen.getByText('Change preset'));
+        await waitFor(() => expect(screen.queryByText('Change classification preset?')).not.toBeInTheDocument());
+        await pickBannerLevel(user, 'OFFICIAL-SENSITIVE');
+        await user.click(screen.getByText('Save'));
+
+        await waitFor(() => expect(saveUpsertSpy).toHaveBeenCalledWith('linked_field1', 'srv_2'));
+        expect(saveUpsertSpy).toHaveBeenCalledTimes(1);
+        expect(saveUpsertSpy.mock.invocationCallOrder[0]).toBeGreaterThan(templatePatchCallOrder()!);
+    });
+
     test('should leave the banner off when the template save removed the stored level', async () => {
         jest.spyOn(Utils, 'saveUpsertSystemValue').mockRejectedValue(refusal('app.property_value.bounds_check_failed.app_error', "This value couldn't be checked against the field's rules."));
 
