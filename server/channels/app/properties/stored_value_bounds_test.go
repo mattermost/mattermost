@@ -163,6 +163,22 @@ func TestRefuseRulesBrokenByStoredValues(t *testing.T) {
 		require.NoError(t, setBounds(f.channel, self))
 	})
 
+	t.Run("adding two parent rules counts each value once across both", func(t *testing.T) {
+		f := setup(t)
+		seedSystem(f, "optmid")
+		// An option the template lacks breaks both rules; HIGH breaks only at_or_below, LOW only at_or_above.
+		gone, high, low := model.NewId(), model.NewId(), model.NewId()
+		seed(f.channel, model.PropertyValueTargetTypeChannel, gone, "optgone")
+		seed(f.channel, model.PropertyValueTargetTypeChannel, high, "opthigh")
+		seed(f.channel, model.PropertyValueTargetTypeChannel, low, "optlow")
+
+		err := setBounds(f.channel, append(slices.Clone(below), above...))
+		requireAppErrorID(t, err, breachID, http.StatusConflict)
+		assert.Contains(t, err.Error(), "3 stored values out of bounds")
+		assert.ElementsMatch(t, []string{gone, high, low}, examplesOf(err))
+		assert.Empty(t, storedBounds(f.channel))
+	})
+
 	t.Run("a refusal never names an option", func(t *testing.T) {
 		f := setup(t)
 		seedSystem(f, "optmid")
@@ -671,6 +687,20 @@ func TestRefuseRankChangeBreakingStoredValues(t *testing.T) {
 		requireAppErrorID(t, err, ranksID, http.StatusConflict)
 		assert.Contains(t, err.Error(), "1 stored values")
 		assert.Equal(t, []string{zPost}, examplesOf(err))
+		assert.Equal(t, original, storedRanks(f))
+	})
+
+	t.Run("a value breaking two parent rules counts once", func(t *testing.T) {
+		above := model.PropertyBounds{{Operator: model.PropertyBoundsOperatorAtOrAbove, Reference: model.PropertyBoundsReferenceParent}}
+		f := setup(t, append(slices.Clone(below), above...), nil)
+		seedSystem(f, "optmid")
+		// An option the template lacks is outside both rules.
+		gone := channel(f, "optgone")
+
+		err := saveOptions(f, options(3, 2, 1, nil))
+		requireAppErrorID(t, err, ranksID, http.StatusConflict)
+		assert.Contains(t, err.Error(), "1 stored values")
+		assert.Equal(t, []string{gone}, examplesOf(err))
 		assert.Equal(t, original, storedRanks(f))
 	})
 
