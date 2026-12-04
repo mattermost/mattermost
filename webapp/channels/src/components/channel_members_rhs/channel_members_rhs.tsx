@@ -4,6 +4,7 @@
 import debounce from 'lodash/debounce';
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {FormattedMessage, defineMessage, useIntl} from 'react-intl';
+import type {MessageTag} from 'react-intl';
 import {useSelector} from 'react-redux';
 import {useHistory} from 'react-router-dom';
 
@@ -351,7 +352,7 @@ export default function ChannelMembersRHS({
                     <AlertBanner
                         mode='info'
                         variant='app'
-                        message={formatMessage({
+                        message={formatMessage<{readonly link: MessageTag}>({
                             id: 'channel_members_rhs.default_channel_moderation_restrictions',
                             defaultMessage: 'In this channel, you can only remove guests. Only <link>channel admins</link> can manage other members.',
                         }, {

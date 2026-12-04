@@ -3,6 +3,7 @@
 
 import React from 'react';
 import {FormattedMessage, defineMessages} from 'react-intl';
+import type {NoMessageValues, MessageTag} from 'react-intl';
 
 import ExternalLink from 'components/external_link';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
@@ -12,7 +13,7 @@ type Props = {
     setFilterToggle: (value: boolean) => void;
 };
 
-const messages = defineMessages({
+const messages = defineMessages<{readonly title: NoMessageValues; readonly subtitle: {readonly learnmore: MessageTag}}>({
     title: {id: 'admin.ip_filtering.enable_ip_filtering', defaultMessage: 'Enable IP Filtering'},
     subtitle: {
         id: 'admin.ip_filtering.enable_ip_filtering_description',

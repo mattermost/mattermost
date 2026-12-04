@@ -7,7 +7,7 @@ import {useMergeRefs} from '@floating-ui/react';
 import React, {useCallback, useRef} from 'react';
 import {Dropdown} from 'react-bootstrap';
 import {FormattedMessage} from 'react-intl';
-import type {IntlShape} from 'react-intl';
+import type {IntlShape, MessageValue} from 'react-intl';
 import {useRootClose} from 'react-overlays';
 
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
@@ -263,7 +263,7 @@ class ChannelHeaderPlug extends React.PureComponent<ChannelHeaderPlugProps, Chan
             }
             break;
         default: {
-            const errorMessage = this.props.intl.formatMessage({
+            const errorMessage = this.props.intl.formatMessage<{readonly type: MessageValue}>({
                 id: 'apps.error.responses.unknown_type',
                 defaultMessage: 'App response type not supported. Response type: {type}.',
             }, {

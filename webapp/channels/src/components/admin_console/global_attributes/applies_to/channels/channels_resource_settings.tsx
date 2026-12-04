@@ -4,6 +4,7 @@
 import classNames from 'classnames';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
+import type {NoMessageValues, MessageValue} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import {Checkbox} from '@mattermost/compass-ui/components/checkbox';
@@ -431,7 +432,7 @@ const ChannelsResourceSettings = ({value, onChange, ordered, disabled, channelFi
     );
 };
 
-const messages = defineMessages({
+const messages = defineMessages<{readonly notifyCoolingDown: {readonly count: number | bigint}; readonly on: NoMessageValues; readonly off: NoMessageValues; readonly requiredLabel: NoMessageValues; readonly requiredOnHelp: NoMessageValues; readonly requiredOffHelp: NoMessageValues; readonly unfillableTitle: NoMessageValues; readonly unfillableText: NoMessageValues; readonly changePolicyLabel: NoMessageValues; readonly changePolicyAriaLabel: {readonly value: MessageValue}; readonly changePolicyUnorderedHelp: NoMessageValues; readonly displayLabel: NoMessageValues; readonly displayHelp: NoMessageValues}>({
     notifyCoolingDown: {
         id: 'admin.global_attributes.applies_to.channels.missing_values.notify_cooling_down',
         defaultMessage: 'Channel admins were recently notified about this. You can send another notification in {count, plural, one {# minute} other {# minutes}}.',

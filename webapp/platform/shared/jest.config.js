@@ -8,6 +8,7 @@ export default {
     modulePaths: ['<rootDir>/src'],
     testEnvironment: 'jsdom',
     testPathIgnorePatterns: ['/node_modules/', '/dist/'],
+    transformIgnorePatterns: ['node_modules/(?!react-intl|intl-messageformat|@formatjs)'],
     clearMocks: true,
     moduleNameMapper: {
         '^.+\\.css$': 'identity-obj-proxy',

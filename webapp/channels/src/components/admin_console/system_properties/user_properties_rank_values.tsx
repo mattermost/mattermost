@@ -5,6 +5,7 @@ import classNames from 'classnames';
 import type {KeyboardEvent, MouseEvent} from 'react';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {components} from 'react-select';
 import {css} from 'styled-components';
 
@@ -244,13 +245,13 @@ const RankChip = ({option, ascIndex, sortedRanks, disabled, nameCollidesWith, on
 
     const rankSuffix = (() => {
         if (ascIndex === 0) {
-            return formatMessage({
+            return formatMessage<{readonly rank: MessageValue}>({
                 id: 'admin.system_properties.user_properties.rank_popover.lowest',
                 defaultMessage: '{rank} (Lowest)',
             }, {rank: option.rank});
         }
         if (ascIndex === total - 1) {
-            return formatMessage({
+            return formatMessage<{readonly rank: MessageValue}>({
                 id: 'admin.system_properties.user_properties.rank_popover.highest',
                 defaultMessage: '{rank} (Highest)',
             }, {rank: option.rank});

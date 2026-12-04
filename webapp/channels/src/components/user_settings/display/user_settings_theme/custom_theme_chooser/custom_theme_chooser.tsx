@@ -19,6 +19,7 @@ import ColorChooser from '../color_chooser/color_chooser';
 
 const COPY_SUCCESS_INTERVAL = 3000;
 
+// eslint-disable-next-line formatjs/enforce-message-types -- looked up by arbitrary string keys; none of these messages take values
 const messages: Record<string, MessageDescriptor> = defineMessages({
     sidebarBg: {
         id: 'user.settings.custom_theme.sidebarBg',

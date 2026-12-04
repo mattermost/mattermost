@@ -3,6 +3,7 @@
 
 import React from 'react';
 import {IntlProvider} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 
 import {render, screen} from 'tests/react_testing_utils';
 
@@ -21,7 +22,7 @@ class Greeting extends React.PureComponent<Props> {
     }
 
     render() {
-        return <span>{this.props.intl.formatMessage({id: 'greeting', defaultMessage: 'Hello {name}'}, {name: this.props.name})}</span>;
+        return <span>{this.props.intl.formatMessage<{readonly name: MessageValue}>({id: 'greeting', defaultMessage: 'Hello {name}'}, {name: this.props.name})}</span>;
     }
 }
 

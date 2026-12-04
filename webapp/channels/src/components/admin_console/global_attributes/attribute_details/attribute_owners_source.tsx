@@ -3,6 +3,7 @@
 
 import React, {type JSX} from 'react';
 import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {useSelector} from 'react-redux';
 import {Link} from 'react-router-dom';
 
@@ -87,7 +88,7 @@ function AttributeOwnersSource({owners, pluginInventoryLoaded}: Props): JSX.Elem
 
 export default AttributeOwnersSource;
 
-const messages = defineMessages({
+const messages = defineMessages<{readonly managedBy: {readonly owners: MessageValue}; readonly settingsLink: {readonly pluginName: MessageValue}; readonly helperText: {readonly owners: MessageValue}}>({
     managedBy: {
         id: 'admin.global_attributes.attribute_details.owners_source.managed_by',
         defaultMessage: 'Managed by {owners}',

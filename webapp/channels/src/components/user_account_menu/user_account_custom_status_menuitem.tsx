@@ -5,6 +5,7 @@ import classNames from 'classnames';
 import type {MouseEvent, TouchEvent, KeyboardEvent, ReactNode} from 'react';
 import React from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
 import {PulsatingDot} from '@mattermost/components';
@@ -66,7 +67,7 @@ export default function UserAccountSetCustomStatusMenuItem(props: Props) {
                 />
             </>
         );
-        ariaDescription = formatMessage({
+        ariaDescription = formatMessage<{readonly text: MessageValue; readonly time: MessageValue}>({
             id: 'userAccountMenu.setCustomStatusMenuItem.hasStatusWithTextAndExpiry.ariaDescription',
             defaultMessage: 'Status is "{text}" and expires at {time}. Set a custom status.',
         }, {
@@ -79,7 +80,7 @@ export default function UserAccountSetCustomStatusMenuItem(props: Props) {
                 text={props.customStatus?.text}
             />
         );
-        ariaDescription = formatMessage({
+        ariaDescription = formatMessage<{readonly text: MessageValue}>({
             id: 'userAccountMenu.setCustomStatusMenuItem.hasStatusWithTextAndNoExpiry.ariaDescription',
             defaultMessage: 'Status is "{text}". Set a custom status.',
         }, {
@@ -93,7 +94,7 @@ export default function UserAccountSetCustomStatusMenuItem(props: Props) {
                 withinBrackets={true}
             />
         );
-        ariaDescription = formatMessage({
+        ariaDescription = formatMessage<{readonly time: MessageValue}>({
             id: 'userAccountMenu.setCustomStatusMenuItem.hasStatusWithExpiryAndNoText.ariaDescription',
             defaultMessage: 'Status expires at {time}. Set a custom status.',
         }, {

@@ -3,7 +3,7 @@
 
 /* eslint-disable max-lines */
 
-import type {IntlShape} from 'react-intl';
+import type {IntlShape, MessageValue} from 'react-intl';
 import type {Store} from 'redux';
 
 import {Constants} from 'utils/constants';
@@ -221,7 +221,7 @@ export class ParsedCommand {
             }
 
             default: {
-                return this.asError(this.intl.formatMessage({
+                return this.asError(this.intl.formatMessage<{readonly state: MessageValue}>({
                     id: 'apps.error.parser.unexpected_state',
                     defaultMessage: 'Unreachable: Unexpected state in matchBinding: `{state}`.',
                 }, {
@@ -236,7 +236,7 @@ export class ParsedCommand {
                 return this;
             }
 
-            return this.asError(this.intl.formatMessage({
+            return this.asError(this.intl.formatMessage<{readonly command: MessageValue}>({
                 id: 'apps.error.parser.no_match',
                 defaultMessage: '`{command}`: No matching command found in this workspace.',
             }, {
@@ -272,7 +272,7 @@ export class ParsedCommand {
                 }
                 this.resolvedForm = this.binding?.form;
             } else {
-                return this.asError(this.intl.formatMessage({
+                return this.asError(this.intl.formatMessage<{readonly error: MessageValue}>({
                     id: 'apps.error.parser',
                     defaultMessage: 'Parsing error: {error}',
                 }, {
@@ -417,7 +417,7 @@ export class ParsedCommand {
                 case '=': {
                     const field = fields.find((f) => f.label?.toLowerCase() === this.incomplete.toLowerCase());
                     if (!field) {
-                        return this.asError(this.intl.formatMessage({
+                        return this.asError(this.intl.formatMessage<{readonly flagName: MessageValue}>({
                             id: 'apps.error.parser.unexpected_flag',
                             defaultMessage: 'Command does not accept flag `{flagName}`.',
                         }, {
@@ -849,7 +849,7 @@ export class ParsedCommand {
                 }
                 break;
             default:
-                return this.asError(this.intl.formatMessage({
+                return this.asError(this.intl.formatMessage<{readonly state: MessageValue}>({
                     id: 'apps.error.parser.unexpected_state',
                     defaultMessage: 'Unreachable: Unexpected state in matchBinding: `{state}`.',
                 }, {
@@ -900,7 +900,7 @@ export class AppCommandParser {
         if (missing.length > 0) {
             const missingStr = missing.map((f) => f.label).join(', ');
             return {creq: null,
-                errorMessage: this.intl.formatMessage({
+                errorMessage: this.intl.formatMessage<{readonly fieldName: MessageValue}>({
                     id: 'apps.error.command.field_missing',
                     defaultMessage: 'Required fields missing: `{fieldName}`.',
                 }, {
@@ -1194,7 +1194,7 @@ export class AppCommandParser {
                     const commandValues = values[f.name] as string[];
                     for (const value of commandValues) {
                         if (options.find((o) => o.value === value)) {
-                            errors[f.name] = this.intl.formatMessage({
+                            errors[f.name] = this.intl.formatMessage<{readonly fieldName: MessageValue; readonly option: MessageValue}>({
                                 id: 'apps.error.command.same_option',
                                 defaultMessage: 'Option repeated for field `{fieldName}`: `{option}`.',
                             }, {
@@ -1215,7 +1215,7 @@ export class AppCommandParser {
                 };
 
                 const setOptionError = (value: string) => {
-                    errors[f.name] = this.intl.formatMessage({
+                    errors[f.name] = this.intl.formatMessage<{readonly fieldName: MessageValue; readonly option: MessageValue}>({
                         id: 'apps.error.command.unknown_option',
                         defaultMessage: 'Unknown option for field `{fieldName}`: `{option}`.',
                     }, {
@@ -1235,7 +1235,7 @@ export class AppCommandParser {
                             return;
                         }
                         if (options.find((o) => o.value === option.value)) {
-                            errors[f.name] = this.intl.formatMessage({
+                            errors[f.name] = this.intl.formatMessage<{readonly fieldName: MessageValue; readonly option: MessageValue}>({
                                 id: 'apps.error.command.same_option',
                                 defaultMessage: 'Option repeated for field `{fieldName}`: `{option}`.',
                             }, {
@@ -1271,7 +1271,7 @@ export class AppCommandParser {
                 };
 
                 const setUserError = (username: string) => {
-                    errors[f.name] = this.intl.formatMessage({
+                    errors[f.name] = this.intl.formatMessage<{readonly fieldName: MessageValue; readonly option: MessageValue}>({
                         id: 'apps.error.command.unknown_user',
                         defaultMessage: 'Unknown user for field `{fieldName}`: `{option}`.',
                     }, {
@@ -1296,7 +1296,7 @@ export class AppCommandParser {
                         }
 
                         if (options.find((o) => o.value === user?.id)) {
-                            errors[f.name] = this.intl.formatMessage({
+                            errors[f.name] = this.intl.formatMessage<{readonly fieldName: MessageValue; readonly option: MessageValue}>({
                                 id: 'apps.error.command.same_user',
                                 defaultMessage: 'User repeated for field `{fieldName}`: `{option}`.',
                             }, {
@@ -1341,7 +1341,7 @@ export class AppCommandParser {
                 };
 
                 const setChannelError = (channelName: string) => {
-                    errors[f.name] = this.intl.formatMessage({
+                    errors[f.name] = this.intl.formatMessage<{readonly fieldName: MessageValue; readonly option: MessageValue}>({
                         id: 'apps.error.command.unknown_channel',
                         defaultMessage: 'Unknown channel for field `{fieldName}`: `{option}`.',
                     }, {
@@ -1366,7 +1366,7 @@ export class AppCommandParser {
                         }
 
                         if (options.find((o) => o.value === channel?.id)) {
-                            errors[f.name] = this.intl.formatMessage({
+                            errors[f.name] = this.intl.formatMessage<{readonly fieldName: MessageValue; readonly option: MessageValue}>({
                                 id: 'apps.error.command.same_channel',
                                 defaultMessage: 'Channel repeated for field `{fieldName}`: `{option}`.',
                             }, {
@@ -1520,14 +1520,14 @@ export class AppCommandParser {
             break;
         case AppCallResponseTypes.NAVIGATE:
         case AppCallResponseTypes.OK:
-            return {error: this.intl.formatMessage({
+            return {error: this.intl.formatMessage<{readonly type: MessageValue}>({
                 id: 'apps.error.responses.unexpected_type',
                 defaultMessage: 'App response type was not expected. Response type: {type}',
             }, {
                 type: callResponse.type,
             })};
         default:
-            return {error: this.intl.formatMessage({
+            return {error: this.intl.formatMessage<{readonly type: MessageValue}>({
                 id: 'apps.error.responses.unknown_type',
                 defaultMessage: 'App response type not supported. Response type: {type}.',
             }, {
@@ -1810,7 +1810,7 @@ export class AppCommandParser {
 
         const {creq, errorMessage} = await this.composeCallRequest(parsed, f.lookup);
         if (!creq) {
-            return this.makeDynamicSelectSuggestionError(this.intl.formatMessage({
+            return this.makeDynamicSelectSuggestionError(this.intl.formatMessage<{readonly errorMessage: MessageValue}>({
                 id: 'apps.error.lookup.error_preparing_request',
                 defaultMessage: 'Error preparing lookup request: {errorMessage}',
             }, {
@@ -1836,14 +1836,14 @@ export class AppCommandParser {
             break;
         case AppCallResponseTypes.NAVIGATE:
         case AppCallResponseTypes.FORM:
-            return this.makeDynamicSelectSuggestionError(this.intl.formatMessage({
+            return this.makeDynamicSelectSuggestionError(this.intl.formatMessage<{readonly type: MessageValue}>({
                 id: 'apps.error.responses.unexpected_type',
                 defaultMessage: 'App response type was not expected. Response type: {type}',
             }, {
                 type: callResponse.type,
             }));
         default:
-            return this.makeDynamicSelectSuggestionError(this.intl.formatMessage({
+            return this.makeDynamicSelectSuggestionError(this.intl.formatMessage<{readonly type: MessageValue}>({
                 id: 'apps.error.responses.unknown_type',
                 defaultMessage: 'App response type not supported. Response type: {type}.',
             }, {
@@ -1887,7 +1887,7 @@ export class AppCommandParser {
     };
 
     private makeDynamicSelectSuggestionError = (message: string): AutocompleteSuggestion[] => {
-        const errMsg = this.intl.formatMessage({
+        const errMsg = this.intl.formatMessage<{readonly error: MessageValue}>({
             id: 'apps.error',
             defaultMessage: 'Error: {error}',
         }, {

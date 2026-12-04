@@ -4,6 +4,7 @@
 import classNames from 'classnames';
 import React, {useState, useMemo, useCallback} from 'react';
 import {useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 
 import {CheckIcon, ChevronDownIcon} from '@mattermost/compass-icons/components';
 import type {PropertyFieldOption} from '@mattermost/types/properties';
@@ -286,7 +287,7 @@ const SingleValueSelector = ({
                         key='create-value-option'
                         onClick={() => handleCreateValue(filter)}
                         labels={<span>
-                            {formatMessage({
+                            {formatMessage<{readonly value: MessageValue}>({
                                 id: 'admin.access_control.table_editor.create_value',
                                 defaultMessage: 'Create "{value}"',
                             }, {value: filter.trim()})}

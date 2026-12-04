@@ -2,6 +2,7 @@
 // See LICENSE.txt for license information.
 
 import {defineMessage} from 'react-intl';
+import type {MessageTag} from 'react-intl';
 
 import type {Channel, ChannelMembership} from '@mattermost/types/channels';
 import type {TeamMemberWithError, TeamInviteWithError, MemberInviteProfile} from '@mattermost/types/teams';
@@ -122,7 +123,7 @@ export function sendMembersInvites(teamId: string, users: UserProfile[], emails:
                     if (inviteWithError && inviteWithError.error.id === 'api.team.invite_members.unable_to_send_email_with_defaults.app_error' && isCurrentUserSystemAdmin(state)) {
                         notSent.push({
                             email,
-                            reason: defineMessage({
+                            reason: defineMessage<{readonly a: MessageTag}>({
                                 id: 'admin.environment.smtp.smtpFailure',
                                 // eslint-disable-next-line formatjs/enforce-placeholders -- a placeholder provided via messageWithLink when path is set
                                 defaultMessage: 'SMTP is not configured in System Console. Can be configured <a>here</a>.',
@@ -235,14 +236,16 @@ export async function sendGuestInviteForUser(
     return {
         sent: {
             user,
-            reason: defineMessage({
-                id: 'invite.guests.new-member',
-                // eslint-disable-next-line formatjs/enforce-placeholders -- count provided via values property, consumed by FormattedMessage in result_table
-                defaultMessage: 'This guest has been added to the team and {count, plural, one {channel} other {channels}}.',
+            reason: {
+                ...defineMessage<{readonly count: number | bigint}>({
+                    id: 'invite.guests.new-member',
+                    // eslint-disable-next-line formatjs/enforce-placeholders -- count provided via values property, consumed by FormattedMessage in result_table
+                    defaultMessage: 'This guest has been added to the team and {count, plural, one {channel} other {channels}}.',
+                }),
                 values: {
                     count: channels.length,
                 },
-            }),
+            },
         },
     };
 }
@@ -309,7 +312,7 @@ export function sendGuestsInvites(
                         if (res.error.id === 'api.team.invite_members.unable_to_send_email_with_defaults.app_error' && isCurrentUserSystemAdmin(state)) {
                             notSent.push({
                                 email: res.email,
-                                reason: defineMessage({
+                                reason: defineMessage<{readonly a: MessageTag}>({
                                     id: 'admin.environment.smtp.smtpFailure',
                                     // eslint-disable-next-line formatjs/enforce-placeholders -- a placeholder provided via messageWithLink when path is set
                                     defaultMessage: 'SMTP is not configured in System Console. Can be configured <a>here</a>.',
@@ -456,7 +459,7 @@ export function sendMembersInvitesToChannels(
                         if (inviteWithError.error.id === 'api.team.invite_members.unable_to_send_email_with_defaults.app_error' && isCurrentUserSystemAdmin(state)) {
                             notSent.push({
                                 email,
-                                reason: defineMessage({
+                                reason: defineMessage<{readonly a: MessageTag}>({
                                     id: 'admin.environment.smtp.smtpFailure',
                                     // eslint-disable-next-line formatjs/enforce-placeholders -- a placeholder provided via messageWithLink when path is set
                                     defaultMessage: 'SMTP is not configured in System Console. Can be configured <a>here</a>.',

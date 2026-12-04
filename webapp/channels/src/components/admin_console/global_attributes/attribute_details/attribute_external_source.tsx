@@ -2,8 +2,8 @@
 // See LICENSE.txt for license information.
 
 import React, {forwardRef, useCallback, useEffect, useRef, useState, type JSX} from 'react';
-import type {MessageDescriptor} from 'react-intl';
 import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
+import type {MessageDescriptor, NoMessageValues, MessageValue} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
 import {ChevronDownIcon, CloseCircleIcon, PencilOutlineIcon, RefreshIcon, SyncIcon} from '@mattermost/compass-icons/components';
@@ -343,7 +343,7 @@ function ExternalSourceChip({source, value, onEdit, onRemove, disabled = false}:
 
 export default AttributeExternalSource;
 
-const messages = defineMessages({
+const messages = defineMessages<{readonly triggerLabel: NoMessageValues; readonly syncedWith: NoMessageValues; readonly editLink: {readonly source: MessageValue}; readonly removeLink: {readonly source: MessageValue}; readonly chipLabel: {readonly source: MessageValue; readonly value: MessageValue}; readonly linksRemoved: {readonly count: number | bigint}; readonly disabledWhileAppliesToTooltip: NoMessageValues; readonly conflictLabel: {readonly sources: MessageValue}; readonly conflictTooltip: {readonly count: number | bigint; readonly source: MessageValue; readonly sources: MessageValue}; readonly flagOffLabel: NoMessageValues; readonly flagOffTooltip: {readonly source: MessageValue}; readonly unlicensedLabel: NoMessageValues; readonly unlicensedTooltip: {readonly source: MessageValue}; readonly notEnabledLabel: {readonly source: MessageValue}; readonly notEnabledTooltip: {readonly source: MessageValue}}>({
     triggerLabel: {id: 'admin.global_attributes.attribute_details.external_source.trigger_label', defaultMessage: 'Link to external source'},
     syncedWith: {id: 'admin.global_attributes.attribute_details.external_source.synced_with', defaultMessage: 'Synced with'},
     editLink: {id: 'admin.global_attributes.attribute_details.external_source.edit_link', defaultMessage: 'Edit {source} link'},

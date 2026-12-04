@@ -15,6 +15,7 @@ import {
 } from '@floating-ui/react';
 import React, {useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import {getRecapLimitStatus} from 'mattermost-redux/selectors/entities/recaps';
@@ -105,7 +106,7 @@ const RecapUsageBadge = () => {
                 ref={refs.setReference}
                 className={`RecapUsageBadge RecapUsageBadge--${badgeState}`}
                 {...getReferenceProps()}
-                aria-label={formatMessage({
+                aria-label={formatMessage<{readonly limit: MessageValue; readonly used: MessageValue}>({
                     id: 'recaps.usageBadge.ariaLabel',
                     defaultMessage: 'Daily recap usage: {used} of {limit}',
                 }, {used: daily.used, limit: isUnlimited ? unlimitedLabel : daily.limit})}
@@ -206,12 +207,12 @@ function formatCooldownRelative(
     const minutes = Math.floor((seconds % 3600) / 60);
 
     if (hours > 0) {
-        return formatMessage(
+        return formatMessage<{readonly hours: MessageValue; readonly minutes: MessageValue}>(
             {id: 'recaps.cooldown.hoursMinutes', defaultMessage: '~{hours}h {minutes}m'},
             {hours, minutes},
         );
     }
-    return formatMessage(
+    return formatMessage<{readonly minutes: MessageValue}>(
         {id: 'recaps.cooldown.minutes', defaultMessage: '~{minutes}m'},
         {minutes: Math.max(1, minutes)},
     );

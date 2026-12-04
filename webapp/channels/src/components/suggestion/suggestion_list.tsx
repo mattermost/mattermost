@@ -232,7 +232,7 @@ export default class SuggestionList extends React.PureComponent<Props> {
 export function SuggestionListStatus({results}: Pick<Props, 'results'>) {
     const {formatMessage} = useIntl();
 
-    const statusText = formatMessage(
+    const statusText = formatMessage<{readonly count: number | bigint}>(
         {
             id: 'suggestionList.suggestionsAvailable',
             defaultMessage: '{count, number} {count, plural, one {suggestion} other {suggestions}} available',

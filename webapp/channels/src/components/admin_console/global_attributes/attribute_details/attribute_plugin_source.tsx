@@ -3,6 +3,7 @@
 
 import React, {type JSX} from 'react';
 import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
+import type {MessageValue, NoMessageValues} from 'react-intl';
 import {useSelector} from 'react-redux';
 import {Link} from 'react-router-dom';
 
@@ -86,7 +87,7 @@ function AttributePluginSource({pluginId, isOrphaned, pluginInventoryLoaded}: Pr
 
 export default AttributePluginSource;
 
-const messages = defineMessages({
+const messages = defineMessages<{readonly managedBy: {readonly pluginName: MessageValue}; readonly managedByOrphaned: {readonly pluginName: MessageValue}; readonly pluginSettingsLink: NoMessageValues; readonly helperText: NoMessageValues}>({
     managedBy: {
         id: 'admin.global_attributes.attribute_details.plugin_source.managed_by',
         defaultMessage: 'Managed by {pluginName}',

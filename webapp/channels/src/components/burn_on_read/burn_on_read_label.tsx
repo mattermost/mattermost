@@ -3,6 +3,7 @@
 
 import React, {memo} from 'react';
 import {useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 
 import {CloseIcon, FireIcon} from '@mattermost/compass-icons/components';
 
@@ -29,7 +30,7 @@ const BurnOnReadLabel = ({canRemove, onRemove, durationMinutes}: Props) => {
             const remainingMinutes = durationMinutes % 60;
 
             if (remainingMinutes === 0) {
-                return formatMessage(
+                return formatMessage<{readonly hours: MessageValue}>(
                     {
                         id: 'burn_on_read.label.text.hours',
                         defaultMessage: 'BURN ON READ ({hours}h)',
@@ -38,7 +39,7 @@ const BurnOnReadLabel = ({canRemove, onRemove, durationMinutes}: Props) => {
                 );
             }
 
-            return formatMessage(
+            return formatMessage<{readonly hours: MessageValue; readonly minutes: MessageValue}>(
                 {
                     id: 'burn_on_read.label.text.hours_minutes',
                     defaultMessage: 'BURN ON READ ({hours}h {minutes}m)',
@@ -47,7 +48,7 @@ const BurnOnReadLabel = ({canRemove, onRemove, durationMinutes}: Props) => {
             );
         }
 
-        return formatMessage(
+        return formatMessage<{readonly duration: MessageValue}>(
             {
                 id: 'burn_on_read.label.text',
                 defaultMessage: 'BURN ON READ ({duration}m)',

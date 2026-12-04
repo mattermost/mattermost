@@ -3,7 +3,7 @@
 
 import React, {type JSX} from 'react';
 import {createPortal} from 'react-dom';
-import type {IntlShape} from 'react-intl';
+import type {IntlShape, MessageValue} from 'react-intl';
 
 import type {AppBinding} from '@mattermost/types/apps';
 import type {Post} from '@mattermost/types/posts';
@@ -183,7 +183,7 @@ export class ActionMenuClass extends React.PureComponent<Props, State> {
             }
             break;
         default: {
-            const errorMessage = intl.formatMessage({
+            const errorMessage = intl.formatMessage<{readonly type: MessageValue}>({
                 id: 'apps.error.responses.unknown_type',
                 defaultMessage: 'App response type not supported. Response type: {type}.',
             }, {

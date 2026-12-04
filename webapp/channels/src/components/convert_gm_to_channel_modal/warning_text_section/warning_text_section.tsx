@@ -3,6 +3,7 @@
 
 import React, {type JSX} from 'react';
 import {useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 
 import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 
@@ -26,7 +27,7 @@ const WarningTextSection = (props: Props): JSX.Element => {
                 id: 'sidebar_left.sidebar_channel_modal.warning_header',
                 defaultMessage: 'Conversation history will be visible to any channel members',
             })}
-            description={intl.formatMessage({
+            description={intl.formatMessage<{readonly memberNames: MessageValue}>({
                 id: 'sidebar_left.sidebar_channel_modal.warning_body',
                 defaultMessage: 'You are about to convert the Group Message with {memberNames} to a Channel. This cannot be undone.',
             },

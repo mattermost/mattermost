@@ -17,7 +17,7 @@ const hourlyMessage = defineMessage({
     defaultMessage: 'Runs the health check every hour. Re-run checks still works when this is off.',
 });
 
-const disabledReasonMessages: Record<AutomaticChecksDisabledReason, MessageDescriptor> = defineMessages({
+const disabledReasonMessages = defineMessages({
     set_by_env: {
         id: 'admin.set_by_env',
         defaultMessage: 'This setting has been set through an environment variable. It cannot be changed through the System Console.',
@@ -30,7 +30,7 @@ const disabledReasonMessages: Record<AutomaticChecksDisabledReason, MessageDescr
         id: 'admin.health_dashboard.automatic_checks.not_allowed',
         defaultMessage: 'Only system admins can change this setting.',
     },
-});
+}) satisfies Record<AutomaticChecksDisabledReason, MessageDescriptor>;
 
 type SwitchProps = {
     checked: boolean;

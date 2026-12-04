@@ -1,8 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {MessageDescriptor} from 'react-intl';
 import {defineMessages} from 'react-intl';
+import type {MessageDescriptor, NoMessageValues, MessageValue} from 'react-intl';
 
 export const permissionRolesStrings: Record<string, Record<string, MessageDescriptor>> = {
     assign_system_admin_role: defineMessages({
@@ -175,7 +175,7 @@ export const permissionRolesStrings: Record<string, Record<string, MessageDescri
             defaultMessage: 'Edit other users',
         },
     }),
-    edit_post: defineMessages({
+    edit_post: defineMessages<{readonly name: NoMessageValues; readonly description: {readonly editTimeLimitButton: MessageValue}}>({
         name: {
             id: 'admin.permissions.permission.edit_post.name',
             defaultMessage: 'Edit Own Posts',

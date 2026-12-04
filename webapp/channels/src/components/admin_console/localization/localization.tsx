@@ -3,6 +3,7 @@
 
 import React, {useCallback, useMemo, useState} from 'react';
 import {defineMessages, FormattedMessage} from 'react-intl';
+import type {NoMessageValues, MessageTag} from 'react-intl';
 
 import type {LocalizationSettings} from '@mattermost/types/config';
 
@@ -18,7 +19,7 @@ import './localization.scss';
 
 const locales = I18n.getAllLanguages();
 
-const messages = defineMessages({
+const messages = defineMessages<{readonly langTitle: NoMessageValues; readonly langDescription: NoMessageValues; readonly serverLocaleTitle: NoMessageValues; readonly serverLocaleDescription: NoMessageValues; readonly clientLocaleTitle: NoMessageValues; readonly clientLocaleDescription: NoMessageValues; readonly availableLocalesTitle: NoMessageValues; readonly availableLocalesDescription: {readonly strong: MessageTag}; readonly availableLocalesNoResults: NoMessageValues}>({
     langTitle: {
         id: 'admin.site.localization.languages.title',
         defaultMessage: 'Languages',

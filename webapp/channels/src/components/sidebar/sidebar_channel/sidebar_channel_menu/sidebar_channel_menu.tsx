@@ -3,6 +3,7 @@
 
 import React, {useRef, memo, type JSX} from 'react';
 import {FormattedMessage, defineMessage, useIntl} from 'react-intl';
+import type {MessageValue} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import {
@@ -369,11 +370,11 @@ const messages = {
         }),
     },
     optionsAriaLabel: {
-        channel: defineMessage({
+        channel: defineMessage<{readonly channelName: MessageValue}>({
             id: 'sidebar_left.sidebar_channel_menu.editChannel.ariaLabel',
             defaultMessage: 'Channel options for {channelName}',
         }),
-        board: defineMessage({
+        board: defineMessage<{readonly channelName: MessageValue}>({
             id: 'sidebar_left.sidebar_channel_menu.editChannel.ariaLabel.board',
             defaultMessage: 'Board options for {channelName}',
         }),
