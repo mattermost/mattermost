@@ -12,12 +12,14 @@ import {toTitleCase} from 'utils/utils';
 import ThemeThumbnail from '../theme_thumbnail';
 
 type Props = {
+    idPrefix?: string;
+    labelledBy?: string;
     theme: Theme;
     updateTheme: (theme: Theme) => void;
     allowedThemes: string[];
 };
 
-const PremadeThemeChooser = ({theme, updateTheme, allowedThemes = []}: Props) => {
+const PremadeThemeChooser = ({idPrefix = '', labelledBy, theme, updateTheme, allowedThemes = []}: Props) => {
     const premadeThemes = [];
     const hasAllowedThemes = allowedThemes.length > 0;
 
@@ -40,13 +42,15 @@ const PremadeThemeChooser = ({theme, updateTheme, allowedThemes = []}: Props) =>
                     key={'premade-theme-key' + k}
                 >
                     <button
-                        id={`premadeTheme${premadeTheme.type?.replace(' ', '')}`}
+                        id={`${idPrefix}premadeTheme${premadeTheme.type?.replace(' ', '')}`}
                         className={`premadeThemeButton ${activeClass}`}
+                        aria-label={premadeTheme.type}
+                        aria-pressed={premadeTheme.type === theme.type}
                         onClick={() => updateTheme(premadeTheme)}
                     >
                         <label>
                             <ThemeThumbnail
-                                themeKey={k}
+                                themeKey={idPrefix + k}
                                 themeName={premadeTheme.type}
                                 sidebarBg={premadeTheme.sidebarBg}
                                 sidebarText={changeOpacity(premadeTheme.sidebarText, 0.48)}
@@ -69,9 +73,9 @@ const PremadeThemeChooser = ({theme, updateTheme, allowedThemes = []}: Props) =>
 
     return (
         <div
-            id='premadeThemesSection'
+            id={`${idPrefix}premadeThemesSection`}
             className='row appearance-section'
-            aria-labelledby='standardThemes'
+            aria-labelledby={labelledBy}
         >
             <div className='clearfix'>
                 {premadeThemes}

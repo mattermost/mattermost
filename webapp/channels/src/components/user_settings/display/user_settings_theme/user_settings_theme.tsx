@@ -1,253 +1,288 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import deepEqual from 'fast-deep-equal';
 import React from 'react';
-import type {RefObject} from 'react';
 import {FormattedMessage} from 'react-intl';
 
 import {Checkbox} from '@mattermost/compass-ui/components/checkbox';
-import {Radio} from '@mattermost/compass-ui/components/radio';
 
 import type {Theme} from 'mattermost-redux/selectors/entities/preferences';
+import type {ActionResult} from 'mattermost-redux/types/actions';
 
 import ExternalLink from 'components/external_link';
 import SettingItemMax from 'components/setting_item_max';
 import SettingItemMin from 'components/setting_item_min';
-import type SettingItemMinComponent from 'components/setting_item_min';
 
-import {Constants} from 'utils/constants';
-import {applyTheme} from 'utils/utils';
+import {applyTheme, applyThemeStyles} from 'utils/utils';
 
-import type {ModalData} from 'types/actions';
+import ThemePicker from './theme_picker';
 
-import CustomThemeChooser from './custom_theme_chooser/custom_theme_chooser';
-import PremadeThemeChooser from './premade_theme_chooser';
+import './user_settings_theme.scss';
 
-type Props = {
-    currentTeamId: string;
-    theme: Theme;
+type ThemeField = 'manualTheme' | 'lightTheme' | 'darkTheme';
+type Settings = Record<ThemeField, Theme> & {
     syncEnabled: boolean;
+    applyToAllTeams: boolean;
+};
+
+type Props = Settings & {
+    currentTeamId: string;
+    theme: Theme; // The effective persisted theme, which can change while the editor is open.
+    systemDarkMode: boolean;
     selected: boolean;
     areAllSectionsInactive: boolean;
     updateSection: (section: string) => void;
     setRequireConfirm?: (requireConfirm: boolean) => void;
     allowCustomThemes: boolean;
     showAllTeamsCheckbox: boolean;
-    applyToAllTeams: boolean;
     actions: {
-        saveTheme: (teamId: string, theme: Theme) => void;
-        deleteTeamSpecificThemes: () => void;
-        openModal: <P>(modalData: ModalData<P>) => void;
+        saveTheme: (teamId: string, theme: Theme) => Promise<ActionResult>;
+        deleteTeamSpecificThemes: () => Promise<ActionResult>;
+        saveSystemThemePreferences: (enabled: boolean, light?: Theme, dark?: Theme) => Promise<ActionResult>;
     };
 };
 
 type State = {
+    draft: Partial<Settings>;
     isSaving: boolean;
-    type: string;
-    showAllTeamsCheckbox: boolean;
-    applyToAllTeams: boolean;
-    serverError: string;
-    theme: Theme;
+    saveFailed: boolean;
 };
 
+const initialState: State = {draft: {}, isSaving: false, saveFailed: false};
+
 export default class ThemeSetting extends React.PureComponent<Props, State> {
-    minRef: RefObject<SettingItemMinComponent | null>;
-    originalTheme: Theme;
-    constructor(props: Props) {
-        super(props);
-
-        this.state = {
-            ...this.getStateFromProps(props),
-            isSaving: false,
-            serverError: '',
-        };
-
-        this.originalTheme = Object.assign({}, this.state.theme);
-        this.minRef = React.createRef();
-    }
+    state = initialState;
+    private minRef = React.createRef<SettingItemMin>();
+    private saveRequest = 0;
+    private previewFrame?: number;
 
     componentDidUpdate(prevProps: Props) {
         if (prevProps.selected && !this.props.selected) {
-            this.resetFields();
+            this.restoreTheme();
+            this.setState(initialState);
+            this.props.setRequireConfirm?.(false);
+            if (this.props.areAllSectionsInactive) {
+                this.minRef.current?.focus();
+            }
+            return;
         }
-        if (prevProps.selected && !this.props.selected && this.props.areAllSectionsInactive) {
-            this.focusEditButton();
+
+        const appearanceChanged = prevProps.systemDarkMode !== this.props.systemDarkMode;
+        const hasPreview = !this.state.saveFailed && !this.state.isSaving && Object.keys(this.state.draft).length > 0;
+        if (this.props.selected && appearanceChanged && hasPreview) {
+            // The theme provider also applies the persisted theme on an OS change.
+            // Reapply an unsaved preview after that update, if the editor is still open.
+            if (this.previewFrame !== undefined) {
+                cancelAnimationFrame(this.previewFrame);
+            }
+            this.previewFrame = requestAnimationFrame(() => this.preview(this.settings));
         }
     }
 
     componentWillUnmount() {
         if (this.props.selected) {
-            applyTheme(this.props.theme, this.props.syncEnabled);
+            this.restoreTheme();
         }
     }
 
-    getStateFromProps(props = this.props): State {
-        const theme = {...props.theme};
-        if (!theme.codeTheme) {
-            theme.codeTheme = Constants.DEFAULT_CODE_THEME;
-        }
-
-        return {
-            theme,
-            type: theme.type || 'premade',
-            showAllTeamsCheckbox: props.showAllTeamsCheckbox,
-            applyToAllTeams: props.applyToAllTeams,
-            serverError: '',
-            isSaving: false,
-        };
+    private get settings(): Settings {
+        return {...this.props, ...this.state.draft};
     }
 
-    focusEditButton(): void {
-        this.minRef.current?.focus();
+    private restoreTheme() {
+        this.saveRequest++;
+        if (this.previewFrame !== undefined) {
+            cancelAnimationFrame(this.previewFrame);
+            this.previewFrame = undefined;
+        }
+        applyTheme(this.props.theme, this.props.syncEnabled);
     }
 
-    submitTheme = async (): Promise<void> => {
-        const teamId = this.state.applyToAllTeams ? '' : this.props.currentTeamId;
-
-        this.setState({isSaving: true});
-
-        await this.props.actions.saveTheme(teamId, this.state.theme);
-
-        if (this.state.applyToAllTeams) {
-            await this.props.actions.deleteTeamSpecificThemes();
+    private preview(settings: Settings) {
+        const theme = settings.syncEnabled ? settings[this.props.systemDarkMode ? 'darkTheme' : 'lightTheme'] : settings.manualTheme;
+        if (settings.syncEnabled && !this.props.syncEnabled) {
+            // A draft palette must not pin Electron and change the media query selecting that palette.
+            applyThemeStyles(theme);
+            return;
         }
-
-        this.props.setRequireConfirm?.(false);
-        this.originalTheme = Object.assign({}, this.state.theme);
-        this.props.updateSection('');
-        this.setState({isSaving: false});
-    };
-
-    updateTheme = (theme: Theme): void => {
-        let themeChanged = this.state.theme.length === theme.length;
-        if (!themeChanged) {
-            for (const field in theme) {
-                if (Object.hasOwn(theme, field)) {
-                    if (this.state.theme[field] !== theme[field]) {
-                        themeChanged = true;
-                        break;
-                    }
-                }
-            }
-        }
-
-        this.props.setRequireConfirm?.(themeChanged);
-
-        this.setState({theme});
         applyTheme(theme, this.props.syncEnabled);
+    }
+
+    updateDraft = (change: Partial<Settings>, preview = false) => {
+        this.setState(({draft}) => ({draft: {...draft, ...change}, saveFailed: false}), () => {
+            const settings = this.settings;
+            let dirty = false;
+            if (settings.syncEnabled) {
+                dirty = !deepEqual(settings.lightTheme, this.props.lightTheme) || !deepEqual(settings.darkTheme, this.props.darkTheme);
+            } else {
+                dirty = !deepEqual(settings.manualTheme, this.props.manualTheme) || settings.applyToAllTeams !== this.props.applyToAllTeams;
+            }
+            this.props.setRequireConfirm?.(dirty || settings.syncEnabled !== this.props.syncEnabled);
+            if (preview) {
+                this.preview(settings);
+            }
+        });
     };
 
-    updateType = (type: string): void => this.setState({type});
+    updateManualTheme = (manualTheme: Theme) => this.updateDraft({manualTheme}, true);
+    updateLightTheme = (lightTheme: Theme) => this.updateDraft({lightTheme}, !this.props.systemDarkMode);
+    updateDarkTheme = (darkTheme: Theme) => this.updateDraft({darkTheme}, this.props.systemDarkMode);
 
-    resetFields = (): void => {
-        const state = this.getStateFromProps();
-        state.serverError = '';
-        this.setState(state);
+    private async saveSettings(): Promise<ActionResult> {
+        const {actions, currentTeamId, syncEnabled: previouslySynced} = this.props;
+        const {syncEnabled, lightTheme, darkTheme, manualTheme, applyToAllTeams} = this.settings;
 
-        applyTheme(state.theme, this.props.syncEnabled);
+        if (syncEnabled) {
+            return actions.saveSystemThemePreferences(true, lightTheme, darkTheme);
+        }
+        if (previouslySynced) {
+            // Disabling sync alone must not rewrite a manual preference or delete team themes.
+            if (deepEqual(manualTheme, this.props.manualTheme)) {
+                return actions.saveSystemThemePreferences(false);
+            }
+            if (applyToAllTeams) {
+                return actions.saveSystemThemePreferences(false, manualTheme);
+            }
+            const result = await actions.saveSystemThemePreferences(false);
+            return result.error ? result : actions.saveTheme(currentTeamId, manualTheme);
+        }
 
-        this.props.setRequireConfirm?.(false);
+        const result = await actions.saveTheme(applyToAllTeams ? '' : currentTeamId, manualTheme);
+        return result.error || !applyToAllTeams ? result : actions.deleteTeamSpecificThemes();
+    }
+
+    submitTheme = async () => {
+        if (this.state.isSaving) {
+            return;
+        }
+        const request = ++this.saveRequest;
+        this.setState({isSaving: true, saveFailed: false});
+        try {
+            const {error} = await this.saveSettings();
+            if (error) {
+                throw error;
+            }
+        } catch {
+            if (request === this.saveRequest) {
+                this.restoreTheme();
+                this.setState({isSaving: false, saveFailed: true});
+            }
+            return;
+        }
+
+        if (request === this.saveRequest) {
+            this.props.setRequireConfirm?.(false);
+            this.props.updateSection('');
+            this.setState({isSaving: false});
+        }
     };
-
-    handleUpdateSection = (section: string): void => this.props.updateSection(section);
 
     render() {
-        let serverError;
-        if (this.state.serverError) {
-            serverError = this.state.serverError;
-        }
-
-        const displayCustom = this.state.type === 'custom';
-
-        let custom;
-        let premade;
-        if (displayCustom && this.props.allowCustomThemes) {
-            custom = (
-                <div key='customThemeChooser'>
-                    <CustomThemeChooser
-                        theme={this.state.theme}
-                        updateTheme={this.updateTheme}
-                    />
-                </div>
-            );
-        } else {
-            premade = (
-                <div key='premadeThemeChooser'>
-                    <br/>
-                    <PremadeThemeChooser
-                        theme={this.state.theme}
-                        updateTheme={this.updateTheme}
-                    />
-                </div>
+        const title = (
+            <FormattedMessage
+                id='user.settings.display.theme.title'
+                defaultMessage='Theme'
+            />
+        );
+        if (!this.props.selected) {
+            return (
+                <SettingItemMin
+                    ref={this.minRef}
+                    title={title}
+                    describe={
+                        <FormattedMessage
+                            id='user.settings.display.theme.describe'
+                            defaultMessage='Open to manage your theme'
+                        />
+                    }
+                    section='theme'
+                    updateSection={this.props.updateSection}
+                />
             );
         }
 
-        let themeUI;
-        if (this.props.selected) {
-            const inputs = [];
-
-            if (this.props.allowCustomThemes) {
-                inputs.push(
-                    <div
-                        key='premadeCustom'
-                        className='settings-radio-group-inline'
+        const {syncEnabled, lightTheme, darkTheme, manualTheme, applyToAllTeams} = this.settings;
+        const {allowCustomThemes, showAllTeamsCheckbox, systemDarkMode} = this.props;
+        return (
+            <SettingItemMax
+                title={title}
+                inputs={
+                    <fieldset
+                        className='ThemeSetting'
+                        disabled={this.state.isSaving}
                     >
-                        <Radio
-                            id='standardThemes'
-                            name='theme'
-                            value='premade'
-                            checked={!displayCustom}
-                            onChange={() => this.updateType('premade')}
+                        <legend className='hidden-label'>{title}</legend>
+                        <Checkbox
+                            id='syncWithOSAppearance'
+                            checked={syncEnabled}
+                            aria-describedby='systemThemeDescription'
+                            onChange={(e) => this.updateDraft({syncEnabled: e.target.checked}, true)}
                         >
                             <FormattedMessage
-                                id='user.settings.display.theme.premadeThemes'
-                                defaultMessage='Premade Themes'
+                                id='user.settings.display.theme.syncWithOS'
+                                defaultMessage='Sync with OS appearance'
+                                description='Checkbox label in Display settings for following the operating system appearance across all teams.'
                             />
-                        </Radio>
-                        <Radio
-                            id='customThemes'
-                            name='theme'
-                            value='custom'
-                            checked={displayCustom}
-                            onChange={() => this.updateType('custom')}
+                        </Checkbox>
+                        <p
+                            id='systemThemeDescription'
+                            className='ThemeSetting__description'
+                            aria-live='polite'
                         >
                             <FormattedMessage
-                                id='user.settings.display.theme.customTheme'
-                                defaultMessage='Custom Theme'
+                                id='user.settings.display.theme.syncWithOSDescription'
+                                defaultMessage='Automatically switch between light and dark themes when your system does. Your OS is currently set to {mode, select, dark {dark} other {light}}.'
+                                description='Help text under the sync checkbox in Display settings. Mode is the current operating system color scheme.'
+                                values={{mode: systemDarkMode ? 'dark' : 'light'}}
                             />
-                        </Radio>
-                    </div>,
-                );
-
-                inputs.push(premade, custom);
-
-                inputs.push(
-                    <div key='otherThemes'>
-                        <br/>
-                        <ExternalLink
-                            id='otherThemes'
-                            href='http://docs.mattermost.com/help/settings/theme-colors.html#custom-theme-examples'
-                            location='user_settings_theme'
-                        >
-                            <FormattedMessage
-                                id='user.settings.display.theme.otherThemes'
-                                defaultMessage='See other themes'
+                        </p>
+                        {syncEnabled ? (
+                            <>
+                                <ThemePicker
+                                    scheme='light'
+                                    theme={lightTheme}
+                                    updateTheme={this.updateLightTheme}
+                                    allowCustomThemes={allowCustomThemes}
+                                />
+                                <ThemePicker
+                                    scheme='dark'
+                                    theme={darkTheme}
+                                    updateTheme={this.updateDarkTheme}
+                                    allowCustomThemes={allowCustomThemes}
+                                />
+                            </>
+                        ) : (
+                            <ThemePicker
+                                theme={manualTheme}
+                                updateTheme={this.updateManualTheme}
+                                allowCustomThemes={allowCustomThemes}
                             />
-                        </ExternalLink>
-                    </div>,
-                );
-            } else {
-                inputs.push(premade);
-            }
-
-            let allTeamsCheckbox = null;
-            if (this.state.showAllTeamsCheckbox) {
-                allTeamsCheckbox = (
+                        )}
+                        {allowCustomThemes && (
+                            <div>
+                                <br/>
+                                <ExternalLink
+                                    id='otherThemes'
+                                    href='http://docs.mattermost.com/help/settings/theme-colors.html#custom-theme-examples'
+                                    location='user_settings_theme'
+                                >
+                                    <FormattedMessage
+                                        id='user.settings.display.theme.otherThemes'
+                                        defaultMessage='See other themes'
+                                    />
+                                </ExternalLink>
+                            </div>
+                        )}
+                    </fieldset>
+                }
+                submitExtra={!syncEnabled && showAllTeamsCheckbox && (
                     <div className='checkbox no-padding user-settings__submit-checkbox'>
                         <Checkbox
                             id='applyThemeToAllTeams'
-                            checked={this.state.applyToAllTeams}
-                            onChange={(e) => this.setState({applyToAllTeams: e.target.checked})}
+                            checked={applyToAllTeams}
+                            disabled={this.state.isSaving}
+                            onChange={(e) => this.updateDraft({applyToAllTeams: e.target.checked})}
                         >
                             <FormattedMessage
                                 id='user.settings.display.theme.applyToAllTeams'
@@ -255,61 +290,20 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
                             />
                         </Checkbox>
                     </div>
-                );
-            }
-
-            themeUI = (
-                <SettingItemMax
-                    title={
-                        <FormattedMessage
-                            id='user.settings.display.theme.title'
-                            defaultMessage='Theme'
-                        />
-                    }
-                    inputs={
-                        <fieldset>
-                            <legend className='hidden-label'>
-                                <FormattedMessage
-                                    id='user.settings.display.theme.title'
-                                    defaultMessage='Theme'
-                                />
-                            </legend>
-                            <div>
-                                {inputs}
-                            </div>
-                        </fieldset>
-                    }
-                    submitExtra={allTeamsCheckbox}
-                    submit={this.submitTheme}
-                    disableEnterSubmit={true}
-                    saving={this.state.isSaving}
-                    serverError={serverError}
-                    isFullWidth={true}
-                    updateSection={this.handleUpdateSection}
-                />
-            );
-        } else {
-            themeUI = (
-                <SettingItemMin
-                    title={
-                        <FormattedMessage
-                            id='user.settings.display.theme.title'
-                            defaultMessage='Theme'
-                        />
-                    }
-                    describe={
-                        <FormattedMessage
-                            id='user.settings.display.theme.describe'
-                            defaultMessage='Open to manage your theme'
-                        />
-                    }
-                    section={'theme'}
-                    updateSection={this.handleUpdateSection}
-                    ref={this.minRef}
-                />
-            );
-        }
-
-        return themeUI;
+                )}
+                submit={this.submitTheme}
+                disableEnterSubmit={true}
+                saving={this.state.isSaving}
+                serverError={this.state.saveFailed && (
+                    <FormattedMessage
+                        id='user.settings.display.theme.saveFailed'
+                        defaultMessage='Could not save your theme settings. Try again.'
+                        description='Error shown in Display settings when saving theme preferences fails.'
+                    />
+                )}
+                isFullWidth={true}
+                updateSection={this.props.updateSection}
+            />
+        );
     }
 }

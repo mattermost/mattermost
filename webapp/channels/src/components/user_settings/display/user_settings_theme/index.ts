@@ -5,11 +5,10 @@ import {connect} from 'react-redux';
 import {bindActionCreators} from 'redux';
 import type {Dispatch} from 'redux';
 
-import {saveTheme, deleteTeamSpecificThemes} from 'mattermost-redux/actions/preferences';
-import {getIsSystemThemeEnabled, getTheme, getThemePreferences} from 'mattermost-redux/selectors/entities/preferences';
+import {saveTheme, deleteTeamSpecificThemes, saveSystemThemePreferences} from 'mattermost-redux/actions/preferences';
+import {getSystemDarkMode} from 'mattermost-redux/selectors/entities/general';
+import {getTheme, getThemePreferences, getManualTheme, getLightTheme, getDarkTheme, getIsSystemThemeEnabled} from 'mattermost-redux/selectors/entities/preferences';
 import {getCurrentTeamId, getMyTeamsCount} from 'mattermost-redux/selectors/entities/teams';
-
-import {openModal} from 'actions/views/modals';
 
 import type {GlobalState} from 'types/store';
 
@@ -19,7 +18,11 @@ function mapStateToProps(state: GlobalState) {
     return {
         currentTeamId: getCurrentTeamId(state),
         theme: getTheme(state),
+        manualTheme: getManualTheme(state),
+        lightTheme: getLightTheme(state),
+        darkTheme: getDarkTheme(state),
         syncEnabled: getIsSystemThemeEnabled(state),
+        systemDarkMode: getSystemDarkMode(state),
         applyToAllTeams: getThemePreferences(state).length <= 1,
         showAllTeamsCheckbox: getMyTeamsCount(state) > 1,
     };
@@ -30,7 +33,7 @@ function mapDispatchToProps(dispatch: Dispatch) {
         actions: bindActionCreators({
             saveTheme,
             deleteTeamSpecificThemes,
-            openModal,
+            saveSystemThemePreferences,
         }, dispatch),
     };
 }
