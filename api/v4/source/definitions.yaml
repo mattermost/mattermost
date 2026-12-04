@@ -226,6 +226,18 @@ components:
           format: int64
         creator_id:
           type: string
+        default_user_read_only:
+          description: >-
+            Whether regular users who become members of the channel are
+            read-only from the start. Existing members are not changed. Only
+            applicable to public and private channels.
+          type: boolean
+        default_guest_read_only:
+          description: >-
+            Whether guests who become members of the channel are read-only from
+            the start. Existing members are not changed. Only applicable to
+            public and private channels.
+          type: boolean
     ChannelStats:
       type: object
       properties:

@@ -3,6 +3,8 @@
 
 import React from 'react';
 
+import type {Channel} from '@mattermost/types/channels';
+
 import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 import {TestHelper} from 'utils/test_helper';
 
@@ -19,6 +21,9 @@ describe('components/admin_console/user_grid/UserGridRoleDropdown', () => {
     const guestMembership: BaseMembership = {user_id: 'user-id', scheme_user: false, scheme_admin: false, scheme_read_only: false};
     const readOnlyGuestMembership: BaseMembership = {user_id: 'user-id', scheme_user: false, scheme_admin: false, scheme_read_only: true};
 
+    const channelWith = (defaults: Partial<Channel>) => TestHelper.getChannelMock({id: 'channel-id', ...defaults});
+    const channelWithReadOnlyDefaults = channelWith({default_user_read_only: true, default_guest_read_only: true});
+
     const renderDropdown = (props: Partial<React.ComponentProps<typeof UserGridRoleDropdown>>) => {
         const handleUpdateMembership = jest.fn();
         renderWithContext(
@@ -26,6 +31,7 @@ describe('components/admin_console/user_grid/UserGridRoleDropdown', () => {
                 user={member}
                 membership={memberMembership}
                 scope='channel'
+                channel={channelWithReadOnlyDefaults}
                 readOnlyMembersEnabled={true}
                 handleUpdateMembership={handleUpdateMembership}
                 {...props}
@@ -147,6 +153,71 @@ describe('components/admin_console/user_grid/UserGridRoleDropdown', () => {
             scheme_user: false,
             scheme_admin: false,
             scheme_read_only: false,
+        });
+    });
+
+    describe('per-channel read-only defaults', () => {
+        test.each([
+            ['both defaults are off', {}],
+            ['only the guest default is on', {default_guest_read_only: true}],
+        ])('hides Make read-only for a regular member when %s', async (_, defaults) => {
+            renderDropdown({channel: channelWith(defaults)});
+
+            await openMenu();
+            expect(screen.getByText('Make Channel Admin')).toBeInTheDocument();
+            expect(screen.queryByText('Make read-only')).not.toBeInTheDocument();
+        });
+
+        test('hides Make read-only for a regular member when no channel is provided', async () => {
+            renderDropdown({channel: undefined});
+
+            await openMenu();
+            expect(screen.queryByText('Make read-only')).not.toBeInTheDocument();
+        });
+
+        test('shows Make read-only for a regular member when the user default is on', async () => {
+            renderDropdown({channel: channelWith({default_user_read_only: true})});
+
+            await openMenu();
+            expect(screen.getByText('Make read-only')).toBeInTheDocument();
+        });
+
+        test.each([
+            ['both defaults are off', {}],
+            ['only the user default is on', {default_user_read_only: true}],
+        ])('shows a guest as a plain label when %s', (_, defaults) => {
+            renderDropdown({user: guest, membership: guestMembership, channel: channelWith(defaults)});
+
+            expect(screen.queryByRole('button')).not.toBeInTheDocument();
+            expect(screen.getByText('Guest')).toBeInTheDocument();
+        });
+
+        test('shows Make read-only for a guest when the guest default is on', async () => {
+            renderDropdown({user: guest, membership: guestMembership, channel: channelWith({default_guest_read_only: true})});
+
+            await openMenu();
+            expect(screen.getByText('Make read-only')).toBeInTheDocument();
+        });
+
+        test.each([
+            ['both defaults are off', {}],
+            ['both defaults are on', {default_user_read_only: true, default_guest_read_only: true}],
+        ])('always offers Remove read-only for a read-only guest when %s', async (_, defaults) => {
+            renderDropdown({user: guest, membership: readOnlyGuestMembership, channel: channelWith(defaults)});
+
+            await openMenu();
+            expect(screen.getByText('Remove read-only')).toBeInTheDocument();
+        });
+
+        test.each([
+            ['both defaults are off', {}],
+            ['both defaults are on', {default_user_read_only: true, default_guest_read_only: true}],
+        ])('always offers Make Channel Member for a read-only member when %s', async (_, defaults) => {
+            renderDropdown({membership: readOnlyMembership, channel: channelWith(defaults)});
+
+            await openMenu();
+            expect(screen.getByText('Make Channel Member')).toBeInTheDocument();
+            expect(screen.queryByText('Make read-only')).not.toBeInTheDocument();
         });
     });
 

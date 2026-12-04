@@ -186,7 +186,8 @@ export default function ChannelMembersDropdown({
 
     const canMakeUserChannelMember = canChangeMemberRoles && isChannelAdmin;
     const canMakeUserChannelAdmin = canChangeMemberRoles && (isMember || (isReadOnly && !isGuest));
-    const canMakeUserReadOnly = canChangeMemberRoles && Boolean(readOnlyMembersEnabled) && !isDMOrGM && !isChannelAdmin && !isReadOnly;
+    const defaultsToReadOnly = isGuest ? channel.default_guest_read_only : channel.default_user_read_only;
+    const canMakeUserReadOnly = canChangeMemberRoles && Boolean(readOnlyMembersEnabled) && !isDMOrGM && !isChannelAdmin && !isReadOnly && Boolean(defaultsToReadOnly);
     const canRemoveUserReadOnly = canChangeMemberRoles && isReadOnly;
     const canRemoveUserFromChannel = canRemoveMember && (!channel.group_constrained || user.is_bot) && (!isDefaultChannel || isGuest);
     const removeFromChannelText = user.id === currentUserId ? intl.formatMessage({id: 'channel_header.leave', defaultMessage: 'Leave Channel'}) : intl.formatMessage({id: 'channel_members_dropdown.remove_from_channel', defaultMessage: 'Remove from Channel'});

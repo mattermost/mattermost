@@ -9,6 +9,8 @@ const READ_ONLY_PLACEHOLDER = /This channel is read-only/;
 
 /**
  * Sets up a team with a public channel holding the system admin and a regular user, plus one post from the admin.
+ * The channel's default_user_read_only is set after both members joined, so their memberships stay writable while
+ * the "Make read-only" actions become available.
  */
 async function setupChannelWithMembers(pw: PlaywrightExtended) {
     const {adminClient, adminUser, user, team} = await pw.initSetup();
@@ -22,6 +24,7 @@ async function setupChannelWithMembers(pw: PlaywrightExtended) {
     );
     await adminClient.addToChannel(adminUser.id, channel.id);
     await adminClient.addToChannel(user.id, channel.id);
+    await adminClient.patchChannel(channel.id, {default_user_read_only: true});
 
     const adminPostMessage = `Post from admin ${pw.random.id()}`;
     await adminClient.createPost({channel_id: channel.id, message: adminPostMessage, user_id: adminUser.id});
@@ -158,6 +161,50 @@ test(
         const restoredMember = await adminClient.getChannelMember(channel.id, user.id);
         expect(restoredMember.scheme_user).toBe(true);
         expect(restoredMember.roles).not.toContain('channel_read_only');
+    },
+);
+
+/**
+ * @objective Verify a regular user who joins a channel whose new members default to read-only gets a read-only
+ * composer without any per-member action.
+ *
+ * @precondition
+ * The ReadOnlyChannelMembers feature flag is enabled.
+ */
+test(
+    'makes a user read-only on joining a channel whose new members default to read-only',
+    {tag: '@channel_members'},
+    async ({pw}) => {
+        await pw.ensureFeatureFlag('ReadOnlyChannelMembers', true);
+
+        const {adminClient, adminUser, user, team} = await pw.initSetup();
+
+        const channel = await adminClient.createChannel(
+            pw.random.channel({
+                teamId: team.id,
+                name: `read-only-default-${pw.random.id()}`,
+                displayName: 'Read Only Default',
+            }),
+        );
+        await adminClient.addToChannel(adminUser.id, channel.id);
+
+        // # Set new members to default to read-only, then add the user through the API
+        await adminClient.patchChannel(channel.id, {default_user_read_only: true});
+        await adminClient.addToChannel(user.id, channel.id);
+
+        // * Verify the membership is stored as read-only
+        const member = await adminClient.getChannelMember(channel.id, user.id);
+        expect(member.scheme_read_only).toBe(true);
+
+        // # Log in as the user and open the channel
+        const {channelsPage} = await pw.testBrowser.login(user);
+        await channelsPage.goto(team.name, channel.name);
+        await channelsPage.toBeVisible();
+
+        // * Verify the post textbox is disabled with the read-only placeholder
+        const postCreate = channelsPage.centerView.postCreate;
+        await expect(postCreate.input).toHaveAttribute('placeholder', READ_ONLY_PLACEHOLDER);
+        await expect(postCreate.input).toBeDisabled();
     },
 );
 

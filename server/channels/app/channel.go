@@ -94,6 +94,11 @@ func (a *App) JoinDefaultChannels(rctx request.CTX, teamID string, user *model.U
 			SchemeAdmin: shouldBeAdmin,
 			NotifyProps: model.GetDefaultChannelNotifyProps(),
 		}
+		if user.IsGuest() {
+			cm.SchemeReadOnly = channel.DefaultGuestReadOnly
+		} else {
+			cm.SchemeReadOnly = channel.DefaultUserReadOnly && !shouldBeAdmin
+		}
 
 		_, nErr = a.Srv().Store().Channel().SaveMember(rctx, cm)
 		if nErr == nil && shouldBeAdmin {
@@ -2162,13 +2167,16 @@ func (a *App) addUserToChannel(rctx request.CTX, user *model.User, channel *mode
 		SchemeUser:  !user.IsGuest(),
 	}
 
-	if !user.IsGuest() {
+	if user.IsGuest() {
+		newMember.SchemeReadOnly = channel.DefaultGuestReadOnly
+	} else {
 		var userShouldBeAdmin bool
 		userShouldBeAdmin, appErr := a.UserIsInAdminRoleGroup(user.Id, channel.Id, model.GroupSyncableTypeChannel)
 		if appErr != nil {
 			return nil, appErr
 		}
 		newMember.SchemeAdmin = userShouldBeAdmin
+		newMember.SchemeReadOnly = channel.DefaultUserReadOnly && !userShouldBeAdmin
 	}
 
 	if channel.Type == model.ChannelTypePrivate {

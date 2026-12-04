@@ -304,6 +304,14 @@ func (a *App) importChannel(rctx request.CTX, data *imports.ChannelImportData, d
 		channel.Purpose = *data.Purpose
 	}
 
+	if data.DefaultUserReadOnly != nil {
+		channel.DefaultUserReadOnly = *data.DefaultUserReadOnly
+	}
+
+	if data.DefaultGuestReadOnly != nil {
+		channel.DefaultGuestReadOnly = *data.DefaultGuestReadOnly
+	}
+
 	if data.Scheme != nil {
 		scheme, err := a.GetSchemeByName(*data.Scheme)
 		if err != nil {

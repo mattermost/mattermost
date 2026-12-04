@@ -2326,4 +2326,117 @@ describe('ChannelSettingsConfigurationTab', () => {
             });
         });
     });
+    describe('default read-only toggles', () => {
+        const userToggleId = 'channelDefaultUserReadOnlyToggle-button';
+        const guestToggleId = 'channelDefaultGuestReadOnlyToggle-button';
+
+        const renderTab = (channelOverrides: Partial<typeof mockChannel> = {}, props: Partial<React.ComponentProps<typeof ChannelSettingsConfigurationTab>> = {}) => {
+            const {patchChannel} = require('mattermost-redux/actions/channels');
+            patchChannel.mockReset();
+            patchChannel.mockReturnValue({type: 'MOCK_ACTION', data: {}});
+
+            renderWithContext(
+                <ChannelSettingsConfigurationTab
+                    {...baseProps}
+                    canManageBanner={false}
+                    canManageDefaultReadOnly={true}
+                    channel={{...mockChannel, ...channelOverrides}}
+                    {...props}
+                />,
+            );
+            return patchChannel as jest.Mock;
+        };
+
+        it('does not render the toggles without permission', () => {
+            renderTab({}, {canManageDefaultReadOnly: false});
+
+            expect(screen.queryByTestId(userToggleId)).not.toBeInTheDocument();
+            expect(screen.queryByTestId(guestToggleId)).not.toBeInTheDocument();
+        });
+
+        it('renders both toggles off for a channel without defaults', () => {
+            renderTab();
+
+            expect(screen.getByText('New members are read-only')).toBeInTheDocument();
+            expect(screen.getByText('New guests are read-only')).toBeInTheDocument();
+            expect(screen.getByTestId(userToggleId)).not.toBeChecked();
+            expect(screen.getByTestId(guestToggleId)).not.toBeChecked();
+            expect(screen.queryByRole('button', {name: 'Save'})).not.toBeInTheDocument();
+        });
+
+        it('reflects the channel defaults', () => {
+            renderTab({default_user_read_only: true, default_guest_read_only: false});
+
+            expect(screen.getByTestId(userToggleId)).toBeChecked();
+            expect(screen.getByTestId(guestToggleId)).not.toBeChecked();
+        });
+
+        it('saves only the user default when it is the one toggled', async () => {
+            const patchChannel = renderTab();
+
+            await userEvent.click(screen.getByTestId(userToggleId));
+            await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+            await waitFor(() => {
+                expect(patchChannel).toHaveBeenCalledWith('channel1', {default_user_read_only: true});
+            });
+        });
+
+        it('saves only the guest default when it is the one toggled', async () => {
+            const patchChannel = renderTab();
+
+            await userEvent.click(screen.getByTestId(guestToggleId));
+            await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+            await waitFor(() => {
+                expect(patchChannel).toHaveBeenCalledWith('channel1', {default_guest_read_only: true});
+            });
+        });
+
+        it('saves turning both defaults off', async () => {
+            const patchChannel = renderTab({default_user_read_only: true, default_guest_read_only: true});
+
+            await userEvent.click(screen.getByTestId(userToggleId));
+            await userEvent.click(screen.getByTestId(guestToggleId));
+            await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+            await waitFor(() => {
+                expect(patchChannel).toHaveBeenCalledWith('channel1', {default_user_read_only: false, default_guest_read_only: false});
+            });
+        });
+
+        it('does not send an unchanged default', async () => {
+            const patchChannel = renderTab({default_guest_read_only: true});
+
+            await userEvent.click(screen.getByTestId(userToggleId));
+            await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+            await waitFor(() => {
+                expect(patchChannel).toHaveBeenCalledTimes(1);
+            });
+            expect(patchChannel.mock.calls[0][1]).toEqual({default_user_read_only: true});
+        });
+
+        it('reset restores the saved values and hides the save panel', async () => {
+            renderTab({default_user_read_only: true});
+
+            await userEvent.click(screen.getByTestId(userToggleId));
+            await userEvent.click(screen.getByTestId(guestToggleId));
+            expect(screen.getByTestId(userToggleId)).not.toBeChecked();
+            expect(screen.getByTestId(guestToggleId)).toBeChecked();
+
+            await userEvent.click(screen.getByRole('button', {name: 'Reset'}));
+
+            expect(screen.getByTestId(userToggleId)).toBeChecked();
+            expect(screen.getByTestId(guestToggleId)).not.toBeChecked();
+            expect(screen.queryByRole('button', {name: 'Save'})).not.toBeInTheDocument();
+        });
+
+        it('disables the toggles when the tab is read-only', () => {
+            renderTab({}, {isReadOnly: true});
+
+            expect(screen.getByTestId(userToggleId)).toBeDisabled();
+            expect(screen.getByTestId(guestToggleId)).toBeDisabled();
+        });
+    });
 });

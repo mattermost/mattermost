@@ -667,6 +667,77 @@ func TestImportTeamArchivedOnDestinationIsPreserved(t *testing.T) {
 	assert.Equal(t, "Updated Name", stillArchived.DisplayName, "other fields should still be updated")
 }
 
+func TestImportImportChannelDefaultReadOnly(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+	require.False(t, th.App.Config().FeatureFlags.ReadOnlyChannelMembers)
+
+	teamName := model.NewRandomTeamName()
+	appErr := th.App.importTeam(th.Context, &imports.TeamImportData{
+		Name:        &teamName,
+		DisplayName: new("Display Name"),
+		Type:        new("O"),
+	}, false, "")
+	require.Nil(t, appErr)
+	team, appErr := th.App.GetTeamByName(teamName)
+	require.Nil(t, appErr)
+
+	channelName := "ro-" + model.NewId()
+	importData := func(userDefault, guestDefault *bool) *imports.ChannelImportData {
+		return &imports.ChannelImportData{
+			Team:                 &teamName,
+			Name:                 &channelName,
+			DisplayName:          new("Display Name"),
+			Type:                 new(model.ChannelTypeOpen),
+			DefaultUserReadOnly:  userDefault,
+			DefaultGuestReadOnly: guestDefault,
+		}
+	}
+	getChannel := func() *model.Channel {
+		t.Helper()
+		channel, appErr := th.App.GetChannelByName(th.Context, channelName, team.Id, true)
+		require.Nil(t, appErr)
+		return channel
+	}
+
+	t.Run("dry run changes nothing", func(t *testing.T) {
+		appErr := th.App.importChannel(th.Context, importData(new(true), new(true)), true)
+		require.Nil(t, appErr)
+		_, appErr = th.App.GetChannelByName(th.Context, channelName, team.Id, true)
+		require.NotNil(t, appErr)
+	})
+
+	t.Run("new channel gets both defaults without the feature flag", func(t *testing.T) {
+		appErr := th.App.importChannel(th.Context, importData(new(true), new(true)), false)
+		require.Nil(t, appErr)
+		channel := getChannel()
+		assert.True(t, channel.DefaultUserReadOnly)
+		assert.True(t, channel.DefaultGuestReadOnly)
+	})
+
+	t.Run("omitted fields leave an existing channel unchanged", func(t *testing.T) {
+		appErr := th.App.importChannel(th.Context, importData(nil, nil), false)
+		require.Nil(t, appErr)
+		channel := getChannel()
+		assert.True(t, channel.DefaultUserReadOnly)
+		assert.True(t, channel.DefaultGuestReadOnly)
+	})
+
+	t.Run("false clears one default at a time", func(t *testing.T) {
+		appErr := th.App.importChannel(th.Context, importData(new(false), nil), false)
+		require.Nil(t, appErr)
+		channel := getChannel()
+		assert.False(t, channel.DefaultUserReadOnly)
+		assert.True(t, channel.DefaultGuestReadOnly)
+
+		appErr = th.App.importChannel(th.Context, importData(nil, new(false)), false)
+		require.Nil(t, appErr)
+		channel = getChannel()
+		assert.False(t, channel.DefaultUserReadOnly)
+		assert.False(t, channel.DefaultGuestReadOnly)
+	})
+}
+
 func TestImportImportChannel(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)

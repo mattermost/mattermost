@@ -290,6 +290,58 @@ func TestBulkExportImportReadOnlyChannelMembers(t *testing.T) {
 	assert.Equal(t, model.ChannelUserRoleId, member.Roles)
 }
 
+func TestBulkExportImportChannelDefaultReadOnly(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	require.False(t, th.App.Config().FeatureFlags.ReadOnlyChannelMembers)
+
+	userDefault := th.CreateChannel(t, th.BasicTeam)
+	guestDefault := th.CreateChannel(t, th.BasicTeam)
+	userDefault.DefaultUserReadOnly = true
+	_, appErr := th.App.UpdateChannel(th.Context, userDefault)
+	require.Nil(t, appErr)
+	guestDefault.DefaultGuestReadOnly = true
+	_, appErr = th.App.UpdateChannel(th.Context, guestDefault)
+	require.Nil(t, appErr)
+
+	var exported bytes.Buffer
+	appErr = th.App.BulkExport(th.Context, &exported, "somePath", nil, model.BulkExportOpts{})
+	require.Nil(t, appErr)
+	exportedJSONL := exported.Bytes()
+
+	exportedChannels := map[string]map[string]any{}
+	for _, line := range parseExportLines(t, bytes.NewBuffer(exportedJSONL))["channel"] {
+		channel := line["channel"].(map[string]any)
+		exportedChannels[channel["name"].(string)] = channel
+	}
+	require.Contains(t, exportedChannels, userDefault.Name)
+	require.Contains(t, exportedChannels, guestDefault.Name)
+	assert.Equal(t, true, exportedChannels[userDefault.Name]["default_user_read_only"])
+	assert.Equal(t, false, exportedChannels[userDefault.Name]["default_guest_read_only"])
+	assert.Equal(t, false, exportedChannels[guestDefault.Name]["default_user_read_only"])
+	assert.Equal(t, true, exportedChannels[guestDefault.Name]["default_guest_read_only"])
+
+	userDefault.DefaultUserReadOnly = false
+	_, appErr = th.App.UpdateChannel(th.Context, userDefault)
+	require.Nil(t, appErr)
+	guestDefault.DefaultGuestReadOnly = false
+	_, appErr = th.App.UpdateChannel(th.Context, guestDefault)
+	require.Nil(t, appErr)
+
+	_, _, appErr = th.App.BulkImportWithPathAndOpts(th.Context, bytes.NewReader(exportedJSONL), nil, false, true, 1, "", model.BulkImportOpts{ImportedUsers: model.ImportedUsersActive})
+	require.Nil(t, appErr)
+
+	got, appErr := th.App.GetChannel(th.Context, userDefault.Id)
+	require.Nil(t, appErr)
+	assert.True(t, got.DefaultUserReadOnly)
+	assert.False(t, got.DefaultGuestReadOnly)
+
+	got, appErr = th.App.GetChannel(th.Context, guestDefault.Id)
+	require.Nil(t, appErr)
+	assert.False(t, got.DefaultUserReadOnly)
+	assert.True(t, got.DefaultGuestReadOnly)
+}
+
 func TestCopyEmojiImages(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := SetupWithStoreMock(t)

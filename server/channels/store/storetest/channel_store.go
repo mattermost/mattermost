@@ -131,6 +131,7 @@ func TestChannelStore(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore
 	t.Run("CreateDirectChannel", func(t *testing.T) { testChannelStoreCreateDirectChannel(t, rctx, ss) })
 	t.Run("GetMembersWithCursorPagination", func(t *testing.T) { testChannelStoreGetMembersWithCursorPagination(t, rctx, ss) })
 	t.Run("Update", func(t *testing.T) { testChannelStoreUpdate(t, rctx, ss) })
+	t.Run("DefaultReadOnlyRoles", func(t *testing.T) { testChannelStoreDefaultReadOnlyRoles(t, rctx, ss, s) })
 	t.Run("GetChannelUnread", func(t *testing.T) { testGetChannelUnread(t, rctx, ss) })
 	t.Run("Get", func(t *testing.T) { testChannelStoreGet(t, rctx, ss, s) })
 	t.Run("GetMany", func(t *testing.T) { testChannelStoreGetMany(t, rctx, ss, s) })
@@ -688,6 +689,149 @@ func testChannelStoreUpdate(t *testing.T, rctx request.CTX, ss store.Store) {
 	require.NotNil(t, updatedChannel.BannerInfo)
 	require.Equal(t, "updated text", *updatedChannel.BannerInfo.Text)
 	require.Equal(t, "#FFFFFF", *updatedChannel.BannerInfo.BackgroundColor)
+}
+
+func testChannelStoreDefaultReadOnlyRoles(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore) {
+	newChannel := func(userReadOnly, guestReadOnly bool) *model.Channel {
+		ch := &model.Channel{
+			TeamId:               model.NewId(),
+			DisplayName:          "Name",
+			Name:                 NewTestID(),
+			Type:                 model.ChannelTypeOpen,
+			DefaultUserReadOnly:  userReadOnly,
+			DefaultGuestReadOnly: guestReadOnly,
+		}
+		saved, err := ss.Channel().Save(rctx, ch, -1)
+		require.NoError(t, err)
+		return saved
+	}
+
+	t.Run("saves and reads back both fields", func(t *testing.T) {
+		both := newChannel(true, true)
+		userOnly := newChannel(true, false)
+		guestOnly := newChannel(false, true)
+		neither := newChannel(false, false)
+
+		for ch, expected := range map[*model.Channel][2]bool{
+			both:      {true, true},
+			userOnly:  {true, false},
+			guestOnly: {false, true},
+			neither:   {false, false},
+		} {
+			got, err := ss.Channel().Get(ch.Id, false)
+			require.NoError(t, err)
+			assert.Equal(t, expected[0], got.DefaultUserReadOnly)
+			assert.Equal(t, expected[1], got.DefaultGuestReadOnly)
+
+			byName, err := ss.Channel().GetByName(ch.TeamId, ch.Name, false)
+			require.NoError(t, err)
+			assert.Equal(t, expected[0], byName.DefaultUserReadOnly)
+			assert.Equal(t, expected[1], byName.DefaultGuestReadOnly)
+		}
+	})
+
+	t.Run("updates both fields independently", func(t *testing.T) {
+		ch := newChannel(false, false)
+
+		ch.DefaultUserReadOnly = true
+		updated, err := ss.Channel().Update(rctx, ch)
+		require.NoError(t, err)
+		assert.True(t, updated.DefaultUserReadOnly)
+		assert.False(t, updated.DefaultGuestReadOnly)
+
+		got, err := ss.Channel().Get(ch.Id, false)
+		require.NoError(t, err)
+		assert.True(t, got.DefaultUserReadOnly)
+		assert.False(t, got.DefaultGuestReadOnly)
+
+		ch.DefaultGuestReadOnly = true
+		ch.DefaultUserReadOnly = false
+		_, err = ss.Channel().Update(rctx, ch)
+		require.NoError(t, err)
+
+		got, err = ss.Channel().Get(ch.Id, false)
+		require.NoError(t, err)
+		assert.False(t, got.DefaultUserReadOnly)
+		assert.True(t, got.DefaultGuestReadOnly)
+
+		ch.DefaultGuestReadOnly = false
+		_, err = ss.Channel().Update(rctx, ch)
+		require.NoError(t, err)
+
+		got, err = ss.Channel().Get(ch.Id, false)
+		require.NoError(t, err)
+		assert.False(t, got.DefaultUserReadOnly)
+		assert.False(t, got.DefaultGuestReadOnly)
+	})
+
+	t.Run("rejects the defaults on direct and group message channels", func(t *testing.T) {
+		ch := newChannel(false, false)
+		ch.Type = model.ChannelTypeGroup
+		ch.DefaultUserReadOnly = true
+		_, err := ss.Channel().Update(rctx, ch)
+		require.Error(t, err)
+	})
+
+	t.Run("maps NULL columns to false", func(t *testing.T) {
+		team, err := ss.Team().Save(&model.Team{
+			DisplayName: "Name",
+			Name:        NewTestID(),
+			Email:       MakeEmail(),
+			Type:        model.TeamOpen,
+		})
+		require.NoError(t, err)
+
+		ch, err := ss.Channel().Save(rctx, &model.Channel{
+			TeamId:               team.Id,
+			DisplayName:          "Name",
+			Name:                 NewTestID(),
+			Type:                 model.ChannelTypeOpen,
+			DefaultUserReadOnly:  true,
+			DefaultGuestReadOnly: true,
+		}, -1)
+		require.NoError(t, err)
+		_, err = s.GetMaster().Exec("UPDATE Channels SET DefaultUserReadOnly = NULL, DefaultGuestReadOnly = NULL WHERE Id = $1", ch.Id)
+		require.NoError(t, err)
+
+		got, err := ss.Channel().Get(ch.Id, false)
+		require.NoError(t, err)
+		assert.False(t, got.DefaultUserReadOnly)
+		assert.False(t, got.DefaultGuestReadOnly)
+
+		byName, err := ss.Channel().GetByName(ch.TeamId, ch.Name, false)
+		require.NoError(t, err)
+		assert.False(t, byName.DefaultUserReadOnly)
+
+		forExport, err := ss.Channel().GetAllChannelsForExportAfter(1000, strings.Repeat("0", 26))
+		require.NoError(t, err)
+		found := false
+		for _, c := range forExport {
+			if c.Id == ch.Id {
+				found = true
+				assert.False(t, c.DefaultUserReadOnly)
+				assert.False(t, c.DefaultGuestReadOnly)
+			}
+		}
+		assert.True(t, found)
+
+		indexed, err := ss.Channel().GetChannelsBatchForIndexing(ch.CreateAt-1, "", 1000)
+		require.NoError(t, err)
+		found = false
+		for _, c := range indexed {
+			if c.Id == ch.Id {
+				found = true
+				assert.False(t, c.DefaultUserReadOnly)
+			}
+		}
+		assert.True(t, found)
+
+		ch.DefaultUserReadOnly = true
+		_, err = ss.Channel().Update(rctx, ch)
+		require.NoError(t, err)
+		got, err = ss.Channel().Get(ch.Id, false)
+		require.NoError(t, err)
+		assert.True(t, got.DefaultUserReadOnly)
+	})
 }
 
 func testGetChannelUnread(t *testing.T, rctx request.CTX, ss store.Store) {

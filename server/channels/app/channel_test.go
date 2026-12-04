@@ -4730,3 +4730,220 @@ func TestPatchChannelDefaultCategoryReapplyIsIdempotent(t *testing.T) {
 		}
 	}
 }
+
+func TestAddUserToChannelDefaultReadOnly(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	require.False(t, th.App.Config().FeatureFlags.ReadOnlyChannelMembers)
+
+	newChannel := func(t *testing.T, userReadOnly, guestReadOnly bool) *model.Channel {
+		t.Helper()
+		channel := th.CreateChannel(t, th.BasicTeam)
+		channel.DefaultUserReadOnly = userReadOnly
+		channel.DefaultGuestReadOnly = guestReadOnly
+		updated, appErr := th.App.UpdateChannel(th.Context, channel)
+		require.Nil(t, appErr)
+		return updated
+	}
+
+	newUser := func(t *testing.T, guest bool) *model.User {
+		t.Helper()
+		user := th.CreateUserOrGuest(t, guest)
+		th.LinkUserToTeam(t, user, th.BasicTeam)
+		return user
+	}
+
+	requireReadOnly := func(t *testing.T, channelID string, user *model.User, expected bool) *model.ChannelMember {
+		t.Helper()
+		member, appErr := th.App.GetChannelMember(th.Context, channelID, user.Id)
+		require.Nil(t, appErr)
+		assert.Equal(t, expected, member.SchemeReadOnly)
+		if expected {
+			assert.Contains(t, strings.Fields(member.Roles), model.ChannelReadOnlyRoleId)
+			assert.NotContains(t, strings.Fields(member.Roles), model.ChannelUserRoleId)
+			assert.NotContains(t, strings.Fields(member.Roles), model.ChannelGuestRoleId)
+		}
+		return member
+	}
+
+	t.Run("user joining a channel with the user default becomes read-only", func(t *testing.T) {
+		channel := newChannel(t, true, false)
+		user := newUser(t, false)
+
+		appErr := th.App.JoinChannel(th.Context, channel, user.Id)
+		require.Nil(t, appErr)
+
+		member := requireReadOnly(t, channel.Id, user, true)
+		assert.True(t, member.SchemeUser)
+		assert.False(t, member.SchemeAdmin)
+	})
+
+	t.Run("user added by someone else becomes read-only", func(t *testing.T) {
+		channel := newChannel(t, true, false)
+		user := newUser(t, false)
+
+		_, appErr := th.App.AddChannelMember(th.Context, user.Id, channel, ChannelMemberOpts{UserRequestorID: th.BasicUser.Id})
+		require.Nil(t, appErr)
+
+		requireReadOnly(t, channel.Id, user, true)
+	})
+
+	t.Run("user joining a channel without the user default stays writable", func(t *testing.T) {
+		channel := newChannel(t, false, true)
+		user := newUser(t, false)
+
+		appErr := th.App.JoinChannel(th.Context, channel, user.Id)
+		require.Nil(t, appErr)
+
+		requireReadOnly(t, channel.Id, user, false)
+	})
+
+	t.Run("guest joining a channel with the guest default becomes read-only", func(t *testing.T) {
+		channel := newChannel(t, false, true)
+		guest := newUser(t, true)
+
+		_, appErr := th.App.AddUserToChannel(th.Context, guest, channel, false)
+		require.Nil(t, appErr)
+
+		member := requireReadOnly(t, channel.Id, guest, true)
+		assert.True(t, member.SchemeGuest)
+	})
+
+	t.Run("user default does not affect guests", func(t *testing.T) {
+		channel := newChannel(t, true, false)
+		guest := newUser(t, true)
+
+		_, appErr := th.App.AddUserToChannel(th.Context, guest, channel, false)
+		require.Nil(t, appErr)
+
+		requireReadOnly(t, channel.Id, guest, false)
+	})
+
+	t.Run("guest default does not affect users", func(t *testing.T) {
+		channel := newChannel(t, false, true)
+		user := newUser(t, false)
+
+		_, appErr := th.App.AddUserToChannel(th.Context, user, channel, false)
+		require.Nil(t, appErr)
+
+		requireReadOnly(t, channel.Id, user, false)
+	})
+
+	t.Run("leaving and rejoining keeps the member read-only", func(t *testing.T) {
+		channel := newChannel(t, true, false)
+		user := newUser(t, false)
+
+		appErr := th.App.JoinChannel(th.Context, channel, user.Id)
+		require.Nil(t, appErr)
+		requireReadOnly(t, channel.Id, user, true)
+
+		appErr = th.App.LeaveChannel(th.Context, channel.Id, user.Id)
+		require.Nil(t, appErr)
+
+		appErr = th.App.JoinChannel(th.Context, channel, user.Id)
+		require.Nil(t, appErr)
+		requireReadOnly(t, channel.Id, user, true)
+	})
+
+	t.Run("a member made writable again becomes read-only after rejoining", func(t *testing.T) {
+		channel := newChannel(t, true, false)
+		user := newUser(t, false)
+
+		appErr := th.App.JoinChannel(th.Context, channel, user.Id)
+		require.Nil(t, appErr)
+
+		member := requireReadOnly(t, channel.Id, user, true)
+		member.SchemeReadOnly = false
+		_, appErr = th.App.updateChannelMember(th.Context, member)
+		require.Nil(t, appErr)
+		requireReadOnly(t, channel.Id, user, false)
+
+		appErr = th.App.LeaveChannel(th.Context, channel.Id, user.Id)
+		require.Nil(t, appErr)
+		appErr = th.App.JoinChannel(th.Context, channel, user.Id)
+		require.Nil(t, appErr)
+		requireReadOnly(t, channel.Id, user, true)
+	})
+
+	t.Run("existing members are not changed when the default is turned on", func(t *testing.T) {
+		channel := newChannel(t, false, false)
+		user := newUser(t, false)
+		guest := newUser(t, true)
+		_, appErr := th.App.AddUserToChannel(th.Context, user, channel, false)
+		require.Nil(t, appErr)
+		_, appErr = th.App.AddUserToChannel(th.Context, guest, channel, false)
+		require.Nil(t, appErr)
+
+		channel.DefaultUserReadOnly = true
+		channel.DefaultGuestReadOnly = true
+		_, appErr = th.App.UpdateChannel(th.Context, channel)
+		require.Nil(t, appErr)
+
+		requireReadOnly(t, channel.Id, user, false)
+		requireReadOnly(t, channel.Id, guest, false)
+	})
+
+	t.Run("applies to private channels", func(t *testing.T) {
+		channel := th.CreatePrivateChannel(t, th.BasicTeam)
+		channel.DefaultUserReadOnly = true
+		channel, appErr := th.App.UpdateChannel(th.Context, channel)
+		require.Nil(t, appErr)
+		user := newUser(t, false)
+
+		_, appErr = th.App.AddUserToChannel(th.Context, user, channel, false)
+		require.Nil(t, appErr)
+
+		requireReadOnly(t, channel.Id, user, true)
+	})
+
+	t.Run("a group-synced channel admin is not read-only", func(t *testing.T) {
+		channel := newChannel(t, true, false)
+		admin := newUser(t, false)
+		regular := newUser(t, false)
+
+		group := th.CreateGroup(t)
+		_, appErr := th.App.UpsertGroupMember(group.Id, admin.Id)
+		require.Nil(t, appErr)
+		_, appErr = th.App.UpsertGroupSyncable(&model.GroupSyncable{
+			AutoAdd:     false,
+			SyncableId:  channel.Id,
+			Type:        model.GroupSyncableTypeChannel,
+			GroupId:     group.Id,
+			SchemeAdmin: true,
+		})
+		require.Nil(t, appErr)
+
+		appErr = th.App.JoinChannel(th.Context, channel, admin.Id)
+		require.Nil(t, appErr)
+		member, appErr := th.App.GetChannelMember(th.Context, channel.Id, admin.Id)
+		require.Nil(t, appErr)
+		assert.True(t, member.SchemeAdmin)
+		assert.False(t, member.SchemeReadOnly)
+
+		appErr = th.App.JoinChannel(th.Context, channel, regular.Id)
+		require.Nil(t, appErr)
+		requireReadOnly(t, channel.Id, regular, true)
+	})
+
+	t.Run("applies to the default channels joined with the team", func(t *testing.T) {
+		townSquare, nErr := th.App.Srv().Store().Channel().GetByName(th.BasicTeam.Id, model.DefaultChannelName, false)
+		require.NoError(t, nErr)
+		townSquare.DefaultUserReadOnly = true
+		townSquare.DefaultGuestReadOnly = true
+		_, appErr := th.App.UpdateChannel(th.Context, townSquare)
+		require.Nil(t, appErr)
+
+		user := th.CreateUser(t)
+		guest := th.CreateGuest(t)
+		for _, u := range []*model.User{user, guest} {
+			appErr = th.App.JoinDefaultChannels(th.Context, th.BasicTeam.Id, u, false, "")
+			require.Nil(t, appErr)
+			requireReadOnly(t, townSquare.Id, u, true)
+		}
+
+		admin := th.CreateUser(t)
+		appErr = th.App.JoinDefaultChannels(th.Context, th.BasicTeam.Id, admin, true, "")
+		require.Nil(t, appErr)
+		requireReadOnly(t, townSquare.Id, admin, false)
+	})
+}

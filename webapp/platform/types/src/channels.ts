@@ -103,6 +103,8 @@ export type Channel = {
     autotranslation?: boolean;
     discoverable?: boolean;
     disable_join_leave_messages?: boolean;
+    default_user_read_only?: boolean;
+    default_guest_read_only?: boolean;
 
     // Create-only: attribute values to store with the channel. Sent so the server
     // can refuse a channel that would not satisfy its own required attributes.

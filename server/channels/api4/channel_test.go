@@ -8026,6 +8026,210 @@ func TestPatchChannelDisableJoinLeaveMessages(t *testing.T) {
 	})
 }
 
+func TestPatchChannelDefaultReadOnly(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	allowFeatureFlagChanges(t, th)
+	ctx := context.Background()
+
+	newChannel := func(t *testing.T) *model.Channel {
+		t.Helper()
+		channel, _, err := th.Client.CreateChannel(ctx, &model.Channel{
+			DisplayName: "Default read-only " + model.NewId(),
+			Name:        GenerateTestChannelName(),
+			Type:        model.ChannelTypeOpen,
+			TeamId:      th.BasicTeam.Id,
+		})
+		require.NoError(t, err)
+		return channel
+	}
+
+	patchOf := func(userReadOnly, guestReadOnly *bool) *model.ChannelPatch {
+		return &model.ChannelPatch{DefaultUserReadOnly: userReadOnly, DefaultGuestReadOnly: guestReadOnly}
+	}
+
+	t.Run("success with the feature flag on, then set back to false", func(t *testing.T) {
+		setReadOnlyChannelMembersFlag(th, true)
+		channel := newChannel(t)
+
+		patched, resp, err := th.Client.PatchChannel(ctx, channel.Id, patchOf(new(true), new(true)))
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.True(t, patched.DefaultUserReadOnly)
+		assert.True(t, patched.DefaultGuestReadOnly)
+
+		got, _, err := th.Client.GetChannel(ctx, channel.Id)
+		require.NoError(t, err)
+		assert.True(t, got.DefaultUserReadOnly)
+		assert.True(t, got.DefaultGuestReadOnly)
+
+		patched, _, err = th.Client.PatchChannel(ctx, channel.Id, patchOf(new(false), nil))
+		require.NoError(t, err)
+		assert.False(t, patched.DefaultUserReadOnly)
+		assert.True(t, patched.DefaultGuestReadOnly)
+
+		patched, _, err = th.Client.PatchChannel(ctx, channel.Id, patchOf(nil, new(false)))
+		require.NoError(t, err)
+		assert.False(t, patched.DefaultUserReadOnly)
+		assert.False(t, patched.DefaultGuestReadOnly)
+	})
+
+	t.Run("the user and guest defaults are independent", func(t *testing.T) {
+		setReadOnlyChannelMembersFlag(th, true)
+		channel := newChannel(t)
+
+		patched, _, err := th.Client.PatchChannel(ctx, channel.Id, patchOf(nil, new(true)))
+		require.NoError(t, err)
+		assert.False(t, patched.DefaultUserReadOnly)
+		assert.True(t, patched.DefaultGuestReadOnly)
+	})
+
+	t.Run("a default alone is a valid patch", func(t *testing.T) {
+		setReadOnlyChannelMembersFlag(th, true)
+		channel := newChannel(t)
+
+		_, resp, err := th.Client.PatchChannel(ctx, channel.Id, patchOf(new(false), nil))
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+	})
+
+	t.Run("feature flag off rejects true but allows false", func(t *testing.T) {
+		setReadOnlyChannelMembersFlag(th, true)
+		channel := newChannel(t)
+		_, _, err := th.Client.PatchChannel(ctx, channel.Id, patchOf(new(true), new(true)))
+		require.NoError(t, err)
+
+		setReadOnlyChannelMembersFlag(th, false)
+
+		_, resp, err := th.Client.PatchChannel(ctx, channel.Id, patchOf(new(true), nil))
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		_, resp, err = th.Client.PatchChannel(ctx, channel.Id, patchOf(nil, new(true)))
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		patched, resp, err := th.Client.PatchChannel(ctx, channel.Id, patchOf(new(false), new(false)))
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.False(t, patched.DefaultUserReadOnly)
+		assert.False(t, patched.DefaultGuestReadOnly)
+	})
+
+	t.Run("requires manage_channel_roles on the channel", func(t *testing.T) {
+		setReadOnlyChannelMembersFlag(th, true)
+		channel := newChannel(t)
+		th.AddUserToChannel(t, th.BasicUser2, channel)
+
+		memberClient := th.CreateClient()
+		_, _, err := memberClient.Login(ctx, th.BasicUser2.Email, th.BasicUser2.Password)
+		require.NoError(t, err)
+
+		// Plain members can change other channel properties but not the defaults.
+		_, _, err = memberClient.PatchChannel(ctx, channel.Id, &model.ChannelPatch{Header: new("header")})
+		require.NoError(t, err)
+
+		for _, patch := range []*model.ChannelPatch{
+			patchOf(new(true), nil),
+			patchOf(nil, new(true)),
+			patchOf(new(false), nil),
+		} {
+			_, resp, patchErr := memberClient.PatchChannel(ctx, channel.Id, patch)
+			require.Error(t, patchErr)
+			CheckForbiddenStatus(t, resp)
+		}
+
+		got, _, err := th.Client.GetChannel(ctx, channel.Id)
+		require.NoError(t, err)
+		assert.False(t, got.DefaultUserReadOnly)
+		assert.False(t, got.DefaultGuestReadOnly)
+	})
+
+	t.Run("direct message channel is rejected", func(t *testing.T) {
+		setReadOnlyChannelMembersFlag(th, true)
+		dm, appErr := th.App.GetOrCreateDirectChannel(th.Context, th.BasicUser.Id, th.BasicUser2.Id)
+		require.Nil(t, appErr)
+
+		for _, patch := range []*model.ChannelPatch{patchOf(new(true), nil), patchOf(nil, new(true)), patchOf(new(false), nil)} {
+			_, resp, err := th.Client.PatchChannel(ctx, dm.Id, patch)
+			require.Error(t, err)
+			CheckBadRequestStatus(t, resp)
+		}
+	})
+
+	t.Run("group message channel is rejected", func(t *testing.T) {
+		setReadOnlyChannelMembersFlag(th, true)
+		user3 := th.CreateUser(t)
+		gm, _, err := th.SystemAdminClient.CreateGroupChannel(ctx, []string{th.BasicUser.Id, th.BasicUser2.Id, user3.Id})
+		require.NoError(t, err)
+
+		for _, patch := range []*model.ChannelPatch{patchOf(new(true), nil), patchOf(nil, new(true)), patchOf(new(false), nil)} {
+			_, resp, err := th.Client.PatchChannel(ctx, gm.Id, patch)
+			require.Error(t, err)
+			CheckBadRequestStatus(t, resp)
+		}
+	})
+
+	t.Run("applies to private channels", func(t *testing.T) {
+		setReadOnlyChannelMembersFlag(th, true)
+		channel, _, err := th.Client.CreateChannel(ctx, &model.Channel{
+			DisplayName: "Private default read-only",
+			Name:        GenerateTestChannelName(),
+			Type:        model.ChannelTypePrivate,
+			TeamId:      th.BasicTeam.Id,
+		})
+		require.NoError(t, err)
+
+		patched, _, err := th.Client.PatchChannel(ctx, channel.Id, patchOf(new(true), nil))
+		require.NoError(t, err)
+		assert.True(t, patched.DefaultUserReadOnly)
+	})
+
+	t.Run("new members follow the defaults", func(t *testing.T) {
+		setReadOnlyChannelMembersFlag(th, true)
+		channel := newChannel(t)
+		_, _, err := th.Client.PatchChannel(ctx, channel.Id, patchOf(new(true), nil))
+		require.NoError(t, err)
+
+		user := th.CreateUser(t)
+		th.LinkUserToTeam(t, user, th.BasicTeam)
+		_, _, err = th.SystemAdminClient.AddChannelMember(ctx, channel.Id, user.Id)
+		require.NoError(t, err)
+
+		member, _, err := th.SystemAdminClient.GetChannelMember(ctx, channel.Id, user.Id, "")
+		require.NoError(t, err)
+		assert.True(t, member.SchemeReadOnly)
+		assert.Equal(t, model.ChannelReadOnlyRoleId, member.Roles)
+	})
+}
+
+func TestCreateChannelDefaultReadOnlyRequiresFeatureFlag(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	allowFeatureFlagChanges(t, th)
+	ctx := context.Background()
+
+	newChannel := func() *model.Channel {
+		return &model.Channel{
+			DisplayName:         "Created read-only " + model.NewId(),
+			Name:                GenerateTestChannelName(),
+			Type:                model.ChannelTypeOpen,
+			TeamId:              th.BasicTeam.Id,
+			DefaultUserReadOnly: true,
+		}
+	}
+
+	setReadOnlyChannelMembersFlag(th, false)
+	_, resp, err := th.Client.CreateChannel(ctx, newChannel())
+	require.Error(t, err)
+	CheckForbiddenStatus(t, resp)
+
+	setReadOnlyChannelMembersFlag(th, true)
+	created, _, err := th.Client.CreateChannel(ctx, newChannel())
+	require.NoError(t, err)
+	assert.True(t, created.DefaultUserReadOnly)
+}
+
 func TestPatchChannelModerations(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)

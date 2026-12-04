@@ -59,14 +59,16 @@ type TeamImportData struct {
 }
 
 type ChannelImportData struct {
-	Team        *string            `json:"team"`
-	Name        *string            `json:"name"`
-	DisplayName *string            `json:"display_name"`
-	Type        *model.ChannelType `json:"type"`
-	Header      *string            `json:"header,omitempty"`
-	Purpose     *string            `json:"purpose,omitempty"`
-	Scheme      *string            `json:"scheme,omitempty"`
-	DeletedAt   *int64             `json:"deleted_at,omitempty"`
+	Team                 *string            `json:"team"`
+	Name                 *string            `json:"name"`
+	DisplayName          *string            `json:"display_name"`
+	Type                 *model.ChannelType `json:"type"`
+	Header               *string            `json:"header,omitempty"`
+	Purpose              *string            `json:"purpose,omitempty"`
+	Scheme               *string            `json:"scheme,omitempty"`
+	DeletedAt            *int64             `json:"deleted_at,omitempty"`
+	DefaultUserReadOnly  *bool              `json:"default_user_read_only,omitempty"`
+	DefaultGuestReadOnly *bool              `json:"default_guest_read_only,omitempty"`
 }
 
 type Avatar struct {
