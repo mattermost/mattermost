@@ -3,7 +3,7 @@
 
 import {Draggable} from '@hello-pangea/dnd';
 import classNames from 'classnames';
-import React, {useState} from 'react';
+import React, {useMemo, useState} from 'react';
 import type {AnimationEvent, ReactNode} from 'react';
 import {FormattedMessage} from 'react-intl';
 import {shallowEqual, useSelector} from 'react-redux';
@@ -16,6 +16,8 @@ import type {GlobalState} from 'types/store';
 
 import SidebarBaseChannel from './sidebar_base_channel';
 import SidebarChannelChildren from './sidebar_channel_children';
+import SidebarChannelSubItems from './sidebar_channel_sub_items';
+import {useChannelSidebarSubItems} from './sidebar_channel_sub_items/use_channel_sidebar_sub_items';
 import SidebarDirectChannel from './sidebar_direct_channel';
 import SidebarGroupChannel from './sidebar_group_channel';
 
@@ -40,6 +42,15 @@ function SidebarChannel({
 }: Props) {
     const [show, setShow] = useState(true);
     const childrenRegistrations = useSelector((state: GlobalState) => getSidebarChannelChildrenRegistrations(state, channel), shallowEqual);
+    const subItems = useChannelSidebarSubItems(channel, currentTeamName);
+    const {isExpanded: subItemsExpanded, toggle: toggleSubItems, controlsId: subItemsId} = subItems;
+    const hasSubItems = subItems.items.length > 0;
+    const subItemsToggle = useMemo(() => (hasSubItems ? {
+        isExpanded: subItemsExpanded,
+        controlsId: subItemsId,
+        onToggle: toggleSubItems,
+    } : undefined), [hasSubItems, subItemsExpanded, subItemsId, toggleSubItems]);
+
     if (!channel) {
         return null;
     }
@@ -86,6 +97,32 @@ function SidebarChannel({
         />
     ) : null;
 
+    const isSelectedDragging = Boolean(isChannelSelected && draggingState.state && draggingState.id !== channel.id);
+
+    function areSubItemsVisible(isDragging: boolean) {
+        return show && hasSubItems && subItemsExpanded && !isCollapsed() && !isDragging && !isSelectedDragging;
+    }
+
+    function hasVisibleActiveSubItem(isDragging: boolean) {
+        return Boolean(subItems.activeKey) && areSubItemsVisible(isDragging);
+    }
+
+    function renderSubItems(isDragging: boolean) {
+        if (!areSubItemsVisible(isDragging) || !currentTeamName || !channel) {
+            return null;
+        }
+
+        return (
+            <SidebarChannelSubItems
+                id={subItemsId}
+                channel={channel}
+                currentTeamName={currentTeamName}
+                items={subItems.items}
+                activeKey={subItems.activeKey}
+            />
+        );
+    }
+
     let component: ReactNode;
     if (!show) {
         component = null;
@@ -108,6 +145,7 @@ function SidebarChannel({
             <SidebarBaseChannel
                 channel={channel}
                 currentTeamName={currentTeamName}
+                subItemsToggle={subItemsToggle}
             />
         );
     }
@@ -142,19 +180,27 @@ function SidebarChannel({
                                 unread: isUnread,
                                 active: isCurrentChannel,
                                 hasChildren,
+                                hasSubItems,
+                                hasActiveSubItem: hasVisibleActiveSubItem(snapshot.isDragging),
                                 dragging: snapshot.isDragging,
-                                selectedDragging: isChannelSelected && draggingState.state && draggingState.id !== channel.id,
+                                selectedDragging: isSelectedDragging,
                                 fadeOnDrop: snapshot.isDropAnimating && snapshot.draggingOver && autoSortedCategoryIds.has(snapshot.draggingOver),
                                 noFloat: isAutoSortedCategory && !snapshot.isDragging,
                             })}
                             {...provided.draggableProps}
-                            {...provided.dragHandleProps}
                             onAnimationStart={handleAnimationStart}
                             onAnimationEnd={handleAnimationEnd}
                             role='listitem'
-                            tabIndex={-1}
                         >
-                            {component}
+                            <div
+                                className='SidebarChannel__dragHandle'
+                                {...provided.dragHandleProps}
+                                role='presentation'
+                                tabIndex={-1}
+                            >
+                                {component}
+                            </div>
+                            {renderSubItems(snapshot.isDragging)}
                             {children}
                             {selectedCount}
                         </li>
@@ -173,12 +219,15 @@ function SidebarChannel({
                 unread: isUnread,
                 active: isCurrentChannel,
                 hasChildren,
+                hasSubItems,
+                hasActiveSubItem: hasVisibleActiveSubItem(false),
             })}
             onAnimationStart={handleAnimationStart}
             onAnimationEnd={handleAnimationEnd}
             role='listitem'
         >
             {component}
+            {renderSubItems(false)}
             {children}
         </li>
     );
