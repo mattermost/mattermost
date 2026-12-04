@@ -1,3 +1,10 @@
+// A transform on the dialog makes it the containing block of the fixed-position menu popover, which
+// is portaled inside the dialog, and offsets the menu by the dialog's position. The open dialog has
+// no need for one; the slide-in still animates towards "none".
+.modal.in .AddToSpaceModal.modal-dialog {
+    transform: none;
+}
+
 .AddToSpaceModal {
     &__body {
         display: flex;
