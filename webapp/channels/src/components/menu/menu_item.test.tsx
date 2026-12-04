@@ -107,6 +107,25 @@ describe('MenuItem — onClick deduplication and invocation', () => {
         expect(onClick).not.toHaveBeenCalled();
     });
 
+    it('pressing Space fires onClick once when the caller also handles keydown', async () => {
+        const onClick = jest.fn();
+        const onKeyDown = jest.fn();
+        renderMenuItem({
+            labels: <span>{'Item'}</span>,
+            onClick,
+            onKeyDown,
+            disableCloseOnSelect: true,
+        });
+
+        const item = screen.getByRole('menuitem');
+        act(() => item.focus());
+
+        await userEvent.keyboard(' ');
+
+        expect(onKeyDown).toHaveBeenCalledTimes(1);
+        expect(onClick).toHaveBeenCalledTimes(1);
+    });
+
     /**
      * When disableCloseOnSelect is true the menu stays open and onClick must
      * be called immediately (not queued via addOnClosedListener).

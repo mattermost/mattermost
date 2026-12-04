@@ -149,6 +149,7 @@ export const MenuItem = forwardRef<HTMLLIElement, Props>((props, ref) => {
         isLabelsRowLayout,
         children,
         onClick,
+        onKeyDown,
         onKeyUp,
         role = 'menuitem',
         forceCloseOnSelect = false,
@@ -208,6 +209,11 @@ export const MenuItem = forwardRef<HTMLLIElement, Props>((props, ref) => {
     function handleKeyDown(event: KeyboardEvent<HTMLLIElement>) {
         if (event.key === ' ') {
             spaceKeyDownOnItem.current = true;
+        }
+
+        onKeyDown?.(event);
+        if (event.defaultPrevented) {
+            return;
         }
 
         if ((event.key === 'Enter' || event.key === ' ') && event.currentTarget instanceof HTMLAnchorElement && event.currentTarget.hasAttribute('href')) {
