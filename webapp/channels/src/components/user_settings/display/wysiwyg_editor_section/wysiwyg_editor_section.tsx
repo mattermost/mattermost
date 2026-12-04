@@ -6,10 +6,9 @@ import {FormattedMessage} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import {Radio} from '@mattermost/compass-ui/components/radio';
-import type {PreferenceType} from '@mattermost/types/preferences';
+import type {PreferencesType, PreferenceType} from '@mattermost/types/preferences';
 import type {UserProfile} from '@mattermost/types/users';
 
-import {getFeatureFlagValue} from 'mattermost-redux/selectors/entities/general';
 import {get} from 'mattermost-redux/selectors/entities/preferences';
 
 import SettingItem from 'components/setting_item';
@@ -28,12 +27,12 @@ type Props = {
     areAllSectionsInactive: boolean;
     onUpdateSection: (section: string) => void;
     user: UserProfile;
+    userPreferences?: PreferencesType;
     actions: Actions;
 };
 
-const WysiwygEditorSection: React.FC<Props> = ({active, areAllSectionsInactive, onUpdateSection, user, actions}) => {
-    const wysiwygEditorFeatureFlag = useSelector((state: GlobalState) => getFeatureFlagValue(state, 'WysiwygEditor') === 'true');
-    const wysiwygEditorPref = useSelector((state: GlobalState) => get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.WYSIWYG_EDITOR, Preferences.WYSIWYG_EDITOR_DEFAULT));
+const WysiwygEditorSection: React.FC<Props> = ({active, areAllSectionsInactive, onUpdateSection, user, userPreferences, actions}) => {
+    const wysiwygEditorPref = useSelector((state: GlobalState) => get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.WYSIWYG_EDITOR, Preferences.WYSIWYG_EDITOR_DEFAULT, userPreferences));
 
     const [value, setValue] = useState<string>(wysiwygEditorPref);
     const [isSaving, setIsSaving] = useState<boolean>(false);
@@ -68,9 +67,12 @@ const WysiwygEditorSection: React.FC<Props> = ({active, areAllSectionsInactive, 
         submitPreference();
     }, [wysiwygEditorPref, onUpdateSection, value, submitPreference]);
 
-    if (!wysiwygEditorFeatureFlag) {
-        return null;
-    }
+    const title = (
+        <FormattedMessage
+            id='user.settings.display.wysiwygEditorTitle'
+            defaultMessage='Rich text editing'
+        />
+    );
 
     if (active) {
         const options = [
@@ -78,7 +80,7 @@ const WysiwygEditorSection: React.FC<Props> = ({active, areAllSectionsInactive, 
                 option: 'false',
                 inputId: 'wysiwygEditorMarkdown',
                 messageId: 'user.settings.display.wysiwygEditor.markdown',
-                defaultMessage: 'Markdown editing (default)',
+                defaultMessage: 'Markdown editing',
             },
             {
                 option: 'true',
@@ -91,10 +93,7 @@ const WysiwygEditorSection: React.FC<Props> = ({active, areAllSectionsInactive, 
         const input = (
             <fieldset key='wysiwygEditorSetting'>
                 <legend className='form-legend hidden-label'>
-                    <FormattedMessage
-                        id='user.settings.display.wysiwygEditorTitle'
-                        defaultMessage='Rich text editing (Beta)'
-                    />
+                    {title}
                 </legend>
                 <div className='settings-radio-group'>
                     {options.map(({option, inputId, messageId, defaultMessage}) => (
@@ -124,12 +123,7 @@ const WysiwygEditorSection: React.FC<Props> = ({active, areAllSectionsInactive, 
 
         return (
             <SettingItemMax
-                title={
-                    <FormattedMessage
-                        id='user.settings.display.wysiwygEditorTitle'
-                        defaultMessage='Rich text editing (Beta)'
-                    />
-                }
+                title={title}
                 inputs={[input]}
                 submit={changePreference}
                 saving={isSaving}
@@ -143,12 +137,7 @@ const WysiwygEditorSection: React.FC<Props> = ({active, areAllSectionsInactive, 
         <SettingItem
             active={false}
             areAllSectionsInactive={areAllSectionsInactive}
-            title={
-                <FormattedMessage
-                    id='user.settings.display.wysiwygEditorTitle'
-                    defaultMessage='Rich text editing (Beta)'
-                />
-            }
+            title={title}
             describe={
                 wysiwygEditorPref === 'true' ? (
                     <FormattedMessage
@@ -158,7 +147,7 @@ const WysiwygEditorSection: React.FC<Props> = ({active, areAllSectionsInactive, 
                 ) : (
                     <FormattedMessage
                         id='user.settings.display.wysiwygEditor.markdown'
-                        defaultMessage='Markdown editing (default)'
+                        defaultMessage='Markdown editing'
                     />
                 )
             }

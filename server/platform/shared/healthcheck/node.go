@@ -92,6 +92,16 @@ func (n *NodeSnapshot) Has(section model.NodeSection) bool {
 	return ok && err == nil
 }
 
+// Unavailable is the unknown result of a rule that cannot use section's data. When the section
+// recorded an error, the result says collection failed and carries the error as its error
+// detail; otherwise, as for a missing field, it says the data was not reported.
+func (n *NodeSnapshot) Unavailable(section model.NodeSection) Result {
+	if _, err := n.SectionErr(section); err != nil {
+		return Unknown(ReasonDiagnosticsFailed).WithDetail("error", err.Error())
+	}
+	return Unknown(ReasonDiagnosticsUnavailable)
+}
+
 func (n *NodeSnapshot) SectionErr(section model.NodeSection) (bool, error) {
 	if n == nil || n.Diagnostics == nil || n.Diagnostics.Errors == nil {
 		return false, nil

@@ -41,12 +41,12 @@ export function shouldOpenBookmarkInNewTab(bookmark: ChannelBookmark, siteURL?: 
 
 export function copyBookmarkLink(bookmark: ChannelBookmark): void {
     if (bookmarkHasLinkUrl(bookmark)) {
-        copyToClipboard(bookmark.link_url!);
+        copyToClipboard(bookmark.link_url!).catch(() => {});
         return;
     }
 
     if (bookmark.type === 'file' && bookmark.file_id) {
-        copyToClipboard(getFileDownloadUrl(bookmark.file_id));
+        copyToClipboard(getFileDownloadUrl(bookmark.file_id)).catch(() => {});
     }
 }
 

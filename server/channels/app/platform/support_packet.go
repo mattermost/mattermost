@@ -44,6 +44,11 @@ const (
 var diagnosticsYAMLComments = yaml.CommentMap{
 	// server: — grouped into Machine / Capacity / Process lifecycle / Software
 	"$.server.os":                              {yaml.HeadComment(" Machine")},
+	"$.server.os_release":                      {yaml.LineComment(" /etc/os-release or /usr/lib/os-release on Linux, describing the container image when running_in_container is true; kern.osproductversion on macOS")},
+	"$.server.os_release.version_id":           {yaml.LineComment(" RHEL includes the minor version, Debian only the major")},
+	"$.server.os_release.platform_id":          {yaml.LineComment(" RHEL and Fedora family only; platform:el8 matches RHEL 8 and its clones")},
+	"$.server.kernel_release":                  {yaml.LineComment(" uname -r; the host's kernel, also inside a container; Linux and macOS")},
+	"$.server.running_in_container":            {yaml.LineComment(" from MM_INSTALL_TYPE, KUBERNETES_SERVICE_HOST, /.dockerenv, /run/.containerenv or cgroup paths on Linux; always false on macOS")},
 	"$.server.cpu_cores":                       {yaml.HeadComment(" Capacity (hardware → effective quota)"), yaml.LineComment(" logical CPUs visible to the OS")},
 	"$.server.total_memory_mb":                 {yaml.LineComment(" host/VM total RAM; may exceed container limit")},
 	"$.server.available_memory_mb":             {yaml.LineComment(" host/VM MemAvailable from /proc/meminfo on Linux; free plus cached file and purgeable pages on macOS")},
@@ -68,6 +73,7 @@ var diagnosticsYAMLComments = yaml.CommentMap{
 	"$.server.go_memory_limit_mb":              {yaml.LineComment(" Go runtime memory limit in MB; omitted when no limit is set")},
 	"$.server.open_file_descriptors":           {yaml.LineComment(" current open FDs for this process")},
 	"$.server.max_file_descriptors":            {yaml.LineComment(" system limit (ulimit -n)")},
+	"$.server.running_as_root":                 {yaml.LineComment(" effective UID is 0; omitted on Windows")},
 	"$.server.version":                         {yaml.HeadComment(" Software")},
 
 	"$.config.audit_logging_configured": {yaml.LineComment(" this server's audit check of its current config and license; offline health checks use it")},
@@ -189,7 +195,9 @@ func (ps *PlatformService) GetSupportPacketDiagnostics(rctx request.CTX) (*model
 	}
 	fail := func(section model.NodeSection, failure error) {
 		rErr = multierror.Append(rErr, failure)
-		sectionErrors[section] = multierror.Append(sectionErrors[section], failure)
+		sectionErr := multierror.Append(sectionErrors[section], failure)
+		sectionErr.ErrorFormat = formatSectionErrors
+		sectionErrors[section] = sectionErr
 	}
 	// Start the network probes first so that they overlap with the local collection below.
 	collectProbes := startNetworkProbes(rctx.Context(), ps.networkProbes(rctx, &d), fail)
@@ -272,6 +280,7 @@ func (ps *PlatformService) GetSupportPacketDiagnostics(rctx request.CTX) (*model
 		d.Server.Hostname = new(serverHostname)
 	}
 	d.Server.ProcessID = os.Getpid()
+	d.Server.RunningAsRoot = runningAsRoot(os.Geteuid())
 	d.Server.StartedAt = ps.startTime.UTC()
 	if hostUptimeSeconds, hostUptimeErr := getHostUptimeSeconds(); hostUptimeErr == nil {
 		d.Server.HostStartedAt = time.Now().Add(-time.Duration(hostUptimeSeconds) * time.Second).UTC()
@@ -287,6 +296,21 @@ func (ps *PlatformService) GetSupportPacketDiagnostics(rctx request.CTX) (*model
 		installationType = unknownDataPoint
 	}
 	d.Server.InstallationType = installationType
+	osRelease, err := getOSRelease()
+	if err != nil {
+		fail(model.SectionServerHost, errors.Wrap(err, "error while reading os-release"))
+	}
+	d.Server.OSRelease = osRelease
+	kernelRelease, err := getKernelRelease()
+	if err != nil {
+		fail(model.SectionServerHost, errors.Wrap(err, "error while getting kernel release"))
+	}
+	d.Server.KernelRelease = kernelRelease
+	runningInContainer, err := getRunningInContainer(installationType)
+	if err != nil {
+		fail(model.SectionServerHost, errors.Wrap(err, "error while detecting container"))
+	}
+	d.Server.RunningInContainer = runningInContainer
 	openFileDescriptors, err := getOpenFileDescriptors()
 	if err != nil {
 		fail(model.SectionServerFDs, errors.Wrap(err, "error while getting open file descriptor count"))
@@ -366,7 +390,8 @@ func (ps *PlatformService) GetSupportPacketDiagnostics(rctx request.CTX) (*model
 		d.SAML.ProviderType = detectSAMLProviderType(idpDescriptorURL)
 	}
 	if samlDiagnostic := ps.SamlDiagnostic(); samlDiagnostic != nil && model.SafeDereference(ps.Config().SamlSettings.Enable) {
-		if err = samlDiagnostic.RunSupportPacketTest(rctx, ps.Config().SamlSettings); err != nil {
+		d.SAML.IdpCertificate, d.SAML.SPCertificate, err = samlDiagnostic.RunSupportPacketTest(rctx, ps.Config().SamlSettings)
+		if err != nil {
 			d.SAML.Status = model.StatusFail
 			d.SAML.Error = err.Error()
 		} else {
@@ -375,6 +400,9 @@ func (ps *PlatformService) GetSupportPacketDiagnostics(rctx request.CTX) (*model
 	} else {
 		d.SAML.Status = model.StatusDisabled
 	}
+
+	/* TLS */
+	d.TLS.Certificate = model.NewSupportPacketCertificate(ps.tlsCertificate.Load(), nil)
 
 	/* Elastic Search */
 	if se := ps.SearchEngine.ElasticsearchEngine; se != nil {
@@ -385,7 +413,28 @@ func (ps *PlatformService) GetSupportPacketDiagnostics(rctx request.CTX) (*model
 
 	collectProbes()
 
-	return &model.NodeDiagnostics{Diagnostics: &d, Errors: sectionErrors}, rErr.ErrorOrNil()
+	spConfig, _ := ps.GetSupportPacketConfig(rctx)
+
+	return &model.NodeDiagnostics{Diagnostics: &d, Errors: sectionErrors, Config: spConfig}, rErr.ErrorOrNil()
+}
+
+// runningAsRoot returns nil for a negative euid, which os.Geteuid reports on Windows.
+func runningAsRoot(euid int) *bool {
+	if euid < 0 {
+		return nil
+	}
+	return new(euid == 0)
+}
+
+// formatSectionErrors puts a section's errors on one line, as the health check shows them in a
+// finding's details. Whitespace inside each error is collapsed too, since a wrapped multierror
+// formats as a list.
+func formatSectionErrors(errs []error) string {
+	messages := make([]string, len(errs))
+	for i, err := range errs {
+		messages[i] = strings.Join(strings.Fields(err.Error()), " ")
+	}
+	return strings.Join(messages, "; ")
 }
 
 // networkProbe checks one external service on its own goroutine, so that a service that doesn't answer
@@ -425,10 +474,13 @@ func (ps *PlatformService) networkProbes(rctx request.CTX, d *model.SupportPacke
 	ldap := ps.LdapDiagnostic()
 	var serverName, serverVersion string
 	var vendorErr error
+	var clientCert *model.SupportPacketCertificate
 	add(ldap != nil && (model.SafeDereference(cfg.LdapSettings.Enable) || model.SafeDereference(cfg.LdapSettings.EnableSync)), networkProbe{
 		name: "ldap", section: model.SectionLDAPProbe, status: &d.LDAP.Status, errMsg: &d.LDAP.Error,
 		run: func(context.Context) error {
-			if appErr := ldap.RunTest(rctx); appErr != nil {
+			var appErr *model.AppError
+			clientCert, appErr = ldap.RunSupportPacketTest(rctx)
+			if appErr != nil {
 				return appErr
 			}
 			// Only if the LDAP test was successful, try to get the LDAP server info
@@ -436,6 +488,7 @@ func (ps *PlatformService) networkProbes(rctx request.CTX, d *model.SupportPacke
 			return nil
 		},
 		record: func() error {
+			d.LDAP.ClientCertificate = clientCert
 			d.LDAP.ServerName = cmp.Or(serverName, unknownDataPoint)
 			d.LDAP.ServerVersion = cmp.Or(serverVersion, unknownDataPoint)
 			return errors.Wrap(vendorErr, "error while getting LDAP vendor info")

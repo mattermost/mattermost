@@ -417,12 +417,12 @@ Muted
 1 critical, 3 warnings`, s.printedHealthFindings())
 	})
 
-	s.Run("a muted finding shows its remediation, or that its check could not run", func() {
+	s.Run("a muted finding shows its remediation, or that its check could not run and why", func() {
 		printer.Clean()
 		printer.SetFormat(printer.FormatPlain)
 		findings := []*model.HealthFinding{
-			{Severity: "warning", State: "firing", Area: model.AreaCluster, Title: "Firing", Message: "Still a problem.", Remediation: "Fix it.", MutedAt: 1, LastSeenAt: lastSeen.UnixMilli()},
-			{Severity: "warning", State: "unknown", Area: model.AreaCluster, Title: "Unknown", Message: "Was a problem.", Remediation: "Fix it.", MutedAt: 1, LastSeenAt: lastSeen.UnixMilli()},
+			{Severity: "warning", State: "firing", Area: model.AreaCluster, Title: "Firing", Message: "Still a problem.", Remediation: "Fix it.", Details: map[string]string{"url": "http://chat.example.com"}, MutedAt: 1, LastSeenAt: lastSeen.UnixMilli()},
+			{Severity: "warning", State: "unknown", Area: model.AreaCluster, Title: "Unknown", Message: "Was a problem.", Remediation: "Fix it.", Details: map[string]string{"error": "cannot allocate memory"}, MutedAt: 1, LastSeenAt: lastSeen.UnixMilli()},
 		}
 
 		s.Require().NoError(printHealthFindings(&model.HealthFindingList{EvaluatedAt: lastSeen.UnixMilli(), Findings: findings}, false, opts))
@@ -435,6 +435,7 @@ Muted
       → Fix it.
   Unknown (Warning, Couldn't run)
       Was a problem.
+      error: cannot allocate memory
 
 No open findings.`, s.printedHealthFindings())
 	})
@@ -716,13 +717,15 @@ Critical
 
 Couldn't run
   GOMAXPROCS exceeds the container CPU limit on mm.example.com (Warning)
-      Server diagnostics unavailable.
+      This server didn't report the diagnostics this check needs. A Support Packet from an older version may not include them. On a running server, check the server logs from that time.
   Host memory is running low on mm.example.com (Warning)
-      Server diagnostics unavailable.
+      This server didn't report the diagnostics this check needs. A Support Packet from an older version may not include them. On a running server, check the server logs from that time.
+  Server runs as root on mm.example.com (Warning)
+      This server didn't report the diagnostics this check needs. A Support Packet from an older version may not include them. On a running server, check the server logs from that time.
   Host load is high on mm.example.com (Info)
-      Server diagnostics unavailable.
+      This server didn't report the diagnostics this check needs. A Support Packet from an older version may not include them. On a running server, check the server logs from that time.
 
-2 critical, 3 couldn't run`, s.printedHealthFindings())
+2 critical, 4 couldn't run`, s.printedHealthFindings())
 	})
 
 	s.Run("plain output localizes a full filestore disk finding", func() {
@@ -792,7 +795,7 @@ Couldn't run
 		s.Require().True(ok)
 		s.Equal(int64(healthTestPacketGeneratedAt), list.EvaluatedAt)
 		findings := list.Findings
-		s.Require().Len(findings, 5)
+		s.Require().Len(findings, 6)
 		codes := make([]string, 0, len(findings))
 		for _, finding := range findings {
 			codes = append(codes, finding.Code)
@@ -802,6 +805,7 @@ Couldn't run
 			"PUSH_BAD_SCHEME",
 			"NODE_HOST_MEMORY_LOW",
 			"NODE_GOMAXPROCS_ABOVE_CPU_LIMIT",
+			"PROCESS_RUNS_AS_ROOT",
 			"NODE_HOST_LOAD_HIGH",
 		}, codes)
 
@@ -1043,7 +1047,13 @@ func (s *MmctlUnitTestSuite) TestHealthExport() {
 	lastSeen := time.Now().Add(-5 * time.Minute)
 	exportList := func() *model.HealthFindingList {
 		list := healthTestList(lastSeen)
-		list.Findings = append(list.Findings, &model.HealthFinding{Severity: "warning", State: "firing", Area: model.AreaPlatform, Title: "Muted finding", MutedAt: 1, LastSeenAt: lastSeen.UnixMilli()})
+		list.Findings = append(list.Findings,
+			&model.HealthFinding{Severity: "warning", State: "firing", Area: model.AreaPlatform, Title: "Muted finding", MutedAt: 1, LastSeenAt: lastSeen.UnixMilli()},
+			&model.HealthFinding{
+				Severity: "warning", State: "unknown", Area: model.AreaPlatform, Title: "A container process was killed for running out of memory",
+				Details:    map[string]string{"error": "failed to get vm.page_purgeable_count: cannot allocate memory"},
+				LastSeenAt: lastSeen.UnixMilli(),
+			})
 		return list
 	}
 	expectFindings := func() {
@@ -1070,10 +1080,12 @@ func (s *MmctlUnitTestSuite) TestHealthExport() {
 		format string
 		want   []string
 	}{
-		{"html", []string{"<!DOCTYPE html>", "<title>mm_site_health_Acme_Corp_", "<dt>Site URL</dt>", "<dt>Licensed to</dt>"}},
-		{"md", []string{"# Health report\n", "- **Site URL:** https://chat.example.com\n", "- **License:** Enterprise Advanced Gov\n", "- **Licensed to:** Acme Corp\n"}},
+		{"html", []string{"<!DOCTYPE html>", "<title>mm_site_health_Acme_Corp_", "<dt>Site URL</dt>", "<dt>Licensed to</dt>",
+			"<dt><code>error</code></dt><dd>failed to get vm.page_purgeable_count: cannot allocate memory</dd>"}},
+		{"md", []string{"# Health report\n", "- **Site URL:** https://chat.example.com\n", "- **License:** Enterprise Advanced Gov\n", "- **Licensed to:** Acme Corp\n",
+			"  - `error`: failed to get vm.page\\_purgeable\\_count: cannot allocate memory\n"}},
 	} {
-		s.Run("online "+tc.format+" export includes resolved and muted findings", func() {
+		s.Run("online "+tc.format+" export includes resolved, muted and unknown findings with their error", func() {
 			printer.Clean()
 			printer.SetFormat(printer.FormatPlain)
 			expectFindings()

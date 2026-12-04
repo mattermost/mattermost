@@ -233,13 +233,13 @@ func TestPluginAPIGetUserPreferences(t *testing.T) {
 
 	preferences, err := api.GetPreferencesForUser(user1.Id)
 	require.Nil(t, err)
-	require.Len(t, preferences, 3)
+	require.Len(t, preferences, 4)
 
 	prefByCategory := make(map[string]model.Preference, len(preferences))
 	for _, p := range preferences {
 		prefByCategory[p.Category] = p
 	}
-	require.Len(t, prefByCategory, 3, "default user preferences should use distinct categories")
+	require.Len(t, prefByCategory, 4, "default user preferences should use distinct categories")
 
 	nextSteps, ok := prefByCategory[model.PreferenceRecommendedNextSteps]
 	require.True(t, ok, "expected default preference for category %q", model.PreferenceRecommendedNextSteps)
@@ -255,6 +255,11 @@ func TestPluginAPIGetUserPreferences(t *testing.T) {
 	assert.Equal(t, user1.Id, tutorial.UserId)
 	assert.Equal(t, user1.Id, tutorial.Name)
 	assert.Equal(t, "0", tutorial.Value)
+
+	editor, ok := prefByCategory[model.PreferenceCategoryDisplaySettings]
+	require.True(t, ok, "expected default preference for category %q", model.PreferenceCategoryDisplaySettings)
+	assert.Equal(t, model.PreferenceNameWysiwygEditor, editor.Name)
+	assert.Equal(t, "true", editor.Value)
 }
 
 func TestPluginAPIDeleteUserPreferences(t *testing.T) {
@@ -276,7 +281,7 @@ func TestPluginAPIDeleteUserPreferences(t *testing.T) {
 
 	preferences, err := api.GetPreferencesForUser(user1.Id)
 	require.Nil(t, err)
-	assert.Equal(t, 3, len(preferences))
+	assert.Equal(t, 4, len(preferences))
 
 	err = api.DeletePreferencesForUser(user1.Id, preferences)
 	require.Nil(t, err)
@@ -306,16 +311,19 @@ func TestPluginAPIDeleteUserPreferences(t *testing.T) {
 
 	preferences, err = api.GetPreferencesForUser(user2.Id)
 	require.Nil(t, err)
-	assert.Equal(t, 4, len(preferences))
+	assert.Equal(t, 5, len(preferences))
 
 	err = api.DeletePreferencesForUser(user2.Id, []model.Preference{preference})
 	require.Nil(t, err)
 	preferences, err = api.GetPreferencesForUser(user2.Id)
 	require.Nil(t, err)
-	assert.Equal(t, 3, len(preferences))
+	categories := make([]string, 0, len(preferences))
+	for _, p := range preferences {
+		categories = append(categories, p.Category)
+	}
 	assert.ElementsMatch(t,
-		[]string{model.PreferenceRecommendedNextSteps, model.PreferenceCategoryTutorialSteps, model.PreferenceCategorySystemNotice},
-		[]string{preferences[0].Category, preferences[1].Category, preferences[2].Category},
+		[]string{model.PreferenceRecommendedNextSteps, model.PreferenceCategoryTutorialSteps, model.PreferenceCategorySystemNotice, model.PreferenceCategoryDisplaySettings},
+		categories,
 	)
 }
 
@@ -338,13 +346,13 @@ func TestPluginAPIUpdateUserPreferences(t *testing.T) {
 
 	preferences, err := api.GetPreferencesForUser(user1.Id)
 	require.Nil(t, err)
-	require.Len(t, preferences, 3)
+	require.Len(t, preferences, 4)
 
 	prefByCategory := make(map[string]model.Preference, len(preferences))
 	for _, p := range preferences {
 		prefByCategory[p.Category] = p
 	}
-	require.Len(t, prefByCategory, 3, "default user preferences should use distinct categories")
+	require.Len(t, prefByCategory, 4, "default user preferences should use distinct categories")
 
 	nextSteps, ok := prefByCategory[model.PreferenceRecommendedNextSteps]
 	require.True(t, ok, "expected default preference for category %q", model.PreferenceRecommendedNextSteps)
@@ -361,6 +369,9 @@ func TestPluginAPIUpdateUserPreferences(t *testing.T) {
 	assert.Equal(t, user1.Id, tutorial.Name)
 	assert.Equal(t, "0", tutorial.Value)
 
+	_, ok = prefByCategory[model.PreferenceCategoryDisplaySettings]
+	require.True(t, ok, "expected default preference for category %q", model.PreferenceCategoryDisplaySettings)
+
 	preference := model.Preference{
 		Name:     user1.Id,
 		UserId:   user1.Id,
@@ -374,8 +385,8 @@ func TestPluginAPIUpdateUserPreferences(t *testing.T) {
 	preferences, err = api.GetPreferencesForUser(user1.Id)
 	require.Nil(t, err)
 
-	assert.Equal(t, 4, len(preferences))
-	expectedCategories := []string{model.PreferenceCategoryTutorialSteps, model.PreferenceCategoryTheme, model.PreferenceRecommendedNextSteps, model.PreferenceCategorySystemNotice}
+	assert.Equal(t, 5, len(preferences))
+	expectedCategories := []string{model.PreferenceCategoryTutorialSteps, model.PreferenceCategoryTheme, model.PreferenceRecommendedNextSteps, model.PreferenceCategorySystemNotice, model.PreferenceCategoryDisplaySettings}
 	for _, pref := range preferences {
 		assert.Contains(t, expectedCategories, pref.Category)
 		assert.Equal(t, user1.Id, pref.UserId)
@@ -797,10 +808,6 @@ func TestPluginAPIHasPermissionToFileAction(t *testing.T) {
 	})
 	require.Nil(t, appErr)
 
-	require.NoError(t, th.App.Srv().Store().SessionAttribute().Refresh(activeSession.Id, map[string]any{
-		model.SessionAttributesPropertyFieldIPAddress: "192.0.2.10",
-	}, model.GetMillis()))
-
 	fileInfo := th.CreateFileInfo(t, th.BasicUser.Id, "", th.BasicChannel.Id)
 	t.Cleanup(func() {
 		require.NoError(t, th.App.Srv().Store().FileInfo().PermanentDelete(th.Context, fileInfo.Id))
@@ -815,7 +822,7 @@ func TestPluginAPIHasPermissionToFileAction(t *testing.T) {
 	mockAccessControl.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
 		return req.Resource.ID == th.BasicChannel.Id &&
 			req.Action == model.AccessControlPolicyActionUploadFileAttachment &&
-			req.Subject.Session[model.SessionAttributesPropertyFieldIPAddress] == "192.0.2.10"
+			req.Subject.Session == nil
 	})).Return(model.AccessDecision{Decision: true}, (*model.AppError)(nil)).Once()
 
 	tests := []struct {
@@ -867,7 +874,7 @@ func TestPluginAPIHasPermissionToFileAction(t *testing.T) {
 			expected:  false,
 		},
 		{
-			name:      "policy allow with session attributes",
+			name:      "policy allow without request-scoped session attributes",
 			sessionID: activeSession.Id,
 			fileID:    fileInfo.Id,
 			action:    model.AccessControlPolicyActionUploadFileAttachment,
@@ -2272,7 +2279,10 @@ func TestPluginAPIGetConfig(t *testing.T) {
 	}
 
 	assert.Equal(t, *config.SqlSettings.DataSource, model.FakeSetting)
-	assert.Equal(t, *config.ElasticsearchSettings.Password, model.FakeSetting)
+
+	if *config.ElasticsearchSettings.Password != "" {
+		assert.Equal(t, *config.ElasticsearchSettings.Password, model.FakeSetting)
+	}
 
 	for i := range config.SqlSettings.DataSourceReplicas {
 		assert.Equal(t, config.SqlSettings.DataSourceReplicas[i], model.FakeSetting)

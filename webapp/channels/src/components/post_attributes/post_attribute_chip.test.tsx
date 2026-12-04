@@ -6,12 +6,19 @@ import React from 'react';
 import type {FieldType, PropertyField, PropertyValue} from '@mattermost/types/properties';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
+import {getMissingProfilesByIds} from 'mattermost-redux/actions/users';
+
 import {fireEvent, renderWithContext, screen} from 'tests/react_testing_utils';
 import {TestHelper} from 'utils/test_helper';
 
 import type {GlobalState} from 'types/store';
 
 import PostAttributeChip from './post_attribute_chip';
+
+jest.mock('mattermost-redux/actions/users', () => ({
+    ...jest.requireActual('mattermost-redux/actions/users'),
+    getMissingProfilesByIds: jest.fn(() => ({type: 'MOCK_GET_MISSING_PROFILES'})),
+}));
 
 const CHANNEL_ID = 'channel_id';
 const TEAM_ID = 'team_id';
@@ -63,6 +70,8 @@ function textField(subType?: string): PropertyField {
 }
 
 const alice = TestHelper.getUserMock({id: 'user_alice', username: 'alice', last_picture_update: 7});
+const bob = TestHelper.getUserMock({id: 'user_bob', username: 'bob', last_picture_update: 8});
+const carol = TestHelper.getUserMock({id: 'user_carol', username: 'carol', last_picture_update: 9});
 
 const state: DeepPartial<GlobalState> = {
     entities: {
@@ -84,17 +93,17 @@ const state: DeepPartial<GlobalState> = {
         general: {config: {}, license: {}},
         preferences: {myPreferences: {}},
         users: {
-            profiles: {[alice.id]: alice},
+            profiles: {[alice.id]: alice, [bob.id]: bob, [carol.id]: carol},
         },
     },
 };
 
-function renderChip(field: PropertyField, value: unknown, maxItems?: number) {
+function renderChip(field: PropertyField, value: unknown, interactive = true) {
     return renderWithContext(
         <PostAttributeChip
             field={field}
             value={makeValue(value)}
-            maxItems={maxItems}
+            interactive={interactive}
         />,
         state,
     );
@@ -111,11 +120,77 @@ describe('PostAttributeChip', () => {
         expect(chip.style.color).toBe('');
     });
 
-    test('renders one chip per multiselect option, capped by maxItems after resolving', () => {
-        renderChip(makeField({type: 'multiselect'}), ['opt_secret', 'opt_gone', 'opt_open', 'opt_draft'], 2);
+    test('renders a multiselect with two options as one chip with them joined, and the same text as its title', () => {
+        renderChip(makeField({type: 'multiselect'}), ['opt_secret', 'opt_open']);
 
-        // `opt_gone` names no option, so it neither draws nor spends one of the two slots.
-        expect(screen.getAllByTestId('select-property').map((chip) => chip.textContent)).toEqual(['SECRET', 'OPEN']);
+        const chips = screen.getAllByTestId('select-property');
+        expect(chips).toHaveLength(1);
+        expect(chips[0]).toHaveTextContent(/^SECRET, OPEN$/);
+        expect(chips[0]).toHaveAttribute('title', 'SECRET, OPEN');
+        expect(chips[0]).toHaveClass('PostAttributeChip--capped');
+        expect(chips[0].querySelector('.PostAttributeChip__usersMore')).toBeNull();
+    });
+
+    test('a multiselect with three options is one chip reading "first + 2 more", with every option in its title', () => {
+        renderChip(makeField({type: 'multiselect'}), ['opt_secret', 'opt_open', 'opt_draft']);
+
+        const chips = screen.getAllByTestId('select-property');
+        expect(chips).toHaveLength(1);
+        expect(chips[0]).toHaveTextContent('SECRET + 2 more');
+        expect(chips[0]).toHaveAttribute('title', 'SECRET, OPEN, DRAFT');
+        expect(chips[0]).toHaveClass('PostAttributeChip--capped');
+        expect(chips[0]).not.toHaveClass('PostAttributeChip--users');
+    });
+
+    test('a multiselect with four options counts the other three', () => {
+        const options = [...OPTIONS, {id: 'opt_final', name: 'FINAL', color: '#000'}];
+        renderChip(makeField({type: 'multiselect', attrs: {options}}), ['opt_secret', 'opt_open', 'opt_draft', 'opt_final']);
+
+        expect(screen.getByTestId('select-property')).toHaveTextContent('SECRET + 3 more');
+    });
+
+    test('a multiselect chip keeps the first option and the "+ N more" in their own elements, so only the option is cut short', () => {
+        renderChip(makeField({type: 'multiselect'}), ['opt_secret', 'opt_open', 'opt_draft']);
+
+        const chip = screen.getByTestId('select-property');
+        const name = chip.querySelector('.PostAttributeChip__userName');
+        const more = chip.querySelector('.PostAttributeChip__usersMore');
+        expect(name).toHaveTextContent(/^SECRET$/);
+        expect(more).toHaveTextContent(/^\+ 2 more$/);
+        expect(name).not.toContainElement(more as HTMLElement);
+    });
+
+    test('a multiselect entry naming a deleted option is left out of the joined chip', () => {
+        renderChip(makeField({type: 'multiselect'}), ['opt_secret', 'opt_gone', 'opt_open']);
+
+        expect(screen.getByTestId('select-property')).toHaveTextContent(/^SECRET, OPEN$/);
+    });
+
+    test('a deleted option is left out of the count too', () => {
+        renderChip(makeField({type: 'multiselect'}), ['opt_secret', 'opt_gone', 'opt_open', 'opt_draft']);
+
+        const chip = screen.getByTestId('select-property');
+        expect(chip).toHaveTextContent('SECRET + 2 more');
+        expect(chip).toHaveAttribute('title', 'SECRET, OPEN, DRAFT');
+    });
+
+    test('a multiselect whose options are all deleted renders nothing', () => {
+        const {container} = renderChip(makeField({type: 'multiselect'}), ['opt_gone']);
+
+        expect(container).toBeEmptyDOMElement();
+    });
+
+    test('options are joined as a unit list: no "and"', () => {
+        renderChip(makeField({type: 'multiselect'}), ['opt_secret', 'opt_open']);
+
+        expect(screen.getByTestId('select-property')).not.toHaveTextContent(/\band\b/);
+    });
+
+    test('a select and a rank are one chip with their one label', () => {
+        renderChip(makeField({type: 'rank'}), 'opt_open');
+
+        expect(screen.getAllByTestId('select-property')).toHaveLength(1);
+        expect(screen.getByTestId('select-property')).toHaveTextContent(/^OPEN$/);
     });
 
     // A post attribute keeps its options on the field, so one with none left had
@@ -146,10 +221,66 @@ describe('PostAttributeChip', () => {
         expect(chip.querySelector('img')).toBeNull();
     });
 
-    test('renders one chip per multiuser id, capped by maxItems', () => {
-        renderChip(makeField({type: 'multiuser'}), [alice.id, 'user_unknown', alice.id], 2);
+    test('a multiuser with one id renders the user chip, with the profile popover button when interactive', () => {
+        renderChip(makeField({type: 'multiuser'}), [alice.id]);
 
-        expect(screen.getAllByTestId('user-property')).toHaveLength(2);
+        const chip = screen.getByTestId('user-property');
+        expect(chip).toHaveTextContent('alice');
+        expect(screen.queryByTestId('multiuser-property')).not.toBeInTheDocument();
+        expect(chip.querySelector('button')).not.toBeNull();
+    });
+
+    test('a multiuser with three ids is one chip: first name, a count, two avatars and every name in its title', () => {
+        renderChip(makeField({type: 'multiuser'}), [alice.id, bob.id, carol.id]);
+
+        const chip = screen.getByTestId('multiuser-property');
+        expect(screen.getAllByTestId('multiuser-property')).toHaveLength(1);
+        expect(chip).toHaveTextContent('alice + 2 more');
+        expect(chip.querySelectorAll('.PostAttributeChip__avatars img')).toHaveLength(2);
+        expect(chip).toHaveAttribute('title', 'alice, bob, and carol');
+        expect(chip).toHaveClass('PostAttributeChip--capped', 'PostAttributeChip--users');
+    });
+
+    test('a multiuser chip keeps the first name and the "+ N more" in their own elements, so only the name is cut short', () => {
+        renderChip(makeField({type: 'multiuser'}), [alice.id, bob.id, carol.id]);
+
+        const chip = screen.getByTestId('multiuser-property');
+        const name = chip.querySelector('.PostAttributeChip__userName');
+        const more = chip.querySelector('.PostAttributeChip__usersMore');
+        expect(name).toHaveTextContent(/^alice$/);
+        expect(more).toHaveTextContent(/^\+ 2 more$/);
+        expect(name).not.toContainElement(more as HTMLElement);
+        expect(chip.querySelector('.PostAttributeChip__usersLabel')).toContainElement(name as HTMLElement);
+        expect(chip.querySelector('.PostAttributeChip__usersLabel')).toContainElement(more as HTMLElement);
+    });
+
+    test('a multiuser with two ids reads "first + 1 more"', () => {
+        renderChip(makeField({type: 'multiuser'}), [alice.id, bob.id]);
+
+        expect(screen.getByTestId('multiuser-property')).toHaveTextContent('alice + 1 more');
+    });
+
+    test('a multiuser whose first profile is not loaded reads "Someone + 1 more" and requests the missing profiles', () => {
+        (getMissingProfilesByIds as jest.Mock).mockClear();
+        renderChip(makeField({type: 'multiuser'}), ['user_unknown', bob.id]);
+
+        expect(screen.getByTestId('multiuser-property')).toHaveTextContent('Someone + 1 more');
+        expect(getMissingProfilesByIds).toHaveBeenCalledWith(['user_unknown']);
+    });
+
+    test('a duplicated id still counts as a stored entry', () => {
+        renderChip(makeField({type: 'multiuser'}), [alice.id, alice.id]);
+
+        expect(screen.getByTestId('multiuser-property')).toHaveTextContent('alice + 1 more');
+    });
+
+    test('a non-interactive multi-user chip holds no button, and a single one holds none either', () => {
+        const {unmount} = renderChip(makeField({type: 'multiuser'}), [alice.id, bob.id], false);
+        expect(screen.getByTestId('multiuser-property').querySelector('button')).toBeNull();
+        unmount();
+
+        renderChip(makeField({type: 'multiuser'}), [alice.id], false);
+        expect(screen.getByTestId('user-property').querySelector('button')).toBeNull();
     });
 
     test('renders a long text value as one chip with the whole text, capped by width rather than cut', () => {
@@ -159,7 +290,7 @@ describe('PostAttributeChip', () => {
         const chip = screen.getByTestId('text-property');
         expect(chip).toHaveTextContent(long);
         expect(chip).toHaveAttribute('title', long);
-        expect(chip).toHaveClass('PostAttributeChip--text');
+        expect(chip).toHaveClass('PostAttributeChip--capped');
     });
 
     test('renders a channel value with its name and the channel icon', () => {

@@ -225,6 +225,9 @@ func (a *App) CreatePost(rctx request.CTX, post *model.Post, channel *model.Chan
 		if !a.Config().FeatureFlags.PostAttributes {
 			return nil, false, model.NewAppError("CreatePost", "api.post.create_post.attributes_feature_disabled.app_error", nil, "", http.StatusBadRequest)
 		}
+		if !model.MinimumEnterpriseAdvancedLicense(a.License()) {
+			return nil, false, model.NewAppError("CreatePost", "api.property.post_attributes.license.app_error", nil, "", http.StatusNotImplemented)
+		}
 		// Readers get a post's values from property_values_updated and the property value API,
 		// and neither knows whether a reader has revealed a burn-on-read post.
 		if post.Type == model.PostTypeBurnOnRead {
@@ -1711,6 +1714,18 @@ func (a *App) AppendABACEtag(rctx request.CTX, base string, channelID string) st
 			a.Log().Warn("ABAC ETag: failed to get session attribute epoch; session component will be unknown",
 				mlog.String("session_id", sessionID),
 				mlog.Err(err))
+		}
+
+		// Request-scoped attributes are never cached, so the epoch above doesn't move when they change.
+		if a.sessionAttributesEnabled() {
+			if requestAttrs, err := a.requestScopedSessionAttributes(rctx); err != nil {
+				a.Log().Warn("ABAC ETag: failed to validate request session attributes; session component will be unknown",
+					mlog.String("session_id", sessionID),
+					mlog.Err(err))
+				sessionEpoch = degradedABACEtagEpoch()
+			} else if fingerprint := requestScopedSessionAttributesFingerprint(requestAttrs); fingerprint != "" {
+				sessionEpoch += "-" + fingerprint
+			}
 		}
 	}
 
