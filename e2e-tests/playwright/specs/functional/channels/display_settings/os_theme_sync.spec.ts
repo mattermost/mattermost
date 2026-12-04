@@ -4,11 +4,59 @@
 import {expect, test} from '@mattermost/playwright-lib';
 
 /**
+ * @objective Follow OS appearance on first sign-in and preserve an explicit opt-out across devices.
+ */
+test('New accounts follow the OS until they opt out', {tag: '@display_settings'}, async ({pw}) => {
+    test.slow();
+    const {adminClient} = await pw.getAdminClient();
+    const user = await pw.createNewUserProfile(adminClient);
+    const readSync = async () => {
+        const prefs = await adminClient.getUserPreferences(user.id);
+        return prefs.find((pref) => pref.category === 'display_settings' && pref.name === 'sync_theme_with_os')?.value;
+    };
+    // * The preference exists at creation, before the user has ever signed in.
+    expect(await readSync()).toBe('true');
+
+    const team = await pw.createNewTeam(adminClient);
+    await adminClient.addToTeam(team.id, user.id);
+    const openDarkDevice = async () => {
+        const device = await pw.testBrowser.login(user);
+        await device.page.emulateMedia({colorScheme: 'dark'});
+        await device.channelsPage.goto(team.name, 'town-square');
+        await device.channelsPage.toBeVisible();
+        return device;
+    };
+    const {page, channelsPage} = await openDarkDevice();
+    await expect(page.locator(':root')).toHaveCSS('--center-channel-bg', '#191b1f');
+
+    // # Opt out on the dark device without changing either palette.
+    const modal = await channelsPage.openSettings();
+    const display = await modal.openDisplayTab();
+    await display.themeEditButton.click();
+    const sync = display.container.getByLabel('Sync with OS appearance');
+    await expect(sync).toBeChecked();
+    await sync.uncheck();
+    await display.container.getByRole('button', {name: 'Save', exact: true}).click();
+    await expect(display.themeEditButton).toBeVisible();
+    await modal.close();
+    await expect.poll(readSync).toBe('false');
+
+    // * A second dark device uses the account's manual default instead of turning sync on again.
+    const otherDevice = await openDarkDevice();
+    await expect(otherDevice.page.locator(':root')).toHaveCSS('--center-channel-bg', '#ffffff');
+    expect(await readSync()).toBe('false');
+});
+
+/**
  * @objective Follow this device's OS appearance without losing an existing team-specific theme.
  */
 test('Follows OS appearance and restores the manual team theme', {tag: '@display_settings'}, async ({pw}) => {
     test.slow();
     const {user, userClient, team} = await pw.initSetup();
+    // # Simulate a pre-upgrade account: the new preference is absent, not explicitly false.
+    await userClient.deletePreferences(user.id, [
+        {user_id: user.id, category: 'display_settings', name: 'sync_theme_with_os', value: 'true'},
+    ]);
     const light = '#fbf7f0';
     const indigoBackground = '#111827';
     const manual = '#d8eaff';
@@ -157,6 +205,9 @@ test('Applies a scope-only theme change when disabling sync', {tag: '@display_se
  */
 test('Keeps the discard prompt for a draft reactivated by a remote save', {tag: '@display_settings'}, async ({pw}) => {
     const {user, userClient, team} = await pw.initSetup();
+    await userClient.savePreferences(user.id, [
+        {user_id: user.id, category: 'display_settings', name: 'sync_theme_with_os', value: 'false'},
+    ]);
     const {page, channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
