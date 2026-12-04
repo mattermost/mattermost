@@ -709,7 +709,9 @@ func TestPluginEventBus(t *testing.T) {
 			waitForPluginRecord[model.EventDelivery](t, th, eventSubscriberID, "delivery_busy")
 			emit(t, "fill")
 			emit(t, "overflow")
-			assert.Equal(t, 1, metrics.count("IncrementPluginEventDrop", itemEvent, "queue_full"))
+			// A test paused past the delivery timeout reports the same drop as stuck.
+			drops := metrics.count("IncrementPluginEventDrop", itemEvent, "queue_full") + metrics.count("IncrementPluginEventDrop", itemEvent, "stuck")
+			assert.Equal(t, 1, drops)
 
 			release(t, "busy")
 			waitForPluginRecord[model.EventDelivery](t, th, eventSubscriberID, "delivery_fill")
@@ -719,6 +721,7 @@ func TestPluginEventBus(t *testing.T) {
 
 		t.Run("a call past its timeout pauses the subscriber until it returns", func(t *testing.T) {
 			timeoutsBefore := metrics.count("IncrementPluginEventTimeout", eventSubscriberID)
+			stuckBefore := metrics.count("IncrementPluginEventDrop", itemEvent, "stuck")
 			emit(t, "slow")
 			waitForPluginRecord[model.EventDelivery](t, th, eventSubscriberID, "delivery_slow")
 			require.Eventually(t, func() bool {
@@ -727,11 +730,13 @@ func TestPluginEventBus(t *testing.T) {
 
 			emit(t, "queued")
 			emit(t, "dropped")
-			assert.Equal(t, 1, metrics.count("IncrementPluginEventDrop", itemEvent, "stuck"))
+			assert.Equal(t, stuckBefore+1, metrics.count("IncrementPluginEventDrop", itemEvent, "stuck"))
+			_, delivered := readPluginRecord[model.EventDelivery](t, th, eventSubscriberID, "delivery_queued")
+			assert.False(t, delivered, "the paused worker holds queued deliveries until the call returns")
 
 			release(t, "slow")
 			waitForPluginRecord[model.EventDelivery](t, th, eventSubscriberID, "delivery_queued")
-			_, delivered := readPluginRecord[model.EventDelivery](t, th, eventSubscriberID, "delivery_dropped")
+			_, delivered = readPluginRecord[model.EventDelivery](t, th, eventSubscriberID, "delivery_dropped")
 			assert.False(t, delivered)
 		})
 	})

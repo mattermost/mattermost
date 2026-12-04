@@ -53,6 +53,8 @@ type queue struct {
 	// stuck counts OnEvent calls that are past their timeout and have not returned.
 	stuck    atomic.Int64
 	maxStuck int64
+	// calls tracks every OnEvent call until it returns, so done waits for timed-out calls too.
+	calls sync.WaitGroup
 }
 
 // newQueue starts the workers. If prevDone is set, they wait for it to close first, so a plugin
@@ -88,6 +90,7 @@ func (q *queue) run(prevDone <-chan struct{}, handle func(q *queue, qd *queuedDe
 		wg.Go(func() { q.work(handle) })
 	}
 	wg.Wait()
+	q.calls.Wait()
 }
 
 func (q *queue) work(handle func(q *queue, qd *queuedDelivery)) {
@@ -225,7 +228,7 @@ func (b *Bus) deliver(q *queue, qd *queuedDelivery) {
 // be cancelled, so after the timeout the call keeps running and counts as stuck until it returns.
 func (b *Bus) callOnEvent(q *queue, d *model.EventDelivery) error {
 	result := make(chan error, 1)
-	go func() { result <- b.hooks.OnEvent(q.pluginID, d) }()
+	q.calls.Go(func() { result <- b.hooks.OnEvent(q.pluginID, d) })
 
 	timer := time.NewTimer(b.limits.DeliveryTimeout)
 	defer timer.Stop()

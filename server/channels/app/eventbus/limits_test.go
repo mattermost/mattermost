@@ -267,6 +267,49 @@ func TestActingUserRules(t *testing.T) {
 	})
 }
 
+func TestExpiringCounterCapacity(t *testing.T) {
+	const limit = 3
+	newCounter := func() (*expiringCounter, *fakeClock) {
+		clock := &fakeClock{now: time.Unix(0, 0)}
+		c := newExpiringCounter(clock.Now)
+		c.maxKeys = 100
+		return c, clock
+	}
+	spend := func(c *expiringCounter, key string) {
+		for range limit {
+			require.True(t, c.charge(key, limit, time.Hour))
+		}
+	}
+
+	t.Run("a full counter forgets the least charged live keys first", func(t *testing.T) {
+		c, _ := newCounter()
+		spend(c, "spent")
+		for i := range c.maxKeys - 1 {
+			require.True(t, c.charge(fmt.Sprint(i), limit, time.Hour))
+		}
+
+		for i := range 10 * c.maxKeys {
+			require.True(t, c.charge(fmt.Sprint("new", i), limit, time.Hour))
+		}
+		assert.LessOrEqual(t, len(c.entries), c.maxKeys)
+		assert.False(t, c.charge("spent", limit, time.Hour), "a spent key keeps its count")
+	})
+
+	t.Run("expired keys go before live ones", func(t *testing.T) {
+		c, clock := newCounter()
+		for i := range c.maxKeys - 1 {
+			require.True(t, c.charge(fmt.Sprint(i), limit, time.Minute))
+		}
+		clock.advance(30 * time.Second)
+		require.True(t, c.charge("fresh", limit, time.Hour))
+		clock.advance(time.Minute)
+
+		require.True(t, c.charge("new", limit, time.Hour))
+		assert.Len(t, c.entries, 2)
+		assert.Contains(t, c.entries, "fresh")
+	})
+}
+
 func TestRootOriginUser(t *testing.T) {
 	const originID = "originuseridoriginuserid12"
 	setup := func(t *testing.T) *testBus {
@@ -343,7 +386,7 @@ func TestSlowSubscriberDoesNotDelayOthers(t *testing.T) {
 	}
 	assert.Less(t, time.Since(start), time.Second, "emitting never waits on a subscriber")
 	waitForDeliveries(t, tb.hooks, otherID, 3)
-	assert.Equal(t, int32(1), calls.Load())
+	require.Eventually(t, func() bool { return calls.Load() == 1 }, 5*time.Second, 5*time.Millisecond)
 }
 
 func TestQueueDropsAreCounted(t *testing.T) {

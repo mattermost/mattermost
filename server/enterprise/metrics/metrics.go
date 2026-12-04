@@ -988,7 +988,7 @@ func New(ps *platform.PlatformService, driver, dataSource string) *MetricsInterf
 			Namespace:   MetricsNamespace,
 			Subsystem:   MetricsSubsystemPlugin,
 			Name:        "event_refusals_total",
-			Help:        "The total number of plugin event bus calls refused by a limit.",
+			Help:        "The total number of plugin event bus calls refused by an admission check, such as a loop limit or a missing cause.",
 			ConstLabels: additionalLabels,
 		},
 		[]string{"limit"},

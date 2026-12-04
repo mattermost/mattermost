@@ -267,6 +267,11 @@ func (ch *Channels) SetAgentsBridge(bridge AgentsBridge) {
 }
 
 func (ch *Channels) Start() error {
+	// Plugins may emit events from OnActivate, which needs the key to sign their delivery causes.
+	if err := ch.ensurePluginEventBusCauseKey(); err != nil {
+		return errors.Wrapf(err, "unable to ensure plugin event bus cause key")
+	}
+
 	// Start plugins
 	ctx := request.EmptyContext(ch.srv.Log())
 	ch.initPlugins(ctx, *ch.cfgSvc.Config().PluginSettings.Directory, *ch.cfgSvc.Config().PluginSettings.ClientDirectory)
@@ -323,10 +328,6 @@ func (ch *Channels) Start() error {
 
 	if err := ch.ensurePostActionCookieSecret(); err != nil {
 		return errors.Wrapf(err, "unable to ensure PostAction cookie secret")
-	}
-
-	if err := ch.ensurePluginEventBusCauseKey(); err != nil {
-		return errors.Wrapf(err, "unable to ensure plugin event bus cause key")
 	}
 
 	if err := ch.ensureSamlRelayStateSigningKey(); err != nil {

@@ -44,6 +44,8 @@ func TestFieldsTypedAccess(t *testing.T) {
 
 	assert.Empty(t, f.Text("missing"))
 	assert.Empty(t, f.Text("n"), "a mismatched type reads as the zero value")
+	assert.Empty(t, f.Text("body"), "a textarea is not text")
+	assert.Empty(t, f.Textarea("title"), "text is not a textarea")
 	assert.Zero(t, f.Int("title"))
 	assert.True(t, f.Has("title"))
 	assert.False(t, f.Has("missing"))

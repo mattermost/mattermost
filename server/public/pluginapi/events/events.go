@@ -26,7 +26,10 @@ func (f Fields) Has(key string) bool {
 
 func (f Fields) value(key string, want model.EventValueType) (model.EventValue, bool) {
 	v, ok := f[key]
-	return v, ok && v.Type.Normalize() == want
+	if !ok || v.Type.Normalize() != want {
+		return model.EventValue{}, false
+	}
+	return v, true
 }
 
 // Text returns the text field, or "" if it is missing or not text.

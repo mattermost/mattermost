@@ -4,6 +4,8 @@
 package eventbus
 
 import (
+	"maps"
+	"slices"
 	"sync"
 	"time"
 )
@@ -22,8 +24,8 @@ const (
 	DefaultDeliveryTimeout = 30 * time.Second
 	DefaultMaxStuckCalls   = 2
 
-	// maxTrackedKeys caps the keys each counter remembers. A forgotten key starts from zero again,
-	// which the depth limit still bounds.
+	// maxTrackedKeys caps the keys each counter remembers. When every key is live, the least
+	// charged are forgotten first, so a key that spent its limit is the last to start over.
 	maxTrackedKeys = 100_000
 )
 
@@ -98,11 +100,12 @@ type countEntry struct {
 type expiringCounter struct {
 	mu      sync.Mutex
 	now     func() time.Time
+	maxKeys int
 	entries map[string]*countEntry
 }
 
 func newExpiringCounter(now func() time.Time) *expiringCounter {
-	return &expiringCounter{now: now, entries: map[string]*countEntry{}}
+	return &expiringCounter{now: now, maxKeys: maxTrackedKeys, entries: map[string]*countEntry{}}
 }
 
 // charge adds one to key's count and reports whether it stays within limit. A refused charge
@@ -118,7 +121,7 @@ func (c *expiringCounter) charge(key string, limit int, ttl time.Duration) bool 
 		entry = nil
 	}
 	if entry == nil {
-		if len(c.entries) >= maxTrackedKeys {
+		if len(c.entries) >= c.maxKeys {
 			c.makeRoom(now)
 		}
 		entry = &countEntry{expires: now.Add(ttl)}
@@ -131,18 +134,42 @@ func (c *expiringCounter) charge(key string, limit int, ttl time.Duration) bool 
 	return true
 }
 
-// makeRoom drops expired keys, or else an arbitrary one. The caller must hold the lock.
+// makeRoom drops expired keys. If none have expired, it drops the least charged hundredth of the
+// keys, so the scan isn't repeated on every new key. The caller must hold the lock.
 func (c *expiringCounter) makeRoom(now time.Time) {
 	for key, entry := range c.entries {
 		if !now.Before(entry.expires) {
 			delete(c.entries, key)
 		}
 	}
-	for key := range c.entries {
-		if len(c.entries) < maxTrackedKeys {
-			return
+	if len(c.entries) < c.maxKeys {
+		return
+	}
+
+	evict := max(1, c.maxKeys/100)
+	countsAt := map[int]int{}
+	for _, entry := range c.entries {
+		countsAt[entry.n]++
+	}
+	counts := slices.Sorted(maps.Keys(countsAt))
+	// Every key charged below threshold goes, and as many at threshold as are still needed.
+	threshold, below := counts[len(counts)-1], 0
+	for _, n := range counts {
+		if below+countsAt[n] >= evict {
+			threshold = n
+			break
 		}
-		delete(c.entries, key)
+		below += countsAt[n]
+	}
+	atThreshold := evict - below
+	for key, entry := range c.entries {
+		switch {
+		case entry.n < threshold:
+			delete(c.entries, key)
+		case entry.n == threshold && atThreshold > 0:
+			delete(c.entries, key)
+			atThreshold--
+		}
 	}
 }
 

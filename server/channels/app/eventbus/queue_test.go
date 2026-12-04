@@ -424,3 +424,42 @@ func TestResubscribingDoesNotOverlapDeliveries(t *testing.T) {
 	assert.Equal(t, []string{"block", "after"}, itemIDs(tb.hooks.delivered(subscriberID)))
 	assert.EqualValues(t, 1, maxInFlight.Load())
 }
+
+func TestResubscribingWaitsForATimedOutCall(t *testing.T) {
+	tb := newTestBusWith(t, func(o *Options) { o.Limits.DeliveryTimeout = 20 * time.Millisecond })
+	tb.registerItemEvents(t)
+	subs := []model.EventSubscription{{ID: "s", Event: publisherID + "/item_created"}}
+	require.NoError(t, tb.SetSubscriptions(subscriberID, subs, model.SubscriptionOptions{}))
+
+	var inFlight, maxInFlight atomic.Int32
+	block, release := newRelease(t)
+	tb.hooks.setOnEvent(func(id string, d *model.EventDelivery) error {
+		n := inFlight.Add(1)
+		defer inFlight.Add(-1)
+		for {
+			m := maxInFlight.Load()
+			if n <= m || maxInFlight.CompareAndSwap(m, n) {
+				break
+			}
+		}
+		if d.Payload["item_id"].Text == "block" {
+			<-block
+		}
+		return nil
+	})
+
+	require.NoError(t, tb.Emit(publisherID, "item_created", itemPayload("block"), "", nil))
+	require.Eventually(t, func() bool { return tb.metrics.count("timeout:"+subscriberID) == 1 }, 5*time.Second, 5*time.Millisecond)
+
+	// A new queue must not get a fresh stuck allowance while the timed-out call still runs.
+	require.NoError(t, tb.SetSubscriptions(subscriberID, subs, model.SubscriptionOptions{Workers: 2}))
+	require.NoError(t, tb.Emit(publisherID, "item_created", itemPayload("after"), "", nil))
+
+	time.Sleep(50 * time.Millisecond)
+	assert.Empty(t, tb.hooks.delivered(subscriberID), "the new queue waits for the timed-out call")
+	release()
+
+	waitForDeliveries(t, tb.hooks, subscriberID, 2)
+	assert.Equal(t, []string{"block", "after"}, itemIDs(tb.hooks.delivered(subscriberID)))
+	assert.EqualValues(t, 1, maxInFlight.Load())
+}
