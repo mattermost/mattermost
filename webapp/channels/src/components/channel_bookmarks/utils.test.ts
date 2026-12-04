@@ -15,7 +15,7 @@ jest.mock('utils/url', () => ({
 }));
 
 jest.mock('utils/utils', () => ({
-    copyToClipboard: jest.fn(),
+    copyToClipboard: jest.fn().mockResolvedValue(undefined),
 }));
 
 jest.mock('mattermost-redux/utils/file_utils', () => ({
