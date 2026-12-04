@@ -58,9 +58,10 @@ func (a *App) GetPropertyBoundsBreaches(rctx request.CTX, groupID string, req *m
 
 // breachesWithReadableTargets returns the values whose target the session on rctx may read, as a
 // value read of that target judges it: a channel by read_channel on it, a post by read_channel on
-// its channel, a user by whether the caller may see them, the system always. A channel or post that
-// no longer exists (values outlive a permanently deleted channel) is kept for a system admin only,
-// so they can page to every breach the count includes.
+// its channel, a user by whether the caller may see them, the system always. A channel that no
+// longer exists (values outlive a permanently deleted channel) is kept for a system admin only, so
+// they can page to every breach the count includes. So is a post deleted between the count and the
+// lookup.
 func (a *App) breachesWithReadableTargets(rctx request.CTX, values []*model.PropertyValue) ([]*model.PropertyValue, error) {
 	session := *rctx.Session()
 	sysAdmin := a.SessionHasPermissionTo(session, model.PermissionManageSystem)

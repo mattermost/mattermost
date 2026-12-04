@@ -1302,8 +1302,10 @@ func getPropertyBoundsBreaches(c *Context, w http.ResponseWriter, r *http.Reques
 			c.Err = model.NewAppError("getPropertyBoundsBreaches", "api.property.bounds_breaches.invalid_body.app_error", nil, "", http.StatusBadRequest)
 			return
 		}
-		// Whatever the body's target, a container change lists only channel and post values
-		// (a user value contains nothing), so every value body is gated as a channel one.
+		// A system body lists channel, post and user values, a channel body its posts, a user
+		// body nothing. Gating every value body as a channel one also refuses a system body over
+		// user fields alone; without Enterprise Advanced those rules aren't enforced, so no
+		// refusal goes unexplained.
 		if !requireResourceAttributeLicense(c, group, "getPropertyBoundsBreaches", model.PropertyFieldObjectTypeChannel) {
 			return
 		}
