@@ -32,7 +32,7 @@ describe('GlobalClassificationIndicators', () => {
         renderWithContext(<GlobalClassificationIndicators {...makeProps()}/>);
 
         expect(screen.getByText('Global Classification Indicators')).toBeInTheDocument();
-        expect(screen.getByText('Configure the global classification banner')).toBeInTheDocument();
+        expect(screen.getByText('Set the server classification level and configure the global classification banner.')).toBeInTheDocument();
     });
 
     test('renders the enable toggle', () => {
@@ -43,11 +43,19 @@ describe('GlobalClassificationIndicators', () => {
         expect(screen.getByRole('radio', {name: /False/i})).toBeInTheDocument();
     });
 
-    test('does not render placement and level controls when banner is disabled', () => {
+    test('renders the level but not placement when banner is disabled', () => {
         renderWithContext(<GlobalClassificationIndicators {...makeProps()}/>);
 
         expect(screen.queryByText('Banner visibility')).not.toBeInTheDocument();
-        expect(screen.queryByText('Global classification level')).not.toBeInTheDocument();
+        expect(screen.getByText('Server classification level')).toBeInTheDocument();
+    });
+
+    test('renders the level first, ahead of the banner toggle', () => {
+        renderWithContext(<GlobalClassificationIndicators {...makeProps()}/>);
+
+        const level = screen.getByText('Server classification level');
+        const banner = screen.getByText('Global Classification Banner');
+        expect(level.compareDocumentPosition(banner) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     test('renders placement and level controls when banner is enabled', () => {
@@ -56,7 +64,7 @@ describe('GlobalClassificationIndicators', () => {
         expect(screen.getByText('Banner visibility')).toBeInTheDocument();
         expect(screen.getByText('Top only')).toBeInTheDocument();
         expect(screen.getByText('Top and bottom')).toBeInTheDocument();
-        expect(screen.getByText('Global classification level')).toBeInTheDocument();
+        expect(screen.getByText('Server classification level')).toBeInTheDocument();
     });
 
     test('calls onChange with enabled: true when True radio is clicked', () => {
@@ -109,7 +117,7 @@ describe('GlobalClassificationIndicators', () => {
         renderWithContext(<GlobalClassificationIndicators {...makeProps({levels: [], globalBanner: ENABLED_BANNER})}/>);
 
         expect(screen.getByText('Global Classification Indicators')).toBeInTheDocument();
-        expect(screen.getByText('Global classification level')).toBeInTheDocument();
+        expect(screen.getByText('Server classification level')).toBeInTheDocument();
     });
 
     test('shows inline error when banner is enabled and the selected level no longer exists', () => {
@@ -145,12 +153,12 @@ describe('GlobalClassificationIndicators', () => {
         ).not.toBeInTheDocument();
     });
 
-    test('does not show the missing-level error when the banner is disabled', () => {
+    test('shows the missing-level error when the banner is disabled too', () => {
         const banner: GlobalBannerConfig = {enabled: false, placement: 'top', level_id: 'missing-id'};
         renderWithContext(<GlobalClassificationIndicators {...makeProps({globalBanner: banner})}/>);
 
         expect(
-            screen.queryByText(/The previously selected level no longer exists/),
-        ).not.toBeInTheDocument();
+            screen.getByText(/The previously selected level no longer exists/),
+        ).toBeInTheDocument();
     });
 });

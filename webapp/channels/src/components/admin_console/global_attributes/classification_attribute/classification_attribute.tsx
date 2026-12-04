@@ -25,7 +25,6 @@ import {
     CLASSIFICATIONS_MARKINGS_ADMIN_URL,
     fetchChannelClassificationField,
     fetchClassificationField,
-    fetchLinkedClassificationField,
     fetchSystemClassificationValue,
     optionsToLevels,
     saveDeleteChannelLinkedField,
@@ -46,7 +45,7 @@ import type {ChannelResourceConfig} from '../applies_to/channels';
 import type {ResourceObjectType} from '../attribute_details/attribute_applies_to_constants';
 import {GLOBAL_ATTRIBUTES_LIST_ROUTE} from '../constants';
 import useAllowedResourceTypes from '../use_allowed_resource_types';
-import {fetchLinkedFieldsForTemplate, isResourceObjectType} from '../utils';
+import {fetchLinkedFieldsForTemplate, isResourceObjectType, linkedFieldsByResourceType} from '../utils';
 
 import './classification_attribute.scss';
 
@@ -106,7 +105,10 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
     const [otherLinkedResources, setOtherLinkedResources] = useState<Array<{type: ResourceObjectType; name: string}>>([]);
 
     // The system field linked to the template, which holds the server's level:
-    // what the channel Limit compares with. undefined until looked up.
+    // what the channel Limit compares with. Found by its link, as the server
+    // finds it, not by name: the row then shows even where Classification
+    // Markings' own checks fail, and that page says what's blocking it.
+    // undefined until looked up.
     const [serverField, setServerField] = useState<PropertyField | null | undefined>(undefined);
     const [serverLevelId, setServerLevelId] = useState<string | undefined>(undefined);
 
@@ -216,7 +218,8 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
 
         (async () => {
             try {
-                const field = (await fetchLinkedClassificationField(template.id).catch(rethrowUnlessNotFound))?.field ?? null;
+                const linked = (await fetchLinkedFieldsForTemplate(template.id, ['system']).catch(rethrowUnlessNotFound)) ?? [];
+                const field = linkedFieldsByResourceType(linked).system ?? null;
                 const levelId = field ? await fetchSystemClassificationValue(field.id) : undefined;
                 if (!cancelled) {
                     setServerField(field);
@@ -556,6 +559,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                             <AppliesToCard
                                 ordered={true}
                                 readOnlyResources={otherLinkedResources}
+                                systemResource={serverField ? {levelName: serverLevelName} : undefined}
                                 channelResource={channelResource}
                                 onChannelResourceChange={handleChannelResourceChange}
                                 onChannelResourceRemove={handleChannelResourceRemove}
@@ -567,6 +571,10 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                                 newChannelResource={newChannelResource}
                                 serverField={Boolean(serverField)}
                                 serverLevelName={serverLevelName}
+                                classification={true}
+
+                                // Classification's channels start capped, so an uncapped row is one being changed.
+                                warnWithoutLimit={true}
                             />
                         </>
                     )}

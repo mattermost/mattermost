@@ -265,7 +265,9 @@ test.describe('System Console - Classification markings', () => {
 
             // * The section now appears
             await expect(page.getByText('Global Classification Indicators')).toBeVisible();
-            await expect(page.getByText('Configure the global classification banner')).toBeVisible();
+            await expect(
+                page.getByText('Set the server classification level and configure the global classification banner.'),
+            ).toBeVisible();
             await expect(page.getByText('Global Classification Banner', {exact: true})).toBeVisible();
         },
     );
@@ -297,7 +299,7 @@ test.describe('System Console - Classification markings', () => {
 
             // * Placement and level controls appear
             await expect(page.getByText('Banner visibility')).toBeVisible();
-            await expect(page.getByText('Global classification level')).toBeVisible();
+            await expect(page.getByText('Server classification level')).toBeVisible();
 
             // # Select "Top and bottom" for placement
             await page.locator('input[name="globalBannerPlacement"][value="false"]').click();
@@ -327,7 +329,7 @@ test.describe('System Console - Classification markings', () => {
 
             // * Banner configuration persisted: enabled, top_and_bottom, NATO UNCLASSIFIED selected.
             // The linked field + property value fetch is async; wait for the level dropdown
-            // (only rendered when the banner is enabled) as the hydration signal.
+            // to show the saved level as the hydration signal.
             await expect(page.getByTestId('globalBannerLevel')).toContainText('NATO UNCLASSIFIED', {timeout: 30000});
             await expect(page.locator('input[name="globalBannerEnabled"][value="true"]')).toBeChecked();
             await expect(page.locator('input[name="globalBannerPlacement"][value="false"]')).toBeChecked();
@@ -420,9 +422,7 @@ test.describe('System Console - Classification markings', () => {
             await page.getByRole('button', {name: 'Save', exact: true}).click();
 
             // * Validation error is shown
-            await expect(
-                page.getByText(/The global classification banner is configured with a level that no longer exists/i),
-            ).toBeVisible();
+            await expect(page.getByText(/The server classification level no longer exists/i)).toBeVisible();
 
             // # Pick a valid replacement level (click the react-select control directly)
             await page.getByTestId('globalBannerLevel').locator('.DropDown__control').click();
@@ -536,7 +536,7 @@ test.describe('System Console - Classification markings', () => {
             await page.getByRole('button', {name: 'Save', exact: true}).click();
 
             // * Validation error is shown
-            await expect(page.getByText(/A global classification level must be selected/i)).toBeVisible();
+            await expect(page.getByText(/A server classification level must be selected/i)).toBeVisible();
         },
     );
 });

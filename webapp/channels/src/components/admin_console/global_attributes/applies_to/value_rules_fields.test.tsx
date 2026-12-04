@@ -89,25 +89,66 @@ describe('ValueRulesFields', () => {
     });
 
     describe('Limit hints and notices', () => {
-        it('warns when the server has no level to compare against', () => {
-            renderFields({serverField: true, value: {...DEFAULT_VALUE_RULES, limit: 'at_or_below_parent'}});
+        const limited: ValueRules = {...DEFAULT_VALUE_RULES, limit: 'at_or_below_parent'};
 
-            expect(screen.getByText('This server has no classification level')).toBeInTheDocument();
-            expect(screen.getByRole('link', {name: 'Classification Markings'})).toBeInTheDocument();
+        describe('on Classification', () => {
+            it('warns when the server has no level to compare against, pointing at Classification Markings', () => {
+                renderFields({serverField: true, classification: true, value: limited});
+
+                expect(screen.getByText('This server has no classification level')).toBeInTheDocument();
+                expect(screen.getByRole('link', {name: 'Classification Markings'})).toBeInTheDocument();
+            });
+
+            it('explains the limit, naming the server level, when the server has a level', () => {
+                renderFields({serverField: true, classification: true, value: limited, serverLevelName: 'Secret'});
+
+                expect(screen.getByText(/A channel can't be set above the server level, Secret\. The server level is set on Classification Markings\./)).toBeInTheDocument();
+                expect(screen.queryByText('This server has no classification level')).not.toBeInTheDocument();
+            });
         });
 
-        it('explains the limit when the server has a level', () => {
-            renderFields({serverField: true, value: {...DEFAULT_VALUE_RULES, limit: 'at_or_below_parent'}, serverLevelName: 'Secret'});
+        describe('on any other attribute', () => {
+            it('warns when the server has no level, pointing at the System row', () => {
+                renderFields({serverField: true, value: limited});
 
-            expect(screen.getByText(/A channel can't be set above the server level\. The server level is set on Classification Markings\./)).toBeInTheDocument();
-            expect(screen.queryByText('This server has no classification level')).not.toBeInTheDocument();
+                expect(screen.getByText('This server has no level set')).toBeInTheDocument();
+                expect(screen.getByText(/Set the server level in the System row/)).toBeInTheDocument();
+                expect(screen.queryByText(/classification/i)).not.toBeInTheDocument();
+                expect(screen.queryByRole('link')).not.toBeInTheDocument();
+            });
+
+            it('names the server level and points at the System row', () => {
+                renderFields({serverField: true, value: limited, serverLevelName: 'Secret'});
+
+                expect(screen.getByText('A channel can\'t be set above the server level, Secret. The server level is set in the System row.')).toBeInTheDocument();
+                expect(screen.queryByText(/Classification Markings/)).not.toBeInTheDocument();
+            });
+
+            it('shows no hint or notice where the limit is not offered', () => {
+                renderFields({serverField: true, ordered: false, value: limited});
+
+                expect(screen.queryByText(/server has no/)).not.toBeInTheDocument();
+                expect(screen.queryByText(/above the server level/)).not.toBeInTheDocument();
+            });
         });
 
-        it('warns when the server limit is removed', () => {
-            renderFields({serverField: true, serverLevelName: 'Secret'});
+        it('warns when a limit is being removed', () => {
+            renderFields({serverField: true, serverLevelName: 'Secret', warnWithoutLimit: true});
 
             expect(screen.getByText('Channels can be marked above the server level')).toBeInTheDocument();
             expect(screen.getByText(/higher than Secret, the highest level/)).toBeInTheDocument();
+        });
+
+        it('says it once when the removed limit had no level to compare with', () => {
+            renderFields({serverField: true, warnWithoutLimit: true});
+
+            expect(screen.getByText('Without this limit, a channel can be marked higher than the server level.')).toBeInTheDocument();
+        });
+
+        it('does not warn about no limit where none was stored and none is the default', () => {
+            renderFields({serverField: true, serverLevelName: 'Secret'});
+
+            expect(screen.queryByText('Channels can be marked above the server level')).not.toBeInTheDocument();
         });
 
         it('says whether posts in a channel with no value fall back to the server', () => {
@@ -179,7 +220,7 @@ describe('ValueRulesFields', () => {
         });
 
         it('does not warn about a removed limit it cannot add back', () => {
-            renderFields({serverField: true}, unlicensedState);
+            renderFields({serverField: true, warnWithoutLimit: true}, unlicensedState);
 
             expect(screen.queryByText('Channels can be marked above the server level')).not.toBeInTheDocument();
         });

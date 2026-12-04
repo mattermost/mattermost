@@ -65,10 +65,12 @@ type Props = {
     channelFieldUpdateAt?: number;
 
     // Whether a system field linked to the same template exists, which the
-    // Limit compares a channel with, and that field's current level. Only
-    // classification has one.
+    // Limit compares a channel with, and that field's current level. See
+    // ValueRulesFields for these and the two after them.
     serverField?: boolean;
     serverLevelName?: string;
+    classification?: boolean;
+    warnWithoutLimit?: boolean;
 };
 
 /**
@@ -81,7 +83,7 @@ type Props = {
  * Two hosts render this component — the Applies-to card's Channels row and
  * the Classification page — and each still owns its own Save.
  */
-const ChannelsResourceSettings = ({value, onChange, ordered, disabled, channelFieldId, attributeDisplayName, channelFieldUpdateAt, serverField, serverLevelName}: Props) => {
+const ChannelsResourceSettings = ({value, onChange, ordered, disabled, channelFieldId, attributeDisplayName, channelFieldUpdateAt, serverField, serverLevelName, classification, warnWithoutLimit}: Props) => {
     const intl = useIntl();
     const {formatMessage} = intl;
 
@@ -409,6 +411,8 @@ const ChannelsResourceSettings = ({value, onChange, ordered, disabled, channelFi
                     disabled={disabled}
                     serverField={serverField}
                     serverLevelName={serverLevelName}
+                    classification={classification}
+                    warnWithoutLimit={warnWithoutLimit}
                 />
             ) : (
                 <div className='ChannelsResourceSettings__field'>
