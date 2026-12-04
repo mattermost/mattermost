@@ -30,6 +30,15 @@ export type Props = {
     fileUrl: string;
     scale: number;
     handleBgClose: (e: React.MouseEvent<Element, MouseEvent>) => void;
+
+    // Shows at most this many pages from the start; unset shows them all.
+    maxPages?: number;
+
+    // Called after the first page renders, with its width divided by its height.
+    onFirstPageRendered?: (aspectRatio: number) => void;
+
+    // Called when the PDF can't be loaded, before the fallback file info is shown.
+    onLoadError?: () => void;
 };
 
 type Status = 'success' | 'loading' | 'fail';
@@ -39,11 +48,20 @@ const PDFPreview = memo(({
     fileUrl,
     scale,
     handleBgClose,
+    maxPages,
+    onFirstPageRendered,
+    onLoadError,
 }: Props) => {
     const pdfPagesRendered = useRef<Record<number, boolean>>({});
     const container = useRef<HTMLDivElement>(null);
     const parentNode = useRef<HTMLElement | null>(null);
     const pdfCanvasRef = useRef<{[key: string]: React.RefObject<HTMLCanvasElement | null>}>({});
+
+    // Read through a ref so a new callback doesn't reload the PDF.
+    const onLoadErrorRef = useRef(onLoadError);
+    useEffect(() => {
+        onLoadErrorRef.current = onLoadError;
+    }, [onLoadError]);
 
     const [pdfFromState, setPdfFromState] = useState<{
         pdf: PDFDocumentProxy | null;
@@ -70,15 +88,16 @@ const PDFPreview = memo(({
         setStatus('loading');
 
         const onDocumentLoad = (pdf: PDFDocumentProxy) => {
+            const numPages = maxPages ? Math.min(pdf.numPages, maxPages) : pdf.numPages;
             setPdfFromState((prev) => {
                 return {
                     ...prev,
                     pdf,
-                    numPages: pdf.numPages,
+                    numPages,
                 };
             });
 
-            for (let i = 0; i < pdf.numPages; i++) {
+            for (let i = 0; i < numPages; i++) {
                 pdfCanvasRef.current[`pdfCanvasRef-${i}`] = React.createRef();
             }
 
@@ -89,6 +108,7 @@ const PDFPreview = memo(({
             console.log('Unable to load PDF preview: ' + reason); //eslint-disable-line no-console
 
             setStatus('fail');
+            onLoadErrorRef.current?.();
         };
 
         const getPdfDocument = async () => {
@@ -111,7 +131,7 @@ const PDFPreview = memo(({
          * initial empty object. Same for every update.
          */
         pdfPagesRendered.current = {};
-    }, [fileUrl]);
+    }, [fileUrl, maxPages]);
 
     const loadPage = useCallback(async (pdf: PDFDocumentProxy, pageIndex: number) => {
         if (pdfFromState.pagesLoaded[pageIndex]) {
@@ -178,7 +198,10 @@ const PDFPreview = memo(({
 
         await page.render(renderContext).promise;
         pdfPagesRendered.current[pageIndex] = true;
-    }, [loadPage, pdfFromState.pdf, scale]);
+        if (pageIndex === 0) {
+            onFirstPageRendered?.(viewport.width / viewport.height);
+        }
+    }, [loadPage, pdfFromState.pdf, scale, onFirstPageRendered]);
 
     useEffect(() => {
         const handleScroll = debounce(() => {
