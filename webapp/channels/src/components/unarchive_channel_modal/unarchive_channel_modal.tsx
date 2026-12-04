@@ -201,6 +201,10 @@ const messages = {
             id: 'unarchive_channel.confirm.board',
             defaultMessage: 'Confirm UNARCHIVE Board',
         }),
+        space: defineMessage({
+            id: 'unarchive_channel.confirm.space',
+            defaultMessage: 'Confirm unarchive space',
+        }),
     },
     question: {
         channel: defineMessage({
@@ -210,6 +214,10 @@ const messages = {
         board: defineMessage({
             id: 'unarchiveChannelModal.viewArchived.question.board',
             defaultMessage: 'Are you sure you wish to unarchive the <b>{display_name}</b> board?',
+        }),
+        space: defineMessage({
+            id: 'unarchiveChannelModal.viewArchived.question.space',
+            defaultMessage: 'Are you sure you wish to unarchive the <b>{display_name}</b> space?',
         }),
     },
 } satisfies Record<string, KindMessages>;

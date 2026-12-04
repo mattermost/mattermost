@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {FormattedMessage, useIntl} from 'react-intl';
+import {defineMessage, FormattedMessage, useIntl} from 'react-intl';
 import styled from 'styled-components';
 
 import {
@@ -13,6 +13,8 @@ import {Icon} from '@mattermost/compass-ui/components/icon';
 import {IconButton} from '@mattermost/compass-ui/components/icon-button';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import type {Channel} from '@mattermost/types/channels';
+
+import {useChannelKind} from 'hooks/useChannelKind';
 
 interface Props {
     channel: Channel;
@@ -26,8 +28,20 @@ const HeaderTitle = styled.span`
     line-height: 2.4rem;
 `;
 
+const titles = {
+    channel: defineMessage({
+        id: 'channel_members_rhs.header.title',
+        defaultMessage: 'Members',
+    }),
+    space: defineMessage({
+        id: 'channel_members_rhs.header.title.space',
+        defaultMessage: 'Space members',
+    }),
+};
+
 const Header = ({channel, canGoBack, onClose, goBack}: Props) => {
     const {formatMessage} = useIntl();
+    const channelKind = useChannelKind(channel);
 
     return (
         <div className='sidebar--right__header'>
@@ -48,10 +62,7 @@ const Header = ({channel, canGoBack, onClose, goBack}: Props) => {
                     <HeaderTitle
                         id='rhsPanelTitle'
                     >
-                        <FormattedMessage
-                            id='channel_members_rhs.header.title'
-                            defaultMessage='Members'
-                        />
+                        <FormattedMessage {...(channelKind === 'space' ? titles.space : titles.channel)}/>
                     </HeaderTitle>
 
                     {channel.display_name &&

@@ -600,6 +600,10 @@ const standardIntroMessages = {
             id: 'intro_messages.onlyInvited.board',
             defaultMessage: 'This is the start of {display_name}. Only invited members can see this private board.',
         }),
+        space: defineMessage({
+            id: 'intro_messages.onlyInvited.space',
+            defaultMessage: 'This is the start of {display_name}. Only invited members can see this private space.',
+        }),
     },
     anyMember: {
         channel: defineMessage({
@@ -609,6 +613,10 @@ const standardIntroMessages = {
         board: defineMessage({
             id: 'intro_messages.anyMember.board',
             defaultMessage: 'This is the start of {display_name}. Any team member can join and read this board.',
+        }),
+        space: defineMessage({
+            id: 'intro_messages.anyMember.space',
+            defaultMessage: 'This is the start of {display_name}. Any team member can join and read this space.',
         }),
     },
     noCreatorPrivate: {
@@ -620,6 +628,10 @@ const standardIntroMessages = {
             id: 'intro_messages.noCreatorPrivate.board',
             defaultMessage: 'Private board created on {date}.',
         }),
+        space: defineMessage({
+            id: 'intro_messages.noCreatorPrivate.space',
+            defaultMessage: 'Private space created on {date}.',
+        }),
     },
     noCreator: {
         channel: defineMessage({
@@ -629,6 +641,10 @@ const standardIntroMessages = {
         board: defineMessage({
             id: 'intro_messages.noCreator.board',
             defaultMessage: 'Public board created on {date}.',
+        }),
+        space: defineMessage({
+            id: 'intro_messages.noCreator.space',
+            defaultMessage: 'Public space created on {date}.',
         }),
     },
     creatorPrivate: {
@@ -640,6 +656,10 @@ const standardIntroMessages = {
             id: 'intro_messages.creatorPrivate.board',
             defaultMessage: 'Private board created by {creator} on {date}.',
         }),
+        space: defineMessage({
+            id: 'intro_messages.creatorPrivate.space',
+            defaultMessage: 'Private space created by {creator} on {date}.',
+        }),
     },
     creator: {
         channel: defineMessage({
@@ -650,6 +670,10 @@ const standardIntroMessages = {
             id: 'intro_messages.creator.board',
             defaultMessage: 'Public board created by {creator} on {date}.',
         }),
+        space: defineMessage({
+            id: 'intro_messages.creator.space',
+            defaultMessage: 'Public space created by {creator} on {date}.',
+        }),
     },
     purpose: {
         channel: defineMessage({
@@ -659,6 +683,10 @@ const standardIntroMessages = {
         board: defineMessage({
             id: 'intro_messages.purpose.board',
             defaultMessage: " This board's purpose is: {purpose}",
+        }),
+        space: defineMessage({
+            id: 'intro_messages.purpose.space',
+            defaultMessage: " This space's purpose is: {purpose}",
         }),
     },
 } satisfies Record<string, KindMessages>;
@@ -771,9 +799,10 @@ function createStandardIntroMessage(
     }
 
     const isPrivate = channel.type === Constants.PRIVATE_CHANNEL;
+    const isSpace = kind === 'space';
     let setHeaderButton = null;
     let actionButtons = null;
-    if (!channelIsArchived) {
+    if (!channelIsArchived && !isSpace) {
         setHeaderButton = (
             <ChannelPermissionGate
                 teamId={channel.team_id}
@@ -805,20 +834,22 @@ function createStandardIntroMessage(
     } else {
         actionButtons = (
             <div className='channel-intro__actions'>
-                <FavoriteButton
-                    isFavorite={isFavorite}
-                    toggleFavorite={toggleFavorite}
-                    disabled={isInManagedCategory}
-                />
+                {!isSpace && (
+                    <FavoriteButton
+                        isFavorite={isFavorite}
+                        toggleFavorite={toggleFavorite}
+                        disabled={isInManagedCategory}
+                    />
+                )}
                 {teamInviteLink}
                 {setHeaderButton}
-                {!isMobileView && (
+                {!isMobileView && !isSpace && (
                     <NotificationPrefsButton
                         channel={channel}
                         currentUser={currentUser}
                     />
                 )}
-                <PluggableIntroButtons channel={channel}/>
+                {!isSpace && <PluggableIntroButtons channel={channel}/>}
             </div>
         );
     }

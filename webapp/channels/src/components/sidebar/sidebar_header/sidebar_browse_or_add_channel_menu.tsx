@@ -26,7 +26,7 @@ import {OnboardingTourSteps} from 'components/tours';
 import {useShowOnboardingTutorialStep, CreateAndJoinChannelsTour, InvitePeopleTour} from 'components/tours/onboarding_tour';
 
 import {useProductRailKind} from 'hooks/useProductRailKind';
-import type {KindMessages} from 'utils/channel_kind';
+import type {ListKindMessages} from 'utils/channel_kind';
 
 import type {SidebarBrowseOrAddChannelMenuAction} from 'types/store/plugins';
 
@@ -55,7 +55,7 @@ type Props = {
 };
 
 /* eslint-disable formatjs/enforce-placeholders -- no placeholders */
-const browseMessages: KindMessages = {
+const browseMessages: ListKindMessages = {
     channel: defineMessage({id: 'sidebarLeft.browserOrCreateChannelMenu.browseChannelsMenuItem.primaryLabel', defaultMessage: 'Browse channels'}),
     board: defineMessage({id: 'sidebarLeft.browserOrCreateChannelMenu.browseChannelsMenuItem.primaryLabel.board', defaultMessage: 'Browse boards'}),
 };

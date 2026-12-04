@@ -1141,6 +1141,10 @@ const messages = {
             id: 'channel_banner.label.name.board',
             defaultMessage: 'Board Banner',
         }),
+        space: defineMessage({
+            id: 'channel_banner.label.name.space',
+            defaultMessage: 'Space banner',
+        }),
     },
     bannerSubHeading: {
         channel: defineMessage({
@@ -1150,6 +1154,10 @@ const messages = {
         board: defineMessage({
             id: 'channel_banner.label.subtext.board',
             defaultMessage: 'When enabled, a customized banner will display at the top of the board.',
+        }),
+        space: defineMessage({
+            id: 'channel_banner.label.subtext.space',
+            defaultMessage: 'When enabled, a customized banner will display at the top of the space.',
         }),
     },
     bannerTextHelp: {
@@ -1161,6 +1169,10 @@ const messages = {
             id: 'channel_banner.banner_text.help.board',
             defaultMessage: 'Any single- or double-character symbols between attributes (such as · . / ?) will be removed if those attribute values are not set. Empty attributes will not appear in the banner or elsewhere in the board. The banner is hidden if there is no text available.',
         }),
+        space: defineMessage({
+            id: 'channel_banner.banner_text.help.space',
+            defaultMessage: 'Any single- or double-character symbols between attributes (such as · . / ?) will be removed if those attribute values are not set. Empty attributes will not appear in the banner or elsewhere in the space. The banner is hidden if there is no text available.',
+        }),
     },
     bannerTextRequired: {
         channel: defineMessage({
@@ -1170,6 +1182,10 @@ const messages = {
         board: defineMessage({
             id: 'channel_settings.save_changes_panel.banner_text.required_error.board',
             defaultMessage: 'Board banner text cannot be empty when enabled',
+        }),
+        space: defineMessage({
+            id: 'channel_settings.save_changes_panel.banner_text.required_error.space',
+            defaultMessage: 'Space banner text cannot be empty when enabled',
         }),
     },
     bannerTextEmpty: {
@@ -1181,6 +1197,10 @@ const messages = {
             id: 'channel_settings.save_changes_panel.banner_text.empty_error.board',
             defaultMessage: 'Add banner text, or turn off the board banner.',
         }),
+        space: defineMessage({
+            id: 'channel_settings.save_changes_panel.banner_text.empty_error.space',
+            defaultMessage: 'Add banner text, or turn off the space banner.',
+        }),
     },
     autoTranslationSubHeading: {
         channel: defineMessage({
@@ -1190,6 +1210,10 @@ const messages = {
         board: defineMessage({
             id: 'channel_translation.label.subtext.board',
             defaultMessage: "When enabled, messages in this board will be translated to members' own languages. Members can opt-out of this from the board menu to view the original message instead.",
+        }),
+        space: defineMessage({
+            id: 'channel_translation.label.subtext.space',
+            defaultMessage: "When enabled, messages in this space will be translated to members' own languages. Members can opt-out of this from the space menu to view the original message instead.",
         }),
     },
     joinLeaveMessagesSubHeading: {
@@ -1201,6 +1225,10 @@ const messages = {
             id: 'channel_settings.join_leave_messages.label.subtext.board',
             defaultMessage: 'When enabled, join and leave system messages are shown in this board for all users. When disabled, they are hidden regardless of account-wide Advanced settings. Stored messages reappear if you turn this back on.',
         }),
+        space: defineMessage({
+            id: 'channel_settings.join_leave_messages.label.subtext.space',
+            defaultMessage: 'When enabled, join and leave system messages are shown in this space for all users. When disabled, they are hidden regardless of account-wide Advanced settings. Stored messages reappear if you turn this back on.',
+        }),
     },
     removeSharing: {
         channel: defineMessage({
@@ -1210,6 +1238,10 @@ const messages = {
         board: defineMessage({
             id: 'channel_settings.remove_sharing_confirm.message.board',
             defaultMessage: 'This will unshare the board <b>{channelName}</b> with the <b>{workspaceNames}</b> connected {count, plural, one {workspace} other {workspaces}}. Are you sure you want to unshare?',
+        }),
+        space: defineMessage({
+            id: 'channel_settings.remove_sharing_confirm.message.space',
+            defaultMessage: 'This will unshare the space <b>{channelName}</b> with the <b>{workspaceNames}</b> connected {count, plural, one {workspace} other {workspaces}}. Are you sure you want to unshare?',
         }),
     },
     sharingErrors: {
@@ -1221,6 +1253,10 @@ const messages = {
             id: 'channel_settings.sharing_errors.board',
             defaultMessage: 'There have been errors while sharing the board with some workspaces. Please try again.',
         }),
+        space: defineMessage({
+            id: 'channel_settings.sharing_errors.space',
+            defaultMessage: 'There have been errors while sharing the space with some workspaces. Please try again.',
+        }),
     },
     classificationDescription: {
         channel: defineMessage({
@@ -1230,6 +1266,10 @@ const messages = {
         board: defineMessage({
             id: 'channel_settings.classification.description.board',
             defaultMessage: 'When enabled, a classification level can be set for the board with configurable indicators.',
+        }),
+        space: defineMessage({
+            id: 'channel_settings.classification.description.space',
+            defaultMessage: 'When enabled, a classification level can be set for the space with configurable indicators.',
         }),
     },
 } satisfies Record<string, KindMessages>;

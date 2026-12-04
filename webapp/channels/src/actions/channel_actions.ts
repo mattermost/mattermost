@@ -11,6 +11,7 @@ import {PreferenceTypes} from 'mattermost-redux/action_types';
 import * as ChannelActions from 'mattermost-redux/actions/channels';
 import {savePreferences} from 'mattermost-redux/actions/preferences';
 import {getChannelByName, getUnreadChannelIds, getChannel} from 'mattermost-redux/selectors/entities/channels';
+import {filterOutSpaces} from 'mattermost-redux/selectors/entities/spaces';
 import {getCurrentTeamUrl, getCurrentTeamId} from 'mattermost-redux/selectors/entities/teams';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 
@@ -104,7 +105,7 @@ export function autocompleteChannels(term: string, success: (channels: Channel[]
 
         const {data, error: err} = await dispatch(ChannelActions.autocompleteChannels(teamId, term));
         if (data && success) {
-            success(data);
+            success(filterOutSpaces(getState(), data));
         } else if (err && error) {
             error({id: err.server_error_id, ...err});
         }
@@ -123,7 +124,7 @@ export function autocompleteActiveChannels(term: string, success: (channels: Cha
 
         const {data, error: err} = await dispatch(ChannelActions.autocompleteChannels(teamId, term));
         if (data && success) {
-            const activeChannels = data.filter((channel: Channel) => channel.delete_at === 0);
+            const activeChannels = filterOutSpaces(getState(), data).filter((channel: Channel) => channel.delete_at === 0);
             success(activeChannels);
         } else if (err && error) {
             error({id: err.server_error_id, ...err});
@@ -144,7 +145,7 @@ export function autocompleteChannelsForSearch(term: string, success?: (channels:
 
         const {data, error: err} = await dispatch(ChannelActions.autocompleteChannelsForSearch(teamId, term));
         if (data && success) {
-            success(data);
+            success(filterOutSpaces(getState(), data));
         } else if (err && error) {
             error({id: err.server_error_id, ...err});
         }
@@ -153,14 +154,14 @@ export function autocompleteChannelsForSearch(term: string, success?: (channels:
 }
 
 export function autocompleteChannelsForSearchInTeam(term: string, teamId: string, success?: (channels: Channel[]) => void, error?: (err: ServerError) => void): ActionFuncAsync {
-    return async (dispatch) => {
+    return async (dispatch, getState) => {
         if (!teamId) {
             return {data: false};
         }
 
         const {data, error: err} = await dispatch(ChannelActions.autocompleteChannelsForSearch(teamId, term));
         if (data && success) {
-            success(data);
+            success(filterOutSpaces(getState(), data));
         } else if (err && error) {
             error({id: err.server_error_id, ...err});
         }

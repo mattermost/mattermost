@@ -33,6 +33,7 @@ import {
 } from 'mattermost-redux/selectors/entities/channels';
 import {getConfig, isDiscoverableChannelsEnabled} from 'mattermost-redux/selectors/entities/general';
 import {getMyPreferences, isGroupChannelManuallyVisible, isCollapsedThreadsEnabled} from 'mattermost-redux/selectors/entities/preferences';
+import {isSpaceChannel} from 'mattermost-redux/selectors/entities/spaces';
 import {
     getActiveTeamsList,
     getCurrentTeamId,
@@ -132,6 +133,7 @@ type Props = SuggestionProps<WrappedChannel> & {
     team?: Team;
     discoverableNonMember: boolean;
     hasPendingJoinRequest: boolean;
+    isSpace?: boolean;
 };
 
 export const SwitchChannelSuggestion = React.forwardRef<HTMLLIElement, Props>(({
@@ -146,6 +148,7 @@ export const SwitchChannelSuggestion = React.forwardRef<HTMLLIElement, Props>(({
     team,
     discoverableNonMember,
     hasPendingJoinRequest,
+    isSpace = false,
     ...otherProps
 }, ref) => {
     const {formatMessage} = useIntl();
@@ -199,14 +202,30 @@ export const SwitchChannelSuggestion = React.forwardRef<HTMLLIElement, Props>(({
     }
 
     let name = channel.display_name;
-    let description = '~' + channel.name;
+    let description = isSpace ? '' : '~' + channel.name;
     let icon;
-    if (channelIsArchived) {
+    if (isSpace && !channelIsArchived) {
         icon = (
             <span
                 id={ids.channelType}
                 className='suggestion-list__icon suggestion-list__icon--large'
                 aria-label={formatMessage({
+                    id: 'suggestion.space',
+                    defaultMessage: 'Space',
+                })}
+            >
+                <i className='icon icon-layers-outline'/>
+            </span>
+        );
+    } else if (channelIsArchived) {
+        icon = (
+            <span
+                id={ids.channelType}
+                className='suggestion-list__icon suggestion-list__icon--large'
+                aria-label={isSpace ? formatMessage({
+                    id: 'suggestion.archived_space',
+                    defaultMessage: 'Archived space',
+                }) : formatMessage({
                     id: 'suggestion.archived_channel',
                     defaultMessage: 'Archived channel',
                 })}
@@ -464,6 +483,7 @@ function mapStateToPropsForSwitchChannelSuggestion(state: GlobalState, ownProps:
     const isPartOfOnlyOneTeam = getMyTeams(state).length === 1;
     const discoverableNonMember = Boolean(ownProps.item?.discoverableNonMember);
     const hasPendingJoinRequest = Boolean(ownProps.item?.hasPendingJoinRequest);
+    const isSpace = isRealChannel(channel) && isSpaceChannel(state, channel.id);
 
     return {
         channelMember: getMyChannelMemberships(state)[channelId],
@@ -475,6 +495,7 @@ function mapStateToPropsForSwitchChannelSuggestion(state: GlobalState, ownProps:
         isPartOfOnlyOneTeam,
         discoverableNonMember,
         hasPendingJoinRequest,
+        isSpace,
     };
 }
 
@@ -762,7 +783,7 @@ export default class SwitchChannelProvider extends Provider {
             usersAsync = Client4.autocompleteUsers(channelPrefix, '', '');
         }
 
-        const channelsAsync = this.store.dispatch(searchAllChannels(channelPrefix, {nonAdminSearch: true}));
+        const channelsAsync = this.store.dispatch(searchAllChannels(channelPrefix, {nonAdminSearch: true, includeSpaces: true}));
 
         let usersFromServer;
         let channelsFromServer;

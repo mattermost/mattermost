@@ -89,4 +89,36 @@ describe('getChannelKind', () => {
         expect(error).toHaveBeenCalledTimes(1);
         error.mockRestore();
     });
+
+    describe('with the Spaces feature on', () => {
+        const spaceState = (registrations: Array<Partial<ChannelKindRegistration>> = []) => ({
+            ...stateWith(registrations),
+            entities: {
+                general: {config: {FeatureFlagSpaces: 'true'}},
+                spaces: {byTeam: {team1: [{id: 'space1', team_id: 'team1', name: 'space1', display_name: 'Space 1'}]}},
+            },
+        } as unknown as GlobalState);
+
+        test('is space for a space', () => {
+            expect(getChannelKind(spaceState(), {id: 'space1'})).toBe('space');
+        });
+
+        test('is channel for a channel that is not a space', () => {
+            expect(getChannelKind(spaceState(), channel)).toBe('channel');
+        });
+
+        test('is space before any plugin matcher is asked', () => {
+            const matcher = jest.fn(() => true);
+            const state = spaceState([{pluginId: 'a', kind: 'board', matcher}]);
+
+            expect(getChannelKind(state, {id: 'space1'})).toBe('space');
+            expect(matcher).not.toHaveBeenCalled();
+        });
+
+        test('is channel for a space once the feature is off', () => {
+            const state = spaceState();
+            state.entities.general.config = {FeatureFlagSpaces: 'false'};
+            expect(getChannelKind(state, {id: 'space1'})).toBe('channel');
+        });
+    });
 });

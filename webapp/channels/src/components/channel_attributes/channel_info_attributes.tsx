@@ -93,6 +93,10 @@ const headingMessages: KindMessages = {
         id: 'channel_attributes.info.heading.board',
         defaultMessage: 'Board Attributes',
     }),
+    space: defineMessage({
+        id: 'channel_attributes.info.heading.space',
+        defaultMessage: 'Space attributes',
+    }),
 };
 
 type Props = {

@@ -9,7 +9,7 @@ import {General} from 'mattermost-redux/constants';
 
 import mergeObjects from 'packages/mattermost-redux/test/merge_objects';
 import {act, renderWithContext, screen, waitFor, userEvent} from 'tests/react_testing_utils';
-import {boardChannelsState} from 'utils/channel_kind_test_utils';
+import {boardChannelsState, spaceChannelsState} from 'utils/channel_kind_test_utils';
 import {TestHelper} from 'utils/test_helper';
 
 import type {ChannelSettingsTabBodyProps} from 'types/plugins/channel_settings';
@@ -442,6 +442,20 @@ describe('ChannelSettingsModal', () => {
         expect(screen.queryByText('Channel Settings')).not.toBeInTheDocument();
         expect(await screen.findByRole('tab', {name: 'archive board'})).toBeInTheDocument();
         expect(screen.queryByRole('tab', {name: 'archive channel'})).not.toBeInTheDocument();
+    });
+
+    it('says Space settings and hides the tabs a space has no use for', async () => {
+        const testState = mergeObjects(makeTestState(), spaceChannelsState('team1', channelId));
+
+        renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
+
+        await waitFor(() => {
+            expect(screen.getByText('Space settings')).toBeInTheDocument();
+        });
+        expect(screen.queryByText('Channel Settings')).not.toBeInTheDocument();
+        expect(await screen.findByRole('tab', {name: 'archive space'})).toBeInTheDocument();
+        expect(screen.queryByRole('tab', {name: 'archive channel'})).not.toBeInTheDocument();
+        expect(screen.queryByRole('tab', {name: 'configuration'})).not.toBeInTheDocument();
     });
 
     it('should render Info tab by default', async () => {

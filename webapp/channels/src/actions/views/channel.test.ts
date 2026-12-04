@@ -147,6 +147,20 @@ describe('channel view actions', () => {
             await store.dispatch(Actions.switchToChannel(gmChannel));
             expect(getHistory().push).toHaveBeenCalledWith(`/${team1.name}/channels/${gmChannel.name}`);
         });
+
+        test('switch to a space goes to the spaces URL', async () => {
+            const spaceStore = mockStore({
+                ...initialState,
+                entities: {
+                    ...initialState.entities,
+                    general: {...initialState.entities.general, config: {...initialState.entities.general.config, FeatureFlagSpaces: 'true'}},
+                    spaces: {byTeam: {[team1.id]: [{id: channel1.id, team_id: team1.id, name: channel1.name, display_name: channel1.display_name}]}},
+                },
+            } as unknown as GlobalState);
+
+            await spaceStore.dispatch(Actions.switchToChannel(channel1));
+            expect(getHistory().push).toHaveBeenCalledWith(`/${team1.name}/spaces/${channel1.name}`);
+        });
     });
 
     describe('loadIfNecessaryAndSwitchToChannelById', () => {

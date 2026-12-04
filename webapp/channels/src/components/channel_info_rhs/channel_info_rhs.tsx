@@ -29,7 +29,7 @@ import UnarchiveChannelModal from 'components/unarchive_channel_modal';
 import {useChannelKind} from 'hooks/useChannelKind';
 import type {KindMessages} from 'utils/channel_kind';
 import Constants, {ModalIdentifiers} from 'utils/constants';
-import {getSiteURL} from 'utils/url';
+import {getChannelOrSpaceUrl, getSiteURL} from 'utils/url';
 
 import type {ModalData} from 'types/actions';
 
@@ -105,6 +105,10 @@ const archivedTitleMessages: KindMessages = {
         id: 'channel_info_rhs.archived.title.board',
         defaultMessage: 'This board is archived.',
     }),
+    space: defineMessage({
+        id: 'channel_info_rhs.archived.title.space',
+        defaultMessage: 'This space is archived.',
+    }),
 };
 
 const ChannelInfoRhs = ({
@@ -125,7 +129,7 @@ const ChannelInfoRhs = ({
 }: Props) => {
     const channelKind = useChannelKind(channel);
     const currentUserId = currentUser.id;
-    const channelURL = getSiteURL() + '/' + currentTeam.name + '/channels/' + channel.name;
+    const channelURL = getSiteURL() + getChannelOrSpaceUrl(currentTeam.name, channel.name, channelKind === 'space');
 
     const toggleFavorite = () => {
         if (isFavorite) {

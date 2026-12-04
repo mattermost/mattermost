@@ -153,6 +153,10 @@ const kindDescriptions = {
             id: 'channel_settings.permissions_policy.role.channel_guest.description.board',
             defaultMessage: 'Applies only to guest accounts in this board',
         }),
+        space: defineMessage({
+            id: 'channel_settings.permissions_policy.role.channel_guest.description.space',
+            defaultMessage: 'Applies only to guest accounts in this space',
+        }),
     },
     upload: {
         channel: defineMessage({
@@ -162,6 +166,10 @@ const kindDescriptions = {
         board: defineMessage({
             id: 'channel_settings.permissions_policy.action.upload.description.board',
             defaultMessage: 'Allow users to attach files to messages in this board',
+        }),
+        space: defineMessage({
+            id: 'channel_settings.permissions_policy.action.upload.description.space',
+            defaultMessage: 'Allow users to attach files to messages in this space',
         }),
     },
     download: {
@@ -173,6 +181,10 @@ const kindDescriptions = {
             id: 'channel_settings.permissions_policy.action.download.description.board',
             defaultMessage: 'Allow users to download attached files from this board',
         }),
+        space: defineMessage({
+            id: 'channel_settings.permissions_policy.action.download.description.space',
+            defaultMessage: 'Allow users to download attached files from this space',
+        }),
     },
     channelReadAccess: {
         channel: defineMessage({
@@ -182,6 +194,10 @@ const kindDescriptions = {
         board: defineMessage({
             id: 'channel_settings.permissions_policy.action.channel_read_access.description.board',
             defaultMessage: 'Allow users to read the board and its content',
+        }),
+        space: defineMessage({
+            id: 'channel_settings.permissions_policy.action.channel_read_access.description.space',
+            defaultMessage: 'Allow users to read the space and its content',
         }),
     },
     channelWriteAccess: {
@@ -193,6 +209,10 @@ const kindDescriptions = {
             id: 'channel_settings.permissions_policy.action.channel_write_access.description.board',
             defaultMessage: 'Allow users to post in this board and change its content',
         }),
+        space: defineMessage({
+            id: 'channel_settings.permissions_policy.action.channel_write_access.description.space',
+            defaultMessage: 'Allow users to post in this space and change its content',
+        }),
     },
     channelManagementAccess: {
         channel: defineMessage({
@@ -203,6 +223,10 @@ const kindDescriptions = {
             id: 'channel_settings.permissions_policy.action.channel_management_access.description.board',
             defaultMessage: "Allow users to change this board's settings, bookmarks, members and access rules",
         }),
+        space: defineMessage({
+            id: 'channel_settings.permissions_policy.action.channel_management_access.description.space',
+            defaultMessage: "Allow users to change this space's settings, bookmarks, members and access rules",
+        }),
     },
     createBor: {
         channel: defineMessage({
@@ -212,6 +236,10 @@ const kindDescriptions = {
         board: defineMessage({
             id: 'channel_settings.permissions_policy.action.create_bor.description.board',
             defaultMessage: 'Allow users to send burn-on-read messages in this board',
+        }),
+        space: defineMessage({
+            id: 'channel_settings.permissions_policy.action.create_bor.description.space',
+            defaultMessage: 'Allow users to send burn-on-read messages in this space',
         }),
     },
 } satisfies Record<string, KindMessages>;
@@ -227,6 +255,10 @@ const messages = {
             id: 'channel_settings.permissions_policy.load_error.board',
             defaultMessage: "Failed to load this board's permission policy. Try closing and reopening the board settings.",
         }),
+        space: defineMessage({
+            id: 'channel_settings.permissions_policy.load_error.space',
+            defaultMessage: "Failed to load this space's permission policy. Try closing and reopening the space settings.",
+        }),
     },
     nameUnique: {
         channel: defineMessage({
@@ -236,6 +268,10 @@ const messages = {
         board: defineMessage({
             id: 'channel_settings.permissions_policy.error.name_unique.board',
             defaultMessage: 'Rule name "{name}" is used more than once. Names must be unique within this board.',
+        }),
+        space: defineMessage({
+            id: 'channel_settings.permissions_policy.error.name_unique.space',
+            defaultMessage: 'Rule name "{name}" is used more than once. Names must be unique within this space.',
         }),
     },
     systemBanner: {
@@ -247,6 +283,10 @@ const messages = {
             id: 'channel_settings.permissions_policy.system_banner.board',
             defaultMessage: 'System-wide permission policies may also influence access decisions for this board.',
         }),
+        space: defineMessage({
+            id: 'channel_settings.permissions_policy.system_banner.space',
+            defaultMessage: 'System-wide permission policies may also influence access decisions for this space.',
+        }),
     },
     sectionTitle: {
         channel: defineMessage({
@@ -257,6 +297,10 @@ const messages = {
             id: 'channel_settings.permissions_policy.section_title.board',
             defaultMessage: 'Board permission rules',
         }),
+        space: defineMessage({
+            id: 'channel_settings.permissions_policy.section_title.space',
+            defaultMessage: 'Space permission rules',
+        }),
     },
     orHint: {
         channel: defineMessage({
@@ -266,6 +310,10 @@ const messages = {
         board: defineMessage({
             id: 'channel_settings.permissions_policy.or_hint.board',
             defaultMessage: 'When several rules apply to the same role and action, a user is allowed if any one of them allows them. A system-level policy may still deny the permission even when this board policy allows it.',
+        }),
+        space: defineMessage({
+            id: 'channel_settings.permissions_policy.or_hint.space',
+            defaultMessage: 'When several rules apply to the same role and action, a user is allowed if any one of them allows them. A system-level policy may still deny the permission even when this space policy allows it.',
         }),
     },
 } satisfies Record<string, KindMessages>;
@@ -287,8 +335,8 @@ interface PermissionDefinition {
 
 const AVAILABLE_ROLES: RoleDefinition[] = [
     {value: ACCESS_CONTROL_CHANNEL_ROLE_GUEST, label: roleMessages.guestLabel, description: kindDescriptions.guest},
-    {value: ACCESS_CONTROL_CHANNEL_ROLE_USER, label: roleMessages.memberLabel, description: {channel: roleMessages.memberDescription, board: roleMessages.memberDescription}},
-    {value: ACCESS_CONTROL_CHANNEL_ROLE_ADMIN, label: roleMessages.adminLabel, description: {channel: roleMessages.adminDescription, board: roleMessages.adminDescription}},
+    {value: ACCESS_CONTROL_CHANNEL_ROLE_USER, label: roleMessages.memberLabel, description: {channel: roleMessages.memberDescription, board: roleMessages.memberDescription, space: roleMessages.memberDescription}},
+    {value: ACCESS_CONTROL_CHANNEL_ROLE_ADMIN, label: roleMessages.adminLabel, description: {channel: roleMessages.adminDescription, board: roleMessages.adminDescription, space: roleMessages.adminDescription}},
 ];
 
 const AVAILABLE_PERMISSIONS: PermissionDefinition[] = [

@@ -61,11 +61,14 @@ const SidebarChannelMenu = ({
     const isLeaving = useRef(false);
     const isInManagedCategory = useSelector((state: GlobalState) => isChannelInManagedCategory(state, channel.id));
     const channelKind = useChannelKind(channel);
+    const isSpace = channelKind === 'space';
 
     const {formatMessage} = useIntl();
 
     let markAsReadUnreadMenuItem: JSX.Element | null = null;
-    if (isUnread) {
+    if (isSpace) {
+        markAsReadUnreadMenuItem = null;
+    } else if (isUnread) {
         function handleMarkAsRead() {
             // We use mark multiple to not update the active channel in the server
             readMultipleChannels([channel.id]);
@@ -105,8 +108,10 @@ const SidebarChannelMenu = ({
         );
     }
 
-    let favoriteItem: JSX.Element;
-    if (isFavorite) {
+    let favoriteItem: JSX.Element | null;
+    if (isSpace) {
+        favoriteItem = null;
+    } else if (isFavorite) {
         function handleUnfavoriteChannel() {
             unfavoriteChannel(channel.id);
         }
@@ -146,7 +151,7 @@ const SidebarChannelMenu = ({
         );
     }
 
-    const favoriteUnfavoriteMenuItem = isInManagedCategory ? (
+    const favoriteUnfavoriteMenuItem = isInManagedCategory && favoriteItem ? (
         <WithTooltip
             title={
                 <FormattedMessage
@@ -246,10 +251,17 @@ const SidebarChannelMenu = ({
                 aria-haspopup='true'
                 leadingElement={<AccountPlusOutlineIcon size={18}/>}
                 labels={(
-                    <FormattedMessage
-                        id='sidebar_left.sidebar_channel_menu.addMembers'
-                        defaultMessage='Add Members'
-                    />
+                    isSpace ? (
+                        <FormattedMessage
+                            id='sidebar_left.sidebar_channel_menu.addMembers.space'
+                            defaultMessage='Add people'
+                        />
+                    ) : (
+                        <FormattedMessage
+                            id='sidebar_left.sidebar_channel_menu.addMembers'
+                            defaultMessage='Add Members'
+                        />
+                    )
                 )}
             />
         );
@@ -309,14 +321,14 @@ const SidebarChannelMenu = ({
                 onToggle: onMenuToggle,
             }}
         >
-            {canPopout() && !isChannelPopoutWindow() && (
+            {canPopout() && !isChannelPopoutWindow() && !isSpace && (
                 <MenuItemOpenInNewWindow channel={channel}/>
             )}
             {markAsReadUnreadMenuItem}
             {favoriteUnfavoriteMenuItem}
             {muteUnmuteChannelMenuItem}
-            <Menu.Separator/>
-            <ChannelMoveToSubmenu channel={channel}/>
+            {!isSpace && <Menu.Separator/>}
+            {!isSpace && <ChannelMoveToSubmenu channel={channel}/>}
             {(copyLinkMenuItem || addMembersMenuItem) && <Menu.Separator/>}
             {copyLinkMenuItem}
             {addMembersMenuItem}
@@ -337,6 +349,10 @@ const messages = {
             id: 'sidebar_left.sidebar_channel_menu.muteChannel.board',
             defaultMessage: 'Mute Board',
         }),
+        space: defineMessage({
+            id: 'sidebar_left.sidebar_channel_menu.muteChannel.space',
+            defaultMessage: 'Mute space',
+        }),
     },
     unmute: {
         channel: defineMessage({
@@ -346,6 +362,10 @@ const messages = {
         board: defineMessage({
             id: 'sidebar_left.sidebar_channel_menu.unmuteChannel.board',
             defaultMessage: 'Unmute Board',
+        }),
+        space: defineMessage({
+            id: 'sidebar_left.sidebar_channel_menu.unmuteChannel.space',
+            defaultMessage: 'Unmute space',
         }),
     },
     leave: {
@@ -357,6 +377,10 @@ const messages = {
             id: 'sidebar_left.sidebar_channel_menu.leaveChannel.board',
             defaultMessage: 'Leave Board',
         }),
+        space: defineMessage({
+            id: 'sidebar_left.sidebar_channel_menu.leaveChannel.space',
+            defaultMessage: 'Leave space',
+        }),
     },
     options: {
         channel: defineMessage({
@@ -366,6 +390,10 @@ const messages = {
         board: defineMessage({
             id: 'sidebar_left.sidebar_channel_menu.editChannel.board',
             defaultMessage: 'Board options',
+        }),
+        space: defineMessage({
+            id: 'sidebar_left.sidebar_channel_menu.editChannel.space',
+            defaultMessage: 'Space options',
         }),
     },
     optionsAriaLabel: {
@@ -377,6 +405,10 @@ const messages = {
             id: 'sidebar_left.sidebar_channel_menu.editChannel.ariaLabel.board',
             defaultMessage: 'Board options for {channelName}',
         }),
+        space: defineMessage({
+            id: 'sidebar_left.sidebar_channel_menu.editChannel.ariaLabel.space',
+            defaultMessage: 'Space options for {channelName}',
+        }),
     },
     menuAriaLabel: {
         channel: defineMessage({
@@ -386,6 +418,10 @@ const messages = {
         board: defineMessage({
             id: 'sidebar_left.sidebar_channel_menu.dropdownAriaLabel.board',
             defaultMessage: 'Edit board menu',
+        }),
+        space: defineMessage({
+            id: 'sidebar_left.sidebar_channel_menu.dropdownAriaLabel.space',
+            defaultMessage: 'Edit space menu',
         }),
     },
 } satisfies Record<string, KindMessages>;

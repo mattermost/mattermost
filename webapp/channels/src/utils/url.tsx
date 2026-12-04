@@ -80,6 +80,11 @@ export function getSpaceUrl(teamName: string, spaceName: string): string {
     return `/${teamName}/spaces/${spaceName}`;
 }
 
+// The relative URL a channel opens at: spaces/{name} for a space and channels/{name} for any other channel.
+export function getChannelOrSpaceUrl(teamName: string, channelName: string, isSpace: boolean): string {
+    return isSpace ? getSpaceUrl(teamName, channelName) : getRelativeChannelURL(teamName, channelName);
+}
+
 export function isUrlSafe(url: string): boolean {
     let unescaped: string;
 

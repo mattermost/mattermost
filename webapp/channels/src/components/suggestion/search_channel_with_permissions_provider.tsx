@@ -14,6 +14,7 @@ import {
 import {getMyChannelMemberships} from 'mattermost-redux/selectors/entities/common';
 import {getCurrentUserLocale} from 'mattermost-redux/selectors/entities/i18n';
 import {haveIChannelPermission} from 'mattermost-redux/selectors/entities/roles';
+import {filterOutSpaces} from 'mattermost-redux/selectors/entities/spaces';
 import {getCurrentTeamId} from 'mattermost-redux/selectors/entities/teams';
 import type {ActionResult} from 'mattermost-redux/types/actions';
 import {sortChannelsByTypeAndDisplayName} from 'mattermost-redux/utils/channel_utils';
@@ -162,7 +163,7 @@ export default class SearchChannelWithPermissionsProvider extends Provider {
             const state = store.getState();
 
             // Dispatch suggestions for local data
-            const channels = getChannelsInCurrentTeam(state);
+            const channels = filterOutSpaces(state, getChannelsInCurrentTeam(state));
             this.formatChannelsAndDispatch(channelPrefix, resultsCallback, channels);
 
             // Fetch data from the server and dispatch
@@ -193,7 +194,7 @@ export default class SearchChannelWithPermissionsProvider extends Provider {
             return;
         }
 
-        const channels = getChannelsInCurrentTeam(state).concat(channelsFromServer);
+        const channels = filterOutSpaces(state, getChannelsInCurrentTeam(state).concat(channelsFromServer));
         this.formatChannelsAndDispatch(channelPrefix, resultsCallback, channels);
     }
 

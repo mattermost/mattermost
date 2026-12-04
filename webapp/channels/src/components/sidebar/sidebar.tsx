@@ -10,12 +10,12 @@ import ResizableLhs from 'components/resizable_sidebar/resizable_lhs';
 import SidebarHeader from 'components/sidebar/sidebar_header';
 
 import Pluggable from 'plugins/pluggable';
+import type {ListKind} from 'utils/channel_kind';
 import Constants, {ModalIdentifiers, RHSStates} from 'utils/constants';
 import {isKeyPressed, cmdOrCtrlPressed} from 'utils/keyboard';
 import {localizeMessage} from 'utils/utils';
 
 import type {ModalData} from 'types/actions';
-import type {ChannelKind} from 'types/store/plugins';
 import type {RhsState} from 'types/store/rhs';
 
 import ChannelNavigator from './channel_navigator';
@@ -55,7 +55,7 @@ type Props = {
     rhsOpen?: boolean;
 
     /** 'board' while the product rail narrows the sidebar to boards: browsing then lists boards. */
-    productRailKind: ChannelKind;
+    productRailKind: ListKind;
 };
 
 type State = {

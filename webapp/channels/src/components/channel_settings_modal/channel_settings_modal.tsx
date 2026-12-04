@@ -191,7 +191,7 @@ function ChannelSettingsModalBody({channel, isOpen, onExited, focusOriginElement
         return haveISystemPermission(state, {permission: Permissions.MANAGE_SHARED_CHANNELS});
     });
     const canManageJoinLeaveMessages = !isDMorGM && canManageChannelProperties;
-    const shouldShowConfigurationTab = canManageBanner || canManageChannelTranslation || canManageSharedChannels || canManageJoinLeaveMessages;
+    const shouldShowConfigurationTab = channelKind !== 'space' && (canManageBanner || canManageChannelTranslation || canManageSharedChannels || canManageJoinLeaveMessages);
     const shouldShowInfoTab = canManageChannelProperties;
 
     const canArchivePrivateChannels = useSelector((state: GlobalState) =>
@@ -247,7 +247,7 @@ function ChannelSettingsModalBody({channel, isOpen, onExited, focusOriginElement
     // channel-scope permission-policies sub-flag (which itself requires
     // the PermissionPolicies umbrella). Same channel-eligibility rules
     // as the Membership Policy tab.
-    const shouldShowPermissionsPolicyTab = shouldShowAccessRulesTab && channelPermissionPoliciesEnabled;
+    const shouldShowPermissionsPolicyTab = shouldShowAccessRulesTab && channelPermissionPoliciesEnabled && channelKind !== 'space';
 
     const shouldShowArchiveTab = channel.name !== Constants.DEFAULT_CHANNEL &&
         ((channel.type === Constants.PRIVATE_CHANNEL && canArchivePrivateChannels) ||
@@ -563,6 +563,10 @@ const messages = {
             id: 'channel_settings.tab.archive.board',
             defaultMessage: 'Archive Board',
         }),
+        space: defineMessage({
+            id: 'channel_settings.tab.archive.space',
+            defaultMessage: 'Archive space',
+        }),
     },
     title: {
         channel: defineMessage({
@@ -572,6 +576,10 @@ const messages = {
         board: defineMessage({
             id: 'channel_settings.modal.title.board',
             defaultMessage: 'Board Settings',
+        }),
+        space: defineMessage({
+            id: 'channel_settings.modal.title.space',
+            defaultMessage: 'Space settings',
         }),
     },
 } satisfies Record<string, KindMessages>;

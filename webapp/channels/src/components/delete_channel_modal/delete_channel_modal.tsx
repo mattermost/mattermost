@@ -125,6 +125,10 @@ const messages = {
             id: 'delete_channel.confirm.board',
             defaultMessage: 'Confirm ARCHIVE Board',
         }),
+        space: defineMessage({
+            id: 'delete_channel.confirm.space',
+            defaultMessage: 'Confirm archive space',
+        }),
     },
 } satisfies Record<string, KindMessages>;
 /* eslint-enable formatjs/enforce-placeholders */

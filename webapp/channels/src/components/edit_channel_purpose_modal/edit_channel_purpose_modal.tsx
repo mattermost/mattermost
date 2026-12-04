@@ -222,6 +222,10 @@ const messages = {
             id: 'edit_channel_purpose_modal.body.board',
             defaultMessage: 'Describe how this board should be used. This text appears in the channel list in the "More..." menu and helps others decide whether to join.',
         }),
+        space: defineMessage({
+            id: 'edit_channel_purpose_modal.body.space',
+            defaultMessage: 'Describe how this space should be used.',
+        }),
     },
     privateBody: {
         channel: defineMessage({
@@ -231,6 +235,10 @@ const messages = {
         board: defineMessage({
             id: 'edit_channel_private_purpose_modal.body.board',
             defaultMessage: 'This text appears in the "View Info" modal of the private board.',
+        }),
+        space: defineMessage({
+            id: 'edit_channel_private_purpose_modal.body.space',
+            defaultMessage: 'This text appears in the space info.',
         }),
     },
 } satisfies Record<string, KindMessages>;

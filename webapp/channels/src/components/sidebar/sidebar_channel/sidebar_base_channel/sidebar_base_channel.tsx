@@ -93,6 +93,10 @@ const messages = {
             id: 'accessibility.sidebar.types.public.board',
             defaultMessage: 'public board',
         }),
+        space: defineMessage({
+            id: 'accessibility.sidebar.types.public.space',
+            defaultMessage: 'public space',
+        }),
     },
     privateType: {
         channel: defineMessage({
@@ -102,6 +106,10 @@ const messages = {
         board: defineMessage({
             id: 'accessibility.sidebar.types.private.board',
             defaultMessage: 'private board',
+        }),
+        space: defineMessage({
+            id: 'accessibility.sidebar.types.private.space',
+            defaultMessage: 'private space',
         }),
     },
 } satisfies Record<string, KindMessages>;

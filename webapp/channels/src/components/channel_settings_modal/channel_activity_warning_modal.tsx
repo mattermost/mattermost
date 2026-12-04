@@ -112,6 +112,10 @@ const messages = {
             id: 'channel_settings.activity_warning.exposing_history_title.board',
             defaultMessage: 'Exposing board history',
         }),
+        space: defineMessage({
+            id: 'channel_settings.activity_warning.exposing_history_title.space',
+            defaultMessage: 'Exposing space history',
+        }),
     },
     acknowledge: {
         channel: defineMessage({
@@ -121,6 +125,10 @@ const messages = {
         board: defineMessage({
             id: 'channel_settings.activity_warning.acknowledge_expose_history.board',
             defaultMessage: 'I acknowledge this change will expose all historical board messages to more users',
+        }),
+        space: defineMessage({
+            id: 'channel_settings.activity_warning.acknowledge_expose_history.space',
+            defaultMessage: 'I acknowledge this change will expose all historical space messages to more users',
         }),
     },
 } satisfies Record<string, KindMessages>;

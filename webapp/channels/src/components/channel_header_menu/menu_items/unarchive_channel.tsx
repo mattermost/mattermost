@@ -62,6 +62,10 @@ const messages = {
             id: 'channel_header.unarchive.board',
             defaultMessage: 'Unarchive Board',
         }),
+        space: defineMessage({
+            id: 'channel_header.unarchive.space',
+            defaultMessage: 'Unarchive space',
+        }),
     },
 } satisfies Record<string, KindMessages>;
 

@@ -19,6 +19,7 @@ import {createRecap, createScheduledRecap, updateScheduledRecap, getRecapLimitSt
 import {getAgents as getAgentsSelector, getDefaultAgent} from 'mattermost-redux/selectors/entities/agents';
 import {getMyChannels, getUnreadChannelIds} from 'mattermost-redux/selectors/entities/channels';
 import {getRecapLimitStatus} from 'mattermost-redux/selectors/entities/recaps';
+import {filterOutSpaceChannels, getSpaceSummariesById} from 'mattermost-redux/selectors/entities/spaces';
 import {getCurrentRelativeTeamUrl} from 'mattermost-redux/selectors/entities/teams';
 import {getCurrentTimezone} from 'mattermost-redux/selectors/entities/timezone';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
@@ -48,7 +49,9 @@ const CreateRecapModal = ({onExited, editScheduledRecap}: Props) => {
     const teamUrl = useSelector(getCurrentRelativeTeamUrl);
     const normalizedTeamUrl = teamUrl === '/' ? '' : teamUrl;
     const currentUserId = useSelector(getCurrentUserId);
-    const myChannels = useSelector(getMyChannels);
+    const allMyChannels = useSelector(getMyChannels);
+    const spaceSummaries = useSelector(getSpaceSummariesById);
+    const myChannels = useMemo(() => filterOutSpaceChannels(allMyChannels, spaceSummaries), [allMyChannels, spaceSummaries]);
     const unreadChannelIds = useSelector(getUnreadChannelIds);
     const agents = useSelector(getAgentsSelector);
     const limitStatus = useSelector(getRecapLimitStatus);

@@ -137,4 +137,25 @@ describe('spaces selectors', () => {
             expect(Selectors.isChannelInSpacesSection({id: 'c', space_id: ''}, summariesById)).toBe(false);
         });
     });
+
+    describe('filterOutSpaces', () => {
+        const channels = [makeChannel('a'), makeChannel('space1'), makeChannel('b', {space_id: 'space1'})];
+        const summaries = {team1: [makeSummary('space1')]};
+
+        test('drops the spaces and keeps the channels, children of a space included', () => {
+            const state = makeState({summaries});
+
+            expect(Selectors.filterOutSpaces(state, channels).map((channel) => channel.id)).toEqual(['a', 'b']);
+        });
+
+        test('returns the list it was given when there is no space', () => {
+            expect(Selectors.filterOutSpaces(makeState(), channels)).toBe(channels);
+        });
+
+        test('returns the list it was given while the feature is off', () => {
+            const state = makeState({flag: 'false', summaries});
+
+            expect(Selectors.filterOutSpaces(state, channels)).toBe(channels);
+        });
+    });
 });

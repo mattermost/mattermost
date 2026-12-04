@@ -952,6 +952,10 @@ const messages = {
             id: 'channel_settings.access_rules.subtitle_public.board',
             defaultMessage: 'Define who this board is recommended for. The board stays open to everyone.',
         }),
+        space: defineMessage({
+            id: 'channel_settings.access_rules.subtitle_public.space',
+            defaultMessage: 'Define who this space is recommended for. The space stays open to everyone.',
+        }),
     },
     subtitlePrivate: {
         channel: defineMessage({
@@ -961,6 +965,10 @@ const messages = {
         board: defineMessage({
             id: 'channel_settings.access_rules.subtitle.board',
             defaultMessage: 'Select user attributes and values as rules to restrict board membership',
+        }),
+        space: defineMessage({
+            id: 'channel_settings.access_rules.subtitle.space',
+            defaultMessage: 'Select user attributes and values as rules to restrict space membership',
         }),
     },
     autoSyncEnabledPublic: {
@@ -972,6 +980,10 @@ const messages = {
             id: 'channel_settings.access_rules.auto_sync_enabled_public_description.board',
             defaultMessage: 'Users who match these rules will be added to this board. They can leave anytime and won\'t be re-added.',
         }),
+        space: defineMessage({
+            id: 'channel_settings.access_rules.auto_sync_enabled_public_description.space',
+            defaultMessage: 'Users who match these rules will be added to this space. They can leave anytime and won\'t be re-added.',
+        }),
     },
     autoSyncDisabledPublic: {
         channel: defineMessage({
@@ -982,6 +994,10 @@ const messages = {
             id: 'channel_settings.access_rules.auto_sync_disabled_public_description.board',
             defaultMessage: 'This board will appear under "Recommended channels" for users who match the rules. Anyone can still join freely.',
         }),
+        space: defineMessage({
+            id: 'channel_settings.access_rules.auto_sync_disabled_public_description.space',
+            defaultMessage: 'This space will appear as recommended for users who match the rules. Anyone can still join freely.',
+        }),
     },
     selfExclusion: {
         channel: defineMessage({
@@ -991,6 +1007,10 @@ const messages = {
         board: defineMessage({
             id: 'channel_settings.access_rules.error.self_exclusion_message.board',
             defaultMessage: "You cannot set this rule because it would remove you from the board. Please update the access rules to make sure you satisfy them and they don't cause any unintended issues.",
+        }),
+        space: defineMessage({
+            id: 'channel_settings.access_rules.error.self_exclusion_message.space',
+            defaultMessage: "You cannot set this rule because it would remove you from the space. Please update the access rules to make sure you satisfy them and they don't cause any unintended issues.",
         }),
     },
 } satisfies Record<string, KindMessages>;

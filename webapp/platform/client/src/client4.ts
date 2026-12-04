@@ -1974,7 +1974,7 @@ export default class Client4 {
 
     getAllTeamsChannels = () => {
         return this.doFetch<ServerChannel[]>(
-            `${this.getUsersRoute()}/me/channels`,
+            `${this.getUsersRoute()}/me/channels${buildQueryString({include_spaces: true})}`,
             {method: 'get'},
         );
     };
@@ -1995,7 +1995,7 @@ export default class Client4 {
 
     getMyChannels = (teamId: string, includeDeleted = false) => {
         return this.doFetch<ServerChannel[]>(
-            `${this.getUserRoute('me')}/teams/${teamId}/channels${buildQueryString({include_deleted: includeDeleted})}`,
+            `${this.getUserRoute('me')}/teams/${teamId}/channels${buildQueryString({include_deleted: includeDeleted, include_spaces: true})}`,
             {method: 'get'},
         );
     };
@@ -2016,7 +2016,7 @@ export default class Client4 {
 
     getMyChannelMembers = (teamId: string) => {
         return this.doFetch<ChannelMembership[]>(
-            `${this.getUserRoute('me')}/teams/${teamId}/channels/members`,
+            `${this.getUserRoute('me')}/teams/${teamId}/channels/members${buildQueryString({include_spaces: true})}`,
             {method: 'get'},
         );
     };
@@ -2254,11 +2254,17 @@ export default class Client4 {
         const includeDeleted = Boolean(opts.include_deleted);
         const nonAdminSearch = Boolean(opts.nonAdminSearch);
         const excludeRemote = Boolean(opts.exclude_remote);
-        let queryParams: {include_deleted?: boolean; system_console?: boolean; exclude_remote?: boolean} = {include_deleted: includeDeleted, exclude_remote: excludeRemote};
+        let queryParams: {include_deleted?: boolean; system_console?: boolean; exclude_remote?: boolean; include_spaces?: boolean} = {include_deleted: includeDeleted, exclude_remote: excludeRemote};
         if (nonAdminSearch) {
             queryParams = {system_console: false};
             delete body.nonAdminSearch;
         }
+
+        // The server leaves spaces out of channel searches unless asked, and the body never carries the flag.
+        if (opts.includeSpaces) {
+            queryParams.include_spaces = true;
+        }
+        delete body.includeSpaces;
         return this.doFetch<ChannelWithTeamData[] | ChannelsWithTotalCount>(
             `${this.getChannelsRoute()}/search${buildQueryString(queryParams)}`,
             {method: 'post', body: JSON.stringify(body), signal: opts.signal},
@@ -2321,7 +2327,7 @@ export default class Client4 {
 
     getChannelCategories = (userId: string, teamId: string) => {
         return this.doFetch<OrderedChannelCategories>(
-            `${this.getChannelCategoriesRoute(userId, teamId)}`,
+            `${this.getChannelCategoriesRoute(userId, teamId)}${buildQueryString({include_spaces: true})}`,
             {method: 'get'},
         );
     };

@@ -135,6 +135,7 @@ import {isCollapsedThreadsEnabled} from 'mattermost-redux/selectors/entities/pre
 import {getPropertyFieldById, getPropertyGroupById, getPropertyGroupByName} from 'mattermost-redux/selectors/entities/properties';
 import {haveISystemPermission, haveITeamPermission} from 'mattermost-redux/selectors/entities/roles';
 import {getScheduledPostTeamId, isScheduledPostsEnabled} from 'mattermost-redux/selectors/entities/scheduled_posts';
+import {isSpaceChannel} from 'mattermost-redux/selectors/entities/spaces';
 import {
     getTeamIdByChannelId,
     getMyTeams,
@@ -911,7 +912,7 @@ export function handleChannelUpdatedEvent(msg: WebSocketMessages.ChannelUpdated)
             // using channel's team_id to ensure we always redirect to current channel even if channel's team changes.
             const teamId = channel.team_id || getCurrentTeamId(state);
             const teamUrl = getRelativeTeamUrl(state, teamId);
-            let channelPath = `${teamUrl}/channels/${channel.name}`;
+            let channelPath = isSpaceChannel(state, channel.id) ? `${teamUrl}/spaces/${channel.name}` : `${teamUrl}/channels/${channel.name}`;
 
             // For the popout we make an exception and redirect to the popout path instead of the channel path.
             // DM/GM names never change, so we only need to handle regular channels here.

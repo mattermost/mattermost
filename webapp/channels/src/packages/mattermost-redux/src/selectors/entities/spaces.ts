@@ -64,6 +64,20 @@ export function isSpaceChannel(state: GlobalState, channelId: string): boolean {
     return Boolean(getSpaceSummariesById(state)[channelId]);
 }
 
+// Drops the spaces from a list of channels. A space is not a channel to the people using it, so a list built
+// for choosing a channel (a mention, a search filter, somewhere to forward to) never offers one. Returns the
+// list it was given when there is no space to drop.
+export function filterOutSpaceChannels<T extends Pick<Channel, 'id'>>(channels: T[], summariesById: Record<string, SpaceSummary>): T[] {
+    if (summariesById === emptySummariesById) {
+        return channels;
+    }
+    return channels.filter((channel) => !summariesById[channel.id]);
+}
+
+export function filterOutSpaces<T extends Pick<Channel, 'id'>>(state: GlobalState, channels: T[]): T[] {
+    return filterOutSpaceChannels(channels, getSpaceSummariesById(state));
+}
+
 export function getSpaceSummary(state: GlobalState, spaceId: string): SpaceSummary | undefined {
     return getSpaceSummariesById(state)[spaceId];
 }

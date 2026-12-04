@@ -13,6 +13,10 @@ import React from 'react';
 
 import type {Channel} from '@mattermost/types/channels';
 
+import {getMyChannelMemberships, getMyChannels} from 'mattermost-redux/selectors/entities/channels';
+
+import store from 'stores/redux_store';
+
 import {renderWithContext} from 'tests/react_testing_utils';
 
 import ChannelMentionProvider, {ChannelMentionSuggestion} from './channel_mention_provider';
@@ -21,9 +25,56 @@ describe('ChannelMentionProvider.handlePretextChanged', () => {
     const autocompleteChannels = jest.fn();
     const resultsCallback = jest.fn();
 
+    const noSpacesState = {entities: {general: {config: {}}, spaces: {byTeam: {}}}};
+
     let provider: ChannelMentionProvider;
     beforeEach(() => {
+        jest.mocked(store.getState).mockReturnValue(noSpacesState as unknown as ReturnType<typeof store.getState>);
         provider = new ChannelMentionProvider(autocompleteChannels, false);
+    });
+
+    describe('spaces', () => {
+        const makeChannel = (id: string, name: string) => ({id, name, display_name: name, type: 'O', delete_at: 0, team_id: 'team1'}) as Channel;
+        const roadmapChannel = makeChannel('channel1', 'roadmap-channel');
+        const roadmapSpace = makeChannel('space1', 'roadmap-space');
+        const withSpace = {
+            entities: {
+                general: {config: {FeatureFlagSpaces: 'true'}},
+                spaces: {byTeam: {team1: [{id: 'space1', team_id: 'team1', name: 'roadmap-space', display_name: 'roadmap-space'}]}},
+            },
+        };
+
+        const offeredNames = () => resultsCallback.mock.calls.
+            flatMap(([results]) => results.groups.flatMap((group: {items: Channel[]}) => group.items)).
+            map((item: Channel) => item.name);
+
+        beforeEach(() => {
+            jest.mocked(store.getState).mockReturnValue(withSpace as unknown as ReturnType<typeof store.getState>);
+            resultsCallback.mockReset();
+            autocompleteChannels.mockReset();
+        });
+
+        test('does not offer a space among the channels the user is in', () => {
+            jest.mocked(getMyChannels).mockReturnValue([roadmapChannel, roadmapSpace]);
+
+            provider.handlePretextChanged('~roadmap', resultsCallback);
+
+            expect(offeredNames()).toContain('roadmap-channel');
+            expect(offeredNames()).not.toContain('roadmap-space');
+        });
+
+        test('does not offer a space the server returns', () => {
+            jest.mocked(getMyChannels).mockReturnValue([]);
+            jest.mocked(getMyChannelMemberships).mockReturnValue({space1: {}, channel1: {}} as unknown as ReturnType<typeof getMyChannelMemberships>);
+            autocompleteChannels.mockImplementationOnce((prefix, success) => {
+                success([roadmapChannel, roadmapSpace]);
+            });
+
+            provider.handlePretextChanged('~roadmap', resultsCallback);
+
+            expect(offeredNames()).toContain('roadmap-channel');
+            expect(offeredNames()).not.toContain('roadmap-space');
+        });
     });
 
     describe('basic cases', () => {

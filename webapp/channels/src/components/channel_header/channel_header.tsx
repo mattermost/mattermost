@@ -54,18 +54,22 @@ const messages = {
     headerRegion: {
         channel: defineMessage({id: 'accessibility.sections.channelHeader', defaultMessage: 'channel header region'}),
         board: defineMessage({id: 'accessibility.sections.channelHeader.board', defaultMessage: 'board header region'}),
+        space: defineMessage({id: 'accessibility.sections.channelHeader.space', defaultMessage: 'space header region'}),
     },
     hasGuests: {
         channel: defineMessage({id: 'channel_header.channelHasGuests', defaultMessage: 'Channel has guests'}),
         board: defineMessage({id: 'channel_header.channelHasGuests.board', defaultMessage: 'Board has guests'}),
+        space: defineMessage({id: 'channel_header.channelHasGuests.space', defaultMessage: 'Space has guests'}),
     },
     autotranslationHint: {
         channel: defineMessage({id: 'channel_header.autotranslationMessage.tooltip.hint', defaultMessage: 'This channel is being automatically translated to your language'}),
         board: defineMessage({id: 'channel_header.autotranslationMessage.tooltip.hint.board', defaultMessage: 'This board is being automatically translated to your language'}),
+        space: defineMessage({id: 'channel_header.autotranslationMessage.tooltip.hint.space', defaultMessage: 'This space is being automatically translated to your language'}),
     },
     files: {
         channel: defineMessage({id: 'channel_header.channelFiles', defaultMessage: 'Channel files'}),
         board: defineMessage({id: 'channel_header.channelFiles.board', defaultMessage: 'Board files'}),
+        space: defineMessage({id: 'channel_header.channelFiles.space', defaultMessage: 'Space files'}),
     },
 } satisfies Record<string, KindMessages>;
 
