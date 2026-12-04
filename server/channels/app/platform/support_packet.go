@@ -68,6 +68,7 @@ var diagnosticsYAMLComments = yaml.CommentMap{
 	"$.server.go_memory_limit_mb":              {yaml.LineComment(" Go runtime memory limit in MB; omitted when no limit is set")},
 	"$.server.open_file_descriptors":           {yaml.LineComment(" current open FDs for this process")},
 	"$.server.max_file_descriptors":            {yaml.LineComment(" system limit (ulimit -n)")},
+	"$.server.running_as_root":                 {yaml.LineComment(" effective UID is 0; omitted on Windows")},
 	"$.server.version":                         {yaml.HeadComment(" Software")},
 
 	"$.config.audit_logging_configured": {yaml.LineComment(" this server's audit check of its current config and license; offline health checks use it")},
@@ -274,6 +275,7 @@ func (ps *PlatformService) GetSupportPacketDiagnostics(rctx request.CTX) (*model
 		d.Server.Hostname = new(serverHostname)
 	}
 	d.Server.ProcessID = os.Getpid()
+	d.Server.RunningAsRoot = runningAsRoot(os.Geteuid())
 	d.Server.StartedAt = ps.startTime.UTC()
 	if hostUptimeSeconds, hostUptimeErr := getHostUptimeSeconds(); hostUptimeErr == nil {
 		d.Server.HostStartedAt = time.Now().Add(-time.Duration(hostUptimeSeconds) * time.Second).UTC()
@@ -394,6 +396,14 @@ func (ps *PlatformService) GetSupportPacketDiagnostics(rctx request.CTX) (*model
 	spConfig, _ := ps.GetSupportPacketConfig(rctx)
 
 	return &model.NodeDiagnostics{Diagnostics: &d, Errors: sectionErrors, Config: spConfig}, rErr.ErrorOrNil()
+}
+
+// runningAsRoot returns nil for a negative euid, which os.Geteuid reports on Windows.
+func runningAsRoot(euid int) *bool {
+	if euid < 0 {
+		return nil
+	}
+	return new(euid == 0)
 }
 
 // formatSectionErrors puts a section's errors on one line, as the health check shows them in a

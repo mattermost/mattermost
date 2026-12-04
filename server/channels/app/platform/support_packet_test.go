@@ -1408,7 +1408,13 @@ func TestGetSupportPacketDiagnosticsSectionErrors(t *testing.T) {
 	}
 
 	t.Run("all sections present and clean", func(t *testing.T) {
-		requireSectionErrors(t, nil)
+		d := requireSectionErrors(t, nil)
+
+		if runtime.GOOS == "windows" {
+			assert.Nil(t, d.Server.RunningAsRoot)
+		} else {
+			assert.Equal(t, new(os.Geteuid() == 0), d.Server.RunningAsRoot)
+		}
 	})
 
 	t.Run("DB schema version fails", func(t *testing.T) {
@@ -2159,6 +2165,7 @@ func TestSupportPacketMarshalGolden(t *testing.T) {
 	diagnostics.Server.GoMemoryLimitMB = new(uint64(13107))
 	diagnostics.Server.OpenFileDescriptors = new(int64(512))
 	diagnostics.Server.MaxFileDescriptors = new(int64(8192))
+	diagnostics.Server.RunningAsRoot = new(false)
 	diagnostics.Server.Version = "11.0.0"
 	diagnostics.Server.BuildHash = "abc123"
 	diagnostics.Server.GoVersion = "go1.26"
@@ -2330,4 +2337,12 @@ func TestSupportPacketYAMLFileAndJSONFile(t *testing.T) {
 		require.ErrorContains(t, err, "collector failed")
 		require.ErrorContains(t, err, "failed to marshal bad.yaml into yaml")
 	})
+}
+
+func TestRunningAsRoot(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, new(true), runningAsRoot(0))
+	assert.Equal(t, new(false), runningAsRoot(2000))
+	assert.Nil(t, runningAsRoot(-1), "Windows reports -1, which is not collected")
 }
