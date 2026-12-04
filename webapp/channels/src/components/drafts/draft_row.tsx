@@ -302,7 +302,7 @@ function DraftRow({
     }, []);
 
     const handleCopyText = useCallback(() => {
-        copyToClipboard(item.message);
+        copyToClipboard(item.message).catch(() => {});
     }, [item]);
 
     const handleScheduledPostOnSend = useCallback(() => {

@@ -1725,3 +1725,46 @@ func TestChangePolicyRemoval_RunsOnce(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, model.PropertyFieldChangePolicyNever, got.Attrs[model.PropertyFieldAttrChangePolicy], "a second call must not read fields")
 }
+
+func TestDoFirstAdminSetupCompleteMigration(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	runMigration := func(t *testing.T) bool {
+		t.Helper()
+		_, err := th.App.Srv().Store().System().PermanentDeleteByName(FirstAdminSetupCompleteKey)
+		require.NoError(t, err)
+
+		require.NoError(t, th.Server.doFirstAdminSetupCompleteMigration())
+
+		_, err = th.App.Srv().Store().System().GetByName(FirstAdminSetupCompleteKey)
+		return err == nil
+	}
+
+	// createPostsUntil adds posts until Posts holds total rows.
+	createPostsUntil := func(t *testing.T, total int64) {
+		t.Helper()
+		count, err := th.App.Srv().Store().Post().AnalyticsPostCount(&model.PostCountOptions{})
+		require.NoError(t, err)
+		require.LessOrEqual(t, count, total)
+		for ; count < total; count++ {
+			th.CreatePost(t, th.BasicChannel)
+		}
+	}
+
+	t.Run("no teams", func(t *testing.T) {
+		assert.False(t, runMigration(t))
+	})
+
+	th.InitBasic(t)
+
+	t.Run("fewer posts than an existing installation has", func(t *testing.T) {
+		createPostsUntil(t, 9)
+		assert.False(t, runMigration(t))
+	})
+
+	t.Run("as many posts as an existing installation has", func(t *testing.T) {
+		createPostsUntil(t, 10)
+		assert.True(t, runMigration(t))
+	})
+}

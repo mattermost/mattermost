@@ -154,8 +154,13 @@ func supportPacketMetadataFile(m *model.PacketMetadata, err error) (*model.FileD
 	return platform.YAMLFile(model.PacketMetadataFileName, m, err)
 }
 
+// statsYAMLComments annotates non-obvious fields in stats.yaml.
+var statsYAMLComments = yaml.CommentMap{
+	"$.posts": {yaml.LineComment(" estimate from PostgreSQL table statistics, not necessarily an exact count")},
+}
+
 func supportPacketStatsFile(s *model.SupportPacketStats, err error) (*model.FileData, error) {
-	return platform.YAMLFile(model.SupportPacketStatsFileName, s, err)
+	return platform.YAMLFile(model.SupportPacketStatsFileName, s, err, yaml.WithComment(statsYAMLComments))
 }
 
 func supportPacketJobsFile(j *model.SupportPacketJobList, err error) (*model.FileData, error) {
@@ -210,9 +215,12 @@ func (a *App) getSupportPacketStats(rctx request.CTX) (*model.SupportPacketStats
 	stats.BotAccounts = collect("bot account count", func() (int64, error) {
 		return a.Srv().Store().User().Count(model.UserCountOptions{IncludeBotAccounts: true, ExcludeRegularUsers: true})
 	})
-	stats.Posts = collect("post count", func() (int64, error) {
-		return a.Srv().Store().Post().AnalyticsPostCount(&model.PostCountOptions{})
-	})
+	// Counting every row of Posts is too expensive for the hourly health check on large installs.
+	if posts, known, err := a.Srv().Store().Post().AnalyticsPostCountEstimate(); err != nil {
+		rErr = multierror.Append(rErr, errors.Wrap(err, "failed to get post count"))
+	} else if known {
+		stats.Posts = &posts
+	}
 	stats.Channels = collect("channel count", func() (int64, error) {
 		openChannels, err := a.Srv().Store().Channel().AnalyticsTypeCount("", model.ChannelTypeOpen)
 		if err != nil {

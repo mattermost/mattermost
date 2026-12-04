@@ -25,6 +25,7 @@ func TestHealthFindingRender(t *testing.T) {
 
 	t.Run("populates rendered fields from a translate func", func(t *testing.T) {
 		f := &HealthFinding{
+			State:     "firing",
 			MessageID: "health.rule.message",
 			Details:   map[string]string{"host": "node-1"},
 		}
@@ -46,7 +47,7 @@ func TestHealthFindingRender(t *testing.T) {
 	})
 
 	t.Run("links are copied untranslated even without a translate func", func(t *testing.T) {
-		rendered := (&HealthFinding{}).Render(nil, text)
+		rendered := (&HealthFinding{State: "firing"}).Render(nil, text)
 
 		assert.Equal(t, "https://mattermost.com/pl/health-doc", rendered.DocsURL)
 		assert.Equal(t, "/admin_console/environment/web_server", rendered.ConsolePath)
@@ -68,6 +69,7 @@ func TestHealthFindingRender(t *testing.T) {
 
 	t.Run("nil translate func falls back to the raw ids", func(t *testing.T) {
 		f := &HealthFinding{
+			State:     "firing",
 			MessageID: "health.rule.message",
 			Details:   map[string]string{"host": "node-1"},
 		}
@@ -80,7 +82,7 @@ func TestHealthFindingRender(t *testing.T) {
 	})
 
 	t.Run("empty ids render as empty strings", func(t *testing.T) {
-		f := &HealthFinding{}
+		f := &HealthFinding{State: "firing"}
 
 		rendered := f.Render(func(id string, args ...any) string {
 			return "translated"
@@ -94,7 +96,7 @@ func TestHealthFindingRender(t *testing.T) {
 	})
 
 	t.Run("does not mutate the receiver", func(t *testing.T) {
-		f := &HealthFinding{MessageID: "health.rule.message"}
+		f := &HealthFinding{State: "firing", MessageID: "health.rule.message"}
 
 		f.Render(func(id string, args ...any) string {
 			return "translated"
@@ -105,6 +107,25 @@ func TestHealthFindingRender(t *testing.T) {
 		assert.Empty(t, f.Message)
 		assert.Empty(t, f.DocsURL)
 		assert.Empty(t, f.ConsolePath)
+	})
+
+	t.Run("leaves out the fix guidance of a finding that is not firing", func(t *testing.T) {
+		for _, state := range []string{"unknown", "resolved"} {
+			f := &HealthFinding{
+				State:     state,
+				MessageID: "health.reason.message",
+				Details:   map[string]string{"error": "failed to get vm.page_purgeable_count: cannot allocate memory"},
+			}
+
+			rendered := f.Render(nil, text)
+
+			assert.Equal(t, "health.rule.title", rendered.Title, state)
+			assert.Equal(t, "health.reason.message", rendered.Message, state)
+			assert.Equal(t, f.Details, rendered.Details, state)
+			assert.Empty(t, rendered.Remediation, state)
+			assert.Empty(t, rendered.DocsURL, state)
+			assert.Empty(t, rendered.ConsolePath, state)
+		}
 	})
 
 	t.Run("moves the resolved reason out of the details", func(t *testing.T) {

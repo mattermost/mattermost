@@ -43,6 +43,7 @@ func TestPostStore(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore) {
 	t.Run("UserCountsWithPostsByDay", func(t *testing.T) { testUserCountsWithPostsByDay(t, rctx, ss) })
 	t.Run("PostCountsByDuration", func(t *testing.T) { testPostCountsByDay(t, rctx, ss) })
 	t.Run("PostCounts", func(t *testing.T) { testPostCounts(t, rctx, ss) })
+	t.Run("PostCountUpTo", func(t *testing.T) { testPostCountUpTo(t, rctx, ss) })
 	t.Run("GetFlaggedPostsForTeam", func(t *testing.T) { testPostStoreGetFlaggedPostsForTeam(t, rctx, ss, s) })
 	t.Run("GetFlaggedPosts", func(t *testing.T) { testPostStoreGetFlaggedPosts(t, rctx, ss) })
 	t.Run("GetFlaggedPostsForChannel", func(t *testing.T) { testPostStoreGetFlaggedPostsForChannel(t, rctx, ss) })
@@ -3246,6 +3247,21 @@ func testPostCountsByDay(t *testing.T, rctx request.CTX, ss store.Store) {
 	require.NoError(t, err)
 	assert.Equal(t, float64(1), r1[0].Value)
 	assert.Equal(t, utils.Yesterday().Format("2006-01-02"), r1[0].Name)
+}
+
+func testPostCountUpTo(t *testing.T, rctx request.CTX, ss store.Store) {
+	for range 3 {
+		_, err := ss.Post().Save(rctx, &model.Post{ChannelId: model.NewId(), UserId: model.NewId(), Message: NewTestID()})
+		require.NoError(t, err)
+	}
+
+	count, err := ss.Post().AnalyticsPostCountUpTo(1)
+	require.NoError(t, err)
+	assert.Equal(t, int64(1), count)
+
+	count, err = ss.Post().AnalyticsPostCountUpTo(3)
+	require.NoError(t, err)
+	assert.Equal(t, int64(3), count)
 }
 
 func testPostCounts(t *testing.T, rctx request.CTX, ss store.Store) {

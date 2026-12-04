@@ -8,10 +8,6 @@ import {selectTextWithMouse} from '../messaging/quote_selection_helpers';
 const TAGS = {tag: ['@channels', '@wysiwyg_editor']};
 
 test.describe('WYSIWYG editor - quoting selected text', TAGS, () => {
-    test.beforeEach(async ({pw}) => {
-        await pw.ensureFeatureFlag('WysiwygEditor', true);
-    });
-
     /**
      * @objective Verify that quoting selected text adds a blockquote to the WYSIWYG editor and that
      * the reply typed right after it goes below the quote rather than into it.
