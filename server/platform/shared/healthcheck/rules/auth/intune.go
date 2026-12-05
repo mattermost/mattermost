@@ -152,8 +152,8 @@ func evalIntuneLdapIDNotAADObjectID(s *healthcheck.Snapshot) healthcheck.Result 
 		func(cfg *model.Config) *bool { return cfg.SamlSettings.EnableSyncWithLdap },
 		func(cfg *model.Config) *bool { return cfg.SamlSettings.EnableSyncWithLdapIncludeAuth },
 	} {
-		enabled, ok := s.ConfigBool(get)
-		if !ok {
+		enabled, found := s.ConfigBool(get)
+		if !found {
 			return unknownConfig()
 		}
 		if !enabled {
