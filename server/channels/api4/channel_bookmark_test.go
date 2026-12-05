@@ -730,6 +730,54 @@ func TestEditChannelBookmark(t *testing.T) {
 		}
 	})
 
+	t.Run("another user's patch should be validated after blocked characters are removed", func(t *testing.T) {
+		client2 := th.CreateClient()
+		_, _, lErr := client2.Login(context.Background(), th.BasicUser2.Username, th.BasicUser2.Password)
+		require.NoError(t, lErr)
+
+		createBookmark := func(t *testing.T) *model.ChannelBookmarkWithFileInfo {
+			cb, _, err := th.Client.CreateChannelBookmark(context.Background(), &model.ChannelBookmark{
+				ChannelId:   th.BasicChannel.Id,
+				DisplayName: "Link bookmark test",
+				LinkUrl:     "https://mattermost.com",
+				Type:        model.ChannelBookmarkLink,
+			})
+			require.NoError(t, err)
+			return cb
+		}
+
+		t.Run("a name of only blocked characters is rejected and keeps the bookmark", func(t *testing.T) {
+			cb := createBookmark(t)
+
+			patch := &model.ChannelBookmarkPatch{DisplayName: new("\u202E")}
+			_, resp, err := client2.UpdateChannelBookmark(context.Background(), cb.ChannelId, cb.Id, patch)
+			CheckBadRequestStatus(t, resp)
+			CheckErrorID(t, err, "model.channel_bookmark.is_valid.display_name.app_error")
+
+			bookmarks, _, err := th.Client.ListChannelBookmarksForChannel(context.Background(), cb.ChannelId, 0)
+			require.NoError(t, err)
+			var stored *model.ChannelBookmarkWithFileInfo
+			for _, b := range bookmarks {
+				if b.Id == cb.Id {
+					stored = b
+				}
+			}
+			require.NotNil(t, stored, "the original bookmark should not be deleted")
+			require.Equal(t, cb.DisplayName, stored.DisplayName)
+		})
+
+		t.Run("blocked characters do not count toward the limit", func(t *testing.T) {
+			cb := createBookmark(t)
+			name := strings.Repeat("d", model.DisplayNameMaxRunes)
+
+			patch := &model.ChannelBookmarkPatch{DisplayName: new(name + "\uFEFF")}
+			ucb, resp, err := client2.UpdateChannelBookmark(context.Background(), cb.ChannelId, cb.Id, patch)
+			require.NoError(t, err)
+			CheckOKStatus(t, resp)
+			require.Equal(t, name, ucb.Updated.DisplayName)
+		})
+	})
+
 	t.Run("a websockets event should be fired as part of editing a bookmark", func(t *testing.T) {
 		webSocketClient := th.CreateConnectedWebSocketClient(t)
 

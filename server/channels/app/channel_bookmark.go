@@ -91,6 +91,7 @@ func (a *App) UpdateChannelBookmark(rctx request.CTX, updateBookmark *model.Chan
 		}
 
 		// The existing bookmark is deleted before its replacement is saved, so reject an invalid patch first.
+		updateBookmark.PreUpdate()
 		if appErr := updateBookmark.IsValid(); appErr != nil {
 			return nil, appErr
 		}
