@@ -101,6 +101,25 @@ function userPreferences(state: Record<string, PreferencesType> = {}, action: MM
         return nextState;
     }
 
+    case PreferenceTypes.DELETED_USER_PREFERENCES: {
+        const data = action.data as PreferenceType[];
+        if (!data || data.length === 0) {
+            return state;
+        }
+
+        const userID = data[0].user_id;
+        if (!state[userID]) {
+            return state;
+        }
+
+        const nextUserState = {...state[userID]};
+        for (const preference of data) {
+            Reflect.deleteProperty(nextUserState, getKey(preference));
+        }
+
+        return {...state, [userID]: nextUserState};
+    }
+
     case UserTypes.LOGOUT_SUCCESS:
         return {};
     default:

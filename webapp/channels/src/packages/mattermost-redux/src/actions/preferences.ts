@@ -5,7 +5,7 @@ import type {PreferenceType} from '@mattermost/types/preferences';
 
 import {PreferenceTypes} from 'mattermost-redux/action_types';
 import {Client4} from 'mattermost-redux/client';
-import {getMyPreferences as getMyPreferencesSelector, getThemePreferences} from 'mattermost-redux/selectors/entities/preferences';
+import {getMyPreferences as getMyPreferencesSelector, getThemePreferences, getUserPreferences as getUserPreferencesSelector} from 'mattermost-redux/selectors/entities/preferences';
 import type {Theme} from 'mattermost-redux/selectors/entities/preferences';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 import type {ActionFuncAsync, ThunkActionFunc} from 'mattermost-redux/types/actions';
@@ -18,20 +18,26 @@ import {Preferences} from '../constants';
 export function deletePreferences(userId: string, preferences: PreferenceType[]): ActionFuncAsync {
     return async (dispatch, getState) => {
         const state = getState();
-        const myPreferences = getMyPreferencesSelector(state);
-        const currentPreferences = preferences.map((pref) => myPreferences[getPreferenceKey(pref.category, pref.name)]);
+
+        // Preferences of another user (for example, an admin using Manage User Settings) live in
+        // the userPreferences store, so they must not be removed from the signed-in user's preferences.
+        const isCurrentUser = userId === getCurrentUserId(state);
+        const storedPreferences = isCurrentUser ? getMyPreferencesSelector(state) : getUserPreferencesSelector(state, userId) || {};
+        const currentPreferences = preferences.
+            map((pref) => storedPreferences[getPreferenceKey(pref.category, pref.name)]).
+            filter(Boolean);
 
         (async function deletePreferencesWrapper() {
             try {
                 dispatch({
-                    type: PreferenceTypes.DELETED_PREFERENCES,
+                    type: isCurrentUser ? PreferenceTypes.DELETED_PREFERENCES : PreferenceTypes.DELETED_USER_PREFERENCES,
                     data: preferences,
                 });
 
                 await Client4.deletePreferences(userId, preferences);
             } catch {
                 dispatch({
-                    type: PreferenceTypes.RECEIVED_PREFERENCES,
+                    type: isCurrentUser ? PreferenceTypes.RECEIVED_PREFERENCES : PreferenceTypes.RECEIVED_USER_PREFERENCES,
                     data: currentPreferences,
                 });
             }
