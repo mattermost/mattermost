@@ -5,8 +5,8 @@ import classNames from 'classnames';
 import React, {useCallback, useEffect, useMemo, useRef, useState, type JSX, type ReactNode} from 'react';
 import type {IntlShape, MessageDescriptor} from 'react-intl';
 import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
-import {useDispatch} from 'react-redux';
-import {useParams} from 'react-router-dom';
+import {useDispatch, useSelector} from 'react-redux';
+import {useLocation, useParams} from 'react-router-dom';
 import type {Dispatch} from 'redux';
 
 import type {ClientError} from '@mattermost/client';
@@ -18,17 +18,20 @@ import type {FieldVisibility, PropertyField, PropertyFieldOption, PropertyPermis
 import {supportsHierarchy, supportsOptions} from '@mattermost/types/properties';
 import type {PropertyFieldOwner} from '@mattermost/types/properties_user';
 
+import {isChannelAttributesRequiredEnabled} from 'mattermost-redux/selectors/entities/general';
+import {formatPropertyFieldLabel} from 'mattermost-redux/utils/property_utils';
+
 import {setNavigationBlocked} from 'actions/admin_actions';
 
 import BlockableLink from 'components/admin_console/blockable_link';
 import {findRankCollision, isValidRank} from 'components/admin_console/system_properties/rank_utils';
-import Card from 'components/card/card';
 import {useInstalledPluginIds, useIsFieldOrphaned, usePluginInventoryLoaded} from 'components/common/hooks/use_field_orphaned';
 import useGetFeatureFlagValue from 'components/common/hooks/useGetFeatureFlagValue';
 import LoadingScreen from 'components/loading_screen';
 import {pageAllAccessControlFieldOptions} from 'components/property_fields/graph/page_all_access_control_field_options';
 import SaveButton from 'components/save_button';
 import AdminHeader from 'components/widgets/admin_console/admin_header';
+import AdminPanel from 'components/widgets/admin_console/admin_panel';
 import Input from 'components/widgets/inputs/input/input';
 
 import {getHistory} from 'utils/browser_history';
@@ -49,11 +52,13 @@ import AttributeSelect from './attribute_select';
 import type {ExternalSource, ExternalSourceLinks} from './external_source';
 import {ALL_EXTERNAL_SOURCES, NO_EXTERNAL_SOURCE_LINKS, externalSourceLinksFromField, externalSourceMessages, hasExternalSourceLink, resolveExternalSource} from './external_source';
 import {GraphValues, hasBlankTrimmedOptionName, hasCaseInsensitiveDuplicateNames} from './graph';
+import type {OptionUsageCheck} from './use_option_removal_guard';
 
 import {CHANNEL_VALUE_SETTER, DEFAULT_CHANNEL_RESOURCE_CONFIG, buildChannelFieldAttrs, buildChannelFieldPatch, isOrderedChangePolicy, parseChannelFieldConfig} from '../applies_to/channels';
 import type {ChannelResourceConfig} from '../applies_to/channels';
+import {POST_VALUE_SETTER} from '../applies_to/posts';
 import {ATTRIBUTE_TYPE_DESCRIPTOR, canSyncAttributeType, getAttributeTypeDescriptor, toServerFieldType} from '../attribute_type';
-import {GLOBAL_ATTRIBUTES_LIST_ROUTE, GLOBAL_ATTRIBUTES_OBJECT_TYPE} from '../constants';
+import {ATTRIBUTE_DETAILS_FROM_QUERY, GLOBAL_ATTRIBUTES_LIST_ROUTE, GLOBAL_ATTRIBUTES_OBJECT_TYPE} from '../constants';
 import {getSourceKind, getTypeIcon, getTypeLabel, isClassificationMarkingsField} from '../global_attributes_table';
 import {findNameConflict, messages as nameConflictMessages, type NameConflict} from '../name_conflict';
 import useAllowedResourceTypes from '../use_allowed_resource_types';
@@ -66,7 +71,6 @@ import {
     deleteLinkedAttributeField,
     fetchAttributeField,
     fetchLinkedFieldsForTemplate,
-    formatAttributeHeadingName,
     isAttributeFieldType,
     linkedFieldsByResourceType,
     listPropertyFields,
@@ -133,6 +137,45 @@ function fieldDisplayName(field: PropertyField): string {
     return (typeof field.attrs?.display_name === 'string' ? field.attrs.display_name : '') || '';
 }
 
+// Prefill label for Duplicate → create. Formats via i18n (`Copy of {name}`),
+// then shortens {name} until the whole string fits the display-name max so
+// locales with a longer/shorter wrapper still land under the input cap.
+function buildDuplicateDisplayName(sourceLabel: string, formatCopyOf: (name: string) => string): string {
+    const max = Constants.MAX_CUSTOM_ATTRIBUTE_NAME_LENGTH;
+    const label = sourceLabel.trim();
+    const full = formatCopyOf(label);
+    if (full.length <= max) {
+        return full;
+    }
+
+    let lo = 0;
+    let hi = label.length;
+    let best = formatCopyOf('').slice(0, max);
+    while (lo <= hi) {
+        const mid = Math.floor((lo + hi) / 2);
+        const candidate = formatCopyOf(label.slice(0, mid));
+        if (candidate.length <= max) {
+            best = candidate;
+            lo = mid + 1;
+        } else {
+            hi = mid - 1;
+        }
+    }
+    return best;
+}
+
+// Create-from-duplicate keeps option names/ranks/parents but drops server ids
+// so Save mints new ones (and so a graph write never reuses foreign option ids).
+function optionsForCreateDraft(options: PropertyFieldOption[]): PropertyFieldOption[] {
+    return options.map(({name, rank, parents, color}) => ({
+        id: '',
+        name,
+        ...(rank === undefined ? {} : {rank}),
+        ...(parents === undefined ? {} : {parents}),
+        ...(color === undefined ? {} : {color}),
+    }));
+}
+
 type ErrorKind =
     | 'name_conflict' |
     'invalid_charset' |
@@ -141,6 +184,9 @@ type ErrorKind =
     'invalid_options' |
     'generic' |
     'type_change_with_dependents' |
+    'required_channels_missing_values' |
+    'required_unfillable' |
+    'option_in_use' |
     'applies_to_failed' |
     'applies_to_remove_failed' |
     'applies_to_remove_partial_save' |
@@ -181,6 +227,12 @@ function errorKindFromError(error: unknown): ErrorKind {
         return 'invalid_options';
     case 'app.property_field.update.type_change_with_dependents.app_error':
         return 'type_change_with_dependents';
+    case 'api.property_field.required.channels_missing_values.app_error':
+        return 'required_channels_missing_values';
+    case 'app.property_field.required_unfillable.app_error':
+        return 'required_unfillable';
+    case 'api.property_field.options.delete.in_use.app_error':
+        return 'option_in_use';
     default:
         return 'generic';
     }
@@ -204,6 +256,22 @@ function appliesToErrorKindFromError(error: unknown): 'applies_to_name_conflict'
     default:
         return null;
     }
+}
+
+// The server refuses Required while channels still lack a value, or while
+// channel creators cannot set one, with a message that says what to do; it is
+// shown as is wherever the channel field is created or patched.
+function requiredGateFailure(error: unknown): (SaveOutcome & {success: false}) | null {
+    const errorKind = errorKindFromError(error);
+    if (errorKind !== 'required_channels_missing_values' && errorKind !== 'required_unfillable') {
+        return null;
+    }
+    return {
+        success: false,
+        errorKind,
+        serverErrorMessage: (error as ClientError | undefined)?.message ?? null,
+        failedResourceTypes: null,
+    };
 }
 
 // Formats a resource-type list for interpolation into an error banner, e.g.
@@ -278,6 +346,11 @@ async function rollbackLinkedFields(
     // CPA name-conflict / cap banners only make sense for a Users-linked
     // field (that namespace is shared with Custom Profile Attributes).
     // Channels/Posts use the generic applies-to-failed copy.
+    const gateFailure = requiredGateFailure(creationError);
+    if (gateFailure) {
+        return gateFailure;
+    }
+
     const cpaErrorKind = failedType === 'user' ? appliesToErrorKindFromError(creationError) : null;
     return {
         success: false,
@@ -331,7 +404,18 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     const dispatch = useDispatch();
     const {formatMessage} = useIntl();
     const {field_id: fieldId} = useParams<{field_id?: string}>();
+    const {search} = useLocation();
     const isEditMode = Boolean(fieldId);
+
+    // Create-only: listing Duplicate lands here with ?from=<templateId> so the
+    // form is seeded as an unsaved draft. Edit URLs ignore this query.
+    const fromFieldId = useMemo(() => {
+        if (fieldId) {
+            return undefined;
+        }
+        const value = new URLSearchParams(search).get(ATTRIBUTE_DETAILS_FROM_QUERY);
+        return value || undefined;
+    }, [fieldId, search]);
 
     const isGraphEnabled = useGetFeatureFlagValue('PropertyFieldGraph') === 'true';
     const ALL_TYPES = useMemo(
@@ -344,7 +428,8 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         [isGraphEnabled],
     );
 
-    const [loading, setLoading] = useState(isEditMode);
+    // Edit and create-from-duplicate both fetch before painting the form.
+    const [loading, setLoading] = useState(isEditMode || Boolean(fromFieldId));
     const [isDirty, setIsDirty] = useState(false);
 
     // Set once from the loaded field's attrs and never re-derived afterward -- a
@@ -417,6 +502,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     const [externalLinks, setExternalLinks] = useState<ExternalSourceLinks>(NO_EXTERNAL_SOURCE_LINKS);
 
     const allowedResourceTypes = useAllowedResourceTypes();
+    const requiredEnforcementEnabled = useSelector(isChannelAttributesRequiredEnabled);
 
     // Pending Applies-to selection -- insertion order, not fixed Users/Channels/
     // Posts order (that fixed order only governs the picker's own offer list).
@@ -431,6 +517,9 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     // appliesTo; Save diffs against this snapshot. Updated in place after each
     // successful DELETE/POST so a retry does not repeat a completed step.
     const persistedLinkedFieldsRef = useRef<Partial<Record<ResourceObjectType, PropertyField>>>({});
+
+    // Required as stored on the channel field, restored when a save is refused.
+    const savedChannelRequiredRef = useRef(false);
     const originalNameRef = useRef('');
 
     // Template display_name as loaded (or last successfully saved). Used to decide
@@ -538,9 +627,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
 
                 // Field GET strips graph parents so a read-modify-write cannot
                 // flatten the hierarchy. The options route is what reports them.
-                const loadedOptions = field.type === 'graph' ?
-                    await pageAllAccessControlFieldOptions({id: field.id, object_type: field.object_type}) :
-                    optionsFromField(field);
+                const loadedOptions = field.type === 'graph' ? await pageAllAccessControlFieldOptions({id: field.id, object_type: field.object_type}) : optionsFromField(field);
                 if (cancelled) {
                     return;
                 }
@@ -575,9 +662,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                 // A non-template field has no linked children: Applies-to is its
                 // own object type, so there is no other resource to add or remove.
                 setAppliesTo(
-                    field.object_type === GLOBAL_ATTRIBUTES_OBJECT_TYPE ?
-                        ALL_RESOURCE_TYPES.filter((type) => Boolean(linkedByType[type])) :
-                        ALL_RESOURCE_TYPES.filter((type) => type === field.object_type),
+                    field.object_type === GLOBAL_ATTRIBUTES_OBJECT_TYPE ? ALL_RESOURCE_TYPES.filter((type) => Boolean(linkedByType[type])) : ALL_RESOURCE_TYPES.filter((type) => type === field.object_type),
                 );
 
                 // Seed from a Users field if one exists, not from create-vs-edit:
@@ -599,7 +684,9 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                 // so without this seed a rename would overwrite them with defaults.
                 const channelConfigSource = field.object_type === 'channel' ? field : linkedByType.channel;
                 if (channelConfigSource) {
-                    setChannelResource(parseChannelFieldConfig(channelConfigSource));
+                    const loadedChannelResource = parseChannelFieldConfig(channelConfigSource);
+                    savedChannelRequiredRef.current = loadedChannelResource.required;
+                    setChannelResource(loadedChannelResource);
                 }
                 setLoading(false);
             } catch {
@@ -615,6 +702,106 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
             cancelled = true;
         };
     }, [fieldId, allowedResourceTypes]);
+
+    // Duplicate → create (`?from=`): seed an unsaved draft from a template.
+    // Does not write anything; Save still creates. Sync links and plugin
+    // ownership stay on the source. Linked-field snapshot stays empty so Save
+    // uses the create+link path for every Applies-to resource.
+    useEffect(() => {
+        if (fieldId || !fromFieldId) {
+            return undefined;
+        }
+
+        let cancelled = false;
+
+        const loadFrom = async () => {
+            try {
+                const field = await fetchAttributeField(fromFieldId, allowedResourceTypes);
+                if (cancelled) {
+                    return;
+                }
+                if (
+                    !field ||
+                    field.object_type !== GLOBAL_ATTRIBUTES_OBJECT_TYPE ||
+                    isClassificationMarkingsField(field, field.group_id) ||
+                    !isAttributeFieldType(field.type) ||
+                    getSourceKind(field) === 'plugin' ||
+                    (field.type === 'graph' && !isGraphEnabled)
+                ) {
+                    getHistory().push(LIST_ROUTE);
+                    return;
+                }
+
+                const loadedOptions = field.type === 'graph' ? await pageAllAccessControlFieldOptions({id: field.id, object_type: field.object_type}) : optionsFromField(field);
+                if (cancelled) {
+                    return;
+                }
+
+                const linkedFields = await fetchLinkedFieldsForTemplate(fromFieldId, allowedResourceTypes);
+                if (cancelled) {
+                    return;
+                }
+                const linkedByType = linkedFieldsByResourceType(linkedFields);
+
+                // Create path: never treat source children as already persisted.
+                persistedLinkedFieldsRef.current = {};
+                originalNameRef.current = '';
+                originalDisplayNameRef.current = '';
+                originalExternalLinksRef.current = NO_EXTERNAL_SOURCE_LINKS;
+                setSourcePluginId(undefined);
+                setExternalLinks(NO_EXTERNAL_SOURCE_LINKS);
+                setObjectType(GLOBAL_ATTRIBUTES_OBJECT_TYPE);
+
+                // Ownership stays on the source; a draft must not look plugin- or
+                // owner-managed before anything is saved.
+                setOwners(NO_OWNERS);
+
+                const sourceLabel = fieldDisplayName(field) || field.name;
+                setDisplayName(buildDuplicateDisplayName(
+                    sourceLabel,
+                    (name) => formatMessage(messages.copyOfDisplayName, {name}),
+                ));
+                setManualName('');
+                setIsNameManuallyEdited(false);
+                setFieldType(getAttributeTypeDescriptor(field).id);
+                setOptions(optionsForCreateDraft(loadedOptions));
+
+                // Set Applies-to while still loading so the hydrate skip below
+                // can keep Display name autoFocus (same pattern as edit load).
+                setAppliesTo(ALL_RESOURCE_TYPES.filter((type) => Boolean(linkedByType[type])));
+
+                const userField = linkedByType.user;
+                const rawVisibility = userField?.attrs?.visibility;
+                const loadedVisibility: FieldVisibility = rawVisibility === 'always' || rawVisibility === 'when_set' || rawVisibility === 'hidden' ? rawVisibility : 'when_set';
+                const loadedManaged: UserManagedValue = userField?.attrs?.managed === 'admin' ? 'admin' : '';
+                setUserVisibility(loadedVisibility);
+                setUserManaged(loadedManaged);
+                originalUserVisibilityRef.current = 'when_set';
+                originalUserManagedRef.current = '';
+
+                const channelConfigSource = linkedByType.channel;
+                if (channelConfigSource) {
+                    setChannelResource(parseChannelFieldConfig(channelConfigSource));
+                } else {
+                    setChannelResource({...DEFAULT_CHANNEL_RESOURCE_CONFIG});
+                }
+
+                setIsDirty(true);
+                dispatch(setNavigationBlocked(true));
+                setLoading(false);
+            } catch {
+                if (!cancelled) {
+                    getHistory().push(LIST_ROUTE);
+                }
+            }
+        };
+
+        loadFrom();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [fieldId, fromFieldId, allowedResourceTypes, isGraphEnabled, dispatch, formatMessage]);
 
     const autoSlugDisplay = useMemo(() => computeAutoSlugDisplay(displayName), [displayName]);
     const currentName = (isEditingName || isNameManuallyEdited) ? manualName : (autoSlugDisplay ?? '');
@@ -790,11 +977,11 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     // element instead. Looked up by data-testid (not id) since the row
     // doesn't otherwise need a stable element id.
     //
-    // Create starts hydrated. Edit skips the first populated commit so
-    // loading all three resource types does not look like "just added the
-    // last type" and steal autoFocus from Display name.
+    // Plain create starts hydrated. Edit and create-from-duplicate (`?from=`)
+    // skip the first populated commit so loading Applies-to does not look like
+    // "just added the last type" and steal autoFocus from Display name.
     const prevAppliesToLengthRef = useRef(appliesTo.length);
-    const appliesToHydratedRef = useRef(!isEditMode);
+    const appliesToHydratedRef = useRef(!(isEditMode || Boolean(fromFieldId)));
     useEffect(() => {
         if (loading) {
             prevAppliesToLengthRef.current = appliesTo.length;
@@ -1032,6 +1219,26 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     // mounted-check earlier, e.g. right after the template create, would skip
     // the linked-field loop and its rollback entirely if the admin navigated
     // away mid-save, leaving an orphaned template with no cleanup attempted.
+    // The server refused to drop an option channels use, so the editor goes
+    // back to the options it actually has instead of the list it was holding.
+    const reloadOptions = useCallback(async () => {
+        if (!fieldId) {
+            return;
+        }
+        try {
+            const field = await fetchAttributeField(fieldId, allowedResourceTypes);
+            if (!field || !isMountedRef.current) {
+                return;
+            }
+            const reloaded = field.type === 'graph' ? await pageAllAccessControlFieldOptions({id: field.id, object_type: field.object_type}) : optionsFromField(field);
+            if (isMountedRef.current) {
+                setOptions(reloaded);
+            }
+        } catch {
+            // The save error is already shown; the list stays as the admin left it.
+        }
+    }, [fieldId, allowedResourceTypes]);
+
     const finalizeSave = useCallback((outcome: SaveOutcome) => {
         if (!isMountedRef.current) {
             return;
@@ -1041,11 +1248,19 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
             getHistory().push(LIST_ROUTE);
             return;
         }
+        if (outcome.errorKind === 'required_unfillable') {
+            // Nothing was saved, so Required goes back to its stored value.
+            const savedRequired = savedChannelRequiredRef.current;
+            setChannelResource((prev) => (prev.required === savedRequired ? prev : {...prev, required: savedRequired}));
+        }
         setErrorKind(outcome.errorKind);
         setServerErrorMessage(outcome.serverErrorMessage);
         setFailedResourceTypes(outcome.failedResourceTypes);
         setSaving(false);
-    }, [dispatch]);
+        if (outcome.errorKind === 'option_in_use') {
+            reloadOptions();
+        }
+    }, [dispatch, reloadOptions]);
 
     const handleSave = useCallback(async () => {
         if (!canSave) {
@@ -1070,7 +1285,8 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         // Dispatches each resource type's own config onto its create request --
         // Users' Profile display/Who can set the value, or Channels' own
         // required/change-policy attrs and pinned permission_values. Posts has
-        // no config panel yet, so it always gets undefined (server defaults).
+        // no config panel yet, so it gets no attrs (server defaults) but does
+        // pin its permission_values.
         const newResourceAttrsFor = (type: ResourceObjectType): Record<string, unknown> | undefined => {
             switch (type) {
             case 'user':
@@ -1087,6 +1303,8 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                 return userConfigPermissionValues;
             case 'channel':
                 return CHANNEL_VALUE_SETTER;
+            case 'post':
+                return POST_VALUE_SETTER;
             default:
                 return undefined;
             }
@@ -1244,7 +1462,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                     }
                 } catch (error) {
                     const cpaErrorKind = type === 'user' ? appliesToErrorKindFromError(error) : null;
-                    finalizeSave({
+                    finalizeSave(requiredGateFailure(error) ?? {
                         success: false,
                         errorKind: cpaErrorKind ?? 'applies_to_partial_save',
                         serverErrorMessage: null,
@@ -1346,8 +1564,8 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                         },
                     );
                     persistedLinkedFieldsRef.current.channel = patchedChannelField;
-                } catch {
-                    finalizeSave({
+                } catch (error) {
+                    finalizeSave(requiredGateFailure(error) ?? {
                         success: false,
                         errorKind: 'applies_to_partial_save',
                         serverErrorMessage: null,
@@ -1483,6 +1701,9 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
 
     const linkedSourceTitle = linkedExternalSource ? formatMessage(externalSourceMessages[linkedExternalSource].title) : '';
 
+    // Only a saved field applied to channels can have options in use there.
+    const optionUsageCheck: OptionUsageCheck | undefined = requiredEnforcementEnabled && fieldId && (objectType === 'channel' || (!isNonTemplate && persistedLinkedFieldsRef.current.channel)) ? {objectType, fieldId} : undefined;
+
     let optionsEditor: JSX.Element | null = null;
     if (isHierarchical) {
         optionsEditor = (
@@ -1530,12 +1751,14 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                     <AttributeOptionsRankValues
                         options={options}
                         onOptionsChange={handleOptionsChange}
+                        usageCheck={optionUsageCheck}
                         disabled={saving || effectiveDisabled}
                     />
                 ) : (
                     <AttributeOptionsValues
                         options={options}
                         onOptionsChange={handleOptionsChange}
+                        usageCheck={optionUsageCheck}
                         disabled={saving || effectiveDisabled}
                     />
                 )}
@@ -1587,7 +1810,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
             name: displayName,
             resources,
         }) : formatMessage(errorMessages.applies_to_template_rollback_failed, {name: displayName});
-    } else if (errorKind === 'name_conflict' && serverErrorMessage) {
+    } else if ((errorKind === 'name_conflict' || errorKind === 'required_channels_missing_values' || errorKind === 'required_unfillable') && serverErrorMessage) {
         errorContent = serverErrorMessage;
     } else if (errorKind) {
         errorContent = formatMessage(errorMessages[errorKind]);
@@ -1617,7 +1840,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                         <FormattedMessage
                             tagName='h1'
                             {...(isEditMode ? messages.editTitle : messages.title)}
-                            values={isEditMode ? {name: formatAttributeHeadingName(displayName || currentName)} : undefined}
+                            values={isEditMode ? {name: formatPropertyFieldLabel(displayName || currentName)} : undefined}
                         />
                         <FormattedMessage
                             tagName='p'
@@ -1628,233 +1851,220 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
             </AdminHeader>
             <div className='admin-console__wrapper'>
                 <div className='admin-console__content'>
-                    <Card
-                        expanded={true}
-                        disableExpandAnimation={true}
-                        className='console'
+                    <AdminPanel
+                        id='attribute_definition'
+                        title={messages.definitionTitle}
+                        subtitle={messages.definitionSubtitle}
                     >
-                        <Card.Header>
-                            <div className='AttributeDetails__headerGroup'>
-                                <div className='AttributeDetails__blockTitle'>
-                                    <FormattedMessage {...messages.definitionTitle}/>
-                                </div>
-                                <FormattedMessage
-                                    tagName='p'
-                                    {...messages.definitionSubtitle}
+                        <div className='AttributeDetails__row'>
+                            <label
+                                className='AttributeDetails__label'
+                                htmlFor='input_display_name'
+                            >
+                                <FormattedMessage {...messages.displayNameLabel}/>
+                            </label>
+                            <div className='AttributeDetails__fieldControl'>
+                                <Input
+                                    name='display_name'
+                                    type='text'
+                                    useLegend={false}
+                                    placeholder={formatMessage(messages.displayNamePlaceholder)}
+                                    aria-label={formatMessage(messages.displayNameLabel)}
+                                    value={displayName}
+                                    onChange={handleDisplayNameChange}
+                                    autoFocus={true}
+                                    disabled={saving || effectiveDisabled}
+                                    maxLength={Constants.MAX_CUSTOM_ATTRIBUTE_NAME_LENGTH}
+                                    data-testid='attributeDisplayNameInput'
                                 />
-                            </div>
-                        </Card.Header>
-                        <Card.Body expanded={true}>
-                            <div className='AttributeDetails__row'>
-                                <label
-                                    className='AttributeDetails__label'
-                                    htmlFor='input_display_name'
-                                >
-                                    <FormattedMessage {...messages.displayNameLabel}/>
-                                </label>
-                                <div className='AttributeDetails__fieldControl'>
-                                    <Input
-                                        name='display_name'
-                                        type='text'
-                                        useLegend={false}
-                                        placeholder={formatMessage(messages.displayNamePlaceholder)}
-                                        aria-label={formatMessage(messages.displayNameLabel)}
-                                        value={displayName}
-                                        onChange={handleDisplayNameChange}
-                                        autoFocus={true}
-                                        disabled={saving || effectiveDisabled}
-                                        maxLength={Constants.MAX_CUSTOM_ATTRIBUTE_NAME_LENGTH}
-                                        data-testid='attributeDisplayNameInput'
-                                    />
-                                    <div className='AttributeDetails__uniqueName'>
+                                <div className='AttributeDetails__uniqueName'>
+                                    <span
+                                        className='AttributeDetails__uniqueNameCaption'
+                                        aria-live='polite'
+                                        data-testid='attributeUniqueNameCaption'
+                                    >
                                         <span
-                                            className='AttributeDetails__uniqueNameCaption'
-                                            aria-live='polite'
-                                            data-testid='attributeUniqueNameCaption'
+                                            className='AttributeDetails__uniqueNamePrefix'
+                                            id='attribute-unique-name-prefix'
                                         >
-                                            <span
-                                                className='AttributeDetails__uniqueNamePrefix'
-                                                id='attribute-unique-name-prefix'
-                                            >
-                                                <FormattedMessage {...messages.uniqueNamePrefix}/>
-                                            </span>
-                                            {isEditingName ? (
-                                                <input
-                                                    type='text'
-                                                    className={classNames('AttributeDetails__uniqueNameInput', {
-                                                        'AttributeDetails__uniqueNameInput--error': Boolean(nameValidationError) || isServerNameError,
-                                                    })}
-                                                    value={manualName}
-                                                    onChange={handleNameChange}
-                                                    onKeyDown={handleNameKeyDown}
-                                                    onBlur={handleDoneClick}
-                                                    autoFocus={true}
-                                                    disabled={saving || effectiveDisabled || nameLocked}
-                                                    maxLength={CPA_FIELD_NAME_MAX_RUNES}
-                                                    aria-labelledby='attribute-unique-name-prefix'
-                                                    aria-describedby={nameDescribedBy}
-                                                    aria-invalid={Boolean(nameValidationError) || isServerNameError}
-                                                    data-testid='attributeNameInput'
-                                                />
-                                            ) : (
-                                                <span
-                                                    className={classNames({'AttributeDetails__uniqueNameValue--error': Boolean(nameValidationError) || isServerNameError})}
-                                                    aria-describedby={nameDescribedBy}
-                                                    data-testid='attributeUniqueNameValue'
-                                                >
-                                                    {isNameManuallyEdited ? manualName : (autoSlugDisplay ?? '—')}
-                                                </span>
-                                            )}
-                                            {(() => {
-                                                // Reason derived once, then looked up for both the aria-label
-                                                // and the tooltip below -- same priority reasoning as
-                                                // typeLockReason above, including preferring pluginOrphaned
-                                                // over plain "plugin" once the field is confirmed orphaned.
-                                                const nameLockReason = firstMatchingReason<'pluginOrphaned' | 'plugin' | 'owned' | 'appliesTo'>(
-                                                    ['pluginOrphaned', isPluginOwned && isOrphaned],
-                                                    ['plugin', isPluginOwned],
-                                                    ['owned', isOwned],
-                                                    ['appliesTo', nameLockedByAppliesTo],
-                                                );
-                                                const nameEditLinkAriaLabel = nameLockReason ? formatMessage(NAME_LOCK_MESSAGES[nameLockReason].ariaLabel, {owners: ownersLabel}) : formatMessage(isEditingName ? messages.doneLinkAriaLabel : messages.editLinkAriaLabel);
-
-                                                const editLinkButton = (
-                                                    <button
-                                                        type='button'
-                                                        className='AttributeDetails__editLink'
-                                                        onClick={isEditingName ? handleDoneClick : handleEditClick}
-                                                        onMouseDown={(e) => {
-                                                            // Blur runs before click. Without this, Done would
-                                                            // commit on blur and the same click would re-open Edit.
-                                                            if (isEditingName) {
-                                                                e.preventDefault();
-                                                            }
-                                                        }}
-                                                        disabled={saving || effectiveDisabled || nameLocked}
-                                                        aria-disabled={isDoneBlocked || undefined}
-                                                        aria-describedby={isDoneBlocked ? 'attribute-unique-name-error' : undefined}
-                                                        aria-label={nameEditLinkAriaLabel}
-                                                        data-testid='attributeNameEditLink'
-                                                    >
-                                                        <FormattedMessage {...(isEditingName ? messages.doneLink : messages.editLink)}/>
-                                                    </button>
-                                                );
-
-                                                const nameLockTooltip = formatMessage(NAME_LOCK_MESSAGES[nameLockReason ?? 'appliesTo'].tooltip, {owners: ownersLabel});
-                                                return nameLocked ? (
-                                                    <WithTooltip title={nameLockTooltip}>
-                                                        <span
-                                                            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- WithTooltip's useFocus only fires on its cloned child; without this the disabled button inside is unreachable by keyboard, so the tooltip explaining the lock is mouse-only
-                                                            tabIndex={0}
-                                                            data-testid='attributeNameEditLinkLockWrap'
-                                                        >
-                                                            {editLinkButton}
-                                                        </span>
-                                                    </WithTooltip>
-                                                ) : editLinkButton;
-                                            })()}
+                                            <FormattedMessage {...messages.uniqueNamePrefix}/>
                                         </span>
-                                        {nameValidationError && (
-                                            <div
-                                                id='attribute-unique-name-error'
-                                                className='AttributeDetails__uniqueNameError'
-                                                role='alert'
-                                                data-testid='attributeUniqueNameError'
-                                            >
-                                                {nameErrorMessage(nameValidationError, formatMessage)}
-                                            </div>
-                                        )}
-                                        {autoSlugCollapsedToEmpty && (
-                                            <div
-                                                id='attribute-unique-name-empty-warning'
-                                                className='AttributeDetails__uniqueNameError'
-                                                role='alert'
-                                                data-testid='attributeUniqueNameEmptyWarning'
-                                            >
-                                                <FormattedMessage {...messages.couldNotGenerateName}/>
-                                            </div>
-                                        )}
-                                        {nameConflict && (
-                                            <div
-                                                className='AttributeDetails__nameConflict'
-
-                                                // Polite, not an alert: this updates on every
-                                                // keystroke while the admin is still typing a name.
-                                                role='status'
-                                                data-testid='attributeNameConflictWarning'
-                                            >
-                                                <SectionNotice
-                                                    type={usersBlockedByNameConflict ? 'danger' : 'warning'}
-                                                    title={formatMessage(nameConflictMessages.detailsNotice)}
-                                                />
-                                            </div>
-                                        )}
-                                        <p className='AttributeDetails__helperText'>
-                                            <FormattedMessage {...messages.helperText}/>
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
-                            <div className='AttributeDetails__row'>
-                                <span
-                                    className='AttributeDetails__label'
-                                    data-testid='attributeTypeLabel'
-                                >
-                                    <FormattedMessage {...messages.typeLabel}/>
-                                </span>
-                                <div className='AttributeDetails__fieldControl'>
-                                    {typeLocked ? (
-                                        <WithTooltip title={typeLockTooltip}>
+                                        {isEditingName ? (
+                                            <input
+                                                type='text'
+                                                className={classNames('AttributeDetails__uniqueNameInput', {
+                                                    'AttributeDetails__uniqueNameInput--error': Boolean(nameValidationError) || isServerNameError,
+                                                })}
+                                                value={manualName}
+                                                onChange={handleNameChange}
+                                                onKeyDown={handleNameKeyDown}
+                                                onBlur={handleDoneClick}
+                                                autoFocus={true}
+                                                disabled={saving || effectiveDisabled || nameLocked}
+                                                maxLength={CPA_FIELD_NAME_MAX_RUNES}
+                                                aria-labelledby='attribute-unique-name-prefix'
+                                                aria-describedby={nameDescribedBy}
+                                                aria-invalid={Boolean(nameValidationError) || isServerNameError}
+                                                data-testid='attributeNameInput'
+                                            />
+                                        ) : (
                                             <span
-                                                // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- WithTooltip's useFocus only fires on its cloned child; without this the disabled Type menu button is unreachable by keyboard, so the tooltip explaining the lock is mouse-only
-                                                tabIndex={0}
-                                                className='AttributeDetails__typeLockWrap'
-                                                data-testid='attributeTypeLockWrap'
+                                                className={classNames({'AttributeDetails__uniqueNameValue--error': Boolean(nameValidationError) || isServerNameError})}
+                                                aria-describedby={nameDescribedBy}
+                                                data-testid='attributeUniqueNameValue'
                                             >
-                                                {typeMenu}
+                                                {isNameManuallyEdited ? manualName : (autoSlugDisplay ?? '—')}
                                             </span>
-                                        </WithTooltip>
-                                    ) : typeMenu}
-                                </div>
-                            </div>
-                            <div className='AttributeDetails__row'>
-                                <span
-                                    className='AttributeDetails__label'
-                                    data-testid='attributeOptionsLabel'
-                                >
-                                    <FormattedMessage {...messages.optionsLabel}/>
-                                </span>
-                                <div className='AttributeDetails__fieldControl'>
-                                    {optionsEditor}
-                                    {isPluginOwned ? (
-                                        <AttributePluginSource
-                                            pluginId={sourcePluginId!}
-                                            isOrphaned={isOrphaned}
-                                            pluginInventoryLoaded={pluginInventoryLoaded}
-                                        />
-                                    ) : (
-                                        <>
-                                            {isOwned && (
-                                                <AttributeOwnersSource
-                                                    owners={owners}
-                                                    pluginInventoryLoaded={pluginInventoryLoaded}
-                                                />
-                                            )}
-                                            {showsExternalSource && fieldType !== 'graph' && (
-                                                <AttributeExternalSource
-                                                    links={externalLinks}
-                                                    fieldType={fieldType}
-                                                    onLink={handleLink}
-                                                    disabled={saving || effectiveDisabled}
-                                                    disableAdding={typeLockedByAppliesTo && !canSyncAttributeType(fieldType)}
-                                                />
-                                            )}
-                                        </>
+                                        )}
+                                        {(() => {
+                                            // Reason derived once, then looked up for both the aria-label
+                                            // and the tooltip below -- same priority reasoning as
+                                            // typeLockReason above, including preferring pluginOrphaned
+                                            // over plain "plugin" once the field is confirmed orphaned.
+                                            const nameLockReason = firstMatchingReason<'pluginOrphaned' | 'plugin' | 'owned' | 'appliesTo'>(
+                                                ['pluginOrphaned', isPluginOwned && isOrphaned],
+                                                ['plugin', isPluginOwned],
+                                                ['owned', isOwned],
+                                                ['appliesTo', nameLockedByAppliesTo],
+                                            );
+                                            const nameEditLinkAriaLabel = nameLockReason ? formatMessage(NAME_LOCK_MESSAGES[nameLockReason].ariaLabel, {owners: ownersLabel}) : formatMessage(isEditingName ? messages.doneLinkAriaLabel : messages.editLinkAriaLabel);
+
+                                            const editLinkButton = (
+                                                <button
+                                                    type='button'
+                                                    className='AttributeDetails__editLink'
+                                                    onClick={isEditingName ? handleDoneClick : handleEditClick}
+                                                    onMouseDown={(e) => {
+                                                        // Blur runs before click. Without this, Done would
+                                                        // commit on blur and the same click would re-open Edit.
+                                                        if (isEditingName) {
+                                                            e.preventDefault();
+                                                        }
+                                                    }}
+                                                    disabled={saving || effectiveDisabled || nameLocked}
+                                                    aria-disabled={isDoneBlocked || undefined}
+                                                    aria-describedby={isDoneBlocked ? 'attribute-unique-name-error' : undefined}
+                                                    aria-label={nameEditLinkAriaLabel}
+                                                    data-testid='attributeNameEditLink'
+                                                >
+                                                    <FormattedMessage {...(isEditingName ? messages.doneLink : messages.editLink)}/>
+                                                </button>
+                                            );
+
+                                            const nameLockTooltip = formatMessage(NAME_LOCK_MESSAGES[nameLockReason ?? 'appliesTo'].tooltip, {owners: ownersLabel});
+                                            return nameLocked ? (
+                                                <WithTooltip title={nameLockTooltip}>
+                                                    <span
+                                                        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- WithTooltip's useFocus only fires on its cloned child; without this the disabled button inside is unreachable by keyboard, so the tooltip explaining the lock is mouse-only
+                                                        tabIndex={0}
+                                                        data-testid='attributeNameEditLinkLockWrap'
+                                                    >
+                                                        {editLinkButton}
+                                                    </span>
+                                                </WithTooltip>
+                                            ) : editLinkButton;
+                                        })()}
+                                    </span>
+                                    {nameValidationError && (
+                                        <div
+                                            id='attribute-unique-name-error'
+                                            className='AttributeDetails__uniqueNameError'
+                                            role='alert'
+                                            data-testid='attributeUniqueNameError'
+                                        >
+                                            {nameErrorMessage(nameValidationError, formatMessage)}
+                                        </div>
                                     )}
+                                    {autoSlugCollapsedToEmpty && (
+                                        <div
+                                            id='attribute-unique-name-empty-warning'
+                                            className='AttributeDetails__uniqueNameError'
+                                            role='alert'
+                                            data-testid='attributeUniqueNameEmptyWarning'
+                                        >
+                                            <FormattedMessage {...messages.couldNotGenerateName}/>
+                                        </div>
+                                    )}
+                                    {nameConflict && (
+                                        <div
+                                            className='AttributeDetails__nameConflict'
+
+                                            // Polite, not an alert: this updates on every
+                                            // keystroke while the admin is still typing a name.
+                                            role='status'
+                                            data-testid='attributeNameConflictWarning'
+                                        >
+                                            <SectionNotice
+                                                type={usersBlockedByNameConflict ? 'danger' : 'warning'}
+                                                title={formatMessage(nameConflictMessages.detailsNotice)}
+                                            />
+                                        </div>
+                                    )}
+                                    <p className='AttributeDetails__helperText'>
+                                        <FormattedMessage {...messages.helperText}/>
+                                    </p>
                                 </div>
                             </div>
-                        </Card.Body>
-                    </Card>
+                        </div>
+                        <div className='AttributeDetails__row'>
+                            <span
+                                className='AttributeDetails__label'
+                                data-testid='attributeTypeLabel'
+                            >
+                                <FormattedMessage {...messages.typeLabel}/>
+                            </span>
+                            <div className='AttributeDetails__fieldControl'>
+                                {typeLocked ? (
+                                    <WithTooltip title={typeLockTooltip}>
+                                        <span
+                                            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- WithTooltip's useFocus only fires on its cloned child; without this the disabled Type menu button is unreachable by keyboard, so the tooltip explaining the lock is mouse-only
+                                            tabIndex={0}
+                                            className='AttributeDetails__typeLockWrap'
+                                            data-testid='attributeTypeLockWrap'
+                                        >
+                                            {typeMenu}
+                                        </span>
+                                    </WithTooltip>
+                                ) : typeMenu}
+                            </div>
+                        </div>
+                        <div className='AttributeDetails__row'>
+                            <span
+                                className='AttributeDetails__label'
+                                data-testid='attributeOptionsLabel'
+                            >
+                                <FormattedMessage {...messages.optionsLabel}/>
+                            </span>
+                            <div className='AttributeDetails__fieldControl'>
+                                {optionsEditor}
+                                {isPluginOwned ? (
+                                    <AttributePluginSource
+                                        pluginId={sourcePluginId!}
+                                        isOrphaned={isOrphaned}
+                                        pluginInventoryLoaded={pluginInventoryLoaded}
+                                    />
+                                ) : (
+                                    <>
+                                        {isOwned && (
+                                            <AttributeOwnersSource
+                                                owners={owners}
+                                                pluginInventoryLoaded={pluginInventoryLoaded}
+                                            />
+                                        )}
+                                        {showsExternalSource && fieldType !== 'graph' && (
+                                            <AttributeExternalSource
+                                                links={externalLinks}
+                                                fieldType={fieldType}
+                                                onLink={handleLink}
+                                                disabled={saving || effectiveDisabled}
+                                                disableAdding={typeLockedByAppliesTo && !canSyncAttributeType(fieldType)}
+                                            />
+                                        )}
+                                    </>
+                                )}
+                            </div>
+                        </div>
+                    </AdminPanel>
                     <AttributeAppliesTo
                         appliesTo={appliesTo}
                         allowedTypes={allowedResourceTypes}
@@ -1874,6 +2084,8 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                         channelResource={channelResource}
                         onChannelResourceChange={handleChannelResourceChange}
                         ordered={fieldType === 'rank'}
+                        channelFieldId={objectType === 'channel' ? fieldId : persistedLinkedFieldsRef.current.channel?.id}
+                        attributeDisplayName={displayName}
                     />
                 </div>
             </div>
@@ -1919,6 +2131,7 @@ const messages = defineMessages({
     definitionTitle: {id: 'admin.global_attributes.attribute_details.definition.title', defaultMessage: 'Definition'},
     definitionSubtitle: {id: 'admin.global_attributes.attribute_details.definition.subtitle', defaultMessage: 'Display name, type, and options.'},
     displayNameLabel: {id: 'admin.global_attributes.attribute_details.display_name.label', defaultMessage: 'Display name'},
+    copyOfDisplayName: {id: 'admin.global_attributes.attribute_details.display_name.copy_of', defaultMessage: 'Copy of {name}'},
     displayNamePlaceholder: {id: 'admin.global_attributes.attribute_details.display_name.placeholder', defaultMessage: 'Add a display name'},
     uniqueNamePrefix: {id: 'admin.global_attributes.attribute_details.unique_name.prefix', defaultMessage: 'Unique name:'},
     editLink: {id: 'admin.global_attributes.attribute_details.unique_name.edit', defaultMessage: 'Edit'},
@@ -2116,6 +2329,18 @@ const errorMessages = defineMessages({
     generic: {
         id: 'admin.global_attributes.attribute_details.save_error.generic',
         defaultMessage: 'Something went wrong while saving this attribute. Please try again.',
+    },
+    option_in_use: {
+        id: 'admin.global_attributes.attribute_details.save_error.option_in_use',
+        defaultMessage: "An option you removed is applied to channels and can't be deleted. The options were reloaded; remove only options no channel uses.",
+    },
+    required_unfillable: {
+        id: 'admin.global_attributes.attribute_details.save_error.required_unfillable',
+        defaultMessage: "Channel creators can't set this attribute, so it can't be required.",
+    },
+    required_channels_missing_values: {
+        id: 'admin.global_attributes.attribute_details.save_error.required_channels_missing_values',
+        defaultMessage: "This attribute can't be made required while some channels have no value for it. Notify their channel admins, then try again.",
     },
     type_change_with_dependents: {
         id: 'admin.global_attributes.attribute_details.save_error.type_change_with_dependents',

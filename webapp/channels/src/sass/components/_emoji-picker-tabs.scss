@@ -33,14 +33,14 @@
             svg,
             div {
                 color: var(--button-bg);
-                fill: var(--mention-bg);
+                fill: var(--button-bg);
             }
 
             &:hover {
                 svg,
                 div {
                     color: var(--button-bg);
-                    fill: var(--mention-bg);
+                    fill: var(--button-bg);
                 }
             }
         }
@@ -49,6 +49,38 @@
     .nav.nav-tabs {
         width: fit-content;
         width: -moz-fit-content;
+    }
+}
+
+// The Compass popover supplies the border, radius, elevation and motion. The doubled class outranks the
+// popover's own padding (`.popover-menu` in compass-ui's popover-menu/PopoverMenu.module.scss), which would
+// otherwise add space above and below the picker. PopoverMenu has no prop to remove that padding, so
+// recheck this when bumping compass-ui.
+.emoji-picker-popover.emoji-picker-popover {
+    overflow: hidden;
+    min-width: 0;
+    max-width: none;
+    padding: 0;
+
+    .emoji-picker {
+        border: 0;
+        border-radius: 0;
+        margin-right: 0;
+        box-shadow: none;
+
+        // No gap between the Emojis and GIFs tabs
+        .nav.nav-tabs li.custom-emoji-tab a {
+            margin-right: 0;
+            margin-left: 0;
+        }
+
+        // Compass dividers use 12% of the center channel color. These also outrank the 20% borders that
+        // applyTheme sets on `.app__body .emoji-picker__items`.
+        .tab-content,
+        .emoji-picker__items,
+        .emoji-picker__footer {
+            border-color: rgba(var(--center-channel-color-rgb), 0.12);
+        }
     }
 }
 

@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"os"
@@ -39,6 +40,7 @@ const (
 	pingInterval                   = (pongWaitTime * 6) / 10
 	authCheckInterval              = 5 * time.Second
 	webConnMemberCacheTime         = 1000 * 60 * 30 // 30 minutes
+	webConnViewRestrictionsTime    = 1000 * 30      // 30 seconds
 	deadQueueSize                  = 128            // Approximated from /proc/sys/net/core/wmem_default / 2048 (avg msg size)
 	websocketSuppressWarnThreshold = time.Minute
 )
@@ -47,6 +49,24 @@ const (
 	reconnectFound    = "success"
 	reconnectNotFound = "failure"
 	reconnectLossless = "lossless"
+)
+
+const (
+	// reconnectFailureOldConnStillOpen means the old connection is still considered active,
+	// usually because its network vanished and the server is waiting out its pong deadline.
+	reconnectFailureOldConnStillOpen = "old_conn_still_open"
+
+	// reconnectFailureMissedEventsEvicted means the old connection was found, but the events
+	// the client missed have already been evicted from its dead queue.
+	reconnectFailureMissedEventsEvicted = "missed_events_evicted"
+
+	// reconnectFailureConnNotFound means no node has the old connection: it was reaped, its
+	// node restarted, or its send queue overflowed while it was inactive.
+	reconnectFailureConnNotFound = "conn_not_found"
+
+	// reconnectFailureClusterLookupFailed means the other nodes could not be asked for the
+	// old connection.
+	reconnectFailureClusterLookupFailed = "cluster_lookup_failed"
 )
 
 const websocketMessagePluginPrefix = "custom_"
@@ -61,19 +81,37 @@ type pluginWSPostedHook struct {
 	req          *model.WebSocketRequest
 }
 
+// RequestSessionAttributes holds what a request offered for the session attributes that
+// are taken from the request itself rather than from the session cache. The values are
+// checked against the session attribute schema when a policy is evaluated, not when the
+// request arrives, so a long-lived websocket connection follows schema changes.
+type RequestSessionAttributes struct {
+	// Platform is the session attribute platform the request came from.
+	Platform string
+	// ServerDerived are the IP address and user agent values, not yet validated.
+	ServerDerived map[string]any
+	// ProxyDeviceID is the proxy's device ID header, only recorded while that header is trusted.
+	ProxyDeviceID string
+}
+
 type WebConnConfig struct {
-	WebSocket         *websocket.Conn
-	Session           model.Session
-	TFunc             i18n.TranslateFunc
-	Locale            string
-	ConnectionID      string
-	Active            bool
-	ReuseCount        int
-	OriginClient      string
-	PostedAck         bool
-	RemoteAddress     string
-	XForwardedFor     string
-	DisconnectErrCode string
+	WebSocket                *websocket.Conn
+	Session                  model.Session
+	TFunc                    i18n.TranslateFunc
+	Locale                   string
+	ConnectionID             string
+	Active                   bool
+	ReuseCount               int
+	OriginClient             string
+	PostedAck                bool
+	RemoteAddress            string
+	XForwardedFor            string
+	DisconnectErrCode        string
+	RequestSessionAttributes *RequestSessionAttributes
+	// ResolveRequestAttributes processes the upgrade request's session attributes
+	// for the session an authentication challenge supplies. Only set when the
+	// upgrade request had no session.
+	ResolveRequestAttributes func(session *model.Session) *RequestSessionAttributes
 
 	// These aren't necessary to be exported to api layer.
 	sequence         int64
@@ -97,11 +135,20 @@ type WebConn struct {
 	UserId            string
 	PostedAck         bool
 	DisconnectErrCode string
+	// RequestSessionAttributes are the request-scoped session attribute inputs of the
+	// websocket upgrade request.
+	RequestSessionAttributes *RequestSessionAttributes
+	resolveRequestAttributes func(session *model.Session) *RequestSessionAttributes
 
-	allChannelMembers         map[string]string
+	allChannelMembers         channelSet
 	lastAllChannelMembersTime int64
-	lastUserActivityAt        int64
-	send                      chan model.WebSocketMessage
+	// viewRestrictions caches which users this connection's user may see, so that
+	// per-event visibility checks do not hit the database for every event.
+	viewRestrictions        *model.ViewUsersRestrictions
+	viewRestrictionChannels map[string]struct{}
+	viewRestrictionsTime    int64
+	lastUserActivityAt      int64
+	send                    chan model.WebSocketMessage
 	// deadQueue behaves like a queue of a finite size
 	// which is used to store all messages that are sent via the websocket.
 	// It basically acts as the user-space socket buffer, and is used
@@ -114,6 +161,10 @@ type WebConn struct {
 	// active indicates whether there is an open websocket connection attached
 	// to this webConn or not.
 	Active atomic.Bool
+
+	sendClosed           atomic.Bool
+	authChallengeHandled atomic.Bool
+
 	// reuseCount indicates how many times this connection has been reused.
 	// This is used to differentiate between a fresh connection and
 	// a reused connection.
@@ -177,12 +228,20 @@ func (ps *PlatformService) PopulateWebConnConfig(s *model.Session, cfg *WebConnC
 		return nil, fmt.Errorf("invalid sequence number %s in query param: %w", seqVal, err)
 	}
 
-	// This does not handle reconnect requests across nodes in a cluster.
-	// It falls back to the non-reliable case in that scenario.
-	res := ps.CheckWebConn(s.UserId, cfg.ConnectionID, seqNum)
+	res, reason, isRemote := ps.CheckWebConn(s.UserId, cfg.ConnectionID, seqNum)
 	if res == nil {
-		// If the connection is not present, then we assume either timeout,
-		// or server restart. In that case, we set a new one.
+		ps.Log().Debug("Websocket resume failed, issuing new connection id",
+			mlog.String("user_id", s.UserId),
+			mlog.String("connection_id", cfg.ConnectionID),
+			mlog.Int("sequence_number", seqNum),
+			mlog.String("reason", reason),
+			mlog.Bool("is_remote", isRemote),
+			mlog.String("origin_client", cfg.OriginClient),
+			mlog.String("disconnect_err_code", cfg.DisconnectErrCode))
+		if m := ps.metricsIFace; m != nil {
+			m.IncrementWebsocketReconnectEvent(reconnectNotFound, cfg.DisconnectErrCode, cfg.OriginClient)
+			m.IncrementWebsocketReconnectFailure(reason, isRemote, cfg.DisconnectErrCode, cfg.OriginClient)
+		}
 		cfg.ConnectionID = model.NewId()
 	} else {
 		// Connection is present, we get the active queue, dead queue
@@ -235,29 +294,31 @@ func (ps *PlatformService) NewWebConn(cfg *WebConnConfig, suite SuiteIFace, runn
 	}
 
 	wc := &WebConn{
-		Platform:           ps,
-		Suite:              suite,
-		HookRunner:         runner,
-		send:               cfg.activeQueue,
-		deadQueue:          cfg.deadQueue,
-		deadQueuePointer:   cfg.deadQueuePointer,
-		Sequence:           cfg.sequence,
-		WebSocket:          cfg.WebSocket,
-		lastUserActivityAt: model.GetMillis(),
-		UserId:             cfg.Session.UserId,
-		T:                  cfg.TFunc,
-		Locale:             cfg.Locale,
-		PostedAck:          cfg.PostedAck,
-		DisconnectErrCode:  cfg.DisconnectErrCode,
-		reuseCount:         cfg.ReuseCount,
-		endWritePump:       make(chan struct{}),
-		pumpFinished:       make(chan struct{}),
-		pluginPosted:       make(chan pluginWSPostedHook, 10),
-		lastLogTimeSlow:    time.Now(),
-		lastLogTimeFull:    time.Now(),
-		originClient:       cfg.OriginClient,
-		remoteAddress:      cfg.RemoteAddress,
-		xForwardedFor:      cfg.XForwardedFor,
+		Platform:                 ps,
+		Suite:                    suite,
+		HookRunner:               runner,
+		send:                     cfg.activeQueue,
+		deadQueue:                cfg.deadQueue,
+		deadQueuePointer:         cfg.deadQueuePointer,
+		Sequence:                 cfg.sequence,
+		WebSocket:                cfg.WebSocket,
+		lastUserActivityAt:       model.GetMillis(),
+		UserId:                   cfg.Session.UserId,
+		T:                        cfg.TFunc,
+		Locale:                   cfg.Locale,
+		PostedAck:                cfg.PostedAck,
+		DisconnectErrCode:        cfg.DisconnectErrCode,
+		RequestSessionAttributes: cfg.RequestSessionAttributes,
+		resolveRequestAttributes: cfg.ResolveRequestAttributes,
+		reuseCount:               cfg.ReuseCount,
+		endWritePump:             make(chan struct{}),
+		pumpFinished:             make(chan struct{}),
+		pluginPosted:             make(chan pluginWSPostedHook, 10),
+		lastLogTimeSlow:          time.Now(),
+		lastLogTimeFull:          time.Now(),
+		originClient:             cfg.OriginClient,
+		remoteAddress:            cfg.RemoteAddress,
+		xForwardedFor:            cfg.XForwardedFor,
 	}
 	wc.Active.Store(cfg.Active)
 
@@ -459,20 +520,23 @@ func (wc *WebConn) Pump() {
 	wg.Add(1)
 	go wc.pluginPostedConsumer(&wg)
 
-	wc.readPump()
-	close(wc.endWritePump)
-	close(wc.pluginPosted)
-	wg.Wait()
-	wc.Platform.HubUnregister(wc)
-	close(wc.pumpFinished)
+	defer func() {
+		close(wc.endWritePump)
+		close(wc.pluginPosted)
+		wg.Wait()
+		wc.Platform.HubUnregister(wc)
+		close(wc.pumpFinished)
 
-	userID := wc.UserId
-	wc.Platform.Go(func() {
-		wc.HookRunner.RunMultiHook(func(hooks plugin.Hooks, _ *model.Manifest) bool {
-			hooks.OnWebSocketDisconnect(wc.GetConnectionID(), userID)
-			return true
-		}, plugin.OnWebSocketDisconnectID)
-	})
+		userID := wc.UserId
+		wc.Platform.Go(func() {
+			wc.HookRunner.RunMultiHook(func(hooks plugin.Hooks, _ *model.Manifest) bool {
+				hooks.OnWebSocketDisconnect(wc.GetConnectionID(), userID)
+				return true
+			}, plugin.OnWebSocketDisconnectID)
+		})
+	}()
+
+	wc.readPump()
 }
 
 func (wc *WebConn) readPump() {
@@ -518,16 +582,13 @@ func (wc *WebConn) readPump() {
 			return
 		}
 
-		var decoder interface {
-			Decode(v any) error
-		}
-		if msgType == websocket.TextMessage {
-			decoder = json.NewDecoder(rd)
-		} else {
-			decoder = msgpack.NewDecoder(rd)
-		}
 		var req model.WebSocketRequest
-		if err = decoder.Decode(&req); err != nil {
+		if msgType == websocket.TextMessage {
+			err = json.NewDecoder(rd).Decode(&req)
+		} else {
+			err = decodeBinaryRequest(rd, &req)
+		}
+		if err != nil {
 			wc.logSocketErr("websocket.Decode", err)
 			return
 		}
@@ -558,6 +619,40 @@ func (wc *WebConn) readPump() {
 	}
 }
 
+var errBinaryFrameTooLarge = errors.New("websocket frame exceeds max size")
+
+// binaryFramePool holds buffers one byte larger than the max frame size, so a
+// completely filled buffer means the frame is too large.
+var binaryFramePool = sync.Pool{
+	New: func() any {
+		b := make([]byte, model.SocketMaxMessageSizeKb+1)
+		return &b
+	},
+}
+
+// decodeBinaryRequest reads a binary frame into memory and walks its structure
+// before decoding it, so that the lengths its headers declare are matched
+// against the bytes the frame carries.
+func decodeBinaryRequest(rd io.Reader, req *model.WebSocketRequest) error {
+	bp := binaryFramePool.Get().(*[]byte)
+	defer binaryFramePool.Put(bp)
+
+	n, err := io.ReadFull(rd, *bp)
+	switch {
+	case err == nil:
+		return errBinaryFrameTooLarge
+	case err != io.EOF && err != io.ErrUnexpectedEOF:
+		return err
+	}
+	frame := (*bp)[:n]
+
+	if err := msgpack.NewDecoder(bytes.NewReader(frame)).Skip(); err != nil {
+		return err
+	}
+
+	return msgpack.NewDecoder(bytes.NewReader(frame)).Decode(req)
+}
+
 func (wc *WebConn) writePump() {
 	ticker := time.NewTicker(pingInterval)
 	authTicker := time.NewTicker(authCheckInterval)
@@ -575,9 +670,16 @@ func (wc *WebConn) writePump() {
 				return
 			}
 			if m := wc.Platform.metricsIFace; m != nil {
-				m.IncrementWebsocketReconnectEventWithDisconnectErrCode(reconnectFound, wc.DisconnectErrCode)
+				m.IncrementWebsocketReconnectEvent(reconnectFound, wc.DisconnectErrCode, wc.originClient)
 			}
 		} else if wc.hasMsgLoss() {
+			wc.Platform.Log().Debug("Websocket resume failed, missed events evicted from dead queue",
+				mlog.String("user_id", wc.UserId),
+				mlog.String("connection_id", wc.GetConnectionID()),
+				mlog.Int("sequence_number", wc.Sequence),
+				mlog.String("origin_client", wc.originClient),
+				mlog.String("disconnect_err_code", wc.DisconnectErrCode))
+
 			// If the seq number is not in dead queue, but it was supposed to be,
 			// then generate a different connection ID,
 			// and set sequence to 0, and clear dead queue.
@@ -593,11 +695,12 @@ func (wc *WebConn) writePump() {
 				return
 			}
 			if m := wc.Platform.metricsIFace; m != nil {
-				m.IncrementWebsocketReconnectEventWithDisconnectErrCode(reconnectNotFound, wc.DisconnectErrCode)
+				m.IncrementWebsocketReconnectEvent(reconnectNotFound, wc.DisconnectErrCode, wc.originClient)
+				m.IncrementWebsocketReconnectFailure(reconnectFailureMissedEventsEvicted, false, wc.DisconnectErrCode, wc.originClient)
 			}
 		} else {
 			if m := wc.Platform.metricsIFace; m != nil {
-				m.IncrementWebsocketReconnectEventWithDisconnectErrCode(reconnectLossless, wc.DisconnectErrCode)
+				m.IncrementWebsocketReconnectEvent(reconnectLossless, wc.DisconnectErrCode, wc.originClient)
 			}
 		}
 	}
@@ -819,8 +922,22 @@ func (wc *WebConn) drainDeadQueue(index int) error {
 func (wc *WebConn) InvalidateCache() {
 	wc.allChannelMembers = nil
 	wc.lastAllChannelMembersTime = 0
+	wc.viewRestrictions = nil
+	wc.viewRestrictionChannels = nil
+	wc.viewRestrictionsTime = 0
 	wc.SetSession(nil)
 	wc.SetSessionExpiresAt(0)
+}
+
+func (wc *WebConn) sessionLogFields(err error) []mlog.Field {
+	fields := []mlog.Field{
+		mlog.String("user_id", wc.UserId),
+		mlog.String("connection_id", wc.GetConnectionID()),
+	}
+	if session := wc.GetSession(); session != nil {
+		fields = append(fields, mlog.String("session_id", session.Id))
+	}
+	return append(fields, mlog.Err(err))
 }
 
 // IsBasicAuthenticated returns whether the given WebConn has a valid session.
@@ -836,7 +953,7 @@ func (wc *WebConn) IsBasicAuthenticated() bool {
 			if err.StatusCode >= http.StatusBadRequest && err.StatusCode < http.StatusInternalServerError {
 				wc.Platform.logger.Debug("Invalid session.", mlog.Err(err))
 			} else {
-				wc.Platform.logger.Error("Could not get session", mlog.String("session_token", wc.GetSessionToken()), mlog.Err(err))
+				wc.Platform.logger.Error("Could not get session", wc.sessionLogFields(err)...)
 			}
 
 			wc.SetSessionToken("")
@@ -905,6 +1022,9 @@ func (wc *WebConn) createHelloMessage() *model.WebSocketEvent {
 func (wc *WebConn) ShouldSendEventToGuest(msg *model.WebSocketEvent) bool {
 	var userID string
 	var canSee bool
+	// Property events can be published once per synced user, so they use the
+	// cached visibility check instead of a store round trip per guest connection.
+	cachedCheck := false
 
 	switch msg.EventType() {
 	case model.WebsocketEventUserUpdated:
@@ -916,6 +1036,36 @@ func (wc *WebConn) ShouldSendEventToGuest(msg *model.WebSocketEvent) bool {
 		userID = user.Id
 	case model.WebsocketEventNewUser:
 		userID = msg.GetData()["user_id"].(string)
+	case model.WebsocketEventCPAValuesUpdated:
+		id, ok := msg.GetData()["user_id"].(string)
+		if !ok || id == "" {
+			wc.Platform.logger.Debug("webhub.shouldSendEvent: user_id not found in message", mlog.Any("user_id", msg.GetData()["user_id"]))
+			return false
+		}
+		userID = id
+		cachedCheck = true
+	case model.WebsocketEventPropertyValuesUpdated:
+		// Field-wide clears (a field deleted or its values reset) carry no
+		// object_type or target_id and an empty values list, so they reveal
+		// nothing about any user and every client needs them to drop its cache.
+		if isPropertyFieldValuesClearedEvent(msg) {
+			return true
+		}
+		objectType, ok := msg.GetData()["object_type"].(string)
+		if !ok || objectType == "" {
+			wc.Platform.logger.Debug("webhub.shouldSendEvent: object_type not found in message", mlog.Any("object_type", msg.GetData()["object_type"]))
+			return false
+		}
+		if objectType != model.PropertyFieldObjectTypeUser {
+			return true
+		}
+		id, ok := msg.GetData()["target_id"].(string)
+		if !ok || id == "" {
+			wc.Platform.logger.Debug("webhub.shouldSendEvent: target_id not found in message", mlog.Any("target_id", msg.GetData()["target_id"]))
+			return false
+		}
+		userID = id
+		cachedCheck = true
 	default:
 		return true
 	}
@@ -924,7 +1074,12 @@ func (wc *WebConn) ShouldSendEventToGuest(msg *model.WebSocketEvent) bool {
 	// For now, it's fine to create it here.
 	c := request.EmptyContext(wc.Platform.logger)
 
-	canSee, err := wc.Suite.UserCanSeeOtherUser(c, wc.UserId, userID)
+	var err *model.AppError
+	if cachedCheck {
+		canSee, err = wc.canSeeUserCached(c, userID)
+	} else {
+		canSee, err = wc.Suite.UserCanSeeOtherUser(c, wc.UserId, userID)
+	}
 	if err != nil {
 		mlog.Error("webhub.shouldSendEvent.", mlog.Err(err))
 		return false
@@ -933,8 +1088,91 @@ func (wc *WebConn) ShouldSendEventToGuest(msg *model.WebSocketEvent) bool {
 	return canSee
 }
 
-// ShouldSendEvent returns whether the message should be sent or not.
-func (wc *WebConn) ShouldSendEvent(msg *model.WebSocketEvent) bool {
+// canSeeUserCached answers the same question as Suite.UserCanSeeOtherUser, but
+// reuses the connection user's view restrictions for webConnViewRestrictionsTime
+// (they are also dropped by InvalidateCache when memberships change) and
+// compares channel memberships in memory, so it costs no store query per
+// guest connection once the restrictions are loaded.
+func (wc *WebConn) canSeeUserCached(rctx request.CTX, otherUserID string) (bool, *model.AppError) {
+	if wc.UserId == otherUserID {
+		return true, nil
+	}
+
+	if wc.viewRestrictionsTime == 0 || model.GetMillis()-wc.viewRestrictionsTime > webConnViewRestrictionsTime {
+		restrictions, err := wc.Suite.GetViewUsersRestrictions(rctx, wc.UserId)
+		if err != nil {
+			return false, err
+		}
+		channels := make(map[string]struct{})
+		if restrictions != nil {
+			for _, id := range restrictions.Channels {
+				channels[id] = struct{}{}
+			}
+		}
+		wc.viewRestrictions = restrictions
+		wc.viewRestrictionChannels = channels
+		wc.viewRestrictionsTime = model.GetMillis()
+	}
+
+	if wc.viewRestrictions == nil {
+		return true, nil
+	}
+
+	// Team-wide visibility is rare; keep its exact semantics.
+	if len(wc.viewRestrictions.Teams) > 0 {
+		return wc.Suite.UserCanSeeOtherUser(rctx, wc.UserId, otherUserID)
+	}
+
+	if len(wc.viewRestrictionChannels) == 0 {
+		return false, nil
+	}
+
+	// The store caches this per user and drops it, cluster-wide, on membership changes.
+	otherChannels, err := wc.Platform.Store.Channel().GetAllChannelMembersForUser(rctx, otherUserID, true, true)
+	if err != nil {
+		return false, model.NewAppError("canSeeUserCached", "app.channel.get_channels.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	return sharesChannel(otherChannels, wc.viewRestrictionChannels), nil
+}
+
+// sharesChannel reports whether the two channel sets intersect, walking the smaller one.
+func sharesChannel(a map[string]string, b map[string]struct{}) bool {
+	if len(b) < len(a) {
+		for id := range b {
+			if _, ok := a[id]; ok {
+				return true
+			}
+		}
+		return false
+	}
+	for id := range a {
+		if _, ok := b[id]; ok {
+			return true
+		}
+	}
+	return false
+}
+
+// isPropertyFieldValuesClearedEvent reports whether msg is the field-wide
+// property_values_updated event published when a field's values are cleared.
+func isPropertyFieldValuesClearedEvent(msg *model.WebSocketEvent) bool {
+	data := msg.GetData()
+	if _, ok := data["object_type"]; ok {
+		return false
+	}
+	if _, ok := data["target_id"]; ok {
+		return false
+	}
+	fieldID, _ := data["field_id"].(string)
+	values, _ := data["values"].(string)
+	return fieldID != "" && values == "[]"
+}
+
+// ShouldSendEvent returns whether the message should be sent or not. channelKey
+// is the event's channel ID decoded by model.DecodeId; the hub decodes it once
+// per broadcast and drops events whose ID does not decode.
+func (wc *WebConn) ShouldSendEvent(msg *model.WebSocketEvent, channelKey [16]byte) bool {
 	// IMPORTANT: Do not send event if WebConn does not have a session and completed MFA
 	if !wc.IsAuthenticated() {
 		return false
@@ -1042,7 +1280,7 @@ func (wc *WebConn) ShouldSendEvent(msg *model.WebSocketEvent) bool {
 			return false
 		}
 
-		if *wc.Platform.Config().ServiceSettings.EnableWebHubChannelIteration {
+		if wc.Platform.hubChannelIteration {
 			// We don't need to do any further checks because this is already scoped
 			// to channel members from web_hub.
 			return true
@@ -1064,14 +1302,11 @@ func (wc *WebConn) ShouldSendEvent(msg *model.WebSocketEvent) bool {
 				mlog.Error("webhub.shouldSendEvent.", mlog.Err(err))
 				return false
 			}
-			wc.allChannelMembers = result
+			wc.allChannelMembers = newChannelSet(result)
 			wc.lastAllChannelMembersTime = model.GetMillis()
 		}
 
-		if _, ok := wc.allChannelMembers[chID]; ok {
-			return true
-		}
-		return false
+		return wc.allChannelMembers.has(channelKey)
 	}
 
 	// Only report events to users who are in the team for the event
@@ -1106,7 +1341,7 @@ func (wc *WebConn) isMemberOfTeam(teamID string) bool {
 			if err.StatusCode >= http.StatusBadRequest && err.StatusCode < http.StatusInternalServerError {
 				wc.Platform.logger.Debug("Invalid session.", mlog.Err(err))
 			} else {
-				wc.Platform.logger.Error("Could not get session", mlog.String("session_token", wc.GetSessionToken()), mlog.Err(err))
+				wc.Platform.logger.Error("Could not get session", wc.sessionLogFields(err)...)
 			}
 			return false
 		}
