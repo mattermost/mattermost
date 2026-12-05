@@ -5,6 +5,7 @@ package filestore
 
 import (
 	"archive/zip"
+	"bytes"
 	"cmp"
 	"context"
 	"crypto/tls"
@@ -563,32 +564,22 @@ func (b *S3FileBackend) WriteFileContext(ctx context.Context, fr io.Reader, path
 	return info.Size, nil
 }
 
-// readerWithKnownSize returns the number of bytes left in fr, or -1 if it can't
-// tell, along with the reader to upload. Readers that know their length, such
-// as *bytes.Buffer, *bytes.Reader and *strings.Reader, are kept unwrapped so
-// minio-go can seek back and retry them. A reader that is also an io.ReaderAt
-// is rebased onto its current position, because minio-go reads those from
-// offset zero for large uploads.
+// readerWithKnownSize returns the reader to upload and its size, or -1 if the
+// size is unknown. A known size keeps seekable readers unwrapped, so minio-go
+// can retry them. minio-go reads an io.ReaderAt from offset zero for large
+// uploads, so a partly read reader is cut down to its unread part.
 func readerWithKnownSize(fr io.Reader) (io.Reader, int64) {
-	l, ok := fr.(interface{ Len() int })
-	if !ok {
-		return fr, -1
+	switch t := fr.(type) {
+	case *bytes.Buffer:
+		return t, int64(t.Len())
+	case *bytes.Reader:
+		n := int64(t.Len())
+		return io.NewSectionReader(t, t.Size()-n, n), n
+	case *strings.Reader:
+		n := int64(t.Len())
+		return io.NewSectionReader(t, t.Size()-n, n), n
 	}
-	size := int64(l.Len())
-
-	ra, isReaderAt := fr.(io.ReaderAt)
-	if !isReaderAt {
-		return fr, size
-	}
-	seeker, isSeeker := fr.(io.Seeker)
-	if !isSeeker {
-		return fr, -1
-	}
-	pos, err := seeker.Seek(0, io.SeekCurrent)
-	if err != nil {
-		return fr, -1
-	}
-	return io.NewSectionReader(ra, pos, size), size
+	return fr, -1
 }
 
 // byteCounter counts the bytes read from an upload of unknown size. minio-go
