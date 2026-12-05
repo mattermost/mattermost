@@ -16462,8 +16462,8 @@
   },
   {
     "id": "health.rule.saml_id_mutable.remediation",
-    "translation": "Prefer an identifier that is never reassigned, such as objectGUID (AD) or an immutable ID (Microsoft Entra ID), and review the IdP policy on identifier reuse.",
-    "description": "Health dashboard fix-it step when the SAML ID attribute is a username, uid or user principal name that the identity provider can reassign. 'IdAttribute', 'objectGUID' and 'Microsoft Entra ID' are config or product names and should not be translated."
+    "translation": "Prefer an identifier that is never reassigned, such as objectGUID (AD) or an immutable ID (Microsoft Entra ID), and review the IdP policy on identifier reuse. Changing IdAttribute locks out existing SAML users: their accounts stay keyed by the old ID, and sign-in does not fall back to email. Before you switch, update each user's auth data with mmctl user edit authdata, either to their new ID or to their email address in lowercase, which their next sign-in replaces with the new ID.",
+    "description": "Health dashboard fix-it step when the SAML ID attribute is a username, uid or user principal name that the identity provider can reassign. 'mmctl user edit authdata' is a command and must stay unchanged. 'IdAttribute', 'objectGUID' and 'Microsoft Entra ID' are config or product names and should not be translated."
   },
   {
     "id": "health.rule.saml_id_mutable.title",
