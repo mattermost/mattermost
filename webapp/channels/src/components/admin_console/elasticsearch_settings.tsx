@@ -5,13 +5,13 @@ import React from 'react';
 import type {MessageDescriptor} from 'react-intl';
 import {FormattedMessage, defineMessage, defineMessages} from 'react-intl';
 
+import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 import type {AdminConfig} from '@mattermost/types/config';
 import type {Job, JobType} from '@mattermost/types/jobs';
 
 import {elasticsearchPurgeIndexes, elasticsearchTest, rebuildChannelsIndex} from 'actions/admin_actions';
 
 import ExternalLink from 'components/external_link';
-import WarningIcon from 'components/widgets/icons/fa_warning_icon';
 
 import {DocLinks, JobStatuses, JobTypes} from 'utils/constants';
 
@@ -417,10 +417,10 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                         <>
                             <FormattedMessage {...messages.sniffDescription}/>
                             {this.state.sniff && (
-                                <div className='alert alert-warning'>
-                                    <WarningIcon/>
-                                    <FormattedMessage {...messages.sniffWarning}/>
-                                </div>
+                                <SectionNotice
+                                    type='warning'
+                                    title={<FormattedMessage {...messages.sniffWarning}/>}
+                                />
                             )}
                         </>
                     }

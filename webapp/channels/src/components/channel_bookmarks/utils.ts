@@ -34,7 +34,7 @@ export function truncateBookmarkTitle(title: string): string {
 }
 
 export function bookmarkHasLinkUrl(bookmark: ChannelBookmark): boolean {
-    return (bookmark.type === 'link' || bookmark.type === 'board') && Boolean(bookmark.link_url);
+    return bookmark.type === 'link' && Boolean(bookmark.link_url);
 }
 
 export function shouldOpenBookmarkInNewTab(bookmark: ChannelBookmark, siteURL?: string): boolean {
