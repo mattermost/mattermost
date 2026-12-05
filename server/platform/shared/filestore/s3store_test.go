@@ -8,21 +8,26 @@ import (
 	"cmp"
 	"context"
 	"crypto/rand"
+	"crypto/tls"
 	"encoding/base64"
 	"errors"
 	"fmt"
 	"io"
 	"io/fs"
+	"net"
+	"net/http"
 	"net/http/httptest"
 	"net/http/httputil"
 	"net/url"
 	"os"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	s3 "github.com/minio/minio-go/v7"
+	"github.com/minio/minio-go/v7/pkg/credentials"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -424,4 +429,190 @@ func TestWriteFileVideoMimeTypes(t *testing.T) {
 			}()
 		})
 	}
+}
+
+func TestWriteAndAppendUnknownSize(t *testing.T) {
+	s3Host := cmp.Or(os.Getenv("CI_MINIO_HOST"), "localhost")
+
+	s3Port := cmp.Or(os.Getenv("CI_MINIO_PORT"), "9000")
+
+	s3Endpoint := fmt.Sprintf("%s:%s", s3Host, s3Port)
+
+	cfg := FileBackendSettings{
+		DriverName:                         model.ImageDriverS3,
+		AmazonS3AccessKeyId:                model.MinioAccessKey,
+		AmazonS3SecretAccessKey:            model.MinioSecretKey,
+		AmazonS3Bucket:                     "unknown-size-" + strings.ToLower(model.NewId()),
+		AmazonS3Endpoint:                   s3Endpoint,
+		AmazonS3SSL:                        false,
+		AmazonS3RequestTimeoutMilliseconds: 30000,
+	}
+
+	fileBackend, err := NewS3FileBackend(cfg)
+	require.NoError(t, err)
+	require.NoError(t, fileBackend.MakeBucket())
+
+	// The first part of an append must be at least 5MiB for the server-side compose.
+	first := bytes.Repeat([]byte("a"), 5*1024*1024)
+	appended := []byte("appended data")
+
+	testWriteAndAppend := func(t *testing.T, fileBackend *S3FileBackend) {
+		path := "tests/" + randomString() + ".txt"
+		t.Cleanup(func() {
+			require.NoError(t, fileBackend.RemoveFile(path))
+		})
+
+		written, err := fileBackend.WriteFile(io.MultiReader(bytes.NewReader(first)), path)
+		require.NoError(t, err)
+		assert.Equal(t, int64(len(first)), written)
+
+		written, err = fileBackend.AppendFile(io.MultiReader(bytes.NewReader(appended)), path)
+		require.NoError(t, err)
+		assert.Equal(t, int64(len(appended)), written)
+
+		data, err := fileBackend.ReadFile(path)
+		require.NoError(t, err)
+		require.Equal(t, append(first, appended...), data)
+	}
+
+	t.Run("S3 endpoint", func(t *testing.T) {
+		testWriteAndAppend(t, fileBackend)
+	})
+
+	// minio-go uploads objects of unknown size to Google Cloud Storage in a
+	// single PUT and reports the size it was given (-1) instead of the bytes sent.
+	t.Run("Google Cloud Storage endpoint", func(t *testing.T) {
+		googleBackend, err := NewS3FileBackend(cfg)
+		require.NoError(t, err)
+
+		var unknownLengthPuts atomic.Int32
+		googleBackend.client = newGoogleEndpointS3Client(t, s3Endpoint, &unknownLengthPuts)
+
+		testWriteAndAppend(t, googleBackend)
+		assert.Equal(t, int32(2), unknownLengthPuts.Load(), "expected the write and the append to each be sent as a single PUT without a Content-Length")
+
+		// Readers that know their length are sent with it, unwrapped, so
+		// minio-go can seek back and retry them.
+		path := "tests/" + randomString() + ".txt"
+		t.Cleanup(func() {
+			require.NoError(t, googleBackend.RemoveFile(path))
+		})
+		written, err := googleBackend.WriteFile(bytes.NewReader(first), path)
+		require.NoError(t, err)
+		assert.Equal(t, int64(len(first)), written)
+		written, err = googleBackend.AppendFile(strings.NewReader(string(appended)), path)
+		require.NoError(t, err)
+		assert.Equal(t, int64(len(appended)), written)
+		assert.Equal(t, int32(2), unknownLengthPuts.Load(), "expected readers with a Len method to be sent with a Content-Length")
+
+		// A partly read reader uploads only what is left, even when the
+		// remainder is large enough for minio-go's multipart upload.
+		prefix := []byte("already read")
+		partlyReadPath := "tests/" + randomString() + ".txt"
+		t.Cleanup(func() {
+			require.NoError(t, googleBackend.RemoveFile(partlyReadPath))
+		})
+		partlyRead := bytes.NewReader(append(append([]byte{}, prefix...), first...))
+		_, err = partlyRead.Read(make([]byte, len(prefix)))
+		require.NoError(t, err)
+		written, err = googleBackend.WriteFile(partlyRead, partlyReadPath)
+		require.NoError(t, err)
+		assert.Equal(t, int64(len(first)), written)
+		data, err := googleBackend.ReadFile(partlyReadPath)
+		require.NoError(t, err)
+		require.Equal(t, first, data)
+	})
+}
+
+func TestReaderWithKnownSize(t *testing.T) {
+	content := []byte("0123456789")
+
+	t.Run("reader without a length is unknown", func(t *testing.T) {
+		r := io.MultiReader(bytes.NewReader(content))
+		got, size := readerWithKnownSize(r)
+		assert.Equal(t, int64(-1), size)
+		assert.Same(t, r, got)
+	})
+
+	t.Run("buffer is kept as is", func(t *testing.T) {
+		buf := bytes.NewBuffer(content)
+		got, size := readerWithKnownSize(buf)
+		assert.Equal(t, int64(len(content)), size)
+		assert.Same(t, buf, got)
+	})
+
+	t.Run("seekable readers start at their current position", func(t *testing.T) {
+		readers := map[string]func() io.Reader{
+			"bytes.Reader":   func() io.Reader { return bytes.NewReader(content) },
+			"strings.Reader": func() io.Reader { return strings.NewReader(string(content)) },
+		}
+		for name, newReader := range readers {
+			t.Run(name, func(t *testing.T) {
+				r := newReader()
+				_, err := io.ReadFull(r, make([]byte, 4))
+				require.NoError(t, err)
+
+				got, size := readerWithKnownSize(r)
+				assert.Equal(t, int64(6), size)
+				_, isReaderAt := got.(io.ReaderAt)
+				_, isSeeker := got.(io.Seeker)
+				assert.True(t, isReaderAt && isSeeker, "expected the reader to stay seekable")
+
+				read, err := io.ReadAll(got)
+				require.NoError(t, err)
+				assert.Equal(t, "456789", string(read))
+
+				ra := got.(io.ReaderAt)
+				buf := make([]byte, 6)
+				_, err = ra.ReadAt(buf, 0)
+				require.NoError(t, err)
+				assert.Equal(t, "456789", string(buf))
+			})
+		}
+	})
+}
+
+// newGoogleEndpointS3Client returns a client addressed to storage.googleapis.com
+// whose requests are sent to the given MinIO endpoint through a TLS proxy. Like
+// GCS, the proxy accepts uploads without a Content-Length, which MinIO rejects.
+// The proxy keeps the Host header, so request signatures stay valid.
+func newGoogleEndpointS3Client(t *testing.T, minioEndpoint string, unknownLengthPuts *atomic.Int32) *s3.Client {
+	proxy := httputil.NewSingleHostReverseProxy(&url.URL{Scheme: "http", Host: minioEndpoint})
+
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.ContentLength < 0 {
+			unknownLengthPuts.Add(1)
+			body, err := io.ReadAll(r.Body)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
+			r.Body = io.NopCloser(bytes.NewReader(body))
+			r.ContentLength = int64(len(body))
+			r.TransferEncoding = nil
+		}
+		proxy.ServeHTTP(w, r)
+	}))
+	t.Cleanup(server.Close)
+
+	transport := &http.Transport{
+		TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
+		DialContext: func(ctx context.Context, network, _ string) (net.Conn, error) {
+			return (&net.Dialer{}).DialContext(ctx, network, server.Listener.Addr().String())
+		},
+	}
+
+	// Use TLS, as GCS does: over plain HTTP, minio-go's unknown-size PUT to a
+	// Google endpoint fails ("ContentLength=-1 with Body length N") instead of
+	// reaching the single-PUT path under test.
+	client, err := s3.New("storage.googleapis.com", &s3.Options{
+		Creds:        credentials.NewStaticV4(model.MinioAccessKey, model.MinioSecretKey, ""),
+		Secure:       true,
+		Region:       "us-east-1",
+		BucketLookup: s3.BucketLookupPath,
+		Transport:    transport,
+	})
+	require.NoError(t, err)
+
+	return client
 }
