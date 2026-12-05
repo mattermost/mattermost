@@ -7,8 +7,6 @@ import {getSkuDisplayName} from './subscription';
 
 describe('getSkuDisplayName', () => {
     test.each([
-        [LicenseSkus.E10, 'Enterprise E10'],
-        [LicenseSkus.E20, 'Enterprise E20'],
         [LicenseSkus.Professional, 'Professional'],
         [LicenseSkus.Starter, 'Starter'],
         [LicenseSkus.Enterprise, 'Enterprise'],

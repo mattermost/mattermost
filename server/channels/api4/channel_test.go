@@ -2335,7 +2335,7 @@ func TestCanEditChannelBanner(t *testing.T) {
 		assert.Equal(t, http.StatusForbidden, webContext.Err.StatusCode)
 	})
 
-	t.Run("when license is not E20 or Enterprise", func(t *testing.T) {
+	t.Run("when license is not Enterprise", func(t *testing.T) {
 		license := model.NewTestLicenseSKU(model.LicenseShortSkuProfessional)
 		th.App.Srv().SetLicense(license)
 
