@@ -32,6 +32,10 @@ func TestSplitText(t *testing.T) {
 
 		{"see https://docs.mattermost.com/a_b.html.", []segment{text("see "), link("https://docs.mattermost.com/a_b.html"), text(".")}},
 		{"(http://push.example.com:8066/x?y=1&z=2), then", []segment{text("("), link("http://push.example.com:8066/x?y=1&z=2"), text("), then")}},
+		{"see https://docs.example.com/guide_(Linux).", []segment{text("see "), link("https://docs.example.com/guide_(Linux)"), text(".")}},
+		{"(see https://docs.example.com/guide_(Linux))", []segment{text("(see "), link("https://docs.example.com/guide_(Linux)"), text(")")}},
+		{"listening on http://[::1]:8065.", []segment{text("listening on "), link("http://[::1]:8065"), text(".")}},
+		{"at http://[::1]", []segment{text("at "), link("http://[::1]")}},
 		{"uses http://, not https://.", []segment{text("uses http://, not https://.")}},
 		{"https://a.example.com and https://b.example.com", []segment{link("https://a.example.com"), text(" and "), link("https://b.example.com")}},
 		{"見る https://example.com/x。", []segment{text("見る "), link("https://example.com/x"), text("。")}},

@@ -29,6 +29,10 @@ describe('components/admin_console/health_dashboard/finding_text', () => {
 
         ['see https://docs.mattermost.com/a_b.html.', [text('see '), url('https://docs.mattermost.com/a_b.html'), text('.')]],
         ['(http://push.example.com:8066/x?y=1&z=2), then', [text('('), url('http://push.example.com:8066/x?y=1&z=2'), text('), then')]],
+        ['see https://docs.example.com/guide_(Linux).', [text('see '), url('https://docs.example.com/guide_(Linux)'), text('.')]],
+        ['(see https://docs.example.com/guide_(Linux))', [text('(see '), url('https://docs.example.com/guide_(Linux)'), text(')')]],
+        ['listening on http://[::1]:8065.', [text('listening on '), url('http://[::1]:8065'), text('.')]],
+        ['at http://[::1]', [text('at '), url('http://[::1]')]],
         ['uses http://, not https://.', [text('uses http://, not https://.')]],
         ['https://a.example.com and https://b.example.com', [url('https://a.example.com'), text(' and '), url('https://b.example.com')]],
         ['見る https://example.com/x。', [text('見る '), url('https://example.com/x'), text('。')]],

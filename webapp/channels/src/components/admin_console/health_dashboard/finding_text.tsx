@@ -16,7 +16,27 @@ const codeSpanPattern = /`[^`\r\n]+`/g;
 const bareURLPattern = /https?:\/\/[A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]+/g;
 
 // Punctuation that more likely ends the sentence than the URL.
-const urlTrailingPunctuation = /[.,:;!?'")\]*]+$/;
+const urlTrailingPunctuation = /[.,:;!?'"*]$/;
+
+function count(text: string, char: string) {
+    return text.split(char).length - 1;
+}
+
+// Removes trailing sentence punctuation and closing brackets that have no opening partner in the URL,
+// so http://[::1] and https://example.com/a_(b) stay whole.
+function trimURL(url: string) {
+    let result = url;
+    while (result) {
+        const last = result[result.length - 1];
+        const unmatchedParen = last === ')' && count(result, ')') > count(result, '(');
+        const unmatchedBracket = last === ']' && count(result, ']') > count(result, '[');
+        if (!urlTrailingPunctuation.test(last) && !unmatchedParen && !unmatchedBracket) {
+            break;
+        }
+        result = result.slice(0, -1);
+    }
+    return result;
+}
 
 function appendText(segments: FindingTextSegment[], text: string) {
     if (!text) {
@@ -33,7 +53,7 @@ function appendText(segments: FindingTextSegment[], text: string) {
 function appendTextAndURLs(segments: FindingTextSegment[], text: string) {
     let last = 0;
     for (const match of text.matchAll(bareURLPattern)) {
-        const url = match[0].replace(urlTrailingPunctuation, '');
+        const url = trimURL(match[0]);
         if (url.endsWith('://')) {
             continue;
         }

@@ -30,7 +30,24 @@ var (
 )
 
 // urlTrailingPunctuation is punctuation that more likely ends the sentence than the URL.
-const urlTrailingPunctuation = `.,:;!?'")]*`
+const urlTrailingPunctuation = `.,:;!?'"*`
+
+// trimURL removes trailing sentence punctuation and closing brackets that have no opening
+// partner in the URL, so http://[::1] and https://example.com/a_(b) stay whole.
+func trimURL(s string) string {
+	for s != "" {
+		last := s[len(s)-1]
+		switch {
+		case strings.IndexByte(urlTrailingPunctuation, last) >= 0:
+		case last == ')' && strings.Count(s, ")") > strings.Count(s, "("):
+		case last == ']' && strings.Count(s, "]") > strings.Count(s, "["):
+		default:
+			return s
+		}
+		s = s[:len(s)-1]
+	}
+	return s
+}
 
 // splitText splits a finding's message or remediation into plain text, code spans and bare
 // URLs. A backtick without a partner on its line stays in the text, and a URL inside a code span
@@ -49,7 +66,7 @@ func splitText(s string) []segment {
 func appendTextAndURLs(segments []segment, s string) []segment {
 	last := 0
 	for _, match := range bareURLPattern.FindAllStringIndex(s, -1) {
-		link := strings.TrimRight(s[match[0]:match[1]], urlTrailingPunctuation)
+		link := trimURL(s[match[0]:match[1]])
 		if strings.HasSuffix(link, "://") {
 			continue
 		}
