@@ -74,11 +74,12 @@ describe('Verify Accessibility Support in Different Images', () => {
             cy.get('#themeTitle').scrollIntoView().should('be.visible');
             cy.get('#themeEdit').click();
 
-            // * Verify image alt in Theme Images
-            cy.get('#displaySettings').within(() => {
-                cy.get('.appearance-section>div').children().each(($el) => {
-                    cy.wrap($el).get('#denim-theme-icon').should('have.text', 'Denim theme icon');
-                });
+            // * Verify the theme image has an accessible name in each OS appearance picker
+            ['light', 'dark'].forEach((scheme) => {
+                cy.findByRole('group', {name: `Choose a ${scheme} theme`}).
+                    findByRole('img', {name: 'Denim theme icon'}).
+                    scrollIntoView().
+                    should('be.visible');
             });
         });
     });

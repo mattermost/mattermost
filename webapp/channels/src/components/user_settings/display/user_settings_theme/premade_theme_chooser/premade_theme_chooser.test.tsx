@@ -51,12 +51,18 @@ describe('components/user_settings/display/premade_theme_chooser', () => {
         expect(screen.queryByText('Indigo')).not.toBeInTheDocument();
     });
 
-    test('enforces a single allowed theme', () => {
-        renderChooser('onyx');
+    test('enforces a single allowed theme regardless of case or unrecognized entries', () => {
+        renderChooser('unknown, OnYx');
 
         expect(document.querySelectorAll('.premade-themes')).toHaveLength(1);
         expect(screen.getByText('Onyx')).toBeInTheDocument();
         expect(screen.queryByText('Denim')).not.toBeInTheDocument();
+    });
+
+    test('offers the default theme rather than an empty picker for an old invalid list', () => {
+        renderChooser('unknown');
+        expect(screen.getAllByRole('button')).toHaveLength(1);
+        expect(screen.getByRole('button', {name: 'Denim'})).toBeVisible();
     });
 
     test('ignores the whitespace surrounding the themes listed in ThemeSettings.AllowedThemes', () => {

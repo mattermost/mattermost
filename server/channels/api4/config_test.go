@@ -403,6 +403,55 @@ func TestUpdateConfig(t *testing.T) {
 	})
 }
 
+func TestSaveConfigAllowedThemes(t *testing.T) {
+	legacy := []string{" old-theme ", ""}
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.ThemeSettings.AllowedThemes = legacy
+	})
+	client := th.SystemAdminClient
+	ctx := t.Context()
+
+	t.Run("unchanged legacy list does not block unrelated edits", func(t *testing.T) {
+		cfg, _, err := client.PatchConfig(ctx, &model.Config{TeamSettings: model.TeamSettings{SiteName: new("Patched site")}})
+		require.NoError(t, err)
+		require.Equal(t, legacy, cfg.ThemeSettings.AllowedThemes)
+		require.Equal(t, "Patched site", *cfg.TeamSettings.SiteName)
+
+		// The System Console trims entries and drops blanks when submitting a form.
+		cfg.ThemeSettings.AllowedThemes = []string{"old-theme"}
+		cfg.TeamSettings.SiteName = new("Updated site")
+		cfg, _, err = client.UpdateConfig(ctx, cfg)
+		require.NoError(t, err)
+		require.Equal(t, []string{"old-theme"}, cfg.ThemeSettings.AllowedThemes)
+		require.Equal(t, "Updated site", *cfg.TeamSettings.SiteName)
+	})
+
+	t.Run("changed all-unrecognized list is rejected by update and patch", func(t *testing.T) {
+		invalid := []string{" default ", "", "missing"}
+		cfg, _, err := client.GetConfig(ctx)
+		require.NoError(t, err)
+		before := cfg.ThemeSettings.AllowedThemes
+		cfg.ThemeSettings.AllowedThemes = invalid
+		_, resp, err := client.UpdateConfig(ctx, cfg)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "app.save_config.allowed_themes.app_error")
+
+		_, resp, err = client.PatchConfig(ctx, &model.Config{ThemeSettings: model.ThemeSettings{AllowedThemes: invalid}})
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "app.save_config.allowed_themes.app_error")
+		require.Equal(t, before, th.App.Config().ThemeSettings.AllowedThemes)
+	})
+
+	t.Run("can correct a legacy list", func(t *testing.T) {
+		themes := []string{"unknown", "  ONYX "}
+		cfg, _, err := client.PatchConfig(ctx, &model.Config{ThemeSettings: model.ThemeSettings{AllowedThemes: themes}})
+		require.NoError(t, err)
+		require.Equal(t, themes, cfg.ThemeSettings.AllowedThemes)
+	})
+}
+
 func TestGetConfigWithoutManageSystemPermission(t *testing.T) {
 	th := Setup(t)
 	_, _, err := th.Client.Login(context.Background(), th.BasicUser.Username, th.BasicUser.Password)
@@ -2021,6 +2070,26 @@ func TestRestoreHistoricalConfig(t *testing.T) {
 		require.Len(t, dryRunLatest, 1)
 		assert.Equal(t, latest[0].Id, dryRunLatest[0].Id, "a dry run should save nothing")
 	}, "lists the changes without saving them in a dry run")
+
+	t.Run("invalid historical theme list is rejected by both dry run and restore", func(t *testing.T) {
+		previous := th.App.Config().ThemeSettings.AllowedThemes
+		defer th.App.UpdateConfig(func(cfg *model.Config) { cfg.ThemeSettings.AllowedThemes = previous })
+		th.App.UpdateConfig(func(cfg *model.Config) { cfg.ThemeSettings.AllowedThemes = []string{"old-theme"} })
+		legacy, err := th.App.GetConfigHistory(0, 1)
+		require.NoError(t, err)
+		require.Len(t, legacy, 1)
+		th.App.UpdateConfig(func(cfg *model.Config) { cfg.ThemeSettings.AllowedThemes = []string{"denim"} })
+
+		th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
+			for _, dryRun := range []bool{true, false} {
+				_, resp, err := client.RestoreHistoricalConfig(t.Context(), legacy[0].Id, dryRun)
+				require.Error(t, err)
+				CheckBadRequestStatus(t, resp)
+				CheckErrorID(t, err, "app.save_config.allowed_themes.app_error")
+				require.Equal(t, []string{"denim"}, th.App.Config().ThemeSettings.AllowedThemes)
+			}
+		})
+	})
 
 	t.Run("rejects an invalid or empty dry_run value", func(t *testing.T) {
 		saveNewConfig()
