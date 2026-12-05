@@ -19,6 +19,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/utils"
 	mocks2 "github.com/mattermost/mattermost/server/v8/channels/utils/mocks"
 	"github.com/mattermost/mattermost/server/v8/channels/utils/testutils"
+	einterfacesmocks "github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 )
 
 func TestLoadLicense(t *testing.T) {
@@ -156,6 +157,48 @@ func mockLicenseValidatorForSku(t *testing.T, skuShortName string) (*model.Licen
 	t.Cleanup(testutils.ResetLicenseValidator)
 
 	return license, licenseBytes
+}
+
+func TestLegacyLicenseSkuFallsBackToEntry(t *testing.T) {
+	setup := func(t *testing.T) (*TestHelper, *model.License, []byte) {
+		th := Setup(t)
+
+		oldBuildEnterpriseReady := model.BuildEnterpriseReady
+		model.BuildEnterpriseReady = "true"
+		t.Cleanup(func() { model.BuildEnterpriseReady = oldBuildEnterpriseReady })
+
+		entryLicense := model.NewTestLicenseSKU(model.LicenseShortSkuMattermostEntry)
+		licenseManager := &einterfacesmocks.LicenseInterface{}
+		licenseManager.On("NewMattermostEntryLicense", mock.Anything).Return(entryLicense)
+		th.Service.SetLicenseManager(licenseManager)
+
+		_, licenseBytes := mockLicenseValidatorForSku(t, "E20")
+		return th, entryLicense, licenseBytes
+	}
+
+	t.Run("stored in the database", func(t *testing.T) {
+		t.Setenv(LicenseEnv, "")
+		th, entryLicense, licenseBytes := setup(t)
+		license, err := utils.LicenseValidator.LicenseFromBytes(licenseBytes)
+		require.Nil(t, err)
+		require.NoError(t, th.Service.Store.License().Save(&model.LicenseRecord{Id: license.Id, Bytes: string(licenseBytes)}))
+		require.NoError(t, th.Service.Store.System().SaveOrUpdate(&model.System{Name: model.SystemActiveLicenseId, Value: license.Id}))
+
+		th.Service.LoadLicense()
+
+		require.NotNil(t, th.Service.License())
+		assert.Equal(t, entryLicense.Id, th.Service.License().Id)
+	})
+
+	t.Run("from the environment", func(t *testing.T) {
+		th, entryLicense, licenseBytes := setup(t)
+		t.Setenv(LicenseEnv, string(licenseBytes))
+
+		th.Service.LoadLicense()
+
+		require.NotNil(t, th.Service.License())
+		assert.Equal(t, entryLicense.Id, th.Service.License().Id)
+	})
 }
 
 func TestLegacyLicenseSku(t *testing.T) {
