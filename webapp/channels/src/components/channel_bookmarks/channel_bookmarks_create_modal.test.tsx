@@ -61,7 +61,8 @@ describe('ChannelBookmarkCreateModal', () => {
             initialState,
         );
 
-        await userEvent.type(screen.getByTestId('linkInput'), `https://example.com/${path}`);
+        await userEvent.click(screen.getByTestId('linkInput'));
+        await userEvent.paste(`https://example.com/${path}`);
 
         const expectedTitle = `example.com/${path}`.slice(0, MAX_BOOKMARK_TITLE_LENGTH);
         await waitFor(() => expect(screen.getByTestId('titleInput')).toHaveValue(expectedTitle));
@@ -88,7 +89,8 @@ describe('ChannelBookmarkCreateModal', () => {
             initialState,
         );
 
-        await userEvent.type(screen.getByTestId('linkInput'), `https://${host}${filler}😀tail`);
+        await userEvent.click(screen.getByTestId('linkInput'));
+        await userEvent.paste(`https://${host}${filler}😀tail`);
 
         const expectedTitle = `${host}${filler}😀`;
         await waitFor(() => expect(screen.getByTestId('titleInput')).toHaveValue(expectedTitle));
@@ -121,9 +123,8 @@ describe('ChannelBookmarkCreateModal', () => {
             initialState,
         );
 
-        const linkInput = screen.getByTestId('linkInput');
-        await userEvent.clear(linkInput);
-        await userEvent.type(linkInput, longLink);
+        await userEvent.clear(screen.getByTestId('linkInput'));
+        await userEvent.paste(longLink);
 
         const expectedTitle = longLink.replace('https://', '').slice(0, MAX_BOOKMARK_TITLE_LENGTH);
         await waitFor(() => expect(screen.getByTestId('titleInput')).toHaveValue(expectedTitle));
