@@ -136,7 +136,17 @@ func intuneIsObjectIDClaim(attribute string) bool {
 
 // LDAP sync replaces a SAML user's AuthData with the LdapSettings.IdAttribute value only while the sync job
 // runs and EnableSyncWithLdapIncludeAuth is on; otherwise it falls back to matching users by email.
+// With an empty SAML IdAttribute the server keeps Intune off and sync writes email as AuthData, so
+// INTUNE_SAML_NO_ID_ATTRIBUTE is the only finding.
 func evalIntuneLdapIDNotAADObjectID(s *healthcheck.Snapshot) healthcheck.Result {
+	samlAttribute, ok := s.ConfigString(func(cfg *model.Config) *string { return cfg.SamlSettings.IdAttribute })
+	switch {
+	case !ok:
+		return unknownConfig()
+	case samlAttribute == "":
+		return healthcheck.Resolved()
+	}
+
 	for _, get := range []func(cfg *model.Config) *bool{
 		func(cfg *model.Config) *bool { return cfg.LdapSettings.EnableSync },
 		func(cfg *model.Config) *bool { return cfg.SamlSettings.EnableSyncWithLdap },

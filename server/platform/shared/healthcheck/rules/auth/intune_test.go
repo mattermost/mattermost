@@ -98,7 +98,7 @@ func TestIntuneSamlRules(t *testing.T) {
 		{
 			name:     "IdAttribute absent",
 			snapshot: intuneSnapshot(func(cfg *model.Config) { cfg.SamlSettings.IdAttribute = nil }),
-			want:     map[string]want{noID: configUnavailable, notObjectID: configUnavailable},
+			want:     map[string]want{noID: configUnavailable, notObjectID: configUnavailable, ldapID: configUnavailable},
 		},
 		{
 			name:     "LDAP IdAttribute objectGUID",
@@ -136,6 +136,14 @@ func TestIntuneSamlRules(t *testing.T) {
 				cfg.SamlSettings.IdAttribute = new("http://schemas.example.com/claims/objectGUID")
 			}),
 			want: map[string]want{notObjectID: samlFiring("http://schemas.example.com/claims/objectGUID")},
+		},
+		{
+			name: "empty SAML IdAttribute leaves the LDAP ID to the missing-ID finding",
+			snapshot: intuneSnapshot(func(cfg *model.Config) {
+				cfg.SamlSettings.IdAttribute = new("")
+				cfg.LdapSettings.IdAttribute = new("objectGUID")
+			}),
+			want: map[string]want{noID: firing("health.rule.intune_saml_no_id_attribute.message", nil), ldapID: resolved},
 		},
 		{
 			name: "LDAP sync job off",
@@ -220,8 +228,8 @@ func intuneGateStates(t *testing.T, edit func(cfg *model.Config), editLeader fun
 
 	states := map[string]healthcheck.State{}
 	for idAttribute, rules := range map[string][]healthcheck.Rule{
-		"":           {intuneSamlNoIDAttribute, intuneLdapIDNotAADObjectID},
-		"objectGUID": {intuneSamlIDNotObjectID},
+		"":           {intuneSamlNoIDAttribute},
+		"objectGUID": {intuneSamlIDNotObjectID, intuneLdapIDNotAADObjectID},
 	} {
 		s := intuneSnapshot(func(cfg *model.Config) {
 			cfg.SamlSettings.IdAttribute = new(idAttribute)
