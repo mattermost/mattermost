@@ -15541,18 +15541,18 @@
   },
   {
     "id": "health.rule.es_server_error.message",
-    "translation": "The connection test to the search engine failed: {{.error}}",
-    "description": "Health dashboard finding detail when the search engine connection test failed; {{.error}} is the error the server reported, with URL credentials masked."
+    "translation": "The connection test to the search engine failed: `{{.error}}`",
+    "description": "Health dashboard finding detail when the search engine connection test failed; {{.error}} is the error the server reported, with URL credentials masked. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
     "id": "health.rule.es_server_error.message.no_fallback",
-    "translation": "The connection test to the search engine failed and database search is disabled, so search returns no results: {{.error}}",
-    "description": "Health dashboard finding detail when the search engine connection test failed and SqlSettings.DisableDatabaseSearch is on; {{.error}} is the error the server reported, with URL credentials masked."
+    "translation": "The connection test to the search engine failed and database search is disabled, so search returns no results: `{{.error}}`",
+    "description": "Health dashboard finding detail when the search engine connection test failed and SqlSettings.DisableDatabaseSearch is on; {{.error}} is the error the server reported, with URL credentials masked. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
     "id": "health.rule.es_server_error.message.partial",
-    "translation": "The connection test to the search engine failed on {{.nodes}}, while the other nodes reach it, so search and indexing on those nodes may fail. Check the network, firewall, proxy and DNS settings on those nodes. Error: {{.error}}",
-    "description": "Health dashboard finding detail when the Elasticsearch or OpenSearch connection test fails on some cluster nodes but not others; {{.nodes}} is a comma-separated list of node hostnames and {{.error}} is the error the failing nodes reported."
+    "translation": "The connection test to the search engine failed on {{.nodes}}, while the other nodes reach it, so search and indexing on those nodes may fail. Check the network, firewall, proxy and DNS settings on those nodes. Error: `{{.error}}`",
+    "description": "Health dashboard finding detail when the Elasticsearch or OpenSearch connection test fails on some cluster nodes but not others; {{.nodes}} is a comma-separated list of node hostnames and {{.error}} is the error the failing nodes reported. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
     "id": "health.rule.es_server_error.remediation",
@@ -15701,13 +15701,13 @@
   },
   {
     "id": "health.rule.filestore_unreachable.message",
-    "translation": "The server could not connect to its file storage: {{.error}}. File uploads and downloads may fail.",
-    "description": "Health dashboard finding detail when the file storage connection test failed; {{.error}} is the error returned by the test, in English."
+    "translation": "The server could not connect to its file storage: `{{.error}}`. File uploads and downloads may fail.",
+    "description": "Health dashboard finding detail when the file storage connection test failed; {{.error}} is the error returned by the test, in English. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
     "id": "health.rule.filestore_unreachable.message.partial",
-    "translation": "The connection test to file storage failed on {{.nodes}}, while the other nodes reach it, so file uploads and downloads through those nodes may fail. Check the network, firewall, proxy and DNS settings on those nodes. For local storage, also check that the shared directory is mounted on them. Error: {{.error}}",
-    "description": "Health dashboard finding detail when the file storage connection test fails on some cluster nodes but not others; {{.nodes}} is a comma-separated list of node hostnames and {{.error}} is the error the failing nodes reported."
+    "translation": "The connection test to file storage failed on {{.nodes}}, while the other nodes reach it, so file uploads and downloads through those nodes may fail. Check the network, firewall, proxy and DNS settings on those nodes. For local storage, also check that the shared directory is mounted on them. Error: `{{.error}}`",
+    "description": "Health dashboard finding detail when the file storage connection test fails on some cluster nodes but not others; {{.nodes}} is a comma-separated list of node hostnames and {{.error}} is the error the failing nodes reported. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
     "id": "health.rule.filestore_unreachable.remediation",
@@ -15721,7 +15721,7 @@
   },
   {
     "id": "health.rule.job_failed.message",
-    "translation": "The latest finished `{{.job_type}}` run (`{{.job_id}}`) ended in error: {{.error}}",
+    "translation": "The latest finished `{{.job_type}}` run (`{{.job_id}}`) ended in error: `{{.error}}`",
     "description": "Health dashboard finding detail when a background job's most recent finished run failed; {{.job_type}} is the job type identifier (such as ldap_sync) and {{.job_id}} is the job's ID, neither should be translated; {{.error}} is the error message the job recorded. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
@@ -16321,13 +16321,13 @@
   },
   {
     "id": "health.rule.push_proxy_unreachable.message",
-    "translation": "The connection test to the push notification server failed: {{.error}}. Mobile users may not receive push notifications.",
-    "description": "Health dashboard finding detail when no app node could connect to the configured push notification server; {{.error}} is the error the failing nodes reported, with URL credentials masked."
+    "translation": "The connection test to the push notification server failed: `{{.error}}`. Mobile users may not receive push notifications.",
+    "description": "Health dashboard finding detail when no app node could connect to the configured push notification server; {{.error}} is the error the failing nodes reported, with URL credentials masked. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
     "id": "health.rule.push_proxy_unreachable.message.partial",
-    "translation": "The connection test to the push notification server failed on {{.nodes}}, while the other nodes reach it. Push notifications sent by those nodes may fail. Check the network, firewall, proxy and DNS settings on those nodes. Error: {{.error}}",
-    "description": "Health dashboard finding detail when the push notification server connection test fails on some cluster nodes but not others; {{.nodes}} is a comma-separated list of node hostnames and {{.error}} is the error the failing nodes reported, with URL credentials masked."
+    "translation": "The connection test to the push notification server failed on {{.nodes}}, while the other nodes reach it. Push notifications sent by those nodes may fail. Check the network, firewall, proxy and DNS settings on those nodes. Error: `{{.error}}`",
+    "description": "Health dashboard finding detail when the push notification server connection test fails on some cluster nodes but not others; {{.nodes}} is a comma-separated list of node hostnames and {{.error}} is the error the failing nodes reported, with URL credentials masked. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
     "id": "health.rule.push_proxy_unreachable.remediation",
@@ -16646,7 +16646,7 @@
   },
   {
     "id": "health.rule.smtp_not_configured.message.partial",
-    "translation": "No mail server answers at the default SMTP address `localhost:10025` on {{.nodes}}, so emails those nodes send, such as password resets and notifications, won't be delivered. The other nodes reach a mail server there. Error: {{.error}}",
+    "translation": "No mail server answers at the default SMTP address `localhost:10025` on {{.nodes}}, so emails those nodes send, such as password resets and notifications, won't be delivered. The other nodes reach a mail server there. Error: `{{.error}}`",
     "description": "Health dashboard finding detail when the SMTP server is still the default localhost:10025 and the connection test fails on some cluster nodes but not others; localhost:10025 should not be translated, {{.nodes}} is a comma-separated list of node hostnames and {{.error}} is the error the failing nodes reported. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
@@ -16661,13 +16661,13 @@
   },
   {
     "id": "health.rule.smtp_unreachable.message",
-    "translation": "The connection test to the SMTP server failed: {{.error}}",
-    "description": "Health dashboard finding detail when the server could not connect to its SMTP server; {{.error}} is the error returned by the connection test and should not be translated."
+    "translation": "The connection test to the SMTP server failed: `{{.error}}`",
+    "description": "Health dashboard finding detail when the server could not connect to its SMTP server; {{.error}} is the error returned by the connection test and should not be translated. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
     "id": "health.rule.smtp_unreachable.message.partial",
-    "translation": "The connection test to the SMTP server failed on {{.nodes}}, while the other nodes reach it. Check the network, firewall, proxy and DNS settings on those nodes. Error: {{.error}}",
-    "description": "Health dashboard finding detail when the SMTP connection test fails on some cluster nodes but not others; {{.nodes}} is a comma-separated list of node hostnames and {{.error}} is the error the failing nodes reported."
+    "translation": "The connection test to the SMTP server failed on {{.nodes}}, while the other nodes reach it. Check the network, firewall, proxy and DNS settings on those nodes. Error: `{{.error}}`",
+    "description": "Health dashboard finding detail when the SMTP connection test fails on some cluster nodes but not others; {{.nodes}} is a comma-separated list of node hostnames and {{.error}} is the error the failing nodes reported. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
     "id": "health.rule.smtp_unreachable.remediation",
