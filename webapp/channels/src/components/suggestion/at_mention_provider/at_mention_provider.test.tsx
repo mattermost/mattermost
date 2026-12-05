@@ -124,6 +124,25 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
         expect(params.autocompleteUsersInChannel).toHaveBeenCalledTimes(1);
     });
 
+    it('should keep matching a prefix whose server request failed', async () => {
+        const params = {
+            ...baseParams,
+            useChannelMentions: false,
+            autocompleteGroups: null,
+            autocompleteUsersInChannel: jest.fn().mockResolvedValue({error: new Error('network error')}),
+            searchAssociatedGroupsForReference: jest.fn().mockResolvedValue({data: []}),
+        };
+        const provider = new AtMentionProvider(params);
+        jest.spyOn(provider, 'getProfilesWithLastViewAtInChannel').mockReturnValue([]);
+
+        provider.handlePretextChanged('@zz', jest.fn());
+        jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
+        await Promise.resolve();
+        await Promise.resolve();
+
+        expect(provider.handlePretextChanged('@zzz', jest.fn())).toBe(true);
+    });
+
     it('should only show the loading indicator for the latest prefix', () => {
         const params = {
             ...baseParams,

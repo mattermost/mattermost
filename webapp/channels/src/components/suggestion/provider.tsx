@@ -52,7 +52,7 @@ export default abstract class Provider {
      * Results that are already available locally should be shown before calling this, not from inside the request.
      */
     protected debounceServerRequest(request: () => void) {
-        this.cancelServerRequest();
+        this.clearScheduledServerRequest();
         this.pendingServerRequest = request;
         this.serverRequestTimeout = setTimeout(() => this.flushServerRequest(), Constants.SEARCH_TIMEOUT_MILLISECONDS);
     }
@@ -68,8 +68,13 @@ export default abstract class Provider {
         request?.();
     }
 
+    /**
+     * Stops a scheduled server request, and makes shouldCancelDispatch drop the response of one already sent. Call it
+     * when this provider no longer handles the text, or when its suggestions are no longer shown.
+     */
     cancelServerRequest() {
         this.clearScheduledServerRequest();
+        this.resetRequest();
     }
 
     private clearScheduledServerRequest() {

@@ -232,6 +232,7 @@ test('handleWebapp keeps matchedPretext as original (UI case-preserving)', async
     const pretext = '/autolink set AbC Templ.';
     const cb = jest.fn();
 
+    provider.startNewRequest(pretext);
     await (provider as any).handleWebapp(pretext, cb);
 
     expect(cb).toHaveBeenCalledTimes(1);
@@ -239,4 +240,44 @@ test('handleWebapp keeps matchedPretext as original (UI case-preserving)', async
     expect(arg.matchedPretext).toBe(pretext);
 
     Client4.getCommandAutocompleteSuggestionsList = original;
+});
+
+test('should drop the results of an older command that arrive after those of a newer one', async () => {
+    jest.useFakeTimers();
+    const uaSpy = jest.spyOn(UserAgent, 'isMobile').mockReturnValue(false);
+    const original = Client4.getCommandAutocompleteSuggestionsList;
+
+    let resolveOlder: (value: AutocompleteSuggestion[]) => void = () => {};
+    let resolveNewer: (value: AutocompleteSuggestion[]) => void = () => {};
+    Client4.getCommandAutocompleteSuggestionsList = jest.fn().
+        mockReturnValueOnce(new Promise((resolve) => {
+            resolveOlder = resolve;
+        })).
+        mockReturnValueOnce(new Promise((resolve) => {
+            resolveNewer = resolve;
+        }));
+
+    const provider = new CommandProvider({
+        teamId: 'current_team',
+        channelId: 'current_channel',
+        rootId: 'current_root',
+    });
+    const cb = jest.fn();
+
+    provider.handlePretextChanged('/ji', cb);
+    jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
+    provider.handlePretextChanged('/jira iss', cb);
+    jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
+
+    resolveNewer([]);
+    await Promise.resolve();
+    resolveOlder([]);
+    await Promise.resolve();
+
+    expect(cb).toHaveBeenCalledTimes(1);
+    expect(cb.mock.calls[0][0].matchedPretext).toBe('/jira iss');
+
+    Client4.getCommandAutocompleteSuggestionsList = original;
+    uaSpy.mockRestore();
+    jest.useRealTimers();
 });

@@ -89,6 +89,9 @@ export default class ChannelMentionProvider extends Provider {
     private lastPrefixWithNoResults: string;
     private lastCompletedWord: string;
     private lastResults?: ProviderResults<Channel>;
+
+    // The text the latest results complete, which a request still pending must report even if the user has since typed trailing spaces
+    private latestMatchedPretext = '';
     triggerCharacter: string;
     private delayChannelAutocomplete: boolean;
     autocompleteChannels: (term: string, success: (channels: Channel[]) => void, error: () => void) => Promise<ActionResult>;
@@ -134,6 +137,7 @@ export default class ChannelMentionProvider extends Provider {
         if (this.lastPrefixTrimmed && prefix.trim() === this.lastPrefixTrimmed) {
             // Don't keep searching if the user keeps typing spaces, and keep the request that is still scheduled or in flight
             this.requestStarted = hadRequest;
+            this.latestMatchedPretext = captured[1];
             if (this.lastResults) {
                 resultCallback({...this.lastResults, matchedPretext: captured[1]});
             }
@@ -142,6 +146,7 @@ export default class ChannelMentionProvider extends Provider {
 
         this.lastPrefixTrimmed = prefix.trim();
         this.lastResults = undefined;
+        this.latestMatchedPretext = captured[1];
 
         if (this.lastPrefixWithNoResults && prefix.startsWith(this.lastPrefixWithNoResults)) {
             // Just give up since we know it won't return any results
@@ -253,7 +258,7 @@ export default class ChannelMentionProvider extends Provider {
             });
 
             this.lastResults = {
-                matchedPretext: captured[1],
+                matchedPretext: this.latestMatchedPretext,
                 groups: [
                     myChannelsGroup(myChannels),
                     moreChannelsGroup(moreChannels, false),

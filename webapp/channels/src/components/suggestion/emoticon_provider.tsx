@@ -90,7 +90,7 @@ export default class EmoticonProvider extends Provider {
         if (store.getState().entities.general.config.EnableCustomEmoji === 'true') {
             this.debounceServerRequest(() => {
                 store.dispatch(autocompleteCustomEmojis(partialName)).then(() => {
-                    if (partialName === this.latestPrefix) {
+                    if (this.requestStarted && partialName === this.latestPrefix) {
                         this.findAndSuggestEmojis(text, partialName, resultsCallback);
                     }
                 });

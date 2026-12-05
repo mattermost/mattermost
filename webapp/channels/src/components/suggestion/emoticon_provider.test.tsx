@@ -277,5 +277,24 @@ describe('components/EmoticonProvider', () => {
 
             expect(resultsCallback.mock.calls.map(([results]) => results.matchedPretext)).toEqual([':thu', ':thum', ':thum']);
         });
+
+        it('should ignore custom emojis returned after the request was cancelled', async () => {
+            let resolveSearch: (emojis: CustomEmoji[]) => void = () => {};
+            jest.spyOn(Client4, 'autocompleteCustomEmoji').mockImplementationOnce(() => new Promise((resolve) => {
+                resolveSearch = resolve;
+            }));
+            const provider = new EmoticonProvider();
+
+            provider.handlePretextChanged(':thu', resultsCallback);
+            jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
+
+            // The user typed a space, so the provider no longer matches and the suggestion box cancels it
+            expect(provider.handlePretextChanged(':thu ', resultsCallback)).toBe(false);
+            provider.cancelServerRequest();
+            resolveSearch([]);
+            await jest.runAllTimersAsync();
+
+            expect(resultsCallback).toHaveBeenCalledTimes(1);
+        });
     });
 });

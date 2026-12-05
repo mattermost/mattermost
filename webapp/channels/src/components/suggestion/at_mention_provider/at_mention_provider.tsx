@@ -445,11 +445,16 @@ export default class AtMentionProvider extends Provider {
 
         // Query the server for remote results to add to the local results.
         this.debounceServerRequest(() => {
-            this.autocompleteUsersInChannel(prefix).then(({data}) => {
+            this.autocompleteUsersInChannel(prefix).then(({data, error}) => {
                 if (prefix === this.latestPrefix) {
                     clearTimeout(this.loadingIndicatorTimeout);
                 }
                 if (this.shouldCancelDispatch(prefix)) {
+                    return;
+                }
+                if (error || !data) {
+                    // Keep the local results. A failed request doesn't mean nothing matches.
+                    this.updateMatches(resultCallback, this.items(), matchedPretext);
                     return;
                 }
                 this.data = data;
@@ -470,6 +475,7 @@ export default class AtMentionProvider extends Provider {
         });
 
         // If we haven't gotten server-side results in 500 ms, add the loading indicator.
+        clearTimeout(this.loadingIndicatorTimeout);
         this.loadingIndicatorTimeout = setTimeout(() => {
             if (this.shouldCancelDispatch(prefix)) {
                 return;

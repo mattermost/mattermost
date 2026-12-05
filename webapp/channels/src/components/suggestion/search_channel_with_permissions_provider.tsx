@@ -166,6 +166,8 @@ export default class SearchChannelWithPermissionsProvider extends Provider {
             this.formatChannelsAndDispatch(channelPrefix, resultsCallback, channels);
 
             this.debounceServerRequest(() => this.fetchChannels(channelPrefix, resultsCallback));
+        } else {
+            this.cancelServerRequest();
         }
 
         return true;

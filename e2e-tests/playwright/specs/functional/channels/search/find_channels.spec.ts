@@ -89,8 +89,8 @@ test('MM-60565 Find channel searches the server once the user pauses typing', as
         }
     });
 
-    // # Type a word one key at a time, faster than the pause the webapp waits for before searching
-    await channelsPage.findChannelsModal.input.pressSequentially('town', {delay: 100});
+    // # Type a word one key at a time with no pause between keys, so even a slow runner stays within the wait before searching
+    await channelsPage.findChannelsModal.input.pressSequentially('town');
 
     // * Verify the channel only the server knows about is found
     await expect(channelsPage.findChannelsModal.getResult(channel.name)).toBeVisible();

@@ -65,6 +65,7 @@ describe('ChannelMentionProvider.handlePretextChanged', () => {
         expect(autocompleteChannels).toHaveBeenCalledWith('town', expect.anything(), expect.anything());
         expect(resultsCallback).toHaveBeenCalledTimes(3);
         expect(resultsCallback).toHaveBeenLastCalledWith(expect.objectContaining({
+            matchedPretext: '~town ',
             groups: expect.arrayContaining([
                 expect.objectContaining({key: 'moreChannels', items: [expect.objectContaining({id: 'remote'})]}),
             ]),
