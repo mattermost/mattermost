@@ -2,10 +2,11 @@
 // See LICENSE.txt for license information.
 
 import React, {useMemo} from 'react';
-import {FormattedMessage} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
-import {CheckIcon, ClockIcon} from '@mattermost/compass-icons/components';
+import {CheckIcon} from '@mattermost/compass-icons/components';
+import {StatusBadge} from '@mattermost/compass-ui/components/status-badge';
 import type {UserProfile} from '@mattermost/types/users';
 
 import {setStatus} from 'mattermost-redux/actions/users';
@@ -16,6 +17,7 @@ import * as Menu from 'components/menu';
 import ResetStatusModal from 'components/reset_status_modal';
 
 import {ModalIdentifiers, UserStatuses} from 'utils/constants';
+import {getStatusBadgeProps} from 'utils/status_badge';
 
 interface Props {
     userId: UserProfile['id'];
@@ -25,6 +27,8 @@ interface Props {
 
 export default function UserAccountAwayMenuItem(props: Props) {
     const dispatch = useDispatch();
+    const {formatMessage} = useIntl();
+    const statusBadgeProps = getStatusBadgeProps(UserStatuses.AWAY, formatMessage, 'icon');
 
     function handleClick() {
         if (props.shouldConfirmBeforeStatusChange) {
@@ -60,11 +64,14 @@ export default function UserAccountAwayMenuItem(props: Props) {
     return (
         <Menu.Item
             leadingElement={
-                <ClockIcon
-                    size='18'
-                    className='userAccountMenu_awayMenuItem_icon'
-                    aria-hidden='true'
-                />
+                statusBadgeProps && (
+                    <span
+                        className='userAccountMenu_awayMenuItem_icon'
+                        aria-hidden='true'
+                    >
+                        <StatusBadge {...statusBadgeProps}/>
+                    </span>
+                )
             }
             labels={
                 <FormattedMessage

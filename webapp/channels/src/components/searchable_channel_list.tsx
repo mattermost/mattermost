@@ -747,6 +747,9 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
             <Menu.Item
                 key='channelsMoreDropdownAll'
                 id='channelsMoreDropdownAll'
+                role='menuitemradio'
+                forceCloseOnSelect={true}
+                aria-checked={this.props.filter === Filter.All}
                 onClick={() => this.filterChange(Filter.All)}
                 leadingElement={<GlobeCheckedIcon size={16}/>}
                 labels={<FormattedMessage {...listMessages.typeAll[this.listKind()]}/>}
@@ -756,6 +759,9 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
             <Menu.Item
                 key='channelsMoreDropdownPublic'
                 id='channelsMoreDropdownPublic'
+                role='menuitemradio'
+                forceCloseOnSelect={true}
+                aria-checked={this.props.filter === Filter.Public}
                 onClick={() => this.filterChange(Filter.Public)}
                 leadingElement={<GlobeIcon size={16}/>}
                 labels={<FormattedMessage {...listMessages.typePublic[this.listKind()]}/>}
@@ -765,6 +771,9 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
             <Menu.Item
                 key='channelsMoreDropdownPrivate'
                 id='channelsMoreDropdownPrivate'
+                role='menuitemradio'
+                forceCloseOnSelect={true}
+                aria-checked={this.props.filter === Filter.Private}
                 onClick={() => this.filterChange(Filter.Private)}
                 leadingElement={<LockOutlineIcon size={16}/>}
                 labels={<FormattedMessage {...listMessages.typePrivate[this.listKind()]}/>}
@@ -779,6 +788,9 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
                 <Menu.Item
                     key='channelsMoreDropdownRecommended'
                     id='channelsMoreDropdownRecommended'
+                    role='menuitemradio'
+                    forceCloseOnSelect={true}
+                    aria-checked={this.props.filter === Filter.Recommended}
                     onClick={() => this.filterChange(Filter.Recommended)}
                     leadingElement={<GlobeCheckedIcon size={16}/>}
                     labels={
@@ -802,6 +814,9 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
                 <Menu.Item
                     key='channelsMoreDropdownDiscoverable'
                     id='channelsMoreDropdownDiscoverable'
+                    role='menuitemradio'
+                    forceCloseOnSelect={true}
+                    aria-checked={this.props.filter === Filter.Discoverable}
                     onClick={() => this.filterChange(Filter.Discoverable)}
                     leadingElement={<AccountPlusOutlineIcon size={16}/>}
                     labels={
@@ -816,6 +831,9 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
                 <Menu.Item
                     key='channelsMoreDropdownMyPending'
                     id='channelsMoreDropdownMyPending'
+                    role='menuitemradio'
+                    forceCloseOnSelect={true}
+                    aria-checked={this.props.filter === Filter.MyPendingRequests}
                     onClick={() => this.filterChange(Filter.MyPendingRequests)}
                     leadingElement={<ClockOutlineIcon size={16}/>}
                     labels={
@@ -835,6 +853,9 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
             <Menu.Item
                 key='channelsMoreDropdownArchived'
                 id='channelsMoreDropdownArchived'
+                role='menuitemradio'
+                forceCloseOnSelect={true}
+                aria-checked={this.props.filter === Filter.Archived}
                 onClick={() => this.filterChange(Filter.Archived)}
                 leadingElement={<ArchiveOutlineIcon size={16}/>}
                 labels={<FormattedMessage {...listMessages.typeArchived[this.listKind()]}/>}

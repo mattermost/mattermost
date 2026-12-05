@@ -3450,6 +3450,27 @@ func TestCreateUserWithInitialPreferences(t *testing.T) {
 		assert.Equal(t, "GMasDM", gmASdmNoticeViewedPref.Name)
 		assert.Equal(t, "true", gmASdmNoticeViewedPref.Value)
 	})
+
+	t.Run("initial message editor preference follows DefaultMessageEditor", func(t *testing.T) {
+		for editor, expected := range map[string]string{
+			model.DefaultMessageEditorRichText: "true",
+			model.DefaultMessageEditorMarkdown: "false",
+		} {
+			t.Run(editor, func(t *testing.T) {
+				th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.DefaultMessageEditor = editor })
+
+				testUser := th.CreateUser(t)
+				defer func() {
+					appErr := th.App.PermanentDeleteUser(th.Context, testUser)
+					require.Nil(t, appErr)
+				}()
+
+				pref, appErr := th.App.GetPreferenceByCategoryAndNameForUser(th.Context, testUser.Id, model.PreferenceCategoryDisplaySettings, model.PreferenceNameWysiwygEditor)
+				require.Nil(t, appErr)
+				assert.Equal(t, expected, pref.Value)
+			})
+		}
+	})
 }
 
 func TestSendSubscriptionHistoryEvent(t *testing.T) {

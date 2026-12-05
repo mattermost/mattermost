@@ -505,9 +505,28 @@ export function composerRemove(scope: Locator, field: PropertyField) {
     return scope.getByTestId(`post-attribute-remove-${field.name}`);
 }
 
-// The `+` in the action row, and the `+ Add` control that follows the chips.
+// The picker's trigger. In the action row it is invisible, over the composer's + button,
+// so it is only there or not: the `Add attributes` row in the + menu is what a person
+// uses. The `+ Add` control that follows the chips shares this test id.
 export function composerPlus(scope: Locator) {
     return scope.getByTestId('post-attributes-composer-add');
+}
+
+// The `Add attributes` row of the composer's + menu, once that menu is open.
+export function addAttributesRow(scope: Locator) {
+    return scope.page().getByRole('menuitem', {name: /^Add attributes/});
+}
+
+/**
+ * Opens the + menu if it is closed, and chooses `Add attributes`, which opens the
+ * picker from the + button.
+ */
+export async function openAttributesPicker(scope: Locator) {
+    const plus = scope.getByTestId('agent-composer-menu-button');
+    if ((await plus.getAttribute('aria-expanded')) !== 'true') {
+        await plus.click();
+    }
+    await addAttributesRow(scope).click();
 }
 
 export function composerInlineAdd(scope: Locator) {
@@ -520,12 +539,12 @@ export function pickerItem(page: Page, field: PropertyField) {
 }
 
 /**
- * Stages a field by opening the `+` in the action row and choosing it from the
- * picker. A select field's value menu opens by itself afterwards, and a text or user
+ * Stages a field by opening the picker from the + menu's `Add attributes` row and
+ * choosing it from the picker. A select field's value menu opens by itself afterwards, and a text or user
  * field's control takes focus.
  */
 export async function stageField(page: Page, scope: Locator, field: PropertyField) {
-    await composerPlus(scope).click();
+    await openAttributesPicker(scope);
     await pickerItem(page, field).click();
 }
 
@@ -567,27 +586,16 @@ export function modalInput(page: Page, field: PropertyField) {
 }
 
 /**
- * Opens the post's `…` menu with the pointer and picks `Attributes`. The message text is
- * hovered rather than the post, so the pointer never rests on the chip row and the hover
- * card is not what opened the modal.
+ * Opens the post's `…` menu and picks `Attributes`. The message text is hovered rather than
+ * the post, so the pointer never rests on the chip row and the hover card is not what opened
+ * the modal. The menu is opened with Enter, not a click: on a post near the bottom of the
+ * window it opens over its own button, and the pointer left there can land on `Remind`,
+ * whose submenu then replaces the menu.
  */
-export async function openModalFromPostMenu(
-    channelsPage: ChannelsPage,
-    post: ChannelsPost,
-    {keyboard = false}: {keyboard?: boolean} = {},
-) {
+export async function openModalFromPostMenu(channelsPage: ChannelsPage, post: ChannelsPost) {
     await post.messageText.hover();
     await post.postMenu.toBeVisible();
-
-    if (keyboard) {
-        // Opened with Enter so the pointer is not left over a menu item: on a post whose
-        // menu opens under it, the pointer lands on `Remind` and its submenu replaces the menu.
-        await post.postMenu.dotMenuButton.focus();
-        await post.postMenu.dotMenuButton.press('Enter');
-    } else {
-        await post.postMenu.dotMenuButton.click();
-    }
-
+    await post.postMenu.dotMenuButton.press('Enter');
     await channelsPage.postDotMenu.toBeVisible();
     await channelsPage.postDotMenu.container.getByRole('menuitem', {name: 'Attributes'}).click();
 }

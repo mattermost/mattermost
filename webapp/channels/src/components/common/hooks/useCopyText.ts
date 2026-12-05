@@ -1,81 +1,60 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {useRef, useCallback, useState} from 'react';
+import {useCallback, useEffect, useRef, useState} from 'react';
 import {defineMessages} from 'react-intl';
+
+import {copyToClipboard} from 'utils/utils';
 
 type CopyOptions = {
     successCopyTimeout?: number;
-    text: string;
+
+    // Copied by onClick; callers that only know the text at click time use copy instead
+    text?: string;
 };
 
 type CopyResponse = {
     copiedRecently: boolean;
     copyError: boolean;
     onClick: () => void;
+    copy: (text: string) => void;
 };
 
 const DEFAULT_COPY_TIMEOUT = 4000;
 
 export default function useCopyText({
-    text,
-    successCopyTimeout: successCopyTimeoutReceived,
-}: CopyOptions): CopyResponse {
+    text = '',
+    successCopyTimeout = DEFAULT_COPY_TIMEOUT,
+}: CopyOptions = {}): CopyResponse {
     const [copiedRecently, setCopiedRecently] = useState(false);
     const [copyError, setCopyError] = useState(false);
-    const timerRef = useRef<NodeJS.Timeout | null>(null);
+    const timerRef = useRef<NodeJS.Timeout>(undefined);
 
-    let successCopyTimeout = DEFAULT_COPY_TIMEOUT;
-    if (successCopyTimeoutReceived || successCopyTimeoutReceived === 0) {
-        successCopyTimeout = successCopyTimeoutReceived;
-    }
+    useEffect(() => () => clearTimeout(timerRef.current), []);
 
-    const onClick = useCallback(() => {
-        if (timerRef.current) {
-            clearTimeout(timerRef.current);
-            timerRef.current = null;
-        }
-        const clipboard = navigator.clipboard;
-        if (clipboard) {
-            clipboard.writeText(text).
-                then(() => {
-                    setCopiedRecently(true);
-                    setCopyError(false);
-                }).
-                catch(() => {
-                    setCopiedRecently(false);
-                    setCopyError(true);
-                });
-        } else {
-            const textField = document.createElement('textarea');
-            textField.innerText = text;
-            textField.style.position = 'fixed';
-            textField.style.opacity = '0';
-
-            document.body.appendChild(textField);
-            textField.select();
-
-            try {
-                const success = document.execCommand('copy');
-                setCopiedRecently(success);
-                setCopyError(!success);
-            } catch {
-                setCopiedRecently(false);
-                setCopyError(true);
-            }
-            textField.remove();
-        }
-
-        timerRef.current = setTimeout(() => {
-            setCopiedRecently(false);
+    const copy = useCallback((value: string) => {
+        copyToClipboard(value).then(() => {
+            setCopiedRecently(true);
             setCopyError(false);
-        }, successCopyTimeout);
-    }, [successCopyTimeout, text]);
+        }, () => {
+            setCopiedRecently(false);
+            setCopyError(true);
+        }).then(() => {
+            clearTimeout(timerRef.current);
+            timerRef.current = setTimeout(() => {
+                setCopiedRecently(false);
+                setCopyError(false);
+            }, successCopyTimeout);
+        });
+    }, [successCopyTimeout]);
+
+    const onClick = useCallback(() => copy(text), [copy, text]);
 
     return {
         copiedRecently,
         copyError,
         onClick,
+        copy,
     };
 }
 

@@ -400,16 +400,6 @@
     "description": "API error when adding a user to a channel type that does not accept members this way (e.g. a direct message channel)."
   },
   {
-    "id": "api.channel.board_channel.app_error",
-    "translation": "Board channels cannot be accessed via /channels endpoints. Use the /boards API instead.",
-    "description": "API error steering integrators away from using the channels API on board-type channels; '/channels' and '/boards' are literal API endpoint paths."
-  },
-  {
-    "id": "api.channel.bookmark.board.readonly.app_error",
-    "translation": "Board bookmarks are managed by the boards feature and cannot be created, updated, or deleted through the bookmarks API.",
-    "description": "API error when a client tries to modify a channel bookmark that is auto-managed by the boards feature; 'bookmarks API' refers to the REST endpoints."
-  },
-  {
     "id": "api.channel.bookmark.channel_bookmark.license.error",
     "translation": "Your license does not support channel bookmarks.",
     "description": "API error when using channel bookmarks (saved links pinned to a channel) without a license that includes them."
@@ -3924,11 +3914,6 @@
     "description": "API error when a user tries to post a message in an archived (deleted) channel."
   },
   {
-    "id": "api.post.create_post.card_type_disabled.app_error",
-    "translation": "Card posts are not enabled on this server.",
-    "description": "API error when creating a 'card' type post while that post type is disabled; 'card' is a special post display type."
-  },
-  {
     "id": "api.post.create_post.channel_root_id.app_error",
     "translation": "Invalid ChannelId for RootId parameter.",
     "description": "API error when a reply's root post belongs to a different channel than the one being posted to; 'ChannelId'/'RootId' are API parameter names."
@@ -6798,61 +6783,6 @@
     "description": "API error when the data inside an email verification token cannot be parsed."
   },
   {
-    "id": "api.view.create.deleted_channel.app_error",
-    "translation": "Cannot create a view in a deleted channel.",
-    "description": "API error when creating a view (a saved filtered perspective of a channel's posts) in a channel that has been archived or deleted."
-  },
-  {
-    "id": "api.view.delete.channel_mismatch.app_error",
-    "translation": "View does not belong to the specified channel.",
-    "description": "API error when the view being deleted does not belong to the channel given in the request; 'view' is a saved filtered perspective of a channel's posts."
-  },
-  {
-    "id": "api.view.delete.deleted_channel.app_error",
-    "translation": "Cannot delete a view in a deleted channel.",
-    "description": "API error when deleting a view (saved channel perspective) in a channel that has been archived or deleted."
-  },
-  {
-    "id": "api.view.get.channel_mismatch.app_error",
-    "translation": "View does not belong to the specified channel.",
-    "description": "API error when the requested view does not belong to the channel given in the request; 'view' is a saved filtered perspective of a channel's posts."
-  },
-  {
-    "id": "api.view.get.deleted_channel.app_error",
-    "translation": "Cannot get a view from a deleted channel.",
-    "description": "API error when fetching a view (saved channel perspective) from a channel that has been archived or deleted."
-  },
-  {
-    "id": "api.view.get_posts.channel_mismatch.app_error",
-    "translation": "View does not belong to the specified channel.",
-    "description": "API error when fetching posts for a view that does not belong to the channel given in the request; 'view' is a saved filtered perspective of a channel's posts."
-  },
-  {
-    "id": "api.view.get_posts.deleted_channel.app_error",
-    "translation": "Cannot get posts for a view from a deleted channel.",
-    "description": "API error when fetching a view's posts from a channel that has been archived or deleted."
-  },
-  {
-    "id": "api.view.list.deleted_channel.app_error",
-    "translation": "Cannot list views for a deleted channel.",
-    "description": "API error when listing views (saved channel perspectives) for a channel that has been archived or deleted."
-  },
-  {
-    "id": "api.view.update.channel_mismatch.app_error",
-    "translation": "View does not belong to the specified channel.",
-    "description": "API error when the view being updated does not belong to the channel given in the request; 'view' is a saved filtered perspective of a channel's posts."
-  },
-  {
-    "id": "api.view.update.deleted_channel.app_error",
-    "translation": "Cannot update a view in a deleted channel.",
-    "description": "API error when updating a view (saved channel perspective) in a channel that has been archived or deleted."
-  },
-  {
-    "id": "api.view.update_sort_order.deleted_channel.app_error",
-    "translation": "Cannot update view sort order in a deleted channel.",
-    "description": "API error when reordering views (saved channel perspectives) in a channel that has been archived or deleted."
-  },
-  {
     "id": "api.web_socket.connect.upgrade.app_error",
     "translation": "URL Blocked because of CORS. Url: {{.BlockedOrigin}}",
     "description": "WebSocket connection error when the request's origin is rejected by CORS policy; {{.BlockedOrigin}} is the blocked origin URL; developer/admin-facing."
@@ -7293,31 +7223,6 @@
     "description": "Internal error when counting a channel's urgent-priority posts after a given timestamp fails; 'urgent' is a message priority level."
   },
   {
-    "id": "app.channel.create_board_channel.boards_not_enabled.app_error",
-    "translation": "The Integrated Boards feature is not enabled.",
-    "description": "API error when creating a board-linked channel while the Integrated Boards (kanban boards) feature is disabled."
-  },
-  {
-    "id": "app.channel.create_board_channel.internal_error",
-    "translation": "Unable to create the board channel.",
-    "description": "Internal API error when creating the channel associated with a board (kanban project) fails."
-  },
-  {
-    "id": "app.channel.create_board_channel.invalid.app_error",
-    "translation": "Invalid board channel data.",
-    "description": "API error when the data submitted to create a board-linked channel fails validation."
-  },
-  {
-    "id": "app.channel.create_board_channel.limit.app_error",
-    "translation": "The maximum number of channels per team has been reached.",
-    "description": "API error when creating a board channel would exceed the maximum number of channels allowed per team."
-  },
-  {
-    "id": "app.channel.create_channel.board_type.app_error",
-    "translation": "Board channels cannot be created via CreateChannel. Use the /boards API instead.",
-    "description": "API/developer error returned when code tries to create a Boards-type channel through the generic channel creation endpoint; 'CreateChannel' and '/boards' are API names and should not be translated."
-  },
-  {
     "id": "app.channel.create_channel.internal_error",
     "translation": "Unable to save channel.",
     "description": "Generic API error returned when saving a newly created channel to the database fails."
@@ -7716,11 +7621,6 @@
     "id": "app.channel.restore_channel.rejected_by_plugin",
     "translation": "Channel restore rejected by plugin: {{.Reason}}",
     "description": "API error returned when a plugin blocks unarchiving (restoring) a channel; {{.Reason}} is the explanation supplied by the plugin."
-  },
-  {
-    "id": "app.channel.save_member.app_error",
-    "translation": "Unable to save channel member.",
-    "description": "Internal error when saving a channel membership record to the database fails."
   },
   {
     "id": "app.channel.save_member.exists.app_error",
@@ -9897,11 +9797,6 @@
     "description": "Bulk-import validation error when a user's email batching interval preference has an invalid value."
   },
   {
-    "id": "app.import.validate_user_import_data.advanced_props_feature_markdown_preview.error",
-    "translation": "Invalid markdown preview setting for User",
-    "description": "Bulk-import validation error when a user's markdown preview preference has an invalid value."
-  },
-  {
     "id": "app.import.validate_user_import_data.advanced_props_formatting.error",
     "translation": "Invalid post formatting setting for User",
     "description": "Bulk-import validation error when a user's post formatting preference has an invalid value; 'post' is a noun (message)."
@@ -10322,9 +10217,12 @@
     "description": "Internal API error when posting the upgrade-request notification message to admins fails."
   },
   {
-    "id": "app.notify_expiring_access_tokens.bot_dm",
-    "translation": "The personal access token \"{{.Description}}\" for bot account @{{.BotUsername}} will expire in {{.Days}} days or less. Open **Integrations > Bot Accounts** to regenerate it before it stops working.",
-    "description": "Direct message from the system bot to a bot's owner warning that one of the bot's personal access tokens expires soon. {{.Description}} is the token's description, {{.BotUsername}} the bot's username, {{.Days}} the number of days (7 or 3). 'Integrations > Bot Accounts' is a menu path; match the translated UI labels. Keep the Markdown ** markers."
+    "id": "app.notify_expiring_access_tokens.bot_dm_days",
+    "translation": {
+      "one": "The personal access token \"{{.Description}}\" for bot account @{{.BotUsername}} will expire in {{.Days}} day or less. Open **Integrations > Bot Accounts** to regenerate it before it stops working.",
+      "other": "The personal access token \"{{.Description}}\" for bot account @{{.BotUsername}} will expire in {{.Days}} days or less. Open **Integrations > Bot Accounts** to regenerate it before it stops working."
+    },
+    "description": "Direct message from the system bot to a bot's owner warning that one of the bot's personal access tokens expires soon. {{.Description}} is the token's description, {{.BotUsername}} the bot's username, {{.Days}} the number of days, which selects the plural form (in practice 7 or 3). 'Integrations > Bot Accounts' is a menu path; match the translated UI labels. Keep the Markdown ** markers."
   },
   {
     "id": "app.notify_expiring_access_tokens.bot_dm_final",
@@ -10332,9 +10230,12 @@
     "description": "Direct message from the system bot to a bot's owner warning that one of the bot's personal access tokens expires within a day. {{.Description}} is the token's description, {{.BotUsername}} the bot's username. 'Integrations > Bot Accounts' is a menu path; match the translated UI labels. Keep the Markdown ** markers."
   },
   {
-    "id": "app.notify_expiring_access_tokens.dm",
-    "translation": "Your personal access token \"{{.Description}}\" will expire in {{.Days}} days or less. Open **Profile > Security** to regenerate it before it stops working.",
-    "description": "Bot direct message warning a user their personal access token is about to expire; {{.Description}} is the token's name and {{.Days}} the days remaining; '**Profile > Security**' is a markdown-bold menu path."
+    "id": "app.notify_expiring_access_tokens.dm_days",
+    "translation": {
+      "one": "Your personal access token \"{{.Description}}\" will expire in {{.Days}} day or less. Open **Profile > Security** to regenerate it before it stops working.",
+      "other": "Your personal access token \"{{.Description}}\" will expire in {{.Days}} days or less. Open **Profile > Security** to regenerate it before it stops working."
+    },
+    "description": "Bot direct message warning a user their personal access token is about to expire; {{.Description}} is the token's name and {{.Days}} the days remaining, which selects the plural form (in practice 7 or 3); '**Profile > Security**' is a markdown-bold menu path."
   },
   {
     "id": "app.notify_expiring_access_tokens.dm_final",
@@ -11152,11 +11053,6 @@
     "description": "API error shown to an admin when the server's license tier does not include post reporting."
   },
   {
-    "id": "app.post.get_posts_for_view.app_error",
-    "translation": "Unable to get the posts for the view.",
-    "description": "API error when loading the posts to display in a channel view fails."
-  },
-  {
     "id": "app.post.get_posts_since.app_error",
     "translation": "Unable to get the posts for the channel.",
     "description": "API error when loading a channel's posts newer than a given time fails."
@@ -11582,9 +11478,27 @@
     "description": "Server error when adding new selectable options to a custom property field fails in the database."
   },
   {
+    "id": "app.property_field.options.cursor_incomplete.app_error",
+    "translation": "A cursor names the option a page continues after by both its identifier and its creation time.",
+    "description": "API error when a request to list a property field's options gives only one of the two parts of a page cursor: an option's ID and its creation time."
+  },
+  {
     "id": "app.property_field.options.delete.app_error",
     "translation": "Unable to delete the property field options.",
     "description": "Server error when deleting selectable options from a custom property field fails in the database."
+  },
+  {
+    "id": "app.property_field.options.field_deleted.app_error",
+    "translation": "Field {{.FieldId}} has been deleted.",
+    "description": "API error when a request to change a property field's options (the values of an attribute, such as a hierarchical attribute's values) is rejected. {{.FieldId}} is a field's internal ID."
+  },
+  {
+    "id": "app.property_field.options.field_too_many.app_error",
+    "translation": {
+      "one": "The field would hold {{.Count}} option, and no field may hold more than {{.Max}}.",
+      "other": "The field would hold {{.Count}} options, and no field may hold more than {{.Max}}."
+    },
+    "description": "API error when a request to change a property field's options (the values of an attribute, such as a hierarchical attribute's values) is rejected. {{.Count}} is the number of options the field would end up with, which selects the plural form; {{.Max}} is the limit per field."
   },
   {
     "id": "app.property_field.options.get.app_error",
@@ -11599,12 +11513,153 @@
   {
     "id": "app.property_field.options.invalid.app_error",
     "translation": "The property field options were rejected: {{.Reason}}.",
-    "description": "API error when a request to change a property field's options is rejected as a whole. {{.Reason}} is an untranslated English explanation (e.g. 'field X has been deleted')."
+    "description": "API error when a request to change a property field's options is rejected by validation that reports its reason only in English. {{.Reason}} is that untranslated English explanation."
   },
   {
     "id": "app.property_field.options.invalid_item.app_error",
-    "translation": "The property field option at index {{.Index}} {{.Reason}}.",
-    "description": "API error when one option in a request to change a property field's options is rejected. {{.Index}} is the zero-based position of that option in the request; {{.Reason}} is an untranslated English verb phrase (e.g. 'names option \"Red\", which field X already has')."
+    "translation": "The option at index {{.Index}} is not valid: {{.Reason}}",
+    "description": "API error when one option in a request to change a property field's options fails validation. {{.Index}} is the zero-based position of that option in the request; {{.Reason}} is an untranslated English explanation from that validation."
+  },
+  {
+    "id": "app.property_field.options.item.duplicate.app_error",
+    "translation": "The option at index {{.Index}} names option \"{{.OptionId}}\", which is already in the list.",
+    "description": "API error when one option in a request to change a property field's options is rejected. {{.Index}} is the zero-based position of that option in the request. {{.OptionId}} is an option's internal ID."
+  },
+  {
+    "id": "app.property_field.options.item.has_child.app_error",
+    "translation": "The option at index {{.Index}} names option \"{{.OptionId}}\", which option \"{{.ChildId}}\" is still below; remove that one too or move it first.",
+    "description": "API error when one option in a request to change a property field's options is rejected. {{.Index}} is the zero-based position of that option in the request. Deleting the option would leave another value without the value it sits under. {{.OptionId}} and {{.ChildId}} are options' internal IDs."
+  },
+  {
+    "id": "app.property_field.options.item.id_supplied.app_error",
+    "translation": "The option at index {{.Index}} carries the ID \"{{.OptionId}}\", but an option's ID is assigned when it is created.",
+    "description": "API error when one option in a request to change a property field's options is rejected. {{.Index}} is the zero-based position of that option in the request. {{.OptionId}} is an option's internal ID."
+  },
+  {
+    "id": "app.property_field.options.item.inherited_change.app_error",
+    "translation": "The option at index {{.Index}} names option \"{{.OptionId}}\", which field {{.FieldId}} inherits from field {{.SourceFieldId}}; change it there instead.",
+    "description": "API error when one option in a request to change a property field's options is rejected. {{.Index}} is the zero-based position of that option in the request. {{.OptionId}} is an option's internal ID. {{.FieldId}} is a field's internal ID. {{.SourceFieldId}} is the internal ID of the field it inherits its options from."
+  },
+  {
+    "id": "app.property_field.options.item.inherited_delete.app_error",
+    "translation": "The option at index {{.Index}} names option \"{{.OptionId}}\", which field {{.FieldId}} inherits from field {{.SourceFieldId}}; delete it there instead.",
+    "description": "API error when one option in a request to change a property field's options is rejected. {{.Index}} is the zero-based position of that option in the request. {{.OptionId}} is an option's internal ID. {{.FieldId}} is a field's internal ID. {{.SourceFieldId}} is the internal ID of the field it inherits its options from."
+  },
+  {
+    "id": "app.property_field.options.item.name_taken.app_error",
+    "translation": "The option at index {{.Index}} is named \"{{.Name}}\", which field {{.FieldId}} already has.",
+    "description": "API error when one option in a request to change a property field's options is rejected. {{.Index}} is the zero-based position of that option in the request. {{.Name}} is an option name as the admin wrote it. {{.FieldId}} is a field's internal ID."
+  },
+  {
+    "id": "app.property_field.options.item.no_option.app_error",
+    "translation": "The option at index {{.Index}} names no option.",
+    "description": "API error when one option in a request to change a property field's options is rejected. {{.Index}} is the zero-based position of that option in the request. The item has no name or ID."
+  },
+  {
+    "id": "app.property_field.options.item.not_an_option.app_error",
+    "translation": "The item at index {{.Index}} is not an option.",
+    "description": "API error when one option in a request to change a property field's options is rejected. {{.Index}} is the zero-based position of that option in the request. The item is not an object with an option's fields."
+  },
+  {
+    "id": "app.property_field.options.item.not_on_field.app_error",
+    "translation": "The option at index {{.Index}} names option \"{{.OptionId}}\", which field {{.FieldId}} does not have.",
+    "description": "API error when one option in a request to change a property field's options is rejected. {{.Index}} is the zero-based position of that option in the request. {{.OptionId}} is an option's internal ID. {{.FieldId}} is a field's internal ID."
+  },
+  {
+    "id": "app.property_field.options.item.parent_inherited.app_error",
+    "translation": "The option \"{{.Name}}\" at index {{.Index}} is put under \"{{.ParentName}}\", which field {{.FieldId}} inherits from field {{.SourceFieldId}}; an option can only be put under one of its own field's options.",
+    "description": "API error when one option in a request to change a property field's options is rejected. {{.Index}} is the zero-based position of that option in the request. {{.Name}} is an option name as the admin wrote it. {{.ParentName}} is the name of the value it is put under. {{.FieldId}} is a field's internal ID. {{.SourceFieldId}} is the internal ID of the field it inherits its options from."
+  },
+  {
+    "id": "app.property_field.options.item.parent_missing.app_error",
+    "translation": "The option \"{{.Name}}\" at index {{.Index}} is put under \"{{.ParentName}}\", but field {{.FieldId}} has no option called that.",
+    "description": "API error when one option in a request to change a property field's options is rejected. {{.Index}} is the zero-based position of that option in the request. {{.Name}} is an option name as the admin wrote it. {{.ParentName}} is the name of the value it is put under. {{.FieldId}} is a field's internal ID."
+  },
+  {
+    "id": "app.property_field.options.item.parent_self.app_error",
+    "translation": "The option \"{{.Name}}\" at index {{.Index}} is put under itself.",
+    "description": "API error when one option in a request to change a property field's options is rejected. {{.Index}} is the zero-based position of that option in the request. {{.Name}} is an option name as the admin wrote it."
+  },
+  {
+    "id": "app.property_field.options.item.parents_without_hierarchy.app_error",
+    "translation": "The option at index {{.Index}} carries parents, but the options of a {{.Type}} field form no hierarchy.",
+    "description": "API error when one option in a request to change a property field's options is rejected. {{.Index}} is the zero-based position of that option in the request. 'Parents' are the values an option sits under in a hierarchical attribute. {{.Type}} is the field's internal type identifier, such as text or select, and is not translated."
+  },
+  {
+    "id": "app.property_field.options.item.rename_taken.app_error",
+    "translation": "The option at index {{.Index}} renames option \"{{.OptionId}}\" to \"{{.Name}}\", which field {{.FieldId}} already has.",
+    "description": "API error when one option in a request to change a property field's options is rejected. {{.Index}} is the zero-based position of that option in the request. {{.OptionId}} is an option's internal ID. {{.Name}} is the new name. {{.FieldId}} is a field's internal ID."
+  },
+  {
+    "id": "app.property_field.options.leaves_out_parent.app_error",
+    "translation": "The option list leaves out option \"{{.OptionId}}\", which option \"{{.ChildId}}\" is still below; leave that one out as well or move it first.",
+    "description": "API error when a request to change a property field's options (the values of an attribute, such as a hierarchical attribute's values) is rejected. The list would remove a value that another value still sits under in the hierarchy. {{.OptionId}} and {{.ChildId}} are options' internal IDs."
+  },
+  {
+    "id": "app.property_field.options.linked_create_with_options.app_error",
+    "translation": "A field linking to field {{.SourceFieldId}} takes its option list from that field, so it cannot be created with one of its own.",
+    "description": "API error when a request creates a property field that links to another field and also supplies options. {{.SourceFieldId}} is the internal ID of the field it inherits its options from."
+  },
+  {
+    "id": "app.property_field.options.linked_field_owns_none.app_error",
+    "translation": "Field {{.FieldId}} serves the option hierarchy of the template it links to and cannot own options of its own; change them on field {{.SourceFieldId}} instead.",
+    "description": "API error when a request to change a property field's options (the values of an attribute, such as a hierarchical attribute's values) is rejected. {{.FieldId}} is a field's internal ID. {{.SourceFieldId}} is the internal ID of the field it inherits its options from."
+  },
+  {
+    "id": "app.property_field.options.linked_template_create_with_options.app_error",
+    "translation": "A field linking to template {{.SourceFieldId}} takes its option list from that template, so it cannot be created with one of its own.",
+    "description": "API error when a request creates a property field that links to a template field and also supplies options. {{.SourceFieldId}} is the template field's internal ID."
+  },
+  {
+    "id": "app.property_field.options.name_held_by_dependent.app_error",
+    "translation": "Field {{.FieldId}} already has a local option named \"{{.Name}}\", and it serves this field's options as well, so the name would refer to two options there.",
+    "description": "API error when a request to change a property field's options (the values of an attribute, such as a hierarchical attribute's values) is rejected. {{.Name}} is an option name as the admin wrote it. {{.FieldId}} is the internal ID of a field that links to this one and has an option of its own with the same name."
+  },
+  {
+    "id": "app.property_field.options.none_named.app_error",
+    "translation": "The request names no options.",
+    "description": "API error when a request to change a property field's options (the values of an attribute, such as a hierarchical attribute's values) is rejected."
+  },
+  {
+    "id": "app.property_field.options.not_addressable.app_error",
+    "translation": "Field {{.FieldId}} predates addressable options; its option list is part of the field.",
+    "description": "API error when a request to change a property field's options (the values of an attribute, such as a hierarchical attribute's values) is rejected. {{.FieldId}} is a field's internal ID. An older field keeps its options inside the field itself, so they cannot be changed one by one."
+  },
+  {
+    "id": "app.property_field.options.not_from_store.app_error",
+    "translation": "A field's options can only be changed through a field read from the store.",
+    "description": "API error when a request to change a property field's options (the values of an attribute, such as a hierarchical attribute's values) is rejected. Reported to plugins and integrations that pass a field they built themselves instead of one they read."
+  },
+  {
+    "id": "app.property_field.options.page_size_not_positive.app_error",
+    "translation": "A page of options has to be asked for with a positive page size.",
+    "description": "API error when a request to list a property field's options asks for a page size of zero or less."
+  },
+  {
+    "id": "app.property_field.options.page_too_large.app_error",
+    "translation": {
+      "one": "The request asks for {{.Count}} option, and no page may be larger than {{.Max}}.",
+      "other": "The request asks for {{.Count}} options, and no page may be larger than {{.Max}}."
+    },
+    "description": "API error when a request to list a property field's options asks for too large a page. {{.Count}} is the page size asked for, which selects the plural form; {{.Max}} is the largest page allowed."
+  },
+  {
+    "id": "app.property_field.options.rank_order.app_error",
+    "translation": "The options of a ranked field carry an order, which is set by writing them as the field's option list.",
+    "description": "API error when a request to change a property field's options (the values of an attribute, such as a hierarchical attribute's values) is rejected. A ranked field's options cannot be changed one by one; the whole list is written with the field."
+  },
+  {
+    "id": "app.property_field.options.too_many_named.app_error",
+    "translation": {
+      "one": "The request names {{.Count}} option, and no more than {{.Max}} may be named in one call.",
+      "other": "The request names {{.Count}} options, and no more than {{.Max}} may be named in one call."
+    },
+    "description": "API error when a request to change a property field's options (the values of an attribute, such as a hierarchical attribute's values) is rejected. {{.Count}} is the number of options in the request, which selects the plural form; {{.Max}} is the limit per request."
+  },
+  {
+    "id": "app.property_field.options.type_has_no_options.app_error",
+    "translation": "A field of type {{.Type}} has no options.",
+    "description": "API error when a request to change a property field's options (the values of an attribute, such as a hierarchical attribute's values) is rejected. {{.Type}} is the field's internal type identifier, such as text or select, and is not translated."
   },
   {
     "id": "app.property_field.options.update.app_error",
@@ -13488,96 +13543,6 @@
     "description": "Generic fallback error when a password fails the server's password requirements and no specific message applies."
   },
   {
-    "id": "app.view.count_for_channel.app_error",
-    "translation": "Failed to count views for channel.",
-    "description": "API error when counting a channel's views fails; 'view' is a noun meaning a saved channel view (e.g. Kanban board), not the act of viewing."
-  },
-  {
-    "id": "app.view.create.app_error",
-    "translation": "Unable to create the view.",
-    "description": "API error when saving a new channel view fails; 'view' is a noun (a Kanban-style board view inside a channel)."
-  },
-  {
-    "id": "app.view.create.count.app_error",
-    "translation": "Failed to count views for channel.",
-    "description": "API error when checking the existing view count before creating a channel view; 'views' are Kanban-style board views, not page views."
-  },
-  {
-    "id": "app.view.create.limit.app_error",
-    "translation": "This channel has reached the maximum number of views.",
-    "description": "API error shown when a user tries to create another channel view past the per-channel maximum; 'views' are Kanban-style board views."
-  },
-  {
-    "id": "app.view.create.nil_view.app_error",
-    "translation": "View is required.",
-    "description": "API validation error when the create request has no view payload; 'view' is a noun (channel board view)."
-  },
-  {
-    "id": "app.view.delete.app_error",
-    "translation": "Unable to delete the view.",
-    "description": "API error when deleting a channel view fails; 'view' is a noun (channel board view)."
-  },
-  {
-    "id": "app.view.delete.nil_view.app_error",
-    "translation": "View is required.",
-    "description": "API validation error when the delete request has no view payload; 'view' is a noun (channel board view)."
-  },
-  {
-    "id": "app.view.delete.not_found.app_error",
-    "translation": "View not found.",
-    "description": "API error when the channel view to delete does not exist; 'view' is a noun (channel board view)."
-  },
-  {
-    "id": "app.view.get.app_error",
-    "translation": "Unable to get the view.",
-    "description": "API error when fetching a channel view fails; 'view' is a noun (channel board view)."
-  },
-  {
-    "id": "app.view.get.not_found.app_error",
-    "translation": "View not found.",
-    "description": "API error when the requested channel view does not exist; 'view' is a noun (channel board view)."
-  },
-  {
-    "id": "app.view.get_for_channel.app_error",
-    "translation": "Unable to get views for this channel.",
-    "description": "API error when listing the views of a channel fails; 'views' are Kanban-style board views."
-  },
-  {
-    "id": "app.view.get_for_channel.invalid_input.app_error",
-    "translation": "Invalid input when getting views for channel.",
-    "description": "API error when the request to list a channel's views has invalid parameters; 'views' are Kanban-style board views."
-  },
-  {
-    "id": "app.view.update.app_error",
-    "translation": "Unable to update the view.",
-    "description": "API error when saving changes to a channel view fails; 'view' is a noun (channel board view)."
-  },
-  {
-    "id": "app.view.update.nil_view.app_error",
-    "translation": "View is required.",
-    "description": "API validation error when the update request has no view payload; 'view' is a noun (channel board view)."
-  },
-  {
-    "id": "app.view.update.not_found.app_error",
-    "translation": "View not found.",
-    "description": "API error when the channel view to update does not exist; 'view' is a noun (channel board view)."
-  },
-  {
-    "id": "app.view.update_sort_order.app_error",
-    "translation": "Unable to update the view sort order.",
-    "description": "API error when reordering a channel's views fails; 'sort order' is the display position of the views in the channel."
-  },
-  {
-    "id": "app.view.update_sort_order.invalid_input.app_error",
-    "translation": "Invalid input for view sort order update.",
-    "description": "API error when the reorder request for channel views has invalid parameters (e.g. bad index)."
-  },
-  {
-    "id": "app.view.update_sort_order.not_found.app_error",
-    "translation": "View not found.",
-    "description": "API error when the channel view being reordered does not exist; 'view' is a noun (channel board view)."
-  },
-  {
     "id": "app.webhooks.analytics_incoming_count.app_error",
     "translation": "Unable to count the incoming webhooks.",
     "description": "Internal error when counting incoming webhooks fails; used by System Console integration statistics."
@@ -15085,6 +15050,36 @@
     "description": "Health dashboard finding title when the cluster advertise address is a loopback, unspecified or localhost address; 'ClusterSettings.AdvertiseAddress' is the config setting path and should not be translated."
   },
   {
+    "id": "health.rule.cluster_config_drift.message",
+    "translation": "These nodes run with a different configuration from the majority of the cluster: {{.nodes}}. Settings that differ ({{.count}}): {{.settings}}.",
+    "description": "Health dashboard finding detail when some cluster nodes run with a different configuration from most nodes; {{.nodes}} is a comma-separated list of the hostnames of the nodes that differ, {{.settings}} is a comma-separated list of up to 10 config setting paths such as TeamSettings.SiteName, which should not be translated, and {{.count}} is the total number of settings that differ."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.mixed_builds",
+    "translation": "Nodes are running different builds; config drift is checked once all nodes match.",
+    "description": "Health dashboard reason shown when cluster nodes run different Mattermost builds, for example during a rolling upgrade, so configuration drift cannot be checked and the status is unknown."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.no_majority",
+    "translation": "The nodes are split between configurations, with none more common than the others, so it is not clear which nodes differ. Nodes with the same configuration are grouped together: {{.groups}}. Settings that differ ({{.count}}): {{.settings}}.",
+    "description": "Health dashboard finding detail, and the reason a cluster node's status is unknown, when cluster nodes run with different configurations and two or more configurations are tied for the most common; {{.groups}} lists the hostnames grouped by configuration, with groups separated by ' | ', {{.settings}} is a comma-separated list of up to 10 config setting paths such as TeamSettings.SiteName, which should not be translated, and {{.count}} is the total number of settings that differ."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.message.node",
+    "translation": "{{.node}} runs with a different configuration from the {{.majority}} nodes that share the most common configuration. Settings that differ ({{.count}}): {{.settings}}.",
+    "description": "Health dashboard finding detail for one cluster node whose configuration differs from most nodes; {{.node}} is the node's hostname, {{.majority}} is the number of nodes that share the most common configuration, {{.settings}} is a comma-separated list of up to 10 config setting paths such as TeamSettings.SiteName, which should not be translated, and {{.count}} is the total number of settings that differ."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.remediation",
+    "translation": "Compare the listed settings in config.json and the MM_* environment variable overrides on the named nodes, make them match, then reload the configuration on every node. Secret values such as passwords are not compared, and settings that nodes set differently on purpose, such as JobSettings.RunJobs and ClusterSettings.AdvertiseAddress, are ignored.",
+    "description": "Health dashboard fix-it step for cluster nodes running with different configurations; 'config.json' is the configuration file name, 'MM_*' is the prefix of Mattermost environment variables, and 'JobSettings.RunJobs' and 'ClusterSettings.AdvertiseAddress' are config setting paths, none of which should be translated."
+  },
+  {
+    "id": "health.rule.cluster_config_drift.title",
+    "translation": "Cluster nodes are running with different configurations",
+    "description": "Health dashboard finding title when nodes in a high availability cluster run with different effective configurations."
+  },
+  {
     "id": "health.rule.cluster_config_writable.message",
     "translation": "The configuration is stored in a file on each node and can be changed in the System Console. A change is saved on one node and pushed to the others on a best-effort basis; a node that misses the push keeps its own file, so the nodes' configurations can drift apart.",
     "description": "Health dashboard finding detail when a high availability cluster uses file-based configuration that the System Console can change; 'System Console' is the Mattermost admin UI."
@@ -15130,6 +15125,21 @@
     "description": "Health dashboard finding title suggesting the Redis cache for a large high availability cluster; 'Redis' is a product name and should not be translated."
   },
   {
+    "id": "health.rule.cluster_no_name.message",
+    "translation": "ClusterSettings.Enable is true but ClusterSettings.ClusterName is empty, so the server does not start high availability and each node runs on its own.",
+    "description": "Health dashboard finding detail when high availability is enabled without a cluster name; 'ClusterSettings.Enable' and 'ClusterSettings.ClusterName' are config setting paths and should not be translated."
+  },
+  {
+    "id": "health.rule.cluster_no_name.remediation",
+    "translation": "Set ClusterSettings.ClusterName to the same value on every app node, then restart the nodes.",
+    "description": "Health dashboard fix-it step when high availability is enabled without a cluster name; 'ClusterSettings.ClusterName' is the config setting path and should not be translated."
+  },
+  {
+    "id": "health.rule.cluster_no_name.title",
+    "translation": "High availability is enabled but ClusterSettings.ClusterName is empty",
+    "description": "Health dashboard finding title when ClusterSettings.Enable is on but no cluster name is set, so high availability does not start; 'ClusterSettings.ClusterName' is the config setting path and should not be translated."
+  },
+  {
     "id": "health.rule.cluster_not_enabled.message",
     "translation": "With {{.users}} registered users, this server runs on a single node without high availability. Mattermost's reference architectures recommend high availability above 200 users, so plan for it before a node failure or upgrade takes the workspace offline.",
     "description": "Health dashboard finding detail when a server with 200 to 1,999 registered users does not have high availability enabled; {{.users}} is the registered user count."
@@ -15160,13 +15170,28 @@
     "description": "Health dashboard finding title when a server with 2,000 or more registered users does not have high availability enabled."
   },
   {
+    "id": "health.rule.cluster_not_licensed.message",
+    "translation": "ClusterSettings.Enable is true, but the current license does not include high availability, so the server does not start it and each node runs on its own.",
+    "description": "Health dashboard finding detail when high availability is enabled on a license without the Cluster feature, such as Mattermost Entry; 'ClusterSettings.Enable' is the config setting path and should not be translated."
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.remediation",
+    "translation": "Set ClusterSettings.Enable to false, for example with mmctl config set ClusterSettings.Enable false, and run Mattermost on a single app node. The System Console does not show the High Availability page on this license. To run high availability instead, upgrade to a license that includes it.",
+    "description": "Health dashboard fix-it step when high availability is enabled on a license without the Cluster feature; 'ClusterSettings.Enable' is the config setting path and 'mmctl config set ClusterSettings.Enable false' is a command; do not translate either."
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.title",
+    "translation": "High availability is enabled but the license does not include it",
+    "description": "Health dashboard finding title when ClusterSettings.Enable is on but the license lacks the Cluster feature, so high availability does not start."
+  },
+  {
     "id": "health.rule.cluster_single_node.message",
     "translation": "The intended HA topology is not actually running. A single node gives no failover and hides split-brain risk.",
     "description": "Health dashboard finding detail when high availability is enabled but the cluster has only one node; 'HA' means high availability, and 'split-brain' is when cluster nodes lose contact and act independently."
   },
   {
     "id": "health.rule.cluster_single_node.remediation",
-    "translation": "Check gossip connectivity (ClusterSettings.GossipPort), firewall rules, and that all app nodes share the same ClusterName. An empty ClusterName also keeps the node on its own: the server then logs that high availability has been disabled.",
+    "translation": "Check gossip connectivity (ClusterSettings.GossipPort), firewall rules, and that all app nodes share the same ClusterName.",
     "description": "Health dashboard fix-it step for a cluster with only one node; 'ClusterSettings.GossipPort' and 'ClusterName' are config setting names and should not be translated, and 'gossip' is the protocol cluster nodes use to talk to each other."
   },
   {
@@ -15428,6 +15453,26 @@
     "id": "health.rule.env_unsupported_os.title",
     "translation": "Server is not running on Linux",
     "description": "Health dashboard finding title when the Mattermost server runs on an operating system other than Linux."
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.message",
+    "translation": "EnableCJKAnalyzers is on, but the server found none of the CJK analysis plugins (analysis-nori, analysis-kuromoji, analysis-smartcn) on the search cluster, so it built the post index template without CJK analyzers. Korean, Japanese and Chinese search works no better than with the setting off. A plugin list the server could not read looks the same.",
+    "description": "Health dashboard finding detail when CJK analyzers are enabled but the server found no CJK analysis plugin on the search cluster; 'EnableCJKAnalyzers' is a config setting name, the names in parentheses are plugin names, and 'CJK' stands for Chinese, Japanese and Korean. None of them should be translated."
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.message.unavailable",
+    "translation": "The plugin list was not collected because the server could not read the search cluster version.",
+    "description": "Health dashboard reason shown when the search engine plugin list is missing, so the CJK analysis plugin check's status is unknown."
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.remediation",
+    "translation": "Install at least one of analysis-nori, analysis-kuromoji or analysis-smartcn on every search node and restart those nodes. If the plugins are already installed, check that the Mattermost search user can list plugins (GET _cat/plugins). Then restart every Mattermost server, so each one reloads the plugin list and writes the post index template with the CJK analyzers, and rebuild the post index so existing indexes get the CJK subfields. Alternatively, turn off EnableCJKAnalyzers.",
+    "description": "Health dashboard fix-it step when CJK analyzers are enabled but no CJK analysis plugin was found; plugin names, 'GET _cat/plugins' and 'EnableCJKAnalyzers' are literal and should not be translated, and 'CJK' stands for Chinese, Japanese and Korean."
+  },
+  {
+    "id": "health.rule.es_cjk_plugins_missing.title",
+    "translation": "CJK analyzers are enabled without a CJK analysis plugin",
+    "description": "Health dashboard finding title when EnableCJKAnalyzers is on but the search cluster does not report any of the Chinese, Japanese or Korean analysis plugins; 'CJK' stands for Chinese, Japanese and Korean."
   },
   {
     "id": "health.rule.es_live_batch_sync.message",
@@ -16208,6 +16253,21 @@
     "id": "health.rule.plugins_off.title",
     "translation": "Plugins disabled",
     "description": "Health dashboard finding title when the plugin framework is turned off, so no plugins run."
+  },
+  {
+    "id": "health.rule.process_runs_as_root.message",
+    "translation": "The Mattermost server process runs as root, and so do the plugins it starts. A flaw in the server or in any plugin would give an attacker full control of the host.",
+    "description": "Health dashboard finding detail when the Mattermost server process on a node runs with the root user's privileges (effective user ID 0); 'root' is the Unix superuser account name, do not translate it."
+  },
+  {
+    "id": "health.rule.process_runs_as_root.remediation",
+    "translation": "Run the Mattermost service as a dedicated non-root user that owns the Mattermost directory, for example with User=mattermost in the systemd unit. If root was only needed to bind port 80 or 443, add AmbientCapabilities=CAP_NET_BIND_SERVICE to the systemd unit or run setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost, or put a reverse proxy in front of Mattermost and bind it to a high port such as 8065. The official Docker image runs as user ID 2000, so root in a container means the user was overridden. With rootless Docker or user namespaces, root in the container is an unprivileged user on the host, and you can mute this finding.",
+    "description": "Health dashboard fix-it step for a server process that runs as root. 'User=mattermost' and 'AmbientCapabilities=CAP_NET_BIND_SERVICE' are systemd settings, the setcap command is a literal shell command and 'root' is the Unix superuser account name; do not translate them. 'Rootless Docker' and 'user namespaces' are container features where root inside the container has no privileges on the host."
+  },
+  {
+    "id": "health.rule.process_runs_as_root.title",
+    "translation": "Server runs as root",
+    "description": "Health dashboard finding title when the Mattermost server process on a node runs as the root user; 'root' is the Unix superuser account name, do not translate it."
   },
   {
     "id": "health.rule.push_bad_scheme.message.http",
@@ -17355,41 +17415,6 @@
     "description": "API validation error when saving a channel whose last-update timestamp field (UpdateAt) is unset."
   },
   {
-    "id": "model.channel.is_valid_board.display_name.app_error",
-    "translation": "Board display name must not be empty.",
-    "description": "API validation error when creating a board-type channel (Boards feature) with an empty display name."
-  },
-  {
-    "id": "model.channel.is_valid_board.team_id.app_error",
-    "translation": "Board channels must belong to a team.",
-    "description": "API validation error when creating a board-type channel (Boards feature) without a team ID; boards cannot exist outside a team."
-  },
-  {
-    "id": "model.channel.is_valid_board.type.app_error",
-    "translation": "Channel type must be BO (open board) or BP (private board).",
-    "description": "API validation error when creating a board-type channel; 'BO' and 'BP' are literal channel type codes and must not be translated."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.file_id.app_error",
-    "translation": "Board bookmarks cannot reference a file.",
-    "description": "API validation error when saving a channel bookmark that points to a board but also has a file attachment, which is not allowed."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.image_url.app_error",
-    "translation": "Board bookmarks cannot set an image URL.",
-    "description": "API validation error when saving a channel bookmark that points to a board but also specifies a custom image URL, which is not allowed."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.link_url.app_error",
-    "translation": "Board bookmark link URL must be a site-relative path starting with /, must not contain ://, and must not exceed the maximum length.",
-    "description": "API validation error when saving a board-type channel bookmark whose link is not a relative path within the site; '/' and '://' are literal URL fragments."
-  },
-  {
-    "id": "model.channel_bookmark.is_valid.board.target_id.app_error",
-    "translation": "Board bookmarks require a valid target id.",
-    "description": "API validation error when saving a board-type channel bookmark whose target board ID is missing or malformed."
-  },
-  {
     "id": "model.channel_bookmark.is_valid.channel_id.app_error",
     "translation": "Invalid channel id.",
     "description": "API validation error when saving a channel bookmark whose channel ID is malformed."
@@ -17403,6 +17428,11 @@
     "id": "model.channel_bookmark.is_valid.display_name.app_error",
     "translation": "Display name missing.",
     "description": "API validation error when saving a channel bookmark without a display name; the display name is the bookmark label shown in the channel's bookmarks bar."
+  },
+  {
+    "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
+    "translation": "Display name must be {{.MaxLength}} characters or fewer.",
+    "description": "API validation error when saving a channel bookmark whose display name is too long; the display name is the bookmark label shown in the channel's bookmarks bar. {{.MaxLength}} is the maximum number of characters allowed."
   },
   {
     "id": "model.channel_bookmark.is_valid.file_id.missing_or_invalid.app_error",
@@ -17446,13 +17476,13 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.target_id.app_error",
-    "translation": "Target id is only allowed for bookmark types that reference another entity.",
-    "description": "API validation error when saving a channel bookmark that has a target ID but is not a bookmark type that references another entity (like a board)."
+    "translation": "Target id is not allowed for link or file bookmarks.",
+    "description": "API validation error when saving a channel bookmark that has a target ID, which link and file bookmarks must not have."
   },
   {
     "id": "model.channel_bookmark.is_valid.type.app_error",
     "translation": "Invalid type.",
-    "description": "API validation error when saving a channel bookmark whose type (link, file, board) is not a recognized value."
+    "description": "API validation error when saving a channel bookmark whose type (link or file) is not a recognized value."
   },
   {
     "id": "model.channel_bookmark.is_valid.update_at.app_error",
@@ -17960,6 +17990,11 @@
     "description": "Config validation error shown to system admins; 'DCR' means OAuth Dynamic Client Registration, and 'http://'/'https://' are literal scheme prefixes."
   },
   {
+    "id": "model.config.is_valid.default_message_editor.app_error",
+    "translation": "DefaultMessageEditor setting must be either markdown or rich_text.",
+    "description": "Config validation error shown to system admins; 'DefaultMessageEditor' is the config setting name and 'markdown'/'rich_text' are literal option values."
+  },
+  {
     "id": "model.config.is_valid.directory.app_error",
     "translation": "Invalid Local Storage Directory. Must be a non-empty string.",
     "description": "Config validation error shown to system admins when the local file storage directory setting is empty; 'Local Storage Directory' is the setting's display name."
@@ -18421,7 +18456,7 @@
   },
   {
     "id": "model.config.is_valid.message_export.global_relay.custom_smtp_port.app_error",
-    "translation": "Message export job GlobalRelaySettings.CustomSMTPPort must be a valid port number.",
+    "translation": "Message export GlobalRelaySettings.CustomSMTPPort must be a valid port number.",
     "description": "Configuration validation error for compliance message export to Global Relay with a custom SMTP server. 'Global Relay' is a vendor name and 'GlobalRelaySettings.CustomSMTPPort' a config setting name; keep both in English."
   },
   {
@@ -20308,86 +20343,6 @@
     "id": "model.utils.decode_json.app_error",
     "translation": "could not decode.",
     "description": "Generic low-level error when JSON data cannot be decoded; terse developer-facing message."
-  },
-  {
-    "id": "model.view.is_valid.channel_id.app_error",
-    "translation": "Invalid view channel ID.",
-    "description": "API error when a saved channel view (custom list/kanban layout) references a malformed channel ID; 'view' is a noun (a saved data view)."
-  },
-  {
-    "id": "model.view.is_valid.create_at.app_error",
-    "translation": "Invalid view create time.",
-    "description": "API error when a saved view's creation timestamp is unset; 'view' is a saved data view (noun)."
-  },
-  {
-    "id": "model.view.is_valid.creator_id.app_error",
-    "translation": "Invalid view creator ID.",
-    "description": "API error when a saved view's creator user ID is malformed."
-  },
-  {
-    "id": "model.view.is_valid.description.app_error",
-    "translation": "View description is too long.",
-    "description": "API error when a saved view's description text exceeds the maximum length."
-  },
-  {
-    "id": "model.view.is_valid.id.app_error",
-    "translation": "Invalid view ID.",
-    "description": "API error when a saved view record's ID is malformed; 'view' is a saved data view (noun)."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_column_id.app_error",
-    "translation": "Kanban column has an invalid or missing ID.",
-    "description": "API error when validating a kanban-type view whose column definition lacks a valid ID; 'Kanban' is the board layout style and stays untranslated."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_column_name.app_error",
-    "translation": "Kanban column name must not be empty.",
-    "description": "API error when a kanban view's column is defined with an empty name; the name is the column's heading on the board."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_column_options.app_error",
-    "translation": "Kanban column must have at least one option ID.",
-    "description": "API error when a kanban view's column maps to no property option IDs; 'option ID' refers to the select-field option each column groups by."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_columns_empty.app_error",
-    "translation": "Kanban view must have at least one column.",
-    "description": "API error when a kanban view is saved with no columns defined."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_columns_max.app_error",
-    "translation": "Kanban view exceeds the maximum number of columns.",
-    "description": "API error when a kanban view defines more columns than the allowed maximum."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_field_id.app_error",
-    "translation": "Kanban view must reference a valid property field ID.",
-    "description": "API error when a kanban view's group-by configuration does not reference a valid property field ID."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_invalid.app_error",
-    "translation": "Kanban view has invalid props structure.",
-    "description": "API error when a kanban view's props JSON does not match the expected structure; 'props' is a technical field name."
-  },
-  {
-    "id": "model.view.is_valid.props.kanban_required.app_error",
-    "translation": "Kanban view requires props with a group_by configuration.",
-    "description": "API error when a kanban view is missing the required group-by configuration; 'group_by' is a literal configuration key."
-  },
-  {
-    "id": "model.view.is_valid.title.app_error",
-    "translation": "View title is required and must be less than 256 characters.",
-    "description": "API error when a saved view's title is empty or exceeds the length limit; the title is the view's display name."
-  },
-  {
-    "id": "model.view.is_valid.type.app_error",
-    "translation": "Invalid view type.",
-    "description": "API error when a saved view's type is not one of the supported layouts (e.g. list, kanban)."
-  },
-  {
-    "id": "model.view.is_valid.update_at.app_error",
-    "translation": "Invalid view update time.",
-    "description": "API error when a saved view's last-update timestamp is unset."
   },
   {
     "id": "model.websocket_client.connect_fail.app_error",
