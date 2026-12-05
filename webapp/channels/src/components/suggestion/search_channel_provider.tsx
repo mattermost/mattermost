@@ -48,7 +48,7 @@ export default class SearchChannelProvider extends Provider {
         this.startNewRequest(prefix);
 
         // Until the new search returns, show the channels the last one found that still match the text
-        if (this.lastResults?.teamId === teamId) {
+        if (this.lastResults && this.lastResults.teamId === teamId) {
             const stillMatching = this.lastResults.channels.filter((channel) => channelStartsWith(channel, prefix));
             if (stillMatching.length > 0) {
                 showChannels(prefix, stillMatching, isAtSearch, resultsCallback);

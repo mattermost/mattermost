@@ -120,7 +120,7 @@ export default class SearchUserProvider extends Provider {
         this.startNewRequest(usernamePrefix);
 
         // Until the new search returns, show the users the last one found that still match the text
-        if (this.lastResults?.teamId === teamId) {
+        if (this.lastResults && this.lastResults.teamId === teamId) {
             const stillMatching = filterProfilesStartingWithTerm(this.lastResults.users, usernamePrefix);
             if (stillMatching.length > 0) {
                 showUsers(usernamePrefix, stillMatching, resultsCallback);
