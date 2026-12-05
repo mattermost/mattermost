@@ -10,6 +10,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/healthcheck"
+	"github.com/stretchr/testify/assert"
 )
 
 const (
@@ -20,6 +21,8 @@ const (
 	configWritableMessage  = "health.rule.cluster_config_writable.message"
 	notEnabledMessage      = "health.rule.cluster_not_enabled.message"
 	notEnabledScaleMessage = "health.rule.cluster_not_enabled_at_scale.message"
+	noNameMessage          = "health.rule.cluster_no_name.message"
+	notLicensedMessage     = "health.rule.cluster_not_licensed.message"
 )
 
 func gossipOff(cfg *model.Config) { cfg.ClusterSettings.EnableGossipEncryption = new(false) }
@@ -44,7 +47,7 @@ func nodes(n int) func(*model.SupportPacketDiagnostics) {
 func TestHARules(t *testing.T) {
 	t.Parallel()
 
-	rules := []healthcheck.Rule{clusterGossipUnencrypted, clusterLRUCache, clusterSingleNode, clusterBadAdvertise, clusterConfigWritable}
+	rules := []healthcheck.Rule{clusterGossipUnencrypted, clusterLRUCache, clusterSingleNode, clusterBadAdvertise, clusterConfigWritable, clusterNoName, clusterNotLicensed}
 	everythingWrong := all(gossipOff, configWritable, advertise("127.0.0.1"))
 	fileSingleNode := func(diag *model.SupportPacketDiagnostics) {
 		fileSource(diag)
@@ -65,6 +68,8 @@ func TestHARules(t *testing.T) {
 				"CLUSTER_SINGLE_NODE":        configUnknown,
 				"CLUSTER_BAD_ADVERTISE":      configUnknown,
 				"CLUSTER_CONFIG_WRITABLE":    configUnknown,
+				"CLUSTER_NO_NAME":            configUnknown,
+				"CLUSTER_NOT_LICENSED":       configUnknown,
 			},
 		},
 		{
@@ -80,6 +85,8 @@ func TestHARules(t *testing.T) {
 				"CLUSTER_SINGLE_NODE":        configUnknown,
 				"CLUSTER_BAD_ADVERTISE":      configUnknown,
 				"CLUSTER_CONFIG_WRITABLE":    configUnknown,
+				"CLUSTER_NO_NAME":            configUnknown,
+				"CLUSTER_NOT_LICENSED":       configUnknown,
 			},
 		},
 		{
@@ -91,19 +98,23 @@ func TestHARules(t *testing.T) {
 				"CLUSTER_SINGLE_NODE":        resolved,
 				"CLUSTER_BAD_ADVERTISE":      resolved,
 				"CLUSTER_CONFIG_WRITABLE":    resolved,
+				"CLUSTER_NO_NAME":            resolved,
+				"CLUSTER_NOT_LICENSED":       resolved,
 			},
 		},
 		{
-			name: "empty cluster name closes the HA gate but a single node still fires",
+			name: "empty cluster name closes the HA gate and only reports the missing name",
 			snapshot: withUsers(configSnapshot(all(everythingWrong, func(cfg *model.Config) {
 				cfg.ClusterSettings.Enable = new(true)
 			}), leaderNode(fileSingleNode)), 200_000),
 			want: map[string]want{
 				"CLUSTER_GOSSIP_UNENCRYPTED": resolved,
 				"CLUSTER_LRU_CACHE":          resolved,
-				"CLUSTER_SINGLE_NODE":        firing(singleNodeMessage, nil),
+				"CLUSTER_SINGLE_NODE":        resolved,
 				"CLUSTER_BAD_ADVERTISE":      resolved,
 				"CLUSTER_CONFIG_WRITABLE":    resolved,
+				"CLUSTER_NO_NAME":            firing(noNameMessage, nil),
+				"CLUSTER_NOT_LICENSED":       resolved,
 			},
 		},
 		{
@@ -115,6 +126,8 @@ func TestHARules(t *testing.T) {
 				"CLUSTER_SINGLE_NODE":        resolved,
 				"CLUSTER_BAD_ADVERTISE":      resolved,
 				"CLUSTER_CONFIG_WRITABLE":    resolved,
+				"CLUSTER_NO_NAME":            resolved,
+				"CLUSTER_NOT_LICENSED":       resolved,
 			},
 		},
 		{
@@ -126,6 +139,8 @@ func TestHARules(t *testing.T) {
 				"CLUSTER_SINGLE_NODE":        firing(singleNodeMessage, nil),
 				"CLUSTER_BAD_ADVERTISE":      firing(badAdvertiseMessage, map[string]string{"address": "127.0.0.1"}),
 				"CLUSTER_CONFIG_WRITABLE":    firing(configWritableMessage, nil),
+				"CLUSTER_NO_NAME":            resolved,
+				"CLUSTER_NOT_LICENSED":       resolved,
 			},
 		},
 	}
@@ -206,7 +221,8 @@ func TestClusterSingleNode(t *testing.T) {
 		want     want
 	}{
 		{"cluster disabled", configSnapshot(nil, leaderNode(nodes(1))), resolved},
-		{"empty cluster name and one node", configSnapshot(enabled, leaderNode(nodes(1))), firing(singleNodeMessage, nil)},
+		{"empty cluster name is left to CLUSTER_NO_NAME", configSnapshot(enabled, leaderNode(nodes(1))), resolved},
+		{"cluster name unset", configSnapshot(all(haEnabled, func(cfg *model.Config) { cfg.ClusterSettings.ClusterName = nil }), leaderNode(nodes(1))), configUnknown},
 		{"no cluster interface reports one node", configSnapshot(haEnabled, leaderNode(nodes(1))), firing(singleNodeMessage, nil)},
 		{"two nodes", configSnapshot(haEnabled, leaderNode(nodes(2))), resolved},
 		{"other nodes registered in the database but not in gossip", configSnapshot(haEnabled, leaderNode(func(diag *model.SupportPacketDiagnostics) {
@@ -264,7 +280,7 @@ func TestClusterNotEnabled(t *testing.T) {
 		{"below the warning threshold", withUsers(configSnapshot(nil), 1_999), firing(notEnabledMessage, users(1_999)).withValue(1_999), resolved.withValue(1_999)},
 		{"at the warning threshold", withUsers(configSnapshot(nil), 2_000), resolved.withValue(2_000), firing(notEnabledScaleMessage, users(2_000)).withValue(2_000)},
 		{"ha enabled", withUsers(configSnapshot(haEnabled), 200_000), resolved, resolved},
-		{"ha enabled without a cluster name is left to CLUSTER_SINGLE_NODE", withUsers(configSnapshot(func(cfg *model.Config) {
+		{"ha enabled without a cluster name is left to CLUSTER_NO_NAME", withUsers(configSnapshot(func(cfg *model.Config) {
 			cfg.ClusterSettings.Enable = new(true)
 		}), 200_000), resolved, resolved},
 		{"ha enable unset", withUsers(configSnapshot(func(cfg *model.Config) { cfg.ClusterSettings.Enable = nil }), 200_000), configUnknown, configUnknown},
@@ -372,6 +388,145 @@ func TestClusterConfigWritable(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			assertResult(t, tc.want, clusterConfigWritable.Eval(tc.snapshot))
+		})
+	}
+}
+
+func entryLicense() model.SupportPacketLicense {
+	return model.SupportPacketLicense{
+		SkuShortName: model.LicenseShortSkuMattermostEntry,
+		Features:     &model.Features{Cluster: new(false)},
+	}
+}
+
+func licenseLeader(license model.SupportPacketLicense) *healthcheck.NodeSnapshot {
+	return leaderNode(func(diag *model.SupportPacketDiagnostics) { diag.License = license })
+}
+
+func licenseFailedLeader() *healthcheck.NodeSnapshot {
+	node := licenseLeader(clusterLicense())
+	node.Diagnostics.Errors[model.SectionLicense] = errors.New("boom")
+	return node
+}
+
+func noName(cfg *model.Config) { cfg.ClusterSettings.ClusterName = new("") }
+
+func TestClusterNoName(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name     string
+		snapshot *healthcheck.Snapshot
+		want     want
+	}{
+		{"cluster disabled", configSnapshot(noName), resolved},
+		{"cluster name set", configSnapshot(haEnabled), resolved},
+		{"cluster name empty", configSnapshot(all(haEnabled, noName)), firing(noNameMessage, nil)},
+		{"cluster name unset", configSnapshot(all(haEnabled, func(cfg *model.Config) { cfg.ClusterSettings.ClusterName = nil })), configUnknown},
+		{"ha enable unset", configSnapshot(func(cfg *model.Config) { cfg.ClusterSettings.Enable = nil }), configUnknown},
+		{"entry license is left to CLUSTER_NOT_LICENSED", configSnapshot(all(haEnabled, noName), licenseLeader(entryLicense())), resolved},
+		{"unlicensed is left to CLUSTER_NOT_LICENSED", configSnapshot(all(haEnabled, noName), licenseLeader(model.SupportPacketLicense{})), resolved},
+		{"license section failed", configSnapshot(all(haEnabled, noName), licenseFailedLeader()), licenseUnknown},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			assertResult(t, tc.want, clusterNoName.Eval(tc.snapshot))
+		})
+	}
+}
+
+func TestClusterNotLicensed(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name     string
+		snapshot *healthcheck.Snapshot
+		want     want
+	}{
+		{"cluster disabled on entry", configSnapshot(nil, licenseLeader(entryLicense())), resolved},
+		{"cluster license", configSnapshot(haEnabled, licenseLeader(clusterLicense())), resolved},
+		{"entry license", configSnapshot(haEnabled, licenseLeader(entryLicense())), firing(notLicensedMessage, nil)},
+		{"entry license without a cluster name", configSnapshot(all(haEnabled, noName), licenseLeader(entryLicense())), firing(notLicensedMessage, nil)},
+		{"unlicensed", configSnapshot(haEnabled, licenseLeader(model.SupportPacketLicense{})), firing(notLicensedMessage, nil)},
+		{"licensed packet without features", configSnapshot(haEnabled, licenseLeader(model.SupportPacketLicense{SkuShortName: model.LicenseShortSkuEnterprise})), licenseUnknown},
+		{"licensed packet without the cluster feature", configSnapshot(haEnabled, licenseLeader(model.SupportPacketLicense{
+			SkuShortName: model.LicenseShortSkuEnterprise,
+			Features:     &model.Features{},
+		})), licenseUnknown},
+		{"license section failed", configSnapshot(haEnabled, licenseFailedLeader()), licenseUnknown},
+		{"no leader", configSnapshot(haEnabled, diagNode("app-2.example.com", false, nil)), licenseUnknown},
+		{"ha enable unset", configSnapshot(func(cfg *model.Config) { cfg.ClusterSettings.Enable = nil }, licenseLeader(entryLicense())), configUnknown},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			assertResult(t, tc.want, clusterNotLicensed.Eval(tc.snapshot))
+		})
+	}
+}
+
+// TestHANotRunning evaluates every registered cluster rule, so a configuration that keeps HA from starting is
+// reported by exactly one code.
+func TestHANotRunning(t *testing.T) {
+	t.Parallel()
+
+	firingCodes := func(s *healthcheck.Snapshot) []string {
+		var codes []string
+		for _, rule := range healthcheck.Builtin().Rules() {
+			if rule.Area != model.AreaCluster {
+				continue
+			}
+			var results []healthcheck.Result
+			if rule.Eval != nil {
+				results = append(results, rule.Eval(s)...)
+			}
+			if rule.EvalNode != nil {
+				for _, node := range s.Nodes() {
+					results = append(results, rule.EvalNode(s, node)...)
+				}
+			}
+			for _, result := range results {
+				if result.State == healthcheck.StateFiring {
+					codes = append(codes, rule.Code)
+					break
+				}
+			}
+		}
+		return codes
+	}
+
+	singleNode := func(license model.SupportPacketLicense) *healthcheck.NodeSnapshot {
+		return leaderNode(func(diag *model.SupportPacketDiagnostics) {
+			nodes(1)(diag)
+			fileSource(diag)
+			diag.License = license
+		})
+	}
+
+	testCases := []struct {
+		name     string
+		snapshot *healthcheck.Snapshot
+		want     []string
+	}{
+		{"empty cluster name", configSnapshot(all(haEnabled, noName), singleNode(clusterLicense())), []string{"CLUSTER_NO_NAME"}},
+		{"entry license", configSnapshot(haEnabled, singleNode(entryLicense())), []string{"CLUSTER_NOT_LICENSED"}},
+		{"entry license without a cluster name", configSnapshot(all(haEnabled, noName), singleNode(entryLicense())), []string{"CLUSTER_NOT_LICENSED"}},
+		{"running cluster on one node", configSnapshot(haEnabled, singleNode(clusterLicense())), []string{
+			"CLUSTER_GOSSIP_UNENCRYPTED", "CLUSTER_LRU_CACHE", "CLUSTER_SINGLE_NODE", "CLUSTER_BAD_ADVERTISE", "CLUSTER_CONFIG_WRITABLE",
+		}},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			s := withUsers(tc.snapshot, 200_000)
+			s.Config.Config.ClusterSettings.EnableGossipEncryption = new(false)
+			s.Config.Config.ClusterSettings.AdvertiseAddress = new("127.0.0.1")
+			s.Config.Config.ClusterSettings.ReadOnlyConfig = new(false)
+			assert.ElementsMatch(t, tc.want, firingCodes(s))
 		})
 	}
 }

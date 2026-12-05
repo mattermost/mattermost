@@ -15125,6 +15125,21 @@
     "description": "Health dashboard finding title suggesting the Redis cache for a large high availability cluster; 'Redis' is a product name and should not be translated."
   },
   {
+    "id": "health.rule.cluster_no_name.message",
+    "translation": "ClusterSettings.Enable is true but ClusterSettings.ClusterName is empty, so the server does not start high availability and each node runs on its own.",
+    "description": "Health dashboard finding detail when high availability is enabled without a cluster name; 'ClusterSettings.Enable' and 'ClusterSettings.ClusterName' are config setting paths and should not be translated."
+  },
+  {
+    "id": "health.rule.cluster_no_name.remediation",
+    "translation": "Set ClusterSettings.ClusterName to the same value on every app node, then restart the nodes.",
+    "description": "Health dashboard fix-it step when high availability is enabled without a cluster name; 'ClusterSettings.ClusterName' is the config setting path and should not be translated."
+  },
+  {
+    "id": "health.rule.cluster_no_name.title",
+    "translation": "High availability is enabled but ClusterSettings.ClusterName is empty",
+    "description": "Health dashboard finding title when ClusterSettings.Enable is on but no cluster name is set, so high availability does not start; 'ClusterSettings.ClusterName' is the config setting path and should not be translated."
+  },
+  {
     "id": "health.rule.cluster_not_enabled.message",
     "translation": "With {{.users}} registered users, this server runs on a single node without high availability. Mattermost's reference architectures recommend high availability above 200 users, so plan for it before a node failure or upgrade takes the workspace offline.",
     "description": "Health dashboard finding detail when a server with 200 to 1,999 registered users does not have high availability enabled; {{.users}} is the registered user count."
@@ -15155,13 +15170,28 @@
     "description": "Health dashboard finding title when a server with 2,000 or more registered users does not have high availability enabled."
   },
   {
+    "id": "health.rule.cluster_not_licensed.message",
+    "translation": "ClusterSettings.Enable is true, but the current license does not include high availability, so the server does not start it and each node runs on its own.",
+    "description": "Health dashboard finding detail when high availability is enabled on a license without the Cluster feature, such as Mattermost Entry; 'ClusterSettings.Enable' is the config setting path and should not be translated."
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.remediation",
+    "translation": "Set ClusterSettings.Enable to false, for example with mmctl config set ClusterSettings.Enable false, and run Mattermost on a single app node. The System Console does not show the High Availability page on this license. To run high availability instead, upgrade to a license that includes it.",
+    "description": "Health dashboard fix-it step when high availability is enabled on a license without the Cluster feature; 'ClusterSettings.Enable' is the config setting path and 'mmctl config set ClusterSettings.Enable false' is a command; do not translate either."
+  },
+  {
+    "id": "health.rule.cluster_not_licensed.title",
+    "translation": "High availability is enabled but the license does not include it",
+    "description": "Health dashboard finding title when ClusterSettings.Enable is on but the license lacks the Cluster feature, so high availability does not start."
+  },
+  {
     "id": "health.rule.cluster_single_node.message",
     "translation": "The intended HA topology is not actually running. A single node gives no failover and hides split-brain risk.",
     "description": "Health dashboard finding detail when high availability is enabled but the cluster has only one node; 'HA' means high availability, and 'split-brain' is when cluster nodes lose contact and act independently."
   },
   {
     "id": "health.rule.cluster_single_node.remediation",
-    "translation": "Check gossip connectivity (ClusterSettings.GossipPort), firewall rules, and that all app nodes share the same ClusterName. An empty ClusterName also keeps the node on its own: the server then logs that high availability has been disabled.",
+    "translation": "Check gossip connectivity (ClusterSettings.GossipPort), firewall rules, and that all app nodes share the same ClusterName.",
     "description": "Health dashboard fix-it step for a cluster with only one node; 'ClusterSettings.GossipPort' and 'ClusterName' are config setting names and should not be translated, and 'gossip' is the protocol cluster nodes use to talk to each other."
   },
   {
