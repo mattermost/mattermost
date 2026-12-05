@@ -32,11 +32,13 @@ const (
 	LicenseShortSkuEnterpriseAdvanced = "advanced"
 	LicenseShortSkuMattermostEntry    = "entry"
 
-	// Deprecated: Enterprise E10 is a retired SKU, replaced by Professional. Use
-	// LicenseShortSkuProfessional. It will be removed once no E10 licenses remain in use.
+	// Deprecated: Enterprise E10 is a retired SKU, replaced by Professional. E10 licenses
+	// are still accepted, so code that recognises them must check both this and
+	// LicenseShortSkuProfessional.
 	LicenseShortSkuE10 = "E10"
-	// Deprecated: Enterprise E20 is a retired SKU, replaced by Enterprise. Use
-	// LicenseShortSkuEnterprise. It will be removed once no E20 licenses remain in use.
+	// Deprecated: Enterprise E20 is a retired SKU, replaced by Enterprise. E20 licenses
+	// are still accepted, so code that recognises them must check both this and
+	// LicenseShortSkuEnterprise.
 	LicenseShortSkuE20 = "E20"
 
 	ProfessionalTier = 10
