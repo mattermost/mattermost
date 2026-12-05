@@ -23,6 +23,7 @@ func intuneSnapshot(edit func(cfg *model.Config)) *healthcheck.Snapshot {
 		cfg.SamlSettings.IdAttribute = new("http://schemas.microsoft.com/identity/claims/objectidentifier")
 		cfg.SamlSettings.EnableSyncWithLdap = new(true)
 		cfg.SamlSettings.EnableSyncWithLdapIncludeAuth = new(true)
+		cfg.LdapSettings.EnableSync = new(true)
 		cfg.LdapSettings.IdAttribute = new("msDS-aadObjectId")
 		edit(cfg)
 	})
@@ -123,6 +124,33 @@ func TestIntuneSamlRules(t *testing.T) {
 			name:     "LDAP IdAttribute absent",
 			snapshot: intuneSnapshot(func(cfg *model.Config) { cfg.LdapSettings.IdAttribute = nil }),
 			want:     map[string]want{ldapID: configUnavailable},
+		},
+		{
+			name:     "IdAttribute urn:oid uid",
+			snapshot: intuneSnapshot(func(cfg *model.Config) { cfg.SamlSettings.IdAttribute = new("urn:oid:0.9.2342.19200300.100.1.1") }),
+			want:     map[string]want{notObjectID: samlFiring("urn:oid:0.9.2342.19200300.100.1.1")},
+		},
+		{
+			name: "IdAttribute objectGUID claim URI",
+			snapshot: intuneSnapshot(func(cfg *model.Config) {
+				cfg.SamlSettings.IdAttribute = new("http://schemas.example.com/claims/objectGUID")
+			}),
+			want: map[string]want{notObjectID: samlFiring("http://schemas.example.com/claims/objectGUID")},
+		},
+		{
+			name: "LDAP sync job off",
+			snapshot: intuneSnapshot(func(cfg *model.Config) {
+				cfg.LdapSettings.EnableSync = new(false)
+				cfg.LdapSettings.IdAttribute = new("objectGUID")
+			}),
+			want: map[string]want{ldapID: resolved},
+		},
+		{
+			name: "LDAP sync job absent",
+			snapshot: intuneSnapshot(func(cfg *model.Config) {
+				cfg.LdapSettings.EnableSync = nil
+			}),
+			want: map[string]want{ldapID: configUnavailable},
 		},
 		{
 			name: "SAML without LDAP sync",
@@ -270,4 +298,15 @@ func TestIntuneSamlGate(t *testing.T) {
 			intuneSamlIDNotObjectID.Code: configUnavailable,
 		})
 	})
+}
+
+// Without the LDAP license feature the sync job never runs, so it cannot overwrite the SAML ID.
+func TestIntuneLdapRuleNeedsLdapLicense(t *testing.T) {
+	t.Parallel()
+
+	s := intuneSnapshot(func(cfg *model.Config) { cfg.LdapSettings.IdAttribute = new("objectGUID") })
+	leader, ok := s.Leader()
+	require.True(t, ok)
+	leader.Diagnostics.Diagnostics.License.Features.LDAP = new(false)
+	assertResults(t, s, map[string]want{"INTUNE_LDAP_ID_NOT_AAD_OBJECT_ID": resolved})
 }

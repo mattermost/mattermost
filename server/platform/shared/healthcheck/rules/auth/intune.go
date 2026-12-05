@@ -18,8 +18,6 @@ func init() {
 const intuneDocsURL = "https://docs.mattermost.com/deployment-guide/mobile/configure-microsoft-intune-mam.html"
 
 var (
-	// Substrings of the claim names that carry the Entra ID object ID, such as .../identity/claims/objectidentifier.
-	intuneObjectIDClaims = []string{"objectid", "oid"}
 	// The Entra ID Domain Services attributes that store the object ID; objectGUID holds a different value.
 	intuneAADObjectIDAttributes = []string{"msds-aadobjectid", "msds-azureadobjectid"}
 )
@@ -66,7 +64,7 @@ var intuneLdapIDNotAADObjectID = healthcheck.Rule{
 	Volatility:     healthcheck.VolatilityStable,
 	AppliesToCloud: true,
 	Subject:        "LdapSettings.IdAttribute",
-	Eval:           intuneSamlRule(evalIntuneLdapIDNotAADObjectID),
+	Eval:           healthcheck.Licensed(healthcheck.FeatureLDAP, intuneSamlRule(evalIntuneLdapIDNotAADObjectID)),
 }
 
 // intuneSamlRule runs check only while Intune MAM signs in through SAML, as IntuneInterface.IsConfigured
@@ -122,19 +120,25 @@ func evalIntuneSamlIDNotObjectID(s *healthcheck.Snapshot) healthcheck.Result {
 	switch {
 	case !ok:
 		return unknownConfig()
-	case attribute == "" || slices.ContainsFunc(intuneObjectIDClaims, func(claim string) bool {
-		return strings.Contains(strings.ToLower(attribute), claim)
-	}):
+	case attribute == "" || intuneIsObjectIDClaim(attribute):
 		return healthcheck.Resolved()
 	default:
 		return healthcheck.Firing(healthcheck.TranslationId("health.rule.intune_saml_id_not_object_id.message")).WithDetail("attribute", attribute)
 	}
 }
 
-// LDAP sync replaces a SAML user's AuthData with the LdapSettings.IdAttribute value only while
-// EnableSyncWithLdapIncludeAuth is on; otherwise it falls back to matching users by email.
+// intuneIsObjectIDClaim reports whether a claim name carries the Entra ID object ID, such as oid or
+// .../identity/claims/objectidentifier. Only the last segment counts: every urn:oid:... name contains "oid".
+func intuneIsObjectIDClaim(attribute string) bool {
+	name := strings.ToLower(attribute[strings.LastIndexAny(attribute, "/:")+1:])
+	return name == "oid" || strings.Contains(name, "objectid")
+}
+
+// LDAP sync replaces a SAML user's AuthData with the LdapSettings.IdAttribute value only while the sync job
+// runs and EnableSyncWithLdapIncludeAuth is on; otherwise it falls back to matching users by email.
 func evalIntuneLdapIDNotAADObjectID(s *healthcheck.Snapshot) healthcheck.Result {
 	for _, get := range []func(cfg *model.Config) *bool{
+		func(cfg *model.Config) *bool { return cfg.LdapSettings.EnableSync },
 		func(cfg *model.Config) *bool { return cfg.SamlSettings.EnableSyncWithLdap },
 		func(cfg *model.Config) *bool { return cfg.SamlSettings.EnableSyncWithLdapIncludeAuth },
 	} {
