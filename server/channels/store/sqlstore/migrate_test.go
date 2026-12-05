@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
@@ -355,5 +356,43 @@ func TestMigratorPreMigrate(t *testing.T) {
 
 		require.NoError(t, migrator.PreMigrate())
 		require.NoError(t, migrator.PreMigrate(), "second invocation must be a safe no-op")
+	})
+}
+
+func TestMigrationLockTimeout(t *testing.T) {
+	logger := mlog.CreateConsoleTestLogger(t)
+
+	settings, err := makeSqlSettings(model.DatabaseDriverPostgres)
+	if err != nil {
+		t.Skip(err)
+	}
+
+	store, err := New(*settings, logger, nil, SkipMigrations())
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		// morph.New does not close its connections when it fails to acquire the lock.
+		_, err := store.GetMaster().Exec("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid()")
+		assert.NoError(t, err)
+		store.Close()
+		storetest.CleanupSqlSettings(settings)
+	})
+
+	t.Run("rejects an invalid timeout", func(t *testing.T) {
+		t.Setenv(migrationLockTimeoutEnv, "soon")
+
+		_, err := New(*settings, logger, nil)
+		require.ErrorContains(t, err, `invalid MM_MIGRATION_LOCK_TIMEOUT "soon"`)
+	})
+
+	t.Run("fails startup when another server holds the lock", func(t *testing.T) {
+		holder, err := store.initMorph(false, false)
+		require.NoError(t, err)
+		defer holder.Close()
+
+		t.Setenv(migrationLockTimeoutEnv, "2s")
+		start := time.Now()
+		_, err = New(*settings, logger, nil)
+		require.ErrorContains(t, err, `failed to acquire database migration lock "mm-lock-key" within 2s`)
+		assert.Less(t, time.Since(start), 10*time.Second)
 	})
 }
