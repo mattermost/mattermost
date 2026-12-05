@@ -7,6 +7,8 @@ import {defineMessage} from 'react-intl';
 import type {UserAutocomplete} from '@mattermost/types/autocomplete';
 import type {UserProfile} from '@mattermost/types/users';
 
+import {filterProfilesStartingWithTerm} from 'mattermost-redux/utils/user_utils';
+
 import SharedUserIndicator from 'components/shared_user_indicator';
 import BotTag from 'components/widgets/tag/bot_tag';
 import Avatar from 'components/widgets/users/avatar';
@@ -68,8 +70,28 @@ export const SearchUserSuggestion = React.forwardRef<HTMLLIElement, SuggestionPr
 });
 SearchUserSuggestion.displayName = 'SearchUserSuggestion';
 
+function showUsers(usernamePrefix: string, users: UserProfile[], resultsCallback: ResultsCallback<UserProfile>) {
+    resultsCallback({
+        matchedPretext: usernamePrefix,
+        groups: [{
+            key: 'users',
+            label: defineMessage({
+                id: 'suggestion.users',
+                defaultMessage: 'Users',
+            }),
+            terms: users.map((user) => user.username),
+            items: users,
+            component: SearchUserSuggestion,
+        }],
+    });
+}
+
 export default class SearchUserProvider extends Provider {
     private autocompleteUsersInTeam: (username: string, teamId: string) => Promise<UserAutocomplete>;
+
+    // What the last server search found, shown while the next search waits
+    private lastResults?: {teamId: string; users: UserProfile[]};
+
     constructor(userSearchFunc: (username: string, teamId: string) => Promise<UserAutocomplete>) {
         super();
         this.autocompleteUsersInTeam = userSearchFunc;
@@ -97,6 +119,14 @@ export default class SearchUserProvider extends Provider {
 
         this.startNewRequest(usernamePrefix);
 
+        // Until the new search returns, show the users the last one found that still match the text
+        if (this.lastResults?.teamId === teamId) {
+            const stillMatching = filterProfilesStartingWithTerm(this.lastResults.users, usernamePrefix);
+            if (stillMatching.length > 0) {
+                showUsers(usernamePrefix, stillMatching, resultsCallback);
+            }
+        }
+
         this.debounceServerRequest(async () => {
             const data = await this.autocompleteUsersInTeam(usernamePrefix, teamId);
 
@@ -104,22 +134,9 @@ export default class SearchUserProvider extends Provider {
                 return;
             }
 
-            const users = Object.assign([], data.users);
-            const mentions = users.map((user: UserProfile) => user.username);
-
-            resultsCallback({
-                matchedPretext: usernamePrefix,
-                groups: [{
-                    key: 'users',
-                    label: defineMessage({
-                        id: 'suggestion.users',
-                        defaultMessage: 'Users',
-                    }),
-                    terms: mentions,
-                    items: users,
-                    component: SearchUserSuggestion,
-                }],
-            });
+            const users: UserProfile[] = Object.assign([], data.users);
+            this.lastResults = {teamId, users};
+            showUsers(usernamePrefix, users, resultsCallback);
         });
     }
 

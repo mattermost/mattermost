@@ -92,6 +92,9 @@ export default class ChannelMentionProvider extends Provider {
 
     // The text the latest results complete, which a request still pending must report even if the user has since typed trailing spaces
     private latestMatchedPretext = '';
+
+    // The channels outside the user's own that the last server search found, shown while the next search waits
+    private lastMoreChannels: Channel[] = [];
     triggerCharacter: string;
     private delayChannelAutocomplete: boolean;
     autocompleteChannels: (term: string, success: (channels: Channel[]) => void, error: () => void) => Promise<ActionResult>;
@@ -170,25 +173,7 @@ export default class ChannelMentionProvider extends Provider {
             if (item.type !== 'O' || item.delete_at > 0) {
                 return;
             }
-            const nameWords = item.name.toLowerCase().split(/\s+/).concat(item.display_name.toLowerCase().split(/\s+/));
-            let matched = true;
-            for (let j = 0; matched && j < words.length; j++) {
-                if (!words[j]) {
-                    continue;
-                }
-                let wordMatched = false;
-                for (let i = 0; i < nameWords.length; i++) {
-                    if (nameWords[i].startsWith(words[j])) {
-                        wordMatched = true;
-                        break;
-                    }
-                }
-                if (!wordMatched) {
-                    matched = false;
-                    break;
-                }
-            }
-            if (!matched) {
+            if (!channelMatchesWords(item, words)) {
                 return;
             }
             myChannelIds[item.id] = true;
@@ -200,10 +185,12 @@ export default class ChannelMentionProvider extends Provider {
             //
             return sortChannelsByTypeAndDisplayName('en', a, b);
         });
+        // Until the new search returns, show the other channels the last one found that still match
+        const lastMoreChannels = this.lastMoreChannels.filter((channel) => !myChannelIds[channel.id] && channelMatchesWords(channel, words));
         this.lastResults = {
             groups: [
                 myChannelsGroup(myChannels),
-                moreChannelsGroup([], true),
+                lastMoreChannels.length > 0 ? moreChannelsGroup(lastMoreChannels, false) : moreChannelsGroup([], true),
             ],
             matchedPretext: captured[1],
         };
@@ -257,6 +244,7 @@ export default class ChannelMentionProvider extends Provider {
                 return sortChannelsByTypeAndDisplayName('en', a, b);
             });
 
+            this.lastMoreChannels = moreChannels;
             this.lastResults = {
                 matchedPretext: this.latestMatchedPretext,
                 groups: [
@@ -280,6 +268,13 @@ export default class ChannelMentionProvider extends Provider {
         this.lastCompletedWord = term;
         this.lastPrefixWithNoResults = '';
     }
+}
+
+// channelMatchesWords checks that every typed word starts a word of the channel's name or display name
+function channelMatchesWords(channel: Channel, words: string[]) {
+    const nameWords = channel.name.toLowerCase().split(/\s+/).concat(channel.display_name.toLowerCase().split(/\s+/));
+
+    return words.every((word) => !word || nameWords.some((nameWord) => nameWord.startsWith(word)));
 }
 
 export function myChannelsGroup(items: Channel[]) {

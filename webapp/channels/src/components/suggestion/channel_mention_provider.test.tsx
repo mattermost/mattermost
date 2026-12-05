@@ -72,6 +72,23 @@ describe('ChannelMentionProvider.handlePretextChanged', () => {
         }));
     });
 
+    test('should keep showing the other channels the last search found while the next search waits', () => {
+        const townHall = {id: 'remote', type: 'O', delete_at: 0, name: 'town-hall', display_name: 'Town Hall'} as Channel;
+        (getMyChannelMemberships as jest.Mock).mockReturnValueOnce({});
+        autocompleteChannels.mockImplementationOnce((prefix, success) => success([townHall]));
+        const moreChannels = (callIndex: number) => resultsCallback.mock.calls[callIndex][0].groups.find((group: {key: string}) => group.key === 'moreChannels').items;
+
+        provider.handlePretextChanged('~tow', resultsCallback);
+        jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
+        expect(moreChannels(1)).toEqual([townHall]);
+
+        provider.handlePretextChanged('~town', resultsCallback);
+        expect(moreChannels(2)).toEqual([townHall]);
+
+        provider.handlePretextChanged('~towx', resultsCallback);
+        expect(moreChannels(3)).toEqual([{loading: true}]);
+    });
+
     test('should report the current text as matched when only trailing whitespace is typed', () => {
         provider.handlePretextChanged('/join ~town', resultsCallback);
         const typed = resultsCallback.mock.calls[0][0];
