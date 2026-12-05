@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import {FormattedMessage} from 'react-intl';
 
 import {Radio} from '@mattermost/compass-ui/components/radio';
@@ -20,7 +20,14 @@ type Props = {
 };
 
 export default function ThemePicker({theme, updateTheme, allowCustomThemes, scheme, invalid}: Props) {
-    const [showCustom, setShowCustom] = useState(theme.type === 'custom' || (Boolean(scheme) && !theme.type));
+    const isCustomTheme = theme.type === 'custom' || (Boolean(scheme) && !theme.type);
+    const [showCustom, setShowCustom] = useState(isCustomTheme);
+
+    // Follow the kind of theme shown when it changes outside this picker, such as a
+    // custom theme saved from another session. Switching tabs alone keeps the theme type.
+    useEffect(() => {
+        setShowCustom(isCustomTheme);
+    }, [isCustomTheme]);
     const idPrefix = scheme ? `${scheme}-` : '';
     const Group = scheme ? 'fieldset' : 'div';
 

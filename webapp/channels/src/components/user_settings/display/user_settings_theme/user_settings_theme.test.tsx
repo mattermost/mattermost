@@ -132,6 +132,31 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         expect(document.querySelectorAll('.premade-themes').length).toBeGreaterThan(0);
     });
 
+    it('follows a remote switch between premade and custom themes in the open picker', () => {
+        const props = {...requiredProps, selected: true, manualTheme: Preferences.THEMES.onyx};
+        const {rerender} = renderWithContext(<UserSettingsTheme {...props}/>);
+        expect(screen.getByLabelText('Premade Themes')).toBeChecked();
+
+        const customTheme = {...Preferences.THEMES.onyx, type: 'custom' as const, sidebarBg: '#aa0000'};
+        rerender(
+            <UserSettingsTheme
+                {...props}
+                manualTheme={customTheme}
+            />,
+        );
+        expect(screen.getByLabelText('Custom Theme')).toBeChecked();
+        expect(document.getElementById('customThemesSection')).toBeInTheDocument();
+
+        rerender(
+            <UserSettingsTheme
+                {...props}
+                manualTheme={Preferences.THEMES.indigo}
+            />,
+        );
+        expect(screen.getByLabelText('Premade Themes')).toBeChecked();
+        expect(screen.getByRole('button', {name: 'Indigo', pressed: true})).toBeVisible();
+    });
+
     it('should deleteTeamSpecificThemes if applyToAllTeams is enabled', async () => {
         const props = {
             ...requiredProps,
