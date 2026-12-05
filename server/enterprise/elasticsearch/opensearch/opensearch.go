@@ -179,10 +179,6 @@ func (os *OpensearchInterfaceImpl) Start(ctx context.Context) *model.AppError {
 		if common.HasAnalysisPlugin(os.plugins, "analysis-smartcn") {
 			opts = append(opts, common.WithSmartCNAnalyzer())
 		}
-
-		if len(opts) == 0 && !common.SiteHealthCanRun(os.Platform.Config(), os.Platform.License()) {
-			os.Platform.Log().Warn("EnableCJKAnalyzers is set but no CJK analyzer plugins found installed. Please review opensearch settings.")
-		}
 	}
 
 	// Set up posts index template.
