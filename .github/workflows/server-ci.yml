@@ -61,7 +61,6 @@ jobs:
             server/**
             .github/workflows/server-ci.yml
             .github/workflows/server-test-template.yml
-            .github/workflows/server-test-merge-template.yml
             .github/workflows/mmctl-test-template.yml
             .github/actions/setup-buildenv/**
             .github/actions/load-buildenv/**
@@ -171,51 +170,9 @@ jobs:
       - uses: ./.github/actions/run-in-buildenv
         with:
           run: make vet-api
-  # NOTE: Postgres with binary parameters has been moved to server-ci-weekly.yml
-  # (runs Monday 1am EST / 5am UTC). Low regression risk doesn't justify
-  # consuming 8-core runners on every push.
 
-  # -- Sharded into 4 parallel runners for ~88% wall-time improvement --
-  test-postgres-normal:
-    name: Postgres (shard ${{ matrix.shard }})
-    needs: buildenv
-    if: needs.buildenv.outputs.relevant-changed == 'true'
-    strategy:
-      fail-fast: false  # Let all shards complete so we get full test results
-      matrix:
-        shard: [0, 1, 2, 3]
-    permissions:
-      contents: read
-      actions: write
-    uses: ./.github/workflows/server-test-template.yml
-    secrets:
-      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
-    with:
-      name: "Postgres (shard ${{ matrix.shard }})"
-      datasource: postgres://mmuser:mostest_password@postgres:5432/mattermost_test?sslmode=disable&connect_timeout=10
-      drivername: postgres
-      # Each shard gets a unique artifact name so they don't collide
-      logsartifact: "postgres-server-test-logs-shard-${{ matrix.shard }}"
-      enablecoverage: ${{ github.event_name != 'pull_request' || !startsWith(github.event.pull_request.base.ref, 'release-') }}
-      build-server-tag: ${{ needs.buildenv.outputs.build-server-tag }}
-      fips-enabled: false
-      shard-index: ${{ matrix.shard }}
-      shard-total: 4
-  # -- Merge test results (handles both single-run and future sharded runs) --
-  merge-postgres-test-results:
-    name: Merge Postgres Test Results
-    needs: test-postgres-normal
-    if: always() && needs.test-postgres-normal.result != 'skipped'
-    permissions:
-      contents: read
-      actions: write
-    uses: ./.github/workflows/server-test-merge-template.yml
-    with:
-      artifact-pattern: postgres-server-test-logs-shard-*
-      artifact-name: postgres-server-test-logs
-      save-timing-cache: true
-      all-shards-passed: ${{ needs.test-postgres-normal.result == 'success' }}
-
+  # The Postgres server tests run in mattermost/enterprise CI, which this
+  # repo's PRs and pushes trigger, and are reported as Enterprise CI/tests.
   test-elasticsearch-v8:
     name: Elasticsearch v8 Compatibility
     needs: buildenv
@@ -251,46 +208,6 @@ jobs:
       fips-enabled: false
       opensearch-version: "2.19.0"
       test-target: "test-server-opensearch"
-
-  # FIPS tests: run on PRs when go.mod changed or branch name contains "fips".
-  # Sharded for fast iteration. Weekly workflow provides regular full coverage.
-  test-postgres-normal-fips:
-    if: >-
-      needs.buildenv.outputs.relevant-changed == 'true' &&
-      (contains(github.head_ref, 'fips') || needs.buildenv.outputs.gomod-changed == 'true')
-    name: "Postgres FIPS (shard ${{ matrix.shard }})"
-    needs: buildenv
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [0, 1, 2, 3]
-    permissions:
-      contents: read
-      actions: write
-    uses: ./.github/workflows/server-test-template.yml
-    secrets:
-      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
-    with:
-      name: "Postgres FIPS (shard ${{ matrix.shard }})"
-      datasource: postgres://mmuser:mostest_password@postgres:5432/mattermost_test?sslmode=disable&connect_timeout=10
-      drivername: postgres
-      logsartifact: "postgres-server-fips-test-logs-shard-${{ matrix.shard }}"
-      build-server-tag: ${{ needs.buildenv.outputs.build-server-tag }}
-      fips-enabled: true
-      shard-index: ${{ matrix.shard }}
-      shard-total: 4
-  merge-postgres-fips-test-results:
-    name: Merge Postgres FIPS Test Results
-    needs: test-postgres-normal-fips
-    if: needs.test-postgres-normal-fips.result != 'skipped'
-    permissions:
-      contents: read
-      actions: write
-    uses: ./.github/workflows/server-test-merge-template.yml
-    with:
-      artifact-pattern: postgres-server-fips-test-logs-shard-*
-      artifact-name: postgres-server-fips-test-logs
 
   test-mmctl:
     name: Run mmctl tests
@@ -380,19 +297,16 @@ jobs:
     name: Server CI Complete
     if: >-
       always() &&
-      (needs.test-mmctl-fips.result == 'success' || needs.test-mmctl-fips.result == 'skipped' || needs.test-mmctl-fips.result == 'failure') &&
-      (needs.merge-postgres-fips-test-results.result == 'success' || needs.merge-postgres-fips-test-results.result == 'skipped' || needs.merge-postgres-fips-test-results.result == 'failure')
+      (needs.test-mmctl-fips.result == 'success' || needs.test-mmctl-fips.result == 'skipped' || needs.test-mmctl-fips.result == 'failure')
     permissions: {}
     runs-on: ubuntu-22.04
     needs:
       - buildenv
-      - merge-postgres-test-results
       - test-elasticsearch-v8
       - test-opensearch-v2
       - test-mmctl
       - test-mmctl-fips
       - build-mattermost-server
-      - merge-postgres-fips-test-results
     steps:
       - name: Server CI Complete
         run: |

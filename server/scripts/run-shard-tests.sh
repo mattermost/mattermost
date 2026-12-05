@@ -20,6 +20,9 @@ set -uo pipefail
 # Environment variables (set by CI):
 #   RACE_MODE          — "-race" on master, empty on PRs
 #   ENABLE_COVERAGE    — "true" to enable coverage profiling
+#   HEAVY_TEST_PARALLEL — -parallel for heavy package runs (default 4). Fully
+#                         parallel app tests at the default of GOMAXPROCS were
+#                         killed for memory with enterprise linked in.
 
 GOBIN="$(pwd)/bin"
 
@@ -27,20 +30,22 @@ GOBIN="$(pwd)/bin"
 # These are normally done by make test-server-pre.
 make setup-go-work gotestsum golang-versions
 
+BUILD_TAGS=$(make -s print-build-tags | tail -n 1)
 GOFLAGS_BASE="-buildvcs=false -timeout=90m"
 RACE_FLAG="${RACE_MODE:-}"
+HEAVY_TEST_PARALLEL="${HEAVY_TEST_PARALLEL:-4}"
 
 RUN_IDX=0
 FAILURES=0
 
 # run_gotestsum PACKAGES [RUN_REGEX]
 #   $1 = space-separated package list
-#   $2 = optional -run regex (passed directly to go test)
+#   $2 = optional -run regex for a heavy package split (passed directly to go test)
 run_gotestsum() {
   local junitfile="report-${RUN_IDX}.xml"
   local jsonfile="gotestsum-${RUN_IDX}.json"
   local run_flag=""
-  if [[ -n "${2:-}" ]]; then run_flag="-run $2"; fi
+  if [[ -n "${2:-}" ]]; then run_flag="-run $2 -parallel $HEAVY_TEST_PARALLEL"; fi
 
   local coverage_flag=""
   if [[ "${ENABLE_COVERAGE:-false}" == "true" ]]; then
@@ -51,7 +56,7 @@ run_gotestsum() {
 
   GOTESTSUM_JUNITFILE="$junitfile" GOTESTSUM_JSONFILE="$jsonfile" \
     "$GOBIN/gotestsum" --format "${GOTESTSUM_FORMAT:-testname}" --rerun-fails=3 --packages="$1" \
-    -- $GOFLAGS_BASE $RACE_FLAG $coverage_flag $run_flag \
+    -- $GOFLAGS_BASE -tags "$BUILD_TAGS" $RACE_FLAG $coverage_flag $run_flag \
     || FAILURES=$((FAILURES + 1))
 }
 
