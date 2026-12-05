@@ -34799,13 +34799,9 @@
     "defaultMessage": "Apply new theme to all my teams",
     "description": "Checkbox label in the Theme setting; applies the chosen color theme to all of the user's teams instead of only the current one."
   },
-  "user.settings.display.theme.chooseDark": {
-    "defaultMessage": "Choose a dark theme",
-    "description": "Heading for the theme picker used when the operating system is in dark mode."
-  },
-  "user.settings.display.theme.chooseLight": {
-    "defaultMessage": "Choose a light theme",
-    "description": "Heading for the theme picker used when the operating system is in light mode."
+  "user.settings.display.theme.chooseScheme": {
+    "defaultMessage": "Choose a {scheme, select, dark {dark} other {light}} theme",
+    "description": "Heading for an OS theme picker. Scheme is dark for the picker used in dark mode, light otherwise."
   },
   "user.settings.display.theme.customTheme": {
     "defaultMessage": "Custom Theme",

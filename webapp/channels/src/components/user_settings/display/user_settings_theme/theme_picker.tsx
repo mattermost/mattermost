@@ -28,19 +28,12 @@ export default function ThemePicker({theme, updateTheme, allowCustomThemes, sche
         <Group className='ThemePicker'>
             {scheme && (
                 <legend className='ThemePicker__heading'>
-                    {scheme === 'light' ? (
-                        <FormattedMessage
-                            id='user.settings.display.theme.chooseLight'
-                            defaultMessage='Choose a light theme'
-                            description='Heading for the theme picker used when the operating system is in light mode.'
-                        />
-                    ) : (
-                        <FormattedMessage
-                            id='user.settings.display.theme.chooseDark'
-                            defaultMessage='Choose a dark theme'
-                            description='Heading for the theme picker used when the operating system is in dark mode.'
-                        />
-                    )}
+                    <FormattedMessage
+                        id='user.settings.display.theme.chooseScheme'
+                        defaultMessage='Choose a {scheme, select, dark {dark} other {light}} theme'
+                        description='Heading for an OS theme picker. Scheme is dark for the picker used in dark mode, light otherwise.'
+                        values={{scheme}}
+                    />
                 </legend>
             )}
             {invalid && (

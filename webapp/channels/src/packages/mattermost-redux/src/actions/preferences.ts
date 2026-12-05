@@ -153,11 +153,10 @@ function saveThemePreferences(userId: string, preferences: PreferenceType[]): Ac
     };
 }
 
-export function deleteTeamSpecificThemes(expectedUserId?: string): ActionFuncAsync {
+export function deleteTeamSpecificThemes(currentUserId: string): ActionFuncAsync {
     return async (dispatch, getState) => {
         const state = getState();
 
-        const currentUserId = expectedUserId ?? getCurrentUserId(state);
         if (currentUserId !== getCurrentUserId(state)) {
             return {data: false};
         }
@@ -168,9 +167,6 @@ export function deleteTeamSpecificThemes(expectedUserId?: string): ActionFuncAsy
         // The preferences API accepts up to 100 entries per request.
         const batchSize = 100;
         for (let i = 0; i < toDelete.length; i += batchSize) {
-            if (currentUserId !== getCurrentUserId(getState())) {
-                return {data: false};
-            }
             const batch = toDelete.slice(i, i + batchSize);
 
             // Stop at the first failed batch so the remaining overrides can be retried.

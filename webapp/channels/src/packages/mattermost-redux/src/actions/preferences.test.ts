@@ -317,11 +317,11 @@ describe('Actions.Preferences', () => {
         nock(Client4.getUsersRoute()).post(route, overrides.slice(100)).reply(503, {message: 'Unavailable'});
         const remaining = {'theme--': globalTheme, 'theme--team100': overrides[100]};
 
-        expect((await store.dispatch(Actions.deleteTeamSpecificThemes())).error).toBeDefined();
+        expect((await store.dispatch(Actions.deleteTeamSpecificThemes(userId))).error).toBeDefined();
         expect(store.getState().entities.preferences.myPreferences).toEqual(remaining);
 
         nock(Client4.getUsersRoute()).post(route, overrides.slice(100)).reply(200, OK_RESPONSE);
-        expect(await store.dispatch(Actions.deleteTeamSpecificThemes())).toEqual({data: true});
+        expect(await store.dispatch(Actions.deleteTeamSpecificThemes(userId))).toEqual({data: true});
         expect(store.getState().entities.preferences.myPreferences).toEqual({'theme--': globalTheme});
     });
 
@@ -398,7 +398,7 @@ describe('Actions.Preferences', () => {
         nock(Client4.getUsersRoute()).
             post(`/${user.id}/preferences/delete`).
             reply(200, OK_RESPONSE);
-        await store.dispatch(Actions.deleteTeamSpecificThemes());
+        await store.dispatch(Actions.deleteTeamSpecificThemes(user.id));
 
         const state = store.getState();
         const {myPreferences} = state.entities.preferences;

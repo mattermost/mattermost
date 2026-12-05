@@ -17,7 +17,7 @@ import {localizeMessage} from 'utils/utils';
 
 import type {GlobalState, ThunkActionFunc} from 'types/store';
 
-import UserSettingsTheme from './user_settings_theme';
+import UserSettingsTheme, {saveFailedMessage} from './user_settings_theme';
 
 function mapStateToProps(state: GlobalState) {
     return {
@@ -44,12 +44,7 @@ export function notifySaveFailed(userId: string): ThunkActionFunc<void> {
         }
 
         // The announcement bar treats a string message as a message id, and English loads no message file.
-        const message = localizeMessage({
-            id: 'user.settings.display.theme.saveFailed',
-            defaultMessage: 'Could not save your theme settings. Try again.',
-            description: 'Error shown in Display settings when saving theme preferences fails.',
-        });
-        dispatch(getLogErrorAction({type: AnnouncementBarTypes.WARNING, message}, true));
+        dispatch(getLogErrorAction({type: AnnouncementBarTypes.WARNING, message: localizeMessage(saveFailedMessage)}, true));
     };
 }
 

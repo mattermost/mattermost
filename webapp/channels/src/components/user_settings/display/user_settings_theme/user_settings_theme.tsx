@@ -3,7 +3,7 @@
 
 import deepEqual from 'fast-deep-equal';
 import React from 'react';
-import {FormattedMessage} from 'react-intl';
+import {defineMessage, FormattedMessage} from 'react-intl';
 
 import {Checkbox} from '@mattermost/compass-ui/components/checkbox';
 import {isDesktopApp} from '@mattermost/shared/utils/user_agent';
@@ -56,6 +56,12 @@ type State = {
     isSaving: boolean;
     saveFailed: boolean;
 };
+
+export const saveFailedMessage = defineMessage({
+    id: 'user.settings.display.theme.saveFailed',
+    defaultMessage: 'Could not save your theme settings. Try again.',
+    description: 'Error shown in Display settings when saving theme preferences fails.',
+});
 
 const initialState: State = {draft: {}, isSaving: false, saveFailed: false};
 
@@ -384,11 +390,7 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
                 disableCancel={this.state.isSaving}
                 isValid={!this.hasInvalidSelection}
                 serverError={this.state.saveFailed && (
-                    <FormattedMessage
-                        id='user.settings.display.theme.saveFailed'
-                        defaultMessage='Could not save your theme settings. Try again.'
-                        description='Error shown in Display settings when saving theme preferences fails.'
-                    />
+                    <FormattedMessage {...saveFailedMessage}/>
                 )}
                 isFullWidth={true}
                 updateSection={this.props.updateSection}
