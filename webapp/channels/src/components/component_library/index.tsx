@@ -2,11 +2,11 @@
 // See LICENSE.txt for license information.
 
 import classNames from 'classnames';
-import React, {useCallback, useEffect, useMemo, useState} from 'react';
+import React, {useCallback, useEffect, useLayoutEffect, useMemo, useState} from 'react';
 
 import {Preferences} from 'mattermost-redux/constants';
 
-import {applyTheme} from 'utils/utils';
+import {applyThemeStyles} from 'utils/utils';
 
 import ButtonComponentLibrary from './button.cl';
 import MmBlocksComponentLibrary from './mm_blocks.cl';
@@ -43,8 +43,9 @@ const ComponentLibrary = () => {
     }, []);
 
     useEffect(() => {
-        applyTheme(Preferences.THEMES[selectedTheme]);
+        applyThemeStyles(Preferences.THEMES[selectedTheme]);
     }, [selectedTheme]);
+    useLayoutEffect(() => () => applyThemeStyles(Preferences.THEMES.denim), []);
 
     const componentOptions = useMemo(() => {
         return Object.keys(componentMap).map((v) => (

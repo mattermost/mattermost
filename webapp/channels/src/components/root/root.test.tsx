@@ -24,7 +24,8 @@ jest.mock('components/mobile_view_watcher', () => () => <div/>);
 jest.mock('./performance_reporter_controller', () => () => <div/>);
 
 jest.mock('utils/utils', () => ({
-    applyTheme: jest.fn(),
+    applyThemeStyles: jest.fn(),
+    updateDesktopTheme: jest.fn(),
     makeIsEligibleForClick: jest.fn(),
 }));
 
