@@ -3825,8 +3825,8 @@
   },
   {
     "id": "api.plugin.upload.file_too_large.app_error",
-    "translation": "Uploaded plugin size exceeds limit. This limit can be changed in the System Console via File Storage > Maximum File Size",
-    "description": "API error shown to a system admin when an uploaded plugin bundle exceeds the maximum file size; 'File Storage > Maximum File Size' is a System Console navigation path."
+    "translation": "Uploaded plugin is too large. Plugin uploads are limited to 1 GB, or to Maximum File Size when that is set higher.",
+    "description": "API error shown to a system admin when an uploaded plugin bundle exceeds the plugin upload size limit, which is 1 GB or the System Console 'Maximum File Size' setting, whichever is larger."
   },
   {
     "id": "api.plugin.upload.no_file.app_error",

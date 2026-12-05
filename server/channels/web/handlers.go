@@ -87,7 +87,9 @@ type Handler struct {
 	IsStatic                  bool
 	IsLocal                   bool
 	DisableWhenBusy           bool
-	FileAPI                   bool
+	// MaxRequestBodySize, when set, replaces the default
+	// ServiceSettings.MaximumPayloadSizeBytes request-body cap.
+	MaxRequestBodySize func(*model.Config) int64
 
 	cspShaDirective string
 }
@@ -217,16 +219,14 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var maxBytes int64
-	if h.FileAPI {
-		// We add a buffer of bytes.MinRead so that file sizes close to max file size
-		// do not get cut off.
-		maxBytes = *c.App.Config().FileSettings.MaxFileSize + bytes.MinRead
-	} else {
-		maxBytes = *c.App.Config().ServiceSettings.MaximumPayloadSizeBytes + bytes.MinRead
+	maxBytes := *c.App.Config().ServiceSettings.MaximumPayloadSizeBytes
+	if h.MaxRequestBodySize != nil {
+		maxBytes = h.MaxRequestBodySize(c.App.Config())
 	}
 
-	r.Body = http.MaxBytesReader(w, r.Body, maxBytes)
+	// We add a buffer of bytes.MinRead so that sizes close to the limit
+	// do not get cut off.
+	r.Body = http.MaxBytesReader(w, r.Body, maxBytes+bytes.MinRead)
 
 	subpath, _ := utils.GetSubpathFromConfig(c.App.Config())
 	siteURLHeader := app.GetProtocol(r) + "://" + r.Host + subpath

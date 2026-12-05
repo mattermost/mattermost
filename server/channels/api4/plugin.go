@@ -22,10 +22,18 @@ import (
 const (
 	// MaxPluginMemory is the maximum number of bytes to hold in memory when reading a plugin bundle.
 	MaxPluginMemory = 50 * 1024 * 1024
+
+	// minPluginUploadSize keeps typical plugin bundles installable when
+	// FileSettings.MaxFileSize is set low to restrict post attachments.
+	minPluginUploadSize = 1024 * 1024 * 1024
 )
 
+func pluginUploadMaxBytes(cfg *model.Config) int64 {
+	return max(*cfg.FileSettings.MaxFileSize, minPluginUploadSize)
+}
+
 func (api *API) InitPlugin() {
-	api.BaseRoutes.Plugins.Handle("", api.APISessionRequired(uploadPlugin, handlerParamFileAPI)).Methods(http.MethodPost)
+	api.BaseRoutes.Plugins.Handle("", api.APISessionRequired(uploadPlugin, handlerParamPluginUpload)).Methods(http.MethodPost)
 	api.BaseRoutes.Plugins.Handle("", api.APISessionRequired(getPlugins)).Methods(http.MethodGet)
 	api.BaseRoutes.Plugin.Handle("", api.APISessionRequired(removePlugin)).Methods(http.MethodDelete)
 	api.BaseRoutes.Plugins.Handle("/install_from_url", api.APISessionRequired(installPluginFromURL)).Methods(http.MethodPost)
