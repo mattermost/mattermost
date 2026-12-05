@@ -68,6 +68,13 @@ class GitHub:
         found = self.request("GET", f"/repos/{repo}/commits?" + urllib.parse.urlencode({"path": path, "sha": ref, "per_page": 1}))
         return found[0]["sha"] if found else None
 
+    def commits_for_path(self, repo: str, path: str, ref: str, since: str | None = None, limit: int = 100) -> list[dict]:
+        """The commits on ``ref`` that changed ``path`` after ``since`` (an ISO time), newest
+        first, as ``{"sha", "date"}`` (the committer date)."""
+        query = {"path": path, "sha": ref, "per_page": limit, **({"since": since} if since else {})}
+        found = self.request("GET", f"/repos/{repo}/commits?" + urllib.parse.urlencode(query)) or []
+        return [{"sha": c["sha"], "date": c["commit"]["committer"]["date"]} for c in found]
+
     def matching_refs(self, repo: str, prefix: str) -> list[str]:
         """Full ref names starting with ``prefix``, such as ``tags/v12.`` or ``heads/release-``."""
         refs = self.request("GET", f"/repos/{repo}/git/matching-refs/{urllib.parse.quote(prefix)}") or []
