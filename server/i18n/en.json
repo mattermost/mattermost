@@ -15732,8 +15732,8 @@
   },
   {
     "id": "health.rule.intune_saml_id_not_object_id.remediation",
-    "translation": "Set IdAttribute to the SAML claim that carries the Microsoft Entra ID object ID, http://schemas.microsoft.com/identity/claims/objectidentifier. Do not use objectGUID: it holds a different value and will not match. If the configured claim already carries the object ID under another name, ignore this finding.",
-    "description": "Health dashboard fix-it step when Intune MAM uses SAML and the SAML ID attribute does not appear to be the Entra ID object identifier claim. The URL is a SAML claim name and must stay unchanged. 'IdAttribute', 'SAML', 'objectGUID' and 'Microsoft Entra ID' are config or product names and should not be translated."
+    "translation": "Set IdAttribute to the SAML claim that carries the Microsoft Entra ID object ID, http://schemas.microsoft.com/identity/claims/objectidentifier. Do not use objectGUID: it holds a different value and will not match. If the configured claim already carries the object ID under another name, ignore this finding. Changing IdAttribute locks out existing SAML users: their accounts stay keyed by the old ID, and sign-in does not fall back to email. Before you switch, update each user's auth data with mmctl user edit authdata, either to their object ID or to their email address in lowercase, which their next sign-in replaces with the object ID.",
+    "description": "Health dashboard fix-it step when Intune MAM uses SAML and the SAML ID attribute does not appear to be the Entra ID object identifier claim. The URL is a SAML claim name and must stay unchanged. 'mmctl user edit authdata' is a command and must stay unchanged. 'IdAttribute', 'SAML', 'objectGUID' and 'Microsoft Entra ID' are config or product names and should not be translated."
   },
   {
     "id": "health.rule.intune_saml_id_not_object_id.title",
