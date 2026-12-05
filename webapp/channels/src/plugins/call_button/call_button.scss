@@ -64,8 +64,16 @@ button {
 
     &.call-button-dropdown {
         .Menu .MenuItem > & {
-            display: flex;
             padding: 6px 20px 6px 16px;
+        }
+
+        .StartCallMenu__customPluginItem & {
+            padding: 0;
+        }
+
+        .Menu .MenuItem > &,
+        .StartCallMenu__customPluginItem & {
+            display: flex;
             margin: 0;
             color: rgb(var(--button-bg-rgb));
             font-size: 14px;
