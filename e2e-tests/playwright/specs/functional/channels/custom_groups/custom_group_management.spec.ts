@@ -145,7 +145,9 @@ test('MM-70052 adds every member of a custom group searched by its mention', {ta
 
     // * Verify every member of the group joined the channel
     await channelsPage.centerView.waitUntilLastPostContains('added to the channel');
-    await expect(channelsPage.sidebarRight.container).toContainText(`${members.length + 1} members`);
+    await expect(
+        channelsPage.sidebarRight.container.getByRole('heading', {name: `Members (${members.length + 1})`}),
+    ).toBeVisible();
     for (const member of members) {
         await expect(channelsPage.sidebarRight.container).toContainText(member.username);
     }
