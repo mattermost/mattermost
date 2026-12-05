@@ -129,20 +129,14 @@ func escapeMarkdown(s string) string {
 // markdownText is escapeMarkdown for a finding's message or remediation, which keeps its code
 // spans as code spans.
 func markdownText(s string) string {
-	var b, text strings.Builder
-	flush := func() {
-		b.WriteString(escapeInline(newlineReplacer.Replace(text.String())))
-		text.Reset()
+	var b strings.Builder
+	last := 0
+	for _, match := range codeSpanPattern.FindAllStringIndex(s, -1) {
+		b.WriteString(escapeInline(newlineReplacer.Replace(s[last:match[0]])))
+		b.WriteString(s[match[0]:match[1]])
+		last = match[1]
 	}
-	for _, segment := range splitText(s) {
-		if segment.Kind != segmentCode {
-			text.WriteString(segment.Text)
-			continue
-		}
-		flush()
-		b.WriteString("`" + segment.Text + "`")
-	}
-	flush()
+	b.WriteString(escapeInline(newlineReplacer.Replace(s[last:])))
 	return escapeLineStart(strings.TrimSpace(b.String()))
 }
 

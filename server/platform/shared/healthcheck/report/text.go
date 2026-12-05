@@ -81,9 +81,5 @@ func appendText(segments []segment, s string) []segment {
 	if s == "" {
 		return segments
 	}
-	if n := len(segments); n > 0 && segments[n-1].Kind == segmentText {
-		segments[n-1].Text += s
-		return segments
-	}
 	return append(segments, segment{segmentText, s})
 }

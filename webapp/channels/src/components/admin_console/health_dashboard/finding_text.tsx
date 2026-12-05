@@ -39,13 +39,7 @@ function trimURL(url: string) {
 }
 
 function appendText(segments: FindingTextSegment[], text: string) {
-    if (!text) {
-        return;
-    }
-    const previous = segments[segments.length - 1];
-    if (previous?.kind === 'text') {
-        previous.text += text;
-    } else {
+    if (text) {
         segments.push({kind: 'text', text});
     }
 }
