@@ -185,6 +185,7 @@ export default class ChannelMentionProvider extends Provider {
             //
             return sortChannelsByTypeAndDisplayName('en', a, b);
         });
+
         // Until the new search returns, show the other channels the last one found that still match
         const lastMoreChannels = this.lastMoreChannels.filter((channel) => !myChannelIds[channel.id] && channelMatchesWords(channel, words));
         this.lastResults = {
