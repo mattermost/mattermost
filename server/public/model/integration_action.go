@@ -379,6 +379,8 @@ type PostActionCookie struct {
 	Integration *PostActionIntegration `json:"integration,omitempty"`
 	RetainProps map[string]any         `json:"retain_props,omitempty"`
 	RemoveProps []string               `json:"remove_props,omitempty"`
+	// PluginOrigin is set when a plugin created this ephemeral action.
+	PluginOrigin bool `json:"plugin_origin,omitempty"`
 }
 
 // MmBlocksActionCookieKind is the JSON "kind" discriminator for [MmBlocksActionCookie] payloads.
@@ -396,6 +398,8 @@ type MmBlocksActionCookie struct {
 	RetainProps map[string]any            `json:"retain_props,omitempty"`
 	RemoveProps []string                  `json:"remove_props,omitempty"`
 	Actions     map[string]map[string]any `json:"actions"`
+	// PluginOrigin is set when a plugin created this ephemeral action.
+	PluginOrigin bool `json:"plugin_origin,omitempty"`
 }
 
 type PostActionOptions struct {
@@ -1604,6 +1608,15 @@ func (o *Post) GenerateActionIds() {
 }
 
 func AddPostActionCookies(o *Post, secret []byte) *Post {
+	return addPostActionCookies(o, secret, false)
+}
+
+// AddPostActionCookiesFromPlugin seals action cookies for an ephemeral post a plugin created.
+func AddPostActionCookiesFromPlugin(o *Post, secret []byte) *Post {
+	return addPostActionCookies(o, secret, true)
+}
+
+func addPostActionCookies(o *Post, secret []byte, pluginOrigin bool) *Post {
 	p := o.Clone()
 
 	// retainedProps carry over their value from the old post, including no value
@@ -1622,12 +1635,13 @@ func AddPostActionCookies(o *Post, secret []byte) *Post {
 	for _, attachment := range attachments {
 		for _, action := range attachment.Actions {
 			c := &PostActionCookie{
-				Type:        action.Type,
-				ChannelId:   p.ChannelId,
-				DataSource:  action.DataSource,
-				Integration: action.Integration,
-				RetainProps: retainProps,
-				RemoveProps: removeProps,
+				Type:         action.Type,
+				ChannelId:    p.ChannelId,
+				DataSource:   action.DataSource,
+				Integration:  action.Integration,
+				RetainProps:  retainProps,
+				RemoveProps:  removeProps,
+				PluginOrigin: pluginOrigin,
 			}
 
 			c.PostId = p.Id
@@ -1642,7 +1656,7 @@ func AddPostActionCookies(o *Post, secret []byte) *Post {
 		}
 	}
 
-	AddMmBlocksActionCookies(p, secret)
+	addMmBlocksActionCookies(p, secret, pluginOrigin)
 
 	return p
 }

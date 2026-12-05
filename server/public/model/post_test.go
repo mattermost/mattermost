@@ -794,6 +794,7 @@ func TestUpdatePostOptionsCopy(t *testing.T) {
 		AllowMmBlocksActionsUpdate: true,
 		AllowIdentityPropsUpdate:   true,
 		FileCreatorID:              NewId(),
+		RecordPluginRouteActions:   true,
 	}
 
 	// Every field must be non-zero so a new field fails this test until the
