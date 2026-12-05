@@ -783,7 +783,7 @@ func TestPostActionPropsRetainsIntegrationIdentity(t *testing.T) {
 			model.PostPropsAttachments:        attachments,
 			model.PostPropsWebhookDisplayName: hook.DisplayName,
 		},
-		model.PostTypeMessageAttachment, "", nil, false)
+		model.PostTypeMessageAttachment, "", nil, false, false)
 	require.Nil(t, appErr)
 
 	// Sanity: CreatePost re-injected all four display-identity props under the
@@ -3654,7 +3654,7 @@ func TestCreateWebhookPostKeepsMmBlocksActions(t *testing.T) {
 			},
 			model.PostPropsMmBlocksActions: inline,
 		},
-		"", "", nil, false)
+		"", "", nil, false, false)
 	require.Nil(t, appErr)
 
 	require.NotNil(t, post.GetProp(model.PostPropsMmBlocksActions),
@@ -3701,7 +3701,7 @@ func TestCreateWebhookPostKeepsMmBlocksActionsOnInteractiveSplit(t *testing.T) {
 			},
 			model.PostPropsMmBlocksActions: inline,
 		},
-		"", "", nil, false)
+		"", "", nil, false, false)
 	require.Nil(t, appErr)
 	require.True(t, strings.HasPrefix(returned.Message, marker))
 	require.Nil(t, returned.GetProp(model.PostPropsMmBlocks))

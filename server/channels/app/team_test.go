@@ -1490,7 +1490,7 @@ func TestGetThreadsForUserPreservesWebhookIdentity(t *testing.T) {
 	rootPost, appErr := th.App.CreateWebhookPost(th.Context, hook.UserId, th.BasicChannel, "root message",
 		"ThreadBot", "", "",
 		model.StringInterface{model.PostPropsWebhookDisplayName: hook.DisplayName},
-		model.PostTypeDefault, "", nil, false)
+		model.PostTypeDefault, "", nil, false, false)
 	require.Nil(t, appErr)
 
 	// BasicUser2 replies, which auto-follows the thread under ThreadAutoFollow.
