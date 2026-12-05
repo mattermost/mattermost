@@ -142,6 +142,7 @@ func TestBuiltinRegistry(t *testing.T) {
 		"ES_LIVE_BATCH_TOO_HIGH",
 		"ES_VERSION_UNSUPPORTED",
 		"ES_MISSING_ICU",
+		"ES_CJK_PLUGINS_MISSING",
 		"ES_SKIP_TLS_VERIFY",
 
 		// version
