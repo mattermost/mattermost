@@ -685,8 +685,21 @@ function makeChannelSearchFilter(curState: GlobalState, channelPrefix: string) {
     };
 }
 
+// Adds the results only the server found to the local ones. Ranking has to span both sets, otherwise a result only the
+// server knows about is stuck below every local match however well it matches the search term.
+function mergeRemoteItems(channelPrefix: string, local: {items: WrappedChannel[]; terms: string[]}, remote: {items: WrappedChannel[]}) {
+    const remoteOnlyItems = remote.items.filter((item) => !local.terms.includes(getWrappedChannelTerm(item)));
+    const items = [...local.items, ...remoteOnlyItems].sort(makeQuickSwitchSorter(channelPrefix));
+
+    return {items, terms: items.map(getWrappedChannelTerm)};
+}
+
 export default class SwitchChannelProvider extends Provider {
     store = globalStore;
+
+    // What the last server search found, so results only the server knows about don't vanish while the next search waits
+    private lastRemoteChannels: ChannelItem[] = [];
+    private lastRemoteUsers: UserProfile[] = [];
 
     /**
      * whenever this gets adjusted/refactored to not call the callback twice we need to adjust the behavior in
@@ -706,13 +719,16 @@ export default class SwitchChannelProvider extends Provider {
             channels = this.removeChannelsFromArchivedTeams(channels);
             const users = searchProfilesMatchingWithTerm(this.store.getState(), channelPrefix, false);
             const formattedData = this.formatGroup(channelPrefix, [ThreadsChannel, ...channels], users, true);
-            if (formattedData) {
-                resultsCallback(this.initialFilteredList(channelPrefix, formattedData));
-            }
 
-            // Fetch data from the server and dispatch
-            this.fetchUsersAndChannels(channelPrefix, resultsCallback);
+            // Also show what the last server search found that still matches the text, until the new search returns
+            const matchingUserIds = new Set(users.map((user) => user.id));
+            const lastRemoteUsers = this.lastRemoteUsers.filter((user) => matchingUserIds.has(user.id));
+            const lastRemoteData = this.formatGroup(channelPrefix, this.lastRemoteChannels, lastRemoteUsers, false);
+            resultsCallback(this.initialFilteredList(channelPrefix, mergeRemoteItems(channelPrefix, formattedData, lastRemoteData)));
+
+            this.debounceServerRequest(() => this.fetchUsersAndChannels(channelPrefix, resultsCallback));
         } else {
+            this.cancelServerRequest();
             this.fetchAndFormatRecentlyViewedChannels(resultsCallback);
         }
 
@@ -792,25 +808,22 @@ export default class SwitchChannelProvider extends Provider {
 
         const remoteUserData = usersFromServer.users || [];
         const remoteFormattedData = this.formatGroup(channelPrefix, remoteChannelData, remoteUserData, false);
+        this.lastRemoteChannels = remoteChannelData;
+        this.lastRemoteUsers = remoteUserData;
 
         this.store.dispatch({
             type: UserTypes.RECEIVED_PROFILES_LIST,
             data: [...localUserData.filter((user) => user.id !== currentUserId), ...remoteUserData.filter((user) => user.id !== currentUserId)],
         });
-        const remoteOnlyItems = remoteFormattedData.items.filter((item) => !localFormattedData.terms.includes(getWrappedChannelTerm(item)));
-
-        // Ranking has to span both sets, otherwise a result only the server knows about is stuck
-        // below every local match however well it matches the search term
-        const combinedItems = [...localFormattedData.items, ...remoteOnlyItems].sort(makeQuickSwitchSorter(channelPrefix));
-        const combinedTerms = combinedItems.map(getWrappedChannelTerm);
+        const combined = mergeRemoteItems(channelPrefix, localFormattedData, remoteFormattedData);
 
         resultsCallback({
             matchedPretext: channelPrefix,
             groups: [{
                 key: 'channels',
                 label: defineMessage({id: 'suggestion.channels', defaultMessage: 'Channels'}),
-                items: combinedItems,
-                terms: combinedTerms,
+                items: combined.items,
+                terms: combined.terms,
                 component: ConnectedSwitchChannelSuggestion,
             }],
         });
