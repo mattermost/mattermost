@@ -13,6 +13,7 @@ import {getCurrentTeamId, getMyTeamsCount} from 'mattermost-redux/selectors/enti
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 
 import {AnnouncementBarTypes} from 'utils/constants';
+import {localizeMessage} from 'utils/utils';
 
 import type {GlobalState, ThunkActionFunc} from 'types/store';
 
@@ -36,17 +37,29 @@ function mapStateToProps(state: GlobalState) {
     };
 }
 
+export function notifySaveFailed(userId: string): ThunkActionFunc<void> {
+    return (dispatch, getState) => {
+        if (getCurrentUserId(getState()) !== userId) {
+            return;
+        }
+
+        // The announcement bar treats a string message as a message id, and English loads no message file.
+        const message = localizeMessage({
+            id: 'user.settings.display.theme.saveFailed',
+            defaultMessage: 'Could not save your theme settings. Try again.',
+            description: 'Error shown in Display settings when saving theme preferences fails.',
+        });
+        dispatch(getLogErrorAction({type: AnnouncementBarTypes.WARNING, message}, true));
+    };
+}
+
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
         actions: bindActionCreators({
             saveTheme,
             deleteTeamSpecificThemes,
             saveSystemThemePreferences,
-            notifySaveFailed: (userId: string): ThunkActionFunc<void> => (send, getState) => {
-                if (getCurrentUserId(getState()) === userId) {
-                    send(getLogErrorAction({type: AnnouncementBarTypes.WARNING, message: 'user.settings.display.theme.saveFailed'}, true));
-                }
-            },
+            notifySaveFailed,
         }, dispatch),
     };
 }
