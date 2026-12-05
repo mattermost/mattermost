@@ -22,6 +22,7 @@ func intuneSnapshot(edit func(cfg *model.Config)) *healthcheck.Snapshot {
 		cfg.SamlSettings.Enable = new(true)
 		cfg.SamlSettings.IdAttribute = new("http://schemas.microsoft.com/identity/claims/objectidentifier")
 		cfg.SamlSettings.EnableSyncWithLdap = new(true)
+		cfg.SamlSettings.EnableSyncWithLdapIncludeAuth = new(true)
 		cfg.LdapSettings.IdAttribute = new("msDS-aadObjectId")
 		edit(cfg)
 	})
@@ -139,6 +140,21 @@ func TestIntuneSamlRules(t *testing.T) {
 			want: map[string]want{ldapID: configUnavailable},
 		},
 		{
+			name: "LDAP sync keeps the SAML ID",
+			snapshot: intuneSnapshot(func(cfg *model.Config) {
+				cfg.SamlSettings.EnableSyncWithLdapIncludeAuth = new(false)
+				cfg.LdapSettings.IdAttribute = new("objectGUID")
+			}),
+			want: map[string]want{ldapID: resolved},
+		},
+		{
+			name: "LDAP override absent",
+			snapshot: intuneSnapshot(func(cfg *model.Config) {
+				cfg.SamlSettings.EnableSyncWithLdapIncludeAuth = nil
+			}),
+			want: map[string]want{ldapID: configUnavailable},
+		},
+		{
 			name: "every finding at once",
 			snapshot: intuneSnapshot(func(cfg *model.Config) {
 				cfg.SamlSettings.IdAttribute = new("objectGUID")
@@ -228,7 +244,8 @@ func TestIntuneSamlGate(t *testing.T) {
 		{name: "Intune off without license data", edit: func(cfg *model.Config) { cfg.IntuneSettings.Enable = new(false) }, editLeader: licenseUnavailable, want: healthcheck.StateResolved},
 		{name: "Intune through Office 365", edit: func(cfg *model.Config) { cfg.IntuneSettings.AuthService = new(model.ServiceOffice365) }, editLeader: noLeaderEdit, want: healthcheck.StateResolved},
 		{name: "SAML off", edit: func(cfg *model.Config) { cfg.SamlSettings.Enable = new(false) }, editLeader: noLeaderEdit, want: healthcheck.StateResolved},
-		{name: "Intune enable absent", edit: func(cfg *model.Config) { cfg.IntuneSettings.Enable = nil }, editLeader: noLeaderEdit, want: healthcheck.StateUnknown},
+		{name: "Intune enable absent", edit: func(cfg *model.Config) { cfg.IntuneSettings.Enable = nil }, editLeader: noLeaderEdit, want: healthcheck.StateResolved},
+		{name: "packet that predates Intune", edit: func(cfg *model.Config) { cfg.IntuneSettings = model.IntuneSettings{} }, editLeader: licenseUnavailable, want: healthcheck.StateResolved},
 		{name: "Intune auth service absent", edit: func(cfg *model.Config) { cfg.IntuneSettings.AuthService = nil }, editLeader: noLeaderEdit, want: healthcheck.StateUnknown},
 	}
 

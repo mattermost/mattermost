@@ -15712,18 +15712,18 @@
   },
   {
     "id": "health.rule.intune_ldap_id_not_aad_object_id.message",
-    "translation": "Intune MAM signs in through SAML, SAML syncs with AD/LDAP, and the LDAP ID attribute is {{.attribute}} rather than msDS-aadObjectId. Accounts then carry an ID from LDAP that differs from the Microsoft Entra ID object ID that Intune signs users in with, so Intune sign-in on mobile finds no matching account.",
-    "description": "Health dashboard finding detail when Intune MAM uses SAML with AD/LDAP sync and the LDAP ID attribute is not the Entra ID object ID attribute. {{.attribute}} is the configured LDAP attribute name. 'Intune MAM', 'SAML', 'AD/LDAP', 'msDS-aadObjectId' and 'Microsoft Entra ID' are config or product names and should not be translated."
+    "translation": "Intune MAM signs in through SAML, and AD/LDAP sync overrides SAML bind data with the LDAP ID attribute, which is {{.attribute}} rather than msDS-aadObjectId. Each sync then replaces a user's SAML ID with an LDAP value that differs from the Microsoft Entra ID object ID that Intune signs users in with, so Intune sign-in on mobile finds no matching account.",
+    "description": "Health dashboard finding detail when Intune MAM uses SAML, AD/LDAP sync overrides SAML bind data, and the LDAP ID attribute is not the Entra ID object ID attribute. {{.attribute}} is the configured LDAP attribute name. 'Intune MAM', 'SAML', 'AD/LDAP', 'msDS-aadObjectId' and 'Microsoft Entra ID' are config or product names and should not be translated."
   },
   {
     "id": "health.rule.intune_ldap_id_not_aad_object_id.remediation",
-    "translation": "Set the AD/LDAP ID attribute to msDS-aadObjectId, the Microsoft Entra ID Domain Services attribute that stores the Entra ID object ID. Do not use objectGUID: it holds a different value and will not match.",
-    "description": "Health dashboard fix-it step when Intune MAM uses SAML with AD/LDAP sync and the LDAP ID attribute is not the Entra ID object ID attribute. 'AD/LDAP', 'msDS-aadObjectId', 'objectGUID', 'Microsoft Entra ID' and 'Microsoft Entra ID Domain Services' are config or product names and should not be translated."
+    "translation": "Set the AD/LDAP ID attribute to msDS-aadObjectId, the Microsoft Entra ID Domain Services attribute that stores the Entra ID object ID. Do not use objectGUID: it holds a different value and will not match. Alternatively, turn off Override SAML bind data with AD/LDAP information so sync keeps the SAML ID.",
+    "description": "Health dashboard fix-it step when Intune MAM uses SAML, AD/LDAP sync overrides SAML bind data, and the LDAP ID attribute is not the Entra ID object ID attribute. 'AD/LDAP', 'msDS-aadObjectId', 'objectGUID', 'Microsoft Entra ID' and 'Microsoft Entra ID Domain Services' are config or product names and should not be translated. 'Override SAML bind data with AD/LDAP information' is the System Console label of a SAML setting and should match its translation."
   },
   {
     "id": "health.rule.intune_ldap_id_not_aad_object_id.title",
     "translation": "AD/LDAP ID attribute does not match the Entra ID object ID that Intune MAM uses",
-    "description": "Health dashboard finding title when Intune MAM uses SAML with AD/LDAP sync and the LDAP ID attribute is not the Entra ID object ID attribute. 'AD/LDAP', 'Entra ID' and 'Intune MAM' are product names and should not be translated."
+    "description": "Health dashboard finding title when Intune MAM uses SAML, AD/LDAP sync overrides SAML bind data, and the LDAP ID attribute is not the Entra ID object ID attribute. 'AD/LDAP', 'Entra ID' and 'Intune MAM' are product names and should not be translated."
   },
   {
     "id": "health.rule.intune_saml_id_not_object_id.message",

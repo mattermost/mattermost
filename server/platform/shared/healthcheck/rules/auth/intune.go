@@ -94,10 +94,10 @@ func intuneSamlRule(check func(*healthcheck.Snapshot) healthcheck.Result) func(*
 	})
 }
 
+// Packets from servers that predate Intune carry no IntuneSettings, so a missing Enable means Intune is off.
 func intuneSamlEnabled(s *healthcheck.Snapshot) (bool, bool) {
-	enable, ok := s.ConfigBool(func(cfg *model.Config) *bool { return cfg.IntuneSettings.Enable })
-	if !ok || !enable {
-		return false, ok
+	if enable, ok := s.ConfigBool(func(cfg *model.Config) *bool { return cfg.IntuneSettings.Enable }); !ok || !enable {
+		return false, true
 	}
 
 	authService, ok := s.ConfigString(func(cfg *model.Config) *string { return cfg.IntuneSettings.AuthService })
@@ -131,14 +131,20 @@ func evalIntuneSamlIDNotObjectID(s *healthcheck.Snapshot) healthcheck.Result {
 	}
 }
 
-// SAML only reads LdapSettings.IdAttribute while it syncs with LDAP.
+// LDAP sync replaces a SAML user's AuthData with the LdapSettings.IdAttribute value only while
+// EnableSyncWithLdapIncludeAuth is on; otherwise it falls back to matching users by email.
 func evalIntuneLdapIDNotAADObjectID(s *healthcheck.Snapshot) healthcheck.Result {
-	sync, ok := s.ConfigBool(func(cfg *model.Config) *bool { return cfg.SamlSettings.EnableSyncWithLdap })
-	if !ok {
-		return unknownConfig()
-	}
-	if !sync {
-		return healthcheck.Resolved()
+	for _, get := range []func(cfg *model.Config) *bool{
+		func(cfg *model.Config) *bool { return cfg.SamlSettings.EnableSyncWithLdap },
+		func(cfg *model.Config) *bool { return cfg.SamlSettings.EnableSyncWithLdapIncludeAuth },
+	} {
+		enabled, ok := s.ConfigBool(get)
+		if !ok {
+			return unknownConfig()
+		}
+		if !enabled {
+			return healthcheck.Resolved()
+		}
 	}
 
 	attribute, ok := s.ConfigString(func(cfg *model.Config) *string { return cfg.LdapSettings.IdAttribute })
