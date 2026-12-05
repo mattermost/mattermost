@@ -34,6 +34,25 @@ func TestSupportPacketLicenseMinimumEnterprise(t *testing.T) {
 	assert.False(t, license.MinimumEnterprise())
 }
 
+func TestSupportPacketLicenseMinimumEnterpriseAdvanced(t *testing.T) {
+	t.Parallel()
+
+	for sku, expected := range map[string]bool{
+		"":                                false,
+		LicenseShortSkuE10:                false,
+		LicenseShortSkuE20:                false,
+		LicenseShortSkuProfessional:       false,
+		LicenseShortSkuEnterprise:         false,
+		LicenseShortSkuEnterpriseAdvanced: true,
+		LicenseShortSkuMattermostEntry:    true,
+	} {
+		assert.Equal(t, expected, (&SupportPacketLicense{SkuShortName: sku}).MinimumEnterpriseAdvanced(), sku)
+	}
+
+	var license *SupportPacketLicense
+	assert.False(t, license.MinimumEnterpriseAdvanced())
+}
+
 func TestSupportPacketStatsYAMLRoundTripPreservesNilAndZero(t *testing.T) {
 	t.Parallel()
 
