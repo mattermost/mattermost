@@ -34,7 +34,7 @@ const POST_ATTRIBUTES_SKUS = ['advanced', 'entry'];
 
 /**
  * Skips unless the server's licence enables post attributes. Mirrors the webapp's
- * `isPostAttributesEnabled`, so a Professional or Enterprise server skips instead of
+ * `isPostAttributesEnabled`, so a Professional, Enterprise or E20 server skips instead of
  * timing out on a chip that never renders.
  */
 export async function skipIfNoPostAttributesLicense() {

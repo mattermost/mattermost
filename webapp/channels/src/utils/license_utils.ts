@@ -86,6 +86,7 @@ export function getIsGovSku(license: ClientLicense) {
 export const isEnterpriseLicense = (license?: ClientLicense) => {
     switch (license?.SkuShortName) {
     case LicenseSkus.Enterprise:
+    case LicenseSkus.E20:
     case LicenseSkus.EnterpriseAdvanced:
     case LicenseSkus.Entry:
         return true;

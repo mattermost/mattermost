@@ -216,44 +216,12 @@ func TestNewLicenseValidationAppError(t *testing.T) {
 		require.ErrorIs(t, appErr, ErrLicenseTestInProductionEnvironment)
 	})
 
-	t.Run("maps the legacy SKU sentinel to LegacySkuLicenseError", func(t *testing.T) {
-		appErr := NewLicenseValidationAppError("Test", ErrLicenseLegacySku)
-		require.Equal(t, model.LegacySkuLicenseError, appErr.Id)
-		require.Equal(t, http.StatusBadRequest, appErr.StatusCode)
-		require.ErrorIs(t, appErr, ErrLicenseLegacySku)
-	})
-
 	t.Run("maps any other error to InvalidLicenseError", func(t *testing.T) {
 		appErr := NewLicenseValidationAppError("Test", fmt.Errorf("Invalid signature"))
 		require.Equal(t, model.InvalidLicenseError, appErr.Id)
 		require.Equal(t, http.StatusBadRequest, appErr.StatusCode)
 		require.NotErrorIs(t, appErr, ErrLicenseProductionInTestEnvironment)
 		require.NotErrorIs(t, appErr, ErrLicenseTestInProductionEnvironment)
-	})
-}
-
-func TestCheckLicenseSku(t *testing.T) {
-	for _, sku := range []string{"E10", "E20", "e10", "e20"} {
-		t.Run(sku+" is rejected", func(t *testing.T) {
-			require.ErrorIs(t, CheckLicenseSku(&model.License{SkuShortName: sku}), ErrLicenseLegacySku)
-		})
-	}
-
-	for _, sku := range []string{
-		"",
-		model.LicenseShortSkuProfessional,
-		model.LicenseShortSkuEnterprise,
-		model.LicenseShortSkuEnterpriseAdvanced,
-		model.LicenseShortSkuMattermostEntry,
-		"E30",
-	} {
-		t.Run(fmt.Sprintf("%q is accepted", sku), func(t *testing.T) {
-			require.NoError(t, CheckLicenseSku(&model.License{SkuShortName: sku}))
-		})
-	}
-
-	t.Run("nil license is accepted", func(t *testing.T) {
-		require.NoError(t, CheckLicenseSku(nil))
 	})
 }
 

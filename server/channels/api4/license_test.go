@@ -191,46 +191,6 @@ func TestUploadLicenseFile(t *testing.T) {
 	})
 }
 
-func TestUploadLegacyLicenseFile(t *testing.T) {
-	th := Setup(t)
-	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ExperimentalSettings.RestrictSystemAdmin = false })
-	th.App.Srv().SetLicense(nil)
-
-	for _, sku := range []string{"E10", "E20"} {
-		t.Run(sku, func(t *testing.T) {
-			defer testutils.ResetLicenseValidator()
-
-			license := model.License{
-				Id:           model.NewId(),
-				Features:     &model.Features{Users: new(100)},
-				Customer:     &model.Customer{Name: "Test"},
-				SkuShortName: sku,
-				StartsAt:     model.GetMillis() - 1000,
-				ExpiresAt:    model.GetMillis() + (365 * 24 * time.Hour).Milliseconds(),
-			}
-			licenseBytes, err := json.Marshal(license)
-			require.NoError(t, err)
-
-			mockLicenseValidator := mocks2.LicenseValidatorIface{}
-			mockLicenseValidator.On("LicenseFromBytes", mock.Anything).Return(&license, nil)
-			mockLicenseValidator.On("ValidateLicense", mock.Anything).Return(string(licenseBytes), nil)
-			utils.LicenseValidator = &mockLicenseValidator
-
-			_, resp, err := th.SystemAdminClient.PreviewLicenseFile(context.Background(), []byte("legacy-license-data"))
-			CheckErrorID(t, err, model.LegacySkuLicenseError)
-			CheckBadRequestStatus(t, resp)
-
-			resp, err = th.SystemAdminClient.UploadLicenseFile(context.Background(), []byte("legacy-license-data"))
-			CheckErrorID(t, err, model.LegacySkuLicenseError)
-			CheckBadRequestStatus(t, resp)
-
-			clientLicense, _, err := th.SystemAdminClient.GetOldClientLicense(context.Background(), "")
-			require.NoError(t, err)
-			require.Equal(t, "false", clientLicense["IsLicensed"])
-		})
-	}
-}
-
 func TestPreviewLicenseFile(t *testing.T) {
 	th := Setup(t)
 	client := th.Client

@@ -23,6 +23,10 @@ export function licenseSkuToLabel(sku: LicenseSkus): string {
         return 'PROFESSIONAL';
     case LicenseSkus.Enterprise:
         return 'ENTERPRISE';
+    case LicenseSkus.E10:
+        return 'ENTERPRISE E10';
+    case LicenseSkus.E20:
+        return 'ENTERPRISE E20';
     case LicenseSkus.EnterpriseAdvanced:
         return 'ENTERPRISE ADVANCED';
     case LicenseSkus.Entry:

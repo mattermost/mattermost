@@ -197,6 +197,11 @@ const (
 	NoticeSKUE0   NoticeSKU = "e0"
 	NoticeSKUAll  NoticeSKU = "all"
 	NoticeSKUTeam NoticeSKU = "team"
+
+	// Deprecated: Enterprise E10 is a retired SKU, replaced by Professional.
+	NoticeSKUE10 NoticeSKU = "e10"
+	// Deprecated: Enterprise E20 is a retired SKU, replaced by Enterprise.
+	NoticeSKUE20 NoticeSKU = "e20"
 )
 
 // Optional action to perform on action button click. (defaults to closing the notice)

@@ -17,11 +17,11 @@ export function hasAutotranslationLicense(skuShortName: string): boolean {
 }
 
 /**
- * Mirrors webapp `isEnterpriseLicense` (utils/license_utils).
+ * Mirrors webapp `isEnterpriseLicense` (utils/license_utils), which also accepts the legacy `E20` SKU.
  * Use with test.skip(!hasEnterpriseLicense(license.SkuShortName), '...') for Enterprise-gated UI.
  */
 export function hasEnterpriseLicense(skuShortName: string): boolean {
-    return ['enterprise', 'entry', 'advanced'].includes(skuShortName);
+    return ['enterprise', 'E20', 'entry', 'advanced'].includes(skuShortName);
 }
 
 /**

@@ -73,10 +73,7 @@ func (ps *PlatformService) LoadLicense() {
 			}
 		}
 
-		if err := ps.ValidateAndSetLicenseBytes([]byte(licenseStr)); errors.Is(err, utils.ErrLicenseLegacySku) {
-			ps.logger.Warn("The license set in the environment is for a retired Enterprise E10 or E20 SKU and was not applied. Set a Professional, Enterprise or Enterprise Advanced license instead.")
-			ps.setUnlicensed()
-		} else if err != nil {
+		if err := ps.ValidateAndSetLicenseBytes([]byte(licenseStr)); err != nil {
 			ps.logger.Info("License key from ENV is invalid.", mlog.Err(err))
 		} else {
 			ps.logger.Info("License key from ENV is valid, unlocking enterprise features.")
@@ -121,41 +118,29 @@ func (ps *PlatformService) LoadLicense() {
 			return
 		}
 
-		ps.setUnlicensed()
+		if ps.Config().FeatureFlags.EnableMattermostEntry && model.BuildEnterpriseReady == "true" {
+			ps.logger.Info("Mattermost Entry is enabled. Unlocking enterprise features.")
+
+			if ps.LicenseManager() == nil {
+				ps.logger.Warn("License manager not available, setting license to nil.")
+				ps.SetLicense(nil)
+				return
+			}
+
+			ps.SetLicense(ps.LicenseManager().NewMattermostEntryLicense(ps.telemetryId))
+		} else {
+			ps.logger.Warn("License key from https://mattermost.com required to unlock enterprise features.", mlog.Err(nErr))
+			ps.SetLicense(nil)
+		}
 		return
 	}
 
-	if err := ps.ValidateAndSetLicenseBytes([]byte(record.Bytes)); errors.Is(err, utils.ErrLicenseLegacySku) {
-		// Treat a retired license like a missing one, so the server falls back to Mattermost Entry.
-		ps.logger.Warn("The installed license is for a retired Enterprise E10 or E20 SKU and was not applied. Upload a Professional, Enterprise or Enterprise Advanced license.")
-		ps.setUnlicensed()
-		return
-	} else if err != nil {
-		ps.logger.Info("License key is invalid.", mlog.Err(err))
-		return
+	err := ps.ValidateAndSetLicenseBytes([]byte(record.Bytes))
+	if err != nil {
+		ps.logger.Info("License key is invalid.")
 	}
 
 	ps.logger.Info("License key is valid, unlocking enterprise features.")
-}
-
-// setUnlicensed applies the license a server without a valid license gets: Mattermost Entry when
-// it is enabled, otherwise none.
-func (ps *PlatformService) setUnlicensed() {
-	if !ps.Config().FeatureFlags.EnableMattermostEntry || model.BuildEnterpriseReady != "true" {
-		ps.logger.Warn("License key from https://mattermost.com required to unlock enterprise features.")
-		ps.SetLicense(nil)
-		return
-	}
-
-	ps.logger.Info("Mattermost Entry is enabled. Unlocking enterprise features.")
-
-	if ps.LicenseManager() == nil {
-		ps.logger.Warn("License manager not available, setting license to nil.")
-		ps.SetLicense(nil)
-		return
-	}
-
-	ps.SetLicense(ps.LicenseManager().NewMattermostEntryLicense(ps.telemetryId))
 }
 
 func (ps *PlatformService) SaveLicense(licenseBytes []byte) (*model.License, *model.AppError) {
@@ -167,10 +152,6 @@ func (ps *PlatformService) SaveLicense(licenseBytes []byte) (*model.License, *mo
 	var license model.License
 	if jsonErr := json.Unmarshal([]byte(licenseStr), &license); jsonErr != nil {
 		return nil, model.NewAppError("addLicense", "api.unmarshal_error", nil, "", http.StatusInternalServerError).Wrap(jsonErr)
-	}
-
-	if skuErr := utils.CheckLicenseSku(&license); skuErr != nil {
-		return nil, utils.NewLicenseValidationAppError("addLicense", skuErr)
 	}
 
 	if license.Features == nil {
@@ -315,10 +296,6 @@ func (ps *PlatformService) ValidateAndSetLicenseBytes(b []byte) error {
 	var license model.License
 	if err := json.Unmarshal([]byte(licenseStr), &license); err != nil {
 		return errors.Wrap(err, "Failed to decode license from JSON")
-	}
-
-	if err := utils.CheckLicenseSku(&license); err != nil {
-		return err
 	}
 
 	ps.SetLicense(&license)

@@ -24,16 +24,20 @@ const (
 	// WrongEnvironmentTestLicenseError is returned when a test or development license is
 	// uploaded to a server running in a production service environment.
 	WrongEnvironmentTestLicenseError = "api.license.add_license.wrong_environment_test.app_error"
-	// LegacySkuLicenseError is returned when a license for the retired Enterprise E10 or E20
-	// SKU is uploaded.
-	LegacySkuLicenseError = "api.license.add_license.legacy_sku.app_error"
-	LicenseGracePeriod    = DayInMilliseconds * 10 //10 days
-	LicenseRenewalLink    = "https://mattermost.com/renew/"
+	LicenseGracePeriod               = DayInMilliseconds * 10 //10 days
+	LicenseRenewalLink               = "https://mattermost.com/renew/"
 
 	LicenseShortSkuProfessional       = "professional"
 	LicenseShortSkuEnterprise         = "enterprise"
 	LicenseShortSkuEnterpriseAdvanced = "advanced"
 	LicenseShortSkuMattermostEntry    = "entry"
+
+	// Deprecated: Enterprise E10 is a retired SKU, replaced by Professional. Use
+	// LicenseShortSkuProfessional. It will be removed once no E10 licenses remain in use.
+	LicenseShortSkuE10 = "E10"
+	// Deprecated: Enterprise E20 is a retired SKU, replaced by Enterprise. Use
+	// LicenseShortSkuEnterprise. It will be removed once no E20 licenses remain in use.
+	LicenseShortSkuE20 = "E20"
 
 	ProfessionalTier = 10
 	EnterpriseTier   = 20
@@ -55,6 +59,10 @@ var LicenseToLicenseTier = map[string]int{
 func LicenseSkuDisplayName(skuShortName string, isGovSku bool) string {
 	name := skuShortName
 	switch skuShortName {
+	case LicenseShortSkuE20:
+		name = "Enterprise E20"
+	case LicenseShortSkuE10:
+		name = "Enterprise E10"
 	case LicenseShortSkuProfessional:
 		name = "Professional"
 	case "starter":
@@ -439,6 +447,7 @@ func (l *License) IsSanctionedTrial() bool {
 
 func (l *License) HasEnterpriseMarketplacePlugins() bool {
 	return *l.Features.EnterprisePlugins ||
+		l.SkuShortName == LicenseShortSkuE20 ||
 		MinimumProfessionalLicense(l)
 }
 

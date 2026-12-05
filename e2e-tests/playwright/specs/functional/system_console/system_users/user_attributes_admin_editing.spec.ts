@@ -60,7 +60,7 @@ let systemConsolePage: SystemConsolePage | undefined;
 test.describe('System Console - Admin User Profile Editing', () => {
     test.beforeEach(async ({pw}) => {
         // Ensure license for Custom Profile Attributes functionality.
-        // isEnterpriseLicense() in the webapp only returns true for SKUs: enterprise,
+        // isEnterpriseLicense() in the webapp only returns true for SKUs: enterprise, E20,
         // advanced, entry. If the CI license is a lower tier, CPA rendering is gated off.
         await pw.ensureLicense();
         await pw.skipIfNoLicense();

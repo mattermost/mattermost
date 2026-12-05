@@ -16,23 +16,23 @@ func IsEnterpriseLicensedOrDevelopment(config *model.Config, license *model.Lice
 }
 
 // isValidSkuShortName returns whether the SKU short name is one of the known strings;
-// namely: professional, enterprise or advanced
+// namely: E10 or professional, or E20 or enterprise
 func isValidSkuShortName(license *model.License) bool {
 	if license == nil {
 		return false
 	}
 
 	switch license.SkuShortName {
-	case model.LicenseShortSkuProfessional, model.LicenseShortSkuEnterprise, model.LicenseShortSkuEnterpriseAdvanced:
+	case model.LicenseShortSkuE10, model.LicenseShortSkuE20, model.LicenseShortSkuProfessional, model.LicenseShortSkuEnterprise, model.LicenseShortSkuEnterpriseAdvanced:
 		return true
 	default:
 		return false
 	}
 }
 
-// IsE10LicensedOrDevelopment returns true when the server is at least licensed with a Mattermost
-// Professional License, or has `EnableDeveloper` and `EnableTesting` configuration settings
-// enabled, signaling a non-production, developer mode.
+// IsE10LicensedOrDevelopment returns true when the server is at least licensed with a legacy Mattermost
+// Enterprise E10 License or a Mattermost Professional License, or has `EnableDeveloper` and
+// `EnableTesting` configuration settings enabled, signaling a non-production, developer mode.
 func IsE10LicensedOrDevelopment(config *model.Config, license *model.License) bool {
 	if model.MinimumProfessionalLicense(license) {
 		return true
@@ -40,7 +40,7 @@ func IsE10LicensedOrDevelopment(config *model.Config, license *model.License) bo
 
 	if !isValidSkuShortName(license) {
 		// As a fallback for licenses whose SKU short name is unknown, make a best effort to try
-		// and use the presence of a known Professional feature as a check to determine licensing.
+		// and use the presence of a known E10/Professional feature as a check to determine licensing.
 		if license != nil &&
 			license.Features != nil &&
 			license.Features.LDAP != nil &&
@@ -52,9 +52,9 @@ func IsE10LicensedOrDevelopment(config *model.Config, license *model.License) bo
 	return IsConfiguredForDevelopment(config)
 }
 
-// IsE20LicensedOrDevelopment returns true when the server is at least licensed with a Mattermost
-// Enterprise License, or has `EnableDeveloper` and `EnableTesting` configuration settings
-// enabled, signaling a non-production, developer mode.
+// IsE20LicensedOrDevelopment returns true when the server is licensed with a legacy Mattermost
+// Enterprise E20 License or a Mattermost Enterprise License, or has `EnableDeveloper` and
+// `EnableTesting` configuration settings enabled, signaling a non-production, developer mode.
 func IsE20LicensedOrDevelopment(config *model.Config, license *model.License) bool {
 	if model.MinimumEnterpriseLicense(license) {
 		return true
@@ -62,7 +62,7 @@ func IsE20LicensedOrDevelopment(config *model.Config, license *model.License) bo
 
 	if !isValidSkuShortName(license) {
 		// As a fallback for licenses whose SKU short name is unknown, make a best effort to try
-		// and use the presence of a known Enterprise feature as a check to determine licensing.
+		// and use the presence of a known E20/Enterprise feature as a check to determine licensing.
 		if license != nil &&
 			license.Features != nil &&
 			license.Features.FutureFeatures != nil &&
