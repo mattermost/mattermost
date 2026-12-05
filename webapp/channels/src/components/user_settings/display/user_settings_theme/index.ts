@@ -19,6 +19,11 @@ import type {GlobalState, ThunkActionFunc} from 'types/store';
 
 import UserSettingsTheme, {saveFailedMessage} from './user_settings_theme';
 
+export function getApplyToAllTeams(state: GlobalState) {
+    // Without the scope checkbox, a global save is the only way to update the theme used by teams joined later.
+    return getMyTeamsCount(state) <= 1 || getThemePreferences(state).every((pref) => !pref.name);
+}
+
 function mapStateToProps(state: GlobalState) {
     return {
         currentTeamId: getCurrentTeamId(state),
@@ -32,7 +37,7 @@ function mapStateToProps(state: GlobalState) {
         savedDarkTheme: getDarkTheme(state),
         syncEnabled: getIsSystemThemeEnabled(state),
         systemDarkMode: getSystemDarkMode(state),
-        applyToAllTeams: getThemePreferences(state).every((pref) => !pref.name),
+        applyToAllTeams: getApplyToAllTeams(state),
         showAllTeamsCheckbox: getMyTeamsCount(state) > 1,
     };
 }
