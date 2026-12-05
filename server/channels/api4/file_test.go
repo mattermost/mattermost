@@ -35,8 +35,10 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin/plugintest/mock"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
+	"github.com/mattermost/mattermost/server/v8/channels/testlib"
 	"github.com/mattermost/mattermost/server/v8/channels/utils/fileutils"
 	"github.com/mattermost/mattermost/server/v8/channels/utils/testutils"
 	"github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
@@ -2482,6 +2484,75 @@ func TestGetFilePreviewAndThumbnailFromS3(t *testing.T) {
 					require.Equal(t, tc.wantStatus, resp.StatusCode)
 				})
 			}
+		})
+	}
+}
+
+func TestGetFileImageAfterPartialRegeneration(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FileSettings.DriverName = new(model.ImageDriverLocal)
+	}).InitBasic(t)
+	ctx := context.Background()
+	original := fileBytes(t, "test.png")
+
+	for _, tc := range []struct {
+		name        string
+		failPreview bool
+		wantStatus  int
+	}{
+		{name: "missing preview stays 404 after its write fails", failPreview: true, wantStatus: http.StatusNotFound},
+		{name: "preview is served despite thumbnail write failure", wantStatus: http.StatusOK},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			prefix := model.NewId()
+			previewDir, thumbnailDir := prefix, prefix
+			if tc.failPreview {
+				previewDir = filepath.Join(prefix, "blocked")
+			} else {
+				thumbnailDir = filepath.Join(prefix, "blocked")
+			}
+
+			info, err := th.Store.FileInfo().Save(th.Context, &model.FileInfo{
+				CreatorId:       th.BasicUser.Id,
+				ChannelId:       th.BasicChannel.Id,
+				Name:            "test.png",
+				Path:            filepath.Join(prefix, "test.png"),
+				MimeType:        "image/png",
+				Size:            int64(len(original)),
+				PreviewPath:     filepath.Join(previewDir, "test_preview.png"),
+				ThumbnailPath:   filepath.Join(thumbnailDir, "test_thumb.png"),
+				HasPreviewImage: true,
+				MiniPreview:     &[]byte{},
+			})
+			require.NoError(t, err)
+			_, appErr := th.App.WriteFile(bytes.NewReader(original), info.Path)
+			require.Nil(t, appErr)
+
+			// A dangling parent symlink makes the derivative appear missing on
+			// read and fails directory creation when regeneration tries to write.
+			require.NoError(t, os.Symlink("missing", filepath.Join(*th.App.Config().FileSettings.Directory, prefix, "blocked")))
+
+			data, _, err := th.Client.GetFile(ctx, info.Id)
+			require.NoError(t, err)
+			require.Equal(t, original, data)
+
+			data, resp, err := th.Client.GetFilePreview(ctx, info.Id)
+			require.NotNil(t, resp)
+			require.Equal(t, tc.wantStatus, resp.StatusCode)
+			if tc.failPreview {
+				require.Error(t, err)
+				thumbnail, readErr := th.App.ReadFile(info.ThumbnailPath)
+				require.Nil(t, readErr)
+				data = thumbnail
+			} else {
+				require.NoError(t, err)
+			}
+			_, _, err = image.Decode(bytes.NewReader(data))
+			require.NoError(t, err)
+
+			require.NoError(t, th.TestLogger.Flush())
+			testlib.AssertLog(t, th.LogBuffer, mlog.LvlWarn.Name, "Failed to regenerate file images")
 		})
 	}
 }

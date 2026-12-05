@@ -913,6 +913,20 @@ func fileImageReader(a *app.App, path string) (filestore.ReadCloseSeeker, *model
 	return nil, appErr
 }
 
+func fileImageReaderWithRegeneration(c *Context, info *model.FileInfo, path string) (filestore.ReadCloseSeeker, *model.AppError) {
+	reader, err := fileImageReader(c.App, path)
+	if err == nil || err.StatusCode != http.StatusNotFound {
+		return reader, err
+	}
+
+	if regenErr := c.App.RegenerateFileImages(c.AppContext, info); regenErr != nil {
+		c.Logger.Warn("Failed to regenerate file images", mlog.String("file_id", info.Id), mlog.Err(regenErr))
+	}
+
+	// Regeneration can succeed for this object even if the other image failed.
+	return fileImageReader(c.App, path)
+}
+
 func getFileThumbnail(c *Context, w http.ResponseWriter, r *http.Request) {
 	c.RequireFileId()
 	if c.Err != nil {
@@ -965,7 +979,7 @@ func getFileThumbnail(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	fileReader, err := fileImageReader(c.App, info.ThumbnailPath)
+	fileReader, err := fileImageReaderWithRegeneration(c, info, info.ThumbnailPath)
 	if err != nil {
 		c.Err = err
 		return
@@ -1100,7 +1114,7 @@ func getFilePreview(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	fileReader, err := fileImageReader(c.App, info.PreviewPath)
+	fileReader, err := fileImageReaderWithRegeneration(c, info, info.PreviewPath)
 	if err != nil {
 		c.Err = err
 		return
