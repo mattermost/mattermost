@@ -12,6 +12,7 @@ import {Client4} from 'mattermost-redux/client';
 import {Permissions} from 'mattermost-redux/constants';
 import {getReactionsForPosts} from 'mattermost-redux/selectors/entities/posts';
 
+import FileDropZone from 'components/file_drop_zone';
 import PublishedPostReactions from 'components/post_view/reaction_list/published_post_reactions';
 
 import {act, renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
@@ -21,8 +22,24 @@ import {TestHelper} from 'utils/test_helper';
 import {publishedComponents} from './published_components';
 
 describe('publishedComponents', () => {
-    test('publishes core\'s WithTooltip', () => {
+    test('publishes core\'s WithTooltip and FileDropZone', () => {
         expect(publishedComponents.WithTooltip).toBe(WithTooltip);
+        expect(publishedComponents.FileDropZone).toBe(FileDropZone);
+
+        const {FileDropZone: PublishedFileDropZone} = publishedComponents;
+        const {container} = renderWithContext(
+            <PublishedFileDropZone
+                id='published-zone'
+                className='custom-zone'
+                overlayType='right'
+            >
+                <span>{'Inside'}</span>
+            </PublishedFileDropZone>,
+        );
+
+        const zone = container.querySelector('#published-zone');
+        expect(zone).toHaveClass('custom-zone');
+        expect(zone?.querySelector('.right-file-overlay')).toBeInTheDocument();
     });
 
     test('WithTooltip shows its title on hover', async () => {
