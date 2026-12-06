@@ -16,6 +16,7 @@ import Menu from 'components/widgets/menu/menu';
 import MenuWrapper from 'components/widgets/menu/menu_wrapper';
 
 import {Constants, FileTypes, ModalIdentifiers} from 'utils/constants';
+import {getFailedFileImageStatus, rememberFailedFileImage} from 'utils/failed_file_images';
 import {fileSizeToString, getFileType, loadImage} from 'utils/utils';
 
 import FileThumbnail from './file_thumbnail';
@@ -73,16 +74,22 @@ export default function FileAttachment(props: Props) {
             thumbnailSrc = getFileUrl(fileInfo.id);
         }
     }
-    const thumbnailStatus = thumbnailResult?.src === thumbnailSrc ? thumbnailResult?.status : undefined;
+    const recentFailureStatus = thumbnailSrc ? getFailedFileImageStatus(thumbnailSrc) : undefined;
+    const thumbnailStatus = thumbnailResult?.src === thumbnailSrc ? thumbnailResult?.status : recentFailureStatus;
     const thumbnailLoaded = thumbnailStatus === undefined ? undefined : thumbnailStatus >= 200 && thumbnailStatus < 300;
 
     useEffect(() => {
         const src = thumbnailSrc;
-        if (!src) {
+
+        // Don't request an image that failed to load recently; render already shows the fallback.
+        if (!src || getFailedFileImageStatus(src) !== undefined) {
             return undefined;
         }
 
         const finish = (status: number) => {
+            if (status < 200 || status >= 300) {
+                rememberFailedFileImage(src, status);
+            }
             setThumbnailResult({src, status});
         };
 
