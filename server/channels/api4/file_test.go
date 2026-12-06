@@ -2557,6 +2557,58 @@ func TestGetFileImageAfterPartialRegeneration(t *testing.T) {
 	}
 }
 
+func TestHeadFileImageDoesNotRegenerate(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FileSettings.DriverName = new(model.ImageDriverLocal)
+	}).InitBasic(t)
+	ctx := context.Background()
+	original := fileBytes(t, "test.png")
+
+	prefix := model.NewId()
+	info, err := th.Store.FileInfo().Save(th.Context, &model.FileInfo{
+		CreatorId:       th.BasicUser.Id,
+		ChannelId:       th.BasicChannel.Id,
+		Name:            "test.png",
+		Path:            filepath.Join(prefix, "test.png"),
+		MimeType:        "image/png",
+		Size:            int64(len(original)),
+		PreviewPath:     filepath.Join(prefix, "blocked", "test_preview.png"),
+		ThumbnailPath:   filepath.Join(prefix, "blocked", "test_thumb.png"),
+		HasPreviewImage: true,
+		MiniPreview:     &[]byte{},
+	})
+	require.NoError(t, err)
+	_, appErr := th.App.WriteFile(bytes.NewReader(original), info.Path)
+	require.Nil(t, appErr)
+
+	// A dangling parent symlink makes both images appear missing and makes every
+	// regeneration attempt fail to write them.
+	require.NoError(t, os.Symlink("missing", filepath.Join(*th.App.Config().FileSettings.Directory, prefix, "blocked")))
+
+	regenerationAttempts := func() int {
+		require.NoError(t, th.TestLogger.Flush())
+		return strings.Count(th.LogBuffer.String(), "Failed to regenerate file images")
+	}
+
+	for _, endpoint := range []string{"preview", "thumbnail"} {
+		t.Run(endpoint, func(t *testing.T) {
+			route := "/files/" + info.Id + "/" + endpoint
+			before := regenerationAttempts()
+
+			resp, err := th.Client.DoAPIRequestWithHeaders(ctx, http.MethodGet, route, "", nil)
+			require.Error(t, err)
+			require.Equal(t, http.StatusNotFound, resp.StatusCode)
+			require.Equal(t, before+1, regenerationAttempts())
+
+			resp, err = th.Client.DoAPIRequestWithHeaders(ctx, http.MethodHead, route, "", nil)
+			require.Error(t, err)
+			require.Equal(t, http.StatusNotFound, resp.StatusCode)
+			require.Equal(t, before+1, regenerationAttempts(), "a HEAD request must not start another regeneration")
+		})
+	}
+}
+
 func TestGetFilePreview(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
