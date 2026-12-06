@@ -1142,6 +1142,10 @@ func (api *PluginAPI) GetPostsForChannel(channelID string, page, perPage int) (*
 }
 
 func (api *PluginAPI) UpdatePost(post *model.Post) (*model.Post, *model.AppError) {
+	if post == nil {
+		return nil, model.NewAppError("UpdatePost", "plugin.api.update_post.nil_post.app_error", nil, "post is nil", http.StatusBadRequest)
+	}
+
 	// Display-identity props are not granted AllowIdentityPropsUpdate: no
 	// render path honors a plugin-authored override (see CreatePost above), so
 	// SanitizeProps' default strip-and-preserve-from-old behavior applies to
@@ -1155,6 +1159,10 @@ func (api *PluginAPI) UpdatePost(post *model.Post) (*model.Post, *model.AppError
 
 // UpdatePostWithOptions updates a post using the supplied options.
 func (api *PluginAPI) UpdatePostWithOptions(post *model.Post, options *model.UpdatePostOptions) (*model.Post, *model.AppError) {
+	if post == nil {
+		return nil, model.NewAppError("UpdatePostWithOptions", "plugin.api.update_post.nil_post.app_error", nil, "post is nil", http.StatusBadRequest)
+	}
+
 	options = options.Copy()
 	if options == nil {
 		options = &model.UpdatePostOptions{}

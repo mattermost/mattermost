@@ -82,10 +82,12 @@ func (f *Flow) handleDialogHTTP(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(resp)
 		return
 	}
-	err = f.api.Post.UpdatePost(donePost)
-	if err != nil {
-		common.DialogError(w, err)
-		return
+	if donePost != nil {
+		err = f.api.Post.UpdatePost(donePost)
+		if err != nil {
+			common.DialogError(w, err)
+			return
+		}
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -122,7 +124,7 @@ func (f *Flow) handle(
 		return nil, nil, errors.Errorf("step %q not found", fromName)
 	}
 
-	if selectedButton == 0 || selectedButton > len(from.buttons) {
+	if selectedButton < 1 || selectedButton > len(from.buttons) {
 		return nil, nil, errors.Errorf("button number %v to high or too low, only %v buttons", selectedButton, len(from.buttons))
 	}
 	b := from.buttons[selectedButton-1]
