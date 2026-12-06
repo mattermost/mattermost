@@ -762,12 +762,12 @@ func TestConvertGroupMessageToChannelRequiredAttributes(t *testing.T) {
 		assert.False(t, inChannelsCategory(t, th, th.BasicUser.Id, team.Id, gm.Id))
 	}
 
-	t.Run("a value the field's change policy refuses over the group message's is refused before the conversion", func(t *testing.T) {
+	t.Run("a value a write-once field refuses over the group message's is refused before the conversion", func(t *testing.T) {
 		th := setupMissingAttributes(t)
 		gm, team, ctx := newGM(t, th)
 		members := memberIDsOf(t, th, gm)
 		field := createMissingAttributesField(t, th, "Program", true, model.PermissionLevelAdmin)
-		field.Attrs[model.PropertyFieldAttrChangePolicy] = model.PropertyFieldChangePolicyNever
+		field.Mutability = model.PropertyFieldMutabilityWriteOnce
 		_, err := th.App.Srv().Store().PropertyField().Update(field.GroupID, []*model.PropertyField{field}, nil)
 		require.NoError(t, err)
 		setChannelPropertyValue(t, th, field.GroupID, field.ID, gm.Id, `"OLD"`)
@@ -775,7 +775,7 @@ func TestConvertGroupMessageToChannelRequiredAttributes(t *testing.T) {
 		converted, appErr := th.App.ConvertGroupMessageToChannel(ctx, th.BasicUser.Id, conversion(gm, team,
 			model.PropertyValuePatchItem{FieldID: field.ID, Value: json.RawMessage(`"NEW"`)}))
 		assert.Nil(t, converted)
-		requireResolveError(t, appErr, "app.property_value.change_policy.never.app_error", http.StatusForbidden)
+		requireResolveError(t, appErr, "app.property_value.write_once.app_error", http.StatusForbidden)
 
 		requireRefusedBeforeConversion(t, th, gm, team, members, field)
 	})
