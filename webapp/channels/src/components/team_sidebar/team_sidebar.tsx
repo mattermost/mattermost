@@ -5,8 +5,7 @@ import {DragDropContext, Droppable} from '@hello-pangea/dnd';
 import type {DroppableProvided, DropResult} from '@hello-pangea/dnd';
 import classNames from 'classnames';
 import React from 'react';
-import {injectIntl, FormattedMessage} from 'react-intl';
-import type {WrappedComponentProps} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import type {RouteComponentProps} from 'react-router-dom';
 
 import {DockLeftIcon} from '@mattermost/compass-icons/components';
@@ -23,6 +22,8 @@ import TeamButton from 'components/team_sidebar/components/team_button';
 import WebSocketClient from 'client/web_websocket_client';
 import Pluggable from 'plugins/pluggable';
 import {Constants} from 'utils/constants';
+import {injectIntl} from 'utils/inject_intl';
+import type {WrappedComponentProps} from 'utils/inject_intl';
 import * as Keyboard from 'utils/keyboard';
 import {isBackstagePath} from 'utils/path';
 import {getCurrentProduct, getTeamScopedProductURL, isTeamScopedProduct} from 'utils/products';

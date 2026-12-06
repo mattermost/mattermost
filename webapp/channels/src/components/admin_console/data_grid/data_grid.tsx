@@ -4,12 +4,14 @@
 import classNames from 'classnames';
 import React from 'react';
 import type {CSSProperties, JSX} from 'react';
-import {FormattedMessage, injectIntl} from 'react-intl';
-import type {WrappedComponentProps} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 
 import type {FilterOptions} from 'components/admin_console/filter/filter';
 import PaginationButtons from 'components/common/pagination_buttons';
 import LoadingSpinner from 'components/widgets/loading/loading_spinner';
+
+import {injectIntl} from 'utils/inject_intl';
+import type {WrappedComponentProps} from 'utils/inject_intl';
 
 import DataGridHeader from './data_grid_header';
 import DataGridRow from './data_grid_row';

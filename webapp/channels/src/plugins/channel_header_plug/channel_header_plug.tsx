@@ -6,7 +6,7 @@
 import {useMergeRefs} from '@floating-ui/react';
 import React, {useCallback, useRef} from 'react';
 import {Dropdown} from 'react-bootstrap';
-import {FormattedMessage, injectIntl} from 'react-intl';
+import {FormattedMessage} from 'react-intl';
 import type {IntlShape} from 'react-intl';
 import {useRootClose} from 'react-overlays';
 
@@ -21,6 +21,7 @@ import PluginChannelHeaderIcon from 'components/widgets/icons/plugin_channel_hea
 
 import {createCallContext} from 'utils/apps';
 import {Constants} from 'utils/constants';
+import {injectIntl} from 'utils/inject_intl';
 
 import type {HandleBindingClick, OpenAppsModal, PostEphemeralCallResponseForChannel} from 'types/apps';
 import type {ChannelHeaderButtonAction, PluggableText} from 'types/store/plugins';

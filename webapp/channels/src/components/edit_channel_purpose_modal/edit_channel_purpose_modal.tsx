@@ -4,7 +4,7 @@
 import React from 'react';
 import type {ChangeEvent} from 'react';
 import {Modal} from 'react-bootstrap';
-import {FormattedMessage, defineMessage, injectIntl} from 'react-intl';
+import {FormattedMessage, defineMessage} from 'react-intl';
 import type {IntlShape} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
@@ -14,6 +14,7 @@ import type {ActionResult} from 'mattermost-redux/types/actions';
 
 import type {KindMessages} from 'utils/channel_kind';
 import Constants from 'utils/constants';
+import {injectIntl} from 'utils/inject_intl';
 import * as Keyboard from 'utils/keyboard';
 import * as Utils from 'utils/utils';
 

@@ -6,8 +6,8 @@
 import classNames from 'classnames';
 import React, {PureComponent} from 'react';
 import type {ChangeEvent, KeyboardEvent, MouseEvent} from 'react';
-import type {IntlShape, WrappedComponentProps} from 'react-intl';
-import {FormattedMessage, defineMessage, injectIntl, useIntl} from 'react-intl';
+import type {IntlShape} from 'react-intl';
+import {FormattedMessage, defineMessage, useIntl} from 'react-intl';
 import type {RouteComponentProps} from 'react-router-dom';
 
 import {KeyVariantIcon} from '@mattermost/compass-icons/components';
@@ -45,6 +45,8 @@ import ShieldOutlineIcon from 'components/widgets/icons/shield_outline_icon';
 import LoadingSpinner from 'components/widgets/loading/loading_spinner';
 
 import {AcceptedProfileImageTypes, Constants, ModalIdentifiers} from 'utils/constants';
+import {injectIntl} from 'utils/inject_intl';
+import type {WrappedComponentProps} from 'utils/inject_intl';
 import {fileSizeToString, toTitleCase} from 'utils/utils';
 
 import type {PropsFromRedux} from './index';
