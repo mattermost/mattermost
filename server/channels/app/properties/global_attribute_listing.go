@@ -30,6 +30,12 @@ type GlobalAttributeListingPolicy struct {
 	// ClassificationReachable reports whether the Classification Markings page
 	// is reachable. When it is not, the Classification template is not listed.
 	ClassificationReachable bool
+
+	// ListSystemResource adds system to a template's applies_to when a live
+	// system field links to it. It is kept out of AllowedResourceTypes, which
+	// also decides the unlinked rows and the accepted filters, so a stray system
+	// field never lists as an attribute and system is never a filter.
+	ListSystemResource bool
 }
 
 // SearchGlobalAttributeListing returns the Global Attributes listing for the
@@ -71,7 +77,11 @@ func (ps *PropertyService) SearchGlobalAttributeListing(rctx request.CTX, groupI
 		return listing, nil
 	}
 
-	linkedByTemplate, err := ps.liveLinkedFieldsByTemplate(groupID, fields, policy.AllowedResourceTypes)
+	linkedTypes := policy.AllowedResourceTypes
+	if policy.ListSystemResource {
+		linkedTypes = append(slices.Clone(linkedTypes), model.PropertyFieldObjectTypeSystem)
+	}
+	linkedByTemplate, err := ps.liveLinkedFieldsByTemplate(groupID, fields, linkedTypes)
 	if err != nil {
 		return nil, fmt.Errorf("SearchGlobalAttributeListing: %w", err)
 	}
@@ -143,8 +153,9 @@ func (ps *PropertyService) liveLinkedFieldsByTemplate(groupID string, fields []*
 }
 
 // listingAppliesTo lists the resource types a row applies to, in the fixed
-// order user, channel, post: the object types of a template's live linked
-// fields, or the row's own object type for any other row.
+// order system, user, channel, post that Attribute Details shows them in: the
+// object types of a template's live linked fields, or the row's own object type
+// for any other row.
 func listingAppliesTo(field *model.PropertyField, linked []*model.PropertyField) []string {
 	if field.ObjectType != model.PropertyFieldObjectTypeTemplate {
 		return []string{field.ObjectType}
@@ -157,6 +168,7 @@ func listingAppliesTo(field *model.PropertyField, linked []*model.PropertyField)
 
 	appliesTo := []string{}
 	for _, resourceType := range []string{
+		model.PropertyFieldObjectTypeSystem,
 		model.PropertyFieldObjectTypeUser,
 		model.PropertyFieldObjectTypeChannel,
 		model.PropertyFieldObjectTypePost,

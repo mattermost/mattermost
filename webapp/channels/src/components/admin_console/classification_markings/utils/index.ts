@@ -94,12 +94,13 @@ export function placementToActions(config: GlobalBannerConfig): string[] {
 }
 
 /**
- * Reconstructs GlobalBannerConfig from the linked field's attrs.actions and a resolved level ID.
+ * Reconstructs GlobalBannerConfig from the linked field's attrs.actions and the stored level ID.
+ * The level is the server's classification whether or not the banner shows it.
  */
 export function actionsToGlobalBanner(actions: string[], levelId: string): GlobalBannerConfig {
     const hasTop = actions.includes(DISPLAY_BANNER_TOP);
     if (!hasTop) {
-        return {...DEFAULT_GLOBAL_BANNER};
+        return {...DEFAULT_GLOBAL_BANNER, level_id: levelId};
     }
     const hasBottom = actions.includes(DISPLAY_BANNER_BOTTOM);
     return {
@@ -345,12 +346,12 @@ export async function fetchSystemClassificationValue(linkedFieldId: string): Pro
 }
 
 /**
- * Upserts the system classification property value to the given option ID.
+ * Upserts the system classification property value to the given option ID, or clears it with null.
  * Uses the dedicated system values endpoint (sentinel target_id 'system').
  * Returns the saved property values so callers can eagerly update the store.
  */
-export async function saveUpsertSystemValue(linkedFieldId: string, optionId: string): Promise<Array<PropertyValue<string>>> {
-    return Client4.patchSystemPropertyValues<string>(ACCESS_CONTROL_PROPERTY_GROUP, [
+export async function saveUpsertSystemValue(linkedFieldId: string, optionId: string | null): Promise<Array<PropertyValue<string | null>>> {
+    return Client4.patchSystemPropertyValues<string | null>(ACCESS_CONTROL_PROPERTY_GROUP, [
         {field_id: linkedFieldId, value: optionId},
     ]);
 }

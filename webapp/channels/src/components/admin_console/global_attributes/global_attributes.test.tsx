@@ -223,13 +223,15 @@ describe('components/admin_console/global_attributes/GlobalAttributes', () => {
     describe('resource type filter', () => {
         // Channels need the ChannelAttributes flag and Enterprise Advanced, posts
         // the PostAttributes flag; users are always offered.
-        function stateOffering({channel = true, post = true} = {}): DeepPartial<GlobalState> {
+        function stateOffering({channel = true, post = true, valueRules = false} = {}): DeepPartial<GlobalState> {
             return {
                 entities: {
                     general: {
                         config: {
                             FeatureFlagChannelAttributes: String(channel),
                             FeatureFlagPostAttributes: String(post),
+                            FeatureFlagPropertyFieldBounds: String(valueRules),
+                            FeatureFlagPropertyFieldPermissionsV3: String(valueRules),
                         },
                         license: {IsLicensed: 'true', SkuShortName: 'advanced'},
                     },
@@ -260,6 +262,14 @@ describe('components/admin_console/global_attributes/GlobalAttributes', () => {
             await userEvent.click(trigger());
 
             expect(screen.getAllByRole('menuitemradio').map((item) => item.textContent)).toEqual(['All', 'Users', 'Posts']);
+        });
+
+        test('never offers System, even with the value-rules flags on', async () => {
+            renderWithContext(<GlobalAttributes/>, stateOffering({valueRules: true}));
+
+            await userEvent.click(trigger());
+
+            expect(screen.getAllByRole('menuitemradio').map((item) => item.textContent)).toEqual(['All', 'Users', 'Channels', 'Posts']);
         });
 
         test('is not shown when users are the only resource type on offer', async () => {
