@@ -4,10 +4,12 @@
 package app
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -870,4 +872,297 @@ func TestServePluginRequestUnknownPluginDoesNotLogQueryString(t *testing.T) {
 			assert.NotContains(t, logs, token)
 		})
 	}
+}
+
+// The plugin process receives the request's RequestURI over RPC, so the
+// access_token stripped from the URL must not survive there either.
+func TestServePluginRequestDoesNotExposeAccessTokenToPlugin(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	tearDown, pluginIDs, activationErrors := SetAppEnvironmentWithPlugins(t, []string{`
+		package main
+
+		import (
+			"encoding/json"
+			"net/http"
+
+			"github.com/mattermost/mattermost/server/public/plugin"
+		)
+
+		type MyPlugin struct {
+			plugin.MattermostPlugin
+		}
+
+		func (p *MyPlugin) ServeHTTP(_ *plugin.Context, w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(map[string]string{
+				"request_uri": r.RequestURI,
+				"url":         r.URL.String(),
+				"raw_query":   r.URL.RawQuery,
+			})
+		}
+
+		func main() {
+			plugin.ClientMain(&MyPlugin{})
+		}
+	`}, th.App, th.NewPluginAPI)
+	defer tearDown()
+	require.Len(t, pluginIDs, 1)
+	require.NoError(t, activationErrors[0])
+	pluginID := pluginIDs[0]
+
+	session, appErr := th.App.CreateSession(th.Context, &model.Session{
+		UserId: th.BasicUser.Id,
+	})
+	require.Nil(t, appErr)
+
+	type received struct {
+		RequestURI string `json:"request_uri"`
+		URL        string `json:"url"`
+		RawQuery   string `json:"raw_query"`
+	}
+
+	serve := func(t *testing.T, target string) received {
+		t.Helper()
+		req := httptest.NewRequest(http.MethodGet, target, nil)
+		req = mux.SetURLVars(req, map[string]string{"plugin_id": pluginID})
+		rr := httptest.NewRecorder()
+
+		th.App.ch.ServePluginRequest(rr, req)
+		require.Equal(t, http.StatusOK, rr.Code, rr.Body.String())
+
+		var got received
+		require.NoError(t, json.Unmarshal(rr.Body.Bytes(), &got), rr.Body.String())
+		return got
+	}
+
+	routePrefix := "/plugins/" + pluginID + "/endpoint"
+
+	testCases := []struct {
+		name  string
+		token string
+	}{
+		{name: "valid session token", token: session.Token},
+		{name: "unknown token", token: model.NewId()},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := serve(t, routePrefix+"?access_token="+tc.token)
+
+			assert.NotContains(t, got.URL, tc.token)
+			assert.NotContains(t, got.RawQuery, tc.token)
+			assert.NotContains(t, got.RequestURI, tc.token, "plugin received the token in RequestURI")
+			assert.NotContains(t, got.RequestURI, "access_token", "plugin received access_token in RequestURI")
+		})
+	}
+
+	t.Run("other query parameters are preserved", func(t *testing.T) {
+		token := model.NewId()
+		got := serve(t, routePrefix+"?foo=bar&access_token="+token)
+
+		assert.Contains(t, got.RawQuery, "foo=bar")
+		assert.Contains(t, got.RequestURI, "foo=bar")
+		assert.True(t, strings.HasPrefix(got.RequestURI, routePrefix), "RequestURI %q should keep the %q prefix", got.RequestURI, routePrefix)
+	})
+}
+
+func TestServePluginRequestAccessTokenEdgeCases(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	tearDown, pluginIDs, activationErrors := SetAppEnvironmentWithPlugins(t, []string{`
+		package main
+
+		import (
+			"encoding/json"
+			"io"
+			"net/http"
+
+			"github.com/mattermost/mattermost/server/public/plugin"
+		)
+
+		type MyPlugin struct {
+			plugin.MattermostPlugin
+		}
+
+		func (p *MyPlugin) ServeHTTP(c *plugin.Context, w http.ResponseWriter, r *http.Request) {
+			body, _ := io.ReadAll(r.Body)
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(map[string]any{
+				"request_uri": r.RequestURI,
+				"url":         r.URL.String(),
+				"path":        r.URL.Path,
+				"raw_query":   r.URL.RawQuery,
+				"host":        r.Host,
+				"header":      r.Header,
+				"user_id":     r.Header.Get("Mattermost-User-Id"),
+				"body":        string(body),
+			})
+		}
+
+		func main() {
+			plugin.ClientMain(&MyPlugin{})
+		}
+	`}, th.App, th.NewPluginAPI)
+	defer tearDown()
+	require.Len(t, pluginIDs, 1)
+	require.NoError(t, activationErrors[0])
+	pluginID := pluginIDs[0]
+
+	session, appErr := th.App.CreateSession(th.Context, &model.Session{
+		UserId: th.BasicUser.Id,
+	})
+	require.Nil(t, appErr)
+
+	type received struct {
+		RequestURI string              `json:"request_uri"`
+		URL        string              `json:"url"`
+		Path       string              `json:"path"`
+		RawQuery   string              `json:"raw_query"`
+		Host       string              `json:"host"`
+		Header     map[string][]string `json:"header"`
+		UserID     string              `json:"user_id"`
+		Body       string              `json:"body"`
+	}
+
+	serve := func(t *testing.T, req *http.Request) received {
+		t.Helper()
+		req = mux.SetURLVars(req, map[string]string{"plugin_id": pluginID})
+		rr := httptest.NewRecorder()
+
+		th.App.ch.ServePluginRequest(rr, req)
+		require.Equal(t, http.StatusOK, rr.Code, rr.Body.String())
+
+		var got received
+		require.NoError(t, json.Unmarshal(rr.Body.Bytes(), &got), rr.Body.String())
+		return got
+	}
+
+	assertTokenAbsent := func(t *testing.T, got received, token string) {
+		t.Helper()
+		assert.NotContains(t, got.RequestURI, token, "RequestURI")
+		assert.NotContains(t, got.URL, token, "URL")
+		assert.NotContains(t, got.RawQuery, token, "RawQuery")
+		assert.NotContains(t, got.Host, token, "Host")
+		for name, values := range got.Header {
+			for _, v := range values {
+				assert.NotContains(t, v, token, "header %s", name)
+			}
+		}
+	}
+
+	routePrefix := "/plugins/" + pluginID + "/endpoint"
+
+	t.Run("query encodings", func(t *testing.T) {
+		testCases := []struct {
+			name         string
+			query        func(token string) string
+			wantUserID   bool
+			wantInQuery  string
+			wantNotInURI string
+		}{
+			{name: "percent-encoded key", query: func(token string) string { return "access%5Ftoken=" + token }, wantUserID: true, wantNotInURI: "access%5Ftoken"},
+			{name: "repeated key", query: func(token string) string { return "access_token=" + token + "&x=1&access_token=" + token }, wantUserID: true, wantInQuery: "x=1"},
+			{name: "semicolon separated", query: func(token string) string { return "access_token=" + token + ";x=1" }},
+			{name: "malformed escape", query: func(token string) string { return "access_token=" + token + "%zz&y=2" }, wantInQuery: "y=2"},
+			{name: "plus in value", query: func(token string) string { return "access_token=" + token + "+&y=2" }, wantInQuery: "y=2"},
+			{name: "token after fragment marker", query: func(token string) string { return "y=2&access_token=" + token + "#frag" }, wantInQuery: "y=2"},
+			{name: "empty key name prefix", query: func(token string) string { return "=x&access_token=" + token }, wantUserID: true},
+		}
+
+		for _, tc := range testCases {
+			t.Run(tc.name, func(t *testing.T) {
+				token := session.Token
+				target := routePrefix + "?" + tc.query(token)
+				req := httptest.NewRequest(http.MethodGet, "/", nil)
+				// Set RequestURI and URL as net/http's server would for this raw request line.
+				req.RequestURI = target
+				parsed, err := url.ParseRequestURI(target)
+				require.NoError(t, err)
+				req.URL = parsed
+
+				got := serve(t, req)
+				assertTokenAbsent(t, got, token)
+				assert.NotContains(t, got.RequestURI, "access_token")
+				if tc.wantNotInURI != "" {
+					assert.NotContains(t, got.RequestURI, tc.wantNotInURI)
+				}
+				if tc.wantInQuery != "" {
+					assert.Contains(t, got.RawQuery, tc.wantInQuery)
+					assert.Contains(t, got.RequestURI, tc.wantInQuery)
+				}
+				assert.True(t, strings.HasPrefix(got.RequestURI, routePrefix), "RequestURI %q", got.RequestURI)
+				if tc.wantUserID {
+					assert.Equal(t, th.BasicUser.Id, got.UserID)
+				}
+			})
+		}
+	})
+
+	t.Run("absolute-form request target", func(t *testing.T) {
+		token := model.NewId()
+		target := "http://example.com" + routePrefix + "?foo=bar&access_token=" + token
+		req := httptest.NewRequest(http.MethodGet, target, nil)
+		require.Equal(t, target, req.RequestURI)
+
+		got := serve(t, req)
+		assertTokenAbsent(t, got, token)
+		assert.Equal(t, "http://example.com"+routePrefix+"?foo=bar", got.RequestURI)
+	})
+
+	t.Run("encoded question mark in path", func(t *testing.T) {
+		token := model.NewId()
+		req := httptest.NewRequest(http.MethodGet, routePrefix+"/a%3Fb?access_token="+token, nil)
+
+		got := serve(t, req)
+		assertTokenAbsent(t, got, token)
+		assert.Equal(t, routePrefix+"/a%3Fb", got.RequestURI)
+		assert.Equal(t, "/endpoint/a?b", got.Path)
+	})
+
+	t.Run("no query string", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, routePrefix+"?", nil)
+
+		got := serve(t, req)
+		assert.Equal(t, routePrefix, got.RequestURI)
+	})
+
+	t.Run("header token with query token", func(t *testing.T) {
+		queryToken := model.NewId()
+		req := httptest.NewRequest(http.MethodGet, routePrefix+"?access_token="+queryToken, nil)
+		req.Header.Set(model.HeaderAuth, model.HeaderBearer+" "+session.Token)
+
+		got := serve(t, req)
+		assertTokenAbsent(t, got, queryToken)
+		assertTokenAbsent(t, got, session.Token)
+		assert.Equal(t, th.BasicUser.Id, got.UserID)
+	})
+
+	t.Run("cookie auth form post with query token", func(t *testing.T) {
+		queryToken := model.NewId()
+		req := httptest.NewRequest(http.MethodPost, routePrefix+"?access_token="+queryToken, strings.NewReader("csrf="+session.GetCSRF()+"&a=b"))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.AddCookie(&http.Cookie{Name: model.SessionCookieToken, Value: session.Token})
+
+		got := serve(t, req)
+		assertTokenAbsent(t, got, queryToken)
+		assertTokenAbsent(t, got, session.Token)
+		assert.Equal(t, th.BasicUser.Id, got.UserID)
+		assert.Contains(t, got.Body, "a=b")
+	})
+
+	t.Run("site url with subpath", func(t *testing.T) {
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.SiteURL = "http://localhost:8065/sub" })
+		defer th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.SiteURL = "" })
+
+		token := model.NewId()
+		req := httptest.NewRequest(http.MethodGet, "/sub"+routePrefix+"?foo=bar&access_token="+token, nil)
+
+		got := serve(t, req)
+		assertTokenAbsent(t, got, token)
+		assert.Equal(t, "/sub"+routePrefix+"?foo=bar", got.RequestURI)
+		assert.Equal(t, "/endpoint", got.Path)
+	})
 }
