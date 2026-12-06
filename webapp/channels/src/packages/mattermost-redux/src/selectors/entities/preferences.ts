@@ -1,7 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {CollapsedThreads} from '@mattermost/types/config';
+import {CollapsedThreads, TimestampFormat} from '@mattermost/types/config';
+import type {ClientConfig} from '@mattermost/types/config';
 import type {PreferencesType, PreferenceType} from '@mattermost/types/preferences';
 import type {GlobalState} from '@mattermost/types/store';
 
@@ -110,6 +111,85 @@ export const getTeammateNameDisplaySetting: (state: GlobalState) => string = cre
         return General.TEAMMATE_NAME_DISPLAY.SHOW_USERNAME;
     },
 );
+
+function resolveTimestampFormatFromValue(value: string | undefined, configValue: string | undefined): TimestampFormat {
+    if (value === TimestampFormat.STANDARD ||
+        value === TimestampFormat.RELATIVE ||
+        value === TimestampFormat.DATE_AND_TIME) {
+        return value;
+    }
+
+    if (value === 'compact' || value === 'time_seconds') {
+        return TimestampFormat.STANDARD;
+    }
+
+    if (value === 'iso_datetime') {
+        return TimestampFormat.DATE_AND_TIME;
+    }
+
+    if (configValue === TimestampFormat.RELATIVE ||
+        configValue === TimestampFormat.DATE_AND_TIME) {
+        return configValue as TimestampFormat;
+    }
+
+    if (configValue === 'iso_datetime') {
+        return TimestampFormat.DATE_AND_TIME;
+    }
+
+    return TimestampFormat.STANDARD;
+}
+
+export function getTimestampFormatFromPreferences(preferences: PreferencesType, config: Partial<ClientConfig> | undefined): TimestampFormat {
+    const userPreference = preferences[getPreferenceKey(Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.DATETIME_DISPLAY_FORMAT)];
+    return resolveTimestampFormatFromValue(userPreference?.value, config?.DateTimeDisplayFormat as string | undefined);
+}
+
+export const getTimestampFormat: (state: GlobalState) => TimestampFormat = createSelector(
+    'getTimestampFormat',
+    getConfig,
+    getMyPreferences,
+    (config, preferences) => getTimestampFormatFromPreferences(preferences, config),
+);
+
+export function shouldShowThreadDateSeparators(state: GlobalState): boolean {
+    return getTimestampFormat(state) === TimestampFormat.STANDARD;
+}
+
+/**
+ * The stored show-seconds setting (user preference, legacy format value, or admin default),
+ * ignoring whether the current format can display seconds.
+ */
+export function getShowTimestampSecondsSettingFromPreferences(preferences: PreferencesType, config: Partial<ClientConfig> | undefined): boolean {
+    const userPreference = preferences[getPreferenceKey(Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.SHOW_TIMESTAMP_SECONDS)];
+    if (userPreference?.value === 'true') {
+        return true;
+    }
+    if (userPreference?.value === 'false') {
+        return false;
+    }
+
+    const legacyFormatPreference = preferences[getPreferenceKey(Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.DATETIME_DISPLAY_FORMAT)];
+    if (legacyFormatPreference?.value === 'time_seconds') {
+        return true;
+    }
+
+    return config?.ShowTimestampSeconds === 'true';
+}
+
+export function getShowTimestampSecondsFromPreferences(preferences: PreferencesType, config: Partial<ClientConfig> | undefined): boolean {
+    if (getTimestampFormatFromPreferences(preferences, config) === TimestampFormat.RELATIVE) {
+        return false;
+    }
+    return getShowTimestampSecondsSettingFromPreferences(preferences, config);
+}
+
+export function getShowTimestampSeconds(state: GlobalState): boolean {
+    return getShowTimestampSecondsFromPreferences(getMyPreferences(state), getConfig(state));
+}
+
+export function getUseMilitaryTime(state: GlobalState): boolean {
+    return getBool(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.USE_MILITARY_TIME, false);
+}
 
 export const getThemePreferences = makeGetCategory('getThemePreferences', Preferences.CATEGORY_THEME);
 
