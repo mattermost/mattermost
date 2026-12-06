@@ -24,5 +24,5 @@ test('M17448 does not post a draft when opening attach files', {tag: '@messaging
 
     // * The draft is still in the composer and was not posted
     await expect(channelsPage.centerView.postCreate.input).toHaveValue(draft);
-    await expect(page.getByText(draft, {exact: true})).toHaveCount(1);
+    await expect(channelsPage.centerView.container.getByTestId('postView').filter({hasText: draft})).toHaveCount(0);
 });

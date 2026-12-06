@@ -45,7 +45,7 @@ test('MM-T180 Edit a message in permalink view', {tag: '@messaging'}, async ({pw
     await otherChannels.goto(team.name, 'town-square');
     await otherChannels.toBeVisible();
     await otherChannels.postMessage('hello');
-    await otherChannels.searchFor(searchWord);
+    await otherChannels.searchFor(editedWord);
     await otherChannels.searchResultsPanel.jumpToResultWithText(editedWord);
     await expect(otherPage).toHaveURL(new RegExp(`/${team.name}/channels/town-square/${created.id}`));
 

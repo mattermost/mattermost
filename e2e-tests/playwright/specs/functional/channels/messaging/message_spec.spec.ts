@@ -109,7 +109,8 @@ test('MM-2954 /me message should be formatted like a system message', {tag: '@me
 
     // * Verify the post uses system-message styling
     const post = await channelsPage.getLastPost();
-    await post.toBeSystemMessageContaining(message);
+    await expect(post.container).toHaveClass(/post--system/);
+    await post.toContainText(message);
 });
 
 /**
