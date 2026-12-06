@@ -126,6 +126,10 @@ func createPost(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if post.IsPinned && !requirePinPermissionForRestrictedMember(c, post.ChannelId) {
+		return
+	}
+
 	if rejectOversizedMessage(c, "Api4.createPost", post.Message) {
 		return
 	}
@@ -1212,6 +1216,10 @@ func updatePost(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if post.IsPinned != originalPost.IsPinned && !requirePinPermissionForRestrictedMember(c, originalPost.ChannelId) {
+		return
+	}
+
 	auditRec.AddEventPriorState(originalPost)
 	auditRec.AddEventObjectType("post")
 
@@ -1309,6 +1317,10 @@ func patchPost(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	originalPost, isMember := postPatchChecks(c, auditRec, &post)
 	if c.Err != nil {
+		return
+	}
+
+	if post.IsPinned != nil && *post.IsPinned != originalPost.IsPinned && !requirePinPermissionForRestrictedMember(c, originalPost.ChannelId) {
 		return
 	}
 
@@ -1487,6 +1499,10 @@ func saveIsPinnedPost(c *Context, w http.ResponseWriter, isPinned bool) {
 		return
 	}
 
+	if !requirePinPermissionForRestrictedMember(c, channel.Id) {
+		return
+	}
+
 	patch := &model.PostPatch{}
 	patch.IsPinned = new(isPinned)
 
@@ -1510,6 +1526,33 @@ func saveIsPinnedPost(c *Context, w http.ResponseWriter, isPinned bool) {
 
 	auditRec.Success()
 	ReturnStatusOK(w)
+}
+
+// requirePinPermissionForRestrictedMember denies pin changes to a read-only or commenter
+// member unless another role (team or system) grants create_post in the channel.
+func requirePinPermissionForRestrictedMember(c *Context, channelID string) bool {
+	session := c.AppContext.Session()
+	if session.IsUnrestricted() {
+		return true
+	}
+
+	member, appErr := c.App.GetChannelMember(c.AppContext, channelID, session.UserId)
+	if appErr != nil {
+		if appErr.StatusCode == http.StatusNotFound {
+			return true
+		}
+		c.Err = appErr
+		return false
+	}
+	if member.SchemeRestriction == model.ChannelMemberRestrictionNone {
+		return true
+	}
+
+	if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *session, channelID, model.PermissionCreatePost); !ok {
+		c.SetPermissionError(model.PermissionCreatePost)
+		return false
+	}
+	return true
 }
 
 func pinPost(c *Context, w http.ResponseWriter, _ *http.Request) {

@@ -10,6 +10,9 @@
         ##### Permissions
 
         Must have `create_post` permission for the channel the post is being created in.
+        Creating a post with `is_pinned` set to `true` follows the rules of the pin
+        endpoints: a member with a channel restriction (`read_only` or `commenter`) also
+        needs the `create_post` permission through another role.
       operationId: CreatePost
       parameters:
         - name: set_online
@@ -302,7 +305,10 @@
 
         ##### Permissions
 
-        Must have `edit_post` permission for the channel the post is in.
+        Must have `edit_post` permission for the channel the post is in. Changing
+        `is_pinned` follows the rules of the pin endpoints: a member with a channel
+        restriction (`read_only` or `commenter`) also needs the `create_post` permission
+        through another role.
       operationId: UpdatePost
       parameters:
         - name: post_id
@@ -408,7 +414,9 @@
 
         ##### Permissions
 
-        Must have the `edit_post` permission.
+        Must have the `edit_post` permission. Changing `is_pinned` follows the rules
+        of the pin endpoints: a member with a channel restriction (`read_only` or
+        `commenter`) also needs the `create_post` permission through another role.
       operationId: PatchPost
       parameters:
         - name: post_id
@@ -1010,6 +1018,10 @@
         ##### Permissions
 
         Must be authenticated and have the `read_channel` permission to the channel the post is in.
+
+        A member with a channel restriction (`read_only` or `commenter`) also needs the
+        `create_post` permission for the channel through another role, such as a team or
+        system role, to pin a post.
       operationId: PinPost
       parameters:
         - name: post_id
@@ -1045,6 +1057,10 @@
         ##### Permissions
 
         Must be authenticated and have the `read_channel` permission to the channel the post is in.
+
+        A member with a channel restriction (`read_only` or `commenter`) also needs the
+        `create_post` permission for the channel through another role, such as a team or
+        system role, to unpin a post.
       operationId: UnpinPost
       parameters:
         - name: post_id
