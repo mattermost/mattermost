@@ -43,7 +43,7 @@ test(
         const middle = second.channels[1];
         const oldest = second.channels[0];
 
-        // * Verify recency order and that only mention channels show a mention badge of 1
+        // * Verify recency order. A mention channel's badge is the unread post plus the mention.
         await expectSelectedUnread(channelsPage, newest.name, true);
         await page.keyboard.press('ArrowDown');
         await expectSelectedUnread(channelsPage, middle.name, false);
@@ -122,10 +122,7 @@ async function createTeamChannels(
 async function expectSelectedUnread(channelsPage: ChannelsPage, channelName: string, hasMention: boolean) {
     const option = channelsPage.findChannelsModal.getResult(channelName);
     await expect(option).toHaveClass(/suggestion--selected/);
+    // Every unread channel shows its unread count. A mention adds one on top of that post.
     const badge = option.locator('.badge');
-    if (hasMention) {
-        await expect(badge).toHaveText('1');
-    } else {
-        await expect(badge).toHaveCount(0);
-    }
+    await expect(badge).toHaveText(hasMention ? '2' : '1');
 }

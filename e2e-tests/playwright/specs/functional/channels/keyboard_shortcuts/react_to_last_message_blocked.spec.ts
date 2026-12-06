@@ -92,7 +92,8 @@ test('MM-T4059_3 does not open the emoji picker while a modal is open', {tag: '@
     await settings.close();
 
     // # Invite people
-    await page.getByRole('button', {name: 'Invite Users'}).click();
+    await channelsPage.sidebarLeft.teamMenuButton.click();
+    await channelsPage.teamMenu.clickInvitePeople();
     const invite = await channelsPage.getInvitePeopleModal(team.display_name);
     await invite.toBeVisible();
     await assertPickerStaysClosed(page, channelsPage);

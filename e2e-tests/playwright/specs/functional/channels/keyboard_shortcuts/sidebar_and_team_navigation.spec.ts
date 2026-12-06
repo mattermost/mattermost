@@ -187,7 +187,7 @@ test('MM-T1575 switches teams with Ctrl+Alt and the number keys', {tag: '@keyboa
     await channelsPage.globalHeader.openKeyboardShortcuts();
     const modal = channelsPage.keyboardShortcutsModal;
     await expect(modal).toBeVisible();
-    await expect(modal.getByText('Navigation')).toBeVisible();
+    await expect(modal.getByText('Navigation', {exact: true})).toBeVisible();
     await expect(modal.getByText('Navigate to a specific team:')).toBeVisible();
 });
 

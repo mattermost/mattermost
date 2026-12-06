@@ -24,7 +24,7 @@ test(
 
         // * Verify the center message box is focused
         await expect(channelsPage.centerView.postCreate.input).toBeFocused();
-        await channelsPage.globalHeader.closeSearch();
+        await page.keyboard.press('Escape');
 
         // # Open a reply thread and focus its textbox
         await channelsPage.postMessage(`hello${pw.random.id()}`);
@@ -118,7 +118,8 @@ test(
         await settings.close();
 
         // # Open the invite dialog and press the focus shortcut
-        await page.getByRole('button', {name: 'Invite Users'}).click();
+        await channelsPage.sidebarLeft.teamMenuButton.click();
+        await channelsPage.teamMenu.clickInvitePeople();
         const invite = await channelsPage.getInvitePeopleModal(team.display_name);
         await invite.toBeVisible();
         await page.keyboard.press('Control+Shift+L');

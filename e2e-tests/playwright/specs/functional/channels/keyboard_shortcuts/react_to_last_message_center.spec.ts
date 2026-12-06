@@ -147,9 +147,6 @@ test(
         await channelsPage.sidebarRight.toBeVisible();
         await channelsPage.sidebarRight.postMessage('small reply');
         await channelsPage.sidebarRight.postMessage('tiny reply');
-        const reply = await channelsPage.sidebarRight.getLastPost();
-        const replyId = await reply.getId();
-
         // # Have someone else post in the channel, then click away from both textboxes
         await adminClient.createPost({channel_id: offTopic.id, user_id: other.id, message: 'center message'});
         await channelsPage.centerView.waitUntilLastPostContains('center message');
@@ -161,7 +158,8 @@ test(
         // * Verify the new center post has the reaction and the reply does not
         const centerPost = await channelsPage.getLastPost();
         await centerPost.toHaveReaction('smile', 1);
-        const rhsReply = await channelsPage.sidebarRight.getPostById(replyId);
+        const rhsReply = await channelsPage.sidebarRight.getLastPost();
+        await expect(rhsReply.container).toContainText('tiny reply');
         await expect(rhsReply.container.getByRole('button', {name: /smile/i})).toHaveCount(0);
         await channelsPage.sidebarRight.close();
     },

@@ -97,7 +97,9 @@ test(
         // * Verify the ephemeral error is shown
         await expect(channelsPage.centerView.container.getByText('(Only visible to you)')).toBeVisible();
         await expect(
-            channelsPage.centerView.container.getByText('A message must be provided with the /code command.'),
+            channelsPage.centerView.container.getByText('A message must be provided with the /code command.', {
+                exact: true,
+            }),
         ).toBeVisible();
 
         // # Press Up
@@ -200,7 +202,7 @@ test('MM-T1270 edits an attachment-only post with Up arrow', {tag: '@keyboard_sh
     await page.keyboard.press('ArrowUp');
     await channelsPage.centerView.postEdit.toBeVisible();
     await channelsPage.centerView.postEdit.input.fill('Test');
-    await channelsPage.centerView.postEdit.input.press('Enter');
+    await channelsPage.centerView.postEdit.sendMessage();
 
     // * Verify the text, the attachment, and the edited marker
     post = await channelsPage.getLastPost();
@@ -230,7 +232,7 @@ test('MM-T1271_1 deletes a text post when an Up-arrow edit is cleared', {tag: '@
     await page.keyboard.press('ArrowUp');
     await expect(channelsPage.centerView.postEdit.input).toHaveValue(message);
     await channelsPage.centerView.postEdit.input.fill('');
-    await page.keyboard.press('Enter');
+    await channelsPage.centerView.postEdit.sendMessage();
 
     // * Verify the delete confirmation removes the post
     await channelsPage.deletePostModal.toBeVisible();
@@ -269,7 +271,7 @@ test(
         await channelsPage.centerView.postCreate.input.focus();
         await page.keyboard.press('ArrowUp');
         await channelsPage.centerView.postEdit.input.fill('');
-        await page.keyboard.press('Enter');
+        await channelsPage.centerView.postEdit.sendMessage();
 
         // * Verify the post is not deleted, the file remains, and it is marked edited
         await expect(channelsPage.deletePostModal.container).not.toBeVisible();
