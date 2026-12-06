@@ -4,8 +4,8 @@ name: i18n CI Template
 on:
   workflow_call:
     secrets:
-      # Only the FIPS half of setup-buildenv needs these, and it is skipped on
-      # fork PRs, so they are optional.
+      # Only the FIPS half of setup-buildenv needs these; it is skipped when
+      # credentials are unavailable, as on fork PRs, so they are optional.
       DOCKERHUB_USERNAME:
         required: false
       DOCKERHUB_TOKEN:

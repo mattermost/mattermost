@@ -19,17 +19,21 @@ import type {OwnProps, PropsFromRedux} from './index';
 type Props = OwnProps & PropsFromRedux;
 
 export default function FileAttachmentList(props: Props) {
-    const handleImageClick = useCallback((indexClicked: number) => {
+    const {fileInfos, locale} = props;
+    const sortedFileInfos = useMemo(() => sortFileInfos([...fileInfos], locale), [fileInfos, locale]);
+
+    const handleImageClick = useCallback((indexClicked: number, missingOriginalGifId?: string) => {
         props.actions.openModal({
             modalId: ModalIdentifiers.FILE_PREVIEW_MODAL,
             dialogType: FilePreviewModal,
             dialogProps: {
                 postId: props.post.id,
-                fileInfos: props.fileInfos,
+                fileInfos: sortedFileInfos,
                 startIndex: indexClicked,
+                missingOriginalGifId,
             },
         });
-    }, [props.actions, props.post.id, props.fileInfos]);
+    }, [props.actions, props.post.id, sortedFileInfos]);
 
     const handleToggleCollapse = useCallback((postId: string) => {
         props.actions.toggleEmbedVisibility(postId);
@@ -38,13 +42,9 @@ export default function FileAttachmentList(props: Props) {
     const {
         compactDisplay,
         enableSVGs,
-        fileInfos,
         fileCount,
-        locale,
         isInPermalink,
     } = props;
-
-    const sortedFileInfos = useMemo(() => sortFileInfos(fileInfos ? [...fileInfos] : [], locale), [fileInfos, locale]);
 
     if (fileInfos.length === 0) {
         return null;

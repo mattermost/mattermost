@@ -59,6 +59,9 @@ export type Props = {
      * The index number of starting image
      **/
     startIndex: number;
+
+    /** File whose original was confirmed missing by the attachment card. */
+    missingOriginalGifId?: string;
 };
 
 type Translate = {x: number; y: number};
@@ -113,12 +116,13 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
     constructor(props: Props) {
         super(props);
 
+        const missingOriginalGif = props.fileInfos.find((file) => isFileInfo(file) && file.id === props.missingOriginalGifId && !file.has_preview_image);
         this.state = {
             show: true,
             imageIndex: this.props.startIndex,
             imageHeight: '100%',
             loaded: Utils.fillRecord(false, this.props.fileInfos.length),
-            imageSources: {},
+            imageSources: missingOriginalGif ? {[FilePreviewModal.getFileIdentity(missingOriginalGif)]: null} : {},
             prevFileIds: this.props.fileInfos.map(FilePreviewModal.getFileIdentity),
             progress: Utils.fillRecord(0, this.props.fileInfos.length),
             showCloseBtn: false,
@@ -333,23 +337,11 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
         // Check if this is an image
         const isImage = fileType === FileTypes.IMAGE;
 
-        if (isImage) {
-            let previewUrl = '';
-            if (isFileInfo(fileInfo)) {
-                if (fileInfo.has_preview_image) {
-                    this.loadGeneratedPreview(fileInfo);
-                    return;
-                }
-
-                // some images (eg animated gifs) just show the file itself and not a preview
-                previewUrl = getFileUrl(fileInfo.id);
-            } else if (isLinkInfo(fileInfo)) {
-                // For LinkInfo, use the link directly
-                previewUrl = fileInfo.link;
-            }
-
+        if (isImage && isFileInfo(fileInfo)) {
+            this.loadUploadedImage(fileInfo);
+        } else if (isImage) {
             Utils.loadImage(
-                previewUrl,
+                isLinkInfo(fileInfo) ? fileInfo.link : '',
                 () => this.handleImageLoaded(index),
                 (completedPercentage) => this.handleImageProgress(index, completedPercentage),
             );
@@ -359,13 +351,14 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
         }
     };
 
-    private loadGeneratedPreview(fileInfo: FileInfo) {
+    private loadUploadedImage(fileInfo: FileInfo) {
         const id = FilePreviewModal.getFileIdentity(fileInfo);
         if (this.state.imageSources[id] !== undefined || this.pendingPreviews.has(id)) {
             return;
         }
 
-        const previewUrl = getFilePreviewUrl(fileInfo.id);
+        const originalUrl = getFileUrl(fileInfo.id);
+        const imageUrl = fileInfo.has_preview_image ? getFilePreviewUrl(fileInfo.id) : originalUrl;
         const complete = (src: string | null) => {
             if (this.pendingPreviews.get(id) !== request) {
                 return;
@@ -377,11 +370,11 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
             });
         };
 
-        const request = Utils.loadImage(previewUrl, function onLoad() {
-            if (this.status === 404) {
-                complete(getFileUrl(fileInfo.id));
+        const request = Utils.loadImage(imageUrl, function onLoad() {
+            if (this.status === 404 && fileInfo.has_preview_image) {
+                complete(originalUrl);
             } else {
-                complete(this.status >= 200 && this.status < 300 ? previewUrl : null);
+                complete(this.status >= 200 && this.status < 300 ? imageUrl : null);
             }
         }, (progress) => {
             const index = this.state.prevFileIds.indexOf(id);
@@ -601,8 +594,8 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
 
         // Determine file type using helper method
         const fileType = this.getFileTypeFromFileInfo(fileInfo);
-        const usesGeneratedPreview = fileType === FileTypes.IMAGE && isFileInfo(fileInfo) && fileInfo.has_preview_image;
-        const imageSource = usesGeneratedPreview ? this.state.imageSources[fileIdentity] : undefined;
+        const isUploadedImage = fileType === FileTypes.IMAGE && isFileInfo(fileInfo);
+        const imageSource = isUploadedImage ? this.state.imageSources[fileIdentity] : undefined;
 
         let showPublicLink;
         let fileName;
@@ -630,7 +623,7 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
         let content;
         let zoomBar;
 
-        if (usesGeneratedPreview ? imageSource !== undefined : this.state.loaded[this.state.imageIndex]) {
+        if (isUploadedImage ? imageSource !== undefined : this.state.loaded[this.state.imageIndex]) {
             if (imageSource !== null && (fileType === FileTypes.IMAGE || fileType === FileTypes.SVG)) {
                 const currentScale = this.state.scale[this.state.imageIndex];
                 const currentTranslate = this.state.translate[this.state.imageIndex] ?? {x: 0, y: 0};
