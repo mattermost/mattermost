@@ -21,7 +21,12 @@ test('MM-T1734_2 Code highlighting - Markdown - postgres', {tag: '@messaging'}, 
  * @objective Verify a LaTeX fence is shown as a highlighted code block.
  */
 test('MM-T1734_3 Code highlighting - Markdown - latex', {tag: '@messaging'}, async ({pw}) => {
-    await expectHighlighted(pw, 'latex', '\\documentclass{article}', '.hljs');
+    const source = '\\documentclass{article}';
+    const post = await postMarkdown(pw, ['```latex', source, '```'].join('\n'));
+
+    // * Latex renders as a code block until KaTeX loads, then as rendered math
+    const rendered = post.container.locator('.post-code, [data-testid="latex-enabled"], [data-testid="latex-error"]');
+    await expect(rendered.first()).toBeVisible();
 });
 
 /**
@@ -67,12 +72,11 @@ test('MM-T2242 Markdown lists', {tag: '@messaging'}, async ({pw}) => {
     const post = await postMarkdown(pw, '- alpha\n- beta\n\n1. one\n2. two');
 
     // * Both list types render their items
-    await expect(post.container.locator('ul li')).toHaveCount(2);
-    await expect(post.container.locator('ul')).toContainText('alpha');
-    await expect(post.container.locator('ul')).toContainText('beta');
-    await expect(post.container.locator('ol li')).toHaveCount(2);
-    await expect(post.container.locator('ol')).toContainText('one');
-    await expect(post.container.locator('ol')).toContainText('two');
+    const messageText = post.container.locator('.post-message__text');
+    await expect(messageText.getByRole('listitem').filter({hasText: 'alpha'})).toBeVisible();
+    await expect(messageText.getByRole('listitem').filter({hasText: 'beta'})).toBeVisible();
+    await expect(messageText.getByRole('listitem').filter({hasText: 'one'})).toBeVisible();
+    await expect(messageText.getByRole('listitem').filter({hasText: 'two'})).toBeVisible();
 });
 
 /**

@@ -41,6 +41,10 @@ async function verifyImagePreview(pw: PlaywrightExtended, filename: string) {
     await expect(postCreate.filePreview).toHaveCount(0);
     const post = await channelsPage.getLastPost();
     await post.toContainText(message);
-    await post.getFileAttachmentThumbnail(filename).click();
-    await expect(page.locator('.file-preview-modal')).toBeVisible();
+    const thumbnail = post.getFileAttachmentThumbnail(filename);
+    await expect(thumbnail).toBeVisible();
+
+    // The image header sits on top of the thumbnail and intercepts a normal click.
+    await thumbnail.evaluate((element: HTMLElement) => element.click());
+    await expect(page.locator('.file-preview-modal').first()).toBeVisible();
 }
