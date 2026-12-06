@@ -100,6 +100,15 @@ describe('ChannelMentionProvider.handlePretextChanged', () => {
         expect(resultsCallback).toHaveBeenLastCalledWith({...typed, matchedPretext: '~town '});
     });
 
+    test('should not show suggestions again for a channel mention that was just completed', () => {
+        provider.handlePretextChanged('/join ~town-square', resultsCallback);
+        provider.handleCompleteWord('~town-square');
+        resultsCallback.mockClear();
+
+        expect(provider.handlePretextChanged('/join ~town-square ', resultsCallback)).toBe(false);
+        expect(resultsCallback).not.toHaveBeenCalled();
+    });
+
     describe('basic cases', () => {
         test('should not match empty string', () => {
             const matched = provider.handlePretextChanged('', resultsCallback);

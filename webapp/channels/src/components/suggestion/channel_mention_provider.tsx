@@ -137,6 +137,11 @@ export default class ChannelMentionProvider extends Provider {
             return false;
         }
 
+        if (this.lastCompletedWord && captured[0].startsWith(this.lastCompletedWord)) {
+            // It appears we're still matching a channel handle that we already completed
+            return false;
+        }
+
         if (this.lastPrefixTrimmed && prefix.trim() === this.lastPrefixTrimmed) {
             // Don't keep searching if the user keeps typing spaces, and keep the request that is still scheduled or in flight
             this.requestStarted = hadRequest;
@@ -153,11 +158,6 @@ export default class ChannelMentionProvider extends Provider {
 
         if (this.lastPrefixWithNoResults && prefix.startsWith(this.lastPrefixWithNoResults)) {
             // Just give up since we know it won't return any results
-            return false;
-        }
-
-        if (this.lastCompletedWord && captured[0].startsWith(this.lastCompletedWord)) {
-            // It appears we're still matching a channel handle that we already completed
             return false;
         }
 
