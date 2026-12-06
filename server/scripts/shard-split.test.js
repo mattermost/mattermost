@@ -271,6 +271,27 @@ describe("shard-split.js", () => {
         "Light package should be in TE packages"
       );
     });
+
+    it("spreads light packages without timing data across shards", () => {
+      const api4 = "github.com/mattermost/mattermost/server/v8/channels/api4";
+      const gotestsumJson = [
+        `{"Action":"pass","Package":"${api4}","Test":"TestA","Elapsed":400.0}`,
+        `{"Action":"pass","Package":"${api4}","Test":"TestB","Elapsed":399.0}`,
+      ].join("\n");
+      const light = Array.from({ length: 6 }, (_, i) => `pkg/light${i}`);
+
+      const counts = [0, 1].map((shardIndex) => {
+        const result = runSolver({
+          packages: [api4, ...light],
+          shardIndex,
+          shardTotal: 2,
+          gotestsumJson,
+        });
+        return result.te.split(" ").filter(Boolean).length;
+      });
+
+      assert.deepEqual(counts, [3, 3]);
+    });
   });
 
   describe("JUnit XML fallback", () => {
