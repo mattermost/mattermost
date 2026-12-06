@@ -14,6 +14,7 @@ import {
     openChannel,
     openMenu,
     postIncomingWebhook,
+    pressEnterOnOption,
     requireWebhook,
     selectInput,
     setupMenuChannel,
@@ -85,8 +86,7 @@ test('MM-T1747 Selection is mirrored in the message thread', {tag: '@interactive
     const post = await channelsPage.centerView.getPostByText(menu.pretext);
     const input = selectInput(post.container);
     await typeIntoMenu(input, selected.text.slice(0, 3));
-    await expect(suggestionList(page).getByRole('option', {name: selected.text, exact: true})).toBeVisible();
-    await input.press('Enter');
+    await pressEnterOnOption(input, page, selected.text);
 
     // * Verify the field and the ephemeral message
     await expect(input).toHaveValue(selected.text);

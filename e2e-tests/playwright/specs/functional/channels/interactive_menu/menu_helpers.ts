@@ -148,6 +148,14 @@ export async function chooseOption(page: Page, text: string) {
     await suggestionList(page).getByRole('option', {name: text, exact: true}).click();
 }
 
+/** Enter follows the highlighted row. Wait until the filter has moved the highlight. */
+export async function pressEnterOnOption(input: Locator, page: Page, text: string) {
+    const option = suggestionList(page).getByRole('option', {name: text, exact: true});
+    await expect(option).toBeVisible();
+    await expect(input).toHaveAttribute('aria-activedescendant', `suggestionList_item_${text}`);
+    await input.press('Enter');
+}
+
 export async function expectEphemeral(channelsPage: ChannelsPage, text: string) {
     const post = channelsPage.centerView.postViews.filter({hasText: text}).last();
     await expect(post).toBeVisible();

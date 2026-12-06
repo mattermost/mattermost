@@ -13,6 +13,7 @@ import {
     openMenu,
     optionVisibleInList,
     postIncomingWebhook,
+    pressEnterOnOption,
     requireWebhook,
     selectInput,
     setupMenuChannel,
@@ -80,7 +81,7 @@ test(
         const {post} = await postMenu(webhook.id, channelsPage, `${token}-pick`, basicOptions);
         const input = selectInput(post.container);
         await typeIntoMenu(input, basicOptions[0].text);
-        await input.press('Enter');
+        await pressEnterOnOption(input, page, basicOptions[0].text);
 
         // * Verify the field shows the option and the ephemeral confirms its value
         await expect(input).toHaveValue(basicOptions[0].text);
@@ -212,7 +213,7 @@ test('MM-T1745 Enter selects the option', {tag: '@interactive_menu'}, async ({pw
     await expect(list.getByRole('option', {name: distinctOptions[6].text, exact: true})).toBeVisible();
 
     // # Confirm the highlight
-    await input.press('Enter');
+    await pressEnterOnOption(input, page, selected.text);
 
     // * Verify the field shows Mango and the ephemeral reports its value
     await expect(list).toHaveCount(0);
