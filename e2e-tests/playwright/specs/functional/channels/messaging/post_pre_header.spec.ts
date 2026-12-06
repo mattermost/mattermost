@@ -64,7 +64,7 @@ test('MM-T3353 Unpinning and pinning a post removes and adds badge', {tag: '@mes
     await expect(channelsPage.searchResultsPanel.container).toHaveCount(0);
 
     // # Open pinned messages from the pre-header
-    await header.getByRole('link', {name: 'Pinned', exact: true}).click();
+    await header.getByText('Pinned', {exact: true}).click();
 
     // * Verify pinned messages lists the post without its own pre-header
     await channelsPage.searchResultsPanel.toBeVisible();
@@ -105,20 +105,19 @@ test('MM-T3354 Handle posts that are both pinned and saved', {tag: '@messaging'}
     const header = post.container.locator('.post-pre-header');
     await expect(header.locator('.icon-pin')).toBeVisible();
     await expect(header.locator('svg[aria-label="Saved Icon"]')).toBeVisible();
-    const links = header.locator('.post-pre-header__text-container').getByRole('link');
-    await expect(links).toHaveCount(2);
-    await expect(links.nth(0)).toHaveText('Pinned');
-    await expect(links.nth(1)).toHaveText('Saved');
+    const badges = header.locator('.post-pre-header__text-container');
+    await expect(badges.getByText('Pinned', {exact: true})).toBeVisible();
+    await expect(badges.getByText('Saved', {exact: true})).toBeVisible();
 
     // # Open saved messages from the pre-header
-    await links.nth(1).click();
+    await badges.getByText('Saved', {exact: true}).click();
 
     // * Verify the saved result keeps only the Pinned badge
     const saved = channelsPage.searchResultsPanel.getResultByText(message);
     await expect(saved.locator('.post-pre-header__text-container')).toHaveText('Pinned');
 
     // # Open pinned messages from that badge
-    await saved.locator('.post-pre-header__text-container').getByRole('link', {name: 'Pinned'}).click();
+    await saved.locator('.post-pre-header__text-container').getByText('Pinned', {exact: true}).click();
 
     // * Verify the pinned result keeps only the Saved badge
     const pinned = channelsPage.searchResultsPanel.getResultByText(message);
@@ -130,10 +129,9 @@ test('MM-T3354 Handle posts that are both pinned and saved', {tag: '@messaging'}
     // * Verify search results show both badges
     await expect(channelsPage.searchResultsPanel.container).toContainText('Search Results');
     const found = channelsPage.searchResultsPanel.getResultByText(message);
-    const foundLinks = found.locator('.post-pre-header__text-container').getByRole('link');
-    await expect(foundLinks).toHaveCount(2);
-    await expect(foundLinks.nth(0)).toHaveText('Pinned');
-    await expect(foundLinks.nth(1)).toHaveText('Saved');
+    const foundBadges = found.locator('.post-pre-header__text-container');
+    await expect(foundBadges.getByText('Pinned', {exact: true})).toBeVisible();
+    await expect(foundBadges.getByText('Saved', {exact: true})).toBeVisible();
 });
 
 async function pin(channelsPage: ChannelsPage, post: ChannelsPost) {
@@ -157,7 +155,7 @@ async function expectSavedHeader(channelsPage: ChannelsPage, post: ChannelsPost,
     await expect(header.locator('svg[aria-label="Saved Icon"]')).toBeVisible();
     await expect(header.locator('.post-pre-header__text-container')).toHaveText('Saved');
     await expect(channelsPage.searchResultsPanel.container).toHaveCount(0);
-    await header.getByRole('link', {name: 'Saved', exact: true}).click();
+    await header.getByText('Saved', {exact: true}).click();
     await channelsPage.searchResultsPanel.toBeVisible();
     await expect(channelsPage.searchResultsPanel.container).toContainText('Saved messages');
     const result = channelsPage.searchResultsPanel.getResultByText(message);

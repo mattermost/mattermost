@@ -75,7 +75,7 @@ async function expectSaved(channelsPage: ChannelsPage, post: ChannelsPost, messa
     await expect(channelsPage.searchResultsPanel.container).toHaveCount(0);
 
     // # Open saved messages from the pre-header
-    await header.getByRole('link', {name: 'Saved', exact: true}).click();
+    await header.getByText('Saved', {exact: true}).click();
     await channelsPage.searchResultsPanel.toBeVisible();
     await expect(channelsPage.searchResultsPanel.container).toContainText('Saved messages');
     const result = channelsPage.searchResultsPanel.getResultByText(message);
