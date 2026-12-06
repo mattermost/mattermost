@@ -21,7 +21,7 @@ test('loads a user who joins the channel', {tag: '@messaging'}, async ({pw}) => 
     await adminClient.addToChannel(otherUser.id, channel.id);
 
     // * Verify the join message at-mentions the new user as a link
-    const mention = channelsPage.centerView.container.getByRole('link', {name: `@${otherUser.username}`});
+    const mention = channelsPage.centerView.container.getByRole('button', {name: `@${otherUser.username}`});
     await expect(mention).toBeVisible();
 });
 
@@ -46,9 +46,9 @@ test('loads a user who posts in the channel', {tag: '@messaging'}, async ({pw}) 
     await otherClient.createPost({channel_id: channel.id, message});
 
     // * Verify the post and the author's username are shown
-    await expect(channelsPage.centerView.container.getByText(message)).toBeVisible();
+    await expect(channelsPage.centerView.container.locator('p', {hasText: message})).toBeVisible();
     await expect(
-        channelsPage.centerView.container.locator('button.user-popover').filter({hasText: otherUser.username}),
+        channelsPage.centerView.container.getByRole('button', {name: otherUser.username}).first(),
     ).toBeVisible();
 });
 
@@ -79,7 +79,7 @@ test('loads a user at-mentioned in a post', {tag: '@messaging'}, async ({pw}) =>
     });
 
     // * Verify the at-mention renders as a link
-    await expect(channelsPage.centerView.container.getByRole('link', {name: `@${otherUser.username}`})).toBeVisible();
+    await expect(channelsPage.centerView.container.getByRole('button', {name: `@${otherUser.username}`})).toBeVisible();
 });
 
 /**
@@ -108,7 +108,7 @@ test('loads a user at-mentioned in an attachment text', {tag: '@messaging'}, asy
     });
 
     // * Verify the at-mention in the attachment text renders as a link
-    await expect(channelsPage.centerView.container.getByRole('link', {name: `@${otherUser.username}`})).toBeVisible();
+    await expect(channelsPage.centerView.container.getByRole('button', {name: `@${otherUser.username}`})).toBeVisible();
 });
 
 /**
@@ -139,7 +139,7 @@ test('loads a user at-mentioned in an attachment pretext', {tag: '@messaging'}, 
     });
 
     // * Verify the at-mention in the pretext renders as a link
-    await expect(channelsPage.centerView.container.getByRole('link', {name: `@${otherUser.username}`})).toBeVisible();
+    await expect(channelsPage.centerView.container.getByRole('button', {name: `@${otherUser.username}`})).toBeVisible();
 });
 
 /**
@@ -169,9 +169,9 @@ test('does not link a user at-mentioned in an attachment title', {tag: '@messagi
     });
 
     // * Verify the title is visible and is not a link
-    const heading = channelsPage.centerView.container.locator('h1', {hasText: title});
+    const heading = channelsPage.centerView.container.locator('strong', {hasText: title});
     await expect(heading).toBeVisible();
-    await expect(heading.locator('a')).toHaveCount(0);
+    await expect(heading.locator('a, button')).toHaveCount(0);
 });
 
 /**
@@ -203,9 +203,9 @@ test('does not link a user at-mentioned in an attachment field title', {tag: '@m
     });
 
     // * Verify the field title is visible and is not a link
-    const cell = channelsPage.centerView.container.locator('th', {hasText: fieldTitle});
+    const cell = channelsPage.centerView.container.locator('p', {hasText: fieldTitle});
     await expect(cell).toBeVisible();
-    await expect(cell.locator('a')).toHaveCount(0);
+    await expect(cell.locator('a, button')).toHaveCount(0);
 });
 
 /**
@@ -238,5 +238,5 @@ test('loads a user at-mentioned in an attachment field value', {tag: '@messaging
     });
 
     // * Verify the at-mention in the field value renders as a link
-    await expect(channelsPage.centerView.container.getByRole('link', {name: `@${otherUser.username}`})).toBeVisible();
+    await expect(channelsPage.centerView.container.getByRole('button', {name: `@${otherUser.username}`})).toBeVisible();
 });

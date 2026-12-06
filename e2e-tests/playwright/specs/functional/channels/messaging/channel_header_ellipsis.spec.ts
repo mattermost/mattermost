@@ -38,7 +38,7 @@ test('MM-T89 An ellipsis indicates the channel header is too long - DM', {tag: '
     const {adminClient, user, userClient, team} = await pw.initSetup();
     const other = await pw.createNewUserProfile(adminClient, {prefix: 'dm-header'});
     await adminClient.addToTeam(team.id, other.id);
-    const dm = await adminClient.createDirectChannel([user.id, other.id]);
+    await adminClient.createDirectChannel([user.id, other.id]);
     const header = `quote ${'newheader'.repeat(15)}`;
 
     // # Use compact message display and open the direct message
@@ -48,7 +48,7 @@ test('MM-T89 An ellipsis indicates the channel header is too long - DM', {tag: '
     const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, 'off-topic');
     await channelsPage.toBeVisible();
-    await channelsPage.goto(team.name, dm.name);
+    await channelsPage.goto(team.name, `@${other.username}`);
     await channelsPage.toBeVisible();
 
     // # Save a long quoted header
@@ -77,14 +77,17 @@ async function openFreshChannel(pw: PlaywrightExtended) {
 
 async function setQuotedHeader(channelsPage: ChannelsPage, text: string) {
     // # Edit the channel header to a markdown quote
-    const addButton = channelsPage.centerView.header.addChannelHeaderButton;
-    if (await addButton.isVisible()) {
-        await channelsPage.centerView.header.openAddChannelHeader();
+    const setHeader = channelsPage.centerView.channelIntro.getByRole('button', {name: 'Set header'});
+    if (await setHeader.isVisible()) {
+        await setHeader.click();
+        await channelsPage.editChannelHeaderModal.setHeader(`>${text}`);
     } else {
-        const menu = await channelsPage.openChannelMenu();
-        await menu.openEditHeader();
+        const channelSettings = await channelsPage.openChannelSettings();
+        const infoSettings = await channelSettings.openInfoTab();
+        await infoSettings.updateHeader(`>${text}`);
+        await channelSettings.save();
+        await channelSettings.close();
     }
-    await channelsPage.editChannelHeaderModal.setHeader(`>${text}`);
 
     // * The header is a quote and clips with an ellipsis
     const description = channelsPage.centerView.header.container.locator('.header-description__text');

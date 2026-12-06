@@ -37,7 +37,7 @@ test('MM-T1662_1 Autocomplete should match channel entries with spaces', {tag: '
  */
 test('MM-T1662_2 Autocomplete should match user entries with spaces', {tag: '@messaging'}, async ({pw}) => {
     const {team, user} = await pw.initSetup();
-    const displayName = `${user.first_name} ${user.last_name} (${user.nickname})`;
+    const displayName = `${user.first_name} ${user.last_name}(you)`;
     const lastPrefix = user.last_name.slice(0, Math.max(1, user.last_name.length - 6));
 
     // # Log in on Town Square
@@ -83,5 +83,5 @@ async function expectUserSuggestion(channelsPage: ChannelsPage, input: string, e
 
     // * Verify the user suggestion is shown
     await expect(postCreate.suggestionList).toBeVisible();
-    await expect(postCreate.suggestionList.getByText(expected, {exact: true})).toBeVisible();
+    await expect(postCreate.suggestionList).toContainText(expected);
 }

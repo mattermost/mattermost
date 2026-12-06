@@ -28,7 +28,7 @@ test('MM-T104 Show more and Show less on a long post', {tag: '@messaging'}, asyn
 
     // * Verify the post is expanded
     await expect(showMore).toHaveText('Show less');
-    await expect(post.container.locator('strong', {hasText: 'bold markdown'})).toBeVisible();
+    await expect(post.container.locator('strong', {hasText: 'bold markdown'}).first()).toBeVisible();
 
     // # Collapse the post
     await showMore.click();

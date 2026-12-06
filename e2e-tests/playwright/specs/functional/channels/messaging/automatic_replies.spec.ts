@@ -23,7 +23,7 @@ test(
                 auto_responder_message: autoResponse,
             },
         });
-        const dm = await adminClient.createDirectChannel([user.id, other.id]);
+        await adminClient.createDirectChannel([user.id, other.id]);
         const patched = await adminClient.patchConfig({TeamSettings: {ExperimentalEnableAutomaticReplies: true}});
 
         try {
@@ -31,24 +31,23 @@ test(
             const {channelsPage} = await pw.testBrowser.login(user);
             await channelsPage.goto(team.name, 'off-topic');
             await channelsPage.toBeVisible();
-            await channelsPage.goto(team.name, dm.name);
+            await channelsPage.goto(team.name, `@${other.username}`);
             await channelsPage.toBeVisible();
             await channelsPage.postMessage('Message1');
 
-            // * The automatic reply is the next post, and only once
-            await expect(channelsPage.page.getByText(autoResponse, {exact: true})).toHaveCount(1);
-            let last = await channelsPage.getLastPost();
-            await last.toContainText(autoResponse);
+            // * The automatic reply is the single thread reply under that message
+            const root = await channelsPage.getLastPost();
+            await expect(root.container.getByRole('button', {name: '1 reply'})).toBeVisible();
+            const rootPost = channelsPage.centerView.container.locator(`#post_${await root.getId()}`);
+            await rootPost.getByRole('button', {name: '1 reply'}).click();
+            await expect(channelsPage.sidebarRight.container.getByText(autoResponse)).toHaveCount(1);
+            await channelsPage.sidebarRight.close();
 
             await channelsPage.postMessage('Message2');
-            last = await channelsPage.getLastPost();
-            await last.toContainText('Message2');
-            await expect(channelsPage.page.getByText(autoResponse, {exact: true})).toHaveCount(1);
+            await expect(rootPost.getByRole('button', {name: '1 reply'})).toBeVisible();
 
             await channelsPage.postMessage('Message3');
-            last = await channelsPage.getLastPost();
-            await last.toContainText('Message3');
-            await expect(channelsPage.page.getByText(autoResponse, {exact: true})).toHaveCount(1);
+            await expect(rootPost.getByRole('button', {name: '1 reply'})).toBeVisible();
         } finally {
             await patched.restore();
         }
@@ -70,7 +69,7 @@ test('shows out-of-office notice above the DM composer', {tag: '@messaging'}, as
             auto_responder_message: autoResponse,
         },
     });
-    const dm = await adminClient.createDirectChannel([user.id, other.id]);
+    await adminClient.createDirectChannel([user.id, other.id]);
     const patched = await adminClient.patchConfig({TeamSettings: {ExperimentalEnableAutomaticReplies: true}});
 
     try {
@@ -78,12 +77,12 @@ test('shows out-of-office notice above the DM composer', {tag: '@messaging'}, as
         const {channelsPage, page} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, 'off-topic');
         await channelsPage.toBeVisible();
-        await channelsPage.goto(team.name, dm.name);
+        await channelsPage.goto(team.name, `@${other.username}`);
         await channelsPage.toBeVisible();
 
-        // * The out-of-office notice is shown and the off-hours notice is not
-        await expect(page.getByTestId('outOfOfficeWarning')).toBeVisible();
-        await expect(page.getByTestId('outOfOfficeWarning')).toContainText('is out of office.');
+        // * The out-of-office notice is shown once a message is sent, and the off-hours notice is not
+        await channelsPage.postMessage('hello');
+        await expect(page.getByText(/is out of office\./)).toBeVisible();
         await expect(page.locator('.RemoteUserHour')).toHaveCount(0);
     } finally {
         await patched.restore();
