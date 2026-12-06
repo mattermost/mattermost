@@ -278,6 +278,7 @@ export type CallButtonAction = PluginComponent & {
     callSettingsAction?: () => void;
     isInCall?: (state: GlobalState, channelId: string) => boolean;
     getCallLink?: (channel: Channel) => string;
+    isConnecting?: (state: GlobalState, channelId: string) => boolean;
 };
 
 export type MobileChannelHeaderButtonAction = PluginComponent & {
