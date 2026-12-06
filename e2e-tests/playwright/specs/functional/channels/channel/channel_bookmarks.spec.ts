@@ -180,6 +180,85 @@ test('create file bookmark from channel menu', {tag: '@channel'}, async ({pw}) =
 });
 
 /**
+ * @objective Verify clicking a file bookmark opens its preview.
+ */
+test('create file bookmark, and open preview', {tag: '@channel'}, async ({pw}) => {
+    await pw.ensureLicense();
+    await pw.skipIfNoLicense();
+    const {adminClient, team, user} = await pw.initSetup();
+    const channel = await adminClient.createChannel(
+        pw.random.channel({
+            teamId: team.id,
+            name: 'bookmarks-preview',
+            displayName: 'Bookmarks Preview',
+            type: 'O',
+            unique: true,
+        }),
+    );
+    await adminClient.addToChannel(user.id, channel.id);
+    const {channelsPage, page} = await pw.testBrowser.login(user);
+    await channelsPage.goto(team.name, channel.name);
+    await channelsPage.toBeVisible();
+
+    // # Attach an image from the channel menu and save it
+    const channelMenu = await channelsPage.openChannelMenu();
+    await channelMenu.openBookmarksSubmenu();
+    const chooser = page.waitForEvent('filechooser');
+    await channelMenu.addBookmarkFile.click();
+    await (await chooser).setFiles(path.resolve('asset', 'small-image.png'));
+    await channelsPage.bookmarkCreateModal.toBeVisible();
+    await channelsPage.bookmarkCreateModal.addButton.click();
+
+    // # Open the bookmark
+    await channelsPage.channelBookmarksBar.getBookmark(/small-image\.png/).click();
+
+    // * The file preview names the file, the uploader, and the channel
+    const modal = page.locator('.file-preview-modal');
+    await expect(modal.getByRole('heading', {name: 'small-image.png'})).toBeVisible();
+    await expect(modal.locator('.file-preview-modal__file-details-user-name')).toHaveText(user.username);
+    await expect(modal.locator('.file-preview-modal__channel')).toHaveText(`Shared in ~${channel.display_name}`);
+});
+
+/**
+ * @objective Verify a file bookmark can be given an emoji and a custom title.
+ */
+test('create file bookmark, with emoji and custom title', {tag: '@channel'}, async ({pw}) => {
+    await pw.ensureLicense();
+    await pw.skipIfNoLicense();
+    const {adminClient, team, user} = await pw.initSetup();
+    const channel = await adminClient.createChannel(
+        pw.random.channel({
+            teamId: team.id,
+            name: 'bookmarks-file-emoji',
+            displayName: 'Bookmarks File Emoji',
+            type: 'O',
+            unique: true,
+        }),
+    );
+    await adminClient.addToChannel(user.id, channel.id);
+    const {channelsPage, page} = await pw.testBrowser.login(user);
+    await channelsPage.goto(team.name, channel.name);
+    await channelsPage.toBeVisible();
+
+    // # Attach a file, then set the title after the filename is filled in
+    const channelMenu = await channelsPage.openChannelMenu();
+    await channelMenu.openBookmarksSubmenu();
+    const chooser = page.waitForEvent('filechooser');
+    await channelMenu.addBookmarkFile.click();
+    await (await chooser).setFiles(path.resolve('asset', 'small-image.png'));
+    const modal = channelsPage.bookmarkCreateModal;
+    await modal.toBeVisible();
+    await expect(modal.titleInput).toHaveValue('small-image.png');
+    await modal.titleInput.fill('custom file title');
+    await modal.selectEmoji('smiling_face_with_3_hearts');
+    await modal.addButton.click();
+
+    // * The custom title is the bookmark, and it still previews the file
+    await channelsPage.channelBookmarksBar.getBookmark(/custom file title/).click();
+    await expect(page.locator('.file-preview-modal').getByRole('heading', {name: 'small-image.png'})).toBeVisible();
+});
+
+/**
  * @objective Verify a bookmark's link and title can be edited.
  */
 test('edit link bookmark', {tag: '@channel'}, async ({pw}) => {
@@ -222,6 +301,47 @@ test('edit link bookmark', {tag: '@channel'}, async ({pw}) => {
         /example\.com\/edited/,
     );
     await expect(channelsPage.channelBookmarksBar.getBookmark('Original')).not.toBeVisible();
+});
+
+/**
+ * @objective Verify a bookmark title and emoji can change without changing the link.
+ */
+test('edit link bookmark, only display name and emoji', {tag: '@channel'}, async ({pw}) => {
+    await pw.ensureLicense();
+    await pw.skipIfNoLicense();
+    const {adminClient, team, user} = await pw.initSetup();
+    const channel = await adminClient.createChannel(
+        pw.random.channel({
+            teamId: team.id,
+            name: 'bookmarks-edit-title',
+            displayName: 'Bookmarks Edit Title',
+            type: 'O',
+            unique: true,
+        }),
+    );
+    await adminClient.addToChannel(user.id, channel.id);
+    await adminClient.createChannelBookmark(
+        channel.id,
+        {type: 'link', display_name: 'Original', link_url: 'https://example.com/original'},
+        '',
+    );
+
+    const {channelsPage} = await pw.testBrowser.login(user);
+    await channelsPage.goto(team.name, channel.name);
+    await channelsPage.toBeVisible();
+    await channelsPage.channelBookmarksBar.openBookmarkMenu('Original');
+    await channelsPage.channelBookmarksBar.editMenuItem.click();
+    const edit = channelsPage.getBookmarkEditModal();
+    await edit.toBeVisible();
+    await edit.titleInput.fill('Renamed bookmark');
+    await edit.selectEmoji('handshake');
+    await edit.saveButton.click();
+
+    // * The title changes and the original link stays
+    await expect(channelsPage.channelBookmarksBar.getBookmark(/Renamed bookmark/)).toHaveAttribute(
+        'href',
+        /example\.com\/original/,
+    );
 });
 
 /**
