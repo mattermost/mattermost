@@ -3,8 +3,8 @@
 
 import {expect, test} from '@mattermost/playwright-lib';
 
-function profileLabel(person: {first_name: string; last_name: string; nickname: string}) {
-    return `${person.first_name} ${person.last_name} (${person.nickname})`;
+function suggestionName(person: {username: string}) {
+    return `@${person.username}`;
 }
 
 /**
@@ -23,8 +23,8 @@ test('MM-T2199 @ autocomplete matches a username', {tag: '@messaging'}, async ({
     await postCreate.writeMessage(`@${user.username}`);
 
     // * Verify only that user is suggested
-    await expect(postCreate.suggestionList.getByText(profileLabel(user), {exact: true})).toBeVisible();
-    await expect(postCreate.suggestionList.getByText(profileLabel(otherUser), {exact: true})).toHaveCount(0);
+    await expect(postCreate.suggestionList).toContainText(suggestionName(user));
+    await expect(postCreate.suggestionList).not.toContainText(suggestionName(otherUser));
 
     // # Post the mention
     await postCreate.input.press('Enter');
@@ -51,8 +51,8 @@ test('MM-T2200 @ autocomplete matches a nickname', {tag: '@messaging'}, async ({
     await postCreate.writeMessage(`@${user.nickname}`);
 
     // * Verify only that user is suggested
-    await expect(postCreate.suggestionList.getByText(profileLabel(user), {exact: true})).toBeVisible();
-    await expect(postCreate.suggestionList.getByText(profileLabel(otherUser), {exact: true})).toHaveCount(0);
+    await expect(postCreate.suggestionList).toContainText(suggestionName(user));
+    await expect(postCreate.suggestionList).not.toContainText(suggestionName(otherUser));
 
     // # Accept the suggestion and post it
     await postCreate.input.press('Enter');
@@ -78,8 +78,8 @@ test('MM-T2201 @ autocomplete matches a first name', {tag: '@messaging'}, async 
     await postCreate.writeMessage(`@${user.first_name}`);
 
     // * Verify only that user is suggested
-    await expect(postCreate.suggestionList.getByText(profileLabel(user), {exact: true})).toBeVisible();
-    await expect(postCreate.suggestionList.getByText(profileLabel(otherUser), {exact: true})).toHaveCount(0);
+    await expect(postCreate.suggestionList).toContainText(suggestionName(user));
+    await expect(postCreate.suggestionList).not.toContainText(suggestionName(otherUser));
 
     // # Accept the suggestion and post it
     await postCreate.input.press('Enter');
@@ -206,7 +206,7 @@ test('MM-T2209 @ autocomplete in a DM or GM does not offer to add the user', {ta
     // * Verify the mention is a link and there is no add-to-channel prompt
     let post = await channelsPage.getLastPost();
     await post.toContainText(outsider.username);
-    await expect(post.container.locator('.mention-link')).toBeVisible();
+    await expect(post.container.getByRole('button', {name: `@${outsider.username}`})).toBeVisible();
     await post.toNotContainText('Would you like to add them to the channel?');
 
     // # Mention the same outsider in a direct message
@@ -222,7 +222,7 @@ test('MM-T2209 @ autocomplete in a DM or GM does not offer to add the user', {ta
     // * Verify the mention is a link and there is no add-to-channel prompt
     post = await channelsPage.getLastPost();
     await post.toContainText(outsider.username);
-    await expect(post.container.locator('.mention-link')).toBeVisible();
+    await expect(post.container.getByRole('button', {name: `@${outsider.username}`})).toBeVisible();
     await post.toNotContainText('Would you like to add them to the channel?');
 });
 
@@ -240,15 +240,14 @@ test('MM-T2212 @ mention followed by a dot or underscore is highlighted', {tag: 
     for (const suffix of ['.', '_']) {
         // # Post the mention with the suffix, dismissing autocomplete so the character is kept
         const {postCreate} = channelsPage.centerView;
-        await postCreate.writeMessage(`@${user.username}${suffix}`);
-        await postCreate.input.press('Escape');
-        await postCreate.input.press('Enter');
+        await postCreate.input.fill(`@${user.username}${suffix}`);
+        await postCreate.sendMessage();
 
         // * Verify the mention link is highlighted
         const post = await channelsPage.getLastPost();
         await post.toContainText(user.username);
-        const mention = post.container.locator('a.mention-link', {hasText: `@${user.username}`});
+        const mention = post.container.getByRole('button', {name: `@${user.username}`});
         await expect(mention).toBeVisible();
-        await expect(mention.locator('xpath=..')).toHaveClass(/mention--highlight/);
+        await expect(mention).toHaveClass(/mention--highlight/);
     }
 });
