@@ -321,6 +321,35 @@ describe('PostAttributesComposer', () => {
         expect(chip).toHaveClass('PostAttributeChip');
     });
 
+    test('a staged option with a hex colour renders the same coloured chip a sent post would show', () => {
+        const colored = makeField({attrs: {options: [{id: 'opt_red', name: 'RED', color: '#C8102E'}], display_name: 'Classification'}});
+        renderComposer([colored], [{field_id: 'field_1', value: 'opt_red'}]);
+
+        const chip = within(screen.getByTestId('post-attribute-trigger-classification')).getByTestId('select-property');
+        expect(chip).toHaveClass('PostAttributeChip--colored');
+        expect(chip.style.getPropertyValue('--post-attribute-chip-bg')).toBe('#C8102E');
+        expect(chip.style.getPropertyValue('--post-attribute-chip-color')).toBe('#FFFFFF');
+    });
+
+    test('the composer chip wrapper, which draws the background, carries the option colour', () => {
+        const colored = makeField({attrs: {options: [{id: 'opt_red', name: 'RED', color: '#C8102E'}], display_name: 'Classification'}});
+        renderComposer([colored], [{field_id: 'field_1', value: 'opt_red'}]);
+
+        const wrapper = screen.getByTestId('post-attribute-chip-classification');
+        expect(wrapper).toHaveClass('PostAttributesComposerChip--colored');
+        expect(wrapper.style.getPropertyValue('--post-attribute-chip-bg')).toBe('#C8102E');
+        expect(wrapper.style.getPropertyValue('--post-attribute-chip-color')).toBe('#FFFFFF');
+    });
+
+    test('a composer chip with an uncoloured option has no colour class or style', () => {
+        const plain = makeField({attrs: {options: [{id: 'opt_plain', name: 'PLAIN'}], display_name: 'Classification'}});
+        renderComposer([plain], [{field_id: 'field_1', value: 'opt_plain'}]);
+
+        const wrapper = screen.getByTestId('post-attribute-chip-classification');
+        expect(wrapper).not.toHaveClass('PostAttributesComposerChip--colored');
+        expect(wrapper).not.toHaveAttribute('style');
+    });
+
     test('a chip with a value shows only the value; the field name is its tooltip', async () => {
         renderComposer([makeField()], [{field_id: 'field_1', value: 'opt_secret'}]);
 

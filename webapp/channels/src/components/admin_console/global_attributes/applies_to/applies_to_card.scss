@@ -21,6 +21,12 @@
     align-self: flex-start;
 }
 
+// The menu trigger is a plain button rather than a compass-ui Button.
+.AppliesToCard__addResourceMenu {
+    align-items: center;
+    gap: 6px;
+}
+
 // Rows this card only reports on, so they sit flat above the editable Channels
 // row rather than inside its bordered container.
 .AppliesToCard__readOnlyResources {
