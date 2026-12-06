@@ -50,6 +50,7 @@ export const defaultFeatureFlags: Record<string, string> = {
     ReadOnlyChannelMembers: 'false',
     RecurringScheduledPosts: 'false',
     ResourceAttributesInPolicies: 'true',
+    SamlResponseXMLLimits: 'true',
     SessionAttributes: 'true',
     TeamMembershipAccessControl: 'true',
     TestBoolFeature: 'false',

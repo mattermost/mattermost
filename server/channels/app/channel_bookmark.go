@@ -36,6 +36,9 @@ func (a *App) CreateChannelBookmark(rctx request.CTX, newBookmark *model.Channel
 	newBookmark.Id = ""                         // ensure that creating a new bookmark generates a new ID
 	bookmark, err := a.Srv().Store().ChannelBookmark().Save(newBookmark, true)
 	if err != nil {
+		if appErr, ok := errors.AsType[*model.AppError](err); ok {
+			return nil, appErr
+		}
 		return nil, model.NewAppError("CreateChannelBookmark", "app.channel.bookmark.save.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
@@ -62,6 +65,9 @@ func (a *App) UpdateChannelBookmark(rctx request.CTX, updateBookmark *model.Chan
 		}
 
 		if err := a.Srv().Store().ChannelBookmark().Update(updateBookmark.ChannelBookmark); err != nil {
+			if appErr, ok := errors.AsType[*model.AppError](err); ok {
+				return nil, appErr
+			}
 			return nil, model.NewAppError("UpdateChannelBookmark", "app.channel.bookmark.update.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
 
@@ -82,6 +88,12 @@ func (a *App) UpdateChannelBookmark(rctx request.CTX, updateBookmark *model.Chan
 		existingBookmark, ebErr := a.Srv().Store().ChannelBookmark().Get(updateBookmark.Id, false)
 		if ebErr != nil {
 			return nil, model.NewAppError("UpdateChannelBookmark", "app.channel.bookmark.get_existing.app_err", nil, "", http.StatusNotFound).Wrap(ebErr)
+		}
+
+		// The existing bookmark is deleted before its replacement is saved, so reject an invalid patch first.
+		updateBookmark.PreUpdate()
+		if appErr := updateBookmark.IsValid(); appErr != nil {
+			return nil, appErr
 		}
 
 		existingBookmark.DeleteAt = model.GetMillis()

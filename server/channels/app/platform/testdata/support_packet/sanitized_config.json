@@ -776,6 +776,7 @@
         "HealthDashboard": false,
         "EnableBrotliCompression": false,
         "OpenIdAttributeSync": false,
-        "ReadOnlyChannelMembers": false
+        "ReadOnlyChannelMembers": false,
+        "SamlResponseXMLLimits": false
     }
 }
