@@ -354,9 +354,13 @@ describe('CallButton', () => {
                 config: {
                     DefaultEnabled: true,
                 },
-
-                // This client is connected to the DM call.
-                clientStateReducer: {channelID: dmChannelId},
+                sessions: {
+                    [dmChannelId]: {
+                        session1: {
+                            user_id: currentUserId,
+                        },
+                    },
+                },
             },
             entities: {
                 channels: {

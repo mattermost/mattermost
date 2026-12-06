@@ -507,11 +507,11 @@ describe('components/ProfilePopover', () => {
         // Type assertion needed for dynamic plugin state access
         (initialState as DeepPartial<GlobalState> & {
             'plugins-com.mattermost.calls': {
-                clientStateReducer: {channelID: string};
+                sessions: Record<string, unknown>;
                 channels?: Record<string, {enabled: boolean}>;
                 callsConfig?: {DefaultEnabled: boolean};
             };
-        })['plugins-com.mattermost.calls'].clientStateReducer = {channelID: 'dmChannelId'};
+        })['plugins-com.mattermost.calls'].sessions = {dmChannelId: {currentUser: {user_id: 'currentUser'}}};
 
         renderWithPluginReducers(<ProfilePopover {...props}/>, initialState);
         const button = await screen.findByLabelText('In call');

@@ -64,11 +64,6 @@ type StateOptions = {
     calls?: object;
     sessions?: object;
     channels?: object;
-
-    // The channel this client is connected to, as the Calls plugin's desktop widget state reports it.
-    connectedChannelId?: string;
-    connecting?: boolean;
-    maxParticipants?: number;
     otherUserDeleteAt?: number;
 };
 
@@ -78,13 +73,10 @@ const makeState = (opts: StateOptions) => ({
             DefaultEnabled: opts.defaultEnabled ?? true,
             EnableSIPOutbound: opts.dialing ?? true,
             GroupCallsAllowed: opts.groupCallsAllowed ?? true,
-            MaxCallParticipants: opts.maxParticipants ?? 0,
         },
         calls: opts.calls ?? {},
         sessions: opts.sessions ?? {},
         channels: opts.channels ?? {},
-        clientStateReducer: opts.connectedChannelId ? {channelID: opts.connectedChannelId, sessionID: 'session'} : null,
-        clientConnecting: opts.connecting ?? false,
     },
     plugins: {
         plugins: opts.callsInstalled === false ? {} : {'com.mattermost.calls': {id: 'com.mattermost.calls', version: '1.0.0'}},
@@ -433,8 +425,7 @@ describe('channel header call button', () => {
     });
 });
 
-// This client is connected to the DM call.
-const inCall = {connectedChannelId: dmChannel.id};
+const inCall = {sessions: {[dmChannel.id]: {session1: {user_id: currentUserId}}}};
 
 const renderOptions = {pluginReducers: ['plugins-com.mattermost.calls']};
 
@@ -644,67 +635,39 @@ describe.each([
         expect(screen.getByRole('button', {name: 'Start call'})).toBeInTheDocument();
     });
 
-    test('offers Join call while this user is in the call on another device', async () => {
-        const callButton = makeStartMenuCallButton(false);
-        renderButton(callButton, makeState({callButtons: [callButton], sessions: {[dmChannel.id]: {mobile: {user_id: currentUserId}}}}));
-
-        await userEvent.click(screen.getByRole('button', {name: 'Join call'}));
-        await userEvent.click(screen.getByRole('menuitem', {name: 'Join call'}));
-        await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalledTimes(1));
-    });
-
-    test('shows a spinner and Starting call while the call connects, then In call', async () => {
-        const callButton = makeStartMenuCallButton(false);
-        const {updateStoreState} = renderButton(callButton, makeState({callButtons: [callButton]}));
-
-        await openMenu();
-        await userEvent.click(screen.getByRole('menuitem', {name: 'Start call'}));
-        updateStoreState(makeState({callButtons: [callButton], connecting: true}));
-
-        const button = await screen.findByRole('button', {name: 'Starting call…'});
+    test('shows a spinner and Starting call while the plugin says the call is connecting, then In call', () => {
+        const connecting = makeStartMenuCallButton(false, {isInCall: () => true, isConnecting: () => true});
+        const {unmount} = renderButton(connecting, makeState({callButtons: [connecting]}));
+        const button = screen.getByRole('button', {name: 'Starting call…'});
         expect(button).toBeDisabled();
         expect(button.querySelector('[class*="spinner"]')).not.toBeNull();
         expect(button.querySelector('.StartCallMenu__chevron')).toBeNull();
+        unmount();
 
-        updateStoreState(makeState({callButtons: [callButton], ...inCall}));
-        expect(await screen.findByRole('button', {name: 'In call'})).toBeInTheDocument();
+        const connected = makeStartMenuCallButton(false, {isInCall: () => true, isConnecting: () => false});
+        renderButton(connected, makeState({callButtons: [connected]}));
+        expect(screen.getByRole('button', {name: 'In call'})).toBeInTheDocument();
     });
 
-    test('says Joining call while joining a call already going', async () => {
-        const callButton = makeStartMenuCallButton(false);
-        const sessions = {[dmChannel.id]: {other: {user_id: userId}}};
-        const {updateStoreState} = renderButton(callButton, makeState({callButtons: [callButton], sessions}));
+    test('says Joining call while the plugin joins a call already going', async () => {
+        let connecting = false;
+        const callButton = makeStartMenuCallButton(false, {isInCall: () => connecting, isConnecting: () => connecting});
+        const state = makeState({callButtons: [callButton], calls: {[dmChannel.id]: {id: 'call'}}});
+        const {updateStoreState} = renderButton(callButton, state);
 
         await userEvent.click(screen.getByRole('button', {name: 'Join call'}));
         await userEvent.click(screen.getByRole('menuitem', {name: 'Join call'}));
-        updateStoreState(makeState({callButtons: [callButton], sessions, connecting: true}));
+        connecting = true;
+        updateStoreState({...state});
 
         expect(await screen.findByRole('button', {name: 'Joining call…'})).toBeDisabled();
     });
 
-    test('ignores another channel\'s connecting call', () => {
+    test('shows no connecting state without isConnecting', () => {
         const callButton = makeStartMenuCallButton(false);
-        renderButton(callButton, makeState({callButtons: [callButton], connecting: true, connectedChannelId: openChannel.id}));
-
-        expect(screen.getByRole('button', {name: 'Start call'})).toBeEnabled();
-    });
-
-    test('prefers the plugin\'s own connecting state', () => {
-        const callButton = makeStartMenuCallButton(false, {isInCall: () => true, isConnecting: () => true});
         renderButton(callButton, makeState({callButtons: [callButton]}));
 
-        expect(screen.getByRole('button', {name: 'Starting call…'})).toBeDisabled();
-    });
-
-    test('disables Join call, with the reason, when the call is full', async () => {
-        const callButton = makeStartMenuCallButton(false);
-        const sessions = {[dmChannel.id]: {a: {user_id: userId}, b: {user_id: 'someone_else'}}};
-        renderButton(callButton, makeState({callButtons: [callButton], sessions, maxParticipants: 2}));
-
-        await userEvent.click(screen.getByRole('button', {name: 'Join call'}));
-        const joinItem = screen.getByRole('menuitem', {name: /^Join call/});
-        expect(joinItem).toHaveAttribute('aria-disabled', 'true');
-        expect(joinItem).toHaveAccessibleDescription(/maximum capacity of 2 participants/);
+        expect(screen.getByRole('button', {name: 'Start call'})).toBeEnabled();
     });
 
     test('moves focus to the In call button when a call starts while the Start call button has focus', async () => {

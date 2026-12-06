@@ -63,9 +63,8 @@ type Props = {
     onStartCall?: () => void;
     onJoinCall?: () => void;
 
-    // Why Start call or Join call is disabled, shown under the row.
+    // Why Start call is disabled, shown under the row.
     startUnavailableReason?: React.ReactNode;
-    joinUnavailableReason?: React.ReactNode;
     onPhoneCall: (phone: DialablePhone) => void;
     onCopyCallLink: () => void;
     onOpenCallSettings: () => void;
@@ -86,7 +85,6 @@ const StartCallMenu = ({
     onStartCall,
     onJoinCall,
     startUnavailableReason,
-    joinUnavailableReason,
     onPhoneCall,
     onCopyCallLink,
     onOpenCallSettings,
@@ -114,8 +112,6 @@ const StartCallMenu = ({
     const showSettingsSeparator = showCallSettings && (hasMattermostItems || phones.length > 0);
     const startReason = onStartCall ? undefined : startUnavailableReason;
     const startReasonId = `${menuId}-startCallUnavailable`;
-    const joinReason = onJoinCall ? undefined : joinUnavailableReason;
-    const joinReasonId = `${menuId}-joinCallUnavailable`;
 
     // With only other plugins' rows, a heading over them would be the menu's only heading and add nothing.
     const showPluginHeading = pluginItems.length > 0 && (hasMattermostItems || phones.length > 0 || showCallSettings);
@@ -193,17 +189,15 @@ const StartCallMenu = ({
             {canJoin && (
                 <Menu.Item
                     id={`${menuId}-joinCall`}
-                    aria-describedby={joinIds(mattermostDescribedBy, joinReason ? joinReasonId : undefined)}
+                    aria-describedby={mattermostDescribedBy}
                     leadingElement={<PhoneInTalkIcon size={18}/>}
-                    labels={withReason(
+                    labels={
                         <FormattedMessage
                             id='start_call_menu.join_call'
                             defaultMessage='Join call'
                             description='Call button and menu item when a call is already going in the channel and this user has not joined it.'
-                        />,
-                        joinReason,
-                        joinReasonId,
-                    )}
+                        />
+                    }
                     disabled={!onJoinCall}
                     onClick={onJoinCall}
                 />

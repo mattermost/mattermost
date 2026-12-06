@@ -403,8 +403,8 @@ export default class PluginRegistry {
      *   user's call in that channel is starting or joining and has not connected yet. The call button then shows a
      *   spinner with "Starting call…" or "Joining call…" and can't be clicked, and takes precedence over isInCall.
      *   Like isInCall, it runs on every store update, so it must be cheap and return a boolean.
-     * Mattermost Calls should pass isInCall and isConnecting. Without them, Mattermost reads the Calls plugin's own
-     * state, which other plugins can't rely on.
+     * Mattermost Calls should pass isInCall and isConnecting: without isInCall, a session of the current user on
+     * any device counts as being in the call, and without isConnecting the button shows no connecting state.
      * Returns a unique identifier
      * Minimum required version: 6.5. callSettingsAction, isInCall, getCallLink, isConnecting, and the
      * startCallAction and startPhoneCallAction names need 12.3.

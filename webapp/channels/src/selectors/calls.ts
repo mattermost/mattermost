@@ -41,39 +41,6 @@ export function channelHasCall(state: GlobalState, channelId: string): boolean {
     return Boolean(channelId && pluginState(state)?.calls?.[channelId]);
 }
 
-// getConnectedCallChannelId is the channel of the call this client is connected to, or '' when none. It mirrors the
-// Calls plugin's channelIDForCurrentCall: the live client first, then the desktop global widget's connection.
-// Not memoised, since window.callsClient lives outside the store.
-export function getConnectedCallChannelId(state: GlobalState): string {
-    const callsClient = (window as unknown as {callsClient?: {channelID?: string}}).callsClient;
-    return callsClient?.channelID || pluginState(state)?.clientStateReducer?.channelID || '';
-}
-
-// isCallsClientConnecting is true while this client is starting or joining a call and has not connected yet.
-export function isCallsClientConnecting(state: GlobalState): boolean {
-    return Boolean(pluginState(state)?.clientConnecting);
-}
-
-// getMaxCallParticipants is the participant limit for a call, or 0 when there is none.
-export function getMaxCallParticipants(state: GlobalState): number {
-    return pluginState(state)?.callsConfig?.MaxCallParticipants || 0;
-}
-
-// isCallFull reports whether the call in the channel has reached the participant limit, so no one else can join.
-export function isCallFull(state: GlobalState, channelId: string): boolean {
-    const max = getMaxCallParticipants(state);
-    if (!channelId || max <= 0) {
-        return false;
-    }
-    const users = new Set<string>();
-    for (const session of Object.values(pluginState(state)?.sessions?.[channelId] ?? {}) as UserSessionState[]) {
-        if (session.user_id) {
-            users.add(session.user_id);
-        }
-    }
-    return users.size >= max;
-}
-
 export const getSessionsInCalls = createSelector(
     'getSessionsInCalls',
     pluginState,
