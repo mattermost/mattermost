@@ -11,6 +11,7 @@ import ChannelsPostEdit from './post_edit';
 import ChannelsPost from './post';
 import ScheduledPostIndicator from './scheduled_post_indicator';
 import FlagPostConfirmationDialog from './flag_post_confirmation_dialog';
+import ChannelToast from './channel_toast';
 
 import {duration, hexToRgb} from '@/util';
 import {waitUntil} from '@/test_action';
@@ -29,6 +30,7 @@ export default class ChannelsCenterView {
     readonly autotranslationBadge;
     readonly flagPostConfirmationDialog;
     readonly notificationSeparator;
+    readonly toast;
     readonly postViews;
     readonly channelIntro;
     readonly missingRequiredAttributes: MissingRequiredAttributes;
@@ -50,6 +52,7 @@ export default class ChannelsCenterView {
             page,
         );
         this.notificationSeparator = container.locator('.NotificationSeparator');
+        this.toast = new ChannelToast(container);
         this.postViews = container.getByTestId('postView');
         this.channelIntro = container.locator('#channelIntro');
         this.missingRequiredAttributes = new MissingRequiredAttributes(container);
