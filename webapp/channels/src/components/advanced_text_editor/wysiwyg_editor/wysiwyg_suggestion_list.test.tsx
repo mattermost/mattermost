@@ -19,6 +19,20 @@ const OPEN_COMMAND_IN_MODAL_ITEM_ID = '_open_command_in_modal';
 const mockTerms: string[] = [];
 const mockAtMentionPretexts: string[] = [];
 const mockStaleMatchedPretext: {current: string | null} = {current: null};
+const mockOpenAppsModalFromCommand = jest.fn();
+
+jest.mock('components/suggestion/command_provider/app_provider', () => ({
+    __esModule: true,
+    default: class {
+        handlePretextChanged() {
+            return false;
+        }
+
+        openAppsModalFromCommand(command: string) {
+            mockOpenAppsModalFromCommand(command);
+        }
+    },
+}));
 
 jest.mock('components/suggestion/command_provider/command_provider', () => ({
     __esModule: true,
@@ -253,15 +267,28 @@ describe('WysiwygSuggestionList', () => {
         expect(screen.getByTestId('suggestion-list').dataset.algn).toBe('null');
     });
 
-    test('does not insert the open-in-modal sentinel when no app provider can handle it', async () => {
+    test('opens the apps modal instead of inserting the open-in-modal sentinel', async () => {
+        mockOpenAppsModalFromCommand.mockClear();
         const {type, onSubmit, inserted, chainCalls} = setup([command + OPEN_COMMAND_IN_MODAL_ITEM_ID]);
 
         type(command);
         await userEvent.click(screen.getByRole('button'));
 
+        expect(mockOpenAppsModalFromCommand).toHaveBeenCalledWith(command);
         expect(inserted).toEqual([]);
-        expect(chainCalls).toEqual([]);
+        expect(chainCalls).toEqual(['clearContent']);
         expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    test('suggests users for a mention inside a slash command', async () => {
+        mockAtMentionPretexts.length = 0;
+        const {type, inserted} = setup(['@sysadmin']);
+
+        type('/invite @');
+        await userEvent.click(screen.getByRole('button'));
+
+        expect(mockAtMentionPretexts).toContain('/invite @');
+        expect(inserted).toEqual([[{type: 'mention', attrs: {char: '@', name: 'sysadmin'}}, {type: 'text', text: ' '}]]);
     });
 
     describe('with a real editor', () => {
