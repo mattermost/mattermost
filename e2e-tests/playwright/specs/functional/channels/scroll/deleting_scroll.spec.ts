@@ -4,6 +4,7 @@
 import {expect, test} from '@mattermost/playwright-lib';
 
 import {
+    exactMessage,
     expectVisibleEndsStay,
     scrollPostList,
     visibleMessageEnds,
@@ -43,7 +44,7 @@ test('MM-T2372 Post list does not scroll when the offscreen post is deleted', {t
     for (let i = 0; i < 30; i++) {
         await otherClient.createPost({channel_id: channel.id, message: `Other users p-${i}`});
     }
-    await expect(channelsPage.centerView.container.getByText('Other users p-29')).toBeVisible();
+    await expect(exactMessage(channelsPage.centerView.container, 'Other users p-29')).toBeVisible();
 
     // # Scroll to the bottom, where the multiline post is off screen
     await scrollPostList(page, channel.id, 1);

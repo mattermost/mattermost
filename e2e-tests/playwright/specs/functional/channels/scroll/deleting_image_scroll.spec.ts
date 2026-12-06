@@ -31,7 +31,7 @@ test(
         for (let i = 0; i < 30; i++) {
             await otherClient.createPost({channel_id: channelId, message: `Other users p-${i}`});
         }
-        await expect(page.getByText('Other users p-29')).toBeVisible();
+        await expect(page.locator('.post-message__text').getByText('Other users p-29', {exact: true})).toBeVisible();
 
         // # Load the top, then leave the image post above the viewport
         await scrollPostList(page, channelId, 0);
@@ -69,7 +69,9 @@ test(
         const attachment = await otherClient.createTestPost({channel_id: channelId, message: attachmentMessage}, [
             'huge-image.jpg',
         ]);
-        await expect(page.getByText(attachmentMessage)).toBeVisible();
+        await expect(
+            page.locator('.post-message__text').getByText(attachmentMessage, {exact: true}),
+        ).toBeVisible();
 
         // # Scroll so the image post is below the viewport
         await scrollUntilTextOffscreen(page, channelId, attachmentMessage, 'below');

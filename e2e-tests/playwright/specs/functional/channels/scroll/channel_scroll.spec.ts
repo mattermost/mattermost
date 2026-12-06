@@ -17,8 +17,11 @@ test('MM-T2378 Channel with only a few posts opens at the bottom', {tag: '@scrol
     await channelsPage.goto(channel.teamName, channel.name);
     await channelsPage.toBeVisible();
     await userClient.createPost({channel_id: channel.id, message: 'This is the first post'});
-    for (let i = 0; i < 20; i++) {
-        await userClient.createPost({channel_id: channel.id, message: `p-${i + 1}`});
+    for (let i = 0; i < 40; i++) {
+        await userClient.createPost({
+            channel_id: channel.id,
+            message: `p-${i + 1} ${'line '.repeat(12)}`,
+        });
     }
     await userClient.createPost({channel_id: channel.id, message: 'This is the last post'});
     await expect(exactMessage(channelsPage.centerView.container, 'This is the last post')).toBeInViewport();
