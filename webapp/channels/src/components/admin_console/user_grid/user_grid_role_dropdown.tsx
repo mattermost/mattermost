@@ -122,8 +122,7 @@ function ChannelRoleDropdown({user, membership, channel, isDisabled, readOnlyMem
     const items: ChannelRoleMenuItem[] = options.map((option) => {
         let hint;
         if (option.unavailable) {
-            const reasons = isGuest ? unavailableReasons.guests : unavailableReasons.members;
-            hint = formatMessage(reasons[option.role as 'commenter' | 'read_only']);
+            hint = formatMessage(unavailableReasons[option.role as 'commenter' | 'read_only']);
         } else {
             hint = formatMessage(roleHints[option.role]);
         }

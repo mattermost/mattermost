@@ -166,10 +166,10 @@ describe('components/channel_members_rhs/Member', () => {
         );
 
         expect(within(screen.getByTestId('rolechooser')).getByText('Read-only')).toBeInTheDocument();
-        expect(screen.queryByText('Member')).not.toBeInTheDocument();
+        expect(screen.queryByText('Poster')).not.toBeInTheDocument();
     });
 
-    test('should label a regular member as Member', () => {
+    test('should label a regular member as Poster', () => {
         renderWithContext(
             <Member
                 {...baseProps}
@@ -178,7 +178,7 @@ describe('components/channel_members_rhs/Member', () => {
             initialState,
         );
 
-        expect(within(screen.getByTestId('rolechooser')).getByText('Member')).toBeInTheDocument();
+        expect(within(screen.getByTestId('rolechooser')).getByText('Poster')).toBeInTheDocument();
     });
 
     test('should render remote user with shared indicator', () => {
@@ -280,7 +280,8 @@ describe('components/channel_members_rhs/Member', () => {
             initialState,
         );
 
-        expect(screen.getAllByText('Guest')).toHaveLength(2);
+        expect(screen.getAllByText('Guest')).toHaveLength(1);
+        expect(within(screen.getByTestId('rolechooser')).getByText('Poster')).toBeInTheDocument();
     });
 
     test('should not render the guest tag when guest tags are hidden', () => {
@@ -306,7 +307,8 @@ describe('components/channel_members_rhs/Member', () => {
             },
         );
 
-        expect(screen.getAllByText('Guest')).toHaveLength(1);
+        expect(screen.queryByText('Guest')).not.toBeInTheDocument();
+        expect(within(screen.getByTestId('rolechooser')).getByText('Poster')).toBeInTheDocument();
     });
 
     test('should mark the current user row with (you)', () => {

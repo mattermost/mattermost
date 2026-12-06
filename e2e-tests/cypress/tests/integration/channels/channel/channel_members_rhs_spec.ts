@@ -231,7 +231,7 @@ describe('Channel members RHS', () => {
             // * Can see user with their role, and change it from the role menu
             cy.uiGetRHS().findByTestId(`memberline-${user.id}`).should('be.visible').within(() => {
                 cy.contains(`${user.username}`).should('be.visible');
-                cy.findByRole('button', {name: /^Role of .*: Member$/}).should('be.visible').click();
+                cy.findByRole('button', {name: /^Role of .*: Poster$/}).should('be.visible').click();
             });
             cy.findByTestId('channelRoleOption-admin').should('be.visible').click();
 

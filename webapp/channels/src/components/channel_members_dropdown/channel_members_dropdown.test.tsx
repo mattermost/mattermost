@@ -235,7 +235,7 @@ describe('components/channel_members_dropdown', () => {
         describe('trigger', () => {
             test.each([
                 ['an admin', adminMember, 'Admin'],
-                ['a member', regularMember, 'Member'],
+                ['a member', regularMember, 'Poster'],
                 ['a commenter', commenterMember, 'Commenter'],
                 ['a read-only member', readOnlyMember, 'Read-only'],
             ])('shows the role of %s', (_, member, label) => {
@@ -244,10 +244,10 @@ describe('components/channel_members_dropdown', () => {
                 expect(screen.getByRole('button', {name: `Role of member-user: ${label}`})).toHaveTextContent(label);
             });
 
-            test('shows Guest for a guest', () => {
+            test('shows Poster for a guest', () => {
                 renderDropdown({user: guestUser, channelMember: guestMember});
 
-                expect(screen.getByRole('button', {name: 'Role of guest-user: Guest'})).toBeInTheDocument();
+                expect(screen.getByRole('button', {name: 'Role of guest-user: Poster'})).toBeInTheDocument();
             });
 
             test('detects a restricted member from the roles string', () => {
@@ -258,7 +258,7 @@ describe('components/channel_members_dropdown', () => {
         });
 
         describe('option sets per channel default', () => {
-            test('a default of Member or Guest offers Admin and Member and shows the restricted roles as unavailable', async () => {
+            test('a default of Poster offers Admin and Poster and shows the restricted roles as unavailable', async () => {
                 renderDropdown({channel: withDefaults({})});
 
                 await openMenu();
@@ -294,9 +294,13 @@ describe('components/channel_members_dropdown', () => {
                 expect(screen.getByText('Read and follow threads; no posting or reacting')).toBeInTheDocument();
             });
 
-            test('the guest default decides the options for a guest, not the member default', async () => {
+            test.each([
+                ['Poster', ''],
+                ['Commenter', 'commenter'],
+                ['Read-only', 'read_only'],
+            ] as const)('a guest is offered Poster, Commenter and Read-only with a guest default of %s', async (_, defaultGuestRestriction) => {
                 renderDropdown({
-                    channel: withDefaults({default_user_restriction: 'read_only', default_guest_restriction: ''}),
+                    channel: withDefaults({default_user_restriction: '', default_guest_restriction: defaultGuestRestriction}),
                     user: guestUser,
                     channelMember: guestMember,
                 });
@@ -304,9 +308,11 @@ describe('components/channel_members_dropdown', () => {
                 await openMenu();
 
                 expect(optionRoles()).toEqual(['guest', 'commenter', 'read_only']);
-                expect(screen.getByTestId('channelRoleOption-commenter')).toHaveAttribute('aria-disabled', 'true');
-                expect(screen.getByTestId('channelRoleOption-read_only')).toHaveAttribute('aria-disabled', 'true');
-                expect(screen.getByText('Set new guests to join as Commenter or Read-only first')).toBeInTheDocument();
+                expect(screen.getByTestId('channelRoleOption-guest')).not.toHaveAttribute('aria-disabled');
+                expect(screen.getByTestId('channelRoleOption-commenter')).not.toHaveAttribute('aria-disabled');
+                expect(screen.getByTestId('channelRoleOption-read_only')).not.toHaveAttribute('aria-disabled');
+                expect(screen.queryByText(/Set new guests to join/)).not.toBeInTheDocument();
+                expect(screen.getByText('Post and react, guest restrictions apply')).toBeInTheDocument();
             });
 
             test('the member default decides the options for a member, not the guest default', async () => {
@@ -334,7 +340,7 @@ describe('components/channel_members_dropdown', () => {
                 expect(screen.getByTestId('channelRoleOption-read_only')).not.toHaveAttribute('aria-disabled');
             });
 
-            test('shows only Admin and Member when the feature flag is off', async () => {
+            test('shows only Admin and Poster when the feature flag is off', async () => {
                 renderDropdown({readOnlyMembersEnabled: false});
 
                 await openMenu();
@@ -345,7 +351,7 @@ describe('components/channel_members_dropdown', () => {
             test.each([
                 ['DM', 'D'],
                 ['GM', 'G'],
-            ])('shows only Admin and Member in a %s', async (_, type) => {
+            ])('shows only Admin and Poster in a %s', async (_, type) => {
                 renderDropdown({channel: {...withDefaults({default_user_restriction: 'read_only'}), type} as Channel});
 
                 await openMenu();
@@ -529,7 +535,7 @@ describe('components/channel_members_dropdown', () => {
 
         describe('without permission to change roles', () => {
             test.each([
-                ['a member', regularMember, 'Member'],
+                ['a member', regularMember, 'Poster'],
                 ['a commenter', commenterMember, 'Commenter'],
                 ['a read-only member', readOnlyMember, 'Read-only'],
                 ['an admin', adminMember, 'Admin'],
@@ -543,7 +549,7 @@ describe('components/channel_members_dropdown', () => {
             test('still offers removing the member from a separate actions menu', async () => {
                 renderDropdown({canChangeMemberRoles: false, canRemoveMember: true});
 
-                expect(screen.getByText('Member')).toBeInTheDocument();
+                expect(screen.getByText('Poster')).toBeInTheDocument();
                 await userEvent.click(screen.getByRole('button', {name: 'Actions for member-user'}));
 
                 expect(screen.queryByRole('menuitemradio')).not.toBeInTheDocument();

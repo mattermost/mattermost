@@ -16,7 +16,7 @@ import {haveIChannelPermission} from 'mattermost-redux/selectors/entities/roles'
 
 import ChannelRoleMenu from 'components/channel_role_menu';
 import type {ChannelRoleMenuItem} from 'components/channel_role_menu';
-import {restrictionForRole, roleForRestriction, roleLabels} from 'components/channel_role_menu/channel_roles';
+import {isLessRestrictive, restrictionForRole, roleForRestriction, roleLabels} from 'components/channel_role_menu/channel_roles';
 import type {ChannelRole} from 'components/channel_role_menu/channel_roles';
 
 import {Constants} from 'utils/constants';
@@ -34,7 +34,7 @@ type Row = {
     subtitle: MessageDescriptor;
     triggerAriaLabel: MessageDescriptor;
     menuAriaLabel: MessageDescriptor;
-    regularHint: MessageDescriptor;
+    lessRestrictiveWarning: MessageDescriptor;
 };
 
 const messages = defineMessages({
@@ -43,14 +43,19 @@ const messages = defineMessages({
         defaultMessage: 'When people join',
         description: 'Title of the section in the members panel that sets the role people get when they join or are added to the channel later.',
     },
+    posterHint: {
+        id: 'channel_members_rhs.default_role.poster.hint',
+        defaultMessage: 'New channel members can post',
+        description: 'One-line description of the Poster option for the default role of people who join a channel later.',
+    },
     commenterHint: {
         id: 'channel_members_rhs.default_role.commenter.hint',
-        defaultMessage: 'New people can reply in threads but not start posts',
+        defaultMessage: 'New channel members can reply in threads and react to posts, but not start posts',
         description: 'One-line description of the Commenter option for the default role of people who join a channel later.',
     },
     readOnlyHint: {
         id: 'channel_members_rhs.default_role.read_only.hint',
-        defaultMessage: 'New people can read but not post',
+        defaultMessage: 'New channel members can read but not post',
         description: 'One-line description of the Read-only option for the default role of people who join a channel later.',
     },
     saveError: {
@@ -71,7 +76,7 @@ const rows: Row[] = [
         }),
         subtitle: defineMessage({
             id: 'channel_members_rhs.default_role.members_subtitle',
-            defaultMessage: 'Joining, added or rejoining',
+            defaultMessage: 'Default role for users who join or are added',
             description: 'Subtitle of the row that sets the default role of new members, explaining when the default applies.',
         }),
         triggerAriaLabel: defineMessage({
@@ -84,10 +89,10 @@ const rows: Row[] = [
             defaultMessage: 'Choose the default role for new members',
             description: 'Accessible name of the menu for choosing the default role of regular members who join a channel later.',
         }),
-        regularHint: defineMessage({
-            id: 'channel_members_rhs.default_role.member.hint',
-            defaultMessage: 'New members can post',
-            description: 'One-line description of the Member option for the default role of regular members who join a channel later.',
+        lessRestrictiveWarning: defineMessage({
+            id: 'channel_members_rhs.default_role.members_warning',
+            defaultMessage: 'Members who leave and rejoin or are re-added get this role',
+            description: 'Warning under a default role option that is less restrictive than the current default for members: existing members get it when they leave and rejoin or are removed and added again.',
         }),
     },
     {
@@ -100,7 +105,7 @@ const rows: Row[] = [
         }),
         subtitle: defineMessage({
             id: 'channel_members_rhs.default_role.guests_subtitle',
-            defaultMessage: 'Guest accounts added to this channel',
+            defaultMessage: 'Default role for guests who are added',
             description: 'Subtitle of the row that sets the default role of new guests, explaining when the default applies.',
         }),
         triggerAriaLabel: defineMessage({
@@ -113,10 +118,10 @@ const rows: Row[] = [
             defaultMessage: 'Choose the default role for new guests',
             description: 'Accessible name of the menu for choosing the default role of guests who join a channel later.',
         }),
-        regularHint: defineMessage({
-            id: 'channel_members_rhs.default_role.guest.hint',
-            defaultMessage: 'New guests can post',
-            description: 'One-line description of the Guest option for the default role of guests who join a channel later.',
+        lessRestrictiveWarning: defineMessage({
+            id: 'channel_members_rhs.default_role.guests_warning',
+            defaultMessage: 'Guests who are removed and added again get this role',
+            description: 'Warning under a default role option that is less restrictive than the current default for guests: existing guests get it when they are removed and added again, since guests cannot join a channel themselves.',
         }),
     },
 ];
@@ -153,11 +158,17 @@ export default function DefaultMemberRole({channel}: Props) {
 
     const menuRows = useMemo(() => rows.map((row) => {
         const current = roleForRestriction(channel[row.field]) ?? row.regularRole;
-        const items: ChannelRoleMenuItem[] = [
-            {role: row.regularRole, hint: formatMessage(row.regularHint), selected: current === row.regularRole},
-            {role: 'commenter', hint: formatMessage(messages.commenterHint), selected: current === 'commenter'},
-            {role: 'read_only', hint: formatMessage(messages.readOnlyHint), selected: current === 'read_only'},
+        const options: Array<{role: ChannelRole; hint: MessageDescriptor}> = [
+            {role: row.regularRole, hint: messages.posterHint},
+            {role: 'commenter', hint: messages.commenterHint},
+            {role: 'read_only', hint: messages.readOnlyHint},
         ];
+        const items: ChannelRoleMenuItem[] = options.map(({role, hint}) => ({
+            role,
+            hint: formatMessage(hint),
+            selected: current === role,
+            warning: isLessRestrictive(role, current) ? formatMessage(row.lessRestrictiveWarning) : undefined,
+        }));
         return {row, current, items};
     }), [channel, formatMessage]);
 

@@ -71,12 +71,15 @@ export default function UsersToRemoveRole(props: GroupUsersRoleProps) {
         break;
 
     case 'team_user':
-    case 'channel_user':
         localizedRole = intl.formatMessage({id: 'admin.group_teams_and_channels_row.member', defaultMessage: 'Member'});
         break;
 
+    case 'channel_user':
+        localizedRole = intl.formatMessage(roleLabels.member);
+        break;
+
     default:
-        localizedRole = intl.formatMessage({id: 'admin.user_grid.guest', defaultMessage: 'Guest'});
+        localizedRole = scope === 'channel' ? intl.formatMessage(roleLabels.guest) : intl.formatMessage({id: 'admin.user_grid.guest', defaultMessage: 'Guest'});
     }
 
     return (

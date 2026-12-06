@@ -167,14 +167,14 @@ describe('Channel members test', () => {
         cy.findByTestId('channelRoleOption-member').should('be.visible').click();
 
         // * Assert user1 is now back to being a regular member
-        cy.get('#channelMembers .DataGrid_rows').children(0).should('contain', user1.email).and('not.contain', 'New').and('contain', 'Member');
+        cy.get('#channelMembers .DataGrid_rows').children(0).should('contain', user1.email).and('not.contain', 'New').and('contain', 'Poster');
 
         // # Search user2 that we know is now in the team again
         searchFor(user2.email);
         cy.get('#channelMembers .DataGrid_loading').should('not.exist');
 
         // * Assert user2 is now saved as a regular member
-        cy.get('#channelMembers .DataGrid_rows').children(0).should('contain', user2.email).and('not.contain', 'New').and('contain', 'Member');
+        cy.get('#channelMembers .DataGrid_rows').children(0).should('contain', user2.email).and('not.contain', 'New').and('contain', 'Poster');
 
         // # Attempt to save
         saveConfig();

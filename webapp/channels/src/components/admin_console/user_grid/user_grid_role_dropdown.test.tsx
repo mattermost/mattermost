@@ -50,7 +50,7 @@ describe('components/admin_console/user_grid/UserGridRoleDropdown', () => {
     describe('channel scope', () => {
         test.each([
             ['an admin', adminMembership, 'Admin'],
-            ['a member', memberMembership, 'Member'],
+            ['a member', memberMembership, 'Poster'],
             ['a commenter', commenterMembership, 'Commenter'],
             ['a read-only member', readOnlyMembership, 'Read-only'],
         ])('shows the role of %s on the trigger', (_, membership, label) => {
@@ -59,12 +59,12 @@ describe('components/admin_console/user_grid/UserGridRoleDropdown', () => {
             expect(screen.getByRole('button', {name: `Role of member-user: ${label}`})).toHaveTextContent(label);
         });
 
-        test('shows a pending change to Member even though the saved roles still list channel_admin', () => {
+        test('shows a pending change to Poster even though the saved roles still list channel_admin', () => {
             const pendingMember = {...memberMembership, roles: 'channel_user channel_admin'} as BaseMembership;
 
             renderDropdown({membership: pendingMember});
 
-            expect(screen.getByRole('button', {name: 'Role of member-user: Member'})).toHaveTextContent('Member');
+            expect(screen.getByRole('button', {name: 'Role of member-user: Poster'})).toHaveTextContent('Poster');
         });
 
         test('offers the same options, labels and hints as the members panel', async () => {
@@ -127,7 +127,7 @@ describe('components/admin_console/user_grid/UserGridRoleDropdown', () => {
             });
         });
 
-        test('shows only Admin and Member when the feature flag is off', async () => {
+        test('shows only Admin and Poster when the feature flag is off', async () => {
             renderDropdown({readOnlyMembersEnabled: false});
 
             await openMenu();
@@ -189,17 +189,23 @@ describe('components/admin_console/user_grid/UserGridRoleDropdown', () => {
                 expect(screen.getByTestId('channelRoleOption-read_only')).not.toHaveAttribute('aria-disabled');
             });
 
-            test('the guest default decides the options for a guest', async () => {
+            test.each([
+                ['off', {}],
+                ['Commenter', {default_guest_restriction: 'commenter' as const}],
+                ['Read-only', {default_guest_restriction: 'read_only' as const}],
+            ])('a guest is offered Commenter and Read-only whatever the guest default is (%s)', async (_, defaults) => {
                 renderDropdown({
                     user: guest,
                     membership: guestMembership,
-                    channel: channelWith({default_user_restriction: 'read_only' as const}),
+                    channel: channelWith(defaults),
                 });
 
                 await openMenu();
 
-                expect(screen.getByTestId('channelRoleOption-commenter')).toHaveAttribute('aria-disabled', 'true');
-                expect(screen.getByText('Set new guests to join as Commenter or Read-only first')).toBeInTheDocument();
+                expect(optionRoles()).toEqual(['guest', 'commenter', 'read_only']);
+                expect(screen.getByTestId('channelRoleOption-commenter')).not.toHaveAttribute('aria-disabled');
+                expect(screen.getByTestId('channelRoleOption-read_only')).not.toHaveAttribute('aria-disabled');
+                expect(screen.queryByText(/Set new guests to join/)).not.toBeInTheDocument();
             });
 
             test.each([
@@ -220,7 +226,7 @@ describe('components/admin_console/user_grid/UserGridRoleDropdown', () => {
             test('never offer Admin and keep scheme_user false when restricted', async () => {
                 const handleUpdateMembership = renderDropdown({user: guest, membership: guestMembership});
 
-                expect(screen.getByRole('button', {name: 'Role of guest-user: Guest'})).toBeInTheDocument();
+                expect(screen.getByRole('button', {name: 'Role of guest-user: Poster'})).toBeInTheDocument();
                 await openMenu();
                 expect(optionRoles()).toEqual(['guest', 'commenter', 'read_only']);
 
@@ -235,7 +241,7 @@ describe('components/admin_console/user_grid/UserGridRoleDropdown', () => {
                 });
             });
 
-            test('a read-only guest can go back to Guest', async () => {
+            test('a read-only guest can go back to Poster', async () => {
                 const handleUpdateMembership = renderDropdown({user: guest, membership: readOnlyGuestMembership});
 
                 expect(screen.getByRole('button', {name: 'Role of guest-user: Read-only'})).toBeInTheDocument();
@@ -256,7 +262,7 @@ describe('components/admin_console/user_grid/UserGridRoleDropdown', () => {
                 renderDropdown({user: guest, membership: guestMembership, readOnlyMembersEnabled: false});
 
                 expect(screen.queryByRole('button')).not.toBeInTheDocument();
-                expect(screen.getByText('Guest')).toBeInTheDocument();
+                expect(screen.getByText('Poster')).toBeInTheDocument();
             });
         });
 

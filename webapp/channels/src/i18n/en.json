@@ -20692,16 +20692,12 @@
     "description": "Notice in the members panel of the default (town square) channel; <link> wraps a link to documentation about channel admins."
   },
   "channel_members_rhs.default_role.commenter.hint": {
-    "defaultMessage": "New people can reply in threads but not start posts",
+    "defaultMessage": "New channel members can reply in threads and react to posts, but not start posts",
     "description": "One-line description of the Commenter option for the default role of people who join a channel later."
   },
   "channel_members_rhs.default_role.error": {
     "defaultMessage": "The default role could not be saved. Try again.",
     "description": "Error shown in the members panel when changing the default role of people who join a channel later fails."
-  },
-  "channel_members_rhs.default_role.guest.hint": {
-    "defaultMessage": "New guests can post",
-    "description": "One-line description of the Guest option for the default role of guests who join a channel later."
   },
   "channel_members_rhs.default_role.guests_aria_label": {
     "defaultMessage": "Default role for new guests: {role}",
@@ -20712,12 +20708,12 @@
     "description": "Accessible name of the menu for choosing the default role of guests who join a channel later."
   },
   "channel_members_rhs.default_role.guests_subtitle": {
-    "defaultMessage": "Guest accounts added to this channel",
+    "defaultMessage": "Default role for guests who are added",
     "description": "Subtitle of the row that sets the default role of new guests, explaining when the default applies."
   },
-  "channel_members_rhs.default_role.member.hint": {
-    "defaultMessage": "New members can post",
-    "description": "One-line description of the Member option for the default role of regular members who join a channel later."
+  "channel_members_rhs.default_role.guests_warning": {
+    "defaultMessage": "Guests who are removed and added again get this role",
+    "description": "Warning under a default role option that is less restrictive than the current default for guests: existing guests get it when they are removed and added again, since guests cannot join a channel themselves."
   },
   "channel_members_rhs.default_role.members_aria_label": {
     "defaultMessage": "Default role for new members: {role}",
@@ -20728,8 +20724,12 @@
     "description": "Accessible name of the menu for choosing the default role of regular members who join a channel later."
   },
   "channel_members_rhs.default_role.members_subtitle": {
-    "defaultMessage": "Joining, added or rejoining",
+    "defaultMessage": "Default role for users who join or are added",
     "description": "Subtitle of the row that sets the default role of new members, explaining when the default applies."
+  },
+  "channel_members_rhs.default_role.members_warning": {
+    "defaultMessage": "Members who leave and rejoin or are re-added get this role",
+    "description": "Warning under a default role option that is less restrictive than the current default for members: existing members get it when they leave and rejoin or are removed and added again."
   },
   "channel_members_rhs.default_role.new_guests": {
     "defaultMessage": "New guests",
@@ -20739,8 +20739,12 @@
     "defaultMessage": "New members",
     "description": "Label of the row in the members panel that sets the default role of regular members who join a channel later."
   },
+  "channel_members_rhs.default_role.poster.hint": {
+    "defaultMessage": "New channel members can post",
+    "description": "One-line description of the Poster option for the default role of people who join a channel later."
+  },
   "channel_members_rhs.default_role.read_only.hint": {
-    "defaultMessage": "New people can read but not post",
+    "defaultMessage": "New channel members can read but not post",
     "description": "One-line description of the Read-only option for the default role of people who join a channel later."
   },
   "channel_members_rhs.default_role.section_title": {
@@ -20758,6 +20762,10 @@
   "channel_members_rhs.list.members_title": {
     "defaultMessage": "Members ({count})",
     "description": "Heading above the list of channel members in the members panel. {count} is the number of members."
+  },
+  "channel_members_rhs.member.guest_tag": {
+    "defaultMessage": "Guest",
+    "description": "Tag next to the name of a guest account in the members panel. It marks the account type, not the channel role."
   },
   "channel_members_rhs.member.send_message": {
     "defaultMessage": "Send message",
@@ -21084,20 +21092,20 @@
     "description": "Shown under the Commenter and Read-only options for a team admin, whose team admin permissions override the restriction."
   },
   "channel_role.guest": {
-    "defaultMessage": "Guest",
-    "description": "Role label for a guest in a channel in the channel members panel and role menus."
+    "defaultMessage": "Poster",
+    "description": "Role label for a guest who can post, reply and react in a channel, in the channel members panel and role menus. Guest restrictions still apply."
   },
   "channel_role.guest.hint": {
     "defaultMessage": "Post and react, guest restrictions apply",
-    "description": "One-line description of what the Guest role can do in a channel, shown under the role in role menus."
+    "description": "One-line description of what the Poster role can do for a guest in a channel, shown under the role in role menus."
   },
   "channel_role.member": {
-    "defaultMessage": "Member",
-    "description": "Role label for a regular channel member in the channel members panel and role menus."
+    "defaultMessage": "Poster",
+    "description": "Role label for a regular channel member who can post, reply and react, in the channel members panel and role menus."
   },
   "channel_role.member.hint": {
     "defaultMessage": "Post, reply, react and upload",
-    "description": "One-line description of what the Member role can do in a channel, shown under the role in role menus."
+    "description": "One-line description of what the Poster role can do for a regular member in a channel, shown under the role in role menus."
   },
   "channel_role.read_only": {
     "defaultMessage": "Read-only",
@@ -21106,14 +21114,6 @@
   "channel_role.read_only.hint": {
     "defaultMessage": "Read and follow threads; no posting or reacting",
     "description": "One-line description of what the Read-only role can do in a channel, shown under the role in role menus."
-  },
-  "channel_role.unavailable.guests.commenter": {
-    "defaultMessage": "Set new guests to join as Commenter or Read-only first",
-    "description": "Reason shown under the unavailable Commenter option for a guest, because the channel default for new guests does not allow it yet."
-  },
-  "channel_role.unavailable.guests.read_only": {
-    "defaultMessage": "Set new guests to join as Read-only first",
-    "description": "Reason shown under the unavailable Read-only option for a guest, because the channel default for new guests does not allow it yet."
   },
   "channel_role.unavailable.members.commenter": {
     "defaultMessage": "Set new members to join as Commenter or Read-only first",

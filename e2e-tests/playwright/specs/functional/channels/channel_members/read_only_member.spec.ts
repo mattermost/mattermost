@@ -61,7 +61,7 @@ test(
 
         // * Verify the role menu is available without a separate manage mode
         const roleButton = adminRhs.memberRoleButton(user.id);
-        await expect(roleButton).toContainText('Member');
+        await expect(roleButton).toContainText('Poster');
 
         // # Make the user read-only from the role menu
         await adminRhs.chooseRole(roleButton, 'read_only');
@@ -93,11 +93,11 @@ test(
         await expect(existingPost.postMenu.addReactionButton).toHaveCount(0);
         await expect(userPage.getByRole('button', {name: /add reaction/i})).toHaveCount(0);
 
-        // # Switch the user back to Member from the role menu as the admin
+        // # Switch the user back to Poster from the role menu as the admin
         await adminRhs.chooseRole(roleButton, 'member');
 
-        // * Verify the role label is back to Member
-        await expect(roleButton).toContainText('Member');
+        // * Verify the role label is back to Poster
+        await expect(roleButton).toContainText('Poster');
         await expect(roleButton).not.toContainText('Read-only');
 
         // # Reload as the user so the new membership is applied
@@ -202,7 +202,7 @@ test(
         const rhs = channelsPage.sidebarRight;
         await rhs.toBeVisible();
 
-        // # Open the role menu of the user while new members join as Member
+        // # Open the role menu of the user while new members join as Poster
         await rhs.memberRoleButton(user.id).click();
 
         // * Verify Commenter and Read-only are shown as unavailable with the reason
@@ -222,6 +222,15 @@ test(
         await rhs.memberRoleButton(user.id).click();
         await expect(rhs.roleOption('commenter')).not.toHaveAttribute('aria-disabled', 'true');
         await expect(rhs.roleOption('read_only')).toHaveAttribute('aria-disabled', 'true');
+        await channelsPage.page.keyboard.press('Escape');
+
+        // * Verify only the less restrictive Poster option of the default menu warns about being re-added
+        await rhs.defaultRoleButton('members').click();
+        await expect(rhs.roleOption('member')).toContainText(
+            'Members who leave and rejoin or are re-added get this role',
+        );
+        await expect(rhs.roleOption('commenter')).not.toContainText('get this role');
+        await expect(rhs.roleOption('read_only')).not.toContainText('get this role');
     },
 );
 
@@ -247,7 +256,7 @@ test(
 
         // # Open the channel configuration, change the user's role to Read-only and save
         await openChannelConfiguration(page, channel.id);
-        await changeMemberRole(page, user.username, 'Member', 'read_only', 'Read-only');
+        await changeMemberRole(page, user.username, 'Poster', 'read_only', 'Read-only');
 
         // * Verify nothing is persisted before saving
         expect((await adminClient.getChannelMember(channel.id, user.id)).scheme_restriction || '').toBe('');
@@ -261,9 +270,9 @@ test(
         const readOnlyMember = await adminClient.getChannelMember(channel.id, user.id);
         expect(readOnlyMember.roles).toBe('channel_read_only');
 
-        // # Reopen the channel configuration, change the role back to Member and save
+        // # Reopen the channel configuration, change the role back to Poster and save
         await openChannelConfiguration(page, channel.id);
-        await changeMemberRole(page, user.username, 'Read-only', 'member', 'Member');
+        await changeMemberRole(page, user.username, 'Read-only', 'member', 'Poster');
         await saveChannelConfiguration(page);
 
         // * Verify the membership is no longer read-only

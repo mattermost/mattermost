@@ -7,6 +7,7 @@ import {
     getChannelRole,
     getMembershipUpdate,
     getRoleOptions,
+    isLessRestrictive,
     isRestrictionAvailable,
     restrictionForRole,
     roleForRestriction,
@@ -79,11 +80,11 @@ describe('components/channel_role_menu/channel_roles', () => {
             ...input,
         });
 
-        test('lists Admin, Member, Commenter and Read-only for a member', () => {
+        test('lists Admin, Poster, Commenter and Read-only for a member', () => {
             expect(options({}).map((option) => option.role)).toEqual(['admin', 'member', 'commenter', 'read_only']);
         });
 
-        test('lists Guest instead of Member and no Admin for a guest', () => {
+        test('lists the guest Poster role and no Admin for a guest', () => {
             expect(options({isGuest: true, currentRole: 'guest'}).map((option) => option.role)).toEqual(['guest', 'commenter', 'read_only']);
         });
 
@@ -99,9 +100,32 @@ describe('components/channel_role_menu/channel_roles', () => {
             expect(options({defaultRestriction: 'read_only'}).filter((option) => option.unavailable)).toEqual([]);
         });
 
+        test.each(['', 'commenter', 'read_only'] as const)('never marks a guest role unavailable with a guest default of "%s"', (defaultRestriction) => {
+            const result = options({isGuest: true, currentRole: 'guest', defaultRestriction});
+
+            expect(result.map((option) => option.role)).toEqual(['guest', 'commenter', 'read_only']);
+            expect(result.filter((option) => option.unavailable)).toEqual([]);
+        });
+
         test('omits restricted roles when restrictions are off, except the current one', () => {
             expect(options({restrictionsEnabled: false}).map((option) => option.role)).toEqual(['admin', 'member']);
             expect(options({restrictionsEnabled: false, currentRole: 'commenter'}).map((option) => option.role)).toEqual(['admin', 'member', 'commenter']);
+        });
+    });
+
+    describe('isLessRestrictive', () => {
+        test.each([
+            ['member', 'commenter', true],
+            ['member', 'read_only', true],
+            ['guest', 'read_only', true],
+            ['commenter', 'read_only', true],
+            ['member', 'member', false],
+            ['commenter', 'commenter', false],
+            ['commenter', 'member', false],
+            ['read_only', 'commenter', false],
+            ['read_only', 'member', false],
+        ] as const)('%s is less restrictive than %s: %s', (role, than, expected) => {
+            expect(isLessRestrictive(role, than)).toBe(expected);
         });
     });
 
