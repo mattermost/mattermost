@@ -131,12 +131,15 @@ test('create link bookmark, with emoji and custom title', {tag: '@channel'}, asy
     const modal = channelsPage.bookmarkCreateModal;
     await modal.toBeVisible();
     await modal.linkInput.fill('https://example.com/custom');
+
+    // Link validation writes the address into the title; set the custom title after that.
+    await expect(modal.titleInput).toHaveValue('example.com/custom');
     await modal.titleInput.fill('custom display name');
     await modal.selectEmoji('smiling_face_with_3_hearts');
     await modal.addButton.click();
 
-    // * The custom title is the bookmark link
-    await expect(channelsPage.channelBookmarksBar.getBookmark('custom display name')).toHaveAttribute(
+    // * The custom title is the bookmark link. The emoji shortcode is part of the accessible name.
+    await expect(channelsPage.channelBookmarksBar.getBookmark(/custom display name/)).toHaveAttribute(
         'href',
         /example\.com\/custom/,
     );
@@ -207,6 +210,9 @@ test('edit link bookmark', {tag: '@channel'}, async ({pw}) => {
     const edit = channelsPage.getBookmarkEditModal();
     await edit.toBeVisible();
     await edit.linkInput.fill('https://example.com/edited');
+
+    // Link validation replaces the title; set the edited title after that.
+    await expect(edit.titleInput).toHaveValue('example.com/edited');
     await edit.titleInput.fill('Edited title');
     await edit.saveButton.click();
 

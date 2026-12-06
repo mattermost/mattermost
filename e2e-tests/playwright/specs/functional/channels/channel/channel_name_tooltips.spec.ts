@@ -113,17 +113,17 @@ test('Should not show tooltip on hover - private channel with short name', {tag:
  * @objective Verify hovering a direct message with a long username shows a tooltip.
  */
 test('Should show tooltip on hover - user with a long username', {tag: '@channel'}, async ({pw}) => {
-    const {adminClient, team, user} = await pw.initSetup();
-    const longUser = await adminClient.createUser(await pw.random.user(`longusername${pw.random.id()}`), '', '');
+    const {adminClient, userClient, team, user} = await pw.initSetup();
+    const longUser = await pw.createNewUserProfile(adminClient, {prefix: 'thisisareallylongusernamethatoverflows'});
     await adminClient.addToTeam(team.id, longUser.id);
-    const dm = await adminClient.createDirectChannel([user.id, longUser.id]);
+    const dm = await userClient.createDirectChannel([user.id, longUser.id]);
+    await userClient.createPost({channel_id: dm.id, message: 'hello'});
 
     const {channelsPage} = await pw.testBrowser.login(user);
-    await channelsPage.goto(team.name, 'off-topic');
+    await channelsPage.goto(team.name, `@${longUser.username}`);
     await channelsPage.toBeVisible();
 
-    // # Open the direct message from the sidebar and hover it
-    await channelsPage.sidebarLeft.goToItem(dm.name);
+    // # Hover the direct message in the sidebar
     await hoverSidebarItem(channelsPage, dm.name);
 
     // * A tooltip is shown

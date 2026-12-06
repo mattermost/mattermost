@@ -114,6 +114,8 @@ test(
                 unique: true,
             }),
         );
+        const post = await adminClient.createPost({channel_id: channel.id, message: 'pin me'});
+        await adminClient.pinPost(post.id);
         const {channelsPage} = await pw.testBrowser.login(adminUser);
         await channelsPage.goto(team.name, channel.name);
         await channelsPage.toBeVisible();

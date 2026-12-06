@@ -25,7 +25,7 @@ test('GM conversion', {tag: '@channel'}, async ({pw}) => {
 
     // # Convert the group message onto the second team
     const modal = await channelsPage.openConvertGmModal();
-    await modal.container.getByText('Select Team').click();
+    await modal.container.locator('.DropDown__control').click();
     await page.getByRole('option', {name: team2.display_name}).click();
     await modal.fillName(name);
     await modal.confirm();
@@ -81,7 +81,9 @@ test('When users have no common team', {tag: '@channel'}, async ({pw}) => {
 
     const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.page.goto(`/${team.name}/messages/${gm.name}`);
-    await channelsPage.toBeVisible();
+
+    // Members who share no team cannot post, so the composer is absent.
+    await expect(channelsPage.page.getByRole('banner', {name: 'channel header region'})).toBeVisible();
 
     // # Try to convert the group message
     const modal = await channelsPage.openConvertGmModal();

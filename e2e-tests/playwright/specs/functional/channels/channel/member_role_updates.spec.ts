@@ -65,13 +65,14 @@ test('MM-20164 - Going from a Member to an Admin should update the modal', {tag:
     await expect(channelsPage.sidebarRight.container.getByText('Member', {exact: true}).first()).toBeVisible();
     await channelsPage.sidebarRight.close();
 
-    // # Demote the user and reload
+    // # Demote the user and sign in again so the session roles refresh
     await adminClient.updateUserRoles(user.id, 'system_user');
-    await page.reload();
-    await channelsPage.toBeVisible();
-    await page.locator('#member_rhs').click();
+    const demoted = await pw.testBrowser.login(user);
+    await demoted.channelsPage.goto(team.name, 'town-square');
+    await demoted.channelsPage.toBeVisible();
+    await demoted.page.locator('#member_rhs').click();
+    await demoted.channelsPage.sidebarRight.manageMembersButton.click();
 
-    // * Manage is no longer available, so the Member role menu is not shown
-    await expect(channelsPage.sidebarRight.manageMembersButton).not.toBeVisible();
-    await expect(channelsPage.sidebarRight.container.getByText('Member', {exact: true})).toHaveCount(0);
+    // * Town Square members can still open Manage, but a regular member has no role menu
+    await expect(demoted.channelsPage.sidebarRight.container.getByText('Member', {exact: true})).toHaveCount(0);
 });
