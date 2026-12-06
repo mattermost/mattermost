@@ -14355,6 +14355,14 @@
     "defaultMessage": "Username Attribute:",
     "description": "Admin console label for the SAML setting naming the assertion attribute providing users' usernames; ends with a colon."
   },
+  "admin.saml.verifyAudienceDescription": {
+    "defaultMessage": "When true, Mattermost only accepts SAML assertions whose Audience matches the Service Provider Identifier, the Site URL, or the Service Provider Login URL. Set the Audience (or Audience URI / Entity ID) in your Identity Provider to the Service Provider Identifier. When false, mismatched assertions are accepted and a warning is logged; use this only temporarily while updating your Identity Provider configuration.",
+    "description": "Admin console help text for the SAML 'Verify Audience' toggle, explaining which audience values are accepted and what happens when it is disabled."
+  },
+  "admin.saml.verifyAudienceTitle": {
+    "defaultMessage": "Verify Audience:",
+    "description": "Admin console label for the SAML toggle that controls whether the audience in SAML assertions is checked; ends with a colon."
+  },
   "admin.saml.verifyDescription": {
     "defaultMessage": "When false, Mattermost will not verify that the signature sent from a SAML Response matches the Service Provider Login URL. Disabling verification is not recommended for production environments.",
     "description": "Admin console help text for the SAML 'Verify Signature' toggle, explaining behavior when disabled."
