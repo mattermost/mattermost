@@ -614,6 +614,9 @@ func (s *SqlPropertyFieldStore) Update(groupID string, fields []*model.PropertyF
 		return nil, errors.Wrap(err, "property_field_update_link_sources")
 	}
 
+	// UpdateAt moves forwards on every write, as in Delete: a same-millisecond
+	// update would otherwise leave the UpdateAt a racing writer read, and that
+	// writer's compare-and-swap would still pass.
 	builder := s.getQueryBuilder().
 		Update("PropertyFields").
 		Set("Name", nameCase).
@@ -626,13 +629,14 @@ func (s *SqlPropertyFieldStore) Update(groupID string, fields []*model.PropertyF
 		Set("PermissionValues", permissionValuesCase).
 		Set("PermissionOptions", permissionOptionsCase).
 		Set("LinkedFieldID", linkedFieldIDCase).
-		Set("UpdateAt", updateTime).
+		Set("UpdateAt", sq.Expr("GREATEST(?::bigint, UpdateAt + 1)", updateTime)).
 		Set("DeleteAt", deleteAtCase).
 		Set("UpdatedBy", updatedByCase).
 		Set("Permissions", permissionsCase).
 		Set("Bounds", boundsCase).
 		Set("Mutability", mutabilityCase).
-		Where(sq.Eq{"id": ids})
+		Where(sq.Eq{"id": ids}).
+		Suffix("RETURNING ID, UpdateAt")
 
 	if groupID != "" {
 		builder = builder.Where(sq.Eq{"GroupID": groupID})
@@ -655,20 +659,27 @@ func (s *SqlPropertyFieldStore) Update(groupID string, fields []*model.PropertyF
 		builder = builder.Where("UpdateAt = "+caseSql, caseArgs...)
 	}
 
-	result, err := transaction.ExecBuilder(builder)
-	if err != nil {
+	var stored []struct {
+		ID       string
+		UpdateAt int64
+	}
+	if err = transaction.SelectBuilder(&stored, builder); err != nil {
 		return nil, errors.Wrap(err, "property_field_update_exec")
 	}
 
-	count, err := result.RowsAffected()
-	if err != nil {
-		return nil, errors.Wrap(err, "property_field_update_rowsaffected")
-	}
-	if count != int64(len(fields)) {
+	if len(stored) != len(fields) {
 		if len(expectedUpdateAts) > 0 {
 			return nil, store.NewErrConflict("PropertyField", nil, "concurrent modification detected; retry the update")
 		}
-		return nil, errors.Errorf("failed to update, some property fields were not found, got %d of %d", count, len(fields))
+		return nil, errors.Errorf("failed to update, some property fields were not found, got %d of %d", len(stored), len(fields))
+	}
+
+	storedUpdateAts := make(map[string]int64, len(stored))
+	for _, row := range stored {
+		storedUpdateAts[row.ID] = row.UpdateAt
+	}
+	for _, field := range fields {
+		field.UpdateAt = storedUpdateAts[field.ID]
 	}
 
 	for _, field := range fields {

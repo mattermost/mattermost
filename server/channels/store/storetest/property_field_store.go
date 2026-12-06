@@ -31,6 +31,7 @@ func TestPropertyFieldStore(t *testing.T, rctx request.CTX, ss store.Store, s Sq
 	t.Run("GetFieldByName", func(t *testing.T) { testGetFieldByName(t, rctx, ss) })
 	t.Run("GetFieldByNameForObjectType", func(t *testing.T) { testGetFieldByNameForObjectType(t, rctx, ss) })
 	t.Run("UpdatePropertyField", func(t *testing.T) { testUpdatePropertyField(t, rctx, ss) })
+	t.Run("UpdatePropertyFieldAdvancesUpdateAt", func(t *testing.T) { testUpdatePropertyFieldAdvancesUpdateAt(t, rctx, ss, s) })
 	t.Run("UpdatePropertyFieldPermissions", func(t *testing.T) { testUpdatePropertyFieldPermissions(t, rctx, ss, s) })
 	t.Run("LegacyPermissionColumns", func(t *testing.T) { testPropertyFieldLegacyPermissionColumns(t, rctx, ss, s) })
 	t.Run("DeletePropertyField", func(t *testing.T) { testDeletePropertyField(t, rctx, ss, s) })
@@ -924,6 +925,33 @@ func testGetFieldByNameForObjectType(t *testing.T, rctx request.CTX, ss store.St
 		var enf *store.ErrNotFound
 		require.ErrorAs(t, err, &enf)
 	})
+}
+
+// testUpdatePropertyFieldAdvancesUpdateAt pins that an update moves UpdateAt forwards even when the
+// stored one is not behind the clock, as after a write in the same millisecond, and returns what it
+// stored. A compare-and-swap on UpdateAt only catches a concurrent update if both hold.
+func testUpdatePropertyFieldAdvancesUpdateAt(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore) {
+	field := &model.PropertyField{
+		GroupID: model.NewId(),
+		Name:    "My property field",
+		Type:    model.PropertyFieldTypeText,
+	}
+	_, err := ss.PropertyField().Create(field)
+	require.NoError(t, err)
+
+	ahead := model.GetMillis() + time.Hour.Milliseconds()
+	_, err = s.GetMaster().Exec("UPDATE PropertyFields SET UpdateAt = $1 WHERE ID = $2", ahead, field.ID)
+	require.NoError(t, err)
+
+	field.Name = "Renamed"
+	updated, err := ss.PropertyField().Update(field.GroupID, []*model.PropertyField{field}, map[string]int64{field.ID: ahead})
+	require.NoError(t, err)
+	require.Len(t, updated, 1)
+	require.Greater(t, updated[0].UpdateAt, ahead)
+
+	stored, err := ss.PropertyField().Get(rctx, field.GroupID, field.ID)
+	require.NoError(t, err)
+	require.Equal(t, updated[0].UpdateAt, stored.UpdateAt)
 }
 
 func testUpdatePropertyField(t *testing.T, rctx request.CTX, ss store.Store) {
