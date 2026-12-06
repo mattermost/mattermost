@@ -14,11 +14,13 @@ import {expect, test} from '@mattermost/playwright-lib';
 test('MM-T3310 Send message in profile popover take to DM channel', {tag: '@messaging'}, async ({pw}) => {
     const message = `Testing ${pw.random.id()}`;
     const {adminClient, team, user} = await pw.initSetup();
-    const [otherUser] = await adminClient.createUsers(team.id, 1, 'popover-dm');
+    const otherUser = await pw.createNewUserProfile(adminClient, {prefix: 'popover-dm'});
+    await adminClient.addToTeam(team.id, otherUser.id);
     const channel = await adminClient.createPublicChannel(team.id, 'Popover DM');
     await adminClient.addToChannel(user.id, channel.id);
     await adminClient.addToChannel(otherUser.id, channel.id);
-    const created = await adminClient.createPost({channel_id: channel.id, user_id: otherUser.id, message});
+    const {client: otherClient} = await pw.makeClient(otherUser);
+    const created = await otherClient.createPost({channel_id: channel.id, message});
 
     const {channelsPage, page} = await pw.testBrowser.login(user);
 

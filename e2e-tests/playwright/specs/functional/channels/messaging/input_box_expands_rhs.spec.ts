@@ -31,7 +31,8 @@ test('MM-T208 Input box on main thread can expand with RHS open', {tag: '@messag
 
     const input = channelsPage.centerView.postCreate.input;
     await input.fill('');
-    await page.getByText('marker 29', {exact: true}).scrollIntoViewIfNeeded();
+    const latest = channelsPage.centerView.container.getByText('marker 29', {exact: true});
+    await latest.scrollIntoViewIfNeeded();
 
     // # Grow the main composer until it stops
     const maxHeight = await growUntilMax(input);
@@ -39,11 +40,11 @@ test('MM-T208 Input box on main thread can expand with RHS open', {tag: '@messag
     expect(roundedHeight(await input.boundingBox())).toBe(maxHeight);
 
     // * The latest post stays visible
-    await expect(page.getByText('marker 29', {exact: true})).toBeVisible();
+    await expect(latest).toBeVisible();
 
     // # Clear the composer, scroll to an older post, and grow it again
     await input.fill('');
-    const oldest = page.getByText('marker 0', {exact: true});
+    const oldest = channelsPage.centerView.container.getByText('marker 0', {exact: true});
     await reveal(page, oldest);
     await growUntilMax(input);
 

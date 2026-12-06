@@ -19,7 +19,7 @@ test('MM-T3318 Posting GIFs', {tag: '@messaging'}, async ({pw}) => {
         // # Post a Tenor GIF
         await channelsPage.postMessage('https://media.tenor.com/yCFHzEvKa9MAAAAi/hello.gif');
         const tenor = await channelsPage.getLastPost();
-        const tenorImage = tenor.container.locator('.attachment__image');
+        const tenorImage = tenor.container.locator('.attachment__image').first();
 
         // * Verify the Tenor image width
         await expect(tenorImage).toBeVisible();
@@ -28,7 +28,7 @@ test('MM-T3318 Posting GIFs', {tag: '@messaging'}, async ({pw}) => {
         // # Post a Giphy GIF
         await channelsPage.postMessage('https://media.giphy.com/media/XIqCQx02E1U9W/giphy.gif');
         const giphy = await channelsPage.getLastPost();
-        const giphyImage = giphy.container.locator('.attachment__image');
+        const giphyImage = giphy.container.locator('.attachment__image').first();
         await expect(giphyImage).toBeVisible();
         const width = await giphyImage.evaluate((el: HTMLElement) => el.getBoundingClientRect().width);
 

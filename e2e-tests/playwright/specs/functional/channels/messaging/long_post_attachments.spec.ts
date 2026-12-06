@@ -40,15 +40,15 @@ test('MM-T105 Long post with multiple attachments', {tag: '@messaging'}, async (
 
     // # Open the first image and step through the rest
     await tiles.first().click();
-    const modal = page.locator('.file-preview-modal');
-    await expect(modal).toBeVisible();
-    await expect(modal).toContainText('1 of 4');
+    const modals = page.locator('.file-preview-modal');
+    await expect(modals.first()).toBeVisible();
+    await expect(modals.first()).toContainText('1 of 4');
     for (let index = 2; index <= 4; index++) {
         await page.locator('#previewArrowRight').click();
-        await expect(modal).toContainText(`${index} of 4`);
+        await expect(modals.first()).toContainText(`${index} of 4`);
     }
 
     // # Close the preview
     await page.keyboard.press('Escape');
-    await expect(modal).toHaveCount(0);
+    await expect(modals).toHaveCount(0);
 });
