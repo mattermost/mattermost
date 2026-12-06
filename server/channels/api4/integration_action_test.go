@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -633,6 +634,188 @@ func TestOpenDialogPublishesChannel(t *testing.T) {
 		request.ChannelId = "not-a-channel-id"
 
 		assert.Equal(t, th.BasicChannel.Id, openDialogAndCaptureChannel(t, request))
+	})
+}
+
+func dialogTextElements(prefix string, n int) []model.DialogElement {
+	elements := make([]model.DialogElement, n)
+	for i := range elements {
+		elements[i] = model.DialogElement{
+			DisplayName: fmt.Sprintf("Field %d", i),
+			Name:        fmt.Sprintf("%s_%d", prefix, i),
+			Type:        "text",
+		}
+	}
+	return elements
+}
+
+func dialogCollapsibleElement(name string, children []model.DialogElement) model.DialogElement {
+	return model.DialogElement{
+		DisplayName: "Section",
+		Name:        name,
+		Type:        "collapsible",
+		CollapsibleConfig: &model.DialogElementCollapsibleConfig{
+			Elements: children,
+		},
+	}
+}
+
+func TestOpenDialogElementLimits(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	client := th.Client
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ServiceSettings.AllowedUntrustedInternalConnections = "localhost,127.0.0.1"
+	})
+
+	newRequest := func(t *testing.T, elements []model.DialogElement) model.OpenDialogRequest {
+		t.Helper()
+		_, triggerId, appErr := model.GenerateTriggerId(th.BasicUser.Id, th.BasicChannel.Id, th.App.AsymmetricSigningKey())
+		require.Nil(t, appErr)
+
+		return model.OpenDialogRequest{
+			TriggerId: triggerId,
+			URL:       "http://localhost:8065",
+			Dialog: model.Dialog{
+				CallbackId: "callbackid",
+				Title:      "Some Title",
+				Elements:   elements,
+			},
+		}
+	}
+
+	t.Run("rejects more than the maximum number of top-level elements", func(t *testing.T) {
+		request := newRequest(t, dialogTextElements("field", model.MaxDialogElements+1))
+
+		resp, err := client.OpenInteractiveDialog(context.Background(), request)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+	})
+
+	t.Run("counts elements nested in collapsible sections toward the maximum", func(t *testing.T) {
+		half := model.MaxDialogElements / 2
+		elements := dialogTextElements("top", half)
+		elements = append(elements, dialogCollapsibleElement("section", dialogTextElements("child", half+1)))
+		require.Less(t, len(elements), model.MaxDialogElements)
+
+		request := newRequest(t, elements)
+
+		resp, err := client.OpenInteractiveDialog(context.Background(), request)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+	})
+
+	t.Run("counts elements in deeply nested collapsible sections toward the maximum", func(t *testing.T) {
+		inner := dialogCollapsibleElement("inner", dialogTextElements("leaf", model.MaxDialogElements))
+		outer := dialogCollapsibleElement("outer", []model.DialogElement{inner})
+		request := newRequest(t, []model.DialogElement{outer})
+
+		resp, err := client.OpenInteractiveDialog(context.Background(), request)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+	})
+
+	t.Run("accepts exactly the maximum number of top-level elements", func(t *testing.T) {
+		request := newRequest(t, dialogTextElements("field", model.MaxDialogElements))
+
+		_, err := client.OpenInteractiveDialog(context.Background(), request)
+		require.NoError(t, err)
+	})
+
+	t.Run("accepts exactly the maximum number of elements including collapsible children", func(t *testing.T) {
+		half := model.MaxDialogElements / 2
+		elements := dialogTextElements("top", half-1)
+		elements = append(elements, dialogCollapsibleElement("section", dialogTextElements("child", model.MaxDialogElements-half)))
+
+		request := newRequest(t, elements)
+
+		_, err := client.OpenInteractiveDialog(context.Background(), request)
+		require.NoError(t, err)
+	})
+
+	t.Run("rejects a small dialog with an invalid trigger id", func(t *testing.T) {
+		request := newRequest(t, dialogTextElements("field", 1))
+		request.TriggerId = "junk"
+
+		resp, err := client.OpenInteractiveDialog(context.Background(), request)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+	})
+}
+
+// Not parallel: the assertions compare process-wide allocation counters, so
+// other tests running concurrently would add noise.
+func TestOpenDialogLargeElementListWithoutSession(t *testing.T) {
+	th := Setup(t)
+
+	openURL := th.Client.APIURL + "/actions/dialogs/open"
+	maxPayload := int(*th.App.Config().ServiceSettings.MaximumPayloadSizeBytes)
+
+	const prefix = `{"trigger_id":"junk","url":"http://localhost:8065","dialog":{"elements":[`
+	const suffix = `]}}`
+	elementCount := (maxPayload - len(prefix) - len(suffix) - 1024) / len(`{},`)
+	require.Greater(t, elementCount, 10000)
+
+	var sb strings.Builder
+	sb.WriteString(prefix)
+	for i := range elementCount {
+		if i > 0 {
+			sb.WriteByte(',')
+		}
+		sb.WriteString("{}")
+	}
+	sb.WriteString(suffix)
+	largeListBody := sb.String()
+
+	controlPrefix := `{"trigger_id":"junk","url":"http://localhost:8065","dialog":{"title":"`
+	controlSuffix := `"}}`
+	controlBody := controlPrefix + strings.Repeat("a", len(largeListBody)-len(controlPrefix)-len(controlSuffix)) + controlSuffix
+	require.Equal(t, len(largeListBody), len(controlBody))
+
+	post := func(t *testing.T, body string) {
+		t.Helper()
+		resp, err := http.Post(openURL, "application/json", strings.NewReader(body))
+		require.NoError(t, err)
+		defer resp.Body.Close()
+		_, err = io.Copy(io.Discard, resp.Body)
+		require.NoError(t, err)
+		require.Equal(t, http.StatusBadRequest, resp.StatusCode)
+	}
+
+	// Minimum over several runs to filter out unrelated background allocations.
+	measure := func(t *testing.T, body string) uint64 {
+		t.Helper()
+		var lowest uint64
+		for i := range 3 {
+			var before, after runtime.MemStats
+			runtime.GC()
+			runtime.ReadMemStats(&before)
+			post(t, body)
+			runtime.ReadMemStats(&after)
+			delta := after.TotalAlloc - before.TotalAlloc
+			if i == 0 || delta < lowest {
+				lowest = delta
+			}
+		}
+		return lowest
+	}
+
+	t.Run("rejects a large element list with an invalid trigger id", func(t *testing.T) {
+		post(t, largeListBody)
+	})
+
+	t.Run("does not allocate in proportion to the element count before verifying the trigger id", func(t *testing.T) {
+		controlAlloc := measure(t, controlBody)
+		largeListAlloc := measure(t, largeListBody)
+
+		const floor = 20 * 1024 * 1024
+		allowed := max(4*controlAlloc, uint64(floor))
+		t.Logf("body size %d bytes, %d elements: control allocated %d bytes, element list allocated %d bytes (allowed %d)",
+			len(largeListBody), elementCount, controlAlloc, largeListAlloc, allowed)
+		assert.LessOrEqual(t, largeListAlloc, allowed,
+			"request with %d empty elements allocated %d bytes, a same-size request with a single string allocated %d bytes",
+			elementCount, largeListAlloc, controlAlloc)
 	})
 }
 
