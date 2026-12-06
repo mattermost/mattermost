@@ -58,9 +58,11 @@ test('should open dropdown menu on click of dot menu icon', {tag: '@messaging'},
     await channelsPage.postDotMenu.toBeVisible();
     await expect(dotButton).toBeVisible();
 
-    // # Dismiss it and focus the message box
+    // # Dismiss it. Opening with the keyboard leaves the post as the active section, which keeps the
+    // button on screen, so click the header to clear that and then focus the message box.
     await page.keyboard.press('Escape');
-    await channelsPage.centerView.postCreate.input.click();
+    await channelsPage.centerView.header.title.click();
+    await channelsPage.centerView.postCreate.input.focus();
 
     // * Verify the menu and its button are hidden again
     await expect(channelsPage.postDotMenu.container).toHaveCount(0);
