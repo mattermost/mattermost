@@ -52,6 +52,7 @@ export type MenuButtonComponentProps = ButtonHTMLAttributes<HTMLButtonElement> &
      * native button/div triggers.
      */
     count?: number;
+    loading?: boolean;
 };
 
 type MenuButtonProps = {
@@ -72,6 +73,12 @@ type MenuButtonProps = {
      * Not applied to native button/div triggers.
      */
     count?: number;
+
+    /**
+     * Shows a spinner in place of a Compass IconButton trigger's icon and disables it (`menuButton.as`).
+     * Not applied to native button/div triggers.
+     */
+    loading?: boolean;
 
     /**
      * Opt-in passthrough for callers that need to inspect or adjust the
@@ -440,7 +447,7 @@ export function Menu(props: Props) {
         }
 
         const isNativeTrigger = MenuButtonComponent === 'button' || MenuButtonComponent === 'div';
-        const customTriggerProps = isNativeTrigger ? undefined : {count: props.menuButton.count};
+        const customTriggerProps = isNativeTrigger ? undefined : {count: props.menuButton.count, loading: props.menuButton.loading};
 
         const triggerElement = (
             <MenuButtonComponent

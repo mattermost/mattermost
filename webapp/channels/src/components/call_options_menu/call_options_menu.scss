@@ -48,7 +48,11 @@
 }
 
 .StartCallMenu__chevron {
+    // IconButton sizes the icon slot; the chevron is a smaller glyph beside the phone.
+    width: 12px;
+    height: 12px;
     margin-left: 2px;
+    font-size: 12px;
 
     @media (prefers-reduced-motion: no-preference) {
         transition: transform 150ms ease-in-out;

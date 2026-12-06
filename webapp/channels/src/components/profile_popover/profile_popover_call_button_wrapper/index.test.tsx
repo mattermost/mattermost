@@ -130,6 +130,7 @@ describe('CallButton', () => {
                 },
                 components: {
                     CallButton: [{
+                        pluginId: 'com.mattermost.calls',
                         id: 'CallButton',
                         plugin_id: 'com.mattermost.calls',
                         button: PluginComponent,
@@ -197,6 +198,7 @@ describe('CallButton', () => {
                 },
                 components: {
                     CallButton: [{
+                        pluginId: 'com.mattermost.calls',
                         id: 'CallButton',
                         plugin_id: 'com.mattermost.calls',
                         button: PluginComponent,
@@ -266,6 +268,7 @@ describe('CallButton', () => {
                 },
                 components: {
                     CallButton: [{
+                        pluginId: 'com.mattermost.calls',
                         id: 'CallButton',
                         plugin_id: 'com.mattermost.calls',
                         button: PluginComponent,
@@ -351,13 +354,9 @@ describe('CallButton', () => {
                 config: {
                     DefaultEnabled: true,
                 },
-                sessions: {
-                    [dmChannelId]: {
-                        session1: {
-                            user_id: currentUserId,
-                        },
-                    },
-                },
+
+                // This client is connected to the DM call.
+                clientStateReducer: {channelID: dmChannelId},
             },
             entities: {
                 channels: {

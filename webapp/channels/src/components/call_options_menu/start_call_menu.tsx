@@ -32,6 +32,20 @@ const joinCallButtonMessage = defineMessage({
     description: 'Call button and menu item when a call is already going in the channel and this user has not joined it.',
 });
 
+const startingCallMessage = defineMessage({
+    id: 'start_call_menu.starting_call',
+    defaultMessage: 'Starting call…',
+    description: 'Call button label and tooltip, shown with a spinner, while a Mattermost call is being started and has not connected yet.',
+});
+
+const joiningCallMessage = defineMessage({
+    id: 'start_call_menu.joining_call',
+    defaultMessage: 'Joining call…',
+    description: 'Call button label and tooltip, shown with a spinner, while the user is joining a Mattermost call that has not connected yet.',
+});
+
+export type CallConnecting = 'start' | 'join';
+
 type Props = {
     menuId: string;
     buttonId: string;
@@ -40,11 +54,18 @@ type Props = {
     pluginItems: React.ReactElement[];
     inCall: boolean;
     canJoin: boolean;
+
+    // Set while Mattermost Calls is starting or joining a call here. The button shows a spinner and can't be opened.
+    connecting?: CallConnecting;
     showStartCall: boolean;
     showCopyCallLink: boolean;
     showCallSettings: boolean;
     onStartCall?: () => void;
     onJoinCall?: () => void;
+
+    // Why Start call or Join call is disabled, shown under the row.
+    startUnavailableReason?: React.ReactNode;
+    joinUnavailableReason?: React.ReactNode;
     onPhoneCall: (phone: DialablePhone) => void;
     onCopyCallLink: () => void;
     onOpenCallSettings: () => void;
@@ -58,18 +79,25 @@ const StartCallMenu = ({
     pluginItems,
     inCall,
     canJoin,
+    connecting,
     showStartCall,
     showCopyCallLink,
     showCallSettings,
     onStartCall,
     onJoinCall,
+    startUnavailableReason,
+    joinUnavailableReason,
     onPhoneCall,
     onCopyCallLink,
     onOpenCallSettings,
 }: Props) => {
     const {formatMessage} = useIntl();
     let buttonMessage = startCallButtonMessage;
-    if (inCall) {
+    if (connecting === 'start') {
+        buttonMessage = startingCallMessage;
+    } else if (connecting === 'join') {
+        buttonMessage = joiningCallMessage;
+    } else if (inCall) {
         buttonMessage = inCallMessage;
     } else if (canJoin) {
         buttonMessage = joinCallButtonMessage;
@@ -84,7 +112,13 @@ const StartCallMenu = ({
     const phoneDescribedBy = showPhoneHeading ? phoneHeadingId : undefined;
     const showPhoneSeparator = phones.length > 0 && hasMattermostItems;
     const showSettingsSeparator = showCallSettings && (hasMattermostItems || phones.length > 0);
-    const showPluginHeading = pluginItems.length > 0;
+    const startReason = onStartCall ? undefined : startUnavailableReason;
+    const startReasonId = `${menuId}-startCallUnavailable`;
+    const joinReason = onJoinCall ? undefined : joinUnavailableReason;
+    const joinReasonId = `${menuId}-joinCallUnavailable`;
+
+    // With only other plugins' rows, a heading over them would be the menu's only heading and add nothing.
+    const showPluginHeading = pluginItems.length > 0 && (hasMattermostItems || phones.length > 0 || showCallSettings);
     const showPluginSeparator = pluginItems.length > 0 && (hasMattermostItems || phones.length > 0 || showCallSettings);
     const otherCallsHeadingId = `${menuId}-otherCallsHeading`;
 
@@ -94,14 +128,16 @@ const StartCallMenu = ({
                 id: buttonId,
                 as: StartCallMenuButton,
                 'aria-label': label,
-                disabled,
-                class: inCall ? 'StartCallMenu__button--inCall' : undefined,
+                disabled: disabled || Boolean(connecting),
+
+                // IconButton swaps the icon for its spinner while loading. The label says Starting or Joining call.
+                loading: Boolean(connecting),
+                class: getButtonClass(inCall, connecting),
                 children: (
                     <>
                         <Icon glyph={inCall || canJoin ? <PhoneInTalkIcon/> : <PhoneIcon/>}/>
                         <Icon
                             className='StartCallMenu__chevron'
-                            size='12'
                             glyph={<ChevronDownIcon/>}
                         />
                     </>
@@ -130,15 +166,17 @@ const StartCallMenu = ({
             {(showStartCall || onStartCall) && !inCall && !canJoin && (
                 <Menu.Item
                     id={`${menuId}-startCall`}
-                    aria-describedby={mattermostDescribedBy}
+                    aria-describedby={joinIds(mattermostDescribedBy, startReason ? startReasonId : undefined)}
                     leadingElement={<PhoneIcon size={18}/>}
-                    labels={
+                    labels={withReason(
                         <FormattedMessage
                             id='start_call_menu.start_call'
                             defaultMessage='Start call'
                             description='Start call menu item that starts a Mattermost call in the channel or direct message.'
-                        />
-                    }
+                        />,
+                        startReason,
+                        startReasonId,
+                    )}
                     disabled={!onStartCall}
                     onClick={onStartCall}
                 />
@@ -155,15 +193,17 @@ const StartCallMenu = ({
             {canJoin && (
                 <Menu.Item
                     id={`${menuId}-joinCall`}
-                    aria-describedby={mattermostDescribedBy}
+                    aria-describedby={joinIds(mattermostDescribedBy, joinReason ? joinReasonId : undefined)}
                     leadingElement={<PhoneInTalkIcon size={18}/>}
-                    labels={
+                    labels={withReason(
                         <FormattedMessage
                             id='start_call_menu.join_call'
                             defaultMessage='Join call'
                             description='Call button and menu item when a call is already going in the channel and this user has not joined it.'
-                        />
-                    }
+                        />,
+                        joinReason,
+                        joinReasonId,
+                    )}
                     disabled={!onJoinCall}
                     onClick={onJoinCall}
                 />
@@ -259,6 +299,30 @@ const StartCallMenu = ({
         </Menu.Container>
     );
 };
+
+function getButtonClass(inCall: boolean, connecting?: CallConnecting) {
+    if (connecting) {
+        return 'StartCallMenu__button--connecting';
+    }
+    return inCall ? 'StartCallMenu__button--inCall' : undefined;
+}
+
+function joinIds(...ids: Array<string | undefined>) {
+    return ids.filter(Boolean).join(' ') || undefined;
+}
+
+// withReason puts the reason a row is disabled on a second line, the way phone rows show the number.
+function withReason(label: React.ReactElement, reason: React.ReactNode, reasonId: string): React.ReactElement {
+    if (!reason) {
+        return label;
+    }
+    return (
+        <>
+            <span>{label}</span>
+            <span id={reasonId}>{reason}</span>
+        </>
+    );
+}
 
 const StartCallMenuButton = createMenuIconButtonTrigger({size: 'small', className: 'StartCallMenu__button'});
 

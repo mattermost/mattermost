@@ -3,18 +3,24 @@
 
 import React, {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import type {FocusEvent, RefObject} from 'react';
+import {FormattedMessage} from 'react-intl';
+import {useSelector} from 'react-redux';
 
 import type {Channel} from '@mattermost/types/channels';
 
+import {getMaxCallParticipants, isCallFull} from 'selectors/calls';
+
 import {copyToClipboard} from 'utils/utils';
 
+import type {GlobalState} from 'types/store';
 import type {CallButtonAction} from 'types/store/plugins';
 
 import CallLinkToast from './call_link_toast';
 import {getCallPluginItems} from './call_plugin_items';
 import InCallButton from './in_call_button';
 import StartCallMenu from './start_call_menu';
-import useIsInCall, {useJoinableCall} from './use_is_in_call';
+import type {CallConnecting} from './start_call_menu';
+import useIsInCall, {isCallsProvider, useCallConnecting, useJoinableCall} from './use_is_in_call';
 import usePhoneCallOptions from './use_phone_call_options';
 import type {DialablePhone} from './use_phone_call_options';
 
@@ -31,6 +37,9 @@ type Props = {
     channel?: Channel | null;
     getDMChannel?: () => Promise<Channel | undefined>;
     disabled?: boolean;
+
+    // Why Start call is disabled here, such as an archived channel or a deactivated user, shown under the row.
+    startUnavailableReason?: React.ReactNode;
     onStartCall: (button: CallButtonAction) => void;
 
     // Close the profile popover for calls and settings. Copy feedback stays in the popover.
@@ -48,18 +57,30 @@ const CallMenuButton = ({
     channel,
     getDMChannel,
     disabled,
+    startUnavailableReason,
     onStartCall,
     onSelect,
 }: Props) => {
     const containerRef = useRef<HTMLSpanElement>(null);
     const getCallLink = callButton?.getCallLink;
     const openCallSettings = callButton?.callSettingsAction;
-    const inCall = useIsInCall(callButton, channel?.id, Boolean(callButton));
-    const canJoin = useJoinableCall(callButton, channel?.id, Boolean(callButton) && !inCall);
+    const connected = useIsInCall(callButton, channel?.id, Boolean(callButton));
+    const connecting = useCallConnecting(callButton, channel?.id, Boolean(callButton));
+    const canJoin = useJoinableCall(callButton, channel?.id, Boolean(callButton) && !connected && !connecting);
+
+    // Connecting counts as in the call for every row, so Start and Join can't be clicked again meanwhile.
+    const inCall = connected || connecting;
+    const callFull = useSelector((state: GlobalState) => Boolean(channel?.id && canJoin && isCallsProvider(callButton) && isCallFull(state, channel.id)));
+    const maxParticipants = useSelector(getMaxCallParticipants);
     const phones = usePhoneCallOptions(dmUserId, Boolean(dmUserId && callButton?.startPhoneCallAction) && canStartCall && !inCall);
     const pluginItems = getCallPluginItems(menuId, otherCallButtons, handleStartCall, nativeCallButton);
-    const showInCallButton = inCall && pluginItems.length === 0;
+
+    // While connecting, the menu button stays so its spinner shows. Once connected, the In call button takes over.
+    const showInCallButton = connected && !connecting && pluginItems.length === 0;
     const focusHandlers = useKeepFocusOnCallButton(containerRef, showInCallButton);
+
+    // Whether the last click started or joined a call, so the label doesn't flip once the new call appears.
+    const [connectingAs, setConnectingAs] = useState<CallConnecting>('start');
 
     // Whether the last Copy call link worked, while its toast shows.
     const [callLinkCopied, setCallLinkCopied] = useState<boolean>();
@@ -67,6 +88,9 @@ const CallMenuButton = ({
     useEffect(() => () => window.clearTimeout(callLinkToastTimer.current), []);
 
     function handleStartCall(button: CallButtonAction) {
+        if (button === callButton) {
+            setConnectingAs(canJoin ? 'join' : 'start');
+        }
         onSelect?.();
         onStartCall(button);
     }
@@ -139,13 +163,23 @@ const CallMenuButton = ({
                 disabled={disabled}
                 phones={phones}
                 pluginItems={pluginItems}
-                inCall={inCall}
+                inCall={connected && !connecting}
                 canJoin={canJoin}
+                connecting={connecting ? connectingAs : undefined}
                 showStartCall={Boolean(callButton)}
                 showCopyCallLink={Boolean(getCallLink)}
                 showCallSettings={Boolean(openCallSettings)}
-                onStartCall={callButton && canStartCall && !canJoin ? () => handleStartCall(callButton) : undefined}
-                onJoinCall={callButton && canJoin ? () => handleStartCall(callButton) : undefined}
+                onStartCall={callButton && canStartCall && !canJoin && !inCall ? () => handleStartCall(callButton) : undefined}
+                onJoinCall={callButton && canJoin && !callFull ? () => handleStartCall(callButton) : undefined}
+                startUnavailableReason={startUnavailableReason}
+                joinUnavailableReason={callFull ? (
+                    <FormattedMessage
+                        id='start_call_menu.call_full'
+                        defaultMessage='This call is at its maximum capacity of {count, plural, one {# participant} other {# participants}}.'
+                        description='Shown under the disabled Join call menu item when the call already has as many participants as the server allows.'
+                        values={{count: maxParticipants}}
+                    />
+                ) : undefined}
                 onPhoneCall={handlePhoneCall}
                 onCopyCallLink={handleCopyCallLink}
                 onOpenCallSettings={handleOpenCallSettings}

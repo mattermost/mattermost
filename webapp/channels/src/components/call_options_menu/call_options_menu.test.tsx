@@ -10,7 +10,7 @@ import * as channelActions from 'mattermost-redux/actions/channels';
 import ProfilePopoverCallButtonWrapper from 'components/profile_popover/profile_popover_call_button_wrapper';
 
 import CallButton from 'plugins/call_button/call_button';
-import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
+import {act, renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 import {TestHelper} from 'utils/test_helper';
 
 import type {CallButtonAction} from 'types/store/plugins';
@@ -55,12 +55,36 @@ const makeStartMenuCallButton = (withPhoneAction = true, extra: Partial<CallButt
     ...extra,
 });
 
-const makeState = (opts: {callButtons: CallButtonAction[]; callsInstalled?: boolean; dialing?: boolean; groupCallsAllowed?: boolean; calls?: object; sessions?: object}) => ({
+type StateOptions = {
+    callButtons: CallButtonAction[];
+    callsInstalled?: boolean;
+    dialing?: boolean;
+    groupCallsAllowed?: boolean;
+    defaultEnabled?: boolean;
+    calls?: object;
+    sessions?: object;
+    channels?: object;
+
+    // The channel this client is connected to, as the Calls plugin's desktop widget state reports it.
+    connectedChannelId?: string;
+    connecting?: boolean;
+    maxParticipants?: number;
+    otherUserDeleteAt?: number;
+};
+
+const makeState = (opts: StateOptions) => ({
     'plugins-com.mattermost.calls': {
-        callsConfig: {DefaultEnabled: true, EnableSIPOutbound: opts.dialing ?? true, GroupCallsAllowed: opts.groupCallsAllowed ?? true},
+        callsConfig: {
+            DefaultEnabled: opts.defaultEnabled ?? true,
+            EnableSIPOutbound: opts.dialing ?? true,
+            GroupCallsAllowed: opts.groupCallsAllowed ?? true,
+            MaxCallParticipants: opts.maxParticipants ?? 0,
+        },
         calls: opts.calls ?? {},
         sessions: opts.sessions ?? {},
-        channels: {},
+        channels: opts.channels ?? {},
+        clientStateReducer: opts.connectedChannelId ? {channelID: opts.connectedChannelId, sessionID: 'session'} : null,
+        clientConnecting: opts.connecting ?? false,
     },
     plugins: {
         plugins: opts.callsInstalled === false ? {} : {'com.mattermost.calls': {id: 'com.mattermost.calls', version: '1.0.0'}},
@@ -77,7 +101,12 @@ const makeState = (opts: {callButtons: CallButtonAction[]; callsInstalled?: bool
             currentUserId,
             profiles: {
                 [currentUserId]: TestHelper.getUserMock({id: currentUserId, roles: 'system_user'}),
-                [userId]: TestHelper.getUserMock({id: userId, username: 'leonard', custom_profile_attributes: {[dsnField.id]: '312-555-0174'}}),
+                [userId]: TestHelper.getUserMock({
+                    id: userId,
+                    username: 'leonard',
+                    delete_at: opts.otherUserDeleteAt ?? 0,
+                    custom_profile_attributes: {[dsnField.id]: '312-555-0174'},
+                }),
             },
         },
     },
@@ -186,12 +215,49 @@ describe('profile popover call button', () => {
     });
 });
 
+describe('profile popover call button availability', () => {
+    test('renders nothing when only a third-party provider is installed', () => {
+        const zoom = makeCallButton(false, {pluginId: 'provider.zoom', dropdownText: 'Zoom meeting'});
+        renderPopoverButton(makeState({callButtons: [zoom], callsInstalled: false}));
+
+        expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    });
+
+    test('disables Start call, with the reason, for a deactivated user', async () => {
+        const callButton = makeCallButton();
+        renderPopoverButton(makeState({callButtons: [callButton], otherUserDeleteAt: 1}));
+
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        expect(screen.getByRole('menuitem', {name: /^Start call/})).toHaveAccessibleDescription(/deactivated user/);
+    });
+
+    test('ignores clicks for a moment after the right-hand sidebar closes', async () => {
+        jest.useFakeTimers();
+        try {
+            const callButton = makeCallButton();
+            const state = makeState({callButtons: [callButton]});
+            state.views.rhs.isSidebarOpen = true;
+            const {updateStoreState} = renderPopoverButton(state);
+            expect(screen.getByRole('button', {name: 'Start call'})).toBeEnabled();
+
+            updateStoreState({...state, views: {rhs: {isSidebarOpen: false}}});
+            expect(screen.getByRole('button', {name: 'Start call'})).toBeDisabled();
+
+            act(() => {
+                jest.runOnlyPendingTimers();
+            });
+            expect(screen.getByRole('button', {name: 'Start call'})).toBeEnabled();
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+});
+
 const renderHeaderButton = (callButtons: CallButtonAction[], channel = dmChannel, state = makeState({callButtons})) => renderWithContext(
     <CallButton
         pluginCallComponents={callButtons}
         currentChannel={channel}
         channelMember={{...channelMember, channel_id: channel.id}}
-        sidebarOpen={false}
     />,
     state,
     {pluginReducers: ['plugins-com.mattermost.calls']},
@@ -222,14 +288,16 @@ describe('channel header call button', () => {
         await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalledWith(dmChannel, channelMember));
     });
 
-    test('lets a third-party provider start a call when Mattermost Calls is not installed', async () => {
-        const callButton = makeCallButton(false, {pluginId: 'provider.zoom'});
+    test('with only a third-party provider, lists its own row without a Mattermost call heading', async () => {
+        const callButton = makeCallButton(false, {pluginId: 'provider.zoom', dropdownText: 'Zoom meeting', icon: <svg data-testid='zoomIcon'/>});
         renderHeaderButton([callButton], openChannel, makeState({callButtons: [callButton], callsInstalled: false}));
 
         await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
-        const startItem = screen.getByRole('menuitem', {name: 'Start call'});
-        expect(startItem).not.toHaveAttribute('aria-disabled', 'true');
-        await userEvent.click(startItem);
+        expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Zoom meeting']);
+        expect(screen.getByRole('menuitem', {name: 'Zoom meeting'})).toContainElement(screen.getByTestId('zoomIcon'));
+        expect(screen.queryByText('Mattermost call')).not.toBeInTheDocument();
+        expect(screen.queryByText('Other calls')).not.toBeInTheDocument();
+        await userEvent.click(screen.getByRole('menuitem', {name: 'Zoom meeting'}));
         await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalled());
     });
 
@@ -254,12 +322,39 @@ describe('channel header call button', () => {
         await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalledWith(groupChannel, {...channelMember, channel_id: groupChannel.id}));
     });
 
-    test('disables Start call when group calls are unavailable', async () => {
+    test('hides the button outside DMs when the license only allows DM calls', () => {
         const callButton = makeStartMenuCallButton();
         renderHeaderButton([callButton], openChannel, makeState({callButtons: [callButton], groupCallsAllowed: false}));
 
+        expect(screen.queryByRole('button', {name: 'Start call'})).not.toBeInTheDocument();
+    });
+
+    test('keeps the button in DMs when the license only allows DM calls', () => {
+        const callButton = makeStartMenuCallButton();
+        renderHeaderButton([callButton], dmChannel, makeState({callButtons: [callButton], groupCallsAllowed: false}));
+
+        expect(screen.getByRole('button', {name: 'Start call'})).toBeInTheDocument();
+    });
+
+    test('hides the button when calls are disabled in the channel, but keeps other providers', async () => {
+        const callButton = makeStartMenuCallButton();
+        const other = makeCallButton(false, {id: 'other', pluginId: 'provider.other', dropdownText: 'Meet elsewhere'});
+        const {unmount} = renderHeaderButton([callButton], openChannel, makeState({callButtons: [callButton], channels: {[openChannel.id]: {enabled: false}}}));
+        expect(screen.queryByRole('button', {name: 'Start call'})).not.toBeInTheDocument();
+        unmount();
+
+        renderHeaderButton([callButton, other], openChannel, makeState({callButtons: [callButton, other], channels: {[openChannel.id]: {enabled: false}}}));
         await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
-        expect(screen.getByRole('menuitem', {name: 'Start call'})).toHaveAttribute('aria-disabled', 'true');
+        expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Meet elsewhere']);
+    });
+
+    test('in test mode, lets a non-admin click Start call so the plugin can explain test mode', async () => {
+        const callButton = makeStartMenuCallButton();
+        renderHeaderButton([callButton], openChannel, makeState({callButtons: [callButton], defaultEnabled: false}));
+
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        await userEvent.click(screen.getByRole('menuitem', {name: 'Start call'}));
+        await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalled());
     });
 
     test('offers Join call when a channel call can be joined', async () => {
@@ -277,7 +372,20 @@ describe('channel header call button', () => {
         renderHeaderButton([callButton], archived, makeState({callButtons: [callButton]}));
 
         await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
-        expect(screen.getByRole('menuitem', {name: 'Start call'})).toHaveAttribute('aria-disabled', 'true');
+        const startItem = screen.getByRole('menuitem', {name: /^Start call/});
+        expect(startItem).toHaveAttribute('aria-disabled', 'true');
+        expect(startItem).toHaveAccessibleDescription(/Calls are not available in archived channels\./);
+    });
+
+    test('disables Start call, with the reason, in a DM with a deactivated user', async () => {
+        const callButton = makeStartMenuCallButton();
+        renderHeaderButton([callButton], dmChannel, makeState({callButtons: [callButton], otherUserDeleteAt: 1}));
+
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+        const startItem = screen.getByRole('menuitem', {name: /^Start call/});
+        expect(startItem).toHaveAttribute('aria-disabled', 'true');
+        expect(startItem).toHaveAccessibleDescription(/Calls are not available with a deactivated user\./);
+        expect(screen.queryByText('Call DSN')).not.toBeInTheDocument();
     });
 
     test('offers Join call while someone else is in the direct-message call', async () => {
@@ -301,7 +409,7 @@ describe('channel header call button', () => {
         trigger.focus();
         await userEvent.keyboard('{Enter}');
         expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['First service', 'Second service']);
-        expect(screen.getByText('Other calls')).toBeInTheDocument();
+        expect(screen.queryByText('Other calls')).not.toBeInTheDocument();
         expect(screen.queryByRole('separator')).not.toBeInTheDocument();
         await waitFor(() => expect(screen.getByRole('menuitem', {name: 'First service'})).toHaveFocus());
         await userEvent.keyboard('{ArrowDown}{Enter}');
@@ -325,13 +433,14 @@ describe('channel header call button', () => {
     });
 });
 
-const inCallSessions = {[dmChannel.id]: {session1: {user_id: currentUserId}}};
+// This client is connected to the DM call.
+const inCall = {connectedChannelId: dmChannel.id};
 
 const renderOptions = {pluginReducers: ['plugins-com.mattermost.calls']};
 
 describe.each(['header', 'profile'])('call providers in the %s', (surface) => {
-    function renderProviders(callButtons: CallButtonAction[], sessions = {}) {
-        const state = makeState({callButtons, sessions});
+    function renderProviders(callButtons: CallButtonAction[], extra: Partial<StateOptions> = {}) {
+        const state = makeState({callButtons, ...extra});
         const hide = jest.fn();
         if (surface === 'header') {
             renderHeaderButton(callButtons, dmChannel, state);
@@ -388,7 +497,7 @@ describe.each(['header', 'profile'])('call providers in the %s', (surface) => {
     test('keeps other providers reachable when already in a Mattermost call', async () => {
         const calls = makeStartMenuCallButton();
         const other = makeCallButton(false, {id: 'other', pluginId: 'provider.other', dropdownText: 'Other service'});
-        renderProviders([calls, other], inCallSessions);
+        renderProviders([calls, other], inCall);
 
         await userEvent.click(screen.getByRole('button', {name: 'In call'}));
         expect(screen.getByRole('menuitem', {name: 'In call'})).toHaveAttribute('aria-disabled', 'true');
@@ -406,7 +515,6 @@ describe.each([
                 pluginCallComponents={[callButton]}
                 currentChannel={dmChannel}
                 channelMember={channelMember}
-                sidebarOpen={false}
             />,
             state,
             renderOptions,
@@ -512,7 +620,7 @@ describe.each([
 
     test('shows the pressed In call button, with no menu, during a call', async () => {
         const callButton = makeStartMenuCallButton();
-        renderButton(callButton, makeState({callButtons: [callButton], sessions: inCallSessions}));
+        renderButton(callButton, makeState({callButtons: [callButton], ...inCall}));
 
         const button = screen.getByRole('button', {name: 'In call'});
         expect(button).toHaveAttribute('aria-pressed', 'true');
@@ -532,8 +640,71 @@ describe.each([
         unmount();
 
         const notInCall = makeStartMenuCallButton(false, {isInCall: () => false});
-        renderButton(notInCall, makeState({callButtons: [notInCall], sessions: inCallSessions}));
+        renderButton(notInCall, makeState({callButtons: [notInCall], ...inCall}));
         expect(screen.getByRole('button', {name: 'Start call'})).toBeInTheDocument();
+    });
+
+    test('offers Join call while this user is in the call on another device', async () => {
+        const callButton = makeStartMenuCallButton(false);
+        renderButton(callButton, makeState({callButtons: [callButton], sessions: {[dmChannel.id]: {mobile: {user_id: currentUserId}}}}));
+
+        await userEvent.click(screen.getByRole('button', {name: 'Join call'}));
+        await userEvent.click(screen.getByRole('menuitem', {name: 'Join call'}));
+        await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalledTimes(1));
+    });
+
+    test('shows a spinner and Starting call while the call connects, then In call', async () => {
+        const callButton = makeStartMenuCallButton(false);
+        const {updateStoreState} = renderButton(callButton, makeState({callButtons: [callButton]}));
+
+        await openMenu();
+        await userEvent.click(screen.getByRole('menuitem', {name: 'Start call'}));
+        updateStoreState(makeState({callButtons: [callButton], connecting: true}));
+
+        const button = await screen.findByRole('button', {name: 'Starting call…'});
+        expect(button).toBeDisabled();
+        expect(button.querySelector('[class*="spinner"]')).not.toBeNull();
+        expect(button.querySelector('.StartCallMenu__chevron')).toBeNull();
+
+        updateStoreState(makeState({callButtons: [callButton], ...inCall}));
+        expect(await screen.findByRole('button', {name: 'In call'})).toBeInTheDocument();
+    });
+
+    test('says Joining call while joining a call already going', async () => {
+        const callButton = makeStartMenuCallButton(false);
+        const sessions = {[dmChannel.id]: {other: {user_id: userId}}};
+        const {updateStoreState} = renderButton(callButton, makeState({callButtons: [callButton], sessions}));
+
+        await userEvent.click(screen.getByRole('button', {name: 'Join call'}));
+        await userEvent.click(screen.getByRole('menuitem', {name: 'Join call'}));
+        updateStoreState(makeState({callButtons: [callButton], sessions, connecting: true}));
+
+        expect(await screen.findByRole('button', {name: 'Joining call…'})).toBeDisabled();
+    });
+
+    test('ignores another channel\'s connecting call', () => {
+        const callButton = makeStartMenuCallButton(false);
+        renderButton(callButton, makeState({callButtons: [callButton], connecting: true, connectedChannelId: openChannel.id}));
+
+        expect(screen.getByRole('button', {name: 'Start call'})).toBeEnabled();
+    });
+
+    test('prefers the plugin\'s own connecting state', () => {
+        const callButton = makeStartMenuCallButton(false, {isInCall: () => true, isConnecting: () => true});
+        renderButton(callButton, makeState({callButtons: [callButton]}));
+
+        expect(screen.getByRole('button', {name: 'Starting call…'})).toBeDisabled();
+    });
+
+    test('disables Join call, with the reason, when the call is full', async () => {
+        const callButton = makeStartMenuCallButton(false);
+        const sessions = {[dmChannel.id]: {a: {user_id: userId}, b: {user_id: 'someone_else'}}};
+        renderButton(callButton, makeState({callButtons: [callButton], sessions, maxParticipants: 2}));
+
+        await userEvent.click(screen.getByRole('button', {name: 'Join call'}));
+        const joinItem = screen.getByRole('menuitem', {name: /^Join call/});
+        expect(joinItem).toHaveAttribute('aria-disabled', 'true');
+        expect(joinItem).toHaveAccessibleDescription(/maximum capacity of 2 participants/);
     });
 
     test('moves focus to the In call button when a call starts while the Start call button has focus', async () => {
@@ -541,7 +712,7 @@ describe.each([
         const {updateStoreState} = renderButton(callButton, makeState({callButtons: [callButton]}));
         screen.getByRole('button', {name: 'Start call'}).focus();
 
-        updateStoreState(makeState({callButtons: [callButton], sessions: inCallSessions}));
+        updateStoreState(makeState({callButtons: [callButton], ...inCall}));
 
         await waitFor(() => expect(screen.getByRole('button', {name: 'In call'})).toHaveFocus());
     });
@@ -553,7 +724,7 @@ describe.each([
         await userEvent.keyboard('{Enter}');
         await waitFor(() => expect(screen.getByRole('menuitem', {name: 'Start call'})).toHaveFocus());
 
-        updateStoreState(makeState({callButtons: [callButton], sessions: inCallSessions}));
+        updateStoreState(makeState({callButtons: [callButton], ...inCall}));
 
         await waitFor(() => expect(screen.getByRole('button', {name: 'In call'})).toHaveFocus());
     });
@@ -566,7 +737,7 @@ describe.each([
         screen.getByRole('button', {name: 'Start call'}).focus();
         elsewhere.focus();
 
-        updateStoreState(makeState({callButtons: [callButton], sessions: inCallSessions}));
+        updateStoreState(makeState({callButtons: [callButton], ...inCall}));
 
         await screen.findByRole('button', {name: 'In call'});
         expect(elsewhere).toHaveFocus();

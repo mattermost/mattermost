@@ -233,7 +233,7 @@ function getBasePropsAndState(): [Props, DeepPartial<GlobalState>] {
         },
         plugins: {
             components: {
-                CallButton: [{}],
+                CallButton: [{pluginId: 'com.mattermost.calls'}],
             },
             plugins: {
                 'com.mattermost.calls': {
@@ -507,11 +507,11 @@ describe('components/ProfilePopover', () => {
         // Type assertion needed for dynamic plugin state access
         (initialState as DeepPartial<GlobalState> & {
             'plugins-com.mattermost.calls': {
-                sessions: Record<string, unknown>;
+                clientStateReducer: {channelID: string};
                 channels?: Record<string, {enabled: boolean}>;
                 callsConfig?: {DefaultEnabled: boolean};
             };
-        })['plugins-com.mattermost.calls'].sessions = {dmChannelId: {currentUser: {user_id: 'currentUser'}}};
+        })['plugins-com.mattermost.calls'].clientStateReducer = {channelID: 'dmChannelId'};
 
         renderWithPluginReducers(<ProfilePopover {...props}/>, initialState);
         const button = await screen.findByLabelText('In call');

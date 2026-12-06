@@ -14,7 +14,6 @@ function mapStateToProps(state: GlobalState) {
         currentChannel: getCurrentChannel(state),
         pluginCallComponents: state.plugins.components.CallButton,
         channelMember: getMyCurrentChannelMembership(state),
-        sidebarOpen: state.views.rhs.isSidebarOpen,
     };
 }
 
