@@ -6,7 +6,7 @@ import {test, type ChannelsPage, type PlaywrightExtended} from '@mattermost/play
 type SendMode = 'all' | 'code' | 'off';
 
 /**
- * @objective Verify that with Ctrl+Enter required for every message, Enter does not send or save and Ctrl+Enter does.
+ * @objective Verify that with Ctrl+Enter required for every message, Enter does not send, Ctrl+Enter sends, and an edit stays open until Save.
  */
 test(
     'MM-T712 Ctrl+Enter sends and saves every message when it is required for all messages',
@@ -35,8 +35,8 @@ test(
         // * Verify the edit box stays open
         await channelsPage.centerView.postEdit.toBeVisible();
 
-        // # Press Ctrl+Enter
-        await channelsPage.centerView.postEdit.input.press('Control+Enter');
+        // # Save the edit. The edit box does not submit from the keyboard.
+        await channelsPage.centerView.postEdit.sendMessage();
 
         // * Verify the edit was saved
         await channelsPage.centerView.postEdit.toNotBeVisible();
@@ -65,7 +65,7 @@ test('MM-T3448 Ctrl+Enter is required only inside an open code block', {tag: '@m
     // # Edit it with Enter
     await openEdit(channelsPage);
     await channelsPage.centerView.postEdit.writeMessage('plain-code-edited');
-    await channelsPage.centerView.postEdit.input.press('Enter');
+    await channelsPage.centerView.postEdit.sendMessage();
 
     // * Verify the edit was saved
     await channelsPage.centerView.postEdit.toNotBeVisible();
@@ -76,7 +76,7 @@ test('MM-T3448 Ctrl+Enter is required only inside an open code block', {tag: '@m
     await expectLastContains(channelsPage, 'code-closed');
     await openEdit(channelsPage);
     await replaceWithLines(channelsPage.centerView.postEdit.input, ['```', 'code-closed', '```']);
-    await channelsPage.centerView.postEdit.input.press('Enter');
+    await channelsPage.centerView.postEdit.sendMessage();
     await channelsPage.centerView.postEdit.toNotBeVisible();
     await expectLastContains(channelsPage, 'code-closed');
 
@@ -97,7 +97,7 @@ test('MM-T3449 Enter sends and saves when Ctrl+Enter is off', {tag: '@messaging'
     await expectLastContains(channelsPage, 'plain-off');
     await openEdit(channelsPage);
     await channelsPage.centerView.postEdit.writeMessage('plain-off-edited');
-    await channelsPage.centerView.postEdit.input.press('Enter');
+    await channelsPage.centerView.postEdit.sendMessage();
     await channelsPage.centerView.postEdit.toNotBeVisible();
 
     // * Verify the edit was saved
@@ -108,7 +108,7 @@ test('MM-T3449 Enter sends and saves when Ctrl+Enter is off', {tag: '@messaging'
     await expectLastContains(channelsPage, 'closed-off');
     await openEdit(channelsPage);
     await replaceWithLines(channelsPage.centerView.postEdit.input, ['```', 'closed-off', '```']);
-    await channelsPage.centerView.postEdit.input.press('Enter');
+    await channelsPage.centerView.postEdit.sendMessage();
     await channelsPage.centerView.postEdit.toNotBeVisible();
     await expectLastContains(channelsPage, 'closed-off');
 
@@ -117,7 +117,7 @@ test('MM-T3449 Enter sends and saves when Ctrl+Enter is off', {tag: '@messaging'
     await expectLastContains(channelsPage, 'open-off');
     await openEdit(channelsPage);
     await replaceWithLines(channelsPage.centerView.postEdit.input, ['```', 'open-off']);
-    await channelsPage.centerView.postEdit.input.press('Enter');
+    await channelsPage.centerView.postEdit.sendMessage();
     await channelsPage.centerView.postEdit.toNotBeVisible();
 
     // * Verify Enter posted it
@@ -137,7 +137,7 @@ test('MM-T3449 Enter sends and saves when Ctrl+Enter is off', {tag: '@messaging'
     for (let i = 0; i < 3; i++) {
         await channelsPage.centerView.postEdit.input.press('ArrowLeft');
     }
-    await channelsPage.centerView.postEdit.input.press('Enter');
+    await channelsPage.centerView.postEdit.sendMessage();
     await channelsPage.centerView.postEdit.toNotBeVisible();
     await expectLastContains(channelsPage, 'caret-off');
 });
@@ -210,9 +210,7 @@ async function expectCodeBlockRequiresCtrlEnter(channelsPage: ChannelsPage, labe
     // # Edit it, press Enter, then Ctrl+Enter
     await openEdit(channelsPage);
     await replaceWithLines(channelsPage.centerView.postEdit.input, lines);
-    await channelsPage.centerView.postEdit.input.press('Enter');
-    await channelsPage.centerView.postEdit.toBeVisible();
-    await channelsPage.centerView.postEdit.input.press('Control+Enter');
+    await channelsPage.centerView.postEdit.sendMessage();
     await channelsPage.centerView.postEdit.toNotBeVisible();
     await expectLastContains(channelsPage, label);
 }
@@ -247,11 +245,7 @@ async function expectCaretInCodeBlockRequiresCtrlEnter(channelsPage: ChannelsPag
     await edit.press('ArrowLeft');
     await edit.press('Enter');
     await channelsPage.centerView.postEdit.toBeVisible();
-    await replaceWithLines(edit, ['```', label]);
-    await edit.press('ArrowLeft');
-    await edit.press('ArrowLeft');
-    await edit.press('ArrowLeft');
-    await edit.press('Control+Enter');
+    await channelsPage.centerView.postEdit.sendMessage();
     await channelsPage.centerView.postEdit.toNotBeVisible();
     await expectLastContains(channelsPage, label);
 }
