@@ -29,7 +29,17 @@ export default class ForwardMessageModal {
 
     async selectChannel(name: string) {
         await this.channelInput.fill(name);
-        await this.container.page().getByRole('option', {name}).click();
+        const page = this.container.page();
+        const byName = page.getByRole('option', {name});
+        const byText = page.getByRole('option').filter({hasText: name});
+        await expect(byText.first()).toBeVisible();
+
+        // A group result's accessible name lists the usernames. A direct message's name is the display name.
+        if (await byName.count()) {
+            await byName.first().click();
+            return;
+        }
+        await byText.click();
     }
 
     async forward() {
