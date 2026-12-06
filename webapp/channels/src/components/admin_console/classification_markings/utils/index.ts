@@ -2,6 +2,7 @@
 // See LICENSE.txt for license information.
 
 import type {PropertyField, PropertyFieldOption, PropertyValue} from '@mattermost/types/properties';
+import {PROPERTY_BOUNDS_OPERATOR_AT_OR_BELOW, PROPERTY_BOUNDS_REFERENCE_PARENT} from '@mattermost/types/properties';
 
 import {Client4} from 'mattermost-redux/client';
 import {ACCESS_CONTROL_PROPERTY_GROUP, DISPLAY_BANNER_BOTTOM, DISPLAY_BANNER_TOP} from 'mattermost-redux/constants/properties';
@@ -364,7 +365,9 @@ export async function fetchChannelClassificationField(templateFieldId: string): 
     return isLinkedTo(match, templateFieldId) ? {field: match} : {conflict: match};
 }
 
-export async function saveCreateChannelLinkedField(templateFieldId: string): Promise<PropertyField> {
+// withServerLimit caps the channel field at the server's level ("never above
+// the server"), which the system field created just before it holds.
+export async function saveCreateChannelLinkedField(templateFieldId: string, withServerLimit = false): Promise<PropertyField> {
     return Client4.createPropertyField(ACCESS_CONTROL_PROPERTY_GROUP, CLASSIFICATIONS_CHANNEL_OBJECT_TYPE, {
         name: CLASSIFICATIONS_CHANNEL_FIELD_NAME,
         type: CLASSIFICATIONS_FIELD_TYPE,
@@ -377,6 +380,7 @@ export async function saveCreateChannelLinkedField(templateFieldId: string): Pro
         permission_field: 'admin',
         permission_values: 'admin',
         permission_options: 'admin',
+        ...(withServerLimit ? {bounds: [{operator: PROPERTY_BOUNDS_OPERATOR_AT_OR_BELOW, reference: PROPERTY_BOUNDS_REFERENCE_PARENT}]} : {}),
     });
 }
 
