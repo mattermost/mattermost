@@ -206,11 +206,12 @@ test(
         const permalink = `${testConfig.baseURL}/${team.name}/pl/${created.id}`;
         await adminClient.createPost({channel_id: channel.id, message: permalink, user_id: adminUser.id});
 
-        // # Open the private channel as a regular member and click the permalink preview
+        // # Open the private channel as a regular member and click the posted permalink.
+        // A preview card is only rendered for the server's own site URL, which this browser does not use.
         const {channelsPage, page} = await pw.testBrowser.login(member);
         await channelsPage.goto(team.name, channel.name);
         await channelsPage.toBeVisible();
-        await channelsPage.centerView.container.locator('.attachment--permalink, .post-preview').last().click();
+        await channelsPage.centerView.container.getByRole('link', {name: permalink}).click();
 
         // * Verify the permalinked post is highlighted
         await expect(page).toHaveURL(new RegExp(created.id));

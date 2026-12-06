@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Locator, Page} from '@playwright/test';
+import type {Locator} from '@playwright/test';
 
 import {expect, test} from '@mattermost/playwright-lib';
 
@@ -14,7 +14,7 @@ test('MM-T133 Visual verification of tooltips on post hover menu', {tag: '@messa
     await adminClient.createDirectChannel([user.id, otherUser.id]);
 
     // # Open a direct message and post
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, `@${otherUser.username}`);
     await channelsPage.toBeVisible();
     await expect(channelsPage.centerView.channelIntro).toContainText(
@@ -22,18 +22,21 @@ test('MM-T133 Visual verification of tooltips on post hover menu', {tag: '@messa
     );
     await channelsPage.postMessage('Test');
     const post = await channelsPage.getLastPost();
+    const postId = await post.getId();
     await post.hover();
 
     // * Verify each hover-menu control shows and hides its tooltip
-    await expectTooltip(page, post.postMenu.saveButton, 'Save Message');
-    await expectTooltip(page, post.postMenu.addReactionButton, 'Add Reaction');
-    await expectTooltip(page, post.postMenu.replyButton, 'Reply');
+    await expectTooltip(post.container, post.container.locator(`#CENTER_flagIcon_${postId}`), 'Save Message');
+    await expectTooltip(post.container, post.container.locator(`#CENTER_reaction_${postId}`), 'Add Reaction');
+    await expectTooltip(post.container, post.container.locator(`#CENTER_commentIcon_${postId}`), 'Reply');
 });
 
-async function expectTooltip(page: Page, target: Locator, label: string) {
+async function expectTooltip(post: Locator, target: Locator, label: string) {
+    // The hover menu, including Add Reaction, is hidden until the pointer is on the post.
+    await post.hover();
     await target.hover();
-    const tooltip = page.getByRole('tooltip').filter({hasText: label});
+    const tooltip = post.page().getByRole('tooltip').filter({hasText: label});
     await expect(tooltip).toBeVisible();
-    await page.mouse.move(0, 0);
+    await post.getByTestId('post-message-text').hover();
     await expect(tooltip).toHaveCount(0);
 }

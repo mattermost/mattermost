@@ -10,14 +10,16 @@ import {expect, test} from '@mattermost/playwright-lib';
  */
 test('MM-T426 System messages wrap properly', {tag: '@messaging'}, async ({pw}) => {
     const newHeader = `${pw.random.id()} newheader`;
-    const {team, user} = await pw.initSetup();
+    const {adminClient, team, user} = await pw.initSetup();
+    await pw.ensureChannelIntroActions(adminClient);
+    const channel = await adminClient.createPublicChannel(team.id, `Wrap ${pw.random.id()}`);
+    await adminClient.addToChannel(user.id, channel.id);
     const {channelsPage} = await pw.testBrowser.login(user);
-    await channelsPage.goto(team.name, 'off-topic');
+    await channelsPage.goto(team.name, channel.name);
     await channelsPage.toBeVisible();
 
-    // # Set a short channel header
-    let channelMenu = await channelsPage.openChannelMenu();
-    await channelMenu.openEditHeader();
+    // # Set a short channel header from the channel intro
+    await channelsPage.centerView.channelIntro.getByRole('button', {name: 'Set header'}).click();
     await channelsPage.editChannelHeaderModal.setHeader(`> ${newHeader}`);
     await channelsPage.centerView.waitUntilLastPostContains(newHeader);
     let systemPost = await channelsPage.getLastPost();
@@ -29,10 +31,12 @@ test('MM-T426 System messages wrap properly', {tag: '@messaging'}, async ({pw}) 
     await systemPost.toContainText(newHeader);
     expect(await lineCount(systemPost.container.locator('p').last())).toBe(1);
 
-    // # Replace it with a long header
-    channelMenu = await channelsPage.openChannelMenu();
-    await channelMenu.openEditHeader();
-    await channelsPage.editChannelHeaderModal.setHeader(`> ${newHeader.repeat(20)}`);
+    // # Replace it with a long header from Channel Settings
+    const channelSettings = await channelsPage.openChannelSettings();
+    const infoSettings = await channelSettings.openInfoTab();
+    await infoSettings.updateHeader(`> ${newHeader.repeat(20)}`);
+    await channelSettings.save();
+    await channelSettings.close();
     await channelsPage.centerView.waitUntilLastPostContains('To:');
     systemPost = await channelsPage.getLastPost();
 

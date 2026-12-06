@@ -1,6 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import type {Locator} from '@playwright/test';
+
 import {expect, test} from '@mattermost/playwright-lib';
 
 /**
@@ -71,31 +73,45 @@ test('MM-T5669 Arrow keys scroll the direct messages list', {tag: '@messaging'},
     const {channelsPage, page} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
-    const modal = await channelsPage.openDirectChannelsModal();
-    const list = modal.results;
+    await channelsPage.openDirectChannelsModal();
+    const modal = page.locator('#moreDmModal');
+    const list = page.locator('#multiSelectList');
+    await expect(list).toBeVisible();
 
-    const scrollTop = () => {
-        return list.evaluate((element: HTMLElement) => {
-            const scroller = element.scrollHeight > element.clientHeight + 1 ? element : element.parentElement;
-            return scroller ? scroller.scrollTop : 0;
-        });
-    };
+    // The search box owns keyboard focus and swallows arrow keys. The list listens on the modal.
+    const overflowIndex = await list.evaluate((element) => {
+        const bottom = element.getBoundingClientRect().bottom;
+        return Array.from(element.children).findIndex((item) => item.getBoundingClientRect().bottom > bottom + 1);
+    });
+    expect(overflowIndex).toBeGreaterThan(0);
 
-    // # Move down the list
-    const before = await scrollTop();
-    for (let i = 0; i < 12; i++) {
-        await page.keyboard.press('ArrowDown');
+    // # Move down to the first row that starts below the list
+    for (let i = 0; i <= overflowIndex; i++) {
+        await modal.dispatchEvent('keydown', {key: 'ArrowDown'});
     }
 
-    // * Verify the list scrolled down and the selected row is visible
-    await expect.poll(scrollTop).toBeGreaterThan(before);
-    await expect(modal.container.locator('.more-modal__row--selected')).toBeVisible();
+    // * Verify that row is selected and scrolled into the list
+    const selected = modal.locator('.more-modal__row--selected');
+    await expect(selected).toBeVisible();
+    await expect.poll(async () => rowInsideList(selected)).toBe(true);
 
     // # Move back up
-    for (let i = 0; i < 12; i++) {
-        await page.keyboard.press('ArrowUp');
+    for (let i = 0; i <= overflowIndex; i++) {
+        await modal.dispatchEvent('keydown', {key: 'ArrowUp'});
     }
 
-    // * Verify the list scrolled back toward the top
-    await expect.poll(scrollTop).toBeLessThanOrEqual(before + 1);
+    // * Verify the first row is back inside the list
+    await expect.poll(async () => rowInsideList(list.locator('> div').first())).toBe(true);
 });
+
+async function rowInsideList(row: Locator) {
+    return row.evaluate((item, listId) => {
+        const scroller = document.getElementById(listId);
+        if (!scroller) {
+            return false;
+        }
+        const itemBox = item.getBoundingClientRect();
+        const listBox = scroller.getBoundingClientRect();
+        return itemBox.top >= listBox.top - 1 && itemBox.bottom <= listBox.bottom + 1;
+    }, 'multiSelectList');
+}

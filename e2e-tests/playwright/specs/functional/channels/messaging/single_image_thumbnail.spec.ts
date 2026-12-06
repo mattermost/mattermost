@@ -27,12 +27,15 @@ test('MM-T4861 Show single image thumbnails in standard mode', {tag: '@messaging
 
     const post = await channelsPage.getLastPost();
 
-    // * The message is shown, the file name is not, and the thumbnail is capped at 350px
+    // * The message is shown, the file name is not, and the thumbnail is capped at 350px.
+    // The collapse control is display:none until the image is hovered.
     await post.toContainText(message);
     await expect(post.container.getByText(filename)).toHaveCount(0);
     await expect(post.getFileAttachmentThumbnail(filename)).toBeVisible();
-    await expect(post.container.getByRole('button', {name: 'Toggle Embed Visibility'})).toBeVisible();
-    await expect(post.container.locator('img').first()).toHaveCSS('max-height', '350px');
+    const image = post.container.locator('.file__image').last();
+    await image.hover();
+    await expect(image.locator('button.single-image-view__toggle')).toBeVisible();
+    await expect(image.locator('.image-loaded img').first()).toHaveCSS('max-height', '350px');
 });
 
 /**
@@ -67,9 +70,11 @@ async function verifySingleImageThumbnail(pw: PlaywrightExtended, messageDisplay
     await channelsPage.postMessage(`image ${pw.random.id()}`, [filename]);
     const image = (await channelsPage.getLastPost()).container.locator('.file__image').last();
 
-    // * Verify the expanded preview hides the filename and can be collapsed
+    // * Verify the expanded preview hides the filename and can be collapsed.
+    // The collapse control is display:none until the image is hovered.
+    await image.hover();
     await expect(image.getByTestId('image-name')).toHaveCount(0);
-    const toggle = image.getByRole('button', {name: 'Toggle Embed Visibility'});
+    const toggle = image.locator('button.single-image-view__toggle');
     await expect(toggle).toHaveAttribute('data-expanded', 'true');
     await expect(image.locator('img[src*="preview"]')).toBeVisible();
     await toggle.click();
