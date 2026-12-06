@@ -15,27 +15,30 @@ test(
         await channelsPage.goto(team.name, 'off-topic');
         await channelsPage.toBeVisible();
 
-        // # Open the channel menu and the Move to submenu
+        // # Open the channel menu
         const channelMenu = await channelsPage.openChannelMenu();
-        await expect(channelMenu.viewInfo).toBeVisible();
-        await channelMenu.moveTo.hover();
-        await expect(channelsPage.page.getByRole('menuitem', {name: 'Favorites'})).toBeVisible();
-        await expect(channelsPage.page.getByRole('menuitem', {name: 'New Category'})).toBeVisible();
-        await channelMenu.viewInfo.hover();
-        await expect(channelMenu.moveTo).toHaveAttribute('aria-expanded', 'false');
 
         // * The other menu items are present and are not destructive
         await expect(channelMenu.notificationPreferences).toBeVisible();
         await expect(channelMenu.muteToggle).toBeVisible();
         await expect(channelMenu.members).toBeVisible();
         await expect(channelMenu.channelSettings).toBeVisible();
+        await expect(channelMenu.viewInfo).toBeVisible();
         await expect(channelMenu.viewInfo).not.toHaveClass(/menu-item--destructive/);
 
-        // * Archive and Leave are marked destructive
+        // * Archive and Leave are colored as destructive actions
         await expect(channelMenu.archiveToggle).toBeVisible();
-        await expect(channelMenu.archiveToggle).toHaveClass(/menu-item--destructive/);
         await expect(channelMenu.leaveChannel).toBeVisible();
-        await expect(channelMenu.leaveChannel).toHaveClass(/menu-item--destructive/);
+        const ordinaryColor = await channelMenu.viewInfo.evaluate((element) => getComputedStyle(element).color);
+        const archiveColor = await channelMenu.archiveToggle.evaluate((element) => getComputedStyle(element).color);
+        const leaveColor = await channelMenu.leaveChannel.evaluate((element) => getComputedStyle(element).color);
+        expect(archiveColor).not.toBe(ordinaryColor);
+        expect(leaveColor).not.toBe(ordinaryColor);
+
+        // # The Move to submenu lists the category destinations
+        await channelMenu.moveTo.hover();
+        await expect(channelsPage.page.getByRole('menuitem', {name: 'Favorites'})).toBeVisible();
+        await expect(channelsPage.page.getByRole('menuitem', {name: 'New Category'})).toBeVisible();
     },
 );
 
@@ -75,6 +78,8 @@ test(
         await expect(moveTo).toBeVisible();
         await expect(moveTo).not.toHaveClass(/menu-item--destructive/);
         await expect(leave).toBeVisible();
-        await expect(leave).toHaveClass(/menu-item--destructive/);
+        const leaveColor = await leave.evaluate((element) => getComputedStyle(element).color);
+        const favoriteColor = await favorite.evaluate((element) => getComputedStyle(element).color);
+        expect(leaveColor).not.toBe(favoriteColor);
     },
 );

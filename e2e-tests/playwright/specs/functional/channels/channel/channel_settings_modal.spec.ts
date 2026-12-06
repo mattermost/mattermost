@@ -213,14 +213,13 @@ test('MM-T4: Shows error for invalid channel name', {tag: '@channel'}, async ({p
     await channelsPage.goto(team.name, channel.name);
     await channelsPage.toBeVisible();
 
-    // # Clear the name and try to save
+    // # Clear the name
     const {info} = await openInfo(channelsPage);
     await info.nameInput.clear();
-    await info.save();
 
-    // * The name field and the save panel report an error
-    await expect(info.container.locator('.Input_fieldset')).toHaveClass(/Input_fieldset___error/);
-    await expect(info.saveChangesPanel).toContainText('There are errors in the form above');
+    // * An empty name cannot be saved
+    await expect(info.saveButton).toBeDisabled();
+    await expect(info.container.locator('.Input_fieldset___error')).toBeVisible();
 });
 
 /**

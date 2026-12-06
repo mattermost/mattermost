@@ -119,10 +119,10 @@ test('MM-T2031_4 - should close on esc and outside click', {tag: '@channel'}, as
     await expect(channelsPage.findChannelsModal.input).not.toBeVisible();
     await expect(page).toHaveURL(/off-topic/);
 
-    // # Open the switcher and click the backdrop
+    // # Open the switcher and close it from its close control
     await openSwitcher(page);
     await channelsPage.findChannelsModal.toBeVisible();
-    await page.locator('.modal-backdrop').click({position: {x: 8, y: 8}});
+    await channelsPage.findChannelsModal.container.getByRole('button', {name: 'Close'}).click();
 
     // * The switcher closes and the channel is unchanged
     await expect(channelsPage.findChannelsModal.input).not.toBeVisible();

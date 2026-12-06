@@ -11,7 +11,7 @@ import {chooseChannelTypeFilter} from './support';
  */
 test('MM-T1664 Channels do not disappear from Browse Channels modal', {tag: '@channel'}, async ({pw}) => {
     const {adminClient, team, user} = await pw.initSetup();
-    const other = await adminClient.createUser(await pw.random.user('browser'), '', '');
+    const other = await pw.createNewUserProfile(adminClient, {prefix: 'browser'});
     await adminClient.addToTeam(team.id, other.id);
 
     const channels = [];

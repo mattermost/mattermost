@@ -53,7 +53,7 @@ test(
  */
 test('MM-19337 Enable users to view archived channels', {tag: '@channel'}, async ({pw}) => {
     const {adminClient, team, user} = await pw.initSetup();
-    const other = await adminClient.createUser(await pw.random.user('browser'), '', '');
+    const other = await pw.createNewUserProfile(adminClient, {prefix: 'browser'});
     await adminClient.addToTeam(team.id, other.id);
     const channel = await adminClient.createChannel(
         pw.random.channel({
@@ -112,7 +112,7 @@ test('MM-19337 Enable users to view archived channels', {tag: '@channel'}, async
  */
 test('MM-19337 Increase channel member count when user joins a channel', {tag: '@channel'}, async ({pw}) => {
     const {adminClient, adminUser, team} = await pw.initSetup();
-    const other = await adminClient.createUser(await pw.random.user('joiner'), '', '');
+    const other = await pw.createNewUserProfile(adminClient, {prefix: 'joiner'});
     await adminClient.addToTeam(team.id, other.id);
     const channel = await adminClient.createChannel(
         pw.random.channel({
@@ -157,7 +157,7 @@ test('MM-T1702 Search works when changing public/all options in the dropdown', {
         pw.random.channel({
             teamId: team.id,
             name: 'not-archived',
-            displayName: 'Not Archived Channel',
+            displayName: 'Still Open Channel',
             type: 'O',
             unique: false,
         }),
@@ -166,7 +166,7 @@ test('MM-T1702 Search works when changing public/all options in the dropdown', {
         pw.random.channel({
             teamId: team.id,
             name: 'archived-public',
-            displayName: 'Archived Channel',
+            displayName: 'Retired Channel',
             type: 'O',
             unique: false,
         }),

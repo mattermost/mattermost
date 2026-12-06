@@ -188,7 +188,7 @@ test('MM-T3350-3 - Team admin cannot convert a private channel to public', {tag:
  */
 test('MM-T3350-4 - Regular user cannot convert a private channel to public', {tag: '@channel'}, async ({pw}) => {
     const {adminClient, team} = await pw.initSetup();
-    const regular = await adminClient.createUser(await pw.random.user('regular'), '', '');
+    const regular = await pw.createNewUserProfile(adminClient, {prefix: 'regular'});
     await adminClient.addToTeam(team.id, regular.id);
     const channel = await adminClient.createChannel(
         pw.random.channel({
@@ -213,7 +213,7 @@ test(
     async ({pw}) => {
         const {adminClient, team} = await pw.initSetup();
         const restore = await withoutRolePermissions(adminClient, 'channel_user', [convertPermission]);
-        const regular = await adminClient.createUser(await pw.random.user('regular'), '', '');
+        const regular = await pw.createNewUserProfile(adminClient, {prefix: 'regular'});
         await adminClient.addToTeam(team.id, regular.id);
         const channel = await adminClient.createChannel(
             pw.random.channel({
