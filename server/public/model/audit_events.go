@@ -249,6 +249,7 @@ const (
 	AuditEventGetFileInfo               = "getFileInfo"               // get file info
 	AuditEventGetFilePreview            = "getFilePreview"            // get file preview
 	AuditEventSearchFiles               = "searchFiles"               // search for files
+	AuditEventRegenerateFileImages      = "regenerateFileImages"      // regenerate missing file previews and thumbnails
 )
 
 // Groups

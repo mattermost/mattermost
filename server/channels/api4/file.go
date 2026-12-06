@@ -63,6 +63,7 @@ func (api *API) InitFile() {
 
 	api.BaseRoutes.Team.Handle("/files/search", api.APISessionRequiredDisableWhenBusy(searchFilesInTeam)).Methods(http.MethodPost)
 	api.BaseRoutes.Files.Handle("/search", api.APISessionRequiredDisableWhenBusy(searchFilesInAllTeams)).Methods(http.MethodPost)
+	api.BaseRoutes.Files.Handle("/regenerate_images", api.APISessionRequired(regenerateFileImages)).Methods(http.MethodPost)
 
 	api.BaseRoutes.PublicFile.Handle("", api.APIHandlerGzip(getPublicFile)).Methods(http.MethodGet, http.MethodHead)
 }
@@ -1321,4 +1322,41 @@ func searchFiles(c *Context, w http.ResponseWriter, r *http.Request, teamID stri
 	}
 
 	auditRec.Success()
+}
+
+// regenerateFileImages regenerates missing previews and thumbnails for a list
+// of files. It is meant for admins recovering from lost objects in the file
+// store, so it requires the manage system permission.
+func regenerateFileImages(c *Context, w http.ResponseWriter, r *http.Request) {
+	auditRec := c.MakeAuditRecord(model.AuditEventRegenerateFileImages, model.AuditStatusFail)
+	defer c.LogAuditRec(auditRec)
+
+	if !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
+		c.SetPermissionError(model.PermissionManageSystem)
+		return
+	}
+
+	var req model.RegenerateFileImagesRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		c.SetInvalidParamWithErr("file_ids", err)
+		return
+	}
+	if len(req.FileIds) == 0 || len(req.FileIds) > model.MaxRegenerateFileImagesIds {
+		c.SetInvalidParam("file_ids")
+		return
+	}
+	for _, id := range req.FileIds {
+		if !model.IsValidId(id) {
+			c.SetInvalidParam("file_ids")
+			return
+		}
+	}
+	model.AddEventParameterToAuditRec(auditRec, "file_ids", req.FileIds)
+
+	results := c.App.RegenerateFileImagesForIds(c.AppContext, req.FileIds)
+
+	auditRec.Success()
+	if err := json.NewEncoder(w).Encode(results); err != nil {
+		c.Logger.Warn("Error while writing response", mlog.Err(err))
+	}
 }

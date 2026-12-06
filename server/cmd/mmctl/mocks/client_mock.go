@@ -2244,6 +2244,22 @@ func (mr *MockClientMockRecorder) RegenOutgoingHookToken(ctx, hookID any) *gomoc
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RegenOutgoingHookToken", reflect.TypeOf((*MockClient)(nil).RegenOutgoingHookToken), ctx, hookID)
 }
 
+// RegenerateFileImages mocks base method.
+func (m *MockClient) RegenerateFileImages(ctx context.Context, fileIds []string) ([]*model.RegenerateFileImagesResult, *model.Response, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RegenerateFileImages", ctx, fileIds)
+	ret0, _ := ret[0].([]*model.RegenerateFileImagesResult)
+	ret1, _ := ret[1].(*model.Response)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// RegenerateFileImages indicates an expected call of RegenerateFileImages.
+func (mr *MockClientMockRecorder) RegenerateFileImages(ctx, fileIds any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RegenerateFileImages", reflect.TypeOf((*MockClient)(nil).RegenerateFileImages), ctx, fileIds)
+}
+
 // ReloadConfig mocks base method.
 func (m *MockClient) ReloadConfig(ctx context.Context) (*model.Response, error) {
 	m.ctrl.T.Helper()

@@ -5,6 +5,7 @@ package api4
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/json"
@@ -3126,4 +3127,113 @@ func TestUploadFileABACEnforcement(t *testing.T) {
 		require.NoError(t, err)
 		require.Len(t, fileResp.FileInfos, 1)
 	})
+}
+
+func TestRegenerateFileImages(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	backends := []struct {
+		name      string
+		configure func(cfg *model.Config)
+	}{
+		{name: "local storage", configure: func(cfg *model.Config) {
+			cfg.FileSettings.DriverName = new(model.ImageDriverLocal)
+		}},
+		{name: "S3 storage", configure: func(cfg *model.Config) {
+			s3Host := cmp.Or(os.Getenv("CI_MINIO_HOST"), "localhost")
+			s3Port := cmp.Or(os.Getenv("CI_MINIO_PORT"), "9000")
+			cfg.FileSettings.DriverName = new(model.ImageDriverS3)
+			cfg.FileSettings.AmazonS3Endpoint = new(s3Host + ":" + s3Port)
+			cfg.FileSettings.AmazonS3Bucket = new(model.MinioBucket)
+			cfg.FileSettings.AmazonS3PathPrefix = new(model.NewId())
+			cfg.FileSettings.AmazonS3Region = new("")
+			cfg.FileSettings.AmazonS3AccessKeyId = new(model.MinioAccessKey)
+			cfg.FileSettings.AmazonS3SecretAccessKey = new(model.MinioSecretKey)
+			cfg.FileSettings.AmazonS3SSL = new(false)
+		}},
+	}
+
+	for _, backend := range backends {
+		t.Run(backend.name, func(t *testing.T) {
+			th := SetupConfig(t, backend.configure).InitBasic(t)
+			ctx := context.Background()
+
+			// uploadImage uploads a PNG and then deletes its preview and
+			// thumbnail from the file store, as happened in the bug report.
+			uploadImage := func(t *testing.T) *model.FileInfo {
+				t.Helper()
+				uploaded, _, err := th.Client.UploadFile(ctx, fileBytes(t, "test.png"), th.BasicChannel.Id, "test.png")
+				require.NoError(t, err)
+				require.Len(t, uploaded.FileInfos, 1)
+				info, err := th.App.Srv().Store().FileInfo().GetFromMaster(uploaded.FileInfos[0].Id)
+				require.NoError(t, err)
+				require.NotEmpty(t, info.PreviewPath)
+				require.NotEmpty(t, info.ThumbnailPath)
+				require.Nil(t, th.App.RemoveFile(info.PreviewPath))
+				require.Nil(t, th.App.RemoveFile(info.ThumbnailPath))
+				return info
+			}
+
+			requireExists := func(t *testing.T, path string) {
+				t.Helper()
+				exists, appErr := th.App.FileExists(path)
+				require.Nil(t, appErr)
+				require.True(t, exists, "expected %s to exist", path)
+			}
+
+			t.Run("forbidden for a user who cannot manage the system", func(t *testing.T) {
+				info := uploadImage(t)
+
+				_, resp, err := th.Client.RegenerateFileImages(ctx, []string{info.Id})
+				require.Error(t, err)
+				CheckForbiddenStatus(t, resp)
+			})
+
+			th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
+				t.Run("rejects an invalid list", func(t *testing.T) {
+					tooMany := make([]string, model.MaxRegenerateFileImagesIds+1)
+					for i := range tooMany {
+						tooMany[i] = model.NewId()
+					}
+					for _, ids := range [][]string{{}, {"not-a-valid-id"}, tooMany} {
+						_, resp, err := client.RegenerateFileImages(ctx, ids)
+						require.Error(t, err)
+						CheckBadRequestStatus(t, resp)
+					}
+				})
+
+				t.Run("regenerates missing images once and reports unknown ids", func(t *testing.T) {
+					info := uploadImage(t)
+					unknown := model.NewId()
+
+					results, resp, err := client.RegenerateFileImages(ctx, []string{info.Id, unknown, info.Id})
+					require.NoError(t, err)
+					CheckOKStatus(t, resp)
+
+					require.Equal(t, []*model.RegenerateFileImagesResult{
+						{FileId: info.Id, Status: model.RegenerateFileImagesStatusOK},
+						{FileId: unknown, Status: model.RegenerateFileImagesStatusNotFound},
+					}, results)
+					requireExists(t, info.PreviewPath)
+					requireExists(t, info.ThumbnailPath)
+				})
+
+				t.Run("disables the images of a file whose original is missing", func(t *testing.T) {
+					info := uploadImage(t)
+					require.Nil(t, th.App.RemoveFile(info.Path))
+
+					results, _, err := client.RegenerateFileImages(ctx, []string{info.Id})
+					require.NoError(t, err)
+					require.Len(t, results, 1)
+					assert.Equal(t, model.RegenerateFileImagesStatusDisabled, results[0].Status)
+
+					updated, err := th.App.Srv().Store().FileInfo().GetFromMaster(info.Id)
+					require.NoError(t, err)
+					assert.False(t, updated.HasPreviewImage)
+					assert.Empty(t, updated.PreviewPath)
+					assert.Empty(t, updated.ThumbnailPath)
+				})
+			})
+		})
+	}
 }

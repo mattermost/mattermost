@@ -501,6 +501,8 @@ func InitLocal(srv *app.Server) *API {
 
 	api.BaseRoutes.Jobs = api.BaseRoutes.APIRoot.PathPrefix("/jobs").Subrouter()
 
+	api.BaseRoutes.Files = api.BaseRoutes.APIRoot.PathPrefix("/files").Subrouter()
+
 	api.BaseRoutes.SAML = api.BaseRoutes.APIRoot.PathPrefix("/saml").Subrouter()
 
 	api.BaseRoutes.CustomProfileAttributes = api.BaseRoutes.APIRoot.PathPrefix("/custom_profile_attributes").Subrouter()
@@ -537,6 +539,7 @@ func InitLocal(srv *app.Server) *API {
 	api.InitAccessControlPolicyLocal()
 	api.InitStatusLocal()
 	api.InitHealthDashboardLocal()
+	api.InitFileLocal()
 
 	srv.LocalRouter.Handle("/api/v4/{anything:.*}", http.HandlerFunc(api.Handle404))
 
