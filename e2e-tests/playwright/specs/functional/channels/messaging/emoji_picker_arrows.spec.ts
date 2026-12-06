@@ -104,7 +104,10 @@ test('MM-T154 Arrow keys move the emoji selection', {tag: '@messaging'}, async (
             expect(id).not.toBe('');
             expect(id).not.toBe(previous);
             previous = id;
-            await expect(picker.container.getByTestId('emoji_picker_preview')).toContainText(`:${id}:`);
+
+            // The image test id lists every short name. The preview shows each one.
+            const shortName = id.split(',')[0];
+            await expect(picker.container.getByTestId('emoji_picker_preview')).toContainText(`:${shortName}:`);
         }
     }
 

@@ -11,8 +11,10 @@ import {expect, test, type PlaywrightExtended} from '@mattermost/playwright-lib'
 test('MM-13064 Left arrow moves the caret in the emoji search box', {tag: '@messaging'}, async ({pw}) => {
     const picker = await openPicker(pw);
 
-    // # Type into the search box and move the caret left before inserting a character
+    // # Type into the search box. The first result is selected, so the first Left returns to the text.
     await picker.emojiSearchInput.pressSequentially('si');
+    await expect(picker.emojiSearchInput).toHaveValue('si');
+    await picker.emojiSearchInput.press('ArrowLeft');
     await picker.emojiSearchInput.press('ArrowLeft');
     await picker.emojiSearchInput.pressSequentially('m');
 
@@ -56,16 +58,14 @@ test(
 test('MM-13064 Up and down arrows move the emoji selection', {tag: '@messaging'}, async ({pw}) => {
     const picker = await openPicker(pw);
 
-    // * Verify nothing is previewed yet
-    await expect(picker.container).toContainText('Select an Emoji');
-
-    // # Press Down
-    await picker.emojiSearchInput.press('ArrowDown');
-
-    // * Verify the first emoji is previewed
+    // * Verify the picker opens with the first emoji previewed
     await expect(picker.container.getByTestId('emoji_picker_preview')).toContainText(':grinning:');
 
-    // # Press Up
+    // # Press Down, then Up, then Up again
+    await picker.emojiSearchInput.press('ArrowDown');
+    await expect(picker.container.getByTestId('emoji_picker_preview')).toContainText(':upside_down_face:');
+    await picker.emojiSearchInput.press('ArrowUp');
+    await expect(picker.container.getByTestId('emoji_picker_preview')).toContainText(':grinning:');
     await picker.emojiSearchInput.press('ArrowUp');
 
     // * Verify the selection returned to the search box
@@ -78,22 +78,23 @@ test('MM-13064 Up and down arrows move the emoji selection', {tag: '@messaging'}
 test('MM-13064 Up arrow moves and selects text in the emoji search box', {tag: '@messaging'}, async ({pw}) => {
     const picker = await openPicker(pw);
 
-    // # Type a query. The caret is at the end.
-    await picker.emojiSearchInput.pressSequentially('smi');
+    // # Type "mi". Two Up presses leave the selected emoji, then move the caret to the start.
+    await picker.emojiSearchInput.pressSequentially('mi');
+    await expect(picker.emojiSearchInput).toHaveValue('mi');
+    await picker.emojiSearchInput.press('ArrowUp');
+    await picker.emojiSearchInput.press('ArrowUp');
+    await picker.emojiSearchInput.pressSequentially('s');
+
+    // * Verify the character was inserted at the start
     await expect(picker.emojiSearchInput).toHaveValue('smi');
 
-    // # Press Shift+Up
+    // # Move back to the end, then select the whole query with Shift+Up
+    await picker.emojiSearchInput.press('ArrowUp');
+    await expect.poll(() => selectedText(picker.emojiSearchInput)).toBe('');
     await picker.emojiSearchInput.press('Shift+ArrowUp');
 
     // * Verify the whole query is selected
     await expect.poll(() => selectedText(picker.emojiSearchInput)).toBe('smi');
-
-    // # Press Up without Shift
-    await picker.emojiSearchInput.press('ArrowUp');
-
-    // * Verify the caret moved and nothing stays selected
-    await expect.poll(() => selectedText(picker.emojiSearchInput)).toBe('');
-    await expect.poll(() => caretAt(picker.emojiSearchInput)).toBe(0);
 });
 
 /**
@@ -102,12 +103,11 @@ test('MM-13064 Up arrow moves and selects text in the emoji search box', {tag: '
 test('MM-13064 Down arrow moves and selects text in the emoji search box', {tag: '@messaging'}, async ({pw}) => {
     const picker = await openPicker(pw);
 
-    // # Type a query and move the caret to the start
+    // # Type "sm", move to the start with two Up presses, then Down to the end and type
     await picker.emojiSearchInput.pressSequentially('sm');
+    await expect(picker.emojiSearchInput).toHaveValue('sm');
     await picker.emojiSearchInput.press('ArrowUp');
-    await expect.poll(() => caretAt(picker.emojiSearchInput)).toBe(0);
-
-    // # Press Down, which moves the caret to the end, then type
+    await picker.emojiSearchInput.press('ArrowUp');
     await picker.emojiSearchInput.press('ArrowDown');
     await picker.emojiSearchInput.pressSequentially('i');
 
@@ -116,6 +116,8 @@ test('MM-13064 Down arrow moves and selects text in the emoji search box', {tag:
 
     // # Move to the start and Shift+Down
     await picker.emojiSearchInput.press('ArrowUp');
+    await picker.emojiSearchInput.press('ArrowUp');
+    await expect.poll(() => selectedText(picker.emojiSearchInput)).toBe('');
     await picker.emojiSearchInput.press('Shift+ArrowDown');
 
     // * Verify the whole query is selected
@@ -137,8 +139,4 @@ async function selectedText(input: Locator) {
         const field = element as HTMLInputElement;
         return field.value.slice(field.selectionStart ?? 0, field.selectionEnd ?? 0);
     });
-}
-
-async function caretAt(input: Locator) {
-    return input.evaluate((element: HTMLElement) => (element as HTMLInputElement).selectionStart ?? -1);
 }

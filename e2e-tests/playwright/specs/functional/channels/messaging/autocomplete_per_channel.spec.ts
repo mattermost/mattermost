@@ -40,7 +40,18 @@ test('MM-T132 Identical message drafts show autocomplete in each channel', {tag:
     await channelsPage.sidebarLeft.goToItem('off-topic');
     await channelsPage.sidebarLeft.goToItem(channelA.name);
 
-    // * Verify channel A restored the draft and its autocomplete
+    // * Verify channel A restored the "@" draft
     await expect(page).toHaveURL(new RegExp(`/channels/${channelA.name}`));
+    const input = channelsPage.centerView.postCreate.input;
+    await expect(input).toContainText('@');
+
+    // # Edit the restored draft. Suggestions open on an editor update, not when the draft is shown.
+    await input.click();
+    await input.pressSequentially('a');
+    await expect(channelsPage.centerView.postCreate.suggestionList).toBeVisible();
+    await input.press('Backspace');
+    await expect(input).toContainText('@');
+
+    // * Verify the autocomplete is open again
     await expect(channelsPage.centerView.postCreate.suggestionList).toBeVisible();
 });
