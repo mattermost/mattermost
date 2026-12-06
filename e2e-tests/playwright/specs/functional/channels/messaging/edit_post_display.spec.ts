@@ -61,7 +61,7 @@ test('MM-T2139 Cancelling an unchanged edit makes no changes', {tag: '@messaging
     await channelsPage.centerView.postEdit.toBeVisible();
 
     // # Save without changing the text
-    await channelsPage.centerView.postEdit.input.press('Enter');
+    await channelsPage.centerView.postEdit.sendMessage();
 
     // * Verify the edit box closed and the post is not marked edited
     await channelsPage.centerView.postEdit.toNotBeVisible();
@@ -88,7 +88,7 @@ test('MM-T2140 Edited message shows Edited in the center and the thread', {tag: 
     await post.postMenu.openDotMenu();
     await channelsPage.postDotMenu.editMenuItem.click();
     await channelsPage.centerView.postEdit.input.pressSequentially(' more');
-    await channelsPage.centerView.postEdit.input.press('Enter');
+    await channelsPage.centerView.postEdit.sendMessage();
 
     // * Verify Edited is shown on the post
     await post.toBeEdited();
@@ -111,7 +111,7 @@ test('MM-T2140 Edited message shows Edited in the center and the thread', {tag: 
     await rhsPost.postMenu.openDotMenu();
     await channelsPage.postDotMenu.editMenuItem.click();
     await channelsPage.centerView.postEdit.input.pressSequentially(' more');
-    await channelsPage.centerView.postEdit.input.press('Enter');
+    await channelsPage.centerView.postEdit.sendMessage();
 
     // * Verify Edited is shown in the center and in the thread
     await post.toBeEdited();
@@ -139,7 +139,7 @@ test('MM-T2141 Edit a post into a numbered list', {tag: '@messaging'}, async ({p
     await edit.writeMessage('1. One');
     await edit.input.press('Shift+Enter');
     await edit.input.pressSequentially(`2. ${secondItem}`);
-    await edit.input.press('Enter');
+    await edit.sendMessage();
 
     // * Verify both list items rendered
     const list = post.container.locator('ol.markdown__list');
@@ -165,7 +165,7 @@ test('MM-T2142 Edit a code block', {tag: '@messaging'}, async ({pw}) => {
     await channelsPage.postDotMenu.editMenuItem.click();
     await channelsPage.centerView.postEdit.toBeVisible();
     await channelsPage.centerView.postEdit.input.pressSequentially(' update');
-    await channelsPage.centerView.postEdit.input.press('Enter');
+    await channelsPage.centerView.postEdit.sendMessage();
 
     // * Verify the code block contains the update and the post is edited
     await expect(post.container.locator('.post-code')).toHaveText('test update');
@@ -190,7 +190,7 @@ test('MM-T2144 Up arrow opens the edit box', {tag: '@messaging'}, async ({pw}) =
 
     // # Replace the message
     await edit.writeMessage(replacement);
-    await edit.input.press('Enter');
+    await edit.sendMessage();
 
     // * Verify the post shows the new text and Edited
     const post = await channelsPage.getLastPost();
@@ -216,7 +216,7 @@ test('MM-T2145 Another user sees Edited', {tag: '@messaging'}, async ({pw}) => {
     const postId = await post.getId();
     await channelsPage.centerView.postCreate.input.press('ArrowUp');
     await channelsPage.centerView.postEdit.input.pressSequentially(' more');
-    await channelsPage.centerView.postEdit.input.press('Enter');
+    await channelsPage.centerView.postEdit.sendMessage();
     await post.toBeEdited();
 
     // # Sign in as the other member
@@ -293,7 +293,7 @@ test('MM-T2152 Edit box expands for a long message', {tag: '@messaging'}, async 
 
     // # Save an extra word
     await edit.input.pressSequentially(' test');
-    await edit.input.press('Enter');
+    await edit.sendMessage();
 
     // * Verify the post is marked edited
     await post.toBeEdited();
@@ -329,7 +329,7 @@ test('MM-T2204 @ autocomplete works inside the edit box', {tag: '@messaging'}, a
 
     // # Accept the suggestion and save
     await edit.suggestionList.getByText(`@${adminUser.username}`).click();
-    await edit.input.press('Enter');
+    await edit.sendMessage();
 
     // * Verify the mention was saved
     await post.toContainText(`@${adminUser.username}`);

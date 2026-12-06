@@ -24,7 +24,7 @@ test('MM-T2146 Remove all text from a post (no attachment)', {tag: '@messaging'}
     await channelsPage.postDotMenu.editMenuItem.click();
     await channelsPage.centerView.postEdit.toBeVisible();
     await channelsPage.centerView.postEdit.input.fill('');
-    await channelsPage.centerView.postEdit.input.press('Enter');
+    await channelsPage.centerView.postEdit.sendMessage();
 
     // # Confirm deletion
     await channelsPage.centerView.postEdit.deleteConfirmationDialog.toBeVisible();

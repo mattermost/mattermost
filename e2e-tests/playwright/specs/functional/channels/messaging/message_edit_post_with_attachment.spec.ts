@@ -29,7 +29,7 @@ test('MM-T99 Edit Post with attachment, paste text in middle', {tag: '@messaging
         await edit.input.press('ArrowLeft');
     }
     await edit.input.pressSequentially('add ');
-    await edit.input.press('Enter');
+    await edit.sendMessage();
 
     // * Verify the edited text and that the attachment is still on the post
     await post.toContainText('This is sample add text');

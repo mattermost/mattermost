@@ -32,7 +32,7 @@ test('MM-T180 Edit a message in permalink view', {tag: '@messaging'}, async ({pw
     await channelsPage.postDotMenu.editMenuItem.click();
     await channelsPage.centerView.postEdit.toBeVisible();
     await channelsPage.centerView.postEdit.writeMessage(editedWord);
-    await channelsPage.centerView.postEdit.input.press('Enter');
+    await channelsPage.centerView.postEdit.sendMessage();
 
     // * Verify the permalink URL drops the post id and the edited text remains
     await expect(page).not.toHaveURL(new RegExp(`/${created.id}`), {timeout: pw.duration.ten_sec});

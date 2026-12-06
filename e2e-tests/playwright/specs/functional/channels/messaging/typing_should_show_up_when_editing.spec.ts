@@ -28,7 +28,7 @@ test(
         await expect(edit.input).toHaveValue('test post 1 and test post 2');
 
         // # Save
-        await edit.input.press('Enter');
+        await edit.sendMessage();
 
         // * Verify the saved post keeps the full edited text
         const post = await channelsPage.getLastPost();

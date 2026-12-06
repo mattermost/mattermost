@@ -75,7 +75,7 @@ test('MM-T102 Edited post keeps its original timestamp', {tag: '@messaging'}, as
     await channelsPage.postDotMenu.editMenuItem.click();
     await channelsPage.centerView.postEdit.toBeVisible();
     await channelsPage.centerView.postEdit.input.pressSequentially(' extra');
-    await channelsPage.centerView.postEdit.input.press('Enter');
+    await channelsPage.centerView.postEdit.sendMessage();
     await post.toBeEdited();
 
     // * Verify the center timestamp is unchanged
@@ -114,7 +114,7 @@ test('MM-T97 Open the edit box immediately after posting', {tag: '@messaging'}, 
     await edit.toBeVisible();
     await expect(edit.input).toHaveValue('World!');
     await edit.input.pressSequentially(' Another new message');
-    await edit.input.press('Enter');
+    await edit.sendMessage();
     await edit.toNotBeVisible();
 
     // * Verify the second post has the edited text
@@ -181,7 +181,7 @@ test('MM-T121_2 Editing an @mention warns that it will not notify', {tag: '@mess
     await edit.toBeVisible();
 
     // # Save the edit, open the thread, and edit the post again
-    await edit.input.press('Enter');
+    await edit.sendMessage();
     const post = await channelsPage.getLastPost();
     await post.toContainText('@user');
     await post.reply();
