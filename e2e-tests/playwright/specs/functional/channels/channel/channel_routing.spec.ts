@@ -49,8 +49,8 @@ test('should go to private channel view', {tag: '@channel'}, async ({pw}) => {
  * @objective Verify a self direct message can be opened by channel name, channel id, username, and email.
  */
 test('should go to self direct channel using the multiple ways to go', {tag: '@channel'}, async ({pw}) => {
-    const {adminClient, team, user} = await pw.initSetup();
-    const dm = await adminClient.createDirectChannel([user.id, user.id]);
+    const {userClient, team, user} = await pw.initSetup();
+    const dm = await userClient.createDirectChannel([user.id]);
     const {channelsPage} = await pw.testBrowser.login(user);
     const title = `${user.username} (you)`;
 

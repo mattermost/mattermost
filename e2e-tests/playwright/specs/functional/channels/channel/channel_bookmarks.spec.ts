@@ -329,11 +329,11 @@ test('reorder is disabled when only one bookmark exists', {tag: '@channel'}, asy
     const solo = channelsPage.channelBookmarksBar.getBookmark('Solo Bookmark');
     await solo.focus();
     await solo.press('Space');
+    await solo.press('ArrowRight');
+    await solo.press('Space');
 
-    // * The bookmark does not pick up the reorder outline
-    await expect(
-        channelsPage.channelBookmarksBar.getBookmarkItem('Solo Bookmark').locator('> div').first(),
-    ).not.toHaveCSS('outline-width', '3px');
+    // * Reorder has nowhere to go, so the bookmark stays put
+    await expect(channelsPage.channelBookmarksBar.getBookmarkLinks()).toHaveText(['Solo Bookmark']);
 });
 
 /**

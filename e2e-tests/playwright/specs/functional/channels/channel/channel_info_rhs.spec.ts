@@ -215,7 +215,7 @@ test('should be able to rename channel from About area', {tag: '@channel'}, asyn
 
     const {channelsPage, page} = await pw.testBrowser.login(user);
     const rhs = await openInfo(channelsPage, team.name, channel.name);
-    await rhs.container.getByRole('button', {name: 'Rename channel'}).click();
+    await rhs.container.getByRole('button', {name: 'Edit'}).first().click();
     const dialog = page.getByRole('dialog', {name: /rename channel/i});
     await expect(dialog.getByRole('heading', {name: /rename channel/i})).toBeVisible();
     await dialog.getByPlaceholder(/enter display name/i).fill('Renamed Channel');
@@ -515,11 +515,11 @@ test('direct channel should display other user name and position', {tag: '@chann
  * @objective Verify direct message info shows the conversation header.
  */
 test('direct channel should display header', {tag: '@channel'}, async ({pw}) => {
-    const {adminClient, team, user} = await pw.initSetup();
+    const {adminClient, userClient, team, user} = await pw.initSetup();
     const other = await adminClient.createUser(await pw.random.user('dm'), '', '');
     await adminClient.addToTeam(team.id, other.id);
-    const dm = await adminClient.createDirectChannel([user.id, other.id]);
-    await adminClient.patchChannel(dm.id, {header: 'header for the tests'});
+    const dm = await userClient.createDirectChannel([user.id, other.id]);
+    await userClient.patchChannel(dm.id, {header: 'header for the tests'});
     const {channelsPage} = await pw.testBrowser.login(user);
     const rhs = await openConversationInfo(channelsPage, team, dm);
     await expect(rhs.container.getByText('header for the tests')).toBeVisible();

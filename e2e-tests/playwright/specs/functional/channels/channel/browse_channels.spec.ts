@@ -65,6 +65,7 @@ test('MM-19337 Enable users to view archived channels', {tag: '@channel'}, async
         }),
     );
     await adminClient.addToChannel(user.id, channel.id);
+    await adminClient.updateChannelMemberSchemeRoles(channel.id, user.id, true, true);
 
     // # The other user finds the channel in Browse Channels and joins it
     const otherSession = await pw.testBrowser.login(other);

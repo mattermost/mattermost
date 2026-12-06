@@ -113,6 +113,8 @@ test(
         );
         await adminClient.addToChannel(user.id, archivedPrivate.id);
         await adminClient.addToChannel(user.id, archivedPublic.id);
+        await adminClient.updateChannelMemberSchemeRoles(archivedPrivate.id, user.id, true, true);
+        await adminClient.updateChannelMemberSchemeRoles(archivedPublic.id, user.id, true, true);
 
         const {channelsPage, page} = await pw.testBrowser.login(user);
 
@@ -213,6 +215,8 @@ test('MM-T1701 - Only Private channels you are a member of are displayed', {tag:
     );
     await adminClient.addToChannel(user.id, stayed.id);
     await adminClient.addToChannel(user.id, left.id);
+    await adminClient.updateChannelMemberSchemeRoles(stayed.id, user.id, true, true);
+    await adminClient.updateChannelMemberSchemeRoles(left.id, user.id, true, true);
 
     const {channelsPage, page} = await pw.testBrowser.login(user);
 

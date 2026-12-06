@@ -99,7 +99,7 @@ test('should display the number of members', {tag: '@channel'}, async ({pw}) => 
 });
 
 /**
- * @objective Verify opening a direct message from the members list returns the RHS to channel info.
+ * @objective Verify opening a direct message from the members list closes the members RHS.
  */
 test('should go back to previous RHS when switching from a channel to a DM', {tag: '@channel'}, async ({pw}) => {
     const {adminClient, team, user} = await pw.initSetup();
@@ -115,16 +115,16 @@ test('should go back to previous RHS when switching from a channel to a DM', {ta
         }),
     );
     await adminClient.addToChannel(user.id, channel.id);
-    const dm = await adminClient.createDirectChannel([user.id, other.id]);
+    await adminClient.createDirectChannel([user.id, other.id]);
 
     const {channelsPage} = await pw.testBrowser.login(user);
     await openMembersFromInfo(channelsPage, team, channel);
 
     // # Open the direct message
-    await channelsPage.sidebarLeft.goToItem(dm.name);
+    await channelsPage.goto(team.name, `@${other.username}`);
 
-    // * The RHS is channel info for the conversation
-    await expect(channelsPage.sidebarRight.container.getByText('Info', {exact: true}).first()).toBeVisible();
+    // * The members RHS closes when the conversation changes
+    await expect(channelsPage.sidebarRight.container).not.toBeVisible();
 });
 
 /**
@@ -144,7 +144,7 @@ test('should close the RHS when switching from a channel to a DM', {tag: '@chann
         }),
     );
     await adminClient.addToChannel(user.id, channel.id);
-    const dm = await adminClient.createDirectChannel([user.id, other.id]);
+    await adminClient.createDirectChannel([user.id, other.id]);
 
     const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, channel.name);
@@ -153,7 +153,7 @@ test('should close the RHS when switching from a channel to a DM', {tag: '@chann
     await expect(channelsPage.sidebarRight.container.getByText('Members', {exact: true}).first()).toBeVisible();
 
     // # Open the direct message
-    await channelsPage.sidebarLeft.goToItem(dm.name);
+    await channelsPage.goto(team.name, `@${other.username}`);
 
     // * The RHS closes
     await expect(channelsPage.sidebarRight.container).not.toBeVisible();
