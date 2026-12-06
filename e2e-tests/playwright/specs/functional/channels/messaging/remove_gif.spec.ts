@@ -13,7 +13,7 @@ const gifFile = 'gif-image-file.gif';
  */
 test(
     'MM-T114_1 Delete a GIF from RHS reply thread, other user viewing in center and RHS sees GIF preview disappear from both',
-    {tag: '@messaging', timeout: 180000},
+    {tag: '@messaging'},
     async ({pw}) => {
         test.setTimeout(180000);
         const {adminClient, adminUser, team, user} = await pw.initSetup();
@@ -76,7 +76,7 @@ test(
  */
 test(
     'MM-T114_2 Delete a GIF from RHS reply thread, other user viewing in center and RHS sees GIF preview disappear from both (mobile view)',
-    {tag: '@messaging', timeout: 180000},
+    {tag: '@messaging'},
     async ({pw}) => {
         test.setTimeout(180000);
         const {adminClient, adminUser, team, user} = await pw.initSetup();

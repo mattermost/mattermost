@@ -14,6 +14,9 @@ setupFileServer().then((serverUrl) => {
  */
 test('MM-T1 - Image URL in markdown format opens correctly in preview modal', {tag: '@messaging'}, async ({pw}) => {
     const imageUrl = `${fileServerUrl}/image-small-height.png`;
+
+    // # Post a markdown image and open its preview
+    // * The preview shows that image
     await openMarkdownImage(pw, {
         lead: 'This is a test message with an image.',
         imageUrl,
@@ -28,6 +31,8 @@ test(
     'MM-T2 - Image URL without file extension in markdown format opens correctly in preview modal',
     {tag: '@messaging'},
     async ({pw}) => {
+        // # Post a markdown image whose URL has no file extension and open its preview
+        // * The preview shows that image
         await openMarkdownImage(pw, {
             lead: 'This is a test message with an image without extension.',
             imageUrl: `${fileServerUrl}/public`,

@@ -9,6 +9,8 @@ import {assetPath, expect, test, type PlaywrightExtended} from '@mattermost/play
  * @objective Verify an image shows in the composer preview, leaves the composer after send, and opens the file preview when clicked.
  */
 test('opens image preview window when image is clicked', {tag: '@messaging'}, async ({pw}) => {
+    // # Attach an image, post it, and open the preview
+    // * The file preview opens
     await verifyImagePreview(pw, 'mattermost.png');
 });
 
@@ -16,6 +18,8 @@ test('opens image preview window when image is clicked', {tag: '@messaging'}, as
  * @objective Verify a small image shows in the composer preview, leaves the composer after send, and opens the file preview when clicked.
  */
 test('opens image preview window when small image is clicked', {tag: '@messaging'}, async ({pw}) => {
+    // # Attach a small image, post it, and open the preview
+    // * The file preview opens
     await verifyImagePreview(pw, 'small-image.png');
 });
 
@@ -23,6 +27,8 @@ test('opens image preview window when small image is clicked', {tag: '@messaging
  * @objective Verify a 24 by 24 image keeps a small thumbnail and a slightly larger container.
  */
 test('Image smaller than 48px in both width and height', {tag: '@messaging'}, async ({pw}) => {
+    // # Post a 24 by 24 image
+    // * The thumbnail stays small inside a 48px box
     const box = await postedImageBox(pw, 'small-image.png');
     expect(Math.abs(box.image.height - 24)).toBeLessThanOrEqual(2);
     expect(Math.abs(box.image.width - 24)).toBeLessThanOrEqual(2);
@@ -34,6 +40,8 @@ test('Image smaller than 48px in both width and height', {tag: '@messaging'}, as
  * @objective Verify a short wide image stays short and keeps its width.
  */
 test('Image with height smaller than 48px', {tag: '@messaging'}, async ({pw}) => {
+    // # Post a short wide image
+    // * The thumbnail stays short and wide
     const box = await postedImageBox(pw, 'image-small-height.png');
     expect(Math.abs(box.image.height - 24)).toBeLessThanOrEqual(2);
     expect(Math.abs(box.image.width - 340)).toBeLessThanOrEqual(2);
@@ -45,6 +53,8 @@ test('Image with height smaller than 48px', {tag: '@messaging'}, async ({pw}) =>
  * @objective Verify a tall narrow image stays narrow and keeps its height.
  */
 test('Image with width smaller than 48px', {tag: '@messaging'}, async ({pw}) => {
+    // # Post a tall narrow image
+    // * The thumbnail stays tall and narrow
     const box = await postedImageBox(pw, 'image-small-width.png');
     expect(Math.abs(box.image.height - 350)).toBeLessThanOrEqual(2);
     expect(Math.abs(box.image.width - 21)).toBeLessThanOrEqual(2);
@@ -56,6 +66,8 @@ test('Image with width smaller than 48px', {tag: '@messaging'}, async ({pw}) => 
  * @objective Verify a wide image is scaled down to the column instead of showing its full 906px width.
  */
 test('Image with width and height bigger than 48px', {tag: '@messaging'}, async ({pw}) => {
+    // # Post a wide logo
+    // * The thumbnail is scaled down to the column
     const box = await postedImageBox(pw, 'MM-logo-horizontal.png');
     expect(box.image.height).toBeGreaterThan(100);
     expect(box.image.height).toBeLessThan(144);

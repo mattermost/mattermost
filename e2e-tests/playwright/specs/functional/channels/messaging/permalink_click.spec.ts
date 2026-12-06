@@ -11,7 +11,7 @@ import type {ChannelsPage} from '@mattermost/playwright-lib';
  */
 test(
     'MM-T3830 System admins prompted before joining private channel via permalink',
-    {tag: '@messaging', timeout: 180000},
+    {tag: '@messaging'},
     async ({pw}) => {
         test.setTimeout(180000);
         const {adminUser, userClient, team} = await pw.initSetup();
