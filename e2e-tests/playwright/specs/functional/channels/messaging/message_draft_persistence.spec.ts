@@ -42,7 +42,9 @@ test('MM-T4640 Persisting a draft in another channel', {tag: '@messaging'}, asyn
     await pw.wait(pw.duration.one_sec);
     await channelsPage.sidebarLeft.goToItem(other.name);
 
-    // * The composer is empty and Off-Topic shows a draft icon
+    // * The composer is empty and Off-Topic shows a draft icon.
+    // Hovering a sidebar row hides its pencil, so move the pointer onto the channel header first.
+    await channelsPage.centerView.header.title.hover();
     await expect(channelsPage.centerView.postCreate.input).toHaveValue('');
     await expect(channelsPage.sidebarLeft.draftIcon('off-topic')).toBeVisible();
 
@@ -52,6 +54,7 @@ test('MM-T4640 Persisting a draft in another channel', {tag: '@messaging'}, asyn
     await channelsPage.toBeVisible();
 
     // * The composer is still empty and the draft icon remains
+    await channelsPage.centerView.header.title.hover();
     await expect(channelsPage.centerView.postCreate.input).toHaveValue('');
     await expect(channelsPage.sidebarLeft.draftIcon('off-topic')).toBeVisible();
 

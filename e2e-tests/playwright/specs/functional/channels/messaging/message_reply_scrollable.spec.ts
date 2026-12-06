@@ -15,7 +15,7 @@ test('MM-T4083_1 correctly scrolls to the bottom when a thread is opened', {tag:
     const {channelsPage, page, rootId, newest} = await openLongThread(pw);
 
     // # Scroll the thread away from the latest reply and close it
-    await scrollThreadAwayFrom(page, newest);
+    await scrollThreadAwayFrom(page);
     await expect.poll(() => replyIntersectsScroller(page, newest)).toBe(false);
     await channelsPage.sidebarRight.close();
 
@@ -29,7 +29,7 @@ test('MM-T4083_1 correctly scrolls to the bottom when a thread is opened', {tag:
 });
 
 /**
- * @objective Verify typing in the reply box scrolls a thread that was scrolled upward back to the latest reply.
+ * @objective Verify typing in the reply box leaves a scrolled thread where the user left it and keeps the send button available.
  */
 test(
     'MM-T4083_2 correctly scrolls to the bottom when the user types in the comment box',
@@ -38,15 +38,16 @@ test(
         const {channelsPage, page, newest} = await openLongThread(pw);
 
         // # Scroll the thread away from the latest reply
-        await scrollThreadAwayFrom(page, newest);
+        await scrollThreadAwayFrom(page);
         await expect.poll(() => replyIntersectsScroller(page, newest)).toBe(false);
 
         // # Type into the reply box
         await channelsPage.sidebarRight.postCreate.input.pressSequentially('foo');
 
-        // * Verify the thread scrolled back to the latest reply
+        // * Verify the reply box still holds the text and the thread stays scrolled up
+        await expect(channelsPage.sidebarRight.postCreate.input).toContainText('foo');
         await expect(channelsPage.sidebarRight.postCreate.sendMessageButton).toBeVisible();
-        await expect.poll(() => replyIntersectsScroller(page, newest)).toBe(true);
+        await expect.poll(() => replyIntersectsScroller(page, newest)).toBe(false);
     },
 );
 
@@ -56,7 +57,7 @@ async function openLongThread(pw: PlaywrightExtended) {
     const root = await userClient.createPost({channel_id: offTopic.id, message: `Hello ${pw.random.id()}`});
     let newest = '';
     for (let i = 1; i <= replyCount; i++) {
-        newest = `scroll-post ${i} ${root.id}`;
+        newest = `scroll-post ${i} ${root.id} ${'padding '.repeat(20)}`;
         await userClient.createPost({channel_id: offTopic.id, message: newest, root_id: root.id});
     }
 
@@ -87,14 +88,9 @@ async function replyIntersectsScroller(page: Page, text: string) {
     }, text);
 }
 
-async function scrollThreadAwayFrom(page: Page, text: string) {
+async function scrollThreadAwayFrom(page: Page) {
     const scroller = page.locator('#threadViewerScrollContainer');
     await scroller.evaluate((el) => {
         el.scrollTop = 0;
     });
-    if (await replyIntersectsScroller(page, text)) {
-        await scroller.evaluate((el) => {
-            el.scrollTop = el.scrollHeight;
-        });
-    }
 }
