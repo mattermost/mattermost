@@ -126,6 +126,7 @@ export {
     MainHeader,
     PostReminderMenu,
     EmojiGifPicker,
+    ForwardMessageModal,
     GenericConfirmModal,
     ScheduleMessageMenu,
     ScheduleMessageModal,
