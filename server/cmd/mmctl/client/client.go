@@ -146,6 +146,7 @@ type Client interface {
 	GetUpload(ctx context.Context, uploadID string) (*model.UploadSession, *model.Response, error)
 	GetUploadsForUser(ctx context.Context, userID string) ([]*model.UploadSession, *model.Response, error)
 	UploadData(ctx context.Context, uploadID string, data io.Reader) (*model.FileInfo, *model.Response, error)
+	RegenerateFileImages(ctx context.Context, fileIds []string) ([]*model.RegenerateFileImagesResult, *model.Response, error)
 	ListImports(ctx context.Context) ([]string, *model.Response, error)
 	DeleteImport(ctx context.Context, name string) (*model.Response, error)
 	GetJob(ctx context.Context, id string) (*model.Job, *model.Response, error)
