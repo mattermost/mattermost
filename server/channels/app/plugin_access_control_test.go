@@ -6,6 +6,7 @@ package app
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -109,8 +110,18 @@ func breakSubjectBuild(t *testing.T, th *TestHelper) {
 type policyStoreSpy struct {
 	store.AccessControlPolicyStore
 	typesErr       error
+	getErr         error
 	searchCalls    int
 	getTypesCalled int
+	getCalls       int
+}
+
+func (p *policyStoreSpy) Get(rctx request.CTX, id string) (*model.AccessControlPolicy, error) {
+	p.getCalls++
+	if p.getErr != nil {
+		return nil, p.getErr
+	}
+	return p.AccessControlPolicyStore.Get(rctx, id)
 }
 
 func (p *policyStoreSpy) GetTypesByIDs(rctx request.CTX, ids []string) (map[string]string, error) {
@@ -140,6 +151,35 @@ func spyOnPolicyStore(t *testing.T, th *TestHelper) *policyStoreSpy {
 	original := th.App.Srv().Store()
 	spy := &policyStoreSpy{AccessControlPolicyStore: original.AccessControlPolicy()}
 	th.App.Srv().SetStore(policyStoreSpyStore{Store: original, policies: spy})
+	t.Cleanup(func() { th.App.Srv().SetStore(original) })
+	return spy
+}
+
+// attributesStoreSpy counts subject reads, one per BuildAccessControlSubject.
+type attributesStoreSpy struct {
+	store.AttributesStore
+	getSubjectCalls int
+}
+
+func (a *attributesStoreSpy) GetSubject(rctx request.CTX, id, groupID, objectType string) (*model.Subject, error) {
+	a.getSubjectCalls++
+	return a.AttributesStore.GetSubject(rctx, id, groupID, objectType)
+}
+
+type attributesStoreSpyStore struct {
+	store.Store
+	attributes *attributesStoreSpy
+}
+
+func (s attributesStoreSpyStore) Attributes() store.AttributesStore {
+	return s.attributes
+}
+
+func spyOnAttributesStore(t *testing.T, th *TestHelper) *attributesStoreSpy {
+	t.Helper()
+	original := th.App.Srv().Store()
+	spy := &attributesStoreSpy{AttributesStore: original.Attributes()}
+	th.App.Srv().SetStore(attributesStoreSpyStore{Store: original, attributes: spy})
 	t.Cleanup(func() { th.App.Srv().SetStore(original) })
 	return spy
 }
@@ -650,6 +690,388 @@ func TestEvaluatePluginAccessRequestBatchStoreError(t *testing.T) {
 	assert.Equal(t, http.StatusServiceUnavailable, appErr.StatusCode)
 	mockACPStore.AssertExpectations(t)
 	mockACPStore.AssertNotCalled(t, "SearchPolicies", mock.Anything, mock.Anything)
+}
+
+// TestEvaluatePluginAccessEvaluations pins the AuthZEN Access Evaluations
+// contract: one decision per item in request order, one subject build, one
+// engine call per distinct action, and an error deny, never a missing
+// decision, for anything that could not be evaluated. Every fallback resolves
+// existence with one primary-backed read.
+func TestEvaluatePluginAccessEvaluations(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+
+	userID := th.BasicUser.Id
+	resourceType := testAgentResourceType
+	const documentedEvaluationsMax = 256
+
+	newReq := func(evalUserID, resourceID string, actions ...string) *model.AccessEvaluationsRequest {
+		items := make([]model.AccessEvaluationItem, 0, len(actions))
+		for _, action := range actions {
+			items = append(items, model.AccessEvaluationItem{Action: &model.AccessEvaluationAction{Name: action}})
+		}
+		return &model.AccessEvaluationsRequest{
+			Subject:     model.AccessEvaluationSubject{Type: model.AccessEvaluationSubjectTypeUser, ID: evalUserID},
+			Resource:    &model.Resource{Type: resourceType, ID: resourceID},
+			Evaluations: items,
+		}
+	}
+	distinctActions := func(n int) []string {
+		actions := make([]string, 0, n)
+		for i := range n {
+			actions = append(actions, fmt.Sprintf("action_%d", i))
+		}
+		return actions
+	}
+	matchAction := func(resourceID, action string) any {
+		return mock.MatchedBy(func(req model.AccessRequest) bool {
+			return req.Resource.ID == resourceID &&
+				req.Resource.Type == resourceType &&
+				req.Action == action &&
+				req.Subject.ID == userID
+		})
+	}
+	requireErrorDeny := func(t *testing.T, decision model.AccessDecision) {
+		t.Helper()
+		require.False(t, decision.Decision)
+		require.False(t, decision.IsNoPolicy())
+		errCtx, ok := decision.Context[model.AccessDecisionContextKeyError].(map[string]any)
+		require.True(t, ok, "an unevaluated item must carry its error in the decision context")
+		assert.Equal(t, http.StatusServiceUnavailable, errCtx["status"])
+		assert.NotEmpty(t, errCtx["message"])
+	}
+	evalErr := model.NewAppError("AccessEvaluation", "app.pdp.access_evaluation.app_error", nil, "boom", http.StatusInternalServerError)
+	// Distinct from the zero value a dropped engine result would read as.
+	engineDeny := model.AccessDecision{Decision: false, Context: map[string]any{"rule": "engine_deny"}}
+
+	t.Run("invalid requests return AppErrors", func(t *testing.T) {
+		enablePluginAccessControl(t, th)
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().ch.AccessControl = mockACS
+
+		resourceID := model.NewId()
+		valid := func(mutate func(req *model.AccessEvaluationsRequest)) *model.AccessEvaluationsRequest {
+			req := newReq(userID, resourceID, "view", "edit")
+			mutate(req)
+			return req
+		}
+		const invalidRequest = "app.access_control.plugin.invalid_evaluations_request.app_error"
+		tests := []struct {
+			name           string
+			pluginID       string
+			req            *model.AccessEvaluationsRequest
+			expectedStatus int
+			expectedID     string
+		}{
+			{"nil request", testAgentsPluginID, nil, http.StatusBadRequest, invalidRequest},
+			{"missing resource", testAgentsPluginID, valid(func(r *model.AccessEvaluationsRequest) { r.Resource = nil }), http.StatusBadRequest, invalidRequest},
+			{"unprefixed resource type", testAgentsPluginID, valid(func(r *model.AccessEvaluationsRequest) { r.Resource.Type = "bogus.type" }), http.StatusBadRequest, "app.access_control.plugin.invalid_resource_type.app_error"},
+			{"foreign plugin", "other-plugin", valid(func(*model.AccessEvaluationsRequest) {}), http.StatusForbidden, "app.access_control.plugin.resource_type_forbidden.app_error"},
+			{"non-user subject", testAgentsPluginID, valid(func(r *model.AccessEvaluationsRequest) { r.Subject.Type = "bot" }), http.StatusBadRequest, invalidRequest},
+			{"invalid user id", testAgentsPluginID, valid(func(r *model.AccessEvaluationsRequest) { r.Subject.ID = "short" }), http.StatusBadRequest, "app.access_control.plugin.invalid_id.app_error"},
+			{"invalid resource id", testAgentsPluginID, valid(func(r *model.AccessEvaluationsRequest) { r.Resource.ID = "short" }), http.StatusBadRequest, "app.access_control.plugin.invalid_id.app_error"},
+			{"nil evaluations", testAgentsPluginID, valid(func(r *model.AccessEvaluationsRequest) { r.Evaluations = nil }), http.StatusBadRequest, "app.access_control.plugin.evaluations_empty.app_error"},
+			{"empty evaluations", testAgentsPluginID, valid(func(r *model.AccessEvaluationsRequest) { r.Evaluations = []model.AccessEvaluationItem{} }), http.StatusBadRequest, "app.access_control.plugin.evaluations_empty.app_error"},
+			{"malformed action", testAgentsPluginID, newReq(userID, resourceID, "view", "*"), http.StatusBadRequest, "app.access_control.plugin.invalid_action.app_error"},
+			{"item without an action or a default", testAgentsPluginID, valid(func(r *model.AccessEvaluationsRequest) {
+				r.Evaluations = append(r.Evaluations, model.AccessEvaluationItem{})
+			}), http.StatusBadRequest, "app.access_control.plugin.invalid_action.app_error"},
+			{"per-evaluation resource", testAgentsPluginID, valid(func(r *model.AccessEvaluationsRequest) {
+				r.Evaluations[1].Resource = &model.Resource{Type: resourceType, ID: model.NewId()}
+			}), http.StatusBadRequest, invalidRequest},
+		}
+		for _, tc := range tests {
+			t.Run(tc.name, func(t *testing.T) {
+				resp, err := th.App.EvaluatePluginAccessEvaluations(th.Context, tc.pluginID, tc.req)
+				appErr := model.AsAppError(err)
+				require.NotNil(t, appErr)
+				assert.Equal(t, tc.expectedStatus, appErr.StatusCode)
+				assert.Equal(t, tc.expectedID, appErr.Id)
+				assert.Nil(t, resp)
+			})
+		}
+		mockACS.AssertNotCalled(t, "AccessEvaluation", mock.Anything, mock.Anything)
+	})
+
+	t.Run("more than the cap of evaluations is rejected, duplicates included", func(t *testing.T) {
+		enablePluginAccessControl(t, th)
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().ch.AccessControl = mockACS
+
+		dupes := make([]string, 0, documentedEvaluationsMax+1)
+		for range documentedEvaluationsMax + 1 {
+			dupes = append(dupes, "view")
+		}
+		for _, actions := range [][]string{distinctActions(documentedEvaluationsMax + 1), dupes} {
+			resp, err := th.App.EvaluatePluginAccessEvaluations(th.Context, testAgentsPluginID, newReq(userID, model.NewId(), actions...))
+			appErr := model.AsAppError(err)
+			require.NotNil(t, appErr)
+			assert.Equal(t, "app.access_control.plugin.evaluations_too_large.app_error", appErr.Id)
+			assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+			assert.Nil(t, resp)
+		}
+		mockACS.AssertNotCalled(t, "AccessEvaluation", mock.Anything, mock.Anything)
+	})
+
+	t.Run("exactly the cap of evaluations is evaluated", func(t *testing.T) {
+		enablePluginAccessControl(t, th)
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().ch.AccessControl = mockACS
+
+		mockACS.On("AccessEvaluation", mock.Anything, mock.Anything).
+			Return(model.AccessDecision{Decision: true}, nil).Times(documentedEvaluationsMax)
+
+		resp, err := th.App.EvaluatePluginAccessEvaluations(th.Context, testAgentsPluginID, newReq(userID, model.NewId(), distinctActions(documentedEvaluationsMax)...))
+		require.NoError(t, err)
+		require.Len(t, resp.Evaluations, documentedEvaluationsMax)
+		mockACS.AssertNumberOfCalls(t, "AccessEvaluation", documentedEvaluationsMax)
+	})
+
+	t.Run("decisions come back in request order with one subject build", func(t *testing.T) {
+		enablePluginAccessControl(t, th)
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().ch.AccessControl = mockACS
+		attrs := spyOnAttributesStore(t, th)
+		policies := spyOnPolicyStore(t, th)
+
+		resourceID := model.NewId()
+		mockACS.On("AccessEvaluation", mock.Anything, matchAction(resourceID, "view")).Return(model.AccessDecision{Decision: true}, nil).Once()
+		mockACS.On("AccessEvaluation", mock.Anything, matchAction(resourceID, "edit")).Return(engineDeny, nil).Once()
+		mockACS.On("AccessEvaluation", mock.Anything, matchAction(resourceID, "share")).Return(model.NewNoPolicyAccessDecision(), nil).Once()
+
+		// "view" is asked twice; both items are answered from one engine call.
+		resp, err := th.App.EvaluatePluginAccessEvaluations(th.Context, testAgentsPluginID, newReq(userID, resourceID, "view", "edit", "view", "share"))
+		require.NoError(t, err)
+		require.Len(t, resp.Evaluations, 4)
+		require.True(t, resp.Evaluations[0].Decision)
+		require.False(t, resp.Evaluations[0].IsNoPolicy())
+		require.Equal(t, engineDeny, resp.Evaluations[1])
+		require.True(t, resp.Evaluations[2].Decision)
+		require.True(t, resp.Evaluations[3].IsNoPolicy())
+		mockACS.AssertExpectations(t)
+		assert.Equal(t, 1, attrs.getSubjectCalls, "the subject must be built once per call")
+		assert.Zero(t, policies.getTypesCalled, "the happy path must not read policy existence")
+	})
+
+	t.Run("the request action is the default for items without one", func(t *testing.T) {
+		enablePluginAccessControl(t, th)
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().ch.AccessControl = mockACS
+
+		resourceID := model.NewId()
+		mockACS.On("AccessEvaluation", mock.Anything, matchAction(resourceID, "view")).Return(model.AccessDecision{Decision: true}, nil).Once()
+		mockACS.On("AccessEvaluation", mock.Anything, matchAction(resourceID, "edit")).Return(engineDeny, nil).Once()
+
+		req := newReq(userID, resourceID, "edit")
+		req.Action = &model.AccessEvaluationAction{Name: "view"}
+		req.Evaluations = append([]model.AccessEvaluationItem{{}}, req.Evaluations...)
+
+		resp, err := th.App.EvaluatePluginAccessEvaluations(th.Context, testAgentsPluginID, req)
+		require.NoError(t, err)
+		require.Len(t, resp.Evaluations, 2)
+		require.True(t, resp.Evaluations[0].Decision)
+		require.Equal(t, engineDeny, resp.Evaluations[1])
+		mockACS.AssertExpectations(t)
+	})
+
+	t.Run("every action is evaluated after a no_policy decision", func(t *testing.T) {
+		enablePluginAccessControl(t, th)
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().ch.AccessControl = mockACS
+
+		resourceID := model.NewId()
+		mockACS.On("AccessEvaluation", mock.Anything, matchAction(resourceID, "view")).Return(model.NewNoPolicyAccessDecision(), nil).Once()
+		mockACS.On("AccessEvaluation", mock.Anything, matchAction(resourceID, "edit")).Return(engineDeny, nil).Once()
+
+		resp, err := th.App.EvaluatePluginAccessEvaluations(th.Context, testAgentsPluginID, newReq(userID, resourceID, "view", "edit"))
+		require.NoError(t, err)
+		require.True(t, resp.Evaluations[0].IsNoPolicy())
+		require.Equal(t, engineDeny, resp.Evaluations[1], "no_policy for one action says nothing about another")
+		mockACS.AssertExpectations(t)
+	})
+
+	// An evaluator error is handled like the single-action call: existence
+	// decides, so with a policy of the caller's type the failed actions are an
+	// error deny, while with no policy, or only a foreign-type row, they are the
+	// no-policy allow. Existence is read once however many actions failed.
+	t.Run("evaluator errors resolve existence once", func(t *testing.T) {
+		tests := []struct {
+			name         string
+			row          func(id string) *model.AccessControlPolicy
+			wantNoPolicy bool
+		}{
+			{"no row → no_policy", nil, true},
+			{"matching-type row → error deny", validPluginPolicy, false},
+			{"foreign-type row → no_policy", validForeignTypePolicy, true},
+		}
+		for _, tc := range tests {
+			t.Run(tc.name, func(t *testing.T) {
+				enablePluginAccessControl(t, th)
+				mockACS := &mocks.AccessControlServiceInterface{}
+				th.App.Srv().ch.AccessControl = mockACS
+
+				resourceID := model.NewId()
+				if tc.row != nil {
+					savePluginPolicyRow(t, th, tc.row(resourceID))
+				}
+				policies := spyOnPolicyStore(t, th)
+
+				mockACS.On("AccessEvaluation", mock.Anything, matchAction(resourceID, "view")).Return(engineDeny, nil).Once()
+				mockACS.On("AccessEvaluation", mock.Anything, matchAction(resourceID, "edit")).Return(model.AccessDecision{}, evalErr).Once()
+				mockACS.On("AccessEvaluation", mock.Anything, matchAction(resourceID, "share")).Return(model.AccessDecision{}, evalErr).Once()
+
+				resp, err := th.App.EvaluatePluginAccessEvaluations(th.Context, testAgentsPluginID, newReq(userID, resourceID, "view", "edit", "share"))
+				require.NoError(t, err)
+				require.Len(t, resp.Evaluations, 3)
+				require.Equal(t, engineDeny, resp.Evaluations[0])
+				for _, decision := range resp.Evaluations[1:] {
+					if tc.wantNoPolicy {
+						require.True(t, decision.IsNoPolicy())
+					} else {
+						requireErrorDeny(t, decision)
+					}
+				}
+				assert.Equal(t, 1, policies.getTypesCalled)
+				assert.Zero(t, policies.searchCalls, "the replica-backed search could miss a just-saved policy and fail open")
+				mockACS.AssertExpectations(t)
+			})
+		}
+	})
+
+	t.Run("evaluator errors with an unreadable store deny the failed actions", func(t *testing.T) {
+		enablePluginAccessControl(t, th)
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().ch.AccessControl = mockACS
+		spy := spyOnPolicyStore(t, th)
+		spy.typesErr = errors.New("simulated store failure")
+
+		resourceID := model.NewId()
+		mockACS.On("AccessEvaluation", mock.Anything, matchAction(resourceID, "view")).Return(model.AccessDecision{Decision: true}, nil).Once()
+		mockACS.On("AccessEvaluation", mock.Anything, matchAction(resourceID, "edit")).Return(model.AccessDecision{}, evalErr).Once()
+
+		resp, err := th.App.EvaluatePluginAccessEvaluations(th.Context, testAgentsPluginID, newReq(userID, resourceID, "view", "edit"))
+		require.NoError(t, err)
+		require.Len(t, resp.Evaluations, 2)
+		require.True(t, resp.Evaluations[0].Decision)
+		requireErrorDeny(t, resp.Evaluations[1])
+		assert.Equal(t, 1, spy.getTypesCalled)
+	})
+
+	// Each branch is split: no stored row → every item no_policy;
+	// matching-type row → every item an error deny; foreign-type row →
+	// no_policy.
+	t.Run("evaluation-impossible branches resolve policy existence once", func(t *testing.T) {
+		branches := []struct {
+			name    string
+			arrange func(t *testing.T) (string, *mocks.AccessControlServiceInterface)
+		}{
+			{"service nil", func(t *testing.T) (string, *mocks.AccessControlServiceInterface) {
+				enablePluginAccessControl(t, th)
+				th.App.Srv().ch.AccessControl = nil
+				return userID, nil
+			}},
+			{"insufficient license", func(t *testing.T) (string, *mocks.AccessControlServiceInterface) {
+				enablePluginAccessControl(t, th)
+				mockACS := &mocks.AccessControlServiceInterface{}
+				th.App.Srv().ch.AccessControl = mockACS
+				ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuProfessional))
+				require.True(t, ok)
+				return userID, mockACS
+			}},
+			{"disabled config flag", func(t *testing.T) (string, *mocks.AccessControlServiceInterface) {
+				enablePluginAccessControl(t, th)
+				mockACS := &mocks.AccessControlServiceInterface{}
+				th.App.Srv().ch.AccessControl = mockACS
+				th.App.UpdateConfig(func(cfg *model.Config) {
+					*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = false
+				})
+				return userID, mockACS
+			}},
+			{"unknown user", func(t *testing.T) (string, *mocks.AccessControlServiceInterface) {
+				enablePluginAccessControl(t, th)
+				mockACS := &mocks.AccessControlServiceInterface{}
+				th.App.Srv().ch.AccessControl = mockACS
+				return model.NewId(), mockACS
+			}},
+			{"subject build failure", func(t *testing.T) (string, *mocks.AccessControlServiceInterface) {
+				enablePluginAccessControl(t, th)
+				mockACS := &mocks.AccessControlServiceInterface{}
+				th.App.Srv().ch.AccessControl = mockACS
+				breakSubjectBuild(t, th)
+				return userID, mockACS
+			}},
+		}
+		actions := []string{"view", "edit", "view"}
+
+		for _, br := range branches {
+			t.Run(br.name, func(t *testing.T) {
+				tests := []struct {
+					name         string
+					row          func(id string) *model.AccessControlPolicy
+					wantNoPolicy bool
+				}{
+					{"no row → no_policy", nil, true},
+					{"matching-type row → error deny", validPluginPolicy, false},
+					{"foreign-type row → no_policy", validForeignTypePolicy, true},
+				}
+				for _, tc := range tests {
+					t.Run(tc.name, func(t *testing.T) {
+						evalUserID, mockACS := br.arrange(t)
+						resourceID := model.NewId()
+						if tc.row != nil {
+							savePluginPolicyRow(t, th, tc.row(resourceID))
+						}
+						policies := spyOnPolicyStore(t, th)
+
+						resp, err := th.App.EvaluatePluginAccessEvaluations(th.Context, testAgentsPluginID, newReq(evalUserID, resourceID, actions...))
+						require.NoError(t, err)
+						require.Len(t, resp.Evaluations, len(actions))
+						for _, decision := range resp.Evaluations {
+							if tc.wantNoPolicy {
+								require.True(t, decision.IsNoPolicy())
+							} else {
+								requireErrorDeny(t, decision)
+							}
+						}
+						assert.Equal(t, 1, policies.getTypesCalled)
+						if mockACS != nil {
+							mockACS.AssertNotCalled(t, "AccessEvaluation", mock.Anything, mock.Anything)
+						}
+					})
+				}
+			})
+		}
+	})
+}
+
+// TestEvaluatePluginAccessEvaluationsStoreError pins that a failing existence
+// read while evaluation is impossible is a whole-call error, never a
+// no-policy response.
+func TestEvaluatePluginAccessEvaluationsStoreError(t *testing.T) {
+	th := SetupWithStoreMock(t)
+
+	mockStore := th.App.Srv().Store().(*storemocks.Store)
+	mockACPStore := &storemocks.AccessControlPolicyStore{}
+	mockACPStore.On("GetTypesByIDs", mock.Anything, mock.Anything).
+		Return(nil, errors.New("simulated store failure")).Once()
+	mockStore.On("AccessControlPolicy").Return(mockACPStore)
+
+	require.Nil(t, th.App.Srv().ch.AccessControl)
+
+	req := &model.AccessEvaluationsRequest{
+		Subject:  model.AccessEvaluationSubject{Type: model.AccessEvaluationSubjectTypeUser, ID: model.NewId()},
+		Resource: &model.Resource{Type: testAgentResourceType, ID: model.NewId()},
+		Evaluations: []model.AccessEvaluationItem{
+			{Action: &model.AccessEvaluationAction{Name: "view"}},
+			{Action: &model.AccessEvaluationAction{Name: "edit"}},
+		},
+	}
+	resp, err := th.App.EvaluatePluginAccessEvaluations(th.Context, testAgentsPluginID, req)
+	appErr := model.AsAppError(err)
+	require.Nil(t, resp)
+	require.NotNil(t, appErr)
+	assert.Equal(t, "app.access_control.plugin.evaluation_unavailable.app_error", appErr.Id)
+	assert.Equal(t, http.StatusServiceUnavailable, appErr.StatusCode)
+	mockACPStore.AssertExpectations(t)
 }
 
 // TestEvaluatePluginAccessRequestStoreError pins that when the fallback store
@@ -1769,6 +2191,27 @@ func TestPluginAPIAccessControlCallsNameThePlugin(t *testing.T) {
 		decisions, appErr := api.EvaluateAccessControlBatch(th.BasicUser.Id, resourceType, testAgentAction, []string{id})
 		require.Nil(t, appErr)
 		require.True(t, decisions[id].Decision)
+		mockACS.AssertExpectations(t)
+		requireNamesPlugin(t, got)
+	})
+
+	t.Run("EvaluateAccessControlEvaluations", func(t *testing.T) {
+		enablePluginAccessControl(t, th)
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().ch.AccessControl = mockACS
+
+		var got request.CTX
+		mockACS.On("AccessEvaluation", mock.Anything, mock.Anything).Run(func(args mock.Arguments) {
+			got = args.Get(0).(request.CTX)
+		}).Return(model.AccessDecision{Decision: true}, nil).Once()
+
+		resp, appErr := api.EvaluateAccessControlEvaluations(&model.AccessEvaluationsRequest{
+			Subject:     model.AccessEvaluationSubject{Type: model.AccessEvaluationSubjectTypeUser, ID: th.BasicUser.Id},
+			Resource:    &model.Resource{Type: resourceType, ID: model.NewId()},
+			Evaluations: []model.AccessEvaluationItem{{Action: &model.AccessEvaluationAction{Name: testAgentAction}}},
+		})
+		require.Nil(t, appErr)
+		require.True(t, resp.Evaluations[0].Decision)
 		mockACS.AssertExpectations(t)
 		requireNamesPlugin(t, got)
 	})

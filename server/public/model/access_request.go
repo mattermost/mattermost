@@ -267,6 +267,59 @@ func (d AccessDecision) IsNoPolicy() bool {
 	return d.Decision && d.Reason() == AccessDecisionReasonNoPolicy
 }
 
+// AccessDecisionContextKeyError is the AuthZEN decision-context key under
+// which an evaluation that could not be completed reports its error.
+const AccessDecisionContextKeyError = "error"
+
+// NewErrorAccessDecision returns the deny for an evaluation that could not be
+// completed. Following AuthZEN, the decision is closed and the context carries
+// the error as {"status": status, "message": message}.
+func NewErrorAccessDecision(status int, message string) AccessDecision {
+	return AccessDecision{
+		Decision: false,
+		Context: map[string]any{
+			AccessDecisionContextKeyError: map[string]any{"status": status, "message": message},
+		},
+	}
+}
+
+// AccessEvaluationSubjectTypeUser is the subject type for a Mattermost user.
+const AccessEvaluationSubjectTypeUser = "user"
+
+// AccessEvaluationSubject identifies who an AccessEvaluationsRequest is for.
+// The server resolves the subject's attributes itself.
+type AccessEvaluationSubject struct {
+	Type string `json:"type"`
+	ID   string `json:"id"`
+}
+
+// AccessEvaluationAction is an AuthZEN action.
+type AccessEvaluationAction struct {
+	Name string `json:"name"`
+}
+
+// AccessEvaluationItem is one evaluation in an AccessEvaluationsRequest. A
+// field left nil takes the request's top-level value.
+type AccessEvaluationItem struct {
+	Resource *Resource               `json:"resource,omitempty"`
+	Action   *AccessEvaluationAction `json:"action,omitempty"`
+}
+
+// AccessEvaluationsRequest follows the OpenID AuthZEN Access Evaluations API:
+// Subject, Resource and Action are defaults for every item in Evaluations.
+type AccessEvaluationsRequest struct {
+	Subject     AccessEvaluationSubject `json:"subject"`
+	Resource    *Resource               `json:"resource,omitempty"`
+	Action      *AccessEvaluationAction `json:"action,omitempty"`
+	Evaluations []AccessEvaluationItem  `json:"evaluations"`
+}
+
+// AccessEvaluationsResponse holds one decision per item of the request, in
+// request order.
+type AccessEvaluationsResponse struct {
+	Evaluations []AccessDecision `json:"evaluations"`
+}
+
 type QueryExpressionParams struct {
 	Expression string `json:"expression"`
 	Term       string `json:"term"`

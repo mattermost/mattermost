@@ -29,6 +29,10 @@ const (
 // probe to a single query.
 const pluginAccessControlBatchMax = 500
 
+// pluginAccessControlEvaluationsMax caps the items in a single
+// EvaluatePluginAccessEvaluations request.
+const pluginAccessControlEvaluationsMax = 256
+
 // pluginAccessControlScopeCheck validates resourceType's format and that its
 // plugin-ID prefix matches pluginID.
 func (a *App) pluginAccessControlScopeCheck(where, pluginID, resourceType string) error {
@@ -324,6 +328,183 @@ func (a *App) resolvePluginPolicyExistenceBatch(rctx request.CTX, where, pluginI
 		decisions[id] = &decision
 	}
 	return decisions, nil
+}
+
+// EvaluatePluginAccessEvaluations answers an AuthZEN Access Evaluations
+// request on one plugin-owned resource: one decision per item, in request
+// order. Items must leave Resource unset; each takes its action from the item
+// or, failing that, the request.
+//
+// Every item gets a decision. The subject is built once and each distinct
+// action is evaluated once. When evaluation is impossible, or the engine errors
+// for an action, policy existence is resolved with one primary-backed read: an
+// action on a resource without a policy of its type gets the no-policy allow,
+// and one on a resource with such a policy gets an error deny. The returned
+// error covers invalid requests, and a failed read when nothing could be
+// evaluated.
+func (a *App) EvaluatePluginAccessEvaluations(rctx request.CTX, pluginID string, req *model.AccessEvaluationsRequest) (*model.AccessEvaluationsResponse, error) {
+	const where = "EvaluatePluginAccessEvaluations"
+
+	if req == nil || req.Resource == nil {
+		return nil, model.NewAppError(where, "app.access_control.plugin.invalid_evaluations_request.app_error", nil, "resource is required", http.StatusBadRequest)
+	}
+	resource := *req.Resource
+	if err := a.pluginAccessControlScopeCheck(where, pluginID, resource.Type); err != nil {
+		return nil, err
+	}
+	if req.Subject.Type != model.AccessEvaluationSubjectTypeUser {
+		return nil, model.NewAppError(where, "app.access_control.plugin.invalid_evaluations_request.app_error", nil, "subject_type="+req.Subject.Type, http.StatusBadRequest)
+	}
+	if !model.IsValidId(req.Subject.ID) || !model.IsValidId(resource.ID) {
+		return nil, model.NewAppError(where, "app.access_control.plugin.invalid_id.app_error", nil, "", http.StatusBadRequest)
+	}
+	if len(req.Evaluations) == 0 {
+		return nil, model.NewAppError(where, "app.access_control.plugin.evaluations_empty.app_error", nil, "", http.StatusBadRequest)
+	}
+	if len(req.Evaluations) > pluginAccessControlEvaluationsMax {
+		return nil, model.NewAppError(where, "app.access_control.plugin.evaluations_too_large.app_error", map[string]any{"Max": pluginAccessControlEvaluationsMax}, "", http.StatusBadRequest)
+	}
+
+	actions := make([]string, len(req.Evaluations))
+	for i, item := range req.Evaluations {
+		if item.Resource != nil {
+			return nil, model.NewAppError(where, "app.access_control.plugin.invalid_evaluations_request.app_error", nil, "per-evaluation resources are not supported", http.StatusBadRequest)
+		}
+		var action string
+		if item.Action != nil {
+			action = item.Action.Name
+		} else if req.Action != nil {
+			action = req.Action.Name
+		}
+		if !model.IsValidPolicyAction(action) {
+			return nil, model.NewAppError(where, "app.access_control.plugin.invalid_action.app_error", nil, "action="+action, http.StatusBadRequest)
+		}
+		actions[i] = action
+	}
+
+	decisions, err := a.evaluatePluginActions(rctx, where, pluginID, req.Subject.ID, resource, actions)
+	if err != nil {
+		return nil, err
+	}
+
+	resp := &model.AccessEvaluationsResponse{Evaluations: make([]model.AccessDecision, len(actions))}
+	for i, action := range actions {
+		resp.Evaluations[i] = decisions[action]
+	}
+	return resp, nil
+}
+
+// evaluatePluginActions returns a decision for every action on resource,
+// keyed by action, evaluating each distinct action once.
+func (a *App) evaluatePluginActions(rctx request.CTX, where, pluginID, userID string, resource model.Resource, actions []string) (map[string]model.AccessDecision, error) {
+	distinct := make([]string, 0, len(actions))
+	seen := make(map[string]struct{}, len(actions))
+	for _, action := range actions {
+		if _, dup := seen[action]; dup {
+			continue
+		}
+		seen[action] = struct{}{}
+		distinct = append(distinct, action)
+	}
+
+	if !a.pluginAccessControlAvailable() {
+		return a.pluginUnevaluatedDecisions(rctx, where, pluginID, resource, distinct, "abac_unavailable")
+	}
+
+	user, appErr := a.GetUser(rctx, userID)
+	if appErr != nil {
+		rctx.Logger().Warn("Plugin access evaluations: failed to load user; resolving policy existence",
+			mlog.String("plugin_id", pluginID),
+			mlog.String("user_id", userID),
+			mlog.Err(appErr))
+		return a.pluginUnevaluatedDecisions(rctx, where, pluginID, resource, distinct, "user_load_failed")
+	}
+	subject, appErr := a.BuildAccessControlSubject(rctx, userID, user.Roles, "")
+	if appErr != nil {
+		rctx.Logger().Warn("Plugin access evaluations: failed to build subject; resolving policy existence",
+			mlog.String("plugin_id", pluginID),
+			mlog.String("user_id", userID),
+			mlog.Err(appErr))
+		return a.pluginUnevaluatedDecisions(rctx, where, pluginID, resource, distinct, "subject_build_failed")
+	}
+
+	acs := a.Srv().ch.AccessControl
+	decisions := make(map[string]model.AccessDecision, len(distinct))
+	var failed []string
+	var firstEvalErr error
+	for _, action := range distinct {
+		decision, evalErr := acs.AccessEvaluation(rctx, model.AccessRequest{
+			Subject:  *subject,
+			Resource: resource,
+			Action:   action,
+		})
+		if evalErr != nil {
+			if firstEvalErr == nil {
+				firstEvalErr = evalErr
+			}
+			failed = append(failed, action)
+			continue
+		}
+		decisions[action] = decision
+	}
+
+	if len(failed) > 0 {
+		rctx.Logger().Warn("Plugin access evaluations: evaluator errors; resolving policy existence",
+			mlog.String("plugin_id", pluginID),
+			mlog.String("resource_id", resource.ID),
+			mlog.Int("failed_count", len(failed)),
+			mlog.Int("action_count", len(distinct)),
+			mlog.Err(firstEvalErr))
+
+		// These failures belong to individual actions, so a failed read denies
+		// them with the error instead of failing the whole call.
+		fallback, readErr := a.pluginUnevaluatedDecision(rctx, where, pluginID, resource, "evaluator_error")
+		if readErr != nil {
+			fallback = model.NewErrorAccessDecision(readErr.StatusCode, readErr.Message)
+		}
+		for _, action := range failed {
+			decisions[action] = fallback
+		}
+	}
+
+	return decisions, nil
+}
+
+// pluginUnevaluatedDecisions answers every action on a resource that cannot be
+// evaluated at all. A failed existence read leaves nothing answered, so it is
+// an error for the whole call.
+func (a *App) pluginUnevaluatedDecisions(rctx request.CTX, where, pluginID string, resource model.Resource, actions []string, reason string) (map[string]model.AccessDecision, error) {
+	decision, readErr := a.pluginUnevaluatedDecision(rctx, where, pluginID, resource, reason)
+	if readErr != nil {
+		return nil, readErr
+	}
+
+	decisions := make(map[string]model.AccessDecision, len(actions))
+	for _, action := range actions {
+		decisions[action] = decision
+	}
+	return decisions, nil
+}
+
+// pluginUnevaluatedDecision resolves the decision for an action on resource
+// that could not be evaluated, with the same existence rules as
+// resolvePluginPolicyExistence: the no-policy allow without a policy of the
+// resource's type, an error deny with one. The returned error means the
+// existence read failed.
+func (a *App) pluginUnevaluatedDecision(rctx request.CTX, where, pluginID string, resource model.Resource, reason string) (model.AccessDecision, *model.AppError) {
+	unavailable := model.NewAppError(where, "app.access_control.plugin.evaluation_unavailable.app_error", nil, "reason="+reason, http.StatusServiceUnavailable)
+
+	gated, err := a.pluginGatedResourceIDs(rctx, resource.Type, []string{resource.ID})
+	if err != nil {
+		rctx.Logger().Warn("Plugin access evaluations: existence fallback store read failed",
+			mlog.String("plugin_id", pluginID), mlog.String("resource_id", resource.ID),
+			mlog.String("reason", reason), mlog.Err(err))
+		return model.AccessDecision{}, unavailable
+	}
+	if _, ok := gated[resource.ID]; ok {
+		return model.NewErrorAccessDecision(unavailable.StatusCode, unavailable.Message), nil
+	}
+	return model.NewNoPolicyAccessDecision(), nil
 }
 
 // SavePluginAccessControlPolicy creates or updates a plugin-owned access
