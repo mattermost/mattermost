@@ -24,7 +24,7 @@ test('MM-T1536 Mute and unmute a direct message', {tag: '@messaging'}, async ({p
     await muteMenu.muteToggle.click();
 
     // * Verify the sidebar item is muted
-    const item = channelsPage.sidebarLeft.container.locator(`#sidebarItem_${otherUser.username}`);
+    const item = channelsPage.sidebarLeft.container.locator(`#sidebarItem_${dm.name}`);
     await expect(item).toHaveClass(/muted/);
 
     // # Unmute it
