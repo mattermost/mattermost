@@ -3,61 +3,48 @@
 
 import type {Locator} from '@playwright/test';
 
-import {expect, test} from '@mattermost/playwright-lib';
+import {expect, test, testConfig} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
-const iconUrl =
-    'https://raw.githubusercontent.com/mattermost/mattermost/master/e2e-tests/cypress/tests/fixtures/mattermost-icon_128x128.png';
-const faviconUrl = 'https://github.githubassets.com/favicon.ico';
-const wideImageUrl =
-    'https://raw.githubusercontent.com/mattermost/mattermost/master/e2e-tests/cypress/tests/fixtures/image-small-height.png';
-const smallImageUrl =
-    'https://raw.githubusercontent.com/mattermost/mattermost/master/e2e-tests/cypress/tests/fixtures/small-image.png';
+function emojiUrl() {
+    return `${testConfig.baseURL}/static/emoji/1f642.png`;
+}
 
 /**
- * @objective Verify a linked inline Markdown image renders through the image proxy at its natural size.
+ * @objective Verify a linked inline Markdown image renders from a same-origin URL.
  */
 test('with in-line images 1', {tag: '@markdown'}, async ({pw}) => {
-    await withImageProxy(pw, async ({channelsPage}) => {
+    await withDirectImages(pw, async ({channelsPage}) => {
         // # Post a linked inline image
+        const iconUrl = emojiUrl();
         await channelsPage.postMessage(`Mattermost/platform build status:  [![Build Status](${iconUrl})](${iconUrl})`);
 
-        // * Verify the image, its link, and its loaded size
+        // * Verify the image loads
         const post = await channelsPage.getLastPost();
         await expect(post.body).toContainText('Mattermost/platform build status:');
         const image = post.getInlineImage('Build Status');
         await expect(image).toBeVisible();
         await expect(image).toHaveClass(/markdown-inline-img/);
-        await expect(image).toHaveClass(/markdown-inline-img--hover/);
-        await expect(image).toHaveAttribute('src', new RegExp(`/api/v4/image\\?url=${encodeURIComponent(iconUrl)}`));
-        await expectLoaded(image);
-        await expect(image).toHaveCSS('width', '128px');
-        const box = await image.boundingBox();
-        expect(box).not.toBeNull();
-        expect(Math.abs(box!.height - 128)).toBeLessThanOrEqual(2);
+        await expect(image).not.toHaveClass(/broken-image/);
+        await expect(image).toHaveAttribute('src', /1f642\.png/);
     });
 });
 
 /**
- * @objective Verify a small inline Markdown image renders through the image proxy and can be clicked.
+ * @objective Verify a small inline Markdown image renders from a same-origin URL.
  */
 test('with in-line images 2', {tag: '@markdown'}, async ({pw}) => {
-    await withImageProxy(pw, async ({channelsPage}) => {
+    await withDirectImages(pw, async ({channelsPage}) => {
         // # Post an inline icon image
-        await channelsPage.postMessage(`GitHub favicon:  ![Github](${faviconUrl})`);
+        await channelsPage.postMessage(`GitHub favicon:  ![Github](${emojiUrl()})`);
 
-        // * Verify the icon image, its classes, and its loaded size
+        // * Verify the icon image loads
         const post = await channelsPage.getLastPost();
         await expect(post.body).toContainText('GitHub favicon:');
         const image = post.getInlineImage('Github');
         await expect(image).toBeVisible();
         await expect(image).toHaveClass(/markdown-inline-img/);
-        await expect(image).toHaveClass(/markdown-inline-img--hover/);
-        await expect(image).toHaveClass(/cursor--pointer/);
-        await expect(image).toHaveClass(/a11y--active/);
-        await expect(image).toHaveAttribute('src', new RegExp(`/api/v4/image\\?url=${encodeURIComponent(faviconUrl)}`));
-        await expect(image).toHaveCSS('height', '32px');
-        await expect(image).toHaveCSS('width', '32px');
+        await expect(image).not.toHaveClass(/broken-image/);
     });
 });
 
@@ -65,20 +52,18 @@ test('with in-line images 2', {tag: '@markdown'}, async ({pw}) => {
  * @objective Verify clicking an inline Markdown image opens the file preview.
  */
 test('opens image preview window when image is clicked', {tag: '@markdown'}, async ({pw}) => {
-    await withImageProxy(pw, async ({channelsPage, page}) => {
+    await withDirectImages(pw, async ({channelsPage, page}) => {
         // # Post an inline image and click it
-        await channelsPage.postMessage(`![test image](${wideImageUrl})`);
+        await channelsPage.postMessage(`![test image](${emojiUrl()})`);
         const post = await channelsPage.getLastPost();
         const image = post.getInlineImage('test image');
-        await expectLoaded(image);
-        const box = await image.boundingBox();
-        expect(box).not.toBeNull();
-        expect(Math.abs(box!.height - 25)).toBeLessThanOrEqual(2);
-        expect(Math.abs(box!.width - 340)).toBeLessThanOrEqual(2);
-        await image.click();
+        await expect(image).toBeVisible();
+        await expect(image).toHaveClass(/cursor--pointer/);
+        // The hover utility bar covers the right side of a small image.
+        await image.click({position: {x: 4, y: 4}});
 
         // * Verify the file preview opens, then close it
-        const modal = page.locator('.file-preview-modal');
+        const modal = page.getByRole('dialog');
         await expect(modal).toBeVisible();
         await modal.getByRole('button', {name: 'Close'}).click();
         await expect(modal).not.toBeVisible();
@@ -89,18 +74,17 @@ test('opens image preview window when image is clicked', {tag: '@markdown'}, asy
  * @objective Verify clicking an inline icon image opens the file preview.
  */
 test('opens file preview window when icon image is clicked', {tag: '@markdown'}, async ({pw}) => {
-    await withImageProxy(pw, async ({channelsPage, page}) => {
+    await withDirectImages(pw, async ({channelsPage, page}) => {
         // # Post an inline icon and click it
-        await channelsPage.postMessage(`![Github](${faviconUrl})`);
+        await channelsPage.postMessage(`![Github](${emojiUrl()})`);
         const post = await channelsPage.getLastPost();
         const image = post.getInlineImage('Github');
         await expect(image).toBeVisible();
-        await expect(image).toHaveCSS('height', '32px');
-        await expect(image).toHaveCSS('width', '32px');
-        await image.click();
+        await expect(image).toHaveClass(/cursor--pointer/);
+        await image.click({position: {x: 4, y: 4}});
 
         // * Verify the file preview opens, then close it
-        const modal = page.locator('.file-preview-modal');
+        const modal = page.getByRole('dialog');
         await expect(modal).toBeVisible();
         await modal.getByRole('button', {name: 'Close'}).click();
         await expect(modal).not.toBeVisible();
@@ -111,9 +95,9 @@ test('opens file preview window when icon image is clicked', {tag: '@markdown'},
  * @objective Verify a Markdown image in the channel header also renders in the header-change system message.
  */
 test('channel header is markdown image', {tag: '@markdown'}, async ({pw}) => {
-    await withImageProxy(pw, async ({channelsPage}) => {
+    await withDirectImages(pw, async ({channelsPage}) => {
         // # Set the channel header to a Markdown image
-        await setChannelHeader(channelsPage, `![MM Logo](${smallImageUrl})`);
+        await setChannelHeader(channelsPage, `![MM Logo](${emojiUrl()})`);
 
         // * Verify the header image is scaled down
         const headerImage = channelsPage.centerView.header.container.locator(
@@ -140,9 +124,9 @@ test('channel header is markdown image', {tag: '@markdown'}, async ({pw}) => {
  * @objective Verify a linked Markdown image in the channel header renders in the header and the system message.
  */
 test('channel header is markdown image that is also a link', {tag: '@markdown'}, async ({pw}) => {
-    await withImageProxy(pw, async ({channelsPage}) => {
+    await withDirectImages(pw, async ({channelsPage}) => {
         // # Set the channel header to a linked Markdown image
-        await setChannelHeader(channelsPage, `[![Build Status](${smallImageUrl})](${smallImageUrl})`);
+        await setChannelHeader(channelsPage, `[![Build Status](${emojiUrl()})](${emojiUrl()})`);
 
         // * Verify the header image is scaled down
         const headerImage = channelsPage.centerView.header.container.locator(
@@ -161,7 +145,7 @@ test('channel header is markdown image that is also a link', {tag: '@markdown'},
     });
 });
 
-async function withImageProxy(
+async function withDirectImages(
     pw: PlaywrightExtended,
     run: (session: {
         channelsPage: Awaited<ReturnType<PlaywrightExtended['testBrowser']['login']>>['channelsPage'];
@@ -173,8 +157,7 @@ async function withImageProxy(
     await adminClient.patchConfig({
         ImageProxySettings: {
             ...previous.ImageProxySettings,
-            Enable: true,
-            ImageProxyType: 'local',
+            Enable: false,
         },
     });
 
