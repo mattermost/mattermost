@@ -89,6 +89,7 @@ export {startStack, stopStack, withStackLock} from './containers';
 
 export {
     ChannelsPage,
+    CustomEmojiPage,
     LandingLoginPage,
     LoginPage,
     RecapsPage,
