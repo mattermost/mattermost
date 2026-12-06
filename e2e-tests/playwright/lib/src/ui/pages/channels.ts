@@ -309,8 +309,10 @@ export default class ChannelsPage {
     async archiveChannel() {
         const channelMenu = await this.openChannelMenu();
         await channelMenu.archiveToggle.click();
-        await this.page.getByRole('button', {name: 'Archive', exact: true}).click();
-        await expect(this.archivedChannelMessage).toBeVisible();
+        const confirm = this.page.locator('#deleteChannelModalDeleteButton');
+        await expect(confirm).toBeVisible();
+        await confirm.click();
+        await expect(this.page.locator('#deleteChannelModal')).toBeHidden();
     }
 
     /**
