@@ -244,15 +244,23 @@ test(
           - heading "Theme" [level=4]
           - group "Theme":
             - text: Theme
-            - radio "Premade Themes" [checked]
-            - text: Premade Themes
-            - radio "Custom Theme"
-            - text: Custom Theme
-            - button /.*/
-            - button /.*/
-            - button /.*/
-            - button /.*/
-            - button /.*/
+            - checkbox "Sync with OS appearance" [checked]
+            - group "Choose a light theme":
+              - radio "Premade Themes" [checked]
+              - radio "Custom Theme"
+              - button "Denim" [pressed]
+              - button "Sapphire"
+              - button "Quartz"
+              - button "Indigo"
+              - button "Onyx"
+            - group "Choose a dark theme":
+              - radio "Premade Themes" [checked]
+              - radio "Custom Theme"
+              - button "Denim"
+              - button "Sapphire"
+              - button "Quartz"
+              - button "Indigo"
+              - button "Onyx" [pressed]
             - link "See other themes"
           - separator
           - alert
