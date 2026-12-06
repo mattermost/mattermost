@@ -43,18 +43,20 @@ test('should open dropdown menu on click of dot menu icon', {tag: '@messaging'},
     // # Post a message
     await channelsPage.postMessage(`test for dropdown menu ${pw.random.id()}`);
     const post = await channelsPage.getLastPost();
+    const postId = await post.getId();
+    const dotButton = page.locator(`#CENTER_button_${postId}`);
 
     // * Verify the dot menu button and menu are hidden before hover
-    await expect(post.postMenu.dotMenuButton).not.toBeVisible();
+    await expect(dotButton).not.toBeVisible();
     await expect(channelsPage.postDotMenu.container).toHaveCount(0);
 
     // # Open the dot menu
     await post.hover();
     await post.postMenu.openDotMenu();
 
-    // * Verify the menu is open
+    // * Verify the menu is open. The open menu hides the trigger from the accessibility tree, so check its id.
     await channelsPage.postDotMenu.toBeVisible();
-    await expect(post.postMenu.dotMenuButton).toBeVisible();
+    await expect(dotButton).toBeVisible();
 
     // # Dismiss it and focus the message box
     await page.keyboard.press('Escape');
@@ -62,7 +64,7 @@ test('should open dropdown menu on click of dot menu icon', {tag: '@messaging'},
 
     // * Verify the menu and its button are hidden again
     await expect(channelsPage.postDotMenu.container).toHaveCount(0);
-    await expect(post.postMenu.dotMenuButton).not.toBeVisible();
+    await expect(dotButton).not.toBeVisible();
 });
 
 /**
@@ -70,33 +72,35 @@ test('should open dropdown menu on click of dot menu icon', {tag: '@messaging'},
  */
 test('should open and close Emoji Picker on click of reaction icon', {tag: '@messaging'}, async ({pw}) => {
     const {team, user} = await pw.initSetup();
-    const {channelsPage} = await pw.testBrowser.login(user);
+    const {channelsPage, page} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, 'off-topic');
     await channelsPage.toBeVisible();
 
     // # Post a message
     await channelsPage.postMessage(`test for reaction and emoji picker ${pw.random.id()}`);
     const post = await channelsPage.getLastPost();
+    const postId = await post.getId();
+    const reactionButton = page.locator(`#CENTER_reaction_${postId}`);
 
     // * Verify the reaction control and emoji picker are hidden
-    await expect(post.postMenu.addReactionButton).not.toBeVisible();
+    await expect(reactionButton).not.toBeVisible();
     await channelsPage.reactionEmojiPicker.notToBeVisible();
 
     // # Open the reaction picker
     await post.openReactionPicker();
 
     // * Verify the reaction control is active and the picker is open
-    await expect(post.postMenu.addReactionButton).toBeVisible();
-    await expect(post.postMenu.addReactionButton).toHaveClass(/post-menu__item--active/);
-    await expect(post.postMenu.addReactionButton).toHaveClass(/post-menu__item--reactions/);
+    await expect(reactionButton).toBeVisible();
+    await expect(reactionButton).toHaveClass(/post-menu__item--active/);
+    await expect(reactionButton).toHaveClass(/post-menu__item--reactions/);
     await channelsPage.reactionEmojiPicker.toBeVisible();
 
-    // # Close the picker and focus the message box
-    await post.postMenu.addReactionButton.click();
+    // # Dismiss the picker. Its overlay covers the reaction button, so Escape closes it, then focus the message box.
+    await page.keyboard.press('Escape');
     await channelsPage.centerView.postCreate.input.click();
 
     // * Verify the reaction control and picker are hidden
-    await expect(post.postMenu.addReactionButton).not.toBeVisible();
+    await expect(reactionButton).not.toBeVisible();
     await channelsPage.reactionEmojiPicker.notToBeVisible();
 });
 

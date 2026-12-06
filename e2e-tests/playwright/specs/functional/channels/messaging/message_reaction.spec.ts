@@ -151,7 +151,9 @@ test('can add a reaction to a post with an existing reaction', {tag: '@messaging
 
     // # The other member opens the add-reaction control and chooses a second emoji
     const second = await openChannel(pw, other, team.name, channel.name);
-    await second.page.locator(`#addReaction-${postId}`).click();
+    const post = await second.channelsPage.centerView.getPostById(postId);
+    await post.hover();
+    await post.container.locator(`#addReaction-${postId}`).click();
     await second.channelsPage.reactionEmojiPicker.toBeVisible();
     await second.channelsPage.reactionEmojiPicker.searchEmoji('sweat');
     await second.channelsPage.reactionEmojiPicker.clickEmoji('sweat smile');

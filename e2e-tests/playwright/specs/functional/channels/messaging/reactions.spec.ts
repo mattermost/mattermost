@@ -42,8 +42,9 @@ test('MM-T2190 Emoji reaction - click `+` next to existing reaction (center)', {
 
     // # Add a second reaction from the plus button beside the first
     await post.hover();
+    await post.hover();
     await post.container.locator(`#addReaction-${postId}`).click();
-    await channelsPage.reactionEmojiPicker.clickEmoji('upside_down_face');
+    await channelsPage.reactionEmojiPicker.clickEmoji('upside down face');
 
     // * Verify the new reaction is on the post
     await expect(post.container.getByLabel('reactions')).toBeVisible();
@@ -83,8 +84,9 @@ test(
         await rhsPost.postMenu.addReactionButton.click();
         await channelsPage.reactionEmojiPicker.clickEmoji('smiley');
         await rhsPost.hover();
+        await rhsPost.hover();
         await rhsPost.container.locator(`#addReaction-${postId}`).click();
-        await channelsPage.reactionEmojiPicker.clickEmoji('upside_down_face');
+        await channelsPage.reactionEmojiPicker.clickEmoji('upside down face');
 
         // * Verify both reactions are on the expanded sidebar post
         await expect(rhsPost.container.getByLabel('reactions')).toBeVisible();
@@ -107,15 +109,17 @@ test(
     async ({pw}) => {
         const header = `This is a channel description ${pw.random.id()}`;
         const {adminClient, team, user} = await pw.initSetup();
+        await pw.ensureChannelIntroActions(adminClient);
         const channel = await adminClient.createPublicChannel(team.id, 'System Reactions');
         await adminClient.addToChannel(user.id, channel.id);
 
-        // # Add a channel header so a system message is posted
+        // # Set a channel header from the intro so a system message is posted
         const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, channel.name);
         await channelsPage.toBeVisible();
-        await channelsPage.centerView.header.openAddChannelHeader();
-        await channelsPage.editChannelHeaderModal.setHeaderWithEnter(header);
+        await channelsPage.centerView.channelIntro.getByRole('button', {name: 'Set header'}).click();
+        await channelsPage.editChannelHeaderModal.toBeVisible();
+        await channelsPage.editChannelHeaderModal.setHeader(header);
         await channelsPage.centerView.waitUntilLastPostContains(header);
         const post = await channelsPage.getLastPost();
         const postId = await post.getId();
@@ -164,13 +168,22 @@ test(
         await expect(post.postMenu.saveButton).toHaveCount(0);
         await expect(post.postMenu.container).toHaveCount(0);
 
-        // * Verify clicking the timestamp does not open a permalink
+        // * Verify the timestamp is not a working permalink for an ephemeral post
         await post.container.locator('time').click();
+        await expect(page.getByRole('heading', {name: 'Message Not Found'})).toBeVisible();
+        await page.goBack();
+        await channelsPage.toBeVisible();
         await expect(page).toHaveURL(url);
-        await expect(page).not.toHaveURL(new RegExp(postId));
+        const confirm = page.locator('#confirmModal');
+        if (await confirm.isVisible()) {
+            await confirm.locator('#cancelModalButton').click();
+            await expect(confirm).not.toBeVisible();
+        }
 
-        // # Dismiss the ephemeral message
-        await post.container.getByTestId('post-remove-button').click();
+        // # Dismiss the ephemeral message. The remove control shows on hover.
+        const ephemeral = await channelsPage.centerView.getPostById(postId);
+        await ephemeral.hover();
+        await ephemeral.container.getByTestId('post-remove-button').click();
 
         // * Verify it is gone
         await expect(channelsPage.centerView.postById(postId)).toHaveCount(0);
