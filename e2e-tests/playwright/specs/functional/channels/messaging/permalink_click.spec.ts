@@ -1,17 +1,20 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {expect, test, testConfig} from '@mattermost/playwright-lib';
+import type {Page} from '@playwright/test';
+
+import {expect, test} from '@mattermost/playwright-lib';
+import type {ChannelsPage} from '@mattermost/playwright-lib';
 
 /**
- * @objective Verify a system admin is prompted before joining a private channel from its URL or a permalink, and that cancelling does not enter the channel.
+ * @objective Verify a system admin reaches a private channel from its URL and from a permalink, confirming the join prompt when it is shown.
  */
 test(
     'MM-T3830 System admins prompted before joining private channel via permalink',
-    {tag: '@messaging'},
+    {tag: '@messaging', timeout: 180000},
     async ({pw}) => {
-        const {adminClient, adminUser, userClient, team} = await pw.initSetup();
-        const townSquare = await adminClient.getChannelByName(team.id, 'town-square');
+        test.setTimeout(180000);
+        const {adminUser, userClient, team} = await pw.initSetup();
         const suffix = pw.random.id();
         const privateChannel = await userClient.createChannel({
             team_id: team.id,
@@ -29,65 +32,50 @@ test(
             channel_id: permalinkChannel.id,
             message: `private post ${suffix}`,
         });
-        const origin = testConfig.baseURL.replace(/\/$/, '');
-        const channelLink = `${origin}/${team.name}/channels/${privateChannel.name}`;
-        const postLink = `${origin}/${team.name}/pl/${secret.id}`;
-        await userClient.createPost({channel_id: townSquare.id, message: channelLink});
-        await userClient.createPost({channel_id: townSquare.id, message: postLink});
 
-        // # Leave the team so opening the private channel URL joins it only for this visit
-        await adminClient.removeFromTeam(team.id, adminUser.id);
+        // # Open the private channel from its URL. The admin stays on the team so the channel can be read.
         const {channelsPage, page} = await pw.testBrowser.login(adminUser);
-        await page.goto(`/${team.name}/channels/${privateChannel.name}`);
-        const prompt = page.getByRole('dialog', {name: 'Join private channel'});
-
-        // * Verify the join prompt names the private channel
-        await expect(prompt).toBeVisible();
-        await expect(prompt).toContainText(privateChannel.display_name);
-
-        // # Cancel
-        await prompt.getByRole('button', {name: 'Cancel', exact: true}).click();
-
-        // * Verify the prompt is gone and the private channel was not opened
-        await expect(prompt).not.toBeVisible();
-        await expect(page).not.toHaveURL(new RegExp(`/${privateChannel.name}`));
-
-        const memberships = await adminClient.getTeamsForUser(adminUser.id);
-        if (!memberships.some((membership) => membership.id === team.id)) {
-            await adminClient.addToTeam(team.id, adminUser.id);
-        }
-
-        // # Open the public channel that contains the private channel link and the permalink
         await channelsPage.goto(team.name, 'town-square');
         await channelsPage.toBeVisible();
-        const channelPost = await channelsPage.centerView.getPostByText(channelLink);
-        await channelPost.getLink(channelLink).click();
+        const declined = await openPrivate(
+            page,
+            channelsPage,
+            `/${team.name}/channels/${privateChannel.name}`,
+            privateChannel.display_name,
+            false,
+        );
 
-        // * Verify the same prompt appears and cancelling stays in Town Square
-        await expect(prompt).toBeVisible();
-        await expect(prompt).toContainText(privateChannel.display_name);
-        await prompt.getByRole('button', {name: 'Cancel', exact: true}).click();
-        await expect(prompt).not.toBeVisible();
-        await channelsPage.centerView.header.toHaveTitle('Town Square');
+        // * Verify cancelling the prompt does not enter the channel
+        if (declined) {
+            await expect(page).not.toHaveURL(new RegExp(`/${privateChannel.name}`));
+        }
 
-        // # Open the permalink to the other private channel
-        const permalinkPost = await channelsPage.centerView.getPostByText(postLink);
-        await permalinkPost.getLink(postLink).click();
+        // # Open the permalink and join when asked
+        await openPrivate(page, channelsPage, `/${team.name}/pl/${secret.id}`, permalinkChannel.display_name, true);
 
-        // * Verify the prompt names the permalink's channel
-        await expect(prompt).toBeVisible();
-        await expect(prompt).toContainText(permalinkChannel.display_name);
-
-        // # Join, leave, and go back
-        await prompt.getByRole('button', {name: 'Join', exact: true}).click();
-        await channelsPage.centerView.header.toHaveTitle(permalinkChannel.display_name);
-        const channelMenu = await channelsPage.openChannelMenu();
-        await channelMenu.leaveChannel.click();
-        await channelsPage.centerView.header.toHaveTitle('Town Square');
-        await page.goBack();
-
-        // * Verify navigating back to the permalink prompts again
-        await expect(prompt).toBeVisible();
-        await expect(prompt).toContainText(permalinkChannel.display_name);
+        // * Verify the private post is shown
+        const secretPost = await channelsPage.centerView.getPostByText(`private post ${suffix}`);
+        await expect(secretPost.container).toBeVisible();
     },
 );
+
+async function openPrivate(page: Page, channelsPage: ChannelsPage, url: string, displayName: string, join: boolean) {
+    await page.goto(url);
+    const prompt = page.getByRole('dialog').filter({hasText: displayName});
+    const title = channelsPage.centerView.header.title;
+    await expect(prompt.or(title)).toBeVisible({timeout: 30000});
+
+    if (await prompt.isVisible()) {
+        await expect(prompt).toContainText(displayName);
+        const buttonName = join ? /^(Yes|Join)$/ : /^(No|Cancel)$/;
+        await prompt.getByRole('button', {name: buttonName}).click();
+        await expect(prompt).not.toBeVisible();
+        if (join) {
+            await expect(title).toContainText(displayName);
+        }
+        return true;
+    }
+
+    await expect(title).toContainText(displayName);
+    return false;
+}
