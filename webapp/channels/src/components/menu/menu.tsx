@@ -36,7 +36,7 @@ import Constants, {A11yClassNames} from 'utils/constants';
 import {isKeyPressed} from 'utils/keyboard';
 
 import {compassSurfaceOriginClass, useCompassMenuPresence} from './compass_menu_motion';
-import {MenuContext, useMenuContextValue} from './menu_context';
+import {InsideMenuListContext, MenuContext, useMenuContextValue} from './menu_context';
 
 import './menu.scss';
 
@@ -643,21 +643,20 @@ export function Menu(props: Props) {
                         // so the trigger behind it stays usable. Paper stays
                         // interactive so the list itself still receives them.
                         style={pointerEventsPassThrough ? {pointerEvents: 'none'} : undefined}
-                        PaperProps={{
-                            style: paperStyle,
-                            onMouseEnter: hoverEnabled ? handleHoverEnter : undefined,
-                            onMouseLeave: hoverEnabled ? handleHoverLeave : undefined,
-                        }}
-                        transitionDuration={compass ? 0 : undefined}
-                        TransitionProps={{
-                            mountOnEnter: true,
-                            unmountOnExit: true,
-                            timeout: compass ? 0 : {
-                                enter: MENU_OPEN_ANIMATION_DURATION,
-                                exit: MENU_CLOSE_ANIMATION_DURATION,
-                            },
+                        transitionDuration={compass ? 0 : {
+                            enter: MENU_OPEN_ANIMATION_DURATION,
+                            exit: MENU_CLOSE_ANIMATION_DURATION,
                         }}
                         slotProps={{
+                            paper: {
+                                style: paperStyle,
+                                onMouseEnter: hoverEnabled ? handleHoverEnter : undefined,
+                                onMouseLeave: hoverEnabled ? handleHoverLeave : undefined,
+                            },
+                            transition: {
+                                mountOnEnter: true,
+                                unmountOnExit: true,
+                            },
                             root: {
                                 slotProps: {
                                     backdrop: {
@@ -701,7 +700,9 @@ export function Menu(props: Props) {
                                     autoFocusItem={(props.menu.autoFocusItem ?? true) && isMenuOpen && !openedByHover}
                                     onKeyDown={handleMenuListKeyDown}
                                 >
-                                    {props.children}
+                                    <InsideMenuListContext.Provider value={true}>
+                                        {props.children}
+                                    </InsideMenuListContext.Provider>
                                 </MuiMenuList>
                             ),
                         })}
@@ -767,9 +768,11 @@ function MenuModal(props: MenuModalProps) {
                     onClick={handleModalClickCapture}
                     className={props.className}
                 >
-                    {props.menuHeader}
-                    {props.children}
-                    {props.menuFooter}
+                    <InsideMenuListContext.Provider value={true}>
+                        {props.menuHeader}
+                        {props.children}
+                        {props.menuFooter}
+                    </InsideMenuListContext.Provider>
                 </MuiMenuList>
             </GenericModal>
         </CompassDesignProvider>

@@ -32,7 +32,7 @@ import AgentDropdown from 'components/common/agents/agent_dropdown';
 import CompassDesignProvider from 'components/compass_design_provider';
 import * as Menu from 'components/menu';
 import {compassSurfaceOriginClass, useCompassMenuPresence} from 'components/menu/compass_menu_motion';
-import {MenuContext, useMenuContextValue} from 'components/menu/menu_context';
+import {InsideMenuListContext, MenuContext, useMenuContextValue} from 'components/menu/menu_context';
 import LoadingSpinner from 'components/widgets/loading/loading_spinner';
 
 import {A11yClassNames} from 'utils/constants';
@@ -377,11 +377,13 @@ export function RewriteMenuPopover({
                                 defaultMessage: 'Rewrite Options',
                             })}
                         >
-                            <RewriteSubmenu
-                                isProcessing={isProcessing}
-                                draftMessage={draftMessage}
-                                onMenuAction={onMenuAction}
-                            />
+                            <InsideMenuListContext.Provider value={true}>
+                                <RewriteSubmenu
+                                    isProcessing={isProcessing}
+                                    draftMessage={draftMessage}
+                                    onMenuAction={onMenuAction}
+                                />
+                            </InsideMenuListContext.Provider>
                         </MuiMenuList>
                         <RewriteSubMenuFooter
                             isProcessing={isProcessing}

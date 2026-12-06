@@ -5,9 +5,9 @@ import {memo} from 'react';
 import styled, {css} from 'styled-components';
 
 type TexteditorActionsProps = {
-    placement: 'top' | 'bottom';
-    show?: boolean;
-    isScrollbarRendered?: boolean;
+    $placement: 'top' | 'bottom';
+    $show?: boolean;
+    $isScrollbarRendered?: boolean;
 };
 
 const TexteditorActions = styled.span<TexteditorActionsProps>`
@@ -18,17 +18,17 @@ const TexteditorActions = styled.span<TexteditorActionsProps>`
     gap: 2px;
 
     /* define the position based on the placement prop */
-    ${({placement, isScrollbarRendered}) => (placement === 'top' ? css`
+    ${({$placement, $isScrollbarRendered}) => ($placement === 'top' ? css`
         top: 7px;
-        right: ${isScrollbarRendered ? 15 : 7}px;
+        right: ${$isScrollbarRendered ? 15 : 7}px;
     ` : css`
         right: 7px;
         bottom: 7px;
     `)}
 
-    opacity: ${({show = true}) => (show ? 1 : 0)};
+    opacity: ${({$show = true}) => ($show ? 1 : 0)};
     transition: opacity 0.3s linear;
-    visibility: ${({show = true}) => (show ? 'visible' : 'hidden')};
+    visibility: ${({$show = true}) => ($show ? 'visible' : 'hidden')};
 
     .btn-file__disabled {
         opacity: 0.1;
