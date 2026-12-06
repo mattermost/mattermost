@@ -28,7 +28,8 @@ test('Archive toast is not shown when visiting a permalink at the bottom', {tag:
 test('Archive toast is shown when visiting a post which is not at the bottom', {tag: '@toast'}, async ({pw}) => {
     const {user, team, channel, otherClient, token} = await setupToastChannel(pw);
     const [target] = await seedPosts(otherClient, channel.id, 1, `${token}-link`);
-    await seedPosts(otherClient, channel.id, 25, `${token}-after`);
+    // The history toast appears only when the focused post is more than 1000px from the bottom.
+    await seedPosts(otherClient, channel.id, 40, `${token}-after`, 'line '.repeat(12));
 
     // # Open a permalink to the older post
     const {channelsPage, page} = await pw.testBrowser.login(user);

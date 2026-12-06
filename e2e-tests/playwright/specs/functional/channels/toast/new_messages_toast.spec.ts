@@ -3,6 +3,8 @@
 
 import {expect, test} from '@mattermost/playwright-lib';
 
+import {waitForUnreadPosts} from './toast_helpers';
+
 /**
  * @objective Verify a channel with unread posts shows a new-messages toast that leaves after jumping to the latest post.
  */
@@ -11,7 +13,7 @@ test('MM-T1784 new messages toast offers jump to recent messages', {tag: '@toast
     const token = pw.random.id();
 
     // # Open a channel once so it is read, then leave it
-    const {user, team, adminClient} = await pw.initSetup();
+    const {user, team, adminClient, userClient} = await pw.initSetup();
     const channel = await adminClient.createChannel(
         pw.random.channel({
             teamId: team.id,
@@ -25,7 +27,7 @@ test('MM-T1784 new messages toast offers jump to recent messages', {tag: '@toast
     await channelsPage.goto(team.name, channel.name);
     await channelsPage.toBeVisible();
     await channelsPage.goto(team.name, 'off-topic');
-    await channelsPage.toBeVisible();
+    await channelsPage.centerView.header.toHaveTitle('Off-Topic');
 
     // # Another user posts a page of messages in the channel
     const other = await pw.createNewUserProfile(adminClient, {prefix: 'toast'});
@@ -35,6 +37,7 @@ test('MM-T1784 new messages toast offers jump to recent messages', {tag: '@toast
     for (let i = 0; i < count; i++) {
         await otherClient.createPost({channel_id: channel.id, message: `${token} ${i}`});
     }
+    await waitForUnreadPosts(userClient, channel.id, user.id, count);
 
     // # Return to the channel
     await channelsPage.sidebarLeft.goToItem(channel.name);

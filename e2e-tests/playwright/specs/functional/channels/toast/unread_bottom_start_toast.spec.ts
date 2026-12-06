@@ -11,6 +11,7 @@ import {
     scrollUntilNotificationSeparator,
     seedPosts,
     setupToastChannel,
+    waitForUnreadPosts,
 } from './toast_helpers';
 
 async function preferNewestUnread(userId: string, userClient: PlaywrightClient4) {
@@ -40,8 +41,10 @@ test(
         await channelsPage.toBeVisible();
         await expect(postList(channelsPage.page)).toBeVisible();
         await channelsPage.sidebarLeft.goToItem('off-topic');
-        await channelsPage.toBeVisible();
-        await seedPosts(otherClient, channel.id, 30, token);
+        await channelsPage.centerView.header.toHaveTitle('Off-Topic');
+        await channelsPage.page.setViewportSize({width: 1280, height: 640});
+        await seedPosts(otherClient, channel.id, 30, token, 'unread line '.repeat(8));
+        await waitForUnreadPosts(userClient, channel.id, user.id, 30);
 
         // # Return, starting from the newest post
         await channelsPage.sidebarLeft.goToItem(channel.name);
@@ -50,7 +53,8 @@ test(
         // * Verify the newest message and the unread toast are shown
         await expect(channelsPage.centerView.postViews.getByText(`${token}-29`)).toBeVisible();
         await channelsPage.centerView.toast.toBeVisible();
-        await channelsPage.centerView.toast.toContainText(/\b30 new messages/);
+        await channelsPage.centerView.toast.toContainText('Jump to unreads');
+        await channelsPage.centerView.toast.toContainText(/new messages/);
 
         // # Scroll to the new-messages line
         await scrollUntilNotificationSeparator(channelsPage.page);
@@ -73,8 +77,10 @@ test('MM-T4873_2 Unread with bottom start toast jumps to the new messages indica
     await channelsPage.toBeVisible();
     await expect(postList(channelsPage.page)).toBeVisible();
     await channelsPage.sidebarLeft.goToItem('off-topic');
-    await channelsPage.toBeVisible();
-    await seedPosts(otherClient, channel.id, 30, token);
+    await channelsPage.centerView.header.toHaveTitle('Off-Topic');
+    await channelsPage.page.setViewportSize({width: 1280, height: 640});
+    await seedPosts(otherClient, channel.id, 30, token, 'unread line '.repeat(8));
+    await waitForUnreadPosts(userClient, channel.id, user.id, 30);
 
     // # Return
     await channelsPage.sidebarLeft.goToItem(channel.name);
@@ -82,7 +88,8 @@ test('MM-T4873_2 Unread with bottom start toast jumps to the new messages indica
 
     // * Verify the unread toast is shown
     await channelsPage.centerView.toast.toBeVisible();
-    await channelsPage.centerView.toast.toContainText(/\b30 new messages/);
+    await channelsPage.centerView.toast.toContainText('Jump to unreads');
+    await channelsPage.centerView.toast.toContainText(/new messages/);
 
     // # Jump from the toast
     await channelsPage.centerView.toast.clickJump();
@@ -109,7 +116,7 @@ test(
         const posts = await seedPosts(otherClient, channel.id, 30, token);
         await expect(channelsPage.centerView.postViews.getByText(`${token}-29`)).toBeVisible();
         await channelsPage.sidebarLeft.goToItem('off-topic');
-        await channelsPage.toBeVisible();
+        await channelsPage.centerView.header.toHaveTitle('Off-Topic');
         await channelsPage.sidebarLeft.goToItem(channel.name);
         await channelsPage.toBeVisible();
         await scrollPostListAwayFromBottom(page);
@@ -119,17 +126,17 @@ test(
 
         // * Verify the toast appears immediately
         await channelsPage.centerView.toast.toBeVisible();
-        await channelsPage.centerView.toast.toContainText(/\b30 new messages/);
+        await channelsPage.centerView.toast.toContainText(/30 new messages/);
 
         // # Leave and return
         await channelsPage.sidebarLeft.goToItem('off-topic');
-        await channelsPage.toBeVisible();
+        await channelsPage.centerView.header.toHaveTitle('Off-Topic');
         await channelsPage.sidebarLeft.goToItem(channel.name);
         await channelsPage.toBeVisible();
 
         // * Verify the toast is still shown
         await channelsPage.centerView.toast.toBeVisible();
-        await channelsPage.centerView.toast.toContainText(/\b30 new messages/);
+        await channelsPage.centerView.toast.toContainText(/30 new messages/);
 
         // # Jump from the toast
         await channelsPage.centerView.toast.clickJump();

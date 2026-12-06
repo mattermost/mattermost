@@ -86,13 +86,40 @@ export async function scrollUntilChannelIntro(page: Page) {
 export async function markPostUnread(channelsPage: ChannelsPage, postId: string) {
     const post = await channelsPage.centerView.getPostById(postId);
     await post.container.scrollIntoViewIfNeeded();
+    await expect(post.container).toBeVisible();
+    await post.hover();
     await post.container.click({modifiers: ['Alt']});
 }
 
-export async function seedPosts(client: PlaywrightClient4, channelId: string, count: number, prefix: string) {
+export async function waitForUnreadPosts(
+    client: PlaywrightClient4,
+    channelId: string,
+    userId: string,
+    minimum: number,
+) {
+    await expect
+        .poll(async () => {
+            const [channel, member] = await Promise.all([
+                client.getChannel(channelId),
+                client.getChannelMember(channelId, userId),
+            ]);
+            return channel.total_msg_count - member.msg_count;
+        })
+        .toBeGreaterThanOrEqual(minimum);
+}
+
+export async function seedPosts(
+    client: PlaywrightClient4,
+    channelId: string,
+    count: number,
+    prefix: string,
+    extra = '',
+) {
     const posts = [];
     for (let i = 0; i < count; i++) {
-        const message = `${prefix}-${String(i).padStart(2, '0')}`;
+        const message = extra
+            ? `${prefix}-${String(i).padStart(2, '0')}\n${extra}`
+            : `${prefix}-${String(i).padStart(2, '0')}`;
         posts.push(await client.createPost({channel_id: channelId, message}));
     }
     return posts;
@@ -131,6 +158,7 @@ export async function setupToastChannel(pw: PlaywrightExtended, namePrefix = 'to
 export async function expectSeparatorAbove(page: Page, message: string) {
     const separator = page.locator('.NotificationSeparator');
     const post = page.getByTestId('postView').filter({hasText: message}).last();
+    await post.scrollIntoViewIfNeeded();
     await expect(separator).toBeVisible();
     await expect(post).toBeVisible();
     const separatorBox = await separator.boundingBox();

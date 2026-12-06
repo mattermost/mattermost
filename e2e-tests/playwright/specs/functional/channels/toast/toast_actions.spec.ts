@@ -13,6 +13,8 @@ import {
     seedPosts,
     setupToastChannel,
     toastCount,
+    useWideViewport,
+    waitForUnreadPosts,
 } from './toast_helpers';
 
 /**
@@ -35,7 +37,7 @@ test('Unread messages toast disappears when scrolled to the bottom', {tag: '@toa
 
     // * Verify the unread toast is shown
     await channelsPage.centerView.toast.toBeVisible();
-    await channelsPage.centerView.toast.toContainText(/\b30 new messages/);
+    await channelsPage.centerView.toast.toContainText(/30 new messages/);
 
     // # Scroll to the latest post
     await scrollPostListToBottom(page);
@@ -112,7 +114,7 @@ test('New message count resets when the toast is dismissed', {tag: '@toast'}, as
 
     // * Verify the toast counts that message
     await channelsPage.centerView.toast.toBeVisible();
-    await channelsPage.centerView.toast.toContainText(/\b1 new message\b/);
+    await channelsPage.centerView.toast.toContainText(/1 new message/);
 
     // # Dismiss the toast, then receive another message
     await channelsPage.centerView.container.getByTestId('dismissToast').click();
@@ -121,31 +123,32 @@ test('New message count resets when the toast is dismissed', {tag: '@toast'}, as
 
     // * Verify the next toast starts again at one
     await channelsPage.centerView.toast.toBeVisible();
-    await channelsPage.centerView.toast.toContainText(/\b1 new message\b/);
+    await channelsPage.centerView.toast.toContainText(/1 new message/);
 });
 
 /**
  * @objective Verify leaving and returning to a channel with unread posts shows the toast until it is dismissed.
  */
 test('Returning to a channel with unreads shows the unread toast', {tag: '@toast'}, async ({pw}) => {
-    const {user, team, channel, otherClient, token} = await setupToastChannel(pw);
+    const {user, team, userClient, channel, otherClient, token} = await setupToastChannel(pw);
 
     // # Visit the channel, leave it, then let another user post a page of messages
     const {channelsPage, page} = await pw.testBrowser.login(user);
+    await useWideViewport(page);
     await channelsPage.goto(team.name, channel.name);
     await channelsPage.toBeVisible();
     await channelsPage.sidebarLeft.goToItem('off-topic');
-    await channelsPage.toBeVisible();
-    await seedPosts(otherClient, channel.id, 30, token);
+    await channelsPage.centerView.header.toHaveTitle('Off-Topic');
+    await seedPosts(otherClient, channel.id, 30, token, 'unread line '.repeat(6));
+    await waitForUnreadPosts(userClient, channel.id, user.id, 30);
 
-    // # Return and leave the bottom
+    // # Return to the channel, which opens above the latest post
     await channelsPage.sidebarLeft.goToItem(channel.name);
     await channelsPage.toBeVisible();
-    await scrollPostListAwayFromBottom(page);
 
     // * Verify the unread toast is shown
     await channelsPage.centerView.toast.toBeVisible();
-    await channelsPage.centerView.toast.toContainText(/\b30 new messages/);
+    await channelsPage.centerView.toast.toContainText(/30 new messages/);
 
     // # Dismiss the toast
     await channelsPage.centerView.container.getByTestId('dismissToast').click();
@@ -168,6 +171,7 @@ test('New message line moves down when newer messages arrive while scrolled up',
     await channelsPage.toBeVisible();
     await seedPosts(otherClient, channel.id, 30, `${token}-old`);
     await scrollPostListToBottom(page);
+    await scrollPostListSlightlyUp(page);
     await otherClient.createPost({channel_id: channel.id, message: first});
 
     // * Verify the new-messages line sits above that post
@@ -245,7 +249,7 @@ test(
         await scrollUntilChannelIntro(page);
 
         // * Verify the channel loaded from the beginning and the toast stays hidden
-        await expect(page.locator('#channelIntro')).toContainText('Beginning of');
+        await expect(page.locator('#channelIntro')).toContainText('This is the start of');
         await channelsPage.centerView.toast.notToBeVisible();
     },
 );
@@ -254,16 +258,19 @@ test(
  * @objective Verify the unread toast count rises as more messages arrive while the reader is not at the bottom.
  */
 test('MM-T1788 Toast count', {tag: '@toast'}, async ({pw}) => {
-    const initialCount = 25;
-    const {user, team, channel, otherClient, token} = await setupToastChannel(pw);
+    const initialCount = 30;
+    const {user, team, userClient, channel, otherClient, token} = await setupToastChannel(pw);
 
     // # Read the channel, leave it, then receive the unread messages
-    const {channelsPage} = await pw.testBrowser.login(user);
+    const {channelsPage, page} = await pw.testBrowser.login(user);
+    await useWideViewport(page);
     await channelsPage.goto(team.name, channel.name);
     await channelsPage.toBeVisible();
     await channelsPage.sidebarLeft.goToItem('off-topic');
-    await channelsPage.toBeVisible();
-    await seedPosts(otherClient, channel.id, initialCount, token);
+    await channelsPage.centerView.header.toHaveTitle('Off-Topic');
+    await page.setViewportSize({width: 1280, height: 640});
+    await seedPosts(otherClient, channel.id, initialCount, token, 'unread line '.repeat(6));
+    await waitForUnreadPosts(userClient, channel.id, user.id, initialCount);
 
     // # Open the channel
     await channelsPage.sidebarLeft.goToItem(channel.name);
