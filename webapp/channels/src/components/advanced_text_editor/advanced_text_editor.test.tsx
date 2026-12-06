@@ -3416,6 +3416,21 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
     });
 
+    const withWysiwyg = (state: Record<string, unknown>) => mergeObjects(state, {
+        entities: {
+            preferences: {
+                myPreferences: {
+                    [`${Preferences.CATEGORY_DISPLAY_SETTINGS}--${Preferences.WYSIWYG_EDITOR}`]: {
+                        category: Preferences.CATEGORY_DISPLAY_SETTINGS,
+                        name: Preferences.WYSIWYG_EDITOR,
+                        user_id: currentUserId,
+                        value: 'true',
+                    },
+                },
+            },
+        },
+    });
+
     describe('read-only channel members', () => {
         const withChannelRole = (channelRole: string, permissions: string[]) => mergeObjects(initialState, {
             entities: {
@@ -3443,6 +3458,19 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
 
             const textbox = screen.getByPlaceholderText('This channel is read-only. Only members with permission can post here.');
             expect(textbox).toBeDisabled();
+        });
+
+        it('shows the read-only placeholder in the WYSIWYG editor, which is not editable', () => {
+            const {container} = renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                />,
+                withWysiwyg(withChannelRole('channel_read_only', [Permissions.READ_CHANNEL, Permissions.READ_CHANNEL_CONTENT])),
+            );
+
+            const editor = container.querySelector('.WysiwygEditor .ProseMirror');
+            expect(editor).toHaveAttribute('contenteditable', 'false');
+            expect(container.querySelector('.ProseMirror p.is-editor-empty')).toHaveAttribute('data-placeholder', 'This channel is read-only. Only members with permission can post here.');
         });
 
         it('lets a channel_user member post when their role has create_post', () => {
@@ -3487,6 +3515,18 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
 
             expect(screen.getByPlaceholderText('You can reply in threads in this channel')).toBeDisabled();
             expect(screen.queryByPlaceholderText('This channel is read-only. Only members with permission can post here.')).not.toBeInTheDocument();
+        });
+
+        it('shows the reply-only placeholder in the WYSIWYG editor', () => {
+            const {container} = renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                />,
+                withWysiwyg(withCommenterRole()),
+            );
+
+            expect(container.querySelector('.WysiwygEditor .ProseMirror')).toHaveAttribute('contenteditable', 'false');
+            expect(container.querySelector('.ProseMirror p.is-editor-empty')).toHaveAttribute('data-placeholder', 'You can reply in threads in this channel');
         });
 
         it('enables the reply editor', () => {

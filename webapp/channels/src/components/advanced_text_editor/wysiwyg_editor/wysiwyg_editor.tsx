@@ -311,6 +311,9 @@ const WysiwygEditor = forwardRef<WysiwygEditorHandle, Props>(({
         Placeholder.configure({
             placeholder: () => placeholderRef.current,
             showOnlyCurrent: true,
+
+            // A disabled composer is not editable, and its placeholder is what explains why.
+            showOnlyWhenEditable: false,
         }),
         Table.configure({
             resizable: false,
@@ -391,6 +394,7 @@ const WysiwygEditor = forwardRef<WysiwygEditorHandle, Props>(({
                 ...(id ? {id, 'data-testid': id} : {}),
                 ...(readOnlyRef.current ? {} : {
                     role: 'textbox',
+                    ...(placeholderRef.current ? {'aria-placeholder': placeholderRef.current} : {}),
                     ...(disabledRef.current ? {'aria-disabled': 'true', 'data-disabled': 'true'} : {'aria-disabled': 'false'}),
                 }),
             }),
