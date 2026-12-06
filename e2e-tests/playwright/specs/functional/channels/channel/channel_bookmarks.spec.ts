@@ -496,7 +496,40 @@ test('can add bookmark: public channel, admin', {tag: '@channel'}, async ({pw}) 
 });
 
 /**
- * @objective Verify a member cannot add bookmarks after that permission is removed, including in an archived channel.
+ * @objective Verify a system admin can still add bookmarks in a private channel after members lose that permission.
+ */
+test('can add bookmark: private channel, admin', {tag: '@channel'}, async ({pw}) => {
+    await pw.ensureLicense();
+    await pw.skipIfNoLicense();
+    const {adminClient, adminUser, team} = await pw.initSetup();
+    const channel = await adminClient.createChannel(
+        pw.random.channel({
+            teamId: team.id,
+            name: 'bookmarks-admin-private',
+            displayName: 'Bookmarks Admin Private',
+            type: 'P',
+            unique: true,
+        }),
+    );
+    const restore = await withoutRolePermissions(adminClient, 'channel_user', [
+        'add_bookmark_public_channel',
+        'add_bookmark_private_channel',
+    ]);
+
+    try {
+        const {channelsPage} = await pw.testBrowser.login(adminUser);
+        await channelsPage.goto(team.name, channel.name);
+        await channelsPage.toBeVisible();
+        const channelMenu = await channelsPage.openChannelMenu();
+        await channelMenu.openBookmarksSubmenu();
+        await expect(channelMenu.addBookmarkLink).toBeVisible();
+    } finally {
+        await restore();
+    }
+});
+
+/**
+ * @objective Verify a member cannot add bookmarks after that permission is removed, including in a private or archived channel.
  */
 test('cannot add bookmark without permission or in an archived channel', {tag: '@channel'}, async ({pw}) => {
     await pw.ensureLicense();
@@ -520,8 +553,18 @@ test('cannot add bookmark without permission or in an archived channel', {tag: '
             unique: true,
         }),
     );
+    const privateChannel = await adminClient.createChannel(
+        pw.random.channel({
+            teamId: team.id,
+            name: 'bookmarks-denied-private',
+            displayName: 'Bookmarks Denied Private',
+            type: 'P',
+            unique: true,
+        }),
+    );
     await adminClient.addToChannel(user.id, channel.id);
     await adminClient.addToChannel(user.id, archived.id);
+    await adminClient.addToChannel(user.id, privateChannel.id);
     await adminClient.createChannelBookmark(
         channel.id,
         {type: 'link', display_name: 'Kept', link_url: 'https://example.com/kept'},
@@ -540,6 +583,13 @@ test('cannot add bookmark without permission or in an archived channel', {tag: '
         await channelsPage.goto(team.name, channel.name);
         await channelsPage.toBeVisible();
         let channelMenu = await channelsPage.openChannelMenu();
+        await expect(channelMenu.bookmarksBar).not.toBeVisible();
+        await page.keyboard.press('Escape');
+
+        // # A private channel is the same for a member without the permission
+        await channelsPage.goto(team.name, privateChannel.name);
+        await channelsPage.toBeVisible();
+        channelMenu = await channelsPage.openChannelMenu();
         await expect(channelMenu.bookmarksBar).not.toBeVisible();
         await page.keyboard.press('Escape');
 
