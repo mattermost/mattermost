@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/pkg/errors"
+	"golang.org/x/sync/singleflight"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
@@ -96,8 +97,9 @@ type Channels struct {
 	uploadLockMapMut sync.Mutex
 	uploadLockMap    map[string]bool
 
-	imgDecoder *imaging.Decoder
-	imgEncoder *imaging.Encoder
+	imgDecoder        *imaging.Decoder
+	imgEncoder        *imaging.Encoder
+	imageRegeneration singleflight.Group
 
 	dndTask           clusterTask
 	postReminderTask  clusterTask
