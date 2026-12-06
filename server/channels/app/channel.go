@@ -1120,7 +1120,9 @@ func (a *App) RestoreChannel(rctx request.CTX, channel *model.Channel, userID st
 		if len(resolution.Missing) > 0 {
 			return nil, model.NewAppError("RestoreChannel", "api.channel.create_channel.missing_required_attributes.app_error", nil, "", http.StatusBadRequest)
 		}
-		if err := a.writeChannelAttributeValues(rctx, channel, userID, resolution.ValuesToWrite); err != nil {
+		// Restoring may only fill in a required value the channel lacks.
+		fillCtx := properties.WithWriteMarker(rctx, properties.WriteMarker{Kind: properties.WriteFillMissing, ObjectID: channel.Id})
+		if err := a.writeChannelAttributeValues(fillCtx, channel, userID, resolution.ValuesToWrite); err != nil {
 			return nil, model.AsAppError(err)
 		}
 		skipped = resolution.Skipped
@@ -4623,11 +4625,16 @@ func (a *App) ConvertGroupMessageToChannel(rctx request.CTX, convertedByUserId s
 		return nil, appErr
 	}
 
+	// Conversion is the channel's creation as far as its attribute values go. A
+	// sysadmin or plugin may already have given the group message a value; the
+	// marker sets only values that aren't there yet.
+	createCtx := properties.WithWriteMarker(RequestContextWithMaster(rctx), properties.WriteMarker{Kind: properties.WriteCreate, ObjectID: originalChannel.Id})
+
 	// The write has to follow the type change, so a value the write would refuse
 	// is refused now, while nothing has been published yet. The checks read what
 	// the group message already holds, which conversion rewrites, from the
 	// primary like the write.
-	if err = a.validateChannelAttributeValues(RequestContextWithMaster(rctx), originalChannel, convertedByUserId, resolution.ValuesToWrite); err != nil {
+	if err = a.validateChannelAttributeValues(createCtx, originalChannel, convertedByUserId, resolution.ValuesToWrite); err != nil {
 		return nil, model.AsAppError(err)
 	}
 
@@ -4654,7 +4661,7 @@ func (a *App) ConvertGroupMessageToChannel(rctx request.CTX, convertedByUserId s
 	// The value write is refused on a group message, so it follows the type change.
 	// On the primary: the direct-channel check in the write must not see a replica
 	// that hasn't caught up with the type change.
-	appErr = model.AsAppError(a.writeChannelAttributeValues(RequestContextWithMaster(rctx), updatedChannel, convertedByUserId, resolution.ValuesToWrite))
+	appErr = model.AsAppError(a.writeChannelAttributeValues(createCtx, updatedChannel, convertedByUserId, resolution.ValuesToWrite))
 	if appErr != nil {
 		a.revertConvertedGroupMessage(rctx, originalChannel, updatedChannel, &channelRoleRestore{userID: convertedByUserId, wasAdmin: converterWasAdmin}, appErr)
 		return nil, appErr

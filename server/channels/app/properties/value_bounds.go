@@ -457,6 +457,7 @@ func (h *BoundsHook) enforceBounds(rctx request.CTX, values []*model.PropertyVal
 		}
 	}
 
+	marker := WriteMarkerFromContext(rctx)
 	stored := make(map[store.PropertyValueKey]*model.PropertyValue)
 	for fieldID, targetIDs := range targetsByField {
 		field := fieldMap[fieldID]
@@ -507,7 +508,7 @@ func (h *BoundsHook) enforceBounds(rctx request.CTX, values []*model.PropertyVal
 			}
 			return row
 		}
-		if err := checkMutability(field, storedValue, next); err != nil {
+		if err := checkMutability(field, h.writeKind(marker, field, v), storedValue, next); err != nil {
 			if refusal := h.boundsBreak(rctx, field.GroupID, boundsEvent(&checked, row, string(field.Mutability.OrMutable()), 0), err); refusal != nil {
 				return refusal
 			}
@@ -724,9 +725,23 @@ func boundsRefusal(err error) error {
 	return err
 }
 
-// checkMutability decides whether field's mutability permits replacing stored with next. stored is
-// nil when the object has no value; next is empty for a clear.
-func checkMutability(field *model.PropertyField, stored, next json.RawMessage) error {
+// writeKind returns the kind of the write of v: the marker's kind when the marker is about v's own
+// target, standard otherwise, so a marked request can't unlock a value of another object it also
+// writes. fill_missing counts only for a field that must have a value; anything else it writes is a
+// standard write.
+func (h *BoundsHook) writeKind(m WriteMarker, field *model.PropertyField, v *model.PropertyValue) WriteKind {
+	if m.ObjectID == "" || m.ObjectID != v.TargetID {
+		return WriteStandard
+	}
+	if m.Kind == WriteFillMissing && !(model.IsPropertyFieldRequired(field) && h.requiredEnabled != nil && h.requiredEnabled()) {
+		return WriteStandard
+	}
+	return m.Kind
+}
+
+// checkMutability decides whether field's mutability permits replacing stored with next in a write
+// of kind. stored is nil when the object has no value; next is empty for a clear.
+func checkMutability(field *model.PropertyField, kind WriteKind, stored, next json.RawMessage) error {
 	// Writing the stored value again changes nothing, so re-saving an unchanged form never fails.
 	if samePropertyValue(stored, next) {
 		return nil
@@ -736,6 +751,12 @@ func checkMutability(field *model.PropertyField, stored, next json.RawMessage) e
 		return nil
 	case model.PropertyFieldMutabilityWriteOnce:
 		if stored == nil {
+			return nil
+		}
+	case model.PropertyFieldMutabilitySetOnCreate:
+		// Never looser than write_once: a creation write sets a value, it doesn't replace one. A kind
+		// this server doesn't recognise falls through to the refusal, as a standard write.
+		if (kind == WriteCreate || kind == WriteFillMissing) && stored == nil {
 			return nil
 		}
 	}
@@ -777,7 +798,8 @@ func sortedElements(arr []any) []string {
 }
 
 // newMutabilityError returns the refusal for a write a field's mutability forbids. Details name the
-// field only, never a value or option.
+// field only, never a value or option. The set_on_create refusal names the field, by its display
+// name when it has one, so the writer knows which value only creating the object can set.
 //
 // Each key is written inline: i18n-extract only sees IDs passed literally to NewAppError.
 func newMutabilityError(field *model.PropertyField) error {
@@ -786,7 +808,21 @@ func newMutabilityError(field *model.PropertyField) error {
 	if mutability == model.PropertyFieldMutabilityWriteOnce {
 		return model.NewAppError("UpsertPropertyValues", "app.property_value.write_once.app_error", nil, details, http.StatusForbidden)
 	}
-	return model.NewAppError("UpsertPropertyValues", "app.property_value.set_on_create.app_error", nil, details, http.StatusForbidden)
+	dn, _ := field.Attrs[model.PropertyFieldAttrDisplayName].(string)
+	name := strings.TrimSpace(dn)
+	if name == "" {
+		name = field.Name
+	}
+	params := map[string]any{"FieldName": name}
+	if mutability != model.PropertyFieldMutabilitySetOnCreate {
+		// A mutability this server doesn't recognise, such as one a newer server stored, says nothing
+		// about when a value may be set.
+		return model.NewAppError("UpsertPropertyValues", "app.property_value.mutability_unknown.app_error", params, details, http.StatusForbidden)
+	}
+	if field.ObjectType == model.PropertyFieldObjectTypeChannel {
+		return model.NewAppError("UpsertPropertyValues", "app.property_value.set_on_create_channel.app_error", params, details, http.StatusForbidden)
+	}
+	return model.NewAppError("UpsertPropertyValues", "app.property_value.set_on_create.app_error", params, details, http.StatusForbidden)
 }
 
 // clearRefusal returns the refusal for clearing a set value of field and the audited rule that
