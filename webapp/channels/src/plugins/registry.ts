@@ -380,40 +380,67 @@ export default class PluginRegistry {
     });
 
     /**
-     * Add a "call button" to the channel header. If there is more than one button registered by any
-     * plugin, a dropdown menu is created to contain all the call plugin buttons.
+     * Add a calling service to the channel header. Multiple registrations share the Start call menu.
      * Accepts the following:
      * - button - A React element to use as the main button to be displayed in case of a single registration.
-     * - dropdownButton -A React element to use as the dropdown button to be displayed in case of multiple registrations.
-     * - action - A function called when the button is clicked, passed the channel and channel member as arguments.
-     * - phoneAction - Optional. A function that places an outbound phone call, passed the number, the user it
-     *   belongs to, and the label and ID of the profile attribute it came from. When given, and the other person
-     *   in a DM or profile popover has a phone number, the call button opens a menu offering a call through
-     *   action or a phone call to each number.
-     * Returns an unique identifier
-     * Minimum required version: 6.5
+     * - dropdownButton - A custom dropdown row, used when dropdownText is not provided.
+     * - startCallAction - A function that starts a call, passed the channel and channel member as arguments.
+     *   Formerly `action`, which is still accepted.
+     * - icon - Optional icon for the plugin's labelled row; the desktop menu defaults to a phone icon.
+     * - dropdownText - Optional label for a standard menu row. Takes precedence over dropdownButton.
+     * - startPhoneCallAction - Optional. A function that places an outbound phone call. It is passed one object with
+     *   `number`, `userId` (the user the number belongs to), `label`, and `fieldId` (the profile attribute it came from).
+     *   When given, and the other person in a DM or profile popover has a phone number, the call button offers a
+     *   phone call to each number. Formerly `phoneAction`, which is still accepted.
+     * - callSettingsAction - Optional. A function that opens the user's call settings.
+     * - isInCall - Optional. A selector, passed the state and a channel ID, that returns true while the current
+     *   user is starting, ringing, or in a call in that channel. Without it, a call counts once a session joins.
+     *   It runs on every store update, so it must be cheap and return a boolean. When set, Mattermost offers
+     *   Join call only for calls that Mattermost Calls runs, not for calls started by this plugin.
+     * - getCallLink - Optional. Returns the link to join a call in the given channel, including DMs and GMs.
+     *   When provided, the Start call menu offers Copy call link without starting a call.
+     * Returns a unique identifier
+     * Minimum required version: 12.3
      */
     registerCallButtonAction = reArg([
         'button',
         'dropdownButton',
-        'action',
+        'startCallAction',
         'icon',
         'dropdownText',
+        'startPhoneCallAction',
+        'callSettingsAction',
+        'isInCall',
+        'getCallLink',
+
+        // Deprecated names, still accepted from plugins that pass an object. They go last so they never take a
+        // position, and they must stay listed or such an object would be read as positional arguments.
+        'action',
         'phoneAction',
     ], ({
         button,
         dropdownButton,
-        action,
+        startCallAction,
         icon,
         dropdownText,
+        startPhoneCallAction,
+        callSettingsAction,
+        isInCall,
+        getCallLink,
+        action,
         phoneAction,
     }: {
         button: ReactResolvable;
         dropdownButton: ReactResolvable;
-        action: CallButtonAction['action'];
+        startCallAction?: CallButtonAction['startCallAction'];
         icon: ReactResolvable;
         dropdownText: ReactResolvable;
-        phoneAction?: CallButtonAction['phoneAction'];
+        startPhoneCallAction?: CallButtonAction['startPhoneCallAction'];
+        callSettingsAction?: CallButtonAction['callSettingsAction'];
+        isInCall?: CallButtonAction['isInCall'];
+        getCallLink?: CallButtonAction['getCallLink'];
+        action?: CallButtonAction['startCallAction'];
+        phoneAction?: CallButtonAction['startPhoneCallAction'];
     }) => {
         const id = generateId();
 
@@ -424,12 +451,17 @@ export default class PluginRegistry {
             dropdownButton: resolveReactElement(dropdownButton),
             icon: resolveReactElement(icon),
             dropdownText: resolveReactElement(dropdownText),
-            action,
-            phoneAction,
+            startCallAction: startCallAction ?? action,
+            startPhoneCallAction: startPhoneCallAction ?? phoneAction,
+            callSettingsAction,
+            isInCall,
+            getCallLink,
         };
 
         this.dispatchPluginComponentWithData('CallButton', data);
-        this.dispatchPluginComponentWithData('MobileChannelHeaderButton', data);
+
+        // The mobile channel header lists these with the channel header buttons, which use `action`.
+        this.dispatchPluginComponentWithData('MobileChannelHeaderButton', {...data, action: data.startCallAction});
 
         return id;
     });

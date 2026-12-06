@@ -25,6 +25,9 @@ export function MenuTitle(props: Props) {
     );
 }
 
+// MUI focuses the first menu child on open. This sends that focus to the first real item.
+Object.assign(MenuTitle, {muiSkipListHighlight: true});
+
 const Title = styled.h4`
     font-size: 12px;
     font-weight: 600;

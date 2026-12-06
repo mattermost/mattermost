@@ -8,59 +8,24 @@ import configureStore from 'redux-mock-store';
 
 import {TestHelper} from '../../../utils/test_helper';
 
-import CallButton, {isUserInCall} from './index';
-
-describe('isUserInCall', () => {
-    test('missing state', () => {
-        expect(isUserInCall({
-            'plugins-com.mattermost.calls': {},
-        } as any, 'userA', 'channelID')).toBe(false);
-    });
-
-    test('call state missing', () => {
-        expect(isUserInCall({
-            'plugins-com.mattermost.calls': {
-                sessions: {
-                    channelID: null,
-                },
-            },
-        } as any, 'userA', 'channelID')).toBe(false);
-    });
-
-    test('user not in call', () => {
-        expect(isUserInCall({
-            'plugins-com.mattermost.calls': {
-                sessions: {
-                    channelID: {
-                        sessionB: {
-                            user_id: 'userB',
-                        },
-                    },
-                },
-            },
-        } as any, 'userA', 'channelID')).toBe(false);
-    });
-
-    test('user in call', () => {
-        expect(isUserInCall({
-            'plugins-com.mattermost.calls': {
-                sessions: {
-                    channelID: {
-                        sessionB: {
-                            user_id: 'userB',
-                        },
-                        sessionA: {
-                            user_id: 'userA',
-                        },
-                    },
-                },
-            },
-        } as any, 'userA', 'channelID')).toBe(true);
-    });
-});
+import CallButton from './index';
 
 describe('CallButton', () => {
-    const mockStore = configureStore();
+    const configure = configureStore();
+    const mockStore = (state: any) => configure({
+        ...state,
+        entities: {
+            ...state.entities,
+            general: {config: {}, license: {}, ...state.entities?.general},
+            teams: {currentTeamId: '', teams: {}, ...state.entities?.teams},
+            preferences: state.entities?.preferences ?? {myPreferences: {}},
+        },
+        views: {
+            browser: {windowSize: 'desktop'},
+            rhs: {isSidebarOpen: false},
+            ...state.views,
+        },
+    });
     const userId = 'user1';
     const currentUserId = 'current_user';
     const dmChannelId = 'dm_channel_id';
@@ -184,7 +149,7 @@ describe('CallButton', () => {
             </Provider>,
         );
 
-        expect(screen.getByLabelText('Start Call')).toBeInTheDocument();
+        expect(screen.getByLabelText('Start call')).toBeInTheDocument();
     });
 
     test('should render when calls are enabled and not in test mode', () => {
@@ -251,7 +216,7 @@ describe('CallButton', () => {
             </Provider>,
         );
 
-        expect(screen.getByLabelText('Start Call')).toBeInTheDocument();
+        expect(screen.getByLabelText('Start call')).toBeInTheDocument();
     });
 
     test('should render when channel is explicitly enabled regardless of test mode', () => {
@@ -320,7 +285,7 @@ describe('CallButton', () => {
             </Provider>,
         );
 
-        expect(screen.getByLabelText('Start Call')).toBeInTheDocument();
+        expect(screen.getByLabelText('Start call')).toBeInTheDocument();
     });
 
     test('should not render when channel is explicitly disabled', () => {
@@ -376,10 +341,10 @@ describe('CallButton', () => {
             </Provider>,
         );
 
-        expect(screen.queryByLabelText('Start Call')).not.toBeInTheDocument();
+        expect(screen.queryByLabelText('Start call')).not.toBeInTheDocument();
     });
 
-    test('should disable button when there is an ongoing call', () => {
+    test('shows In call while this user is in the direct-message call', () => {
         const store = mockStore({
             'plugins-com.mattermost.calls': {
                 enabled: true,
@@ -411,6 +376,7 @@ describe('CallButton', () => {
                     },
                 },
                 users: {
+                    currentUserId,
                     profiles: {
                         [currentUserId]: TestHelper.getUserMock({
                             id: currentUserId,
@@ -426,6 +392,18 @@ describe('CallButton', () => {
                         version: '1.0.0',
                     },
                 },
+                components: {
+                    CallButton: [{
+                        id: 'CallButton',
+                        pluginId: 'com.mattermost.calls',
+                        button: PluginComponent,
+                    }],
+                },
+            },
+            views: {
+                rhs: {
+                    isSidebarOpen: false,
+                },
             },
         });
 
@@ -435,8 +413,7 @@ describe('CallButton', () => {
             </Provider>,
         );
 
-        const button = screen.getByLabelText('Call with Test User is ongoing');
-        expect(button).toBeInTheDocument();
-        expect(button).toBeDisabled();
+        const button = screen.getByLabelText('In call');
+        expect(button).toHaveAttribute('aria-pressed', 'true');
     });
 });
