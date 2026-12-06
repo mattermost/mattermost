@@ -19,9 +19,11 @@ test('MM-T4688 Copy Text copies the post message', {tag: '@messaging'}, async ({
     await channelsPage.goto(team.name, 'off-topic');
     await channelsPage.toBeVisible();
     await channelsPage.postMessage(first);
-    const firstPost = await channelsPage.getLastPost();
+    const firstId = await (await channelsPage.getLastPost()).getId();
     await channelsPage.postMessage(second);
-    const secondPost = await channelsPage.getLastPost();
+    const secondId = await (await channelsPage.getLastPost()).getId();
+    const firstPost = await channelsPage.centerView.getPostById(firstId);
+    const secondPost = await channelsPage.centerView.getPostById(secondId);
 
     // # Copy the first message from the menu
     await firstPost.hover();

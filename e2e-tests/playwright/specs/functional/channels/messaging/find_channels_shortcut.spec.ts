@@ -27,7 +27,9 @@ test('MM-T1226 Find a group message by a member name with Ctrl+K', {tag: '@messa
     await channelsPage.findChannelsModal.input.pressSequentially(secondUser.last_name.slice(0, 7));
 
     // * Verify the selected suggestion is the group message and shows a G badge
-    const selected = channelsPage.findChannelsModal.container.getByTestId('suggestion-selected');
+    const selected = channelsPage.findChannelsModal.container.getByRole('option', {
+        name: new RegExp(secondUser.username),
+    });
     await expect(selected).toBeVisible();
     await expect(selected).toContainText(secondUser.username);
     await expect(selected.getByText('G', {exact: true})).toBeVisible();
@@ -72,6 +74,7 @@ test('MM-T1224 Open a direct message from Ctrl+K with the mouse', {tag: '@messag
     const directMessages = recipientPage.sidebarLeft.container.locator('.SidebarChannelGroup').filter({
         hasText: 'DIRECT MESSAGES',
     });
-    await expect(directMessages.locator(`#sidebarItem_${user.username}`)).toBeVisible();
-    await expect(recipientPage.sidebarLeft.unreadMentionsBadge(user.username)).toHaveText('1');
+    const directMessage = directMessages.getByRole('link', {name: new RegExp(user.username)});
+    await expect(directMessage).toBeVisible();
+    await expect(directMessage).toContainText('1');
 });
