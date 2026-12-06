@@ -106,6 +106,7 @@
         "ManagedResourcePaths": "",
         "EnableCustomGroups": true,
         "AllowSyncedDrafts": true,
+        "DefaultMessageEditor": "markdown",
         "UniqueEmojiReactionLimitPerPost": 50,
         "RefreshPostStatsRunTime": "00:00",
         "MaximumPayloadSizeBytes": 100000,

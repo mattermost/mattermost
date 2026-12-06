@@ -66,8 +66,8 @@ describe('Edit Message', () => {
 
         cy.wait(TIMEOUTS.HALF_SEC);
 
-        // # In the modal click the emoji picker icon
-        cy.get('div.post-edit__container button#emojiPickerButton').click();
+        // # In the edit composer, open emoji from the formatting bar
+        cy.get('div.post-edit__container').find('#emojiPickerButton').should('be.visible').click();
 
         // * Assert emoji picker is visible
         cy.get('#emojiPicker').should('be.visible');

@@ -58,7 +58,7 @@ var dbReplicaUnused = healthcheck.Rule{
 func evalDBPostgresUnsupported(s *healthcheck.Snapshot) healthcheck.Result {
 	diag, ok := s.LeaderDiag(model.SectionDatabaseIdentity)
 	if !ok || diag.Database.Version == nil {
-		return unknownDiagnostics()
+		return s.LeaderUnavailable(model.SectionDatabaseIdentity)
 	}
 	// Packets from servers that predate the Postgres-only requirement can report MySQL.
 	if diag.Database.Type == nil || *diag.Database.Type != model.DatabaseDriverPostgres {

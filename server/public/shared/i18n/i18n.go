@@ -26,6 +26,10 @@ var mut sync.Mutex
 
 const defaultLocale = "en"
 
+// maxLocaleLength bounds the length of a locale code read from a request. It
+// leaves headroom over the longest supported locale (e.g. "pt-BR").
+const maxLocaleLength = 16
+
 // TranslateFunc is the type of the translate functions
 type TranslateFunc func(translationID string, args ...any) string
 
@@ -269,12 +273,19 @@ func GetUserTranslations(locale string) TranslateFunc {
 // GetTranslationsAndLocaleFromRequest return the translation function and the
 // locale based on a request headers
 func GetTranslationsAndLocaleFromRequest(r *http.Request) (TranslateFunc, string) {
-	mut.Lock()
-	defer mut.Unlock()
 	// This is for checking against locales like pt_BR or zn_CN
 	headerLocaleFull, _, _ := strings.Cut(r.Header.Get("Accept-Language"), ",")
 	// This is for checking against locales like en, es
 	headerLocale, _, _ := strings.Cut(headerLocaleFull, "-")
+	if len(headerLocaleFull) > maxLocaleLength {
+		headerLocaleFull = ""
+	}
+	if len(headerLocale) > maxLocaleLength {
+		headerLocale = ""
+	}
+
+	mut.Lock()
+	defer mut.Unlock()
 	if locales[headerLocaleFull] != "" {
 		translations := tfuncWithFallback(headerLocaleFull)
 		return translations, headerLocaleFull

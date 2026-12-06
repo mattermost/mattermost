@@ -183,14 +183,14 @@
 
             &.same--root {
                 &.same--user {
+                    padding-top: 0;
+                    padding-left: 77px;
+
                     .post-message {
                         &.post-message--overflow {
                             margin-top: 0;
                         }
                     }
-
-                    padding-top: 0;
-                    padding-left: 77px;
 
                     .card-icon__container {
                         position: absolute;

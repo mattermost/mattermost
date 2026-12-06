@@ -294,7 +294,13 @@ func (s *MmctlE2ETestSuite) TestChannelAttributeValues() {
 	})
 
 	s.Run("regular user isn't asked for a sysadmin-level required attribute", func() {
-		field, _ := s.createChannelAttribute(model.PropertyFieldTypeSelect, sysadminLevel, true, "Alpha")
+		// Such a field can no longer be made required, so it is seeded as one
+		// configured before that rule: created optional, then marked required
+		// straight in the store.
+		field, _ := s.createChannelAttribute(model.PropertyFieldTypeSelect, sysadminLevel, false, "Alpha")
+		field.Attrs[model.PropertyFieldAttrRequired] = true
+		_, storeErr := s.th.App.Srv().Store().PropertyField().Update(field.GroupID, []*model.PropertyField{field}, nil)
+		s.Require().NoError(storeErr)
 
 		name := "attr-" + model.NewId()
 		err := createChannelCmdF(s.th.Client, s.newChannelAttributeCreateCmd(name), nil)
@@ -464,7 +470,6 @@ func (s *MmctlE2ETestSuite) TestChannelAttributeValuesFlagOff() {
 	s.SetupTestHelperWithConfig(func(cfg *model.Config) {
 		cfg.FeatureFlags.ChannelAttributes = false
 		cfg.FeatureFlags.ChannelAttributesRequired = false
-		cfg.FeatureFlags.IntegratedBoards = false
 		cfg.FeatureFlags.ManagedChannelCategories = false
 		cfg.FeatureFlags.ClassificationMarkings = false
 		cfg.FeatureFlags.SessionAttributes = false

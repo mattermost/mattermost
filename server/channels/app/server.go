@@ -313,7 +313,6 @@ func NewServer(options ...Option) (*Server, error) {
 		{Name: model.AccessControlPropertyGroupName, Version: model.PropertyGroupVersionV3, SchemaVersion: model.AccessControlPropertyGroupSchemaVersion},
 		{Name: model.SessionAttributesPropertyGroupName, Version: model.PropertyGroupVersionV2},
 		{Name: model.ContentFlaggingGroupName, Version: model.PropertyGroupVersionV1},
-		{Name: model.BoardsPropertyGroupName, Version: model.PropertyGroupVersionV2},
 		{Name: model.BulkImportPropertyGroupName, Version: model.PropertyGroupVersionV2},
 		{Name: model.PostAttributesPropertyGroupName, Version: model.PropertyGroupVersionV2, SchemaVersion: model.PostAttributesPropertyGroupSchemaVersion},
 	}); err != nil {
@@ -434,6 +433,9 @@ func NewServer(options ...Option) (*Server, error) {
 			},
 		}, cpaGroup.ID)
 	s.propertyService.AddHook(attrValidationHook)
+	s.propertyService.SetRequiredFillableEnforcement(func() bool {
+		return s.Config().FeatureFlags.IsChannelAttributesRequiredEnabled() && model.MinimumEnterpriseAdvancedLicense(s.License())
+	})
 
 	// Registered for every group, acting on v3 groups only, as the access control
 	// hook does. After the CPA hook, so it judges the field as that hook leaves it.
