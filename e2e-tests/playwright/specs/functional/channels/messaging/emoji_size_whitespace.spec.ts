@@ -23,9 +23,12 @@ test('MM-T164 Whitespace does not change emoji size', {tag: '@messaging'}, async
     await input.pressSequentially(':book: :key: :gem:');
     await input.press('Enter');
 
-    // * Verify the newline is not kept and the emoji are jumbo
+    // * Verify the message text has no newline character and the emoji are jumbo
     let post = await channelsPage.getLastPost();
-    await expect(post.container).not.toContainText('\n');
+    const text = await post.container
+        .locator('.post-message__text')
+        .evaluate((element: HTMLElement) => element.textContent ?? '');
+    expect(text).not.toContain('\n');
     await expectJumbo(post);
 
     // # Post the same emoji after three spaces

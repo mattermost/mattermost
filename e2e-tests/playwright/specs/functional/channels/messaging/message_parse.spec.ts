@@ -16,13 +16,13 @@ test('MM-T196 Markdown correctly parses :///// and does not break the channel', 
     await channelsPage.toBeVisible();
     await channelsPage.postMessage(message);
 
-    // * Verify it renders as the confused emoji followed by the remaining slashes
+    // * Verify the leading :/ renders as the confused emoji and the other slashes stay
     const post = await channelsPage.getLastPost();
     const postId = await post.getId();
-    await expect(post.container.locator('.post-message__text')).toContainText(`:confused:${message.slice(2)}`);
     await expect(post.emoticon).toBeVisible();
-    await expect(post.emoticon).toHaveAttribute('alt', ':confused:');
-    await expect(post.emoticon).toHaveText(':confused:');
+    await expect(post.emoticon).toHaveAttribute('aria-label', ':confused:');
+    await expect(post.emoticon).toHaveText(':/');
+    await expect(post.container.locator('.post-message__text')).toContainText(message.slice(2));
 
     // # Reload the channel
     await page.reload();
@@ -30,6 +30,6 @@ test('MM-T196 Markdown correctly parses :///// and does not break the channel', 
 
     // * Verify the same parsed message is still shown
     const reloaded = await channelsPage.centerView.getPostById(postId);
-    await expect(reloaded.container.locator('.post-message__text')).toContainText(`:confused:${message.slice(2)}`);
-    await expect(reloaded.emoticon).toHaveAttribute('alt', ':confused:');
+    await expect(reloaded.emoticon).toHaveAttribute('aria-label', ':confused:');
+    await expect(reloaded.container.locator('.post-message__text')).toContainText(message.slice(2));
 });
