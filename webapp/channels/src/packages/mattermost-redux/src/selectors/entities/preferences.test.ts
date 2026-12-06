@@ -548,6 +548,67 @@ describe('Selectors.Preferences', () => {
         });
     });
 
+    describe('system theme preferences', () => {
+        function stateWith(preferences: Record<string, {value: string}>) {
+            return {
+                entities: {
+                    general: {config: {DefaultTheme: 'quartz'}},
+                    teams: {currentTeamId: 'team1'},
+                    preferences: {myPreferences: preferences},
+                },
+            } as GlobalState;
+        }
+
+        it('resolves global light and dark slots independently of the manual team theme', () => {
+            const state = stateWith({
+                'theme--': {value: JSON.stringify({sidebarBg: '#ABCDEF'})},
+                'theme--team1': {value: JSON.stringify({type: 'Sapphire'})},
+                'dark_theme--': {value: JSON.stringify({type: 'Mattermost Dark'})},
+            });
+
+            expect(Selectors.getLightTheme(state).sidebarBg).toBe('#abcdef');
+            expect(Selectors.getDarkTheme(state)).toEqual(Preferences.THEMES.indigo);
+            expect(Selectors.getManualTheme(state)).toEqual(Preferences.THEMES.sapphire);
+        });
+
+        it('uses the server default and Onyx when global slots are missing', () => {
+            const state = stateWith({'theme--team1': {value: JSON.stringify({type: 'Sapphire'})}});
+
+            expect(Selectors.getLightTheme(state)).toEqual(Preferences.THEMES.quartz);
+            expect(Selectors.getDarkTheme(state)).toEqual(Preferences.THEMES.onyx);
+        });
+
+        it('treats a legacy null team theme as unset', () => {
+            const state = stateWith({'theme--team1': {value: 'null'}, 'theme--': {value: '{"type":"Sapphire"}'}});
+
+            expect(Selectors.getManualTheme(state)).toEqual(Preferences.THEMES.sapphire);
+        });
+
+        it('normalizes null properties in live theme preferences as the server does on save', () => {
+            const live = stateWith({
+                'theme--': {value: '{"type":"Indigo","image":null}'},
+                'dark_theme--': {value: '{"type":"custom","sidebarBg":null,"codeTheme":null}'},
+            });
+            expect(Selectors.getLightTheme(live)).toEqual(Preferences.THEMES.indigo);
+            expect(Selectors.getDarkTheme(live)).toMatchObject({type: 'custom', sidebarBg: '#ffffff', codeTheme: ''});
+        });
+
+        it.each(['invalid JSON', 'null', '[]', '{"sidebarBg":42}', '{"type":"Indigo","image":{}}'])('falls back for a malformed slot: %s', (value) => {
+            const state = stateWith({'theme--': {value}, 'dark_theme--': {value}});
+
+            expect(Selectors.getLightTheme(state)).toEqual(Preferences.THEMES.quartz);
+            expect(Selectors.getDarkTheme(state)).toEqual(Preferences.THEMES.onyx);
+        });
+
+        it('enables system theme only for an explicitly true flag', () => {
+            expect(Selectors.getIsSystemThemeEnabled(stateWith({}))).toBe(false);
+            for (const value of ['false', '', '1', 'TRUE', 'true']) {
+                const state = stateWith({'display_settings--sync_theme_with_os': {value}});
+                expect(Selectors.getIsSystemThemeEnabled(state)).toBe(value === 'true');
+            }
+        });
+    });
+
     it('get theme from style', () => {
         const theme = {themeColor: '#ffffff'};
         const currentTeamId = '1234';

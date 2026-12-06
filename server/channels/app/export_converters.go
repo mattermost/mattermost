@@ -166,6 +166,8 @@ func importLineFromUser(user *model.User, exportedPrefs map[string]*string) *imp
 			UseFormatting:            exportedPrefs["UseFormatting"],
 			ShowUnreadSection:        exportedPrefs["ShowUnreadSection"],
 			Theme:                    exportedPrefs["Theme"],
+			DarkTheme:                exportedPrefs["DarkTheme"],
+			SyncThemeWithOS:          exportedPrefs["SyncThemeWithOS"],
 			UseMilitaryTime:          exportedPrefs["UseMilitaryTime"],
 			CollapsePreviews:         exportedPrefs["CollapsePreviews"],
 			MessageDisplay:           exportedPrefs["MessageDisplay"],
