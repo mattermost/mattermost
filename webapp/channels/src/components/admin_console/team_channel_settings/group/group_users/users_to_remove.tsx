@@ -16,6 +16,7 @@ import DataGrid from 'components/admin_console/data_grid/data_grid';
 import type {Row, Column} from 'components/admin_console/data_grid/data_grid';
 import type {FilterOptions} from 'components/admin_console/filter/filter';
 import UserGridName from 'components/admin_console/user_grid/user_grid_name';
+import {roleLabels} from 'components/channel_role_menu/channel_roles';
 
 import UsersToRemoveGroups from './users_to_remove_groups';
 import GroupUsersRole from './users_to_remove_role';
@@ -272,12 +273,7 @@ export default class UsersToRemove extends React.PureComponent<Props, State> {
             filterOptions.role.values = {
                 ...filterOptions.role.values,
                 [GeneralConstants.CHANNEL_USER_ROLE]: {
-                    name: (
-                        <FormattedMessage
-                            id='admin.user_item.member'
-                            defaultMessage='Member'
-                        />
-                    ),
+                    name: <FormattedMessage {...roleLabels.member}/>,
                     value: false,
                 },
                 [GeneralConstants.CHANNEL_ADMIN_ROLE]: {

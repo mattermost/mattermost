@@ -7,6 +7,26 @@
         opacity: 0.4;
     }
 
+    &__secondary {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--spacing-xxxs);
+    }
+
+    &__warning {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--spacing-xxs);
+    }
+
+    &__warningIcon {
+        display: flex;
+        flex-shrink: 0;
+        align-items: center;
+        color: var(--color-warning);
+    }
+
     &__error {
         padding: var(--spacing-xs) var(--spacing-l) var(--spacing-xxxs);
     }

@@ -10434,6 +10434,58 @@ func TestReadOnlyChannelMember(t *testing.T) {
 		require.NoError(t, err)
 	})
 
+	t.Run("read-only member cannot pin or unpin posts", func(t *testing.T) {
+		channel := th.CreatePublicChannel(t)
+		user, client := newMemberClient(t, channel)
+
+		rootPost, _, err := th.Client.CreatePost(context.Background(), &model.Post{ChannelId: channel.Id, Message: "root " + model.NewId()})
+		require.NoError(t, err)
+		pinnedPost, _, err := th.Client.CreatePost(context.Background(), &model.Post{ChannelId: channel.Id, Message: "pinned " + model.NewId()})
+		require.NoError(t, err)
+		_, err = th.Client.PinPost(context.Background(), pinnedPost.Id)
+		require.NoError(t, err)
+
+		setReadOnly(t, channel.Id, user, true, false)
+
+		resp, err := client.PinPost(context.Background(), rootPost.Id)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		resp, err = client.UnpinPost(context.Background(), pinnedPost.Id)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		_, resp, err = client.PatchPost(context.Background(), rootPost.Id, &model.PostPatch{IsPinned: model.NewPointer(true)})
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		storedRoot, appErr := th.App.GetSinglePost(th.Context, rootPost.Id, false)
+		require.Nil(t, appErr)
+		assert.False(t, storedRoot.IsPinned)
+		storedPinned, appErr := th.App.GetSinglePost(th.Context, pinnedPost.Id, false)
+		require.Nil(t, appErr)
+		assert.True(t, storedPinned.IsPinned)
+
+		_, appErr = th.App.UpdateTeamMemberRoles(th.Context, th.BasicTeam.Id, user.Id, model.TeamUserRoleId+" "+model.TeamPostAllRoleId)
+		require.Nil(t, appErr)
+
+		resp, err = client.PinPost(context.Background(), rootPost.Id)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		resp, err = client.UnpinPost(context.Background(), rootPost.Id)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		setReadOnly(t, channel.Id, user, false, false)
+		_, appErr = th.App.UpdateTeamMemberRoles(th.Context, th.BasicTeam.Id, user.Id, model.TeamUserRoleId)
+		require.Nil(t, appErr)
+
+		resp, err = client.PinPost(context.Background(), rootPost.Id)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+	})
+
 	t.Run("read-only member can leave the channel", func(t *testing.T) {
 		channel := th.CreatePublicChannel(t)
 		user, client := newMemberClient(t, channel)

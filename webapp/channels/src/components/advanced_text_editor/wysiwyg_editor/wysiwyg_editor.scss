@@ -176,7 +176,10 @@
     &--disabled {
         .ProseMirror {
             cursor: not-allowed;
-            opacity: 0.5;
+
+            > :not(.is-editor-empty) {
+                opacity: 0.5;
+            }
         }
     }
 }

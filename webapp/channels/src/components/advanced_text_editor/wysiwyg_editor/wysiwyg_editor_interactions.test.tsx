@@ -377,6 +377,37 @@ describe('WysiwygEditor interactions', () => {
         });
     });
 
+    describe('placeholder', () => {
+        const renderWithPlaceholder = (props: Partial<React.ComponentProps<typeof WysiwygEditor>>) => renderWithContext(
+            <WysiwygEditor
+                {...baseProps}
+                value=''
+                channelId='c1'
+                placeholder='This channel is read-only. Only members with permission can post here.'
+                {...props}
+            />,
+        );
+
+        test('shows in an editable editor', () => {
+            const {container} = renderWithPlaceholder({});
+
+            expect(container.querySelector('.ProseMirror p[data-placeholder]')).toHaveAttribute('data-placeholder', 'This channel is read-only. Only members with permission can post here.');
+        });
+
+        test('shows in a disabled editor, where it explains why the editor is locked', () => {
+            const {container} = renderWithPlaceholder({disabled: true});
+
+            expect(container.querySelector('.ProseMirror')).toHaveAttribute('contenteditable', 'false');
+            expect(container.querySelector('.ProseMirror p.is-editor-empty')).toHaveAttribute('data-placeholder', 'This channel is read-only. Only members with permission can post here.');
+        });
+
+        test('is exposed to assistive technology as the textbox placeholder', () => {
+            const {container} = renderWithPlaceholder({disabled: true});
+
+            expect(container.querySelector('.ProseMirror')).toHaveAttribute('aria-placeholder', 'This channel is read-only. Only members with permission can post here.');
+        });
+    });
+
     describe('appendQuote', () => {
         test('quotes into an empty editor and leaves the caret after the quote', () => {
             const {ref, editor} = renderEditor('');

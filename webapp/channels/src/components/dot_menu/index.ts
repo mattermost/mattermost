@@ -10,12 +10,13 @@ import type {Post} from '@mattermost/types/posts';
 
 import {savePreferences} from 'mattermost-redux/actions/preferences';
 import {setThreadFollow} from 'mattermost-redux/actions/threads';
-import {getChannel} from 'mattermost-redux/selectors/entities/channels';
+import Permissions from 'mattermost-redux/constants/permissions';
+import {getChannel, getMyChannelMember} from 'mattermost-redux/selectors/entities/channels';
 import {getLicense, getConfig, isPostAttributesEnabled} from 'mattermost-redux/selectors/entities/general';
 import {getPost} from 'mattermost-redux/selectors/entities/posts';
 import {getBool, isCollapsedThreadsEnabled} from 'mattermost-redux/selectors/entities/preferences';
 import {makeGetPostAttributeFields} from 'mattermost-redux/selectors/entities/properties';
-import {isChannelWriteDenied} from 'mattermost-redux/selectors/entities/roles';
+import {haveIChannelPermission, isChannelWriteDenied} from 'mattermost-redux/selectors/entities/roles';
 import {
     getCurrentTeamId,
     getCurrentTeam,
@@ -143,6 +144,10 @@ function makeMapStateToProps() {
             );
         }
 
+        // Mirrors the server: restricted members can pin only through another role that grants create_post.
+        const isRestrictedMember = Boolean(getMyChannelMember(state, post.channel_id)?.scheme_restriction);
+        const canPinAsRestrictedMember = !isRestrictedMember || haveIChannelPermission(state, channel?.team_id, post.channel_id, Permissions.CREATE_POST);
+
         return {
             channelIsArchived: isArchivedChannel(channel),
             components: state.plugins.components,
@@ -169,7 +174,7 @@ function makeMapStateToProps() {
                 ownProps.location === Locations.RHS_ROOT ||
                 ownProps.location === Locations.RHS_COMMENT
             ),
-            canPin: !systemMessage && !isBoRPost && !isArchivedChannel(channel) && !isChannelWriteDenied(state, post.channel_id),
+            canPin: !systemMessage && !isBoRPost && !isArchivedChannel(channel) && !isChannelWriteDenied(state, post.channel_id) && canPinAsRestrictedMember,
             canCopyText: !systemMessage && !isBoRPost,
             canQuote: !systemMessage && (isCenter || isRHS) && canQuoteFromPost(state, post.id, isRHS),
             canCopyLink: !systemMessage && (!isBoRPost || isPostSender),

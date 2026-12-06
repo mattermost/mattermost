@@ -192,12 +192,7 @@ export default class ChannelMembers extends React.PureComponent<Props, State> {
                         value: false,
                     },
                     [GeneralConstants.CHANNEL_USER_ROLE]: {
-                        name: (
-                            <FormattedMessage
-                                id='admin.user_item.member'
-                                defaultMessage='Member'
-                            />
-                        ),
+                        name: <FormattedMessage {...roleLabels.member}/>,
                         value: false,
                     },
                     [GeneralConstants.CHANNEL_COMMENTER_ROLE]: {

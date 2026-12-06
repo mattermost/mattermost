@@ -184,7 +184,7 @@ describe('Team Permissions', () => {
 
             // # Open the role menu of otherUser
             cy.uiGetRHS().findByTestId(`memberline-${otherUser.id}`).within(() => {
-                cy.findByRole('button', {name: /^Role of .*: Member$/}).should('be.visible').click();
+                cy.findByRole('button', {name: /^Role of .*: Poster$/}).should('be.visible').click();
             });
 
             // # Remove the user from the channel

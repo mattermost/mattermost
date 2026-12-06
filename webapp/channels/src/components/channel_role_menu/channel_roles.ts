@@ -31,13 +31,13 @@ export const roleLabels = defineMessages<ChannelRole>({
     },
     member: {
         id: 'channel_role.member',
-        defaultMessage: 'Member',
-        description: 'Role label for a regular channel member in the channel members panel and role menus.',
+        defaultMessage: 'Poster',
+        description: 'Role label for a regular channel member who can post, reply and react, in the channel members panel and role menus.',
     },
     guest: {
         id: 'channel_role.guest',
-        defaultMessage: 'Guest',
-        description: 'Role label for a guest in a channel in the channel members panel and role menus.',
+        defaultMessage: 'Poster',
+        description: 'Role label for a guest who can post, reply and react in a channel, in the channel members panel and role menus. Guest restrictions still apply.',
     },
     commenter: {
         id: 'channel_role.commenter',
@@ -60,12 +60,12 @@ export const roleHints = defineMessages<ChannelRole>({
     member: {
         id: 'channel_role.member.hint',
         defaultMessage: 'Post, reply, react and upload',
-        description: 'One-line description of what the Member role can do in a channel, shown under the role in role menus.',
+        description: 'One-line description of what the Poster role can do for a regular member in a channel, shown under the role in role menus.',
     },
     guest: {
         id: 'channel_role.guest.hint',
         defaultMessage: 'Post and react, guest restrictions apply',
-        description: 'One-line description of what the Guest role can do in a channel, shown under the role in role menus.',
+        description: 'One-line description of what the Poster role can do for a guest in a channel, shown under the role in role menus.',
     },
     commenter: {
         id: 'channel_role.commenter.hint',
@@ -105,32 +105,18 @@ export const elevatedAccessHints = defineMessages<ElevatedAccess>({
     },
 });
 
-export const unavailableReasons = {
-    members: defineMessages<'commenter' | 'read_only'>({
-        commenter: {
-            id: 'channel_role.unavailable.members.commenter',
-            defaultMessage: 'Set new members to join as Commenter or Read-only first',
-            description: 'Reason shown under the unavailable Commenter option for a member, because the channel default for new members does not allow it yet.',
-        },
-        read_only: {
-            id: 'channel_role.unavailable.members.read_only',
-            defaultMessage: 'Set new members to join as Read-only first',
-            description: 'Reason shown under the unavailable Read-only option for a member, because the channel default for new members does not allow it yet.',
-        },
-    }),
-    guests: defineMessages<'commenter' | 'read_only'>({
-        commenter: {
-            id: 'channel_role.unavailable.guests.commenter',
-            defaultMessage: 'Set new guests to join as Commenter or Read-only first',
-            description: 'Reason shown under the unavailable Commenter option for a guest, because the channel default for new guests does not allow it yet.',
-        },
-        read_only: {
-            id: 'channel_role.unavailable.guests.read_only',
-            defaultMessage: 'Set new guests to join as Read-only first',
-            description: 'Reason shown under the unavailable Read-only option for a guest, because the channel default for new guests does not allow it yet.',
-        },
-    }),
-};
+export const unavailableReasons = defineMessages<'commenter' | 'read_only'>({
+    commenter: {
+        id: 'channel_role.unavailable.members.commenter',
+        defaultMessage: 'Set new members to join as Commenter or Read-only first',
+        description: 'Reason shown under the unavailable Commenter option for a member, because the channel default for new members does not allow it yet.',
+    },
+    read_only: {
+        id: 'channel_role.unavailable.members.read_only',
+        defaultMessage: 'Set new members to join as Read-only first',
+        description: 'Reason shown under the unavailable Read-only option for a member, because the channel default for new members does not allow it yet.',
+    },
+});
 
 export function restrictionForRole(role: ChannelRole): ChannelMemberRestriction {
     return role === 'commenter' || role === 'read_only' ? role : '';
@@ -172,8 +158,9 @@ export function getChannelRole(membership: MembershipLike | undefined, isGuest: 
 }
 
 /**
- * A restriction can be chosen for a member only when the channel default for that account type is at least as
+ * A restriction can be chosen for a member only when the channel default for members is at least as
  * restrictive: Commenter needs a default of Commenter or Read-only, Read-only needs a default of Read-only.
+ * Guests are not gated: they can't join a channel themselves, so a restriction can't be escaped.
  */
 export function isRestrictionAvailable(restriction: ChannelMemberRestriction, defaultRestriction: ChannelMemberRestriction | undefined): boolean {
     switch (restriction) {
@@ -184,6 +171,19 @@ export function isRestrictionAvailable(restriction: ChannelMemberRestriction, de
     default:
         return true;
     }
+}
+
+const restrictiveness: Record<ChannelRole, number> = {
+    admin: 0,
+    member: 0,
+    guest: 0,
+    commenter: 1,
+    read_only: 2,
+};
+
+/** Order: Read-only is the most restrictive, then Commenter, then Poster. */
+export function isLessRestrictive(role: ChannelRole, than: ChannelRole): boolean {
+    return restrictiveness[role] < restrictiveness[than];
 }
 
 type RoleOptionsInput = {
@@ -209,7 +209,7 @@ export function getRoleOptions({isGuest, currentRole, defaultRestriction, restri
         map((role) => ({
             role,
             selected: role === currentRole,
-            unavailable: role !== currentRole && !isRestrictionAvailable(restrictionForRole(role), defaultRestriction),
+            unavailable: !isGuest && role !== currentRole && !isRestrictionAvailable(restrictionForRole(role), defaultRestriction),
         }));
 }
 

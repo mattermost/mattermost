@@ -198,6 +198,99 @@ func TestCommenterChannelMember(t *testing.T) {
 		})
 	})
 
+	t.Run("cannot pin or unpin posts", func(t *testing.T) {
+		channel := th.CreatePublicChannel(t)
+		user, client := newMemberClient(t, channel)
+
+		rootPost, _, err := th.Client.CreatePost(context.Background(), &model.Post{ChannelId: channel.Id, Message: "root " + model.NewId()})
+		require.NoError(t, err)
+		pinnedPost, _, err := th.Client.CreatePost(context.Background(), &model.Post{ChannelId: channel.Id, Message: "pinned " + model.NewId()})
+		require.NoError(t, err)
+		_, err = th.Client.PinPost(context.Background(), pinnedPost.Id)
+		require.NoError(t, err)
+		ownReply, _, err := client.CreatePost(context.Background(), &model.Post{ChannelId: channel.Id, RootId: rootPost.Id, Message: "own reply " + model.NewId()})
+		require.NoError(t, err)
+
+		setRestriction(t, channel.Id, user, model.ChannelMemberRestrictionCommenter, false)
+
+		isPinned := func(postID string) bool {
+			stored, appErr := th.App.GetSinglePost(th.Context, postID, false)
+			require.Nil(t, appErr)
+			return stored.IsPinned
+		}
+
+		t.Run("pin and unpin endpoints", func(t *testing.T) {
+			resp, err := client.PinPost(context.Background(), rootPost.Id)
+			require.Error(t, err)
+			CheckForbiddenStatus(t, resp)
+			assert.False(t, isPinned(rootPost.Id))
+
+			resp, err = client.UnpinPost(context.Background(), pinnedPost.Id)
+			require.Error(t, err)
+			CheckForbiddenStatus(t, resp)
+			assert.True(t, isPinned(pinnedPost.Id))
+		})
+
+		t.Run("patch with is_pinned", func(t *testing.T) {
+			_, resp, err := client.PatchPost(context.Background(), ownReply.Id, &model.PostPatch{IsPinned: model.NewPointer(true)})
+			require.Error(t, err)
+			CheckForbiddenStatus(t, resp)
+			assert.False(t, isPinned(ownReply.Id))
+
+			edited := "edited reply"
+			patched, _, err := client.PatchPost(context.Background(), ownReply.Id, &model.PostPatch{Message: &edited, IsPinned: model.NewPointer(false)})
+			require.NoError(t, err)
+			assert.Equal(t, edited, patched.Message)
+		})
+
+		t.Run("update with is_pinned", func(t *testing.T) {
+			_, resp, err := client.UpdatePost(context.Background(), ownReply.Id, &model.Post{Id: ownReply.Id, ChannelId: channel.Id, RootId: rootPost.Id, Message: "updated reply", IsPinned: true})
+			require.Error(t, err)
+			CheckForbiddenStatus(t, resp)
+			assert.False(t, isPinned(ownReply.Id))
+		})
+
+		t.Run("creating a pinned reply", func(t *testing.T) {
+			_, resp, err := client.CreatePost(context.Background(), &model.Post{ChannelId: channel.Id, RootId: rootPost.Id, Message: "pinned reply", IsPinned: true})
+			require.Error(t, err)
+			CheckForbiddenStatus(t, resp)
+		})
+
+		t.Run("create_post through the team role allows pinning", func(t *testing.T) {
+			_, appErr := th.App.UpdateTeamMemberRoles(th.Context, th.BasicTeam.Id, user.Id, model.TeamUserRoleId+" "+model.TeamPostAllRoleId)
+			require.Nil(t, appErr)
+			defer func() {
+				_, appErr := th.App.UpdateTeamMemberRoles(th.Context, th.BasicTeam.Id, user.Id, model.TeamUserRoleId)
+				require.Nil(t, appErr)
+			}()
+
+			resp, err := client.PinPost(context.Background(), rootPost.Id)
+			require.NoError(t, err)
+			CheckOKStatus(t, resp)
+			assert.True(t, isPinned(rootPost.Id))
+
+			resp, err = client.UnpinPost(context.Background(), rootPost.Id)
+			require.NoError(t, err)
+			CheckOKStatus(t, resp)
+			assert.False(t, isPinned(rootPost.Id))
+		})
+	})
+
+	t.Run("an unrestricted member can pin and unpin posts", func(t *testing.T) {
+		channel := th.CreatePublicChannel(t)
+		_, client := newMemberClient(t, channel)
+		rootPost, _, err := th.Client.CreatePost(context.Background(), &model.Post{ChannelId: channel.Id, Message: "root " + model.NewId()})
+		require.NoError(t, err)
+
+		resp, err := client.PinPost(context.Background(), rootPost.Id)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		resp, err = client.UnpinPost(context.Background(), rootPost.Id)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+	})
+
 	t.Run("cannot manage the channel", func(t *testing.T) {
 		channel := th.CreatePublicChannel(t)
 		user, client := newMemberClient(t, channel)

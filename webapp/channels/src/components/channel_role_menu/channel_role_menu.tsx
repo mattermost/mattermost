@@ -6,7 +6,7 @@ import React, {useCallback, useState} from 'react';
 import type {ReactNode} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 
-import {CheckIcon, DotsVerticalIcon} from '@mattermost/compass-icons/components';
+import {AlertOutlineIcon, CheckIcon, DotsVerticalIcon} from '@mattermost/compass-icons/components';
 import {Dropdown} from '@mattermost/compass-ui/components/dropdown';
 import {ErrorMessage} from '@mattermost/compass-ui/components/error-message';
 import {Icon} from '@mattermost/compass-ui/components/icon';
@@ -25,6 +25,9 @@ export type ChannelRoleMenuItem = {
     hint: ReactNode;
     selected: boolean;
     unavailable?: boolean;
+
+    /** Consequence of choosing this option, shown as a warning under the hint. */
+    warning?: ReactNode;
 };
 
 export type ChannelRoleMenuRemoveItem = {
@@ -68,6 +71,7 @@ function RoleMenuTrigger({children, className, ...props}: Menu.MenuButtonCompone
 /**
  * Single-choice role picker. The trigger shows the current role; the menu lists each role with a one-line hint,
  * checks the selected one and keeps unavailable roles focusable with the reason they can't be chosen.
+ * An option can carry a warning, which is part of the option's text so screen readers read it with the role.
  * The menu stays open while a change is saved and shows the error when it fails.
  */
 export default function ChannelRoleMenu({id, variant = 'role', value, items = [], triggerAriaLabel, menuAriaLabel, disabled, onSelect, remove}: Props) {
@@ -117,7 +121,23 @@ export default function ChannelRoleMenu({id, variant = 'role', value, items = []
                 labels={(
                     <>
                         <span className={classNames({ChannelRoleMenu__unavailable: item.unavailable})}>{label}</span>
-                        <span>{item.hint}</span>
+                        <span className='ChannelRoleMenu__secondary'>
+                            <span>{item.hint}</span>
+                            {item.warning && (
+                                <span className='ChannelRoleMenu__warning'>
+                                    <span
+                                        className='ChannelRoleMenu__warningIcon'
+                                        aria-hidden={true}
+                                    >
+                                        <Icon
+                                            glyph={<AlertOutlineIcon/>}
+                                            size='12'
+                                        />
+                                    </span>
+                                    <span>{item.warning}</span>
+                                </span>
+                            )}
+                        </span>
                     </>
                 )}
                 trailingElements={item.selected ? <Icon glyph={<CheckIcon/>}/> : undefined}

@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useEffect} from 'react';
-import {FormattedMessage, useIntl} from 'react-intl';
+import {FormattedMessage, defineMessage, useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
 import {SendIcon} from '@mattermost/compass-icons/components';
@@ -19,7 +19,6 @@ import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 import {isGuest} from 'mattermost-redux/utils/user_utils';
 
 import ChannelMembersDropdown from 'components/channel_members_dropdown';
-import {roleLabels} from 'components/channel_role_menu/channel_roles';
 import CustomStatusEmoji from 'components/custom_status/custom_status_emoji';
 import ProfilePicture from 'components/profile_picture';
 import ProfilePopover from 'components/profile_popover';
@@ -28,6 +27,12 @@ import SharedChannelIndicator from 'components/shared_channel_indicator';
 import type {GlobalState} from 'types/store';
 
 import type {ChannelMember as ChannelMemberType} from './member_list';
+
+const guestTagLabel = defineMessage({
+    id: 'channel_members_rhs.member.guest_tag',
+    defaultMessage: 'Guest',
+    description: 'Tag next to the name of a guest account in the members panel. It marks the account type, not the channel role.',
+});
 
 interface Props {
     channel: Channel;
@@ -89,7 +94,7 @@ const Member = ({channel, member, actions}: Props) => {
                             <Tag
                                 className='channel-members-rhs__guest-tag'
                                 type='default'
-                                label={formatMessage(roleLabels.guest)}
+                                label={formatMessage(guestTagLabel)}
                             />
                         )}
                         {member.user.remote_id &&

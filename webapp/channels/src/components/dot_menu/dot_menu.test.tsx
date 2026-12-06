@@ -930,4 +930,56 @@ describe('components/dot_menu/DotMenu', () => {
             expect(screen.queryByTestId(`quote_post_${post.id}`)).not.toBeInTheDocument();
         });
     });
+
+    describe('pin for restricted channel members', () => {
+        function stateWithMembership(restriction: string | undefined, permissions: string[]): DeepPartial<GlobalState> {
+            return {
+                ...initialState,
+                entities: {
+                    ...initialState.entities,
+                    channels: {
+                        ...initialState.entities?.channels,
+                        myMembers: {
+                            ...initialState.entities?.channels?.myMembers,
+                            channel_id_1: {
+                                channel_id: 'channel_id_1',
+                                user_id: 'current_user_id',
+                                ...(restriction ? {scheme_restriction: restriction} : {}),
+                            },
+                        },
+                    },
+                    roles: {
+                        roles: {
+                            system_role: TestHelper.getRoleMock({id: 'system_role', name: 'system_role', permissions}),
+                        },
+                    },
+                },
+            } as DeepPartial<GlobalState>;
+        }
+
+        test.each([
+            ['an unrestricted member', undefined, [], true],
+            ['a read-only member', 'read_only', [], false],
+            ['a commenter', 'commenter', [], false],
+            ['a read-only member who has create_post through another role', 'read_only', ['create_post'], true],
+            ['a commenter who has create_post through another role', 'commenter', ['create_post'], true],
+        ])('pin menu item for %s', async (_name, restriction, permissions, shown) => {
+            renderWithContext(
+                <DotMenuRoot
+                    {...baseProps}
+                    post={post1}
+                    location={Locations.CENTER}
+                />,
+                stateWithMembership(restriction, permissions),
+            );
+
+            await userEvent.click(screen.getByTestId(`PostDotMenu-Button-${post1.id}`));
+
+            if (shown) {
+                expect(screen.getByTestId(`pin_post_${post1.id}`)).toBeInTheDocument();
+            } else {
+                expect(screen.queryByTestId(`pin_post_${post1.id}`)).not.toBeInTheDocument();
+            }
+        });
+    });
 });

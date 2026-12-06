@@ -86,8 +86,7 @@ export default function ChannelMembersDropdown({
         return options.map((option) => {
             let hint;
             if (option.unavailable) {
-                const reasons = isGuest ? unavailableReasons.guests : unavailableReasons.members;
-                hint = formatMessage(reasons[option.role as 'commenter' | 'read_only']);
+                hint = formatMessage(unavailableReasons[option.role as 'commenter' | 'read_only']);
             } else if (elevatedAccess && (option.role === 'commenter' || option.role === 'read_only')) {
                 hint = formatMessage(elevatedAccessHints[elevatedAccess]);
             } else {
