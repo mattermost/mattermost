@@ -7,6 +7,7 @@ import type {ComponentProps} from 'react';
 import {Preferences} from 'mattermost-redux/constants';
 
 import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
+import {applyTheme} from 'utils/utils';
 
 import UserSettingsTheme from './user_settings_theme';
 
@@ -19,6 +20,7 @@ jest.mock('utils/utils', () => ({
 describe('components/user_settings/display/user_settings_theme/user_settings_theme', () => {
     const requiredProps: ComponentProps<typeof UserSettingsTheme> = {
         theme: Preferences.THEMES.denim,
+        syncEnabled: false,
         currentTeamId: 'teamId',
         selected: false,
         updateSection: jest.fn(),
@@ -133,5 +135,33 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         await waitFor(() => {
             expect(props.actions.deleteTeamSpecificThemes).toHaveBeenCalled();
         });
+    });
+
+    it('should keep the Desktop app following the OS while previewing with sync enabled', async () => {
+        const props = {
+            ...requiredProps,
+            selected: true,
+            syncEnabled: true,
+        };
+
+        const {rerender, unmount} = renderWithContext(
+            <UserSettingsTheme {...props}/>,
+        );
+
+        await userEvent.click(document.getElementById('premadeThemeOnyx')!);
+        expect(applyTheme).toHaveBeenLastCalledWith(expect.objectContaining({type: 'Onyx'}), true);
+
+        rerender(
+            <UserSettingsTheme
+                {...props}
+                selected={false}
+            />,
+        );
+        expect(applyTheme).toHaveBeenLastCalledWith(Preferences.THEMES.denim, true);
+
+        rerender(<UserSettingsTheme {...props}/>);
+        jest.mocked(applyTheme).mockClear();
+        unmount();
+        expect(applyTheme).toHaveBeenCalledWith(Preferences.THEMES.denim, true);
     });
 });
