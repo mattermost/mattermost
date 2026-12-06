@@ -110,8 +110,11 @@ test('MM-T2140 Edited message shows Edited in the center and the thread', {tag: 
     await rhsPost.hover();
     await rhsPost.postMenu.openDotMenu();
     await channelsPage.postDotMenu.editMenuItem.click();
-    await channelsPage.centerView.postEdit.input.pressSequentially(' more');
-    await channelsPage.centerView.postEdit.sendMessage();
+    const threadEdit = page.getByTestId('post-edit-container').filter({
+        has: page.getByRole('textbox', {name: 'Edit the post...'}),
+    });
+    await threadEdit.getByTestId('edit_textbox').pressSequentially(' more');
+    await threadEdit.getByRole('button', {name: 'Save'}).click();
 
     // * Verify Edited is shown in the center and in the thread
     await post.toBeEdited();
