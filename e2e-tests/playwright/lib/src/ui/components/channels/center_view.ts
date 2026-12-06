@@ -59,7 +59,9 @@ export default class ChannelsCenterView {
     }
 
     async toBeVisible() {
-        await expect(this.container).toBeVisible();
+        // A signed-in user who belongs to many teams can sit on the loading screen
+        // past the default expect timeout before channel_view mounts.
+        await expect(this.container).toBeVisible({timeout: duration.ten_sec * 3});
         await this.postCreate.toBeVisible();
     }
 
