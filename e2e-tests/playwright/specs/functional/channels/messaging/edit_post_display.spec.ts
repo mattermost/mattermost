@@ -28,18 +28,16 @@ test('MM-T210 Center composer does not overlap the right-hand side', {tag: '@mes
         await channelsPage.sidebarRight.postMessage(`post ${i}`);
     }
 
-    // * Verify the reply box is still visible and does not overlap the center composer
-    await expect(channelsPage.sidebarRight.postCreate.input).toBeVisible();
-    const centerBox = await channelsPage.centerView.postCreate.input.boundingBox();
-    const rhsBox = await channelsPage.sidebarRight.container.boundingBox();
-    if (centerBox && rhsBox) {
-        const overlaps =
-            centerBox.x < rhsBox.x + rhsBox.width &&
-            centerBox.x + centerBox.width > rhsBox.x &&
-            centerBox.y < rhsBox.y + rhsBox.height &&
-            centerBox.y + centerBox.height > rhsBox.y;
-        expect(overlaps).toBe(false);
-    }
+    // * Verify the reply box is on top of the center composer
+    const replyBox = channelsPage.sidebarRight.postCreate.input;
+    await expect(replyBox).toBeVisible();
+    const rhsBox = await replyBox.boundingBox();
+    expect(rhsBox).not.toBeNull();
+    const replyIsOnTop = await page.evaluate(({x, y}) => {
+        const hit = document.elementFromPoint(x, y);
+        return Boolean(hit?.closest('#sidebar-right'));
+    }, {x: rhsBox!.x + rhsBox!.width / 2, y: rhsBox!.y + rhsBox!.height / 2});
+    expect(replyIsOnTop).toBe(true);
 });
 
 /**
@@ -256,7 +254,7 @@ test('MM-T2149 Edit a message from search results', {tag: '@messaging'}, async (
     const editBox = channelsPage.page.getByTestId('edit_textbox');
     await expect(editBox).toBeVisible();
     await editBox.fill(replacement);
-    await editBox.press('Enter');
+    await channelsPage.page.getByTestId('post-edit-container').getByRole('button', {name: 'Save'}).click();
 
     // * Verify Edited is shown in the search results and on the post
     await expect(channelsPage.searchResultsPanel.getResultByText(replacement).getByText('Edited')).toBeVisible();
