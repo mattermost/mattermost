@@ -23,9 +23,12 @@ test('MM-T3319 Add GM', {tag: '@messaging'}, async ({pw}) => {
     await modal.selectUser(otherUser1);
     await modal.selectUser(otherUser2);
 
-    // * You cannot add yourself
+    // * Searching yourself shows your row and does not add you to the group
     await modal.fillSearchInput(user.username);
-    await expect(modal.container.getByText('No results found matching')).toBeVisible();
+    await expect(modal.results.getByText('(you)')).toBeVisible();
+    await expect(modal.getRemoveButton(user.username)).toHaveCount(0);
+    await expect(modal.getRemoveButton(otherUser1.username)).toBeVisible();
+    await expect(modal.getRemoveButton(otherUser2.username)).toBeVisible();
 
     // # Start the group message and post in it
     await modal.goToChannel();
