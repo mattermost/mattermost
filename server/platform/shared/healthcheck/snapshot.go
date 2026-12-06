@@ -40,6 +40,43 @@ func NewSnapshot(nodes []*NodeSnapshot) *Snapshot {
 	return &Snapshot{nodes: nodes}
 }
 
+// NewCollectedSnapshot returns a snapshot over the nodes a live check or a Support Packet
+// collected, with the same rules for both. A node without a hostname takes it from its
+// diagnostics. The leader is the node whose diagnostics report is_leader, else collector,
+// else the first node by hostname with diagnostics; a node without diagnostics never leads.
+// collector is the node that collected: the local node of a live check, or nil for a packet,
+// which does not record it.
+func NewCollectedSnapshot(nodes []*NodeSnapshot, collector *NodeSnapshot) *Snapshot {
+	for _, node := range nodes {
+		if diag, ok := node.Diag(); ok && node.Hostname == "" {
+			node.Hostname = model.SafeDereference(diag.Server.Hostname)
+		}
+	}
+
+	s := NewSnapshot(nodes)
+	if leader := selectLeader(s.nodes, collector); leader != nil {
+		leader.IsLeader = true
+	}
+	return s
+}
+
+func selectLeader(nodes []*NodeSnapshot, collector *NodeSnapshot) *NodeSnapshot {
+	for _, node := range nodes {
+		if diag, ok := node.Diag(); ok && diag.Cluster.IsLeader {
+			return node
+		}
+	}
+	if _, ok := collector.Diag(); ok {
+		return collector
+	}
+	for _, node := range nodes {
+		if _, ok := node.Diag(); ok {
+			return node
+		}
+	}
+	return nil
+}
+
 // Nodes returns a copy of the snapshot's nodes, sorted by hostname.
 func (s *Snapshot) Nodes() []*NodeSnapshot {
 	if s == nil || len(s.nodes) == 0 {
