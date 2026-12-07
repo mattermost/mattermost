@@ -76,6 +76,7 @@ const ConvertRequiredAttributes = ({channelId, active, pendingValues, children}:
                 fields={fields}
                 values={selection}
                 onChange={handleChange}
+                writeKind='standard'
             />
         </div>
     ) : null;

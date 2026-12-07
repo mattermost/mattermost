@@ -167,6 +167,7 @@ export default function UnarchiveChannelModal({onExited, channel, channelKind = 
                         values={selection}
                         onChange={handleChange}
                         disabled={submitting}
+                        writeKind='fill_missing'
                     />
                 </div>
             )}
