@@ -7,7 +7,7 @@ import type {RefObject} from 'react';
 import type {MessageDescriptor, IntlShape} from 'react-intl';
 import {FormattedMessage, defineMessages, injectIntl} from 'react-intl';
 import {components} from 'react-select';
-import type {FormatOptionLabelMeta, InputActionMeta, InputProps, Options, StylesConfig, SelectInstance, MultiValue, SingleValue, OptionsOrGroups, GroupBase, MultiValueRemoveProps} from 'react-select';
+import type {FormatOptionLabelMeta, InputActionMeta, InputProps, OptionProps, Options, StylesConfig, SelectInstance, MultiValue, SingleValue, OptionsOrGroups, GroupBase, MultiValueRemoveProps} from 'react-select';
 import AsyncCreatable from 'react-select/async-creatable';
 
 import type {UserProfile} from '@mattermost/types/users';
@@ -302,9 +302,16 @@ export class UsersEmailsInput extends React.PureComponent<Props, State> {
             }
         };
 
+        const inputDescribedBy = (props as InputProps<EmailInvite | UserProfile, true> & {'aria-describedby'?: string})['aria-describedby'];
+        const describedBy = [inputDescribedBy, this.props.describedBy].filter(Boolean).join(' ');
+        const showFieldError = Boolean(this.props.showError || this.props.invalid);
+
         return (
             <components.Input
                 {...props}
+                aria-describedby={describedBy || undefined}
+                aria-errormessage={showFieldError ? this.props.describedBy : undefined}
+                aria-invalid={showFieldError || undefined}
 
                 // The onPaste is not part of the InputProps type definition. It's fixed in v5 of react-select.
                 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
@@ -312,6 +319,34 @@ export class UsersEmailsInput extends React.PureComponent<Props, State> {
                 onPaste={handlePaste}
             />
         );
+    };
+
+    Option = (props: OptionProps<EmailInvite | UserProfile, true>) => {
+        return (
+            <components.Option
+                {...props}
+                innerProps={{
+                    ...props.innerProps,
+                    onClick: (event) => {
+                        if (props.isDisabled && this.isUserProfile(props.data)) {
+                            this.props.onBlockedUser?.(props.data);
+                        }
+                        props.innerProps.onClick?.(event);
+                    },
+                }}
+            />
+        );
+    };
+
+    onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+        if (event.key !== 'Enter') {
+            return;
+        }
+
+        const focused = (this.selectRef.current as {state?: {focusedOption?: UserProfile | EmailInvite}} | null)?.state?.focusedOption;
+        if (focused && this.isUserProfile(focused) && this.props.isUserDisabled?.(focused)) {
+            this.props.onBlockedUser?.(focused);
+        }
     };
 
     NoOptionsMessage = (props: Record<string, any>) => {
@@ -378,6 +413,7 @@ export class UsersEmailsInput extends React.PureComponent<Props, State> {
         MultiValueRemove: this.MultiValueRemove,
         IndicatorsContainer: () => null,
         Input: this.Input,
+        Option: this.Option,
     };
 
     handleInputChange = async (inputValue: string, action: InputActionMeta) => {
@@ -578,12 +614,20 @@ export class UsersEmailsInput extends React.PureComponent<Props, State> {
                 return false;
             }
 
-            return !newValues.some((value) => {
+            const matchesResolved = (username?: string, email?: string) => {
+                return cleanedEntry === username || cleanedEntry === email;
+            };
+
+            if (newValues.some((value) => {
                 if (this.isEmailInvite(value)) {
                     return value.value === cleanedEntry;
                 }
-                return value.username === cleanedEntry || value.email === cleanedEntry;
-            });
+                return matchesResolved(value.username, value.email);
+            })) {
+                return false;
+            }
+
+            return !blockedUsers.some((user) => matchesResolved(user.username, user.email));
         });
 
         this.props.onInputChange(unresolvedEntries.join(' '));
@@ -681,7 +725,8 @@ export class UsersEmailsInput extends React.PureComponent<Props, State> {
                     value={values}
                     aria-label={this.props.ariaLabel}
                     aria-invalid={invalid || undefined}
-                    aria-describedby={this.props.describedBy}
+                    aria-errormessage={invalid ? this.props.describedBy : undefined}
+                    onKeyDown={this.onKeyDown}
                     autoFocus={this.props.autoFocus}
                     styles={styles}
                 />
