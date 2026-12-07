@@ -58,9 +58,7 @@ test(
 
         // # Unpin the oldest post from the center
         const oldest = await channelsPage.centerView.getPostByText('pin-7');
-        await oldest.container.scrollIntoViewIfNeeded();
-        await oldest.hover();
-        await oldest.postMenu.openDotMenu();
+        await openPostMenu(oldest);
         await channelsPage.postDotMenu.unpinFromChannelMenuItem.click();
 
         // * Verify the pinned list keeps only the two posts that are still pinned
@@ -71,8 +69,36 @@ test(
 
 async function pinByText(channelsPage: ChannelsPage, text: string) {
     const post = await channelsPage.centerView.getPostByText(text);
-    await post.container.scrollIntoViewIfNeeded();
-    await post.hover();
-    await post.postMenu.openDotMenu();
+    await openPostMenu(post);
     await channelsPage.postDotMenu.pinToChannelMenuItem.click();
+}
+
+async function openPostMenu(post: Awaited<ReturnType<ChannelsPage['centerView']['getPostByText']>>) {
+    const scroller = post.container.page().locator('#postListScrollContainer');
+
+    // The post menu stays hidden unless the header is in view and the pointer is on the post.
+    await expect(async () => {
+        const id = await post.container.getAttribute('id');
+        await scroller.evaluate((element, postId) => {
+            if (!postId) {
+                return;
+            }
+            const target = element.querySelector(`[id="${postId}"]`);
+            if (!target) {
+                return;
+            }
+            const view = element.getBoundingClientRect();
+            const box = target.getBoundingClientRect();
+            const topLimit = view.top + 90;
+            const bottomLimit = view.bottom - 110;
+            if (box.top < topLimit) {
+                element.scrollTop -= topLimit - box.top;
+            } else if (box.bottom > bottomLimit) {
+                element.scrollTop += box.bottom - bottomLimit;
+            }
+        }, id);
+        await post.hover();
+        await expect(post.postMenu.dotMenuButton).toBeVisible({timeout: 2000});
+    }).toPass({timeout: 15000});
+    await post.postMenu.openDotMenu();
 }
