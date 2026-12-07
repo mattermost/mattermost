@@ -910,10 +910,12 @@ export function handleChannelUpdatedEvent(msg: WebSocketMessages.ChannelUpdated)
 
 export function handleChannelAccessControlUpdatedEvent(msg: WebSocketMessages.ChannelAccessControlUpdated): ThunkActionFunc<void> {
     return (doDispatch, doGetState) => {
-        // The server leaves the channel out for a member its read rules deny. All that
-        // member needs is to drop the channel, which the reconcile does.
+        // The server leaves the channel out for a member its read rules deny. The reconcile
+        // drops the channel; the refetch is for posts in other channels that ~mention it,
+        // which were resolved to its name and link while the member could still read it.
         if (!msg.data.channel) {
             if (isPermissionPoliciesEnabled(doGetState())) {
+                doDispatch(refreshPostsAfterPolicyChange());
                 doDispatch(reconcileChannelReadAccessWithJitter());
             }
             return;

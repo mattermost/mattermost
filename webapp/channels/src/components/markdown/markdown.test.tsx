@@ -3,11 +3,14 @@
 
 import React from 'react';
 
+import type {PostList} from '@mattermost/types/posts';
 import type {TeamType} from '@mattermost/types/teams';
+
+import {receivedPosts} from 'mattermost-redux/actions/posts';
 
 import Markdown from 'components/markdown';
 
-import {renderWithContext, screen} from 'tests/react_testing_utils';
+import {act, renderWithContext, screen} from 'tests/react_testing_utils';
 import EmojiMap from 'utils/emoji_map';
 import {TestHelper} from 'utils/test_helper';
 
@@ -135,6 +138,45 @@ describe('components/Markdown', () => {
                     'padding-left': expectedPadding,
                 });
             }
+        });
+    });
+
+    describe('channel mentions', () => {
+        const post = TestHelper.getPostMock({
+            id: 'post1',
+            channel_id: 'channel1',
+            message: 'See ~secret-channel',
+            update_at: 100,
+            props: {
+                channel_mentions: {
+                    'secret-channel': {display_name: 'Secret Channel', team_name: 'team1'},
+                },
+            },
+        });
+
+        // A post already on screen when the viewer loses read access to the channel it mentions.
+        // The server stops resolving the mention for them without changing the post, so the refetch
+        // comes back with the same update_at and only the mention gone.
+        test('should stop resolving a channel mention once a refetch drops it', () => {
+            const {store} = renderWithContext(
+                <Markdown
+                    message={post.message}
+                    postId={post.id}
+                />,
+                {entities: {posts: {posts: {[post.id]: post}}}},
+            );
+
+            expect(screen.getByRole('link')).toHaveTextContent('~Secret Channel');
+
+            act(() => {
+                store.dispatch(receivedPosts({
+                    posts: {[post.id]: {...post, props: {}}},
+                    order: [post.id],
+                } as unknown as PostList));
+            });
+
+            expect(screen.queryByRole('link')).not.toBeInTheDocument();
+            expect(screen.getByText('See ~secret-channel')).toBeInTheDocument();
         });
     });
 });
