@@ -93,6 +93,12 @@ func IsValidAccessControlAutoAddMode(mode string) bool {
 	return slices.Contains(AccessControlAutoAddModes, mode)
 }
 
+// System permission actions are added directly to allowedActionsV0_3 without
+// separate type or role checks in IsValid: SavePolicy and PermissionPolicyCache
+// already handle version upgrades, membership rules, and the four built-in
+// system roles, leaving raw API saves on other roles or policy types as harmless
+// no-ops (matching existing file actions). Eventually allowedActionsV0_3 will be
+// the sole check governing permission policy actions.
 var allowedActionsV0_3 = map[string]bool{
 	AccessControlPolicyActionMembership:              true,
 	AccessControlPolicyActionUploadFileAttachment:    true,
