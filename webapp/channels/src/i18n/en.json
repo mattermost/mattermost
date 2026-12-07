@@ -6143,10 +6143,6 @@
     "defaultMessage": "Applies to",
     "description": "Heading of the card on the Classification attribute page in the System Console that lists which resource types (such as channels) the attribute applies to."
   },
-  "admin.global_attributes.applies_to.value_rules.change.locked": {
-    "defaultMessage": "Locked",
-    "description": "Option in the \"Changing the value\" menu for a channel or post attribute in System Console > Attributes; the value can never be changed."
-  },
   "admin.global_attributes.applies_to.value_rules.change.lower_only": {
     "defaultMessage": "Can only be lowered",
     "description": "Option in the \"Changing the value\" menu for a channel or post attribute in System Console > Attributes; once set, the value can only be moved to a lower level."
@@ -6154,6 +6150,10 @@
   "admin.global_attributes.applies_to.value_rules.change.raise_only": {
     "defaultMessage": "Can only be raised",
     "description": "Option in the \"Changing the value\" menu for a channel or post attribute in System Console > Attributes; once set, the value can only be moved to a higher level."
+  },
+  "admin.global_attributes.applies_to.value_rules.change.set_on_create_channel": {
+    "defaultMessage": "Set when the channel is created",
+    "description": "Option in the \"Changing the value\" menu for a channel attribute in System Console > Attributes; the value can be set only when the channel is created, and never changed or added later."
   },
   "admin.global_attributes.applies_to.value_rules.change.set_on_create_post": {
     "defaultMessage": "Set when posting only (not available yet)",
@@ -6188,8 +6188,8 @@
     "description": "Hint under the \"Changing the value\" menu in System Console > Attributes, shown when \"Can only be raised\" is selected."
   },
   "admin.global_attributes.applies_to.value_rules.hint.set_on_create_channel": {
-    "defaultMessage": "Only the person creating the channel can set it. A channel created without a value stays unmarked.",
-    "description": "Hint under the \"Changing the value\" menu in System Console > Attributes, shown when set-on-create is selected for a channel attribute; \"unmarked\" means the channel has no value for the attribute."
+    "defaultMessage": "Only the person creating the channel can set it. A channel created without a value never gets one.",
+    "description": "Hint under the \"Changing the value\" menu in System Console > Attributes, shown when set-on-create is selected for a channel attribute; \"never gets one\" means a channel created without a value for the attribute can't be given one later."
   },
   "admin.global_attributes.applies_to.value_rules.hint.set_on_create_post": {
     "defaultMessage": "Only the person creating the post can set it. A post created without a value stays unmarked.",
