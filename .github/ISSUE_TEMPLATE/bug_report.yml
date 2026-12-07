@@ -17,7 +17,7 @@ body:
         required: true
       - label: This issue reproduces on one of the [currently supported server versions](https://docs.mattermost.com/about/mattermost-server-releases.html#latest-releases).
         required: true
-      - label: I observed this issue on a running Mattermost instance. It was not found only by reading the source code.
+      - label: This issue was observed on a running Mattermost instance, by me or by my users. It was not found only by reading the source code.
         required: true
       - label: I have read the [contribution guidelines](https://github.com/mattermost/mattermost/blob/master/CONTRIBUTING.md) and the [Mattermost Handbook Contribution Guidelines](https://handbook.mattermost.com/contributors/contributors/guidelines/contribution-guidelines).
         required: true
