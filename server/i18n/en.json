@@ -765,6 +765,11 @@
     "description": "Deliberately generic API error when a channel update is denied; wording hides the specific reason from the caller."
   },
   {
+    "id": "api.channel.patch_update_channel.group_constrained_no_groups.app_error",
+    "translation": "Link at least one group to the channel before enabling group_constrained.",
+    "description": "API error when a channel update tries to turn on group-synchronized membership for a channel with no linked groups; 'group_constrained' is a literal JSON field name and must not be translated."
+  },
+  {
     "id": "api.channel.patch_update_channel.group_constrained_not_allowed.app_error",
     "translation": "You are not allowed to set group_constrained on this channel type.",
     "description": "API error updating a channel; 'group_constrained' is a literal JSON field name (group-synchronized membership) and must not be translated."
@@ -20428,6 +20433,11 @@
     "id": "plugin.api.update_post.mm_blocks_actions.app_error",
     "translation": "Invalid mm_blocks_actions in plugin post update.",
     "description": "Error returned to plugins when a post update contains invalid 'mm_blocks_actions' data (interactive blocks); developer-facing, keep the property name untranslated."
+  },
+  {
+    "id": "plugin.api.update_post.nil_post.app_error",
+    "translation": "Unable to update the post because no post was provided.",
+    "description": "Error returned to plugins when UpdatePost or UpdatePostWithOptions is called without a post; developer-facing."
   },
   {
     "id": "plugin.api.update_post_with_options.invalid_file_creator.app_error",
