@@ -460,6 +460,25 @@ describe('components/channel_invite_modal', () => {
         expect(screen.queryByText('Invite them as a guest')).not.toBeInTheDocument();
     });
 
+    test('does not offer a guest invite on a private channel with an enforced membership policy', async () => {
+        renderWithContext(
+            <ChannelInviteModal
+                {...baseProps}
+                channel={{...channel, type: 'P' as ChannelType, policy_enforced: true}}
+                canAddUsers={false}
+                canInviteGuests={true}
+                emailInvitationsEnabled={true}
+            />,
+        );
+
+        await searchFor('nobody@example.com');
+
+        expect(await screen.findByText(/No results found matching/)).toBeInTheDocument();
+        expect(screen.queryByText('Invite them to the team')).not.toBeInTheDocument();
+        expect(screen.queryByText('Invite them as a guest')).not.toBeInTheDocument();
+        expect(screen.queryByText('Invite as a Guest')).not.toBeInTheDocument();
+    });
+
     test('should hide the invite as guest param when can not invite guests', () => {
         const props = {
             ...baseProps,
