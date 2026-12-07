@@ -346,6 +346,20 @@ func (d AccessDecision) IsMember() (bool, bool) {
 	return isMember, ok
 }
 
+func (d AccessDecision) WithMembership(other AccessDecision) AccessDecision {
+	isMember, ok := other.IsMember()
+	if !ok {
+		return d
+	}
+	if d.Context == nil {
+		d.Context = map[string]any{AccessDecisionContextKeyIsMember: isMember}
+		return d
+	}
+	d.Context = maps.Clone(d.Context)
+	d.Context[AccessDecisionContextKeyIsMember] = isMember
+	return d
+}
+
 type QueryExpressionParams struct {
 	Expression string `json:"expression"`
 	Term       string `json:"term"`

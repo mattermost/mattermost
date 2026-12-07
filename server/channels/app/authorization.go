@@ -6,7 +6,6 @@ package app
 import (
 	"database/sql"
 	"errors"
-	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -517,29 +516,17 @@ func (a *App) evaluateRBAC(rctx request.CTX, req model.AccessRequest) (model.Acc
 	}
 
 	if err != nil {
-		return withDecisionMembership(model.NewErrorAccessDecision(err), d), err
+		return model.NewErrorAccessDecision(err).WithMembership(d), err
 	}
 	if d.Decision {
 		return d, nil
 	}
 
 	if entry, ok := model.ActionForPermission(req.Action); ok && entry.Grantable && req.Action != model.PermissionManageSystem.Id {
-		return withDecisionMembership(model.NewNoPolicyAccessDecision(), d), nil
+		return model.NewNoPolicyAccessDecision().WithMembership(d), nil
 	}
 
 	return d, nil
-}
-
-func withDecisionMembership(d model.AccessDecision, rbac model.AccessDecision) model.AccessDecision {
-	if isMember, ok := rbac.IsMember(); ok {
-		if d.Context == nil {
-			d.Context = map[string]any{model.AccessDecisionContextKeyIsMember: isMember}
-		} else {
-			d.Context = maps.Clone(d.Context)
-			d.Context[model.AccessDecisionContextKeyIsMember] = isMember
-		}
-	}
-	return d
 }
 
 // AccessEvaluation combines role-based permissions and attribute-based policies
@@ -568,21 +555,21 @@ func (a *App) AccessEvaluation(rctx request.CTX, req model.AccessRequest) (model
 	if !a.AttributeBasedAccessControlActive() {
 		governed, policyErr := a.hasStoredPolicy(rctx, entry.Name, req.Resource)
 		if policyErr != nil {
-			return withDecisionMembership(model.NewErrorAccessDecision(policyErr), rbac), policyErr
+			return model.NewErrorAccessDecision(policyErr).WithMembership(rbac), policyErr
 		}
 		if governed {
-			return withDecisionMembership(model.AccessDecision{Decision: false}, rbac), nil
+			return model.AccessDecision{Decision: false}.WithMembership(rbac), nil
 		}
-		return withDecisionMembership(model.AccessDecision{Decision: !rbac.IsNoPolicy()}, rbac), nil
+		return model.AccessDecision{Decision: !rbac.IsNoPolicy()}.WithMembership(rbac), nil
 	}
 
 	ctxSubject := rctx.Subject()
 	if ctxSubject == nil {
 		err = model.NewAppError("AccessEvaluation", "app.access_control.missing_subject.app_error", nil, "", http.StatusForbidden)
-		return withDecisionMembership(model.NewErrorAccessDecision(err), rbac), err
+		return model.NewErrorAccessDecision(err).WithMembership(rbac), err
 	}
 	if ctxSubject.ID != rctx.Session().UserId {
-		return withDecisionMembership(model.AccessDecision{Decision: false}, rbac), nil
+		return model.AccessDecision{Decision: false}.WithMembership(rbac), nil
 	}
 
 	req.Subject = ctxSubject.WithResourceScope(req.Subject.ResourceScopedRoles())
@@ -590,13 +577,13 @@ func (a *App) AccessEvaluation(rctx request.CTX, req model.AccessRequest) (model
 
 	abac, appErr := a.Srv().Channels().AccessControl.AccessEvaluation(rctx, req)
 	if appErr != nil {
-		return withDecisionMembership(model.NewErrorAccessDecision(appErr), rbac), appErr
+		return model.NewErrorAccessDecision(appErr).WithMembership(rbac), appErr
 	}
 	if !(abac.Decision && abac.IsNoPolicy()) {
-		return withDecisionMembership(abac, rbac), nil
+		return abac.WithMembership(rbac), nil
 	}
 
-	return withDecisionMembership(model.AccessDecision{Decision: !rbac.IsNoPolicy()}, rbac), nil
+	return model.AccessDecision{Decision: !rbac.IsNoPolicy()}.WithMembership(rbac), nil
 }
 
 // SessionHasPermissionToManageBot returns nil if the session has access to manage the given bot.
