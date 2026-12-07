@@ -502,69 +502,50 @@ func (a *App) rolesGrantPermissionWithError(roleNames []string, permissionId str
 // return a no_policy decision when no role grants the permission so ABAC can
 // delegate; lookup or validation errors fail closed as an error decision.
 func (a *App) evaluateRBAC(rctx request.CTX, req model.AccessRequest) (model.AccessDecision, error) {
-	s := *rctx.Session()
-	var (
-		hasPermission bool
-		isMember      bool
-		hasMemberCtx  bool
-		err           error
-	)
+	var d model.AccessDecision
+	var err error
 
 	switch req.Resource.Type {
 	case model.AccessControlPolicyTypeChannel:
-		hasMemberCtx = true
-		hasPermission, isMember, err = a.sessionHasPermissionToChannelWithError(rctx, s, req.Resource.ID, req.Action)
+		var isMember bool
+		d.Decision, isMember, err = a.sessionHasPermissionToChannelWithError(rctx, *rctx.Session(), req.Resource.ID, req.Action)
+		d.Context = map[string]any{model.AccessDecisionContextKeyIsMember: isMember}
 	case model.AccessControlPolicyTypeTeam:
-		hasPermission, err = a.sessionHasPermissionToTeamWithError(s, req.Resource.ID, req.Action)
+		d.Decision, err = a.sessionHasPermissionToTeamWithError(*rctx.Session(), req.Resource.ID, req.Action)
 	default:
-		hasPermission, err = a.sessionHasPermissionToWithError(s, req.Action)
+		d.Decision, err = a.sessionHasPermissionToWithError(*rctx.Session(), req.Action)
 	}
 
 	if err != nil {
-		d := model.NewErrorAccessDecision(err)
-		if hasMemberCtx {
-			d.Context[model.AccessDecisionContextKeyIsMember] = isMember
-		}
-		return d, err
+		return withDecisionMembership(model.NewErrorAccessDecision(err), d), err
 	}
-
-	var ctx map[string]any
-	if hasMemberCtx {
-		ctx = map[string]any{model.AccessDecisionContextKeyIsMember: isMember}
-	}
-
-	if hasPermission {
-		return model.AccessDecision{Decision: true, Context: ctx}, nil
-	}
-
-	if entry, ok := model.ActionForPermission(req.Action); ok && entry.Grantable && req.Action != model.PermissionManageSystem.Id {
-		d := model.NewNoPolicyAccessDecision()
-		if hasMemberCtx {
-			d.Context[model.AccessDecisionContextKeyIsMember] = isMember
-		}
+	if d.Decision {
 		return d, nil
 	}
 
-	return model.AccessDecision{Decision: false, Context: ctx}, nil
+	if entry, ok := model.ActionForPermission(req.Action); ok && entry.Grantable && req.Action != model.PermissionManageSystem.Id {
+		return withDecisionMembership(model.NewNoPolicyAccessDecision(), d), nil
+	}
+
+	return d, nil
 }
 
 func withDecisionMembership(d model.AccessDecision, rbac model.AccessDecision) model.AccessDecision {
-	isMember, ok := rbac.IsMember()
-	if !ok {
-		return d
+	if isMember, ok := rbac.IsMember(); ok {
+		if d.Context == nil {
+			d.Context = map[string]any{model.AccessDecisionContextKeyIsMember: isMember}
+		} else {
+			d.Context = maps.Clone(d.Context)
+			d.Context[model.AccessDecisionContextKeyIsMember] = isMember
+		}
 	}
-	ctx := make(map[string]any, len(d.Context)+1)
-	maps.Copy(ctx, d.Context)
-	ctx[model.AccessDecisionContextKeyIsMember] = isMember
-	d.Context = ctx
 	return d
 }
 
 // AccessEvaluation combines role-based permissions and attribute-based policies
 // into a single access decision for the session on rctx.
 func (a *App) AccessEvaluation(rctx request.CTX, req model.AccessRequest) (model.AccessDecision, error) {
-	s := *rctx.Session()
-	if !s.IsUnrestricted() && req.Subject.ID != "" && req.Subject.ID != s.UserId {
+	if !rctx.Session().IsUnrestricted() && req.Subject.ID != "" && req.Subject.ID != rctx.Session().UserId {
 		return model.AccessDecision{Decision: false}, nil
 	}
 
@@ -580,7 +561,7 @@ func (a *App) AccessEvaluation(rctx request.CTX, req model.AccessRequest) (model
 	if err != nil {
 		return rbac, err
 	}
-	if s.IsUnrestricted() || !rbac.Decision || !registered {
+	if rctx.Session().IsUnrestricted() || !rbac.Decision || !registered {
 		return rbac, nil
 	}
 
@@ -597,10 +578,10 @@ func (a *App) AccessEvaluation(rctx request.CTX, req model.AccessRequest) (model
 
 	ctxSubject := rctx.Subject()
 	if ctxSubject == nil {
-		missingErr := model.NewAppError("AccessEvaluation", "app.access_control.missing_subject.app_error", nil, "", http.StatusForbidden)
-		return withDecisionMembership(model.NewErrorAccessDecision(missingErr), rbac), missingErr
+		err = model.NewAppError("AccessEvaluation", "app.access_control.missing_subject.app_error", nil, "", http.StatusForbidden)
+		return withDecisionMembership(model.NewErrorAccessDecision(err), rbac), err
 	}
-	if ctxSubject.ID != s.UserId {
+	if ctxSubject.ID != rctx.Session().UserId {
 		return withDecisionMembership(model.AccessDecision{Decision: false}, rbac), nil
 	}
 
