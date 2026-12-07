@@ -1904,7 +1904,7 @@ type API interface {
 	// is slower.
 	//
 	// The returned error covers invalid requests (including an empty
-	// req.Evaluations or more than 256 items), and the store being unreachable
+	// req.Evaluations or more than 500 items), and the store being unreachable
 	// when no item could be evaluated, because the access control engine is
 	// unavailable or the user could not be loaded or their subject built; the
 	// plugin MUST treat it as a deny for every item. When only some items fail

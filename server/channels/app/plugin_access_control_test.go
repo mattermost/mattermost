@@ -423,7 +423,7 @@ func TestEvaluatePluginAccessEvaluations(t *testing.T) {
 
 	userID := th.BasicUser.Id
 	resourceType := testAgentResourceType
-	const documentedEvaluationsMax = 256
+	const documentedEvaluationsMax = 500
 
 	newReq := func(evalUserID, resourceID string, actions ...string) *model.AccessEvaluationsRequest {
 		items := make([]model.AccessEvaluationItem, 0, len(actions))

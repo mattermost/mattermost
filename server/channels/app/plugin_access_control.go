@@ -29,7 +29,7 @@ const (
 // pluginAccessControlEvaluationsMax caps the items in a single
 // EvaluatePluginAccessEvaluations request, bounding the existence probe to a
 // single query.
-const pluginAccessControlEvaluationsMax = 256
+const pluginAccessControlEvaluationsMax = 500
 
 // pluginAccessControlScopeCheck validates resourceType's format and that its
 // plugin-ID prefix matches pluginID.
