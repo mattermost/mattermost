@@ -189,8 +189,8 @@ export default function ClassificationMarkings({disabled}: Props) {
     // rules are off, when the channel field carries no rules to read.
     const channelsCapped = rulesEnabled ? Boolean(channelField && parseValueRules(channelField).limit === 'at_or_below_parent') : undefined;
 
-    // The server level write in flight, so a refusal can be read back as the
-    // channels above it, and those channels, shown while that level is still picked.
+    // The server level being written, so its refusal can be read back as the
+    // channels above it. levelBreaches holds those, shown while that level is still picked.
     const levelWriteRef = useRef<{fieldId: string; levelId: string; draftLevelId: string} | null>(null);
     const [levelBreaches, setLevelBreaches] = useState<{draftLevelId: string; breaches: ChannelsAboveLevel} | null>(null);
     const [confirmClearLevel, setConfirmClearLevel] = useState(false);
