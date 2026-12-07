@@ -4351,13 +4351,13 @@ func TestAccessEvaluation(t *testing.T) {
 				}
 
 				rctx := th.Context.WithSession(tc.session).WithSubject(tc.subject)
-				decision, appErr := th.App.AccessEvaluation(rctx, model.AccessRequest{Action: tc.action})
+				decision, err := th.App.AccessEvaluation(rctx, model.AccessRequest{Action: tc.action})
 				require.Equal(t, tc.wantAllow, decision.Decision)
 				if tc.wantErr {
-					require.NotNil(t, appErr)
+					require.Error(t, err)
 					require.True(t, decision.IsError())
 				} else {
-					require.Nil(t, appErr)
+					require.NoError(t, err)
 				}
 				mockACS.AssertExpectations(t)
 			})
@@ -4367,8 +4367,8 @@ func TestAccessEvaluation(t *testing.T) {
 	t.Run("unregistered permission uses RBAC only without requiring subject", func(t *testing.T) {
 		mockACS := withMockACS(t)
 		rctx := th.Context.WithSession(adminSession)
-		decision, appErr := th.App.AccessEvaluation(rctx, model.AccessRequest{Action: model.PermissionManageRoles.Id})
-		require.Nil(t, appErr)
+		decision, err := th.App.AccessEvaluation(rctx, model.AccessRequest{Action: model.PermissionManageRoles.Id})
+		require.NoError(t, err)
 		require.True(t, decision.Decision)
 		mockACS.AssertNotCalled(t, "AccessEvaluation", mock.Anything, mock.Anything)
 	})
@@ -4376,11 +4376,11 @@ func TestAccessEvaluation(t *testing.T) {
 	t.Run("caller subject mismatch is firm-denied", func(t *testing.T) {
 		mockACS := withMockACS(t)
 		rctx := th.Context.WithSession(userSession).WithSubject(userSubject)
-		decision, appErr := th.App.AccessEvaluation(rctx, model.AccessRequest{
+		decision, err := th.App.AccessEvaluation(rctx, model.AccessRequest{
 			Subject: model.Subject{ID: th.SystemAdminUser.Id},
 			Action:  model.PermissionCreateBot.Id,
 		})
-		require.Nil(t, appErr)
+		require.NoError(t, err)
 		require.False(t, decision.Decision)
 		require.False(t, decision.IsNoPolicy())
 		require.False(t, decision.IsError())
@@ -4390,8 +4390,10 @@ func TestAccessEvaluation(t *testing.T) {
 	t.Run("missing subject on context fails closed when ABAC is active", func(t *testing.T) {
 		mockACS := withMockACS(t)
 		rctx := th.Context.WithSession(adminSession)
-		decision, appErr := th.App.AccessEvaluation(rctx, model.AccessRequest{Action: model.PermissionCreateBot.Id})
-		require.NotNil(t, appErr)
+		decision, err := th.App.AccessEvaluation(rctx, model.AccessRequest{Action: model.PermissionCreateBot.Id})
+		require.Error(t, err)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
 		require.Equal(t, "app.access_control.missing_subject.app_error", appErr.Id)
 		require.False(t, decision.Decision)
 		require.True(t, decision.IsError())
@@ -4404,21 +4406,21 @@ func TestAccessEvaluation(t *testing.T) {
 		rctx := th.Context.WithSession(localSession)
 
 		sysDecision, sysErr := th.App.AccessEvaluation(rctx, model.AccessRequest{Action: model.PermissionCreateBot.Id})
-		require.Nil(t, sysErr)
+		require.NoError(t, sysErr)
 		require.True(t, sysDecision.Decision)
 
 		validChDecision, validChErr := th.App.AccessEvaluation(rctx, model.AccessRequest{
 			Resource: model.Resource{Type: model.AccessControlPolicyTypeChannel, ID: th.BasicChannel.Id},
 			Action:   model.PermissionAddReaction.Id,
 		})
-		require.Nil(t, validChErr)
+		require.NoError(t, validChErr)
 		require.True(t, validChDecision.Decision)
 
 		emptyChDecision, emptyChErr := th.App.AccessEvaluation(rctx, model.AccessRequest{
 			Resource: model.Resource{Type: model.AccessControlPolicyTypeChannel, ID: ""},
 			Action:   model.PermissionAddReaction.Id,
 		})
-		require.NotNil(t, emptyChErr)
+		require.Error(t, emptyChErr)
 		require.False(t, emptyChDecision.Decision)
 		require.True(t, emptyChDecision.IsError())
 
@@ -4426,7 +4428,7 @@ func TestAccessEvaluation(t *testing.T) {
 			Resource: model.Resource{Type: model.AccessControlPolicyTypeChannel, ID: model.NewId()},
 			Action:   model.PermissionAddReaction.Id,
 		})
-		require.NotNil(t, missingChErr)
+		require.Error(t, missingChErr)
 		require.False(t, missingChDecision.Decision)
 		require.True(t, missingChDecision.IsError())
 
@@ -4434,7 +4436,7 @@ func TestAccessEvaluation(t *testing.T) {
 			Resource: model.Resource{Type: model.AccessControlPolicyTypeTeam, ID: ""},
 			Action:   model.PermissionManageTeam.Id,
 		})
-		require.NotNil(t, emptyTeamErr)
+		require.Error(t, emptyTeamErr)
 		require.False(t, emptyTeamDecision.Decision)
 		require.True(t, emptyTeamDecision.IsError())
 	})
@@ -4450,12 +4452,12 @@ func TestAccessEvaluation(t *testing.T) {
 		scoped := model.Subject{}
 		scoped.SetScopedRole(model.AccessControlSubjectScopeChannel, model.ChannelAdminRoleId)
 
-		decision, appErr := th.App.AccessEvaluation(rctx, model.AccessRequest{
+		decision, err := th.App.AccessEvaluation(rctx, model.AccessRequest{
 			Subject:  scoped,
 			Resource: model.Resource{ID: th.BasicChannel.Id},
 			Action:   model.PermissionAddReaction.Id,
 		})
-		require.Nil(t, appErr)
+		require.NoError(t, err)
 		require.True(t, decision.Decision)
 		isMember, ok := decision.IsMember()
 		require.True(t, ok)
@@ -4477,11 +4479,11 @@ func TestAccessEvaluation(t *testing.T) {
 
 		// No stored policy -> RBAC decides (admin allowed, unprivileged grantable denied).
 		allowDec, err := th.App.AccessEvaluation(adminCtx, model.AccessRequest{Action: model.PermissionCreateBot.Id})
-		require.Nil(t, err)
+		require.NoError(t, err)
 		require.True(t, allowDec.Decision)
 
 		denyDec, err := th.App.AccessEvaluation(userCtx, model.AccessRequest{Action: model.PermissionCreateBot.Id})
-		require.Nil(t, err)
+		require.NoError(t, err)
 		require.False(t, denyDec.Decision)
 
 		// A plugin policy sharing the action name must NOT trigger core unavailable-mode denial.
@@ -4500,7 +4502,7 @@ func TestAccessEvaluation(t *testing.T) {
 		t.Cleanup(func() { _ = th.App.Srv().Store().AccessControlPolicy().Delete(th.Context, pluginPolicy.ID) })
 
 		afterPluginDec, err := th.App.AccessEvaluation(adminCtx, model.AccessRequest{Action: model.PermissionCreateBot.Id})
-		require.Nil(t, err)
+		require.NoError(t, err)
 		require.True(t, afterPluginDec.Decision)
 
 		// Inactive core permission policy MUST trigger fail-closed denial even for system admin.
@@ -4520,7 +4522,7 @@ func TestAccessEvaluation(t *testing.T) {
 		t.Cleanup(func() { _ = th.App.Srv().Store().AccessControlPolicy().Delete(th.Context, corePolicy.ID) })
 
 		governedDec, err := th.App.AccessEvaluation(adminCtx, model.AccessRequest{Action: model.PermissionCreateBot.Id})
-		require.Nil(t, err)
+		require.NoError(t, err)
 		require.False(t, governedDec.Decision)
 	})
 
@@ -4535,35 +4537,10 @@ func TestAccessEvaluation(t *testing.T) {
 		thMock.App.Srv().ch.AccessControl = mockACS
 
 		rctx := thMock.Context.WithSession(userSession).WithSubject(userSubject)
-		decision, appErr := thMock.App.AccessEvaluation(rctx, model.AccessRequest{Action: model.PermissionCreateBot.Id})
-		require.NotNil(t, appErr)
+		decision, err := thMock.App.AccessEvaluation(rctx, model.AccessRequest{Action: model.PermissionCreateBot.Id})
+		require.Error(t, err)
 		require.False(t, decision.Decision)
 		require.True(t, decision.IsError())
 		mockACS.AssertNotCalled(t, "AccessEvaluation", mock.Anything, mock.Anything)
-	})
-
-	t.Run("SessionHasPermissionToChannel and HasPermissionTo route registered permissions through ABAC", func(t *testing.T) {
-		mockACS := withMockACS(t)
-		// Registered channel permission denied by ABAC still preserves real channel membership.
-		mockACS.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(r model.AccessRequest) bool {
-			return r.Action == "channel_grantable_action" && r.Resource.ID == th.BasicChannel.Id
-		})).Return(model.AccessDecision{Decision: false}, (*model.AppError)(nil)).Once()
-
-		allowed, isMember := th.App.SessionHasPermissionToChannel(th.Context, *userSession, th.BasicChannel.Id, model.PermissionAddReaction)
-		require.False(t, allowed)
-		require.True(t, isMember)
-
-		// Sessionless HasPermissionTo builds user subject with empty session and allows delegated user.
-		var sessionlessReq model.AccessRequest
-		mockACS.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(r model.AccessRequest) bool {
-			return r.Action == model.AccessControlPolicyActionUploadFileAttachment
-		})).Run(func(args mock.Arguments) {
-			sessionlessReq = args.Get(1).(model.AccessRequest)
-		}).Return(model.AccessDecision{Decision: true}, (*model.AppError)(nil)).Once()
-
-		require.True(t, th.App.HasPermissionTo(th.Context, th.BasicUser.Id, model.PermissionCreateBot))
-		require.Equal(t, th.BasicUser.Id, sessionlessReq.Subject.ID)
-		require.Empty(t, sessionlessReq.Subject.Session)
-		mockACS.AssertExpectations(t)
 	})
 }

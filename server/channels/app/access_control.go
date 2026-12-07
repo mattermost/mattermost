@@ -50,7 +50,7 @@ func (a *App) AttributeBasedAccessControlActive() bool {
 // governing action, regardless of Active, so registered actions fail closed
 // when the PDP cannot evaluate them. Plugin policies are excluded so plugin
 // action names cannot collide with core permissions.
-func (a *App) hasStoredPolicy(rctx request.CTX, action string, resource model.Resource) (bool, *model.AppError) {
+func (a *App) hasStoredPolicy(rctx request.CTX, action string, resource model.Resource) (bool, error) {
 	policies, _, err := a.Srv().Store().AccessControlPolicy().SearchPolicies(rctx, model.AccessControlPolicySearch{
 		Type:    model.AccessControlPolicyTypePermission,
 		Actions: []string{action},
