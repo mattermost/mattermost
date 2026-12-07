@@ -4,9 +4,10 @@
 package common
 
 import (
+	"cmp"
 	"context"
 	"fmt"
-	"sort"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -246,11 +247,11 @@ func formatCounts(counts map[string]int64, n int) string {
 	for k, v := range counts {
 		entries = append(entries, kv{k, v})
 	}
-	sort.Slice(entries, func(i, j int) bool {
-		if entries[i].count != entries[j].count {
-			return entries[i].count > entries[j].count
+	slices.SortFunc(entries, func(a, b kv) int {
+		if a.count != b.count {
+			return cmp.Compare(b.count, a.count)
 		}
-		return entries[i].key < entries[j].key
+		return cmp.Compare(a.key, b.key)
 	})
 	if len(entries) > n {
 		entries = entries[:n]
