@@ -16,6 +16,7 @@ import {
 import {Icon} from '@mattermost/compass-ui/components/icon';
 
 import {savePreferences} from 'mattermost-redux/actions/preferences';
+import {getInt} from 'mattermost-redux/selectors/entities/preferences';
 import {getCurrentTeamId} from 'mattermost-redux/selectors/entities/teams';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 
@@ -24,12 +25,13 @@ import {getSidebarBrowseOrAddChannelMenuPluginComponents} from 'selectors/plugin
 
 import {useInviteCapability} from 'components/invitation_modal/invite_capability';
 import * as Menu from 'components/menu';
-import {OnboardingTourSteps, TutorialTourName} from 'components/tours';
+import {AutoTourStatus, OnboardingTourSteps, TTNameMapToATStatusKey, TutorialTourName} from 'components/tours';
 import {useShowOnboardingTutorialStep, CreateAndJoinChannelsTour, InvitePeopleTour} from 'components/tours/onboarding_tour';
 
 import {useProductRailKind} from 'hooks/useProductRailKind';
 import type {KindMessages} from 'utils/channel_kind';
 
+import type {GlobalState} from 'types/store';
 import type {SidebarBrowseOrAddChannelMenuAction} from 'types/store/plugins';
 
 export const ELEMENT_ID_FOR_BROWSE_OR_ADD_CHANNEL_MENU = 'browserOrAddChannelMenu';
@@ -73,8 +75,15 @@ export default function SidebarBrowserOrAddChannelMenu(props: Props) {
     const showCreateAndJoinChannelsTutorialTip = useShowOnboardingTutorialStep(OnboardingTourSteps.CREATE_AND_JOIN_CHANNELS);
     const showInvitePeopleTutorialTip = useShowOnboardingTutorialStep(OnboardingTourSteps.INVITE_PEOPLE);
     const {mode: inviteMode} = useInviteCapability();
+    const isAutoTourEnabled = useSelector((state: GlobalState) => getInt(
+        state,
+        TutorialTourName.ONBOARDING_TUTORIAL_STEP,
+        TTNameMapToATStatusKey[TutorialTourName.ONBOARDING_TUTORIAL_STEP],
+        AutoTourStatus.DISABLED,
+    ) === AutoTourStatus.ENABLED);
 
     // The invite tip is the only control that advances this step. Skip it when the item is hidden.
+    // A dismissed tour keeps this step saved, so only an active tour should change the open view.
     useEffect(() => {
         if (inviteMode !== 'none' || !showInvitePeopleTutorialTip || !currentUserId) {
             return;
@@ -86,9 +95,13 @@ export default function SidebarBrowserOrAddChannelMenu(props: Props) {
             name: currentUserId,
             value: String(OnboardingTourSteps.SEND_MESSAGE),
         }]));
+        if (!isAutoTourEnabled) {
+            return;
+        }
+
         Menu.dismissMenu();
         dispatch(switchToChannels());
-    }, [currentUserId, dispatch, inviteMode, showInvitePeopleTutorialTip]);
+    }, [currentUserId, dispatch, inviteMode, isAutoTourEnabled, showInvitePeopleTutorialTip]);
 
     let createNewChannelMenuItem: JSX.Element | null = null;
     if (props.canCreateChannel) {

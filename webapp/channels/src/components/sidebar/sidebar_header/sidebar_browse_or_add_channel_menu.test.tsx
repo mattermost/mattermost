@@ -7,7 +7,9 @@ import {Client4} from 'mattermost-redux/client';
 import {Permissions} from 'mattermost-redux/constants';
 import {getInt} from 'mattermost-redux/selectors/entities/preferences';
 
-import {OnboardingTourSteps, TutorialTourName} from 'components/tours';
+import * as OnboardingTasks from 'actions/views/onboarding_tasks';
+
+import {AutoTourStatus, OnboardingTourSteps, TTNameMapToATStatusKey, TutorialTourName} from 'components/tours';
 
 import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 
@@ -108,8 +110,9 @@ describe('SidebarBrowseOrAddChannelMenu', () => {
         expect(screen.queryByRole('menuitem', {name: /Invite people/})).not.toBeInTheDocument();
     });
 
-    function stateAtInviteTourStep(canAddMembers: boolean) {
+    function stateAtInviteTourStep(canAddMembers: boolean, autoTourEnabled = false) {
         const userId = 'user_id';
+        const autoTourKey = TTNameMapToATStatusKey[TutorialTourName.ONBOARDING_TUTORIAL_STEP];
         return {
             entities: {
                 users: {
@@ -141,6 +144,12 @@ describe('SidebarBrowseOrAddChannelMenu', () => {
                             name: userId,
                             value: String(OnboardingTourSteps.INVITE_PEOPLE),
                         },
+                        [`${TutorialTourName.ONBOARDING_TUTORIAL_STEP}--${autoTourKey}`]: {
+                            user_id: userId,
+                            category: TutorialTourName.ONBOARDING_TUTORIAL_STEP,
+                            name: autoTourKey,
+                            value: String(autoTourEnabled ? AutoTourStatus.ENABLED : AutoTourStatus.DISABLED),
+                        },
                     },
                 },
             },
@@ -149,14 +158,27 @@ describe('SidebarBrowseOrAddChannelMenu', () => {
 
     test('skips the invite onboarding step when the user cannot invite', async () => {
         jest.spyOn(Client4, 'savePreferences').mockResolvedValue({status: 'OK'});
+        const switchToChannels = jest.spyOn(OnboardingTasks, 'switchToChannels');
         const {store} = renderWithContext(<SidebarBrowseOrAddChannelMenu {...props}/>, stateAtInviteTourStep(false));
 
         await waitFor(() => {
             expect(getInt(store.getState(), TutorialTourName.ONBOARDING_TUTORIAL_STEP, 'user_id')).toBe(OnboardingTourSteps.SEND_MESSAGE);
         });
+        expect(switchToChannels).not.toHaveBeenCalled();
 
         await userEvent.click(screen.getByRole('button', {name: 'Browse or create channels'}));
         expect(screen.queryByRole('menuitem', {name: /invite/i})).not.toBeInTheDocument();
+    });
+
+    test('continues an active tour when the invite step is unavailable', async () => {
+        jest.spyOn(Client4, 'savePreferences').mockResolvedValue({status: 'OK'});
+        const switchToChannels = jest.spyOn(OnboardingTasks, 'switchToChannels').mockImplementation(() => () => Promise.resolve({data: true}));
+        const {store} = renderWithContext(<SidebarBrowseOrAddChannelMenu {...props}/>, stateAtInviteTourStep(false, true));
+
+        await waitFor(() => {
+            expect(getInt(store.getState(), TutorialTourName.ONBOARDING_TUTORIAL_STEP, 'user_id')).toBe(OnboardingTourSteps.SEND_MESSAGE);
+        });
+        expect(switchToChannels).toHaveBeenCalled();
     });
 
     test('keeps the invite onboarding step when the user can invite', async () => {
