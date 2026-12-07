@@ -28,7 +28,7 @@ func TestEmojiStore(t *testing.T, rctx request.CTX, ss store.Store) {
 func testEmojiSaveDelete(t *testing.T, rctx request.CTX, ss store.Store) {
 	emoji1 := &model.Emoji{
 		CreatorId: model.NewId(),
-		Name:      model.NewEmojiName(),
+		Name:      NewEmojiName(),
 	}
 
 	savedEmoji, err := ss.Emoji().Save(emoji1)

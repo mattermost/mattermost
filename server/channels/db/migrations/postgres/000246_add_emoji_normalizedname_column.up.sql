@@ -1,5 +1,5 @@
 ALTER TABLE emoji
-ADD COLUMN IF NOT EXISTS normalizedname varchar(64);
+ADD COLUMN IF NOT EXISTS normalizedname varchar(64) DEFAULT '';
 
 -- emoji table is usually small, so full table update
 UPDATE emoji

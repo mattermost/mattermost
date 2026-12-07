@@ -1503,6 +1503,9 @@ components:
         name:
           description: The name of the emoji
           type: string
+        normalized_name:
+          description: The normalized name of the emoji
+          type: string
         create_at:
           description: The time in milliseconds the emoji was made
           type: integer
