@@ -15,6 +15,8 @@ import * as Menu from 'components/menu';
 
 import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
 
+import {ChannelsAboveLevelNotice} from './channels/channels_above_level';
+import type {ChannelsAboveLevel} from './channels/channels_above_level';
 import type {ChangeChoice, LimitChoice, ValueRules} from './value_rules';
 
 import './channels/channels_resource_settings.scss';
@@ -47,6 +49,10 @@ type Props = {
     // would never go away.
     warnWithoutLimit?: boolean;
 
+    // Channels: what a refused save of the limit would leave above the server's
+    // level. Shown while the limit is still picked.
+    limitBreaches?: ChannelsAboveLevel | null;
+
     // Posts: whether the attribute also applies to channels, which a post's
     // limit compares with.
     appliesToChannels?: boolean;
@@ -77,6 +83,7 @@ const ValueRulesFields = ({
     serverLevelName,
     classification = false,
     warnWithoutLimit = false,
+    limitBreaches,
     appliesToChannels = false,
     channelsLimited = false,
     attributeDisplayName,
@@ -156,7 +163,14 @@ const ValueRulesFields = ({
     let limitHint: React.ReactNode = null;
     let limitNotice: React.ReactNode = null;
     if (resource === 'channel' && limitOffered && value.limit === 'at_or_below_parent') {
-        if (serverLevelName) {
+        if (limitBreaches) {
+            limitNotice = (
+                <ChannelsAboveLevelNotice
+                    breaches={limitBreaches}
+                    kind='limit'
+                />
+            );
+        } else if (serverLevelName) {
             limitHint = (
                 <FormattedMessage
                     {...(classification ? messages.hintChannelLimit : messages.hintChannelLimitSystem)}

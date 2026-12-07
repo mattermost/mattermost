@@ -28,10 +28,19 @@ const BODY_ID = 'attribute-applies-to-channel-panel';
 // own it, and its open-row tracking is by array index, which misattributes
 // state when a row is removed from the middle of the list). Remove is only
 // reachable once expanded -- there is no collapsed-row remove affordance.
-function AttributeAppliesToChannelItem({config, onConfigChange, ordered, disabled = false, lockedTooltip, removeLockedTooltip, onRemove, channelFieldId, attributeDisplayName, serverField, serverLevelName, warnWithoutLimit}: AttributeAppliesToChannelItemProps): JSX.Element {
+function AttributeAppliesToChannelItem({config, onConfigChange, ordered, disabled = false, lockedTooltip, removeLockedTooltip, onRemove, channelFieldId, attributeDisplayName, serverField, serverLevelName, warnWithoutLimit, limitBreaches}: AttributeAppliesToChannelItemProps): JSX.Element {
     const intl = useIntl();
     const {formatMessage} = intl;
     const [isOpen, setIsOpen] = useState(false);
+
+    // A refusal explained here must be seen, even in a row left collapsed.
+    const [shownBreaches, setShownBreaches] = useState(limitBreaches);
+    if (limitBreaches !== shownBreaches) {
+        setShownBreaches(limitBreaches);
+        if (limitBreaches) {
+            setIsOpen(true);
+        }
+    }
 
     const label = formatMessage(resourceTypeLabels.channel);
 
@@ -133,6 +142,7 @@ function AttributeAppliesToChannelItem({config, onConfigChange, ordered, disable
                         serverField={serverField}
                         serverLevelName={serverLevelName}
                         warnWithoutLimit={warnWithoutLimit}
+                        limitBreaches={limitBreaches}
                     />
                 </div>
             )}
