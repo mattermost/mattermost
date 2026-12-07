@@ -20223,6 +20223,18 @@
     "defaultMessage": "Not set",
     "description": "Placeholder shown in place of the value of a channel attribute that has no value, in the channel info right-hand panel. Describes an attribute value, not a person."
   },
+  "channel_attributes.info.raise.confirm": {
+    "defaultMessage": "Raise",
+    "description": "Confirm button of the dialog Channel Info shows before raising a channel attribute that can only be raised, such as a classification level."
+  },
+  "channel_attributes.info.raise.message": {
+    "defaultMessage": "{label} changes from {from} to {to}. It can't be lowered again after this.",
+    "description": "Body of the dialog Channel Info shows before raising a channel attribute that can only be raised. {label} is the attribute's name; {from} and {to} are the current and new values."
+  },
+  "channel_attributes.info.raise.title": {
+    "defaultMessage": "Raise {channel} to {level}?",
+    "description": "Title of the dialog Channel Info shows before raising a channel attribute that can only be raised. {channel} is the channel's name; {level} is the new value."
+  },
   "channel_attributes.info.remove_value": {
     "defaultMessage": "Remove {value}",
     "description": "Channel Settings > Info > channel attributes. Screen-reader label of the small x button that removes one selected value from a multi-value attribute. {value} is the value being removed. \"Remove\" is a verb."
