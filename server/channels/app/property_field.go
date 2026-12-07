@@ -498,8 +498,7 @@ func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*m
 	}
 
 	// Load existing fields once. Used for: protected-check (gated by
-	// bypassProtectedCheck), linked-field diff invariants (always-on), and
-	// detecting removed options, which a lagging replica would hide.
+	// bypassProtectedCheck) and linked-field diff invariants (always-on).
 
 	existingFields, err := a.Srv().propertyService.GetPropertyFields(RequestContextWithMaster(rctx), groupID, ids)
 	if err != nil {
@@ -514,6 +513,23 @@ func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*m
 	for _, ex := range existingFields {
 		existingByID[ex.ID] = ex
 		readUpdateAts[ex.ID] = ex.UpdateAt
+	}
+
+	// Removed options are found on the stored fields, read from the primary so
+	// a lagging replica cannot hide them. The read above runs the access
+	// control hook, which empties the option list for a caller who may write
+	// options but not read them. Read after existingFields, so a write that
+	// passes the readUpdateAts check replaces this state too.
+	storedFields, err := a.Srv().Store().PropertyField().GetMany(RequestContextWithMaster(rctx), groupID, ids)
+	if err != nil {
+		if appErr := mapPropertyServiceError("UpdatePropertyFields", err); appErr != nil {
+			return nil, nil, appErr
+		}
+		return nil, nil, model.NewAppError("UpdatePropertyFields", "app.property_field.update.get_existing.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	storedByID := make(map[string]*model.PropertyField, len(storedFields))
+	for _, sf := range storedFields {
+		storedByID[sf.ID] = sf
 	}
 
 	for _, f := range fields {
@@ -609,10 +625,10 @@ func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*m
 		}
 	}
 
-	// Every check above, and the option comparison below, ran on existingByID, so
-	// the write must replace exactly that state. An option added since and dropped
-	// by this write would otherwise go unseen, and the attribute views would keep
-	// projecting it.
+	// Every check above ran on existingByID, and the option comparison below runs
+	// on storedByID, so the write must replace exactly that state. An option added
+	// since and dropped by this write would otherwise go unseen, and the attribute
+	// views would keep projecting it.
 	updated, propagated, clearedFieldIDs, err := a.Srv().propertyService.UpdatePropertyFieldsIfUnchanged(rctx, groupID, fields, readUpdateAts)
 	if err != nil {
 		if appErr := mapPropertyServiceError("UpdatePropertyFields", err); appErr != nil {
@@ -628,8 +644,8 @@ func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*m
 		for _, field := range updated {
 			updatedByID[field.ID] = field
 		}
-		if clearsOptionValues(clearedFieldIDs, existingByID) || slices.ContainsFunc(fields, func(f *model.PropertyField) bool {
-			return dropsOptions(f, existingByID[f.ID], updatedByID[f.ID])
+		if clearsOptionValues(clearedFieldIDs, storedByID) || slices.ContainsFunc(fields, func(f *model.PropertyField) bool {
+			return dropsOptions(f, storedByID[f.ID], updatedByID[f.ID])
 		}) {
 			a.refreshAttributeViewsAfterOptionRemoval(rctx)
 		}

@@ -2215,6 +2215,38 @@ func TestRemovingOptionsRefreshesAttributeViews(t *testing.T) {
 		assert.False(t, ok, "the attribute holding the dropped option should be gone from the user view")
 	})
 
+	t.Run("a field write by a caller who may change the options but not read them", func(t *testing.T) {
+		field, ids := newSelectField(t, model.PropertyFieldObjectTypeUser)
+		field.Permissions = &model.Permissions{Restrictions: &model.Restrictions{
+			Field:  model.WriteOnly{Write: model.PermissionLevelSysadmin},
+			Option: model.ReadWrite{Read: model.PermissionLevelSysadmin, Write: model.PermissionLevelMember},
+			Value:  model.ReadWrite{Read: model.PermissionLevelSysadmin, Write: model.PermissionLevelSysadmin},
+		}}
+		_, _, appErr := th.App.UpdatePropertyFields(th.Context, groupID, []*model.PropertyField{field}, false, "")
+		require.Nil(t, appErr)
+		user := th.CreateUser(t)
+		hold(t, field, user.Id, ids[1])
+
+		caller := th.emptyContextWithCallerID(th.BasicUser.Id)
+		read, appErr := th.App.GetPropertyField(caller, groupID, field.ID)
+		require.Nil(t, appErr)
+		readIDs, ok := optionIDs(read)
+		require.True(t, ok)
+		require.Empty(t, readIDs, "the caller should be shown the field without its options")
+
+		_, _, appErr = th.App.UpdatePropertyFields(caller, groupID, []*model.PropertyField{read}, false, "")
+		require.Nil(t, appErr)
+
+		stored, err := th.App.Srv().Store().PropertyField().Get(th.Context, groupID, field.ID)
+		require.NoError(t, err)
+		storedIDs, ok := optionIDs(stored)
+		require.True(t, ok)
+		require.Empty(t, storedIDs, "writing back the empty list should have removed the options")
+
+		_, ok = projected(t, field, user.Id)
+		assert.False(t, ok, "the attribute holding the removed option should be gone from the user view")
+	})
+
 	t.Run("a type change to text that clears the held value", func(t *testing.T) {
 		field, ids := newSelectField(t, model.PropertyFieldObjectTypeUser)
 		user := th.CreateUser(t)
