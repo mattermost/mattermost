@@ -4839,6 +4839,67 @@ describe('AttributeDetails', () => {
                     expect(mockHistoryPush).not.toHaveBeenCalled();
                 });
 
+                it('names an option deleted only in the draft when the value write before the template PATCH is refused', async () => {
+                    mockLoadedField(rankTemplateWithLevels(), [
+                        makeLinked('system', 'system-field', {type: 'rank', attrs: {display_name: 'Department', options: rankOptions}}),
+                        makeLinked('channel', 'channel-field', {type: 'rank', bounds: atOrBelowParent}),
+                    ]);
+                    mockSystemValues([{field_id: 'system-field', value: 'opt-2'}]);
+                    jest.spyOn(Client4, 'getPropertyFieldOptionsInUse').mockResolvedValue({option_ids: []});
+                    jest.spyOn(Client4, 'patchSystemPropertyValues').mockRejectedValue(makeClientError('app.property_value.bounds_contained_values.app_error', '1 value inside would be out of bounds.'));
+                    jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockResolvedValue({
+                        total_count: 1,
+                        target_type_counts: {channel: 1},
+                        breaches: [{field_id: 'channel-field', target_type: 'channel', target_id: 'c1', value: 'opt-2'}],
+                        targets: {c1: {name: 'ops', display_name: 'Ops', type: 'P', team_id: 't1', team_display_name: 'Team One'}},
+                    } as never);
+
+                    renderEdit(rulesState);
+                    await waitForForm();
+                    await userEvent.click(screen.getAllByRole('button', {name: 'Remove option'})[1]);
+                    await waitFor(() => expect(screen.getAllByRole('button', {name: 'Remove option'})).toHaveLength(1));
+                    await userEvent.click(screen.getByTestId('attributeAppliesToRow-system-toggle'));
+                    await pickValue('Secret');
+                    await userEvent.click(screen.getByTestId('saveSetting'));
+
+                    // The refused write stopped the save before the template PATCH, so Top Secret is still on the server.
+                    await userEvent.click(await screen.findByRole('button', {name: 'Review channels'}));
+                    expect(await screen.findByText('Ops')).toBeInTheDocument();
+                    expect(screen.getByText('Top Secret')).toBeInTheDocument();
+                    expect(screen.queryByText('Deleted level')).not.toBeInTheDocument();
+                });
+
+                it('calls an option the template PATCH deleted a deleted level when the Channels limit after it is refused', async () => {
+                    mockLoadedField(rankTemplateWithLevels(), [
+                        makeLinked('system', 'system-field', {type: 'rank', attrs: {display_name: 'Department', options: rankOptions}}),
+                        makeLinked('channel', 'channel-field', {type: 'rank'}),
+                    ]);
+                    mockSystemValues([{field_id: 'system-field', value: 'opt-1'}]);
+                    jest.spyOn(Client4, 'getPropertyFieldOptionsInUse').mockResolvedValue({option_ids: []});
+                    jest.spyOn(Client4, 'patchPropertyField').mockImplementation((_group, objectType) => (
+                        objectType === 'channel' ? Promise.reject(makeClientError('app.property_field.bounds_stored_values.app_error', 'refused')) : Promise.resolve(rankTemplateWithLevels())
+                    ));
+                    jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockResolvedValue({
+                        total_count: 1,
+                        target_type_counts: {channel: 1},
+                        breaches: [{field_id: 'channel-field', target_type: 'channel', target_id: 'c1', value: 'opt-2'}],
+                        targets: {c1: {name: 'ops', display_name: 'Ops', type: 'P', team_id: 't1', team_display_name: 'Team One'}},
+                    } as never);
+
+                    renderEdit(rulesState);
+                    await waitForForm();
+                    await userEvent.click(screen.getAllByRole('button', {name: 'Remove option'})[1]);
+                    await waitFor(() => expect(screen.getAllByRole('button', {name: 'Remove option'})).toHaveLength(1));
+                    await userEvent.click(screen.getByTestId('attributeAppliesToRow-channel-toggle'));
+                    await userEvent.click(screen.getByTestId('channelValueLimitButton'));
+                    await userEvent.click(screen.getByRole('menuitemradio', {name: 'Can\'t be higher than the server'}));
+                    await userEvent.click(screen.getByTestId('saveSetting'));
+
+                    await userEvent.click(await screen.findByRole('button', {name: 'Review channels'}));
+                    expect(await screen.findByText('Ops')).toBeInTheDocument();
+                    expect(screen.getByText('Deleted level')).toBeInTheDocument();
+                });
+
                 it('shows the server\'s message when it refuses the value', async () => {
                     mockLoadedField(makeTemplate(), [makeLinked('system', 'system-field')]);
                     mockSystemValues([]);

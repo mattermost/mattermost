@@ -187,7 +187,8 @@ export default function ClassificationMarkings({disabled}: Props) {
 
     // The server level being written, so its refusal can be read back as the
     // channels above it. levelBreaches holds those, shown while that level is still picked.
-    const levelWriteRef = useRef<{fieldId: string; levelId: string; draftLevelId: string} | null>(null);
+    // beforeLevelsPatch: written before the levels PATCH, while every stored level is still on the server.
+    const levelWriteRef = useRef<{fieldId: string; levelId: string; draftLevelId: string; beforeLevelsPatch: boolean} | null>(null);
     const [levelBreaches, setLevelBreaches] = useState<{draftLevelId: string; breaches: ChannelsAboveLevel} | null>(null);
     const [confirmClearLevel, setConfirmClearLevel] = useState(false);
 
@@ -624,7 +625,7 @@ export default function ClassificationMarkings({disabled}: Props) {
             const levelBeforePatchField = templateField && storedLevelId && draftLevelId !== storedLevelId &&
                 !levels.some((l) => l.id === storedLevelId) && draftOnServer ? linkedField : null;
             if (levelBeforePatchField) {
-                levelWriteRef.current = {fieldId: levelBeforePatchField.id, levelId: draftLevelId, draftLevelId};
+                levelWriteRef.current = {fieldId: levelBeforePatchField.id, levelId: draftLevelId, draftLevelId, beforeLevelsPatch: true};
                 const savedValues = await saveUpsertSystemValue(levelBeforePatchField.id, draftLevelId || null);
 
                 // Moved now, not at the end of the save: if a later step fails,
@@ -674,7 +675,7 @@ export default function ClassificationMarkings({disabled}: Props) {
             // channels. validate() lets it be cleared only while the banner is off.
             if (!levelBeforePatchField && resolvedBanner.level_id !== initialGlobalBanner.level_id) {
                 let savedValues;
-                levelWriteRef.current = {fieldId: savedLinked.id, levelId: resolvedBanner.level_id, draftLevelId: effectiveBanner.level_id};
+                levelWriteRef.current = {fieldId: savedLinked.id, levelId: resolvedBanner.level_id, draftLevelId: effectiveBanner.level_id, beforeLevelsPatch: false};
                 try {
                     savedValues = await saveUpsertSystemValue(savedLinked.id, resolvedBanner.level_id || null);
                 } catch (err) {
@@ -813,10 +814,13 @@ export default function ClassificationMarkings({disabled}: Props) {
                 setSaveError(clientErr.message);
                 const levelWrite = levelWriteRef.current;
                 if (rulesEnabled && levelWrite && clientErr.server_error_id === SERVER_VALUE_REFUSED_ERROR_ID) {
+                    // Refused before the levels PATCH, a level deleted only in the draft is
+                    // still on the server, so channels at it are named by its stored name.
+                    const namedLevels = levelWrite.beforeLevelsPatch ? [...initialLevels, ...levels] : levels;
                     const breaches = await loadChannelsAboveLevel({
                         request: serverValueRequest(levelWrite.fieldId, levelWrite.levelId),
                         level: levels.find((l) => l.id === levelWrite.draftLevelId)?.name.trim() ?? '',
-                        optionNames: Object.fromEntries(levels.map((l) => [l.id, l.name.trim()])),
+                        optionNames: Object.fromEntries(namedLevels.map((l) => [l.id, l.name.trim()])),
                         lockedBy: loweringLock(channelField),
                     });
                     if (breaches) {
@@ -832,7 +836,7 @@ export default function ClassificationMarkings({disabled}: Props) {
         } finally {
             setSaving(false);
         }
-    }, [validate, persistLevels, dispatch, reloadLevels, rulesEnabled, levels, channelField]);
+    }, [validate, persistLevels, dispatch, reloadLevels, rulesEnabled, levels, initialLevels, channelField]);
 
     if (loading) {
         return (

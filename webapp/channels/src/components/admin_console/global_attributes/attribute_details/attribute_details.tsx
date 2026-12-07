@@ -1388,7 +1388,15 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         setFailedResourceTypes(null);
         setLimitBreaches(null);
         setSystemBreaches(null);
-        const optionNames = Object.fromEntries(options.map((option) => [option.id, option.name]));
+        const draftOptionNames = Object.fromEntries(options.map((option) => [option.id, option.name]));
+
+        // Until the template PATCH lands, an option deleted only in the draft is
+        // still on the server, and channels holding it are listed by its stored name.
+        const storedSystemField = persistedLinkedFieldsRef.current.system;
+        let optionNames = {
+            ...Object.fromEntries((storedSystemField ? optionsFromField(storedSystemField) : []).map((option) => [option.id, option.name])),
+            ...draftOptionNames,
+        };
 
         // Bundled into the Users linked field's create request below (never a
         // bare create followed by an immediate patch).
@@ -1713,6 +1721,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
 
             try {
                 await updateAttributeField(GLOBAL_ATTRIBUTES_OBJECT_TYPE, fieldId, patch);
+                optionNames = draftOptionNames;
             } catch (error) {
                 finalizeSave({
                     success: false,

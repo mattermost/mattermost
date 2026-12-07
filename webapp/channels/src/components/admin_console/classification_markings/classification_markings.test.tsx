@@ -9,6 +9,8 @@ import type {PropertyField, PropertyFieldOption, PropertyValue} from '@mattermos
 import {Client4} from 'mattermost-redux/client';
 import {ACCESS_CONTROL_PROPERTY_GROUP, DISPLAY_BANNER_BOTTOM, DISPLAY_BANNER_TOP} from 'mattermost-redux/constants/properties';
 
+import ModalController from 'components/modal_controller';
+
 import {act, renderWithContext, screen, userEvent, waitFor, within} from 'tests/react_testing_utils';
 
 import ClassificationMarkings from './classification_markings';
@@ -3057,7 +3059,13 @@ describe('Server level guards', () => {
             objectType === CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE ? makePropertyField({attrs: {options: LEVELS}}) : makeLinkedField({attrs: patch.attrs})
         ));
 
-        renderWithContext(<ClassificationMarkings/>, state);
+        renderWithContext(
+            <>
+                <ClassificationMarkings/>
+                <ModalController/>
+            </>,
+            state,
+        );
         await screen.findByText('Classification levels');
         return userEvent.setup();
     }
@@ -3106,6 +3114,56 @@ describe('Server level guards', () => {
         expect(await screen.findByText('2 channels are above UNCLASSIFIED')).toBeInTheDocument();
         expect(getBreaches).toHaveBeenCalledWith(ACCESS_CONTROL_PROPERTY_GROUP, {value: {field_id: 'linked_field1', target_type: 'system', target_id: 'system', value: 'lvl1'}}, 'channel', 0, 1);
         expect(Client4.patchPropertyField).not.toHaveBeenCalled();
+    });
+
+    // A breach on c1 at the stored level CONFIDENTIAL (lvl2), deleted in the draft.
+    function breachAtDeletedLevel() {
+        return jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockResolvedValue({
+            total_count: 1,
+            target_type_counts: {channel: 1},
+            breaches: [{field_id: 'channel_field1', target_type: 'channel', target_id: 'c1', value: 'lvl2'}],
+            targets: {c1: {name: 'ops', display_name: 'Ops', type: 'P', team_id: 't1', team_display_name: 'Team One'}},
+        } as never);
+    }
+
+    test('should name a level deleted only in the draft in the channels-above list', async () => {
+        jest.spyOn(Utils, 'saveUpsertSystemValue').mockRejectedValue(refusal());
+        breachAtDeletedLevel();
+
+        // The refused write stops the save before the levels PATCH, so CONFIDENTIAL is still on the server.
+        const user = await renderPage();
+        await user.click(screen.getAllByRole('button', {name: /Delete level/i})[1]);
+        await pickLevel(user, 'UNCLASSIFIED');
+        await user.click(screen.getByText('Save'));
+        await user.click(await screen.findByRole('button', {name: 'Review channels'}));
+
+        const modal = await screen.findByRole('dialog');
+        expect(await within(modal).findByText('Ops')).toBeInTheDocument();
+        expect(within(modal).getByText('CONFIDENTIAL')).toBeInTheDocument();
+        expect(within(modal).queryByText('Deleted level')).not.toBeInTheDocument();
+    });
+
+    test('should call a level the levels PATCH deleted a deleted level in the channels-above list', async () => {
+        jest.spyOn(Utils, 'saveUpsertSystemValue').mockRejectedValue(refusal());
+        breachAtDeletedLevel();
+
+        // NEW isn't on the server yet, so its write waits for the levels PATCH, which deletes CONFIDENTIAL.
+        const user = await renderPage();
+        jest.spyOn(Client4, 'patchPropertyField').mockImplementation(async (_group, objectType, _id, patch) => (
+            objectType === CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE ? makePropertyField({attrs: {options: [LEVELS[0], {id: 'lvl3', name: 'NEW', color: '#000000', rank: 2}]}}) : makeLinkedField({attrs: patch.attrs})
+        ));
+        await user.click(screen.getAllByRole('button', {name: /Delete level/i})[1]);
+        await user.click(screen.getByText('Add level'));
+        const nameInputs = screen.getAllByRole('textbox', {name: /Classification level name/i});
+        await user.type(nameInputs[nameInputs.length - 1], 'NEW');
+        await user.tab();
+        await pickLevel(user, 'NEW');
+        await user.click(screen.getByText('Save'));
+        await user.click(await screen.findByRole('button', {name: 'Review channels'}));
+
+        const modal = await screen.findByRole('dialog');
+        expect(await within(modal).findByText('Ops')).toBeInTheDocument();
+        expect(within(modal).getByText('Deleted level')).toBeInTheDocument();
     });
 
     test('should list the channels above a level added in the same save', async () => {
