@@ -77,6 +77,9 @@ type Channels struct {
 	managedCategoryGroupID string
 	managedCategoryFieldID string
 
+	importMarkerGroupID string
+	importMarkerFieldID string
+
 	AccountMigration einterfaces.AccountMigrationInterface
 	Compliance       einterfaces.ComplianceInterface
 	DataRetention    einterfaces.DataRetentionInterface
@@ -101,9 +104,10 @@ type Channels struct {
 	imgEncoder        *imaging.Encoder
 	imageRegeneration singleflight.Group
 
-	dndTask           clusterTask
-	postReminderTask  clusterTask
-	scheduledPostTask clusterTask
+	dndTask            clusterTask
+	postReminderTask   clusterTask
+	scheduledPostTask  clusterTask
+	inviteReminderTask clusterTask
 
 	healthCheckWorkers *jobs.Workers
 	cancelHealthCheck  context.CancelFunc
@@ -331,6 +335,7 @@ func (ch *Channels) Stop() error {
 	ch.dndTask.stop()
 	ch.postReminderTask.stop()
 	ch.scheduledPostTask.stop()
+	ch.inviteReminderTask.stop()
 	ch.stopHealthCheckWorkers()
 
 	close(ch.interruptQuitChan)

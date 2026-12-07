@@ -152,3 +152,21 @@ func TestCORSRequestHandling(t *testing.T) {
 		})
 	}
 }
+
+func TestCORSHeadersOnURLTooLong(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		*cfg.ServiceSettings.AllowCorsFrom = "http://mattermost.com"
+	})
+
+	req, err := http.NewRequest(http.MethodGet, th.Client.URL+"/api/v4/system/ping?q="+longURLPart, nil)
+	require.NoError(t, err)
+	req.Header.Set("Origin", "http://mattermost.com")
+
+	resp, err := th.Client.HTTPClient.Do(req)
+	require.NoError(t, err)
+	defer resp.Body.Close()
+
+	assert.Equal(t, http.StatusRequestURITooLong, resp.StatusCode)
+	assert.Equal(t, "http://mattermost.com", resp.Header.Get(acAllowOrigin))
+}

@@ -598,8 +598,8 @@ describe('AttributeDetails', () => {
             expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Users', 'Channels']);
         });
 
-        it('is offered with the PostAttributes feature flag and an Enterprise licence, and adds a Posts row', async () => {
-            withState({entities: {general: {config: {FeatureFlagPostAttributes: 'true'}, license: {IsLicensed: 'true', SkuShortName: 'enterprise'}}}});
+        it('is offered with the PostAttributes feature flag and an Enterprise Advanced licence, and adds a Posts row', async () => {
+            withState({entities: {general: {config: {FeatureFlagPostAttributes: 'true'}, license: {IsLicensed: 'true', SkuShortName: 'advanced'}}}});
 
             await userEvent.click(screen.getByTestId('attributeAppliesToAddResourceButtonHeader'));
             expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Users', 'Posts']);
@@ -609,11 +609,12 @@ describe('AttributeDetails', () => {
             expect(await screen.findByTestId('attributeAppliesToRow-post')).toBeInTheDocument();
         });
 
-        // The server refuses access_control post requests below Enterprise (501),
-        // so an unlicensed or Professional admin is not offered Posts.
+        // The server refuses access_control post requests below Enterprise
+        // Advanced (501), so those admins are not offered Posts.
         it.each([
             ['no licence', {IsLicensed: 'false'}],
             ['a Professional licence', {IsLicensed: 'true', SkuShortName: 'professional'}],
+            ['an Enterprise licence', {IsLicensed: 'true', SkuShortName: 'enterprise'}],
         ])('is not offered with the PostAttributes feature flag and %s', async (_name, license) => {
             withState({entities: {general: {config: {FeatureFlagPostAttributes: 'true'}, license}}});
 
@@ -1571,6 +1572,25 @@ describe('AttributeDetails', () => {
             expect(banner).not.toHaveTextContent('Please try again');
         });
 
+        it("shows the server's own message and turns Required back off when channel creators can't set the attribute", async () => {
+            jest.spyOn(Client4, 'deletePropertyField').mockResolvedValue({status: 'OK'});
+            jest.spyOn(Client4, 'createPropertyField').
+                mockResolvedValueOnce({id: 'template-id'} as PropertyField).
+                mockRejectedValueOnce(makeClientError('app.property_field.required_unfillable.app_error', "Channel creators can't set this attribute, so it can't be required."));
+
+            renderComponent();
+            await userEvent.type(screen.getByTestId('attributeDisplayNameInput'), 'My Attribute');
+            await addResource('Channels', 'channel');
+            await userEvent.click(screen.getByTestId('attributeAppliesToRow-channel-toggle'));
+            await userEvent.click(screen.getByTestId('channelsResourceRequired-button'));
+            expect(screen.getByTestId('channelsResourceRequired-button')).toBeChecked();
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            const banner = await screen.findByTestId('attributeSaveError');
+            expect(banner).toHaveTextContent("Channel creators can't set this attribute, so it can't be required.");
+            expect(screen.getByTestId('channelsResourceRequired-button')).not.toBeChecked();
+        });
+
         it('renders the generic applies-to banner for a Channels-linked-field name conflict, not the CPA copy', async () => {
             const deletePropertyField = jest.spyOn(Client4, 'deletePropertyField').mockResolvedValue({status: 'OK'});
             jest.spyOn(Client4, 'createPropertyField').
@@ -2132,6 +2152,71 @@ describe('AttributeDetails', () => {
         }
 
         const waitForForm = () => waitFor(() => expect(screen.getByTestId('attributeDetails')).toBeInTheDocument());
+
+        describe('removing an option channels may use', () => {
+            const channelSelect = () => makeNonTemplate('channel', {
+                type: 'select',
+                attrs: {display_name: 'Department', options: [{id: 'opt-1', name: 'Engineering'}, {id: 'opt-2', name: 'Sales'}]},
+            });
+            const chipLabels = () => screen.getAllByTestId('attributeOptionsValues__chipLabel').map((chip) => chip.textContent);
+
+            it('asks the server first, and keeps an option channels use', async () => {
+                mockLoadedNonTemplateField(channelSelect());
+                const inUse = jest.spyOn(Client4, 'getPropertyFieldOptionsInUse').mockResolvedValue({option_ids: ['opt-1']});
+
+                renderEdit();
+                await waitForForm();
+                await userEvent.click(screen.getAllByRole('button', {name: 'Remove option'})[0]);
+
+                expect(await screen.findByTestId('optionInUseError-opt-1')).toHaveTextContent("This option is applied to channels and can't be deleted.");
+                expect(inUse).toHaveBeenCalledWith('access_control', 'channel', FIELD_ID, ['opt-1']);
+                expect(chipLabels()).toEqual(['Engineering', 'Sales']);
+            });
+
+            it('removes an option no channel uses', async () => {
+                mockLoadedNonTemplateField(channelSelect());
+                jest.spyOn(Client4, 'getPropertyFieldOptionsInUse').mockResolvedValue({option_ids: []});
+
+                renderEdit();
+                await waitForForm();
+                await userEvent.click(screen.getAllByRole('button', {name: 'Remove option'})[0]);
+
+                await waitFor(() => expect(chipLabels()).toEqual(['Sales']));
+            });
+
+            it('makes no check when ChannelAttributesRequired is off', async () => {
+                mockLoadedNonTemplateField(channelSelect());
+                const inUse = jest.spyOn(Client4, 'getPropertyFieldOptionsInUse');
+
+                renderEdit({entities: {general: {config: {FeatureFlagChannelAttributesRequired: 'false'}}}});
+                await waitForForm();
+                await userEvent.click(screen.getAllByRole('button', {name: 'Remove option'})[0]);
+
+                expect(inUse).not.toHaveBeenCalled();
+                expect(chipLabels()).toEqual(['Sales']);
+            });
+
+            it('shows the save error and restores the options when the save is refused for an option in use', async () => {
+                mockLoadedNonTemplateField(channelSelect());
+                jest.spyOn(Client4, 'getPropertyFieldOptionsInUse').mockResolvedValue({option_ids: []});
+                jest.spyOn(Client4, 'patchPropertyField').mockRejectedValue(new ClientError('https://example.com', {
+                    message: 'in use',
+                    server_error_id: 'api.property_field.options.delete.in_use.app_error',
+                    status_code: 409,
+                    url: 'https://example.com/api/v4/properties',
+                }));
+
+                renderEdit();
+                await waitForForm();
+                await userEvent.click(screen.getAllByRole('button', {name: 'Remove option'})[0]);
+                await waitFor(() => expect(chipLabels()).toEqual(['Sales']));
+                await userEvent.click(screen.getByTestId('saveSetting'));
+
+                expect(await screen.findByTestId('attributeSaveError')).toHaveTextContent("An option you removed is applied to channels and can't be deleted.");
+                await waitFor(() => expect(chipLabels()).toEqual(['Engineering', 'Sales']));
+                expect(mockHistoryPush).not.toHaveBeenCalled();
+            });
+        });
 
         it('prefills Definition and Applies-to from the loaded field without marking the page dirty', async () => {
             mockLoadedField(makeTemplate({
@@ -3219,9 +3304,7 @@ describe('AttributeDetails', () => {
                 [makeLinked('user', 'user-field', {attrs: {display_name: 'Department', ldap: 'oldDept'}})],
             );
             const patchPropertyField = jest.spyOn(Client4, 'patchPropertyField').mockImplementation((_group, objectType) => (
-                Promise.resolve(objectType === 'user' ?
-                    makeLinked('user', 'user-field', {attrs: {ldap: 'newDept'}}) :
-                    makeTemplate({attrs: {display_name: 'Department', ldap: 'newDept'}}))
+                Promise.resolve(objectType === 'user' ? makeLinked('user', 'user-field', {attrs: {ldap: 'newDept'}}) : makeTemplate({attrs: {display_name: 'Department', ldap: 'newDept'}}))
             ));
 
             renderEdit();
@@ -3251,9 +3334,7 @@ describe('AttributeDetails', () => {
                 [makeLinked('user', 'user-field', {type: 'multiselect', attrs: {display_name: 'Groups'}})],
             );
             const patchPropertyField = jest.spyOn(Client4, 'patchPropertyField').mockImplementation((_group, objectType) => (
-                Promise.resolve(objectType === 'user' ?
-                    makeLinked('user', 'user-field', {attrs: {openid: 'groups'}}) :
-                    makeTemplate({type: 'multiselect', attrs: {display_name: 'Groups', openid: 'groups'}}))
+                Promise.resolve(objectType === 'user' ? makeLinked('user', 'user-field', {attrs: {openid: 'groups'}}) : makeTemplate({type: 'multiselect', attrs: {display_name: 'Groups', openid: 'groups'}}))
             ));
 
             renderEdit({
@@ -4193,6 +4274,180 @@ describe('AttributeDetails', () => {
                 type: 'graph',
                 attrs: expect.objectContaining({display_name: 'Reporting chart'}),
             }));
+        });
+    });
+
+    describe('create from duplicate (?from=)', () => {
+        const FIELD_ID = 'abcdefghijklmnopqrstuvwxyz';
+
+        function makeTemplate(overrides: Partial<PropertyField> = {}): PropertyField {
+            return {
+                id: FIELD_ID,
+                name: 'department',
+                type: 'text',
+                group_id: 'accesscontrolgroupuuid001',
+                object_type: 'template',
+                target_id: '',
+                target_type: 'system',
+                create_at: 1,
+                update_at: 1,
+                delete_at: 0,
+                created_by: '',
+                updated_by: '',
+                attrs: {display_name: 'Department'},
+                ...overrides,
+            } as PropertyField;
+        }
+
+        function makeLinked(objectType: 'user' | 'channel' | 'post', id: string, overrides: Partial<PropertyField> = {}): PropertyField {
+            return {
+                id,
+                name: 'department',
+                type: 'text',
+                group_id: 'accesscontrolgroupuuid001',
+                object_type: objectType,
+                target_id: '',
+                target_type: 'system',
+                linked_field_id: FIELD_ID,
+                create_at: 1,
+                update_at: 1,
+                delete_at: 0,
+                created_by: '',
+                updated_by: '',
+                attrs: {display_name: 'Department'},
+                ...overrides,
+            } as PropertyField;
+        }
+
+        function mockSourceField(field: PropertyField, linked: PropertyField[] = []) {
+            jest.spyOn(Client4, 'getPropertyFields').mockImplementation((_group, objectType) => {
+                if (objectType === 'template') {
+                    return Promise.resolve([field]);
+                }
+                return Promise.resolve(linked.filter((linkedField) => linkedField.object_type === objectType));
+            });
+        }
+
+        const renderFrom = (fromId = FIELD_ID, initialState: Record<string, unknown> = {}, graphEnabled = false) => renderWithContext(
+            <div>
+                <Route path='/admin_console/system_attributes/manage_attributes/attribute_details'>
+                    <AttributeDetails/>
+                </Route>
+                <ModalController/>
+            </div>,
+            mergeObjects(ALL_RESOURCES_STATE, mergeObjects({
+                entities: {
+                    general: {
+                        config: {
+                            FeatureFlagPropertyFieldGraph: graphEnabled ? 'true' : 'false',
+                        },
+                    },
+                },
+            }, initialState)),
+            {
+                history: createMemoryHistory({
+                    initialEntries: [`/admin_console/system_attributes/manage_attributes/attribute_details?from=${fromId}`],
+                }),
+            },
+        );
+
+        const waitForForm = () => waitFor(() => expect(screen.getByTestId('attributeDetails')).toBeInTheDocument());
+
+        it('prefills type, options, and Applies-to without sync links, marks dirty, and focuses Display name', async () => {
+            mockSourceField(makeTemplate({
+                type: 'select',
+                attrs: {
+                    display_name: 'Department',
+                    options: [{id: 'opt-1', name: 'Engineering'}],
+                    ldap: 'dept',
+                    saml: 'Department',
+                },
+            }), [
+                makeLinked('user', 'user-field', {attrs: {display_name: 'Department', visibility: 'always', managed: 'admin'}}),
+                makeLinked('channel', 'channel-field'),
+            ]);
+
+            renderFrom();
+            await waitForForm();
+
+            expect(screen.getByRole('heading', {name: 'New attribute'})).toBeInTheDocument();
+            const displayName = screen.getByTestId('attributeDisplayNameInput');
+            expect(displayName).toHaveValue('Copy of Department');
+            expect(displayName).toHaveFocus();
+            expect(screen.getByTestId('attributeUniqueNameValue')).toHaveTextContent('copy_of_department');
+            expect(screen.getByTestId('attributeTypeMenuButton')).toHaveTextContent('Select');
+            expect(screen.getByText('Engineering')).toBeInTheDocument();
+            expect(screen.getByTestId('attributeAppliesToRow-user')).toBeInTheDocument();
+            expect(screen.getByTestId('attributeAppliesToRow-channel')).toBeInTheDocument();
+            expect(screen.queryByTestId('attributeExternalSourceChip-ldap')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('attributeExternalSourceChip-saml')).not.toBeInTheDocument();
+            expect(screen.getByTestId('saveSetting')).not.toBeDisabled();
+            expect(mockSetNavigationBlocked).toHaveBeenCalledWith(true);
+        });
+
+        it('truncates a long Copy of {name} prefill to the display-name max', async () => {
+            const longName = `Long Department Name ${'X'.repeat(40)}`;
+            mockSourceField(makeTemplate({
+                attrs: {display_name: longName},
+            }));
+
+            renderFrom();
+            await waitForForm();
+
+            const displayName = screen.getByTestId('attributeDisplayNameInput');
+            expect(displayName).toHaveValue();
+            expect((displayName as HTMLInputElement).value.startsWith('Copy of ')).toBe(true);
+            expect((displayName as HTMLInputElement).value.length).toBeLessThanOrEqual(40);
+        });
+
+        it('creates a new template on Save instead of patching the source, and does not send sync attrs', async () => {
+            mockSourceField(makeTemplate({
+                type: 'select',
+                attrs: {
+                    display_name: 'Department',
+                    options: [{id: 'opt-1', name: 'Engineering'}],
+                    ldap: 'dept',
+                },
+            }), [makeLinked('user', 'user-field')]);
+
+            const createPropertyField = jest.spyOn(Client4, 'createPropertyField').
+                mockResolvedValueOnce({id: 'new-template'} as PropertyField).
+                mockResolvedValueOnce({id: 'new-user'} as PropertyField);
+            const patchPropertyField = jest.spyOn(Client4, 'patchPropertyField');
+
+            renderFrom();
+            await waitForForm();
+
+            await userEvent.clear(screen.getByTestId('attributeDisplayNameInput'));
+            await userEvent.type(screen.getByTestId('attributeDisplayNameInput'), 'Team');
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            await waitFor(() => expect(mockHistoryPush).toHaveBeenCalled());
+            expect(patchPropertyField).not.toHaveBeenCalled();
+            expect(createPropertyField).toHaveBeenNthCalledWith(1, 'access_control', 'template', expect.objectContaining({
+                name: 'team',
+                type: 'select',
+                attrs: expect.objectContaining({
+                    display_name: 'Team',
+                    options: [expect.objectContaining({name: 'Engineering', id: ''})],
+                }),
+            }));
+            expect(createPropertyField.mock.calls[0][2].attrs).not.toHaveProperty('ldap');
+            expect(createPropertyField).toHaveBeenNthCalledWith(2, 'access_control', 'user', expect.objectContaining({
+                linked_field_id: 'new-template',
+            }));
+        });
+
+        it('redirects to the listing when ?from= is not a duplicable template', async () => {
+            mockSourceField(makeTemplate({
+                attrs: {display_name: 'Plugin field', source_plugin_id: 'com.example.plugin', protected: true},
+            }));
+
+            renderFrom();
+
+            await waitFor(() => {
+                expect(mockHistoryPush).toHaveBeenCalledWith('/admin_console/system_attributes/manage_attributes');
+            });
         });
     });
 });
