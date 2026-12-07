@@ -260,6 +260,11 @@ func updateCategoriesForTeamForUser(c *Context, w http.ResponseWriter, r *http.R
 		return
 	}
 
+	// The stored categories keep the channels the user can't read; answer with what a GET would.
+	for _, category := range categories {
+		filterCategoryChannelsByReadAccess(c, category)
+	}
+
 	categoriesJSON, err := json.Marshal(categories)
 	if err != nil {
 		c.Err = model.NewAppError("updateCategoriesForTeamForUser", "api.marshal_error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -368,6 +373,9 @@ func updateCategoryForTeamForUser(c *Context, w http.ResponseWriter, r *http.Req
 		c.Err = appErr
 		return
 	}
+
+	// The stored category keeps the channels the user can't read; answer with what a GET would.
+	filterCategoryChannelsByReadAccess(c, categories[0])
 
 	categoryJSON, err := json.Marshal(categories[0])
 	if err != nil {

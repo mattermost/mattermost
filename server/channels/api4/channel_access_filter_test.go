@@ -7,8 +7,10 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin/plugintest/mock"
@@ -131,13 +133,26 @@ func TestRecapChannelReadAccessDeniesWhenEveryChannelIsDenied(t *testing.T) {
 // render whatever reference survives here.
 type sidebarAccessFixture struct {
 	th *TestHelper
-	// denied is consulted at evaluation time, so a test can pick its channels
-	// after the mock is installed.
-	denied map[string]bool
+	// denied and deniedTo are consulted at evaluation time, so a test can pick its
+	// channels after the mock is installed. denied refuses a channel to everyone,
+	// deniedTo to one user.
+	denied   map[string]bool
+	deniedTo map[string]map[string]bool
 }
 
 func (f *sidebarAccessFixture) deny(channelID string) {
 	f.denied[channelID] = true
+}
+
+func (f *sidebarAccessFixture) allow(channelID string) {
+	delete(f.denied, channelID)
+}
+
+func (f *sidebarAccessFixture) denyTo(userID, channelID string) {
+	if f.deniedTo[userID] == nil {
+		f.deniedTo[userID] = map[string]bool{}
+	}
+	f.deniedTo[userID][channelID] = true
 }
 
 func setupSidebarChannelAccess(t *testing.T) *sidebarAccessFixture {
@@ -152,12 +167,12 @@ func setupSidebarChannelAccess(t *testing.T) *sidebarAccessFixture {
 		*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = true
 	})
 
-	f := &sidebarAccessFixture{th: th, denied: map[string]bool{}}
+	f := &sidebarAccessFixture{th: th, denied: map[string]bool{}, deniedTo: map[string]map[string]bool{}}
 
 	mockACS := installMockACS(t, th)
 	mockACS.On("ActionHasPermissionPolicy", mock.Anything, mock.Anything).Return(true, nil)
 	mockACS.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
-		return f.denied[req.Resource.ID]
+		return f.denied[req.Resource.ID] || f.deniedTo[req.Subject.ID][req.Resource.ID]
 	})).Return(model.AccessDecision{Decision: false}, nil)
 	mockACS.On("AccessEvaluation", mock.Anything, mock.Anything).
 		Return(model.AccessDecision{Decision: true}, nil)
@@ -221,6 +236,268 @@ func TestChannelReadAccessLeavesStoredSidebarCategoriesIntact(t *testing.T) {
 	}
 	require.Contains(t, channelIDs, th.BasicChannel2.Id,
 		"the denied channel must still be stored in the user's categories so it returns intact once access does")
+}
+
+// createSidebarCategoryWithChannels creates a custom category for the basic user holding
+// channelIDs in that order. It goes through the API, which drops channels the user may not
+// read, so call it before denying any of them.
+func createSidebarCategoryWithChannels(t *testing.T, th *TestHelper, channelIDs ...string) *model.SidebarCategoryWithChannels {
+	t.Helper()
+
+	if channelIDs == nil {
+		channelIDs = []string{}
+	}
+
+	category, _, err := th.Client.CreateSidebarCategoryForTeamForUser(context.Background(), th.BasicUser.Id, th.BasicTeam.Id, &model.SidebarCategoryWithChannels{
+		SidebarCategory: model.SidebarCategory{
+			UserId:      th.BasicUser.Id,
+			TeamId:      th.BasicTeam.Id,
+			DisplayName: "category " + model.NewId(),
+			Sorting:     model.SidebarCategorySortManual,
+		},
+		Channels: channelIDs,
+	})
+	require.NoError(t, err)
+	require.Equal(t, channelIDs, category.Channels)
+	return category
+}
+
+// storedSidebarCategoryChannels reads a category's channels from the app, which does not
+// filter them, so it shows what a GET would return once every denial is lifted.
+func storedSidebarCategoryChannels(t *testing.T, th *TestHelper, categoryID string) []string {
+	t.Helper()
+
+	category, appErr := th.App.GetSidebarCategory(th.Context, categoryID)
+	require.Nil(t, appErr)
+	return category.Channels
+}
+
+func basicUserSidebarCategoryOfType(t *testing.T, th *TestHelper, categoryType model.SidebarCategoryType) *model.SidebarCategoryWithChannels {
+	t.Helper()
+
+	categories, _, err := th.Client.GetSidebarCategoriesForTeamForUser(context.Background(), th.BasicUser.Id, th.BasicTeam.Id, "")
+	require.NoError(t, err)
+	for _, category := range categories.Categories {
+		if category.Type == categoryType {
+			return category
+		}
+	}
+	require.FailNow(t, "the basic user has no category of type "+string(categoryType))
+	return nil
+}
+
+// A category update replaces the category's channels with the ones it lists, and the client
+// lists only the channels it may read. The hidden ones must stay in their category, after the
+// ones the client placed, so they are back where the user left them once access returns.
+func TestChannelReadAccessSidebarCategoryUpdateKeepsDeniedChannels(t *testing.T) {
+	f := setupSidebarChannelAccess(t)
+	th := f.th
+
+	t.Run("reordering a category keeps its denied channel at the bottom", func(t *testing.T) {
+		a := th.CreatePublicChannel(t)
+		b := th.CreatePublicChannel(t)
+		c := th.CreatePublicChannel(t)
+		category := createSidebarCategoryWithChannels(t, th, a.Id, b.Id, c.Id)
+		f.deny(c.Id)
+
+		seen, _, err := th.Client.GetSidebarCategoryForTeamForUser(context.Background(), th.BasicUser.Id, th.BasicTeam.Id, category.Id, "")
+		require.NoError(t, err)
+		require.Equal(t, []string{a.Id, b.Id}, seen.Channels, "the client is only sent the channels it may read")
+
+		seen.Channels = []string{b.Id, a.Id}
+		updated, _, err := th.Client.UpdateSidebarCategoryForTeamForUser(context.Background(), th.BasicUser.Id, th.BasicTeam.Id, category.Id, seen)
+		require.NoError(t, err)
+		require.Equal(t, []string{b.Id, a.Id}, updated.Channels, "the response must not name the channel the user may not read")
+
+		require.Equal(t, []string{b.Id, a.Id, c.Id}, storedSidebarCategoryChannels(t, th, category.Id),
+			"the denied channel must stay in its category, after the ones the client placed")
+
+		f.allow(c.Id)
+		seen, _, err = th.Client.GetSidebarCategoryForTeamForUser(context.Background(), th.BasicUser.Id, th.BasicTeam.Id, category.Id, "")
+		require.NoError(t, err)
+		require.Equal(t, []string{b.Id, a.Id, c.Id}, seen.Channels, "once access returns, the channel is back at the bottom of its category")
+	})
+
+	t.Run("updating several categories keeps each one's denied channels, and the event does not name them", func(t *testing.T) {
+		a := th.CreatePublicChannel(t)
+		b := th.CreatePublicChannel(t)
+		d := th.CreatePublicChannel(t)
+		hidden1 := th.CreatePublicChannel(t)
+		hidden2 := th.CreatePublicChannel(t)
+		hidden3 := th.CreatePublicChannel(t)
+		first := createSidebarCategoryWithChannels(t, th, a.Id, hidden1.Id, b.Id, hidden2.Id)
+		second := createSidebarCategoryWithChannels(t, th, d.Id, hidden3.Id)
+		f.deny(hidden1.Id)
+		f.deny(hidden2.Id)
+		f.deny(hidden3.Id)
+
+		wsClient := th.CreateConnectedWebSocketClient(t)
+
+		// Move a from the first category to the top of the second, the way the webapp
+		// sends a drag between categories: both categories, as the client sees them.
+		first.Channels = []string{b.Id}
+		second.Channels = []string{a.Id, d.Id}
+		updated, _, err := th.Client.UpdateSidebarCategoriesForTeamForUser(context.Background(), th.BasicUser.Id, th.BasicTeam.Id, []*model.SidebarCategoryWithChannels{first, second})
+		require.NoError(t, err)
+		require.Len(t, updated, 2)
+		require.Equal(t, []string{b.Id}, updated[0].Channels)
+		require.Equal(t, []string{a.Id, d.Id}, updated[1].Channels)
+
+		require.Equal(t, []string{b.Id, hidden1.Id, hidden2.Id}, storedSidebarCategoryChannels(t, th, first.Id),
+			"the denied channels must stay in the first category, in their stored order")
+		require.Equal(t, []string{a.Id, d.Id, hidden3.Id}, storedSidebarCategoryChannels(t, th, second.Id),
+			"the denied channel must stay in the second category, after the moved one")
+
+		var payload string
+		require.Eventually(t, func() bool {
+			select {
+			case ev := <-wsClient.EventChannel:
+				if ev.EventType() == model.WebsocketEventSidebarCategoryUpdated {
+					payload, _ = ev.GetData()["updatedCategories"].(string)
+					return true
+				}
+			default:
+			}
+			return false
+		}, 5*time.Second, 10*time.Millisecond, "the user's clients must hear about the update")
+
+		var eventCategories []*model.SidebarCategoryWithChannels
+		require.NoError(t, json.Unmarshal([]byte(payload), &eventCategories))
+		require.Len(t, eventCategories, 2)
+		require.Equal(t, []string{b.Id}, eventCategories[0].Channels, "the event goes to the user's clients and must not name a denied channel")
+		require.Equal(t, []string{a.Id, d.Id}, eventCategories[1].Channels, "the event goes to the user's clients and must not name a denied channel")
+	})
+
+	t.Run("updating Favorites keeps a denied favorite and its preference", func(t *testing.T) {
+		a := th.CreatePublicChannel(t)
+		c := th.CreatePublicChannel(t)
+
+		channels := basicUserSidebarCategoryOfType(t, th, model.SidebarCategoryChannels)
+		favorites := basicUserSidebarCategoryOfType(t, th, model.SidebarCategoryFavorites)
+		channels.Channels = slices.DeleteFunc(channels.Channels, func(id string) bool { return id == a.Id || id == c.Id })
+		favorites.Channels = []string{a.Id, c.Id}
+		_, _, err := th.Client.UpdateSidebarCategoriesForTeamForUser(context.Background(), th.BasicUser.Id, th.BasicTeam.Id, []*model.SidebarCategoryWithChannels{channels, favorites})
+		require.NoError(t, err)
+
+		f.deny(c.Id)
+
+		favorites = basicUserSidebarCategoryOfType(t, th, model.SidebarCategoryFavorites)
+		require.Equal(t, []string{a.Id}, favorites.Channels)
+		favorites.Collapsed = true
+		updated, _, err := th.Client.UpdateSidebarCategoryForTeamForUser(context.Background(), th.BasicUser.Id, th.BasicTeam.Id, favorites.Id, favorites)
+		require.NoError(t, err)
+		require.Equal(t, []string{a.Id}, updated.Channels)
+		require.True(t, updated.Collapsed)
+
+		require.Equal(t, []string{a.Id, c.Id}, storedSidebarCategoryChannels(t, th, favorites.Id),
+			"collapsing Favorites must not unfavorite the channel the user can't see right now")
+		preference, appErr := th.App.GetPreferenceByCategoryAndNameForUser(th.Context, th.BasicUser.Id, model.PreferenceCategoryFavoriteChannel, c.Id)
+		require.Nil(t, appErr, "the favorite preference must survive too")
+		require.Equal(t, "true", preference.Value)
+	})
+
+	t.Run("muting a category leaves its denied channel's mute alone", func(t *testing.T) {
+		a := th.CreatePublicChannel(t)
+		c := th.CreatePublicChannel(t)
+		category := createSidebarCategoryWithChannels(t, th, a.Id, c.Id)
+		f.deny(c.Id)
+
+		category.Channels = []string{a.Id}
+		category.Muted = true
+		_, _, err := th.Client.UpdateSidebarCategoryForTeamForUser(context.Background(), th.BasicUser.Id, th.BasicTeam.Id, category.Id, category)
+		require.NoError(t, err)
+
+		require.Equal(t, []string{a.Id, c.Id}, storedSidebarCategoryChannels(t, th, category.Id))
+
+		member, appErr := th.App.GetChannelMember(th.Context, a.Id, th.BasicUser.Id)
+		require.Nil(t, appErr)
+		require.True(t, member.IsChannelMuted(), "the visible channel follows its category")
+
+		member, appErr = th.App.GetChannelMember(th.Context, c.Id, th.BasicUser.Id)
+		require.Nil(t, appErr)
+		require.False(t, member.IsChannelMuted(),
+			"muting the denied channel would send the user a channel_member_updated event for a channel they may not read")
+	})
+
+	t.Run("a category whose every channel is denied stays listed, and survives updates and reordering", func(t *testing.T) {
+		c1 := th.CreatePublicChannel(t)
+		c2 := th.CreatePublicChannel(t)
+		category := createSidebarCategoryWithChannels(t, th, c1.Id, c2.Id)
+		f.deny(c1.Id)
+		f.deny(c2.Id)
+
+		categories, _, err := th.Client.GetSidebarCategoriesForTeamForUser(context.Background(), th.BasicUser.Id, th.BasicTeam.Id, "")
+		require.NoError(t, err)
+		require.Contains(t, categories.Order, category.Id, "the category itself is not hidden, only its channels")
+		var seen *model.SidebarCategoryWithChannels
+		for _, listed := range categories.Categories {
+			if listed.Id == category.Id {
+				seen = listed
+			}
+		}
+		require.NotNil(t, seen)
+		require.Empty(t, seen.Channels)
+
+		seen.Collapsed = true
+		seen.DisplayName = "renamed " + model.NewId()
+		updated, _, err := th.Client.UpdateSidebarCategoryForTeamForUser(context.Background(), th.BasicUser.Id, th.BasicTeam.Id, category.Id, seen)
+		require.NoError(t, err)
+		require.Empty(t, updated.Channels)
+		require.True(t, updated.Collapsed)
+		require.Equal(t, seen.DisplayName, updated.DisplayName)
+		require.Equal(t, []string{c1.Id, c2.Id}, storedSidebarCategoryChannels(t, th, category.Id),
+			"an update listing no channels must not empty a category whose channels are all denied")
+
+		order, _, err := th.Client.GetSidebarCategoryOrderForTeamForUser(context.Background(), th.BasicUser.Id, th.BasicTeam.Id, "")
+		require.NoError(t, err)
+		order = append([]string{category.Id}, slices.DeleteFunc(order, func(id string) bool { return id == category.Id })...)
+		_, _, err = th.Client.UpdateSidebarCategoryOrderForTeamForUser(context.Background(), th.BasicUser.Id, th.BasicTeam.Id, order)
+		require.NoError(t, err, "moving the category sends only category IDs, so its denied channels don't come into it")
+
+		categories, _, err = th.Client.GetSidebarCategoriesForTeamForUser(context.Background(), th.BasicUser.Id, th.BasicTeam.Id, "")
+		require.NoError(t, err)
+		require.Equal(t, category.Id, categories.Order[0])
+		require.Equal(t, []string{c1.Id, c2.Id}, storedSidebarCategoryChannels(t, th, category.Id))
+	})
+
+	t.Run("a denied channel the update places in another category stays there", func(t *testing.T) {
+		a := th.CreatePublicChannel(t)
+		c := th.CreatePublicChannel(t)
+		from := createSidebarCategoryWithChannels(t, th, a.Id, c.Id)
+		to := createSidebarCategoryWithChannels(t, th)
+		f.deny(c.Id)
+
+		// The API drops a denied channel from an update, but the app is also called
+		// with stored categories, by plugins and when a channel moves to its default
+		// category, and those may move a denied channel on purpose.
+		from.Channels = []string{a.Id}
+		to.Channels = []string{c.Id}
+		_, appErr := th.App.UpdateSidebarCategories(th.Context, th.BasicUser.Id, th.BasicTeam.Id, []*model.SidebarCategoryWithChannels{from, to})
+		require.Nil(t, appErr)
+
+		require.Equal(t, []string{a.Id}, storedSidebarCategoryChannels(t, th, from.Id), "the channel must not be put back where it came from")
+		require.Equal(t, []string{c.Id}, storedSidebarCategoryChannels(t, th, to.Id))
+	})
+
+	t.Run("a channel denied only to the requester stays in the user's category", func(t *testing.T) {
+		a := th.CreatePublicChannel(t)
+		b := th.CreatePublicChannel(t)
+		c := th.CreatePublicChannel(t)
+		category := createSidebarCategoryWithChannels(t, th, a.Id, b.Id, c.Id)
+		f.denyTo(th.SystemAdminUser.Id, c.Id)
+
+		seen, _, err := th.SystemAdminClient.GetSidebarCategoryForTeamForUser(context.Background(), th.BasicUser.Id, th.BasicTeam.Id, category.Id, "")
+		require.NoError(t, err)
+		require.Equal(t, []string{a.Id, b.Id}, seen.Channels, "the requester is sent only what they may read")
+
+		seen.Channels = []string{b.Id, a.Id}
+		updated, _, err := th.SystemAdminClient.UpdateSidebarCategoryForTeamForUser(context.Background(), th.BasicUser.Id, th.BasicTeam.Id, category.Id, seen)
+		require.NoError(t, err)
+		require.Equal(t, []string{b.Id, a.Id}, updated.Channels)
+
+		require.Equal(t, []string{b.Id, a.Id, c.Id}, storedSidebarCategoryChannels(t, th, category.Id),
+			"the user can read the channel; the requester's client just never saw it to send it back")
+	})
 }
 
 // saveRecapWithChannels stores a completed recap for the basic user with one summary per
