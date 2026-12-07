@@ -16,11 +16,6 @@ export default class ScheduleMessageMenu {
     // The preset time options offered, which vary with the current weekday
     readonly presetTimeMenuItems;
 
-    // In mobile view the menu renders inside a full-height dialog instead of a popover.
-    // Clicking the dimmed area of the dialog around the panel dismisses the menu.
-    readonly mobileDialog;
-    readonly mobileDialogPanel;
-
     constructor(container: Locator) {
         this.container = container;
 
@@ -30,9 +25,6 @@ export default class ScheduleMessageMenu {
         this.recentlyUsedCustomTimeMenuItem = container.getByTestId('recently_used_custom_time');
         this.customTimeMenuItem = container.getByText('Choose a custom time');
         this.presetTimeMenuItems = container.locator('[data-testid^="scheduling_time_"]');
-
-        this.mobileDialog = container.locator('.modal-dialog.menuModal');
-        this.mobileDialogPanel = this.mobileDialog.locator('.modal-content');
     }
 
     async toBeVisible() {
@@ -43,35 +35,28 @@ export default class ScheduleMessageMenu {
         await this.customTimeMenuItem.click();
     }
 
-    async toBeVisibleAsMobileDialog() {
-        await this.toBeVisible();
-        await expect(this.mobileDialog).toBeVisible();
-    }
-
     async toBeHidden() {
-        await expect(this.mobileDialog).toBeHidden();
         await expect(this.container).toBeHidden();
     }
 
-    async clickOutsideMobileDialog() {
-        await expect(this.mobileDialogPanel).toBeVisible();
+    /**
+     * Taps the page outside the menu, which dismisses it. The menu is a popover in mobile view too.
+     */
+    async clickOutside() {
+        await expect(this.container).toBeVisible();
 
-        const dialogBox = await this.mobileDialog.boundingBox();
-        const panelBox = await this.mobileDialogPanel.boundingBox();
-        expect(dialogBox).not.toBeNull();
-        expect(panelBox).not.toBeNull();
+        const menuBox = await this.container.boundingBox();
+        expect(menuBox).not.toBeNull();
 
-        // The dialog can be taller than the viewport and start above it, so only the part of the
-        // dimmed area inside the viewport can be clicked
-        const dimmedAreaTop = Math.max(dialogBox!.y, 0);
-        const dimmedAreaHeight = panelBox!.y - dimmedAreaTop;
+        // The top left of the page is well clear of a menu that opens above the Send button.
+        const point = {x: 5, y: 5};
+        expect(
+            point.x < menuBox!.x ||
+                point.x > menuBox!.x + menuBox!.width ||
+                point.y < menuBox!.y ||
+                point.y > menuBox!.y + menuBox!.height,
+        ).toBe(true);
 
-        // Guard against clicking the plain backdrop outside the dialog, which dismisses
-        // the menu even without the dialog letting clicks through to it
-        expect(dimmedAreaHeight).toBeGreaterThan(20);
-
-        await this.mobileDialog
-            .page()
-            .mouse.click(panelBox!.x + panelBox!.width / 2, dimmedAreaTop + dimmedAreaHeight / 2);
+        await this.container.page().mouse.click(point.x, point.y);
     }
 }

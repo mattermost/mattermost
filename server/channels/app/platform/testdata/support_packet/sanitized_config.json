@@ -750,7 +750,6 @@
         "BurnOnRead": false,
         "EnableAIPluginBridge": false,
         "EnableAIRecaps": false,
-        "IntegratedBoards": false,
         "EnableDocs": false,
         "ProductRail": false,
         "CJKSearch": false,
@@ -776,6 +775,7 @@
         "EnforceLogPathRoot": false,
         "HealthDashboard": false,
         "EnableBrotliCompression": false,
-        "OpenIdAttributeSync": false
+        "OpenIdAttributeSync": false,
+        "SamlResponseXMLLimits": false
     }
 }
