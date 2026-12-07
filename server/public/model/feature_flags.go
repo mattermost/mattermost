@@ -220,6 +220,13 @@ type FeatureFlags struct {
 	// already linked keep their link, and their values stay sync-locked and
 	// untouched.
 	OpenIdAttributeSync bool
+
+	// FEATURE_FLAG_REMOVAL: SamlResponseXMLLimits - Remove this kill switch once
+	// the bound on SAML login responses is proven in production (MM-72158). When
+	// on, a SAML response whose XML, including its decrypted assertions, has too
+	// many elements or attributes, or too many encrypted assertions, is rejected
+	// before it is parsed.
+	SamlResponseXMLLimits bool
 }
 
 func (f *FeatureFlags) SetDefaults() {
@@ -304,6 +311,8 @@ func (f *FeatureFlags) SetDefaults() {
 	f.EnableBrotliCompression = false
 
 	f.OpenIdAttributeSync = true
+
+	f.SamlResponseXMLLimits = true
 }
 
 // isValid rejects feature flag combinations that are no longer supported.
