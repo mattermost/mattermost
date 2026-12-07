@@ -20,7 +20,7 @@ func (a *App) SessionHasPermissionTo(session model.Session, permission *model.Pe
 	return ok
 }
 
-func (a *App) sessionHasPermissionToWithError(session model.Session, permissionID string) (bool, *model.AppError) {
+func (a *App) sessionHasPermissionToWithError(session model.Session, permissionID string) (bool, error) {
 	if session.IsUnrestricted() {
 		return true, nil
 	}
@@ -55,7 +55,7 @@ func (a *App) SessionHasPermissionToTeam(session model.Session, teamID string, p
 	return ok
 }
 
-func (a *App) sessionHasPermissionToTeamWithError(session model.Session, teamID string, permissionID string) (bool, *model.AppError) {
+func (a *App) sessionHasPermissionToTeamWithError(session model.Session, teamID string, permissionID string) (bool, error) {
 	if teamID == "" {
 		return false, model.NewAppError("sessionHasPermissionToTeamWithError", "app.access_control.invalid_resource.app_error", nil, "empty team_id", http.StatusBadRequest)
 	}
@@ -141,7 +141,7 @@ func (a *App) SessionHasPermissionToChannelRBACOnly(rctx request.CTX, session mo
 	return hasPermission, isMember
 }
 
-func (a *App) channelForPermissionCheck(rctx request.CTX, channelID string) (*model.Channel, *model.AppError) {
+func (a *App) channelForPermissionCheck(rctx request.CTX, channelID string) (*model.Channel, error) {
 	if channelID == "" {
 		return nil, model.NewAppError("channelForPermissionCheck", "app.access_control.invalid_resource.app_error", nil, "empty channel_id", http.StatusBadRequest)
 	}
@@ -157,16 +157,16 @@ func (a *App) channelForPermissionCheck(rctx request.CTX, channelID string) (*mo
 	return channel, nil
 }
 
-func (a *App) sessionHasPermissionToChannelWithError(rctx request.CTX, session model.Session, channelID string, permissionID string) (bool, bool, *model.AppError) {
-	channel, appErr := a.channelForPermissionCheck(rctx, channelID)
-	if appErr != nil {
-		return false, false, appErr
+func (a *App) sessionHasPermissionToChannelWithError(rctx request.CTX, session model.Session, channelID string, permissionID string) (bool, bool, error) {
+	channel, err := a.channelForPermissionCheck(rctx, channelID)
+	if err != nil {
+		return false, false, err
 	}
 
 	return a.sessionHasPermissionToChannelRBAC(rctx, session, channel, permissionID)
 }
 
-func (a *App) sessionHasPermissionToChannelRBAC(rctx request.CTX, session model.Session, channel *model.Channel, permissionID string) (hasPermission bool, isMember bool, appErr *model.AppError) {
+func (a *App) sessionHasPermissionToChannelRBAC(rctx request.CTX, session model.Session, channel *model.Channel, permissionID string) (hasPermission bool, isMember bool, retErr error) {
 	if session.IsUnrestricted() {
 		return true, false, nil
 	}
@@ -474,7 +474,7 @@ func (a *App) RolesGrantPermission(roleNames []string, permissionId string) bool
 	return ok
 }
 
-func (a *App) rolesGrantPermissionWithError(roleNames []string, permissionId string) (bool, *model.AppError) {
+func (a *App) rolesGrantPermissionWithError(roleNames []string, permissionId string) (bool, error) {
 	roles, err := a.GetRolesByNames(roleNames)
 	if err != nil {
 		// This should only happen if something is very broken. We can't realistically
