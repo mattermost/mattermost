@@ -54,7 +54,7 @@ type GlobalClassificationIndicatorsProps = {
     // value rules are off, when the help text can't tell.
     channelsCapped?: boolean;
 
-    // Shown under the level, such as the channels a refused level is below.
+    // Shown under the level, such as the channels above a refused one.
     levelNotice?: React.ReactNode;
 };
 
