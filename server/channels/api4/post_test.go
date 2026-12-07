@@ -9822,3 +9822,40 @@ func TestEditPostUploadFileAttachmentABACEnforcement(t *testing.T) {
 		})
 	}
 }
+
+func TestPostReminderInvalidTargetTime(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	client := th.Client
+
+	now := time.Now().UTC().Unix()
+
+	invalid := map[string]int64{
+		"milliseconds": now*1000 + 600000,
+		"past":         now - 86400,
+		"zero":         0,
+		"negative":     -5,
+	}
+
+	for name, targetTime := range invalid {
+		t.Run(name, func(t *testing.T) {
+			resp, err := client.SetPostReminder(context.Background(), &model.PostReminder{
+				TargetTime: targetTime,
+				PostId:     th.BasicPost.Id,
+				UserId:     th.BasicUser.Id,
+			})
+			require.Error(t, err)
+			CheckBadRequestStatus(t, resp)
+		})
+	}
+
+	t.Run("valid future time in seconds", func(t *testing.T) {
+		resp, err := client.SetPostReminder(context.Background(), &model.PostReminder{
+			TargetTime: now + 3600,
+			PostId:     th.BasicPost.Id,
+			UserId:     th.BasicUser.Id,
+		})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+	})
+}
