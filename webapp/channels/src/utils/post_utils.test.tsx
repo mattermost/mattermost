@@ -517,6 +517,10 @@ describe('PostUtils.shouldFocusMainTextbox', () => {
             expect(PostUtils.shouldFocusMainTextbox(event, label)).toBe(false);
             expect(PostUtils.shouldFocusMainTextbox(event, standaloneItem)).toBe(false);
         }
+
+        const paste = {key: 'v', keyCode: 86, ctrlKey: true, metaKey: true} as unknown as KeyboardEvent;
+        expect(PostUtils.shouldFocusMainTextbox(paste, item)).toBe(true);
+        expect(PostUtils.shouldFocusMainTextbox(paste, standaloneItem)).toBe(true);
     });
 });
 
