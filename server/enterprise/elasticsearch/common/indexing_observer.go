@@ -72,6 +72,7 @@ type indexingObserver struct {
 	// Window since the last progress report.
 	window       progressWindow
 	windowEntity string
+	windowCursor string // Cursor after the last batch of the window.
 	lastReport   time.Time
 }
 
@@ -169,6 +170,17 @@ func (o *indexingObserver) wrapAdd(add func(indexName, indexOp, docID string, bo
 	}
 }
 
+// switchEntity must be called before the first batch of an entity. The window
+// covers a single entity, so if the previous batches were of another one it
+// reports them, with their own cursor, and starts a new window at this point.
+func (o *indexingObserver) switchEntity(logger mlog.LoggerIFace, entity string) {
+	if o == nil || o.windowEntity == "" || o.windowEntity == entity {
+		return
+	}
+	o.reportProgress(logger, o.windowEntity, o.windowCursor)
+	o.windowEntity = ""
+}
+
 // failBatch reports the phase timings of a batch that failed, so the time
 // spent on database retries is not lost.
 func (o *indexingObserver) failBatch(entity string, total time.Duration) {
@@ -220,12 +232,8 @@ func (o *indexingObserver) finishBatch(logger mlog.LoggerIFace, entity string, t
 		mlog.String("cursor", cursor),
 	)
 
-	// The window covers a single entity: report what was accumulated for the
-	// previous one before starting to count the new one.
-	if o.windowEntity != "" && o.windowEntity != entity {
-		o.reportProgress(logger, o.windowEntity, cursor)
-	}
 	o.windowEntity = entity
+	o.windowCursor = cursor
 
 	w := &o.window
 	w.batches++
