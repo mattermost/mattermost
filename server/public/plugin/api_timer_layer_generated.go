@@ -958,6 +958,13 @@ func (api *apiTimerLayer) HasPermissionToFileAction(sessionID, fileID, action st
 	return _returnsA
 }
 
+func (api *apiTimerLayer) HasPermissionToChannelAction(sessionID, channelID, action string) bool {
+	startTime := timePkg.Now()
+	_returnsA := api.apiImpl.HasPermissionToChannelAction(sessionID, channelID, action)
+	api.recordTime(startTime, "HasPermissionToChannelAction", true)
+	return _returnsA
+}
+
 func (api *apiTimerLayer) GetFileLink(fileId string) (string, *model.AppError) {
 	startTime := timePkg.Now()
 	_returnsA, _returnsB := api.apiImpl.GetFileLink(fileId)

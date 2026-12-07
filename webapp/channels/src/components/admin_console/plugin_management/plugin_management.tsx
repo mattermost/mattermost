@@ -9,6 +9,7 @@ import {Link} from 'react-router-dom';
 import semver from 'semver';
 
 import {ProgressBar} from '@mattermost/compass-ui/components/progress-bar';
+import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 import type {AdminConfig, ClientLicense} from '@mattermost/types/config';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
@@ -98,33 +99,39 @@ const PluginItemStateDescription = ({state, error}: {state: number; error?: stri
     switch (state) {
     case PluginState.PLUGIN_STATE_NOT_RUNNING:
         return (
-            <div className='alert alert-info'>
-                <i className='fa fa-ban'/>
-                <FormattedMessage
-                    id='admin.plugin.state.not_running.description'
-                    defaultMessage='This plugin is not enabled.'
-                />
-            </div>
+            <SectionNotice
+                type='info'
+                title={
+                    <FormattedMessage
+                        id='admin.plugin.state.not_running.description'
+                        defaultMessage='This plugin is not enabled.'
+                    />
+                }
+            />
         );
     case PluginState.PLUGIN_STATE_STARTING:
         return (
-            <div className='alert alert-success'>
-                <i className='fa fa-info'/>
-                <FormattedMessage
-                    id='admin.plugin.state.starting.description'
-                    defaultMessage='This plugin is starting.'
-                />
-            </div>
+            <SectionNotice
+                type='success'
+                title={
+                    <FormattedMessage
+                        id='admin.plugin.state.starting.description'
+                        defaultMessage='This plugin is starting.'
+                    />
+                }
+            />
         );
     case PluginState.PLUGIN_STATE_RUNNING:
         return (
-            <div className='alert alert-success'>
-                <i className='fa fa-check'/>
-                <FormattedMessage
-                    id='admin.plugin.state.running.description'
-                    defaultMessage='This plugin is running.'
-                />
-            </div>
+            <SectionNotice
+                type='success'
+                title={
+                    <FormattedMessage
+                        id='admin.plugin.state.running.description'
+                        defaultMessage='This plugin is running.'
+                    />
+                }
+            />
         );
     case PluginState.PLUGIN_STATE_FAILED_TO_START: {
         const errorMessage = error || (
@@ -135,37 +142,47 @@ const PluginItemStateDescription = ({state, error}: {state: number; error?: stri
         );
 
         return (
-            <div className='alert alert-warning'>
-                <i className='fa fa-warning'/>
-                <FormattedMessage
-                    id='admin.plugin.state.failed_to_start.description'
-                    defaultMessage='This plugin failed to start. {error}'
-                    values={{
-                        error: errorMessage,
-                    }}
-                />
-            </div>
+            <SectionNotice
+                type='warning'
+                title={
+                    <FormattedMessage
+                        id='admin.plugin.state.failed_to_start.title'
+                        defaultMessage='This plugin failed to start.'
+                    />
+                }
+                description={errorMessage}
+            />
         );
     }
     case PluginState.PLUGIN_STATE_FAILED_TO_STAY_RUNNING:
         return (
-            <div className='alert alert-warning'>
-                <i className='fa fa-warning'/>
-                <FormattedMessage
-                    id='admin.plugin.state.failed_to_stay_running.description'
-                    defaultMessage='This plugin crashed multiple times and is no longer running. Check your system logs for errors.'
-                />
-            </div>
+            <SectionNotice
+                type='warning'
+                title={
+                    <FormattedMessage
+                        id='admin.plugin.state.failed_to_stay_running.title'
+                        defaultMessage='This plugin crashed multiple times and is no longer running.'
+                    />
+                }
+                description={
+                    <FormattedMessage
+                        id='admin.plugin.state.failed_to_start.check_logs'
+                        defaultMessage='Check your system logs for errors.'
+                    />
+                }
+            />
         );
     case PluginState.PLUGIN_STATE_STOPPING:
         return (
-            <div className='alert alert-info'>
-                <i className='fa fa-info'/>
-                <FormattedMessage
-                    id='admin.plugin.state.stopping.description'
-                    defaultMessage='This plugin is stopping.'
-                />
-            </div>
+            <SectionNotice
+                type='info'
+                title={
+                    <FormattedMessage
+                        id='admin.plugin.state.stopping.description'
+                        defaultMessage='This plugin is stopping.'
+                    />
+                }
+            />
         );
     default:
         return null;
@@ -396,16 +413,17 @@ const PluginItem = ({
     const notices = [];
     if (pluginStatus.instances.some((instance) => instance.version !== pluginStatus.version)) {
         notices.push(
-            <div
+            <SectionNotice
                 key='multiple-versions'
-                className='alert alert-warning'
-            >
-                <i className='fa fa-warning'/>
-                <FormattedMessage
-                    id='admin.plugin.multiple_versions_warning'
-                    defaultMessage='There are multiple versions of this plugin installed across your cluster. Re-install this plugin to ensure it works consistently.'
-                />
-            </div>,
+                className='mb-2'
+                type='warning'
+                title={
+                    <FormattedMessage
+                        id='admin.plugin.multiple_versions_warning'
+                        defaultMessage='There are multiple versions of this plugin installed across your cluster. Re-install this plugin to ensure it works consistently.'
+                    />
+                }
+            />,
         );
     }
 
@@ -479,7 +497,12 @@ const PluginItem = ({
     }
 
     if (pluginStatus.id === appsPluginID && !appsFeatureFlagEnabled) {
-        activateButton = (<>{'Plugin disabled by feature flag'}</>);
+        activateButton = (
+            <FormattedMessage
+                id='admin.plugin.disabled_by_feature_flag'
+                defaultMessage='Plugin disabled by feature flag'
+            />
+        );
         removeButton = null;
     }
 
@@ -509,7 +532,7 @@ const PluginItem = ({
                 {settingsButton}
                 {logsButton}
             </div>
-            <div>
+            <div className='mt-3'>
                 {notices}
             </div>
             <div>

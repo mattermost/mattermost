@@ -12,6 +12,7 @@ import (
 	"slices"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/i18n"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
@@ -70,7 +71,7 @@ func (ps *PropertyService) createPropertyField(rctx request.CTX, field *model.Pr
 		// type -- a flat list collides with an inherited one as badly as a
 		// graph does.
 		if suppliedOptions && field.LinkedFieldID != nil && *field.LinkedFieldID != "" {
-			return nil, optionsChangeRefused(
+			return nil, optionsChangeRefused(i18n.TranslationId("app.property_field.options.linked_create_with_options.app_error"), map[string]any{"SourceFieldId": *field.LinkedFieldID},
 				"a field linking to field %s takes its option list from that field, so it cannot be created carrying one",
 				*field.LinkedFieldID)
 		}
@@ -173,7 +174,7 @@ func (ps *PropertyService) createPropertyField(rctx request.CTX, field *model.Pr
 		// the template's. The legacy path above refuses the same combination
 		// for the same reason.
 		if suppliedOptions {
-			return nil, optionsChangeRefused(
+			return nil, optionsChangeRefused(i18n.TranslationId("app.property_field.options.linked_template_create_with_options.app_error"), map[string]any{"SourceFieldId": *field.LinkedFieldID},
 				"a field linking to template %s takes its option list from that template, so it cannot be created carrying one",
 				*field.LinkedFieldID)
 		}
@@ -271,6 +272,20 @@ func (ps *PropertyService) createPropertyField(rctx request.CTX, field *model.Pr
 		return nil, err
 	}
 
+	// Judged here rather than in a hook: only now are a linked field's
+	// permissions final.
+	if field.ObjectType == model.PropertyFieldObjectTypeChannel && ps.requiredFillableEnforced() {
+		accessControl, err := ps.groupConvertsAttrs(field.GroupID)
+		if err != nil {
+			return nil, fmt.Errorf("CreatePropertyField: %w", err)
+		}
+		if accessControl {
+			if err := ps.CheckRequiredChannelFieldFillable(rctx, field, nil); err != nil {
+				return nil, err
+			}
+		}
+	}
+
 	// Check for hierarchical name conflicts
 	conflictLevel, err := ps.fieldStore.CheckPropertyNameConflict(field, "")
 	if err != nil {
@@ -313,7 +328,7 @@ func (ps *PropertyService) defaultPropertyFieldPermissions(field *model.Property
 	opts := model.LegacyConversionOpts{ConvertAttrs: convertAttrs, Template: templatePermissionsOrZero(template)}
 	field.Permissions = model.PermissionsFromLegacy(field, opts)
 
-	// A fresh install creates boards/session_attributes/managed_category's
+	// A fresh install creates session_attributes/managed_category's
 	// builtin fields through this same path, and PermissionsFromLegacy gives
 	// them only the wildcard plugin grant (their group's Attrs were never
 	// enforced, so ConvertAttrs is false and grantsFromLegacy never runs),
@@ -733,6 +748,16 @@ func (ps *PropertyService) enforceParentField(rctx request.CTX, caller string, f
 // level below field's object type, carries a parent rule, so field is the
 // parent-side field that rule reads from.
 func (ps *PropertyService) childFieldHasParentRule(rctx request.CTX, field *model.PropertyField) (bool, error) {
+	children, err := ps.childFieldsWithParentRule(rctx, field)
+	return len(children) > 0, err
+}
+
+// childFieldPageSize is the page size of childFieldsWithParentRule's search. It is not a limit: every page is read.
+const childFieldPageSize = 100
+
+// childFieldsWithParentRule returns the fields on field's template, one level
+// below field's object type, that carry a parent rule.
+func (ps *PropertyService) childFieldsWithParentRule(rctx request.CTX, field *model.PropertyField) ([]*model.PropertyField, error) {
 	var childTypes []string
 	for _, t := range []string{model.PropertyFieldObjectTypePost, model.PropertyFieldObjectTypeChannel, model.PropertyFieldObjectTypeUser} {
 		if model.PropertyFieldParentObjectType(t) == field.ObjectType {
@@ -740,24 +765,36 @@ func (ps *PropertyService) childFieldHasParentRule(rctx request.CTX, field *mode
 		}
 	}
 	if field.LinkSourceID() == "" || len(childTypes) == 0 {
-		return false, nil
+		return nil, nil
 	}
 
-	// Capped at one page: a template with more than 100 child fields could slip past this guard,
-	// and writes then still refuse as broken data. Page with a cursor if that ever matters.
-	children, err := ps.searchPropertyFields(store.RequestContextWithMaster(rctx), field.GroupID, model.PropertyFieldSearchOpts{
-		ObjectTypes:   childTypes,
-		LinkedFieldID: field.LinkSourceID(),
-		PerPage:       100,
-	})
-	if err != nil {
-		return false, err
-	}
-	return slices.ContainsFunc(children, func(c *model.PropertyField) bool {
-		return slices.ContainsFunc(c.Bounds, func(r model.PropertyBoundsRule) bool {
-			return r.Reference == model.PropertyBoundsReferenceParent
+	// Every page is read: a child that was missed would go unchecked by every caller (the container
+	// check, the field-save checks, the delete and unlink guards).
+	var ruled []*model.PropertyField
+	var cursor model.PropertyFieldSearchCursor
+	for {
+		page, err := ps.searchPropertyFields(store.RequestContextWithMaster(rctx), field.GroupID, model.PropertyFieldSearchOpts{
+			ObjectTypes:   childTypes,
+			LinkedFieldID: field.LinkSourceID(),
+			PerPage:       childFieldPageSize,
+			Cursor:        cursor,
 		})
-	}), nil
+		if err != nil {
+			return nil, err
+		}
+		for _, c := range page {
+			if slices.ContainsFunc(c.Bounds, func(r model.PropertyBoundsRule) bool {
+				return r.Reference == model.PropertyBoundsReferenceParent
+			}) {
+				ruled = append(ruled, c)
+			}
+		}
+		if len(page) < childFieldPageSize {
+			return ruled, nil
+		}
+		last := page[len(page)-1]
+		cursor = model.PropertyFieldSearchCursor{PropertyFieldID: last.ID, CreateAt: last.CreateAt}
+	}
 }
 
 // enforceSingleParentField refuses a second parent-side field on a template
@@ -1205,6 +1242,12 @@ func (ps *PropertyService) updatePropertyFieldsIfUnchanged(rctx request.CTX, gro
 			return nil, nil, nil, err
 		}
 
+		// And a template gaining masking must not leave a required channel
+		// field linked to it unfillable by channel creators.
+		if err := ps.validateDependentRequiredFillable(field, existing, incoming); err != nil {
+			return nil, nil, nil, err
+		}
+
 		// Any change to Name or identity fields (TargetType/TargetID) can shift
 		// the uniqueness domain. The DB unique index catches same-level
 		// collisions, but cross-level hierarchy conflicts (system ↔ team ↔ channel)
@@ -1254,6 +1297,9 @@ func (ps *PropertyService) updatePropertyFieldsIfUnchanged(rctx request.CTX, gro
 		if err := ps.enforceParentField(rctx, "UpdatePropertyFields", field); err != nil {
 			return nil, nil, nil, err
 		}
+	}
+	if err := ps.refuseRulesBrokenByStoredValues(rctx, fields, existingByID, incoming); err != nil {
+		return nil, nil, nil, err
 	}
 
 	// A field left with no Permissions by translateLegacyPermissionKeys above
@@ -1445,7 +1491,7 @@ func reconvertFromLegacy(field, existing *model.PropertyField, opts model.Legacy
 
 	// PermissionsFromLegacy does not mint the subsystem grant that create
 	// and ConvertSystemOwnedFields add. Reconversion would otherwise drop it
-	// the first time a legacy-shaped update of a boards/session_attributes/
+	// the first time a legacy-shaped update of a session_attributes/
 	// managed_category builtin looks like a column change.
 	if grant := model.SystemOwnedFieldGrant(groupName, field.Name); grant != nil &&
 		reconverted.MatchingGrant(grant.Type, grant.ID, "", model.PropertyActionFieldWrite) == nil {

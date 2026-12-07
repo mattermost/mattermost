@@ -28,9 +28,6 @@ type FeatureFlags struct {
 
 	NormalizeLdapDNs bool
 
-	// Enable WYSIWYG text editor
-	WysiwygEditor bool
-
 	MoveThreadsEnabled bool
 
 	NotificationMonitoring bool
@@ -100,10 +97,6 @@ type FeatureFlags struct {
 
 	// FEATURE_FLAG_REMOVAL: EnableAIRecaps - Remove this when GA is released
 	EnableAIRecaps bool
-
-	// FEATURE_FLAG_REMOVAL: IntegratedBoards - Remove this when GA is released
-	// Enable the Integrated Boards feature within Mattermost channels
-	IntegratedBoards bool
 
 	// FEATURE_FLAG_REMOVAL: EnableDocs - Remove this when GA is released
 	// Enable the Docs (spaces and pages) feature within Mattermost channels
@@ -227,6 +220,13 @@ type FeatureFlags struct {
 	// already linked keep their link, and their values stay sync-locked and
 	// untouched.
 	OpenIdAttributeSync bool
+
+	// FEATURE_FLAG_REMOVAL: SamlResponseXMLLimits - Remove this kill switch once
+	// the bound on SAML login responses is proven in production (MM-72158). When
+	// on, a SAML response whose XML, including its decrypted assertions, has too
+	// many elements or attributes, or too many encrypted assertions, is rejected
+	// before it is parsed.
+	SamlResponseXMLLimits bool
 }
 
 func (f *FeatureFlags) SetDefaults() {
@@ -237,7 +237,6 @@ func (f *FeatureFlags) SetDefaults() {
 	f.EnableSyncAllUsersForRemoteCluster = false
 	f.AppsEnabled = false
 	f.NormalizeLdapDNs = false
-	f.WysiwygEditor = false
 	f.MoveThreadsEnabled = false
 	f.NotificationMonitoring = true
 	f.AttributeValueMasking = true
@@ -266,8 +265,6 @@ func (f *FeatureFlags) SetDefaults() {
 	f.EnableAIPluginBridge = false
 
 	f.EnableAIRecaps = false
-
-	f.IntegratedBoards = false
 
 	f.EnableDocs = false
 
@@ -314,6 +311,8 @@ func (f *FeatureFlags) SetDefaults() {
 	f.EnableBrotliCompression = false
 
 	f.OpenIdAttributeSync = true
+
+	f.SamlResponseXMLLimits = true
 }
 
 // isValid rejects feature flag combinations that are no longer supported.

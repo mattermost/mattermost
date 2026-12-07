@@ -455,10 +455,9 @@ func TestEvaluatePluginAccessEvaluations(t *testing.T) {
 		t.Helper()
 		require.False(t, decision.Decision)
 		require.False(t, decision.IsNoPolicy())
-		errCtx, ok := decision.Context[model.AccessDecisionContextKeyError].(map[string]any)
-		require.True(t, ok, "an unevaluated item must carry its error in the decision context")
-		assert.Equal(t, http.StatusServiceUnavailable, errCtx["status"])
-		assert.NotEmpty(t, errCtx["message"])
+		require.True(t, decision.IsError(), "an unevaluated item must be an error decision")
+		errMsg, _ := decision.Context[model.AccessDecisionContextKeyError].(string)
+		assert.NotEmpty(t, errMsg, "an unevaluated item must carry its error message in the decision context")
 	}
 	evalErr := model.NewAppError("AccessEvaluation", "app.pdp.access_evaluation.app_error", nil, "boom", http.StatusInternalServerError)
 	// Distinct from the zero value a dropped engine result would read as.

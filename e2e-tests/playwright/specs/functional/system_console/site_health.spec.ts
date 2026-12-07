@@ -294,13 +294,12 @@ test('shows how to fix a finding and opens its setting', {tag: '@system_console'
     const row = siteHealth.finding(SESSION_EXTEND_OFF.title);
     await row.expand();
 
-    // * Verify the row shows how to fix it and links to the documentation
+    // * Verify the row shows how to fix it, with the setting path as code, and links to the documentation
     await expect(row.remediationHeading).toBeVisible();
-    await expect(
-        row.container.getByText(
-            'Enable ServiceSettings.ExtendSessionLengthWithActivity unless your security policy forbids it.',
-        ),
-    ).toBeVisible();
+    await expect(row.remediation).toHaveText(
+        'Enable ServiceSettings.ExtendSessionLengthWithActivity unless your security policy forbids it.',
+    );
+    await expect(row.remediation.locator('code')).toHaveText(['ServiceSettings.ExtendSessionLengthWithActivity']);
     await expect(row.openSettingLink).toHaveAttribute('href', /\/admin_console\/environment\/session_lengths$/);
     await expect(row.docsLink).toHaveAttribute('href', /configure-session-lengths/);
 

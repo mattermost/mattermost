@@ -125,7 +125,7 @@ func TestEvaluateAccessControlEvaluationsRPC(t *testing.T) {
 					{Decision: true},
 					{Decision: false},
 					model.NewNoPolicyAccessDecision(),
-					model.NewErrorAccessDecision(http.StatusServiceUnavailable, "unavailable"),
+					model.NewErrorAccessDecision(errors.New("unavailable")),
 				}}, nil
 			},
 		}})
@@ -138,9 +138,8 @@ func TestEvaluateAccessControlEvaluationsRPC(t *testing.T) {
 		require.False(t, resp.Evaluations[0].IsNoPolicy())
 		require.False(t, resp.Evaluations[1].Decision)
 		require.True(t, resp.Evaluations[2].IsNoPolicy())
-		require.False(t, resp.Evaluations[3].Decision)
-		require.Equal(t, map[string]any{"status": http.StatusServiceUnavailable, "message": "unavailable"},
-			resp.Evaluations[3].Context[model.AccessDecisionContextKeyError])
+		require.True(t, resp.Evaluations[3].IsError())
+		require.Equal(t, "unavailable", resp.Evaluations[3].Context[model.AccessDecisionContextKeyError])
 	})
 
 	t.Run("AppError round-trips over RPC", func(t *testing.T) {
@@ -163,5 +162,66 @@ func TestEvaluateAccessControlEvaluationsRPC(t *testing.T) {
 		resp, appErr := c.EvaluateAccessControlEvaluations(req)
 		require.Nil(t, resp)
 		require.Nil(t, appErr)
+	})
+}
+
+type channelActionRPCImpl struct {
+	API
+	allow        bool
+	gotSessionID string
+	gotChannelID string
+	gotAction    string
+}
+
+func (c *channelActionRPCImpl) HasPermissionToChannelAction(sessionID, channelID, action string) bool {
+	c.gotSessionID = sessionID
+	c.gotChannelID = channelID
+	c.gotAction = action
+	return c.allow
+}
+
+func TestHasPermissionToChannelActionRPC(t *testing.T) {
+	t.Run("returns server decision and forwards arguments over RPC", func(t *testing.T) {
+		for _, allow := range []bool{true, false} {
+			serverConnection, clientConnection := net.Pipe()
+			impl := &channelActionRPCImpl{allow: allow}
+			server := rpc.NewServer()
+			require.NoError(t, server.RegisterName("Plugin", &apiRPCServer{impl: impl}))
+			go server.ServeConn(serverConnection)
+
+			client := rpc.NewClient(clientConnection)
+			defer client.Close()
+
+			sessionID := model.NewId()
+			channelID := model.NewId()
+			action := model.AccessControlPolicyActionUploadFileAttachment
+			got := (&apiRPCClient{client: client}).HasPermissionToChannelAction(sessionID, channelID, action)
+			require.Equal(t, allow, got)
+			require.Equal(t, sessionID, impl.gotSessionID)
+			require.Equal(t, channelID, impl.gotChannelID)
+			require.Equal(t, action, impl.gotAction)
+		}
+	})
+
+	t.Run("fails closed when server does not implement method", func(t *testing.T) {
+		serverConnection, clientConnection := net.Pipe()
+		server := rpc.NewServer()
+		require.NoError(t, server.RegisterName("Plugin", &legacyRPCServer{}))
+		go server.ServeConn(serverConnection)
+
+		client := rpc.NewClient(clientConnection)
+		defer client.Close()
+
+		got := (&apiRPCClient{client: client}).HasPermissionToChannelAction(model.NewId(), model.NewId(), model.AccessControlPolicyActionUploadFileAttachment)
+		require.False(t, got)
+	})
+
+	t.Run("fails closed on RPC transport error", func(t *testing.T) {
+		_, clientConnection := net.Pipe()
+		client := rpc.NewClient(clientConnection)
+		require.NoError(t, client.Close())
+
+		got := (&apiRPCClient{client: client}).HasPermissionToChannelAction(model.NewId(), model.NewId(), model.AccessControlPolicyActionUploadFileAttachment)
+		require.False(t, got)
 	})
 }

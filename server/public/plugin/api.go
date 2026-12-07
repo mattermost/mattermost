@@ -910,6 +910,31 @@ type API interface {
 	// Minimum server version: 11.7
 	HasPermissionToFileAction(sessionID, fileID, action string) bool
 
+	// HasPermissionToChannelAction evaluates the applicable attribute-based permission policy
+	// and its built-in enforcement rules for a session and channel.
+	//
+	// The evaluation is not tied to a user request, so the session attributes taken from
+	// the request (IP address, user agent fields and the proxy's tls_device_id) are absent,
+	// and rules that require them deny; cached client-provided session attributes are included.
+	//
+	// Direct and group message channels are exempt for channel_read_access, channel_write_access,
+	// and channel_management_access (always allowed), whereas file and burn-on-read actions are
+	// still evaluated on direct and group channels. System admins (manage_system) are exempt for
+	// channel_management_access.
+	//
+	// Only standard message channels (open, private, direct, group) resolve; unknown or opaque
+	// backing channel IDs return false. Archived message channels (DeleteAt != 0) are still
+	// evaluated, so callers must check archive status and ordinary RBAC permissions
+	// (HasPermissionToChannel) separately. Fails closed on invalid, expired, idle-timed-out, or
+	// revoked sessions, deactivated users, unrecognized actions, evaluation errors, or RPC errors
+	// (including servers older than 12.3; plugins targeting older servers should check
+	// GetServerVersion).
+	//
+	// @tag Channel
+	// @tag AccessControl
+	// Minimum server version: 12.3
+	HasPermissionToChannelAction(sessionID, channelID, action string) bool
+
 	// GetFileLink gets the public link to a file by fileId.
 	//
 	// @tag File
@@ -1896,10 +1921,11 @@ type API interface {
 	// gets one. Each decision has the same semantics as EvaluateAccessControl,
 	// including IsNoPolicy(). An item that could not be evaluated, because the
 	// resource has a policy that could not be evaluated or its existence could
-	// not be determined, is a deny whose Context carries the error under
-	// model.AccessDecisionContextKeyError. The user's subject is built once,
-	// but each item is evaluated on its own, so a policy or attribute change
-	// during a call can give a mixed view across the items. Evaluation is a
+	// not be determined, is a deny for which IsError() reports true, with the
+	// error message under model.AccessDecisionContextKeyError in its Context.
+	// The user's subject is built once, but each item is evaluated on its own,
+	// so a policy or attribute change during a call can give a mixed view
+	// across the items. Evaluation is a
 	// cheap lookup once a policy is compiled; the first call for a cold policy
 	// is slower.
 	//

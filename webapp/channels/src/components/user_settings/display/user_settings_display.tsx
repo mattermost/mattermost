@@ -29,6 +29,7 @@ import {a11yFocus} from 'utils/utils';
 import ManageLanguages from './manage_languages';
 import ManageTimezones from './manage_timezones';
 import RenderEmoticonsAsEmoji from './render_emoticons_as_emoji';
+import WysiwygEditorSection from './wysiwyg_editor_section';
 
 import SettingDesktopHeader from '../headers/setting_desktop_header';
 import SettingMobileHeader from '../headers/setting_mobile_header';
@@ -1202,6 +1203,19 @@ export default class UserSettingsDisplay extends React.PureComponent<Props, Stat
             </div>
         );
 
+        const wysiwygEditorSection = (
+            <div>
+                <WysiwygEditorSection
+                    active={this.props.activeSection === 'wysiwygEditor'}
+                    areAllSectionsInactive={this.props.activeSection === ''}
+                    onUpdateSection={this.updateSection}
+                    user={this.props.user}
+                    userPreferences={this.props.adminMode ? this.props.userPreferences : undefined}
+                />
+                <div className='divider-dark'/>
+            </div>
+        );
+
         return (
             <div
                 id='displaySettings'
@@ -1239,6 +1253,7 @@ export default class UserSettingsDisplay extends React.PureComponent<Props, Stat
                     {linkPreviewSection}
                     {collapseSection}
                     {messageDisplaySection}
+                    {wysiwygEditorSection}
                     {clickToReply}
                     {channelDisplayModeSection}
                     {collapseCategoryWithUnreadsSection}

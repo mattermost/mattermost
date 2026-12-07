@@ -146,10 +146,20 @@ func TestLocalCreateChannelWithPropertyValues(t *testing.T) {
 		requireNoSuchChannel(t, name)
 	})
 
+	// A required field creators can't set can no longer be saved, so one is
+	// seeded as if configured before that rule: created optional, then marked
+	// required straight in the store.
+	createLegacyRequiredField := func(t *testing.T, level model.PermissionLevel) *model.PropertyField {
+		t.Helper()
+		field := createField(t, model.PropertyFieldTypeText, level, nil)
+		field.Attrs[model.PropertyFieldAttrRequired] = true
+		_, storeErr := th.App.Srv().Store().PropertyField().Update(group.ID, []*model.PropertyField{field}, nil)
+		require.NoError(t, storeErr)
+		return field
+	}
+
 	t.Run("the local admin is held to a sysadmin-level required attribute", func(t *testing.T) {
-		createField(t, model.PropertyFieldTypeText, sysadminLevel, model.StringInterface{
-			model.PropertyFieldAttrRequired: true,
-		})
+		createLegacyRequiredField(t, sysadminLevel)
 
 		req, name := newRequest()
 		_, resp, err := th.LocalClient.CreateChannelWithPropertyValues(ctx, req)
@@ -160,9 +170,7 @@ func TestLocalCreateChannelWithPropertyValues(t *testing.T) {
 	})
 
 	t.Run("a required attribute nobody can set does not block creation, and no direct message is posted", func(t *testing.T) {
-		field := createField(t, model.PropertyFieldTypeText, noneLevel, model.StringInterface{
-			model.PropertyFieldAttrRequired: true,
-		})
+		field := createLegacyRequiredField(t, noneLevel)
 
 		req, _ := newRequest()
 		channel, resp, err := th.LocalClient.CreateChannelWithPropertyValues(ctx, req)
@@ -305,8 +313,8 @@ func TestLocalCreateChannelWithPropertyValues(t *testing.T) {
 		require.Empty(t, valuesFor(t, created.Id))
 	})
 
-	t.Run("board and space channels are refused", func(t *testing.T) {
-		for _, channelType := range []model.ChannelType{model.ChannelTypeOpenBoard, model.ChannelTypePrivateBoard, model.ChannelTypeSpace} {
+	t.Run("space channels are refused", func(t *testing.T) {
+		for _, channelType := range []model.ChannelType{model.ChannelTypeSpace} {
 			req, name := newRequest()
 			req.Type = channelType
 			_, resp, err := th.LocalClient.CreateChannelWithPropertyValues(ctx, req)

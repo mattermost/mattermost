@@ -167,6 +167,9 @@ test.describe('Convert to private - required channel attributes', {tag: ['@chann
         await pw.ensureFeatureFlag({ChannelAttributes: true, ChannelAttributesRequired: true});
         await pw.skipIfNoLicense();
 
+        // Save patches the channel moderations, which fail until the permissions migration finishes
+        await pw.ensurePhase2MigrationCompleted();
+
         const {adminUser, adminClient} = await getAdminClient();
         if (!adminUser || !adminClient) {
             throw new Error('Admin user/client not available');

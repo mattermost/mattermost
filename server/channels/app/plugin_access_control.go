@@ -308,8 +308,7 @@ func (a *App) evaluatePluginAccessEvaluations(rctx request.CTX, where, pluginID,
 		// them with the error instead of failing the whole call.
 		fallback, readErr := a.pluginUnevaluatedDecisions(rctx, where, pluginID, failed, "evaluator_error")
 		if readErr != nil {
-			appErr := model.AsAppError(readErr)
-			errDecision := model.NewErrorAccessDecision(appErr.StatusCode, appErr.Message)
+			errDecision := model.NewErrorAccessDecision(readErr)
 			for _, item := range failed {
 				decisions[item] = errDecision
 			}
@@ -347,7 +346,7 @@ func (a *App) pluginUnevaluatedDecisions(rctx request.CTX, where, pluginID strin
 	decisions := make(map[pluginAccessEvaluation]model.AccessDecision, len(items))
 	for _, item := range items {
 		if storedType, ok := types[item.resource.ID]; ok && storedType == item.resource.Type {
-			decisions[item] = model.NewErrorAccessDecision(unavailable.StatusCode, unavailable.Message)
+			decisions[item] = model.NewErrorAccessDecision(unavailable)
 			continue
 		}
 		decisions[item] = model.NewNoPolicyAccessDecision()
