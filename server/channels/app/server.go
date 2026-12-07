@@ -1063,6 +1063,16 @@ func (s *Server) maximumURLLength() int {
 }
 
 func (s *Server) renderURLTooLong(w http.ResponseWriter, r *http.Request) {
+	subpath, _ := utils.GetSubpathFromConfig(s.platform.Config())
+	s.writeURLTooLong(w, r, strings.HasPrefix(r.URL.Path, path.Join(subpath, "api")+"/"))
+}
+
+// The local router is not mounted under the site URL's subpath and only serves the API.
+func (s *Server) renderLocalURLTooLong(w http.ResponseWriter, r *http.Request) {
+	s.writeURLTooLong(w, r, true)
+}
+
+func (s *Server) writeURLTooLong(w http.ResponseWriter, r *http.Request, asJSON bool) {
 	if metrics := s.platform.Metrics(); metrics != nil {
 		metrics.IncrementHTTPRequest()
 		metrics.IncrementHTTPError()
@@ -1073,8 +1083,7 @@ func (s *Server) renderURLTooLong(w http.ResponseWriter, r *http.Request) {
 	t, _ := i18n.GetTranslationsAndLocaleFromRequest(r)
 	appErr.Translate(t)
 
-	subpath, _ := utils.GetSubpathFromConfig(cfg)
-	if strings.HasPrefix(r.URL.Path, path.Join(subpath, "api")+"/") {
+	if asJSON {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(appErr.StatusCode)
 		if _, err := w.Write([]byte(appErr.ToJSON())); err != nil {
@@ -1443,7 +1452,7 @@ func (s *Server) Start() error {
 
 func (s *Server) startLocalModeServer() error {
 	s.localModeServer = &http.Server{
-		Handler: s.LocalRouter,
+		Handler: limitURLLength(s.maximumURLLength, s.renderLocalURLTooLong, s.LocalRouter),
 	}
 
 	socket := *s.platform.Config().ServiceSettings.LocalModeSocketLocation

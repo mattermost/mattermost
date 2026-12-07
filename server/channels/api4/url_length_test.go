@@ -137,6 +137,30 @@ func TestURLLength(t *testing.T) {
 	})
 }
 
+func TestLocalModeURLLength(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	const localURL = "http://_"
+
+	for _, tc := range []struct {
+		path           string
+		expectedStatus int
+	}{
+		{path: "/api/v4/users", expectedStatus: http.StatusOK},
+		{path: "/api/v4/unknown_route", expectedStatus: http.StatusNotFound},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			resp := getURLLength(t, th.LocalClient.HTTPClient, localURL+tc.path+"?q=abc")
+			assert.Equal(t, tc.expectedStatus, resp.StatusCode)
+
+			resp = getURLLength(t, th.LocalClient.HTTPClient, localURL+tc.path+"?q="+longURLPart)
+			requireURLTooLong(t, resp)
+			assert.Equal(t, "application/json", resp.ContentType)
+		})
+	}
+}
+
 func TestURLLengthLeavesSessionAlone(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)
