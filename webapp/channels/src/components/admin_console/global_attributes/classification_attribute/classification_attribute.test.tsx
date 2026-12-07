@@ -762,6 +762,68 @@ describe('ClassificationAttribute posts', () => {
             await waitFor(() => expect(createSpy).toHaveBeenCalledTimes(2));
             expect(createSpy.mock.calls.map((call) => call[1])).toEqual(['channel', 'post']);
         });
+        it('keeps a just-saved post field when the linked-field listing answers late with nothing', async () => {
+            let answerPostListing: (fields: PropertyField[]) => void = () => {};
+            jest.spyOn(Client4, 'getPropertyFields').mockImplementation(async (_group, objectType) => {
+                switch (objectType) {
+                case 'template':
+                    return [TEMPLATE];
+                case 'channel':
+                    return [channelField()];
+                case 'post':
+                    return new Promise<PropertyField[]>((resolve) => {
+                        answerPostListing = resolve;
+                    });
+                default:
+                    return [];
+                }
+            });
+            jest.spyOn(Client4, 'createPropertyField').mockResolvedValue(postField());
+
+            renderPosts();
+
+            await userEvent.click(await screen.findByTestId('appliesToAddResource'));
+            await userEvent.click(screen.getByTestId('saveSetting'));
+            await waitFor(() => expect(screen.getByTestId('saveSetting')).toBeDisabled());
+
+            // The listing started before the save, so it answers with no post field.
+            await act(async () => {
+                answerPostListing([]);
+            });
+
+            expect(screen.getByTestId('attributeAppliesToRow-post')).toBeInTheDocument();
+            expect(screen.queryByTestId('appliesToAddResource')).not.toBeInTheDocument();
+        });
+
+        it('goes back to clean when an unsaved Posts row is removed and nothing else changed', async () => {
+            mockScopes({channel: channelField()});
+
+            renderPosts();
+
+            await userEvent.click(await screen.findByTestId('appliesToAddResource'));
+            expect(screen.getByTestId('saveSetting')).toBeEnabled();
+
+            await userEvent.click(screen.getByTestId('attributeAppliesToRow-post-toggle'));
+            await userEvent.click(screen.getByTestId('attributeAppliesToRow-post-remove'));
+
+            expect(screen.getByTestId('saveSetting')).toBeDisabled();
+            expect(mockSetNavigationBlocked).toHaveBeenLastCalledWith(false);
+        });
+
+        it('stays dirty when an unsaved Posts row is removed after Channels was edited', async () => {
+            mockScopes({channel: channelField()});
+
+            renderPosts();
+
+            await userEvent.click(await screen.findByTestId('appliesToAddResource'));
+            await userEvent.click(screen.getByTestId('channelsResourceRequired-button'));
+
+            await userEvent.click(screen.getByTestId('attributeAppliesToRow-post-toggle'));
+            await userEvent.click(screen.getByTestId('attributeAppliesToRow-post-remove'));
+
+            expect(screen.getByTestId('saveSetting')).toBeEnabled();
+            expect(mockSetNavigationBlocked).toHaveBeenLastCalledWith(true);
+        });
     });
 
     describe('saving with a saved channel field', () => {

@@ -202,7 +202,11 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                     }
                 }
                 setOtherLinkedResources(otherResources);
-                setPostField(linkedPostField);
+
+                // Only this listing and Save set the post field, so one already set got
+                // there through a Save that finished first: a stale empty answer must
+                // not clear it.
+                setPostField((current) => current ?? linkedPostField);
             } catch (error) {
                 console.error('ClassificationAttribute-load-linked-resources: ', error); // eslint-disable-line no-console
             }
@@ -274,10 +278,16 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
         }
     }, [channelField, handleChannelResourceChange, markClean, postPending, promptRemove]);
 
+    // Dropping an unsaved Posts row undoes the only change unless Channels was
+    // edited too, so the page goes back to clean.
     const handlePostResourceChange = useCallback((applied: boolean) => {
         setPostPending(applied);
-        markDirty();
-    }, [markDirty]);
+        if (applied || channelDirty) {
+            markDirty();
+        } else {
+            markClean();
+        }
+    }, [channelDirty, markClean, markDirty]);
 
     // Same rule as the channel removal: a saved field is deleted after asking, an
     // unsaved row just goes away.
