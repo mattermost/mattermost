@@ -34807,9 +34807,13 @@
     "defaultMessage": "Custom Theme",
     "description": "Radio option in the Theme setting that reveals custom color controls."
   },
-  "user.settings.display.theme.describe": {
-    "defaultMessage": "Open to manage your theme",
-    "description": "Collapsed-state summary of the Theme setting row; clicking opens theme management."
+  "user.settings.display.theme.customThemeName": {
+    "defaultMessage": "Custom Theme",
+    "description": "Stands in for a preset name in the collapsed Display settings row when a custom theme is in use."
+  },
+  "user.settings.display.theme.describeSync": {
+    "defaultMessage": "Sync with OS: {light} (light), {dark} (dark)",
+    "description": "Summary in the collapsed Display settings row when the theme follows the operating system. The values are theme names."
   },
   "user.settings.display.theme.otherThemes": {
     "defaultMessage": "See other themes",
@@ -34832,11 +34836,11 @@
     "description": "Checkbox label in Display settings for following the operating system appearance across all teams."
   },
   "user.settings.display.theme.syncWithOSDescription": {
-    "defaultMessage": "Automatically switch between light and dark themes when your system does. Your OS is currently set to {mode, select, dark {dark} other {light}}.",
+    "defaultMessage": "Automatically switch between light and dark themes when your operating system does. Your operating system is currently set to {mode, select, dark {dark} other {light}}.",
     "description": "Help text under the sync checkbox in Display settings. Mode is the current operating system color scheme."
   },
   "user.settings.display.theme.syncWithOSHelp": {
-    "defaultMessage": "Automatically switch between light and dark themes when your system does.",
+    "defaultMessage": "Automatically switch between light and dark themes when your operating system does.",
     "description": "Help text in desktop Display settings when the operating system appearance is not known."
   },
   "user.settings.display.theme.title": {

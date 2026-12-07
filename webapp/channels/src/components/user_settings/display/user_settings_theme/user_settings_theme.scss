@@ -6,8 +6,14 @@
         margin-inline-start: var(--spacing-xl);
     }
 
+    &__otherThemes {
+        margin-top: var(--spacing-l);
+    }
+
     .ThemePicker {
         min-width: 0;
+        padding-top: var(--spacing-l);
+        border-top: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
 
         + .ThemePicker {
             margin-top: var(--spacing-l);
@@ -16,9 +22,13 @@
 
     .ThemePicker__heading {
         border: 0;
-        margin-bottom: var(--spacing-xs);
+        margin-bottom: var(--spacing-m);
         color: inherit;
         font-size: inherit;
         font-weight: var(--font-weight-semibold);
+    }
+
+    .settings-radio-group-inline + .appearance-section {
+        margin-top: var(--spacing-l);
     }
 }

@@ -6,7 +6,7 @@ import {FormattedMessage} from 'react-intl';
 
 import {Radio} from '@mattermost/compass-ui/components/radio';
 
-import type {Theme} from 'mattermost-redux/selectors/entities/preferences';
+import type {Theme, ThemeScheme} from 'mattermost-redux/selectors/entities/preferences';
 
 import CustomThemeChooser from './custom_theme_chooser/custom_theme_chooser';
 import PremadeThemeChooser from './premade_theme_chooser';
@@ -15,7 +15,7 @@ type Props = {
     theme: Theme;
     updateTheme: (theme: Theme) => void;
     allowCustomThemes: boolean;
-    scheme?: 'light' | 'dark';
+    scheme?: ThemeScheme;
     invalid?: boolean;
 };
 
@@ -88,15 +88,13 @@ export default function ThemePicker({theme, updateTheme, allowCustomThemes, sche
                     updateTheme={updateTheme}
                 />
             ) : (
-                <div>
-                    <br/>
-                    <PremadeThemeChooser
-                        idPrefix={idPrefix}
-                        labelledBy={allowCustomThemes ? `${idPrefix}standardThemes` : undefined}
-                        theme={theme}
-                        updateTheme={updateTheme}
-                    />
-                </div>
+                <PremadeThemeChooser
+                    idPrefix={idPrefix}
+                    labelledBy={allowCustomThemes ? `${idPrefix}standardThemes` : undefined}
+                    theme={theme}
+                    updateTheme={updateTheme}
+                    scheme={scheme}
+                />
             )}
         </Group>
     );

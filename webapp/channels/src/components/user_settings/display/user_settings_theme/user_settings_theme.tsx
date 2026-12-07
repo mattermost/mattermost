@@ -9,6 +9,7 @@ import {Checkbox} from '@mattermost/compass-ui/components/checkbox';
 import {isDesktopApp} from '@mattermost/shared/utils/user_agent';
 
 import type {saveSystemThemePreferences} from 'mattermost-redux/actions/preferences';
+import {Preferences} from 'mattermost-redux/constants';
 import {isThemeAllowed} from 'mattermost-redux/selectors/entities/preferences';
 import type {Theme, ThemeKey} from 'mattermost-redux/selectors/entities/preferences';
 import type {ActionResult} from 'mattermost-redux/types/actions';
@@ -71,6 +72,21 @@ function getPreviewField(settings: Settings, systemDarkMode: boolean): ThemeFiel
         return 'manualTheme';
     }
     return systemDarkMode ? 'darkTheme' : 'lightTheme';
+}
+
+function ThemeName({theme}: {theme: Theme}) {
+    const key = theme.type?.toLowerCase();
+    if (!key || !Object.hasOwn(Preferences.THEMES, key)) {
+        return (
+            <FormattedMessage
+                id='user.settings.display.theme.customThemeName'
+                defaultMessage='Custom Theme'
+                description='Stands in for a preset name in the collapsed Display settings row when a custom theme is in use.'
+            />
+        );
+    }
+
+    return <>{theme.type}</>;
 }
 
 function manualSelectionChanged(settings: Settings, props: Props) {
@@ -280,6 +296,25 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
         }
     };
 
+    private describeSelection() {
+        const {syncEnabled, lightTheme, darkTheme, manualTheme} = this.props;
+        if (!syncEnabled) {
+            return <ThemeName theme={manualTheme}/>;
+        }
+
+        return (
+            <FormattedMessage
+                id='user.settings.display.theme.describeSync'
+                defaultMessage='Sync with OS: {light} (light), {dark} (dark)'
+                description='Summary in the collapsed Display settings row when the theme follows the operating system. The values are theme names.'
+                values={{
+                    light: <ThemeName theme={lightTheme}/>,
+                    dark: <ThemeName theme={darkTheme}/>,
+                }}
+            />
+        );
+    }
+
     render() {
         const title = (
             <FormattedMessage
@@ -292,12 +327,7 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
                 <SettingItemMin
                     ref={this.minRef}
                     title={title}
-                    describe={
-                        <FormattedMessage
-                            id='user.settings.display.theme.describe'
-                            defaultMessage='Open to manage your theme'
-                        />
-                    }
+                    describe={this.describeSelection()}
                     section='theme'
                     updateSection={this.props.updateSection}
                 />
@@ -335,13 +365,13 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
                             {isDesktopApp() && !this.props.syncEnabled && (!syncEnabled || this.state.saveFailed) ? (
                                 <FormattedMessage
                                     id='user.settings.display.theme.syncWithOSHelp'
-                                    defaultMessage='Automatically switch between light and dark themes when your system does.'
+                                    defaultMessage='Automatically switch between light and dark themes when your operating system does.'
                                     description='Help text in desktop Display settings when the operating system appearance is not known.'
                                 />
                             ) : (
                                 <FormattedMessage
                                     id='user.settings.display.theme.syncWithOSDescription'
-                                    defaultMessage='Automatically switch between light and dark themes when your system does. Your OS is currently set to {mode, select, dark {dark} other {light}}.'
+                                    defaultMessage='Automatically switch between light and dark themes when your operating system does. Your operating system is currently set to {mode, select, dark {dark} other {light}}.'
                                     description='Help text under the sync checkbox in Display settings. Mode is the current operating system color scheme.'
                                     values={{mode: systemDarkMode ? 'dark' : 'light'}}
                                 />
@@ -372,8 +402,7 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
                             />
                         )}
                         {allowCustomThemes && (
-                            <div>
-                                <br/>
+                            <div className='ThemeSetting__otherThemes'>
                                 <ExternalLink
                                     id='otherThemes'
                                     href='http://docs.mattermost.com/help/settings/theme-colors.html#custom-theme-examples'

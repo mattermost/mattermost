@@ -190,6 +190,10 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
     const syncCheckbox = () => screen.getByRole('checkbox', {name: 'Sync with OS appearance'});
     const lightPicker = () => within(screen.getByRole('group', {name: 'Choose a light theme'}));
     const darkPicker = () => within(screen.getByRole('group', {name: 'Choose a dark theme'}));
+    const presets = (idPrefix: string) => Array.from(
+        document.getElementById(`${idPrefix}premadeThemesSection`)!.querySelectorAll('button'),
+        (button) => button.getAttribute('aria-label'),
+    );
 
     it('saves independent themes across teams and previews only the active scheme', async () => {
         renderWithContext(
@@ -200,22 +204,22 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         );
 
         expect(syncCheckbox()).not.toBeChecked();
-        expect(syncCheckbox()).toHaveAccessibleDescription(/Your OS is currently set to light/);
+        expect(syncCheckbox()).toHaveAccessibleDescription(/Your operating system is currently set to light/);
         await userEvent.click(syncCheckbox());
         expect(applyTheme).toHaveBeenLastCalledWith(requiredProps.lightTheme, true);
         expect(screen.queryByRole('checkbox', {name: /all my teams/})).not.toBeInTheDocument();
 
-        await userEvent.click(lightPicker().getByRole('button', {name: 'Indigo'}));
-        expect(applyTheme).toHaveBeenLastCalledWith(Preferences.THEMES.indigo, true);
+        await userEvent.click(lightPicker().getByRole('button', {name: 'Quartz'}));
+        expect(applyTheme).toHaveBeenLastCalledWith(Preferences.THEMES.quartz, true);
         jest.mocked(applyTheme).mockClear();
-        await userEvent.click(darkPicker().getByRole('button', {name: 'Quartz'}));
+        await userEvent.click(darkPicker().getByRole('button', {name: 'Indigo'}));
         expect(applyTheme).not.toHaveBeenCalled();
-        expect(lightPicker().getByRole('button', {name: 'Indigo', pressed: true})).toBeVisible();
-        expect(darkPicker().getByRole('button', {name: 'Quartz', pressed: true})).toBeVisible();
+        expect(lightPicker().getByRole('button', {name: 'Quartz', pressed: true})).toBeVisible();
+        expect(darkPicker().getByRole('button', {name: 'Indigo', pressed: true})).toBeVisible();
         expect(requiredProps.actions.saveSystemThemePreferences).not.toHaveBeenCalled();
 
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
-        expect(requiredProps.actions.saveSystemThemePreferences).toHaveBeenCalledWith({enabled: true, light: Preferences.THEMES.indigo, dark: Preferences.THEMES.quartz});
+        expect(requiredProps.actions.saveSystemThemePreferences).toHaveBeenCalledWith({enabled: true, light: Preferences.THEMES.quartz, dark: Preferences.THEMES.indigo});
         expect(requiredProps.actions.saveTheme).not.toHaveBeenCalled();
         expect(requiredProps.actions.deleteTeamSpecificThemes).not.toHaveBeenCalled();
     });
@@ -229,7 +233,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
                 systemDarkMode={true}
             />,
         );
-        expect(syncCheckbox()).toHaveAccessibleDescription(/Your OS is currently set to dark/);
+        expect(syncCheckbox()).toHaveAccessibleDescription(/Your operating system is currently set to dark/);
         await userEvent.click(lightPicker().getByRole('radio', {name: 'Custom Theme'}));
         expect(darkPicker().getByRole('radio', {name: 'Premade Themes'})).toBeChecked();
         await userEvent.click(darkPicker().getByRole('radio', {name: 'Custom Theme'}));
@@ -261,10 +265,39 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         );
         for (const picker of [lightPicker(), darkPicker()]) {
             expect(picker.queryByRole('radio', {name: 'Custom Theme'})).not.toBeInTheDocument();
-            expect(picker.getByRole('button', {name: 'Onyx'})).toBeVisible();
-            expect(picker.getByRole('button', {name: 'Denim'})).toBeVisible();
             expect(picker.queryByRole('button', {name: 'Quartz'})).not.toBeInTheDocument();
         }
+        expect(lightPicker().getByRole('button', {name: 'Denim'})).toBeVisible();
+        expect(lightPicker().queryByRole('button', {name: 'Onyx'})).not.toBeInTheDocument();
+        expect(darkPicker().getByRole('button', {name: 'Onyx'})).toBeVisible();
+        expect(darkPicker().queryByRole('button', {name: 'Denim'})).not.toBeInTheDocument();
+    });
+
+    it('offers each scheme its own presets and keeps a theme from the other scheme selectable', () => {
+        renderWithContext(
+            <UserSettingsTheme
+                {...requiredProps}
+                selected={true}
+                syncEnabled={true}
+                lightTheme={Preferences.THEMES.onyx}
+                savedLightTheme={Preferences.THEMES.onyx}
+            />,
+        );
+
+        // A dark theme carried into the light slot stays listed, so the section shows what is in use.
+        expect(presets('light-')).toEqual(['Denim', 'Sapphire', 'Quartz', 'Onyx']);
+        expect(lightPicker().getByRole('button', {name: 'Onyx', pressed: true})).toBeVisible();
+        expect(presets('dark-')).toEqual(['Indigo', 'Onyx']);
+    });
+
+    it('lists every allowed preset in the single picker shown when sync is off', () => {
+        renderWithContext(
+            <UserSettingsTheme
+                {...requiredProps}
+                selected={true}
+            />,
+        );
+        expect(presets('')).toEqual(['Denim', 'Sapphire', 'Quartz', 'Indigo', 'Onyx']);
     });
 
     it('selects and previews an allowed fallback when a fresh account enables sync on a dark device', async () => {
@@ -334,9 +367,9 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         await waitFor(() => expect(applyTheme).toHaveBeenLastCalledWith(props.darkTheme, true));
         const save = screen.getByRole('button', {name: 'Save'});
         expect(save).toBeDisabled();
-        await userEvent.click(darkPicker().getByRole('button', {name: 'Quartz'}));
+        await userEvent.click(darkPicker().getByRole('button', {name: 'Indigo'}));
         await userEvent.click(save);
-        expect(props.actions.saveSystemThemePreferences).toHaveBeenCalledWith({enabled: true, dark: Preferences.THEMES.quartz});
+        expect(props.actions.saveSystemThemePreferences).toHaveBeenCalledWith({enabled: true, dark: Preferences.THEMES.indigo});
     });
 
     it('returns to the manual team theme when disabling sync without rewriting any overrides', async () => {
@@ -384,6 +417,27 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         expect(applyTheme).toHaveBeenLastCalledWith(props.manualTheme, false);
         expect(screen.getByRole('button', {name: 'Denim', pressed: true})).toBeVisible();
         expect(props.setRequireConfirm).toHaveBeenLastCalledWith(false);
+    });
+
+    it('summarizes the saved selection while the section is collapsed', () => {
+        const {rerender} = renderWithContext(<UserSettingsTheme {...requiredProps}/>);
+        expect(screen.getByText('Denim')).toBeVisible();
+
+        rerender(
+            <UserSettingsTheme
+                {...requiredProps}
+                syncEnabled={true}
+            />,
+        );
+        expect(screen.getByText('Sync with OS: Sapphire (light), Onyx (dark)')).toBeVisible();
+
+        rerender(
+            <UserSettingsTheme
+                {...requiredProps}
+                manualTheme={{...Preferences.THEMES.denim, type: 'custom'}}
+            />,
+        );
+        expect(screen.getByText('Custom Theme')).toBeVisible();
     });
 
     it('follows remote changes to the previewed manual theme until the user edits it', async () => {
@@ -491,9 +545,9 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         }
 
         const {rerender, unmount} = renderWithContext(<Settings dark={false}/>);
-        await userEvent.click(darkPicker().getByRole('button', {name: 'Quartz'}));
+        await userEvent.click(darkPicker().getByRole('button', {name: 'Indigo'}));
         rerender(<Settings dark={true}/>);
-        await waitFor(() => expect(applyTheme).toHaveBeenLastCalledWith(Preferences.THEMES.quartz, true));
+        await waitFor(() => expect(applyTheme).toHaveBeenLastCalledWith(Preferences.THEMES.indigo, true));
 
         await userEvent.click(screen.getByRole('button', {name: 'Cancel'}));
         expect(applyTheme).toHaveBeenLastCalledWith(requiredProps.darkTheme, true);
@@ -614,7 +668,9 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
 
     it('releases the desktop pin on opt-in, follows the resulting scheme change, and restores manual mode on close', async () => {
         jest.mocked(isDesktopApp).mockReturnValue(true);
-        const props = {...requiredProps, selected: true, systemDarkMode: true};
+
+        // A light slot may contain a dark palette: applying it must not pin the media query back to dark.
+        const props = {...requiredProps, selected: true, systemDarkMode: true, lightTheme: Preferences.THEMES.onyx, savedLightTheme: Preferences.THEMES.onyx};
         const {rerender, unmount} = renderWithContext(<UserSettingsTheme {...props}/>);
         expect(syncCheckbox()).not.toHaveAccessibleDescription(/currently set to/);
         await userEvent.click(syncCheckbox());
@@ -625,12 +681,11 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
                 systemDarkMode={false}
             />,
         );
-        await waitFor(() => expect(applyTheme).toHaveBeenLastCalledWith(props.lightTheme, true));
+        await waitFor(() => expect(applyTheme).toHaveBeenLastCalledWith(Preferences.THEMES.onyx, true));
         expect(syncCheckbox()).toHaveAccessibleDescription(/currently set to light/);
 
-        // A light slot may contain a dark palette: applying it must not pin the media query back to dark.
-        await userEvent.click(lightPicker().getByRole('button', {name: 'Onyx'}));
-        expect(applyTheme).toHaveBeenLastCalledWith(Preferences.THEMES.onyx, true);
+        await userEvent.click(lightPicker().getByRole('button', {name: 'Quartz'}));
+        expect(applyTheme).toHaveBeenLastCalledWith(Preferences.THEMES.quartz, true);
         expect(jest.mocked(applyTheme).mock.calls.every(([, system]) => system)).toBe(true);
         unmount();
         expect(applyTheme).toHaveBeenLastCalledWith(props.theme, false);
@@ -646,7 +701,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
             />,
         );
         await userEvent.click(syncCheckbox());
-        await userEvent.click(lightPicker().getByRole('button', {name: 'Indigo'}));
+        await userEvent.click(lightPicker().getByRole('button', {name: 'Quartz'}));
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
         expect(screen.getByText('Could not save your theme settings. Try again.')).toBeVisible();
         expect(applyTheme).toHaveBeenLastCalledWith(requiredProps.theme, false);
@@ -654,7 +709,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         expect(requiredProps.actions.deleteTeamSpecificThemes).not.toHaveBeenCalled();
         expect(requiredProps.updateSection).not.toHaveBeenCalled();
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
-        expect(save).toHaveBeenLastCalledWith({enabled: true, light: Preferences.THEMES.indigo});
+        expect(save).toHaveBeenLastCalledWith({enabled: true, light: Preferences.THEMES.quartz});
         expect(requiredProps.updateSection).toHaveBeenCalledWith('');
         expect(requiredProps.setRequireConfirm).toHaveBeenLastCalledWith(false);
     });

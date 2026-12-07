@@ -4,7 +4,8 @@
 import React from 'react';
 
 import {Preferences} from 'mattermost-redux/constants';
-import type {Theme, ThemeKey} from 'mattermost-redux/selectors/entities/preferences';
+import {filterThemeKeysForScheme} from 'mattermost-redux/selectors/entities/preferences';
+import type {Theme, ThemeKey, ThemeScheme} from 'mattermost-redux/selectors/entities/preferences';
 import {changeOpacity} from 'mattermost-redux/utils/theme_utils';
 
 import {toTitleCase} from 'utils/utils';
@@ -17,10 +18,24 @@ type Props = {
     theme: Theme;
     updateTheme: (theme: Theme) => void;
     allowedThemes: ThemeKey[];
+    scheme?: ThemeScheme;
 };
 
-const PremadeThemeChooser = ({idPrefix = '', labelledBy, theme, updateTheme, allowedThemes}: Props) => {
-    const premadeThemes = allowedThemes.map((k) => {
+function getVisibleThemes(allowedThemes: ThemeKey[], theme: Theme, scheme?: ThemeScheme): ThemeKey[] {
+    if (!scheme) {
+        return allowedThemes;
+    }
+
+    const keysForScheme = filterThemeKeysForScheme(allowedThemes, scheme);
+    const selected = theme.type?.toLowerCase();
+
+    // A theme chosen before this section existed can belong to the other scheme.
+    // Keep it listed until another is picked, so the section shows what is in use.
+    return allowedThemes.filter((key) => keysForScheme.includes(key) || key === selected);
+}
+
+const PremadeThemeChooser = ({idPrefix = '', labelledBy, theme, updateTheme, allowedThemes, scheme}: Props) => {
+    const premadeThemes = getVisibleThemes(allowedThemes, theme, scheme).map((k) => {
         const premadeTheme = Preferences.THEMES[k];
         const activeClass = premadeTheme.type === theme.type ? 'active' : '';
         return (
