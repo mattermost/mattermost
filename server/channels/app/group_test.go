@@ -448,12 +448,12 @@ func TestGetGroupsByChannel(t *testing.T) {
 		},
 	}
 
-	groups, _, err := th.App.GetGroupsByChannel(th.BasicChannel.Id, opts)
+	groups, _, err := th.App.GetGroupsByChannel(th.Context, th.BasicChannel.Id, opts)
 	require.Nil(t, err)
 	require.ElementsMatch(t, []*model.GroupWithSchemeAdmin{{Group: *group, SchemeAdmin: new(false)}}, groups)
 	require.NotNil(t, groups[0].SchemeAdmin)
 
-	groups, _, err = th.App.GetGroupsByChannel(model.NewId(), opts)
+	groups, _, err = th.App.GetGroupsByChannel(th.Context, model.NewId(), opts)
 	require.Nil(t, err)
 	require.Empty(t, groups)
 }
