@@ -69,9 +69,7 @@ test(
         const attachment = await otherClient.createTestPost({channel_id: channelId, message: attachmentMessage}, [
             'huge-image.jpg',
         ]);
-        await expect(
-            page.locator('.post-message__text').getByText(attachmentMessage, {exact: true}),
-        ).toBeVisible();
+        await expect(page.locator('.post-message__text').getByText(attachmentMessage, {exact: true})).toBeVisible();
 
         // # Scroll so the image post is below the viewport
         await scrollUntilTextOffscreen(page, channelId, attachmentMessage, 'below');

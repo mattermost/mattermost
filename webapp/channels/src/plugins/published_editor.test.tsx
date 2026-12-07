@@ -66,6 +66,7 @@ describe('publishedEditorUtils', () => {
         const instance = new publishedEditorUtils.providers.Emoticon();
         expect(instance.triggerCharacter).toBe(':');
         expect(typeof instance.handlePretextChanged).toBe('function');
+        expect(typeof instance.cancelServerRequest).toBe('function');
     });
 });
 

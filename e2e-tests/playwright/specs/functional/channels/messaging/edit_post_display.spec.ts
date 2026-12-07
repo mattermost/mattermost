@@ -33,10 +33,13 @@ test('MM-T210 Center composer does not overlap the right-hand side', {tag: '@mes
     await expect(replyBox).toBeVisible();
     const rhsBox = await replyBox.boundingBox();
     expect(rhsBox).not.toBeNull();
-    const replyIsOnTop = await page.evaluate(({x, y}) => {
-        const hit = document.elementFromPoint(x, y);
-        return Boolean(hit?.closest('#sidebar-right'));
-    }, {x: rhsBox!.x + rhsBox!.width / 2, y: rhsBox!.y + rhsBox!.height / 2});
+    const replyIsOnTop = await page.evaluate(
+        ({x, y}) => {
+            const hit = document.elementFromPoint(x, y);
+            return Boolean(hit?.closest('#sidebar-right'));
+        },
+        {x: rhsBox!.x + rhsBox!.width / 2, y: rhsBox!.y + rhsBox!.height / 2},
+    );
     expect(replyIsOnTop).toBe(true);
 });
 

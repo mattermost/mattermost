@@ -86,15 +86,36 @@ class TestProvider extends Provider {
         });
 
         if (this.repeatResults) {
-            setTimeout(() => {
+            this.debounceServerRequest(() => {
                 resultCallback({
                     matchedPretext: pretext,
                     terms,
                     items: terms,
                     component: TestSuggestion,
                 });
-            }, 10);
+            });
         }
+
+        return true;
+    }
+}
+
+// Like the command provider, this has no local results and only answers after the user pauses typing.
+class ServerOnlyProvider extends Provider {
+    handlePretextChanged(pretext: string, resultCallback: ResultsCallback<string>) {
+        if (!pretext.startsWith('/')) {
+            return false;
+        }
+
+        this.debounceServerRequest(() => {
+            const terms = [pretext + 'anana'];
+            resultCallback({
+                matchedPretext: pretext,
+                terms,
+                items: terms,
+                component: TestSuggestion,
+            });
+        });
 
         return true;
     }
@@ -130,6 +151,43 @@ class ReorderingProvider extends Provider {
             items: this.secondOrder,
             component: TestSuggestion,
         });
+    }
+}
+
+/**
+ * Like the real providers, this shows the matching terms it already has right away and only asks the server for more
+ * once the user pauses typing.
+ */
+class LocalAndServerProvider extends Provider {
+    private localTerms: string[];
+    private fetchTerms: (prefix: string) => Promise<string[]>;
+    private pattern: RegExp;
+
+    constructor(localTerms: string[], fetchTerms: (prefix: string) => Promise<string[]>, trigger = '@') {
+        super();
+
+        this.localTerms = localTerms;
+        this.fetchTerms = fetchTerms;
+        this.pattern = new RegExp(`${trigger}(\\w*)$`);
+    }
+
+    handlePretextChanged(pretext: string, resultCallback: ResultsCallback<string>) {
+        const captured = this.pattern.exec(pretext);
+        if (!captured) {
+            return false;
+        }
+
+        const matchedPretext = captured[0];
+        const local = this.localTerms.filter((term) => term.startsWith(matchedPretext));
+        resultCallback({matchedPretext, terms: local, items: local, component: TestSuggestion});
+
+        this.debounceServerRequest(async () => {
+            const remote = await this.fetchTerms(captured[1]);
+            const terms = [...local, ...remote];
+            resultCallback({matchedPretext, terms, items: terms, component: TestSuggestion});
+        });
+
+        return true;
     }
 }
 
@@ -247,10 +305,8 @@ describe('SuggestionBox', () => {
         await userEvent.click(getInput());
         await userEvent.keyboard('test');
 
-        await waitFor(() => {
-            // Note that debouncing causes the provider to only be called once when the user stops typing
-            expect(providerSpy).toHaveBeenCalledTimes(1);
-        });
+        // The provider is called on every keystroke so that it can show the results it already has right away
+        expect(providerSpy.mock.calls.map(([pretext]) => pretext)).toEqual(['', 't', 'te', 'tes', 'test']);
 
         await waitFor(() => {
             expect(screen.queryByRole('listbox')).toBeVisible();
@@ -260,9 +316,7 @@ describe('SuggestionBox', () => {
         // Typing more text should cause the suggestion to be updaetd
         await userEvent.keyboard('words');
 
-        await waitFor(() => {
-            expect(providerSpy).toHaveBeenCalledTimes(2);
-        });
+        expect(providerSpy).toHaveBeenLastCalledWith('testwords', expect.any(Function));
 
         await waitFor(() => {
             expect(screen.queryByRole('listbox')).toBeVisible();
@@ -273,6 +327,103 @@ describe('SuggestionBox', () => {
         await userEvent.clear(getInput());
 
         expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    });
+
+    describe('server requests', () => {
+        beforeEach(() => {
+            jest.useFakeTimers();
+        });
+
+        afterEach(() => {
+            jest.useRealTimers();
+        });
+
+        function setup() {
+            const fetchTerms = jest.fn().mockResolvedValue(['@townsend']);
+            const provider = new LocalAndServerProvider(['@tom', '@tony'], fetchTerms);
+            const user = userEvent.setup({advanceTimers: jest.advanceTimersByTime});
+
+            const view = renderWithContext(
+                <TestWrapper
+                    {...makeBaseProps()}
+                    providers={[provider]}
+                />,
+            );
+
+            return {fetchTerms, user, view};
+        }
+
+        test('should show local results right away and query the server once typing pauses', async () => {
+            const {fetchTerms, user} = setup();
+
+            await user.click(getInput());
+            await user.keyboard('@ton');
+
+            expect(screen.getByText('Suggestion: @tony')).toBeVisible();
+            expect(screen.queryByText('Suggestion: @tom')).not.toBeInTheDocument();
+            expect(fetchTerms).not.toHaveBeenCalled();
+
+            await act(async () => {
+                jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
+            });
+
+            expect(fetchTerms).toHaveBeenCalledTimes(1);
+            expect(fetchTerms).toHaveBeenCalledWith('ton');
+            expect(screen.getByText('Suggestion: @townsend')).toBeVisible();
+        });
+
+        test('should not query the server for text the provider stopped handling before typing paused', async () => {
+            const {fetchTerms, user} = setup();
+
+            await user.click(getInput());
+            await user.keyboard('@to{backspace}{backspace}{backspace}');
+
+            await act(async () => {
+                jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
+            });
+
+            expect(fetchTerms).not.toHaveBeenCalled();
+            expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+        });
+
+        test('should not query the server for text that another provider took over before typing paused', async () => {
+            const fetchUsers = jest.fn().mockResolvedValue([]);
+            const fetchChannels = jest.fn().mockResolvedValue([]);
+            const user = userEvent.setup({advanceTimers: jest.advanceTimersByTime});
+
+            renderWithContext(
+                <TestWrapper
+                    {...makeBaseProps()}
+                    providers={[
+                        new LocalAndServerProvider(['@tom'], fetchUsers),
+                        new LocalAndServerProvider(['~town'], fetchChannels, '~'),
+                    ]}
+                />,
+            );
+
+            await user.click(getInput());
+            await user.keyboard('@to~to');
+
+            await act(async () => {
+                jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
+            });
+
+            expect(fetchUsers).not.toHaveBeenCalled();
+            expect(fetchChannels).toHaveBeenCalledTimes(1);
+            expect(fetchChannels).toHaveBeenCalledWith('to');
+        });
+
+        test('should not query the server once unmounted', async () => {
+            const {fetchTerms, user, view} = setup();
+
+            await user.click(getInput());
+            await user.keyboard('@to');
+            view.unmount();
+
+            jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
+
+            expect(fetchTerms).not.toHaveBeenCalled();
+        });
     });
 
     test('should hide suggestions on pressing escape', async () => {
@@ -374,9 +525,10 @@ describe('SuggestionBox', () => {
         await userEvent.click(getInput());
         await userEvent.keyboard('This is important');
 
-        // The provider will send results to the SuggestionBox twice to simulate loading results from the server
+        // The provider sends results on every keystroke and once more after typing pauses to simulate loading results
+        // from the server
         await waitFor(() => {
-            expect(onSuggestionsReceived).toHaveBeenCalledTimes(2);
+            expect(onSuggestionsReceived).toHaveBeenCalledTimes('This is important'.length + 1);
         });
 
         onSuggestionsReceived.mockClear();
@@ -397,7 +549,7 @@ describe('SuggestionBox', () => {
         await userEvent.keyboard('@us');
 
         await waitFor(() => {
-            expect(onSuggestionsReceived).toHaveBeenCalledTimes(2);
+            expect(onSuggestionsReceived).toHaveBeenCalledTimes('@us'.length + 1);
         });
 
         expect(screen.getByRole('listbox')).toBeVisible();
@@ -412,8 +564,8 @@ describe('SuggestionBox', () => {
             expect(getInput()).toHaveValue('@use@use This is important');
         });
 
-        // Wait for the second set of results has been received to ensure the contents of the textbox aren't lost
-        await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+        // Wait until the second set of results would have been received to ensure the contents of the textbox aren't lost
+        await act(() => new Promise((resolve) => setTimeout(resolve, Constants.SEARCH_TIMEOUT_MILLISECONDS + 20)));
 
         // expect(onSuggestionsReceived).toHaveBeenCalledTimes(1);
         expect(getInput()).toHaveValue('@use@use This is important');
@@ -829,6 +981,26 @@ describe('SuggestionBox', () => {
             await waitFor(() => {
                 expect(getInput()).toHaveValue('@banana ');
             });
+        });
+
+        test('should not wait for the debounce when enter completes text the results do not match yet', async () => {
+            renderWithContext(
+                <TestWrapper
+                    {...makeBaseProps()}
+                    providers={[new ServerOnlyProvider()]}
+                />,
+            );
+
+            await userEvent.click(getInput());
+            await userEvent.keyboard('/');
+
+            await waitFor(() => {
+                expect(screen.getByRole('listbox')).toBeVisible();
+            });
+
+            await userEvent.keyboard('b{enter}');
+
+            expect(getInput()).toHaveValue('/banana ');
         });
 
         test('should keep the text following the caret when completing', async () => {
@@ -1283,9 +1455,8 @@ describe('SuggestionBox', () => {
             await userEvent.click(getInput());
             await userEvent.keyboard('test');
 
-            await waitFor(() => {
-                expect(providerSpy).toHaveBeenCalledTimes(1);
-            });
+            expect(providerSpy).toHaveBeenLastCalledWith('test', expect.any(Function));
+            providerSpy.mockClear();
 
             rerender(
                 <TestWrapper
@@ -1296,7 +1467,7 @@ describe('SuggestionBox', () => {
             );
 
             await waitFor(() => {
-                expect(providerSpy).toHaveBeenCalledTimes(2);
+                expect(providerSpy).toHaveBeenCalledTimes(1);
             });
 
             expect(providerSpy).toHaveBeenLastCalledWith('test', expect.any(Function));

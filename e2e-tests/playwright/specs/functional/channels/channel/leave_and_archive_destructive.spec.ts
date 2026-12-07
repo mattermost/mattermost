@@ -29,9 +29,15 @@ test(
         // * Archive and Leave are colored as destructive actions
         await expect(channelMenu.archiveToggle).toBeVisible();
         await expect(channelMenu.leaveChannel).toBeVisible();
-        const ordinaryColor = await channelMenu.viewInfo.evaluate((element) => getComputedStyle(element).color);
-        const archiveColor = await channelMenu.archiveToggle.evaluate((element) => getComputedStyle(element).color);
-        const leaveColor = await channelMenu.leaveChannel.evaluate((element) => getComputedStyle(element).color);
+        const ordinaryColor = await channelMenu.viewInfo.evaluate(
+            (element: HTMLElement) => getComputedStyle(element).color,
+        );
+        const archiveColor = await channelMenu.archiveToggle.evaluate(
+            (element: HTMLElement) => getComputedStyle(element).color,
+        );
+        const leaveColor = await channelMenu.leaveChannel.evaluate(
+            (element: HTMLElement) => getComputedStyle(element).color,
+        );
         expect(archiveColor).not.toBe(ordinaryColor);
         expect(leaveColor).not.toBe(ordinaryColor);
 

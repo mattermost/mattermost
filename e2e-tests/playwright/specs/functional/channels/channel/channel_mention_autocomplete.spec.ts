@@ -72,8 +72,17 @@ test(
         await channelsPage.goto(team.name, 'off-topic');
         await channelsPage.toBeVisible();
 
-        // # Join the other channel with the slash command
-        await channelsPage.postMessage(`/join ~${other.name}`);
+        // # Type the join command and wait for the channel suggestion
+        const input = channelsPage.centerView.postCreate.input;
+        await channelsPage.centerView.postCreate.typeMessage(`/join ~${other.name}`);
+        const joinSuggestions = page.locator('#suggestionList');
+        await expect(joinSuggestions).toBeVisible();
+        await expect(joinSuggestions).toContainText(other.display_name);
+
+        // # Enter completes the mention, then Enter runs the command
+        await input.press('Enter');
+        await expect(input).toHaveValue(`/join ~${other.name} `);
+        await input.press('Enter');
         await expect(page).toHaveURL(new RegExp(`/${team.name}/channels/${other.name}`));
 
         // # Open channel mentions again

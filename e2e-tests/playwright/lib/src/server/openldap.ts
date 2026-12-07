@@ -4,6 +4,7 @@
 import {AlreadyExistsError, Attribute, Change, Client} from 'ldapts';
 import {test} from '@playwright/test';
 import type {AdminConfig} from '@mattermost/types/config';
+import type {Group} from '@mattermost/types/groups';
 
 import {
     OPENLDAP_ADMIN_DN,
@@ -108,6 +109,43 @@ export async function deleteLdapUser(username: string): Promise<void> {
     });
 }
 
+/** Creates a `groupOfNames` entry and returns its name. The schema requires at least one member. */
+export async function createLdapGroup(memberUsernames: [string, ...string[]], prefix = 'ldapgroup'): Promise<string> {
+    const name = `${prefix}${getRandomId()}`;
+    await withAdminClient(async (client) => {
+        await ensureOrgUnit(client);
+        await client.add(`cn=${name},${ORG_UNIT_DN}`, {
+            objectClass: 'groupOfNames',
+            cn: name,
+            member: memberUsernames.map((username) => `uid=${username},${ORG_UNIT_DN}`),
+        });
+    });
+    return name;
+}
+
+export async function deleteLdapGroup(name: string): Promise<void> {
+    await withAdminClient(async (client) => {
+        await client.del(`cn=${name},${ORG_UNIT_DN}`);
+    });
+}
+
+/**
+ * Links an LDAP group created by `createLdapGroup` into Mattermost, then links it to the channel.
+ * Group memberships appear in Mattermost only after an LDAP sync.
+ */
+export async function linkLdapGroupToChannel(name: string, channelId: string): Promise<Group> {
+    const {adminClient} = await getAdminClient();
+    const {groups} = await adminClient.getLdapGroups(0, 100, {q: name});
+    const ldapGroup = groups.find((group) => group.name === name);
+    if (!ldapGroup) {
+        throw new Error(`LDAP group ${name} not found; was ensureOpenldap() called first?`);
+    }
+
+    const group = await adminClient.linkLdapGroup(ldapGroup.primary_key);
+    await adminClient.linkGroupSyncable(group.id, channelId, 'channel', {auto_add: false});
+    return group;
+}
+
 // In `testcontainers` mode the Mattermost server is itself a container on the Testcontainers network, so it
 // must reach OpenLDAP via its network alias — unlike testConfig.ldapHost/ldapPort, which resolve to
 // a host-mapped address for this module's own ldapts client (a separate, non-containerized process).
@@ -115,7 +153,7 @@ function ldapServerAddress(): [string, number] {
     return testConfig.useTestContainers ? [OPENLDAP_ALIAS, OPENLDAP_PORT] : [testConfig.ldapHost, testConfig.ldapPort];
 }
 
-/** `LdapSettings` patch pointing the server at the OpenLDAP container and the users this module creates. */
+/** `LdapSettings` patch pointing the server at the OpenLDAP container and the users and groups this module creates. */
 export function ldapServerConfig(): Partial<AdminConfig['LdapSettings']> {
     const [ldapServer, ldapPort] = ldapServerAddress();
     return {
@@ -135,6 +173,9 @@ export function ldapServerConfig(): Partial<AdminConfig['LdapSettings']> {
         EmailAttribute: 'mail',
         FirstNameAttribute: 'cn',
         LastNameAttribute: 'sn',
+        GroupFilter: '(objectClass=groupOfNames)',
+        GroupIdAttribute: 'cn',
+        GroupDisplayNameAttribute: 'cn',
     };
 }
 

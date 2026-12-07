@@ -268,7 +268,7 @@ test('keyboard reorder: ArrowRight moves last bar item into overflow', {tag: '@c
     await expect(page.locator('#channelBookmarksBarMenuDropdown')).toContainText(lastName);
     await closeOverflow(page);
     const barNames = await channelsPage.channelBookmarksBar.getBookmarkLinks().allInnerTexts();
-    expect(barNames.map((name) => name.trim())).not.toContain(lastName);
+    expect(barNames.map((name: string) => name.trim())).not.toContain(lastName);
 });
 
 /**

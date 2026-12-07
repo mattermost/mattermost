@@ -79,7 +79,7 @@ async function openPostMenu(post: Awaited<ReturnType<ChannelsPage['centerView'][
     // The post menu stays hidden unless the header is in view and the pointer is on the post.
     await expect(async () => {
         const id = await post.container.getAttribute('id');
-        await scroller.evaluate((element, postId) => {
+        await scroller.evaluate((element: HTMLElement, postId: string | null) => {
             if (!postId) {
                 return;
             }
