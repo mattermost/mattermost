@@ -91,6 +91,7 @@
         "EnableHardenedMode": null,
         "ExperimentalStrictCSRFEnforcement": null,
         "EnableEmailInvitations": null,
+        "MaxEmailInvitationsPerUserPerHour": null,
         "DisableBotsWhenOwnerIsDeactivated": null,
         "EnableBotAccountCreation": null,
         "EnableSVGs": null,
@@ -119,6 +120,7 @@
         "ManagedResourcePaths": null,
         "EnableCustomGroups": null,
         "AllowSyncedDrafts": null,
+        "DefaultMessageEditor": null,
         "UniqueEmojiReactionLimitPerPost": null,
         "RefreshPostStatsRunTime": null,
         "MaximumPayloadSizeBytes": null,
@@ -218,7 +220,6 @@
         "EnablePublicLink": null,
         "ExtractContent": null,
         "ExtractContentTimeout": null,
-        "ArchiveRecursion": null,
         "PublicLinkSalt": null,
         "InitialFont": null,
         "AmazonS3AccessKeyId": null,
@@ -358,7 +359,8 @@
         "DiscoveryEndpoint": null,
         "ButtonText": null,
         "ButtonColor": null,
-        "UsePreferredUsername": null
+        "UsePreferredUsername": null,
+        "AdditionalScopes": null
     },
     "GoogleSettings": {
         "Enable": null,
@@ -371,7 +373,8 @@
         "DiscoveryEndpoint": null,
         "ButtonText": null,
         "ButtonColor": null,
-        "UsePreferredUsername": null
+        "UsePreferredUsername": null,
+        "AdditionalScopes": null
     },
     "Office365Settings": {
         "Enable": null,
@@ -396,7 +399,8 @@
         "DiscoveryEndpoint": null,
         "ButtonText": null,
         "ButtonColor": null,
-        "UsePreferredUsername": null
+        "UsePreferredUsername": null,
+        "AdditionalScopes": null
     },
     "LdapSettings": {
         "Enable": null,
@@ -501,6 +505,11 @@
         "RedisPassword": null,
         "RedisDB": null,
         "RedisCachePrefix": null,
+        "RedisEnableTLS": null,
+        "RedisTLSSkipVerify": null,
+        "RedisTLSCA": null,
+        "RedisTLSClientCert": null,
+        "RedisTLSClientKey": null,
         "DisableClientCache": null
     },
     "ClusterSettings": {
@@ -608,6 +617,9 @@
         "CleanupJobsThresholdDays": null,
         "CleanupConfigThresholdDays": null
     },
+    "SiteHealthSettings": {
+        "EnableAutomaticChecks": null
+    },
     "PluginSettings": {
         "Enable": null,
         "EnableUploads": null,
@@ -622,7 +634,8 @@
         "AutomaticPrepackagedPlugins": null,
         "RequirePluginSignature": null,
         "MarketplaceURL": null,
-        "SignaturePublicKeyFiles": null
+        "SignaturePublicKeyFiles": null,
+        "RestrictUnauthenticatedWebappPlugins": null
     },
     "DisplaySettings": {
         "CustomURLSchemes": null,
@@ -643,7 +656,8 @@
         "CWSURL": null,
         "CWSAPIURL": null,
         "Disable": null,
-        "PreviewModalBucketURL": null
+        "PreviewModalBucketURL": null,
+        "PreviewLandingPath": null
     },
     "ImportSettings": {
         "Directory": null,
@@ -719,24 +733,25 @@
         "EnableSyncAllUsersForRemoteCluster": false,
         "AppsEnabled": false,
         "NormalizeLdapDNs": false,
-        "WysiwygEditor": false,
         "MoveThreadsEnabled": false,
         "NotificationMonitoring": false,
         "AttributeValueMasking": false,
         "PermissionPolicies": false,
         "ChannelPermissionPolicies": false,
         "PolicySimulation": false,
+        "ChannelPermissionActions": false,
         "ContentFlagging": false,
         "EnableMattermostEntry": false,
         "MobileSSOCodeExchange": false,
         "EnableShiftEscapeToMarkAllRead": false,
         "AutoTranslation": false,
+        "Entities": false,
         "ClassificationMarkings": false,
         "BurnOnRead": false,
         "EnableAIPluginBridge": false,
         "EnableAIRecaps": false,
-        "IntegratedBoards": false,
         "EnableDocs": false,
+        "ProductRail": false,
         "CJKSearch": false,
         "AggregatePluginMetrics": false,
         "ManagedChannelCategories": false,
@@ -746,6 +761,8 @@
         "MobileEphemeralMode": false,
         "PropertyFieldRank": false,
         "PropertyFieldGraph": false,
+        "PropertyFieldPermissionsV3": false,
+        "PropertyFieldBounds": false,
         "TeamMembershipAccessControl": false,
         "ChannelAttributes": false,
         "ChannelAttributesRequired": false,
@@ -756,6 +773,9 @@
         "RecurringScheduledPosts": false,
         "PostDeliveryTracking": false,
         "EnforceLogPathRoot": false,
-        "HealthDashboard": false
+        "HealthDashboard": false,
+        "EnableBrotliCompression": false,
+        "OpenIdAttributeSync": false,
+        "SamlResponseXMLLimits": false
     }
 }

@@ -95,7 +95,7 @@ describe('Custom emojis', () => {
         cy.findByPlaceholderText('Search emojis').should('be.visible').type(customEmoji, {delay: TIMEOUTS.QUARTER_SEC});
 
         // * Validate that we cannot find the emoji name in the search result list
-        cy.get('.no-results__title').should('be.visible').and('have.text', 'No results for “' + customEmoji + '”');
+        cy.get('[data-testid="no-results-title"]').should('be.visible').and('have.text', 'No results for “' + customEmoji + '”');
     });
 
     it('MM-T2182 Custom emoji - animated gif', () => {
@@ -105,7 +105,7 @@ describe('Custom emojis', () => {
         cy.uiOpenCustomEmoji();
 
         // # Click on add custom emoji
-        cy.findByRole('button', {name: 'Add Custom Emoji'}).should('be.visible').click();
+        cy.findByRole('link', {name: 'Add Custom Emoji'}).should('be.visible').click();
 
         // # Type emoji name
         cy.get('#name').should('be.visible').type(customEmojiWithColons);
@@ -180,5 +180,5 @@ function saveCustomEmoji(teamName: string) {
 
     // * Should return to list of custom emojis
     cy.url().should('include', `${teamName}/emoji`);
-    cy.findByRole('button', {name: 'Add Custom Emoji'}).should('be.visible');
+    cy.findByRole('link', {name: 'Add Custom Emoji'}).should('be.visible');
 }

@@ -44,6 +44,8 @@ export const CLASSIFICATIONS_FIELD_TYPE: PropertyField['type'] = 'rank';
 // Returned by the server when a create would duplicate a live name within an
 // object type. Distinguishes a create conflict from the delete-dependents
 // conflict, which shares its HTTP status.
+// The server refused to drop an option a channel value holds.
+export const PROPERTY_FIELD_OPTION_IN_USE_ERROR_ID = 'api.property_field.options.delete.in_use.app_error';
 export const PROPERTY_FIELD_NAME_CONFLICT_ERROR_ID = 'app.property_field.create.name_conflict.app_error';
 
 // Admin console path for the Classification Markings page (System Console > Site
@@ -197,9 +199,12 @@ async function findLiveFieldByName(objectType: string, name: string): Promise<Pr
         const fields = await Client4.getPropertyFields( // eslint-disable-line no-await-in-loop
             ACCESS_CONTROL_PROPERTY_GROUP,
             objectType,
-            CLASSIFICATIONS_FIELD_TARGET_TYPE,
-            CLASSIFICATIONS_FIELD_TARGET_ID,
-            {cursorId, cursorCreateAt},
+            {
+                targetType: CLASSIFICATIONS_FIELD_TARGET_TYPE,
+                targetId: CLASSIFICATIONS_FIELD_TARGET_ID,
+                cursorId,
+                cursorCreateAt,
+            },
         );
         const found = fields.find((f: PropertyField) => f.name === name && f.delete_at === 0);
         if (found || fields.length === 0) {
@@ -232,9 +237,12 @@ export async function listLiveFields(objectType: string): Promise<PropertyField[
         const fields = await Client4.getPropertyFields( // eslint-disable-line no-await-in-loop
             ACCESS_CONTROL_PROPERTY_GROUP,
             objectType,
-            CLASSIFICATIONS_FIELD_TARGET_TYPE,
-            CLASSIFICATIONS_FIELD_TARGET_ID,
-            {cursorId, cursorCreateAt},
+            {
+                targetType: CLASSIFICATIONS_FIELD_TARGET_TYPE,
+                targetId: CLASSIFICATIONS_FIELD_TARGET_ID,
+                cursorId,
+                cursorCreateAt,
+            },
         );
         if (fields.length === 0) {
             break;
@@ -426,9 +434,12 @@ export async function fetchUserLinkedFields(templateFieldId: string): Promise<Cl
         const fields = await Client4.getPropertyFields( // eslint-disable-line no-await-in-loop
             ACCESS_CONTROL_PROPERTY_GROUP,
             CLASSIFICATIONS_USER_OBJECT_TYPE,
-            CLASSIFICATIONS_FIELD_TARGET_TYPE,
-            CLASSIFICATIONS_FIELD_TARGET_ID,
-            {cursorId, cursorCreateAt},
+            {
+                targetType: CLASSIFICATIONS_FIELD_TARGET_TYPE,
+                targetId: CLASSIFICATIONS_FIELD_TARGET_ID,
+                cursorId,
+                cursorCreateAt,
+            },
         );
         for (const f of fields) {
             if (f.delete_at !== 0) {

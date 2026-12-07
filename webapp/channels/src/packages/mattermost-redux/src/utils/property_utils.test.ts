@@ -1,18 +1,25 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {PropertyField} from '@mattermost/types/properties';
+import type {PropertyField, PropertyFieldOption} from '@mattermost/types/properties';
 
 import {
     canMoveToOption,
+    formatPropertyFieldLabel,
     getOptionRank,
     getPropertyFieldChangePolicy,
     getPropertyFieldLabel,
+    getPropertyFieldOptions,
+    getPropertyFieldSyncSources,
+    isChannelFieldFillableByCreators,
     isPropertyFieldEditable,
     isPropertyFieldRequired,
     isPropertyFieldSourceManaged,
+    isPropertyFieldSynced,
+    isPropertyFieldSyncedForAuthService,
     isPropertyValueSet,
     isPSAv1PropertyField,
+    sortOptionsByRank,
 } from './property_utils';
 
 function makeField(overrides: Partial<PropertyField> = {}): PropertyField {
@@ -116,6 +123,7 @@ describe('isPropertyFieldSourceManaged', () => {
     test('reads a synced field as source-managed', () => {
         expect(isPropertyFieldSourceManaged(makeField({attrs: {ldap: 'department'}}))).toBe(true);
         expect(isPropertyFieldSourceManaged(makeField({attrs: {saml: 'Department'}}))).toBe(true);
+        expect(isPropertyFieldSourceManaged(makeField({attrs: {openid: 'address.country'}}))).toBe(true);
     });
 
     test('leaves an ordinary admin-authored field alone', () => {
@@ -158,6 +166,29 @@ describe('isPropertyFieldSourceManaged', () => {
     });
 });
 
+describe('sync sources', () => {
+    test('lists the linked sources in the order the server resolves them', () => {
+        expect(getPropertyFieldSyncSources(makeField({attrs: {openid: 'groups', saml: 'Groups', ldap: 'memberOf'}}))).toEqual(['ldap', 'saml', 'openid']);
+        expect(getPropertyFieldSyncSources(makeField({attrs: {openid: 'groups'}}))).toEqual(['openid']);
+        expect(getPropertyFieldSyncSources(makeField({attrs: {ldap: '', openid: 7}}))).toEqual([]);
+        expect(getPropertyFieldSyncSources(makeField())).toEqual([]);
+    });
+
+    test('reads a field as synced when any source names an attribute', () => {
+        expect(isPropertyFieldSynced(makeField({attrs: {openid: 'department'}}))).toBe(true);
+        expect(isPropertyFieldSynced(makeField({attrs: {}}))).toBe(false);
+    });
+
+    test('matches the source to the auth service the user signs in with', () => {
+        const field = makeField({attrs: {openid: 'department'}});
+        expect(isPropertyFieldSyncedForAuthService(field, 'openid')).toBe(true);
+        expect(isPropertyFieldSyncedForAuthService(field, 'saml')).toBe(false);
+        expect(isPropertyFieldSyncedForAuthService(field, '')).toBe(false);
+        expect(isPropertyFieldSyncedForAuthService(field, undefined)).toBe(false);
+        expect(isPropertyFieldSyncedForAuthService(makeField({attrs: {ldap: 'department', saml: 'Department'}}), 'saml')).toBe(true);
+    });
+});
+
 describe('getPropertyFieldLabel', () => {
     test('prefers display_name', () => {
         expect(getPropertyFieldLabel(makeField({name: 'caveat', attrs: {display_name: 'Caveat / Releasability'}}))).toBe('Caveat / Releasability');
@@ -173,6 +204,38 @@ describe('getPropertyFieldLabel', () => {
         expect(getPropertyFieldLabel(makeField({name: 'classification'}))).toBe('Classification');
         expect(getPropertyFieldLabel(makeField({name: 'classification', attrs: {display_name: ''}}))).toBe('Classification');
         expect(getPropertyFieldLabel(makeField({name: 'classification', attrs: {display_name: 'Classification'}}))).toBe('Classification');
+    });
+});
+
+// Also the Manage Attributes page heading, which renders a field's slug directly.
+describe('formatPropertyFieldLabel', () => {
+    test('title-cases the first letter so internal names read as headings', () => {
+        expect(formatPropertyFieldLabel('classification')).toBe('Classification');
+        expect(formatPropertyFieldLabel('  department')).toBe('Department');
+    });
+
+    test('leaves an already-capitalized display name unchanged', () => {
+        expect(formatPropertyFieldLabel('Test Attribute')).toBe('Test Attribute');
+    });
+
+    test('returns an empty string when the name is blank', () => {
+        expect(formatPropertyFieldLabel('   ')).toBe('');
+        expect(formatPropertyFieldLabel('')).toBe('');
+    });
+});
+
+describe('getPropertyFieldOptions', () => {
+    test('returns the field\'s options', () => {
+        const options = [{id: 'a', name: 'A'}];
+        expect(getPropertyFieldOptions(makeField({attrs: {options}}))).toBe(options);
+    });
+
+    // An absent list and an empty one are not distinguishable on the wire, so
+    // both read as empty rather than as undefined.
+    test('returns an empty array when the field declares no options', () => {
+        expect(getPropertyFieldOptions(makeField())).toEqual([]);
+        expect(getPropertyFieldOptions(makeField({attrs: {}}))).toEqual([]);
+        expect(getPropertyFieldOptions(makeField({attrs: {options: []}}))).toEqual([]);
     });
 });
 
@@ -230,14 +293,75 @@ describe('getOptionRank', () => {
         expect(getOptionRank(makeRankField(), 'mid')).toBe(2);
     });
 
-    test('falls back to position for options cached before the server normalised them', () => {
-        const field = makeField({type: 'rank', attrs: {options: [{id: 'a', name: 'A'}, {id: 'b', name: 'B'}]}});
-        expect(getOptionRank(field, 'a')).toBe(1);
+    test('returns undefined for an option without a stored rank', () => {
+        const field = makeField({type: 'rank', attrs: {options: [{id: 'a', name: 'A'}, {id: 'b', name: 'B', rank: 2}]}});
+        expect(getOptionRank(field, 'a')).toBeUndefined();
         expect(getOptionRank(field, 'b')).toBe(2);
     });
 
     test('returns undefined for an option that is no longer on the field', () => {
         expect(getOptionRank(makeRankField(), 'gone')).toBeUndefined();
+    });
+});
+
+describe('sortOptionsByRank', () => {
+    const ids = (options: PropertyFieldOption[]) => options.map((o) => o.id);
+
+    test('puts the highest rank first', () => {
+        const options: PropertyFieldOption[] = [
+            {id: 'low', name: 'Low', rank: 1},
+            {id: 'top', name: 'Top', rank: 3},
+            {id: 'mid', name: 'Mid', rank: 2},
+        ];
+
+        expect(ids(sortOptionsByRank(options))).toEqual(['top', 'mid', 'low']);
+    });
+
+    test('puts unranked options last, keeping their stored order', () => {
+        const options: PropertyFieldOption[] = [
+            {id: 'u1', name: 'U1'},
+            {id: 'low', name: 'Low', rank: 1},
+            {id: 'u2', name: 'U2'},
+            {id: 'top', name: 'Top', rank: 3},
+        ];
+
+        expect(ids(sortOptionsByRank(options))).toEqual(['top', 'low', 'u1', 'u2']);
+    });
+
+    test('treats rank 0 as ranked: below positive ranks, above unranked', () => {
+        const options: PropertyFieldOption[] = [
+            {id: 'u', name: 'U'},
+            {id: 'zero', name: 'Zero', rank: 0},
+            {id: 'one', name: 'One', rank: 1},
+        ];
+
+        expect(ids(sortOptionsByRank(options))).toEqual(['one', 'zero', 'u']);
+    });
+
+    test('keeps the stored order of equal ranks', () => {
+        const options: PropertyFieldOption[] = [
+            {id: 'a', name: 'A', rank: 2},
+            {id: 'b', name: 'B', rank: 2},
+            {id: 'c', name: 'C', rank: 5},
+        ];
+
+        expect(ids(sortOptionsByRank(options))).toEqual(['c', 'a', 'b']);
+    });
+
+    test('returns a new array and leaves the input untouched', () => {
+        const options: PropertyFieldOption[] = [
+            {id: 'low', name: 'Low', rank: 1},
+            {id: 'top', name: 'Top', rank: 3},
+        ];
+
+        const sorted = sortOptionsByRank(options);
+
+        expect(sorted).not.toBe(options);
+        expect(ids(options)).toEqual(['low', 'top']);
+    });
+
+    test('returns an empty array for no options', () => {
+        expect(sortOptionsByRank([])).toEqual([]);
     });
 });
 
@@ -269,5 +393,92 @@ describe('canMoveToOption', () => {
 
     test('fails closed when the stored option is gone', () => {
         expect(canMoveToOption(makeRankField('raise_only'), 'deleted-option', 'high')).toBe(false);
+    });
+
+    test('fails closed when either option has no stored rank', () => {
+        const field = makeField({
+            type: 'rank',
+            attrs: {
+                change_policy: 'raise_only',
+                options: [
+                    {id: 'low', name: 'LOW', rank: 1},
+                    {id: 'odd', name: 'ODD'},
+                    {id: 'high', name: 'HIGH', rank: 3},
+                ],
+            },
+        });
+
+        expect(canMoveToOption(field, 'low', 'odd')).toBe(false);
+        expect(canMoveToOption(field, 'odd', 'high')).toBe(false);
+        expect(canMoveToOption(field, 'low', 'high')).toBe(true);
+    });
+});
+
+describe('channel field fillability', () => {
+    const channelField = (overrides: Partial<PropertyField> = {}) => makeField({object_type: 'channel', ...overrides});
+
+    describe('legacy permission_values', () => {
+        it.each([
+            ['admin', true],
+            ['member', true],
+            ['creator', true],
+            ['everyone', true],
+            ['sysadmin', false],
+            ['none', false],
+            ['', false],
+        ] as const)('permission_values %s is fillable=%s', (level, expected) => {
+            expect(isChannelFieldFillableByCreators(channelField({permission_values: level}))).toBe(expected);
+        });
+
+        it('treats a missing permission_values as the admin default', () => {
+            expect(isChannelFieldFillableByCreators(channelField())).toBe(true);
+        });
+    });
+
+    it('is never fillable for a field that is not a channel field', () => {
+        expect(isChannelFieldFillableByCreators(makeField({object_type: 'user', permission_values: 'admin'}))).toBe(false);
+    });
+
+    it.each([
+        ['managed by admin', {managed: 'admin'}],
+        ['owned', {owners: [{type: 'plugin', id: 'p'}]}],
+        ['protected', {protected: true}],
+        ['synced', {ldap: 'attr'}],
+        ['source_only access', {access_mode: 'source_only'}],
+        ['shared_only access (masked)', {access_mode: 'shared_only'}],
+    ])('a %s field is not fillable', (_label, attrs) => {
+        const field = channelField({permission_values: 'admin', attrs});
+        expect(isChannelFieldFillableByCreators(field)).toBe(false);
+    });
+
+    describe('permissions', () => {
+        const withRestrictions = (value: {read?: 'member' | 'everyone' | 'creator' | 'admin' | 'none'; write?: 'admin' | 'member' | 'everyone' | 'creator' | 'sysadmin' | 'none'}, optionRead: 'member' | 'everyone' | 'creator' | 'none' = 'everyone', masking?: Record<string, unknown>) => channelField({
+            permission_values: 'sysadmin',
+            permissions: {restrictions: {value, option: {read: optionRead}, field: {}}, grants: [], masking},
+        });
+
+        it.each([
+            ['admin', true],
+            ['member', true],
+            ['everyone', true],
+            ['creator', true],
+            ['sysadmin', false],
+            ['none', false],
+        ] as const)('value.write %s is fillable=%s and wins over the legacy keys', (write, expected) => {
+            expect(isChannelFieldFillableByCreators(withRestrictions({read: 'everyone', write}))).toBe(expected);
+        });
+
+        it('needs members to read the values and options', () => {
+            expect(isChannelFieldFillableByCreators(withRestrictions({read: 'member', write: 'admin'}, 'member'))).toBe(true);
+            expect(isChannelFieldFillableByCreators(withRestrictions({read: 'creator', write: 'admin'}))).toBe(false);
+            expect(isChannelFieldFillableByCreators(withRestrictions({read: 'everyone', write: 'admin'}, 'creator'))).toBe(false);
+            expect(isChannelFieldFillableByCreators(withRestrictions({write: 'admin'}))).toBe(false);
+        });
+
+        it('is not fillable when masked', () => {
+            expect(isChannelFieldFillableByCreators(withRestrictions({read: 'everyone', write: 'admin'}))).toBe(true);
+            const masked = withRestrictions({read: 'everyone', write: 'admin'}, 'everyone', {mask_by_field_id: 'x'});
+            expect(isChannelFieldFillableByCreators(masked)).toBe(false);
+        });
     });
 });
