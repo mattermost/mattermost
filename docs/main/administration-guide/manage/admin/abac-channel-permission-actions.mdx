@@ -136,7 +136,7 @@ Use permission policies for rules that should apply across every channel in the 
 5.  Under **What permissions are modified**, select **Add permission**, then select **Channel Read Access**, **Channel Write Access**, or **Manage Channel**.
 6.  Select **Save**. Policies that include **Channel Read Access** or **Manage Channel** show a **Save this policy?** confirmation that states the scope and effect of the change and recommends running **Simulate rules** first.
 
-The policy editor shows the evaluation order it participates in: *Permission policies (evaluated first) → System scheme / Team override scheme (fallback when no policy applies)*.
+The policy editor's banner lists permission policies before the system scheme and team override scheme. For these channel actions, both must allow the request: the scheme's role-based permissions are checked first, and a policy can only take away access the scheme grants, never add it. See [How the actions are evaluated](#how-the-actions-are-evaluated).
 
 <Important>
 
