@@ -9,14 +9,17 @@ import {useDispatch, useSelector} from 'react-redux';
 import {PropertyTypes} from 'mattermost-redux/action_types';
 import {Client4} from 'mattermost-redux/client';
 import {ACCESS_CONTROL_PROPERTY_GROUP, CHANNEL_OBJECT_TYPE} from 'mattermost-redux/constants/properties';
-import {isChannelAttributesRequiredEnabled} from 'mattermost-redux/selectors/entities/general';
-import {canMoveToOption, getPropertyFieldChangePolicy, getPropertyFieldLabel, isPropertyFieldRequired, isPropertyValueSet} from 'mattermost-redux/utils/property_utils';
+import {getLicense, isChannelAttributesRequiredEnabled} from 'mattermost-redux/selectors/entities/general';
+import {allowedOptions, getPropertyFieldLabel, isPropertyFieldRequired, isPropertyValueSet} from 'mattermost-redux/utils/property_utils';
 
 import {hasEditor} from 'components/channel_attributes/channel_attribute_editor_support';
 import useCanSetChannelAttributes from 'components/common/hooks/useCanSetChannelAttributes';
 import useChannelAttributes from 'components/common/hooks/useChannelAttributes';
+import useChannelBoundsParents from 'components/common/hooks/useChannelBoundsParents';
 import useResolvedChannelAttributes from 'components/common/hooks/useResolvedChannelAttributes';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
+
+import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
 
 import AttributeValueControl, {fieldOptions} from './attribute_value_control';
 import type {AttributeControlValue} from './attribute_value_control';
@@ -120,6 +123,8 @@ const ChannelAttributesSettings = ({channelId, isDisabled, isSaving, onChange, o
     // tiers above the viewer are shown read-only, since the server would
     // refuse the write.
     const canSet = useCanSetChannelAttributes(channelId);
+    const enforced = isMinimumEnterpriseAdvancedLicense(useSelector(getLicense));
+    const parents = useChannelBoundsParents(fields);
 
     const [pending, setPending] = useState<Record<string, PendingChannelAttributeValue>>({});
 
@@ -150,7 +155,8 @@ const ChannelAttributesSettings = ({channelId, isDisabled, isSaving, onChange, o
             return [];
         }
         return attributes.flatMap(({field, value}) => {
-            if (!isPropertyFieldRequired(field) || !hasEditor(field) || !canSet(field)) {
+            // A set_on_create value can't be given to a channel that exists.
+            if (!isPropertyFieldRequired(field) || !hasEditor(field) || !canSet(field) || allowedOptions(field, fieldOptions(field), {enforced}).locked) {
                 return [];
             }
             const savedSet = isPropertyValueSet(value?.value);
@@ -160,7 +166,7 @@ const ChannelAttributesSettings = ({channelId, isDisabled, isSaving, onChange, o
             }
             return [{fieldId: field.id, label: getPropertyFieldLabel(field), cleared: savedSet}];
         });
-    }, [enabled, requiredEnforced, valuesLoaded, valuesFailed, isDisabled, attributes, pending, canSet]);
+    }, [enabled, requiredEnforced, valuesLoaded, valuesFailed, isDisabled, attributes, pending, canSet, enforced]);
 
     const missingRequiredKey = missingRequired.map((m) => `${m.fieldId}:${m.cleared}`).join(',');
     useEffect(() => {
@@ -206,17 +212,15 @@ const ChannelAttributesSettings = ({channelId, isDisabled, isSaving, onChange, o
             >
                 {attributes.map(({field, value}) => {
                     const savedRaw = value?.value;
-                    const hasValue = isPropertyValueSet(savedRaw);
-                    const policy = getPropertyFieldChangePolicy(field);
                     const currentOptionId = typeof savedRaw === 'string' ? savedRaw : undefined;
                     const options = fieldOptions(field);
 
-                    // Same rule as the Channel Info editor: only a policy that
-                    // allows any change lets an existing value be cleared.
-                    const clearable = policy === 'any' || !hasValue;
-                    const reachableOptions = options.filter((option) => option.id === currentOptionId || canMoveToOption(field, savedRaw, option.id));
-                    const stuck = field.type !== 'text' && hasValue && !clearable && reachableOptions.every((option) => option.id === currentOptionId);
-                    const locked = !canSet(field) || (hasValue && (policy === 'never' || stuck));
+                    // Same rules as the Channel Info editor. The saved option stays
+                    // listed so its chip can render even when a write couldn't pick it.
+                    const allowed = allowedOptions(field, options, {stored: savedRaw, enforced, parents});
+                    const clearable = allowed.clearable;
+                    const reachableOptions = options.filter((option) => option.id === currentOptionId || allowed.optionIds.has(option.id));
+                    const locked = !canSet(field) || allowed.locked;
 
                     // Without the saved values an edit can't be merged with them, so a
                     // multiselect change would drop the options already stored.

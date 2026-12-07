@@ -152,7 +152,7 @@ export default function useRequiredChannelAttributesToAsk({channelId}: RequiredC
             return {fields, cannotSet};
         }
         for (const field of missingState.missing) {
-            if (hasEditor(field) && canSet(field, false)) {
+            if (hasEditor(field) && canSet(field)) {
                 fields.push(field);
             } else {
                 cannotSet.push(field);

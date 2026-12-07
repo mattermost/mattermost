@@ -6,20 +6,20 @@ import {FormattedMessage, defineMessage, defineMessages, useIntl} from 'react-in
 import {useDispatch, useSelector} from 'react-redux';
 
 import {LockOutlineIcon, PlusIcon} from '@mattermost/compass-icons/components';
-import type {PropertyField, PropertyFieldOption, PropertyValue} from '@mattermost/types/properties';
-import {supportsOptions} from '@mattermost/types/properties';
+import type {PropertyField, PropertyValue} from '@mattermost/types/properties';
 
 import {getMyChannelMember} from 'mattermost-redux/selectors/entities/channels';
-import {isChannelAttributesRequiredEnabled} from 'mattermost-redux/selectors/entities/general';
+import {getLicense, isChannelAttributesRequiredEnabled} from 'mattermost-redux/selectors/entities/general';
 import type {ResolvedChannelAttribute} from 'mattermost-redux/selectors/entities/properties';
 import {resolveDisplayValue} from 'mattermost-redux/selectors/entities/properties';
 import {isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
-import {canMoveToOption, getPropertyFieldChangePolicy, getPropertyFieldLabel, isPropertyFieldRequired, isPropertyFieldSourceManaged, isPropertyValueSet} from 'mattermost-redux/utils/property_utils';
+import {allowedOptions, getPropertyFieldLabel, getPropertyFieldOptions, isPropertyFieldRequired, isPropertyFieldSourceManaged, isPropertyValueSet} from 'mattermost-redux/utils/property_utils';
 
 import {clearPendingChannelAttributeEdit} from 'actions/views/rhs';
 import {getPendingChannelAttributeEdit} from 'selectors/rhs';
 
 import useCanSetChannelAttributes from 'components/common/hooks/useCanSetChannelAttributes';
+import useChannelBoundsParents from 'components/common/hooks/useChannelBoundsParents';
 import {selectChannelInfoAttributes} from 'components/common/hooks/useChannelInfoAttributes';
 import useFixableMissingRequiredAttributes from 'components/common/hooks/useFixableMissingRequiredAttributes';
 import useIsChannelAttributeAdmin from 'components/common/hooks/useIsChannelAttributeAdmin';
@@ -28,6 +28,7 @@ import * as Menu from 'components/menu';
 
 import {useChannelKind} from 'hooks/useChannelKind';
 import type {KindMessages} from 'utils/channel_kind';
+import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
 
 import type {GlobalState} from 'types/store';
 
@@ -54,19 +55,8 @@ function optionColor(attribute: ResolvedChannelAttribute): string | undefined {
     return typeof color === 'string' && color ? color : undefined;
 }
 
-// A directional policy can leave nothing to move to — already at the top rung
-// under raise_only, or the bottom under lower_only. Offering the editor there
-// would open a dropdown with no options in it.
-function hasReachableOption(field: PropertyField, rawValue: unknown): boolean {
-    if (!supportsOptions(field)) {
-        return true;
-    }
-    const options = (field.attrs?.options as PropertyFieldOption[] | undefined) ?? [];
-    return options.some((option) => canMoveToOption(field, rawValue, option.id));
-}
-
 const lockReasons = defineMessages({
-    never: {
+    write_once: {
         id: 'channel_attributes.info.locked',
         defaultMessage: 'This attribute cannot be changed after it is set',
     },
@@ -77,6 +67,10 @@ const lockReasons = defineMessages({
     lower_only: {
         id: 'channel_attributes.info.locked_lower_only',
         defaultMessage: 'This attribute can only be lowered, never raised',
+    },
+    set_on_create: {
+        id: 'channel_attributes.info.locked_set_on_create',
+        defaultMessage: 'This attribute can only be set when a channel is created',
     },
     source_managed: {
         id: 'channel_attributes.info.locked_source_managed',
@@ -156,6 +150,16 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
     const isChannelAdmin = useIsChannelAttributeAdmin(channelId);
     const listed = useMemo(() => selectChannelInfoAttributes(allAttributes, isChannelAdmin), [allAttributes, isChannelAdmin]);
     const canSet = useCanSetChannelAttributes(channelId);
+    const enforced = isMinimumEnterpriseAdvancedLicense(useSelector(getLicense));
+    const attributeFields = useMemo(() => allAttributes.map((attribute) => attribute.field), [allAttributes]);
+    const parents = useChannelBoundsParents(attributeFields);
+
+    // What an ordinary write to this channel would accept. A field with nothing
+    // to write (locked, or a directional rule at its end) gets no editor, which
+    // would otherwise open a menu with no options in it.
+    const allowedFor = useCallback((field: PropertyField, stored: unknown) => (
+        allowedOptions(field, getPropertyFieldOptions(field), {stored, enforced, parents})
+    ), [enforced, parents]);
     const {fields: fixableMissingFields} = useFixableMissingRequiredAttributes(channelId);
     const fixableMissingIds = useMemo(() => new Set(fixableMissingFields.map((field) => field.id)), [fixableMissingFields]);
 
@@ -207,10 +211,8 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
 
     const isRowEditable = useCallback((attribute: ResolvedChannelAttribute) => {
         const {field} = attribute;
-        const hasValue = isPropertyValueSet(attribute.value?.value);
-        const stuck = hasValue && !hasReachableOption(field, attribute.value?.value);
-        return isChannelAdmin && hasEditor(field) && !stuck && canSet(field, hasValue);
-    }, [isChannelAdmin, canSet]);
+        return isChannelAdmin && hasEditor(field) && canSet(field) && !allowedFor(field, attribute.value?.value).locked;
+    }, [isChannelAdmin, canSet, allowedFor]);
 
     const addableAttributes = useMemo(() => (isChannelAdmin ? allAttributes.filter((attribute) => {
         // Stored, not rendered: an attribute holding a value that fails to render
@@ -221,8 +223,8 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
         if (revealedFieldIds.includes(attribute.field.id)) {
             return false;
         }
-        return hasEditor(attribute.field) && canSet(attribute.field, false);
-    }) : EMPTY_ATTRIBUTES), [allAttributes, isChannelAdmin, revealedFieldIds, canSet]);
+        return hasEditor(attribute.field) && canSet(attribute.field) && !allowedFor(attribute.field, undefined).locked;
+    }) : EMPTY_ATTRIBUTES), [allAttributes, isChannelAdmin, revealedFieldIds, canSet, allowedFor]);
 
     // Channel Info survives a channel switch, so a row left open would reappear
     // open over a different channel's value.
@@ -416,14 +418,13 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
                         // fails to render (a deleted option, a type with no display path)
                         // is still a value, and the server will refuse to replace it.
                         const hasValue = isPropertyValueSet(attribute.value?.value);
-                        const policy = getPropertyFieldChangePolicy(field);
-                        const stuck = hasValue && !hasReachableOption(field, attribute.value?.value);
+                        const allowed = allowedFor(field, attribute.value?.value);
 
                         // An integration owns this attribute's values whether or not one is
-                        // set yet, so unlike the change policy this locks an empty row too.
+                        // set yet.
                         const sourceManaged = isPropertyFieldSourceManaged(field);
-                        const locked = sourceManaged || (hasValue && (policy === 'never' || stuck));
-                        const lockReason = sourceManaged ? lockReasons.source_managed : (lockReasons[policy as keyof typeof lockReasons] ?? lockReasons.never);
+                        const locked = sourceManaged || allowed.locked;
+                        const lockReason = sourceManaged ? lockReasons.source_managed : (lockReasons[allowed.change as keyof typeof lockReasons] ?? lockReasons.write_once);
                         const isText = field.type === 'text';
                         const editable = isRowEditable(attribute);
                         const isMissing = editable && !hasValue && fixableMissingIds.has(field.id);
@@ -438,6 +439,7 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
                                     key={`${channelId}-${field.id}`}
                                     field={field}
                                     rawValue={attribute.value?.value}
+                                    allowed={allowed}
                                     displayValue={attribute.displayValue}
                                     color={optionColor(attribute)}
                                     onSubmit={(value) => handleSubmit(field, value)}
