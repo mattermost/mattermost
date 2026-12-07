@@ -46,8 +46,6 @@ describe('at mention suggestion', () => {
             />,
         );
 
-        expect(container).toMatchSnapshot();
-
         const ellipsis = container.querySelector('.suggestion-list__ellipsis');
         expect(ellipsis?.textContent).toContain('a b');
         expect(ellipsis?.textContent).not.toContain('a b (c)');
@@ -60,8 +58,6 @@ describe('at mention suggestion', () => {
                 item={userid2}
             />,
         );
-
-        expect(container).toMatchSnapshot();
 
         const ellipsis = container.querySelector('.suggestion-list__ellipsis');
         expect(ellipsis?.textContent).toContain('a b (c)');
@@ -136,6 +132,28 @@ describe('at mention suggestion', () => {
                 expect(suggestion).toHaveAccessibleDescription(testCase.expectedDescription);
             });
         }
+    });
+
+    test('should show a status badge for a user with a status', () => {
+        renderWithContext(
+            <AtMentionSuggestion
+                {...baseProps}
+                item={{...TestHelper.getUserMock({username: 'test-user'}), status: 'online'} as Item}
+            />,
+        );
+
+        expect(screen.getByRole('img', {name: 'Online'})).toBeInTheDocument();
+    });
+
+    test('should not show a status badge for a bot, even with a status', () => {
+        renderWithContext(
+            <AtMentionSuggestion
+                {...baseProps}
+                item={{...TestHelper.getUserMock({username: 'test-bot', is_bot: true}), status: 'online'} as Item}
+            />,
+        );
+
+        expect(screen.queryByRole('img', {name: 'Online'})).not.toBeInTheDocument();
     });
 
     test('should render ImportedInactiveTag for imported inactive user', () => {

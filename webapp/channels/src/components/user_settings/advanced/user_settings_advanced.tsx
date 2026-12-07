@@ -21,7 +21,6 @@ import {a11yFocus} from 'utils/utils';
 
 import JoinLeaveSection from './join_leave_section';
 import PerformanceDebuggingSection from './performance_debugging_section';
-import WysiwygEditorSection from './wysiwyg_editor_section';
 
 import SettingDesktopHeader from '../headers/setting_desktop_header';
 import SettingMobileHeader from '../headers/setting_mobile_header';
@@ -676,7 +675,7 @@ export default class AdvancedSettingsDisplay extends React.PureComponent<Props, 
                             defaultMessage='Are you sure you want to deactivate your account? This can only be reversed by your System Administrator.'
                         />
                     }
-                    confirmButtonVariant='destructive'
+                    destructive={true}
                     confirmButtonText={deactivateMemberButton}
                     onConfirm={this.handleDeactivateAccountSubmit}
                     onCancel={this.handleHideDeactivateAccountModal}
@@ -726,13 +725,6 @@ export default class AdvancedSettingsDisplay extends React.PureComponent<Props, 
                     />
                     <div className='divider-dark first'/>
                     {ctrlSendSection}
-                    <div className='divider-light'/>
-                    <WysiwygEditorSection
-                        active={this.props.activeSection === 'wysiwygEditor'}
-                        areAllSectionsInactive={this.props.activeSection === ''}
-                        onUpdateSection={this.handleUpdateSection}
-                        user={this.props.user}
-                    />
                     {formattingSectionDivider}
                     {formattingSection}
                     <div className='divider-light'/>

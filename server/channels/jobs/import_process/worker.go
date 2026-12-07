@@ -5,6 +5,7 @@ package import_process
 
 import (
 	"archive/zip"
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -30,8 +31,9 @@ type AppIface interface {
 	FileExists(path string) (bool, *model.AppError)
 	FileSize(path string) (int64, *model.AppError)
 	FileReader(path string) (filestore.ReadCloseSeeker, *model.AppError)
+	WriteFile(fr io.Reader, path string) (int64, *model.AppError)
 	BulkImportWithPath(rctx request.CTX, jsonlReader io.Reader, attachmentsReader *zip.Reader, dryRun, extractContent bool, workers int, importPath string) (int, *model.AppError)
-	BulkImportWithPathAndOpts(rctx request.CTX, jsonlReader io.Reader, attachmentsReader *zip.Reader, dryRun, extractContent bool, workers int, importPath string, opts model.BulkImportOpts) (int, *model.AppError)
+	BulkImportWithPathAndOpts(rctx request.CTX, jsonlReader io.Reader, attachmentsReader *zip.Reader, dryRun, extractContent bool, workers int, importPath string, opts model.BulkImportOpts) (int, *imports.ImportReport, *model.AppError)
 	Log() *mlog.Logger
 }
 
@@ -182,12 +184,25 @@ func MakeWorker(jobServer *jobs.JobServer, app AppIface) *jobs.SimpleWorker {
 			ImportedUsers:          model.ImportedUsersPosture(job.Data["imported_users"]),
 			ResumeFromLine:         resumeFromLine,
 			OnCheckpoint:           onCheckpoint,
+			// In local mode the file name is a reused path, so the JSONL entry's
+			// checksum and size tell a different export at that path apart. The
+			// destination keeps an import of the same file elsewhere from matching
+			// this one's markers.
+			RunID: fmt.Sprintf("%s:%08x:%d:%s:%s", importFileName, jsonZipFile.CRC32, jsonZipFile.UncompressedSize64,
+				job.Data["destination_team_name"], job.Data["destination_channel_name"]),
 		}
-		lineNumber, appErr := app.BulkImportWithPathAndOpts(appContext, jsonFile, importZipReader, false, extractContent, numWorkers, model.ExportDataDir, importOpts)
+		lineNumber, report, appErr := app.BulkImportWithPathAndOpts(appContext, jsonFile, importZipReader, false, extractContent, numWorkers, model.ExportDataDir, importOpts)
 		if appErr != nil {
 			job.Data["line_number"] = strconv.Itoa(lineNumber)
+			// The import work itself completed, and the retry that removes the
+			// remaining markers doesn't import again, so this run's report is final.
+			if appErr.Id == imports.ImportMarkerCleanupErrorID {
+				persistUnmatchedUsersReport(logger, jobServer, app, job, report, importFileName)
+			}
 			return appErr
 		}
+
+		persistUnmatchedUsersReport(logger, jobServer, app, job, report, importFileName)
 
 		// No need to remove the file in local mode.
 		if job.Data["local_mode"] != "true" {
@@ -200,4 +215,80 @@ func MakeWorker(jobServer *jobs.JobServer, app AppIface) *jobs.SimpleWorker {
 	}
 	worker := jobs.NewSimpleWorker(workerName, jobServer, execute, isEnabled)
 	return worker
+}
+
+// persistUnmatchedUsersReport persists the log of users who could not be matched
+// to an existing account on the destination (scoped migrations). Best-effort: a
+// failure to write the report must not fail an otherwise-successful import, so
+// it only warns.
+func persistUnmatchedUsersReport(logger mlog.LoggerIFace, jobServer *jobs.JobServer, app AppIface, job *model.Job, report *imports.ImportReport, importFileName string) {
+	if report == nil {
+		return
+	}
+	localMode := job.Data["local_mode"] == "true"
+	count, reportPath, rErr := writeUnmatchedUsersReport(app, report, importFileName, localMode)
+	if rErr != nil {
+		logger.Warn("Failed to write unmatched-users report", mlog.Err(rErr))
+		return
+	}
+	if count == 0 {
+		return
+	}
+	// Accounts linked by username share the report but are counted separately,
+	// since they were matched rather than missing.
+	linked := report.UnmatchedUsers.CountAction(imports.UnmatchedUserLinkedExisting)
+	unmatched := count - linked
+	if unmatched > 0 {
+		job.Data["unmatched_users_count"] = strconv.Itoa(unmatched)
+	}
+	if linked > 0 {
+		job.Data["linked_existing_users_count"] = strconv.Itoa(linked)
+	}
+	job.Data["unmatched_users_report"] = reportPath
+	// SetJobSuccess only updates status, not Data, so persist here while the
+	// job is still in_progress (same approach as the checkpoint writer).
+	if _, uErr := jobServer.Store.Job().UpdateOptimistically(job, model.JobStatusInProgress); uErr != nil {
+		logger.Warn("Failed to persist unmatched-users report metadata", mlog.Err(uErr))
+	}
+	if unmatched > 0 {
+		logger.Info("Scoped import: some users were not matched on the destination",
+			mlog.Int("unmatched_users", unmatched),
+			mlog.String("report", reportPath))
+	}
+	if linked > 0 {
+		logger.Info("Scoped import: some users or bots were linked to existing destination accounts by username",
+			mlog.Int("linked_existing_users", linked),
+			mlog.String("report", reportPath))
+	}
+}
+
+// writeUnmatchedUsersReport serializes the scoped-import unmatched-user log to CSV and
+// persists it next to the import file, returning the row count and the path it wrote.
+// It returns (0, "", nil) when there are no unmatched users, so the caller can skip
+// recording an empty report. In local mode the file is written to the local
+// filesystem alongside the import file; otherwise it is written to the filestore under
+// the configured import directory.
+func writeUnmatchedUsersReport(app AppIface, report *imports.ImportReport, importFileName string, localMode bool) (int, string, error) {
+	var buf bytes.Buffer
+	count, err := report.WriteUnmatchedUsersCSV(&buf)
+	if err != nil {
+		return 0, "", err
+	}
+	if count == 0 {
+		return 0, "", nil
+	}
+
+	reportName := importFileName + ".unmatched-users.csv"
+	if localMode {
+		if err := os.WriteFile(reportName, buf.Bytes(), 0600); err != nil {
+			return 0, "", err
+		}
+		return count, reportName, nil
+	}
+
+	reportPath := filepath.Join(*app.Config().ImportSettings.Directory, reportName)
+	if _, appErr := app.WriteFile(&buf, reportPath); appErr != nil {
+		return 0, "", appErr
+	}
+	return count, reportPath, nil
 }

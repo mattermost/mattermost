@@ -26,6 +26,10 @@ var mut sync.Mutex
 
 const defaultLocale = "en"
 
+// maxLocaleLength bounds the length of a locale code read from a request. It
+// leaves headroom over the longest supported locale (e.g. "pt-BR").
+const maxLocaleLength = 16
+
 // TranslateFunc is the type of the translate functions
 type TranslateFunc func(translationID string, args ...any) string
 
@@ -138,7 +142,7 @@ func TranslationsPreInitFromFileBytes(filename string, buf []byte) error {
 	t = tfuncWithFallback(defaultLocale)
 	tDefault = tfuncWithFallback(defaultLocale)
 
-	locale := strings.Split(filename, ".")[0]
+	locale, _, _ := strings.Cut(filename, ".")
 	if !isSupportedLocale(locale) {
 		return fmt.Errorf("locale not supported: %s", locale)
 	}
@@ -171,7 +175,7 @@ func initTranslationsWithDir(dir string) error {
 		if filepath.Ext(f.Name()) == ".json" {
 			filename := f.Name()
 
-			locale := strings.Split(filename, ".")[0]
+			locale, _, _ := strings.Cut(filename, ".")
 			if !isSupportedLocale(locale) {
 				continue
 			}
@@ -198,7 +202,7 @@ func GetTranslationFuncForDir(dir string) (TranslationFuncByLocal, error) {
 			continue
 		}
 
-		locale := strings.Split(f.Name(), ".")[0]
+		locale, _, _ := strings.Cut(f.Name(), ".")
 		if !isSupportedLocale(locale) {
 			continue
 		}
@@ -269,22 +273,28 @@ func GetUserTranslations(locale string) TranslateFunc {
 // GetTranslationsAndLocaleFromRequest return the translation function and the
 // locale based on a request headers
 func GetTranslationsAndLocaleFromRequest(r *http.Request) (TranslateFunc, string) {
+	// This is for checking against locales like pt_BR or zn_CN
+	headerLocaleFull, _, _ := strings.Cut(r.Header.Get("Accept-Language"), ",")
+	// This is for checking against locales like en, es
+	headerLocale, _, _ := strings.Cut(headerLocaleFull, "-")
+	if len(headerLocaleFull) > maxLocaleLength {
+		headerLocaleFull = ""
+	}
+	if len(headerLocale) > maxLocaleLength {
+		headerLocale = ""
+	}
+
 	mut.Lock()
 	defer mut.Unlock()
-	// This is for checking against locales like pt_BR or zn_CN
-	headerLocaleFull := strings.Split(r.Header.Get("Accept-Language"), ",")[0]
-	// This is for checking against locales like en, es
-	headerLocale := strings.Split(strings.Split(r.Header.Get("Accept-Language"), ",")[0], "-")[0]
-	defaultLocale := defaultClientLocale
 	if locales[headerLocaleFull] != "" {
 		translations := tfuncWithFallback(headerLocaleFull)
 		return translations, headerLocaleFull
 	} else if locales[headerLocale] != "" {
 		translations := tfuncWithFallback(headerLocale)
 		return translations, headerLocale
-	} else if locales[defaultLocale] != "" {
-		translations := tfuncWithFallback(defaultLocale)
-		return translations, headerLocale
+	} else if locales[defaultClientLocale] != "" {
+		translations := tfuncWithFallback(defaultClientLocale)
+		return translations, defaultClientLocale
 	}
 
 	translations := tfuncWithFallback(defaultLocale)

@@ -125,29 +125,6 @@ $sidebarOpacityAnimationDuration: 0.15s;
         .status-wrapper {
             width: 36px;
             height: 36px;
-
-            .status {
-                right: -6px;
-                bottom: -5px;
-                width: 19px;
-                height: 19px;
-                background: var(--sidebar-header-bg);
-                color: var(--sidebar-header-text-color);
-
-                .offline--icon {
-                    fill: var(--offline-indicator);
-                }
-
-                svg {
-                    position: relative;
-                    z-index: 1;
-                    top: 0;
-                    left: 0;
-                    width: 13px;
-                    height: 13px;
-                    max-height: initial;
-                }
-            }
         }
     }
 
@@ -305,15 +282,16 @@ $sidebarOpacityAnimationDuration: 0.15s;
     }
 
     .SidebarFilters .SidebarFilters_filterButton {
-        display: block;
-        width: 28px;
-        height: 28px;
         border-radius: 4px;
         color: rgba(var(--sidebar-text-rgb), 0.64);
         font-size: 18px;
         font-weight: 400;
-        line-height: 26px;
-        text-align: center;
+    }
+
+    // As the product rail's filter menu, the button is a <button>; drop the browser's styling.
+    .SidebarFilters button.SidebarFilters_filterButton {
+        padding: 0;
+        border: none;
     }
 
     .SidebarFilters .SidebarFilters_filterButton:hover {
@@ -457,30 +435,6 @@ $sidebarOpacityAnimationDuration: 0.15s;
         }
     }
 
-    .SidebarMenu_menuButton {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 0;
-        border: none;
-        border-radius: 4px;
-        background: transparent;
-        color: rgba(var(--sidebar-text-rgb), 0.64);
-        font-size: 16px;
-        line-height: 16px;
-
-        &:hover,
-        &:active,
-        &:focus {
-            color: var(--sidebar-text);
-            cursor: pointer;
-        }
-    }
-
-    .SidebarMenu_menuButton:focus {
-        outline-style: none;
-    }
-
     .SidebarNavContainer {
         position: relative;
         display: flex;
@@ -619,14 +573,7 @@ $sidebarOpacityAnimationDuration: 0.15s;
         transition: box-shadow 0.25s ease-in-out;
 
         .SidebarMenu_menuButton {
-            width: 28px;
-            height: 28px;
             margin: 2px 16px 2px 2px;
-
-            &:hover,
-            &:focus {
-                background-color: rgba(255, 255, 255, 0.08);
-            }
 
             &.sortingMenu {
                 margin: 0;
@@ -850,27 +797,7 @@ $sidebarOpacityAnimationDuration: 0.15s;
 
     .SidebarChannelGroupHeader_addButton {
         z-index: 1;
-        width: 28px;
-        min-width: 28px;
-        height: 28px;
-        padding: 0;
-        border: none;
-        border-radius: 4px;
         margin: 2px 16px 2px 2px;
-        background: transparent;
-        color: rgba(var(--sidebar-text-rgb), 0.64);
-        font-size: 18px;
-        line-height: 16px;
-    }
-
-    .SidebarChannelGroupHeader_addButton:hover {
-        background-color: rgba(255, 255, 255, 0.08);
-        color: var(--sidebar-text);
-        cursor: pointer;
-    }
-
-    .SidebarChannelGroupHeader_addButton:focus {
-        outline-style: none;
     }
 
     .SidebarChannelGroupHeader_sortButton {
@@ -973,6 +900,24 @@ $sidebarOpacityAnimationDuration: 0.15s;
             transition: all cubic-bezier(0.2, 1, 0.1, 1) 0.33s;
         }
 
+        &.hasChildren {
+            height: auto;
+            flex-direction: column;
+            align-items: stretch;
+
+            /* Lets browsers that support it animate to and from the automatic height when collapsing */
+            interpolate-size: allow-keywords;
+        }
+
+        .SidebarChannel__children {
+            width: 100%;
+
+            /* @hello-pangea/dnd only treats HTML elements as interactive, so an icon inside a button must not be the target of a drag */
+            button svg {
+                pointer-events: none;
+            }
+        }
+
         &.noFloat {
             transform: none !important;
         }
@@ -998,11 +943,6 @@ $sidebarOpacityAnimationDuration: 0.15s;
             &:hover {
                 opacity: 1;
             }
-        }
-
-        .SidebarMenu_menuButton {
-            width: 28px;
-            height: 28px;
         }
 
         .SidebarChannel__selectedCount {
@@ -1071,6 +1011,10 @@ $sidebarOpacityAnimationDuration: 0.15s;
     }
 
     .SidebarChannel .SidebarLink {
+        // The status badge circle must match whatever the avatar sits on, for every row state
+        --status-badge-bg: var(--sidebar-bg);
+        --status-badge-offline-color: rgba(var(--sidebar-text-rgb), 0.4);
+
         position: relative;
         display: flex;
         width: 100%;
@@ -1131,11 +1075,9 @@ $sidebarOpacityAnimationDuration: 0.15s;
     .SidebarChannel .SidebarLink:hover,
     .SidebarChannel .SidebarLink.menuOpen {
         padding-right: 5px;
-        background-color: var(--sidebar-text-hover-bg);
+        --status-badge-bg: var(--sidebar-text-hover-bg);
 
-        .DirectChannel__status-icon {
-            box-shadow: inset 0 0 14px rgba(255, 255, 255, 0.12);
-        }
+        background-color: var(--sidebar-text-hover-bg);
 
         .SidebarMenu_menuButton {
             margin-right: 11px;
@@ -1163,17 +1105,17 @@ $sidebarOpacityAnimationDuration: 0.15s;
 
     .SidebarChannel > .active.SidebarLink,
     .SidebarChannel.active .SidebarLink {
-        background: rgba(var(--sidebar-text-rgb), 0.08);
+        --status-badge-bg: color-mix(in srgb, var(--sidebar-text) 8%, var(--sidebar-bg));
 
-        .DirectChannel__profile-picture .DirectChannel__status-icon {
-            box-shadow: inset 0 0 14px rgba(255, 255, 255, 0.24);
-        }
+        background: rgba(var(--sidebar-text-rgb), 0.08);
 
         .SidebarChannelLinkLabel {
             color: var(--sidebar-text);
         }
 
         &.selected {
+            --status-badge-bg: color-mix(in srgb, var(--sidebar-text-active-border) 64%, var(--sidebar-bg));
+
             background: rgba(var(--sidebar-text-active-border-rgb), 0.64);
 
             &:hover {
@@ -1183,10 +1125,15 @@ $sidebarOpacityAnimationDuration: 0.15s;
     }
 
     .SidebarLink.selected {
+        --status-badge-bg: color-mix(in srgb, var(--sidebar-text-active-border) 64%, var(--sidebar-bg));
+
         background: rgba(var(--sidebar-text-active-border-rgb), 0.64);
         color: rgba(var(--sidebar-text-rgb), 1);
 
         &:hover {
+            // Must be set here as well: `.SidebarLink:hover` above sets the hover colour at the same specificity
+            --status-badge-bg: color-mix(in srgb, var(--sidebar-text-active-border) 64%, var(--sidebar-bg));
+
             background: rgba(var(--sidebar-text-active-border-rgb), 0.64);
         }
     }
@@ -1206,7 +1153,7 @@ $sidebarOpacityAnimationDuration: 0.15s;
     .SidebarChannel.unread .SidebarChannelLinkLabel,
     .SidebarChannel.unread .SidebarLink:hover .SidebarChannelLinkLabel {
         color: var(--sidebar-unread-text);
-        font-weight: 600;
+        font-weight: 630;
     }
 
     .SidebarChannel.unread .SidebarLink > i {
@@ -1232,16 +1179,18 @@ $sidebarOpacityAnimationDuration: 0.15s;
         margin-right: 9px;
 
         .DirectChannel__status-icon {
+            // 10px badge flush with the corner of the 20px avatar, with a 1px ring in the sidebar colour
             position: absolute;
             top: 10px;
             left: 10px;
             display: flex;
-            width: 13px;
-            height: 13px;
+            width: 10px;
+            height: 10px;
             align-items: center;
             justify-content: center;
             border-radius: 100%;
-            background: var(--sidebar-bg);
+            background: var(--status-badge-bg, var(--sidebar-bg));
+            box-shadow: 0 0 0 1px var(--status-badge-bg, var(--sidebar-bg));
             font-size: 12px;
         }
     }

@@ -306,6 +306,21 @@ Enabling this feature makes these connections susceptible to man-in-the-middle a
 
 </Warning>
 
+<Note>
+
+The following outgoing connections pick up a change to this setting only after a server restart:
+
+- Push notifications, including the push notification server health check.
+- Outgoing webhooks and slash commands.
+- Amazon S3 and Azure file storage.
+  - A [dedicated export file store](#enable-dedicated-export-filestore-target) ignores this setting, even after a restart.
+- The local image proxy, unless its settings or the Site URL also change.
+- Outgoing OAuth connections.
+
+Other outgoing connections, such as OAuth and OpenID Connect sign-in, SAML metadata, link previews, and plugin downloads, use the new value right away.
+
+</Note>
+
 ### Enable hardened mode
 
 <table>
@@ -353,7 +368,7 @@ Post identity and display-override props (`from_webhook`, `from_bot`, `override_
 
 <Note>
 
-When using the Mattermost Desktop App, additional configuration is required to open the link within the Desktop App instead of in a browser. See the [desktop managed resources](/deployment-guide/desktop/desktop-app-managed-resources) documentation for details.
+When using the Mattermost Desktop App, additional configuration is required to open the link within the Desktop App instead of in a browser. See the [desktop managed resources](/deployment-guide/desktop/distribute-a-custom-desktop-app#managedresources) documentation for details.
 
 </Note>
 
@@ -461,7 +476,7 @@ This setting only takes effect if you are using the built-in server binary direc
 </colgroup>
 <tbody>
 <tr>
-<td><p>Specified headers that will be checked, one by one, for IP addresses (order is important). All other headers are ignored.</p><p>String array input consisting of header names, such as <code>["X-Forwarded-For", "X-Real-Ip"]</code>.</p></td>
+<td><p>Specified headers that will be checked, one by one, for IP addresses (order is important). All other headers are ignored.</p><p>String array input consisting of header names, such as <code>["X-Real-IP"]</code> behind NGINX.</p></td>
 <td><ul><li>System Config path: N/A</li><li><code>config.json</code> setting: <code>ServiceSettings</code> &gt; <code>TrustedProxyIPHeader</code> &gt; <code>[]</code></li><li>Environment variable: <code>MM_SERVICESETTINGS_TRUSTEDPROXYIPHEADER</code></li></ul></td>
 </tr>
 </tbody>
@@ -472,8 +487,17 @@ This setting only takes effect if you are using the built-in server binary direc
 - The default value of `[]` means that no header will be trusted.
 - We recommend keeping the default setting when Mattermost is running without a proxy to avoid the client sending the headers and bypassing rate limiting and/or the audit log.
 - For environments that use a reverse proxy, this issue does not exist, provided that the headers are set by the reverse proxy. In those environments, only explicitly whitelist the header set by the reverse proxy and no additional values.
+- Behind NGINX, set this to `["X-Real-IP"]`. NGINX overwrites `X-Real-IP` with the address of the connecting client. See [Set up an NGINX proxy](/deployment-guide/server/setup-nginx-proxy#mattermost-settings-behind-nginx) for the matching NGINX configuration.
+- Keep Mattermost Server reachable only through the proxy, including for administration, because a client that connects directly can send any value in the trusted header.
+- If another load balancer sits in front of NGINX, use the NGINX `real_ip` module with `set_real_ip_from` limited to that load balancer's addresses. See [Set up an NGINX proxy](/deployment-guide/server/setup-nginx-proxy#mattermost-settings-behind-nginx).
 
 </Note>
+
+<Warning>
+
+Never add `X-Forwarded-For` to this setting. Mattermost Server uses the first comma-separated value of the header, and the client controls that value when NGINX appends to it with `$proxy_add_x_forwarded_for`. Clients could then choose the IP address that rate limiting and audit logs record.
+
+</Warning>
 
 ### Enable Strict Transport Security (HSTS)
 
@@ -901,11 +925,13 @@ MySQL databases must be configured to support searching strings shorter than thr
 
 <table>
 <colgroup>
-<col style={{width: '100%'}} />
+<col style={{width: '45%'}} />
+<col style={{width: '54%'}} />
 </colgroup>
 <tbody>
 <tr>
-<td>When <a href={useBaseUrl('/administration-guide/scale/enterprise-search')}>enterprise-scale search</a>, | - System Config path: <strong>Environment &gt; Database</strong> database search can be disabled from performing searches. | - <code>config.json</code> setting: <code>SqlSettings</code> &gt; <code>DisableDatabaseSearch</code> &gt; <code>false</code> | | - Environment variable: <code>MM_SQLSETTINGS_DISABLEDATABASESEARCH</code> | - <strong>true</strong>: Disables the use of the database to perform | | searches. If another search engine isn't configured, | | setting this value to <code>true</code> will result in empty search | | results. | | - <strong>false</strong>: <strong>(Default)</strong> Database search isn't disabled. | |</td>
+<td><p>Enable or disable the use of the database to perform searches.</p><ul><li><strong>true</strong>: Disables the use of the database to perform searches. If another search engine isn't configured, setting this value to <code>true</code> will result in empty search results.</li><li><strong>false</strong>: <strong>(Default)</strong> Database search isn't disabled.</li></ul></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Database</strong></li><li><code>config.json</code> setting: <code>SqlSettings</code> &gt; <code>DisableDatabaseSearch</code> &gt; <code>false</code></li><li>Environment variable: <code>MM_SQLSETTINGS_DISABLEDATABASESEARCH</code></li></ul></td>
 </tr>
 </tbody>
 </table>
@@ -1028,17 +1054,17 @@ For more information on Aurora replication stats, see the [AWS Aurora documentai
 Example
 
 ``` json
-&#123;
-  "SqlSettings": &#123;
+{
+  "SqlSettings": {
       "ReplicaLagSettings": [
-        &#123;
+        {
             "DataSource": "replica-1",
             "QueryAbsoluteLag": "select server_id, highest_lsn_rcvd-durable_lsn as bindiff from aurora_global_db_instance_status() where server_id=<>",
             "QueryTimeLag": "select server_id, visibility_lag_in_msec from aurora_global_db_instance_status() where server_id=<>"
-        &#125;
+        }
       ]
-  &#125;
-&#125;
+  }
+}
 ```
 
 </TabItem>
@@ -1051,17 +1077,17 @@ For more information on group replication stats, see the [MySQL documentation](h
 Example
 
 ``` json
-&#123;
-  "SqlSettings": &#123;
+{
+  "SqlSettings": {
       "ReplicaLagSettings": [
-        &#123;
+        {
             "DataSource": "replica-1",
             "QueryAbsoluteLag": "select member_id, count_transactions_remote_in_applier_queue FROM performance_schema.replication_group_member_stats where member_id=<>",
             "QueryTimeLag": ""
-        &#125;
+        }
       ]
-  &#125;
-&#125;
+  }
+}
 ```
 
 </TabItem>
@@ -1165,6 +1191,16 @@ You can configure Mattermost enterprise search by going to **System Console \> E
 If indexing is disabled and then re-enabled after an index is created, purge and rebuild the index to ensure complete search results.
 
 </Note>
+
+<Warning>
+
+Before permanently deleting a large number of channels, turn off **Enable Elasticsearch indexing**. Each permanent delete reindexes every member of that channel, and that indexing work can exhaust Mattermost memory on a delete of about 100,000 memberships.
+
+Leave the Elasticsearch or OpenSearch cluster running. Save and restart, run the deletes with [`mmctl channel delete`](/administration-guide/manage/mmctl-command-line-tool#mmctl-channel-delete) or `DELETE /api/v4/channels/{channel_id}?permanent=true`, then turn indexing back on and run **Index Now** so changes made while indexing was off are included. The System Console clears search queries and autocomplete when indexing is turned off, because the server will not store those while indexing is off. Turn them back on with indexing.
+
+Documents for those channels can remain in the search index, because indexing is off while they are deleted. Post search only queries channels the user currently belongs to, then loads the posts from the database. Channel search also loads its matches from the database, so a permanently deleted channel is left out. A full index purge is not required to restore search results. Retention requirements may require a scoped cleanup of those leftover copies.
+
+</Warning>
 
 ### Backend type
 
@@ -1801,7 +1837,7 @@ With self-hosted deployments, you can configure file storage settings by going t
 
 <Note>
 
-Mattermost supports storing files on the local filesystem, Amazon S3 or S3-compatible containers, and Azure Blob Storage. We have tested Mattermost with [Digital Ocean Spaces](https://docs.digitalocean.com/products/spaces/), but not all S3-compatible containers on the market. If you are looking to use other S3-compatible containers, we recommend completing your own testing. You can also use local storage or a network drive using NFS.
+Mattermost supports storing files on the local filesystem, Amazon S3 or S3-compatible object storage, and Azure Blob Storage. Mattermost is tested with Amazon S3, MinIO, and [Digital Ocean Spaces](https://docs.digitalocean.com/products/spaces/). Other S3-compatible services, such as Google Cloud Storage, are supported on a best-effort basis only, and you should test them before production use. See [supported S3-compatible services](/deployment-guide/server/prepare-file-storage#supported-s3-compatible-services) for details. You can also use local storage or a network drive using NFS.
 
 </Note>
 <Tip>
@@ -1819,7 +1855,7 @@ For a step-by-step walk-through covering Azure resource provisioning, System Con
 </colgroup>
 <tbody>
 <tr>
-<td><p>The type of file storage system used. Can be Local File System, Amazon S3, or Azure Blob Storage.</p><ul><li><strong>local</strong>: <strong>(Default)</strong> Files and images are stored in the specified local file directory.</li><li><strong>amazons3</strong>: Files and images are stored on Amazon S3 based on the access key, bucket, and region fields provided. The driver is compatible with other S3-compatible services, such as Digital Ocean Spaces.</li><li><strong>azureblob</strong>: Files and images are stored on Azure Blob Storage based on the storage account name, shared key, and container fields provided.</li></ul></td>
+<td><p>The type of file storage system used. Can be Local File System, Amazon S3, or Azure Blob Storage.</p><ul><li><strong>local</strong>: <strong>(Default)</strong> Files and images are stored in the specified local file directory.</li><li><strong>amazons3</strong>: Files and images are stored on Amazon S3 based on the access key, bucket, and region fields provided. The driver also works with other S3-compatible services, such as MinIO and Digital Ocean Spaces. See <a href={useBaseUrl('/deployment-guide/server/prepare-file-storage#supported-s3-compatible-services')}>supported S3-compatible services</a>.</li><li><strong>azureblob</strong>: Files and images are stored on Azure Blob Storage based on the storage account name, shared key, and container fields provided.</li></ul></td>
 <td><ul><li>System Config path: <strong>Environment &gt; File Storage</strong></li><li><code>config.json</code> setting: <code>FileSettings</code> &gt; <code>DriverName</code> &gt; <code>"local"</code></li><li>Environment variable: <code>MM_FILESETTINGS_DRIVERNAME</code></li></ul></td>
 </tr>
 </tbody>
@@ -1857,7 +1893,7 @@ When **File storage system** is set to **amazons3**, this setting has no effect.
 </colgroup>
 <tbody>
 <tr>
-<td><p>The maximum file size for message attachments and plugin uploads. This value must be specified in mebibytes in the System Console, and in bytes in the <code>config.json</code> file.</p><p>The default is <code>104857600</code> bytes (<strong>100</strong> mebibytes).</p></td>
+<td><p>The maximum file size for message attachments and plugin uploads. This value must be specified in mebibytes in the System Console, and in bytes in the <code>config.json</code> file. This value also limits how much of each file is read when extracting document content for search.</p><p>The default is <code>104857600</code> bytes (<strong>100</strong> mebibytes).</p></td>
 <td><ul><li>System Config path: <strong>Environment &gt; File Storage</strong></li><li><code>config.json</code> setting: <code>FileSettings</code> &gt; <code>MaxFileSize</code> &gt; <code>104857600</code></li><li>Environment variable: <code>MM_FILESETTINGS_MAXFILESIZE</code></li></ul></td>
 </tr>
 </tbody>
@@ -1892,39 +1928,15 @@ When **File storage system** is set to **amazons3**, this setting has no effect.
 
 Enabling document search by content is required when extracting content from files. Both Mattermost [file search](/end-user-guide/collaborate/search-for-messages) and [Mattermost Agents](/end-user-guide/agents) can access files and their content, when enabled with the necessary dependencies. Document content search results for files shared before upgrading to Mattermost Server v5.35 may be incomplete until an extraction command is executed using the [mmctl](/administration-guide/manage/mmctl-command-line-tool#mmctl-extract). If this command is not run, users can search older files based on file name only.
 
-You can optionally install the following [dependencies](https://github.com/sajari/docconv#dependencies) to extend content searching support in Mattermost to include file formats beyond PDF, DOCX, and ODT, such as DOC, RTF, XML, and HTML:
+You can optionally install the following [dependencies](https://github.com/sajari/docconv#dependencies) to extend content searching support in Mattermost to file formats such as DOC, RTF, and HTML, and to extract PDF content outside the Mattermost server process:
 
 - **tidy**: Used to search the contents of HTML documents.
 - **wv**: Used to search the contents of DOC documents.
-- **poppler-utils**: Used to significantly improve server performance when extracting the contents of PDF documents.
+- **poppler-utils**: Recommended. Used to extract the contents of PDF documents in a separate process. Without it, PDFs are parsed inside the Mattermost server process.
 - **unrtf**: Used to search the contents of RTF documents.
 - **JusText**: Used to search HTML documents. See the [JusText Python package](https://pypi.org/project/jusText/) for deployment information.
 
-If you choose not to install these dependencies, you’ll see log entries for documents that couldn’t be extracted. Any documents that can’t be extracted are skipped and logged so that content extraction can proceed.
-
-</Note>
-
-### Enable searching content of documents within ZIP files
-
-<table>
-<colgroup>
-<col style={{width: '41%'}} />
-<col style={{width: '58%'}} />
-</colgroup>
-<tbody>
-<tr>
-<td><p>Enables users to search the contents of compressed ZIP files attached to messages.</p><ul><li><strong>true</strong>: Contents of documents within ZIP files are returned in search results. This may have an impact on server performance for large files. the specified local file directory.</li><li><strong>false</strong>: <strong>(Default)</strong> The contents of documents within ZIP files aren’t returned in search results.</li></ul></td>
-<td><ul><li>System Config path: <strong>Environment &gt; File Storage</strong></li><li><code>config.json</code> setting: <code>FileSettings</code> &gt; <code>ArchiveRecursion</code> &gt; <code>false</code></li><li>Environment variable: <code>MM_FILESETTINGS_ARCHIVERECURSION</code></li></ul></td>
-</tr>
-</tbody>
-</table>
-
-<Note>
-
-- You can search for document content within ZIP files when using Mattermost in a web browser or the desktop app.
-- Searching document contents adds load to your server.
-- This setting applies only to standard ZIP files. 7zip (`.7z`) files are blocked for security reasons and are not searchable.
-- For large deployments, or teams that share many large, text-heavy documents, we recommend you review our [hardware requirements](/deployment-guide/software-hardware-requirements#hardware-requirements), and test enabling this feature in a staging environment before enabling it in a production environment.
+If a dependency isn't installed, Mattermost logs a warning and falls back to its built-in extraction: PDFs are parsed inside the server process, and HTML and RTF files are indexed as plain text, including markup. Only the first 1 MB of extracted text per file is searchable. `FileSettings` > `ExtractContentTimeout` (default `10` seconds; `0` disables it) limits how long Mattermost waits for each extraction. A file that times out isn't indexed, but its extraction may continue in the background.
 
 </Note>
 
@@ -2431,7 +2443,7 @@ With self-hosted deployments, you can configure SMTP email server settings by go
 </colgroup>
 <tbody>
 <tr>
-<td>The location of the SMTP email server used for email notifications.</td>
+<td><p>The location of the SMTP email server used for email notifications.</p><p>String input. No default: password resets, invitations and email notifications don't work until it's set.</p></td>
 <td><ul><li>System Config path: <strong>Environment &gt; SMTP</strong></li><li><code>config.json</code> setting: <code>EmailSettings</code> &gt; <code>SMTPServer</code></li><li>Environment variable: <code>MM_EMAILSETTINGS_SMTPSERVER</code></li></ul></td>
 </tr>
 </tbody>
@@ -2446,7 +2458,7 @@ With self-hosted deployments, you can configure SMTP email server settings by go
 </colgroup>
 <tbody>
 <tr>
-<td><p>The port of SMTP email server.</p><p>String input. Must be a port number between 1 and 65535.</p></td>
+<td><p>The port of SMTP email server.</p><p>String input. A port number between 1 and 65535. No default: if left empty, email isn't configured.</p></td>
 <td><ul><li>System Config path: <strong>Environment &gt; SMTP</strong></li><li><code>config.json</code> setting: <code>EmailSettings</code> &gt; <code>"SMTPPort"</code></li><li>Environment variable: <code>MM_EMAILSETTINGS_SMTPPORT</code></li></ul></td>
 </tr>
 </tbody>
@@ -2506,7 +2518,7 @@ With self-hosted deployments, you can configure SMTP email server settings by go
 </colgroup>
 <tbody>
 <tr>
-<td><p>Specify connection security for emails sent using SMTP.</p><ul><li><strong>Not specified</strong>: <strong>(Default)</strong> Send email over an unsecure connection.</li><li><strong>TLS</strong>: Communication between Mattermost and your email server is encrypted.</li><li><strong>STARTTLS</strong>: Attempts to upgrade an existing insecure connection to a secure connection using TLS.</li></ul></td>
+<td><p>Specify connection security for emails sent using SMTP.</p><ul><li><strong>Not specified</strong>: <strong>(Default)</strong> Send email over an unsecure connection.</li><li><strong>TLS</strong>: Communication between Mattermost and your email server is encrypted.</li><li><strong>STARTTLS</strong>: Upgrades an existing insecure connection to TLS. The connection fails if the SMTP server doesn't support STARTTLS.</li></ul></td>
 <td><ul><li>System Config path: <strong>Environment &gt; SMTP</strong></li><li><code>config.json</code> setting: <code>EmailSettings</code> &gt; <code>ConnectionSecurity</code></li><li>Environment variable: <code>MM_EMAILSETTINGS_CONNECTIONSECURITY</code></li></ul></td>
 </tr>
 </tbody>
@@ -2536,8 +2548,8 @@ With self-hosted deployments, you can configure SMTP email server settings by go
 </colgroup>
 <tbody>
 <tr>
-<td><p>Enable or disable security alerts.</p><ul><li><strong>true</strong>: <strong>(Default)</strong> System admins are notified by email if a relevant security fix alert is announced. Requires email to be enabled.</li><li><strong>false</strong>: Security alerts are disabled.</li></ul></td>
-<td><ul><li>System Config path: <strong>Environment &gt; SMTP</strong></li><li><code>config.json</code> setting: <code>ServiceSettings</code> &gt; <code>EnableSecurityFixAlert</code> &gt; <code>true</code></li><li>Environment variable: <code>MM_SERVICESETTINGS_ENABLESECURITYFIXALERT</code></li></ul></td>
+<td><p>From Mattermost v12.3, this setting is located in <strong>Site Configuration &gt; Notices</strong> as <a href={useBaseUrl('/administration-guide/configure/site-configuration-settings#check-for-security-and-release-updates')}>Check for Security and Release Updates</a>.</p><p>In Mattermost v12.2 and earlier, enable or disable security alerts and the check for the latest Mattermost release here.</p><ul><li><strong>true</strong>: <strong>(Default)</strong> System admins are notified by email if a relevant security fix alert is announced. Requires email to be enabled. The server also fetches the latest Mattermost release from GitHub to report whether it's out of date.</li><li><strong>false</strong>: Security alerts are disabled, and the server doesn't fetch the latest Mattermost release from GitHub.</li></ul></td>
+<td><ul><li>System Config path: <strong>Environment &gt; SMTP</strong> (v12.2 and earlier)</li><li><code>config.json</code> setting: <code>ServiceSettings</code> &gt; <code>EnableSecurityFixAlert</code> &gt; <code>true</code></li><li>Environment variable: <code>MM_SERVICESETTINGS_ENABLESECURITYFIXALERT</code></li></ul></td>
 </tr>
 </tbody>
 </table>
@@ -2883,6 +2895,7 @@ Typically set to **true** in a production environment.
 - From Mattermost v11.4, you can use the `MM_LOG_PATH` environment variable to restrict log file locations to a designated root directory. This security enhancement ensures that all log files configured via `LogSettings.FileLocation`, `LogSettings.AdvancedLoggingJSON`, `ExperimentalAuditSettings.FileName`, or `ExperimentalAuditSettings.AdvancedLoggingJSON` remain within an authorized logging directory.
   - If `MM_LOG_PATH` isn't set, the default `logs` directory is used. Paths outside the root directory generate error logs and are excluded from [support packet](/administration-guide/manage/admin/generating-support-packet) downloads. See the [log path restrictions](/administration-guide/manage/logging#log-path-restrictions) documentation for details.
   - By default, a path outside the root directory is only logged as an error and the configuration is still accepted. Set the `EnforceLogPathRoot` feature flag (`MM_FEATUREFLAGS_ENFORCELOGPATHROOT=true`) to reject it instead: the server refuses to start, and configuration changes that introduce such a path are rejected with an error. Enforcement is opt-in today and will become the default in a future release, so we recommend enabling it once you've confirmed every log path resolves inside `MM_LOG_PATH`.
+  - A log path that resolves to, or inside, a directory the server manages follows the same rule as a path outside the logging root, even when it's inside the logging root: it's logged as an error, and rejected only when `EnforceLogPathRoot` is enabled. The managed directories are the plugin directory (`PluginSettings.Directory`), the client plugin directory (`PluginSettings.ClientDirectory`), the data directory (`FileSettings.Directory`), the export directory (`FileSettings.ExportDirectory`), the compliance directory (`ComplianceSettings.Directory`), the directory of the loaded configuration file, the directory that holds the server executable, and the `client`, `prepackaged_plugins`, `templates`, `fonts`, and `i18n` directories. The check uses the values from the new configuration and from every configuration applied since the server started. A managed directory that is, or contains, the logging root is not checked.
 
 </Note>
 
@@ -2927,15 +2940,15 @@ Typically set to **true** in a production environment.
 </colgroup>
 <tbody>
 <tr>
-<td><p>Configure Mattermost to capture the contents of general incoming webhooks to console and/or file logs for debugging.</p><ul><li><strong>true</strong>: <strong>(Default)</strong> The contents of incoming webhooks are printed to log files for debugging.</li><li><strong>false</strong>: The contents of incoming webhooks aren’t printed to log files.</li></ul></td>
-<td><ul><li>System Config path: <strong>Environment &gt; Logging</strong></li><li><code>config.json</code> setting: <code>LogSettings</code> &gt; <code>EnableWebhookDebugging</code> &gt; <code>true</code></li><li>Environment variable: <code>MM_LOGSETTINGS_ENABLEWEBHOOKDEBUGGING</code></li></ul></td>
+<td><p>Log failed incoming webhook requests with their payload, for debugging.</p><ul><li><strong>true</strong>: Failed incoming webhook requests are logged with their payload, if it could be parsed.</li><li><strong>false</strong>: <strong>(Default)</strong> Payloads aren’t logged.</li></ul></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Logging</strong></li><li><code>config.json</code> setting: <code>LogSettings</code> &gt; <code>EnableWebhookDebugging</code> &gt; <code>false</code></li><li>Environment variable: <code>MM_LOGSETTINGS_ENABLEWEBHOOKDEBUGGING</code></li></ul></td>
 </tr>
 </tbody>
 </table>
 
 <Note>
 
-Enable debug logs by changing the [file log level](#file-log-level) to `DEBUG` to include the request body of incoming webhooks in logs.
+Entries are logged at the `DEBUG` level. Payloads can contain message text, so only enable this setting while troubleshooting.
 
 </Note>
 
@@ -3802,11 +3815,13 @@ This setting improves an organization's mobile security posture by restricting f
 
 <table>
 <colgroup>
-<col style={{width: '100%'}} />
+<col style={{width: '44%'}} />
+<col style={{width: '55%'}} />
 </colgroup>
 <tbody>
 <tr>
-<td><ul><li><strong>true</strong>: Prevents file downloads, previews, and sharing for most file types, | - System Config path: <strong>Site Configuration &gt; File sharing and downloads</strong> | even when the | - <code>config.json</code> setting: <code>FileSettings</code> &gt; <code>MobileEnableSecureFilePreview</code> &gt; <code>false</code> | <a href={useBaseUrl('/administration-guide/configure/site-configuration-settings#allow-file-downloads-on-mobile')}>Allow file downloads on mobile</a> | - Environment variable: <code>MM_FILESETTINGS_MOBILEENABLESECUREFILEPREVIEW</code> configuration setting is enabled. Allows in-app previews for PDFs, | | videos, and images only. Files are stored temporarily in the app's cache and cannot be exported or shared. | |</li><li><strong>false</strong>: <strong>(Default)</strong> Secure file preview mode is disabled. | |</li></ul></td>
+<td><ul><li><strong>true</strong>: Prevents file downloads, previews, and sharing for most file types, even when the <a href={useBaseUrl('/administration-guide/configure/site-configuration-settings#allow-file-downloads-on-mobile')}>Allow file downloads on mobile</a> configuration setting is enabled. Allows in-app previews for PDFs, videos, and images only. Files are stored temporarily in the app's cache and cannot be exported or shared.</li><li><strong>false</strong>: <strong>(Default)</strong> Secure file preview mode is disabled.</li></ul></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Mobile Security</strong></li><li><code>config.json</code> setting: <code>NativeAppSettings</code> &gt; <code>MobileEnableSecureFilePreview</code> &gt; <code>false</code></li><li>Environment variable: <code>MM_NATIVEAPPSETTINGS_MOBILEENABLESECUREFILEPREVIEW</code></li></ul></td>
 </tr>
 </tbody>
 </table>
@@ -3826,8 +3841,8 @@ Changing this configuration setting takes effect when mobile users restart their
 </colgroup>
 <tbody>
 <tr>
-<td><ul><li><strong>true</strong>: <strong>(Default)</strong> Enables tapping links inside PDFs on mobile when Secure File Preview Mode is active. Links will open in the device browser or supported app.</li><li><strong>false</strong>: Disables link navigation in PDFs when Secure File Preview Mode is active.</li></ul></td>
-<td><ul><li>System Config path: <strong>Site Configuration &gt; File sharing and downloads</strong></li><li><code>config.json</code> setting: <code>FileSettings</code> &gt; <code>MobileAllowPdfLinkNavigation</code> &gt; <code>true</code></li><li>Environment variable: <code>MM_FILESETTINGS_MOBILEALLOWPDFLINKNAVIGATION</code></li></ul></td>
+<td><ul><li><strong>true</strong>: Enables tapping links inside PDFs on mobile when Secure File Preview Mode is active. Links will open in the device browser or supported app.</li><li><strong>false</strong>: <strong>(Default)</strong> Disables link navigation in PDFs when Secure File Preview Mode is active.</li></ul></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Mobile Security</strong></li><li><code>config.json</code> setting: <code>NativeAppSettings</code> &gt; <code>MobileAllowPdfLinkNavigation</code> &gt; <code>false</code></li><li>Environment variable: <code>MM_NATIVEAPPSETTINGS_MOBILEALLOWPDFLINKNAVIGATION</code></li></ul></td>
 </tr>
 </tbody>
 </table>
@@ -3928,6 +3943,12 @@ This setting isn’t available in the System Console and can only be set in `con
 This setting isn’t available in the System Console and can only be set in `config.json`.
 
 </Note>
+
+<Warning>
+
+Before a large bulk permanent channel delete, turn off [Elasticsearch indexing](#enable-elasticsearch-indexing) and leave the Elasticsearch or OpenSearch cluster running. Each delete reindexes every channel member, and that indexing work can exhaust server memory on a delete of about 100,000 memberships. Restore indexing when the deletes finish, then run **Index Now**. Documents for those channels can remain in the search index. Search omits them through current channel membership and database checks, so a full index purge is not required to restore search results. Retention requirements may require a scoped cleanup of those leftover copies.
+
+</Warning>
 
 ### Enable desktop app developer mode
 
@@ -4050,6 +4071,81 @@ Adding a prefix to all Redis cache keys reduces key collisions, simplifies debug
 
 </Tip>
 
+#### Enable Redis TLS
+
+<table>
+<colgroup>
+<col style={{width: '35%'}} />
+<col style={{width: '64%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>Connect to the Redis server using TLS. TLS 1.2 or later is required.</p><ul><li><strong>true</strong>: Connections to Redis use TLS.</li><li><strong>false</strong>: <strong>(Default)</strong> Connections to Redis are unencrypted.</li></ul><p>From Mattermost v12.2.</p></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Cache Settings</strong></li><li><code>config.json</code> setting: <code>CacheSettings</code> &gt; <code>RedisEnableTLS</code> &gt; <code>false</code></li><li>Environment variable: <code>MM_CACHESETTINGS_REDISENABLETLS</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
+#### Skip Redis TLS verification
+
+<table>
+<colgroup>
+<col style={{width: '35%'}} />
+<col style={{width: '64%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>Skip verification of the Redis server&#39;s certificate. Only applies when <strong>Enable Redis TLS</strong> is <strong>true</strong>.</p><ul><li><strong>true</strong>: The Redis server&#39;s certificate isn&#39;t verified. Not recommended for production environments.</li><li><strong>false</strong>: <strong>(Default)</strong> The Redis server&#39;s certificate is verified.</li></ul><p>From Mattermost v12.2.</p></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Cache Settings</strong></li><li><code>config.json</code> setting: <code>CacheSettings</code> &gt; <code>RedisTLSSkipVerify</code> &gt; <code>false</code></li><li>Environment variable: <code>MM_CACHESETTINGS_REDISTLSSKIPVERIFY</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
+#### Redis TLS CA certificate path
+
+<table>
+<colgroup>
+<col style={{width: '35%'}} />
+<col style={{width: '64%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>Path to a PEM-encoded certificate authority (CA) certificate used to verify the Redis server&#39;s certificate. Leave blank to use the operating system&#39;s trusted CAs.</p><p>String input. An absolute path on each Mattermost server&#39;s local filesystem. Unlike Elasticsearch certificate settings, this file isn&#39;t read from file storage, so it must be present on every server in a cluster.</p><p>From Mattermost v12.2.</p></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Cache Settings</strong></li><li><code>config.json</code> setting: <code>CacheSettings</code> &gt; <code>RedisTLSCA</code> &gt; <code>""</code></li><li>Environment variable: <code>MM_CACHESETTINGS_REDISTLSCA</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
+#### Redis TLS client certificate path
+
+<table>
+<colgroup>
+<col style={{width: '35%'}} />
+<col style={{width: '64%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>Path to a PEM-encoded client certificate presented to the Redis server for mutual TLS. Must be set together with <strong>Redis TLS client key path</strong>.</p><p>String input. An absolute path on each Mattermost server&#39;s local filesystem. Unlike Elasticsearch certificate settings, this file isn&#39;t read from file storage, so it must be present on every server in a cluster.</p><p>From Mattermost v12.2.</p></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Cache Settings</strong></li><li><code>config.json</code> setting: <code>CacheSettings</code> &gt; <code>RedisTLSClientCert</code> &gt; <code>""</code></li><li>Environment variable: <code>MM_CACHESETTINGS_REDISTLSCLIENTCERT</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
+#### Redis TLS client key path
+
+<table>
+<colgroup>
+<col style={{width: '35%'}} />
+<col style={{width: '64%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>Path to the PEM-encoded private key for the Redis TLS client certificate. Must be set together with <strong>Redis TLS client certificate path</strong>.</p><p>String input. An absolute path on each Mattermost server&#39;s local filesystem. Unlike Elasticsearch certificate settings, this file isn&#39;t read from file storage, so it must be present on every server in a cluster.</p><p>From Mattermost v12.2.</p></td>
+<td><ul><li>System Config path: <strong>Environment &gt; Cache Settings</strong></li><li><code>config.json</code> setting: <code>CacheSettings</code> &gt; <code>RedisTLSClientKey</code> &gt; <code>""</code></li><li>Environment variable: <code>MM_CACHESETTINGS_REDISTLSCLIENTKEY</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
 ### Enable webhub channel iteration
 
 <table>
@@ -4059,7 +4155,7 @@ Adding a prefix to all Redis cache keys reduces key collisions, simplifies debug
 </colgroup>
 <tbody>
 <tr>
-<td><p>Control the performance of websocket broadcasting in channels.</p><p>When enabled, improves websocket broadcasting performance; however, performance may decrease when users join or leave a channel.</p><p>Not recommended unless you have at least 200,000 concurrent users actively using Mattermost.</p><p>Disabled by default.</p></td>
+<td><p>Control the performance of websocket broadcasting in channels.</p><p>When enabled, improves websocket broadcasting performance; however, performance may decrease when users join or leave a channel.</p><p>Not recommended unless you have at least 200,000 concurrent users actively using Mattermost.</p><p>Disabled by default.</p><p>Changes to this setting require a server restart before taking effect.</p></td>
 <td><ul><li>System Config path: <strong>N/A</strong></li><li><code>config.json</code> setting: <code>ServiceSettings</code> &gt; <code>EnableWebHubChannelIteration,</code> &gt; <code>false</code></li><li>Environment variable: <code>MM_SERVICESETTINGS_ENABLEWEBHUBCHANNELITERATION</code></li></ul></td>
 </tr>
 </tbody>

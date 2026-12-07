@@ -150,7 +150,7 @@ interface ExternalRequestArg<T> {
     data?: T;
     failOnStatusCode?: boolean;
 }
-function externalRequest<T=unknown, U=unknown>(arg: ExternalRequestArg<U>): ChainableT<Pick<AxiosResponse<T>, 'data' | 'status'>> {
+function externalRequest<T = unknown, U = unknown>(arg: ExternalRequestArg<U>): ChainableT<Pick<AxiosResponse<T>, 'data' | 'status'>> {
     const {user, method, path, data, failOnStatusCode = true} = arg;
     const baseUrl = Cypress.config('baseUrl');
 
