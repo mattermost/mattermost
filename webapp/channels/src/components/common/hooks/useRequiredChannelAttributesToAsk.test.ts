@@ -186,8 +186,11 @@ describe('useRequiredChannelAttributesToAsk', () => {
 
                 expect(convert(makeState()).result.current.fields.map((f) => f.id)).toEqual(['optional']);
 
-                mockUseChannelAttributes.mockReturnValue({enabled: false, loading: false, failed: false, fields: []});
-                expect(convert(makeState({requiredFlag: 'false'})).result.current.fields).toEqual([]);
+                // useMissingRequiredChannelAttributes calls it too, always skipping without a channel.
+                mockUseChannelAttributes.mockClear();
+                convert(makeState({requiredFlag: 'false'}));
+                expect(mockUseChannelAttributes).toHaveBeenCalledWith({skip: true});
+                expect(mockUseChannelAttributes).not.toHaveBeenCalledWith(expect.objectContaining({skip: false}));
             });
 
             test('pass the same filters as other fields', () => {

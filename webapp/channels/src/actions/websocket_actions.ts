@@ -144,6 +144,7 @@ import {
 } from 'mattermost-redux/selectors/entities/teams';
 import {getNewestThreadInTeam, getThread, getThreads} from 'mattermost-redux/selectors/entities/threads';
 import {getCurrentUser, getCurrentUserId, getUser, getIsManualStatusForUserId, isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
+import {hasV3Rules} from 'mattermost-redux/utils/property_utils';
 import {isGuest} from 'mattermost-redux/utils/user_utils';
 
 import {handlePostExpired} from 'actions/burn_on_read_deletion';
@@ -1580,20 +1581,28 @@ export function handlePropertyFieldCreatedOrUpdated(
         // cached options ride along on the dispatch and a refetch of the field's
         // scope brings back the authoritative, per-caller-filtered list.
         const optionsOmitted = field.attrs?.options_omitted === true;
-        if (optionsOmitted) {
-            const state = doGetState();
-            const cached = getPropertyFieldById(state, field.id);
-            if (cached) {
-                field = {
-                    ...field,
-                    attrs: {
-                        ...field.attrs,
-                        options: cached.attrs?.options,
-                        options_count: cached.attrs?.options_count,
-                    },
-                };
-            }
+        const state = doGetState();
+        const cached = getPropertyFieldById(state, field.id);
+        if (optionsOmitted && cached) {
+            field = {
+                ...field,
+                attrs: {
+                    ...field.attrs,
+                    options: cached.attrs?.options,
+                    options_count: cached.attrs?.options_count,
+                },
+            };
+        }
 
+        // Broadcasts never carry bounds or mutability, and a field without them
+        // reads as one with no v3 rules, which would drop its limits and locks
+        // from the pickers. Keep the cached rules until the refetch settles them.
+        const rulesOmitted = cached !== undefined && hasV3Rules(cached) && !hasV3Rules(field);
+        if (rulesOmitted) {
+            field = {...field, bounds: cached.bounds, mutability: cached.mutability};
+        }
+
+        if (optionsOmitted || rulesOmitted) {
             const groupName = getPropertyGroupById(state, field.group_id)?.name;
             if (groupName) {
                 /*

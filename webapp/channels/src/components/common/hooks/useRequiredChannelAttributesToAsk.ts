@@ -84,18 +84,21 @@ const NONE: PropertyField[] = [];
  * Without a channelId (a channel about to be created, or a group message about to
  * become one) that is every required field they can set on a new channel, and
  * every set_on_create field, since creation is the only write that can give one
- * a value. The
- * setter tier cannot be evaluated without a channel, so this renders optimistically
- * and the server stays authoritative. sysadmin is the exception: a required
- * sysadmin-only attribute would block everyone else, which is a worse failure than
- * an unset marking -- the server skips the same tier for the same reason.
+ * a value. The setter tier cannot be evaluated without a channel, so this renders
+ * optimistically and the server stays authoritative. sysadmin is the exception: a
+ * required sysadmin-only attribute would block everyone else, which is a worse
+ * failure than an unset marking -- the server skips the same tier for the same
+ * reason.
  *
  * With a channelId only the required fields still missing on that channel are
- * considered (values are fetched fresh). Those the person can set and
- * that have an editor are `fields`; the rest are `cannotSet`.
+ * considered (values are fetched fresh). Those the person can set, that have an
+ * editor and that this write may give a value are `fields`; the rest are
+ * `cannotSet`, including a set_on_create field unless `restoring`.
  *
  * Fields are empty while ChannelAttributesRequired or the license is off, apart
- * from the classification courtesy exception on the no-channel path.
+ * from two exceptions on the no-channel path: the classification courtesy
+ * exception, and set_on_create fields, which are asked with
+ * ChannelAttributesRequired off unless `requiredOnly`.
  */
 export default function useRequiredChannelAttributesToAsk({channelId}: RequiredChannelAttributesScope, {requiredOnly = false, skip = false, restoring = false}: RequiredChannelAttributesOptions = {}): RequiredChannelAttributesToAsk {
     const isSystemAdmin = useSelector(isCurrentUserSystemAdmin);

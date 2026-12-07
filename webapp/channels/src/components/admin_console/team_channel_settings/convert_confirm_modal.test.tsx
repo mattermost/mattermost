@@ -140,6 +140,19 @@ describe('admin_console/team_channel_settings/ConvertConfirmModal', () => {
         expect(screen.queryByRole('button', {name: 'Fill level'})).not.toBeInTheDocument();
     });
 
+    // The server still counts such an attribute as missing, so the conversion can't succeed.
+    test('disables confirm while a missing attribute can only be set at channel creation', () => {
+        const level = {...attributeField('level'), mutability: 'set_on_create' as const};
+        mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [], cannotSet: [level], enabled: true, loading: false});
+
+        const {rerender} = renderWithContext(<ConvertConfirmModal {...baseProps}/>);
+        expect(screen.getByRole('button', {name: 'Yes, convert to private channel'})).toBeDisabled();
+
+        mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [], cannotSet: [attributeField('sysadmin_only')], enabled: true, loading: false});
+        rerender(<ConvertConfirmModal {...baseProps}/>);
+        expect(screen.getByRole('button', {name: 'Yes, convert to private channel'})).toBeEnabled();
+    });
+
     test('does not ask for attributes the caller already has pending values for', async () => {
         mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [attributeField('f1'), attributeField('f2')], cannotSet: [], enabled: true, loading: false});
 
