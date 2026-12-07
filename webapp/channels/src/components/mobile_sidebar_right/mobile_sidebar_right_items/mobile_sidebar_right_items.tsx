@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {injectIntl, useIntl} from 'react-intl';
+import {defineMessages, injectIntl, useIntl} from 'react-intl';
 import type {WrappedComponentProps} from 'react-intl';
 
 import {isDesktopApp} from '@mattermost/shared/utils/user_agent';
@@ -429,6 +429,29 @@ export class MobileSidebarRightItems extends React.PureComponent<Props> {
     }
 }
 
+const mobileInviteMessages = defineMessages({
+    invitePeople: {
+        id: 'navbar_dropdown.invitePeople',
+        defaultMessage: 'Invite People',
+        description: 'Menu item in the mobile right sidebar menu that opens the dialog to invite new people to the team.',
+    },
+    invitePeopleExtraText: {
+        id: 'navbar_dropdown.invitePeopleExtraText',
+        defaultMessage: 'Add people to the team',
+        description: 'Secondary description under the \'Invite People\' item in the team menu.',
+    },
+    inviteGuests: {
+        id: 'navbar_dropdown.inviteGuests',
+        defaultMessage: 'Invite Guests',
+        description: 'Menu item in the mobile right sidebar menu that opens the dialog to invite guests, shown when the user cannot add members.',
+    },
+    inviteGuestsExtraText: {
+        id: 'navbar_dropdown.inviteGuestsExtraText',
+        defaultMessage: 'Invite guests to the team',
+        description: 'Secondary description under the Invite Guests item in the mobile right sidebar menu.',
+    },
+});
+
 function MobileInvitePeopleItem() {
     const {formatMessage} = useIntl();
     const {mode} = useInviteCapability();
@@ -442,20 +465,8 @@ function MobileInvitePeopleItem() {
             id='invitePeople'
             modalId={ModalIdentifiers.INVITATION}
             dialogType={InvitationModal}
-            text={formatMessage(guestsOnly ? {
-                id: 'navbar_dropdown.inviteGuests',
-                defaultMessage: 'Invite Guests',
-            } : {
-                id: 'navbar_dropdown.invitePeople',
-                defaultMessage: 'Invite People',
-            })}
-            extraText={formatMessage(guestsOnly ? {
-                id: 'navbar_dropdown.inviteGuestsExtraText',
-                defaultMessage: 'Invite guests to the team',
-            } : {
-                id: 'navbar_dropdown.invitePeopleExtraText',
-                defaultMessage: 'Add people to the team',
-            })}
+            text={formatMessage(guestsOnly ? mobileInviteMessages.inviteGuests : mobileInviteMessages.invitePeople)}
+            extraText={formatMessage(guestsOnly ? mobileInviteMessages.inviteGuestsExtraText : mobileInviteMessages.invitePeopleExtraText)}
             icon={
                 <i
                     className='icon icon-account-plus-outline'

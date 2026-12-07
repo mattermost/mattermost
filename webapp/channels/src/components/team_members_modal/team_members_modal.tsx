@@ -207,6 +207,7 @@ function InvitePeopleHeaderButton({onClick}: {onClick: () => void}) {
                 <FormattedMessage
                     id='team_member_modal.inviteGuests'
                     defaultMessage='Invite Guests'
+                    description='Button in the team members modal header that opens the invite dialog, shown when the user can invite guests but cannot add members.'
                 />
             ) : (
                 <FormattedMessage

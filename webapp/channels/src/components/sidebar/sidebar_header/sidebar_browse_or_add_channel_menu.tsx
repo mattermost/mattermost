@@ -165,10 +165,12 @@ export default function SidebarBrowserOrAddChannelMenu(props: Props) {
                         <FormattedMessage
                             id='sidebarLeft.browserOrCreateChannelMenu.inviteGuestsMenuItem.primaryLabel'
                             defaultMessage='Invite guests'
+                            description='Menu item in the sidebar + menu that opens the invite dialog, shown when the user can invite guests but cannot add members.'
                         />
                         <FormattedMessage
                             id='sidebarLeft.browserOrCreateChannelMenu.inviteGuestsMenuItem.secondaryLabel'
                             defaultMessage='Invite guests to the team'
+                            description='Secondary description under the Invite guests item in the sidebar + menu.'
                         />
                     </>
                 ) : (

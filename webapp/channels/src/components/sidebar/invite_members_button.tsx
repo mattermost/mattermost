@@ -32,6 +32,7 @@ const InviteMembersButton = (props: Props): JSX.Element | null => {
     const label = guestsOnly ? intl.formatMessage({
         id: 'sidebar_left.inviteGuests',
         defaultMessage: 'Invite Guests',
+        description: 'Button at the bottom of the channel sidebar that opens the invite dialog, shown when the user can invite guests but cannot add members.',
     }) : intl.formatMessage({
         id: 'sidebar_left.inviteMembers',
         defaultMessage: 'Invite Members',
@@ -62,6 +63,7 @@ const InviteMembersButton = (props: Props): JSX.Element | null => {
                         <FormattedMessage
                             id='sidebar_left.inviteGuests'
                             defaultMessage='Invite Guests'
+                            description='Button at the bottom of the channel sidebar that opens the invite dialog, shown when the user can invite guests but cannot add members.'
                         />
                     ) : (
                         <FormattedMessage

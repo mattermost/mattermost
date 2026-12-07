@@ -147,10 +147,12 @@ function InvitePeopleMenuItem({guestsOnly, ...props}: Menu.FirstMenuItemProps & 
                     <FormattedMessage
                         id='sidebarLeft.teamMenu.inviteGuestsMenuItem.primaryLabel'
                         defaultMessage='Invite guests'
+                        description='Menu item in the team name menu that opens the invite dialog, shown when the user can invite guests but cannot add members.'
                     />
                     <FormattedMessage
                         id='sidebarLeft.teamMenu.inviteGuestsMenuItem.secondaryLabel'
                         defaultMessage='Invite guests to the team'
+                        description='Secondary description under the Invite guests item in the team name menu.'
                     />
                 </>
             ) : (
