@@ -556,3 +556,51 @@ func TestOriginChecker(t *testing.T) {
 		require.Equalf(t, tc.Pass, res, "Test case (%d)", i)
 	}
 }
+
+func TestHTTPRedirectURLLength(t *testing.T) {
+	longQuery := strings.Repeat("%3C", 1000)
+	longHost := strings.Repeat("a", 3000) + ".example.com"
+	handler := limitURLLength(func() int { return 2048 }, renderURLTooLongText, http.HandlerFunc(handleHTTPRedirect))
+
+	testCases := []struct {
+		name             string
+		target           string
+		host             string
+		expectedStatus   int
+		expectedLocation string
+	}{
+		{
+			name:             "normal length request redirects to https",
+			target:           "http://example.com/login?q=abc",
+			expectedStatus:   http.StatusFound,
+			expectedLocation: "https://example.com/login?q=abc",
+		},
+		{
+			name:           "over-length request returns 414",
+			target:         "http://example.com/login?q=" + longQuery,
+			expectedStatus: http.StatusRequestURITooLong,
+		},
+		{
+			name:           "over-length host returns 414",
+			target:         "/login",
+			host:           longHost,
+			expectedStatus: http.StatusRequestURITooLong,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, tc.target, nil)
+			if tc.host != "" {
+				req.Host = tc.host
+			}
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, req)
+
+			assert.Equal(t, tc.expectedStatus, rec.Code)
+			assert.Equal(t, tc.expectedLocation, rec.Header().Get("Location"))
+			assert.NotContains(t, rec.Body.String(), longQuery)
+			assert.NotContains(t, rec.Body.String(), longHost)
+		})
+	}
+}
