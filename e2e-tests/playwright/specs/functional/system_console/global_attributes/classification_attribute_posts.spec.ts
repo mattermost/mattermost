@@ -64,8 +64,10 @@ test.describe(
 
         test.beforeEach(async ({pw}) => {
             await pw.ensureFeatureFlag(FEATURE_FLAGS);
-            const {adminClient} = await requireGlobalAttributesEnabled(pw);
+            // Before ensureLicense, which fails rather than skips when the server has no licence
             await skipIfNoPostAttributesLicense();
+            await pw.ensureLicense();
+            const {adminClient} = await requireGlobalAttributesEnabled(pw);
 
             await deleteClassificationFieldsWithPosts(adminClient);
         });
