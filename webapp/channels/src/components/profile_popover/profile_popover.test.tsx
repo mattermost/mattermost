@@ -373,6 +373,15 @@ describe('components/ProfilePopover', () => {
         expect(screen.getByText('BOT')).toBeInTheDocument();
     });
 
+    test('should not show a status badge on the avatar for a bot', async () => {
+        const [props, initialState] = getBasePropsAndState();
+        setUpBot(initialState);
+
+        renderWithPluginReducers(<ProfilePopover {...props}/>, initialState);
+        expect(await screen.findByText('BOT')).toBeInTheDocument();
+        expect(screen.queryByRole('img', {name: 'Offline'})).not.toBeInTheDocument();
+    });
+
     test('should show add-to-channel option if in a team', async () => {
         const [props, initialState] = getBasePropsAndState();
 
