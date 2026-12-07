@@ -74,18 +74,23 @@ func readPacket(z *budgetedZip) (*Packet, error) {
 	}
 
 	nodes, warnings := readNodes(z, root, byNode)
-	// Packets written before nodes reported it fall back to the first node by hostname.
-	leader, reported := healthcheck.SelectLeader(nodes, nodes[0])
-	if len(nodes) > 1 && !reported {
-		warnings = append(warnings, fmt.Sprintf("The packet does not record which node is the leader, so the configuration was read from %s. Configuration findings may not match the leader's configuration.", leader.Hostname))
-	}
-
-	snapshot := healthcheck.NewSnapshot(nodes)
+	snapshot := healthcheck.NewCollectedSnapshot(nodes, nil)
 	snapshot.Sections = map[model.WorkspaceSection]error{}
+
+	// The configuration is the leader's. With no diagnostics anywhere there is no leader, but
+	// the first node's config file may still be readable.
+	configNode, ok := snapshot.Leader()
+	if !ok {
+		configNode = snapshot.Nodes()[0]
+	}
+	diag, ok := configNode.Diag()
+	if leaderReported := ok && diag.Cluster.IsLeader; len(nodes) > 1 && !leaderReported {
+		warnings = append(warnings, fmt.Sprintf("The packet does not record which node is the leader, so the configuration was read from %s. Configuration findings may not match the leader's configuration.", configNode.Hostname))
+	}
 
 	configFile := model.SupportPacketConfigFileName
 	if len(byNode) > 0 {
-		configFile = path.Join(leader.Hostname, configFile)
+		configFile = path.Join(configNode.Hostname, configFile)
 	}
 	snapshot.Config = readSection[model.SupportPacketConfig](z, snapshot.Sections, model.SectionConfig, configFile, json.Unmarshal)
 	snapshot.Stats = readSection[model.SupportPacketStats](z, snapshot.Sections, model.SectionStats, model.SupportPacketStatsFileName, yaml.Unmarshal)
@@ -150,9 +155,9 @@ func splitNodeFiles(names []string) (root []string, byNode map[string][]string) 
 	return root, byNode
 }
 
-// readNodes returns one NodeSnapshot per node directory, sorted by hostname, or a single node
-// from the root files of a standalone packet. A node whose diagnostics.yaml does not parse
-// keeps nil Diagnostics and adds a warning; the other nodes are still read.
+// readNodes returns one node per node directory, or a single node from the root files of a
+// standalone packet. A node whose diagnostics.yaml does not parse keeps nil Diagnostics and
+// adds a warning; the other nodes are still read.
 func readNodes(z *budgetedZip, root []string, byNode map[string][]string) ([]*healthcheck.NodeSnapshot, []string) {
 	var (
 		nodes      []*healthcheck.NodeSnapshot
@@ -188,11 +193,7 @@ func readNodes(z *budgetedZip, root []string, byNode map[string][]string) ([]*he
 	}
 
 	if len(byNode) == 0 && slices.Contains(root, model.SupportPacketDiagnosticsFileName) {
-		node := read("", "")
-		if diag, ok := node.Diag(); ok {
-			node.Hostname = model.SafeDereference(diag.Server.Hostname)
-		}
-		nodes = append(nodes, node)
+		nodes = append(nodes, read("", ""))
 	}
 
 	for _, hostname := range slices.Sorted(maps.Keys(byNode)) {

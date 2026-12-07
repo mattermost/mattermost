@@ -4,7 +4,9 @@
 package model
 
 import (
+	"strings"
 	"testing"
+	"text/template"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -141,6 +143,35 @@ func TestHealthFindingRender(t *testing.T) {
 		assert.True(t, rendered.IsNodeLeft())
 		assert.Equal(t, HealthFindingResolvedReasonNodeLeft, f.Details[HealthFindingDetailResolvedReason], "the stored finding keeps its details")
 		assert.True(t, f.IsNodeLeft())
+	})
+
+	t.Run("a value cannot open or close a code span", func(t *testing.T) {
+		sources := map[string]string{
+			"health.rule.title":       "Node {{.host}} is down",
+			"health.rule.message":     "Node `{{.host}}` stopped responding; reach it at {{.address}}.",
+			"health.rule.remediation": "Run `mmctl system status` on {{.host}}.",
+		}
+		translate := func(id string, args ...any) string {
+			var b strings.Builder
+			require.NoError(t, template.Must(template.New(id).Parse(sources[id])).Execute(&b, args[0]))
+			return b.String()
+		}
+		details := map[string]string{"host": "node`1` `x", "address": "`10.0.0.1"}
+		f := &HealthFinding{State: "firing", MessageID: "health.rule.message", Details: details}
+
+		rendered := f.Render(translate, text)
+
+		assert.Equal(t, "Node node'1' 'x is down", rendered.Title)
+		assert.Equal(t, "Node `node'1' 'x` stopped responding; reach it at '10.0.0.1.", rendered.Message)
+		assert.Equal(t, "Run `mmctl system status` on node'1' 'x.", rendered.Remediation)
+		assert.Equal(t, map[string]string{"host": "node`1` `x", "address": "`10.0.0.1"}, rendered.Details, "details keep the raw values")
+
+		f.Details = map[string]string{"host": "node\n1\r\n2\r3", "address": "10.0.0.1"}
+
+		rendered = f.Render(translate, text)
+
+		assert.Equal(t, "Node `node 1 2 3` stopped responding; reach it at 10.0.0.1.", rendered.Message, "a line break cannot split a code span")
+		assert.Equal(t, "node\n1\r\n2\r3", rendered.Details["host"])
 	})
 
 	t.Run("leaves details without a resolved reason alone", func(t *testing.T) {
