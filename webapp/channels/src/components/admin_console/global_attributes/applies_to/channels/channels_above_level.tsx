@@ -41,6 +41,9 @@ export type ChannelsAboveLevel = {
 
     // Posts in channels with no value, which fall back to the server's level.
     posts: number;
+
+    // Other values above the level (users), which the list doesn't show.
+    others: number;
     optionNames: Record<string, string>;
     lockedBy?: LoweringLock;
 };
@@ -60,7 +63,7 @@ export function loweringLock(channelField: PropertyField | null | undefined): Lo
 
 // Null when the read fails or finds no channel or post above the level (users
 // only, or fixed since): the caller then shows the server's own message alone.
-export async function loadChannelsAboveLevel(args: Omit<ChannelsAboveLevel, 'channels' | 'posts'>): Promise<ChannelsAboveLevel | null> {
+export async function loadChannelsAboveLevel(args: Omit<ChannelsAboveLevel, 'channels' | 'posts' | 'others'>): Promise<ChannelsAboveLevel | null> {
     try {
         const result = await fetchBoundsBreaches(args.request, 0, 1);
         const channels = result.target_type_counts?.channel ?? 0;
@@ -68,7 +71,7 @@ export async function loadChannelsAboveLevel(args: Omit<ChannelsAboveLevel, 'cha
         if (channels === 0 && posts === 0) {
             return null;
         }
-        return {...args, channels, posts};
+        return {...args, channels, posts, others: Math.max(0, result.total_count - channels - posts)};
     } catch {
         return null;
     }
@@ -94,7 +97,7 @@ export function useOpenOnNotice(notice: ChannelsAboveLevel | null | undefined, o
 
 export function ChannelsAboveLevelNotice({breaches, kind}: Props) {
     const dispatch = useDispatch();
-    const {channels, posts, level} = breaches;
+    const {channels, posts, others, level} = breaches;
 
     const openList = () => {
         dispatch(openModal({
@@ -104,31 +107,34 @@ export function ChannelsAboveLevelNotice({breaches, kind}: Props) {
         }));
     };
 
-    const title = channels > 0 ? (
-        <FormattedMessage
-            {...messages.channelsTitle}
-            values={{count: channels, level}}
-        />
-    ) : (
-        <FormattedMessage
-            {...messages.postsTitle}
-            values={{count: posts, level}}
-        />
-    );
-
+    // With no channel above the level the list would be empty, so the notice
+    // says what to lower instead of offering it.
+    let title;
     let message;
-    if (kind === 'limit') {
+    if (channels > 0) {
+        title = (
+            <FormattedMessage
+                {...messages.channelsTitle}
+                values={{count: channels, level}}
+            />
+        );
         message = (
             <FormattedMessage
-                {...messages.limitMessage}
-                values={{count: channels > 0 ? channels : posts, level}}
+                {...(kind === 'limit' ? messages.limitMessage : messages.serverLevelMessage)}
+                values={{count: channels, level}}
             />
         );
     } else {
+        title = (
+            <FormattedMessage
+                {...messages.postsTitle}
+                values={{count: posts, level}}
+            />
+        );
         message = (
             <FormattedMessage
-                {...messages.serverLevelMessage}
-                values={{count: channels > 0 ? channels : posts, level}}
+                {...(kind === 'limit' ? messages.limitPostsMessage : messages.serverLevelPostsMessage)}
+                values={{count: posts, level}}
             />
         );
     }
@@ -138,8 +144,21 @@ export function ChannelsAboveLevelNotice({breaches, kind}: Props) {
             id={kind === 'limit' ? 'channelLimitBreaches' : 'serverLevelBreaches'}
             mode='warning'
             title={title}
-            message={message}
-            actionButtonRight={(
+            message={(
+                <>
+                    {message}
+                    {others > 0 && (
+                        <>
+                            {' '}
+                            <FormattedMessage
+                                {...messages.others}
+                                values={{count: others, level}}
+                            />
+                        </>
+                    )}
+                </>
+            )}
+            actionButtonRight={channels > 0 ? (
                 <button
                     type='button'
                     className='AlertBanner__buttonRight'
@@ -148,7 +167,7 @@ export function ChannelsAboveLevelNotice({breaches, kind}: Props) {
                 >
                     <FormattedMessage {...messages.review}/>
                 </button>
-            )}
+            ) : undefined}
         />
     );
 }
@@ -169,6 +188,18 @@ const messages = defineMessages({
     serverLevelMessage: {
         id: 'admin.global_attributes.applies_to.channels.above_level.server_level_message',
         defaultMessage: 'The server level can\'t be set to {level} until {count, plural, one {that one is} other {those are}} lowered.',
+    },
+    limitPostsMessage: {
+        id: 'admin.global_attributes.applies_to.channels.above_level.limit_posts_message',
+        defaultMessage: '{count, plural, one {# post} other {# posts}} in channels with no value {count, plural, one {is} other {are}} marked above {level}. Lower {count, plural, one {it} other {them}} to {level} or below before saving this limit.',
+    },
+    serverLevelPostsMessage: {
+        id: 'admin.global_attributes.applies_to.channels.above_level.server_level_posts_message',
+        defaultMessage: '{count, plural, one {# post} other {# posts}} in channels with no value {count, plural, one {is} other {are}} marked above {level}. Lower {count, plural, one {it} other {them}} before setting the server level to {level}.',
+    },
+    others: {
+        id: 'admin.global_attributes.applies_to.channels.above_level.others',
+        defaultMessage: '{count, plural, one {# other value (a user) is} other {# other values (users) are}} above {level} too; {count, plural, one {it isn\'t} other {they aren\'t}} listed here.',
     },
     review: {
         id: 'admin.global_attributes.applies_to.channels.above_level.review',

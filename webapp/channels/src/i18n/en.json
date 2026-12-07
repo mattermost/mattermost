@@ -5795,6 +5795,10 @@
     "defaultMessage": "Deleted level",
     "description": "Shown in the Value column of the System Console \"Channels above {level}\" list in place of a level name, when the channel holds a level that has since been deleted from the attribute."
   },
+  "admin.global_attributes.applies_to.channels.above_level_modal.empty": {
+    "defaultMessage": "No channels are above {level} any more. Save again.",
+    "description": "Shown in place of the System Console \"Channels above {level}\" list when no channel is above {level} any longer, so saving again should succeed."
+  },
   "admin.global_attributes.applies_to.channels.above_level_modal.hidden": {
     "defaultMessage": "{count, plural, one {# more channel} other {# more channels}} on this page you can't see.",
     "description": "Note under the System Console \"Channels above {level}\" list when the current page holds channels the admin isn't allowed to see; {count} is how many."
@@ -5815,6 +5819,10 @@
     "defaultMessage": "{count, plural, one {# post} other {# posts}} in channels with no value {count, plural, one {is} other {are}} above {level} too.",
     "description": "Line in the System Console \"Channels above {level}\" list counting posts that are also above {level}: posts in channels with no value of the attribute, which are compared with the server level instead."
   },
+  "admin.global_attributes.applies_to.channels.above_level_modal.posts_only": {
+    "defaultMessage": "{count, plural, one {# post} other {# posts}} in channels with no value {count, plural, one {is} other {are}} above {level}.",
+    "description": "Line in the System Console \"Channels above {level}\" list counting posts above {level} when no channel is: posts in channels with no value of the attribute, which are compared with the server level instead."
+  },
   "admin.global_attributes.applies_to.channels.above_level_modal.subtitle": {
     "defaultMessage": "{count, plural, one {# channel} other {# channels}}",
     "description": "Count shown next to the title of the System Console \"Channels above {level}\" list; {count} is the number of channels above the level."
@@ -5827,6 +5835,14 @@
     "defaultMessage": "This limit can't be saved until {count, plural, one {it is} other {they are}} lowered to {level} or below.",
     "description": "Warning text on a channel attribute's Channels row in System Console after saving the \"Limit\" was refused because {count} channels (or posts) are higher than the server level {level}."
   },
+  "admin.global_attributes.applies_to.channels.above_level.limit_posts_message": {
+    "defaultMessage": "{count, plural, one {# post} other {# posts}} in channels with no value {count, plural, one {is} other {are}} marked above {level}. Lower {count, plural, one {it} other {them}} to {level} or below before saving this limit.",
+    "description": "Warning text on a channel attribute's Channels row in System Console after saving the \"Limit\" was refused because {count} posts, in channels with no value, are higher than {level}; no channel is."
+  },
+  "admin.global_attributes.applies_to.channels.above_level.others": {
+    "defaultMessage": "{count, plural, one {# other value (a user) is} other {# other values (users) are}} above {level} too; {count, plural, one {it isn't} other {they aren't}} listed here.",
+    "description": "Added to the System Console warning about values above {level}: {count} more values, on users, are above {level} too and are not in the channel list."
+  },
   "admin.global_attributes.applies_to.channels.above_level.review": {
     "defaultMessage": "Review channels",
     "description": "Button on the System Console warning about channels above a level; opens the list of those channels."
@@ -5834,6 +5850,10 @@
   "admin.global_attributes.applies_to.channels.above_level.server_level_message": {
     "defaultMessage": "The server level can't be set to {level} until {count, plural, one {that one is} other {those are}} lowered.",
     "description": "Warning text in System Console after setting the server's level to {level} was refused because {count} channels (or posts) are higher than it."
+  },
+  "admin.global_attributes.applies_to.channels.above_level.server_level_posts_message": {
+    "defaultMessage": "{count, plural, one {# post} other {# posts}} in channels with no value {count, plural, one {is} other {are}} marked above {level}. Lower {count, plural, one {it} other {them}} before setting the server level to {level}.",
+    "description": "Warning text in System Console after setting the server's level to {level} was refused because {count} posts, in channels with no value, are higher than it; no channel is."
   },
   "admin.global_attributes.applies_to.channels.above_level.title": {
     "defaultMessage": "{count, plural, one {# channel is} other {# channels are}} above {level}",

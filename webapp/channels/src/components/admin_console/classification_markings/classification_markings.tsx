@@ -216,13 +216,22 @@ export default function ClassificationMarkings({disabled}: Props) {
     const [initialLevels, setInitialLevels] = useState<ClassificationLevel[]>([]);
     const [initialGlobalBanner, setInitialGlobalBanner] = useState<GlobalBannerConfig>({...DEFAULT_GLOBAL_BANNER});
 
-    // Whether channels are capped at the server level. Undefined while value
-    // rules are off, when the channel field carries no rules to read. Before
-    // the first save there is no channel field yet: that save creates it with
-    // the limit exactly when channelLimitAvailable.
+    // Whether channels are capped at the server level. Undefined, for the
+    // neutral help text, while value rules are off (the channel field carries
+    // no rules to read), while no level is picked, and for a custom limit,
+    // which neither capped text describes. Before the first save there is no
+    // channel field yet: that save creates it with the limit exactly when
+    // channelLimitAvailable.
     let channelsCapped: boolean | undefined;
-    if (rulesEnabled) {
-        channelsCapped = !channelField && !initialEnabled ? channelLimitAvailable : Boolean(channelField && parseValueRules(channelField).limit === 'at_or_below_parent');
+    if (rulesEnabled && globalBanner.level_id) {
+        if (!channelField && !initialEnabled) {
+            channelsCapped = channelLimitAvailable;
+        } else {
+            const limit = channelField ? parseValueRules(channelField).limit : 'none';
+            if (limit !== 'custom') {
+                channelsCapped = limit === 'at_or_below_parent';
+            }
+        }
     }
 
     const [confirmPresetSwitch, setConfirmPresetSwitch] = useState<string | null>(null);
@@ -811,7 +820,9 @@ export default function ClassificationMarkings({disabled}: Props) {
                 setSaveError(formatMessage(msg.errorLevelInUse));
                 reloadLevels();
             } else if (isValueRulesRefusal(clientErr.server_error_id)) {
-                setSaveError(clientErr.message);
+                // The notice says what the server's message does (a count and channel
+                // IDs), so the message shows only when there's no notice.
+                let explained = false;
                 const levelWrite = levelWriteRef.current;
                 if (rulesEnabled && levelWrite && clientErr.server_error_id === SERVER_VALUE_REFUSED_ERROR_ID) {
                     // Refused before the levels PATCH, a level deleted only in the draft is
@@ -825,7 +836,11 @@ export default function ClassificationMarkings({disabled}: Props) {
                     });
                     if (breaches) {
                         setLevelBreaches({draftLevelId: levelWrite.draftLevelId, breaches});
+                        explained = true;
                     }
+                }
+                if (!explained) {
+                    setSaveError(clientErr.message);
                 }
             } else if (clientErr.status_code === 409) {
                 setSaveError(formatMessage(msg.errorDeleteHasDependents));

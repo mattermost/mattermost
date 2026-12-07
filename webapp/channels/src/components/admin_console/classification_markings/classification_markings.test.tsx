@@ -3096,6 +3096,9 @@ describe('Server level guards', () => {
         expect(screen.getByText('The server level can\'t be set to UNCLASSIFIED until those are lowered.')).toBeInTheDocument();
         expect(getBreaches).toHaveBeenCalledWith(ACCESS_CONTROL_PROPERTY_GROUP, {value: {field_id: 'linked_field1', target_type: 'system', target_id: 'system', value: 'lvl1'}}, 'channel', 0, 1);
 
+        // The notice replaces the server's message, which says the same with raw IDs.
+        expect(screen.queryByText(/2 values inside would be out of bounds/)).not.toBeInTheDocument();
+
         // It describes the level that was refused, not one picked since.
         await pickLevel(user, 'CONFIDENTIAL');
         expect(screen.queryByText('2 channels are above UNCLASSIFIED')).not.toBeInTheDocument();
@@ -3188,6 +3191,18 @@ describe('Server level guards', () => {
         expect(getBreaches).toHaveBeenCalledWith(ACCESS_CONTROL_PROPERTY_GROUP, {value: {field_id: 'linked_field1', target_type: 'system', target_id: 'system', value: 'lvl3'}}, 'channel', 0, 1);
     });
 
+    test('should show the server message when no channel or post is above the level', async () => {
+        jest.spyOn(Utils, 'saveUpsertSystemValue').mockRejectedValue(refusal());
+        jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockResolvedValue({total_count: 2, target_type_counts: {user: 2}, breaches: [], targets: null});
+
+        const user = await renderPage();
+        await pickLevel(user, 'UNCLASSIFIED');
+        await user.click(screen.getByText('Save'));
+
+        expect(await screen.findByText(/2 values inside would be out of bounds/)).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Review channels'})).not.toBeInTheDocument();
+    });
+
     test('should show only the server message with value rules off', async () => {
         jest.spyOn(Utils, 'saveUpsertSystemValue').mockRejectedValue(refusal());
         const getBreaches = jest.spyOn(Client4, 'getPropertyBoundsBreaches');
@@ -3210,12 +3225,28 @@ describe('Server level guards', () => {
         expect(screen.getByText(/Channels can be marked above it: to stop that, set a Limit on Channels/)).toBeInTheDocument();
     });
 
+    test('should keep the neutral help text for a custom channel limit', async () => {
+        await renderPage({channelField: makeChannelLinkedField({bounds: [{operator: 'at_or_above', reference: 'parent'}]})});
+        expect(screen.getByText(/When Channels has a limit set, channels can't be marked above this level\./)).toBeInTheDocument();
+    });
+
+    test('should keep the neutral help text while no server level is picked', async () => {
+        const user = await renderPage({channelField: makeChannelLinkedField()});
+        await pickLevel(user, 'None');
+        expect(screen.getByText(/When Channels has a limit set, channels can't be marked above this level\./)).toBeInTheDocument();
+    });
+
     // Turning Markings on creates the channel field, with the limit only under Enterprise Advanced.
     async function turnOnMarkings(state: typeof RULES_STATE) {
         mockFieldsByObjectType({});
         renderWithContext(<ClassificationMarkings/>, state);
         await screen.findByText('True');
-        await userEvent.setup().click(screen.getByRole('radio', {name: /True/i}));
+        const user = userEvent.setup();
+        await user.click(screen.getByRole('radio', {name: /True/i}));
+        await user.click(screen.getByText('Add level'));
+        await user.type(screen.getByRole('textbox', {name: /Classification level name/i}), 'NEW');
+        await user.tab();
+        await pickLevel(user, 'NEW');
     }
 
     test('should say channels will be capped while Classification Markings is being turned on', async () => {

@@ -355,8 +355,9 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
             }
             markClean();
         } catch (error) {
+            let breaches: ChannelsAboveLevel | null = null;
             if (rulesEnabled && channelResource && channelField && (error as ClientError | undefined)?.server_error_id === LIMIT_REFUSED_ERROR_ID) {
-                const breaches = await loadChannelsAboveLevel({
+                breaches = await loadChannelsAboveLevel({
                     request: {field: {id: channelField.id, ...buildValueRulesPayload(channelResource.rules)}},
                     level: serverLevelName ?? '',
                     optionNames: Object.fromEntries(levels.map((level) => [level.id, level.name])),
@@ -367,7 +368,9 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                 }
             }
             if (isMountedRef.current) {
-                setSaveFailed(true);
+                // The notice says what the server's message does (a count and channel
+                // IDs), and that the limit wasn't saved, so it shows alone.
+                setSaveFailed(!breaches);
                 setServerErrorMessage((error as ClientError | undefined)?.message ?? null);
                 if ((error as ClientError | undefined)?.server_error_id === 'app.property_field.required_unfillable.app_error') {
                     // Nothing was saved, so Required goes back to its stored value.
