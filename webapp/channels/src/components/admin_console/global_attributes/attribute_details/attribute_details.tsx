@@ -624,6 +624,10 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     const [limitBreaches, setLimitBreaches] = useState<ChannelsAboveLevel | null>(null);
     const [systemBreaches, setSystemBreaches] = useState<ChannelsAboveLevel | null>(null);
 
+    // The System value the refused limit was checked against: the limit
+    // notice counts channels above that value, so it hides once it changes.
+    const limitBreachesSystemValueRef = useRef<unknown>(null);
+
     // Guards the post-await side effects in handleSave below against firing
     // after the component has unmounted (e.g. the admin confirmed "leave
     // without saving" via the BlockableLink prompt while a request was still
@@ -1571,6 +1575,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                             lockedBy: loweringLock(persistedChannelField),
                         });
                         if (isMountedRef.current) {
+                            limitBreachesSystemValueRef.current = systemValue;
                             setLimitBreaches(breaches);
                         }
                     }
@@ -2381,7 +2386,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                         }}
                         serverLevelName={serverLevelName}
                         warnWithoutLimit={storedChannelLimit === 'at_or_below_parent'}
-                        limitBreaches={limitBreaches}
+                        limitBreaches={sameValue(systemValue, limitBreachesSystemValueRef.current) ? limitBreaches : null}
                     />
                 </div>
             </div>

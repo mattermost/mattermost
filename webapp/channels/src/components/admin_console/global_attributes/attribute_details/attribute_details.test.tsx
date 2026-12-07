@@ -4638,6 +4638,33 @@ describe('AttributeDetails', () => {
                     expect(screen.queryByText('2 channels are above Secret')).not.toBeInTheDocument();
                 });
 
+                it('hides the refused Channels limit notice while the System value differs from the one it was checked against', async () => {
+                    mockLoadedField(rankTemplateWithLevels(), [
+                        makeLinked('system', 'system-field', {type: 'rank'}),
+                        makeLinked('channel', 'channel-field', {type: 'rank'}),
+                    ]);
+                    mockSystemValues([{field_id: 'system-field', value: 'opt-1'}]);
+                    jest.spyOn(Client4, 'patchPropertyField').mockImplementation((_group, objectType) => (
+                        objectType === 'channel' ? Promise.reject(makeClientError('app.property_field.bounds_stored_values.app_error', 'refused')) : Promise.resolve(rankTemplateWithLevels())
+                    ));
+                    jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockResolvedValue({total_count: 2, target_type_counts: {channel: 2}, breaches: [], targets: null});
+
+                    renderEdit(rulesState);
+                    await waitForForm();
+                    await userEvent.click(screen.getByTestId('attributeAppliesToRow-channel-toggle'));
+                    await userEvent.click(screen.getByTestId('channelValueLimitButton'));
+                    await userEvent.click(screen.getByRole('menuitemradio', {name: 'Can\'t be higher than the server'}));
+                    await userEvent.click(screen.getByTestId('saveSetting'));
+                    expect(await screen.findByText('2 channels are above Secret')).toBeInTheDocument();
+
+                    await userEvent.click(screen.getByTestId('attributeAppliesToRow-system-toggle'));
+                    await pickValue('Top Secret');
+                    expect(screen.queryByText('2 channels are above Secret')).not.toBeInTheDocument();
+
+                    await pickValue('Secret');
+                    expect(screen.getByText('2 channels are above Secret')).toBeInTheDocument();
+                });
+
                 it('lists the channels above a refused System value', async () => {
                     mockLoadedField(rankTemplateWithLevels(), [
                         makeLinked('system', 'system-field', {type: 'rank'}),

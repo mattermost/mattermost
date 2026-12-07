@@ -3093,6 +3093,43 @@ describe('Server level guards', () => {
         expect(screen.queryByText('2 channels are above UNCLASSIFIED')).not.toBeInTheDocument();
     });
 
+    test('should list the channels above a level written before the levels PATCH', async () => {
+        jest.spyOn(Utils, 'saveUpsertSystemValue').mockRejectedValue(refusal());
+        const getBreaches = jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockResolvedValue({total_count: 2, target_type_counts: {channel: 2}, breaches: [], targets: null});
+
+        // Deleting the stored level (CONFIDENTIAL) moves the server level off it before the levels PATCH.
+        const user = await renderPage();
+        await user.click(screen.getAllByRole('button', {name: /Delete level/i})[1]);
+        await pickLevel(user, 'UNCLASSIFIED');
+        await user.click(screen.getByText('Save'));
+
+        expect(await screen.findByText('2 channels are above UNCLASSIFIED')).toBeInTheDocument();
+        expect(getBreaches).toHaveBeenCalledWith(ACCESS_CONTROL_PROPERTY_GROUP, {value: {field_id: 'linked_field1', target_type: 'system', target_id: 'system', value: 'lvl1'}}, 'channel', 0, 1);
+        expect(Client4.patchPropertyField).not.toHaveBeenCalled();
+    });
+
+    test('should list the channels above a level added in the same save', async () => {
+        jest.spyOn(Utils, 'saveUpsertSystemValue').mockRejectedValue(refusal());
+        const getBreaches = jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockResolvedValue({total_count: 2, target_type_counts: {channel: 2}, breaches: [], targets: null});
+
+        const user = await renderPage();
+        const savedLevels = [...LEVELS, {id: 'lvl3', name: 'NEW', color: '#000000', rank: 3}];
+        jest.spyOn(Client4, 'patchPropertyField').mockImplementation(async (_group, objectType, _id, patch) => (
+            objectType === CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE ? makePropertyField({attrs: {options: savedLevels}}) : makeLinkedField({attrs: patch.attrs})
+        ));
+        await user.click(screen.getByText('Add level'));
+        const nameInputs = screen.getAllByRole('textbox', {name: /Classification level name/i});
+        await user.type(nameInputs[nameInputs.length - 1], 'NEW');
+        await user.tab();
+        await pickLevel(user, 'NEW');
+        await user.click(screen.getByText('Save'));
+
+        // The read asks about the ID the server gave the level; the notice stays
+        // under the dropdown, which still holds the level's draft ID.
+        expect(await screen.findByText('2 channels are above NEW')).toBeInTheDocument();
+        expect(getBreaches).toHaveBeenCalledWith(ACCESS_CONTROL_PROPERTY_GROUP, {value: {field_id: 'linked_field1', target_type: 'system', target_id: 'system', value: 'lvl3'}}, 'channel', 0, 1);
+    });
+
     test('should show only the server message with value rules off', async () => {
         jest.spyOn(Utils, 'saveUpsertSystemValue').mockRejectedValue(refusal());
         const getBreaches = jest.spyOn(Client4, 'getPropertyBoundsBreaches');
@@ -3113,6 +3150,27 @@ describe('Server level guards', () => {
     test('should say how to cap channels when they are not', async () => {
         await renderPage({channelField: makeChannelLinkedField()});
         expect(screen.getByText(/Channels can be marked above it: to stop that, set a Limit on Channels/)).toBeInTheDocument();
+    });
+
+    // Turning Markings on creates the channel field, with the limit only under Enterprise Advanced.
+    async function turnOnMarkings(state: typeof RULES_STATE) {
+        mockFieldsByObjectType({});
+        renderWithContext(<ClassificationMarkings/>, state);
+        await screen.findByText('True');
+        await userEvent.setup().click(screen.getByRole('radio', {name: /True/i}));
+    }
+
+    test('should say channels will be capped while Classification Markings is being turned on', async () => {
+        await turnOnMarkings(RULES_STATE);
+        expect(await screen.findByText(/Channels can't be marked above this level\./)).toBeInTheDocument();
+    });
+
+    test('should say channels won\'t be capped while Classification Markings is being turned on without Enterprise Advanced', async () => {
+        await turnOnMarkings({
+            ...RULES_STATE,
+            entities: {...RULES_STATE.entities, general: {...RULES_STATE.entities.general, license: {IsLicensed: 'false', SkuShortName: ''}}},
+        });
+        expect(await screen.findByText(/Channels can be marked above it: to stop that, set a Limit on Channels/)).toBeInTheDocument();
     });
 
     test('should keep the help text as it was with value rules off', async () => {

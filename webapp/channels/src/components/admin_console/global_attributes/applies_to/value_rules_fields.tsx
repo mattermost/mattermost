@@ -73,6 +73,25 @@ const LIMIT_CHOICES: LimitChoice[] = ['none', 'at_or_below_parent'];
  * A stored setting neither menu offers keeps showing, under a read-only label,
  * and is saved back unchanged until the admin picks something else.
  */
+// The "Changing the value" menu's label for a choice. Exported so the
+// channels-above list names a lock exactly as the menu does.
+export function changeChoiceLabel(choice: ChangeChoice, resource: Resource): MessageDescriptor {
+    switch (choice) {
+    case 'mutable':
+        return messages.changeMutable;
+    case 'raise_only':
+        return messages.changeRaiseOnly;
+    case 'lower_only':
+        return messages.changeLowerOnly;
+    case 'write_once':
+        return messages.changeWriteOnce;
+    case 'set_on_create':
+        return resource === 'post' ? messages.changeSetOnCreatePost : messages.changeLocked;
+    default:
+        return messages.setOutside;
+    }
+}
+
 const ValueRulesFields = ({
     resource,
     value,
@@ -124,22 +143,7 @@ const ValueRulesFields = ({
         }
     };
 
-    const changeLabel = (choice: ChangeChoice): MessageDescriptor => {
-        switch (choice) {
-        case 'mutable':
-            return messages.changeMutable;
-        case 'raise_only':
-            return messages.changeRaiseOnly;
-        case 'lower_only':
-            return messages.changeLowerOnly;
-        case 'write_once':
-            return messages.changeWriteOnce;
-        case 'set_on_create':
-            return resource === 'post' ? messages.changeSetOnCreatePost : messages.changeLocked;
-        default:
-            return messages.setOutside;
-        }
-    };
+    const changeLabel = (choice: ChangeChoice) => changeChoiceLabel(choice, resource);
 
     const changeHint = (): MessageDescriptor | undefined => {
         switch (value.change) {

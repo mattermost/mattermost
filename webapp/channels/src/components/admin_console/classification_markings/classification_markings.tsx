@@ -185,10 +185,6 @@ export default function ClassificationMarkings({disabled}: Props) {
     const [channelField, setChannelField] = useState<PropertyField | null>(null);
     const hasChannelField = Boolean(channelField);
 
-    // Whether channels are capped at the server level. Undefined while value
-    // rules are off, when the channel field carries no rules to read.
-    const channelsCapped = rulesEnabled ? Boolean(channelField && parseValueRules(channelField).limit === 'at_or_below_parent') : undefined;
-
     // The server level being written, so its refusal can be read back as the
     // channels above it. levelBreaches holds those, shown while that level is still picked.
     const levelWriteRef = useRef<{fieldId: string; levelId: string; draftLevelId: string} | null>(null);
@@ -218,6 +214,15 @@ export default function ClassificationMarkings({disabled}: Props) {
     const [initialEnabled, setInitialEnabled] = useState(false);
     const [initialLevels, setInitialLevels] = useState<ClassificationLevel[]>([]);
     const [initialGlobalBanner, setInitialGlobalBanner] = useState<GlobalBannerConfig>({...DEFAULT_GLOBAL_BANNER});
+
+    // Whether channels are capped at the server level. Undefined while value
+    // rules are off, when the channel field carries no rules to read. Before
+    // the first save there is no channel field yet: that save creates it with
+    // the limit exactly when channelLimitAvailable.
+    let channelsCapped: boolean | undefined;
+    if (rulesEnabled) {
+        channelsCapped = !channelField && !initialEnabled ? channelLimitAvailable : Boolean(channelField && parseValueRules(channelField).limit === 'at_or_below_parent');
+    }
 
     const [confirmPresetSwitch, setConfirmPresetSwitch] = useState<string | null>(null);
 
@@ -770,6 +775,7 @@ export default function ClassificationMarkings({disabled}: Props) {
 
             setExistingField(null);
             setExistingLinkedField(null);
+            setChannelField(null);
             setClearanceEnabled(false);
             setInitialClearanceEnabled(false);
             setInitialEnabled(false);

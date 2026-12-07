@@ -14,7 +14,7 @@ import AttributeValueControl from 'components/admin_console/team_channel_setting
 import {resourceTypeLabels, type AttributeAppliesToSystemItemProps} from './attribute_applies_to_constants';
 import ResourceTypeIcon from './resource_type_icon';
 
-import {ChannelsAboveLevelNotice} from '../applies_to/channels/channels_above_level';
+import {ChannelsAboveLevelNotice, useOpenOnNotice} from '../applies_to/channels/channels_above_level';
 
 import '../applies_to/channels/channels_resource_settings.scss';
 import './attribute_applies_to_item.scss';
@@ -39,14 +39,7 @@ function AttributeAppliesToSystemItem({
     const {formatMessage} = useIntl();
     const [isOpen, setIsOpen] = useState(false);
 
-    // A refusal explained here must be seen, even in a row left collapsed.
-    const [shownBreaches, setShownBreaches] = useState(breaches);
-    if (breaches !== shownBreaches) {
-        setShownBreaches(breaches);
-        if (breaches) {
-            setIsOpen(true);
-        }
-    }
+    useOpenOnNotice(breaches, () => setIsOpen(true));
 
     const label = formatMessage(resourceTypeLabels.system);
     const toggleLabel = formatMessage(isOpen ? messages.collapseLabel : messages.expandLabel, {label});
