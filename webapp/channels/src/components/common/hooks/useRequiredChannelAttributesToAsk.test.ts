@@ -288,7 +288,8 @@ describe('useRequiredChannelAttributesToAsk', () => {
 
         // The server counts these as missing and refuses a value for them on any
         // write but a restore, so an action that requires them can only fail. A
-        // field nobody may write, or with no editor, it skips instead.
+        // field nobody may write (synced ones included: the server stores their
+        // value write as none), or with no editor, it skips instead.
         test('a missing set_on_create field the person could write is createOnly', async () => {
             const options = {required: true, options: [{id: 'o1', name: 'One'}]};
             useFields([
@@ -302,7 +303,7 @@ describe('useRequiredChannelAttributesToAsk', () => {
             await waitFor(() => expect(result.current.loading).toBe(false));
 
             expect(result.current.cannotSet.map((f) => f.id)).toEqual(['level', 'synced', 'unwritable', 'joined', 'program']);
-            expect(result.current.createOnly.map((f) => f.id)).toEqual(['level', 'synced']);
+            expect(result.current.createOnly.map((f) => f.id)).toEqual(['level']);
 
             const {result: restore} = renderHookWithContext(() => useRequiredChannelAttributesToAsk({teamId: TEAM_ID, channelId: CHANNEL_ID}, {restoring: true}), makeState({isSystemAdmin: true}));
             await waitFor(() => expect(restore.current.loading).toBe(false));

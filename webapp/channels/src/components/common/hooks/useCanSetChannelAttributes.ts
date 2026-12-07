@@ -15,13 +15,15 @@ import {isPropertyFieldSourceManaged} from 'mattermost-redux/utils/property_util
 import type {GlobalState} from 'types/store';
 
 /**
- * Whether the current user's permission_values tier lets them write an
- * attribute's value on a channel, ignoring whether the field is source-managed.
- * For an existing channel the server's required-attribute check judges the tier
- * alone, so a synced field the tier allows still counts as one the person could
- * fill.
+ * Whether the current user may set an attribute's value on a channel. Mirrors the
+ * server's source-managed gate and permission_values tier rather than replacing
+ * them — the server stays authoritative; this only decides whether to offer an
+ * affordance that would fail.
+ *
+ * Who may write, not what: a field's locks and bounds depend on the value and
+ * the write, so callers ask allowedOptions for them.
  */
-export function useMeetsChannelAttributeWriteTier(channelId: string) {
+export default function useCanSetChannelAttributes(channelId: string) {
     const channel = useSelector((state: GlobalState) => getChannel(state, channelId));
     const isSystemAdmin = useSelector(isCurrentUserSystemAdmin);
     const currentUserId = useSelector(getCurrentUserId);
@@ -36,6 +38,12 @@ export function useMeetsChannelAttributeWriteTier(channelId: string) {
 
     return useCallback((field: PropertyField): boolean => {
         if (!channel) {
+            return false;
+        }
+
+        // The integration that owns these values writes them itself, so the server
+        // refuses every session write before permission_values is reached.
+        if (isPropertyFieldSourceManaged(field)) {
             return false;
         }
 
@@ -58,21 +66,4 @@ export function useMeetsChannelAttributeWriteTier(channelId: string) {
             return false;
         }
     }, [channel, isSystemAdmin, currentUserId, canManageChannelRoles, canReadChannel]);
-}
-
-/**
- * Whether the current user may set an attribute's value on a channel. Mirrors the
- * server's source-managed gate and permission_values tier rather than replacing
- * them — the server stays authoritative; this only decides whether to offer an
- * affordance that would fail.
- *
- * Who may write, not what: a field's locks and bounds depend on the value and
- * the write, so callers ask allowedOptions for them.
- */
-export default function useCanSetChannelAttributes(channelId: string) {
-    const meetsTier = useMeetsChannelAttributeWriteTier(channelId);
-
-    // The integration that owns these values writes them itself, so the server
-    // refuses every session write before permission_values is reached.
-    return useCallback((field: PropertyField): boolean => !isPropertyFieldSourceManaged(field) && meetsTier(field), [meetsTier]);
 }
