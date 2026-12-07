@@ -4428,6 +4428,18 @@ func (c *Client4) GetFileInfo(ctx context.Context, fileId string) (*FileInfo, *R
 	return DecodeJSONFromResponse[*FileInfo](r)
 }
 
+// RegenerateFileImages regenerates missing previews and thumbnails for the
+// given files and returns what happened to each one. It needs the manage
+// system permission and accepts at most MaxRegenerateFileImagesIds ids.
+func (c *Client4) RegenerateFileImages(ctx context.Context, fileIds []string) ([]*RegenerateFileImagesResult, *Response, error) {
+	r, err := c.doAPIPostJSON(ctx, c.filesRoute().Join("regenerate_images"), RegenerateFileImagesRequest{FileIds: fileIds})
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[[]*RegenerateFileImagesResult](r)
+}
+
 // GetFileInfosForPost gets all the file info objects attached to a post.
 func (c *Client4) GetFileInfosForPost(ctx context.Context, postId string, etag string) ([]*FileInfo, *Response, error) {
 	r, err := c.doAPIGet(ctx, c.postRoute(postId).Join("files", "info"), etag)

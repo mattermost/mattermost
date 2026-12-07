@@ -7,7 +7,12 @@ import SingleImageView from 'components/single_image_view/single_image_view';
 
 import {fireEvent, renderWithContext, screen, userEvent, waitFor, act} from 'tests/react_testing_utils';
 import {HttpHeaders} from 'utils/constants';
+import {forgetFailedFileImages} from 'utils/failed_file_images';
 import {TestHelper} from 'utils/test_helper';
+
+beforeEach(() => {
+    forgetFailedFileImages();
+});
 
 describe('components/SingleImageView', () => {
     // Mock fetch to simulate successful thumbnail availability check
@@ -39,6 +44,67 @@ describe('components/SingleImageView', () => {
         enablePublicLink: false,
         isFileRejected: false,
     };
+
+    test('shows the inline preview when only the thumbnail is missing', async () => {
+        mockFetch.mockResolvedValueOnce({status: 404, headers: new Headers()} as Response);
+        const {container} = renderWithContext(<SingleImageView {...baseProps}/>);
+
+        await waitFor(() => expect(container.querySelector('img[src$="/preview"]')).toBeInTheDocument());
+        const preview = container.querySelector('img[src$="/preview"]')!;
+        fireEvent.load(preview);
+
+        expect(preview).toBeVisible();
+        expect(screen.queryByRole('button', {name: baseProps.fileInfo.name})).not.toBeInTheDocument();
+    });
+
+    test('opens the modal from the keyboard after an inline preview fails to load', async () => {
+        const openModal = jest.fn();
+        const props = {...baseProps, actions: {...baseProps.actions, openModal}};
+        const {container} = renderWithContext(<SingleImageView {...props}/>);
+
+        await waitFor(() => expect(container.querySelector('img[src$="/preview"]')).toBeInTheDocument());
+        fireEvent.error(container.querySelector('img[src$="/preview"]')!);
+        expect(container.querySelector('img[src$="/preview"]')).not.toBeInTheDocument();
+        const fallback = screen.getByRole('button', {name: props.fileInfo.name});
+        expect(fallback).toHaveClass('generic');
+        fallback.focus();
+        await userEvent.keyboard('{Enter}');
+        expect(openModal).toHaveBeenCalledTimes(1);
+    });
+
+    test('shows the fallback without requesting the image again after the preview failed to load', async () => {
+        const {container, unmount} = renderWithContext(<SingleImageView {...baseProps}/>);
+        await waitFor(() => expect(container.querySelector('img[src$="/preview"]')).toBeInTheDocument());
+        fireEvent.error(container.querySelector('img[src$="/preview"]')!);
+        unmount();
+        mockFetch.mockClear();
+
+        const {container: renderedAgain} = renderWithContext(<SingleImageView {...baseProps}/>);
+        expect(screen.getByRole('button', {name: baseProps.fileInfo.name})).toHaveClass('generic');
+        expect(renderedAgain.querySelector('img[src$="/preview"]')).not.toBeInTheDocument();
+        expect(mockFetch).not.toHaveBeenCalled();
+    });
+
+    test('remembers a missing preview for longer than a minute after the inline image fails', async () => {
+        const {container, unmount} = renderWithContext(<SingleImageView {...baseProps}/>);
+        await waitFor(() => expect(container.querySelector('img[src$="/preview"]')).toBeInTheDocument());
+
+        // The <img> error has no status, so the preview is checked once and the server reports it missing.
+        mockFetch.mockResolvedValueOnce({ok: false, status: 404, headers: new Headers()} as Response);
+        fireEvent.error(container.querySelector('img[src$="/preview"]')!);
+        await waitFor(() => expect(mockFetch).toHaveBeenLastCalledWith(expect.stringMatching(/\/preview$/), expect.objectContaining({method: 'HEAD'})));
+        await act(async () => {});
+        unmount();
+
+        const twoMinutesLater = Date.now() + (2 * 60 * 1000);
+        jest.spyOn(Date, 'now').mockReturnValue(twoMinutesLater);
+        mockFetch.mockClear();
+
+        const {container: renderedAgain} = renderWithContext(<SingleImageView {...baseProps}/>);
+        expect(screen.getByRole('button', {name: baseProps.fileInfo.name})).toHaveClass('generic');
+        expect(renderedAgain.querySelector('img[src$="/preview"]')).not.toBeInTheDocument();
+        expect(mockFetch).not.toHaveBeenCalled();
+    });
 
     test('should reserve image space without loading preview while thumbnail check is pending', async () => {
         let resolveFetch: (response: Response) => void;

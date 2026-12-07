@@ -153,6 +153,7 @@
       summary: Get a file's thumbnail
       description: |
         Gets a file's thumbnail.
+        If the thumbnail object is missing from file storage, returns `404` even if the original file is available. Storage access failures return `500`.
         ##### Permissions
         Must have `read_channel` permission or be uploader of the file.
       operationId: GetFileThumbnail
@@ -176,6 +177,8 @@
                 $ref: "#/components/schemas/AppError"
         "404":
           $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
         "501":
           $ref: "#/components/responses/NotImplemented"
     head:
@@ -201,6 +204,8 @@
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
         "501":
           $ref: "#/components/responses/NotImplemented"
   "/api/v4/files/{file_id}/preview":
@@ -210,6 +215,7 @@
       summary: Get a file's preview
       description: |
         Gets a file's preview.
+        If the preview object is missing from file storage, returns `404` even if the original file is available. Storage access failures return `500`.
         ##### Permissions
         Must have `read_channel` permission or be uploader of the file.
       operationId: GetFilePreview
@@ -233,6 +239,8 @@
                 $ref: "#/components/schemas/AppError"
         "404":
           $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
         "501":
           $ref: "#/components/responses/NotImplemented"
     head:
@@ -258,6 +266,8 @@
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
         "501":
           $ref: "#/components/responses/NotImplemented"
   "/api/v4/files/{file_id}/link":
@@ -556,3 +566,71 @@
         "403":
           $ref: "#/components/responses/Forbidden"
 
+  "/api/v4/files/regenerate_images":
+    post:
+      tags:
+        - files
+      summary: Regenerate missing file previews and thumbnails
+      description: >
+        Regenerates the preview and thumbnail of each listed file from its
+        original, if they are missing from the file store. Each file is
+        processed once, however often its ID repeats, and only a few files
+        are processed at a time.
+
+        If a file's original is missing too, its preview and thumbnail are
+        turned off so clients show a generic icon instead. Any other failure
+        leaves the file unchanged, so the request can be retried.
+
+        ##### Permissions
+
+        Must have `manage_system` permission.
+
+        __Minimum server version__: 12.3
+      operationId: RegenerateFileImages
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - file_ids
+              properties:
+                file_ids:
+                  type: array
+                  description: The IDs of the files to process. At least 1 and at most 200.
+                  items:
+                    type: string
+        required: true
+      responses:
+        "200":
+          description: What happened to each file, in the order the IDs were given
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    file_id:
+                      type: string
+                    status:
+                      type: string
+                      enum: [ok, disabled, failed, skipped, not_found]
+                      description: >
+                        `ok`: the preview and thumbnail exist now.
+                        `disabled`: the original is missing, so the preview and
+                        thumbnail were turned off.
+                        `failed`: regeneration failed and the file was left
+                        unchanged.
+                        `skipped`: the file has no preview or thumbnail, for
+                        example because it is not an image.
+                        `not_found`: no file has this ID.
+                    error:
+                      type: string
+                      description: Why the file failed or was disabled.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"

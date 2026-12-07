@@ -23,6 +23,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/channels/utils"
+	"github.com/mattermost/mattermost/server/v8/platform/shared/filestore"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/web"
 )
 
@@ -62,6 +63,7 @@ func (api *API) InitFile() {
 
 	api.BaseRoutes.Team.Handle("/files/search", api.APISessionRequiredDisableWhenBusy(searchFilesInTeam)).Methods(http.MethodPost)
 	api.BaseRoutes.Files.Handle("/search", api.APISessionRequiredDisableWhenBusy(searchFilesInAllTeams)).Methods(http.MethodPost)
+	api.BaseRoutes.Files.Handle("/regenerate_images", api.APISessionRequired(regenerateFileImages)).Methods(http.MethodPost)
 
 	api.BaseRoutes.PublicFile.Handle("", api.APIHandlerGzip(getPublicFile)).Methods(http.MethodGet, http.MethodHead)
 }
@@ -891,6 +893,44 @@ func getFile(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func fileImageReader(a *app.App, path string) (filestore.ReadCloseSeeker, *model.AppError) {
+	reader, appErr := a.FileReader(path)
+	if appErr == nil {
+		// S3 opens objects lazily. Resolve seek errors before http.ServeContent
+		// turns them into a generic HTTP 500.
+		_, err := reader.Seek(0, io.SeekEnd)
+		if err == nil {
+			_, err = reader.Seek(0, io.SeekStart)
+		}
+		if err == nil {
+			return reader, nil
+		}
+		reader.Close()
+		appErr = model.NewAppError("fileImageReader", "api.file.file_reader.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	if filestore.IsFileNotFound(appErr) {
+		appErr.StatusCode = http.StatusNotFound
+	}
+	return nil, appErr
+}
+
+// fileImageReaderWithRegeneration reads a preview or thumbnail. If it is missing, a GET request
+// first tries to regenerate it from the original. A HEAD request only reports whether the image
+// exists, so it never starts a regeneration of its own.
+func fileImageReaderWithRegeneration(c *Context, r *http.Request, info *model.FileInfo, path string) (filestore.ReadCloseSeeker, *model.AppError) {
+	reader, err := fileImageReader(c.App, path)
+	if err == nil || err.StatusCode != http.StatusNotFound || r.Method == http.MethodHead {
+		return reader, err
+	}
+
+	if regenErr := c.App.RegenerateFileImages(c.AppContext, info); regenErr != nil {
+		c.Logger.Warn("Failed to regenerate file images", mlog.String("file_id", info.Id), mlog.Err(regenErr))
+	}
+
+	// Regeneration can succeed for this object even if the other image failed.
+	return fileImageReader(c.App, path)
+}
+
 func getFileThumbnail(c *Context, w http.ResponseWriter, r *http.Request) {
 	c.RequireFileId()
 	if c.Err != nil {
@@ -943,10 +983,9 @@ func getFileThumbnail(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	fileReader, err := c.App.FileReader(info.ThumbnailPath)
+	fileReader, err := fileImageReaderWithRegeneration(c, r, info, info.ThumbnailPath)
 	if err != nil {
 		c.Err = err
-		c.Err.StatusCode = http.StatusNotFound
 		return
 	}
 	defer fileReader.Close()
@@ -1079,10 +1118,9 @@ func getFilePreview(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	fileReader, err := c.App.FileReader(info.PreviewPath)
+	fileReader, err := fileImageReaderWithRegeneration(c, r, info, info.PreviewPath)
 	if err != nil {
 		c.Err = err
-		c.Err.StatusCode = http.StatusNotFound
 		return
 	}
 	defer fileReader.Close()
@@ -1287,4 +1325,41 @@ func searchFiles(c *Context, w http.ResponseWriter, r *http.Request, teamID stri
 	}
 
 	auditRec.Success()
+}
+
+// regenerateFileImages regenerates missing previews and thumbnails for a list
+// of files. It is meant for admins recovering from lost objects in the file
+// store, so it requires the manage system permission.
+func regenerateFileImages(c *Context, w http.ResponseWriter, r *http.Request) {
+	auditRec := c.MakeAuditRecord(model.AuditEventRegenerateFileImages, model.AuditStatusFail)
+	defer c.LogAuditRec(auditRec)
+
+	if !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionManageSystem) {
+		c.SetPermissionError(model.PermissionManageSystem)
+		return
+	}
+
+	var req model.RegenerateFileImagesRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		c.SetInvalidParamWithErr("file_ids", err)
+		return
+	}
+	if len(req.FileIds) == 0 || len(req.FileIds) > model.MaxRegenerateFileImagesIds {
+		c.SetInvalidParam("file_ids")
+		return
+	}
+	for _, id := range req.FileIds {
+		if !model.IsValidId(id) {
+			c.SetInvalidParam("file_ids")
+			return
+		}
+	}
+	model.AddEventParameterToAuditRec(auditRec, "file_ids", req.FileIds)
+
+	results := c.App.RegenerateFileImagesForIds(c.AppContext, req.FileIds)
+
+	auditRec.Success()
+	if err := json.NewEncoder(w).Encode(results); err != nil {
+		c.Logger.Warn("Error while writing response", mlog.Err(err))
+	}
 }

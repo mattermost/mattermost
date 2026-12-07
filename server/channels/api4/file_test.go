@@ -5,6 +5,7 @@ package api4
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/json"
@@ -19,6 +20,7 @@ import (
 	"mime/multipart"
 	"mime/quotedprintable"
 	"net/http"
+	"net/http/httptest"
 	"net/textproto"
 	"net/url"
 	"os"
@@ -34,8 +36,10 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin/plugintest/mock"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
+	"github.com/mattermost/mattermost/server/v8/channels/testlib"
 	"github.com/mattermost/mattermost/server/v8/channels/utils/fileutils"
 	"github.com/mattermost/mattermost/server/v8/channels/utils/testutils"
 	"github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
@@ -2383,6 +2387,229 @@ func TestGetFileLink(t *testing.T) {
 	require.NoError(t, err)
 }
 
+func TestGetFilePreviewAndThumbnailFromS3(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	const bucket = "file-images-test"
+	const originalPath = "test.png"
+	original := fileBytes(t, originalPath)
+	derivedImage := fileBytes(t, "testjpg.jpg")
+	modTime := time.Unix(1_700_000_000, 0)
+
+	objectStore := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/" + bucket, "/" + bucket + "/":
+			w.WriteHeader(http.StatusOK)
+		case "/" + bucket + "/" + originalPath:
+			http.ServeContent(w, r, originalPath, modTime, bytes.NewReader(original))
+		case "/" + bucket + "/test_preview.jpg", "/" + bucket + "/test_thumb.jpg":
+			http.ServeContent(w, r, "testjpg.jpg", modTime, bytes.NewReader(derivedImage))
+		case "/" + bucket + "/denied_preview.jpg", "/" + bucket + "/denied_thumb.jpg":
+			w.WriteHeader(http.StatusForbidden)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	t.Cleanup(objectStore.Close)
+
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FileSettings.DriverName = model.NewPointer(model.ImageDriverS3)
+		cfg.FileSettings.AmazonS3Endpoint = model.NewPointer(strings.TrimPrefix(objectStore.URL, "http://"))
+		cfg.FileSettings.AmazonS3Bucket = model.NewPointer(bucket)
+		cfg.FileSettings.AmazonS3Region = model.NewPointer("us-east-1")
+		cfg.FileSettings.AmazonS3AccessKeyId = model.NewPointer(model.MinioAccessKey)
+		cfg.FileSettings.AmazonS3SecretAccessKey = model.NewPointer(model.MinioSecretKey)
+		cfg.FileSettings.AmazonS3SSL = model.NewPointer(false)
+	}).InitBasic(t)
+
+	for _, tc := range []struct {
+		name          string
+		previewPath   string
+		thumbnailPath string
+		wantStatus    int
+	}{
+		{
+			name:          "objects available",
+			previewPath:   "test_preview.jpg",
+			thumbnailPath: "test_thumb.jpg",
+			wantStatus:    http.StatusOK,
+		},
+		{
+			name:          "missing object",
+			previewPath:   "missing_preview.jpg",
+			thumbnailPath: "missing_thumb.jpg",
+			wantStatus:    http.StatusNotFound,
+		},
+		{
+			name:          "storage access denied",
+			previewPath:   "denied_preview.jpg",
+			thumbnailPath: "denied_thumb.jpg",
+			wantStatus:    http.StatusInternalServerError,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			info, err := th.Store.FileInfo().Save(th.Context, &model.FileInfo{
+				CreatorId:       th.BasicUser.Id,
+				ChannelId:       th.BasicChannel.Id,
+				Name:            originalPath,
+				Path:            originalPath,
+				MimeType:        "image/png",
+				Size:            int64(len(original)),
+				PreviewPath:     tc.previewPath,
+				ThumbnailPath:   tc.thumbnailPath,
+				HasPreviewImage: true,
+			})
+			require.NoError(t, err)
+
+			ctx := context.Background()
+			data, _, err := th.Client.GetFile(ctx, info.Id)
+			require.NoError(t, err)
+			require.Equal(t, original, data)
+
+			for _, endpoint := range []struct {
+				name string
+				get  func(context.Context, string) ([]byte, *model.Response, error)
+			}{
+				{name: "preview", get: th.Client.GetFilePreview},
+				{name: "thumbnail", get: th.Client.GetFileThumbnail},
+			} {
+				t.Run(endpoint.name, func(t *testing.T) {
+					data, resp, err := endpoint.get(ctx, info.Id)
+					if tc.wantStatus == http.StatusOK {
+						require.NoError(t, err)
+						require.Equal(t, derivedImage, data)
+					} else {
+						require.Error(t, err)
+					}
+					require.NotNil(t, resp)
+					require.Equal(t, tc.wantStatus, resp.StatusCode)
+				})
+			}
+		})
+	}
+}
+
+func TestGetFileImageAfterPartialRegeneration(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FileSettings.DriverName = new(model.ImageDriverLocal)
+	}).InitBasic(t)
+	ctx := context.Background()
+	original := fileBytes(t, "test.png")
+
+	for _, tc := range []struct {
+		name        string
+		failPreview bool
+		wantStatus  int
+	}{
+		{name: "missing preview stays 404 after its write fails", failPreview: true, wantStatus: http.StatusNotFound},
+		{name: "preview is served despite thumbnail write failure", wantStatus: http.StatusOK},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			prefix := model.NewId()
+			previewDir, thumbnailDir := prefix, prefix
+			if tc.failPreview {
+				previewDir = filepath.Join(prefix, "blocked")
+			} else {
+				thumbnailDir = filepath.Join(prefix, "blocked")
+			}
+
+			info, err := th.Store.FileInfo().Save(th.Context, &model.FileInfo{
+				CreatorId:       th.BasicUser.Id,
+				ChannelId:       th.BasicChannel.Id,
+				Name:            "test.png",
+				Path:            filepath.Join(prefix, "test.png"),
+				MimeType:        "image/png",
+				Size:            int64(len(original)),
+				PreviewPath:     filepath.Join(previewDir, "test_preview.png"),
+				ThumbnailPath:   filepath.Join(thumbnailDir, "test_thumb.png"),
+				HasPreviewImage: true,
+				MiniPreview:     &[]byte{},
+			})
+			require.NoError(t, err)
+			_, appErr := th.App.WriteFile(bytes.NewReader(original), info.Path)
+			require.Nil(t, appErr)
+
+			// A dangling parent symlink makes the derivative appear missing on
+			// read and fails directory creation when regeneration tries to write.
+			require.NoError(t, os.Symlink("missing", filepath.Join(*th.App.Config().FileSettings.Directory, prefix, "blocked")))
+
+			data, _, err := th.Client.GetFile(ctx, info.Id)
+			require.NoError(t, err)
+			require.Equal(t, original, data)
+
+			data, resp, err := th.Client.GetFilePreview(ctx, info.Id)
+			require.NotNil(t, resp)
+			require.Equal(t, tc.wantStatus, resp.StatusCode)
+			if tc.failPreview {
+				require.Error(t, err)
+				thumbnail, readErr := th.App.ReadFile(info.ThumbnailPath)
+				require.Nil(t, readErr)
+				data = thumbnail
+			} else {
+				require.NoError(t, err)
+			}
+			_, _, err = image.Decode(bytes.NewReader(data))
+			require.NoError(t, err)
+
+			require.NoError(t, th.TestLogger.Flush())
+			testlib.AssertLog(t, th.LogBuffer, mlog.LvlWarn.Name, "Failed to regenerate file images")
+		})
+	}
+}
+
+func TestHeadFileImageDoesNotRegenerate(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FileSettings.DriverName = new(model.ImageDriverLocal)
+	}).InitBasic(t)
+	ctx := context.Background()
+	original := fileBytes(t, "test.png")
+
+	prefix := model.NewId()
+	info, err := th.Store.FileInfo().Save(th.Context, &model.FileInfo{
+		CreatorId:       th.BasicUser.Id,
+		ChannelId:       th.BasicChannel.Id,
+		Name:            "test.png",
+		Path:            filepath.Join(prefix, "test.png"),
+		MimeType:        "image/png",
+		Size:            int64(len(original)),
+		PreviewPath:     filepath.Join(prefix, "blocked", "test_preview.png"),
+		ThumbnailPath:   filepath.Join(prefix, "blocked", "test_thumb.png"),
+		HasPreviewImage: true,
+		MiniPreview:     &[]byte{},
+	})
+	require.NoError(t, err)
+	_, appErr := th.App.WriteFile(bytes.NewReader(original), info.Path)
+	require.Nil(t, appErr)
+
+	// A dangling parent symlink makes both images appear missing and makes every
+	// regeneration attempt fail to write them.
+	require.NoError(t, os.Symlink("missing", filepath.Join(*th.App.Config().FileSettings.Directory, prefix, "blocked")))
+
+	regenerationAttempts := func() int {
+		require.NoError(t, th.TestLogger.Flush())
+		return strings.Count(th.LogBuffer.String(), "Failed to regenerate file images")
+	}
+
+	for _, endpoint := range []string{"preview", "thumbnail"} {
+		t.Run(endpoint, func(t *testing.T) {
+			route := "/files/" + info.Id + "/" + endpoint
+			before := regenerationAttempts()
+
+			resp, err := th.Client.DoAPIRequestWithHeaders(ctx, http.MethodGet, route, "", nil)
+			require.Error(t, err)
+			require.Equal(t, http.StatusNotFound, resp.StatusCode)
+			require.Equal(t, before+1, regenerationAttempts())
+
+			resp, err = th.Client.DoAPIRequestWithHeaders(ctx, http.MethodHead, route, "", nil)
+			require.Error(t, err)
+			require.Equal(t, http.StatusNotFound, resp.StatusCode)
+			require.Equal(t, before+1, regenerationAttempts(), "a HEAD request must not start another regeneration")
+		})
+	}
+}
+
 func TestGetFilePreview(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
@@ -2952,4 +3179,113 @@ func TestUploadFileABACEnforcement(t *testing.T) {
 		require.NoError(t, err)
 		require.Len(t, fileResp.FileInfos, 1)
 	})
+}
+
+func TestRegenerateFileImages(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	backends := []struct {
+		name      string
+		configure func(cfg *model.Config)
+	}{
+		{name: "local storage", configure: func(cfg *model.Config) {
+			cfg.FileSettings.DriverName = new(model.ImageDriverLocal)
+		}},
+		{name: "S3 storage", configure: func(cfg *model.Config) {
+			s3Host := cmp.Or(os.Getenv("CI_MINIO_HOST"), "localhost")
+			s3Port := cmp.Or(os.Getenv("CI_MINIO_PORT"), "9000")
+			cfg.FileSettings.DriverName = new(model.ImageDriverS3)
+			cfg.FileSettings.AmazonS3Endpoint = new(s3Host + ":" + s3Port)
+			cfg.FileSettings.AmazonS3Bucket = new(model.MinioBucket)
+			cfg.FileSettings.AmazonS3PathPrefix = new(model.NewId())
+			cfg.FileSettings.AmazonS3Region = new("")
+			cfg.FileSettings.AmazonS3AccessKeyId = new(model.MinioAccessKey)
+			cfg.FileSettings.AmazonS3SecretAccessKey = new(model.MinioSecretKey)
+			cfg.FileSettings.AmazonS3SSL = new(false)
+		}},
+	}
+
+	for _, backend := range backends {
+		t.Run(backend.name, func(t *testing.T) {
+			th := SetupConfig(t, backend.configure).InitBasic(t)
+			ctx := context.Background()
+
+			// uploadImage uploads a PNG and then deletes its preview and
+			// thumbnail from the file store, as happened in the bug report.
+			uploadImage := func(t *testing.T) *model.FileInfo {
+				t.Helper()
+				uploaded, _, err := th.Client.UploadFile(ctx, fileBytes(t, "test.png"), th.BasicChannel.Id, "test.png")
+				require.NoError(t, err)
+				require.Len(t, uploaded.FileInfos, 1)
+				info, err := th.App.Srv().Store().FileInfo().GetFromMaster(uploaded.FileInfos[0].Id)
+				require.NoError(t, err)
+				require.NotEmpty(t, info.PreviewPath)
+				require.NotEmpty(t, info.ThumbnailPath)
+				require.Nil(t, th.App.RemoveFile(info.PreviewPath))
+				require.Nil(t, th.App.RemoveFile(info.ThumbnailPath))
+				return info
+			}
+
+			requireExists := func(t *testing.T, path string) {
+				t.Helper()
+				exists, appErr := th.App.FileExists(path)
+				require.Nil(t, appErr)
+				require.True(t, exists, "expected %s to exist", path)
+			}
+
+			t.Run("forbidden for a user who cannot manage the system", func(t *testing.T) {
+				info := uploadImage(t)
+
+				_, resp, err := th.Client.RegenerateFileImages(ctx, []string{info.Id})
+				require.Error(t, err)
+				CheckForbiddenStatus(t, resp)
+			})
+
+			th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
+				t.Run("rejects an invalid list", func(t *testing.T) {
+					tooMany := make([]string, model.MaxRegenerateFileImagesIds+1)
+					for i := range tooMany {
+						tooMany[i] = model.NewId()
+					}
+					for _, ids := range [][]string{{}, {"not-a-valid-id"}, tooMany} {
+						_, resp, err := client.RegenerateFileImages(ctx, ids)
+						require.Error(t, err)
+						CheckBadRequestStatus(t, resp)
+					}
+				})
+
+				t.Run("regenerates missing images once and reports unknown ids", func(t *testing.T) {
+					info := uploadImage(t)
+					unknown := model.NewId()
+
+					results, resp, err := client.RegenerateFileImages(ctx, []string{info.Id, unknown, info.Id})
+					require.NoError(t, err)
+					CheckOKStatus(t, resp)
+
+					require.Equal(t, []*model.RegenerateFileImagesResult{
+						{FileId: info.Id, Status: model.RegenerateFileImagesStatusOK},
+						{FileId: unknown, Status: model.RegenerateFileImagesStatusNotFound},
+					}, results)
+					requireExists(t, info.PreviewPath)
+					requireExists(t, info.ThumbnailPath)
+				})
+
+				t.Run("disables the images of a file whose original is missing", func(t *testing.T) {
+					info := uploadImage(t)
+					require.Nil(t, th.App.RemoveFile(info.Path))
+
+					results, _, err := client.RegenerateFileImages(ctx, []string{info.Id})
+					require.NoError(t, err)
+					require.Len(t, results, 1)
+					assert.Equal(t, model.RegenerateFileImagesStatusDisabled, results[0].Status)
+
+					updated, err := th.App.Srv().Store().FileInfo().GetFromMaster(info.Id)
+					require.NoError(t, err)
+					assert.False(t, updated.HasPreviewImage)
+					assert.Empty(t, updated.PreviewPath)
+					assert.Empty(t, updated.ThumbnailPath)
+				})
+			})
+		})
+	}
 }

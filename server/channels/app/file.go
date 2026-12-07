@@ -1182,6 +1182,7 @@ func prepareImage(rctx request.CTX, imgDecoder *imaging.Decoder, imgData io.Read
 		return nil, "", nil, fmt.Errorf("prepareImage: failed to decode image: %w", err)
 	}
 	if _, err = imgData.Seek(0, io.SeekStart); err != nil {
+		release()
 		return nil, "", nil, fmt.Errorf("prepareImage: failed to seek image data: %w", err)
 	}
 

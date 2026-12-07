@@ -18,6 +18,7 @@ import LoadingImagePreview from 'components/loading_image_preview';
 import type {Props as PDFPreviewComponentProps} from 'components/pdf_preview';
 
 import Constants, {FileTypes, ZoomSettings} from 'utils/constants';
+import {getFailedFileImageStatus, rememberFailedFileImage} from 'utils/failed_file_images';
 import * as Keyboard from 'utils/keyboard';
 import * as Utils from 'utils/utils';
 
@@ -59,6 +60,9 @@ export type Props = {
      * The index number of starting image
      **/
     startIndex: number;
+
+    /** File whose original was confirmed missing by the attachment card. */
+    missingOriginalGifId?: string;
 };
 
 type Translate = {x: number; y: number};
@@ -68,7 +72,7 @@ type State = {
     imageIndex: number;
     imageHeight: number | string;
     loaded: Record<number, boolean>;
-    prevFileInfosCount: number;
+    imageSources: Partial<Record<string, string | null>>;
     prevFileIds: string[];
     progress: Record<number, number>;
     showCloseBtn: boolean;
@@ -102,6 +106,8 @@ export function computeZoomAtCursor(
 }
 
 export default class FilePreviewModal extends React.PureComponent<Props, State> {
+    private pendingPreviews = new Map<string, XMLHttpRequest>();
+
     static defaultProps = {
         fileInfos: [],
         startIndex: 0,
@@ -111,12 +117,13 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
     constructor(props: Props) {
         super(props);
 
+        const missingOriginalGif = props.fileInfos.find((file) => isFileInfo(file) && file.id === props.missingOriginalGifId && !file.has_preview_image);
         this.state = {
             show: true,
             imageIndex: this.props.startIndex,
             imageHeight: '100%',
             loaded: Utils.fillRecord(false, this.props.fileInfos.length),
-            prevFileInfosCount: 0,
+            imageSources: missingOriginalGif ? {[FilePreviewModal.getFileIdentity(missingOriginalGif)]: null} : {},
             prevFileIds: this.props.fileInfos.map(FilePreviewModal.getFileIdentity),
             progress: Utils.fillRecord(0, this.props.fileInfos.length),
             showCloseBtn: false,
@@ -225,7 +232,28 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
         this.showImage(this.props.startIndex);
     }
 
+    componentDidUpdate(_prevProps: Props, prevState: State) {
+        if (prevState.prevFileIds === this.state.prevFileIds) {
+            return;
+        }
+
+        const fileIds = new Set(this.state.prevFileIds);
+        for (const [id, request] of this.pendingPreviews) {
+            if (!fileIds.has(id)) {
+                this.pendingPreviews.delete(id);
+                request.abort();
+            }
+        }
+
+        const index = this.state.imageIndex;
+        const fileInfo = this.props.fileInfos[index];
+        if (this.state.show && fileInfo && this.state.prevFileIds[index] !== prevState.prevFileIds[index]) {
+            this.loadImage(index);
+        }
+    }
+
     componentWillUnmount() {
+        this.cancelPendingPreviews();
         document.removeEventListener('keyup', this.handleKeyPress);
         document.removeEventListener('keydown', this.handleKeyDown);
         document.removeEventListener('mousemove', this.handleDocumentMouseMove);
@@ -252,12 +280,9 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
         // same-index identity swap (e.g. a websocket post update replacing
         // attachment N without changing array length).
         const nextFileIds = props.fileInfos.map(FilePreviewModal.getFileIdentity);
-        const lengthChanged = props.fileInfos.length !== state.prevFileInfosCount;
-        const identitiesChanged = !lengthChanged && nextFileIds.some((id, i) => id !== state.prevFileIds[i]);
-        if (lengthChanged || identitiesChanged) {
+        if (nextFileIds.length !== state.prevFileIds.length || nextFileIds.some((id, i) => id !== state.prevFileIds[i])) {
             updatedState.loaded = Utils.fillRecord(false, props.fileInfos.length);
             updatedState.progress = Utils.fillRecord(0, props.fileInfos.length);
-            updatedState.prevFileInfosCount = props.fileInfos.length;
             updatedState.prevFileIds = nextFileIds;
 
             // Reconcile scale/translate per index: preserve entries whose
@@ -277,19 +302,16 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
     }
 
     showImage = (id: number) => {
-        this.setState({imageIndex: id});
+        if (!this.state.show || !this.props.fileInfos[id]) {
+            return;
+        }
 
         const imageHeight = window.innerHeight - 100;
-        this.setState({imageHeight});
+        this.setState({imageIndex: id, imageHeight});
 
         if (!this.state.loaded[id]) {
             this.loadImage(id);
         }
-    };
-
-    isImageUrl = (url: string): boolean => {
-        const fileType = Utils.getFileType(url);
-        return fileType === FileTypes.IMAGE || fileType === FileTypes.SVG;
     };
 
     private getFileTypeFromFileInfo = (fileInfo: FileInfo | LinkInfo): typeof FileTypes[keyof typeof FileTypes] => {
@@ -316,22 +338,11 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
         // Check if this is an image
         const isImage = fileType === FileTypes.IMAGE;
 
-        if (isImage) {
-            let previewUrl = '';
-            if (isFileInfo(fileInfo)) {
-                if (fileInfo.has_preview_image) {
-                    previewUrl = getFilePreviewUrl(fileInfo.id);
-                } else {
-                    // some images (eg animated gifs) just show the file itself and not a preview
-                    previewUrl = getFileUrl(fileInfo.id);
-                }
-            } else if (isLinkInfo(fileInfo)) {
-                // For LinkInfo, use the link directly
-                previewUrl = fileInfo.link;
-            }
-
+        if (isImage && isFileInfo(fileInfo)) {
+            this.loadUploadedImage(fileInfo);
+        } else if (isImage) {
             Utils.loadImage(
-                previewUrl,
+                isLinkInfo(fileInfo) ? fileInfo.link : '',
                 () => this.handleImageLoaded(index),
                 (completedPercentage) => this.handleImageProgress(index, completedPercentage),
             );
@@ -340,6 +351,67 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
             this.handleImageLoaded(index);
         }
     };
+
+    private loadUploadedImage(fileInfo: FileInfo) {
+        const id = FilePreviewModal.getFileIdentity(fileInfo);
+        if (this.state.imageSources[id] !== undefined || this.pendingPreviews.has(id)) {
+            return;
+        }
+
+        const originalUrl = getFileUrl(fileInfo.id);
+        const imageUrl = fileInfo.has_preview_image ? getFilePreviewUrl(fileInfo.id) : originalUrl;
+
+        // A missing preview falls back to the original, unless the original also failed recently.
+        // A status of 0 means another view's <img> failed without reporting why, so try the original then too.
+        const sourceAfterFailure = (status: number) => {
+            const previewMissing = status === 404 || status === 0;
+            const canUseOriginal = previewMissing && fileInfo.has_preview_image && getFailedFileImageStatus(originalUrl) === undefined;
+            return canUseOriginal ? originalUrl : null;
+        };
+
+        // Don't request an image that failed to load recently.
+        const recentFailureStatus = getFailedFileImageStatus(imageUrl);
+        if (recentFailureStatus !== undefined) {
+            this.setState(({imageSources}) => ({imageSources: {...imageSources, [id]: sourceAfterFailure(recentFailureStatus)}}));
+            return;
+        }
+
+        const complete = (src: string | null) => {
+            if (this.pendingPreviews.get(id) !== request) {
+                return;
+            }
+            this.setState(({imageSources}) => ({imageSources: {...imageSources, [id]: src}}), () => {
+                if (this.pendingPreviews.get(id) === request) {
+                    this.pendingPreviews.delete(id);
+                }
+            });
+        };
+
+        const request = Utils.loadImage(imageUrl, function onLoad() {
+            if (this.status >= 200 && this.status < 300) {
+                complete(imageUrl);
+            } else {
+                rememberFailedFileImage(imageUrl, this.status);
+                complete(sourceAfterFailure(this.status));
+            }
+        }, (progress) => {
+            const index = this.state.prevFileIds.indexOf(id);
+            if (index !== -1 && this.pendingPreviews.get(id) === request) {
+                this.handleImageProgress(index, progress);
+            }
+        }, () => {
+            rememberFailedFileImage(imageUrl);
+            complete(null);
+        });
+        this.pendingPreviews.set(id, request);
+    }
+
+    private cancelPendingPreviews() {
+        for (const request of this.pendingPreviews.values()) {
+            request.abort();
+        }
+        this.pendingPreviews.clear();
+    }
 
     handleImageLoaded = (index: number) => {
         this.setState((prevState) => {
@@ -515,6 +587,7 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
     };
 
     handleModalClose = () => {
+        this.cancelPendingPreviews();
         this.setState({show: false});
     };
 
@@ -537,10 +610,13 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
         }
 
         const fileInfo = this.props.fileInfos[this.state.imageIndex];
-        const fileText = this.state.content?.fileId === FilePreviewModal.getFileIdentity(fileInfo) ? this.state.content.text : '';
+        const fileIdentity = FilePreviewModal.getFileIdentity(fileInfo);
+        const fileText = this.state.content?.fileId === fileIdentity ? this.state.content.text : '';
 
         // Determine file type using helper method
         const fileType = this.getFileTypeFromFileInfo(fileInfo);
+        const isUploadedImage = fileType === FileTypes.IMAGE && isFileInfo(fileInfo);
+        const imageSource = isUploadedImage ? this.state.imageSources[fileIdentity] : undefined;
 
         let showPublicLink;
         let fileName;
@@ -568,14 +644,21 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
         let content;
         let zoomBar;
 
-        if (this.state.loaded[this.state.imageIndex]) {
-            if (fileType === FileTypes.IMAGE || fileType === FileTypes.SVG) {
+        if (isUploadedImage ? imageSource !== undefined : this.state.loaded[this.state.imageIndex]) {
+            if (imageSource !== null && (fileType === FileTypes.IMAGE || fileType === FileTypes.SVG)) {
                 const currentScale = this.state.scale[this.state.imageIndex];
                 const currentTranslate = this.state.translate[this.state.imageIndex] ?? {x: 0, y: 0};
                 const defaultScale = FilePreviewModal.getDefaultScaleForFile(fileInfo);
                 content = (
                     <ImagePreview
+                        key={fileIdentity}
                         fileInfo={fileInfo as FileInfo}
+                        src={imageSource}
+                        onImageError={imageSource === undefined ? undefined : () => {
+                            rememberFailedFileImage(imageSource);
+                            this.setState(({imageSources}) => (imageSources[fileIdentity] === imageSource ?
+                                {imageSources: {...imageSources, [fileIdentity]: null}} : null));
+                        }}
                         canDownloadFiles={this.props.canDownloadFiles}
                         scale={currentScale}
                         translate={currentTranslate}
@@ -628,7 +711,7 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
                         handleZoomReset={this.handleZoomReset}
                     />
                 );
-            } else if (hasSupportedLanguage(fileInfo)) {
+            } else if (imageSource !== null && hasSupportedLanguage(fileInfo)) {
                 dialogClassName += ' modal-code';
                 canCopyContent = true;
                 canToggleMarkdown = canToggleMarkdownPreview(fileInfo.extension, this.props.isMobileView);

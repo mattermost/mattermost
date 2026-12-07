@@ -40,6 +40,7 @@ SEE ALSO
 * `mmctl docs <mmctl_docs.rst>`_ 	 - Generates mmctl documentation
 * `mmctl export <mmctl_export.rst>`_ 	 - Management of exports
 * `mmctl extract <mmctl_extract.rst>`_ 	 - Management of content extraction job.
+* `mmctl file <mmctl_file.rst>`_ 	 - Management of uploaded files
 * `mmctl group <mmctl_group.rst>`_ 	 - Management of groups
 * `mmctl health <mmctl_health.rst>`_ 	 - Inspect workspace health findings
 * `mmctl import <mmctl_import.rst>`_ 	 - Management of imports

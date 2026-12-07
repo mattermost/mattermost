@@ -1,13 +1,12 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {act, screen, waitFor, within} from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import React from 'react';
 
 import type {FileInfo} from '@mattermost/types/files';
 
-import {renderWithContext} from 'tests/react_testing_utils';
+import {act, fireEvent, renderWithContext, screen, userEvent, waitFor, within} from 'tests/react_testing_utils';
+import {forgetFailedFileImages} from 'utils/failed_file_images';
 
 import {ArchiveFileError, ArchiveTooLargeError, buildFileArchive} from './file_archive';
 import MediaGallery from './media_gallery';
@@ -16,6 +15,10 @@ jest.mock('./file_archive', () => ({
     ...jest.requireActual('./file_archive'),
     buildFileArchive: jest.fn(),
 }));
+
+beforeEach(() => {
+    forgetFailedFileImages();
+});
 
 const mockBuildFileArchive = buildFileArchive as jest.MockedFunction<typeof buildFileArchive>;
 
@@ -95,6 +98,43 @@ describe('MediaGallery', () => {
             baseState,
         );
         expect(screen.getByTestId('media-gallery-tile')).toBeInTheDocument();
+    });
+
+    it('replaces a failed image with a clickable file icon', async () => {
+        const onClick = jest.fn();
+        renderWithContext(
+            <MediaGallery
+                fileInfos={[fileInfo({})]}
+                postId='p1'
+                onItemClick={onClick}
+            />,
+            baseState,
+        );
+        const tile = screen.getByTestId('media-gallery-tile');
+        fireEvent.error(within(tile).getByRole('img', {name: 'image.png'}));
+
+        const icon = tile.querySelector('.file-icon.generic');
+        expect(icon).toBeInTheDocument();
+        await userEvent.click(icon!);
+        expect(onClick).toHaveBeenCalledWith(0);
+    });
+
+    it('shows the file icon without loading a failed image again when the gallery is rendered again', () => {
+        const gallery = (
+            <MediaGallery
+                fileInfos={[fileInfo({})]}
+                postId='p1'
+                onItemClick={jest.fn()}
+            />
+        );
+        const {unmount} = renderWithContext(gallery, baseState);
+        fireEvent.error(within(screen.getByTestId('media-gallery-tile')).getByRole('img', {name: 'image.png'}));
+        unmount();
+
+        renderWithContext(gallery, baseState);
+        const tile = screen.getByTestId('media-gallery-tile');
+        expect(within(tile).queryByRole('img', {name: 'image.png'})).not.toBeInTheDocument();
+        expect(tile.querySelector('.file-icon.generic')).toBeInTheDocument();
     });
 
     it('renders a collapse toggle header for multi-image galleries when a toggle handler is provided', async () => {
