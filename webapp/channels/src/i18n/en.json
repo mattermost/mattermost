@@ -3211,6 +3211,18 @@
     "defaultMessage": "Apply classification markings with Mattermost Enterprise Advanced",
     "description": "Headline on the feature discovery (upsell) page for classification markings; mentions the required plan."
   },
+  "admin.classification_markings.clear_level.confirm": {
+    "defaultMessage": "Clear level",
+    "description": "Confirm button of the System Console > Classification Markings dialog that asks before the server classification level is cleared (set to \"None\")."
+  },
+  "admin.classification_markings.clear_level.message": {
+    "defaultMessage": "The Channels limit stops applying, so channels can be marked at any level until a server level is set again. The change is recorded in the audit log.",
+    "description": "Body of the System Console > Classification Markings dialog shown when the admin picks \"None\" for the server classification level while the Classification attribute's Channels row has a Limit; \"Channels limit\" is that Limit, which stops channels being marked above the server level."
+  },
+  "admin.classification_markings.clear_level.title": {
+    "defaultMessage": "Clear the server classification level?",
+    "description": "Title of the System Console > Classification Markings dialog that asks before the server classification level is cleared (set to \"None\")."
+  },
   "admin.classification_markings.color.open_picker": {
     "defaultMessage": "Open color picker",
     "description": "Accessibility label for the color swatch button in the classification levels table; opens a color picker for that level."
@@ -3326,6 +3338,14 @@
   "admin.classification_markings.global_banner.level.description": {
     "defaultMessage": "The classification of this server. When Channels has a limit set, channels can't be marked above this level. The global banner, when on, shows this level's name and color.",
     "description": "Help text under the 'Server classification level' dropdown: the level is the server's own classification, caps channel classifications when the Channels limit is set, and is what the global banner shows."
+  },
+  "admin.classification_markings.global_banner.level.description_capped": {
+    "defaultMessage": "The classification of this server. Channels can't be marked above this level. The global banner, when on, shows this level's name and color.",
+    "description": "Help text under \"Server classification level\" in System Console > Classification Markings when the Classification attribute's Channels row has a Limit, so no channel can be marked above this level."
+  },
+  "admin.classification_markings.global_banner.level.description_uncapped": {
+    "defaultMessage": "The classification of this server. Channels can be marked above it: to stop that, set a Limit on Channels in the Classification attribute. The global banner, when on, shows this level's name and color.",
+    "description": "Help text under \"Server classification level\" in System Console > Classification Markings when the Classification attribute's Channels row has no Limit; \"Limit\" and \"Channels\" are the names of that setting and row on the Classification attribute's page in System Console > Attributes."
   },
   "admin.classification_markings.global_banner.level.missing_error": {
     "defaultMessage": "The previously selected level no longer exists. Select a level from the current classification levels.",

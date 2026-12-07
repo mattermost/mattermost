@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useCallback, useEffect, useMemo, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
@@ -21,8 +21,11 @@ import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 import {setNavigationBlocked} from 'actions/admin_actions';
 
 import BooleanSetting from 'components/admin_console/boolean_setting';
-import {useOptionRemovalGuard} from 'components/admin_console/global_attributes/attribute_details/use_option_removal_guard';
+import {SERVER_VALUE_REFUSED_ERROR_ID, ChannelsAboveLevelNotice, loadChannelsAboveLevel, loweringLock, serverValueRequest} from 'components/admin_console/global_attributes/applies_to/channels/channels_above_level';
+import type {ChannelsAboveLevel} from 'components/admin_console/global_attributes/applies_to/channels/channels_above_level';
+import {parseValueRules} from 'components/admin_console/global_attributes/applies_to/value_rules';
 import type {OptionUsageCheck} from 'components/admin_console/global_attributes/attribute_details/use_option_removal_guard';
+import {useOptionRemovalGuard} from 'components/admin_console/global_attributes/attribute_details/use_option_removal_guard';
 import {findNameConflicts} from 'components/admin_console/global_attributes/utils';
 import Setting from 'components/admin_console/setting';
 import ConfirmModal from 'components/confirm_modal';
@@ -113,6 +116,12 @@ const msg = defineMessages({
     conflictSystemField: {id: 'admin.classification_markings.conflict.system_field', defaultMessage: 'A system attribute named "{name}" already exists but is not linked to these classification levels. Rename or remove it in Attribute Management, then reload this page.'},
     conflictChannelField: {id: 'admin.classification_markings.conflict.channel_field', defaultMessage: 'A channel attribute named "{name}" already exists but is not linked to these classification levels. Rename or remove it in Attribute Management, then reload this page.'},
     conflictClearanceTitle: {id: 'admin.classification_markings.conflict.clearance_title', defaultMessage: 'Clearance attribute cannot be created'},
+    clearLevelTitle: {id: 'admin.classification_markings.clear_level.title', defaultMessage: 'Clear the server classification level?'},
+    clearLevelMessage: {
+        id: 'admin.classification_markings.clear_level.message',
+        defaultMessage: 'The Channels limit stops applying, so channels can be marked at any level until a server level is set again. The change is recorded in the audit log.',
+    },
+    clearLevelConfirm: {id: 'admin.classification_markings.clear_level.confirm', defaultMessage: 'Clear level'},
     conflictClearance: {id: 'admin.classification_markings.conflict.clearance', defaultMessage: 'A user attribute named "{name}" already exists but is not linked to these classification levels. Rename or remove it in Attribute Management to enable the clearance attribute.'},
     clearanceTemplateWarningTitle: {id: 'admin.classification_markings.conflict.clearance_template_title', defaultMessage: 'Another attribute already uses this name'},
     clearanceTemplateWarning: {id: 'admin.classification_markings.conflict.clearance_template', defaultMessage: 'Rename "{name}" in Attribute Management so it isn\'t mistaken for this clearance attribute.'},
@@ -173,7 +182,18 @@ export default function ClassificationMarkings({disabled}: Props) {
     const [saveError, setSaveError] = useState<string>();
     const [existingField, setExistingField] = useState<PropertyField | null>(null);
     const [existingLinkedField, setExistingLinkedField] = useState<PropertyField | null>(null);
-    const [hasChannelField, setHasChannelField] = useState(false);
+    const [channelField, setChannelField] = useState<PropertyField | null>(null);
+    const hasChannelField = Boolean(channelField);
+
+    // Whether channels are capped at the server level. Undefined while value
+    // rules are off, when the channel field carries no rules to read.
+    const channelsCapped = rulesEnabled ? Boolean(channelField && parseValueRules(channelField).limit === 'at_or_below_parent') : undefined;
+
+    // The server level write in flight, so a refusal can be read back as the
+    // channels above it, and those channels, shown while that level is still picked.
+    const levelWriteRef = useRef<{fieldId: string; levelId: string; draftLevelId: string} | null>(null);
+    const [levelBreaches, setLevelBreaches] = useState<{draftLevelId: string; breaches: ChannelsAboveLevel} | null>(null);
+    const [confirmClearLevel, setConfirmClearLevel] = useState(false);
 
     // A same-named field this feature does not own. Blocking, because every
     // remaining action would either adopt it, collide with it, or delete it.
@@ -263,13 +283,13 @@ export default function ClassificationMarkings({disabled}: Props) {
                 }
                 let conflict: FieldConflict | null = linkedLookup.conflict ? {kind: 'system', field: linkedLookup.conflict} : null;
 
-                let channelFieldExists = false;
+                let loadedChannelField: PropertyField | null = null;
                 if (!conflict) {
                     const channelLookup = await fetchChannelClassificationField(templateId);
                     if (cancelled) {
                         return;
                     }
-                    channelFieldExists = Boolean(channelLookup.field);
+                    loadedChannelField = channelLookup.field ?? null;
                     if (channelLookup.conflict) {
                         conflict = {kind: 'channel', field: channelLookup.conflict};
                     }
@@ -307,7 +327,7 @@ export default function ClassificationMarkings({disabled}: Props) {
 
                     setExistingField(field);
                     setExistingLinkedField(linkedField ?? null);
-                    setHasChannelField(channelFieldExists);
+                    setChannelField(loadedChannelField);
                     setClearanceEnabled(hasClearance);
                     setInitialClearanceEnabled(hasClearance);
                     setEnabled(true);
@@ -523,7 +543,21 @@ export default function ClassificationMarkings({disabled}: Props) {
     }, [switchToCustom]);
 
     const handleGlobalBannerChange = useCallback((updates: Partial<GlobalBannerConfig>) => {
+        // Clearing a stored level lifts the Channels limit's ceiling, so it asks first.
+        if (updates.level_id === '' && channelsCapped && initialGlobalBanner.level_id) {
+            setConfirmClearLevel(true);
+            return;
+        }
         setGlobalBanner((prev) => ({...prev, ...updates}));
+    }, [channelsCapped, initialGlobalBanner.level_id]);
+
+    const handleConfirmClearLevel = useCallback(() => {
+        setGlobalBanner((prev) => ({...prev, level_id: ''}));
+        setConfirmClearLevel(false);
+    }, []);
+
+    const handleCancelClearLevel = useCallback(() => {
+        setConfirmClearLevel(false);
     }, []);
 
     const validate = useCallback((): string | null => {
@@ -551,6 +585,7 @@ export default function ClassificationMarkings({disabled}: Props) {
     }, [enabled, levels, globalBanner, formatMessage]);
 
     const persistLevels = useCallback(async (): Promise<void> => {
+        levelWriteRef.current = null;
         const effectiveBanner: GlobalBannerConfig = enabled ? globalBanner : {...DEFAULT_GLOBAL_BANNER};
 
         // Re-fetch fields at save time to avoid creating duplicates if the
@@ -584,6 +619,7 @@ export default function ClassificationMarkings({disabled}: Props) {
             const levelBeforePatchField = templateField && storedLevelId && draftLevelId !== storedLevelId &&
                 !levels.some((l) => l.id === storedLevelId) && draftOnServer ? linkedField : null;
             if (levelBeforePatchField) {
+                levelWriteRef.current = {fieldId: levelBeforePatchField.id, levelId: draftLevelId, draftLevelId};
                 const savedValues = await saveUpsertSystemValue(levelBeforePatchField.id, draftLevelId || null);
 
                 // Moved now, not at the end of the save: if a later step fails,
@@ -633,6 +669,7 @@ export default function ClassificationMarkings({disabled}: Props) {
             // channels. validate() lets it be cleared only while the banner is off.
             if (!levelBeforePatchField && resolvedBanner.level_id !== initialGlobalBanner.level_id) {
                 let savedValues;
+                levelWriteRef.current = {fieldId: savedLinked.id, levelId: resolvedBanner.level_id, draftLevelId: effectiveBanner.level_id};
                 try {
                     savedValues = await saveUpsertSystemValue(savedLinked.id, resolvedBanner.level_id || null);
                 } catch (err) {
@@ -699,7 +736,7 @@ export default function ClassificationMarkings({disabled}: Props) {
 
             setExistingField(savedTemplate);
             setExistingLinkedField(savedLinked);
-            setHasChannelField(Boolean(channelField));
+            setChannelField(channelField ?? null);
             setInitialClearanceEnabled(clearanceEnabled);
             setLevels(result.levels);
             setInitialLevels(result.levels);
@@ -747,6 +784,7 @@ export default function ClassificationMarkings({disabled}: Props) {
 
     const handleSave = useCallback(async () => {
         setSaveError(undefined);
+        setLevelBreaches(null);
 
         const validationError = validate();
         if (validationError) {
@@ -767,6 +805,18 @@ export default function ClassificationMarkings({disabled}: Props) {
                 reloadLevels();
             } else if (isValueRulesRefusal(clientErr.server_error_id)) {
                 setSaveError(clientErr.message);
+                const levelWrite = levelWriteRef.current;
+                if (rulesEnabled && levelWrite && clientErr.server_error_id === SERVER_VALUE_REFUSED_ERROR_ID) {
+                    const breaches = await loadChannelsAboveLevel({
+                        request: serverValueRequest(levelWrite.fieldId, levelWrite.levelId),
+                        level: levels.find((l) => l.id === levelWrite.draftLevelId)?.name.trim() ?? '',
+                        optionNames: Object.fromEntries(levels.map((l) => [l.id, l.name.trim()])),
+                        lockedBy: loweringLock(channelField),
+                    });
+                    if (breaches) {
+                        setLevelBreaches({draftLevelId: levelWrite.draftLevelId, breaches});
+                    }
+                }
             } else if (clientErr.status_code === 409) {
                 setSaveError(formatMessage(msg.errorDeleteHasDependents));
             } else {
@@ -776,7 +826,7 @@ export default function ClassificationMarkings({disabled}: Props) {
         } finally {
             setSaving(false);
         }
-    }, [validate, persistLevels, dispatch, reloadLevels]);
+    }, [validate, persistLevels, dispatch, reloadLevels, rulesEnabled, levels, channelField]);
 
     if (loading) {
         return (
@@ -966,6 +1016,13 @@ export default function ClassificationMarkings({disabled}: Props) {
                         globalBanner={globalBanner}
                         disabled={readOnly}
                         onChange={handleGlobalBannerChange}
+                        channelsCapped={channelsCapped}
+                        levelNotice={levelBreaches && levelBreaches.draftLevelId === globalBanner.level_id ? (
+                            <ChannelsAboveLevelNotice
+                                breaches={levelBreaches.breaches}
+                                kind='server_level'
+                            />
+                        ) : undefined}
                     />
                 )}
             </AdminWrapper>
@@ -988,6 +1045,17 @@ export default function ClassificationMarkings({disabled}: Props) {
                 onConfirm={handleConfirmPresetSwitch}
                 onCancel={handleCancelPresetSwitch}
                 onExited={handleCancelPresetSwitch}
+            />
+
+            <ConfirmModal
+                show={confirmClearLevel}
+                title={formatMessage(msg.clearLevelTitle)}
+                message={formatMessage(msg.clearLevelMessage)}
+                confirmButtonText={formatMessage(msg.clearLevelConfirm)}
+                destructive={true}
+                onConfirm={handleConfirmClearLevel}
+                onCancel={handleCancelClearLevel}
+                onExited={handleCancelClearLevel}
             />
         </div>
     );

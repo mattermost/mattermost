@@ -3026,3 +3026,120 @@ describe('Removing a level channels use', () => {
         await waitFor(() => expect(screen.getAllByRole('button', {name: /Delete level/i})).toHaveLength(2));
     });
 });
+
+describe('Server level guards', () => {
+    beforeEach(resetPropertyFieldMocks);
+
+    const LEVELS = [
+        {id: 'lvl1', name: 'UNCLASSIFIED', color: '#007A33', rank: 1},
+        {id: 'lvl2', name: 'CONFIDENTIAL', color: '#FFD700', rank: 2},
+    ];
+    const AT_OR_BELOW_PARENT = [{operator: 'at_or_below', reference: 'parent'}];
+    const RULES_STATE = {
+        entities: {
+            ...BASE_STATE.entities,
+            general: {
+                config: {FeatureFlagPropertyFieldPermissionsV3: 'true', FeatureFlagPropertyFieldBounds: 'true'},
+                license: {IsLicensed: 'true', SkuShortName: 'advanced'},
+            },
+        },
+    };
+
+    // Server level CONFIDENTIAL with the banner off, so "None" is offered.
+    async function renderPage({channelField = makeChannelLinkedField({bounds: AT_OR_BELOW_PARENT}), state = RULES_STATE}: {channelField?: PropertyField; state?: typeof BASE_STATE} = {}) {
+        mockFieldsByObjectType({
+            [CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE]: [makePropertyField({attrs: {options: LEVELS}})],
+            [CLASSIFICATIONS_SYSTEM_OBJECT_TYPE]: [makeLinkedField({attrs: {actions: []}})],
+            [CLASSIFICATIONS_CHANNEL_OBJECT_TYPE]: [channelField],
+        });
+        jest.spyOn(Client4, 'getSystemPropertyValues').mockResolvedValue([makeSystemValue('linked_field1', 'lvl2')]);
+        jest.spyOn(Client4, 'patchPropertyField').mockImplementation(async (_group, objectType, _id, patch) => (
+            objectType === CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE ? makePropertyField({attrs: {options: LEVELS}}) : makeLinkedField({attrs: patch.attrs})
+        ));
+
+        renderWithContext(<ClassificationMarkings/>, state);
+        await screen.findByText('Classification levels');
+        return userEvent.setup();
+    }
+
+    async function pickLevel(user: ReturnType<typeof userEvent.setup>, name: string) {
+        await user.click(screen.getByTestId('globalBannerLevel').querySelector('.DropDown__control')!);
+        await user.click(await screen.findByText(name));
+    }
+
+    function refusal() {
+        return new ClientError('https://example.com', {
+            message: '2 values inside would be out of bounds after this change, for example on c1, c2. Change those values first.',
+            server_error_id: 'app.property_value.bounds_contained_values.app_error',
+            status_code: 409,
+            url: '/api/v4/properties/groups/access_control/system/values',
+        });
+    }
+
+    test('should list the channels above a refused server level', async () => {
+        jest.spyOn(Utils, 'saveUpsertSystemValue').mockRejectedValue(refusal());
+        const getBreaches = jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockResolvedValue({total_count: 3, target_type_counts: {channel: 2, post: 1}, breaches: [], targets: null});
+
+        const user = await renderPage();
+        await pickLevel(user, 'UNCLASSIFIED');
+        await user.click(screen.getByText('Save'));
+
+        expect(await screen.findByText('2 channels are above UNCLASSIFIED')).toBeInTheDocument();
+        expect(screen.getByText('The server level can\'t be set to UNCLASSIFIED until those are lowered.')).toBeInTheDocument();
+        expect(getBreaches).toHaveBeenCalledWith(ACCESS_CONTROL_PROPERTY_GROUP, {value: {field_id: 'linked_field1', target_type: 'system', target_id: 'system', value: 'lvl1'}}, 'channel', 0, 1);
+
+        // It describes the level that was refused, not one picked since.
+        await pickLevel(user, 'CONFIDENTIAL');
+        expect(screen.queryByText('2 channels are above UNCLASSIFIED')).not.toBeInTheDocument();
+    });
+
+    test('should show only the server message with value rules off', async () => {
+        jest.spyOn(Utils, 'saveUpsertSystemValue').mockRejectedValue(refusal());
+        const getBreaches = jest.spyOn(Client4, 'getPropertyBoundsBreaches');
+
+        const user = await renderPage({state: BASE_STATE});
+        await pickLevel(user, 'UNCLASSIFIED');
+        await user.click(screen.getByText('Save'));
+
+        expect(await screen.findByText(/2 values inside would be out of bounds/)).toBeInTheDocument();
+        expect(getBreaches).not.toHaveBeenCalled();
+    });
+
+    test('should say whether channels are capped at the server level', async () => {
+        await renderPage();
+        expect(screen.getByText(/Channels can't be marked above this level\./)).toBeInTheDocument();
+    });
+
+    test('should say how to cap channels when they are not', async () => {
+        await renderPage({channelField: makeChannelLinkedField()});
+        expect(screen.getByText(/Channels can be marked above it: to stop that, set a Limit on Channels/)).toBeInTheDocument();
+    });
+
+    test('should keep the help text as it was with value rules off', async () => {
+        await renderPage({state: BASE_STATE});
+        expect(screen.getByText(/When Channels has a limit set, channels can't be marked above this level\./)).toBeInTheDocument();
+    });
+
+    test('should ask before clearing the server level while channels are capped', async () => {
+        const user = await renderPage();
+
+        await pickLevel(user, 'None');
+        expect(await screen.findByText('Clear the server classification level?')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', {name: 'Cancel'}));
+        await waitFor(() => expect(screen.queryByText('Clear the server classification level?')).not.toBeInTheDocument());
+        expect(screen.getByTestId('globalBannerLevel')).toHaveTextContent('CONFIDENTIAL');
+
+        await pickLevel(user, 'None');
+        await user.click(await screen.findByRole('button', {name: 'Clear level'}));
+        await waitFor(() => expect(screen.getByTestId('globalBannerLevel')).toHaveTextContent('None'));
+    });
+
+    test('should clear the server level without asking while channels are not capped', async () => {
+        const user = await renderPage({channelField: makeChannelLinkedField()});
+
+        await pickLevel(user, 'None');
+
+        expect(screen.getByTestId('globalBannerLevel')).toHaveTextContent('None');
+        expect(screen.queryByText('Clear the server classification level?')).not.toBeInTheDocument();
+    });
+});
