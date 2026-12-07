@@ -9,12 +9,14 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"html"
 	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -28,6 +30,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
 	"github.com/mattermost/mattermost/server/v8/channels/utils/fileutils"
 	"github.com/mattermost/mattermost/server/v8/config"
@@ -158,6 +161,14 @@ func TestStartServerTLSSuccess(t *testing.T) {
 	client := &http.Client{Transport: tr}
 	err = checkEndpoint(t, client, "https://localhost:"+strconv.Itoa(s.ListenAddr.Port)+"/")
 	require.NoError(t, err)
+
+	nodeDiagnostics, _ := s.platform.GetSupportPacketDiagnostics(request.TestContext(t))
+	require.NotNil(t, nodeDiagnostics)
+	assert.Equal(t, &model.SupportPacketCertificate{
+		CommonName: "O=Default Company Ltd,L=Default City,C=XX",
+		Issuer:     "O=Default Company Ltd,L=Default City,C=XX",
+		NotAfter:   time.Date(2019, time.October, 6, 20, 3, 45, 0, time.UTC),
+	}, nodeDiagnostics.Diagnostics.TLS.Certificate)
 
 	s.Shutdown()
 	require.NoError(t, serverErr)
@@ -709,4 +720,105 @@ func TestEmailBatchingSettingChanged(t *testing.T) {
 			assert.Equal(t, tc.expected, emailBatchingSettingChanged(tc.oldCfg, tc.newCfg))
 		})
 	}
+}
+
+func TestHTTPRedirectURLLength(t *testing.T) {
+	longQuery := strings.Repeat("%3C", 1000)
+	longHost := strings.Repeat("a", 3000) + ".example.com"
+	handler := limitURLLength(func() int { return 2048 }, renderURLTooLongText, http.HandlerFunc(handleHTTPRedirect))
+
+	testCases := []struct {
+		name             string
+		target           string
+		host             string
+		expectedStatus   int
+		expectedLocation string
+	}{
+		{
+			name:             "normal length request redirects to https",
+			target:           "http://example.com/login?q=abc",
+			expectedStatus:   http.StatusFound,
+			expectedLocation: "https://example.com/login?q=abc",
+		},
+		{
+			name:           "over-length request returns 414",
+			target:         "http://example.com/login?q=" + longQuery,
+			expectedStatus: http.StatusRequestURITooLong,
+		},
+		{
+			name:           "over-length host returns 414",
+			target:         "/login",
+			host:           longHost,
+			expectedStatus: http.StatusRequestURITooLong,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, tc.target, nil)
+			if tc.host != "" {
+				req.Host = tc.host
+			}
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, req)
+
+			assert.Equal(t, tc.expectedStatus, rec.Code)
+			assert.Equal(t, tc.expectedLocation, rec.Header().Get("Location"))
+			assert.NotContains(t, rec.Body.String(), longQuery)
+			assert.NotContains(t, rec.Body.String(), longHost)
+		})
+	}
+}
+
+func TestURLTooLongErrorPageDoesNotRedirectLoop(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		*cfg.ServiceSettings.MaximumURLLength = 30
+	})
+	handler := limitURLLength(th.Server.maximumURLLength, th.Server.renderURLTooLong, http.NotFoundHandler())
+
+	// Follow the error page the way a browser would, until it settles on a page that no
+	// longer sends us anywhere else.
+	nextURL := "/thisurlismorethan30characterslong"
+	var visited []string
+	for range 5 {
+		visited = append(visited, nextURL)
+
+		req := httptest.NewRequest(http.MethodGet, nextURL, nil)
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		require.Equal(t, http.StatusRequestURITooLong, rec.Code)
+
+		nextURL = nextBrowserLocation(rec)
+		if nextURL == "" {
+			body := rec.Body.String()
+			assert.Contains(t, body, "<h2>Error</h2>")
+			assert.Contains(t, body, "URL is too long")
+			assert.NotContains(t, body, "/error?")
+			return
+		}
+	}
+
+	require.Fail(t, "the URL too long error page kept redirecting the browser", "visited: %v", visited)
+}
+
+// nextBrowserLocation returns the URL the response sends the browser to through any of the
+// mechanisms the error page uses, or an empty string if the browser stays on the page.
+func nextBrowserLocation(rec *httptest.ResponseRecorder) string {
+	if location := rec.Header().Get("Location"); location != "" {
+		return location
+	}
+
+	body := rec.Body.String()
+	for _, pattern := range []*regexp.Regexp{
+		regexp.MustCompile(`window\.location = '([^']+)'`),
+		regexp.MustCompile(`http-equiv="refresh" content="0; url=([^"]+)"`),
+		regexp.MustCompile(`href="([^"]+)"`),
+	} {
+		if matches := pattern.FindStringSubmatch(body); len(matches) == 2 {
+			return html.UnescapeString(strings.NewReplacer(`\u0026`, "&", `\u003D`, "=").Replace(matches[1]))
+		}
+	}
+
+	return ""
 }

@@ -2080,8 +2080,8 @@ func TestUpsertPropertyValue_ServiceGrant(t *testing.T) {
 		ObjectType: "user",
 		Permissions: &model.Permissions{
 			Grants: []model.Grant{{
-				Identity: model.Identity{Type: model.PropertyOwnerTypeService, ID: model.PropertyFieldAttrLDAP},
-				Allow:    []string{model.PropertyActionValueWrite},
+				Type: model.PropertyOwnerTypeService, ID: model.PropertyFieldAttrLDAP,
+				Allow: []string{model.PropertyActionValueWrite},
 			}},
 		},
 	})
