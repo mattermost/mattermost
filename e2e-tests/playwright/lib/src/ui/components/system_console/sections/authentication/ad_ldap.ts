@@ -14,7 +14,6 @@ export default class AdLdap {
     readonly loginIdAttribute: Locator;
     readonly testConnectionButton: Locator;
     readonly testConnectionSuccess: Locator;
-    readonly successIcon: Locator;
     readonly saveButton: Locator;
     readonly errorMessage: Locator;
     readonly usernameAttributeRequiredError: Locator;
@@ -27,7 +26,6 @@ export default class AdLdap {
         this.loginIdAttribute = container.getByTestId('LdapSettings.LoginIdAttributeinput');
         this.testConnectionButton = container.getByRole('button', {name: 'Test Connection'});
         this.testConnectionSuccess = container.getByText('Test Connection Successful');
-        this.successIcon = container.getByTitle('Success Icon');
         this.saveButton = container.getByRole('button', {name: 'Save'});
         this.errorMessage = container.getByTestId('errorMessage');
         this.usernameAttributeRequiredError = container.getByText('AD/LDAP field "Username Attribute" is required.');
