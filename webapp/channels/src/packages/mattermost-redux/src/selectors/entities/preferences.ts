@@ -115,6 +115,21 @@ export const getThemePreferences = makeGetCategory('getThemePreferences', Prefer
 
 export type ThemeKey = 'denim' | 'sapphire' | 'quartz' | 'indigo' | 'onyx';
 
+export type ThemeScheme = 'light' | 'dark';
+
+const DARK_THEME_KEYS: ThemeKey[] = ['indigo', 'onyx'];
+
+export function getThemeKeyScheme(key: ThemeKey): ThemeScheme {
+    return DARK_THEME_KEYS.includes(key) ? 'dark' : 'light';
+}
+
+export function filterThemeKeysForScheme(allowedKeys: ThemeKey[], scheme: ThemeScheme): ThemeKey[] {
+    const keys = allowedKeys.filter((key) => getThemeKeyScheme(key) === scheme);
+
+    // An admin can allow presets of a single scheme, and an empty picker would leave nothing to select.
+    return keys.length ? keys : allowedKeys;
+}
+
 export type LegacyThemeType = 'Mattermost' | 'Organization' | 'Mattermost Dark' | 'Windows Dark';
 
 export type ThemeType = 'Denim' | 'Sapphire' | 'Quartz' | 'Indigo' | 'Onyx';
@@ -238,12 +253,12 @@ export function isThemeAllowed(theme: Theme, allowedKeys: ThemeKey[], allowCusto
     return builtIn ? allowedKeys.some((allowed) => allowed === key) : allowCustom;
 }
 
-function getAllowedTheme(theme: Theme, defaultTheme: Theme, allowedKeys: ThemeKey[], allowCustom: boolean): Theme {
+function getAllowedTheme(theme: Theme, defaultTheme: Theme, allowedKeys: ThemeKey[], allowCustom: boolean, fallbackKeys = allowedKeys): Theme {
     if (isThemeAllowed(theme, allowedKeys, allowCustom)) {
         return theme;
     }
-    if (!allowedKeys.some((allowed) => Preferences.THEMES[allowed].type === defaultTheme.type)) {
-        return Preferences.THEMES[allowedKeys[0]];
+    if (!fallbackKeys.some((allowed) => Preferences.THEMES[allowed].type === defaultTheme.type)) {
+        return Preferences.THEMES[fallbackKeys[0]];
     }
 
     return defaultTheme;
@@ -265,7 +280,9 @@ export const getSyncedDarkTheme = createSelector(
     getDarkTheme,
     getAllowedThemeKeys,
     getAllowCustomThemes,
-    (theme, allowedKeys, allowCustom) => getAllowedTheme(theme, Preferences.THEMES.onyx, allowedKeys, allowCustom),
+
+    // Onyx is the preferred fallback, but a light preset must never stand in for the dark theme.
+    (theme, allowedKeys, allowCustom) => getAllowedTheme(theme, Preferences.THEMES.onyx, allowedKeys, allowCustom, filterThemeKeysForScheme(allowedKeys, 'dark')),
 );
 
 export function getTheme(state: GlobalState): Theme {

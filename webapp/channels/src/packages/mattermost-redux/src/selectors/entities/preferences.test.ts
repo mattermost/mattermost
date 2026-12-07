@@ -593,6 +593,25 @@ describe('Selectors.Preferences', () => {
             expect(Selectors.getDarkTheme(live)).toMatchObject({type: 'custom', sidebarBg: '#ffffff', codeTheme: ''});
         });
 
+        it('prefers an allowed dark built-in over a light one for the dark slot', () => {
+            const state = stateWith({'display_settings--sync_theme_with_os': {value: 'true'}}, 'quartz,indigo');
+
+            expect(Selectors.getSyncedLightTheme(state)).toBe(Preferences.THEMES.quartz);
+            expect(Selectors.getSyncedDarkTheme(state)).toBe(Preferences.THEMES.indigo);
+        });
+
+        it('keeps Onyx for the dark slot whenever it is allowed', () => {
+            const state = stateWith({'dark_theme--': {value: '{"type":"Quartz"}'}}, 'sapphire,indigo,onyx');
+
+            expect(Selectors.getSyncedDarkTheme(state)).toBe(Preferences.THEMES.onyx);
+        });
+
+        it('keeps a light theme saved in the dark slot while it is allowed', () => {
+            const state = stateWith({'dark_theme--': {value: '{"type":"Quartz"}'}}, 'quartz,onyx');
+
+            expect(Selectors.getSyncedDarkTheme(state)).toEqual(Preferences.THEMES.quartz);
+        });
+
         it('uses an available built-in for both missing slots, including the effective theme', () => {
             const state = stateWith({'display_settings--sync_theme_with_os': {value: 'true'}});
             state.entities.general.config.AllowedThemes = ' DeNiM, unknown, DENIM, ,';
