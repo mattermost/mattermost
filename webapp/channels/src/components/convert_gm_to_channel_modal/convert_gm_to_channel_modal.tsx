@@ -149,7 +149,6 @@ const ConvertGmToChannelModal = (props: Props) => {
             return;
         }
 
-        // An optional field left empty is not sent.
         const propertyValues = askedFields.flatMap((field) => (field.id in attributeValues ? [{field_id: field.id, value: attributeValues[field.id]}] : []));
 
         const name = channelName.trim();

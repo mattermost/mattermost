@@ -182,8 +182,8 @@ export type AllowedOptions = {
 type FieldRules = {bounds: PropertyBoundsRule[]; mutability: string};
 
 // A field served without v3 data (either value-rules flag off, or an older
-// server) keeps today's change_policy behaviour, expressed as the rules the
-// server's conversion gives it.
+// server) is held to its change_policy, expressed as the rules the server's
+// conversion gives it.
 function changePolicyRules(field: PropertyField): FieldRules {
     switch (getPropertyFieldChangePolicy(field)) {
     case 'never':
