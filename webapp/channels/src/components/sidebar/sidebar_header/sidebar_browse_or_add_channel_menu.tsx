@@ -1,9 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {type JSX} from 'react';
+import React, {type JSX, useEffect} from 'react';
 import {defineMessage, FormattedMessage, useIntl} from 'react-intl';
-import {useSelector} from 'react-redux';
+import {useDispatch, useSelector} from 'react-redux';
 
 import {
     PlusIcon,
@@ -15,13 +15,16 @@ import {
 } from '@mattermost/compass-icons/components';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 
+import {savePreferences} from 'mattermost-redux/actions/preferences';
 import {getCurrentTeamId} from 'mattermost-redux/selectors/entities/teams';
+import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 
+import {switchToChannels} from 'actions/views/onboarding_tasks';
 import {getSidebarBrowseOrAddChannelMenuPluginComponents} from 'selectors/plugins';
 
 import {useInviteCapability} from 'components/invitation_modal/invite_capability';
 import * as Menu from 'components/menu';
-import {OnboardingTourSteps} from 'components/tours';
+import {OnboardingTourSteps, TutorialTourName} from 'components/tours';
 import {useShowOnboardingTutorialStep, CreateAndJoinChannelsTour, InvitePeopleTour} from 'components/tours/onboarding_tour';
 
 import {useProductRailKind} from 'hooks/useProductRailKind';
@@ -65,9 +68,27 @@ export default function SidebarBrowserOrAddChannelMenu(props: Props) {
     const currentTeamId = useSelector(getCurrentTeamId);
     const pluginMenuItems = useSelector(getSidebarBrowseOrAddChannelMenuPluginComponents);
 
+    const dispatch = useDispatch();
+    const currentUserId = useSelector(getCurrentUserId);
     const showCreateAndJoinChannelsTutorialTip = useShowOnboardingTutorialStep(OnboardingTourSteps.CREATE_AND_JOIN_CHANNELS);
     const showInvitePeopleTutorialTip = useShowOnboardingTutorialStep(OnboardingTourSteps.INVITE_PEOPLE);
     const {mode: inviteMode} = useInviteCapability();
+
+    // The invite tip is the only control that advances this step. Skip it when the item is hidden.
+    useEffect(() => {
+        if (inviteMode !== 'none' || !showInvitePeopleTutorialTip || !currentUserId) {
+            return;
+        }
+
+        dispatch(savePreferences(currentUserId, [{
+            user_id: currentUserId,
+            category: TutorialTourName.ONBOARDING_TUTORIAL_STEP,
+            name: currentUserId,
+            value: String(OnboardingTourSteps.SEND_MESSAGE),
+        }]));
+        Menu.dismissMenu();
+        dispatch(switchToChannels());
+    }, [currentUserId, dispatch, inviteMode, showInvitePeopleTutorialTip]);
 
     let createNewChannelMenuItem: JSX.Element | null = null;
     if (props.canCreateChannel) {

@@ -3,9 +3,13 @@
 
 import React from 'react';
 
+import {Client4} from 'mattermost-redux/client';
 import {Permissions} from 'mattermost-redux/constants';
+import {getInt} from 'mattermost-redux/selectors/entities/preferences';
 
-import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
+import {OnboardingTourSteps, TutorialTourName} from 'components/tours';
+
+import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 
 import SidebarBrowseOrAddChannelMenu from './sidebar_browse_or_add_channel_menu';
 
@@ -102,5 +106,66 @@ describe('SidebarBrowseOrAddChannelMenu', () => {
         await userEvent.click(screen.getByRole('button', {name: 'Browse or create channels'}));
         expect(screen.getByRole('menuitem', {name: /Invite guests/})).toBeInTheDocument();
         expect(screen.queryByRole('menuitem', {name: /Invite people/})).not.toBeInTheDocument();
+    });
+
+    function stateAtInviteTourStep(canAddMembers: boolean) {
+        const userId = 'user_id';
+        return {
+            entities: {
+                users: {
+                    currentUserId: userId,
+                    profiles: {
+                        user_id: {id: userId, roles: 'system_user'},
+                    },
+                },
+                roles: {
+                    roles: {
+                        system_user: {permissions: []},
+                        team_user: {permissions: canAddMembers ? [Permissions.ADD_USER_TO_TEAM] : []},
+                    },
+                },
+                teams: {
+                    currentTeamId: 'team_id',
+                    teams: {
+                        team_id: {id: 'team_id', delete_at: 0},
+                    },
+                    myMembers: {
+                        team_id: {roles: 'team_user'},
+                    },
+                },
+                preferences: {
+                    myPreferences: {
+                        [`${TutorialTourName.ONBOARDING_TUTORIAL_STEP}--${userId}`]: {
+                            user_id: userId,
+                            category: TutorialTourName.ONBOARDING_TUTORIAL_STEP,
+                            name: userId,
+                            value: String(OnboardingTourSteps.INVITE_PEOPLE),
+                        },
+                    },
+                },
+            },
+        };
+    }
+
+    test('skips the invite onboarding step when the user cannot invite', async () => {
+        jest.spyOn(Client4, 'savePreferences').mockResolvedValue({status: 'OK'});
+        const {store} = renderWithContext(<SidebarBrowseOrAddChannelMenu {...props}/>, stateAtInviteTourStep(false));
+
+        await waitFor(() => {
+            expect(getInt(store.getState(), TutorialTourName.ONBOARDING_TUTORIAL_STEP, 'user_id')).toBe(OnboardingTourSteps.SEND_MESSAGE);
+        });
+
+        await userEvent.click(screen.getByRole('button', {name: 'Browse or create channels'}));
+        expect(screen.queryByRole('menuitem', {name: /invite/i})).not.toBeInTheDocument();
+    });
+
+    test('keeps the invite onboarding step when the user can invite', async () => {
+        const savePreferences = jest.spyOn(Client4, 'savePreferences').mockResolvedValue({status: 'OK'});
+        const {store} = renderWithContext(<SidebarBrowseOrAddChannelMenu {...props}/>, stateAtInviteTourStep(true));
+
+        await userEvent.click(screen.getByRole('button', {name: 'Browse or create channels'}));
+        expect(screen.getByRole('menuitem', {name: /Invite people/})).toBeInTheDocument();
+        expect(savePreferences).not.toHaveBeenCalled();
+        expect(getInt(store.getState(), TutorialTourName.ONBOARDING_TUTORIAL_STEP, 'user_id')).toBe(OnboardingTourSteps.INVITE_PEOPLE);
     });
 });
