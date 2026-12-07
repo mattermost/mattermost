@@ -13924,8 +13924,7 @@
   },
   {
     "id": "plugin.api.update_post.nil_post.app_error",
-    "translation": "Unable to update the post because no post was provided.",
-    "description": "Error returned to plugins when UpdatePost or UpdatePostWithOptions is called without a post; developer-facing."
+    "translation": "Unable to update the post because no post was provided."
   },
   {
     "id": "plugin.api.update_user_status.bad_status",
