@@ -340,6 +340,135 @@ func TestChannelCommenterPermissions(t *testing.T) {
 	})
 }
 
+func TestChannelCommenterPermissionsChannelModeration(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.ReadOnlyChannelMembers = true
+	}).InitBasic(t)
+	require.NoError(t, th.App.SetPhase2PermissionsMigrationStatus(true))
+
+	newCommenter := func(t *testing.T, guest bool) (*model.User, *model.Channel) {
+		t.Helper()
+		channel := th.CreateChannel(t, th.BasicTeam)
+		user := th.CreateUserOrGuest(t, guest)
+		th.LinkUserToTeam(t, user, th.BasicTeam)
+		th.AddUserToChannel(t, user, channel)
+		_, appErr := th.App.UpdateChannelMemberSchemeRoles(th.Context, channel.Id, user.Id, &model.SchemeRoles{SchemeUser: !guest, SchemeRestriction: new(model.ChannelMemberRestrictionCommenter)})
+		require.Nil(t, appErr)
+		return user, channel
+	}
+
+	moderate := func(t *testing.T, channel *model.Channel, name string, members, guests bool) {
+		t.Helper()
+		_, appErr := th.App.PatchChannelModerationsForChannel(th.Context, channel.DeepCopy(), []*model.ChannelModerationPatch{{
+			Name:  &name,
+			Roles: &model.ChannelModeratedRolesPatch{Members: &members, Guests: &guests},
+		}})
+		require.Nil(t, appErr)
+	}
+
+	has := func(t *testing.T, user *model.User, channel *model.Channel, permission *model.Permission) bool {
+		t.Helper()
+		session := model.Session{UserId: user.Id}
+		sessionOK, _ := th.App.SessionHasPermissionToChannel(th.Context, session, channel.Id, permission)
+		rbacOK, _ := th.App.SessionHasPermissionToChannelRBACOnly(th.Context, session, channel.Id, permission)
+		appOK, _ := th.App.HasPermissionToChannel(th.Context, user.Id, channel.Id, permission)
+		require.Equal(t, sessionOK, appOK, permission.Id)
+		require.Equal(t, rbacOK, appOK, permission.Id)
+		return appOK
+	}
+
+	t.Run("without moderation a commenter can reply and react", func(t *testing.T) {
+		user, channel := newCommenter(t, false)
+
+		assert.True(t, has(t, user, channel, model.PermissionCreatePostReply))
+		assert.True(t, has(t, user, channel, model.PermissionAddReaction))
+		assert.True(t, has(t, user, channel, model.PermissionRemoveReaction))
+	})
+
+	t.Run("disabling create posts for members denies replies", func(t *testing.T) {
+		user, channel := newCommenter(t, false)
+		moderate(t, channel, model.ChannelModeratedPermissions[0], false, true)
+
+		assert.False(t, has(t, user, channel, model.PermissionCreatePostReply))
+		assert.True(t, has(t, user, channel, model.PermissionAddReaction))
+		assert.True(t, has(t, user, channel, model.PermissionRemoveReaction))
+		assert.True(t, has(t, user, channel, model.PermissionReadChannelContent))
+		assert.True(t, has(t, user, channel, model.PermissionEditPost))
+	})
+
+	t.Run("disabling reactions for members denies reacting", func(t *testing.T) {
+		user, channel := newCommenter(t, false)
+		moderate(t, channel, model.ChannelModeratedPermissions[1], false, true)
+
+		assert.False(t, has(t, user, channel, model.PermissionAddReaction))
+		assert.False(t, has(t, user, channel, model.PermissionRemoveReaction))
+		assert.True(t, has(t, user, channel, model.PermissionCreatePostReply))
+	})
+
+	t.Run("re-enabling create posts restores replies", func(t *testing.T) {
+		user, channel := newCommenter(t, false)
+		moderate(t, channel, model.ChannelModeratedPermissions[0], false, true)
+		require.False(t, has(t, user, channel, model.PermissionCreatePostReply))
+
+		moderate(t, channel, model.ChannelModeratedPermissions[0], true, true)
+		assert.True(t, has(t, user, channel, model.PermissionCreatePostReply))
+	})
+
+	t.Run("guest commenter follows the guest moderation", func(t *testing.T) {
+		guest, channel := newCommenter(t, true)
+		assert.True(t, has(t, guest, channel, model.PermissionCreatePostReply))
+
+		moderate(t, channel, model.ChannelModeratedPermissions[0], true, false)
+		assert.False(t, has(t, guest, channel, model.PermissionCreatePostReply))
+		assert.True(t, has(t, guest, channel, model.PermissionAddReaction))
+
+		guest, channel = newCommenter(t, true)
+		moderate(t, channel, model.ChannelModeratedPermissions[0], false, true)
+		assert.True(t, has(t, guest, channel, model.PermissionCreatePostReply))
+	})
+
+	t.Run("an explicit channel role granting create post reply still allows replies", func(t *testing.T) {
+		user, channel := newCommenter(t, false)
+		moderate(t, channel, model.ChannelModeratedPermissions[0], false, true)
+		require.False(t, has(t, user, channel, model.PermissionCreatePostReply))
+
+		roleName := "custom" + model.NewId()
+		_, appErr := th.App.CreateRole(&model.Role{Name: roleName, DisplayName: roleName, Description: roleName, Permissions: []string{model.PermissionCreatePostReply.Id}})
+		require.Nil(t, appErr)
+		_, appErr = th.App.UpdateChannelMemberRoles(th.Context, channel.Id, user.Id, model.ChannelCommenterRoleId+" "+roleName)
+		require.Nil(t, appErr)
+
+		assert.True(t, has(t, user, channel, model.PermissionCreatePostReply))
+	})
+
+	t.Run("a system admin commenter keeps replying and reacting", func(t *testing.T) {
+		channel := th.CreateChannel(t, th.BasicTeam)
+		th.LinkUserToTeam(t, th.SystemAdminUser, th.BasicTeam)
+		th.AddUserToChannel(t, th.SystemAdminUser, channel)
+		_, appErr := th.App.UpdateChannelMemberSchemeRoles(th.Context, channel.Id, th.SystemAdminUser.Id, &model.SchemeRoles{SchemeUser: true, SchemeRestriction: new(model.ChannelMemberRestrictionCommenter)})
+		require.Nil(t, appErr)
+		moderate(t, channel, model.ChannelModeratedPermissions[0], false, false)
+		moderate(t, channel, model.ChannelModeratedPermissions[1], false, false)
+
+		session := model.Session{UserId: th.SystemAdminUser.Id, Roles: model.SystemUserRoleId + " " + model.SystemAdminRoleId}
+		for _, permission := range []*model.Permission{model.PermissionCreatePostReply, model.PermissionAddReaction, model.PermissionRemoveReaction} {
+			ok, _ := th.App.SessionHasPermissionToChannel(th.Context, session, channel.Id, permission)
+			assert.True(t, ok, permission.Id)
+			ok, _ = th.App.HasPermissionToChannel(th.Context, th.SystemAdminUser.Id, channel.Id, permission)
+			assert.True(t, ok, permission.Id)
+		}
+	})
+
+	t.Run("lookup failures deny the commenter grant", func(t *testing.T) {
+		user, channel := newCommenter(t, false)
+
+		assert.False(t, th.App.commenterModerationAllows(th.Context, user.Id, model.NewId(), model.PermissionCreatePost.Id))
+		assert.False(t, th.App.commenterModerationAllows(th.Context, model.NewId(), channel.Id, model.PermissionCreatePost.Id))
+		assert.True(t, th.App.commenterModerationAllows(th.Context, user.Id, channel.Id, model.PermissionCreatePost.Id))
+	})
+}
+
 func TestUserCreatePostPermissionCheckWithApp(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := SetupConfig(t, func(cfg *model.Config) {

@@ -112,6 +112,49 @@ func TestCommenterChannelMember(t *testing.T) {
 			CheckOKStatus(t, resp)
 		})
 
+		t.Run("cannot reply when channel moderation disables create posts for members", func(t *testing.T) {
+			require.NoError(t, th.App.SetPhase2PermissionsMigrationStatus(true))
+			createPosts := model.ChannelModeratedPermissions[0]
+			th.PatchChannelModerationsForMembers(t, channel.Id, createPosts, false)
+
+			_, resp, err := client.CreatePost(context.Background(), &model.Post{ChannelId: channel.Id, RootId: rootPost.Id, Message: "moderated reply"})
+			require.Error(t, err)
+			CheckForbiddenStatus(t, resp)
+
+			th.PatchChannelModerationsForMembers(t, channel.Id, createPosts, true)
+			_, _, err = client.CreatePost(context.Background(), &model.Post{ChannelId: channel.Id, RootId: rootPost.Id, Message: "unmoderated reply"})
+			require.NoError(t, err)
+		})
+
+		t.Run("cannot react when channel moderation disables reactions for members", func(t *testing.T) {
+			require.NoError(t, th.App.SetPhase2PermissionsMigrationStatus(true))
+			reactions := model.ChannelModeratedPermissions[1]
+			reaction := &model.Reaction{UserId: user.Id, PostId: rootPost.Id, EmojiName: "smile"}
+
+			_, _, err := client.SaveReaction(context.Background(), reaction)
+			require.NoError(t, err)
+
+			th.PatchChannelModerationsForMembers(t, channel.Id, reactions, false)
+
+			_, resp, err := client.SaveReaction(context.Background(), &model.Reaction{UserId: user.Id, PostId: rootPost.Id, EmojiName: "heart"})
+			require.Error(t, err)
+			CheckForbiddenStatus(t, resp)
+
+			resp, err = client.DeleteReaction(context.Background(), reaction)
+			require.Error(t, err)
+			CheckForbiddenStatus(t, resp)
+
+			th.PatchChannelModerationsForMembers(t, channel.Id, reactions, true)
+
+			_, resp, err = client.SaveReaction(context.Background(), &model.Reaction{UserId: user.Id, PostId: rootPost.Id, EmojiName: "heart"})
+			require.NoError(t, err)
+			CheckOKStatus(t, resp)
+
+			resp, err = client.DeleteReaction(context.Background(), reaction)
+			require.NoError(t, err)
+			CheckOKStatus(t, resp)
+		})
+
 		t.Run("can upload files", func(t *testing.T) {
 			_, resp, err := client.UploadFile(context.Background(), []byte("commenter upload"), channel.Id, "commenter.txt")
 			require.NoError(t, err)

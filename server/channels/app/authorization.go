@@ -159,7 +159,7 @@ func (a *App) sessionHasPermissionToChannelRBAC(rctx request.CTX, session model.
 		if roles, ok := ids[channel.Id]; ok {
 			isMember = true
 			channelRoles = strings.Fields(roles)
-			if a.RolesGrantPermission(channelRoles, permission.Id) {
+			if a.channelRolesGrantPermission(rctx, session.UserId, channel.Id, channelRoles, permission.Id) {
 				return true, isMember
 			}
 		}
@@ -246,7 +246,7 @@ func (a *App) SessionHasPermissionToChannelByPost(rctx request.CTX, session mode
 		return false
 	}
 
-	hasPermission, channel := a.sessionHasPermissionToChannelByPostRBAC(session, postID, permission)
+	hasPermission, channel := a.sessionHasPermissionToChannelByPostRBAC(rctx, session, postID, permission)
 	if !hasPermission || !isChannelWritePermission(permission) {
 		return hasPermission
 	}
@@ -267,9 +267,9 @@ func (a *App) SessionHasPermissionToChannelByPost(rctx request.CTX, session mode
 // sessionHasPermissionToChannelByPostRBAC also returns the channel it looked up along the
 // way, if any, so the write-access enforcement in SessionHasPermissionToChannelByPost can
 // reuse it instead of loading the same channel a second time.
-func (a *App) sessionHasPermissionToChannelByPostRBAC(session model.Session, postID string, permission *model.Permission) (bool, *model.Channel) {
+func (a *App) sessionHasPermissionToChannelByPostRBAC(rctx request.CTX, session model.Session, postID string, permission *model.Permission) (bool, *model.Channel) {
 	if channelMember, err := a.Srv().Store().Channel().GetMemberForPost(postID, session.UserId); err == nil {
-		if a.RolesGrantPermission(channelMember.GetRoles(), permission.Id) {
+		if a.channelRolesGrantPermission(rctx, session.UserId, channelMember.ChannelId, channelMember.GetRoles(), permission.Id) {
 			return true, nil
 		}
 	}
@@ -415,7 +415,7 @@ func (a *App) HasPermissionToChannel(rctx request.CTX, askingUserId string, chan
 		if roles, ok := ids[channelID]; ok {
 			isMember = true
 			channelRoles = strings.Fields(roles)
-			if a.RolesGrantPermission(channelRoles, permission.Id) {
+			if a.channelRolesGrantPermission(rctx, askingUserId, channelID, channelRoles, permission.Id) {
 				return true, isMember
 			}
 		}
@@ -439,6 +439,57 @@ func (a *App) HasPermissionToUser(rctx request.CTX, askingUserId string, userID 
 	}
 
 	return false
+}
+
+// commenterModeratedBasePermissions maps the commenter role's permissions that channel moderation
+// governs to the moderated permission of the channel's base member/guest role.
+var commenterModeratedBasePermissions = map[string]string{
+	model.PermissionCreatePostReply.Id: model.PermissionCreatePost.Id,
+	model.PermissionAddReaction.Id:     model.PermissionAddReaction.Id,
+	model.PermissionRemoveReaction.Id:  model.PermissionRemoveReaction.Id,
+}
+
+// channelRolesGrantPermission is RolesGrantPermission for a member's channel roles. The commenter role
+// replaces the member's base scheme role, so channel moderation would not reach it; a moderated
+// permission it holds only counts if the channel's base role still grants the base permission.
+func (a *App) channelRolesGrantPermission(rctx request.CTX, userID, channelID string, channelRoles []string, permissionID string) bool {
+	basePermissionID, moderated := commenterModeratedBasePermissions[permissionID]
+	if !moderated || !slices.Contains(channelRoles, model.ChannelCommenterRoleId) {
+		return a.RolesGrantPermission(channelRoles, permissionID)
+	}
+
+	explicitRoles := slices.DeleteFunc(slices.Clone(channelRoles), func(role string) bool {
+		return role == model.ChannelCommenterRoleId
+	})
+	if len(explicitRoles) > 0 && a.RolesGrantPermission(explicitRoles, permissionID) {
+		return true
+	}
+
+	return a.RolesGrantPermission([]string{model.ChannelCommenterRoleId}, permissionID) &&
+		a.commenterModerationAllows(rctx, userID, channelID, basePermissionID)
+}
+
+// commenterModerationAllows reports whether the channel's base role for the user grants the permission.
+// It denies when the roles or the user cannot be loaded.
+func (a *App) commenterModerationAllows(rctx request.CTX, userID, channelID, basePermissionID string) bool {
+	guestRole, userRole, _, appErr := a.GetSchemeRolesForChannel(rctx, channelID)
+	if appErr != nil {
+		rctx.Logger().Warn("Failed to get channel scheme roles for commenter permission check, denying", mlog.String("channel_id", channelID), mlog.Err(appErr))
+		return false
+	}
+
+	user, appErr := a.GetUser(rctx, userID)
+	if appErr != nil {
+		rctx.Logger().Warn("Failed to get user for commenter permission check, denying", mlog.String("user_id", userID), mlog.Err(appErr))
+		return false
+	}
+
+	baseRole := userRole
+	if user.IsGuest() {
+		baseRole = guestRole
+	}
+
+	return a.RolesGrantPermission([]string{baseRole}, basePermissionID)
 }
 
 func (a *App) RolesGrantPermission(roleNames []string, permissionId string) bool {
