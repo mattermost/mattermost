@@ -7,7 +7,7 @@ import mockStore from 'tests/test_store';
 
 import type {GlobalState} from 'types/store';
 
-import {getApplyToAllTeams, notifySaveFailed} from './index';
+import {getApplyToAllTeams, getHasSavedTheme, notifySaveFailed} from './index';
 
 describe('notifySaveFailed', () => {
     const state = {entities: {users: {currentUserId: 'user1'}}};
@@ -63,5 +63,37 @@ describe('getApplyToAllTeams', () => {
 
     it('defaults to all teams when there are no overrides', () => {
         expect(getApplyToAllTeams(makeState(['team1', 'team2'], [{...override, name: ''}]) as unknown as GlobalState)).toBe(true);
+    });
+});
+
+describe('getHasSavedTheme', () => {
+    const themePreference = (name: string) => ({user_id: 'user1', category: 'theme', name, value: '{"type":"Onyx"}'});
+
+    function makeState(preferences: Array<ReturnType<typeof themePreference>>) {
+        return {
+            entities: {
+                users: {currentUserId: 'user1'},
+                teams: {currentTeamId: 'team1'},
+                preferences: {
+                    myPreferences: Object.fromEntries(preferences.map((pref) => [`${pref.category}--${pref.name}`, pref])),
+                },
+            },
+        } as unknown as GlobalState;
+    }
+
+    it('is false for an account that has never chosen a theme', () => {
+        expect(getHasSavedTheme(makeState([]))).toBe(false);
+    });
+
+    it('is true for a global theme', () => {
+        expect(getHasSavedTheme(makeState([themePreference('')]))).toBe(true);
+    });
+
+    it('is true for a theme saved for the current team', () => {
+        expect(getHasSavedTheme(makeState([themePreference('team1')]))).toBe(true);
+    });
+
+    it('is false when only another team has a theme', () => {
+        expect(getHasSavedTheme(makeState([themePreference('team2')]))).toBe(false);
     });
 });

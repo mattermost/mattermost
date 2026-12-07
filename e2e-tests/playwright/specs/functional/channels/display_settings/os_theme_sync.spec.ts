@@ -4,7 +4,7 @@
 import {expect, test} from '@mattermost/playwright-lib';
 
 /**
- * @objective Follow OS appearance on first sign-in and preserve an explicit opt-out across devices.
+ * @objective Follow OS appearance on first sign-in and keep the theme on screen at an explicit opt-out.
  */
 test('New accounts follow the OS until they opt out', {tag: '@display_settings'}, async ({pw}) => {
     test.slow();
@@ -36,15 +36,23 @@ test('New accounts follow the OS until they opt out', {tag: '@display_settings'}
     const sync = display.container.getByLabel('Sync with OS appearance');
     await expect(sync).toBeChecked();
     await sync.uncheck();
+
+    // * The account has no theme of its own, so opting out keeps the one already on screen.
+    await expect(page.locator(':root')).toHaveCSS('--center-channel-bg', '#191b1f');
     await display.container.getByRole('button', {name: 'Save', exact: true}).click();
     await expect(display.themeEditButton).toBeVisible();
     await modal.close();
+    await expect(page.locator(':root')).toHaveCSS('--center-channel-bg', '#191b1f');
     await expect.poll(readSync).toBe('false');
 
-    // * A second dark device uses the account's manual default instead of turning sync on again.
+    // * A second dark device uses that theme instead of turning sync on again.
     const otherDevice = await openDarkDevice();
-    await expect(otherDevice.page.locator(':root')).toHaveCSS('--center-channel-bg', '#ffffff');
+    await expect(otherDevice.page.locator(':root')).toHaveCSS('--center-channel-bg', '#191b1f');
     expect(await readSync()).toBe('false');
+
+    // * The theme no longer follows the OS, so a light device keeps it too.
+    await otherDevice.page.emulateMedia({colorScheme: 'light'});
+    await expect(otherDevice.page.locator(':root')).toHaveCSS('--center-channel-bg', '#191b1f');
 });
 
 /**

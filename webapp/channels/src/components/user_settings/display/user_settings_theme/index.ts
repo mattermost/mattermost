@@ -24,6 +24,13 @@ export function getApplyToAllTeams(state: GlobalState) {
     return getMyTeamsCount(state) <= 1 || getThemePreferences(state).every((pref) => !pref.name);
 }
 
+export function getHasSavedTheme(state: GlobalState) {
+    const currentTeamId = getCurrentTeamId(state);
+
+    // The global entry doubles as the synced light theme, so this covers a theme chosen either way.
+    return getThemePreferences(state).some((pref) => !pref.name || pref.name === currentTeamId);
+}
+
 function mapStateToProps(state: GlobalState) {
     return {
         currentTeamId: getCurrentTeamId(state),
@@ -38,6 +45,7 @@ function mapStateToProps(state: GlobalState) {
         syncEnabled: getIsSystemThemeEnabled(state),
         systemDarkMode: getSystemDarkMode(state),
         applyToAllTeams: getApplyToAllTeams(state),
+        hasSavedTheme: getHasSavedTheme(state),
         showAllTeamsCheckbox: getMyTeamsCount(state) > 1,
     };
 }

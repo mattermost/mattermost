@@ -36,6 +36,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         savedDarkTheme: Preferences.THEMES.onyx,
         syncEnabled: false,
         systemDarkMode: false,
+        hasSavedTheme: true,
         currentTeamId: 'teamId',
         currentUserId: 'userId',
         allowedThemeKeys: ['denim', 'onyx', 'quartz', 'sapphire', 'indigo'],
@@ -356,6 +357,33 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         expect(requiredProps.actions.saveSystemThemePreferences).toHaveBeenCalledWith({enabled: false});
         expect(requiredProps.actions.saveTheme).not.toHaveBeenCalled();
         expect(requiredProps.actions.deleteTeamSpecificThemes).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['dark', true, 'darkTheme'],
+        ['light', false, 'lightTheme'],
+    ] as const)('keeps the %s theme on screen when sync is disabled with nothing saved to restore', async (name, systemDarkMode, slot) => {
+        const props = {...requiredProps, selected: true, syncEnabled: true, hasSavedTheme: false, systemDarkMode, theme: requiredProps[slot]};
+        renderWithContext(<UserSettingsTheme {...props}/>);
+
+        await userEvent.click(syncCheckbox());
+        expect(applyTheme).toHaveBeenLastCalledWith(props[slot], true);
+        expect(screen.getByRole('button', {name: props[slot].type!, pressed: true})).toBeVisible();
+
+        await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+        expect(props.actions.saveSystemThemePreferences).toHaveBeenCalledWith({enabled: false, manual: props[slot], teamId: ''});
+        expect(props.actions.saveTheme).not.toHaveBeenCalled();
+    });
+
+    it('leaves the manual theme untouched when sync is only toggled within the editor', async () => {
+        const props = {...requiredProps, selected: true, hasSavedTheme: false, systemDarkMode: true};
+        renderWithContext(<UserSettingsTheme {...props}/>);
+
+        await userEvent.click(syncCheckbox());
+        await userEvent.click(syncCheckbox());
+        expect(applyTheme).toHaveBeenLastCalledWith(props.manualTheme, false);
+        expect(screen.getByRole('button', {name: 'Denim', pressed: true})).toBeVisible();
+        expect(props.setRequireConfirm).toHaveBeenLastCalledWith(false);
     });
 
     it('follows remote changes to the previewed manual theme until the user edits it', async () => {

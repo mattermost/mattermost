@@ -37,6 +37,7 @@ type Props = Settings & {
     savedDarkTheme: Theme;
     theme: Theme; // The effective persisted theme, which can change while the editor is open.
     systemDarkMode: boolean;
+    hasSavedTheme: boolean;
     selected: boolean;
     areAllSectionsInactive: boolean;
     updateSection: (section: string) => void;
@@ -185,14 +186,20 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
     }
 
     updateDraft = <K extends keyof Settings>(key: K, value: Settings[K], preview = false) => {
+        this.updateDrafts({[key]: value} as Pick<Settings, K>, preview);
+    };
+
+    private updateDrafts(values: Partial<Settings>, preview = false) {
         const resumePreview = this.state.saveFailed;
         this.setState(({draft}) => {
             const nextDraft = {...draft};
             const saved = {...this.props, lightTheme: this.props.savedLightTheme, darkTheme: this.props.savedDarkTheme};
-            if (deepEqual(value, saved[key])) {
-                delete nextDraft[key];
-            } else {
-                nextDraft[key] = value;
+            for (const key of Object.keys(values) as Array<keyof Settings>) {
+                if (deepEqual(values[key], saved[key])) {
+                    delete nextDraft[key];
+                } else {
+                    Object.assign(nextDraft, {[key]: values[key]});
+                }
             }
             return {draft: nextDraft, saveFailed: false};
         }, () => {
@@ -200,6 +207,18 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
                 this.preview(this.settings);
             }
         });
+    }
+
+    updateSyncEnabled = (enabled: boolean) => {
+        if (enabled || !this.props.syncEnabled || this.props.hasSavedTheme) {
+            this.updateDraft('syncEnabled', enabled, true);
+            return;
+        }
+
+        // With no theme of their own to go back to, the user keeps the one already on screen
+        // rather than being moved to the server default.
+        const {lightTheme, darkTheme} = this.settings;
+        this.updateDrafts({syncEnabled: enabled, manualTheme: this.props.systemDarkMode ? darkTheme : lightTheme}, true);
     };
 
     updateManualTheme = (theme: Theme) => this.updateDraft('manualTheme', theme, true);
@@ -300,7 +319,7 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
                             id='syncWithOSAppearance'
                             checked={syncEnabled}
                             aria-describedby='systemThemeDescription'
-                            onChange={(e) => this.updateDraft('syncEnabled', e.target.checked, true)}
+                            onChange={(e) => this.updateSyncEnabled(e.target.checked)}
                         >
                             <FormattedMessage
                                 id='user.settings.display.theme.syncWithOS'
