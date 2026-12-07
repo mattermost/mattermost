@@ -4430,6 +4430,90 @@ func TestThreadMembership(t *testing.T) {
 	})
 }
 
+func TestReplyMarksThreadAsReadForAuthor(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ServiceSettings.ThreadAutoFollow = true
+		*cfg.ServiceSettings.CollapsedThreads = model.CollapsedThreadsDefaultOn
+	})
+
+	user := th.BasicUser
+	other := th.BasicUser2
+	channel := th.BasicChannel
+	th.AddUserToChannel(t, other, channel)
+
+	createPost := func(post *model.Post) *model.Post {
+		t.Helper()
+		created, _, appErr := th.App.CreatePost(th.Context, post, channel, model.CreatePostFlags{SetOnline: true})
+		require.Nil(t, appErr)
+		return created
+	}
+
+	getThread := func(userID, rootID string) *model.ThreadResponse {
+		t.Helper()
+		membership, appErr := th.App.GetThreadMembershipForUser(userID, rootID)
+		require.Nil(t, appErr)
+		thread, appErr := th.App.GetThreadForUser(th.Context, membership, false)
+		require.Nil(t, appErr)
+		return thread
+	}
+
+	createRoot := func(message string) *model.Post {
+		return createPost(&model.Post{ChannelId: channel.Id, UserId: other.Id, Message: message})
+	}
+
+	createReply := func(rootID, userID, message string) *model.Post {
+		return createPost(&model.Post{ChannelId: channel.Id, UserId: userID, RootId: rootID, Message: message})
+	}
+
+	assertOwnReplyRead := func(t *testing.T, rootID string, reply *model.Post) {
+		t.Helper()
+		thread := getThread(user.Id, rootID)
+		require.Zero(t, thread.UnreadReplies)
+		require.Zero(t, thread.UnreadMentions)
+		require.GreaterOrEqual(t, thread.LastViewedAt, reply.CreateAt)
+	}
+
+	t.Run("should mark the author's own reply as read", func(t *testing.T) {
+		root := createRoot("root")
+		createReply(root.Id, other.Id, "reply from another user")
+		reply := createReply(root.Id, user.Id, "own reply")
+		assertOwnReplyRead(t, root.Id, reply)
+	})
+
+	t.Run("should mark the author's own reply as read when CRT is disabled for them", func(t *testing.T) {
+		err := th.App.Srv().Store().Preference().Save(model.Preferences{{
+			UserId:   user.Id,
+			Category: model.PreferenceCategoryDisplaySettings,
+			Name:     model.PreferenceNameCollapsedThreadsEnabled,
+			Value:    "off",
+		}})
+		require.NoError(t, err)
+		defer func() {
+			delErr := th.App.Srv().Store().Preference().Delete(user.Id, model.PreferenceCategoryDisplaySettings, model.PreferenceNameCollapsedThreadsEnabled)
+			require.NoError(t, delErr)
+		}()
+
+		root := createRoot("root with CRT disabled")
+		createReply(root.Id, other.Id, "reply from another user")
+		reply := createReply(root.Id, user.Id, "own reply")
+		assertOwnReplyRead(t, root.Id, reply)
+
+		// Replying marks the thread as read for the author only.
+		require.EqualValues(t, 1, getThread(other.Id, root.Id).UnreadReplies)
+	})
+
+	t.Run("should mark a silenced reply as read for the author", func(t *testing.T) {
+		root := createRoot("root with a silenced reply")
+		silenced := &model.Post{ChannelId: channel.Id, UserId: user.Id, RootId: root.Id, Message: "silenced own reply"}
+		silenced.AddProp(model.PostPropsSilentNotification, true)
+		reply := createPost(silenced)
+		assertOwnReplyRead(t, root.Id, reply)
+	})
+}
+
 func TestFollowThreadSkipsParticipants(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)

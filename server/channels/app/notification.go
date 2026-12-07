@@ -772,6 +772,7 @@ func (a *App) SendNotifications(rctx request.CTX, post *model.Post, team *model.
 	}
 
 	// If this is a reply in a thread, notify participants
+	threadReadForAuthor := false
 	if !suppressNotifications && isCRTAllowed && post.RootId != "" {
 		for uid := range followers {
 			if profileMap[uid] == nil {
@@ -869,6 +870,7 @@ func (a *App) SendNotifications(rctx request.CTX, post *model.Post, team *model.
 							)
 							return nil, errors.Wrapf(err, "cannot maintain thread membership %q for user %q", post.RootId, uid)
 						}
+						threadReadForAuthor = true
 						userThread.UnreadMentions = 0
 						userThread.UnreadReplies = 0
 					}
@@ -919,6 +921,23 @@ func (a *App) SendNotifications(rctx request.CTX, post *model.Post, team *model.
 					a.Publish(message)
 				}
 			}
+		}
+	}
+
+	// A reply author has seen the thread, so their own post must not count as
+	// unread for them on any client. The loop above only covers followers with
+	// CRT enabled, so handle the cases it skips, such as CRT turned off for the
+	// author, a silenced post, or a membership missing from the follower list.
+	if isCRTAllowed && post.RootId != "" && !threadReadForAuthor {
+		opts := store.ThreadMembershipOpts{
+			UpdateViewedTimestamp: true,
+		}
+		if _, err := a.Srv().Store().Thread().MaintainMembership(post.UserId, post.RootId, opts); err != nil {
+			rctx.Logger().Warn("Failed to mark the thread as read for its author",
+				mlog.String("post_id", post.Id),
+				mlog.String("user_id", post.UserId),
+				mlog.Err(err),
+			)
 		}
 	}
 
