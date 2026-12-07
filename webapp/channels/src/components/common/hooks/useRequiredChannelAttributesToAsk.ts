@@ -7,11 +7,13 @@ import {useSelector} from 'react-redux';
 import {isTextField, supportsHierarchy, supportsOptions} from '@mattermost/types/properties';
 import type {PropertyField} from '@mattermost/types/properties';
 
-import {isChannelAttributesRequiredEnabled} from 'mattermost-redux/selectors/entities/general';
+import {getLicense, isChannelAttributesRequiredEnabled} from 'mattermost-redux/selectors/entities/general';
 import {isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
-import {isPropertyFieldRequired, isPropertyFieldSourceManaged} from 'mattermost-redux/utils/property_utils';
+import {allowedOptions, getPropertyFieldOptions, isPropertyFieldRequired, isPropertyFieldSourceManaged} from 'mattermost-redux/utils/property_utils';
 
 import {hasEditor} from 'components/channel_attributes/channel_attribute_editor_support';
+
+import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
 
 import useCanSetChannelAttributes from './useCanSetChannelAttributes';
 import useChannelAttributes from './useChannelAttributes';
@@ -25,7 +27,8 @@ export type RequiredChannelAttributesToAsk = {
 
     /**
      * Required fields still missing on an existing channel that the person cannot
-     * fill (or that have no editor). Always empty without a channelId.
+     * fill (or that have no editor, or that only creating a channel can set).
+     * Always empty without a channelId.
      */
     cannotSet: PropertyField[];
 
@@ -64,6 +67,13 @@ export type RequiredChannelAttributesOptions = {
      * Fetch and ask nothing, for a dialog that stays mounted while closed.
      */
     skip?: boolean;
+
+    /**
+     * With a channelId: the values go out with a restore, which may fill a
+     * missing required set_on_create value. Any other write to an existing
+     * channel can't, so such a field is reported in cannotSet.
+     */
+    restoring?: boolean;
 };
 
 const NONE: PropertyField[] = [];
@@ -72,7 +82,9 @@ const NONE: PropertyField[] = [];
  * The required channel attributes to ask the person for before an action.
  *
  * Without a channelId (a channel about to be created, or a group message about to
- * become one) that is every required field they can set on a new channel. The
+ * become one) that is every required field they can set on a new channel, and
+ * every set_on_create field, since creation is the only write that can give one
+ * a value. The
  * setter tier cannot be evaluated without a channel, so this renders optimistically
  * and the server stays authoritative. sysadmin is the exception: a required
  * sysadmin-only attribute would block everyone else, which is a worse failure than
@@ -85,8 +97,9 @@ const NONE: PropertyField[] = [];
  * Fields are empty while ChannelAttributesRequired or the license is off, apart
  * from the classification courtesy exception on the no-channel path.
  */
-export default function useRequiredChannelAttributesToAsk({channelId}: RequiredChannelAttributesScope, {requiredOnly = false, skip = false}: RequiredChannelAttributesOptions = {}): RequiredChannelAttributesToAsk {
+export default function useRequiredChannelAttributesToAsk({channelId}: RequiredChannelAttributesScope, {requiredOnly = false, skip = false, restoring = false}: RequiredChannelAttributesOptions = {}): RequiredChannelAttributesToAsk {
     const isSystemAdmin = useSelector(isCurrentUserSystemAdmin);
+    const boundsEnforced = isMinimumEnterpriseAdvancedLicense(useSelector(getLicense));
     const requiredAttributesEnforced = useSelector(isChannelAttributesRequiredEnabled);
     const skipUnenforced = skip || (requiredOnly && !requiredAttributesEnforced);
     const classification = useClassificationMarkings({skipFetch: skipUnenforced});
@@ -115,7 +128,11 @@ export default function useRequiredChannelAttributesToAsk({channelId}: RequiredC
         return channelAttributes.fields.
             filter((field) => {
                 const isClassificationException = field.id === classificationFieldId && classificationOfferedUnconditionally;
-                if (!isClassificationException && (!requiredAttributesEnforced || !isPropertyFieldRequired(field))) {
+
+                // Asked whether or not it is required: the server accepts optional
+                // values on create, and no later write could set one.
+                const setOnCreate = field.mutability === 'set_on_create';
+                if (!isClassificationException && !setOnCreate && (!requiredAttributesEnforced || !isPropertyFieldRequired(field))) {
                     return false;
                 }
                 if (!supportsOptions(field) && !supportsHierarchy(field) && !isTextField(field)) {
@@ -138,7 +155,7 @@ export default function useRequiredChannelAttributesToAsk({channelId}: RequiredC
                 // Visually optional and never blocking: nothing enforces this
                 // value when ChannelAttributesRequired is off, so the required
                 // marker would be misleading.
-                if (field.id === classificationFieldId && classificationOfferedUnconditionally && isPropertyFieldRequired(field)) {
+                if (!requiredAttributesEnforced && isPropertyFieldRequired(field)) {
                     return {...field, attrs: {...field.attrs, required: false}};
                 }
                 return field;
@@ -151,15 +168,17 @@ export default function useRequiredChannelAttributesToAsk({channelId}: RequiredC
         if (!forChannel || !requiredAttributesEnforced) {
             return {fields, cannotSet};
         }
+        const writeKind = restoring ? 'fill_missing' : 'standard';
         for (const field of missingState.missing) {
-            if (hasEditor(field) && canSet(field)) {
+            const locked = allowedOptions(field, getPropertyFieldOptions(field), {writeKind, enforced: boundsEnforced}).locked;
+            if (hasEditor(field) && canSet(field) && !locked) {
                 fields.push(field);
             } else {
                 cannotSet.push(field);
             }
         }
         return {fields, cannotSet};
-    }, [forChannel, requiredAttributesEnforced, missingState.missing, canSet]);
+    }, [forChannel, requiredAttributesEnforced, missingState.missing, canSet, restoring, boundsEnforced]);
 
     if (!forChannel) {
         return {

@@ -65,6 +65,7 @@ function makeState({isSystemAdmin = false, requiredFlag = 'true'} = {}): DeepPar
                     FeatureFlagChannelAttributes: 'true',
                     FeatureFlagChannelAttributesRequired: requiredFlag,
                 },
+                license: {IsLicensed: 'true', SkuShortName: 'advanced'},
             },
             channels: {
                 channels: {[CHANNEL_ID]: {id: CHANNEL_ID, team_id: TEAM_ID, type: 'O', delete_at: 0}},
@@ -161,6 +162,41 @@ describe('useRequiredChannelAttributesToAsk', () => {
             expect(result.current.fields[0].attrs?.required).toBe(false);
         });
 
+        // Creation is the only write that can give one a value.
+        describe('set_on_create fields', () => {
+            const setOnCreate = (id: string, required: boolean) => field(id, {mutability: 'set_on_create', attrs: {required, display_name: id, options: [{id: 'o1', name: 'One'}]}});
+
+            test('are asked, as optional unless required, with the Required flag on', () => {
+                useFields([setOnCreate('optional', false), setOnCreate('required', true), field('mutable', {attrs: {required: false, options: []}})]);
+                const {result} = render();
+
+                expect(result.current.fields.map((f) => [f.id, f.attrs?.required])).toEqual([['optional', false], ['required', true]]);
+            });
+
+            test('are asked, all optional, with the Required flag off', () => {
+                useFields([setOnCreate('optional', false), setOnCreate('required', true), field('program')]);
+                const {result} = render(makeState({requiredFlag: 'false'}));
+
+                expect(result.current.fields.map((f) => [f.id, f.attrs?.required])).toEqual([['optional', false], ['required', false]]);
+            });
+
+            test('are asked of a conversion only while the Required flag is on', () => {
+                useFields([setOnCreate('optional', false)]);
+                const convert = (state: DeepPartial<GlobalState>) => renderHookWithContext(() => useRequiredChannelAttributesToAsk({teamId: TEAM_ID}, {requiredOnly: true}), state);
+
+                expect(convert(makeState()).result.current.fields.map((f) => f.id)).toEqual(['optional']);
+
+                mockUseChannelAttributes.mockReturnValue({enabled: false, loading: false, failed: false, fields: []});
+                expect(convert(makeState({requiredFlag: 'false'})).result.current.fields).toEqual([]);
+            });
+
+            test('pass the same filters as other fields', () => {
+                useFields([field('managed', {mutability: 'set_on_create', attrs: {protected: true, options: []}}), field('sysadmin', {mutability: 'set_on_create', permission_values: 'sysadmin'})]);
+
+                expect(render().result.current.fields).toEqual([]);
+            });
+        });
+
         test('reports the attribute feature as unavailable with nothing to ask', () => {
             useFields([field('program')], false);
             const {result} = render();
@@ -231,6 +267,20 @@ describe('useRequiredChannelAttributesToAsk', () => {
 
             expect(result.current.fields).toEqual([]);
             expect(result.current.cannotSet.map((f) => f.id)).toEqual(['program']);
+        });
+
+        test('a missing set_on_create field goes to cannotSet, unless the values go out with a restore', async () => {
+            useFields([field('level', {mutability: 'set_on_create'}), field('program')]);
+            const {result} = render();
+            await waitFor(() => expect(result.current.loading).toBe(false));
+
+            expect(result.current.fields.map((f) => f.id)).toEqual(['program']);
+            expect(result.current.cannotSet.map((f) => f.id)).toEqual(['level']);
+
+            const {result: restore} = renderHookWithContext(() => useRequiredChannelAttributesToAsk({teamId: TEAM_ID, channelId: CHANNEL_ID}, {restoring: true}), makeState());
+            await waitFor(() => expect(restore.current.loading).toBe(false));
+
+            expect(restore.current.fields.map((f) => f.id)).toEqual(['level', 'program']);
         });
 
         test('always fetches the channel values fresh, ignoring a cached copy', async () => {

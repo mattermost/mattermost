@@ -342,6 +342,23 @@ describe('component/ConvertGmToChannelModal', () => {
             expect(screen.queryByTestId('channelAttributeRow-optional')).not.toBeInTheDocument();
         });
 
+        // A conversion creates the channel, the only write that can set one.
+        test('asks for an optional set_on_create field without waiting for it, and sends it when set', async () => {
+            const level = {...attributeField('program', false), mutability: 'set_on_create' as const};
+            askFor(level, optional);
+            baseProps.actions.convertGroupMessageToPrivateChannel.mockResolvedValueOnce({});
+            await renderReady();
+
+            expect(screen.getByTestId('channelAttributeRow-program')).toBeInTheDocument();
+            expect(screen.queryByTestId('channelAttributeRow-optional')).not.toBeInTheDocument();
+            expect(screen.getByRole('button', {name: 'Convert to private channel'})).toBeEnabled();
+
+            await pickOption();
+            await userEvent.click(screen.getByRole('button', {name: 'Convert to private channel'}));
+
+            expect(baseProps.actions.convertGroupMessageToPrivateChannel).toHaveBeenCalledWith('channel_id_1', 'team_id_1', 'Channel', 'channel', [{field_id: 'program', value: 'o1'}]);
+        });
+
         test('does not ask for a field only its owner can write', async () => {
             const owned = {...attributeField('owned'), attrs: {...attributeField('owned').attrs, protected: true}};
             askFor(program, owned);
