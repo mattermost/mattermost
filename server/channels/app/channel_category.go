@@ -127,9 +127,9 @@ func (a *App) UpdateSidebarCategoryOrder(rctx request.CTX, userID, teamID string
 // in (see keepReadDeniedSidebarChannels). The returned categories hold every stored channel,
 // readable or not; callers that answer a client must filter them.
 func (a *App) UpdateSidebarCategories(rctx request.CTX, userID, teamID string, categories []*model.SidebarCategoryWithChannels) ([]*model.SidebarCategoryWithChannels, *model.AppError) {
-	categories, appErr := a.keepReadDeniedSidebarChannels(rctx, userID, teamID, categories)
-	if appErr != nil {
-		return nil, appErr
+	categories, keepErr := a.keepReadDeniedSidebarChannels(rctx, userID, teamID, categories)
+	if keepErr != nil {
+		return nil, model.AsAppError(keepErr)
 	}
 
 	updatedCategories, originalCategories, err := a.Srv().Store().Channel().UpdateSidebarCategories(userID, teamID, categories)
@@ -169,7 +169,7 @@ func (a *App) UpdateSidebarCategories(rctx request.CTX, userID, teamID string, c
 // the requester is denied reading it. The requester counts too because the client they used was
 // sent only what they may read. Put-back channels go to the bottom of the category they are
 // stored in, keeping their stored order. The given categories are not modified.
-func (a *App) keepReadDeniedSidebarChannels(rctx request.CTX, userID, teamID string, categories []*model.SidebarCategoryWithChannels) ([]*model.SidebarCategoryWithChannels, *model.AppError) {
+func (a *App) keepReadDeniedSidebarChannels(rctx request.CTX, userID, teamID string, categories []*model.SidebarCategoryWithChannels) ([]*model.SidebarCategoryWithChannels, error) {
 	if len(categories) == 0 || !a.ChannelAccessEnforcementActive() {
 		return categories, nil
 	}
