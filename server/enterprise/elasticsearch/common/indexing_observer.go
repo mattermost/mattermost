@@ -72,7 +72,6 @@ type indexingObserver struct {
 	// Window since the last progress report.
 	window       progressWindow
 	windowEntity string
-	windowCursor string // Cursor after the last batch of the window.
 	lastReport   time.Time
 }
 
@@ -171,14 +170,14 @@ func (o *indexingObserver) wrapAdd(add func(indexName, indexOp, docID string, bo
 }
 
 // switchEntity must be called before the first batch of an entity. The window
-// covers a single entity, so if the previous batches were of another one it
-// reports them, with their own cursor, and starts a new window at this point.
-func (o *indexingObserver) switchEntity(logger mlog.LoggerIFace, entity string) {
-	if o == nil || o.windowEntity == "" || o.windowEntity == entity {
+// covers a single entity, so it is discarded when the entity changes.
+func (o *indexingObserver) switchEntity(entity string) {
+	if o == nil || o.windowEntity == entity {
 		return
 	}
-	o.reportProgress(logger, o.windowEntity, o.windowCursor)
-	o.windowEntity = ""
+	o.window = progressWindow{}
+	o.windowEntity = entity
+	o.lastReport = time.Now()
 }
 
 // failBatch reports the phase timings of a batch that failed, so the time
@@ -232,9 +231,6 @@ func (o *indexingObserver) finishBatch(logger mlog.LoggerIFace, entity string, t
 		mlog.String("cursor", cursor),
 	)
 
-	o.windowEntity = entity
-	o.windowCursor = cursor
-
 	w := &o.window
 	w.batches++
 	w.docs += fetchedDocs
@@ -246,32 +242,25 @@ func (o *indexingObserver) finishBatch(logger mlog.LoggerIFace, entity string, t
 	w.marshalErrors += o.marshalErrors
 	w.dbRetries += o.dbRetries
 
-	if time.Since(o.lastReport) >= progressReportEvery {
-		o.reportProgress(logger, entity, cursor)
+	if since := time.Since(o.lastReport); since >= progressReportEvery {
+		logger.Info("Worker: Indexing progress",
+			mlog.String("entity", entity),
+			mlog.Int("batches", w.batches),
+			mlog.Int("docs", w.docs),
+			mlog.Float("docs_per_second", float64(w.docs)/since.Seconds()),
+			mlog.Int("enqueued", w.enqueued),
+			mlog.Int("add_errors", w.addErrors),
+			mlog.Int("marshal_errors", w.marshalErrors),
+			mlog.Int("db_retries", w.dbRetries),
+			mlog.String("fetch_duration", w.fetch.String()),
+			mlog.String("prepare_duration", w.prepare.String()),
+			mlog.String("enqueue_duration", w.enqueue.String()),
+			mlog.String("window", since.Round(time.Second).String()),
+			mlog.String("cursor", cursor),
+		)
+		o.window = progressWindow{}
+		o.lastReport = time.Now()
 	}
-}
-
-// reportProgress logs the totals of the window and starts a new one.
-func (o *indexingObserver) reportProgress(logger mlog.LoggerIFace, entity, cursor string) {
-	w := &o.window
-	since := time.Since(o.lastReport)
-	logger.Info("Worker: Indexing progress",
-		mlog.String("entity", entity),
-		mlog.Int("batches", w.batches),
-		mlog.Int("docs", w.docs),
-		mlog.Float("docs_per_second", float64(w.docs)/since.Seconds()),
-		mlog.Int("enqueued", w.enqueued),
-		mlog.Int("add_errors", w.addErrors),
-		mlog.Int("marshal_errors", w.marshalErrors),
-		mlog.Int("db_retries", w.dbRetries),
-		mlog.String("fetch_duration", w.fetch.String()),
-		mlog.String("prepare_duration", w.prepare.String()),
-		mlog.String("enqueue_duration", w.enqueue.String()),
-		mlog.String("window", since.Round(time.Second).String()),
-		mlog.String("cursor", cursor),
-	)
-	o.window = progressWindow{}
-	o.lastReport = time.Now()
 }
 
 func (o *indexingObserver) jobFinished(outcome string, d time.Duration) {

@@ -451,7 +451,7 @@ func (worker *IndexerWorker) IndexBatch(logger mlog.LoggerIFace, progress Indexi
 		return progress, model.NewAppError("IndexerWorker", "ent.elasticsearch.indexer.index_batch.nothing_left_to_index.error", nil, "", http.StatusInternalServerError)
 	}
 
-	worker.obs.switchEntity(logger, entity)
+	worker.obs.switchEntity(entity)
 	worker.obs.startBatch()
 	start := time.Now()
 	newProgress, appErr := index()
