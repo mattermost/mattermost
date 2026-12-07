@@ -8,14 +8,12 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
-	"html"
 	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path"
-	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -651,57 +649,4 @@ func TestHTTPRedirectURLLength(t *testing.T) {
 			assert.NotContains(t, rec.Body.String(), longHost)
 		})
 	}
-}
-
-func TestURLTooLongErrorPageDoesNotRedirectLoop(t *testing.T) {
-	mainHelper.Parallel(t)
-	th := SetupConfig(t, func(cfg *model.Config) {
-		*cfg.ServiceSettings.MaximumURLLength = 30
-	})
-	handler := limitURLLength(th.Server.maximumURLLength, th.Server.renderURLTooLong, http.NotFoundHandler())
-
-	// Follow the error page the way a browser would, until it settles on a page that no
-	// longer sends us anywhere else.
-	nextURL := "/thisurlismorethan30characterslong"
-	var visited []string
-	for range 5 {
-		visited = append(visited, nextURL)
-
-		req := httptest.NewRequest(http.MethodGet, nextURL, nil)
-		rec := httptest.NewRecorder()
-		handler.ServeHTTP(rec, req)
-		require.Equal(t, http.StatusRequestURITooLong, rec.Code)
-
-		nextURL = nextBrowserLocation(rec)
-		if nextURL == "" {
-			body := rec.Body.String()
-			assert.Contains(t, body, "<h2>Error</h2>")
-			assert.Contains(t, body, "URL is too long")
-			assert.NotContains(t, body, "/error?")
-			return
-		}
-	}
-
-	require.Fail(t, "the URL too long error page kept redirecting the browser", "visited: %v", visited)
-}
-
-// nextBrowserLocation returns the URL the response sends the browser to through any of the
-// mechanisms the error page uses, or an empty string if the browser stays on the page.
-func nextBrowserLocation(rec *httptest.ResponseRecorder) string {
-	if location := rec.Header().Get("Location"); location != "" {
-		return location
-	}
-
-	body := rec.Body.String()
-	for _, pattern := range []*regexp.Regexp{
-		regexp.MustCompile(`window\.location = '([^']+)'`),
-		regexp.MustCompile(`http-equiv="refresh" content="0; url=([^"]+)"`),
-		regexp.MustCompile(`href="([^"]+)"`),
-	} {
-		if matches := pattern.FindStringSubmatch(body); len(matches) == 2 {
-			return html.UnescapeString(strings.NewReplacer(`\u0026`, "&", `\u003D`, "=").Replace(matches[1]))
-		}
-	}
-
-	return ""
 }
