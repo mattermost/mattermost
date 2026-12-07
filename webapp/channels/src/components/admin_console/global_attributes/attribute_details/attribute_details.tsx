@@ -637,7 +637,9 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
 
     // The Channels limit the refused System value was checked against: with
     // the stored limit unpicked, Save drops it before writing the value, so
-    // the notice hides until that limit is picked again.
+    // the notice hides until that limit is picked again. Removing the Channels
+    // row doesn't hide it: when the draft deletes the option the stored value
+    // holds, Save writes the value before it deletes the channel field.
     const systemBreachesLimitRef = useRef<LimitChoice | null>(null);
 
     // Guards the post-await side effects in handleSave below against firing
@@ -2406,7 +2408,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                             onValueChange: handleSystemValueChange,
                             licensed: rulesLicensed,
                             valueDeferred: systemValueDeferred,
-                            breaches: appliesTo.includes('channel') && channelResource.rules.limit === systemBreachesLimitRef.current ? systemBreaches : null,
+                            breaches: channelResource.rules.limit === systemBreachesLimitRef.current ? systemBreaches : null,
                         }}
                         serverLevelName={serverLevelName}
                         warnWithoutLimit={storedChannelLimit === 'at_or_below_parent'}
