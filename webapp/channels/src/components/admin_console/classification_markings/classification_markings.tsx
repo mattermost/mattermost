@@ -773,13 +773,16 @@ export default function ClassificationMarkings({disabled}: Props) {
                     <FormattedMessage {...msg.pageTitle}/>
                 </AdminHeader>
                 <AdminWrapper>
-                    <div className='alert alert-danger'>
-                        <FormattedMessage
-                            id='admin.classification_markings.load_error'
-                            defaultMessage='Failed to load classification markings: {error}'
-                            values={{error: loadError}}
-                        />
-                    </div>
+                    <SectionNotice
+                        type='danger'
+                        title={
+                            <FormattedMessage
+                                id='admin.classification_markings.load_error'
+                                defaultMessage='Failed to load classification markings: {error}'
+                                values={{error: loadError}}
+                            />
+                        }
+                    />
                 </AdminWrapper>
             </div>
         );
