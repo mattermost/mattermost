@@ -144,6 +144,7 @@
 
 .AttributeDetails__uniqueNameInput {
     width: 300px;
+    min-width: 0;
     max-width: 100%;
     padding: 4px 8px;
     border: 1px solid rgba(var(--center-channel-color-rgb), 0.16);
