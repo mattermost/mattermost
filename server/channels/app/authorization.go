@@ -147,10 +147,10 @@ func (a *App) channelForPermissionCheck(rctx request.CTX, channelID string) (*mo
 	}
 
 	channel, appErr := a.GetChannel(rctx, channelID)
-	if appErr != nil {
-		if appErr.StatusCode != http.StatusNotFound {
-			rctx.Logger().Warn("Failed to get channel", mlog.String("channel_id", channelID), mlog.Err(appErr))
-		}
+	if appErr != nil && appErr.StatusCode == http.StatusNotFound {
+		return nil, appErr
+	} else if appErr != nil {
+		rctx.Logger().Warn("Failed to get channel", mlog.String("channel_id", channelID), mlog.Err(appErr))
 		return nil, appErr
 	}
 
