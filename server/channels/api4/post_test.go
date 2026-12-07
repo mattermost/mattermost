@@ -7150,9 +7150,9 @@ func TestPostReminder(t *testing.T) {
 	client := th.Client
 	userWSClient := th.CreateConnectedWebSocketClient(t)
 
-	// Set target time 1s in the future so the reminder processor picks it up
+	// Set target time 3s in the future so the reminder processor picks it up
 	// on its next tick rather than relying on it already being in the past (MM-60329).
-	targetTime := time.Now().UTC().Unix() + 1
+	targetTime := time.Now().UTC().Unix() + 3
 	resp, err := client.SetPostReminder(context.Background(), &model.PostReminder{
 		TargetTime: targetTime,
 		PostId:     th.BasicPost.Id,
@@ -7193,7 +7193,7 @@ func TestPostReminderReplyEphemeralUsesThreadRoot(t *testing.T) {
 	replyCreated, _, err := client.CreatePost(context.Background(), replyPost)
 	require.NoError(t, err)
 
-	targetTime := time.Now().UTC().Unix() + 1
+	targetTime := time.Now().UTC().Unix() + 3
 	resp, err := client.SetPostReminder(context.Background(), &model.PostReminder{
 		TargetTime: targetTime,
 		PostId:     replyCreated.Id,
