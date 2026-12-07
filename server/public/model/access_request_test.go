@@ -219,4 +219,15 @@ func TestSubjectWithResourceScope(t *testing.T) {
 	require.Equal(t, "security", merged.Attributes["department"])
 	require.Equal(t, true, merged.Session["device_managed"])
 	require.Empty(t, base.RoleForScope(AccessControlSubjectScopeChannel))
+
+	dup := Subject{
+		ScopedRoles: []ScopedRole{
+			{Scope: AccessControlSubjectScopeChannel, Role: ChannelUserRoleId},
+			{Scope: AccessControlSubjectScopeChannel, Role: ChannelAdminRoleId},
+		},
+	}
+	dupMerged := base.WithResourceScope(dup.ResourceScopedRoles())
+	require.Equal(t, ChannelUserRoleId, dup.RoleForScope(AccessControlSubjectScopeChannel))
+	require.Equal(t, map[string]string{AccessControlSubjectScopeChannel: ChannelUserRoleId}, dup.ResourceScopedRoles())
+	require.Equal(t, ChannelUserRoleId, dupMerged.RoleForScope(AccessControlSubjectScopeChannel))
 }

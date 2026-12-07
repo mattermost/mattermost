@@ -189,7 +189,9 @@ func (s Subject) ResourceScopedRoles() map[string]string {
 		if roles == nil {
 			roles = make(map[string]string, len(s.ScopedRoles))
 		}
-		roles[sr.Scope] = sr.Role
+		if _, ok := roles[sr.Scope]; !ok {
+			roles[sr.Scope] = sr.Role
+		}
 	}
 	return roles
 }

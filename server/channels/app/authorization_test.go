@@ -19,6 +19,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin/plugintest/mock"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/channels/store/storetest/mocks"
 	eMocks "github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 )
@@ -4170,7 +4171,7 @@ func TestAccessEvaluation(t *testing.T) {
 			Permissions:  []string{model.PermissionCreateBot.Id},
 		},
 		{
-			Name:         "channel_grantable_action",
+			Name:         model.AccessControlPolicyActionDownloadFileAttachment,
 			ResourceType: model.AccessControlPolicyTypeChannel,
 			Grantable:    true,
 			Permissions:  []string{model.PermissionAddReaction.Id},
@@ -4462,7 +4463,7 @@ func TestAccessEvaluation(t *testing.T) {
 		isMember, ok := decision.IsMember()
 		require.True(t, ok)
 		require.True(t, isMember)
-		require.Equal(t, "channel_grantable_action", captured.Action)
+		require.Equal(t, model.AccessControlPolicyActionDownloadFileAttachment, captured.Action)
 		require.Equal(t, model.AccessControlPolicyTypeChannel, captured.Resource.Type)
 		require.Equal(t, th.BasicUser.Id, captured.Subject.ID)
 		require.Equal(t, model.SystemUserRoleId, captured.Subject.RoleForScope(model.AccessControlSubjectScopeSystem))
@@ -4505,6 +4506,54 @@ func TestAccessEvaluation(t *testing.T) {
 		require.NoError(t, err)
 		require.True(t, afterPluginDec.Decision)
 
+		// A plugin policy keyed by a channel's ID and sharing a channel action name must NOT deny channel actions.
+		channelPluginPolicy := &model.AccessControlPolicy{
+			ID:      th.BasicChannel.Id,
+			Name:    "plugin-channel-keyed-policy",
+			Type:    "mattermost-ai:channel_agent",
+			Active:  true,
+			Version: model.AccessControlPolicyVersionV0_5,
+			Rules: []model.AccessControlPolicyRule{
+				{Actions: []string{model.AccessControlPolicyActionDownloadFileAttachment}, Expression: "false"},
+			},
+		}
+		_, saveErr = th.App.Srv().Store().AccessControlPolicy().Save(th.Context, channelPluginPolicy)
+		require.NoError(t, saveErr)
+		t.Cleanup(func() { _ = th.App.Srv().Store().AccessControlPolicy().Delete(th.Context, channelPluginPolicy.ID) })
+
+		channelPluginDec, err := th.App.AccessEvaluation(userCtx, model.AccessRequest{
+			Resource: model.Resource{Type: model.AccessControlPolicyTypeChannel, ID: th.BasicChannel.Id},
+			Action:   model.PermissionAddReaction.Id,
+		})
+		require.NoError(t, err)
+		require.True(t, channelPluginDec.Decision)
+
+		// A core channel policy governing the action MUST fail closed when ABAC is inactive.
+		governedChannel := th.CreateChannel(t, th.BasicTeam)
+		coreChannelPolicy := &model.AccessControlPolicy{
+			ID:      governedChannel.Id,
+			Name:    "core-channel-policy",
+			Type:    model.AccessControlPolicyTypeChannel,
+			Active:  false,
+			Version: model.AccessControlPolicyVersionV0_4,
+			Rules: []model.AccessControlPolicyRule{{
+				Name:       "allow-downloads",
+				Role:       model.ChannelUserRoleId,
+				Actions:    []string{model.AccessControlPolicyActionDownloadFileAttachment},
+				Expression: "true",
+			}},
+		}
+		_, saveErr = th.App.Srv().Store().AccessControlPolicy().Save(th.Context, coreChannelPolicy)
+		require.NoError(t, saveErr)
+		t.Cleanup(func() { _ = th.App.Srv().Store().AccessControlPolicy().Delete(th.Context, coreChannelPolicy.ID) })
+
+		governedChannelDec, err := th.App.AccessEvaluation(adminCtx, model.AccessRequest{
+			Resource: model.Resource{Type: model.AccessControlPolicyTypeChannel, ID: governedChannel.Id},
+			Action:   model.PermissionAddReaction.Id,
+		})
+		require.NoError(t, err)
+		require.False(t, governedChannelDec.Decision)
+
 		// Inactive core permission policy MUST trigger fail-closed denial even for system admin.
 		corePolicy := &model.AccessControlPolicy{
 			ID:      model.NewId(),
@@ -4526,8 +4575,52 @@ func TestAccessEvaluation(t *testing.T) {
 		require.False(t, governedDec.Decision)
 	})
 
-	t.Run("role store failure on grantable action fails closed instead of delegating to ABAC", func(t *testing.T) {
+	t.Run("ABAC unavailable reads stored policies from primary", func(t *testing.T) {
 		thMock := SetupWithStoreMock(t)
+		mockStore := thMock.App.Srv().Store().(*mocks.Store)
+
+		channelID := model.NewId()
+		channel := &model.Channel{Id: channelID, Type: model.ChannelTypeOpen}
+		adminRole := &model.Role{
+			Name:        model.SystemAdminRoleId,
+			Permissions: []string{model.PermissionManageSystem.Id, model.PermissionAddReaction.Id},
+		}
+
+		mockChannelStore := mocks.ChannelStore{}
+		mockChannelStore.On("Get", channelID, true).Return(channel, nil)
+		mockChannelStore.On("GetAllChannelMembersForUser", mock.Anything, adminSession.UserId, true, true).Return(map[string]string{}, nil)
+		mockStore.On("Channel").Return(&mockChannelStore)
+
+		mockRoleStore := mocks.RoleStore{}
+		mockRoleStore.On("GetByNames", mock.Anything).Return([]*model.Role{adminRole}, nil)
+		mockStore.On("Role").Return(&mockRoleStore)
+
+		hasMasterCtx := mock.MatchedBy(func(ctx request.CTX) bool {
+			return store.HasMaster(ctx.Context())
+		})
+		mockACPStore := mocks.AccessControlPolicyStore{}
+		mockACPStore.On("SearchPolicies", hasMasterCtx, mock.Anything).Return([]*model.AccessControlPolicy{}, int64(0), nil).Once()
+		mockACPStore.On("GetTypesByIDs", hasMasterCtx, []string{channelID}).Return(map[string]string{channelID: model.AccessControlPolicyTypeChannel}, nil).Once()
+		mockACPStore.On("GetActionsForPolicy", hasMasterCtx, channelID).Return(map[string]bool{model.AccessControlPolicyActionDownloadFileAttachment: true}, nil).Once()
+		mockStore.On("AccessControlPolicy").Return(&mockACPStore)
+
+		decision, err := thMock.App.AccessEvaluation(thMock.Context.WithSession(adminSession), model.AccessRequest{
+			Resource: model.Resource{Type: model.AccessControlPolicyTypeChannel, ID: channelID},
+			Action:   model.PermissionAddReaction.Id,
+		})
+		require.NoError(t, err)
+		require.False(t, decision.Decision)
+		mockACPStore.AssertExpectations(t)
+	})
+
+	t.Run("role store failure on grantable action fails closed instead of delegating to ABAC", func(t *testing.T) {
+		thMock := SetupConfigWithStoreMock(t, func(cfg *model.Config) {
+			cfg.FeatureFlags.PermissionPolicies = true
+			cfg.FeatureFlags.ChannelPermissionActions = true
+			*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = true
+		})
+		require.True(t, thMock.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced)))
+
 		mockStore := thMock.App.Srv().Store().(*mocks.Store)
 		mockRoleStore := mocks.RoleStore{}
 		mockRoleStore.On("GetByNames", mock.Anything).Return(nil, fmt.Errorf("role db down"))
@@ -4535,6 +4628,7 @@ func TestAccessEvaluation(t *testing.T) {
 
 		mockACS := &eMocks.AccessControlServiceInterface{}
 		thMock.App.Srv().ch.AccessControl = mockACS
+		require.True(t, thMock.App.AttributeBasedAccessControlActive())
 
 		rctx := thMock.Context.WithSession(userSession).WithSubject(userSubject)
 		decision, err := thMock.App.AccessEvaluation(rctx, model.AccessRequest{Action: model.PermissionCreateBot.Id})
