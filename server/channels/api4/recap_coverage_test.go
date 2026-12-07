@@ -79,9 +79,8 @@ func recapDo(t *testing.T, th *TestHelper, method, path, body string) (int, stri
 	}
 	if err != nil {
 		require.NotNil(t, resp)
-		var appErr *model.AppError
 		errID := ""
-		if errors.As(err, &appErr) {
+		if appErr, ok := errors.AsType[*model.AppError](err); ok {
 			errID = appErr.Id
 		}
 		return resp.StatusCode, "", errID
