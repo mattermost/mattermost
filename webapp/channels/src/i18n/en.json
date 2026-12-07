@@ -13420,8 +13420,8 @@
     "description": "Setting label (dropdown) on the Site Configuration > Posts admin page choosing which message editor new users start with."
   },
   "admin.posts.defaultTimestampFormat.desc": {
-    "defaultMessage": "Sets the default format for message timestamps. Users can override this in Account Settings > Display.",
-    "description": "Help text under the \"Default timestamp format\" dropdown in System Console > Site Configuration > Posts. Tells admins that users can override the default in Account Settings > Display."
+    "defaultMessage": "Sets the default format for message timestamps. Users can override this in Settings > Display.",
+    "description": "Help text under the \"Default timestamp format\" dropdown in System Console > Site Configuration > Posts. Tells admins that users can override the default in Settings > Display."
   },
   "admin.posts.defaultTimestampFormat.title": {
     "defaultMessage": "Default timestamp format:",
@@ -13552,8 +13552,8 @@
     "description": "Section heading on the System Console Posts settings page grouping threaded-discussion settings; 'Threads' refers to message threads (noun)."
   },
   "admin.posts.showTimestampSeconds.desc": {
-    "defaultMessage": "Sets the default for showing seconds in message timestamps when using Standard or Date and Time format. Users can override this in Account Settings > Display.",
-    "description": "Help text under the \"Show seconds in timestamps\" toggle in System Console > Site Configuration > Posts. Applies when the format is Standard or Date and Time; users can override it in Account Settings > Display."
+    "defaultMessage": "Sets the default for showing seconds in message timestamps when using Standard or Date and Time format. Users can override this in Settings > Display.",
+    "description": "Help text under the \"Show seconds in timestamps\" toggle in System Console > Site Configuration > Posts. Applies when the format is Standard or Date and Time; users can override it in Settings > Display."
   },
   "admin.posts.showTimestampSeconds.title": {
     "defaultMessage": "Show seconds in timestamps:",

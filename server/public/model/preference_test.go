@@ -121,10 +121,16 @@ func TestPreferenceIsValid(t *testing.T) {
 	})
 
 	t.Run("show timestamp seconds is invalid", func(t *testing.T) {
-		preference.Category = PreferenceCategoryDisplaySettings
-		preference.Name = PreferenceNameShowTimestampSeconds
-		preference.Value = "yes"
-		require.NotNil(t, preference.IsValid())
+		for _, value := range []string{"yes", "1", "TRUE"} {
+			preference.Category = PreferenceCategoryDisplaySettings
+			preference.Name = PreferenceNameShowTimestampSeconds
+			preference.Value = value
+
+			// The error must say what is wrong, not that the value is too long
+			appErr := preference.IsValid()
+			require.NotNil(t, appErr, value)
+			require.Equal(t, "model.preference.is_valid.show_timestamp_seconds.app_error", appErr.Id, value)
+		}
 	})
 }
 

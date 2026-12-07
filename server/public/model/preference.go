@@ -173,7 +173,7 @@ func (o *Preference) IsValid() *AppError {
 
 	if o.Category == PreferenceCategoryDisplaySettings && o.Name == PreferenceNameShowTimestampSeconds {
 		if o.Value != "true" && o.Value != "false" {
-			return NewAppError("Preference.IsValid", "model.preference.is_valid.value.app_error", nil, "value="+o.Value, http.StatusBadRequest)
+			return NewAppError("Preference.IsValid", "model.preference.is_valid.show_timestamp_seconds.app_error", nil, "value="+o.Value, http.StatusBadRequest)
 		}
 	}
 

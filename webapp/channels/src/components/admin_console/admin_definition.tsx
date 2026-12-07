@@ -3972,7 +3972,7 @@ const AdminDefinition: AdminDefinitionType = {
                                     type: 'dropdown',
                                     key: 'DisplaySettings.DateTimeDisplayFormat',
                                     label: defineMessage({id: 'admin.posts.defaultTimestampFormat.title', defaultMessage: 'Default timestamp format:'}),
-                                    help_text: defineMessage({id: 'admin.posts.defaultTimestampFormat.desc', defaultMessage: 'Sets the default format for message timestamps. Users can override this in Account Settings > Display.'}),
+                                    help_text: defineMessage({id: 'admin.posts.defaultTimestampFormat.desc', defaultMessage: 'Sets the default format for message timestamps. Users can override this in Settings > Display.'}),
                                     options: [
                                         {
                                             value: 'standard',
@@ -4001,7 +4001,7 @@ const AdminDefinition: AdminDefinitionType = {
                                     type: 'bool',
                                     key: 'DisplaySettings.ShowTimestampSeconds',
                                     label: defineMessage({id: 'admin.posts.showTimestampSeconds.title', defaultMessage: 'Show seconds in timestamps:'}),
-                                    help_text: defineMessage({id: 'admin.posts.showTimestampSeconds.desc', defaultMessage: 'Sets the default for showing seconds in message timestamps when using Standard or Date and Time format. Users can override this in Account Settings > Display.'}),
+                                    help_text: defineMessage({id: 'admin.posts.showTimestampSeconds.desc', defaultMessage: 'Sets the default for showing seconds in message timestamps when using Standard or Date and Time format. Users can override this in Settings > Display.'}),
                                     isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.SITE.POSTS)),
                                     isHidden: (config, state) => {
                                         const format = state['DisplaySettings.DateTimeDisplayFormat'] ?? config.DisplaySettings?.DateTimeDisplayFormat;

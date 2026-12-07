@@ -19880,6 +19880,11 @@
     "description": "API error when saving a user preference whose name identifier is too long; 'name' is the preference key, not a person's name."
   },
   {
+    "id": "model.preference.is_valid.show_timestamp_seconds.app_error",
+    "translation": "Show seconds in timestamps must be true or false.",
+    "description": "API error when saving the preference that controls whether message timestamps show seconds ('show_timestamp_seconds') with a value other than the literal strings true or false."
+  },
+  {
     "id": "model.preference.is_valid.theme.app_error",
     "translation": "Invalid theme.",
     "description": "API error when a user's saved color theme preference contains invalid theme JSON."
