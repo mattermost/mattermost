@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React from 'react';
+import React, {useState} from 'react';
 import {FormattedMessage, defineMessages} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
@@ -78,6 +78,19 @@ type Props = {
     breaches: ChannelsAboveLevel;
     kind: ChannelsAboveLevelKind;
 };
+
+// Calls open when a new notice arrives, so a refusal explained in a row can't
+// stay hidden in a collapsed one. Runs during render, so the row opens in the
+// same render that first shows the notice.
+export function useOpenOnNotice(notice: ChannelsAboveLevel | null | undefined, open: () => void) {
+    const [shown, setShown] = useState(notice);
+    if (notice !== shown) {
+        setShown(notice);
+        if (notice) {
+            open();
+        }
+    }
+}
 
 export function ChannelsAboveLevelNotice({breaches, kind}: Props) {
     const dispatch = useDispatch();

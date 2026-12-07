@@ -11,6 +11,7 @@ import {Button} from '@mattermost/compass-ui/components/button';
 
 import {isPropertyValueRulesEnabled} from 'mattermost-redux/selectors/entities/general';
 
+import {useOpenOnNotice} from './channels_above_level';
 import type {ChannelsAboveLevel} from './channels_above_level';
 import ChannelsResourceSettings from './channels_resource_settings';
 import {summarizeChannelResource} from './summary';
@@ -66,14 +67,7 @@ const ChannelsResourceRow = ({value, onChange, onRemove, ordered, disabled, chan
     const {formatMessage} = intl;
     const [expanded, setExpanded] = useState(true);
 
-    // A refusal explained here must be seen, even in a row left collapsed.
-    const [shownBreaches, setShownBreaches] = useState(limitBreaches);
-    if (limitBreaches !== shownBreaches) {
-        setShownBreaches(limitBreaches);
-        if (limitBreaches) {
-            setExpanded(true);
-        }
-    }
+    useOpenOnNotice(limitBreaches, () => setExpanded(true));
 
     const rulesEnabled = useSelector(isPropertyValueRulesEnabled);
     const summary = useMemo(() => summarizeChannelResource(value, intl, rulesEnabled), [value, intl, rulesEnabled]);

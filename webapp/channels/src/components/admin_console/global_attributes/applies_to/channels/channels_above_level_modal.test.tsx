@@ -85,6 +85,23 @@ describe('ChannelsAboveLevelModal', () => {
         expect(screen.queryByRole('link')).not.toBeInTheDocument();
     });
 
+    it('names a value on a deleted level instead of showing its option ID', async () => {
+        mockedFetch.mockResolvedValue(page({
+            target_type_counts: {channel: 2},
+            breaches: [breach('c1', 'removed_option'), breach('c2', 'lvl2')],
+            targets: {
+                c1: {name: 'ops', display_name: 'Ops', type: 'P', team_id: 't1', team_display_name: 'Team One'},
+                c2: {name: 'town', display_name: 'Town Square', type: 'O', team_id: 't2', team_display_name: 'Team Two'},
+            },
+        }));
+
+        renderModal();
+
+        expect(await screen.findByText('Deleted level')).toBeInTheDocument();
+        expect(screen.queryByText('removed_option')).not.toBeInTheDocument();
+        expect(screen.getByText('SECRET')).toBeInTheDocument();
+    });
+
     it('pages by the channel count and says how many rows a page couldn\'t show', async () => {
         const firstPage = Array.from({length: 18}, (_, i) => breach(`c${i}`, 'lvl2'));
         mockedFetch.mockResolvedValueOnce(page({target_type_counts: {channel: 25, post: 0}, breaches: firstPage}));
@@ -107,8 +124,17 @@ describe('ChannelsAboveLevelModal', () => {
 
         renderModal(breaches({lockedBy: 'raise_only'}), 'limit');
 
-        expect(await screen.findByText(/Channels is set to "Can only be raised", so they can't be lowered/)).toBeInTheDocument();
-        expect(screen.getByText(/set Limit on Channels to "No limit"/)).toBeInTheDocument();
+        expect(await screen.findByText(/the attribute's Channels row is set to "Can only be raised", so they can't be lowered/)).toBeInTheDocument();
+        expect(screen.getByText(/set Limit on that Channels row to "No limit"/)).toBeInTheDocument();
+    });
+
+    it('names a lock the way the Changing-the-value menu does, pointing at the attribute\'s Channels row', async () => {
+        mockedFetch.mockResolvedValue(page({target_type_counts: {channel: 2}}));
+
+        renderModal(breaches({lockedBy: 'set_on_create'}));
+
+        expect(await screen.findByText(/the attribute's Channels row is set to "Locked", so they can't be lowered/)).toBeInTheDocument();
+        expect(screen.getByText(/set Changing the value on that Channels row to "Can be changed at any time"/)).toBeInTheDocument();
     });
 
     it('asks only for the lowering steps when nothing stops them', async () => {

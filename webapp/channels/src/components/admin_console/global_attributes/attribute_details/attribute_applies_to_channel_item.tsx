@@ -15,6 +15,7 @@ import {isPropertyValueRulesEnabled} from 'mattermost-redux/selectors/entities/g
 import {resourceTypeLabels, type AttributeAppliesToChannelItemProps} from './attribute_applies_to_constants';
 import ResourceTypeIcon from './resource_type_icon';
 
+import {useOpenOnNotice} from '../applies_to/channels/channels_above_level';
 import ChannelsResourceSettings from '../applies_to/channels/channels_resource_settings';
 import {summarizeChannelResource} from '../applies_to/channels/summary';
 
@@ -33,14 +34,7 @@ function AttributeAppliesToChannelItem({config, onConfigChange, ordered, disable
     const {formatMessage} = intl;
     const [isOpen, setIsOpen] = useState(false);
 
-    // A refusal explained here must be seen, even in a row left collapsed.
-    const [shownBreaches, setShownBreaches] = useState(limitBreaches);
-    if (limitBreaches !== shownBreaches) {
-        setShownBreaches(limitBreaches);
-        if (limitBreaches) {
-            setIsOpen(true);
-        }
-    }
+    useOpenOnNotice(limitBreaches, () => setIsOpen(true));
 
     const label = formatMessage(resourceTypeLabels.channel);
 

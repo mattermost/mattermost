@@ -17,6 +17,7 @@ import {getSiteURL} from 'utils/url';
 import type {ChannelsAboveLevel, ChannelsAboveLevelKind} from './channels_above_level';
 
 import {fetchBoundsBreaches} from '../../utils';
+import {changeChoiceLabel} from '../value_rules_fields';
 
 // Same look as the Required toggle's channel list, so it reuses that list's styles.
 import './channels_without_value_modal.scss';
@@ -86,7 +87,7 @@ export default function ChannelsAboveLevelModal({breaches, kind, onExited}: Prop
         intro = (
             <FormattedMessage
                 {...(kind === 'limit' ? messages.introLockedLimit : messages.introLockedServerLevel)}
-                values={{level, rule: formatMessage(lockLabels[lockedBy])}}
+                values={{level, rule: formatMessage(changeChoiceLabel(lockedBy, 'channel'))}}
             />
         );
     } else {
@@ -191,7 +192,11 @@ export default function ChannelsAboveLevelModal({breaches, kind, onExited}: Prop
                     <tbody>
                         {rows.map((row) => {
                             const target = result?.targets?.[row.target_id];
-                            const value = typeof row.value === 'string' ? optionNames[row.value] ?? row.value : '';
+                            let value: React.ReactNode = '';
+                            if (typeof row.value === 'string') {
+                                // A value on a deleted option is outside any limit, so it is listed too.
+                                value = optionNames[row.value] ?? <em><FormattedMessage {...messages.deletedLevel}/></em>;
+                            }
                             return (
                                 <tr key={`${row.field_id}:${row.target_id}`}>
                                     <td>
@@ -242,13 +247,6 @@ export default function ChannelsAboveLevelModal({breaches, kind, onExited}: Prop
     );
 }
 
-// Same IDs as the Changing-the-value menu's labels, so the steps name the choice as the menu does.
-const lockLabels = defineMessages({
-    raise_only: {id: 'admin.global_attributes.applies_to.value_rules.change.raise_only', defaultMessage: 'Can only be raised'},
-    write_once: {id: 'admin.global_attributes.applies_to.value_rules.change.write_once', defaultMessage: 'Locked after it\'s first set'},
-    set_on_create: {id: 'admin.global_attributes.applies_to.value_rules.change.locked', defaultMessage: 'Locked'},
-});
-
 const messages = defineMessages({
     title: {id: 'admin.global_attributes.applies_to.channels.above_level_modal.title', defaultMessage: 'Channels above {level}'},
     subtitle: {id: 'admin.global_attributes.applies_to.channels.above_level_modal.subtitle', defaultMessage: '{count, plural, one {# channel} other {# channels}}'},
@@ -258,11 +256,11 @@ const messages = defineMessages({
     },
     introLockedLimit: {
         id: 'admin.global_attributes.applies_to.channels.above_level_modal.intro_locked_limit',
-        defaultMessage: 'These channels are marked higher than {level}, and Channels is set to "{rule}", so they can\'t be lowered. To lower them, set Limit on Channels to "No limit" and Changing the value to "Can be changed at any time", then save. Lower each channel, then set the limit and "{rule}" again.',
+        defaultMessage: 'These channels are marked higher than {level}, and the attribute\'s Channels row is set to "{rule}", so they can\'t be lowered. To lower them, set Limit on that Channels row to "No limit" and Changing the value to "Can be changed at any time", then save. Lower each channel, then set the limit and "{rule}" again.',
     },
     introLockedServerLevel: {
         id: 'admin.global_attributes.applies_to.channels.above_level_modal.intro_locked_server_level',
-        defaultMessage: 'These channels are marked higher than {level}, and Channels is set to "{rule}", so they can\'t be lowered. To lower them, set Changing the value on Channels to "Can be changed at any time", then save. Lower each channel, then set the server level and "{rule}" again.',
+        defaultMessage: 'These channels are marked higher than {level}, and the attribute\'s Channels row is set to "{rule}", so they can\'t be lowered. To lower them, set Changing the value on that Channels row to "Can be changed at any time", then save. Lower each channel, then set the server level and "{rule}" again.',
     },
     posts: {
         id: 'admin.global_attributes.applies_to.channels.above_level_modal.posts',
@@ -273,6 +271,7 @@ const messages = defineMessages({
         defaultMessage: '{count, plural, one {# more channel} other {# more channels}} on this page you can\'t see.',
     },
     deletedChannel: {id: 'admin.global_attributes.applies_to.channels.above_level_modal.deleted_channel', defaultMessage: 'Deleted channel'},
+    deletedLevel: {id: 'admin.global_attributes.applies_to.channels.above_level_modal.deleted_level', defaultMessage: 'Deleted level'},
     columnChannel: {id: 'admin.global_attributes.applies_to.channels.without_value.column.channel', defaultMessage: 'Channel'},
     columnTeam: {id: 'admin.global_attributes.applies_to.channels.without_value.column.team', defaultMessage: 'Team'},
     columnValue: {id: 'admin.global_attributes.applies_to.channels.above_level_modal.column.value', defaultMessage: 'Value'},
