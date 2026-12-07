@@ -49,7 +49,7 @@ export default function UnarchiveChannelModal({onExited, channel, channelKind = 
     // Required attributes the channel is still missing. The server refuses the
     // restore without values for the ones the person can set, so those are asked
     // for here; the ones they can't set only get a notice.
-    const toAsk = useRequiredChannelAttributesToAsk({teamId: channel.team_id, channelId: channel.id}, {requiredOnly: true});
+    const toAsk = useRequiredChannelAttributesToAsk({teamId: channel.team_id, channelId: channel.id}, {requiredOnly: true, restoring: true});
     const {fields, cannotSet} = toAsk;
 
     const handleChange = useCallback((fieldId: string, value: string | string[] | undefined) => {

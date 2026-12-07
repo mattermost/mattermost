@@ -127,6 +127,19 @@ describe('admin_console/team_channel_settings/ConvertConfirmModal', () => {
         expect(baseProps.onConfirm).toHaveBeenCalledWith([{field_id: 'f1', value: 'option1'}]);
     });
 
+    // Making a channel private isn't creating it, so the server refuses a value for these.
+    test('names a missing set_on_create attribute instead of asking for it', () => {
+        const level = {...attributeField('level'), mutability: 'set_on_create' as const, attrs: {required: true, display_name: 'Level'}};
+        mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [], cannotSet: [level, attributeField('sysadmin_only')], enabled: true, loading: false});
+
+        renderWithContext(<ConvertConfirmModal {...baseProps}/>);
+
+        expect(screen.getByText(intro)).toBeInTheDocument();
+        expect(screen.getByText('Level can only be set when a channel is created.')).toBeInTheDocument();
+        expect(screen.queryByText(/sysadmin_only/)).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Fill level'})).not.toBeInTheDocument();
+    });
+
     test('does not ask for attributes the caller already has pending values for', async () => {
         mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [attributeField('f1'), attributeField('f2')], cannotSet: [], enabled: true, loading: false});
 

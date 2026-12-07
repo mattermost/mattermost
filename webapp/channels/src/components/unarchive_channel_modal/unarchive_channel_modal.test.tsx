@@ -186,7 +186,7 @@ describe('components/unarchive_channel_modal', () => {
         test('asks for the hook with the channel and its team', () => {
             renderWithContext(<UnarchiveChannelModal {...baseProps}/>);
 
-            expect(mockUseRequiredChannelAttributesToAsk).toHaveBeenCalledWith({teamId: channel.team_id, channelId: channel.id}, {requiredOnly: true});
+            expect(mockUseRequiredChannelAttributesToAsk).toHaveBeenCalledWith({teamId: channel.team_id, channelId: channel.id}, {requiredOnly: true, restoring: true});
         });
 
         test('fields state: shows the fields, disables Set and unarchive until all are filled, sends the values', async () => {
