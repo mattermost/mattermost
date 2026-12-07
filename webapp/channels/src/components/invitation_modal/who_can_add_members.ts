@@ -104,7 +104,7 @@ const messages = defineMessages({
     },
 });
 
-function messageForWho(who: WhoCanAddMembers, variants: Record<WhoCanAddMembers, MessageDescriptor>): MessageDescriptor {
+function messageForWho<T extends MessageDescriptor>(who: WhoCanAddMembers, variants: Record<WhoCanAddMembers, T>): T {
     switch (who) {
     case 'teamAdmins':
         return variants.teamAdmins;
@@ -149,7 +149,7 @@ export function guestBlockedFieldMessage(canAddUsers: boolean, who: WhoCanAddMem
     });
 }
 
-export function guestBlockedResultMessage(canAddUsers: boolean, who: WhoCanAddMembers): MessageDescriptor {
+export function guestBlockedResultMessage(canAddUsers: boolean, who: WhoCanAddMembers) {
     if (canAddUsers) {
         return messages.resultMember;
     }
