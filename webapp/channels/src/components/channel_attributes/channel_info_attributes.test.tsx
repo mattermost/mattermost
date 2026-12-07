@@ -738,6 +738,52 @@ describe('ChannelInfoAttributes', () => {
             expect(screen.getByLabelText('This attribute cannot be changed after it is set')).toBeInTheDocument();
         });
 
+        describe('raising under raise-only', () => {
+            const raiseOnly = () => rankField({bounds: [{operator: 'at_or_above', reference: 'self'}]});
+            const state = () => mergeObjects(
+                makeState([raiseOnly()], [value('level', 'opt_mid')]),
+                {entities: {channels: {channels: {[CHANNEL_ID]: {display_name: 'Alpha'}}}}},
+            );
+
+            test('asks first, and writes only once confirmed', async () => {
+                const patchSpy = jest.spyOn(Client4, 'patchPropertyValues').mockResolvedValue([]);
+                renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID}/>, state());
+
+                await userEvent.click(screen.getByTestId('channelInfoAttributeEdit-level'));
+                await userEvent.click(await screen.findByText('HIGH'));
+
+                expect(await screen.findByText('Raise Alpha to HIGH?')).toBeInTheDocument();
+                expect(screen.getByText('Level changes from MID to HIGH. It can\'t be lowered again after this.')).toBeInTheDocument();
+                expect(patchSpy).not.toHaveBeenCalled();
+
+                await userEvent.click(screen.getByRole('button', {name: 'Raise'}));
+
+                await waitFor(() => expect(patchSpy).toHaveBeenCalledWith('access_control', 'channel', CHANNEL_ID, [{field_id: 'level', value: 'opt_high'}]));
+            });
+
+            test('writes nothing when cancelled', async () => {
+                const patchSpy = jest.spyOn(Client4, 'patchPropertyValues').mockResolvedValue([]);
+                renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID}/>, state());
+
+                await userEvent.click(screen.getByTestId('channelInfoAttributeEdit-level'));
+                await userEvent.click(await screen.findByText('HIGH'));
+                await userEvent.click(await screen.findByRole('button', {name: 'Cancel'}));
+
+                await waitFor(() => expect(screen.queryByText('Raise Alpha to HIGH?')).not.toBeInTheDocument());
+                expect(patchSpy).not.toHaveBeenCalled();
+            });
+
+            test('a first value doesn\'t ask', async () => {
+                const patchSpy = jest.spyOn(Client4, 'patchPropertyValues').mockResolvedValue([]);
+                renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID}/>, makeState([rankField({bounds: [{operator: 'at_or_above', reference: 'self'}]}, {required: true})], [value('level', null)]));
+
+                await userEvent.click(screen.getByTestId('channelInfoAttributeEdit-level'));
+                await userEvent.click(await screen.findByText('HIGH'));
+
+                await waitFor(() => expect(patchSpy).toHaveBeenCalledWith('access_control', 'channel', CHANNEL_ID, [{field_id: 'level', value: 'opt_high'}]));
+            });
+        });
+
         test('locks an empty set_on_create attribute and leaves it out of Add attribute', () => {
             renderWithContext(
                 <ChannelInfoAttributes channelId={CHANNEL_ID}/>,

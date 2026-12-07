@@ -8,7 +8,7 @@ import {useDispatch, useSelector} from 'react-redux';
 import {LockOutlineIcon, PlusIcon} from '@mattermost/compass-icons/components';
 import type {PropertyField, PropertyValue} from '@mattermost/types/properties';
 
-import {getMyChannelMember} from 'mattermost-redux/selectors/entities/channels';
+import {getChannel, getMyChannelMember} from 'mattermost-redux/selectors/entities/channels';
 import {getLicense, isChannelAttributesRequiredEnabled} from 'mattermost-redux/selectors/entities/general';
 import type {ResolvedChannelAttribute} from 'mattermost-redux/selectors/entities/properties';
 import {resolveDisplayValue} from 'mattermost-redux/selectors/entities/properties';
@@ -24,6 +24,7 @@ import {selectChannelInfoAttributes} from 'components/common/hooks/useChannelInf
 import useFixableMissingRequiredAttributes from 'components/common/hooks/useFixableMissingRequiredAttributes';
 import useIsChannelAttributeAdmin from 'components/common/hooks/useIsChannelAttributeAdmin';
 import useResolvedChannelAttributes from 'components/common/hooks/useResolvedChannelAttributes';
+import ConfirmModal from 'components/confirm_modal';
 import * as Menu from 'components/menu';
 
 import {useChannelKind} from 'hooks/useChannelKind';
@@ -117,6 +118,13 @@ function withPendingValue(attribute: ResolvedChannelAttribute, raw: ChannelAttri
     };
 }
 
+function optionName(field: PropertyField, optionId: unknown): string {
+    const option = getPropertyFieldOptions(field).find((candidate) => candidate.id === optionId);
+    return option?.name ?? '';
+}
+
+type Raise = {field: PropertyField; from: string; to: string; value: ChannelAttributeValue};
+
 /**
  * The CHANNEL ATTRIBUTES block in Channel Info. A locked attribute is shown with
  * its reason rather than hidden: hiding it makes a correctly configured channel
@@ -178,6 +186,9 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
         const roles = state.entities.roles.roles;
         return member.roles.split(' ').filter(Boolean).every((roleName) => roleName in roles);
     });
+
+    const channel = useSelector((state: GlobalState) => getChannel(state, channelId));
+    const [raising, setRaising] = useState<Raise>();
 
     const [editingFieldId, setEditingFieldId] = useState<string>();
     const [savingFieldId, setSavingFieldId] = useState<string>();
@@ -300,6 +311,22 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
             }
         }
     }, [dispatch, channelId, deferred]);
+
+    // A raise under "Can only be raised" can't be undone, so it asks first.
+    const requestSubmit = useCallback((field: PropertyField, stored: unknown, value: ChannelAttributeValue) => {
+        if (allowedFor(field, stored).change === 'raise_only' && isPropertyValueSet(stored) && typeof value === 'string' && value !== stored) {
+            setRaising({field, from: optionName(field, stored), to: optionName(field, value), value});
+            return;
+        }
+        handleSubmit(field, value);
+    }, [allowedFor, handleSubmit]);
+
+    const confirmRaise = useCallback(() => {
+        if (raising) {
+            handleSubmit(raising.field, raising.value);
+        }
+        setRaising(undefined);
+    }, [raising, handleSubmit]);
 
     useImperativeHandle(ref, () => ({
         hasPendingChanges: () => pendingValues.size > 0,
@@ -442,7 +469,7 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
                                     allowed={allowed}
                                     displayValue={attribute.displayValue}
                                     color={optionColor(attribute)}
-                                    onSubmit={(value) => handleSubmit(field, value)}
+                                    onSubmit={(value) => requestSubmit(field, attribute.value?.value, value)}
                                     onCancel={() => handleCancel(field.id)}
                                     saving={savingFieldId === field.id}
                                     missing={isMissing}
@@ -608,8 +635,32 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
                     </Menu.Container>
                 )}
             </div>
+
+            <ConfirmModal
+                show={Boolean(raising)}
+                title={formatMessage(confirmMessages.raiseTitle, {channel: channel?.display_name ?? '', level: raising?.to ?? ''})}
+                message={formatMessage(confirmMessages.raiseMessage, {label: raising ? getPropertyFieldLabel(raising.field) : '', from: raising?.from ?? '', to: raising?.to ?? ''})}
+                confirmButtonText={formatMessage(confirmMessages.raiseConfirm)}
+                onConfirm={confirmRaise}
+                onCancel={() => setRaising(undefined)}
+            />
         </div>
     );
+});
+
+const confirmMessages = defineMessages({
+    raiseTitle: {
+        id: 'channel_attributes.info.raise.title',
+        defaultMessage: 'Raise {channel} to {level}?',
+    },
+    raiseMessage: {
+        id: 'channel_attributes.info.raise.message',
+        defaultMessage: '{label} changes from {from} to {to}. It can\'t be lowered again after this.',
+    },
+    raiseConfirm: {
+        id: 'channel_attributes.info.raise.confirm',
+        defaultMessage: 'Raise',
+    },
 });
 
 ChannelInfoAttributes.displayName = 'ChannelInfoAttributes';
