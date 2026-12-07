@@ -20435,6 +20435,11 @@
     "description": "Error returned to plugins when a post update contains invalid 'mm_blocks_actions' data (interactive blocks); developer-facing, keep the property name untranslated."
   },
   {
+    "id": "plugin.api.update_post.nil_post.app_error",
+    "translation": "Unable to update the post because no post was provided.",
+    "description": "Error returned to plugins when UpdatePost or UpdatePostWithOptions is called without a post; developer-facing."
+  },
+  {
     "id": "plugin.api.update_post_with_options.invalid_file_creator.app_error",
     "translation": "Invalid file creator.",
     "description": "Error returned to plugins when UpdatePostWithOptions is called with a FileCreatorID that is not a valid Mattermost user id; developer-facing."
