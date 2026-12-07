@@ -545,8 +545,8 @@
     "note": "Follows the catalog's \"overordnet politik\" (parent policy) and \"overordnede værdier\", with regel for rule. Definite: den overordnede regel; plural: overordnede regler."
   },
   "app node": {
-    "target": "app-node",
-    "note": "Follows node for node (andre noder, en klynge med kun én node). Common gender: app-noden, plural app-noder. App means the application server, not the mobile or desktop app."
+    "target": "applikationsnode",
+    "note": "Common gender: applikationsnoden, plural applikationsnoder; Mattermost-applikationsnoder. Applikation means the application server, never the mobile or desktop app."
   },
   "Entry Edition": {
     "target": "Entry Edition"
