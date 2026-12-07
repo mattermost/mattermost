@@ -613,7 +613,9 @@ describe('ClassificationAttribute', () => {
 
             expect(await screen.findByText('1 channel is above UNCLASSIFIED')).toBeInTheDocument();
             expect(getBreaches).toHaveBeenCalledWith('access_control', {field: {id: 'channel_field_id_1234567890', bounds: [{operator: 'at_or_below', reference: 'parent'}], mutability: 'mutable'}}, 'channel', 0, 1);
-            expect(screen.getByTestId('classificationAttributeSaveError')).toHaveTextContent(refusal);
+
+            // The notice replaces the server's message, which says the same with raw IDs.
+            expect(screen.queryByTestId('classificationAttributeSaveError')).not.toBeInTheDocument();
 
             await userEvent.click(screen.getByRole('button', {name: 'Review channels'}));
             const modal = await screen.findByTestId('channelsAboveLevelModal');

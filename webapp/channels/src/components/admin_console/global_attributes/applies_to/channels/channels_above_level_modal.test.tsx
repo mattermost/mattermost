@@ -22,7 +22,7 @@ const mockedFetch = jest.mocked(fetchBoundsBreaches);
 const request = {value: {field_id: 'system_field', target_type: 'system', target_id: 'system', value: 'lvl1'}};
 
 function breaches(overrides: Partial<ChannelsAboveLevel> = {}): ChannelsAboveLevel {
-    return {request, level: 'UNCLASSIFIED', channels: 2, posts: 0, optionNames: {lvl2: 'SECRET', lvl3: 'TOP SECRET'}, ...overrides};
+    return {request, level: 'UNCLASSIFIED', channels: 2, posts: 0, others: 0, optionNames: {lvl2: 'SECRET', lvl3: 'TOP SECRET'}, ...overrides};
 }
 
 function breach(targetId: string, value: string) {
@@ -135,6 +135,25 @@ describe('ChannelsAboveLevelModal', () => {
 
         expect(await screen.findByText(/the attribute's Channels row is set to "Locked", so they can't be lowered/)).toBeInTheDocument();
         expect(screen.getByText(/set Changing the value on that Channels row to "Can be changed at any time"/)).toBeInTheDocument();
+    });
+
+    it('says to save again when no channel is above the level any more', async () => {
+        mockedFetch.mockResolvedValue(page({target_type_counts: {channel: 0}}));
+
+        renderModal();
+
+        expect(await screen.findByText('No channels are above UNCLASSIFIED any more. Save again.')).toBeInTheDocument();
+        expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    });
+
+    it('says the posts are above the level without "too" when no channel is', async () => {
+        mockedFetch.mockResolvedValue(page({target_type_counts: {post: 2}}));
+
+        // The notice counted one post; the list shows the count it reads.
+        renderModal(breaches({channels: 0, posts: 1}));
+
+        await waitFor(() => expect(screen.getByTestId('channelsAboveLevelPosts')).toHaveTextContent(/^2 posts in channels with no value are above UNCLASSIFIED\.$/));
+        expect(screen.queryByText(/Save again/)).not.toBeInTheDocument();
     });
 
     it('asks only for the lowering steps when nothing stops them', async () => {

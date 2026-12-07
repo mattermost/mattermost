@@ -23,11 +23,12 @@ const mockedFetch = jest.mocked(fetchBoundsBreaches);
 const request = {field: {id: 'channel_field', bounds: [{operator: 'at_or_below', reference: 'parent'}]}};
 
 function result(counts: Record<string, number> | null): PropertyBoundsBreaches {
-    return {total_count: 0, target_type_counts: counts, breaches: [], targets: null};
+    const total = Object.values(counts ?? {}).reduce((sum, n) => sum + n, 0);
+    return {total_count: total, target_type_counts: counts, breaches: [], targets: null};
 }
 
 function breaches(overrides: Partial<ChannelsAboveLevel> = {}): ChannelsAboveLevel {
-    return {request, level: 'SECRET', channels: 2, posts: 0, optionNames: {}, ...overrides};
+    return {request, level: 'SECRET', channels: 2, posts: 0, others: 0, optionNames: {}, ...overrides};
 }
 
 describe('loadChannelsAboveLevel', () => {
@@ -35,13 +36,13 @@ describe('loadChannelsAboveLevel', () => {
         jest.clearAllMocks();
     });
 
-    it('reads the channel and post counts of the refused change', async () => {
+    it('reads the channel, post and other counts of the refused change', async () => {
         mockedFetch.mockResolvedValue(result({channel: 3, post: 4, user: 1}));
 
         const loaded = await loadChannelsAboveLevel({request, level: 'SECRET', optionNames: {}});
 
         expect(mockedFetch).toHaveBeenCalledWith(request, 0, 1);
-        expect(loaded).toEqual({request, level: 'SECRET', optionNames: {}, channels: 3, posts: 4});
+        expect(loaded).toEqual({request, level: 'SECRET', optionNames: {}, channels: 3, posts: 4, others: 1});
     });
 
     it('gives nothing when no channel or post is above the level', async () => {
@@ -83,7 +84,7 @@ describe('ChannelsAboveLevelNotice', () => {
         expect(screen.getByText('The server level can\'t be set to SECRET until that one is lowered.')).toBeInTheDocument();
     });
 
-    it('counts posts when no channel is above the level', () => {
+    it('says what to lower, with no list to review, when only posts are above the level', () => {
         renderWithContext(
             <ChannelsAboveLevelNotice
                 breaches={breaches({channels: 0, posts: 5})}
@@ -92,6 +93,26 @@ describe('ChannelsAboveLevelNotice', () => {
         );
 
         expect(screen.getByText('5 posts are above SECRET')).toBeInTheDocument();
+        expect(screen.getByText('5 posts in channels with no value are marked above SECRET. Lower them before setting the server level to SECRET.')).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Review channels'})).not.toBeInTheDocument();
+    });
+
+    it('says how many other values are above the level too', () => {
+        const {rerender} = renderWithContext(
+            <ChannelsAboveLevelNotice
+                breaches={breaches({others: 3})}
+                kind='limit'
+            />,
+        );
+        expect(screen.getByText(/3 other values \(users\) are above SECRET too; they aren't listed here\./)).toBeInTheDocument();
+
+        rerender(
+            <ChannelsAboveLevelNotice
+                breaches={breaches()}
+                kind='limit'
+            />,
+        );
+        expect(screen.queryByText(/other value/)).not.toBeInTheDocument();
     });
 
     it('opens the list of those channels', async () => {

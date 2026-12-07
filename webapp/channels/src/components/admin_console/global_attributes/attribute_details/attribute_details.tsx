@@ -305,7 +305,8 @@ function appliesToErrorKindFromError(error: unknown): 'applies_to_name_conflict'
 // break (with a count and examples), removing a field another field's limit
 // compares with, and a System value its field or rules don't allow, each with
 // a message that says what to do; it is shown as is wherever a linked field or
-// the value is written. A retry would only be refused again.
+// the value is written, unless a breaches notice explains it. A retry would
+// only be refused again.
 function explainedFailure(error: unknown): (SaveOutcome & {success: false}) | null {
     const errorKind = errorKindFromError(error);
     if (errorKind !== 'required_channels_missing_values' && errorKind !== 'required_unfillable' && errorKind !== 'value_rules_refused' && errorKind !== 'system_value_refused') {
@@ -317,6 +318,12 @@ function explainedFailure(error: unknown): (SaveOutcome & {success: false}) | nu
         serverErrorMessage: (error as ClientError | undefined)?.message ?? null,
         failedResourceTypes: null,
     };
+}
+
+// A refusal the breaches notice explains shows the canned copy instead of the
+// server's message, whose count and channel IDs the notice already gives.
+function withoutExplainedMessage(failure: (SaveOutcome & {success: false}) | null, breaches: ChannelsAboveLevel | null) {
+    return failure && breaches ? {...failure, serverErrorMessage: null} : failure;
 }
 
 function sameValue(a: unknown, b: unknown): boolean {
@@ -662,6 +669,11 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     // The System value the refused limit was checked against: the limit
     // notice counts channels above that value, so it hides once it changes.
     const limitBreachesSystemValueRef = useRef<unknown>(null);
+
+    // The Channels limit the refused System value was checked against: with
+    // the stored limit unpicked, Save drops it before writing the value, so
+    // the notice hides until that limit is picked again.
+    const systemBreachesLimitRef = useRef<LimitChoice | null>(null);
 
     // Guards the post-await side effects in handleSave below against firing
     // after the component has unmounted (e.g. the admin confirmed "leave
@@ -1648,8 +1660,9 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                         rules,
                     );
                 } catch (error) {
+                    let breaches: ChannelsAboveLevel | null = null;
                     if (rules && (error as ClientError | undefined)?.server_error_id === LIMIT_REFUSED_ERROR_ID) {
-                        const breaches = await loadChannelsAboveLevel({
+                        breaches = await loadChannelsAboveLevel({
                             request: {field: {id: persistedChannelField.id, ...rules}},
                             level: serverLevelName ?? '',
                             optionNames,
@@ -1660,7 +1673,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                             setLimitBreaches(breaches);
                         }
                     }
-                    finalizeSave(explainedFailure(error) ?? {
+                    finalizeSave(withoutExplainedMessage(explainedFailure(error), breaches) ?? {
                         success: false,
                         errorKind: 'applies_to_partial_save',
                         serverErrorMessage: null,
@@ -1694,18 +1707,20 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                     await saveSystemValue(systemField.id, systemValueToWrite);
                     originalSystemValueRef.current = systemValueToWrite;
                 } catch (error) {
+                    let breaches: ChannelsAboveLevel | null = null;
                     if (rulesEnabled && (error as ClientError | undefined)?.server_error_id === SERVER_VALUE_REFUSED_ERROR_ID) {
-                        const breaches = await loadChannelsAboveLevel({
+                        breaches = await loadChannelsAboveLevel({
                             request: serverValueRequest(systemField.id, systemValue),
                             level: optionNames[systemValue as string] ?? '',
                             optionNames,
                             lockedBy: loweringLock(persistedLinkedFieldsRef.current.channel),
                         });
                         if (isMountedRef.current) {
+                            systemBreachesLimitRef.current = channelResource.rules.limit;
                             setSystemBreaches(breaches);
                         }
                     }
-                    finalizeSave(explainedFailure(error) ?? {
+                    finalizeSave(withoutExplainedMessage(explainedFailure(error), breaches) ?? {
                         success: false,
                         errorKind,
                         serverErrorMessage: null,
@@ -2472,7 +2487,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                             onValueChange: handleSystemValueChange,
                             licensed: rulesLicensed,
                             valueDeferred: systemValueDeferred,
-                            breaches: systemBreaches,
+                            breaches: channelResource.rules.limit === systemBreachesLimitRef.current ? systemBreaches : null,
                         }}
                         serverLevelName={serverLevelName}
                         warnWithoutLimit={storedChannelLimit === 'at_or_below_parent'}

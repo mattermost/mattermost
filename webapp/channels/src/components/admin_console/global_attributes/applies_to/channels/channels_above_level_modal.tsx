@@ -163,7 +163,7 @@ export default function ChannelsAboveLevelModal({breaches, kind, onExited}: Prop
             {postCount > 0 && (
                 <p data-testid='channelsAboveLevelPosts'>
                     <FormattedMessage
-                        {...messages.posts}
+                        {...(channelCount > 0 ? messages.posts : messages.postsOnly)}
                         values={{count: postCount, level}}
                     />
                 </p>
@@ -178,6 +178,14 @@ export default function ChannelsAboveLevelModal({breaches, kind, onExited}: Prop
                     >
                         <FormattedMessage {...messages.retry}/>
                     </button>
+                </div>
+            )}
+            {!loading && !failed && channelCount === 0 && postCount === 0 && rows.length === 0 && (
+                <div className='ChannelsWithoutValueModal__empty'>
+                    <FormattedMessage
+                        {...messages.empty}
+                        values={{level}}
+                    />
                 </div>
             )}
             {!failed && rows.length > 0 && (
@@ -265,6 +273,14 @@ const messages = defineMessages({
     posts: {
         id: 'admin.global_attributes.applies_to.channels.above_level_modal.posts',
         defaultMessage: '{count, plural, one {# post} other {# posts}} in channels with no value {count, plural, one {is} other {are}} above {level} too.',
+    },
+    postsOnly: {
+        id: 'admin.global_attributes.applies_to.channels.above_level_modal.posts_only',
+        defaultMessage: '{count, plural, one {# post} other {# posts}} in channels with no value {count, plural, one {is} other {are}} above {level}.',
+    },
+    empty: {
+        id: 'admin.global_attributes.applies_to.channels.above_level_modal.empty',
+        defaultMessage: 'No channels are above {level} any more. Save again.',
     },
     hidden: {
         id: 'admin.global_attributes.applies_to.channels.above_level_modal.hidden',
