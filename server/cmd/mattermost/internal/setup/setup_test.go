@@ -123,7 +123,7 @@ func TestSetupRefusesBinaryWritableByNonRoot(t *testing.T) {
 func TestDatabaseURLFlagWarnsAboutPassword(t *testing.T) {
 	t.Parallel()
 	var out bytes.Buffer
-	env := setupEnv{out: &out}
+	env := setupEnv{out: &out, errOut: &out}
 
 	_, err := env.obtainDatabaseURL(Options{DatabaseURL: "postgres://mmuser@db/mattermost"})
 	require.NoError(t, err)
@@ -376,13 +376,61 @@ func TestSetupBanner(t *testing.T) {
 		require.LessOrEqual(t, len(line), 78, line)
 	}
 	var buf bytes.Buffer
-	(setupEnv{out: &buf}).printBanner()
+	(setupEnv{out: &buf, errOut: &buf, terminal: true}).printBanner()
 	text := buf.String()
 	require.Contains(t, text, setupBanner)
 	require.Contains(t, text, "System information")
 	require.Contains(t, text, model.CurrentVersion)
 	require.Contains(t, text, "AppArmor")
 	require.Contains(t, text, "SELinux")
+
+	buf.Reset()
+	(setupEnv{out: &buf, errOut: &buf}).printBanner()
+	require.NotContains(t, buf.String(), setupBanner)
+	require.Contains(t, buf.String(), "Mattermost "+model.CurrentVersion+" setup\n")
+}
+
+func TestOutputMarkers(t *testing.T) {
+	t.Parallel()
+	var out, errOut bytes.Buffer
+	plain := setupEnv{out: &out, errOut: &errOut}
+	plain.note("done")
+	plain.warnf("careful")
+	require.Equal(t, "[+] done\n", out.String())
+	require.Equal(t, "[!] careful\n", errOut.String())
+
+	out.Reset()
+	(setupEnv{out: &out, terminal: true}).note("done")
+	require.Equal(t, "✓ done\n", out.String())
+
+	out.Reset()
+	(setupEnv{out: &out, terminal: true, color: true}).note("done")
+	require.Equal(t, ansiGreen+"✓"+ansiReset+" done\n", out.String())
+}
+
+func TestUnencryptedDatabaseWarning(t *testing.T) {
+	t.Parallel()
+	for raw, warns := range map[string]bool{
+		"postgres://mmuser@db.example.com/mattermost?sslmode=disable":            true,
+		"postgres://mmuser@10.0.0.5/mattermost?sslmode=prefer":                   true,
+		"postgres://mmuser@db.example.com/mattermost?sslmode=require":            false,
+		"postgres://mmuser@db.example.com/mattermost":                            false,
+		"postgres://mmuser@localhost/mattermost?sslmode=disable":                 false,
+		"postgres://mmuser@127.0.0.1:5432/mattermost?sslmode=disable":            false,
+		"postgres://mmuser@[::1]/mattermost?sslmode=disable":                     false,
+		"postgres://mmuser@/mattermost?host=/var/run/postgresql&sslmode=disable": false,
+	} {
+		require.Equal(t, warns, unencryptedDatabaseWarning(raw) != "", raw)
+	}
+	require.NotContains(t, unencryptedDatabaseWarning("postgres://mmuser:secret@db.example.com/mm?sslmode=disable"), "secret")
+}
+
+func TestSiteURLSubpathWarning(t *testing.T) {
+	t.Parallel()
+	warning := siteURLSubpathWarning("https://example.com/mattermost/", "/opt/mattermost")
+	require.Contains(t, warning, "mmctl config subpath --assets-dir /opt/mattermost/client --path /mattermost`")
+	require.Empty(t, siteURLSubpathWarning("https://example.com/", "/opt/mattermost"))
+	require.Empty(t, siteURLSubpathWarning("", "/opt/mattermost"))
 }
 
 func TestShippedUnitMatchesFile(t *testing.T) {
@@ -501,6 +549,7 @@ func newTestSetup(t *testing.T) (setupEnv, Options, *bytes.Buffer, *setupCalls) 
 	state := filepath.Join(root, "state")
 	env := setupEnv{
 		out:         buf,
+		errOut:      buf,
 		in:          bufio.NewReader(strings.NewReader("")),
 		tty:         false,
 		geteuid:     func() int { return 0 },

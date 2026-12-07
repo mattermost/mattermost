@@ -178,16 +178,53 @@ func siteURLWarnings(raw string) []string {
 	return warnings
 }
 
-func siteURLSubpathWarning(raw, installRoot string, uid, gid int) string {
+// siteURLPath returns the Site URL's path without a trailing slash, or "" when
+// Mattermost is served from the root.
+func siteURLPath(raw string) string {
 	parsed, err := url.Parse(raw)
-	if err != nil || parsed.Path == "" || parsed.Path == "/" {
+	if err != nil {
+		return ""
+	}
+	return strings.TrimRight(parsed.Path, "/")
+}
+
+// siteURLSubpathWarning explains the manual step a subpath Site URL needs. The
+// server rewrites the client assets on start, which fails when the mattermost
+// user cannot write them, as in a deb or rpm install.
+func siteURLSubpathWarning(siteURL, installRoot string) string {
+	subpath := siteURLPath(siteURL)
+	if subpath == "" {
 		return ""
 	}
 	client := filepath.Join(installRoot, "client")
-	if probeDirWritable(client, uid, gid) == nil {
+	return fmt.Sprintf("Site URL path is %s. If the mattermost user cannot write %s, the web client will not load until you run `mmctl config subpath --assets-dir %s --path %s` as root. Run it again after each upgrade.", subpath, client, client, subpath)
+}
+
+// unencryptedDatabaseWarning flags a URL that turns TLS off for a database on
+// another machine. Without sslmode the driver requires TLS.
+func unencryptedDatabaseWarning(raw string) string {
+	parsed, err := url.Parse(raw)
+	if err != nil {
 		return ""
 	}
-	return fmt.Sprintf("Site URL path is %s. The mattermost user must be able to write %s so Mattermost can rewrite client/root.html.", parsed.Path, client)
+	query := parsed.Query()
+	mode := strings.ToLower(query.Get("sslmode"))
+	switch mode {
+	case "disable", "allow", "prefer":
+	default:
+		return ""
+	}
+	host := parsed.Hostname()
+	if override := query.Get("host"); override != "" {
+		host = override
+	}
+	if host == "" || strings.HasPrefix(host, "/") || strings.EqualFold(host, "localhost") {
+		return ""
+	}
+	if ip := net.ParseIP(host); ip != nil && ip.IsLoopback() {
+		return ""
+	}
+	return fmt.Sprintf("The database URL sets sslmode=%s for %s, so the database password and message data can cross the network unencrypted. Use sslmode=require, or verify-full to also check the server certificate.", mode, host)
 }
 
 func privilegedListenWarning(address string) string {

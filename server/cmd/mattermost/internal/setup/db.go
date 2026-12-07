@@ -383,8 +383,17 @@ func seedDatabase(dsn, migrateFrom, siteURL string, newInstallPaths bool, paths 
 	return nil
 }
 
-func initSchema(dsn string) error {
-	logger := mlog.CreateConsoleLogger()
+func initSchema(dsn string, verbose bool) error {
+	var logger *mlog.Logger
+	if verbose {
+		logger = mlog.CreateConsoleLogger()
+	} else {
+		quiet, err := mlog.NewLogger()
+		if err != nil {
+			return err
+		}
+		logger = quiet
+	}
 	defer func() { _ = logger.Shutdown() }()
 
 	settings := model.SqlSettings{}

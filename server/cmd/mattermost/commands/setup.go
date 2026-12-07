@@ -26,7 +26,8 @@ and systemd drop-in. When the mattermost user is missing, setup creates it.`,
 	Example: `  sudo mattermost setup --database-url-file /root/mattermost-database.url --site-url https://mattermost.example.com --non-interactive
 
   sudo mattermost setup`,
-	Args: cobra.NoArgs,
+	Args:         cobra.NoArgs,
+	SilenceUsage: true,
 	// A child PersistentPreRun replaces the parent, which would otherwise warn about root.
 	PersistentPreRun: func(_ *cobra.Command, _ []string) {},
 	RunE:             setupCmdF,
@@ -44,6 +45,7 @@ func init() {
 	SetupCmd.Flags().Int("uid", 0, "uid for the mattermost user when setup creates it. An existing user is left unchanged.")
 	SetupCmd.Flags().Bool("force", false, "Replace an env file that already points at a different database URL.")
 	SetupCmd.Flags().Bool("dry-run", false, "Print connectivity, schema, and port checks, then stop before writing.")
+	SetupCmd.Flags().Bool("verbose", false, "Show server and migration logs.")
 	RootCmd.AddCommand(SetupCmd)
 }
 
@@ -62,6 +64,7 @@ func setupCmdF(cmd *cobra.Command, _ []string) error {
 	uid, _ := cmd.Flags().GetInt("uid")
 	force, _ := cmd.Flags().GetBool("force")
 	dryRun, _ := cmd.Flags().GetBool("dry-run")
+	verbose, _ := cmd.Flags().GetBool("verbose")
 
 	return setup.Run(setup.Options{
 		DatabaseURL:     databaseURL,
@@ -78,5 +81,6 @@ func setupCmdF(cmd *cobra.Command, _ []string) error {
 		UIDSet:          cmd.Flags().Changed("uid"),
 		Force:           force,
 		DryRun:          dryRun,
+		Verbose:         verbose,
 	})
 }

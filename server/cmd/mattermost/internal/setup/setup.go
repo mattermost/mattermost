@@ -23,6 +23,7 @@ import (
 	"golang.org/x/term"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/config"
 )
 
@@ -49,10 +50,14 @@ type Options struct {
 	UIDSet          bool
 	Force           bool
 	DryRun          bool
+	Verbose         bool
 }
 
 type setupEnv struct {
 	out              io.Writer
+	errOut           io.Writer
+	terminal         bool
+	color            bool
 	in               *bufio.Reader
 	stdin            *os.File
 	tty              bool
@@ -84,10 +89,14 @@ type setupEnv struct {
 	now              func() time.Time
 }
 
-func productionSetupEnv() setupEnv {
+func productionSetupEnv(verbose bool) setupEnv {
 	paths := defaultStatePaths()
+	terminal := term.IsTerminal(int(os.Stdout.Fd()))
 	return setupEnv{
 		out:              os.Stdout,
+		errOut:           os.Stderr,
+		terminal:         terminal,
+		color:            terminal && os.Getenv("NO_COLOR") == "" && os.Getenv("TERM") != "dumb",
 		in:               bufio.NewReader(os.Stdin),
 		stdin:            os.Stdin,
 		tty:              term.IsTerminal(int(os.Stdin.Fd())),
@@ -108,7 +117,9 @@ func productionSetupEnv() setupEnv {
 		seedDatabase: func(dsn, migrateFrom, siteURL string, newInstallPaths bool) error {
 			return seedDatabase(dsn, migrateFrom, siteURL, newInstallPaths, paths)
 		},
-		initSchema:     initSchema,
+		initSchema: func(dsn string) error {
+			return initSchema(dsn, verbose)
+		},
 		readFileConfig: readConfigFile,
 		writeFileConfig: func(path, dsn, siteURL string, uid, gid int, imported *model.Config) error {
 			return writeFileConfig(path, dsn, siteURL, uid, gid, paths, imported)
@@ -126,7 +137,38 @@ func productionSetupEnv() setupEnv {
 
 // Run bootstraps a systemd install on this host.
 func Run(opts Options) error {
-	return runSetup(opts, productionSetupEnv())
+	env := productionSetupEnv(opts.Verbose)
+	if !opts.Verbose {
+		defer quietServerLogs()()
+	}
+	return runSetup(opts, env)
+}
+
+// quietServerLogs hides log output from server packages until the returned
+// function runs. Config defaults log through the global mlog logger, and the
+// configuration store's migrations log through morph's default logger, which
+// writes to os.Stderr as read when the engine is built. Setup's own output
+// keeps the stdout and stderr captured before this call.
+func quietServerLogs() func() {
+	logger, err := mlog.NewLogger()
+	if err == nil {
+		mlog.InitGlobalLogger(logger)
+	}
+	saved := os.Stderr
+	devNull, nullErr := os.OpenFile(os.DevNull, os.O_WRONLY, 0)
+	if nullErr == nil {
+		os.Stderr = devNull
+	}
+	return func() {
+		os.Stderr = saved
+		if nullErr == nil {
+			_ = devNull.Close()
+		}
+		if err == nil {
+			mlog.InitGlobalLogger(nil)
+			_ = logger.Shutdown()
+		}
+	}
 }
 
 func runSetup(opts Options, env setupEnv) error {
@@ -170,10 +212,13 @@ func runSetup(opts Options, env setupEnv) error {
 	if err = validateDatabaseURL(dsn); err != nil {
 		return err
 	}
+	if warning := unencryptedDatabaseWarning(dsn); warning != "" {
+		env.warnf("%s", warning)
+	}
 
 	if env.lockDatabase != nil {
 		unlock, lockErr := env.lockDatabase(dsn, func() {
-			env.note("Another setup is using this database. Waiting for it to finish.")
+			env.progress("Another setup is using this database. Waiting for it to finish.")
 		})
 		if lockErr != nil {
 			return lockErr
@@ -330,7 +375,7 @@ func runSetup(opts Options, env setupEnv) error {
 		for _, warning := range siteURLWarnings(siteURL) {
 			env.warnf("%s", warning)
 		}
-		if warning := siteURLSubpathWarning(siteURL, env.installRoot, uid, gid); warning != "" {
+		if warning := siteURLSubpathWarning(siteURL, env.installRoot); warning != "" {
 			env.warnf("%s", warning)
 		}
 	}
@@ -347,7 +392,7 @@ func runSetup(opts Options, env setupEnv) error {
 			}
 			env.note("Configuration was written to %s.", defaultFileConfig)
 		}
-		env.note("Initializing the database schema. This can take several minutes.")
+		env.progress("Initializing the database schema. This can take several minutes.")
 		if err := env.initSchema(dsn); err != nil {
 			return err
 		}
@@ -413,7 +458,11 @@ func (e setupEnv) warnUnitBinary() {
 }
 
 func (e setupEnv) printBanner() {
-	fmt.Fprint(e.out, setupBanner)
+	if e.terminal {
+		fmt.Fprint(e.out, setupBanner)
+	} else {
+		fmt.Fprintf(e.out, "Mattermost %s setup\n", model.CurrentVersion)
+	}
 	fmt.Fprintln(e.out)
 	facts := collectSystemInfo()
 	fmt.Fprint(e.out, formatInfoBox("System information", facts.rows))
@@ -445,16 +494,39 @@ func (e setupEnv) printDatabaseInfo(info dbInspection) {
 	fmt.Fprint(e.out, formatInfoBox("Database", rows))
 }
 
+const (
+	ansiGreen  = "\x1b[32m"
+	ansiYellow = "\x1b[33m"
+	ansiCyan   = "\x1b[36m"
+	ansiReset  = "\x1b[0m"
+)
+
+// marker returns the line prefix: bracketed ASCII when output is not a
+// terminal, so logs from automation stay plain.
+func (e setupEnv) marker(plain, symbol, color string) string {
+	if !e.terminal {
+		return plain + " "
+	}
+	if e.color {
+		return color + symbol + ansiReset + " "
+	}
+	return symbol + " "
+}
+
 func (e setupEnv) note(format string, args ...any) {
-	fmt.Fprintf(e.out, "[+] "+format+"\n", args...)
+	fmt.Fprintf(e.out, e.marker("[+]", "✓", ansiGreen)+format+"\n", args...)
+}
+
+func (e setupEnv) progress(format string, args ...any) {
+	fmt.Fprintf(e.out, e.marker("[*]", "…", ansiCyan)+format+"\n", args...)
 }
 
 func (e setupEnv) warnf(format string, args ...any) {
-	fmt.Fprintf(e.out, "[!] "+format+"\n", args...)
+	fmt.Fprintf(e.errOut, e.marker("[!]", "!", ansiYellow)+format+"\n", args...)
 }
 
 func (e setupEnv) ask(prompt string) {
-	fmt.Fprint(e.out, "[?] "+prompt)
+	fmt.Fprint(e.out, e.marker("[?]", "?", ansiCyan)+prompt)
 }
 
 func (e setupEnv) obtainDatabaseURL(opts Options) (string, error) {
@@ -491,7 +563,7 @@ func (e setupEnv) obtainDatabaseURL(opts Options) (string, error) {
 	if !e.tty || opts.NonInteractive {
 		return "", errors.New("database URL is required when stdin is not a terminal; pass --database-url or --database-url-file")
 	}
-	e.ask("PostgreSQL URL (for example postgres://mmuser@db.example.com:5432/mattermost?sslmode=disable): ")
+	e.ask("PostgreSQL URL (for example postgres://mmuser@db.example.com:5432/mattermost?sslmode=require): ")
 	if e.tty && e.stdin == os.Stdin {
 		secret, err := term.ReadPassword(int(os.Stdin.Fd()))
 		fmt.Fprintln(e.out)
