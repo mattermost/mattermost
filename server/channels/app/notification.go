@@ -936,8 +936,13 @@ func (a *App) SendNotifications(rctx request.CTX, post *model.Post, team *model.
 		if membership, appErr := a.GetThreadMembershipForUser(post.UserId, post.RootId); appErr == nil {
 			previousUnreadMentions = membership.UnreadMentions
 			if unreadReplies, err := a.Srv().Store().Thread().GetThreadUnreadReplyCount(membership); err == nil {
-				previousUnreadReplies = unreadReplies
+				// The reply being handled is already counted, so it is not part
+				// of the previous state the clients know about.
+				previousUnreadReplies = max(unreadReplies-1, 0)
 			}
+		}
+		if mentions.isUserMentioned(post.UserId) {
+			previousUnreadMentions = max(previousUnreadMentions-1, 0)
 		}
 
 		opts := store.ThreadMembershipOpts{
