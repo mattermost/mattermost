@@ -241,6 +241,7 @@ const ConvertGmToChannelModal = (props: Props) => {
                         values={attributeValues}
                         onChange={handleAttributeChange}
                         disabled={converting}
+                        writeKind='create'
                     />
 
                     {

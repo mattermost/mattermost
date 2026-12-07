@@ -4,13 +4,17 @@
 import classNames from 'classnames';
 import React, {useCallback, useMemo, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
+import {useSelector} from 'react-redux';
 
 import type {PropertyField, PropertyFieldOption} from '@mattermost/types/properties';
 import {isTextField, supportsHierarchy, supportsOptions} from '@mattermost/types/properties';
 
 import {PROPERTY_TEXT_VALUE_MAX_LENGTH} from 'mattermost-redux/constants/properties';
-import {getPropertyFieldLabel, isPropertyFieldRequired, isPropertyValueSet} from 'mattermost-redux/utils/property_utils';
+import {getLicense} from 'mattermost-redux/selectors/entities/general';
+import {allowedOptions, getPropertyFieldLabel, isPropertyFieldRequired, isPropertyValueSet} from 'mattermost-redux/utils/property_utils';
+import type {WriteKind} from 'mattermost-redux/utils/property_utils';
 
+import useChannelBoundsParents from 'components/common/hooks/useChannelBoundsParents';
 import {AttributeCombobox, getAttributeComboboxType} from 'components/property_fields/attribute_combobox';
 import {asGraphFieldRef, asGraphValueIds} from 'components/property_fields/graph';
 import AssignmentGraphPicker from 'components/property_fields/hierarchical_value_menu/assignment_picker';
@@ -18,6 +22,7 @@ import {propertyFieldMessages} from 'components/property_fields/messages';
 import Input from 'components/widgets/inputs/input/input';
 
 import {ZIndex} from 'utils/constants';
+import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
 
 import './channel_attributes_form.scss';
 
@@ -28,6 +33,9 @@ type Props = {
     values: ChannelAttributeSelection;
     onChange: (fieldId: string, value: string | string[] | undefined) => void;
     disabled?: boolean;
+
+    // The write the values go out as, which decides what a set_on_create field accepts.
+    writeKind: WriteKind;
 };
 
 // Stable, so AttributeCombobox's memo doesn't recompute on every keystroke elsewhere in the modal.
@@ -37,9 +45,18 @@ function getOptions(field: PropertyField): PropertyFieldOption[] {
     return (field.attrs?.options as PropertyFieldOption[] | undefined) ?? NO_OPTIONS;
 }
 
-const ChannelAttributesForm = ({fields, values, onChange, disabled}: Props) => {
+const ChannelAttributesForm = ({fields, values, onChange, disabled, writeKind}: Props) => {
     const {formatMessage} = useIntl();
     const [touched, setTouched] = useState<Record<string, true>>({});
+    const enforced = isMinimumEnterpriseAdvancedLicense(useSelector(getLicense));
+    const parents = useChannelBoundsParents(fields);
+
+    // Each field asked for here has no value yet, so only its rules narrow the options.
+    const allowedById = useMemo(() => new Map(fields.map((field) => {
+        const options = getOptions(field);
+        const allowed = allowedOptions(field, options, {writeKind, enforced, parents});
+        return [field.id, options.filter((option) => allowed.optionIds.has(option.id))];
+    })), [fields, writeKind, enforced, parents]);
 
     // Date and user-valued attributes are storable through the API but have no
     // assignment UI, so they are skipped rather than rendered as something the
@@ -136,7 +153,7 @@ const ChannelAttributesForm = ({fields, values, onChange, disabled}: Props) => {
                             testId={`channelAttribute-${field.name}`}
                             type={comboboxType}
                             label={label}
-                            options={getOptions(field)}
+                            options={allowedById.get(field.id) ?? NO_OPTIONS}
                             value={selected ?? ''}
                             onChange={(next) => handleOptionsChange(field.id, next)}
                             placeholder={placeholder}
