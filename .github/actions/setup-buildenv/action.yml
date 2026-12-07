@@ -17,11 +17,6 @@ inputs:
     required: false
     default: "server/build/Dockerfile.buildenv-fips"
 
-outputs:
-  dockerhub-credentials-available:
-    description: Whether both Docker Hub credentials are available to this workflow
-    value: ${{ steps.check-dockerhub-credentials.outputs.available }}
-
 runs:
   using: composite
   steps:
@@ -71,40 +66,21 @@ runs:
         name: ${{ steps.constants.outputs.artifact }}
         path: ${{ steps.constants.outputs.tmpdir }}/image.tar.gz
         retention-days: 1
-    - name: Check Docker Hub credentials
-      id: check-dockerhub-credentials
-      shell: bash
-      env:
-        DOCKERHUB_USERNAME: ${{ env.DOCKERHUB_USERNAME }}
-        DOCKERHUB_TOKEN: ${{ env.DOCKERHUB_TOKEN }}
-      run: |
-        if [[ -n "${DOCKERHUB_USERNAME}" && -n "${DOCKERHUB_TOKEN}" ]]; then
-          echo "available=true" >> "${GITHUB_OUTPUT}"
-        else
-          echo "available=false" >> "${GITHUB_OUTPUT}"
-          echo "::notice::Docker Hub credentials are unavailable; skipping authenticated FIPS build environment setup and FIPS tests."
-        fi
-    # ── FIPS ───────────────────────────────────────────────────────────
+    # ── FIPS (skipped on fork PRs) ─────────────────────────────────────
     - name: Docker Hub login
-      if: >-
-        steps.check-dockerhub-credentials.outputs.available == 'true' &&
-        (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+      if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
       uses: docker/login-action@b45d80f862d83dbcd57f89517bcf500b2ab88fb2 # v4.0.0
       with:
         username: ${{ env.DOCKERHUB_USERNAME }}
         password: ${{ env.DOCKERHUB_TOKEN }}
     - name: Setup Chainctl
-      if: >-
-        steps.check-dockerhub-credentials.outputs.available == 'true' &&
-        (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+      if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
       uses: chainguard-dev/setup-chainctl@c125f765e82b09a42af3185f3214465314d75c5d # v0.5.0
       with:
         identity: ${{ env.CHAINCTL_IDENTITY }}
     - name: Resolve FIPS image
       id: resolve-fips
-      if: >-
-        steps.check-dockerhub-credentials.outputs.available == 'true' &&
-        (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+      if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
       shell: bash
       env:
         BUILDENV_FIPS_IMAGE: ${{ steps.constants.outputs.fips-image }}

@@ -31,7 +31,6 @@ jobs:
     outputs:
       build-server-tag: ${{ steps.calculate.outputs.BUILD_SERVER_TAG }}
       gomod-changed: ${{ steps.changed-files.outputs.any_changed }}
-      dockerhub-credentials-available: ${{ steps.setup-buildenv.outputs.dockerhub-credentials-available }}
       # Individual jobs below use this to skip via `if:` rather
       # than the workflow being skipped entirely,
       # so required status checks always get reported.
@@ -73,7 +72,6 @@ jobs:
             server/NOTICE.txt
             server/CHANGELOG.md
       - name: Setup build environment
-        id: setup-buildenv
         env:
           CHAINCTL_IDENTITY: ee399b4c72dd4e58e3d617f78fc47b74733c9557/922f2d48307d6f5f
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -256,11 +254,9 @@ jobs:
 
   # FIPS tests: run on PRs when go.mod changed or branch name contains "fips".
   # Sharded for fast iteration. Weekly workflow provides regular full coverage.
-  # Skip these optional tests when credentials are unavailable, as on fork PRs.
   test-postgres-normal-fips:
     if: >-
       needs.buildenv.outputs.relevant-changed == 'true' &&
-      needs.buildenv.outputs.dockerhub-credentials-available == 'true' &&
       (contains(github.head_ref, 'fips') || needs.buildenv.outputs.gomod-changed == 'true')
     name: "Postgres FIPS (shard ${{ matrix.shard }})"
     needs: buildenv
@@ -316,7 +312,6 @@ jobs:
   test-mmctl-fips:
     if: >-
       needs.buildenv.outputs.relevant-changed == 'true' &&
-      needs.buildenv.outputs.dockerhub-credentials-available == 'true' &&
       (contains(github.head_ref, 'fips') || needs.buildenv.outputs.gomod-changed == 'true')
     name: Run mmctl tests (FIPS)
     needs: buildenv
