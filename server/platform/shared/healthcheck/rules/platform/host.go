@@ -12,7 +12,7 @@ import (
 )
 
 func init() {
-	healthcheck.Register(envUnsupportedOS, bindPrivilegedPort, nodeFDExhaustion)
+	healthcheck.Register(envUnsupportedOS, bindPrivilegedPort, nodeFDExhaustion, processRunsAsRoot)
 }
 
 const fdExhaustionRatio = 0.90
@@ -52,6 +52,18 @@ var nodeFDExhaustion = healthcheck.Rule{
 	Volatility:    healthcheck.VolatilityThreshold,
 	Subject:       "Server.FileDescriptors",
 	EvalNode:      healthcheck.SingleNode(evalNodeFDExhaustion),
+}
+
+var processRunsAsRoot = healthcheck.Rule{
+	Code:          "PROCESS_RUNS_AS_ROOT",
+	Area:          model.AreaPlatform,
+	Severity:      healthcheck.SeverityWarning,
+	TitleID:       healthcheck.TranslationId("health.rule.process_runs_as_root.title"),
+	RemediationID: healthcheck.TranslationId("health.rule.process_runs_as_root.remediation"),
+	Surface:       healthcheck.SurfaceProduct,
+	Volatility:    healthcheck.VolatilityStable,
+	Subject:       "Server.RunningAsRoot",
+	EvalNode:      healthcheck.SingleNode(evalProcessRunsAsRoot),
 }
 
 // The OS is always collected, so a server_host error recorded for another value does not hide it.
@@ -131,7 +143,7 @@ func evalBindPrivilegedPort(s *healthcheck.Snapshot) healthcheck.Result {
 func evalNodeFDExhaustion(_ *healthcheck.Snapshot, n *healthcheck.NodeSnapshot) healthcheck.Result {
 	diag, ok := n.Diag()
 	if !ok || !n.Has(model.SectionServerFDs) {
-		return healthcheck.Unknown(healthcheck.ReasonDiagnosticsUnavailable)
+		return n.Unavailable(model.SectionServerFDs)
 	}
 
 	open, limit := diag.Server.OpenFileDescriptors, diag.Server.MaxFileDescriptors
@@ -147,4 +159,18 @@ func evalNodeFDExhaustion(_ *healthcheck.Snapshot, n *healthcheck.NodeSnapshot) 
 			WithValue(ratio)
 	}
 	return healthcheck.Resolved().WithValue(ratio)
+}
+
+// The field is always collected with server_host, so only its absence, as in packets from older
+// servers or Windows, makes the result unknown; a failed hostname or memory lookup does not.
+func evalProcessRunsAsRoot(_ *healthcheck.Snapshot, n *healthcheck.NodeSnapshot) healthcheck.Result {
+	diag, ok := n.Diag()
+	if !ok || diag.Server.RunningAsRoot == nil {
+		return healthcheck.Unknown(healthcheck.ReasonDiagnosticsUnavailable)
+	}
+
+	if *diag.Server.RunningAsRoot {
+		return healthcheck.Firing(healthcheck.TranslationId("health.rule.process_runs_as_root.message"))
+	}
+	return healthcheck.Resolved()
 }

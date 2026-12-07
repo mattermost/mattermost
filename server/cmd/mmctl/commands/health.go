@@ -413,6 +413,11 @@ func formatHealthReport(r *report.Report) string {
 				if finding.Remediation != "" {
 					detail("→ " + finding.Remediation)
 				}
+				if finding.Unknown {
+					for _, field := range finding.Details {
+						detail(field.Label + ": " + field.Value)
+					}
+				}
 			case report.SectionResolved:
 				lines = append(lines, "  "+finding.Title)
 			default:

@@ -226,3 +226,12 @@ require (
 
 // See MM-66167, MM-68222 for more details.
 replace github.com/vmihailenco/msgpack/v5 => github.com/mattermost/msgpack/v5 v5.0.0-20260813205620-e158e8d3647e
+
+// lib/pq v1.12.0 through v1.12.3 can leave a connection flagged as still
+// processing a query, so every later query on it fails with "pq: there is
+// already a query being processed on this connection" while database/sql keeps
+// it in the pool (https://github.com/lib/pq/issues/1320). Upstream reverted the
+// change in https://github.com/lib/pq/pull/1327, but has not released it yet.
+// This fork is v1.12.3 plus that revert. Remove this replace once lib/pq
+// releases a version containing the revert. See MM-72666.
+replace github.com/lib/pq => github.com/mattermost/pq v1.12.4
