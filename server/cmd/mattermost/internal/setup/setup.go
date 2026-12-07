@@ -72,6 +72,7 @@ type setupEnv struct {
 	createUser       func(string, int) error
 	state            statePaths
 	dial             func(string) error
+	ping             func(string) error
 	inspect          func(string, bool) (dbInspection, error)
 	readActiveConfig func(string) (*model.Config, bool, error)
 	listPeers        func(string, string, int64) ([]clusterPeer, error)
@@ -111,6 +112,7 @@ func productionSetupEnv(verbose bool) setupEnv {
 		createUser:       createServiceUser,
 		state:            paths,
 		dial:             dialTCP,
+		ping:             pingDatabase,
 		inspect:          inspectDatabase,
 		readActiveConfig: readActiveConfig,
 		listPeers:        listClusterPeers,
@@ -223,11 +225,8 @@ func runSetup(opts Options, env setupEnv) error {
 		}
 	}
 
-	dsn, err := env.obtainDatabaseURL(opts)
+	dsn, err := env.obtainValidDatabaseURL(opts)
 	if err != nil {
-		return err
-	}
-	if err = validateDatabaseURL(dsn); err != nil {
 		return err
 	}
 	if warning := unencryptedDatabaseWarning(dsn); warning != "" {
@@ -445,20 +444,34 @@ func runSetup(opts Options, env setupEnv) error {
 	if err := confirmSystemdEnv(env.paths, opts.EnvFile); err != nil {
 		return err
 	}
-	env.note("systemd was reloaded. The service was not enabled or started.")
-	env.note("Mattermost was not started.")
+	env.note("systemd was reloaded. Mattermost was not started.")
 	if useDatabase {
-		env.note("Run `systemctl enable --now mattermost`. It reads %s and does not use config.json.", opts.EnvFile)
-	} else {
-		env.note("Run `systemctl enable --now mattermost`. It reads %s and uses %s.", opts.EnvFile, mmConfig)
-	}
-	if !info.hasMigrations && siteURL != "" {
-		env.note("Site URL: %s", siteURL)
-	}
-	if useDatabase {
+		env.note("The service reads %s and does not use config.json.", opts.EnvFile)
 		env.note("System Console shows DataSource as environment-controlled. To return to a file, migrate the database configuration back to a file and point MM_CONFIG at that file. Commenting MM_CONFIG out falls through to the shipped config.json.")
+	} else {
+		env.note("The service reads %s and uses %s.", opts.EnvFile, mmConfig)
 	}
+	env.printNextSteps(info.hasMigrations, siteURL)
 	return nil
+}
+
+func (e setupEnv) printNextSteps(existing bool, siteURL string) {
+	steps := []string{"Start Mattermost: sudo systemctl enable --now mattermost"}
+	if !existing {
+		open := siteURL
+		if open == "" {
+			open = "http://<this host>:8065"
+		}
+		steps = append(steps,
+			"Open "+open+" and create the first system admin account.",
+			"Put a reverse proxy with TLS in front of Mattermost: https://docs.mattermost.com/deployment-guide/server/setup-nginx-proxy",
+			"Configure SMTP so email notifications and password resets work: https://docs.mattermost.com/administration-guide/configure/smtp-email",
+		)
+	}
+	fmt.Fprintln(e.out, "\nNext steps:")
+	for i, step := range steps {
+		fmt.Fprintf(e.out, "  %d. %s\n", i+1, step)
+	}
 }
 
 func (e setupEnv) warnUnitBinary() {
@@ -546,6 +559,58 @@ func (e setupEnv) warnf(format string, args ...any) {
 
 func (e setupEnv) ask(prompt string) {
 	fmt.Fprint(e.out, e.marker("[?]", "?", ansiCyan)+prompt)
+}
+
+// obtainValidDatabaseURL asks again when a URL typed at the prompt is invalid
+// or the database does not answer, so a typo does not end the run. The typed
+// URL is hidden, so it is echoed back with the password masked.
+func (e setupEnv) obtainValidDatabaseURL(opts Options) (string, error) {
+	prompted := opts.DatabaseURL == "" && opts.DatabaseURLFile == "" && e.tty && !opts.NonInteractive
+	attempts := 1
+	if prompted {
+		attempts = 3
+	}
+	for attempt := 1; ; attempt++ {
+		dsn, err := e.obtainDatabaseURL(opts)
+		if err != nil {
+			return "", err
+		}
+		err = validateDatabaseURL(dsn)
+		if err == nil && prompted {
+			if masked, ok := maskPassword(dsn); ok {
+				e.note("Using %s", masked)
+			}
+			if e.ping != nil {
+				err = e.ping(dsn)
+			}
+		}
+		if err == nil {
+			return dsn, nil
+		}
+		if attempt >= attempts {
+			return "", err
+		}
+		e.warnf("%s. Enter the URL again, or press Ctrl-C to stop.", err)
+	}
+}
+
+// maskPassword shows the URL with only the password hidden, so the user, host
+// and database can be checked. It gives up on URLs SanitizeDataSource cannot
+// redact safely.
+func maskPassword(dsn string) (string, bool) {
+	if _, err := model.SanitizeDataSource(model.DatabaseDriverPostgres, dsn); err != nil {
+		return "", false
+	}
+	parsed, err := url.Parse(dsn)
+	if err != nil {
+		return "", false
+	}
+	if parsed.User != nil {
+		if _, hasPassword := parsed.User.Password(); hasPassword {
+			parsed.User = url.UserPassword(parsed.User.Username(), "****")
+		}
+	}
+	return strings.Replace(parsed.String(), ":%2A%2A%2A%2A@", ":****@", 1), true
 }
 
 func (e setupEnv) obtainDatabaseURL(opts Options) (string, error) {

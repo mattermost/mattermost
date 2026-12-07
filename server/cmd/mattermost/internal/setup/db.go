@@ -82,6 +82,30 @@ func redactDSN(err error, dsn string) string {
 	return msg
 }
 
+func pingDatabase(dsn string) error {
+	handle, err := openPostgres(dsn)
+	if err != nil {
+		return err
+	}
+	defer handle.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), setupDBTimeout)
+	defer cancel()
+	if err = handle.PingContext(ctx); err != nil {
+		return unreachableError(err, dsn)
+	}
+	return nil
+}
+
+// unreachableError adds a hint for the most common first-run failure: lib/pq
+// defaults to sslmode=require, and a local PostgreSQL often has SSL off.
+func unreachableError(err error, dsn string) error {
+	msg := "database is not reachable: " + redactDSN(err, dsn)
+	if strings.Contains(err.Error(), "SSL is not enabled on the server") {
+		msg += ". For a database on this host, add ?sslmode=disable to the URL"
+	}
+	return errors.New(msg)
+}
+
 func inspectDatabase(dsn string, probe bool) (dbInspection, error) {
 	handle, err := openPostgres(dsn)
 	if err != nil {
@@ -93,7 +117,7 @@ func inspectDatabase(dsn string, probe bool) (dbInspection, error) {
 	defer cancel()
 
 	if err = handle.PingContext(ctx); err != nil {
-		return dbInspection{}, errors.Errorf("database is not reachable: %s", redactDSN(err, dsn))
+		return dbInspection{}, unreachableError(err, dsn)
 	}
 
 	var versionText, encoding string
@@ -155,7 +179,7 @@ func lockSetupDatabase(dsn string, wait func()) (func(), error) {
 	cancel()
 	if err != nil {
 		handle.Close()
-		return nil, redactError(err, dsn)
+		return nil, unreachableError(err, dsn)
 	}
 	closeAll := func() {
 		conn.Close()

@@ -767,6 +767,36 @@ func newTestSetup(t *testing.T) (setupEnv, Options, *bytes.Buffer, *setupCalls) 
 	return env, opts, buf, calls
 }
 
+func TestPromptRetriesUnreachableURL(t *testing.T) {
+	env, opts, out, _ := newTestSetup(t)
+	env.tty = true
+	opts.DatabaseURL = ""
+	env.in = bufio.NewReader(strings.NewReader("postgres://mmuser:secret@typo/mattermost\npostgres://mmuser:secret@db/mattermost\n"))
+	var pinged int
+	env.ping = func(dsn string) error {
+		pinged++
+		if strings.Contains(dsn, "typo") {
+			return errors.New("database is not reachable")
+		}
+		return nil
+	}
+	dsn, err := env.obtainValidDatabaseURL(opts)
+	require.NoError(t, err)
+	require.Equal(t, "postgres://mmuser:secret@db/mattermost", dsn)
+	require.Equal(t, 2, pinged)
+	require.Contains(t, out.String(), "Enter the URL again")
+	require.Contains(t, out.String(), "Using postgres://mmuser:****@db/mattermost")
+	require.NotContains(t, out.String(), "secret")
+}
+
+func TestUnreachableErrorSSLHint(t *testing.T) {
+	t.Parallel()
+	err := unreachableError(errors.New("pq: SSL is not enabled on the server"), "postgres://mmuser:secret@localhost/mattermost")
+	require.Contains(t, err.Error(), "add ?sslmode=disable")
+	err = unreachableError(errors.New("dial tcp: connection refused"), "postgres://mmuser:secret@localhost/mattermost")
+	require.NotContains(t, err.Error(), "sslmode")
+}
+
 func TestRunSetupMaskedStopsBeforeWrites(t *testing.T) {
 	env, opts, _, calls := newTestSetup(t)
 	env.loadState = func() (string, error) { return "masked", nil }
@@ -912,7 +942,7 @@ func TestSetupNewInstallDoesNotImportShippedConfig(t *testing.T) {
 	require.Contains(t, text, "System information")
 	require.Contains(t, text, model.CurrentVersion)
 	require.Contains(t, text, "Variant")
-	require.Contains(t, text, "Site URL: https://mattermost.example.com")
+	require.Contains(t, text, "Open https://mattermost.example.com and create the first system admin account.")
 	require.Contains(t, text, "systemctl enable --now mattermost")
 	require.Contains(t, text, "will not be read")
 	require.Contains(t, text, "File storage: "+env.state.data)
