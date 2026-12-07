@@ -110,33 +110,42 @@ func (p *Plugin) canAccessReport(userID, reportID, action string) bool {
 
 When attribute-based access control is unavailable, Mattermost still checks whether the resource has a policy. A resource without one gets the "no policy" decision, so your plugin keeps working on servers that don't use attribute-based access control.
 
-### Check many resources at once
+### Check many resources or actions at once
 
-To filter a list of resources for one user, such as the reports on a page, call `EvaluateAccessControlBatch(userID, resourceType, action, resourceIDs)` instead of calling `EvaluateAccessControl` for each one. It needs Mattermost v12.3. Mattermost loads the user's attributes once for the whole batch, and returns a `map[string]*model.AccessDecision` keyed by resource ID.
+To filter a list of resources for one user, such as the reports on a page, or to find out which of several actions they may take on one resource, such as the buttons to show on a report, call `EvaluateAccessControlEvaluations` instead of calling `EvaluateAccessControl` for each check. It needs Mattermost v12.3. The request and response follow the [OpenID AuthZEN Access Evaluations API](https://openid.net/specs/authorization-api-1_0.html#name-access-evaluations-api):
 
-Each decision in the map means the same as a decision from `EvaluateAccessControl`, including `IsNoPolicy()`. A few rules apply to the batch as a whole:
+- `Subject` is the user: `Type` is `model.AccessEvaluationSubjectTypeUser` and `ID` is the user's ID.
+- `Evaluations` has one item per check, each with a `Resource` and an `Action`. Every resource has one of your plugin's resource types.
+- The request's top-level `Resource` and `Action` are defaults: an item without a `Resource` or an `Action` uses the request's.
 
-- You can pass up to 500 distinct resource IDs. Duplicates are ignored. More than 500 returns an error, so split a longer list into several calls.
-- **A resource ID that is missing from the map must be denied.** Mattermost leaves out a resource when its policy couldn't be evaluated, or when it couldn't tell whether the resource has a policy.
-- **If the call returns an error, deny every resource.** The error means the whole batch failed, for example because of an invalid argument or because the store couldn't be read. Also deny everything if the call returns a `nil` map without an error, which is what the plugin API returns on a server without this method.
-- When a resource can't be evaluated, Mattermost checks whether it has a policy, as `EvaluateAccessControl` does. A resource without a policy gets the "no policy" decision, and one with a policy is left out of the map.
-- Mattermost loads the user's attributes once, but evaluates each resource on its own. If a policy or the user's attributes change while the call is running, different resources in the same batch can reflect different states. The first call for a policy that isn't cached yet is slower than later ones, because Mattermost compiles the policy first.
+The response's `Evaluations` has one `model.AccessDecision` per item, in the same order as the request. Each decision means the same as a decision from `EvaluateAccessControl`, including `IsNoPolicy()`.
+
+- **Every item gets a decision.** When Mattermost can't evaluate an item, because the resource's policy couldn't be evaluated or because it couldn't tell whether the resource has a policy, the decision is a denial, and its `Context["error"]` holds the `status` and `message` of the error. When it can't evaluate an item but the resource has no policy, the decision is "no policy".
+- You can send up to 256 items, duplicates included, so split a longer list into several calls. An empty `Evaluations`, more than 256 items or any other invalid request returns an error.
+- **If the call returns an error, deny every item.** Apart from invalid requests, it returns one only when Mattermost couldn't evaluate any item, for example because attribute-based access control is unavailable or the user's attributes couldn't be loaded, and also couldn't read whether the resources have a policy. If only some items fail to evaluate and that read fails, those items get the error decision instead. Also deny everything if the call returns a `nil` response without an error, which is what the plugin API returns on a server without this method or when the call to the server fails.
+- Mattermost loads the user's attributes once, but evaluates each item on its own. If a policy or the user's attributes change while the call is running, different items in the same call can reflect different states. The first call for a policy that isn't cached yet is slower than later ones, because Mattermost compiles the policy first.
+
+To filter resources, give each item its own `Resource` and set the action once at the top level:
 
 ```go
 func (p *Plugin) filterReports(userID string, reportIDs []string, action string) []string {
-	decisions, appErr := p.API.EvaluateAccessControlBatch(userID, reportResourceType, action, reportIDs)
-	if appErr != nil {
-		p.API.LogWarn("Batch access check failed, denying all", "action", action)
+	evaluations := make([]model.AccessEvaluationItem, 0, len(reportIDs))
+	for _, reportID := range reportIDs {
+		evaluations = append(evaluations, model.AccessEvaluationItem{Resource: &model.Resource{Type: reportResourceType, ID: reportID}})
+	}
+	resp, appErr := p.API.EvaluateAccessControlEvaluations(&model.AccessEvaluationsRequest{
+		Subject:     model.AccessEvaluationSubject{Type: model.AccessEvaluationSubjectTypeUser, ID: userID},
+		Action:      &model.AccessEvaluationAction{Name: action},
+		Evaluations: evaluations,
+	})
+	if appErr != nil || resp == nil || len(resp.Evaluations) != len(reportIDs) {
+		p.API.LogWarn("Reports access check failed, denying all", "action", action)
 		return nil
 	}
 
 	var allowed []string
-	for _, reportID := range reportIDs {
-		decision, ok := decisions[reportID]
-		if !ok || decision == nil {
-			// Not evaluated: deny.
-			continue
-		}
+	for i, reportID := range reportIDs {
+		decision := resp.Evaluations[i]
 		if decision.IsNoPolicy() {
 			if p.defaultReportAccess(userID, reportID, action) {
 				allowed = append(allowed, reportID)
@@ -151,20 +160,7 @@ func (p *Plugin) filterReports(userID string, reportIDs []string, action string)
 }
 ```
 
-### Check many actions at once
-
-To find out which of several actions one user may take on a single resource, such as the buttons to show on a report, call `EvaluateAccessControlEvaluations` instead of calling `EvaluateAccessControl` for each action. It needs Mattermost v12.3. The request and response follow the [OpenID AuthZEN Access Evaluations API](https://openid.net/specs/authorization-api-1_0.html#name-access-evaluations-api):
-
-- `Subject` is the user: `Type` is `model.AccessEvaluationSubjectTypeUser` and `ID` is the user's ID.
-- `Resource` is the resource, with your plugin's resource type.
-- `Evaluations` has one item per action you want answered. An item without an `Action` uses the request's top-level `Action`. Items can't name their own `Resource`.
-
-The response's `Evaluations` has one `model.AccessDecision` per item, in the same order as the request. Each decision means the same as a decision from `EvaluateAccessControl`, including `IsNoPolicy()`.
-
-- **Every item gets a decision.** When Mattermost can't evaluate an item, because the resource's policy couldn't be evaluated or because it couldn't tell whether the resource has a policy, the decision is a denial, and its `Context["error"]` holds the `status` and `message` of the error. When it can't evaluate an item but the resource has no policy, the decision is "no policy".
-- You can send up to 256 items, duplicates included. An empty `Evaluations`, more than 256 items or any other invalid request returns an error.
-- **If the call returns an error, deny every action.** Apart from invalid requests, it returns one only when Mattermost couldn't evaluate any action, for example because attribute-based access control is unavailable or the user's attributes couldn't be loaded, and also couldn't read whether the resource has a policy. If only some actions fail to evaluate and that read fails, those actions get the error decision instead. Also deny everything if the call returns a `nil` response without an error, which is what the plugin API returns on a server without this method or when the call to the server fails.
-- Mattermost loads the user's attributes once, but evaluates each action on its own. If the policy or the user's attributes change while the call is running, different actions in the same call can reflect different states.
+To check actions, set the resource once at the top level and give each item its own `Action`:
 
 ```go
 func (p *Plugin) allowedReportActions(userID, reportID string, actions []string) map[string]bool {
