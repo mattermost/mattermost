@@ -78,7 +78,103 @@ func TestWritableByNonRoot(t *testing.T) {
 	}
 }
 
-func TestUnsafeExecPaths(t *testing.T) {
+func TestCheckInputFile(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	file := filepath.Join(dir, "database.url")
+	require.NoError(t, os.WriteFile(file, []byte("postgres://db/mm\n"), 0600))
+	resolved, err := filepath.EvalSymlinks(file)
+	require.NoError(t, err)
+	owners := map[string]pathOwnership{resolved: {mode: 0o600}}
+	stat := func(p string) (pathOwnership, error) {
+		if o, ok := owners[p]; ok {
+			return o, nil
+		}
+		return pathOwnership{mode: os.ModeDir | 0o755}, nil
+	}
+
+	warning, err := checkInputFile("--database-url-file", file, stat)
+	require.NoError(t, err)
+	require.Empty(t, warning)
+
+	owners[resolved] = pathOwnership{mode: 0o644}
+	warning, err = checkInputFile("--database-url-file", file, stat)
+	require.NoError(t, err)
+	require.Contains(t, warning, "chmod 600 "+resolved)
+
+	owners[resolved] = pathOwnership{gid: 0, mode: 0o640}
+	warning, err = checkInputFile("--database-url-file", file, stat)
+	require.NoError(t, err)
+	require.Empty(t, warning, "readable only by root's group")
+
+	owners[resolved] = pathOwnership{uid: 1000, gid: 1000, mode: 0o600}
+	_, err = checkInputFile("--database-url-file", file, stat)
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "chown root:root "+resolved)
+
+	owners[resolved] = pathOwnership{mode: 0o600}
+	owners[filepath.Dir(resolved)] = pathOwnership{mode: os.ModeDir | 0o777}
+	_, err = checkInputFile("--migrate-from", file, stat)
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "--migrate-from")
+	require.Contains(t, err.Error(), filepath.Dir(resolved))
+
+	_, err = checkInputFile("--database-url-file", filepath.Join(dir, "missing"), stat)
+	require.Error(t, err)
+}
+
+func TestCheckInputFileFollowsSymlinks(t *testing.T) {
+	t.Parallel()
+	unsafeDir := t.TempDir()
+	target := filepath.Join(unsafeDir, "database.url")
+	require.NoError(t, os.WriteFile(target, []byte("postgres://db/mm\n"), 0600))
+	resolvedDir, err := filepath.EvalSymlinks(unsafeDir)
+	require.NoError(t, err)
+	link := filepath.Join(t.TempDir(), "database.url")
+	require.NoError(t, os.Symlink(target, link))
+	stat := func(p string) (pathOwnership, error) {
+		if p == resolvedDir {
+			return pathOwnership{uid: 1000, gid: 1000, mode: os.ModeDir | 0o755}, nil
+		}
+		if strings.HasSuffix(p, "database.url") {
+			return pathOwnership{mode: 0o600}, nil
+		}
+		return pathOwnership{mode: os.ModeDir | 0o755}, nil
+	}
+
+	_, err = checkInputFile("--database-url-file", link, stat)
+	require.Error(t, err)
+	require.Contains(t, err.Error(), resolvedDir)
+}
+
+func TestSetupRefusesInputFileWritableByNonRoot(t *testing.T) {
+	env, opts, _, calls := newTestSetup(t)
+	path := filepath.Join(t.TempDir(), "database.url")
+	require.NoError(t, os.WriteFile(path, []byte(opts.DatabaseURL+"\n"), 0600))
+	resolved, err := filepath.EvalSymlinks(path)
+	require.NoError(t, err)
+	opts.DatabaseURL = ""
+	opts.DatabaseURLFile = path
+	env.binaryPath = "/opt/mattermost/bin/mattermost"
+	env.statOwnership = func(p string) (pathOwnership, error) {
+		if p == resolved {
+			return pathOwnership{uid: 1000, gid: 1000, mode: 0o600}, nil
+		}
+		if p == env.binaryPath {
+			return pathOwnership{mode: 0o755}, nil
+		}
+		return pathOwnership{mode: os.ModeDir | 0o755}, nil
+	}
+
+	err = runSetup(opts, env)
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "--database-url-file")
+	require.Empty(t, calls.order)
+	_, statErr := os.Stat(opts.EnvFile)
+	require.True(t, os.IsNotExist(statErr))
+}
+
+func TestNonRootWritablePaths(t *testing.T) {
 	t.Parallel()
 	owners := map[string]pathOwnership{
 		"/opt/mattermost/bin/mattermost": {mode: 0o777},
@@ -91,13 +187,13 @@ func TestUnsafeExecPaths(t *testing.T) {
 		}
 		return pathOwnership{mode: os.ModeDir | 0o755}, nil
 	}
-	unsafe, err := unsafeExecPaths("/opt/mattermost/bin/mattermost", stat)
+	unsafe, err := nonRootWritablePaths("/opt/mattermost/bin/mattermost", stat)
 	require.NoError(t, err)
 	require.Equal(t, []string{"/opt/mattermost/bin/mattermost", "/opt/mattermost"}, unsafe)
 
 	owners["/opt/mattermost/bin/mattermost"] = pathOwnership{mode: 0o755}
 	owners["/opt/mattermost"] = pathOwnership{mode: os.ModeDir | 0o755}
-	unsafe, err = unsafeExecPaths("/opt/mattermost/bin/mattermost", stat)
+	unsafe, err = nonRootWritablePaths("/opt/mattermost/bin/mattermost", stat)
 	require.NoError(t, err)
 	require.Empty(t, unsafe)
 }

@@ -182,7 +182,7 @@ func runSetup(opts Options, env setupEnv) error {
 		if env.binaryPath == "" {
 			return errors.New("cannot find the path of the mattermost binary")
 		}
-		unsafe, statErr := unsafeExecPaths(env.binaryPath, env.statOwnership)
+		unsafe, statErr := nonRootWritablePaths(env.binaryPath, env.statOwnership)
 		if statErr != nil {
 			return statErr
 		}
@@ -204,6 +204,24 @@ func runSetup(opts Options, env setupEnv) error {
 	}
 
 	env.printBanner()
+
+	if env.statOwnership != nil {
+		for _, input := range []struct{ flag, path string }{
+			{"--database-url-file", opts.DatabaseURLFile},
+			{"--migrate-from", opts.MigrateFrom},
+		} {
+			if input.path == "" {
+				continue
+			}
+			warning, inputErr := checkInputFile(input.flag, input.path, env.statOwnership)
+			if inputErr != nil {
+				return inputErr
+			}
+			if warning != "" {
+				env.warnf("%s", warning)
+			}
+		}
+	}
 
 	dsn, err := env.obtainDatabaseURL(opts)
 	if err != nil {

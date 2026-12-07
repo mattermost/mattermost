@@ -322,12 +322,11 @@ func writableByNonRoot(o pathOwnership) bool {
 	return perm&0o020 != 0 && o.gid != 0
 }
 
-// unsafeExecPaths returns the binary and each parent directory that a user
-// other than root can change. Setup runs the binary as root, so any of them
-// lets that user run code as root.
-func unsafeExecPaths(binary string, stat func(string) (pathOwnership, error)) ([]string, error) {
+// nonRootWritablePaths returns the path and each parent directory that a user
+// other than root can change.
+func nonRootWritablePaths(path string, stat func(string) (pathOwnership, error)) ([]string, error) {
 	var unsafe []string
-	for p := filepath.Clean(binary); ; p = filepath.Dir(p) {
+	for p := filepath.Clean(path); ; p = filepath.Dir(p) {
 		owner, err := stat(p)
 		if err != nil {
 			return nil, err
@@ -342,8 +341,44 @@ func unsafeExecPaths(binary string, stat func(string) (pathOwnership, error)) ([
 }
 
 func unsafeExecError(binary string, paths []string) error {
+	return errors.Errorf("setup runs %s as root, but a user other than root can change %s. %s", binary, strings.Join(paths, ", "), ownershipFix(paths))
+}
+
+func ownershipFix(paths []string) string {
 	quoted := strings.Join(paths, " ")
-	return errors.Errorf("setup runs %s as root, but a user other than root can change %s. Run `chown root:root %s && chmod go-w %s`, then run setup again", binary, strings.Join(paths, ", "), quoted, quoted)
+	return fmt.Sprintf("Run `chown root:root %s && chmod go-w %s`, then run setup again", quoted, quoted)
+}
+
+// checkInputFile refuses a file that setup reads as root when a user other than
+// root can change it or a directory above it: that user would choose the
+// database setup connects to, or the configuration it imports. Symlinks are
+// resolved first so the check covers the file that is actually read. The
+// returned warning flags a file other users can read.
+func checkInputFile(flag, path string, stat func(string) (pathOwnership, error)) (string, error) {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return "", errors.Wrapf(err, "cannot resolve %s %s", flag, path)
+	}
+	resolved, err := filepath.EvalSymlinks(abs)
+	if err != nil {
+		return "", errors.Wrapf(err, "cannot read %s %s", flag, path)
+	}
+	unsafe, err := nonRootWritablePaths(resolved, stat)
+	if err != nil {
+		return "", err
+	}
+	if len(unsafe) > 0 {
+		return "", errors.Errorf("setup trusts %s %s as root, but a user other than root can change %s. %s", flag, path, strings.Join(unsafe, ", "), ownershipFix(unsafe))
+	}
+	owner, err := stat(resolved)
+	if err != nil {
+		return "", err
+	}
+	perm := owner.mode.Perm()
+	if perm&0o004 != 0 || (perm&0o040 != 0 && owner.gid != 0) {
+		return fmt.Sprintf("Users other than root can read %s, which can hold the database password. Run `chmod 600 %s`.", resolved, resolved), nil
+	}
+	return "", nil
 }
 
 func needsPrivilegeProbe(hasMigrations bool) bool {
