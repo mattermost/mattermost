@@ -23,15 +23,17 @@ import type {RepeatDisabledReason} from 'utils/scheduled_post_repeat';
 import './send_button.scss';
 
 type SendButtonProps = {
-    handleSubmit: (schedulingInfo?: SchedulingInfo) => void;
+    handleSubmit: (schedulingInfo?: SchedulingInfo) => Promise<{error?: string}>;
     disabled: boolean;
     channelId: string;
     repeatDisabledReason?: RepeatDisabledReason;
+    agentMode?: boolean;
+    schedulingBlockedReason?: string;
 };
 
-const SendButton = ({disabled, handleSubmit, channelId, repeatDisabledReason}: SendButtonProps) => {
+const SendButton = ({disabled, handleSubmit, channelId, repeatDisabledReason, schedulingBlockedReason, agentMode = false}: SendButtonProps) => {
     const {formatMessage} = useIntl();
-    const isScheduledPostEnabled = useSelector(isScheduledPostsEnabled);
+    const isScheduledPostEnabled = useSelector(isScheduledPostsEnabled) && !agentMode;
 
     const sendMessage = useCallback((e: React.FormEvent, schedulingInfo?: SchedulingInfo) => {
         e?.stopPropagation();
@@ -60,7 +62,13 @@ const SendButton = ({disabled, handleSubmit, channelId, repeatDisabledReason}: S
     }, [sendOnCtrlEnter]);
 
     return (
-        <div className={classNames('splitSendButton', {disabled, scheduledPost: isScheduledPostEnabled})}>
+        <div
+            className={classNames('splitSendButton', {
+                disabled,
+                scheduledPost: isScheduledPostEnabled,
+                'splitSendButton--agent': agentMode,
+            })}
+        >
             <WithTooltip
                 title={formatMessage({id: 'create_post_button.option.send_now', defaultMessage: 'Send Now'})}
                 shortcut={sendNowKeyboardShortcutDescriptor}
@@ -80,6 +88,7 @@ const SendButton = ({disabled, handleSubmit, channelId, repeatDisabledReason}: S
                     <SendIcon
                         size={18}
                         color='currentColor'
+                        className={agentMode ? 'SendMessageButton__icon' : undefined}
                     />
                 </button>
             </WithTooltip>
@@ -91,6 +100,7 @@ const SendButton = ({disabled, handleSubmit, channelId, repeatDisabledReason}: S
                     onSelect={handleSubmit}
                     channelId={channelId}
                     repeatDisabledReason={repeatDisabledReason}
+                    blockedReason={schedulingBlockedReason}
                 />
             }
         </div>

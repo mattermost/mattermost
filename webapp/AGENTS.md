@@ -12,6 +12,7 @@ Follow `webapp/STYLE_GUIDE.md` for canonical style, accessibility, and testing s
 - **New UI**: prefer `@mattermost/compass-ui` when a published (on npm) component exists. Import via subpaths:
   `import {Button} from '@mattermost/compass-ui/components/button';`
   Do not use the root barrel. Do not recreate Compass primitives.
+- **Button**: use Compass UI for text-based button UI. Do not use `@mattermost/shared` `Button` (removed); `buttonClassNames` from `@mattermost/shared/components/button` remains for menu triggers and similar class-only cases. Sizes: `x-small` / `small` / `medium` / `large`. Use `destructive` (boolean) and `appearance="inverted"` for those styles. For link-styled CTAs, use `asChild` with a single `<a>` or router `Link` child instead of nesting a button.
 - **Do not mass-migrate** existing UI components to Compass. Only switch when building new UI or when the task is an intentional migration of the code you are already changing.
 - **`@mattermost/compass-proto`**: prototyping package not published to npm (shells, call composites, hardcoded menu recipes, proto `WithTooltip`). Not for Mattermost webapp product code — do not add the dependency or import from it unless explicitly adopting that package. Prefer existing webapp / shared / MUI stacks for those surfaces.
 - **Exceptions (keep current stacks)**: icons → `@mattermost/compass-icons`; emoji → `Emoji` (`@mattermost/shared`); modals → existing shared / `GenericModal`; menus → existing MUI menus. Do not switch Modal/Menu to compass-ui yet.
@@ -23,6 +24,13 @@ Follow `webapp/STYLE_GUIDE.md` for canonical style, accessibility, and testing s
 - **Standards**: `webapp/STYLE_GUIDE.md`.
 - Always import via the full package name (`@mattermost/compass-ui/...`, `@mattermost/shared/...`), never via relative paths into the package (e.g. `platform/shared/` or `node_modules/@mattermost/compass-ui/`).
 
+## React and i18n conventions
+
+- Do not add `isMounted` refs only to avoid setState after unmount; React ignores those updates. To drop stale async results, use a request sequence check or an `AbortController`.
+- To adjust state when a prop changes, compare it with a stored previous value and set state during render instead of syncing it in a `useEffect`.
+- A small English wording fix to a `defaultMessage` keeps its message ID when the meaning is unchanged. Use a new ID only when the meaning changes.
+- In mobile view, `components/menu` copies its children, header and footer into a modal when it opens, and later renders of the owner do not update them. Render content that must update while the menu is open (such as a search input) as its own connected component.
+
 ## Plugin-facing surface on `window.WebappUtils`
 
 **Do not add new top-level `window.*` globals for plugins.** Publish new plugin-facing APIs as sub-namespaces of `window.WebappUtils` instead.
@@ -32,12 +40,16 @@ Two existing top-level globals are frozen legacy — do not extend them and do n
 - `window.Components` — internal-plugin-only, marked at `webapp/channels/src/plugins/export.ts` as subject to breaking changes outside major releases.
 - `window.ProductApi` — a prototype for internal plugins pending module-federation migration, per the comment at the same file.
 
+The host library globals in `channels/src/plugins/export.ts` (`window.React`, `ReactDOM`, `ReactJSXRuntime`, `ReactJSXDevRuntime`, `ReactIntl`, `Redux`, and so on) are top-level on purpose so plugins can use them as webpack externals. Keep new React runtime entry points alongside them. The `window.WebappUtils` rule applies to new plugin-facing APIs, not to these library exports.
+
 **Published sub-namespaces**
 
 Each has a contract type in `@mattermost/shared/types/global/` and a build-time drift check in `webapp/channels/src/plugins/published_*.ts`. Third-party plugins pin against these via `min_server_version` — treat every entry like a public API.
 
 - `window.WebappUtils.modals` — contract `PublishedModalUtils`; allowlist in `published_modals.ts`.
 - `window.WebappUtils.editor` — contract `PublishedEditorUtils`; allowlist in `published_editor.ts`.
+- `window.WebappUtils.components` — contract `PublishedComponents`; allowlist in `published_components.ts`.
+- `window.WebappUtils.isolatedFrames` — contract `PublishedIsolatedFrameUtils`; allowlist in `published_isolated_frames.ts`. Backed by the message firewall in `channels/src/utils/isolated_frame_firewall.ts`, which `root.tsx` installs before any other module runs; keep it first.
 
 **Adding an entry**
 

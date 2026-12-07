@@ -11,6 +11,8 @@ const (
 	SectionLicense          NodeSection = "license"
 	SectionServerSoftware   NodeSection = "server_software"
 	SectionServerHost       NodeSection = "server_host"
+	SectionServerMemory     NodeSection = "server_memory"
+	SectionServerCPU        NodeSection = "server_cpu"
 	SectionServerFDs        NodeSection = "server_fds"
 	SectionConfigSource     NodeSection = "config_source"
 	SectionDatabaseIdentity NodeSection = "database_identity"
@@ -33,6 +35,8 @@ const (
 	SectionPlugins WorkspaceSection = "plugins"
 	SectionConfig  WorkspaceSection = "config"
 	SectionVersion WorkspaceSection = "version"
+	// SectionJobSummary is collected separately from SectionJobs so a failed summary does not hide the per-type job lists.
+	SectionJobSummary WorkspaceSection = "job_summary"
 )
 
 func AllNodeSections() []NodeSection {
@@ -40,6 +44,8 @@ func AllNodeSections() []NodeSection {
 		SectionLicense,
 		SectionServerSoftware,
 		SectionServerHost,
+		SectionServerMemory,
+		SectionServerCPU,
 		SectionServerFDs,
 		SectionConfigSource,
 		SectionDatabaseIdentity,
@@ -63,6 +69,7 @@ func AllWorkspaceSections() []WorkspaceSection {
 	return []WorkspaceSection{
 		SectionStats,
 		SectionJobs,
+		SectionJobSummary,
 		SectionPlugins,
 		SectionConfig,
 		SectionVersion,

@@ -76,21 +76,20 @@ type Avatar struct {
 
 type UserImportData struct {
 	Avatar
-	Username           *string `json:"username"`
-	Email              *string `json:"email"`
-	AuthService        *string `json:"auth_service"`
-	AuthData           *string `json:"auth_data,omitempty"`
-	Password           *string `json:"password,omitempty"`
-	Nickname           *string `json:"nickname"`
-	FirstName          *string `json:"first_name"`
-	LastName           *string `json:"last_name"`
-	Position           *string `json:"position"`
-	Roles              *string `json:"roles"`
-	Locale             *string `json:"locale"`
-	UseMarkdownPreview *string `json:"feature_enabled_markdown_preview,omitempty"`
-	UseFormatting      *string `json:"formatting,omitempty"`
-	ShowUnreadSection  *string `json:"show_unread_section,omitempty"`
-	DeleteAt           *int64  `json:"delete_at,omitempty"`
+	Username          *string `json:"username"`
+	Email             *string `json:"email"`
+	AuthService       *string `json:"auth_service"`
+	AuthData          *string `json:"auth_data,omitempty"`
+	Password          *string `json:"password,omitempty"`
+	Nickname          *string `json:"nickname"`
+	FirstName         *string `json:"first_name"`
+	LastName          *string `json:"last_name"`
+	Position          *string `json:"position"`
+	Roles             *string `json:"roles"`
+	Locale            *string `json:"locale"`
+	UseFormatting     *string `json:"formatting,omitempty"`
+	ShowUnreadSection *string `json:"show_unread_section,omitempty"`
+	DeleteAt          *int64  `json:"delete_at,omitempty"`
 
 	SendOnCtrlEnter          *string `json:"send_on_ctrl_enter,omitempty"`
 	CodeBlockCtrlEnter       *string `json:"code_block_ctrl_enter,omitempty"`
@@ -194,6 +193,11 @@ type ReactionImportData struct {
 	EmojiName *string `json:"emoji_name"`
 }
 
+type PostAcknowledgementImportData struct {
+	User           *string `json:"user"`
+	AcknowledgedAt *int64  `json:"acknowledged_at"`
+}
+
 type ReplyImportData struct {
 	User *string `json:"user"`
 
@@ -227,6 +231,9 @@ type PostImportData struct {
 	IsPinned    *bool                   `json:"is_pinned,omitempty"`
 
 	ThreadFollowers *[]ThreadFollowerImportData `json:"thread_followers,omitempty"`
+
+	Priority         *model.PostPriority              `json:"priority,omitempty"`
+	Acknowledgements *[]PostAcknowledgementImportData `json:"acknowledgements,omitempty"`
 }
 
 type DirectChannelImportData struct {
@@ -255,6 +262,9 @@ type DirectPostImportData struct {
 	IsPinned    *bool                   `json:"is_pinned,omitempty"`
 
 	ThreadFollowers *[]ThreadFollowerImportData `json:"thread_followers,omitempty"`
+
+	Priority         *model.PostPriority              `json:"priority,omitempty"`
+	Acknowledgements *[]PostAcknowledgementImportData `json:"acknowledgements,omitempty"`
 }
 
 type SchemeImportData struct {

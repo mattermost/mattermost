@@ -82,7 +82,7 @@ describe('Verify Accessibility Support in different input fields', () => {
         cy.uiGetSearchContainer().click();
 
         // * Verify Accessibility support in search input
-        cy.uiGetSearchBox().should('have.attr', 'aria-describedby', 'searchbar-help-popup').and('have.attr', 'aria-label', 'Search messages');
+        cy.uiGetSearchBox().should('have.attr', 'aria-describedby', 'searchbar-help-popup').and('have.attr', 'aria-label', 'Search messages by keyword');
         cy.uiGetSearchBox().focus();
         cy.get('#searchHints').should('be.visible');
 
@@ -201,20 +201,19 @@ describe('Verify Accessibility Support in different input fields', () => {
             // * Verify if the focus is on the bulleted list button
             cy.get('#FormattingControl_ul').should('be.focused').and('have.attr', 'aria-label', 'bulleted list').tab();
 
-            // * Verify if the focus is on the numbered list button
+            // * Verify if the focus is on the numbered list button, then tab past any trailing
+            // * toolbar controls (emoji, priority, etc.) to reach the + button by keyboard.
             cy.get('#FormattingControl_ol').should('be.focused').and('have.attr', 'aria-label', 'numbered list');
+            for (let i = 0; i < 6; i++) {
+                cy.focused().then(($el) => {
+                    if ($el.attr('data-testid') !== 'agent-composer-menu-button') {
+                        cy.focused().tab();
+                    }
+                });
+            }
 
-            // # Skip any additional controls (priority, AI rewrite, BOR) which vary by enterprise config
-            cy.get('#toggleFormattingBarButton').focus();
-
-            // * Verify if the focus is on the formatting options button
-            cy.get('#toggleFormattingBarButton').should('be.focused').and('have.attr', 'aria-label', 'formatting').tab();
-
-            // * Verify if the focus is on the attachment icon (skipping burn-on-read button when enabled)
-            cy.get('#fileUploadButton').should('be.focused').and('have.attr', 'aria-label', 'attachment').tab();
-
-            // * Verify if the focus is on the emoji picker
-            cy.get('#emojiPickerButton').should('be.focused').and('have.attr', 'aria-label', 'select an emoji').tab();
+            // * Verify if the focus is on the + button
+            cy.findByTestId('agent-composer-menu-button').should('be.focused').and('have.attr', 'aria-label', 'Message options').tab();
         });
 
         // * Verify if the focus is on the help link
@@ -257,18 +256,21 @@ describe('Verify Accessibility Support in different input fields', () => {
             cy.get('#FormattingControl_ul').should('exist').and('have.attr', 'aria-label', 'bulleted list');
             cy.get('#FormattingControl_ol').should('exist').and('have.attr', 'aria-label', 'numbered list');
 
-            // # Close the overflow popover, skip additional controls (priority, BOR) which vary by enterprise config
+            // # Close the overflow popover and wait for its 250ms exit transition to unmount
+            // # before tabbing past any trailing toolbar controls to the + button.
             cy.get('#HiddenControlsButtonRHS_COMMENT').focus().type('{esc}');
-            cy.get('#toggleFormattingBarButton').focus();
+            cy.get('#FormattingControl_italic').should('not.exist');
+            cy.get('#HiddenControlsButtonRHS_COMMENT').focus();
+            for (let i = 0; i < 6; i++) {
+                cy.focused().then(($el) => {
+                    if ($el.attr('data-testid') !== 'agent-composer-menu-button') {
+                        cy.focused().tab();
+                    }
+                });
+            }
 
-            // * Verify if the focus is on the formatting options button
-            cy.get('#toggleFormattingBarButton').should('be.focused').and('have.attr', 'aria-label', 'formatting').tab();
-
-            // * Verify if the focus is on the attachment icon
-            cy.get('#fileUploadButton').should('be.focused').and('have.attr', 'aria-label', 'attachment').tab();
-
-            // * Verify if the focus is on the emoji picker
-            cy.get('#emojiPickerButton').should('be.focused').and('have.attr', 'aria-label', 'select an emoji').tab();
+            // * Verify if the focus is on the + button
+            cy.findByTestId('agent-composer-menu-button').should('be.focused').and('have.attr', 'aria-label', 'Message options').tab();
 
             // * Verify if the focus is on the Reply button
             cy.findByTestId('SendMessageButton').should('be.focused');
@@ -280,8 +282,8 @@ function verifySearchAutocomplete(index: number) {
     cy.get('#searchBox').find('.suggestion-list__item').eq(index).should('be.visible').
         and('have.class', 'suggestion--selected').
         invoke('attr', 'id').then((suggestionId) => {
-            cy.get('#searchBox').find('[role="searchbox"]').should('have.attr', 'aria-activedescendant', suggestionId);
-        });
+        cy.get('#searchBox').find('[role="searchbox"]').should('have.attr', 'aria-activedescendant', suggestionId);
+    });
 }
 
 function verifyMessageAutocomplete(index: number) {
