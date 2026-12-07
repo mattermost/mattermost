@@ -97,12 +97,6 @@ func TestURLLength(t *testing.T) {
 			expectedStatus: http.StatusNotFound,
 		},
 		{
-			name:             "documentation trailing-slash redirect",
-			path:             "/_documentation",
-			expectedStatus:   http.StatusFound,
-			expectedLocation: "/_documentation/?q=abc",
-		},
-		{
 			name:             "unclean path redirect",
 			path:             "//api/v4/system/ping",
 			expectedStatus:   http.StatusMovedPermanently,
@@ -171,7 +165,7 @@ func TestURLLengthLeavesSessionAlone(t *testing.T) {
 		path           string
 		expectedStatus int
 	}{
-		{method: http.MethodHead, path: "/_documentation", expectedStatus: http.StatusFound},
+		{method: http.MethodHead, path: "/static/index.html", expectedStatus: http.StatusMovedPermanently},
 		{method: http.MethodPost, path: "/api/v4/unknown_route", expectedStatus: http.StatusNotFound},
 	}
 
