@@ -20219,6 +20219,30 @@
     "defaultMessage": "This attribute is managed by an integration and cannot be changed here",
     "description": "Screen-reader label for the lock icon next to a channel attribute in the channel info panel, when the value is set by an integration and cannot be edited here."
   },
+  "channel_attributes.info.lower.archive": {
+    "defaultMessage": "Or archive this channel and continue in one at {level} or below.",
+    "description": "Second paragraph of the Channel Info dialog explaining why a channel attribute (such as a classification level) couldn't be lowered, shown when the person may archive the channel. {level} is the value they tried to set."
+  },
+  "channel_attributes.info.lower.archive_button": {
+    "defaultMessage": "Archive channel",
+    "description": "Button in the Channel Info dialog explaining why a channel attribute couldn't be lowered; opens the existing archive-channel confirmation."
+  },
+  "channel_attributes.info.lower.close": {
+    "defaultMessage": "Close",
+    "description": "Button that closes the Channel Info dialog explaining why a channel attribute couldn't be lowered."
+  },
+  "channel_attributes.info.lower.counted": {
+    "defaultMessage": "{count, plural, one {# post in this channel is} other {# posts in this channel are}} marked up to {highest}. A channel can't be lower than its posts, so {count, plural, one {that post has} other {those posts have}} to be changed to {level} or below first.",
+    "description": "Body of the Channel Info dialog shown when lowering a channel attribute (such as a classification level) is refused because posts in the channel hold a higher value. {count} is how many posts; {highest} is the highest value they hold; {level} is the value the person tried to set."
+  },
+  "channel_attributes.info.lower.hidden": {
+    "defaultMessage": "Some posts in this channel are marked above {level}. A channel can't be lower than its posts, so those posts have to be changed to {level} or below first.",
+    "description": "Body of the Channel Info dialog shown when lowering a channel attribute is refused because posts in the channel hold a higher value, when the person can't see those posts' values, so no count is shown. {level} is the value they tried to set."
+  },
+  "channel_attributes.info.lower.title": {
+    "defaultMessage": "Can't lower {channel} to {level}",
+    "description": "Title of the Channel Info dialog shown when lowering a channel attribute is refused because posts in the channel hold a higher value. {channel} is the channel's name; {level} is the value the person tried to set."
+  },
   "channel_attributes.info.not_set": {
     "defaultMessage": "Not set",
     "description": "Placeholder shown in place of the value of a channel attribute that has no value, in the channel info right-hand panel. Describes an attribute value, not a person."
