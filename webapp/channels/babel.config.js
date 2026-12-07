@@ -35,6 +35,12 @@ const config = {
         ],
     ],
     sourceType: 'unambiguous',
+    env: {
+        test: {
+            // Lets Jest run ESM dependencies, such as nock's @mswjs/interceptors, that read import.meta.url.
+            plugins: ['babel-plugin-transform-import-meta'],
+        },
+    },
 };
 
 module.exports = config;
