@@ -183,15 +183,20 @@ func (o *indexingObserver) switchEntity(entity string) {
 // failBatch reports the phase timings of a batch that failed, so the time
 // spent on database retries is not lost.
 func (o *indexingObserver) failBatch(entity string, total time.Duration) {
-	if o == nil {
-		return
+	if o != nil {
+		o.observePhases(entity, total)
 	}
+}
+
+// observePhases records the duration of each phase of the current batch.
+func (o *indexingObserver) observePhases(entity string, total time.Duration) time.Duration {
 	prepare := max(total-o.fetch-o.enqueue, 0)
 	if m := o.metrics(); m != nil {
 		m.ObserveSearchIndexJobPhaseDuration(entity, phaseFetch, o.fetch.Seconds())
 		m.ObserveSearchIndexJobPhaseDuration(entity, phasePrepare, prepare.Seconds())
 		m.ObserveSearchIndexJobPhaseDuration(entity, phaseEnqueue, o.enqueue.Seconds())
 	}
+	return prepare
 }
 
 // finishBatch reports the batch that just ended: metrics for every batch, a
@@ -204,12 +209,9 @@ func (o *indexingObserver) finishBatch(logger mlog.LoggerIFace, entity string, t
 		return
 	}
 
-	prepare := max(total-o.fetch-o.enqueue, 0)
+	prepare := o.observePhases(entity, total)
 
 	if m := o.metrics(); m != nil {
-		m.ObserveSearchIndexJobPhaseDuration(entity, phaseFetch, o.fetch.Seconds())
-		m.ObserveSearchIndexJobPhaseDuration(entity, phasePrepare, prepare.Seconds())
-		m.ObserveSearchIndexJobPhaseDuration(entity, phaseEnqueue, o.enqueue.Seconds())
 		m.AddSearchIndexJobDocs(entity, docOutcomeFetched, int(fetchedDocs))
 		m.AddSearchIndexJobDocs(entity, docOutcomeEnqueued, o.enqueued)
 		m.AddSearchIndexJobDocs(entity, docOutcomeAddError, o.addErrors)
