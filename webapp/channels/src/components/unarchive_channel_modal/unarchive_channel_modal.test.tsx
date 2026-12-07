@@ -54,7 +54,7 @@ function propertyField(overrides: Partial<PropertyField>): PropertyField {
 
 const mockUseRequiredChannelAttributesToAsk = jest.mocked(useRequiredChannelAttributesToAsk);
 
-const NOTHING_TO_ASK = {fields: [], cannotSet: [], enabled: false, loading: false};
+const NOTHING_TO_ASK = {fields: [], cannotSet: [], createOnly: [], enabled: false, loading: false};
 
 describe('components/unarchive_channel_modal', () => {
     const channel = TestHelper.getChannelMock({
@@ -169,6 +169,7 @@ describe('components/unarchive_channel_modal', () => {
         const askFor = (ids: string[]) => ({
             fields: ids.map((id) => propertyField({id, name: id, type: 'select', attrs: {required: true}})),
             cannotSet: [],
+            createOnly: [],
             enabled: true,
             loading: false,
         });
@@ -266,6 +267,7 @@ describe('components/unarchive_channel_modal', () => {
             mockUseRequiredChannelAttributesToAsk.mockReturnValue({
                 fields: [],
                 cannotSet: [propertyField({id: 'f1', name: 'f1', attrs: {required: true}})],
+                createOnly: [],
                 enabled: true,
                 loading: false,
             });
@@ -290,6 +292,7 @@ describe('components/unarchive_channel_modal', () => {
             mockUseRequiredChannelAttributesToAsk.mockReturnValue({
                 fields: [],
                 cannotSet: [propertyField({id: 'f1', name: 'f1', type: 'date', attrs: {required: true}})],
+                createOnly: [],
                 enabled: true,
                 loading: false,
             });

@@ -87,7 +87,7 @@ jest.mock('./channel_level_access_rules', () => {
 
 describe('admin_console/team_channel_settings/channel/ChannelDetails', () => {
     beforeEach(() => {
-        mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [], cannotSet: [], enabled: false, loading: false});
+        mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [], cannotSet: [], createOnly: [], enabled: false, loading: false});
     });
 
     const groups: Group[] = [{
@@ -496,7 +496,7 @@ describe('admin_console/team_channel_settings/channel/ChannelDetails', () => {
         });
 
         test('keeps the privacy call and dialog as they are when nothing is missing', async () => {
-            mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [], cannotSet: [], enabled: true, loading: false});
+            mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [], cannotSet: [], createOnly: [], enabled: true, loading: false});
             const {updateChannelPrivacy} = renderDetails();
 
             await startConversion();
@@ -507,7 +507,7 @@ describe('admin_console/team_channel_settings/channel/ChannelDetails', () => {
         });
 
         test('counts the page\'s pending attribute edits as filled and saves them only once', async () => {
-            mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [field('field1')], cannotSet: [], enabled: true, loading: false});
+            mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [field('field1')], cannotSet: [], createOnly: [], enabled: true, loading: false});
             const {updateChannelPrivacy, patchChannelAttributeValues} = renderDetails();
 
             await userEvent.click(screen.getByRole('button', {name: 'EditChannelAttribute'}));
@@ -522,7 +522,7 @@ describe('admin_console/team_channel_settings/channel/ChannelDetails', () => {
         });
 
         test('asks for the attributes the page has no edit for and sends them with the privacy call', async () => {
-            mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [field('field1'), field('field2')], cannotSet: [], enabled: true, loading: false});
+            mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [field('field1'), field('field2')], cannotSet: [], createOnly: [], enabled: true, loading: false});
             const {updateChannelPrivacy, patchChannelAttributeValues} = renderDetails();
 
             await userEvent.click(screen.getByRole('button', {name: 'EditChannelAttribute'}));
@@ -541,7 +541,7 @@ describe('admin_console/team_channel_settings/channel/ChannelDetails', () => {
         });
 
         test('asks again after a refused conversion, without resending the earlier values', async () => {
-            mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [field('field2')], cannotSet: [], enabled: true, loading: false});
+            mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [field('field2')], cannotSet: [], createOnly: [], enabled: true, loading: false});
             const {updateChannelPrivacy} = renderDetails();
             updateChannelPrivacy.mockResolvedValueOnce({error: {message: 'conversion refused'}});
 

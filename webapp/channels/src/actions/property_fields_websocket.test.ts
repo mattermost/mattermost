@@ -32,6 +32,18 @@ jest.mock('mattermost-redux/actions/general', () => ({
     getCustomProfileAttributeFields: jest.fn(() => ({type: ''})),
 }));
 
+// A field refetch waits out a random delay. Flushing it after every test keeps
+// a scope still pending from swallowing the next test's refetch.
+beforeEach(() => {
+    jest.useFakeTimers();
+});
+
+afterEach(() => {
+    jest.runOnlyPendingTimers();
+    jest.clearAllMocks();
+    jest.useRealTimers();
+});
+
 const CHANNEL_ID = 'channel_id_1';
 const FIELD_ID = 'field_id_1';
 const GROUP_ID = 'group_id_1';
@@ -103,6 +115,7 @@ describe('property_field_updated withheld option lists', () => {
 
         expect(receivedField(actions).attrs.options).toEqual(CACHED_OPTIONS);
         expect(receivedField(actions).attrs.options_count).toBe(1);
+        jest.runAllTimers();
         expect(fetchPropertyFields).toHaveBeenCalledWith(GROUP_NAME, 'channel', {targetType: 'channel', targetId: CHANNEL_ID});
     });
 
@@ -114,6 +127,7 @@ describe('property_field_updated withheld option lists', () => {
         const actions = dispatchEvent(eventField, {cachedField: storedField()});
 
         expect(receivedField(actions).attrs.options).toBeUndefined();
+        jest.runAllTimers();
         expect(fetchPropertyFields).not.toHaveBeenCalled();
     });
 
@@ -122,6 +136,7 @@ describe('property_field_updated withheld option lists', () => {
         const actions = dispatchEvent(eventField);
 
         expect(receivedField(actions).attrs.options).toBeUndefined();
+        jest.runAllTimers();
         expect(fetchPropertyFields).toHaveBeenCalledWith(GROUP_NAME, 'channel', {targetType: 'channel', targetId: CHANNEL_ID});
     });
 
@@ -130,6 +145,7 @@ describe('property_field_updated withheld option lists', () => {
         const actions = dispatchEvent(eventField, {cachedField: storedField(), cachedGroup: false});
 
         expect(receivedField(actions).attrs.options).toEqual(CACHED_OPTIONS);
+        jest.runAllTimers();
         expect(fetchPropertyFields).not.toHaveBeenCalled();
     });
 
@@ -156,6 +172,7 @@ describe('property_field_updated value rules', () => {
         expect(receivedField(actions).name).toBe('Renamed');
         expect(receivedField(actions).bounds).toEqual(BOUNDS);
         expect(receivedField(actions).mutability).toBe('set_on_create');
+        jest.runAllTimers();
         expect(fetchPropertyFields).toHaveBeenCalledTimes(1);
         expect(fetchPropertyFields).toHaveBeenCalledWith(GROUP_NAME, 'channel', {targetType: 'channel', targetId: CHANNEL_ID});
     });
@@ -165,6 +182,7 @@ describe('property_field_updated value rules', () => {
 
         expect(receivedField(actions)).not.toHaveProperty('bounds');
         expect(receivedField(actions)).not.toHaveProperty('mutability');
+        jest.runAllTimers();
         expect(fetchPropertyFields).not.toHaveBeenCalled();
     });
 
@@ -173,6 +191,7 @@ describe('property_field_updated value rules', () => {
 
         expect(receivedField(actions)).not.toHaveProperty('bounds');
         expect(receivedField(actions).mutability).toBe('write_once');
+        jest.runAllTimers();
         expect(fetchPropertyFields).not.toHaveBeenCalled();
     });
 
@@ -182,7 +201,44 @@ describe('property_field_updated value rules', () => {
 
         expect(receivedField(actions).attrs.options).toEqual(CACHED_OPTIONS);
         expect(receivedField(actions).bounds).toEqual(BOUNDS);
+        jest.runAllTimers();
         expect(fetchPropertyFields).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('property_field_updated refetch timing', () => {
+    const SCOPE = {targetType: 'channel', targetId: CHANNEL_ID};
+
+    test('the refetch waits for a delay', () => {
+        dispatchEvent(storedField({attrs: {options_omitted: true}}), {cachedField: storedField()});
+
+        jest.advanceTimersByTime(999);
+        expect(fetchPropertyFields).not.toHaveBeenCalled();
+
+        jest.runAllTimers();
+        expect(fetchPropertyFields).toHaveBeenCalledTimes(1);
+        expect(fetchPropertyFields).toHaveBeenCalledWith(GROUP_NAME, 'channel', SCOPE);
+    });
+
+    test('events for one scope inside the delay give one refetch', () => {
+        dispatchEvent(storedField({attrs: {options_omitted: true}}), {cachedField: storedField()});
+        dispatchEvent(storedField({name: 'Renamed'}), {cachedField: storedField({mutability: 'write_once'})});
+
+        jest.runAllTimers();
+        expect(fetchPropertyFields).toHaveBeenCalledTimes(1);
+
+        dispatchEvent(storedField({attrs: {options_omitted: true}}), {cachedField: storedField()});
+        jest.runAllTimers();
+        expect(fetchPropertyFields).toHaveBeenCalledTimes(2);
+    });
+
+    test('events for different scopes each refetch', () => {
+        dispatchEvent(storedField({attrs: {options_omitted: true}}), {cachedField: storedField()});
+        dispatchEvent(storedField({target_id: 'channel_id_2', attrs: {options_omitted: true}}), {cachedField: storedField()});
+
+        jest.runAllTimers();
+        expect(fetchPropertyFields).toHaveBeenCalledTimes(2);
+        expect(fetchPropertyFields).toHaveBeenCalledWith(GROUP_NAME, 'channel', {targetType: 'channel', targetId: 'channel_id_2'});
     });
 });
 
@@ -489,6 +545,7 @@ describe('property_field events for user attributes', () => {
         // permission do not refetch.
         expect(getCustomProfileAttributes(store.getState())[0].attrs.options).toEqual([{id: 'option_id_1', name: 'AURORA'}]);
         expect(getCustomProfileAttributeFields).not.toHaveBeenCalled();
+        jest.runAllTimers();
         expect(fetchPropertyFields).toHaveBeenCalledTimes(scopeRefetches);
     });
 
