@@ -234,6 +234,14 @@ async function waitForClearanceNameListing() {
 // unconsumed one leaks into the next test. restoreAllMocks drops the spies this
 // file puts on real modules (Utils); the resets cover the automocked Client4
 // methods, which restoring does not return to anything useful.
+// Saving with classification turned off asks before deleting anything.
+async function confirmDisable(user: ReturnType<typeof userEvent.setup>) {
+    const confirm = await screen.findByRole('button', {name: 'Turn off and delete values'});
+    await act(async () => {
+        await user.click(confirm);
+    });
+}
+
 function resetPropertyFieldMocks() {
     jest.restoreAllMocks();
     (Client4.getPropertyFields as jest.Mock).mockReset();
@@ -1417,6 +1425,7 @@ describe('GlobalClassificationIndicators section', () => {
             await act(async () => {
                 await user.click(screen.getByText('Save'));
             });
+            await confirmDisable(user);
 
             await waitFor(() => {
                 expect(deleteOrder).toHaveLength(2);
@@ -1803,6 +1812,7 @@ describe('Channel classification linked field branches', () => {
             await act(async () => {
                 await user.click(screen.getByText('Save'));
             });
+            await confirmDisable(user);
 
             await waitFor(() => {
                 expect(deleteOrder).toHaveLength(3);
@@ -1855,6 +1865,7 @@ describe('Channel classification linked field branches', () => {
             await act(async () => {
                 await user.click(screen.getByText('Save'));
             });
+            await confirmDisable(user);
 
             await waitFor(() => {
                 expect(deletedTypes).toEqual([CLASSIFICATIONS_SYSTEM_OBJECT_TYPE, CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE]);
@@ -1905,6 +1916,7 @@ describe('Channel classification linked field branches', () => {
             await act(async () => {
                 await user.click(screen.getByText('Save'));
             });
+            await confirmDisable(user);
 
             await waitFor(() => {
                 expect(deletedIds).toEqual([clearance.id, linked.id, field.id]);
@@ -2569,6 +2581,7 @@ describe('Save conflict error mapping', () => {
         const user = await renderConfiguredPage();
         await user.click(screen.getByTestId('classificationEnabledfalse'));
         await user.click(await screen.findByText('Save'));
+        await confirmDisable(user);
 
         expect(await screen.findByText(/Cannot disable classification markings while channel classifications exist/)).toBeInTheDocument();
     });
@@ -2797,12 +2810,44 @@ describe('ClassificationMarkings posts', () => {
         await act(async () => {
             await user.click(screen.getByText('Save'));
         });
+        return user;
     }
+
+    async function disableSaveAndConfirm(state: Parameters<typeof renderWithContext>[1]) {
+        await confirmDisable(await disableAndSave(state));
+    }
+
+    test('should ask before disabling, and delete nothing on cancel', async () => {
+        const deleted = setupEnabled([makePostLinkedField()]);
+
+        await disableAndSave(POST_ATTRIBUTES_ON_STATE);
+
+        expect(await screen.findByText('Turn off Classification Markings?')).toBeInTheDocument();
+        expect(deleted).toEqual([]);
+
+        await act(async () => {
+            await userEvent.click(screen.getByRole('button', {name: 'Cancel'}));
+        });
+        await waitFor(() => {
+            expect(screen.queryByText('Turn off Classification Markings?')).not.toBeInTheDocument();
+        });
+        expect(deleted).toEqual([]);
+        expect(Client4.deletePropertyField).not.toHaveBeenCalled();
+    });
+
+    test('should ask before disabling even when there is no post field', async () => {
+        const deleted = setupEnabled([]);
+
+        await disableAndSave(POST_ATTRIBUTES_ON_STATE);
+
+        expect(await screen.findByText('Turn off Classification Markings?')).toBeInTheDocument();
+        expect(deleted).toEqual([]);
+    });
 
     test('should delete a post field before the channel field and the template when disabling', async () => {
         const deleted = setupEnabled([makePostLinkedField()]);
 
-        await disableAndSave(POST_ATTRIBUTES_ON_STATE);
+        await disableSaveAndConfirm(POST_ATTRIBUTES_ON_STATE);
 
         await waitFor(() => {
             expect(deleted.map((d) => d.id)).toContain('field1');
@@ -2823,7 +2868,7 @@ describe('ClassificationMarkings posts', () => {
             makePostLinkedField({id: 'post_b', create_at: 8000}),
         ]);
 
-        await disableAndSave(POST_ATTRIBUTES_ON_STATE);
+        await disableSaveAndConfirm(POST_ATTRIBUTES_ON_STATE);
 
         await waitFor(() => {
             expect(deleted.map((d) => d.id)).toContain('field1');
@@ -2838,7 +2883,7 @@ describe('ClassificationMarkings posts', () => {
     test('should still delete a post field and the template when post attributes are off', async () => {
         const deleted = setupEnabled([makePostLinkedField()]);
 
-        await disableAndSave(POST_ATTRIBUTES_OFF_STATE);
+        await disableSaveAndConfirm(POST_ATTRIBUTES_OFF_STATE);
 
         await waitFor(() => {
             expect(deleted.map((d) => d.id)).toContain('field1');
@@ -2851,7 +2896,7 @@ describe('ClassificationMarkings posts', () => {
     test('should make the same deletes as before plus one post list when there is no post field', async () => {
         const deleted = setupEnabled([]);
 
-        await disableAndSave(POST_ATTRIBUTES_ON_STATE);
+        await disableSaveAndConfirm(POST_ATTRIBUTES_ON_STATE);
 
         await waitFor(() => {
             expect(deleted.map((d) => d.id)).toContain('field1');
@@ -2862,6 +2907,7 @@ describe('ClassificationMarkings posts', () => {
         const postListCalls = (Client4.getPropertyFields as jest.Mock).mock.calls.filter(
             ([, objectType]) => objectType === CLASSIFICATIONS_POST_OBJECT_TYPE,
         );
+
         expect(postListCalls).toHaveLength(1);
     });
 

@@ -3255,6 +3255,18 @@
     "defaultMessage": "Classification markings cannot be configured",
     "description": "System Console > Classification Markings. Title of the blocking notice shown when the page cannot be used because an existing attribute conflicts with the classification attribute; one of the admin.classification_markings.conflict.* bodies follows."
   },
+  "admin.classification_markings.disable_confirm.confirm": {
+    "defaultMessage": "Turn off and delete values",
+    "description": "Destructive confirm button of the modal shown before turning Classification Markings off; it turns the feature off and deletes the classification values on posts and channels."
+  },
+  "admin.classification_markings.disable_confirm.message": {
+    "defaultMessage": "This deletes the Classification attribute and every classification set on channels and posts. It cannot be undone from Mattermost.",
+    "description": "Body of the confirmation modal shown before turning Classification Markings off. Saving deletes the Classification attribute and every classification value set on channels and posts."
+  },
+  "admin.classification_markings.disable_confirm.title": {
+    "defaultMessage": "Turn off Classification Markings?",
+    "description": "Title of the confirmation modal shown in System Console > Classification Markings when saving with Classification Markings turned off; phrased as a question."
+  },
   "admin.classification_markings.enable.description": {
     "defaultMessage": "Use this to enable classification markings as banners at the system and channel level. You can pre-select text and colors for your banner, as well as set a default option for consistency.",
     "description": "Help text under the 'Enable classification markings' toggle on the System Console Classification Markings page (Enterprise Advanced feature)."

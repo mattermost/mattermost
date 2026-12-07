@@ -183,6 +183,7 @@ export default function ClassificationMarkings({disabled}: Props) {
     const [initialGlobalBanner, setInitialGlobalBanner] = useState<GlobalBannerConfig>({...DEFAULT_GLOBAL_BANNER});
 
     const [confirmPresetSwitch, setConfirmPresetSwitch] = useState<string | null>(null);
+    const [confirmDisable, setConfirmDisable] = useState(false);
 
     const hasChanges = useMemo(() => {
         if (enabled !== initialEnabled) {
@@ -703,15 +704,7 @@ export default function ClassificationMarkings({disabled}: Props) {
         }
     }, [enabled, initialEnabled, abacEnabled, clearanceEnabled, existingField, existingLinkedField, levels, globalBanner, dispatch]);
 
-    const handleSave = useCallback(async () => {
-        setSaveError(undefined);
-
-        const validationError = validate();
-        if (validationError) {
-            setSaveError(validationError);
-            return;
-        }
-
+    const save = useCallback(async () => {
         setSaving(true);
         try {
             await persistLevels();
@@ -732,7 +725,36 @@ export default function ClassificationMarkings({disabled}: Props) {
         } finally {
             setSaving(false);
         }
-    }, [validate, persistLevels, dispatch, reloadLevels]);
+    }, [persistLevels, dispatch, formatMessage, reloadLevels]);
+
+    const handleSave = useCallback(async () => {
+        setSaveError(undefined);
+
+        const validationError = validate();
+        if (validationError) {
+            setSaveError(validationError);
+            return;
+        }
+
+        // Turning classification off deletes the Classification attribute with every
+        // value set on channels and posts, so ask first, as removing Channels or
+        // Posts on the attribute page does.
+        if (initialEnabled && !enabled && existingField) {
+            setConfirmDisable(true);
+            return;
+        }
+
+        await save();
+    }, [validate, initialEnabled, enabled, existingField, save]);
+
+    const handleConfirmDisable = useCallback(() => {
+        setConfirmDisable(false);
+        save();
+    }, [save]);
+
+    const handleCancelDisable = useCallback(() => {
+        setConfirmDisable(false);
+    }, []);
 
     if (loading) {
         return (
@@ -956,6 +978,16 @@ export default function ClassificationMarkings({disabled}: Props) {
                 onConfirm={handleConfirmPresetSwitch}
                 onCancel={handleCancelPresetSwitch}
                 onExited={handleCancelPresetSwitch}
+            />
+            <ConfirmModal
+                show={confirmDisable}
+                title={formatMessage({id: 'admin.classification_markings.disable_confirm.title', defaultMessage: 'Turn off Classification Markings?', description: 'Title of the confirmation modal shown in System Console > Classification Markings when saving with Classification Markings turned off; phrased as a question.'})}
+                message={formatMessage({id: 'admin.classification_markings.disable_confirm.message', defaultMessage: 'This deletes the Classification attribute and every classification set on channels and posts. It cannot be undone from Mattermost.', description: 'Body of the confirmation modal shown before turning Classification Markings off. Saving deletes the Classification attribute and every classification value set on channels and posts.'})}
+                confirmButtonText={formatMessage({id: 'admin.classification_markings.disable_confirm.confirm', defaultMessage: 'Turn off and delete values', description: 'Destructive confirm button of the modal shown before turning Classification Markings off; it turns the feature off and deletes the classification values on posts and channels.'})}
+                destructive={true}
+                onConfirm={handleConfirmDisable}
+                onCancel={handleCancelDisable}
+                onExited={handleCancelDisable}
             />
         </div>
     );

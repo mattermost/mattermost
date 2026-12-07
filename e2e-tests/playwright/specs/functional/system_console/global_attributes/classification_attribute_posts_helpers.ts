@@ -120,13 +120,15 @@ export async function enableClassificationMarkings(page: Page, adminClient: Clie
 
 /**
  * Turns Classification Markings off through the console and waits until every
- * field classification owns is gone from the server.
+ * field classification owns is gone from the server, confirming the prompt Save
+ * shows before deleting.
  */
 export async function disableClassificationMarkings(page: Page, adminClient: Client4) {
     await page.goto(CLASSIFICATION_MARKINGS_ADMIN_PATH);
     await page.locator('input[name="classificationEnabled"][value="false"]').click();
 
     await page.getByTestId('saveSetting').click();
+    await page.getByRole('button', {name: 'Turn off and delete values'}).click();
     await expect
         .poll(async () => Object.values(await getClassificationFields(adminClient)).filter(Boolean))
         .toEqual([]);
