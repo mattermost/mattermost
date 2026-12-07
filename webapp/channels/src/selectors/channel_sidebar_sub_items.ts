@@ -93,7 +93,7 @@ function resolveItem(reg: ChannelSidebarSubItemsRegistration, item: unknown): Re
     if (typeof id !== 'string' || !id || typeof label !== 'string' || !label || typeof subpath !== 'string') {
         return null;
     }
-    const cleanSubpath = subpath.replace(/^\/+/, '');
+    const cleanSubpath = subpath.replace(/^\/+|\/+$/g, '');
     if (!cleanSubpath || POST_ID_SHAPED_FIRST_SEGMENT.test(cleanSubpath)) {
         return null;
     }

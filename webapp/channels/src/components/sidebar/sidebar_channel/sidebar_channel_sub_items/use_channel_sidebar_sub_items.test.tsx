@@ -73,6 +73,13 @@ describe('useChannelSidebarSubItems', () => {
         expect(result.current.activeKey).toBeUndefined();
     });
 
+    test('marks an item registered with a trailing slash active below its subpath', () => {
+        const state = stateWithItems(jest.fn(() => [{id: 'b', label: 'Table view', subpath: 'views/b/'}]));
+        const {result} = renderSubItemsHook(state, '/team/channels/town-square/views/b/details');
+
+        expect(result.current.activeKey).toBe('plugin:b');
+    });
+
     test('starts tracking navigation once sub-items appear', () => {
         const {history, replaceStoreState, result} = renderSubItemsHook(stateWithItems(jest.fn(() => [])), '/team/channels/town-square/views/a');
         expect(result.current.items).toHaveLength(0);

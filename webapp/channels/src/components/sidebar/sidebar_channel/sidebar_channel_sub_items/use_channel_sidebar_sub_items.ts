@@ -32,7 +32,7 @@ export function getChannelSidebarSubItemsId(channelId: string) {
 }
 
 export function getChannelSidebarSubItemChildrenId(channelId: string, itemKey: string) {
-    return `${getChannelSidebarSubItemsId(channelId)}_${itemKey.replace(/\s+/g, '_')}`;
+    return `${getChannelSidebarSubItemsId(channelId)}_${encodeURIComponent(itemKey)}`;
 }
 
 export function getChannelSidebarSubItemExpandedKey(userId: string, teamId: string, channelId: string, itemKey: string) {

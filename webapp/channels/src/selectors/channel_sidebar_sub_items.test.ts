@@ -206,9 +206,9 @@ describe('selectors/getChannelSidebarSubItems', () => {
         expect(getChannelSidebarSubItems(state, makeChannel()).map((i) => i.id)).toEqual(['ok']);
     });
 
-    it('strips leading slashes from subpath', () => {
-        const state = makeState([makeRegistration([makeItem({subpath: '/views/a'}), makeItem({id: 'b', subpath: '//views/b/'})])]);
-        expect(getChannelSidebarSubItems(state, makeChannel()).map((i) => i.subpath)).toEqual(['views/a', 'views/b/']);
+    it('strips leading and trailing slashes from subpath', () => {
+        const state = makeState([makeRegistration([makeItem({subpath: '/views/a'}), makeItem({id: 'b', subpath: '//views/b//'})])]);
+        expect(getChannelSidebarSubItems(state, makeChannel()).map((i) => i.subpath)).toEqual(['views/a', 'views/b']);
     });
 
     it('drops duplicate keys and keeps the first', () => {

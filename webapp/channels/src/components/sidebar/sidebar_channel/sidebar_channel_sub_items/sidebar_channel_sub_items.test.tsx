@@ -166,9 +166,19 @@ describe('components/sidebar/sidebar_channel/sidebar_channel_sub_items', () => {
             expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Root', 'Other root']);
             expect(toggleFor('Root')).toHaveAccessibleName('Expand Root');
             expect(toggleFor('Root')).toHaveAttribute('aria-expanded', 'false');
-            expect(toggleFor('Root')).toHaveAttribute('aria-controls', 'sidebarSubItems_channel_id_plugin:root');
+            expect(toggleFor('Root')).toHaveAttribute('aria-controls', 'sidebarSubItems_channel_id_plugin%3Aroot');
             expect(toggleFor('Root').querySelector('i')).toHaveClass('icon-chevron-right');
             expect(screen.getAllByRole('button')).toHaveLength(1);
+        });
+
+        test('gives items whose keys differ only by whitespace or underscore distinct ids', () => {
+            renderItems({items: [makeItem('a b', 'Spaced', 0, undefined, true), makeItem('a_b', 'Underscored', 0, undefined, true)]}, stored());
+
+            const spaced = toggleFor('Spaced').getAttribute('aria-controls');
+            const underscored = toggleFor('Underscored').getAttribute('aria-controls');
+
+            expect(spaced).toBe('sidebarSubItems_channel_id_plugin%3Aa%20b');
+            expect(underscored).toBe('sidebarSubItems_channel_id_plugin%3Aa_b');
         });
 
         test('renders children in a nested list inside the parent item', async () => {
@@ -180,7 +190,7 @@ describe('components/sidebar/sidebar_channel/sidebar_channel_sub_items', () => {
             expect(toggleFor('Root')).toHaveAttribute('aria-expanded', 'true');
             expect(toggleFor('Root').querySelector('i')).toHaveClass('icon-chevron-down');
 
-            const nested = container.querySelector('#sidebarSubItems_channel_id_plugin\\:root')!;
+            const nested = container.querySelector('#sidebarSubItems_channel_id_plugin\\%3Aroot')!;
             expect(nested).toBeInTheDocument();
             expect(nested.tagName).toBe('UL');
             expect(nested.closest('li')).toBe(screen.getByRole('link', {name: 'Root'}).closest('li'));

@@ -55,7 +55,7 @@ export default function SidebarChannelSubItemMenu({channel, item, onMenuToggle}:
         }
     }, [store, channel, item]);
 
-    const idSuffix = `${channel.id}-${item.key}`.replace(/\s+/g, '_');
+    const idSuffix = encodeURIComponent(`${channel.id}-${item.key}`);
     const label = formatMessage(messages.options, {label: item.label});
 
     // MUI's Menu does not accept fragments as children, so separators are siblings of the items.
@@ -70,7 +70,7 @@ export default function SidebarChannelSubItemMenu({channel, item, onMenuToggle}:
         ...(action.separatorBefore ? [<Menu.Separator key={`${action.id}-separator`}/>] : []),
         <Menu.Item
             key={action.id}
-            id={`SidebarChannelSubItemMenu-Item-${idSuffix}-${action.id}`.replace(/\s+/g, '_')}
+            id={`SidebarChannelSubItemMenu-Item-${idSuffix}-${encodeURIComponent(action.id)}`}
             className={classNames('SidebarChannelSubItemMenu__item', {'SidebarChannelSubItemMenu__item--destructive': action.isDestructive})}
             leadingElement={action.iconName ? <i className={`icon icon-${action.iconName}`}/> : undefined}
             labels={<span>{action.text}</span>}
