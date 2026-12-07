@@ -2929,6 +2929,15 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
     });
 
     describe('staged post attributes', () => {
+        // jsdom doesn't lay out ranges, which the suggestion box measures to position the slash command list.
+        beforeAll(() => {
+            Range.prototype.getClientRects = () => [{left: 0, top: 0}] as unknown as DOMRectList;
+        });
+
+        afterAll(() => {
+            delete (Range.prototype as Partial<Range>).getClientRects;
+        });
+
         const groupId = 'post_attributes_group';
         const options = [
             {id: 'opt_secret', name: 'SECRET', color: 'red'},
