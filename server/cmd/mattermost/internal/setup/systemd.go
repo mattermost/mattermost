@@ -104,7 +104,7 @@ func (p systemdPaths) dropIns() ([]string, error) {
 
 func parseEnvFile(data string) map[string]string {
 	vals := make(map[string]string)
-	for _, line := range strings.Split(data, "\n") {
+	for line := range strings.SplitSeq(data, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" || strings.HasPrefix(line, "#") || strings.HasPrefix(line, ";") {
 			continue
@@ -126,10 +126,8 @@ func systemdUnquote(value string) string {
 	if value[0] == '"' || value[0] == '\'' {
 		return systemdUnquoteWord(value)
 	}
-	if i := strings.IndexByte(value, '#'); i >= 0 {
-		return strings.TrimSpace(value[:i])
-	}
-	return value
+	before, _, _ := strings.Cut(value, "#")
+	return strings.TrimSpace(before)
 }
 
 func systemdUnquoteWord(value string) string {
@@ -173,7 +171,7 @@ func splitEnvFilePaths(value string) []string {
 		paths = append(paths, strings.TrimPrefix(b.String(), "-"))
 		b.Reset()
 	}
-	for i := 0; i < len(value); i++ {
+	for i := range len(value) {
 		c := value[i]
 		if quote != 0 {
 			if c == quote {
@@ -244,7 +242,7 @@ func parseUnitAssignments(path string) ([]unitAssign, error) {
 	}
 	var out []unitAssign
 	section := ""
-	for _, line := range strings.Split(string(data), "\n") {
+	for line := range strings.SplitSeq(string(data), "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" || strings.HasPrefix(line, "#") || strings.HasPrefix(line, ";") {
 			continue
@@ -430,7 +428,7 @@ func unitValue(path, want string) (string, bool) {
 		return "", false
 	}
 	section := ""
-	for _, line := range strings.Split(string(data), "\n") {
+	for line := range strings.SplitSeq(string(data), "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue

@@ -150,7 +150,7 @@ func runSetup(opts Options, env setupEnv) error {
 	if err != nil {
 		return err
 	}
-	if err := validateDatabaseURL(dsn); err != nil {
+	if err = validateDatabaseURL(dsn); err != nil {
 		return err
 	}
 
@@ -218,7 +218,7 @@ func runSetup(opts Options, env setupEnv) error {
 		}
 	}
 
-	if err := env.checkCluster(dsn, info, checkCfg); err != nil {
+	if err = env.checkCluster(dsn, info, checkCfg); err != nil {
 		return err
 	}
 
@@ -236,7 +236,7 @@ func runSetup(opts Options, env setupEnv) error {
 		env.note("Database schema is not newer than this binary.")
 	}
 
-	if err := env.checkListenPorts(info, checkCfg); err != nil {
+	if err = env.checkListenPorts(info, checkCfg); err != nil {
 		return err
 	}
 
@@ -254,7 +254,7 @@ func runSetup(opts Options, env setupEnv) error {
 	if err != nil {
 		return err
 	}
-	if err := rejectDifferentEnvURL(previous, mmConfig, opts.Force); err != nil {
+	if err = rejectDifferentEnvURL(previous, mmConfig, opts.Force); err != nil {
 		return err
 	}
 	if useDatabase && hasActive && storedDataSource(active) != "" && storedDataSource(active) != dsn {
@@ -280,7 +280,7 @@ func runSetup(opts Options, env setupEnv) error {
 
 	if opts.DryRun {
 		if !info.hasMigrations && opts.SiteURLSet {
-			if err := validateSiteURL(strings.TrimSpace(opts.SiteURL)); err != nil {
+			if err = validateSiteURL(strings.TrimSpace(opts.SiteURL)); err != nil {
 				return err
 			}
 		}
@@ -296,7 +296,7 @@ func runSetup(opts Options, env setupEnv) error {
 	if !info.hasMigrations {
 		dirSpec = newInstallDirs(checkCfg, env.state)
 	}
-	if err := ensureRuntimeDirs(runtimeDirs(env.installRoot, dirSpec), uid, gid); err != nil {
+	if err = ensureRuntimeDirs(runtimeDirs(env.installRoot, dirSpec), uid, gid); err != nil {
 		return err
 	}
 	env.note("The mattermost user can write the runtime directories.")
@@ -501,9 +501,9 @@ func (e setupEnv) chooseConfigStore(opts Options, info dbInspection, hasActive b
 				}
 			}
 		}
-		chosen, err := validateConfigStore(store)
-		if err != nil {
-			return false, "", err
+		chosen, storeErr := validateConfigStore(store)
+		if storeErr != nil {
+			return false, "", storeErr
 		}
 		return chosen == ConfigStoreDatabase, "", nil
 	}

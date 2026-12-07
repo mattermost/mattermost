@@ -25,7 +25,7 @@ type postgresVendor struct {
 
 func parseOSRelease(data string) map[string]string {
 	values := make(map[string]string)
-	for _, line := range strings.Split(data, "\n") {
+	for line := range strings.SplitSeq(data, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
@@ -81,7 +81,7 @@ func apparmorStatus(enabled, profiles string, profilesRead bool) (string, string
 	}
 	var enforcing []string
 	var complaining []string
-	for _, line := range strings.Split(profiles, "\n") {
+	for line := range strings.SplitSeq(profiles, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" || !strings.Contains(strings.ToLower(line), "mattermost") {
 			continue
@@ -228,10 +228,7 @@ func formatInfoBox(title string, rows [][2]string) string {
 	}
 	fmt.Fprintf(&b, "+- %s %s+\n", title, strings.Repeat("-", topFill))
 	for _, line := range lines {
-		pad := width - len(line) - 4
-		if pad < 0 {
-			pad = 0
-		}
+		pad := max(width-len(line)-4, 0)
 		fmt.Fprintf(&b, "| %s%s |\n", line, strings.Repeat(" ", pad))
 	}
 	fmt.Fprintf(&b, "+%s+\n", strings.Repeat("-", width-2))

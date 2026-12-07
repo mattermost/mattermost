@@ -296,7 +296,7 @@ func TestFormatInfoBox(t *testing.T) {
 
 func TestSetupBanner(t *testing.T) {
 	t.Parallel()
-	for _, line := range strings.Split(strings.TrimRight(setupBanner, "\n"), "\n") {
+	for line := range strings.SplitSeq(strings.TrimRight(setupBanner, "\n"), "\n") {
 		require.LessOrEqual(t, len(line), 78, line)
 	}
 	var buf bytes.Buffer

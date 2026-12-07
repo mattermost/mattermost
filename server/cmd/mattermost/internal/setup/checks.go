@@ -114,7 +114,7 @@ func renderEnvFile(mmConfig, dataSource, logRoot string) string {
 func systemdQuote(value string) string {
 	var b strings.Builder
 	b.WriteByte('"')
-	for i := 0; i < len(value); i++ {
+	for i := range len(value) {
 		switch value[i] {
 		case '\\', '"':
 			b.WriteByte('\\')

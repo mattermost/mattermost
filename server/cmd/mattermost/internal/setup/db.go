@@ -95,19 +95,19 @@ func inspectDatabase(dsn string, probe bool) (dbInspection, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), setupDBTimeout)
 	defer cancel()
 
-	if err := handle.PingContext(ctx); err != nil {
+	if err = handle.PingContext(ctx); err != nil {
 		return dbInspection{}, errors.Errorf("database is not reachable: %s", redactDSN(err, dsn))
 	}
 
 	var versionText, encoding string
-	if err := handle.QueryRowContext(ctx, "SHOW server_version_num").Scan(&versionText); err != nil {
+	if err = handle.QueryRowContext(ctx, "SHOW server_version_num").Scan(&versionText); err != nil {
 		return dbInspection{}, errors.Errorf("cannot read PostgreSQL version: %s", redactDSN(err, dsn))
 	}
 	version, err := strconv.Atoi(strings.TrimSpace(versionText))
 	if err != nil {
 		return dbInspection{}, errors.Wrap(err, "cannot parse PostgreSQL version")
 	}
-	if err := handle.QueryRowContext(ctx, "SHOW server_encoding").Scan(&encoding); err != nil {
+	if err = handle.QueryRowContext(ctx, "SHOW server_encoding").Scan(&encoding); err != nil {
 		return dbInspection{}, errors.Errorf("cannot read database encoding: %s", redactDSN(err, dsn))
 	}
 
@@ -124,12 +124,12 @@ func inspectDatabase(dsn string, probe bool) (dbInspection, error) {
 		hasMigrations: hasMigrations,
 	}
 	if hasMigrations {
-		var max sql.NullInt64
-		if err := handle.QueryRowContext(ctx, "SELECT MAX(version) FROM db_migrations").Scan(&max); err != nil {
+		var latest sql.NullInt64
+		if err = handle.QueryRowContext(ctx, "SELECT MAX(version) FROM db_migrations").Scan(&latest); err != nil {
 			return dbInspection{}, errors.Errorf("cannot read db_migrations: %s", redactDSN(err, dsn))
 		}
-		if max.Valid {
-			info.schemaVersion = int(max.Int64)
+		if latest.Valid {
+			info.schemaVersion = int(latest.Int64)
 		}
 		return info, nil
 	}

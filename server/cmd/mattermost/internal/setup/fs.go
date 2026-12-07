@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/user"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -76,9 +77,9 @@ func mkdirOwned(dir string, uid, gid int) error {
 	if os.Geteuid() != 0 {
 		return nil
 	}
-	for i := len(created) - 1; i >= 0; i-- {
-		if err := os.Lchown(created[i], uid, gid); err != nil {
-			return errors.Wrapf(err, "cannot chown %s", created[i])
+	for _, path := range slices.Backward(created) {
+		if err := os.Lchown(path, uid, gid); err != nil {
+			return errors.Wrapf(err, "cannot chown %s", path)
 		}
 	}
 	return nil
@@ -207,7 +208,7 @@ func logRootFor(installRoot string, dirs *modelConfigDirs) string {
 
 func writeEnvFile(path, contents string) error {
 	if existing, err := os.ReadFile(path); err == nil && string(existing) == contents {
-		if err := os.Chmod(path, 0600); err != nil {
+		if err = os.Chmod(path, 0600); err != nil {
 			return err
 		}
 		chownRoot(path)

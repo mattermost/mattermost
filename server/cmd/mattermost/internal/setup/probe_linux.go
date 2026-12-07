@@ -37,10 +37,10 @@ func probeOnLockedThread(dir string, uid, gid int) error {
 	if err != nil {
 		return fmt.Errorf("cannot read groups: %w", err)
 	}
-	if err := unix.Setgroups(groups); err != nil {
+	if err = unix.Setgroups(groups); err != nil {
 		return fmt.Errorf("cannot set groups for uid %d: %w", uid, err)
 	}
-	defer unix.Setgroups(prevGroups)
+	defer func() { _ = unix.Setgroups(prevGroups) }()
 
 	restoreCaps, err := dropDACCapabilities()
 	if err != nil {
@@ -52,7 +52,7 @@ func probeOnLockedThread(dir string, uid, gid int) error {
 	if err != nil {
 		return fmt.Errorf("cannot switch filesystem user to %d: %w", uid, err)
 	}
-	defer unix.SetfsuidRetUid(prevUID)
+	defer func() { _, _ = unix.SetfsuidRetUid(prevUID) }()
 
 	current, err := unix.SetfsuidRetUid(uid)
 	if err != nil || current != uid {
@@ -63,7 +63,7 @@ func probeOnLockedThread(dir string, uid, gid int) error {
 	if err != nil {
 		return fmt.Errorf("cannot switch filesystem group to %d: %w", gid, err)
 	}
-	defer unix.SetfsgidRetGid(prevGID)
+	defer func() { _, _ = unix.SetfsgidRetGid(prevGID) }()
 
 	return createProbeFile(dir)
 }
