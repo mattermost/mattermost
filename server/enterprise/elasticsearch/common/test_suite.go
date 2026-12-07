@@ -24,6 +24,8 @@ type CommonTestSuite struct {
 	CreateIndexFn  func(index string) error
 	GetIndexFn     func(indexPattern string) ([]string, error)
 	RefreshIndexFn func() error
+
+	CreateIndexWithBodyFn func(index, body string) error
 }
 
 func (c *CommonTestSuite) TestSearchStore() {
@@ -173,6 +175,50 @@ func (c *CommonTestSuite) TestSearchPosts() {
 	c.Nil(err)
 	c.Len(ids, 0)
 	c.Len(matches, 0)
+}
+
+func (c *CommonTestSuite) TestSearchPostsURLsInIndexWithCaseSensitiveAnalyzer() {
+	post := createPost(c.TH.BasicUser.Id, c.TH.BasicChannel.Id, "see https://Docs.Example.org/Guides for details")
+
+	esSettings := c.TH.App.Config().ElasticsearchSettings
+	prefix := *esSettings.IndexPrefix
+	indexName := BuildPostIndexName(*esSettings.AggregatePostsAfterDays, prefix+IndexBasePosts, prefix+IndexBasePosts_MONTH, time.Now(), post.CreateAt)
+
+	// Indexes created by older versions keep the original case of URL tokens until they are rebuilt.
+	c.NoError(c.CreateIndexWithBodyFn(indexName, `{
+		"settings": {"analysis": {"analyzer": {"mm_url_case_sensitive": {"tokenizer": "pattern"}}}},
+		"mappings": {"properties": {"urls": {"type": "text", "analyzer": "mm_url_case_sensitive"}}}
+	}`))
+	c.Nil(c.ESImpl.IndexPost(post, c.TH.BasicTeam.Id, string(c.TH.BasicChannel.Type)))
+	c.NoError(c.RefreshIndexFn())
+
+	channels := model.ChannelList{c.TH.BasicChannel}
+
+	ids, _, err := c.ESImpl.SearchPosts(channels, []*model.SearchParams{{Terms: "docs"}}, 0, 20)
+	c.Nil(err)
+	c.Equal([]string{post.Id}, ids)
+
+	ids, _, err = c.ESImpl.SearchPosts(channels, []*model.SearchParams{{Terms: "details", ExcludedTerms: "docs"}}, 0, 20)
+	c.Nil(err)
+	c.Empty(ids)
+}
+
+func (c *CommonTestSuite) TestSearchPostsWithIllegalXMLCharacters() {
+	term := model.NewId()
+	cleanPost := createPost(c.TH.BasicUser.Id, c.TH.BasicChannel.Id, term+" clean")
+	controlCharPost := createPost(c.TH.BasicUser.Id, c.TH.BasicChannel.Id, term+" \x1b[31mred\x1b[0m")
+	c.Nil(c.ESImpl.IndexPost(cleanPost, c.TH.BasicTeam.Id, string(c.TH.BasicChannel.Type)))
+	c.Nil(c.ESImpl.IndexPost(controlCharPost, c.TH.BasicTeam.Id, string(c.TH.BasicChannel.Type)))
+	c.NoError(c.RefreshIndexFn())
+
+	searchParams := []*model.SearchParams{{Terms: term}}
+	ids, matches, err := c.ESImpl.SearchPosts(model.ChannelList{c.TH.BasicChannel}, searchParams, 0, 20)
+	c.Nil(err)
+	c.ElementsMatch([]string{cleanPost.Id, controlCharPost.Id}, ids)
+	CheckMatchesEqual(c.T(), map[string][]string{
+		cleanPost.Id:       {term},
+		controlCharPost.Id: {term},
+	}, matches)
 }
 
 func (c *CommonTestSuite) TestDeletePost() {

@@ -46,6 +46,9 @@ const (
 	AllChannelMembersForUserCacheSize     = model.SessionCacheSize
 	AllChannelMembersForUserCacheDuration = 15 * time.Minute
 
+	ChannelMemberRolesCacheSize     = 500000 // User+channel combos; ~300 B each, so ~150-190 MB when full
+	ChannelMemberRolesCacheDuration = 15 * time.Minute
+
 	AllChannelMembersNotifyPropsForChannelCacheSize     = model.SessionCacheSize
 	AllChannelMembersNotifyPropsForChannelCacheDuration = 30 * time.Minute
 
@@ -54,10 +57,8 @@ const (
 	ChannelMembersCountsCacheSize = model.ChannelCacheSize
 	ChannelMembersCountsCacheSec  = 30 * 60
 
-	LastPostsCacheSize  = 20000
-	LastPostsCacheSec   = 30 * 60
-	PostsUsageCacheSize = 1
-	PostsUsageCacheSec  = 30 * 60
+	LastPostsCacheSize = 20000
+	LastPostsCacheSec  = 30 * 60
 
 	TermsOfServiceCacheSize = 20000
 	TermsOfServiceCacheSec  = 30 * 60
@@ -139,6 +140,7 @@ type LocalCacheStore struct {
 	channelPinnedPostCountsCache   cache.Cache
 	channelByIdCache               cache.Cache
 	channelMembersForUserCache     cache.Cache
+	channelMemberRolesCache        cache.Cache
 	channelMembersNotifyPropsCache cache.Cache
 	channelByNameCache             cache.Cache
 
@@ -148,7 +150,6 @@ type LocalCacheStore struct {
 	post               LocalCachePostStore
 	postLastPostsCache cache.Cache
 	lastPostTimeCache  cache.Cache
-	postsUsageCache    cache.Cache
 
 	user                   *LocalCacheUserStore
 	allUserCache           cache.Cache
@@ -332,6 +333,14 @@ func NewLocalCacheLayer(baseStore store.Store, metrics einterfaces.MetricsInterf
 	}); err != nil {
 		return
 	}
+	if localCacheStore.channelMemberRolesCache, err = cacheProvider.NewCache(&cache.CacheOptions{
+		Size:                   ChannelMemberRolesCacheSize,
+		Name:                   "ChannelMemberRoles",
+		DefaultExpiry:          ChannelMemberRolesCacheDuration,
+		InvalidateClusterEvent: model.ClusterEventInvalidateCacheForChannelMemberRoles,
+	}); err != nil {
+		return
+	}
 	if localCacheStore.channelMembersNotifyPropsCache, err = cacheProvider.NewCache(&cache.CacheOptions{
 		Size:                   AllChannelMembersNotifyPropsForChannelCacheSize,
 		Name:                   "ChannnelMembersNotifyProps",
@@ -364,14 +373,6 @@ func NewLocalCacheLayer(baseStore store.Store, metrics einterfaces.MetricsInterf
 		Name:                   "LastPostTime",
 		DefaultExpiry:          LastPostTimeCacheSec * time.Second,
 		InvalidateClusterEvent: model.ClusterEventInvalidateCacheForLastPostTime,
-	}); err != nil {
-		return
-	}
-	if localCacheStore.postsUsageCache, err = cacheProvider.NewCache(&cache.CacheOptions{
-		Size:                   PostsUsageCacheSize,
-		Name:                   "PostsUsage",
-		DefaultExpiry:          PostsUsageCacheSec * time.Second,
-		InvalidateClusterEvent: model.ClusterEventInvalidateCacheForPostsUsage,
 	}); err != nil {
 		return
 	}
@@ -576,7 +577,6 @@ func NewLocalCacheLayer(baseStore store.Store, metrics einterfaces.MetricsInterf
 		cluster.RegisterClusterMessageHandler(model.ClusterEventInvalidateCacheForSchemes, localCacheStore.scheme.handleClusterInvalidateScheme)
 		cluster.RegisterClusterMessageHandler(model.ClusterEventInvalidateCacheForFileInfos, localCacheStore.fileInfo.handleClusterInvalidateFileInfo)
 		cluster.RegisterClusterMessageHandler(model.ClusterEventInvalidateCacheForLastPostTime, localCacheStore.post.handleClusterInvalidateLastPostTime)
-		cluster.RegisterClusterMessageHandler(model.ClusterEventInvalidateCacheForPostsUsage, localCacheStore.post.handleClusterInvalidatePostsUsage)
 		cluster.RegisterClusterMessageHandler(model.ClusterEventInvalidateCacheForWebhooks, localCacheStore.webhook.handleClusterInvalidateWebhook)
 		cluster.RegisterClusterMessageHandler(model.ClusterEventInvalidateCacheForEmojisById, localCacheStore.emoji.handleClusterInvalidateEmojiById)
 		cluster.RegisterClusterMessageHandler(model.ClusterEventInvalidateCacheForEmojisIdByName, localCacheStore.emoji.handleClusterInvalidateEmojiIdByName)
@@ -585,6 +585,7 @@ func NewLocalCacheLayer(baseStore store.Store, metrics einterfaces.MetricsInterf
 		cluster.RegisterClusterMessageHandler(model.ClusterEventInvalidateCacheForChannelGuestCount, localCacheStore.channel.handleClusterInvalidateChannelGuestCounts)
 		cluster.RegisterClusterMessageHandler(model.ClusterEventInvalidateCacheForChannel, localCacheStore.channel.handleClusterInvalidateChannelById)
 		cluster.RegisterClusterMessageHandler(model.ClusterEventInvalidateCacheForUser, localCacheStore.channel.handleClusterInvalidateChannelForUser)
+		cluster.RegisterClusterMessageHandler(model.ClusterEventInvalidateCacheForChannelMemberRoles, localCacheStore.channel.handleClusterInvalidateChannelMemberRoles)
 		cluster.RegisterClusterMessageHandler(model.ClusterEventInvalidateCacheForChannelMembersNotifyProps, localCacheStore.channel.handleClusterInvalidateChannelMembersNotifyProps)
 		cluster.RegisterClusterMessageHandler(model.ClusterEventInvalidateCacheForChannelByName, localCacheStore.channel.handleClusterInvalidateChannelByName)
 		cluster.RegisterClusterMessageHandler(model.ClusterEventInvalidateCacheForLastPosts, localCacheStore.post.handleClusterInvalidateLastPosts)
@@ -818,6 +819,7 @@ func (s *LocalCacheStore) Invalidate() {
 	s.doClearCacheCluster(s.channelGuestCountCache)
 	s.doClearCacheCluster(s.channelByIdCache)
 	s.doClearCacheCluster(s.channelMembersForUserCache)
+	s.doClearCacheCluster(s.channelMemberRolesCache)
 	s.doClearCacheCluster(s.channelMembersNotifyPropsCache)
 	s.doClearCacheCluster(s.channelByNameCache)
 	s.doClearCacheCluster(s.postLastPostsCache)
