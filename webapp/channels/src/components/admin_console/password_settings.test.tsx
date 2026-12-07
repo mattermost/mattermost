@@ -5,7 +5,7 @@ import {screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 
-import type {AdminConfig} from '@mattermost/types/config';
+import type {AdminConfig, EnvironmentConfig} from '@mattermost/types/config';
 
 import {renderWithContext} from 'tests/react_testing_utils';
 import Constants from 'utils/constants';
@@ -45,7 +45,7 @@ function renderSettings(flags: Flags, minimumLength = 8) {
     return renderWithContext(
         <PasswordSettings
             config={makeConfig(flags, minimumLength)}
-            environmentConfig={{}}
+            environmentConfig={{} as unknown as EnvironmentConfig}
             setNavigationBlocked={jest.fn()}
             patchConfig={jest.fn()}
         />,
