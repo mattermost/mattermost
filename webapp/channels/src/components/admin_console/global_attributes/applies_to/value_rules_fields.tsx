@@ -66,13 +66,6 @@ type Props = {
 
 const LIMIT_CHOICES: LimitChoice[] = ['none', 'at_or_below_parent'];
 
-/**
- * The two rows that set a field's bounds and mutability: "Limit" (the parent
- * rule) and "Changing the value" (mutability plus the self rules, as one choice).
- *
- * A stored setting neither menu offers keeps showing, under a read-only label,
- * and is saved back unchanged until the admin picks something else.
- */
 // The "Changing the value" menu's label for a choice. Exported so the
 // channels-above list names a lock exactly as the menu does.
 export function changeChoiceLabel(choice: ChangeChoice, resource: Resource): MessageDescriptor {
@@ -92,6 +85,13 @@ export function changeChoiceLabel(choice: ChangeChoice, resource: Resource): Mes
     }
 }
 
+/**
+ * The two rows that set a field's bounds and mutability: "Limit" (the parent
+ * rule) and "Changing the value" (mutability plus the self rules, as one choice).
+ *
+ * A stored setting neither menu offers keeps showing, under a read-only label,
+ * and is saved back unchanged until the admin picks something else.
+ */
 const ValueRulesFields = ({
     resource,
     value,
