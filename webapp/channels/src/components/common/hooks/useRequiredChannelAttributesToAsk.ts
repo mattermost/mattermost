@@ -15,7 +15,7 @@ import {hasEditor} from 'components/channel_attributes/channel_attribute_editor_
 
 import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
 
-import useCanSetChannelAttributes from './useCanSetChannelAttributes';
+import useCanSetChannelAttributes, {useMeetsChannelAttributeWriteTier} from './useCanSetChannelAttributes';
 import useChannelAttributes from './useChannelAttributes';
 import useClassificationMarkings from './useClassificationMarkings';
 import useMissingRequiredChannelAttributes from './useMissingRequiredChannelAttributes';
@@ -31,6 +31,15 @@ export type RequiredChannelAttributesToAsk = {
      * Always empty without a channelId.
      */
     cannotSet: PropertyField[];
+
+    /**
+     * The part of cannotSet that the server counts as missing yet refuses a value
+     * for on this write: fields with an editor whose write tier the person meets
+     * (source-managed or not, as the server judges an existing channel), locked
+     * for this write, such as a set_on_create field outside a restore. An action
+     * that requires them can only fail. Always empty without a channelId.
+     */
+    createOnly: PropertyField[];
 
     /**
      * Channel attributes are usable at all. With a channelId this also requires
@@ -113,6 +122,7 @@ export default function useRequiredChannelAttributesToAsk({channelId}: RequiredC
     const forChannel = Boolean(channelId);
     const missingState = useMissingRequiredChannelAttributes(channelId ?? '', {skip: !forChannel || skipUnenforced});
     const canSet = useCanSetChannelAttributes(channelId ?? '');
+    const meetsTier = useMeetsChannelAttributeWriteTier(channelId ?? '');
 
     const classificationFieldId = classification.channelField?.id;
 
@@ -168,8 +178,9 @@ export default function useRequiredChannelAttributesToAsk({channelId}: RequiredC
     const existingChannel = useMemo(() => {
         const fields: PropertyField[] = [];
         const cannotSet: PropertyField[] = [];
+        const createOnly: PropertyField[] = [];
         if (!forChannel || !requiredAttributesEnforced) {
-            return {fields, cannotSet};
+            return {fields, cannotSet, createOnly};
         }
         const writeKind = restoring ? 'fill_missing' : 'standard';
         for (const field of missingState.missing) {
@@ -178,15 +189,19 @@ export default function useRequiredChannelAttributesToAsk({channelId}: RequiredC
                 fields.push(field);
             } else {
                 cannotSet.push(field);
+                if (locked && hasEditor(field) && meetsTier(field)) {
+                    createOnly.push(field);
+                }
             }
         }
-        return {fields, cannotSet};
-    }, [forChannel, requiredAttributesEnforced, missingState.missing, canSet, restoring, boundsEnforced]);
+        return {fields, cannotSet, createOnly};
+    }, [forChannel, requiredAttributesEnforced, missingState.missing, canSet, meetsTier, restoring, boundsEnforced]);
 
     if (!forChannel) {
         return {
             fields: newChannelFields,
             cannotSet: NONE,
+            createOnly: NONE,
             enabled: channelAttributes.enabled,
             loading: channelAttributes.loading,
         };
@@ -194,6 +209,7 @@ export default function useRequiredChannelAttributesToAsk({channelId}: RequiredC
     return {
         fields: existingChannel.fields,
         cannotSet: existingChannel.cannotSet,
+        createOnly: existingChannel.createOnly,
         enabled: channelAttributes.enabled && requiredAttributesEnforced,
         loading: channelAttributes.loading || missingState.loading,
     };

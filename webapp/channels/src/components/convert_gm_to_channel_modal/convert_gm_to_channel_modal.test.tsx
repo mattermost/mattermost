@@ -96,7 +96,7 @@ describe('component/ConvertGmToChannelModal', () => {
     beforeEach(() => {
         baseProps.actions.convertGroupMessageToPrivateChannel.mockReset();
         mockUseRequiredChannelAttributesToAsk.mockReset();
-        mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [], cannotSet: [], enabled: false, loading: false});
+        mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [], cannotSet: [], createOnly: [], enabled: false, loading: false});
     });
 
     test('members part of multiple common teams', async () => {
@@ -324,7 +324,7 @@ describe('component/ConvertGmToChannelModal', () => {
         };
 
         const askFor = (...fields: PropertyField[]) => {
-            mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields, cannotSet: [], enabled: true, loading: false});
+            mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields, cannotSet: [], createOnly: [], enabled: true, loading: false});
         };
 
         const pickOption = async () => {
@@ -406,7 +406,7 @@ describe('component/ConvertGmToChannelModal', () => {
         });
 
         test('never disables the button while attributes are not enabled, even if reported loading', async () => {
-            mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [], cannotSet: [], enabled: false, loading: true});
+            mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [], cannotSet: [], createOnly: [], enabled: false, loading: true});
             await renderReady();
 
             expect(screen.getByRole('button', {name: 'Convert to private channel'})).toBeEnabled();

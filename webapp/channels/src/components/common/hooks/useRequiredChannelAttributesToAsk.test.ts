@@ -286,6 +286,30 @@ describe('useRequiredChannelAttributesToAsk', () => {
             expect(restore.current.fields.map((f) => f.id)).toEqual(['level', 'program']);
         });
 
+        // The server counts these as missing and refuses a value for them on any
+        // write but a restore, so an action that requires them can only fail. A
+        // field nobody may write, or with no editor, it skips instead.
+        test('a missing set_on_create field the person could write is createOnly', async () => {
+            const options = {required: true, options: [{id: 'o1', name: 'One'}]};
+            useFields([
+                field('level', {mutability: 'set_on_create'}),
+                field('synced', {mutability: 'set_on_create', attrs: {...options, ldap: 'department'}}),
+                field('unwritable', {mutability: 'set_on_create', permission_values: 'none'}),
+                field('joined', {mutability: 'set_on_create', type: 'date'}),
+                field('program', {permission_values: 'none'}),
+            ]);
+            const {result} = render(makeState({isSystemAdmin: true}));
+            await waitFor(() => expect(result.current.loading).toBe(false));
+
+            expect(result.current.cannotSet.map((f) => f.id)).toEqual(['level', 'synced', 'unwritable', 'joined', 'program']);
+            expect(result.current.createOnly.map((f) => f.id)).toEqual(['level', 'synced']);
+
+            const {result: restore} = renderHookWithContext(() => useRequiredChannelAttributesToAsk({teamId: TEAM_ID, channelId: CHANNEL_ID}, {restoring: true}), makeState({isSystemAdmin: true}));
+            await waitFor(() => expect(restore.current.loading).toBe(false));
+
+            expect(restore.current.createOnly).toEqual([]);
+        });
+
         test('always fetches the channel values fresh, ignoring a cached copy', async () => {
             const state = makeState();
             state.entities!.properties!.values = {

@@ -1562,6 +1562,39 @@ function isUserAttributeField(state: GlobalState, field: PropertyField): boolean
     return Boolean(groupId) && field.group_id === groupId;
 }
 
+// The floor gives a database replica time to catch up with the write the event
+// announces; the spread keeps every client that received the broadcast from
+// fetching in the same second.
+const PROPERTY_FIELD_REFETCH_MIN_DELAY_MS = 1000;
+const PROPERTY_FIELD_REFETCH_MAX_DELAY_MS = 10 * 1000;
+
+// Scopes whose refetch is waiting to start. Its fetch is still to come, so it
+// already covers any event for the same scope that arrives meanwhile.
+const pendingPropertyFieldRefetches = new Set<string>();
+
+function refetchPropertyFieldsWithJitter(groupName: string, field: PropertyField): ThunkActionFunc<void> {
+    return (doDispatch) => {
+        const key = JSON.stringify([groupName, field.object_type, field.target_type, field.target_id]);
+        if (pendingPropertyFieldRefetches.has(key)) {
+            return;
+        }
+        pendingPropertyFieldRefetches.add(key);
+
+        const delay = PROPERTY_FIELD_REFETCH_MIN_DELAY_MS + (Math.random() * (PROPERTY_FIELD_REFETCH_MAX_DELAY_MS - PROPERTY_FIELD_REFETCH_MIN_DELAY_MS));
+        setTimeout(() => {
+            pendingPropertyFieldRefetches.delete(key);
+
+            // A field's target_type is a plain string, which can't narrow to
+            // one of the scope union's literal arms, hence the cast; the scope
+            // is spread straight into the query, so both keys are sent.
+            doDispatch(fetchPropertyFields(groupName, field.object_type, {
+                targetType: field.target_type,
+                targetId: field.target_id,
+            } as PropertyFieldsScope));
+        }, delay);
+    };
+}
+
 export function handlePropertyFieldCreatedOrUpdated(
     msg:
     | WebSocketMessages.PropertyFieldCreated |
@@ -1605,17 +1638,7 @@ export function handlePropertyFieldCreatedOrUpdated(
         if (optionsOmitted || rulesOmitted) {
             const groupName = getPropertyGroupById(state, field.group_id)?.name;
             if (groupName) {
-                /*
-                 * A field's target_type is a plain string, so it cannot narrow
-                 * to the scope union's literal arms on its own. Sending both
-                 * keys is what the positional call did before the scope object
-                 * existed, and the scope is spread straight into the query, so
-                 * the request is unchanged.
-                 */
-                doDispatch(fetchPropertyFields(groupName, field.object_type, {
-                    targetType: field.target_type,
-                    targetId: field.target_id,
-                } as PropertyFieldsScope));
+                doDispatch(refetchPropertyFieldsWithJitter(groupName, field));
             }
         }
 

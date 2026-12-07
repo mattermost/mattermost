@@ -5,6 +5,7 @@ import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {FormattedMessage} from 'react-intl';
 
 import type {ChannelPropertyValuePatchItems} from '@mattermost/types/channels';
+import type {PropertyField} from '@mattermost/types/properties';
 
 import {getPropertyFieldLabel} from 'mattermost-redux/utils/property_utils';
 
@@ -13,6 +14,8 @@ import ChannelAttributesForm from 'components/channel_attributes/channel_attribu
 import useRequiredChannelAttributesToAsk from 'components/common/hooks/useRequiredChannelAttributesToAsk';
 
 import './convert_required_attributes.scss';
+
+const NONE: PropertyField[] = [];
 
 export type PendingChannelAttributeValues = Record<string, string | string[] | null>;
 
@@ -52,7 +55,7 @@ const ConvertRequiredAttributes = ({channelId, active, pendingValues, children}:
     const fields = useMemo(() => (active ? toAsk.fields.filter((field) => !hasValue(pendingValues?.[field.id])) : []), [active, toAsk.fields, pendingValues]);
 
     // Making a channel private can't give these a value, so they're named rather than asked for.
-    const createOnly = useMemo(() => (active ? toAsk.cannotSet.filter((field) => field.mutability === 'set_on_create') : []), [active, toAsk.cannotSet]);
+    const createOnly = active ? toAsk.createOnly : NONE;
 
     const handleChange = useCallback((fieldId: string, value: string | string[] | undefined) => {
         setSelection((current) => {
