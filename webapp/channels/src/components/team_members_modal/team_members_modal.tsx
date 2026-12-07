@@ -8,13 +8,11 @@ import {Button} from '@mattermost/compass-ui/components/button';
 import {GenericModal} from '@mattermost/components';
 import type {Team} from '@mattermost/types/teams';
 
-import Permissions from 'mattermost-redux/constants/permissions';
-
 import AlertBanner from 'components/alert_banner';
 import useAccessControlAttributes, {EntityType} from 'components/common/hooks/useAccessControlAttributes';
 import InvitationModal from 'components/invitation_modal';
+import {useInviteCapability} from 'components/invitation_modal/invite_capability';
 import MemberListTeam from 'components/member_list_team';
-import TeamPermissionGate from 'components/permissions_gates/team_permission_gate';
 import AlertTag from 'components/widgets/tag/alert_tag';
 import TagGroup from 'components/widgets/tag/tag_group';
 
@@ -176,23 +174,7 @@ export default class TeamMembersModal extends React.PureComponent<Props, State> 
                 }
                 ariaLabelledby='teamMemberModalLabel'
                 headerButton={
-                    <TeamPermissionGate
-                        teamId={this.props.currentTeam?.id}
-                        permissions={[Permissions.ADD_USER_TO_TEAM, Permissions.INVITE_GUEST]}
-                    >
-                        <Button
-                            id='invitePeople'
-                            type='button'
-                            emphasis='primary'
-                            size='small'
-                            onClick={this.handleInvitePeople}
-                        >
-                            <FormattedMessage
-                                id='team_member_modal.invitePeople'
-                                defaultMessage='Invite People'
-                            />
-                        </Button>
-                    </TeamPermissionGate>
+                    <InvitePeopleHeaderButton onClick={this.handleInvitePeople}/>
                 }
                 enforceFocus={false}
                 modalLocation='top'
@@ -205,4 +187,33 @@ export default class TeamMembersModal extends React.PureComponent<Props, State> 
             </GenericModal>
         );
     }
+}
+
+function InvitePeopleHeaderButton({onClick}: {onClick: () => void}) {
+    const {mode} = useInviteCapability();
+    if (mode === 'none') {
+        return null;
+    }
+
+    return (
+        <Button
+            id='invitePeople'
+            type='button'
+            emphasis='primary'
+            size='small'
+            onClick={onClick}
+        >
+            {mode === 'guests' ? (
+                <FormattedMessage
+                    id='team_member_modal.inviteGuests'
+                    defaultMessage='Invite Guests'
+                />
+            ) : (
+                <FormattedMessage
+                    id='team_member_modal.invitePeople'
+                    defaultMessage='Invite People'
+                />
+            )}
+        </Button>
+    );
 }

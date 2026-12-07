@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {injectIntl} from 'react-intl';
+import {injectIntl, useIntl} from 'react-intl';
 import type {WrappedComponentProps} from 'react-intl';
 
 import {isDesktopApp} from '@mattermost/shared/utils/user_agent';
@@ -15,6 +15,7 @@ import AboutBuildModal from 'components/about_build_modal';
 import AddGroupsToTeamModal from 'components/add_groups_to_team_modal';
 import CustomStatusModal from 'components/custom_status/custom_status_modal';
 import InvitationModal from 'components/invitation_modal';
+import {useInviteCapability} from 'components/invitation_modal/invite_capability';
 import LeaveTeamModal from 'components/leave_team_modal';
 import SystemPermissionGate from 'components/permissions_gates/system_permission_gate';
 import TeamPermissionGate from 'components/permissions_gates/team_permission_gate';
@@ -235,25 +236,7 @@ export class MobileSidebarRightItems extends React.PureComponent<Props> {
                             teamId={this.props.teamId}
                             permissions={[Permissions.ADD_USER_TO_TEAM, Permissions.INVITE_GUEST]}
                         >
-                            <Menu.ItemToggleModalRedux
-                                id='invitePeople'
-                                modalId={ModalIdentifiers.INVITATION}
-                                dialogType={InvitationModal}
-                                text={formatMessage({
-                                    id: 'navbar_dropdown.invitePeople',
-                                    defaultMessage: 'Invite People',
-                                })}
-                                extraText={formatMessage({
-                                    id: 'navbar_dropdown.invitePeopleExtraText',
-                                    defaultMessage: 'Add people to the team',
-                                })}
-                                icon={
-                                    <i
-                                        className='icon icon-account-plus-outline'
-                                        style={{color: 'var(--sidebar-text)'}}
-                                    />
-                                }
-                            />
+                            <MobileInvitePeopleItem/>
                         </TeamPermissionGate>
                     )}
                 </Menu.Group>
@@ -444,6 +427,43 @@ export class MobileSidebarRightItems extends React.PureComponent<Props> {
             </Menu>
         );
     }
+}
+
+function MobileInvitePeopleItem() {
+    const {formatMessage} = useIntl();
+    const {mode} = useInviteCapability();
+    if (mode === 'none') {
+        return null;
+    }
+
+    const guestsOnly = mode === 'guests';
+    return (
+        <Menu.ItemToggleModalRedux
+            id='invitePeople'
+            modalId={ModalIdentifiers.INVITATION}
+            dialogType={InvitationModal}
+            text={formatMessage(guestsOnly ? {
+                id: 'navbar_dropdown.inviteGuests',
+                defaultMessage: 'Invite Guests',
+            } : {
+                id: 'navbar_dropdown.invitePeople',
+                defaultMessage: 'Invite People',
+            })}
+            extraText={formatMessage(guestsOnly ? {
+                id: 'navbar_dropdown.inviteGuestsExtraText',
+                defaultMessage: 'Invite guests to the team',
+            } : {
+                id: 'navbar_dropdown.invitePeopleExtraText',
+                defaultMessage: 'Add people to the team',
+            })}
+            icon={
+                <i
+                    className='icon icon-account-plus-outline'
+                    style={{color: 'var(--sidebar-text)'}}
+                />
+            }
+        />
+    );
 }
 
 export default injectIntl(MobileSidebarRightItems);

@@ -19,6 +19,7 @@ import {getCurrentTeamId} from 'mattermost-redux/selectors/entities/teams';
 
 import {getSidebarBrowseOrAddChannelMenuPluginComponents} from 'selectors/plugins';
 
+import {useInviteCapability} from 'components/invitation_modal/invite_capability';
 import * as Menu from 'components/menu';
 import {OnboardingTourSteps} from 'components/tours';
 import {useShowOnboardingTutorialStep, CreateAndJoinChannelsTour, InvitePeopleTour} from 'components/tours/onboarding_tour';
@@ -66,6 +67,7 @@ export default function SidebarBrowserOrAddChannelMenu(props: Props) {
 
     const showCreateAndJoinChannelsTutorialTip = useShowOnboardingTutorialStep(OnboardingTourSteps.CREATE_AND_JOIN_CHANNELS);
     const showInvitePeopleTutorialTip = useShowOnboardingTutorialStep(OnboardingTourSteps.INVITE_PEOPLE);
+    const {mode: inviteMode} = useInviteCapability();
 
     let createNewChannelMenuItem: JSX.Element | null = null;
     if (props.canCreateChannel) {
@@ -150,27 +152,42 @@ export default function SidebarBrowserOrAddChannelMenu(props: Props) {
         );
     }
 
-    const invitePeopleMenuItem = (
-        <Menu.Item
-            id='invitePeopleMenuItem'
-            onClick={props.onInvitePeopleClick}
-            leadingElement={<AccountPlusOutlineIcon size={18}/>}
-            labels={(
-                <>
-                    <FormattedMessage
-                        id='sidebarLeft.browserOrCreateChannelMenu.invitePeopleMenuItem.primaryLabel'
-                        defaultMessage='Invite people'
-                    />
-                    <FormattedMessage
-                        id='sidebarLeft.browserOrCreateChannelMenu.invitePeopleMenuItem.secondaryLabel'
-                        defaultMessage='Add people to the team'
-                    />
-                </>
-            )}
-            trailingElements={showInvitePeopleTutorialTip && <InvitePeopleTour/>}
-            aria-haspopup='true'
-        />
-    );
+    let invitePeopleMenuItem: JSX.Element | null = null;
+    if (inviteMode !== 'none') {
+        const guestsOnly = inviteMode === 'guests';
+        invitePeopleMenuItem = (
+            <Menu.Item
+                id='invitePeopleMenuItem'
+                onClick={props.onInvitePeopleClick}
+                leadingElement={<AccountPlusOutlineIcon size={18}/>}
+                labels={guestsOnly ? (
+                    <>
+                        <FormattedMessage
+                            id='sidebarLeft.browserOrCreateChannelMenu.inviteGuestsMenuItem.primaryLabel'
+                            defaultMessage='Invite guests'
+                        />
+                        <FormattedMessage
+                            id='sidebarLeft.browserOrCreateChannelMenu.inviteGuestsMenuItem.secondaryLabel'
+                            defaultMessage='Invite guests to the team'
+                        />
+                    </>
+                ) : (
+                    <>
+                        <FormattedMessage
+                            id='sidebarLeft.browserOrCreateChannelMenu.invitePeopleMenuItem.primaryLabel'
+                            defaultMessage='Invite people'
+                        />
+                        <FormattedMessage
+                            id='sidebarLeft.browserOrCreateChannelMenu.invitePeopleMenuItem.secondaryLabel'
+                            defaultMessage='Add people to the team'
+                        />
+                    </>
+                )}
+                trailingElements={showInvitePeopleTutorialTip && <InvitePeopleTour/>}
+                aria-haspopup='true'
+            />
+        );
+    }
 
     let pluggableMenuItems: JSX.Element[] = [];
     let afterCreateChannelMenuItems: JSX.Element[] = [];
@@ -225,7 +242,7 @@ export default function SidebarBrowserOrAddChannelMenu(props: Props) {
                 <Menu.Separator/>
             }
             {createNewCategoryMenuItem}
-            <Menu.Separator/>
+            {invitePeopleMenuItem && <Menu.Separator/>}
             {invitePeopleMenuItem}
         </Menu.Container>
     );
