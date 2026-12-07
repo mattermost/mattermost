@@ -4,9 +4,14 @@
 import React from 'react';
 
 import {act, renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
+import {forgetFailedFileImages} from 'utils/failed_file_images';
 import {TestHelper} from 'utils/test_helper';
 
 import FileAttachment from './file_attachment';
+
+beforeEach(() => {
+    forgetFailedFileImages();
+});
 
 describe('FileAttachment', () => {
     const baseFileInfo = {
@@ -136,6 +141,33 @@ describe('FileAttachment', () => {
         expect(handleImageClick).toHaveBeenCalledWith(props.index, failure === 404 ? gifFileInfo.id : undefined);
         expect(fetchSpy).toHaveBeenCalledTimes(1);
         expect(sendSpy).not.toHaveBeenCalled();
+    });
+
+    test('shows the generic icon without requesting the thumbnail again after a 404', () => {
+        const {unmount} = renderWithContext(<FileAttachment {...pngProps}/>);
+        respondToThumbnail(404);
+        unmount();
+
+        renderWithContext(<FileAttachment {...pngProps}/>);
+        const link = screen.getByRole('link', {name: 'file thumbnail picture.png'});
+        expect(link.querySelector('.file-icon.generic')).toBeInTheDocument();
+        expect(sendSpy).toHaveBeenCalledTimes(1);
+    });
+
+    test('remembers a missing original GIF without checking it again', async () => {
+        fetchSpy.mockResolvedValueOnce(missingResponse);
+        const handleImageClick = jest.fn();
+        const props = {...gifProps, handleImageClick};
+        const {unmount} = renderWithContext(<FileAttachment {...props}/>);
+        await waitFor(() => expect(screen.getByRole('link', {name: 'file thumbnail animation.gif'}).querySelector('.file-icon.generic')).toBeInTheDocument());
+        unmount();
+
+        renderWithContext(<FileAttachment {...props}/>);
+        const link = screen.getByRole('link', {name: 'file thumbnail animation.gif'});
+        expect(link.querySelector('.file-icon.generic')).toBeInTheDocument();
+        await userEvent.click(link);
+        expect(handleImageClick).toHaveBeenCalledWith(props.index, gifFileInfo.id);
+        expect(fetchSpy).toHaveBeenCalledTimes(1);
     });
 
     test('skips the thumbnail check when the preview is disabled', () => {

@@ -8,6 +8,7 @@ import FilePreviewModal, {computeZoomAtCursor} from 'components/file_preview_mod
 import {mockXHR} from 'tests/mock_xhr';
 import {act, fireEvent, renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 import Constants from 'utils/constants';
+import {forgetFailedFileImages, rememberFailedFileImage} from 'utils/failed_file_images';
 import {TestHelper} from 'utils/test_helper';
 
 jest.mock('react-bootstrap', () => {
@@ -47,6 +48,7 @@ jest.mock('components/file_preview_modal/popover_bar', () => () => <div>{'Popove
 let network: ReturnType<typeof mockXHR>;
 
 beforeEach(() => {
+    forgetFailedFileImages();
     network = mockXHR();
 });
 
@@ -250,6 +252,35 @@ describe('components/FilePreviewModal', () => {
             expect(image.src).toBe(new URL(photoPath, window.location.href).href);
             fireEvent.error(image);
 
+            expectFileIconAndDetails();
+            expect(network.requests.map(({path}) => path)).toEqual([previewPath]);
+        });
+
+        test('uses the original without requesting the preview again after a 404 in an earlier modal', () => {
+            const {unmount} = renderWithContext(previewModal());
+            act(() => network.respond(previewPath, 404));
+            unmount();
+
+            renderWithContext(previewModal());
+            expect(displayedImage().src).toBe(new URL(photoPath, window.location.href).href);
+            expect(network.requests.map(({path}) => path)).toEqual([previewPath]);
+        });
+
+        test('uses the original without a request when the preview failed in another view without a status', () => {
+            rememberFailedFileImage(previewPath);
+
+            renderWithContext(previewModal());
+            expect(displayedImage().src).toBe(new URL(photoPath, window.location.href).href);
+            expect(network.requests).toHaveLength(0);
+        });
+
+        test('shows the file icon without any request when the preview and original both failed earlier', () => {
+            const {unmount} = renderWithContext(previewModal());
+            act(() => network.respond(previewPath, 404));
+            fireEvent.error(displayedImage());
+            unmount();
+
+            renderWithContext(previewModal());
             expectFileIconAndDetails();
             expect(network.requests.map(({path}) => path)).toEqual([previewPath]);
         });

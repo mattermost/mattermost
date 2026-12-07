@@ -18,6 +18,7 @@ import LoadingImagePreview from 'components/loading_image_preview';
 import type {Props as PDFPreviewComponentProps} from 'components/pdf_preview';
 
 import Constants, {FileTypes, ZoomSettings} from 'utils/constants';
+import {getFailedFileImageStatus, rememberFailedFileImage} from 'utils/failed_file_images';
 import * as Keyboard from 'utils/keyboard';
 import * as Utils from 'utils/utils';
 
@@ -359,6 +360,22 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
 
         const originalUrl = getFileUrl(fileInfo.id);
         const imageUrl = fileInfo.has_preview_image ? getFilePreviewUrl(fileInfo.id) : originalUrl;
+
+        // A missing preview falls back to the original, unless the original also failed recently.
+        // A status of 0 means another view's <img> failed without reporting why, so try the original then too.
+        const sourceAfterFailure = (status: number) => {
+            const previewMissing = status === 404 || status === 0;
+            const canUseOriginal = previewMissing && fileInfo.has_preview_image && getFailedFileImageStatus(originalUrl) === undefined;
+            return canUseOriginal ? originalUrl : null;
+        };
+
+        // Don't request an image that failed to load recently.
+        const recentFailureStatus = getFailedFileImageStatus(imageUrl);
+        if (recentFailureStatus !== undefined) {
+            this.setState(({imageSources}) => ({imageSources: {...imageSources, [id]: sourceAfterFailure(recentFailureStatus)}}));
+            return;
+        }
+
         const complete = (src: string | null) => {
             if (this.pendingPreviews.get(id) !== request) {
                 return;
@@ -371,17 +388,21 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
         };
 
         const request = Utils.loadImage(imageUrl, function onLoad() {
-            if (this.status === 404 && fileInfo.has_preview_image) {
-                complete(originalUrl);
+            if (this.status >= 200 && this.status < 300) {
+                complete(imageUrl);
             } else {
-                complete(this.status >= 200 && this.status < 300 ? imageUrl : null);
+                rememberFailedFileImage(imageUrl, this.status);
+                complete(sourceAfterFailure(this.status));
             }
         }, (progress) => {
             const index = this.state.prevFileIds.indexOf(id);
             if (index !== -1 && this.pendingPreviews.get(id) === request) {
                 this.handleImageProgress(index, progress);
             }
-        }, () => complete(null));
+        }, () => {
+            rememberFailedFileImage(imageUrl);
+            complete(null);
+        });
         this.pendingPreviews.set(id, request);
     }
 
@@ -634,6 +655,7 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
                         fileInfo={fileInfo as FileInfo}
                         src={imageSource}
                         onImageError={imageSource === undefined ? undefined : () => {
+                            rememberFailedFileImage(imageSource);
                             this.setState(({imageSources}) => (imageSources[fileIdentity] === imageSource ?
                                 {imageSources: {...imageSources, [fileIdentity]: null}} : null));
                         }}
