@@ -74,22 +74,31 @@ func readPacket(z *budgetedZip) (*Packet, error) {
 	}
 
 	nodes, warnings := readNodes(z, root, byNode)
-	// Packets written before nodes reported it fall back to the first node by hostname.
-	leader, reported := healthcheck.SelectLeader(nodes, nodes[0])
-	if len(nodes) > 1 && !reported {
-		warnings = append(warnings, fmt.Sprintf("The packet does not record which node is the leader, so the configuration was read from %s. Configuration findings may not match the leader's configuration.", leader.Hostname))
-	}
-
-	snapshot := healthcheck.NewSnapshot(nodes)
+	snapshot := healthcheck.NewCollectedSnapshot(nodes, nil)
 	snapshot.Sections = map[model.WorkspaceSection]error{}
+
+	// The configuration is the leader's. With no diagnostics anywhere there is no leader, but
+	// the first node's config file may still be readable.
+	configNode, ok := snapshot.Leader()
+	if !ok {
+		configNode = snapshot.Nodes()[0]
+	}
+	diag, ok := configNode.Diag()
+	if leaderReported := ok && diag.Cluster.IsLeader; len(nodes) > 1 && !leaderReported {
+		warnings = append(warnings, fmt.Sprintf("The packet does not record which node is the leader, so the configuration was read from %s. Configuration findings may not match the leader's configuration.", configNode.Hostname))
+	}
 
 	configFile := model.SupportPacketConfigFileName
 	if len(byNode) > 0 {
-		configFile = path.Join(leader.Hostname, configFile)
+		configFile = path.Join(configNode.Hostname, configFile)
 	}
 	snapshot.Config = readSection[model.SupportPacketConfig](z, snapshot.Sections, model.SectionConfig, configFile, json.Unmarshal)
 	snapshot.Stats = readSection[model.SupportPacketStats](z, snapshot.Sections, model.SectionStats, model.SupportPacketStatsFileName, yaml.Unmarshal)
 	snapshot.Jobs = readSection[model.SupportPacketJobList](z, snapshot.Sections, model.SectionJobs, model.SupportPacketJobsFileName, yaml.Unmarshal)
+	// Packets from servers that predate the job summary, or whose summary query failed, have none.
+	if snapshot.Jobs != nil && snapshot.Jobs.JobSummary != nil {
+		snapshot.Sections[model.SectionJobSummary] = nil
+	}
 	snapshot.Plugins = readSection[model.SupportPacketPluginList](z, snapshot.Sections, model.SectionPlugins, model.SupportPacketPluginsFileName, json.Unmarshal)
 
 	var metadata model.PacketMetadata
@@ -146,9 +155,9 @@ func splitNodeFiles(names []string) (root []string, byNode map[string][]string) 
 	return root, byNode
 }
 
-// readNodes returns one NodeSnapshot per node directory, sorted by hostname, or a single node
-// from the root files of a standalone packet. A node whose diagnostics.yaml does not parse
-// keeps nil Diagnostics and adds a warning; the other nodes are still read.
+// readNodes returns one node per node directory, or a single node from the root files of a
+// standalone packet. A node whose diagnostics.yaml does not parse keeps nil Diagnostics and
+// adds a warning; the other nodes are still read.
 func readNodes(z *budgetedZip, root []string, byNode map[string][]string) ([]*healthcheck.NodeSnapshot, []string) {
 	var (
 		nodes      []*healthcheck.NodeSnapshot
@@ -156,10 +165,11 @@ func readNodes(z *budgetedZip, root []string, byNode map[string][]string) ([]*he
 		newestSeen int
 	)
 
-	read := func(hostname, name string) *healthcheck.NodeSnapshot {
+	// dir is the node's directory, or "" for the root files of a standalone packet.
+	read := func(hostname, dir string) *healthcheck.NodeSnapshot {
 		node := &healthcheck.NodeSnapshot{Hostname: hostname}
 		var diag model.SupportPacketDiagnostics
-		if _, err := z.readMember(name, &diag, yaml.Unmarshal); err != nil {
+		if _, err := z.readMember(path.Join(dir, model.SupportPacketDiagnosticsFileName), &diag, yaml.Unmarshal); err != nil {
 			warnings = append(warnings, fmt.Sprintf("%s. The node's diagnostics are ignored.", err))
 			return node
 		}
@@ -170,19 +180,24 @@ func readNodes(z *budgetedZip, root []string, byNode map[string][]string) ([]*he
 		}
 		node.Diagnostics = &model.NodeDiagnostics{Diagnostics: &diag, Errors: errs}
 		newestSeen = max(newestSeen, diag.Version)
+
+		var cfg model.SupportPacketConfig
+		found, err := z.readMember(path.Join(dir, model.SupportPacketConfigFileName), &cfg, json.Unmarshal)
+		switch {
+		case err != nil:
+			warnings = append(warnings, fmt.Sprintf("%s. The node is left out of the config drift check.", err))
+		case found && cfg.Config != nil:
+			node.Diagnostics.Config = &cfg
+		}
 		return node
 	}
 
 	if len(byNode) == 0 && slices.Contains(root, model.SupportPacketDiagnosticsFileName) {
-		node := read("", model.SupportPacketDiagnosticsFileName)
-		if diag, ok := node.Diag(); ok {
-			node.Hostname = model.SafeDereference(diag.Server.Hostname)
-		}
-		nodes = append(nodes, node)
+		nodes = append(nodes, read("", ""))
 	}
 
 	for _, hostname := range slices.Sorted(maps.Keys(byNode)) {
-		nodes = append(nodes, read(hostname, path.Join(hostname, model.SupportPacketDiagnosticsFileName)))
+		nodes = append(nodes, read(hostname, hostname))
 	}
 
 	if newestSeen > model.CurrentSupportPacketVersion {

@@ -444,7 +444,7 @@ func TestFilestoreDiskRules(t *testing.T) {
 		{name: "driver missing", node: filestoreDiskNode("", new(uint64(100*1024)), new(uint64(9*1024))), want: both(diagUnknown)},
 		{name: "nil diagnostics", node: &healthcheck.NodeSnapshot{Hostname: "app-2"}, want: both(diagUnknown)},
 		{name: "local disk section absent", node: localSectionMissing, want: both(diagUnknown)},
-		{name: "local disk section failed", node: localSectionFailed, want: both(diagUnknown)},
+		{name: "local disk section failed", node: localSectionFailed, want: both(diagError("statfs failed"))},
 		{name: "total missing", node: filestoreDiskNode(model.ImageDriverLocal, nil, new(uint64(1024))), want: both(diagUnknown)},
 		{name: "available missing", node: filestoreDiskNode(model.ImageDriverLocal, new(uint64(100*1024)), nil), want: both(diagUnknown)},
 		{name: "total zero", node: filestoreDiskNode(model.ImageDriverLocal, new(uint64(0)), new(uint64(0))), want: both(diagUnknown)},

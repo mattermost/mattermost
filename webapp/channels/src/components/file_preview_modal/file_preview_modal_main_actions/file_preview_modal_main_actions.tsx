@@ -85,7 +85,7 @@ const FilePreviewModalMainActions: React.FC<Props> = ({
     }, [publicLinkCopied]);
 
     const copyPublicLink = () => {
-        copyToClipboard(selectedFilePublicLink ?? '');
+        copyToClipboard(selectedFilePublicLink ?? '').catch(() => {});
         setPublicLinkCopied(true);
     };
 

@@ -50,6 +50,7 @@ describe('publishedEditorUtils', () => {
         expect(typeof publishedEditorUtils.WysiwygEditor).toBe('object');
         expect(typeof publishedEditorUtils.SuggestionList).toBe('function');
         expect(typeof publishedEditorUtils.FormattingBar).toBe('object');
+        expect(publishedEditorUtils.supportsAgentComposerStop).toBe(true);
     });
 
     test('exposes every provider constructor and each is newable', () => {

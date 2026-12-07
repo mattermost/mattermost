@@ -136,7 +136,7 @@ func TestLegacyEchoesUnderProductionHooks(t *testing.T) {
 							Option: model.ReadWrite{Read: model.PermissionLevelEveryone, Write: model.PermissionLevelSysadmin},
 						},
 						Grants: []model.Grant{{
-							Identity: model.Identity{Type: model.PropertyOwnerTypePlugin, ID: "plugin-owner"},
+							Type: model.PropertyOwnerTypePlugin, ID: "plugin-owner",
 							Allow: []string{
 								model.PropertyActionFieldWrite,
 								model.PropertyActionOptionRead,

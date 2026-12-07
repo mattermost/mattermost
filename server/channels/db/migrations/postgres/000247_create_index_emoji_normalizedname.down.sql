@@ -1,1 +1,2 @@
-ALTER TABLE emoji DROP INDEX IF EXISTS idx_emoji_normalizedname;
+-- morph:nontransactional
+DROP INDEX CONCURRENTLY IF EXISTS idx_emoji_normalizedname;

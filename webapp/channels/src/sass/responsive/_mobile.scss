@@ -766,6 +766,11 @@
             }
 
             .status-wrapper {
+                // The inline badge sits lower at mobile widths, so lift it 2px more than on desktop (_post.scss)
+                .user-status-badge {
+                    top: 2px;
+                }
+
                 &::after {
                     bottom: 3px;
 
@@ -1296,6 +1301,10 @@
 
                 .SidebarChannel {
                     height: 45px;
+
+                    &.hasChildren {
+                        height: auto;
+                    }
 
                     .SidebarLink {
                         width: 290px;

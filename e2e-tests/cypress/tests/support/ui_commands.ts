@@ -586,6 +586,9 @@ function clickEmojiInEmojiPicker(emojiName: string) {
         // # Click on the visible searched emoji
         cy.findAllByTestId(emojiName).filter(':visible').first().should('be.visible').click();
     });
+
+    // * The picker animates closed before it unmounts. Wait so the next step cannot find it
+    cy.get('#emojiPicker').should('not.exist');
 }
 Cypress.Commands.add('clickEmojiInEmojiPicker', clickEmojiInEmojiPicker);
 
