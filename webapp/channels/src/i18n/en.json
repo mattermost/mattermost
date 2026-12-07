@@ -17859,6 +17859,14 @@
     "defaultMessage": "Email",
     "description": "Field label for the user's email address on the admin user configuration page; also used as the authentication method value for email/password accounts."
   },
+  "admin.userManagement.userDetail.emailNotVerified": {
+    "defaultMessage": "Not verified",
+    "description": "Badge shown next to the email field on the System Console user detail page when the user's email address is not verified."
+  },
+  "admin.userManagement.userDetail.emailVerified": {
+    "defaultMessage": "Verified",
+    "description": "Badge shown next to the email field on the System Console user detail page when the user's email address is verified."
+  },
   "admin.userManagement.userDetail.field_options_omitted": {
     "defaultMessage": "This field has too many options to be edited here.",
     "description": "Note shown for a user attribute on the user detail page in System Console > Users when the attribute has too many options to edit on this page."
@@ -17974,6 +17982,18 @@
   "admin.userManagement.userDetail.username.input": {
     "defaultMessage": "Enter username",
     "description": "Placeholder text in the username input on the user detail page in the System Console."
+  },
+  "admin.userManagement.userDetail.verifyEmail": {
+    "defaultMessage": "Verify email",
+    "description": "Button on the System Console user detail page that lets an admin mark the email address of the user as verified."
+  },
+  "admin.userManagement.userDetail.verifyEmail.unsavedTooltip": {
+    "defaultMessage": "Save or cancel the email change to verify",
+    "description": "Tooltip on the disabled Verify email button on the System Console user detail page while the email field has unsaved changes."
+  },
+  "admin.userManagement.userDetail.verifyEmailFailed": {
+    "defaultMessage": "Failed to verify user's email",
+    "description": "Error shown on the System Console user detail page when an admin fails to verify a user's email."
   },
   "admin.userMultiSelector.loading": {
     "defaultMessage": "Loading users",

@@ -9,7 +9,7 @@ import type {GlobalState} from '@mattermost/types/store';
 import {getCustomProfileAttributeFields} from 'mattermost-redux/actions/general';
 import {getUserPreferences} from 'mattermost-redux/actions/preferences';
 import {addUserToTeam} from 'mattermost-redux/actions/teams';
-import {updateUserActive, updateUserAuth, getUser, patchUser, updateUserMfa, getCustomProfileAttributeValues, saveCustomProfileAttribute, uploadProfileImage, setDefaultProfileImage} from 'mattermost-redux/actions/users';
+import {updateUserActive, updateUserAuth, getUser, patchUser, updateUserMfa, verifyUserEmailWithoutToken, getCustomProfileAttributeValues, saveCustomProfileAttribute, uploadProfileImage, setDefaultProfileImage} from 'mattermost-redux/actions/users';
 import {Permissions} from 'mattermost-redux/constants';
 import {getConfig, getCustomProfileAttributes, getLicense} from 'mattermost-redux/selectors/entities/general';
 import {haveISystemPermission} from 'mattermost-redux/selectors/entities/roles';
@@ -51,6 +51,7 @@ const mapDispatchToProps = {
     updateUserAuth,
     updateUserActive,
     updateUserMfa,
+    verifyUserEmailWithoutToken,
     addUserToTeam,
     setNavigationBlocked,
     openModal,

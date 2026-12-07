@@ -3653,6 +3653,9 @@ func verifyUserEmailWithoutToken(c *Context, w http.ResponseWriter, r *http.Requ
 		return
 	}
 
+	// The user was fetched before verification, so reflect the new state in the response.
+	user.EmailVerified = true
+
 	auditRec.Success()
 	c.LogAudit("user verified")
 

@@ -779,6 +779,15 @@ func TestSanitizeProfile(t *testing.T) {
 		require.Empty(t, user.Email)
 		require.Empty(t, user.Props[UserPropsKeyRemoteEmail])
 	})
+
+	t.Run("should only keep the email verification status for admins", func(t *testing.T) {
+		user := &User{EmailVerified: true}
+		user.SanitizeProfile(nil, true)
+		require.True(t, user.EmailVerified)
+
+		user.SanitizeProfile(nil, false)
+		require.False(t, user.EmailVerified)
+	})
 }
 
 func TestIsValidUserAuthService(t *testing.T) {

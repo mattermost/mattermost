@@ -43,6 +43,7 @@ import AtIcon from 'components/widgets/icons/at_icon';
 import EmailIcon from 'components/widgets/icons/email_icon';
 import ShieldOutlineIcon from 'components/widgets/icons/shield_outline_icon';
 import LoadingSpinner from 'components/widgets/loading/loading_spinner';
+import Tag from 'components/widgets/tag/tag';
 
 import {AcceptedProfileImageTypes, Constants, ModalIdentifiers} from 'utils/constants';
 import {fileSizeToString, toTitleCase} from 'utils/utils';
@@ -95,6 +96,7 @@ export type State = {
     isLoading: boolean;
     error: string | null;
     isSaving: boolean;
+    isVerifyingEmail: boolean;
     isUploadingPicture: boolean;
     pictureError: string | null;
     teams: TeamMembership[];
@@ -127,6 +129,7 @@ export class SystemUserDetail extends PureComponent<Props, State> {
             isLoading: false,
             error: null,
             isSaving: false,
+            isVerifyingEmail: false,
             isUploadingPicture: false,
             pictureError: null,
             teams: [],
@@ -413,6 +416,37 @@ export class SystemUserDetail extends PureComponent<Props, State> {
         }
     };
 
+    isEmailEdited = () => {
+        return Boolean(this.state.user) && this.state.emailField !== this.state.user?.email;
+    };
+
+    handleVerifyEmail = async () => {
+        if (!this.state.user || this.state.isVerifyingEmail || this.state.isSaving) {
+            return;
+        }
+
+        this.setState({isVerifyingEmail: true});
+
+        try {
+            const {error} = await this.props.verifyUserEmailWithoutToken(this.state.user.id);
+            if (error) {
+                throw new Error(error.message);
+            }
+
+            this.setState((prevState) => ({
+                error: null,
+                user: prevState.user ? {...prevState.user, email_verified: true} : prevState.user,
+            }));
+        } catch (err) {
+            console.error('SystemUserDetails-handleVerifyEmail', err); // eslint-disable-line no-console
+
+            const errorMessage = err instanceof Error && err.message ? err.message : this.props.intl.formatMessage({id: 'admin.userManagement.userDetail.verifyEmailFailed', defaultMessage: 'Failed to verify user\'s email', description: 'Error shown on the System Console user detail page when an admin fails to verify a user\'s email.'});
+            this.setState({error: errorMessage});
+        } finally {
+            this.setState({isVerifyingEmail: false});
+        }
+    };
+
     handleEmailChange = (event: ChangeEvent<HTMLInputElement>) => {
         if (!this.state.user || this.state.user.auth_service) {
             return;
@@ -668,63 +702,84 @@ export class SystemUserDetail extends PureComponent<Props, State> {
         );
 
         fields.push(
-            <label key='email'>
-                <span className='field-label'>
-                    <FormattedMessage
-                        id='admin.userManagement.userDetail.email'
-                        defaultMessage='Email'
-                    />
-                </span>
-                <div className='field-control'>
-                    <EmailIcon/>
-                    {this.state.user?.auth_service ? (
-                        <WithTooltip
-                            title={this.props.intl.formatMessage({
-                                id: 'admin.userManagement.userDetail.managedByProvider.title',
-                                defaultMessage: 'Managed by login provider',
-                            })}
-                            hint={this.props.intl.formatMessage({
-                                id: 'admin.userManagement.userDetail.managedByProvider.email',
-                                defaultMessage: 'This email is managed by the {authService} login provider and cannot be changed here.',
-                            }, {
-                                authService: this.state.user.auth_service.toUpperCase(),
-                            })}
-                        >
+            <React.Fragment key='email'>
+                <label>
+                    <span className='field-label'>
+                        <FormattedMessage
+                            id='admin.userManagement.userDetail.email'
+                            defaultMessage='Email'
+                        />
+                    </span>
+                    <div className='field-control'>
+                        <EmailIcon/>
+                        {this.state.user?.auth_service ? (
+                            <WithTooltip
+                                title={this.props.intl.formatMessage({
+                                    id: 'admin.userManagement.userDetail.managedByProvider.title',
+                                    defaultMessage: 'Managed by login provider',
+                                })}
+                                hint={this.props.intl.formatMessage({
+                                    id: 'admin.userManagement.userDetail.managedByProvider.email',
+                                    defaultMessage: 'This email is managed by the {authService} login provider and cannot be changed here.',
+                                }, {
+                                    authService: this.state.user.auth_service.toUpperCase(),
+                                })}
+                            >
+                                <input
+                                    className='form-control'
+                                    type='text'
+                                    value={this.state.emailField}
+                                    disabled={true}
+                                    readOnly={true}
+                                    style={{cursor: 'not-allowed'}}
+                                />
+                            </WithTooltip>
+                        ) : (
                             <input
-                                className='form-control'
+                                className={classNames('form-control', {
+                                    error: this.state.emailError,
+                                })}
                                 type='text'
                                 value={this.state.emailField}
-                                disabled={true}
-                                readOnly={true}
-                                style={{cursor: 'not-allowed'}}
+                                onChange={this.handleEmailChange}
+                                disabled={this.state.isSaving}
+                                aria-describedby='email-error'
+                                aria-invalid={this.state.emailError ? 'true' : 'false'}
                             />
-                        </WithTooltip>
-                    ) : (
-                        <input
-                            className={classNames('form-control', {
-                                error: this.state.emailError,
-                            })}
-                            type='text'
-                            value={this.state.emailField}
-                            onChange={this.handleEmailChange}
-                            disabled={this.state.isSaving}
-                            aria-describedby='email-error'
-                            aria-invalid={this.state.emailError ? 'true' : 'false'}
-                        />
+                        )}
+                    </div>
+                    {!this.state.user?.auth_service && this.state.emailError && (
+                        <div
+                            id='email-error'
+                            className='field-error'
+                            data-testid='fieldError'
+                            role='alert'
+                            aria-live='polite'
+                        >
+                            {this.state.emailError}
+                        </div>
                     )}
-                </div>
-                {!this.state.user?.auth_service && this.state.emailError && (
-                    <div
-                        id='email-error'
-                        className='field-error'
-                        data-testid='fieldError'
-                        role='alert'
-                        aria-live='polite'
-                    >
-                        {this.state.emailError}
+                </label>
+                {this.props.canEditAdminManaged && this.state.user && !this.state.user.is_bot && !this.isEmailEdited() && (
+                    <div className='SystemUserDetail__emailVerification'>
+                        {this.state.user.email_verified ? (
+                            <Tag
+                                variant='success'
+                                size='xs'
+                                icon='check'
+                                text={this.props.intl.formatMessage({id: 'admin.userManagement.userDetail.emailVerified', defaultMessage: 'Verified', description: 'Badge shown next to the email field on the System Console user detail page when the user\'s email address is verified.'})}
+                            />
+                        ) : (
+                            <Tag
+                                variant='warning'
+                                size='xs'
+                                icon='alert-outline'
+                                text={this.props.intl.formatMessage({id: 'admin.userManagement.userDetail.emailNotVerified', defaultMessage: 'Not verified', description: 'Badge shown next to the email field on the System Console user detail page when the user\'s email address is not verified.'})}
+                            />
+                        )}
                     </div>
                 )}
-            </label>,
+            </React.Fragment>,
         );
 
         const nameField = (fieldKey: 'firstNameField' | 'lastNameField', label: React.ReactNode, onChange: (event: ChangeEvent<HTMLInputElement>) => void, placeholder: string, maxLength: number) => (
@@ -1139,7 +1194,7 @@ export class SystemUserDetail extends PureComponent<Props, State> {
     handleSubmit = async (event: MouseEvent<HTMLButtonElement>) => {
         event.preventDefault();
 
-        if (this.state.isLoading || this.state.isSaving || !this.state.user) {
+        if (this.state.isLoading || this.state.isSaving || this.state.isVerifyingEmail || !this.state.user) {
             return;
         }
 
@@ -1478,6 +1533,28 @@ export class SystemUserDetail extends PureComponent<Props, State> {
                                             />
                                         </Button>
                                     </WithTooltip>
+                                    {this.props.canEditAdminManaged && this.state.user && !this.state.user.is_bot && !this.state.user.email_verified && (
+                                        <WithTooltip
+                                            title={defineMessage({
+                                                id: 'admin.userManagement.userDetail.verifyEmail.unsavedTooltip',
+                                                defaultMessage: 'Save or cancel the email change to verify',
+                                                description: 'Tooltip on the disabled Verify email button on the System Console user detail page while the email field has unsaved changes.',
+                                            })}
+                                            disabled={!this.isEmailEdited()}
+                                        >
+                                            <Button
+                                                emphasis='secondary'
+                                                onClick={this.handleVerifyEmail}
+                                                disabled={this.isEmailEdited() || this.state.isVerifyingEmail || this.state.isSaving}
+                                            >
+                                                <FormattedMessage
+                                                    id='admin.userManagement.userDetail.verifyEmail'
+                                                    defaultMessage='Verify email'
+                                                    description='Button on the System Console user detail page that lets an admin mark the email address of the user as verified.'
+                                                />
+                                            </Button>
+                                        </WithTooltip>
+                                    )}
                                     {this.state.user?.mfa_active && (
                                         <Button
                                             emphasis='secondary'
@@ -1609,7 +1686,7 @@ export class SystemUserDetail extends PureComponent<Props, State> {
                     <div className='admin-console-save-buttons'>
                         <SaveButton
                             saving={this.state.isSaving}
-                            disabled={!this.hasUnsavedChanges() || this.state.isLoading || this.state.isSaving ||
+                            disabled={!this.hasUnsavedChanges() || this.state.isLoading || this.state.isSaving || this.state.isVerifyingEmail ||
                                 this.state.emailError !== null ||
                                 this.state.usernameError !== null ||
                                 this.state.authDataError !== null ||

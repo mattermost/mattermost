@@ -796,11 +796,11 @@ func (u *User) ClearNonProfileFields(asAdmin bool) {
 	u.Password = ""
 	u.MfaSecret = ""
 	u.MfaUsedTimestamps = nil
-	u.EmailVerified = false
 	u.AllowMarketing = false
 	u.LastPasswordUpdate = 0
 
 	if !asAdmin {
+		u.EmailVerified = false
 		u.AuthData = new("")
 		u.NotifyProps = StringMap{}
 		u.FailedAttempts = 0
