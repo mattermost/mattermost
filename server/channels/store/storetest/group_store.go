@@ -3149,7 +3149,7 @@ func testGetGroupsByChannel(t *testing.T, rctx request.CTX, ss store.Store) {
 			require.ElementsMatch(t, tc.Result, groups)
 			if tc.TotalCount != nil {
 				var count int64
-				count, err = ss.Group().CountGroupsByChannel(tc.ChannelId, tc.Opts)
+				count, err = ss.Group().CountGroupsByChannel(rctx, tc.ChannelId, tc.Opts)
 				require.NoError(t, err)
 				require.Equal(t, *tc.TotalCount, count)
 			}

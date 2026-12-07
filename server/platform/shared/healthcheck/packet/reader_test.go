@@ -163,8 +163,12 @@ func TestReadGoldenPackets(t *testing.T) {
 				// app-1 has its own SiteURL, which shows whose configuration the reader takes.
 				{Code: "CLUSTER_CONFIG_DRIFT", State: healthcheck.StateFiring, Subject: "cluster.config"},
 				{Code: "CLUSTER_CONFIG_DRIFT", State: healthcheck.StateFiring, Subject: "cluster.config", Scope: "app-1.example.com"},
+				// The license records features but not Cluster.
+				{Code: "CLUSTER_NOT_LICENSED", State: healthcheck.StateUnknown, Subject: "ClusterSettings.Enable"},
 				{Code: "DB_HA_FAILOVER_STORM_RISK", State: healthcheck.StateFiring, Subject: "SqlSettings.MaxOpenConns"},
 				{Code: "DB_POSTS_DEAD_TUPLES", State: healthcheck.StateUnknown, Subject: "Database.PostsDeadTuples"},
+				// The 11.0 packet predates EnableCJKAnalyzers.
+				{Code: "ES_CJK_PLUGINS_MISSING", State: healthcheck.StateUnknown, Subject: "ElasticsearchSettings.EnableCJKAnalyzers"},
 				{Code: "ES_LIVE_BATCH_SYNC", State: healthcheck.StateFiring, Subject: "ElasticsearchSettings.LiveIndexingBatchSize"},
 				{Code: "EXPORT_GR_TIMEOUT_LOW", State: healthcheck.StateFiring, Subject: globalRelayTimeoutSubject},
 				{Code: "FILESTORE_DISK_FULL", State: healthcheck.StateFiring, Subject: filestoreDiskSubject, Scope: "app-3.example.com"},
@@ -372,7 +376,7 @@ func TestReadJobSummary(t *testing.T) {
 
 func TestReadLeader(t *testing.T) {
 	const unknownLeaderWarning = "The packet does not record which node is the leader"
-	leaderOf := func(t *testing.T, files map[string][]byte) (string, []string) {
+	leaderOf := func(t *testing.T, files map[string][]byte) (string, *Packet) {
 		t.Helper()
 
 		p := readFiles(t, files)
@@ -388,13 +392,13 @@ func TestReadLeader(t *testing.T) {
 		}
 		assert.Equal(t, 1, leaders)
 
-		return leader.Hostname, p.Warnings
+		return leader.Hostname, p
 	}
 
 	t.Run("the node that reports is_leader leads", func(t *testing.T) {
-		leader, warnings := leaderOf(t, fixtureFiles(t, "ha"))
+		leader, p := leaderOf(t, fixtureFiles(t, "ha"))
 		assert.Equal(t, "app-2.example.com", leader)
-		assert.NotContains(t, strings.Join(warnings, "\n"), unknownLeaderWarning)
+		assert.NotContains(t, strings.Join(p.Warnings, "\n"), unknownLeaderWarning)
 	})
 
 	t.Run("an older packet without is_leader falls back to the first hostname", func(t *testing.T) {
@@ -403,15 +407,48 @@ func TestReadLeader(t *testing.T) {
 		require.Contains(t, string(files[name]), "  is_leader: true\n")
 		files[name] = bytes.Replace(files[name], []byte("  is_leader: true\n"), nil, 1)
 
-		leader, warnings := leaderOf(t, files)
+		leader, p := leaderOf(t, files)
 		assert.Equal(t, "app-1.example.com", leader)
-		assert.Contains(t, warnings, "The packet does not record which node is the leader, so the configuration was read from app-1.example.com. Configuration findings may not match the leader's configuration.")
+		assert.Contains(t, p.Warnings, "The packet does not record which node is the leader, so the configuration was read from app-1.example.com. Configuration findings may not match the leader's configuration.")
+	})
+
+	t.Run("an older packet whose first node is unreadable falls back to the first node with diagnostics", func(t *testing.T) {
+		files := fixtureFiles(t, "ha")
+		name := "app-2.example.com/" + model.SupportPacketDiagnosticsFileName
+		files[name] = bytes.Replace(files[name], []byte("  is_leader: true\n"), nil, 1)
+		files["app-1.example.com/"+model.SupportPacketDiagnosticsFileName] = []byte("server: [unclosed\n")
+
+		leader, p := leaderOf(t, files)
+		assert.Equal(t, "app-2.example.com", leader)
+		assert.Contains(t, p.Warnings, "The packet does not record which node is the leader, so the configuration was read from app-2.example.com. Configuration findings may not match the leader's configuration.")
+
+		siteURL, ok := p.Snapshot.ConfigString(func(c *model.Config) *string { return c.ServiceSettings.SiteURL })
+		require.True(t, ok)
+		assert.Equal(t, "https://chat.example.com", siteURL)
+		findings := evaluate(t, p.Snapshot)
+		assert.Contains(t, findings, finding{Code: "LICENSE_EXPIRING", State: healthcheck.StateFiring, Subject: expiresAtSubject})
+		assert.Contains(t, findings, finding{Code: "SAML_ENCRYPT_OFF", State: healthcheck.StateFiring, Subject: "SamlSettings.Encrypt"})
+	})
+
+	t.Run("no node leads when no node's diagnostics are readable, but the config is still read", func(t *testing.T) {
+		files := fixtureFiles(t, "ha")
+		for _, hostname := range []string{"app-1.example.com", "app-2.example.com", "app-3.example.com"} {
+			files[hostname+"/"+model.SupportPacketDiagnosticsFileName] = []byte("server: [unclosed\n")
+		}
+
+		p := readFiles(t, files)
+		_, ok := p.Snapshot.Leader()
+		assert.False(t, ok)
+		assert.Contains(t, p.Warnings, "The packet does not record which node is the leader, so the configuration was read from app-1.example.com. Configuration findings may not match the leader's configuration.")
+		siteURL, ok := p.Snapshot.ConfigString(func(c *model.Config) *string { return c.ServiceSettings.SiteURL })
+		require.True(t, ok)
+		assert.Equal(t, "http://app-1.internal.example.com", siteURL)
 	})
 
 	t.Run("a standalone packet's only node leads", func(t *testing.T) {
-		leader, warnings := leaderOf(t, fixtureFiles(t, "standalone"))
+		leader, p := leaderOf(t, fixtureFiles(t, "standalone"))
 		assert.Equal(t, "mm.example.com", leader)
-		assert.NotContains(t, strings.Join(warnings, "\n"), unknownLeaderWarning)
+		assert.NotContains(t, strings.Join(p.Warnings, "\n"), unknownLeaderWarning)
 	})
 }
 
