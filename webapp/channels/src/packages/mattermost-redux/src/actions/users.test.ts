@@ -1169,6 +1169,57 @@ describe('Actions.Users', () => {
         expect(updateNotifyProps.mention_keys).toBe('');
     });
 
+    describe('patchUser email_verified cache handling', () => {
+        const userId = 'patch_user_id';
+
+        const setup = (emailVerified: boolean) => {
+            store.dispatch({
+                type: UserTypes.RECEIVED_PROFILE,
+                data: {id: userId, username: 'patchme', email: 'old@example.com', email_verified: emailVerified},
+            });
+        };
+
+        const mockResponse = (body: Record<string, unknown>) => {
+            nock(Client4.getBaseRoute()).
+                put(`/users/${userId}/patch`).
+                query(true).
+                reply(200, {id: userId, username: 'patchme', ...body});
+        };
+
+        it('resets cached email_verified when the email changes and the response omits it', async () => {
+            setup(true);
+            mockResponse({email: 'new@example.com'});
+
+            await store.dispatch(Actions.patchUser({id: userId, email: 'new@example.com'} as UserProfile));
+
+            const profile = store.getState().entities.users.profiles[userId];
+            expect(profile.email).toBe('new@example.com');
+            expect(profile.email_verified).toBe(false);
+        });
+
+        it('preserves cached email_verified when the email is unchanged and the response omits it', async () => {
+            setup(true);
+            mockResponse({email: 'old@example.com', first_name: 'New'});
+
+            await store.dispatch(Actions.patchUser({id: userId, first_name: 'New'} as UserProfile));
+
+            const profile = store.getState().entities.users.profiles[userId];
+            expect(profile.first_name).toBe('New');
+            expect(profile.email_verified).toBe(true);
+        });
+
+        it('keeps email_verified true when the response explicitly includes it', async () => {
+            setup(true);
+            mockResponse({email: 'new@example.com', email_verified: true});
+
+            await store.dispatch(Actions.patchUser({id: userId, email: 'new@example.com'} as UserProfile));
+
+            const profile = store.getState().entities.users.profiles[userId];
+            expect(profile.email).toBe('new@example.com');
+            expect(profile.email_verified).toBe(true);
+        });
+    });
+
     it('updateUserRoles', async () => {
         TestHelper.mockLogin();
         store.dispatch({

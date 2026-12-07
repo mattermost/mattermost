@@ -1023,13 +1023,20 @@ export function updateUserCustomProfileAttributeValues(userID: string, values: R
 }
 
 export function patchUser(user: UserProfile): ActionFuncAsync<UserProfile> {
-    return async (dispatch) => {
+    return async (dispatch, getState) => {
         let data: UserProfile;
         try {
             data = await Client4.patchUser(user);
         } catch (error) {
             dispatch(logError(error));
             return {error};
+        }
+
+        // The server resets email_verified when the email changes, but omits the field from the response when
+        // false. Since profiles are merged into the cache, make sure a stale "true" doesn't survive.
+        const cached = selectUser(getState(), data.id);
+        if (cached && cached.email !== data.email && !('email_verified' in data)) {
+            data = {...data, email_verified: false};
         }
 
         dispatch({type: UserTypes.RECEIVED_PROFILE, data});

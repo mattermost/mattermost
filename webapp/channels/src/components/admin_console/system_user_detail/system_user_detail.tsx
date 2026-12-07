@@ -96,6 +96,7 @@ export type State = {
     isLoading: boolean;
     error: string | null;
     isSaving: boolean;
+    isVerifyingEmail: boolean;
     isUploadingPicture: boolean;
     pictureError: string | null;
     teams: TeamMembership[];
@@ -128,6 +129,7 @@ export class SystemUserDetail extends PureComponent<Props, State> {
             isLoading: false,
             error: null,
             isSaving: false,
+            isVerifyingEmail: false,
             isUploadingPicture: false,
             pictureError: null,
             teams: [],
@@ -414,26 +416,34 @@ export class SystemUserDetail extends PureComponent<Props, State> {
         }
     };
 
+    isEmailEdited = () => {
+        return Boolean(this.state.user) && this.state.emailField !== this.state.user?.email;
+    };
+
     handleVerifyEmail = async () => {
-        if (!this.state.user) {
+        if (!this.state.user || this.state.isVerifyingEmail || this.state.isSaving) {
             return;
         }
 
+        this.setState({isVerifyingEmail: true});
+
         try {
-            const {data, error} = await this.props.verifyUserEmailWithoutToken(this.state.user.id);
+            const {error} = await this.props.verifyUserEmailWithoutToken(this.state.user.id);
             if (error) {
                 throw new Error(error.message);
             }
 
             this.setState((prevState) => ({
                 error: null,
-                user: prevState.user ? {...prevState.user, ...data, email_verified: true} : prevState.user,
+                user: prevState.user ? {...prevState.user, email_verified: true} : prevState.user,
             }));
         } catch (err) {
             console.error('SystemUserDetails-handleVerifyEmail', err); // eslint-disable-line no-console
 
             const errorMessage = err instanceof Error && err.message ? err.message : this.props.intl.formatMessage({id: 'admin.userManagement.userDetail.verifyEmailFailed', defaultMessage: 'Failed to verify user\'s email', description: 'Error shown on the System Console user detail page when an admin fails to verify a user\'s email.'});
             this.setState({error: errorMessage});
+        } finally {
+            this.setState({isVerifyingEmail: false});
         }
     };
 
@@ -750,7 +760,7 @@ export class SystemUserDetail extends PureComponent<Props, State> {
                         </div>
                     )}
                 </label>
-                {this.props.canEditAdminManaged && this.state.user && !this.state.user.is_bot && (
+                {this.props.canEditAdminManaged && this.state.user && !this.state.user.is_bot && !this.isEmailEdited() && (
                     <div className='SystemUserDetail__emailVerification'>
                         {this.state.user.email_verified ? (
                             <Tag
@@ -1184,7 +1194,7 @@ export class SystemUserDetail extends PureComponent<Props, State> {
     handleSubmit = async (event: MouseEvent<HTMLButtonElement>) => {
         event.preventDefault();
 
-        if (this.state.isLoading || this.state.isSaving || !this.state.user) {
+        if (this.state.isLoading || this.state.isSaving || this.state.isVerifyingEmail || !this.state.user) {
             return;
         }
 
@@ -1524,16 +1534,26 @@ export class SystemUserDetail extends PureComponent<Props, State> {
                                         </Button>
                                     </WithTooltip>
                                     {this.props.canEditAdminManaged && this.state.user && !this.state.user.is_bot && !this.state.user.email_verified && (
-                                        <Button
-                                            emphasis='secondary'
-                                            onClick={this.handleVerifyEmail}
+                                        <WithTooltip
+                                            title={defineMessage({
+                                                id: 'admin.userManagement.userDetail.verifyEmail.unsavedTooltip',
+                                                defaultMessage: 'Save or cancel the email change to verify',
+                                                description: 'Tooltip on the disabled Verify email button on the System Console user detail page while the email field has unsaved changes.',
+                                            })}
+                                            disabled={!this.isEmailEdited()}
                                         >
-                                            <FormattedMessage
-                                                id='admin.userManagement.userDetail.verifyEmail'
-                                                defaultMessage='Verify email'
-                                                description='Button on the System Console user detail page that lets an admin mark the email address of the user as verified.'
-                                            />
-                                        </Button>
+                                            <Button
+                                                emphasis='secondary'
+                                                onClick={this.handleVerifyEmail}
+                                                disabled={this.isEmailEdited() || this.state.isVerifyingEmail || this.state.isSaving}
+                                            >
+                                                <FormattedMessage
+                                                    id='admin.userManagement.userDetail.verifyEmail'
+                                                    defaultMessage='Verify email'
+                                                    description='Button on the System Console user detail page that lets an admin mark the email address of the user as verified.'
+                                                />
+                                            </Button>
+                                        </WithTooltip>
                                     )}
                                     {this.state.user?.mfa_active && (
                                         <Button
@@ -1666,7 +1686,7 @@ export class SystemUserDetail extends PureComponent<Props, State> {
                     <div className='admin-console-save-buttons'>
                         <SaveButton
                             saving={this.state.isSaving}
-                            disabled={!this.hasUnsavedChanges() || this.state.isLoading || this.state.isSaving ||
+                            disabled={!this.hasUnsavedChanges() || this.state.isLoading || this.state.isSaving || this.state.isVerifyingEmail ||
                                 this.state.emailError !== null ||
                                 this.state.usernameError !== null ||
                                 this.state.authDataError !== null ||

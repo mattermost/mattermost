@@ -18079,6 +18079,10 @@
     "defaultMessage": "Verify email",
     "description": "Button on the System Console user detail page that lets an admin mark the email address of the user as verified."
   },
+  "admin.userManagement.userDetail.verifyEmail.unsavedTooltip": {
+    "defaultMessage": "Save or cancel the email change to verify",
+    "description": "Tooltip on the disabled Verify email button on the System Console user detail page while the email field has unsaved changes."
+  },
   "admin.userManagement.userDetail.verifyEmailFailed": {
     "defaultMessage": "Failed to verify user's email",
     "description": "Error shown on the System Console user detail page when an admin fails to verify a user's email."
