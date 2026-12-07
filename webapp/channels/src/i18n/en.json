@@ -3319,6 +3319,10 @@
     "defaultMessage": "At least one classification level is required when classification markings are enabled.",
     "description": "Validation error when the admin enables classification markings but the levels list is empty."
   },
+  "admin.classification_markings.error.server_level_refused": {
+    "defaultMessage": "The server level couldn't be saved. Please check it and try again.",
+    "description": "Short save error on Classification Markings when the server refuses the server classification level and a notice beside the level lists the channels above it."
+  },
   "admin.classification_markings.global_banner.enable.description": {
     "defaultMessage": "Displays the server classification level in a banner on every page.",
     "description": "Help text under the 'Global Classification Banner' toggle; the banner shows the server classification level to all users."

@@ -159,7 +159,7 @@ export default function ChannelsAboveLevelModal({breaches, kind, onExited}: Prop
                 </div>
             )}
         >
-            <p>{intro}</p>
+            {channelCount > 0 && <p>{intro}</p>}
             {postCount > 0 && (
                 <p data-testid='channelsAboveLevelPosts'>
                     <FormattedMessage

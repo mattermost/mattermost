@@ -109,6 +109,7 @@ const msg = defineMessages({
     errorGlobalBannerNoLevel: {id: 'admin.classification_markings.error.global_banner_no_level', defaultMessage: 'A server classification level must be selected when the global banner is enabled.'},
     errorGlobalBannerLevelMissing: {id: 'admin.classification_markings.error.global_banner_level_missing', defaultMessage: 'The server classification level no longer exists. Select a level that exists in the current classification levels.'},
     errorLevelInUse: {id: 'admin.classification_markings.error.level_in_use', defaultMessage: "A level you removed is applied to channels and can't be deleted. The levels were reloaded; remove only levels no channel uses."},
+    errorServerLevelRefused: {id: 'admin.classification_markings.error.server_level_refused', defaultMessage: 'The server level couldn\'t be saved. Please check it and try again.'},
     errorDeleteHasDependents: {id: 'admin.classification_markings.error.delete_has_dependents', defaultMessage: 'Cannot disable classification markings while channel classifications exist. Remove all channel classification markings first.'},
     errorCreateNameConflict: {id: 'admin.classification_markings.error.create_name_conflict', defaultMessage: 'Could not save because an attribute with a conflicting name already exists: {error} Rename or remove it in Attribute Management, then reload this page.'},
     conflictTitle: {id: 'admin.classification_markings.conflict.title', defaultMessage: 'Classification markings cannot be configured'},
@@ -821,7 +822,7 @@ export default function ClassificationMarkings({disabled}: Props) {
                 reloadLevels();
             } else if (isValueRulesRefusal(clientErr.server_error_id)) {
                 // The notice says what the server's message does (a count and channel
-                // IDs), so the message shows only when there's no notice.
+                // IDs), so with a notice only a short line shows by Save.
                 let explained = false;
                 const levelWrite = levelWriteRef.current;
                 if (rulesEnabled && levelWrite && clientErr.server_error_id === SERVER_VALUE_REFUSED_ERROR_ID) {
@@ -839,9 +840,7 @@ export default function ClassificationMarkings({disabled}: Props) {
                         explained = true;
                     }
                 }
-                if (!explained) {
-                    setSaveError(clientErr.message);
-                }
+                setSaveError(explained ? formatMessage(msg.errorServerLevelRefused) : clientErr.message);
             } else if (clientErr.status_code === 409) {
                 setSaveError(formatMessage(msg.errorDeleteHasDependents));
             } else {

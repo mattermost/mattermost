@@ -2406,7 +2406,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                             onValueChange: handleSystemValueChange,
                             licensed: rulesLicensed,
                             valueDeferred: systemValueDeferred,
-                            breaches: channelResource.rules.limit === systemBreachesLimitRef.current ? systemBreaches : null,
+                            breaches: appliesTo.includes('channel') && channelResource.rules.limit === systemBreachesLimitRef.current ? systemBreaches : null,
                         }}
                         serverLevelName={serverLevelName}
                         warnWithoutLimit={storedChannelLimit === 'at_or_below_parent'}

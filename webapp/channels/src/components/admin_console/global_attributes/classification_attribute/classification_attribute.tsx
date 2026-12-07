@@ -369,9 +369,9 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
             }
             if (isMountedRef.current) {
                 // The notice says what the server's message does (a count and channel
-                // IDs), and that the limit wasn't saved, so it shows alone.
-                setSaveFailed(!breaches);
-                setServerErrorMessage((error as ClientError | undefined)?.message ?? null);
+                // IDs), so with a notice only a short line shows by Save.
+                setSaveFailed(true);
+                setServerErrorMessage(breaches ? formatMessage(messages.valueRulesRefused) : (error as ClientError | undefined)?.message ?? null);
                 if ((error as ClientError | undefined)?.server_error_id === 'app.property_field.required_unfillable.app_error') {
                     // Nothing was saved, so Required goes back to its stored value.
                     const savedRequired = channelField ? isPropertyFieldRequired(channelField) : false;
@@ -383,7 +383,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                 setSaving(false);
             }
         }
-    }, [canSave, channelField, channelResource, levels, markClean, rulesEnabled, serverLevelName, template]);
+    }, [canSave, channelField, channelResource, formatMessage, levels, markClean, rulesEnabled, serverLevelName, template]);
 
     const displayName = (template?.attrs?.display_name as string | undefined)?.trim() ||
         formatPropertyFieldLabel(template?.name ?? formatMessage(messages.nameFallback));
@@ -683,6 +683,10 @@ const messages = defineMessages({
     saveFailed: {
         id: 'admin.global_attributes.classification.save_failed',
         defaultMessage: 'Something went wrong while saving. Please try again.',
+    },
+    valueRulesRefused: {
+        id: 'admin.global_attributes.attribute_details.save_error.value_rules_refused',
+        defaultMessage: 'The Limit or Changing the value setting couldn\'t be saved. Please check the settings and try again.',
     },
     save: {id: 'admin.global_attributes.classification.save', defaultMessage: 'Save'},
     cancel: {id: 'admin.global_attributes.classification.cancel', defaultMessage: 'Cancel'},

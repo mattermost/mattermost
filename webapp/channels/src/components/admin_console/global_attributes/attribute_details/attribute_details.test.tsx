@@ -4745,6 +4745,29 @@ describe('AttributeDetails', () => {
                     expect(screen.getByText('1 channel is above Secret')).toBeInTheDocument();
                 });
 
+                it('hides the refused System value notice once the Channels row is removed', async () => {
+                    mockLoadedField(rankTemplateWithLevels(), [
+                        makeLinked('system', 'system-field', {type: 'rank'}),
+                        makeLinked('channel', 'channel-field', {type: 'rank', bounds: atOrBelowParent}),
+                    ]);
+                    mockSystemValues([{field_id: 'system-field', value: 'opt-2'}]);
+                    jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue(rankTemplateWithLevels());
+                    jest.spyOn(Client4, 'patchSystemPropertyValues').mockRejectedValue(makeClientError('app.property_value.bounds_contained_values.app_error', 'refused'));
+                    jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockResolvedValue({total_count: 1, target_type_counts: {channel: 1}, breaches: [], targets: null});
+
+                    renderEdit(rulesState);
+                    await waitForForm();
+                    await userEvent.click(screen.getByTestId('attributeAppliesToRow-system-toggle'));
+                    await pickValue('Secret');
+                    await userEvent.click(screen.getByTestId('saveSetting'));
+                    expect(await screen.findByText('1 channel is above Secret')).toBeInTheDocument();
+
+                    // Save deletes the channel field before writing the value, so nothing refuses the value.
+                    await userEvent.click(screen.getByTestId('attributeAppliesToRow-channel-toggle'));
+                    await userEvent.click(screen.getByTestId('attributeAppliesToRow-channel-remove'));
+                    expect(screen.queryByText('1 channel is above Secret')).not.toBeInTheDocument();
+                });
+
                 it('creates the system field and writes its value before adding a Channels limit', async () => {
                     mockLoadedField(rankTemplateWithLevels(), [makeLinked('channel', 'channel-field', {type: 'rank'})]);
                     const calls: string[] = [];

@@ -3096,8 +3096,9 @@ describe('Server level guards', () => {
         expect(screen.getByText('The server level can\'t be set to UNCLASSIFIED until those are lowered.')).toBeInTheDocument();
         expect(getBreaches).toHaveBeenCalledWith(ACCESS_CONTROL_PROPERTY_GROUP, {value: {field_id: 'linked_field1', target_type: 'system', target_id: 'system', value: 'lvl1'}}, 'channel', 0, 1);
 
-        // The notice replaces the server's message, which says the same with raw IDs.
+        // The notice replaces the server's message, which says the same with raw IDs; a short line by Save says it failed.
         expect(screen.queryByText(/2 values inside would be out of bounds/)).not.toBeInTheDocument();
+        expect(screen.getByText('The server level couldn\'t be saved. Please check it and try again.')).toBeInTheDocument();
 
         // It describes the level that was refused, not one picked since.
         await pickLevel(user, 'CONFIDENTIAL');

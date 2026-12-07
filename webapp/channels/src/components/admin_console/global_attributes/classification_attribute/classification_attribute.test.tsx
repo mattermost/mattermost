@@ -614,14 +614,49 @@ describe('ClassificationAttribute', () => {
             expect(await screen.findByText('1 channel is above UNCLASSIFIED')).toBeInTheDocument();
             expect(getBreaches).toHaveBeenCalledWith('access_control', {field: {id: 'channel_field_id_1234567890', bounds: [{operator: 'at_or_below', reference: 'parent'}], mutability: 'mutable'}}, 'channel', 0, 1);
 
-            // The notice replaces the server's message, which says the same with raw IDs.
-            expect(screen.queryByTestId('classificationAttributeSaveError')).not.toBeInTheDocument();
+            // The notice replaces the server's message, which says the same with raw IDs; a short line by Save says it failed.
+            expect(screen.getByTestId('classificationAttributeSaveError')).toHaveTextContent('The Limit or Changing the value setting couldn\'t be saved. Please check the settings and try again.');
+            expect(screen.getByTestId('classificationAttributeSaveError')).not.toHaveTextContent(refusal);
 
             await userEvent.click(screen.getByRole('button', {name: 'Review channels'}));
             const modal = await screen.findByTestId('channelsAboveLevelModal');
             expect(await within(modal).findByText('Ops')).toBeInTheDocument();
             expect(within(modal).getByText('Team One')).toBeInTheDocument();
             expect(within(modal).getByText('SECRET')).toBeInTheDocument();
+        });
+
+        it.each([
+            ['finds only users above the level', () => Promise.resolve({total_count: 2, target_type_counts: {user: 2}, breaches: [], targets: null})],
+            ['fails', () => Promise.reject(new Error('network'))],
+        ])('shows the server\'s message for a refused limit when the breaches read %s', async (_name, read) => {
+            jest.spyOn(Client4, 'getSystemPropertyValues').mockResolvedValue([{field_id: SYSTEM_FIELD.id, value: 'lvl1'}] as never);
+            jest.spyOn(Client4, 'getPropertyFields').mockImplementation(async (_group, objectType) => {
+                if (objectType === 'template') {
+                    return [TEMPLATE];
+                }
+                if (objectType === 'system') {
+                    return [SYSTEM_FIELD];
+                }
+                return objectType === 'channel' ? [channelField()] : [];
+            });
+            const refusal = '2 stored values already break this rule, for example on u1, u2. Change those values first.';
+            jest.spyOn(Client4, 'patchPropertyField').mockRejectedValue(new ClientError('https://example.com', {
+                message: refusal,
+                server_error_id: 'app.property_field.bounds_stored_values.app_error',
+                status_code: 409,
+                url: '',
+            }));
+            const getBreaches = jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockImplementation(read as never);
+
+            renderWithRules();
+            await waitFor(() => expect(Client4.getSystemPropertyValues).toHaveBeenCalled());
+            await userEvent.click(await screen.findByTestId('channelValueLimitButton'));
+            await userEvent.click(screen.getByRole('menuitemradio', {name: 'Can\'t be higher than the server'}));
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            expect(await screen.findByTestId('classificationAttributeSaveError')).toHaveTextContent(refusal);
+            expect(getBreaches).toHaveBeenCalled();
+            expect(screen.queryByRole('button', {name: 'Review channels'})).not.toBeInTheDocument();
         });
 
         it('names the server level when the limit is removed', async () => {
