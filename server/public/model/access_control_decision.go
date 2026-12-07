@@ -89,6 +89,19 @@ type ActionSearchResponse struct {
 	Page      *ActionSearchPage                   `json:"page,omitempty"`
 }
 
+// DelegatedAction reports a registered admin action and the subset of its
+// permissions the current user is permitted to exercise.
+type DelegatedAction struct {
+	Name        string   `json:"name"`
+	Permissions []string `json:"permissions"`
+}
+
+// DelegatedActionsResponse is returned by GET /access_control/decisions/actions/admin.
+type DelegatedActionsResponse struct {
+	Resource Resource          `json:"resource"`
+	Results  []DelegatedAction `json:"results"` // no omitempty — [] is meaningful
+}
+
 // IsValid validates the shape of an Action Search request. It does not validate
 // that the actions/resource type are supported for rendering; that allowlist
 // check happens in the App layer against the renderable-action registry.

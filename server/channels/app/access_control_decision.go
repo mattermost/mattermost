@@ -234,3 +234,50 @@ func renderDecisionOnError(action string) model.RenderPermissionDecision {
 		Evaluated: true,
 	}
 }
+
+// GetDelegatedAdminActionsForCurrentUser evaluates every registered admin
+// action's permissions through AccessEvaluation for the current session user
+// and returns the actions for which at least one permission is allowed.
+func (a *App) GetDelegatedAdminActionsForCurrentUser(rctx request.CTX) *model.DelegatedActionsResponse {
+	resp := &model.DelegatedActionsResponse{
+		Resource: model.Resource{
+			Type: model.AccessControlPolicyTypePermission,
+			ID:   "",
+		},
+		Results: []model.DelegatedAction{},
+	}
+
+	for _, entry := range model.AccessControlActions {
+		if !entry.Admin || entry.ResourceType != model.AccessControlPolicyTypePermission {
+			continue
+		}
+
+		var allowed []string
+		for _, permID := range entry.Permissions {
+			decision, err := a.AccessEvaluation(rctx, model.AccessRequest{
+				Resource: resp.Resource,
+				Action:   permID,
+			})
+			if err != nil {
+				rctx.Logger().Warn("Failed to evaluate delegated admin permission; treating as denied",
+					mlog.String("action", entry.Name),
+					mlog.String("permission", permID),
+					mlog.Err(err),
+				)
+				continue
+			}
+			if decision.Decision {
+				allowed = append(allowed, permID)
+			}
+		}
+
+		if len(allowed) > 0 {
+			resp.Results = append(resp.Results, model.DelegatedAction{
+				Name:        entry.Name,
+				Permissions: allowed,
+			})
+		}
+	}
+
+	return resp
+}
