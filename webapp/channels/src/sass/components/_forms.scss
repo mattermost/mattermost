@@ -28,8 +28,15 @@
 
 .radio-list__option {
     display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-xxxxs);
+}
+
+.radio-list__control {
+    display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--spacing-xs);
 }
 
 .radio-option-list {

@@ -35,6 +35,8 @@ export type Props = {
     inviteType: InviteType;
     titleClass?: string;
     canInviteGuests?: boolean;
+    canAddUsers?: boolean;
+    memberHelp?: React.ReactNode;
 };
 
 export default function InviteAs(props: Props) {
@@ -142,6 +144,22 @@ export default function InviteAs(props: Props) {
         };
     }
 
+    const memberDisabled = props.canAddUsers === false;
+    const guestHelp = extraGuestLegend ? (
+        <FormattedMessage
+            id='invite_modal.choose_guest_b'
+            defaultMessage='Limited to select channels and teams'
+            description='Help text under the Guest radio in the Invite People modal. Explains that a guest is limited to the channels and teams they are added to.'
+        />
+    ) : undefined;
+
+    const isOptionDisabled = (id: string) => {
+        if (id === InviteType.MEMBER && memberDisabled) {
+            return true;
+        }
+        return guestDisabled ? guestDisabled(id) : false;
+    };
+
     return (
         <div className='InviteAs'>
             <div className={props.titleClass}>
@@ -165,6 +183,8 @@ export default function InviteAs(props: Props) {
                             ),
                             value: InviteType.MEMBER,
                             testId: 'inviteMembersLink',
+                            help: memberDisabled ? props.memberHelp : undefined,
+                            helpId: 'invite-as-member-help',
                         },
                         {
                             key: (
@@ -173,20 +193,15 @@ export default function InviteAs(props: Props) {
                                         id='invite_modal.choose_guest_a'
                                         defaultMessage='Guest'
                                     />
-                                    {extraGuestLegend && <span className='InviteAs__label--parenthetical'>
-                                        {' - '}
-                                        <FormattedMessage
-                                            id='invite_modal.choose_guest_b'
-                                            defaultMessage='limited to select channels and teams'
-                                        />
-                                    </span>}
                                 </span>
                             ),
                             value: InviteType.GUEST,
                             testId: 'inviteGuestLink',
+                            help: guestHelp,
+                            helpId: 'invite-as-guest-help',
                         },
                     ]}
-                    isDisabled={guestDisabled}
+                    isDisabled={isOptionDisabled}
                     badge={badges}
                 />
             </div>

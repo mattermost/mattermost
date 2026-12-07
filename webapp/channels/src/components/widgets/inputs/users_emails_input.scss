@@ -170,6 +170,25 @@
             background: rgba(var(--button-bg-rgb), 0.08);
         }
 
+        &--is-disabled {
+            cursor: not-allowed;
+        }
+
+        .users-emails-input__user {
+            display: flex;
+            min-width: 0;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: var(--spacing-xxxs);
+        }
+
+        .users-emails-input__disabled-reason {
+            flex-basis: 100%;
+            color: rgba(var(--center-channel-color-rgb), 0.72);
+            font-size: var(--font-size-75);
+            line-height: var(--line-height-75);
+        }
+
         &--no-matches:hover {
             background: none;
             cursor: default;

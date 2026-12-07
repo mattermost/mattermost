@@ -11,10 +11,10 @@ import type {Channel} from '@mattermost/types/channels';
 import {searchChannels as reduxSearchChannels} from 'mattermost-redux/actions/channels';
 import {regenerateTeamInviteId} from 'mattermost-redux/actions/teams';
 import {getProfiles, searchProfiles as reduxSearchProfiles} from 'mattermost-redux/actions/users';
-import {Permissions} from 'mattermost-redux/constants';
+import {General, Permissions} from 'mattermost-redux/constants';
 import {getCurrentChannel, getChannelsInCurrentTeam, getChannelsNameMapInCurrentTeam} from 'mattermost-redux/selectors/entities/channels';
 import {getConfig, getLicense} from 'mattermost-redux/selectors/entities/general';
-import {haveIChannelPermission, haveICurrentTeamPermission} from 'mattermost-redux/selectors/entities/roles';
+import {getRoles, haveIChannelPermission, haveICurrentTeamPermission} from 'mattermost-redux/selectors/entities/roles';
 import {getCurrentTeam, getCurrentTeamId, getTeam} from 'mattermost-redux/selectors/entities/teams';
 import {getCurrentUser} from 'mattermost-redux/selectors/entities/users';
 import {isAdmin} from 'mattermost-redux/utils/user_utils';
@@ -30,6 +30,8 @@ import {makeAsyncComponent} from 'components/async_load';
 import {Constants, normalizeLockProfileFieldsSetting} from 'utils/constants';
 
 import type {GlobalState} from 'types/store';
+
+import {whoCanAddMembers} from './who_can_add_members';
 
 const InvitationModal = makeAsyncComponent('InvitationModal', React.lazy(() => import('./invitation_modal')));
 
@@ -88,6 +90,7 @@ export function mapStateToProps(state: GlobalState, props: OwnProps) {
         currentTeam,
         canInviteGuests,
         canAddUsers,
+        whoCanAdd: whoCanAddMembers(currentTeam, getRoles(state)[General.TEAM_ADMIN_ROLE]),
         emailInvitationsEnabled,
         lockProfileFieldsForEmailUsers,
         isCloud,

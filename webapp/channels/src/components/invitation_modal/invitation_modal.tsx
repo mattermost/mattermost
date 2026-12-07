@@ -15,11 +15,13 @@ import {Client4} from 'mattermost-redux/client';
 import type {ActionResult} from 'mattermost-redux/types/actions';
 import deepFreeze from 'mattermost-redux/utils/deep_freeze';
 import {isEmail} from 'mattermost-redux/utils/helpers';
+import {isGuest} from 'mattermost-redux/utils/user_utils';
 
 import {focusElement} from 'utils/a11y_utils';
 import {isMembershipPolicyEnforced} from 'utils/channel_utils';
 import {Constants} from 'utils/constants';
 import {getEmailsToPreset, getProfileForEmail, setProfileForEmail, suggestMemberInviteProfile} from 'utils/member_invite_profiles';
+import {getDisplayName} from 'utils/utils';
 
 import {InviteType} from './invite_as';
 import InviteView, {initializeInviteState} from './invite_view';
@@ -27,6 +29,8 @@ import type {InviteState} from './invite_view';
 import NoPermissionsView from './no_permissions_view';
 import ResultView, {defaultResultState} from './result_view';
 import type {ResultState, InviteResults} from './result_view';
+import {guestBlockedResultMessage} from './who_can_add_members';
+import type {WhoCanAddMembers} from './who_can_add_members';
 
 import './invitation_modal.scss';
 
@@ -85,6 +89,7 @@ export type Props = {
     isCloud: boolean;
     canAddUsers: boolean;
     canInviteGuests: boolean;
+    whoCanAdd?: WhoCanAddMembers;
     canInviteGuestsWithMagicLink: boolean;
     onExited: () => void;
     channelToInvite?: Channel;
@@ -193,15 +198,25 @@ export default class InvitationModal extends React.PureComponent<Props, State> {
     };
 
     setInviteAs = (inviteType: InviteType) => {
-        if (this.state.invite.inviteType !== inviteType) {
-            this.setState((state) => ({
-                ...state,
+        this.setState((state) => {
+            if (state.invite.inviteType === inviteType) {
+                return null;
+            }
+
+            // Existing members cannot be invited as guests. Drop them when the
+            // choice changes so a member chip cannot ride along into a guest invite.
+            const usersEmails = inviteType === InviteType.GUEST ? state.invite.usersEmails.filter((userOrEmail) => {
+                return typeof userOrEmail === 'string' || isGuest(userOrEmail.roles);
+            }) : state.invite.usersEmails;
+
+            return {
                 invite: {
-                    ...this.state.invite,
+                    ...state.invite,
                     inviteType,
+                    usersEmails,
                 },
-            }));
-        }
+            };
+        });
     };
 
     toggleGuestMagicLink = () => {
@@ -226,7 +241,21 @@ export default class InvitationModal extends React.PureComponent<Props, State> {
                 users.push(userOrEmail);
             }
         }
+        let guestUsers = users;
         let invites: InviteResults = {notSent: [], sent: []};
+        if (inviteAs === InviteType.GUEST) {
+            guestUsers = [];
+            for (const user of users) {
+                if (isGuest(user.roles)) {
+                    guestUsers.push(user);
+                    continue;
+                }
+                invites.notSent.push({
+                    text: getDisplayName(user),
+                    reason: guestBlockedResultMessage(this.props.canAddUsers, this.props.whoCanAdd ?? 'admins'),
+                });
+            }
+        }
         if (inviteAs === InviteType.MEMBER) {
             const profiles = this.presetProfilesEnabled() ? this.state.invite.profiles : undefined;
             if (this.props.channelToInvite) {
@@ -244,16 +273,20 @@ export default class InvitationModal extends React.PureComponent<Props, State> {
                 const result = await this.props.actions.sendMembersInvites(this.props.currentTeam.id, users, emails, profiles);
                 invites = result.data!;
             }
-        } else if (inviteAs === InviteType.GUEST) {
+        } else if (inviteAs === InviteType.GUEST && (guestUsers.length > 0 || emails.length > 0)) {
             const result = await this.props.actions.sendGuestsInvites(
                 this.props.currentTeam.id,
                 this.state.invite.inviteChannels.channels,
-                users,
+                guestUsers,
                 emails,
                 this.state.invite.customMessage.open ? this.state.invite.customMessage.message : '',
                 this.state.useGuestMagicLink,
             );
-            invites = result.data!;
+            const sentInvites = result.data!;
+            invites = {
+                sent: sentInvites.sent,
+                notSent: [...invites.notSent, ...sentInvites.notSent],
+            };
         }
 
         if (this.state.invite.usersEmailsSearch !== '') {

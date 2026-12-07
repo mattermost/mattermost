@@ -336,6 +336,33 @@ describe('components/widgets/inputs/UsersEmailsInput', () => {
             expect(input).toHaveValue('first@example.com word second@example.com');
         });
 
+        it('rejects a user the caller has disabled and leaves the current selection', () => {
+            const onChange = jest.fn();
+            const onBlockedUser = jest.fn();
+            const user = {
+                id: 'user-1',
+                username: 'ada',
+                email: 'ada@example.com',
+                roles: 'system_user',
+            } as UserProfile;
+            const ref = React.createRef<UsersEmailsInput>();
+
+            renderWithContext(
+                <UsersEmailsInput
+                    {...baseProps}
+                    ref={ref}
+                    onChange={onChange}
+                    isUserDisabled={() => true}
+                    onBlockedUser={onBlockedUser}
+                />,
+            );
+
+            ref.current!.onChange([user]);
+
+            expect(onBlockedUser).toHaveBeenCalledWith(user);
+            expect(onChange).not.toHaveBeenCalled();
+        });
+
         it('should preserve space-separated draft text on blur when it is not a valid single email', async () => {
             const user = userEvent.setup();
             const {onInputChange} = renderControlledInput();
