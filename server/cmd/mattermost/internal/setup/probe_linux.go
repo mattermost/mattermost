@@ -110,6 +110,18 @@ func dropDACCapabilities() (func(), error) {
 	}, nil
 }
 
+func statOwnership(path string) (pathOwnership, error) {
+	info, err := os.Stat(path)
+	if err != nil {
+		return pathOwnership{}, err
+	}
+	stat, ok := info.Sys().(*syscall.Stat_t)
+	if !ok {
+		return pathOwnership{}, fmt.Errorf("cannot read the owner of %s", path)
+	}
+	return pathOwnership{uid: int(stat.Uid), gid: int(stat.Gid), mode: info.Mode()}, nil
+}
+
 func fileOwner(path string) string {
 	info, err := os.Stat(path)
 	if err != nil {

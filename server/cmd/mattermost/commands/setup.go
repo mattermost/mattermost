@@ -33,7 +33,7 @@ and systemd drop-in. When the mattermost user is missing, setup creates it.`,
 }
 
 func init() {
-	SetupCmd.Flags().String("database-url", "", "PostgreSQL URL (postgres:// or postgresql://). Use - to read one line from stdin. Required when stdin is not a terminal.")
+	SetupCmd.Flags().String("database-url", "", "PostgreSQL URL (postgres:// or postgresql://). Use - to read one line from stdin. A password given here is visible in the process list; prefer --database-url-file.")
 	SetupCmd.Flags().String("database-url-file", "", "File containing one PostgreSQL URL. Keeps the password off the command line.")
 	SetupCmd.Flags().String("config-store", setup.ConfigStoreDatabase, "Where a new installation stores configuration: database or file.")
 	SetupCmd.Flags().String("site-url", "", "Site URL for a new installation. Empty is valid.")

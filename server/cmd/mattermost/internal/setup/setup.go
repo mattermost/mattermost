@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"net/url"
 	"os"
 	"os/exec"
 	"os/user"
@@ -56,6 +57,8 @@ type setupEnv struct {
 	stdin            *os.File
 	tty              bool
 	geteuid          func() int
+	binaryPath       string
+	statOwnership    func(string) (pathOwnership, error)
 	environ          []string
 	installRoot      string
 	paths            systemdPaths
@@ -89,6 +92,8 @@ func productionSetupEnv() setupEnv {
 		stdin:            os.Stdin,
 		tty:              term.IsTerminal(int(os.Stdin.Fd())),
 		geteuid:          os.Geteuid,
+		binaryPath:       executablePath(),
+		statOwnership:    statOwnership,
 		environ:          os.Environ(),
 		installRoot:      detectInstallRoot(),
 		paths:            defaultSystemdPaths(),
@@ -130,6 +135,18 @@ func runSetup(opts Options, env setupEnv) error {
 	}
 	if env.geteuid() != 0 {
 		return errors.New("mattermost setup must be run as root")
+	}
+	if env.statOwnership != nil {
+		if env.binaryPath == "" {
+			return errors.New("cannot find the path of the mattermost binary")
+		}
+		unsafe, statErr := unsafeExecPaths(env.binaryPath, env.statOwnership)
+		if statErr != nil {
+			return statErr
+		}
+		if len(unsafe) > 0 {
+			return unsafeExecError(env.binaryPath, unsafe)
+		}
 	}
 	if keys := mmOverrides(env.environ); len(keys) > 0 {
 		return errors.Errorf("unset %s and run setup again. Those values are applied on load and then stripped on save, so a Site URL or database URL written under them would not stick", strings.Join(keys, ", "))
@@ -464,6 +481,11 @@ func (e setupEnv) obtainDatabaseURL(opts Options) (string, error) {
 		return strings.TrimSpace(line), nil
 	}
 	if dsn != "" {
+		if parsed, parseErr := url.Parse(dsn); parseErr == nil {
+			if _, hasPassword := parsed.User.Password(); hasPassword {
+				e.warnf("--database-url puts the database password in the process list and shell history. Use --database-url-file or the prompt instead.")
+			}
+		}
 		return dsn, nil
 	}
 	if !e.tty || opts.NonInteractive {

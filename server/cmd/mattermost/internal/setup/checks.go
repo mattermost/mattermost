@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net"
 	"net/url"
+	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -262,6 +263,50 @@ func selfPeerNames(host, override string) []string {
 		}
 	}
 	return names
+}
+
+type pathOwnership struct {
+	uid  int
+	gid  int
+	mode os.FileMode
+}
+
+// writableByNonRoot reports whether a user other than root can replace or
+// rename the path. A root-owned sticky directory only lets others remove
+// their own entries, so it does not count.
+func writableByNonRoot(o pathOwnership) bool {
+	if o.uid != 0 {
+		return true
+	}
+	perm := o.mode.Perm()
+	if perm&0o002 != 0 && !(o.mode.IsDir() && o.mode&os.ModeSticky != 0) {
+		return true
+	}
+	return perm&0o020 != 0 && o.gid != 0
+}
+
+// unsafeExecPaths returns the binary and each parent directory that a user
+// other than root can change. Setup runs the binary as root, so any of them
+// lets that user run code as root.
+func unsafeExecPaths(binary string, stat func(string) (pathOwnership, error)) ([]string, error) {
+	var unsafe []string
+	for p := filepath.Clean(binary); ; p = filepath.Dir(p) {
+		owner, err := stat(p)
+		if err != nil {
+			return nil, err
+		}
+		if writableByNonRoot(owner) {
+			unsafe = append(unsafe, p)
+		}
+		if p == filepath.Dir(p) {
+			return unsafe, nil
+		}
+	}
+}
+
+func unsafeExecError(binary string, paths []string) error {
+	quoted := strings.Join(paths, " ")
+	return errors.Errorf("setup runs %s as root, but a user other than root can change %s. Run `chown root:root %s && chmod go-w %s`, then run setup again", binary, strings.Join(paths, ", "), quoted, quoted)
 }
 
 func needsPrivilegeProbe(hasMigrations bool) bool {

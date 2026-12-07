@@ -59,6 +59,82 @@ func TestValidateSiteURL(t *testing.T) {
 	}
 }
 
+func TestWritableByNonRoot(t *testing.T) {
+	t.Parallel()
+	for name, tc := range map[string]struct {
+		owner pathOwnership
+		want  bool
+	}{
+		"root 0755":                {owner: pathOwnership{mode: 0o755}, want: false},
+		"root world-writable":      {owner: pathOwnership{mode: 0o777}, want: true},
+		"root sticky directory":    {owner: pathOwnership{mode: os.ModeDir | os.ModeSticky | 0o777}, want: false},
+		"root group-writable root": {owner: pathOwnership{mode: 0o775}, want: false},
+		"root group-writable user": {owner: pathOwnership{gid: 999, mode: 0o775}, want: true},
+		"owned by service user":    {owner: pathOwnership{uid: 999, gid: 999, mode: 0o755}, want: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			require.Equal(t, tc.want, writableByNonRoot(tc.owner))
+		})
+	}
+}
+
+func TestUnsafeExecPaths(t *testing.T) {
+	t.Parallel()
+	owners := map[string]pathOwnership{
+		"/opt/mattermost/bin/mattermost": {mode: 0o777},
+		"/opt/mattermost/bin":            {mode: os.ModeDir | 0o755},
+		"/opt/mattermost":                {uid: 1000, gid: 1000, mode: os.ModeDir | 0o755},
+	}
+	stat := func(p string) (pathOwnership, error) {
+		if o, ok := owners[p]; ok {
+			return o, nil
+		}
+		return pathOwnership{mode: os.ModeDir | 0o755}, nil
+	}
+	unsafe, err := unsafeExecPaths("/opt/mattermost/bin/mattermost", stat)
+	require.NoError(t, err)
+	require.Equal(t, []string{"/opt/mattermost/bin/mattermost", "/opt/mattermost"}, unsafe)
+
+	owners["/opt/mattermost/bin/mattermost"] = pathOwnership{mode: 0o755}
+	owners["/opt/mattermost"] = pathOwnership{mode: os.ModeDir | 0o755}
+	unsafe, err = unsafeExecPaths("/opt/mattermost/bin/mattermost", stat)
+	require.NoError(t, err)
+	require.Empty(t, unsafe)
+}
+
+func TestSetupRefusesBinaryWritableByNonRoot(t *testing.T) {
+	env, opts, _, calls := newTestSetup(t)
+	env.binaryPath = "/opt/mattermost/bin/mattermost"
+	env.statOwnership = func(p string) (pathOwnership, error) {
+		if p == env.binaryPath {
+			return pathOwnership{uid: 1000, gid: 1000, mode: 0o777}, nil
+		}
+		return pathOwnership{mode: os.ModeDir | 0o755}, nil
+	}
+
+	err := runSetup(opts, env)
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "chown root:root /opt/mattermost/bin/mattermost && chmod go-w /opt/mattermost/bin/mattermost")
+	require.Empty(t, calls.order)
+	_, statErr := os.Stat(opts.EnvFile)
+	require.True(t, os.IsNotExist(statErr))
+}
+
+func TestDatabaseURLFlagWarnsAboutPassword(t *testing.T) {
+	t.Parallel()
+	var out bytes.Buffer
+	env := setupEnv{out: &out}
+
+	_, err := env.obtainDatabaseURL(Options{DatabaseURL: "postgres://mmuser@db/mattermost"})
+	require.NoError(t, err)
+	require.Empty(t, out.String())
+
+	_, err = env.obtainDatabaseURL(Options{DatabaseURL: "postgres://mmuser:secret@db/mattermost"})
+	require.NoError(t, err)
+	require.Contains(t, out.String(), "--database-url-file")
+	require.NotContains(t, out.String(), "secret")
+}
+
 func TestRejectDifferentEnvURL(t *testing.T) {
 	t.Parallel()
 	const next = "postgres://mmuser:new@db.example.com/mattermost"

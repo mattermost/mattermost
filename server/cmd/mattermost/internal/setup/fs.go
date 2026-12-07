@@ -310,13 +310,21 @@ func existingConfigFile(root string) (string, bool) {
 	return "", false
 }
 
-func detectInstallRoot() string {
+func executablePath() string {
 	exe, err := os.Executable()
 	if err != nil {
-		return "/opt/mattermost"
+		return ""
 	}
-	if resolved, err := filepath.EvalSymlinks(exe); err == nil {
-		exe = resolved
+	if resolved, resolveErr := filepath.EvalSymlinks(exe); resolveErr == nil {
+		return resolved
+	}
+	return exe
+}
+
+func detectInstallRoot() string {
+	exe := executablePath()
+	if exe == "" {
+		return "/opt/mattermost"
 	}
 	dir := filepath.Dir(exe)
 	if filepath.Base(dir) == "bin" {

@@ -69,7 +69,11 @@ Extract the tarball and move it into place:
 ```sh
 tar -xvzf mattermost*.gz
 sudo mv mattermost /opt
+sudo chown -R root:root /opt/mattermost
+sudo chmod -R go-w /opt/mattermost
 ```
+
+Setup runs the server binary as root, so it refuses an install that another user can change.
 
 <Note title="Files, plugins, and the service user">
 
