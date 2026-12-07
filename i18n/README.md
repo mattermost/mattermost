@@ -55,7 +55,8 @@ translations will be closed.
   explains why, for each term it changes: which strings read wrongly with the
   current term, or where it is inconsistent with what the catalog already
   says. A change that replaces one correct word with another you prefer will
-  be closed, since it would reword every string that uses the term.
+  be closed, since later runs would use the new word while the catalog keeps
+  the old one.
 - **Report a wrong translation.** Open an issue naming the language, where the
   string appears in the product, and what is wrong with it. A maintainer
   removes the translation, as described above, so the next run translates it
