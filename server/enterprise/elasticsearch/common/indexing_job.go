@@ -455,6 +455,7 @@ func (worker *IndexerWorker) IndexBatch(logger mlog.LoggerIFace, progress Indexi
 	start := time.Now()
 	newProgress, appErr := index()
 	if appErr != nil {
+		worker.obs.failBatch(entity, time.Since(start))
 		return newProgress, appErr
 	}
 
@@ -502,6 +503,7 @@ func (worker *IndexerWorker) IndexPostsBatch(logger mlog.LoggerIFace, progress I
 		posts, err = worker.jobServer.Store.Post().GetPostsBatchForIndexing(progress.LastEntityTime, progress.LastPostID, *worker.jobServer.Config().ElasticsearchSettings.BatchSize)
 		if err != nil {
 			if tries >= 10 {
+				worker.obs.fetched(time.Since(fetchStart))
 				return progress, model.NewAppError("IndexPostsBatch", "ent.elasticsearch.post.get_posts_batch_for_indexing.error", nil, "", http.StatusInternalServerError).Wrap(err)
 			}
 			worker.obs.dbRetry(entityPosts)
@@ -596,6 +598,7 @@ func (worker *IndexerWorker) BulkIndexPosts(posts []*model.PostForIndexing, prog
 			}
 		} else if indexWasEmpty {
 			worker.skippedDeletes++
+			worker.obs.skippedDoc()
 		} else {
 			err := worker.addItemToBulkProcessor(indexName, deleteOp, post.Id, nil)
 			if err != nil {
@@ -617,6 +620,7 @@ func (worker *IndexerWorker) IndexFilesBatch(logger mlog.LoggerIFace, progress I
 		files, err = worker.jobServer.Store.FileInfo().GetFilesBatchForIndexing(progress.LastEntityTime, progress.LastFileID, true, *worker.jobServer.Config().ElasticsearchSettings.BatchSize)
 		if err != nil {
 			if tries >= 10 {
+				worker.obs.fetched(time.Since(fetchStart))
 				return progress, model.NewAppError("IndexFilesBatch", "ent.elasticsearch.post.get_files_batch_for_indexing.error", nil, "", http.StatusInternalServerError).Wrap(err)
 			}
 			worker.obs.dbRetry(entityFiles)
@@ -679,6 +683,7 @@ func (worker *IndexerWorker) BulkIndexFiles(files []*model.FileForIndexing, prog
 			}
 		} else if indexWasEmpty {
 			worker.skippedDeletes++
+			worker.obs.skippedDoc()
 		} else {
 			err := worker.addItemToBulkProcessor(indexName, deleteOp, file.Id, nil)
 			if err != nil {
@@ -700,6 +705,7 @@ func IndexChannelsBatch(logger mlog.LoggerIFace, config *model.Config, store sto
 		channels, err = store.Channel().GetChannelsBatchForIndexing(progress.LastEntityTime, progress.LastChannelID, *config.ElasticsearchSettings.BatchSize)
 		if err != nil {
 			if tries >= 10 {
+				obs.fetched(time.Since(fetchStart))
 				return progress, model.NewAppError("IndexerWorker.IndexChannelsBatch", "ent.elasticsearch.index_channels_batch.error", nil, "", http.StatusInternalServerError).Wrap(err)
 			}
 
@@ -810,6 +816,7 @@ func (worker *IndexerWorker) IndexUsersBatch(logger mlog.LoggerIFace, progress I
 	for users == nil {
 		if usersBatch, err := worker.jobServer.Store.User().GetUsersBatchForIndexing(progress.LastEntityTime, progress.LastUserID, *worker.jobServer.Config().ElasticsearchSettings.BatchSize); err != nil {
 			if tries >= 10 {
+				worker.obs.fetched(time.Since(fetchStart))
 				return progress, model.NewAppError("IndexerWorker.IndexUsersBatch", "app.user.get_users_batch_for_indexing.get_users.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 			}
 			worker.obs.dbRetry(entityUsers)

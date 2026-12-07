@@ -100,12 +100,17 @@ func (t *BulkFailureTracker) metrics() einterfaces.MetricsInterface {
 
 type flushStartKey struct{}
 
+// flushInflightKey marks a flush that incremented the inflight gauge, so that
+// only that flush decrements it, even if metrics are enabled mid-request.
+type flushInflightKey struct{}
+
 // FlushStart is the OnFlushStart hook of the bulk indexer. A flush is a bulk
 // request, from sending it to reading its response, which is where lost
 // responses show up.
 func (t *BulkFailureTracker) FlushStart(ctx context.Context) context.Context {
 	if m := t.metrics(); m != nil {
 		m.IncrementSearchBulkInflightRequests(t.backend)
+		ctx = context.WithValue(ctx, flushInflightKey{}, true)
 	}
 	return context.WithValue(ctx, flushStartKey{}, time.Now())
 }
@@ -119,7 +124,9 @@ func (t *BulkFailureTracker) FlushEnd(ctx context.Context) {
 	dur := time.Since(start)
 
 	if m := t.metrics(); m != nil {
-		m.DecrementSearchBulkInflightRequests(t.backend)
+		if inflight, _ := ctx.Value(flushInflightKey{}).(bool); inflight {
+			m.DecrementSearchBulkInflightRequests(t.backend)
+		}
 		m.ObserveSearchBulkRequestDuration(t.backend, dur.Seconds())
 	}
 	if dur >= bulkSlowRequestThreshold {

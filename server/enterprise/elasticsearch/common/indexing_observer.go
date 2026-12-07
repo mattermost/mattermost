@@ -70,8 +70,9 @@ type indexingObserver struct {
 	dbRetries      int
 
 	// Window since the last progress report.
-	window     progressWindow
-	lastReport time.Time
+	window       progressWindow
+	windowEntity string
+	lastReport   time.Time
 }
 
 type progressWindow struct {
@@ -99,6 +100,7 @@ func (o *indexingObserver) startJob() {
 	}
 	o.startBatch()
 	o.window = progressWindow{}
+	o.windowEntity = ""
 	o.lastReport = time.Now()
 }
 
@@ -167,6 +169,20 @@ func (o *indexingObserver) wrapAdd(add func(indexName, indexOp, docID string, bo
 	}
 }
 
+// failBatch reports the phase timings of a batch that failed, so the time
+// spent on database retries is not lost.
+func (o *indexingObserver) failBatch(entity string, total time.Duration) {
+	if o == nil {
+		return
+	}
+	prepare := max(total-o.fetch-o.enqueue, 0)
+	if m := o.metrics(); m != nil {
+		m.ObserveSearchIndexJobPhaseDuration(entity, phaseFetch, o.fetch.Seconds())
+		m.ObserveSearchIndexJobPhaseDuration(entity, phasePrepare, prepare.Seconds())
+		m.ObserveSearchIndexJobPhaseDuration(entity, phaseEnqueue, o.enqueue.Seconds())
+	}
+}
+
 // finishBatch reports the batch that just ended: metrics for every batch, a
 // debug log with its details and, at most once per progressReportEvery, an info
 // log with the totals since the last one, so the progress and the time split
@@ -204,6 +220,13 @@ func (o *indexingObserver) finishBatch(logger mlog.LoggerIFace, entity string, t
 		mlog.String("cursor", cursor),
 	)
 
+	// The window covers a single entity: report what was accumulated for the
+	// previous one before starting to count the new one.
+	if o.windowEntity != "" && o.windowEntity != entity {
+		o.reportProgress(logger, o.windowEntity, cursor)
+	}
+	o.windowEntity = entity
+
 	w := &o.window
 	w.batches++
 	w.docs += fetchedDocs
@@ -215,25 +238,32 @@ func (o *indexingObserver) finishBatch(logger mlog.LoggerIFace, entity string, t
 	w.marshalErrors += o.marshalErrors
 	w.dbRetries += o.dbRetries
 
-	if since := time.Since(o.lastReport); since >= progressReportEvery {
-		logger.Info("Worker: Indexing progress",
-			mlog.String("entity", entity),
-			mlog.Int("batches", w.batches),
-			mlog.Int("docs", w.docs),
-			mlog.Float("docs_per_second", float64(w.docs)/since.Seconds()),
-			mlog.Int("enqueued", w.enqueued),
-			mlog.Int("add_errors", w.addErrors),
-			mlog.Int("marshal_errors", w.marshalErrors),
-			mlog.Int("db_retries", w.dbRetries),
-			mlog.String("fetch_duration", w.fetch.String()),
-			mlog.String("prepare_duration", w.prepare.String()),
-			mlog.String("enqueue_duration", w.enqueue.String()),
-			mlog.String("window", since.Round(time.Second).String()),
-			mlog.String("cursor", cursor),
-		)
-		o.window = progressWindow{}
-		o.lastReport = time.Now()
+	if time.Since(o.lastReport) >= progressReportEvery {
+		o.reportProgress(logger, entity, cursor)
 	}
+}
+
+// reportProgress logs the totals of the window and starts a new one.
+func (o *indexingObserver) reportProgress(logger mlog.LoggerIFace, entity, cursor string) {
+	w := &o.window
+	since := time.Since(o.lastReport)
+	logger.Info("Worker: Indexing progress",
+		mlog.String("entity", entity),
+		mlog.Int("batches", w.batches),
+		mlog.Int("docs", w.docs),
+		mlog.Float("docs_per_second", float64(w.docs)/since.Seconds()),
+		mlog.Int("enqueued", w.enqueued),
+		mlog.Int("add_errors", w.addErrors),
+		mlog.Int("marshal_errors", w.marshalErrors),
+		mlog.Int("db_retries", w.dbRetries),
+		mlog.String("fetch_duration", w.fetch.String()),
+		mlog.String("prepare_duration", w.prepare.String()),
+		mlog.String("enqueue_duration", w.enqueue.String()),
+		mlog.String("window", since.Round(time.Second).String()),
+		mlog.String("cursor", cursor),
+	)
+	o.window = progressWindow{}
+	o.lastReport = time.Now()
 }
 
 func (o *indexingObserver) jobFinished(outcome string, d time.Duration) {
