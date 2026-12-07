@@ -85,6 +85,7 @@ export default function SidebarTeamMenu(props: Props) {
             }}
             menu={{
                 id: 'sidebarTeamMenu',
+                itemsAsButtons: true,
             }}
         >
             {((isGuestAccessEnabled && havePermissionToInviteGuest) || havePermissionToAddUserToTeam) && (

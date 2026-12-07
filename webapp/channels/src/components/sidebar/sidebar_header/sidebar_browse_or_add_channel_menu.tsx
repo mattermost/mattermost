@@ -212,6 +212,7 @@ export default function SidebarBrowserOrAddChannelMenu(props: Props) {
             }}
             menu={{
                 id: 'browserOrAddChannelMenu',
+                itemsAsButtons: true,
                 'aria-labelledby': ELEMENT_ID_FOR_BROWSE_OR_ADD_CHANNEL_MENU_BUTTON,
             }}
         >
