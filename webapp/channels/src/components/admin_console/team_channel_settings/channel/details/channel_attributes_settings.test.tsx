@@ -208,6 +208,83 @@ describe('ChannelAttributesSettings', () => {
         expect(screen.queryByRole('button', {name: 'Remove AURORA'})).not.toBeInTheDocument();
     });
 
+    describe('value rules', () => {
+        const advanced = {license: {IsLicensed: 'true', SkuShortName: 'advanced'}};
+        const RANKS = [{id: 'low', name: 'LOW', rank: 1}, {id: 'mid', name: 'MID', rank: 2}, {id: 'high', name: 'HIGH', rank: 3}];
+        const rankField = (overrides: Partial<PropertyField> = {}) => makeField({type: 'rank', object_type: 'channel', linked_field_id: 'template1', attrs: {display_name: 'Level', options: RANKS}, ...overrides});
+
+        test('offers only the options at or below the server\'s', async () => {
+            const field = rankField({bounds: [{operator: 'at_or_below', reference: 'parent'}]});
+            const serverField = makeField({id: 'server1', type: 'rank', object_type: 'system', linked_field_id: 'template1', attrs: {options: RANKS}});
+            mockUseChannelAttributes.mockReturnValue({enabled: true, loading: false, failed: false, fields: [field]});
+            mockUseResolvedChannelAttributes.mockReturnValue([makeResolved(field, 'low')]);
+
+            renderWithContext(
+                <ChannelAttributesSettings
+                    channelId='channel1'
+                    onChange={jest.fn()}
+                />,
+                {
+                    entities: {
+                        ...baseEntities,
+                        general: advanced,
+                        properties: {
+                            groups: {byId: {group1: {id: 'group1', name: 'access_control'}}, byName: {access_control: {id: 'group1', name: 'access_control'}}},
+                            fields: {byId: {server1: serverField}, byObjectType: {system: {group1: {server1: serverField}}}},
+                            values: {byTargetId: {system: {server1: {id: 'v', field_id: 'server1', target_id: 'system', target_type: 'system', group_id: 'group1', value: 'mid'}}}, byFieldId: {}},
+                        },
+                    },
+                } as any,
+            );
+
+            await userEvent.click(await screen.findByTestId('channelAttributesSettings-program'));
+
+            expect(await screen.findByText('MID')).toBeInTheDocument();
+            expect(screen.queryByText('HIGH')).not.toBeInTheDocument();
+        });
+
+        // Every control is disabled until the values load, so an unlocked
+        // sibling shows when the locked one's state can be read.
+        const sibling = (attrs: Record<string, unknown> = {}) => makeField({id: 'field2', name: 'other', attrs: {display_name: 'Other', options: [{id: 'o1', name: 'ONE'}], ...attrs}});
+
+        test('a write_once value is read-only', async () => {
+            const field = rankField({mutability: 'write_once'});
+            mockUseChannelAttributes.mockReturnValue({enabled: true, loading: false, failed: false, fields: [field, sibling()]});
+            mockUseResolvedChannelAttributes.mockReturnValue([makeResolved(field, 'low'), makeResolved(sibling())]);
+
+            renderSettings(
+                <ChannelAttributesSettings
+                    channelId='channel1'
+                    onChange={jest.fn()}
+                />,
+                advanced,
+            );
+
+            await waitFor(() => expect(screen.getByTestId('channelAttributesSettings-other')).toBeEnabled());
+            expect(screen.getByTestId('channelAttributesSettings-program')).toBeDisabled();
+        });
+
+        // Only creating a channel can give it one, so it can't hold back Save here.
+        test('a missing required set_on_create value is not reported', async () => {
+            const field = rankField({mutability: 'set_on_create', attrs: {display_name: 'Level', options: RANKS, required: true}});
+            const other = sibling({required: true});
+            mockUseChannelAttributes.mockReturnValue({enabled: true, loading: false, failed: false, fields: [field, other]});
+            mockUseResolvedChannelAttributes.mockReturnValue([makeResolved(field), makeResolved(other)]);
+
+            const onMissingRequiredChange = jest.fn();
+            renderSettings(
+                <ChannelAttributesSettings
+                    channelId='channel1'
+                    onChange={jest.fn()}
+                    onMissingRequiredChange={onMissingRequiredChange}
+                />,
+                {...advanced, config: {FeatureFlagChannelAttributes: 'true', FeatureFlagChannelAttributesRequired: 'true'}},
+            );
+
+            await waitFor(() => expect(onMissingRequiredChange).toHaveBeenLastCalledWith([{fieldId: other.id, label: 'Other', cleared: false}]));
+        });
+    });
+
     describe('required attributes', () => {
         const requiredState = {
             config: {

@@ -141,41 +141,6 @@ export function sortOptionsByRank<T extends PropertyFieldOption>(options: readon
     });
 }
 
-/**
- * Whether the field's change policy permits moving from its current value to the
- * given option. Higher rank is higher, matching the server.
- *
- * An unset value may move anywhere: the policy governs changes, not the first
- * write. A rank that cannot be resolved on either side fails closed, since an
- * unresolvable comparison on a marking must not read as permitted.
- */
-export function canMoveToOption(field: PropertyField, currentValue: unknown, optionId: string): boolean {
-    if (!isPropertyValueSet(currentValue)) {
-        return true;
-    }
-
-    const policy = getPropertyFieldChangePolicy(field);
-    if (policy === 'any') {
-        return true;
-    }
-    if (policy === 'never') {
-        return false;
-    }
-
-    const currentId = typeof currentValue === 'string' ? currentValue : undefined;
-    if (!currentId) {
-        return false;
-    }
-
-    const currentRank = getOptionRank(field, currentId);
-    const nextRank = getOptionRank(field, optionId);
-    if (currentRank === undefined || nextRank === undefined) {
-        return false;
-    }
-
-    return policy === 'raise_only' ? nextRank > currentRank : nextRank < currentRank;
-}
-
 // The kind of a value write, as the server's write marker names it: written as
 // the object is created, a restore that may only fill a missing required value,
 // or any other write.

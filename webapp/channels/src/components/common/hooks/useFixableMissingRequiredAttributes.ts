@@ -7,11 +7,14 @@ import {useSelector} from 'react-redux';
 import type {PropertyField} from '@mattermost/types/properties';
 
 import {getChannel} from 'mattermost-redux/selectors/entities/channels';
+import {getLicense} from 'mattermost-redux/selectors/entities/general';
+import {allowedOptions, getPropertyFieldOptions} from 'mattermost-redux/utils/property_utils';
 
 import {hasEditor} from 'components/channel_attributes/channel_attribute_editor_support';
 
 import {useChannelKind} from 'hooks/useChannelKind';
 import Constants from 'utils/constants';
+import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
 
 import type {GlobalState} from 'types/store';
 
@@ -53,15 +56,19 @@ export default function useFixableMissingRequiredAttributes(
 
     const {missing} = useMissingRequiredChannelAttributes(channelId, {preferStore: true, skip: !eligible});
     const canSet = useCanSetChannelAttributes(channelId);
+    const enforced = isMinimumEnterpriseAdvancedLicense(useSelector(getLicense));
 
     return useMemo(() => {
         if (!eligible || missing.length === 0) {
             return NONE;
         }
-        const fields = missing.filter((field) => hasEditor(field) && canSet(field, false));
+
+        // A set_on_create value can't be given to a channel that exists, so it isn't fixable here.
+        const fields = missing.filter((field) => hasEditor(field) && canSet(field) &&
+            !allowedOptions(field, getPropertyFieldOptions(field), {enforced}).locked);
         if (fields.length === 0) {
             return NONE;
         }
         return {fields, firstFieldId: fields[0].id};
-    }, [eligible, missing, canSet]);
+    }, [eligible, missing, canSet, enforced]);
 }

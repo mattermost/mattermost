@@ -5,7 +5,6 @@ import type {PropertyBoundsRule, PropertyField, PropertyFieldOption} from '@matt
 
 import {
     allowedOptions,
-    canMoveToOption,
     formatPropertyFieldLabel,
     getOptionRank,
     getPropertyFieldChangePolicy,
@@ -363,55 +362,6 @@ describe('sortOptionsByRank', () => {
 
     test('returns an empty array for no options', () => {
         expect(sortOptionsByRank([])).toEqual([]);
-    });
-});
-
-describe('canMoveToOption', () => {
-    test('allows the first write under every policy', () => {
-        for (const policy of ['any', 'never', 'raise_only', 'lower_only']) {
-            expect(canMoveToOption(makeRankField(policy), null, 'low')).toBe(true);
-        }
-    });
-
-    test('any permits every move, never permits none', () => {
-        expect(canMoveToOption(makeRankField('any'), 'mid', 'low')).toBe(true);
-        expect(canMoveToOption(makeRankField('never'), 'mid', 'high')).toBe(false);
-    });
-
-    test('raise_only permits only a higher rank, equal included as a refusal', () => {
-        const field = makeRankField('raise_only');
-        expect(canMoveToOption(field, 'mid', 'high')).toBe(true);
-        expect(canMoveToOption(field, 'mid', 'mid')).toBe(false);
-        expect(canMoveToOption(field, 'mid', 'low')).toBe(false);
-    });
-
-    test('lower_only is the mirror', () => {
-        const field = makeRankField('lower_only');
-        expect(canMoveToOption(field, 'mid', 'low')).toBe(true);
-        expect(canMoveToOption(field, 'mid', 'mid')).toBe(false);
-        expect(canMoveToOption(field, 'mid', 'high')).toBe(false);
-    });
-
-    test('fails closed when the stored option is gone', () => {
-        expect(canMoveToOption(makeRankField('raise_only'), 'deleted-option', 'high')).toBe(false);
-    });
-
-    test('fails closed when either option has no stored rank', () => {
-        const field = makeField({
-            type: 'rank',
-            attrs: {
-                change_policy: 'raise_only',
-                options: [
-                    {id: 'low', name: 'LOW', rank: 1},
-                    {id: 'odd', name: 'ODD'},
-                    {id: 'high', name: 'HIGH', rank: 3},
-                ],
-            },
-        });
-
-        expect(canMoveToOption(field, 'low', 'odd')).toBe(false);
-        expect(canMoveToOption(field, 'odd', 'high')).toBe(false);
-        expect(canMoveToOption(field, 'low', 'high')).toBe(true);
     });
 });
 

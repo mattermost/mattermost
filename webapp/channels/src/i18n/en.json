@@ -20207,6 +20207,10 @@
     "defaultMessage": "This attribute can only be raised, never lowered",
     "description": "Screen-reader label for the lock icon next to a ranked channel attribute in the channel info panel, such as a classification level. The value can only move to a higher rank."
   },
+  "channel_attributes.info.locked_set_on_create": {
+    "defaultMessage": "This attribute can only be set when a channel is created",
+    "description": "Screen-reader label for the lock icon next to a channel attribute in the channel info panel, when only creating a channel can give the attribute a value, so an existing channel's value can't be set or changed."
+  },
   "channel_attributes.info.locked_source_managed": {
     "defaultMessage": "This attribute is managed by an integration and cannot be changed here",
     "description": "Screen-reader label for the lock icon next to a channel attribute in the channel info panel, when the value is set by an integration and cannot be edited here."

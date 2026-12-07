@@ -9,6 +9,7 @@ import type {PropertyField, PropertyValue} from '@mattermost/types/properties';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
 import {ChannelTypes, RoleTypes} from 'mattermost-redux/action_types';
+import {fetchPropertyFields, fetchSystemPropertyValues} from 'mattermost-redux/actions/properties';
 import {Client4} from 'mattermost-redux/client';
 import {PROPERTY_TEXT_VALUE_MAX_LENGTH} from 'mattermost-redux/constants/properties';
 
@@ -26,6 +27,7 @@ import type {ChannelInfoAttributesHandle} from './channel_info_attributes';
 
 jest.mock('mattermost-redux/actions/properties', () => ({
     fetchPropertyFields: jest.fn(() => () => Promise.resolve({data: []})),
+    fetchSystemPropertyValues: jest.fn(() => () => Promise.resolve({data: []})),
 }));
 
 let mockChannelPermissions: Record<string, boolean> = {};
@@ -671,6 +673,79 @@ describe('ChannelInfoAttributes', () => {
 
             expect(screen.queryByTestId('channelInfoAttributeEdit-program')).not.toBeInTheDocument();
             expect(screen.getByLabelText('This attribute cannot be changed after it is set')).toBeInTheDocument();
+            expect(screen.queryByTestId('channelInfoAddAttributeButton')).not.toBeInTheDocument();
+        });
+    });
+
+    describe('value rules', () => {
+        const RANKS = [
+            {id: 'opt_low', name: 'LOW', rank: 1},
+            {id: 'opt_mid', name: 'MID', rank: 2},
+            {id: 'opt_high', name: 'HIGH', rank: 3},
+        ];
+
+        const rankField = (rules: Partial<PropertyField>, fieldOptions: FieldOptions = {}) => ({
+            ...field('level', {options: RANKS, type: 'rank', ...fieldOptions}),
+            linked_field_id: 'template1',
+            ...rules,
+        });
+        const serverField = {...field('server_level', {options: RANKS, type: 'rank'}), object_type: 'system', linked_field_id: 'template1'};
+
+        const withServer = (state: DeepPartial<GlobalState>, serverValue?: string) => mergeObjects(state, {
+            entities: {
+                properties: {
+                    fields: {byObjectType: {system: {[GROUP_ID]: {[serverField.id]: serverField}}}},
+                    values: {byTargetId: serverValue ? {system: {[serverField.id]: {...value(serverField.id, serverValue), target_id: 'system', target_type: 'system'}}} : {}},
+                },
+            },
+        });
+
+        test('offers only the options at or below the server\'s', async () => {
+            renderWithContext(
+                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                withServer(makeState([rankField({bounds: [{operator: 'at_or_below', reference: 'parent'}]})], [value('level', 'opt_low')]), 'opt_mid'),
+            );
+
+            await userEvent.click(screen.getByTestId('channelInfoAttributeEdit-level'));
+
+            expect(await screen.findByText('MID')).toBeInTheDocument();
+            expect(screen.queryByText('HIGH')).not.toBeInTheDocument();
+        });
+
+        test('loads the server\'s field and value once when the store has neither', () => {
+            renderWithContext(
+                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                makeState([rankField({bounds: [{operator: 'at_or_below', reference: 'parent'}]})], [value('level', 'opt_low')]),
+            );
+
+            expect(fetchPropertyFields).toHaveBeenCalledWith('access_control', 'system', {targetType: 'system', targetId: ''});
+
+            renderWithContext(
+                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                withServer(makeState([rankField({bounds: [{operator: 'at_or_below', reference: 'parent'}]})], [value('level', 'opt_low')])),
+            );
+
+            expect(fetchSystemPropertyValues).toHaveBeenCalledTimes(1);
+        });
+
+        test('shows a write_once value locked, with no picker', () => {
+            renderWithContext(
+                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                makeState([rankField({mutability: 'write_once'})], [value('level', 'opt_mid')]),
+            );
+
+            expect(screen.queryByTestId('channelInfoAttributeEdit-level')).not.toBeInTheDocument();
+            expect(screen.getByLabelText('This attribute cannot be changed after it is set')).toBeInTheDocument();
+        });
+
+        test('locks an empty set_on_create attribute and leaves it out of Add attribute', () => {
+            renderWithContext(
+                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                makeState([rankField({mutability: 'set_on_create'}, {required: true}), {...rankField({mutability: 'set_on_create'}), id: 'optional', name: 'optional'}], []),
+            );
+
+            expect(screen.queryByTestId('channelInfoAttributeEdit-level')).not.toBeInTheDocument();
+            expect(screen.getByLabelText('This attribute can only be set when a channel is created')).toBeInTheDocument();
             expect(screen.queryByTestId('channelInfoAddAttributeButton')).not.toBeInTheDocument();
         });
     });
