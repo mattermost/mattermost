@@ -46,14 +46,11 @@ func (a *App) AttributeBasedAccessControlActive() bool {
 		model.MinimumEnterpriseAdvancedLicense(a.License())
 }
 
-// hasStoredPolicy checks the policy store directly on the primary DB for any
-// core policy governing action, regardless of Active, so registered actions
-// fail closed when the PDP cannot evaluate them. Plugin policies are excluded
-// so plugin action names or shared resource IDs cannot collide with core
-// permissions.
+// hasStoredPolicy checks the policy store directly for any core policy
+// governing action, regardless of Active, so registered actions fail closed
+// when the PDP cannot evaluate them. Plugin policies are excluded so plugin
+// action names or shared resource IDs cannot collide with core permissions.
 func (a *App) hasStoredPolicy(rctx request.CTX, action string, resource model.Resource) (bool, error) {
-	rctx = RequestContextWithMaster(rctx)
-
 	policies, _, err := a.Srv().Store().AccessControlPolicy().SearchPolicies(rctx, model.AccessControlPolicySearch{
 		Type:    model.AccessControlPolicyTypePermission,
 		Actions: []string{action},

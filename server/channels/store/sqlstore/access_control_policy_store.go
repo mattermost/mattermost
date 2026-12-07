@@ -803,9 +803,7 @@ func (s *SqlAccessControlPolicyStore) SearchPolicies(rctx request.CTX, opts mode
 	query = query.Limit(limit)
 	query = query.OrderBy("Id ASC")
 
-	db := s.DBXFromContext(rctx.Context())
-
-	err := db.SelectBuilder(&p, query)
+	err := s.GetReplica().SelectBuilder(&p, query)
 	if err != nil {
 		return nil, 0, errors.Wrapf(err, "failed to find policies with opts={\"name\"=%q, \"resourceType\"=%q", opts.Term, opts.Type)
 	}
@@ -838,7 +836,7 @@ func (s *SqlAccessControlPolicyStore) SearchPolicies(rctx request.CTX, opts mode
 	}
 
 	var total int64
-	err = db.GetBuilder(&total, count)
+	err = s.GetReplica().GetBuilder(&total, count)
 	if err != nil {
 		return nil, 0, errors.Wrapf(err, "failed to count policies with opts={\"name\"=%q, \"resourceType\"=%q", opts.Term, opts.Type)
 	}
@@ -895,14 +893,14 @@ const actionsAggregationSQL = `COALESCE(
 // The query is bounded by a single row's expansion plus its (small) imports
 // fan-out. Channels with no attached policy never reach this method because
 // the App-layer hydrator short-circuits on PolicyEnforced=false.
-func (s *SqlAccessControlPolicyStore) GetActionsForPolicy(rctx request.CTX, policyID string) (map[string]bool, error) {
+func (s *SqlAccessControlPolicyStore) GetActionsForPolicy(_ request.CTX, policyID string) (map[string]bool, error) {
 	if !model.IsValidId(policyID) {
 		return nil, store.NewErrInvalidInput("AccessControlPolicy", "policyID", policyID)
 	}
 
 	var raw []byte
 	query := fmt.Sprintf(`SELECT %s AS actions FROM AccessControlPolicies p WHERE p.ID = $1`, actionsAggregationSQL)
-	err := s.DBXFromContext(rctx.Context()).Get(&raw, query, policyID)
+	err := s.GetReplica().Get(&raw, query, policyID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, store.NewErrNotFound("AccessControlPolicy", policyID)

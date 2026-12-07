@@ -19,7 +19,6 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin/plugintest/mock"
 	"github.com/mattermost/mattermost/server/public/shared/request"
-	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/channels/store/storetest/mocks"
 	eMocks "github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 )
@@ -4573,44 +4572,6 @@ func TestAccessEvaluation(t *testing.T) {
 		governedDec, err := th.App.AccessEvaluation(adminCtx, model.AccessRequest{Action: model.PermissionCreateBot.Id})
 		require.NoError(t, err)
 		require.False(t, governedDec.Decision)
-	})
-
-	t.Run("ABAC unavailable reads stored policies from primary", func(t *testing.T) {
-		thMock := SetupWithStoreMock(t)
-		mockStore := thMock.App.Srv().Store().(*mocks.Store)
-
-		channelID := model.NewId()
-		channel := &model.Channel{Id: channelID, Type: model.ChannelTypeOpen}
-		adminRole := &model.Role{
-			Name:        model.SystemAdminRoleId,
-			Permissions: []string{model.PermissionManageSystem.Id, model.PermissionAddReaction.Id},
-		}
-
-		mockChannelStore := mocks.ChannelStore{}
-		mockChannelStore.On("Get", channelID, true).Return(channel, nil)
-		mockChannelStore.On("GetAllChannelMembersForUser", mock.Anything, adminSession.UserId, true, true).Return(map[string]string{}, nil)
-		mockStore.On("Channel").Return(&mockChannelStore)
-
-		mockRoleStore := mocks.RoleStore{}
-		mockRoleStore.On("GetByNames", mock.Anything).Return([]*model.Role{adminRole}, nil)
-		mockStore.On("Role").Return(&mockRoleStore)
-
-		hasMasterCtx := mock.MatchedBy(func(ctx request.CTX) bool {
-			return store.HasMaster(ctx.Context())
-		})
-		mockACPStore := mocks.AccessControlPolicyStore{}
-		mockACPStore.On("SearchPolicies", hasMasterCtx, mock.Anything).Return([]*model.AccessControlPolicy{}, int64(0), nil).Once()
-		mockACPStore.On("GetTypesByIDs", hasMasterCtx, []string{channelID}).Return(map[string]string{channelID: model.AccessControlPolicyTypeChannel}, nil).Once()
-		mockACPStore.On("GetActionsForPolicy", hasMasterCtx, channelID).Return(map[string]bool{model.AccessControlPolicyActionDownloadFileAttachment: true}, nil).Once()
-		mockStore.On("AccessControlPolicy").Return(&mockACPStore)
-
-		decision, err := thMock.App.AccessEvaluation(thMock.Context.WithSession(adminSession), model.AccessRequest{
-			Resource: model.Resource{Type: model.AccessControlPolicyTypeChannel, ID: channelID},
-			Action:   model.PermissionAddReaction.Id,
-		})
-		require.NoError(t, err)
-		require.False(t, decision.Decision)
-		mockACPStore.AssertExpectations(t)
 	})
 
 	t.Run("role store failure on grantable action fails closed instead of delegating to ABAC", func(t *testing.T) {
