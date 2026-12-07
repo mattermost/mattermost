@@ -13,6 +13,8 @@ import {fetchPropertyFields, fetchSystemPropertyValues} from 'mattermost-redux/a
 import {Client4} from 'mattermost-redux/client';
 import {PROPERTY_TEXT_VALUE_MAX_LENGTH} from 'mattermost-redux/constants/properties';
 
+import {openModal} from 'actions/views/modals';
+
 import {clearPropertyFieldOptionWalks} from 'components/property_fields/graph/page_all_access_control_field_options';
 import {clearGraphOptionNameCache} from 'components/property_fields/graph/use_graph_option_names';
 
@@ -28,6 +30,11 @@ import type {ChannelInfoAttributesHandle} from './channel_info_attributes';
 jest.mock('mattermost-redux/actions/properties', () => ({
     fetchPropertyFields: jest.fn(() => () => Promise.resolve({data: []})),
     fetchSystemPropertyValues: jest.fn(() => () => Promise.resolve({data: []})),
+}));
+
+jest.mock('actions/views/modals', () => ({
+    ...jest.requireActual('actions/views/modals'),
+    openModal: jest.fn(() => ({type: 'MOCK_OPEN_MODAL'})),
 }));
 
 let mockChannelPermissions: Record<string, boolean> = {};
@@ -781,6 +788,90 @@ describe('ChannelInfoAttributes', () => {
                 await userEvent.click(await screen.findByText('HIGH'));
 
                 await waitFor(() => expect(patchSpy).toHaveBeenCalledWith('access_control', 'channel', CHANNEL_ID, [{field_id: 'level', value: 'opt_high'}]));
+            });
+        });
+
+        describe('lowering below the channel\'s posts', () => {
+            const refusal = {server_error_id: 'app.property_value.bounds_contained_values_channel.app_error', message: 'refused'};
+            const state = () => mergeObjects(
+                makeState([rankField({})], [value('level', 'opt_high')]),
+                {entities: {channels: {channels: {[CHANNEL_ID]: {display_name: 'Alpha', name: 'alpha'}}}}},
+            );
+            const lower = async () => {
+                await userEvent.click(screen.getByTestId('channelInfoAttributeEdit-level'));
+                expect(await screen.findByRole('menu', {name: 'Level'})).toBeInTheDocument();
+                await userEvent.click(screen.getByRole('menuitem', {name: 'LOW'}));
+            };
+
+            test('says how many posts are above the value and offers to archive', async () => {
+                mockChannelPermissions = {...mockChannelPermissions, delete_private_channel: true};
+                jest.spyOn(Client4, 'patchPropertyValues').mockRejectedValue(refusal);
+                const readSpy = jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockResolvedValue({
+                    total_count: 3,
+                    target_type_counts: {post: 3},
+                    breaches: [{field_id: 'post_level', target_type: 'post', target_id: 'post1', value: 'opt_high'}],
+                    targets: null,
+                });
+                renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID}/>, state());
+
+                await lower();
+
+                expect(await screen.findByText('Can\'t lower Alpha to LOW')).toBeInTheDocument();
+                expect(screen.getByText('3 posts in this channel are marked up to HIGH. A channel can\'t be lower than its posts, so those posts have to be changed to LOW or below first.')).toBeInTheDocument();
+                expect(readSpy).toHaveBeenCalledWith('access_control', {value: {field_id: 'level', target_type: 'channel', target_id: CHANNEL_ID, value: 'opt_low'}}, 'post', 0, 1);
+                expect(screen.queryByTestId('channelInfoAttributeError-level')).not.toBeInTheDocument();
+
+                await userEvent.click(screen.getByRole('button', {name: 'Archive channel'}));
+
+                expect(openModal).toHaveBeenCalledWith(expect.objectContaining({modalId: 'delete_channel', dialogProps: {channel: expect.objectContaining({id: CHANNEL_ID})}}));
+            });
+
+            test('still explains without the count when the posts can\'t be read, and offers no archive without the permission', async () => {
+                jest.spyOn(Client4, 'patchPropertyValues').mockRejectedValue(refusal);
+                jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockRejectedValue({server_error_id: 'api.property.bounds_breaches.contained_values_hidden.app_error', status_code: 403});
+                renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID}/>, state());
+
+                await lower();
+
+                expect(await screen.findByText('Some posts in this channel are marked above LOW. A channel can\'t be lower than its posts, so those posts have to be changed to LOW or below first.')).toBeInTheDocument();
+                expect(screen.queryByRole('button', {name: 'Archive channel'})).not.toBeInTheDocument();
+                expect(screen.queryByText(/Or archive this channel/)).not.toBeInTheDocument();
+            });
+
+            test('explains a refusal from a deferred save too', async () => {
+                jest.spyOn(Client4, 'patchPropertyValues').mockRejectedValue(refusal);
+                jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockRejectedValue(new Error('offline'));
+                const ref = React.createRef<ChannelInfoAttributesHandle>();
+                renderWithContext(
+                    <ChannelInfoAttributes
+                        ref={ref}
+                        channelId={CHANNEL_ID}
+                        deferred={true}
+                    />,
+                    state(),
+                );
+
+                await lower();
+                await waitFor(() => expect(ref.current!.hasPendingChanges()).toBe(true));
+                let flushed: boolean | undefined;
+                await act(async () => {
+                    flushed = await ref.current!.flush();
+                });
+
+                expect(flushed).toBe(false);
+                expect(await screen.findByText('Can\'t lower Alpha to LOW')).toBeInTheDocument();
+                expect(screen.queryByTestId('channelInfoAttributeError-level')).not.toBeInTheDocument();
+            });
+
+            test('another refusal keeps the error in the row', async () => {
+                jest.spyOn(Client4, 'patchPropertyValues').mockRejectedValue({server_error_id: 'app.property_value.bounds_violated.app_error'});
+                const readSpy = jest.spyOn(Client4, 'getPropertyBoundsBreaches');
+                renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID}/>, state());
+
+                await lower();
+
+                expect(await screen.findByTestId('channelInfoAttributeError-level')).toBeInTheDocument();
+                expect(readSpy).not.toHaveBeenCalled();
             });
         });
 
