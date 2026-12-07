@@ -1012,6 +1012,10 @@ func (api *PluginAPI) GetPostsForChannel(channelID string, page, perPage int) (*
 }
 
 func (api *PluginAPI) UpdatePost(post *model.Post) (*model.Post, *model.AppError) {
+	if post == nil {
+		return nil, model.NewAppError("UpdatePost", "plugin.api.update_post.nil_post.app_error", nil, "post is nil", http.StatusBadRequest)
+	}
+
 	// Grant mm_blocks_actions write access only when the plugin's update
 	// actually includes the prop, AND the value passes validation.
 	// Otherwise the freeze in UpdatePost preserves whatever the original
