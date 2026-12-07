@@ -2520,6 +2520,30 @@ func (a *App) VerifyUserEmail(rctx request.CTX, userID, email string) *model.App
 	return nil
 }
 
+// VerifyUserEmailIfMatches marks the user's email as verified only if their current email matches the given
+// address. If it does not match, nothing is written and a 409 error is returned.
+func (a *App) VerifyUserEmailIfMatches(rctx request.CTX, userID, email string) *model.AppError {
+	updated, err := a.Srv().Store().User().VerifyEmailIfMatches(userID, strings.ToLower(strings.TrimSpace(email)))
+	if err != nil {
+		return model.NewAppError("VerifyUserEmailIfMatches", "app.user.verify_email.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	if !updated {
+		return model.NewAppError("VerifyUserEmailIfMatches", "api.user.verify_user_email_without_token.email_mismatch.app_error", nil, "", http.StatusConflict)
+	}
+
+	a.InvalidateCacheForUser(userID)
+
+	user, appErr := a.GetUser(rctx, userID)
+	if appErr != nil {
+		return appErr
+	}
+
+	a.sendUpdatedUserEvent(user)
+
+	return nil
+}
+
 func (a *App) SearchUsers(rctx request.CTX, props *model.UserSearch, options *model.UserSearchOptions) ([]*model.User, *model.AppError) {
 	if props.WithoutTeam {
 		return a.SearchUsersWithoutTeam(props.Term, options)

@@ -18083,6 +18083,10 @@
     "defaultMessage": "Save or cancel the email change to verify",
     "description": "Tooltip on the disabled Verify email button on the System Console user detail page while the email field has unsaved changes."
   },
+  "admin.userManagement.userDetail.verifyEmailChanged": {
+    "defaultMessage": "This user's email address has changed since this page was loaded. Reload the page to see the current address before verifying.",
+    "description": "Error shown on the System Console user detail page when verifying a user's email fails because the address changed after the page was loaded."
+  },
   "admin.userManagement.userDetail.verifyEmailFailed": {
     "defaultMessage": "Failed to verify user's email",
     "description": "Error shown on the System Console user detail page when an admin fails to verify a user's email."

@@ -2363,6 +2363,34 @@ func (_m *UserStore) VerifyEmail(userID string, email string) (string, error) {
 	return r0, r1
 }
 
+// VerifyEmailIfMatches provides a mock function with given fields: userID, email
+func (_m *UserStore) VerifyEmailIfMatches(userID string, email string) (bool, error) {
+	ret := _m.Called(userID, email)
+
+	if len(ret) == 0 {
+		panic("no return value specified for VerifyEmailIfMatches")
+	}
+
+	var r0 bool
+	var r1 error
+	if rf, ok := ret.Get(0).(func(string, string) (bool, error)); ok {
+		return rf(userID, email)
+	}
+	if rf, ok := ret.Get(0).(func(string, string) bool); ok {
+		r0 = rf(userID, email)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+
+	if rf, ok := ret.Get(1).(func(string, string) error); ok {
+		r1 = rf(userID, email)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
 // NewUserStore creates a new instance of UserStore. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
 // The first argument is typically a *testing.T value.
 func NewUserStore(t interface {

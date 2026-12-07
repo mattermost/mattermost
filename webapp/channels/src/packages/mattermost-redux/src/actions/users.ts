@@ -1163,11 +1163,11 @@ export function verifyUserEmail(token: string) {
     });
 }
 
-export function verifyUserEmailWithoutToken(userId: string): ActionFuncAsync<UserProfile> {
+export function verifyUserEmailWithoutToken(userId: string, email: string): ActionFuncAsync<UserProfile> {
     return async (dispatch, getState) => {
         let data;
         try {
-            data = await Client4.verifyUserEmailWithoutToken(userId);
+            data = await Client4.verifyUserEmailWithoutToken(userId, email);
         } catch (error) {
             dispatch(logError(error));
             return {error};

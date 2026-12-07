@@ -108,6 +108,9 @@ export type State = {
     showSaveConfirmationModal: boolean;
 };
 
+// Thrown when the server reports that the user's email no longer matches the address that was displayed.
+class EmailChangedError extends Error {}
+
 export class SystemUserDetail extends PureComponent<Props, State> {
     constructor(props: Props) {
         super(props);
@@ -428,8 +431,12 @@ export class SystemUserDetail extends PureComponent<Props, State> {
         this.setState({isVerifyingEmail: true});
 
         try {
-            const {error} = await this.props.verifyUserEmailWithoutToken(this.state.user.id);
+            // Send the saved address the admin is looking at, so the server only verifies that exact address.
+            const {error} = await this.props.verifyUserEmailWithoutToken(this.state.user.id, this.state.user.email);
             if (error) {
+                if (error.status_code === 409) {
+                    throw new EmailChangedError();
+                }
                 throw new Error(error.message);
             }
 
@@ -439,6 +446,11 @@ export class SystemUserDetail extends PureComponent<Props, State> {
             }));
         } catch (err) {
             console.error('SystemUserDetails-handleVerifyEmail', err); // eslint-disable-line no-console
+
+            if (err instanceof EmailChangedError) {
+                this.setState({error: this.props.intl.formatMessage({id: 'admin.userManagement.userDetail.verifyEmailChanged', defaultMessage: 'This user\'s email address has changed since this page was loaded. Reload the page to see the current address before verifying.', description: 'Error shown on the System Console user detail page when verifying a user\'s email fails because the address changed after the page was loaded.'})});
+                return;
+            }
 
             const errorMessage = err instanceof Error && err.message ? err.message : this.props.intl.formatMessage({id: 'admin.userManagement.userDetail.verifyEmailFailed', defaultMessage: 'Failed to verify user\'s email', description: 'Error shown on the System Console user detail page when an admin fails to verify a user\'s email.'});
             this.setState({error: errorMessage});

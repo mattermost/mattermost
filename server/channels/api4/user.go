@@ -3648,13 +3648,35 @@ func verifyUserEmailWithoutToken(c *Context, w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	if err := c.App.VerifyUserEmail(c.AppContext, user.Id, user.Email); err != nil {
-		c.Err = err
+	// The caller may state which address they expect the user to have. When they do, the address is
+	// verified only if it is still the user's current one, so nobody verifies an address they did not see.
+	var body struct {
+		Email string `json:"email"`
+	}
+	if jsonErr := json.NewDecoder(r.Body).Decode(&body); jsonErr != nil && !errors.Is(jsonErr, io.EOF) {
+		c.SetInvalidParamWithErr("email", jsonErr)
+		return
+	}
+	expectedEmail := strings.ToLower(strings.TrimSpace(body.Email))
+	model.AddEventParameterToAuditRec(auditRec, "email", expectedEmail)
+
+	if expectedEmail != "" {
+		if appErr := c.App.VerifyUserEmailIfMatches(c.AppContext, user.Id, expectedEmail); appErr != nil {
+			c.Err = appErr
+			return
+		}
+	} else if appErr := c.App.VerifyUserEmail(c.AppContext, user.Id, user.Email); appErr != nil {
+		// Legacy behaviour for callers that do not send an email.
+		c.Err = appErr
 		return
 	}
 
-	// The user was fetched before verification, so reflect the new state in the response.
-	user.EmailVerified = true
+	// Re-fetch so the response reflects the current state.
+	user, err = c.App.GetUser(c.AppContext, user.Id)
+	if err != nil {
+		c.Err = err
+		return
+	}
 
 	auditRec.Success()
 	c.LogAudit("user verified")

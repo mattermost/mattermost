@@ -148,7 +148,7 @@ describe('SystemUserDetail', () => {
 
             await userEvent.click(screen.getByRole('button', {name: 'Verify email'}));
 
-            expect(verifyUserEmailWithoutToken).toHaveBeenCalledWith(unverifiedUser.id);
+            expect(verifyUserEmailWithoutToken).toHaveBeenCalledWith(unverifiedUser.id, unverifiedUser.email);
             await waitFor(() => expect(screen.getByText('Verified')).toBeInTheDocument());
             expect(screen.queryByText('Not verified')).not.toBeInTheDocument();
             expect(screen.queryByRole('button', {name: 'Verify email'})).not.toBeInTheDocument();
@@ -164,6 +164,22 @@ describe('SystemUserDetail', () => {
             await userEvent.click(screen.getByRole('button', {name: 'Verify email'}));
 
             expect(await screen.findByText('Verify failed')).toBeInTheDocument();
+            expect(screen.getByText('Not verified')).toBeInTheDocument();
+            expect(screen.getByRole('button', {name: 'Verify email'})).toBeInTheDocument();
+            consoleSpy.mockRestore();
+        });
+
+        test('should show a specific message and keep the badge unchanged when the email changed (409)', async () => {
+            const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+            const verifyUserEmailWithoutToken = jest.fn().mockResolvedValue({error: {message: 'The user\'s email address does not match', status_code: 409}});
+            const props = {...defaultProps, verifyUserEmailWithoutToken, getUser: jest.fn().mockResolvedValue({data: unverifiedUser})};
+            renderWithContext(<SystemUserDetail {...props}/>);
+            await waitForLoadingToFinish();
+
+            await userEvent.click(screen.getByRole('button', {name: 'Verify email'}));
+
+            expect(await screen.findByText('This user\'s email address has changed since this page was loaded. Reload the page to see the current address before verifying.')).toBeInTheDocument();
+            expect(verifyUserEmailWithoutToken).toHaveBeenCalledWith(unverifiedUser.id, unverifiedUser.email);
             expect(screen.getByText('Not verified')).toBeInTheDocument();
             expect(screen.getByRole('button', {name: 'Verify email'})).toBeInTheDocument();
             consoleSpy.mockRestore();

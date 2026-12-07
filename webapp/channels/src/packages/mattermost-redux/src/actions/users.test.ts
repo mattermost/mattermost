@@ -1333,10 +1333,10 @@ describe('Actions.Users', () => {
         store.dispatch({type: UserTypes.RECEIVED_PROFILE, data: {...user, email_verified: false}});
 
         nock(Client4.getBaseRoute()).
-            post(`/users/${user.id}/email/verify/member`).
+            post(`/users/${user.id}/email/verify/member`, {email: user.email}).
             reply(200, {...user, email_verified: true});
 
-        const {data} = await store.dispatch(Actions.verifyUserEmailWithoutToken(user.id));
+        const {data} = await store.dispatch(Actions.verifyUserEmailWithoutToken(user.id, user.email));
 
         expect(data?.email_verified).toBe(true);
         expect(store.getState().entities.users.profiles[user.id].email_verified).toBe(true);

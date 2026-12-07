@@ -2203,7 +2203,15 @@
       description: |
         Verify the email used by a user without a token.
 
+        The request body is optional. When `email` is provided, the user's email is verified only if
+        it still matches the user's current email address (compared case-insensitively, ignoring
+        surrounding whitespace); otherwise nothing is changed and a `409` is returned. This ensures that
+        the address being verified is the one the caller expects. When `email` is omitted (or the body is
+        empty), the user's current email is verified, which is the behavior of earlier server versions.
+
         __Minimum server version__: 5.24
+
+        The optional `email` request body field and the `409` response are available from server version 12.3.
 
         ##### Permissions
 
@@ -2216,6 +2224,16 @@
           required: true
           schema:
             type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  description: The email address the caller expects the user to have. If it does not match the user's current email, the request fails with a 409 and nothing is changed.
+                  type: string
       responses:
         "200":
           description: User email verification successful
@@ -2227,8 +2245,12 @@
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
   /api/v4/users/email/verify:
     post:
       tags:

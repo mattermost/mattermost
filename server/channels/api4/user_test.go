@@ -9088,12 +9088,127 @@ func TestVerifyUserEmailWithoutToken(t *testing.T) {
 		require.Nil(t, vuser)
 	}, "Should not be able to find user")
 
+	// th.CreateUser verifies the email in the store, so create users directly through the API instead.
+	createUnverifiedUser := func(t *testing.T) *model.User {
+		t.Helper()
+		user, _, err := th.Client.CreateUser(context.Background(), &model.User{Email: th.GenerateTestEmail(), Username: GenerateTestUsername(), Password: model.NewTestPassword()})
+		require.NoError(t, err)
+		dbUser, appErr := th.App.GetUser(th.Context, user.Id)
+		require.Nil(t, appErr)
+		require.False(t, dbUser.EmailVerified)
+		return user
+	}
+
+	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
+		user := createUnverifiedUser(t)
+		require.False(t, user.EmailVerified)
+
+		vuser, _, err := client.VerifyUserEmailWithoutTokenForEmail(context.Background(), user.Id, user.Email)
+		require.NoError(t, err)
+		require.Equal(t, user.Id, vuser.Id)
+		require.Equal(t, user.Email, vuser.Email)
+		require.True(t, vuser.EmailVerified)
+
+		dbUser, appErr := th.App.GetUser(th.Context, user.Id)
+		require.Nil(t, appErr)
+		require.True(t, dbUser.EmailVerified)
+		require.Equal(t, user.Email, dbUser.Email)
+	}, "Should verify when the expected email matches")
+
+	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
+		user := createUnverifiedUser(t)
+		expected := "  " + strings.ToUpper(user.Email) + "\t"
+
+		vuser, _, err := client.VerifyUserEmailWithoutTokenForEmail(context.Background(), user.Id, expected)
+		require.NoError(t, err)
+		require.True(t, vuser.EmailVerified)
+		require.Equal(t, user.Email, vuser.Email)
+	}, "Should verify when the expected email differs only by case and whitespace")
+
+	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
+		user := createUnverifiedUser(t)
+		staleEmail := user.Email
+
+		// The email changes after the admin loaded the user.
+		updated := *user
+		updated.Email = th.GenerateTestEmail()
+		_, appErr := th.App.UpdateUser(th.Context, &updated, false)
+		require.Nil(t, appErr)
+		currentUser, appErr := th.App.GetUser(th.Context, user.Id)
+		require.Nil(t, appErr)
+		require.NotEqual(t, staleEmail, currentUser.Email)
+		require.False(t, currentUser.EmailVerified)
+
+		vuser, resp, err := client.VerifyUserEmailWithoutTokenForEmail(context.Background(), user.Id, staleEmail)
+		require.Error(t, err)
+		CheckErrorID(t, err, "api.user.verify_user_email_without_token.email_mismatch.app_error")
+		require.Equal(t, http.StatusConflict, resp.StatusCode)
+		require.Nil(t, vuser)
+
+		dbUser, appErr := th.App.GetUser(th.Context, user.Id)
+		require.Nil(t, appErr)
+		require.False(t, dbUser.EmailVerified, "user must not be verified on mismatch")
+		require.Equal(t, currentUser.Email, dbUser.Email, "email must not be modified on mismatch")
+	}, "Should return conflict and not verify or modify anything when the email has changed")
+
+	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
+		user := createUnverifiedUser(t)
+
+		vuser, resp, err := client.VerifyUserEmailWithoutTokenForEmail(context.Background(), user.Id, th.GenerateTestEmail())
+		require.Error(t, err)
+		require.Equal(t, http.StatusConflict, resp.StatusCode)
+		require.Nil(t, vuser)
+
+		dbUser, appErr := th.App.GetUser(th.Context, user.Id)
+		require.Nil(t, appErr)
+		require.False(t, dbUser.EmailVerified)
+		require.Equal(t, user.Email, dbUser.Email)
+	}, "Should return conflict when the expected email is a different address")
+
+	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
+		user := createUnverifiedUser(t)
+
+		r, err := client.DoAPIPost(context.Background(), "/users/"+user.Id+"/email/verify/member", "{not json")
+		require.Error(t, err)
+		require.Equal(t, http.StatusBadRequest, model.BuildResponse(r).StatusCode)
+
+		dbUser, appErr := th.App.GetUser(th.Context, user.Id)
+		require.Nil(t, appErr)
+		require.False(t, dbUser.EmailVerified)
+	}, "Should reject a malformed body")
+
+	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
+		user := createUnverifiedUser(t)
+
+		vuser, _, err := client.VerifyUserEmailWithoutTokenForEmail(context.Background(), user.Id, " ")
+		require.NoError(t, err)
+		require.True(t, vuser.EmailVerified)
+		require.Equal(t, user.Email, vuser.Email)
+	}, "Should fall back to verifying the current email when the expected email is blank")
+
 	t.Run("Should not be able to verify user due to permissions", func(t *testing.T) {
-		user := th.CreateUser(t)
+		user := createUnverifiedUser(t)
 		vuser, _, err := th.Client.VerifyUserEmailWithoutToken(context.Background(), user.Id)
 		require.Error(t, err)
 		CheckErrorID(t, err, "api.context.permissions.app_error")
 		require.Nil(t, vuser)
+
+		vuser, _, err = th.Client.VerifyUserEmailWithoutTokenForEmail(context.Background(), user.Id, user.Email)
+		require.Error(t, err)
+		CheckErrorID(t, err, "api.context.permissions.app_error")
+		require.Nil(t, vuser)
+
+		// A caller without permission must get the same answer whether or not the email matches, so the
+		// endpoint cannot be used to probe a user's email address.
+		vuser, resp, err := th.Client.VerifyUserEmailWithoutTokenForEmail(context.Background(), user.Id, th.GenerateTestEmail())
+		require.Error(t, err)
+		CheckErrorID(t, err, "api.context.permissions.app_error")
+		require.Equal(t, http.StatusForbidden, resp.StatusCode)
+		require.Nil(t, vuser)
+
+		dbUser, appErr := th.App.GetUser(th.Context, user.Id)
+		require.Nil(t, appErr)
+		require.False(t, dbUser.EmailVerified)
 	})
 }
 

@@ -1882,6 +1882,18 @@ func (c *Client4) VerifyUserEmailWithoutToken(ctx context.Context, userId string
 	return DecodeJSONFromResponse[*User](r)
 }
 
+// VerifyUserEmailWithoutTokenForEmail will verify a user's email by its Id, but only if the user's current
+// email address still matches the given one; otherwise the server responds with 409 Conflict and changes
+// nothing. (Requires manage system role)
+func (c *Client4) VerifyUserEmailWithoutTokenForEmail(ctx context.Context, userId, email string) (*User, *Response, error) {
+	r, err := c.doAPIPostJSON(ctx, c.userRoute(userId).Join("email", "verify", "member"), map[string]string{"email": email})
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*User](r)
+}
+
 // SendVerificationEmail will send an email to the user with the provided email address, if
 // that user exists. The email will contain a link that can be used to verify the user's
 // email address.

@@ -83,6 +83,7 @@ type Client interface {
 	PermanentDeleteAllUsers(ctx context.Context) (*model.Response, error)
 	CreateUser(ctx context.Context, user *model.User) (*model.User, *model.Response, error)
 	VerifyUserEmailWithoutToken(ctx context.Context, userID string) (*model.User, *model.Response, error)
+	VerifyUserEmailWithoutTokenForEmail(ctx context.Context, userID, email string) (*model.User, *model.Response, error)
 	UpdateUserRoles(ctx context.Context, userID, roles string) (*model.Response, error)
 	InviteUsersToTeam(ctx context.Context, teamID string, userEmails []string) (*model.Response, error)
 	SendPasswordResetEmail(ctx context.Context, email string) (*model.Response, error)

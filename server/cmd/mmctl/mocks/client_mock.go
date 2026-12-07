@@ -2865,3 +2865,19 @@ func (mr *MockClientMockRecorder) VerifyUserEmailWithoutToken(ctx, userID any) *
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VerifyUserEmailWithoutToken", reflect.TypeOf((*MockClient)(nil).VerifyUserEmailWithoutToken), ctx, userID)
 }
+
+// VerifyUserEmailWithoutTokenForEmail mocks base method.
+func (m *MockClient) VerifyUserEmailWithoutTokenForEmail(ctx context.Context, userID, email string) (*model.User, *model.Response, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "VerifyUserEmailWithoutTokenForEmail", ctx, userID, email)
+	ret0, _ := ret[0].(*model.User)
+	ret1, _ := ret[1].(*model.Response)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// VerifyUserEmailWithoutTokenForEmail indicates an expected call of VerifyUserEmailWithoutTokenForEmail.
+func (mr *MockClientMockRecorder) VerifyUserEmailWithoutTokenForEmail(ctx, userID, email any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VerifyUserEmailWithoutTokenForEmail", reflect.TypeOf((*MockClient)(nil).VerifyUserEmailWithoutTokenForEmail), ctx, userID, email)
+}

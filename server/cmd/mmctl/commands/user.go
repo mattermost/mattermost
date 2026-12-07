@@ -908,10 +908,10 @@ func verifyUserEmailWithoutTokenCmdF(c client.Client, cmd *cobra.Command, userAr
 	}
 
 	for _, user := range users {
-		if newUser, _, err := c.VerifyUserEmailWithoutToken(context.TODO(), user.Id); err != nil {
+		if newUser, _, err := c.VerifyUserEmailWithoutTokenForEmail(context.TODO(), user.Id, user.Email); err != nil {
 			result = multierror.Append(result, fmt.Errorf("unable to verify user %s email: %w", user.Id, err))
 		} else {
-			printer.PrintT("User {{.Username}} verified", newUser)
+			printer.PrintT("User {{.Username}} verified ({{.Email}})", newUser)
 		}
 	}
 	return result.ErrorOrNil()

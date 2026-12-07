@@ -1462,6 +1462,21 @@ func (us SqlUserStore) VerifyEmail(userId, email string) (string, error) {
 	return userId, nil
 }
 
+func (us SqlUserStore) VerifyEmailIfMatches(userId, email string) (bool, error) {
+	curTime := model.GetMillis()
+	result, err := us.GetMaster().Exec("UPDATE Users SET EmailVerified = true, UpdateAt = ? WHERE Id = ? AND Email = lower(?)", curTime, userId, email)
+	if err != nil {
+		return false, errors.Wrapf(err, "failed to update Users with userId=%s", userId)
+	}
+
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return false, errors.Wrapf(err, "failed to get rows affected for userId=%s", userId)
+	}
+
+	return rows > 0, nil
+}
+
 func (us SqlUserStore) PermanentDelete(rctx request.CTX, userId string) error {
 	if _, err := us.GetMaster().Exec("DELETE FROM Users WHERE Id = ?", userId); err != nil {
 		return errors.Wrapf(err, "failed to delete User with userId=%s", userId)

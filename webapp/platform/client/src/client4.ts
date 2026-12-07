@@ -816,10 +816,10 @@ export default class Client4 {
         );
     };
 
-    verifyUserEmailWithoutToken = (userId: string) => {
+    verifyUserEmailWithoutToken = (userId: string, email: string) => {
         return this.doFetch<UserProfile>(
             `${this.getUserRoute(userId)}/email/verify/member`,
-            {method: 'post'},
+            {method: 'post', body: JSON.stringify({email})},
         );
     };
 

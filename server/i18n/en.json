@@ -6788,6 +6788,11 @@
     "description": "API error when the data inside an email verification token cannot be parsed."
   },
   {
+    "id": "api.user.verify_user_email_without_token.email_mismatch.app_error",
+    "translation": "The user's email address does not match the expected address. It may have changed; reload and try again.",
+    "description": "API error when an admin verifies a user's email address but the user's current email no longer matches the address the admin expected."
+  },
+  {
     "id": "api.view.create.deleted_channel.app_error",
     "translation": "Cannot create a view in a deleted channel.",
     "description": "API error when creating a view (a saved filtered perspective of a channel's posts) in a channel that has been archived or deleted."

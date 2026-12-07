@@ -2386,7 +2386,7 @@ func (s *MmctlUnitTestSuite) TestVerifyUserEmailWithoutTokenCmd() {
 
 		s.client.
 			EXPECT().
-			VerifyUserEmailWithoutToken(context.TODO(), mockUser.Id).
+			VerifyUserEmailWithoutTokenForEmail(context.TODO(), mockUser.Id, mockUser.Email).
 			Return(&mockUser, &model.Response{}, nil).
 			Times(1)
 
@@ -2441,7 +2441,7 @@ func (s *MmctlUnitTestSuite) TestVerifyUserEmailWithoutTokenCmd() {
 
 		s.client.
 			EXPECT().
-			VerifyUserEmailWithoutToken(context.TODO(), mockUser.Id).
+			VerifyUserEmailWithoutTokenForEmail(context.TODO(), mockUser.Id, mockUser.Email).
 			Return(nil, &model.Response{}, errors.New("some-message")).
 			Times(1)
 

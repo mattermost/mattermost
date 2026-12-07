@@ -110,6 +110,7 @@ func TestUserStore(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore) {
 	t.Run("UpdateLastLogin", func(t *testing.T) { testUpdateLastLogin(t, rctx, ss) })
 	t.Run("GetUserReport", func(t *testing.T) { testGetUserReport(t, rctx, ss, s) })
 	t.Run("MfaUsedTimestamps", func(t *testing.T) { testMfaUsedTimestamps(t, rctx, ss) })
+	t.Run("VerifyEmailIfMatches", func(t *testing.T) { testUserStoreVerifyEmailIfMatches(t, rctx, ss) })
 }
 
 func testUserStoreSave(t *testing.T, rctx request.CTX, ss store.Store) {
@@ -335,6 +336,46 @@ func testUserStoreUpdateUpdateAt(t *testing.T, rctx request.CTX, ss store.Store)
 	user, err := ss.User().Get(rctx, u1.Id)
 	require.NoError(t, err)
 	require.Less(t, u1.UpdateAt, user.UpdateAt, "UpdateAt not updated correctly")
+}
+
+func testUserStoreVerifyEmailIfMatches(t *testing.T, rctx request.CTX, ss store.Store) {
+	u1 := &model.User{Email: MakeEmail(), Username: model.NewUsername()}
+	u1, err := ss.User().Save(rctx, u1)
+	require.NoError(t, err)
+	defer func() { require.NoError(t, ss.User().PermanentDelete(rctx, u1.Id)) }()
+	require.False(t, u1.EmailVerified)
+
+	t.Run("mismatch does not modify the user", func(t *testing.T) {
+		updated, err := ss.User().VerifyEmailIfMatches(u1.Id, "someone-else-"+u1.Email)
+		require.NoError(t, err)
+		require.False(t, updated)
+
+		user, err := ss.User().Get(rctx, u1.Id)
+		require.NoError(t, err)
+		require.False(t, user.EmailVerified)
+		require.Equal(t, u1.Email, user.Email)
+		require.Equal(t, u1.UpdateAt, user.UpdateAt)
+	})
+
+	t.Run("unknown user", func(t *testing.T) {
+		updated, err := ss.User().VerifyEmailIfMatches(model.NewId(), u1.Email)
+		require.NoError(t, err)
+		require.False(t, updated)
+	})
+
+	t.Run("match verifies without changing the email", func(t *testing.T) {
+		time.Sleep(2 * time.Millisecond)
+
+		updated, err := ss.User().VerifyEmailIfMatches(u1.Id, strings.ToUpper(u1.Email))
+		require.NoError(t, err)
+		require.True(t, updated)
+
+		user, err := ss.User().Get(rctx, u1.Id)
+		require.NoError(t, err)
+		require.True(t, user.EmailVerified)
+		require.Equal(t, u1.Email, user.Email)
+		require.Greater(t, user.UpdateAt, u1.UpdateAt)
+	})
 }
 
 func testUserStoreUpdateFailedPasswordAttempts(t *testing.T, rctx request.CTX, ss store.Store) {

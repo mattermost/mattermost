@@ -552,6 +552,9 @@ type UserStore interface {
 	GetByUsername(username string) (*model.User, error)
 	GetForLogin(loginID string, allowSignInWithUsername, allowSignInWithEmail bool) (*model.User, error)
 	VerifyEmail(userID, email string) (string, error)
+	// VerifyEmailIfMatches marks the user's email as verified only if their current email equals the given
+	// address (case-insensitive). It returns whether a row was updated and never modifies the stored email.
+	VerifyEmailIfMatches(userID, email string) (bool, error)
 	GetEtagForAllProfiles() string
 	GetEtagForProfiles(teamID string) string
 	UpdateFailedPasswordAttempts(userID string, attempts int) error
