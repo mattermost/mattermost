@@ -8558,6 +8558,15 @@ func (c *Client4) SearchAccessControlDecisionActions(ctx context.Context, req Ac
 	return DecodeJSONFromResponse[*ActionSearchResponse](r)
 }
 
+func (c *Client4) GetDelegatedAdminActions(ctx context.Context) (*DelegatedActionsResponse, *Response, error) {
+	r, err := c.doAPIGet(ctx, c.accessControlDecisionsRoute().Join("actions", "admin"), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*DelegatedActionsResponse](r)
+}
+
 func (c *Client4) AssignAccessControlPolicies(ctx context.Context, policyID string, resourceIDs []string) (*Response, error) {
 	var assignments struct {
 		ChannelIds []string `json:"channel_ids"`
