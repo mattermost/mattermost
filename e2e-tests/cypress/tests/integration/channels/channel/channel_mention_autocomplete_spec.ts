@@ -64,8 +64,13 @@ describe('Channel', () => {
     });
 
     it('Joining a channel should alter channel mention autocomplete lists accordingly', () => {
-        // # Join a channel by /join slash command
-        cy.uiGetPostTextBox().clear().wait(TIMEOUTS.HALF_SEC).type(`/join ~${otherChannel.name}`).type('{enter}').wait(TIMEOUTS.HALF_SEC);
+        // # Type the /join slash command and wait for the channel to be suggested
+        cy.uiGetPostTextBox().clear().wait(TIMEOUTS.HALF_SEC).type(`/join ~${otherChannel.name}`);
+        cy.get('#suggestionList').should('be.visible').and('contain', otherChannel.display_name);
+
+        // # Press Enter to complete the channel mention, then Enter again to run the command
+        cy.uiGetPostTextBox().type('{enter}').should('have.value', `/join ~${otherChannel.name} `);
+        cy.uiGetPostTextBox().type('{enter}').wait(TIMEOUTS.HALF_SEC);
 
         // * Verify that it redirects into the channel
         cy.url().should('include', `/${testTeam.name}/channels/${otherChannel.name}`);
