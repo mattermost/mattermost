@@ -4608,6 +4608,61 @@ describe('AttributeDetails', () => {
                     expect(screen.queryByText('Channels can be marked above the server level')).not.toBeInTheDocument();
                 });
 
+                it('lists the channels above the server when a Channels limit is refused', async () => {
+                    mockLoadedField(rankTemplateWithLevels(), [
+                        makeLinked('system', 'system-field', {type: 'rank'}),
+                        makeLinked('channel', 'channel-field', {type: 'rank', mutability: 'write_once'}),
+                    ]);
+                    mockSystemValues([{field_id: 'system-field', value: 'opt-1'}]);
+                    const refusal = '2 stored values already break this rule, for example on c1, c2. Change those values first.';
+                    jest.spyOn(Client4, 'patchPropertyField').mockImplementation((_group, objectType) => (
+                        objectType === 'channel' ? Promise.reject(makeClientError('app.property_field.bounds_stored_values.app_error', refusal)) : Promise.resolve(rankTemplateWithLevels())
+                    ));
+                    const getBreaches = jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockResolvedValue({total_count: 2, target_type_counts: {channel: 2}, breaches: [], targets: null});
+
+                    renderEdit(rulesState);
+                    await waitForForm();
+                    await userEvent.click(screen.getByTestId('attributeAppliesToRow-channel-toggle'));
+                    await userEvent.click(screen.getByTestId('channelValueLimitButton'));
+                    await userEvent.click(screen.getByRole('menuitemradio', {name: 'Can\'t be higher than the server'}));
+                    await userEvent.click(screen.getByTestId('saveSetting'));
+
+                    expect(await screen.findByText('2 channels are above Secret')).toBeInTheDocument();
+                    expect(getBreaches).toHaveBeenCalledWith('access_control', {field: {id: 'channel-field', bounds: atOrBelowParent, mutability: 'write_once'}}, 'channel', 0, 1);
+                    expect(screen.queryByText(/The server level is set in the System row/)).not.toBeInTheDocument();
+                    expect(screen.getByTestId('attributeSaveError')).toHaveTextContent(refusal);
+
+                    // The notice is about the limit the save asked for, not one the admin has since dropped.
+                    await userEvent.click(screen.getByTestId('channelValueLimitButton'));
+                    await userEvent.click(screen.getByRole('menuitemradio', {name: 'No limit'}));
+                    expect(screen.queryByText('2 channels are above Secret')).not.toBeInTheDocument();
+                });
+
+                it('lists the channels above a refused System value', async () => {
+                    mockLoadedField(rankTemplateWithLevels(), [
+                        makeLinked('system', 'system-field', {type: 'rank'}),
+                        makeLinked('channel', 'channel-field', {type: 'rank', bounds: atOrBelowParent}),
+                    ]);
+                    mockSystemValues([{field_id: 'system-field', value: 'opt-2'}]);
+                    jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue(rankTemplateWithLevels());
+                    jest.spyOn(Client4, 'patchSystemPropertyValues').mockRejectedValue(makeClientError('app.property_value.bounds_contained_values.app_error', '3 values inside would be out of bounds.'));
+                    const getBreaches = jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockResolvedValue({total_count: 3, target_type_counts: {channel: 1, post: 2}, breaches: [], targets: null});
+
+                    renderEdit(rulesState);
+                    await waitForForm();
+                    await userEvent.click(screen.getByTestId('attributeAppliesToRow-system-toggle'));
+                    await pickValue('Secret');
+                    await userEvent.click(screen.getByTestId('saveSetting'));
+
+                    const systemRow = screen.getByTestId('attributeAppliesToRow-system-body');
+                    expect(await within(systemRow).findByText('1 channel is above Secret')).toBeInTheDocument();
+                    expect(within(systemRow).getByText('The server level can\'t be set to Secret until that one is lowered.')).toBeInTheDocument();
+                    expect(getBreaches).toHaveBeenCalledWith('access_control', {value: {field_id: 'system-field', target_type: 'system', target_id: 'system', value: 'opt-1'}}, 'channel', 0, 1);
+
+                    await pickValue('Top Secret');
+                    expect(within(systemRow).queryByText('1 channel is above Secret')).not.toBeInTheDocument();
+                });
+
                 it('creates the system field and writes its value before adding a Channels limit', async () => {
                     mockLoadedField(rankTemplateWithLevels(), [makeLinked('channel', 'channel-field', {type: 'rank'})]);
                     const calls: string[] = [];

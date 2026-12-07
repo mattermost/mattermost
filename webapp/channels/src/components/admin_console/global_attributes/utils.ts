@@ -3,7 +3,7 @@
 
 import type {Dispatch} from 'redux';
 
-import {supportsHierarchy, type ChannelAttributeComplianceSummary, type ChannelAttributeNotifyResult, type ChannelsMissingAttributeValueList, type PropertyField, type PropertyFieldOption, type PropertyPermissionLevel} from '@mattermost/types/properties';
+import {supportsHierarchy, type ChannelAttributeComplianceSummary, type ChannelAttributeNotifyResult, type ChannelsMissingAttributeValueList, type PropertyBoundsBreaches, type PropertyBoundsBreachesRequest, type PropertyField, type PropertyFieldOption, type PropertyPermissionLevel} from '@mattermost/types/properties';
 
 import {GeneralTypes} from 'mattermost-redux/action_types';
 import {Client4} from 'mattermost-redux/client';
@@ -428,6 +428,11 @@ export function fetchChannelsMissingValueSummary(fieldId?: string): Promise<Chan
 
 export function fetchChannelsMissingValue(fieldId: string, page: number, perPage: number = CHANNEL_MISSING_VALUES_PER_PAGE): Promise<ChannelsMissingAttributeValueList> {
     return Client4.getChannelsMissingAttributeValue(GLOBAL_ATTRIBUTES_GROUP_NAME, fieldId, page, perPage);
+}
+
+// Channel rows only; the counts cover every target type either way.
+export function fetchBoundsBreaches(request: PropertyBoundsBreachesRequest, page: number, perPage: number): Promise<PropertyBoundsBreaches> {
+    return Client4.getPropertyBoundsBreaches(GLOBAL_ATTRIBUTES_GROUP_NAME, request, 'channel', page, perPage);
 }
 
 export function notifyChannelAdminsOfMissingValue(fieldId: string): Promise<ChannelAttributeNotifyResult> {

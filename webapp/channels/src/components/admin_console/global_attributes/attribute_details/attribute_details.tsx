@@ -57,6 +57,8 @@ import type {OptionUsageCheck} from './use_option_removal_guard';
 
 import {CHANNEL_VALUE_SETTER, DEFAULT_CHANNEL_RESOURCE_CONFIG, buildChannelFieldAttrs, buildChannelFieldPatch, isOrderedChangePolicy, parseChannelFieldConfig} from '../applies_to/channels';
 import type {ChannelResourceConfig} from '../applies_to/channels';
+import {LIMIT_REFUSED_ERROR_ID, SERVER_VALUE_REFUSED_ERROR_ID, loadChannelsAboveLevel, loweringLock, serverValueRequest} from '../applies_to/channels/channels_above_level';
+import type {ChannelsAboveLevel} from '../applies_to/channels/channels_above_level';
 import {POST_VALUE_SETTER} from '../applies_to/posts';
 import {DEFAULT_VALUE_RULES, buildValueRulesPayload, parseValueRules, withoutRankRules} from '../applies_to/value_rules';
 import type {ValueRules, ValueRulesPayload} from '../applies_to/value_rules';
@@ -616,6 +618,11 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     // Other kinds keep the canned copy: e.g. invalid_attrs's server message
     // ("Invalid property field attributes.") is less specific than ours.
     const [serverErrorMessage, setServerErrorMessage] = useState<string | null>(null);
+
+    // What a refused Channels limit, or a refused System value, would leave
+    // above the level, read back after the refusal. Cleared by the next Save.
+    const [limitBreaches, setLimitBreaches] = useState<ChannelsAboveLevel | null>(null);
+    const [systemBreaches, setSystemBreaches] = useState<ChannelsAboveLevel | null>(null);
 
     // Guards the post-await side effects in handleSave below against firing
     // after the component has unmounted (e.g. the admin confirmed "leave
@@ -1375,6 +1382,9 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         setErrorKind(null);
         setServerErrorMessage(null);
         setFailedResourceTypes(null);
+        setLimitBreaches(null);
+        setSystemBreaches(null);
+        const optionNames = Object.fromEntries(options.map((option) => [option.id, option.name]));
 
         // Bundled into the Users linked field's create request below (never a
         // bare create followed by an immediate patch).
@@ -1540,6 +1550,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                 if (!persistedChannelField || !appliesTo.includes('channel') || toCreate.includes('channel')) {
                     return true;
                 }
+                const rules = newResourceRulesFor('channel');
                 try {
                     persistedLinkedFieldsRef.current.channel = await patchLinkedAttributeField(
                         'channel',
@@ -1549,9 +1560,20 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                             ...(shouldCascadeLinkedDisplayName(persistedChannelField) ? displayNamePatchAttrs : {}),
                         },
                         undefined,
-                        newResourceRulesFor('channel'),
+                        rules,
                     );
                 } catch (error) {
+                    if (rules && (error as ClientError | undefined)?.server_error_id === LIMIT_REFUSED_ERROR_ID) {
+                        const breaches = await loadChannelsAboveLevel({
+                            request: {field: {id: persistedChannelField.id, ...rules}},
+                            level: serverLevelName ?? '',
+                            optionNames,
+                            lockedBy: loweringLock(persistedChannelField),
+                        });
+                        if (isMountedRef.current) {
+                            setLimitBreaches(breaches);
+                        }
+                    }
                     finalizeSave(explainedFailure(error) ?? {
                         success: false,
                         errorKind: 'applies_to_partial_save',
@@ -1576,6 +1598,17 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                     await saveSystemValue(systemField.id, systemValue);
                     originalSystemValueRef.current = systemValue;
                 } catch (error) {
+                    if (rulesEnabled && (error as ClientError | undefined)?.server_error_id === SERVER_VALUE_REFUSED_ERROR_ID) {
+                        const breaches = await loadChannelsAboveLevel({
+                            request: serverValueRequest(systemField.id, systemValue),
+                            level: optionNames[systemValue as string] ?? '',
+                            optionNames,
+                            lockedBy: loweringLock(persistedLinkedFieldsRef.current.channel),
+                        });
+                        if (isMountedRef.current) {
+                            setSystemBreaches(breaches);
+                        }
+                    }
                     finalizeSave(explainedFailure(error) ?? {
                         success: false,
                         errorKind,
@@ -1885,7 +1918,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         }
 
         finalizeSave(outcome);
-    }, [dispatch, canSave, isEditMode, fieldId, objectType, nameUnchanged, displayName, currentName, fieldType, typeChanged, options, optionsOwnedBySync, wasSyncedWhenLoaded, externalLinks, appliesTo, channelResource, postRules, rulesEnabled, finalizeSave, confirmRemoveAppliesTo, userVisibility, userManaged, userRemoveLocked, allowedResourceTypes, systemValue, systemValueDeferred, typeSupportsOptions]);
+    }, [dispatch, canSave, isEditMode, fieldId, objectType, nameUnchanged, displayName, currentName, fieldType, typeChanged, options, optionsOwnedBySync, wasSyncedWhenLoaded, externalLinks, appliesTo, channelResource, postRules, rulesEnabled, finalizeSave, confirmRemoveAppliesTo, userVisibility, userManaged, userRemoveLocked, allowedResourceTypes, systemValue, systemValueDeferred, typeSupportsOptions, serverLevelName]);
 
     const handleChannelResourceChange = useCallback((next: ChannelResourceConfig) => {
         setChannelResource(next);
@@ -2344,9 +2377,11 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                             onValueChange: handleSystemValueChange,
                             licensed: rulesLicensed,
                             valueDeferred: systemValueDeferred,
+                            breaches: systemBreaches,
                         }}
                         serverLevelName={serverLevelName}
                         warnWithoutLimit={storedChannelLimit === 'at_or_below_parent'}
+                        limitBreaches={limitBreaches}
                     />
                 </div>
             </div>

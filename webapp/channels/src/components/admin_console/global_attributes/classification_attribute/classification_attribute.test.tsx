@@ -580,6 +580,48 @@ describe('ClassificationAttribute', () => {
             expect(createSpy.mock.calls[0][2]).not.toHaveProperty('attrs.change_policy');
         });
 
+        it('lists the channels above the server when the limit is refused', async () => {
+            jest.spyOn(Client4, 'getSystemPropertyValues').mockResolvedValue([{field_id: SYSTEM_FIELD.id, value: 'lvl1'}] as never);
+            jest.spyOn(Client4, 'getPropertyFields').mockImplementation(async (_group, objectType) => {
+                if (objectType === 'template') {
+                    return [TEMPLATE];
+                }
+                if (objectType === 'system') {
+                    return [SYSTEM_FIELD];
+                }
+                return objectType === 'channel' ? [channelField()] : [];
+            });
+            const refusal = '1 stored values already break this rule, for example on c1. Change those values first.';
+            jest.spyOn(Client4, 'patchPropertyField').mockRejectedValue(new ClientError('https://example.com', {
+                message: refusal,
+                server_error_id: 'app.property_field.bounds_stored_values.app_error',
+                status_code: 409,
+                url: '',
+            }));
+            const getBreaches = jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockResolvedValue({
+                total_count: 1,
+                target_type_counts: {channel: 1},
+                breaches: [{field_id: 'channel_field_id_1234567890', target_type: 'channel', target_id: 'c1', value: 'lvl2'}],
+                targets: {c1: {name: 'ops', display_name: 'Ops', type: 'O', team_id: 't1', team_display_name: 'Team One'}},
+            });
+
+            renderWithRules();
+            await waitFor(() => expect(Client4.getSystemPropertyValues).toHaveBeenCalled());
+            await userEvent.click(await screen.findByTestId('channelValueLimitButton'));
+            await userEvent.click(screen.getByRole('menuitemradio', {name: 'Can\'t be higher than the server'}));
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            expect(await screen.findByText('1 channel is above UNCLASSIFIED')).toBeInTheDocument();
+            expect(getBreaches).toHaveBeenCalledWith('access_control', {field: {id: 'channel_field_id_1234567890', bounds: [{operator: 'at_or_below', reference: 'parent'}], mutability: 'mutable'}}, 'channel', 0, 1);
+            expect(screen.getByTestId('classificationAttributeSaveError')).toHaveTextContent(refusal);
+
+            await userEvent.click(screen.getByRole('button', {name: 'Review channels'}));
+            const modal = await screen.findByTestId('channelsAboveLevelModal');
+            expect(await within(modal).findByText('Ops')).toBeInTheDocument();
+            expect(within(modal).getByText('Team One')).toBeInTheDocument();
+            expect(within(modal).getByText('SECRET')).toBeInTheDocument();
+        });
+
         it('names the server level when the limit is removed', async () => {
             mockLoadWithServer(SYSTEM_FIELD, 'lvl2');
 

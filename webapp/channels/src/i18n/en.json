@@ -5763,6 +5763,62 @@
     "defaultMessage": "Add resource",
     "description": "Button (verb phrase) in the 'Applies to' card on the Classification attribute page in the System Console, shown when the attribute is not yet applied to any resource; adds the Channels resource. 'Resource' means an object type such as channels."
   },
+  "admin.global_attributes.applies_to.channels.above_level_modal.column.value": {
+    "defaultMessage": "Value",
+    "description": "Column header in the System Console \"Channels above {level}\" list: the attribute value each channel holds."
+  },
+  "admin.global_attributes.applies_to.channels.above_level_modal.deleted_channel": {
+    "defaultMessage": "Deleted channel",
+    "description": "Shown in place of a channel's name in the System Console \"Channels above {level}\" list when that channel has been permanently deleted but its value still counts."
+  },
+  "admin.global_attributes.applies_to.channels.above_level_modal.hidden": {
+    "defaultMessage": "{count, plural, one {# more channel} other {# more channels}} on this page you can't see.",
+    "description": "Note under the System Console \"Channels above {level}\" list when the current page holds channels the admin isn't allowed to see; {count} is how many."
+  },
+  "admin.global_attributes.applies_to.channels.above_level_modal.intro": {
+    "defaultMessage": "These channels are marked higher than {level}. Each one has to be lowered to {level} or below before you can save. Open a channel below to change it, or ask its channel admins to change it in the channel's Info panel.",
+    "description": "Introduction of the System Console \"Channels above {level}\" list, shown after a save was refused because these channels hold a value higher than {level}, a level name such as \"Secret\". \"Info panel\" is the channel's right-hand info sidebar."
+  },
+  "admin.global_attributes.applies_to.channels.above_level_modal.intro_locked_limit": {
+    "defaultMessage": "These channels are marked higher than {level}, and Channels is set to \"{rule}\", so they can't be lowered. To lower them, set Limit on Channels to \"No limit\" and Changing the value to \"Can be changed at any time\", then save. Lower each channel, then set the limit and \"{rule}\" again.",
+    "description": "Introduction of the System Console \"Channels above {level}\" list after a Channels \"Limit\" was refused, when the Channels row's \"Changing the value\" setting ({rule}, e.g. \"Can only be raised\") stops lowering a channel. \"Limit\", \"No limit\", \"Changing the value\" and \"Can be changed at any time\" are names of settings and choices on that row."
+  },
+  "admin.global_attributes.applies_to.channels.above_level_modal.intro_locked_server_level": {
+    "defaultMessage": "These channels are marked higher than {level}, and Channels is set to \"{rule}\", so they can't be lowered. To lower them, set Changing the value on Channels to \"Can be changed at any time\", then save. Lower each channel, then set the server level and \"{rule}\" again.",
+    "description": "Introduction of the System Console \"Channels above {level}\" list after a server level was refused, when the Channels row's \"Changing the value\" setting ({rule}, e.g. \"Can only be raised\") stops lowering a channel. \"Changing the value\" and \"Can be changed at any time\" are names of a setting and a choice on that row."
+  },
+  "admin.global_attributes.applies_to.channels.above_level_modal.posts": {
+    "defaultMessage": "{count, plural, one {# post} other {# posts}} in channels with no value {count, plural, one {is} other {are}} above {level} too.",
+    "description": "Line in the System Console \"Channels above {level}\" list counting posts that are also above {level}: posts in channels with no value of the attribute, which are compared with the server level instead."
+  },
+  "admin.global_attributes.applies_to.channels.above_level_modal.subtitle": {
+    "defaultMessage": "{count, plural, one {# channel} other {# channels}}",
+    "description": "Count shown next to the title of the System Console \"Channels above {level}\" list; {count} is the number of channels above the level."
+  },
+  "admin.global_attributes.applies_to.channels.above_level_modal.title": {
+    "defaultMessage": "Channels above {level}",
+    "description": "Title of the System Console list of channels whose value is higher than {level}, a level name such as \"Secret\", opened from \"Review channels\" after a save was refused."
+  },
+  "admin.global_attributes.applies_to.channels.above_level.limit_message": {
+    "defaultMessage": "This limit can't be saved until {count, plural, one {it is} other {they are}} lowered to {level} or below.",
+    "description": "Warning text on a channel attribute's Channels row in System Console after saving the \"Limit\" was refused because {count} channels (or posts) are higher than the server level {level}."
+  },
+  "admin.global_attributes.applies_to.channels.above_level.review": {
+    "defaultMessage": "Review channels",
+    "description": "Button on the System Console warning about channels above a level; opens the list of those channels."
+  },
+  "admin.global_attributes.applies_to.channels.above_level.server_level_message": {
+    "defaultMessage": "The server level can't be set to {level} until {count, plural, one {that one is} other {those are}} lowered.",
+    "description": "Warning text in System Console after setting the server's level to {level} was refused because {count} channels (or posts) are higher than it."
+  },
+  "admin.global_attributes.applies_to.channels.above_level.title": {
+    "defaultMessage": "{count, plural, one {# channel is} other {# channels are}} above {level}",
+    "description": "Title of the System Console warning after a save was refused because {count} channels hold a value higher than {level}, a level name such as \"Secret\"."
+  },
+  "admin.global_attributes.applies_to.channels.above_level.title_posts": {
+    "defaultMessage": "{count, plural, one {# post is} other {# posts are}} above {level}",
+    "description": "Title of the System Console warning after a save was refused because {count} posts, in channels with no value, are higher than {level}, a level name such as \"Secret\"."
+  },
   "admin.global_attributes.applies_to.channels.change_policy.any": {
     "defaultMessage": "Can be changed at any time",
     "description": "Menu option and selected-value label for the 'Changing the value' setting in an attribute's Channels settings (System Console attribute pages). Means channel admins can change the channel's attribute value freely after it is set."

@@ -42,6 +42,9 @@ import {useChannelResourceRemove} from './remove_channel_resource_modal';
 import AppliesToCard from '../applies_to/applies_to_card';
 import {DEFAULT_CHANNEL_RESOURCE_CONFIG, buildChannelFieldPatch, buildChannelFieldPayload, parseChannelFieldConfig} from '../applies_to/channels';
 import type {ChannelResourceConfig} from '../applies_to/channels';
+import {LIMIT_REFUSED_ERROR_ID, loadChannelsAboveLevel, loweringLock} from '../applies_to/channels/channels_above_level';
+import type {ChannelsAboveLevel} from '../applies_to/channels/channels_above_level';
+import {buildValueRulesPayload} from '../applies_to/value_rules';
 import type {ResourceObjectType} from '../attribute_details/attribute_applies_to_constants';
 import {GLOBAL_ATTRIBUTES_LIST_ROUTE} from '../constants';
 import useAllowedResourceTypes from '../use_allowed_resource_types';
@@ -115,6 +118,10 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
     const [saving, setSaving] = useState(false);
     const [saveFailed, setSaveFailed] = useState(false);
     const [serverErrorMessage, setServerErrorMessage] = useState<string | null>(null);
+
+    // What a refused Channels limit would leave above the server's level, read
+    // back after the refusal. Cleared by the next Save.
+    const [limitBreaches, setLimitBreaches] = useState<ChannelsAboveLevel | null>(null);
 
     // Gates Save, so an idle click cannot rewrite a field with what it already holds.
     const [dirty, setDirty] = useState(false);
@@ -316,6 +323,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
         }
         setSaving(true);
         setSaveFailed(false);
+        setLimitBreaches(null);
         try {
             if (channelResource && channelField) {
                 const patched = await Client4.patchPropertyField(
@@ -347,6 +355,17 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
             }
             markClean();
         } catch (error) {
+            if (rulesEnabled && channelResource && channelField && (error as ClientError | undefined)?.server_error_id === LIMIT_REFUSED_ERROR_ID) {
+                const breaches = await loadChannelsAboveLevel({
+                    request: {field: {id: channelField.id, ...buildValueRulesPayload(channelResource.rules)}},
+                    level: serverLevelName ?? '',
+                    optionNames: Object.fromEntries(levels.map((level) => [level.id, level.name])),
+                    lockedBy: loweringLock(channelField),
+                });
+                if (isMountedRef.current) {
+                    setLimitBreaches(breaches);
+                }
+            }
             if (isMountedRef.current) {
                 setSaveFailed(true);
                 setServerErrorMessage((error as ClientError | undefined)?.message ?? null);
@@ -361,7 +380,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                 setSaving(false);
             }
         }
-    }, [canSave, channelField, channelResource, markClean, rulesEnabled, template]);
+    }, [canSave, channelField, channelResource, levels, markClean, rulesEnabled, serverLevelName, template]);
 
     const displayName = (template?.attrs?.display_name as string | undefined)?.trim() ||
         formatPropertyFieldLabel(template?.name ?? formatMessage(messages.nameFallback));
@@ -575,6 +594,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
 
                                 // Classification's channels start capped, so an uncapped row is one being changed.
                                 warnWithoutLimit={true}
+                                limitBreaches={limitBreaches}
                             />
                         </>
                     )}
