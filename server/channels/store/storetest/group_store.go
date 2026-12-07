@@ -5428,6 +5428,76 @@ func groupTestpUpdateMembersRoleChannel(t *testing.T, rctx request.CTX, ss store
 			}
 		})
 	}
+
+	t.Run("Restricted members are promoted and unrestricted", func(t *testing.T) {
+		restrictedChannel, err := ss.Channel().Save(rctx, &model.Channel{
+			TeamId:      model.NewId(),
+			DisplayName: "A Name",
+			Name:        model.NewId(),
+			Type:        model.ChannelTypeOpen,
+		}, 9999)
+		require.NoError(t, err)
+
+		saveMember := func(restriction string, schemeAdmin bool) string {
+			user, userErr := ss.User().Save(rctx, &model.User{Email: MakeEmail(), Username: model.NewUsername()})
+			require.NoError(t, userErr)
+			_, memberErr := ss.Channel().SaveMember(rctx, &model.ChannelMember{
+				ChannelId:         restrictedChannel.Id,
+				UserId:            user.Id,
+				NotifyProps:       model.GetDefaultChannelNotifyProps(),
+				SchemeAdmin:       schemeAdmin,
+				SchemeRestriction: restriction,
+			})
+			require.NoError(t, memberErr)
+			return user.Id
+		}
+		readOnlyID := saveMember(model.ChannelMemberRestrictionReadOnly, false)
+		commenterID := saveMember(model.ChannelMemberRestrictionCommenter, false)
+		staleAdminID := saveMember(model.ChannelMemberRestrictionReadOnly, true)
+		untouchedID := saveMember(model.ChannelMemberRestrictionCommenter, false)
+
+		restrictions := func() map[string]string {
+			members, getErr := ss.Channel().GetMembers(model.ChannelMembersGetOptions{ChannelID: restrictedChannel.Id, Offset: 0, Limit: 100})
+			require.NoError(t, getErr)
+			result := map[string]string{}
+			for _, member := range members {
+				result[member.UserId] = member.SchemeRestriction
+			}
+			return result
+		}
+
+		updated, err := ss.Channel().UpdateMembersRole(restrictedChannel.Id, []string{readOnlyID, commenterID, staleAdminID})
+		require.NoError(t, err)
+
+		var updatedIDs []string
+		for _, member := range updated {
+			updatedIDs = append(updatedIDs, member.UserId)
+			assert.True(t, member.SchemeAdmin, member.UserId)
+			assert.Equal(t, model.ChannelMemberRestrictionNone, member.SchemeRestriction, member.UserId)
+		}
+		assert.ElementsMatch(t, []string{readOnlyID, commenterID, staleAdminID}, updatedIDs)
+
+		assert.Equal(t, map[string]string{
+			readOnlyID:   model.ChannelMemberRestrictionNone,
+			commenterID:  model.ChannelMemberRestrictionNone,
+			staleAdminID: model.ChannelMemberRestrictionNone,
+			untouchedID:  model.ChannelMemberRestrictionCommenter,
+		}, restrictions())
+
+		updated, err = ss.Channel().UpdateMembersRole(restrictedChannel.Id, []string{readOnlyID, commenterID, staleAdminID})
+		require.NoError(t, err)
+		assert.Empty(t, updated)
+
+		updated, err = ss.Channel().UpdateMembersRole(restrictedChannel.Id, []string{readOnlyID})
+		require.NoError(t, err)
+		updatedIDs = nil
+		for _, member := range updated {
+			updatedIDs = append(updatedIDs, member.UserId)
+			assert.False(t, member.SchemeAdmin, member.UserId)
+		}
+		assert.ElementsMatch(t, []string{commenterID, staleAdminID}, updatedIDs)
+		assert.Equal(t, model.ChannelMemberRestrictionCommenter, restrictions()[untouchedID])
+	})
 }
 
 func groupTestGroupCount(t *testing.T, rctx request.CTX, ss store.Store) {

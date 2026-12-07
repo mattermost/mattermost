@@ -4863,14 +4863,18 @@ func (s SqlChannelStore) UpdateMembersRole(channelID string, adminIDs []string) 
 	query := s.getQueryBuilder().
 		Update("ChannelMembers").
 		Set("SchemeAdmin", sq.Case().When(sq.Eq{"UserId": adminIDs}, "true").Else("false")).
+		Set("SchemeRestriction", sq.Case().When(sq.Eq{"UserId": adminIDs}, "''").Else("SchemeRestriction")).
 		Where(sq.Eq{"ChannelId": channelID}).
 		Where(sq.Or{sq.Eq{"SchemeGuest": false}, sq.Expr("SchemeGuest IS NULL")}).
-		Where(sq.Or{sq.Eq{"SchemeRestriction": model.ChannelMemberRestrictionNone}, sq.Expr("SchemeRestriction IS NULL")}).
 		Where(
 			sq.Or{
-				// New admins
+				// New admins, including restricted members, who lose their restriction on promotion.
+				// A NULL SchemeRestriction is unrestricted and never satisfies the <> comparison.
 				sq.And{
-					sq.Eq{"SchemeAdmin": false},
+					sq.Or{
+						sq.Eq{"SchemeAdmin": false},
+						sq.NotEq{"SchemeRestriction": model.ChannelMemberRestrictionNone},
+					},
 					sq.Eq{"UserId": adminIDs},
 				},
 				// Demoted admins

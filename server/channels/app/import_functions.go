@@ -1750,6 +1750,11 @@ func (a *App) importUserChannels(rctx request.CTX, user *model.User, sourceUsern
 				continue
 			}
 			cdata = imports.UserChannelImportData{Name: cdata.Name}
+			if user.IsGuest() {
+				restrictionByChannelId[channel.Id] = channel.DefaultGuestRestriction
+			} else {
+				restrictionByChannelId[channel.Id] = channel.DefaultUserRestriction
+			}
 		}
 
 		if cdata.Roles != nil {
@@ -1842,6 +1847,15 @@ func (a *App) importUserChannels(rctx request.CTX, user *model.User, sourceUsern
 		}
 	}
 
+	// UpdateMultipleMembers and SaveMultipleMembers do not invalidate the aggregate
+	// membership cache that authorization reads, so drop it on every exit once rows are written.
+	membersWritten := false
+	defer func() {
+		if membersWritten {
+			a.Srv().Platform().InvalidateChannelCacheForUser(user.Id)
+		}
+	}()
+
 	oldMembers, nErr := a.Srv().Store().Channel().UpdateMultipleMembers(oldChannelMembers)
 	if nErr != nil {
 		var nfErr *store.ErrNotFound
@@ -1855,6 +1869,8 @@ func (a *App) importUserChannels(rctx request.CTX, user *model.User, sourceUsern
 			return model.NewAppError("importUserChannels", "app.channel.get_member.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 		}
 	}
+
+	membersWritten = len(oldMembers) > 0
 
 	newMembers := []*model.ChannelMember{}
 	if len(newChannelMembers) > 0 {
@@ -1874,6 +1890,7 @@ func (a *App) importUserChannels(rctx request.CTX, user *model.User, sourceUsern
 				return model.NewAppError("importUserChannels", "app.channel.create_direct_channel.internal_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 			}
 		}
+		membersWritten = membersWritten || len(newMembers) > 0
 	}
 
 	// New members of an unverified match keep the default scheme roles they were
@@ -1882,7 +1899,13 @@ func (a *App) importUserChannels(rctx request.CTX, user *model.User, sourceUsern
 		for _, member := range append(newMembers, oldMembers...) {
 			if member.ExplicitRoles != rolesByChannelId[member.ChannelId] {
 				// Bulk import uses internal function to support two-phase role updates.
-				if _, _, err = a.updateChannelMemberRolesInternal(rctx, member.ChannelId, user.Id, rolesByChannelId[member.ChannelId], true); err != nil {
+				// The write resets the restriction to what the roles name, so name it here too
+				// rather than rely on the scheme role update below to restore it.
+				roles := rolesByChannelId[member.ChannelId]
+				if restrictionRole, ok := channelRoleForRestriction(restrictionByChannelId[member.ChannelId]); ok && !isAdminByChannelId[member.ChannelId] {
+					roles = strings.TrimSpace(roles + " " + restrictionRole)
+				}
+				if _, _, err = a.updateChannelMemberRolesInternal(rctx, member.ChannelId, user.Id, roles, true); err != nil {
 					return err
 				}
 			}
@@ -1899,8 +1922,6 @@ func (a *App) importUserChannels(rctx request.CTX, user *model.User, sourceUsern
 				rctx.Logger().Warn("Error updating channel member scheme roles", mlog.String("channel_id", member.ChannelId), mlog.String("user_id", user.Id), mlog.Err(schemeRolesErr))
 			}
 		}
-	} else if len(newMembers) > 0 {
-		a.Srv().Platform().InvalidateChannelCacheForUser(user.Id)
 	}
 
 	for _, channel := range allChannels {
