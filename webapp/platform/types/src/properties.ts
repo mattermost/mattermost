@@ -372,6 +372,40 @@ export type ChannelsMissingAttributeValueList = {
     total_count: number;
 };
 
+// One proposed change whose stored-value breaches to list: exactly one of a
+// field's new bounds and mutability (keys left out keep the stored ones) or a
+// container's new value.
+export type PropertyBoundsBreachesRequest = {
+    field?: Pick<PropertyField, 'id' | 'bounds' | 'mutability'>;
+    value?: Pick<PropertyValue<unknown>, 'field_id' | 'target_type' | 'target_id' | 'value'>;
+};
+
+export type PropertyBoundsBreach = {
+    field_id: string;
+    target_type: string;
+    target_id: string;
+    value: unknown;
+};
+
+// What a client can't look up itself, such as a private channel on another team.
+export type PropertyBoundsBreachTarget = {
+    name: string;
+    display_name: string;
+    type: string;
+    team_id: string;
+    team_display_name: string;
+};
+
+// One page of breaches, highest value first. The counts cover every row, the
+// ones left out of the page because the caller can't read them included, and
+// target_type_counts has no key for a type with none.
+export type PropertyBoundsBreaches = {
+    total_count: number;
+    target_type_counts: Record<string, number> | null;
+    breaches: PropertyBoundsBreach[];
+    targets: Record<string, PropertyBoundsBreachTarget> | null;
+};
+
 // The count-only view behind the Required toggle's banner. field_id is
 // omitted in create mode, before the attribute has been saved.
 export type ChannelAttributeComplianceSummary = {
