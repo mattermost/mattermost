@@ -143,7 +143,7 @@ describe('Upload Files', () => {
 
             // * Download button should exist
             cy.get('@filePreviewModal').uiGetDownloadFilePreviewModal().then((downloadLink) => {
-                cy.wrap(downloadLink).parent().should('have.attr', 'download', file.filename).then((link) => {
+                cy.wrap(downloadLink).should('have.attr', 'download', file.filename).then((link) => {
                     const fileAttachmentURL = link.attr('href');
 
                     // * Verify that download link has correct name
@@ -177,7 +177,7 @@ describe('Upload Files', () => {
 
             // * Download button should exist
             cy.get('@filePreviewModal').uiGetDownloadFilePreviewModal().then((downloadLink) => {
-                cy.wrap(downloadLink).parent().should('have.attr', 'download', filename).then((link) => {
+                cy.wrap(downloadLink).should('have.attr', 'download', filename).then((link) => {
                     const fileAttachmentURL = link.attr('href');
 
                     // * Verify that download link has correct name
@@ -246,8 +246,8 @@ describe('Upload Files', () => {
         // # Set the viewport to mobile
         cy.viewport('iphone-6');
 
-        // * Check if the attachment button is present
-        cy.findByLabelText('Attachment Icon').should('be.visible').and('have.css', 'cursor', 'pointer');
+        // * Check if the + menu, which holds attach, is present
+        cy.findByRole('button', {name: 'Message options'}).should('be.visible');
 
         const imageFilename = 'jpg-image-file.jpg';
         const imageType = 'JPG';
@@ -417,7 +417,7 @@ describe('Upload Files', () => {
 
         // * Download button should exist
         cy.get('@filePreviewModal').uiGetDownloadFilePreviewModal().then((downloadLink) => {
-            cy.wrap(downloadLink).parent().should('have.attr', 'download', filename).then((link) => {
+            cy.wrap(downloadLink).should('have.attr', 'download', filename).then((link) => {
                 const fileAttachmentURL = link.attr('href');
 
                 // * Verify that download link has correct name

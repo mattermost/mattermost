@@ -7,12 +7,8 @@ import React from 'react';
 import type {MessageDescriptor} from 'react-intl';
 import {FormattedMessage, defineMessage} from 'react-intl';
 
-import {Button} from '@mattermost/shared/components/button';
-import type {ButtonEmphasis} from '@mattermost/shared/components/button';
-
-import SuccessIcon from 'components/widgets/icons/fa_success_icon';
-import WarningIcon from 'components/widgets/icons/fa_warning_icon';
-import LoadingWrapper from 'components/widgets/loading/loading_wrapper';
+import {Button, type ButtonEmphasis} from '@mattermost/compass-ui/components/button';
+import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
 
 /**
  * A button which, when clicked, performs an action and displays
@@ -203,10 +199,10 @@ export default class RequestButton extends React.PureComponent<Props, State> {
             );
             message = (
                 <div>
-                    <div className='alert alert-warning'>
-                        <WarningIcon/>
-                        {text}
-                    </div>
+                    <SectionNotice
+                        type='warning'
+                        title={text}
+                    />
                 </div>
             );
         } else if (this.state.success && this.props.showSuccessMessage) {
@@ -215,10 +211,10 @@ export default class RequestButton extends React.PureComponent<Props, State> {
                 (<FormattedMessage {...this.props.successMessage}/>);
             message = (
                 <div>
-                    <div className='alert alert-success'>
-                        <SuccessIcon/>
-                        {text}
-                    </div>
+                    <SectionNotice
+                        type='success'
+                        title={text}
+                    />
                 </div>
             );
         }
@@ -251,22 +247,17 @@ export default class RequestButton extends React.PureComponent<Props, State> {
                             emphasis={this.props.buttonEmphasis || 'tertiary'}
                             onClick={this.handleRequest}
                             disabled={this.props.disabled}
+                            loading={this.state.busy}
                         >
-                            <LoadingWrapper
-                                legacy={true}
-                                loading={this.state.busy}
-                                text={
-                                    this.props.loadingText ||
-                                    (
-                                        <FormattedMessage
-                                            id={'admin.requestButton.loading'}
-                                            defaultMessage={'Loading...'}
-                                        />
-                                    )
-                                }
-                            >
-                                {this.props.buttonText}
-                            </LoadingWrapper>
+                            {this.state.busy ? (
+                                this.props.loadingText ||
+                                (
+                                    <FormattedMessage
+                                        id={'admin.requestButton.loading'}
+                                        defaultMessage={'Loading...'}
+                                    />
+                                )
+                            ) : this.props.buttonText}
                         </Button>
                         {this.props.alternativeActionElement}
                         {message}

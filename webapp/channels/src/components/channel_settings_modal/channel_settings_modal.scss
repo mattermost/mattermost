@@ -100,6 +100,12 @@
         flex-direction: column;
         padding-bottom: 80px;
 
+        // This container sets no flex gap, so the read-only banner needs its own space
+        // before the first heading. The tabs that do set a gap space it already.
+        .ChannelSettingsModal__readOnlyNotice {
+            margin-bottom: 16px;
+        }
+
         #PreviewInputTextButton {
             position: absolute;
             z-index: 10;
@@ -217,7 +223,10 @@
         flex-direction: column;
         gap: 16px;
 
-        .btn-danger {
+        // A flex item in a column stretches by default, so the button needs
+        // this to keep its own width. Was `.btn-danger`, which the Compass
+        // button does not carry -- it takes `destructive` as a prop.
+        #channelSettingsArchiveChannelButton {
             align-self: flex-start;
         }
     }

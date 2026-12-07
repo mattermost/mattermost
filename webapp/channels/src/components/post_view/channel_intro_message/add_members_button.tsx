@@ -8,7 +8,6 @@ import {useDispatch, useSelector} from 'react-redux';
 import {AccountPlusOutlineIcon} from '@mattermost/compass-icons/components';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {TileButton} from '@mattermost/compass-ui/components/tile-button';
-import {buttonClassNames} from '@mattermost/shared/components/button';
 import type {Channel} from '@mattermost/types/channels';
 
 import {Permissions} from 'mattermost-redux/constants';
@@ -72,7 +71,8 @@ const LessThanMaxFreeUsers = ({pluginButtons}: {pluginButtons: React.ReactNode})
             <div className='LessThanMaxFreeUsers'>
                 <ToggleModalButton
                     id='introTextInvite'
-                    className={buttonClassNames({emphasis: 'primary', size: 'sm'})}
+                    emphasis='primary'
+                    size='small'
                     modalId={ModalIdentifiers.INVITATION}
                     dialogType={InvitationModal}
                     dialogProps={{focusOriginElement: 'browseOrAddChannelMenuButton'}}
@@ -122,13 +122,18 @@ const MoreThanMaxFreeUsers = ({channel, pluginButtons}: {channel: Channel; plugi
 
     const addLabel = channel.group_constrained ? formatMessage({id: 'intro_messages.inviteGroupsToChannel.button', defaultMessage: 'Add groups'}) : formatMessage({id: 'intro_messages.inviteMembersToChannel.button', defaultMessage: 'Add people'});
 
+    let addPermission = isPrivate ? Permissions.MANAGE_PRIVATE_CHANNEL_MEMBERS : Permissions.MANAGE_PUBLIC_CHANNEL_MEMBERS;
+    if (channel.group_constrained) {
+        addPermission = Permissions.MANAGE_CHANNEL_ROLES;
+    }
+
     return (
         <div className='MoreThanMaxFreeUsersWrapper'>
             <div className='MoreThanMaxFreeUsers'>
                 <ChannelPermissionGate
                     channelId={channel.id}
                     teamId={channel.team_id}
-                    permissions={[isPrivate ? Permissions.MANAGE_PRIVATE_CHANNEL_MEMBERS : Permissions.MANAGE_PUBLIC_CHANNEL_MEMBERS]}
+                    permissions={[addPermission]}
                 >
                     <TileButton
                         onClick={handleAddPeople}

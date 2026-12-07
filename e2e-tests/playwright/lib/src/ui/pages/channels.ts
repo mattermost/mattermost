@@ -66,6 +66,8 @@ export default class ChannelsPage {
     readonly userGroupsModal;
     readonly leaveTeamModal;
     readonly archivedChannelMessage;
+    readonly unarchiveChannelModal;
+    readonly convertGmModal;
     readonly switchProductMenu;
 
     readonly postContainer;
@@ -153,6 +155,8 @@ export default class ChannelsPage {
         // Posts
         this.postContainer = page.getByTestId('post-message-text');
         this.archivedChannelMessage = page.locator('#channelArchivedMessage');
+        this.unarchiveChannelModal = new components.UnarchiveChannelModal(page.locator('#unarchiveChannelModal'));
+        this.convertGmModal = new components.ConvertGmModal(page.locator('#convert-gm-to-channel-modal'));
 
         // Search results
         this.searchResultsContainer = page.locator('#search-items-container');
@@ -307,6 +311,31 @@ export default class ChannelsPage {
         await channelMenu.archiveToggle.click();
         await this.page.getByRole('button', {name: 'Archive', exact: true}).click();
         await expect(this.archivedChannelMessage).toBeVisible();
+    }
+
+    /**
+     * Opens the Unarchive confirmation from the channel header menu. The menu
+     * item's accessible name flips between "Archive Channel" and "Unarchive
+     * Channel" depending on the channel's current state -- this only makes
+     * sense to call while viewing an already-archived channel.
+     */
+    async openUnarchiveChannelModal() {
+        const channelMenu = await this.openChannelMenu();
+        await channelMenu.archiveToggle.click();
+        await this.unarchiveChannelModal.toBeVisible();
+
+        return this.unarchiveChannelModal;
+    }
+
+    /**
+     * Opens the "Convert to Private Channel" dialog from a group message's header menu.
+     */
+    async openConvertGmModal() {
+        const channelMenu = await this.openChannelMenu();
+        await channelMenu.openConvertToPrivate();
+        await this.convertGmModal.toBeVisible();
+
+        return this.convertGmModal;
     }
 
     /**

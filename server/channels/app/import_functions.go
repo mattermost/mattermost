@@ -12,6 +12,8 @@ import (
 	"net/http"
 	"os"
 	"path"
+	"slices"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -354,12 +356,119 @@ func (a *App) importChannel(rctx request.CTX, data *imports.ChannelImportData, d
 	return nil
 }
 
+// createdUserAction maps the created-shell outcome to the report action, so the
+// operator log distinguishes a usable auto-created account from one parked for review.
+func createdUserAction(createDeactivated bool) imports.UnmatchedUserAction {
+	if createDeactivated {
+		return imports.UnmatchedUserCreatedInactive
+	}
+	return imports.UnmatchedUserCreatedActive
+}
+
+// hasImportMarker reports whether an earlier, unfinished attempt at this import
+// file created the account. A failed lookup counts as no: the account is then
+// treated as a username collision.
+func (a *App) hasImportMarker(rctx request.CTX, userID string, report *imports.ImportReport) bool {
+	if report == nil || report.RunMarker == "" || a.ch.importMarkerFieldID == "" {
+		return false
+	}
+	matches, err := a.Srv().propertyService.ImportMarkerMatches(rctx, a.ch.importMarkerGroupID, a.ch.importMarkerFieldID, userID, report.RunMarker)
+	if err != nil {
+		rctx.Logger().Warn("Failed to read import marker; treating the account as an existing one", mlog.String("user_id", userID), mlog.Err(err))
+		return false
+	}
+	if !matches {
+		return false
+	}
+	// A concurrent run of the same file may have completed after this run
+	// started, leaving markers that only await removal.
+	pending, err := a.importMarkerCleanupPending(rctx, report.RunMarker)
+	if err != nil {
+		rctx.Logger().Warn("Failed to read the import's cleanup state; treating the account as an existing one", mlog.String("user_id", userID), mlog.Err(err))
+		return false
+	}
+	return !pending
+}
+
+// setImportMarker marks an account this import created so that a retry of the
+// same file recognizes it. A failure only costs the retry that recognition.
+func (a *App) setImportMarker(rctx request.CTX, userID string, report *imports.ImportReport) {
+	if report == nil || report.RunMarker == "" || a.ch.importMarkerFieldID == "" {
+		return
+	}
+	if err := a.Srv().propertyService.SetImportMarker(rctx, a.ch.importMarkerGroupID, a.ch.importMarkerFieldID, userID, report.RunMarker); err != nil {
+		rctx.Logger().Warn("Failed to mark account as created by this import; a retry will treat it as an existing account", mlog.String("user_id", userID), mlog.Err(err))
+	}
+}
+
+// importMarkerCleanupKey names the system row that records a completed import
+// whose markers still have to be removed. The hash is truncated to fit the key.
+func importMarkerCleanupKey(runMarker string) string {
+	return "ImportMarkerCleanup_" + runMarker[:min(len(runMarker), 40)]
+}
+
+// importMarkerCleanupPending reports whether an earlier attempt at this import
+// completed its import work but didn't finish removing its markers.
+func (a *App) importMarkerCleanupPending(rctx request.CTX, runMarker string) (bool, error) {
+	if a.ch.importMarkerFieldID == "" {
+		return false, nil
+	}
+	_, err := a.Srv().Store().System().GetByNameWithContext(store.RequestContextWithMaster(rctx), importMarkerCleanupKey(runMarker))
+	if err == nil {
+		return true, nil
+	}
+	if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
+		return false, nil
+	}
+	return false, model.NewAppError("BulkImport", "app.import.bulk_import.import_marker_cleanup_state.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+}
+
+// finishImportMarkers removes the markers of a completed import, after which
+// its accounts are treated like any other existing account. The pending row is
+// written first so that, if removal fails, a retry only finishes the removal
+// instead of setting the accounts up again. Without that row, removing the
+// markers is the only way to record that the import completed.
+func (a *App) finishImportMarkers(rctx request.CTX, runMarker string) error {
+	if a.ch.importMarkerFieldID == "" {
+		return nil
+	}
+	newErr := func(err error) *model.AppError {
+		return model.NewAppError("BulkImport", "app.import.bulk_import.import_marker_cleanup.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	key := importMarkerCleanupKey(runMarker)
+	saveErr := a.Srv().Store().System().SaveOrUpdate(&model.System{Name: key, Value: "true"})
+	cleared, err := a.Srv().propertyService.ClearImportMarkers(rctx, a.ch.importMarkerGroupID, a.ch.importMarkerFieldID, runMarker)
+	if err != nil {
+		if saveErr != nil {
+			rctx.Logger().Error("Failed to record the completed import and to remove its markers; running it again sets up its accounts again", mlog.Int("cleared", cleared), mlog.NamedErr("save_error", saveErr), mlog.Err(err))
+			return model.NewAppError("BulkImport", "app.import.bulk_import.import_marker_cleanup_unrecorded.app_error", nil, "", http.StatusInternalServerError).Wrap(errors.Join(saveErr, err))
+		}
+		rctx.Logger().Error("Failed to remove import markers; run the same import again to finish removing them", mlog.Int("cleared", cleared), mlog.Err(err))
+		return newErr(err)
+	}
+	if saveErr != nil {
+		rctx.Logger().Warn("Failed to record the pending marker removal, but the markers were removed", mlog.Int("cleared", cleared), mlog.Err(saveErr))
+	}
+	// An earlier attempt's row may exist even though this save failed.
+	if _, err := a.Srv().Store().System().PermanentDeleteByName(key); err != nil {
+		return newErr(err)
+	}
+	rctx.Logger().Info("Removed import markers", mlog.Int("cleared", cleared))
+	return nil
+}
+
 func (a *App) importUser(rctx request.CTX, data *imports.UserImportData, dryRun bool, deactivateMissingUsers bool, importedUsers model.ImportedUsersPosture, report *imports.ImportReport) *model.AppError {
 	var fields []mlog.Field
 	if data != nil && data.Username != nil {
 		fields = append(fields, mlog.String("user_name", *data.Username))
 	}
 	rctx.Logger().Info("Validating user", fields...)
+
+	if data != nil && data.Username != nil && imports.IsRemoteUsername(*data.Username) {
+		rctx.Logger().Warn("Skipping Shared Channels remote user; their content is imported only if the user already exists on the destination", fields...)
+		return nil
+	}
 
 	if err := imports.ValidateUserImportData(data); err != nil {
 		return err
@@ -387,6 +496,13 @@ func (a *App) importUser(rctx request.CTX, data *imports.UserImportData, dryRun 
 	// whether it arrives usable or pending administrator review. It does not affect a
 	// delete_at supplied by the source, which is always preserved below.
 	createDeactivated := false
+
+	// pendingUnmatched holds the unmatched-user record for a user we're about to create
+	// a shell for. It's recorded in the report only after CreateUser succeeds below:
+	// email_exists/username_exists collisions are non-fatal in a scoped import (see
+	// stopOnError), so recording up front would log a created_active/inactive entry for
+	// an account that was never created.
+	var pendingUnmatched *imports.UnmatchedUser
 
 	// hasSSOIdentity is true whenever the import data carries a stable SSO identity
 	// (auth_service + auth_data). This is independent of import scope — auth_data
@@ -418,6 +534,12 @@ func (a *App) importUser(rctx request.CTX, data *imports.UserImportData, dryRun 
 					mlog.String("imported_users", string(importedUsers)),
 				)
 				createDeactivated = importedUsers == model.ImportedUsersInactive
+				pendingUnmatched = &imports.UnmatchedUser{
+					Username:    *data.Username,
+					AuthService: *data.AuthService,
+					Reason:      "sso_auth_data_not_found",
+					Action:      createdUserAction(createDeactivated),
+				}
 				user = &model.User{}
 				user.MakeNonNil()
 				user.SetDefaultNotifications()
@@ -455,12 +577,51 @@ func (a *App) importUser(rctx request.CTX, data *imports.UserImportData, dryRun 
 				rctx.Logger().Info("User not found on destination during scoped import; creating to preserve post authorship",
 					mlog.String("username", *data.Username),
 					mlog.String("imported_users", string(importedUsers)))
+				pendingUnmatched = &imports.UnmatchedUser{
+					Username: *data.Username,
+					Reason:   "username_not_found",
+					Action:   createdUserAction(createDeactivated),
+				}
 			}
 			user = &model.User{}
 			user.MakeNonNil()
 			user.SetDefaultNotifications()
 			hasUserChanged = true
 		}
+	}
+
+	if deactivateMissingUsers && user.Id != "" && !matchedByAuthData &&
+		user.Email == strings.ToLower(*data.Email) && a.hasImportMarker(rctx, user.Id, report) {
+		// An earlier attempt at this same import file created the account and
+		// didn't complete, so this run carries on setting it up.
+		rctx.Logger().Info("Scoped import: continuing setup of an account an earlier attempt at this import created",
+			mlog.String("username", *data.Username))
+		if report != nil {
+			report.UnmatchedUsers.Add(imports.UnmatchedUser{
+				Username: *data.Username,
+				Reason:   "username_not_found",
+				Action:   createdUserAction(user.DeleteAt != 0),
+			})
+		}
+	} else if deactivateMissingUsers && user.Id != "" && !matchedByAuthData {
+		// A username is not an identity across instances, so in a scoped import an
+		// account matched only by username may belong to someone else. Attribute the
+		// source user's content and memberships to it, as the username-collision path
+		// below does, but never apply the export's email, roles, credentials, profile,
+		// or preferences to it.
+		rctx.Logger().Warn(
+			"Scoped import: source user matched an existing destination account by username only; adding memberships without updating the account",
+			mlog.String("source_username", *data.Username),
+			mlog.String("matched_dest_username", user.Username),
+		)
+		if report != nil {
+			report.UnmatchedUsers.Add(imports.UnmatchedUser{
+				Username: *data.Username,
+				Reason:   "username_matched_existing",
+				Action:   imports.UnmatchedUserLinkedExisting,
+			})
+		}
+		return a.importUserTeams(rctx, user, *data.Username, data.Teams, deactivateMissingUsers, true, report)
 	}
 
 	// When matched by auth_data, preserve the dest username — the whole point of
@@ -659,6 +820,11 @@ func (a *App) importUser(rctx request.CTX, data *imports.UserImportData, dryRun 
 	if user.Id == "" {
 		if createDeactivated {
 			user.SetProp(model.UserPropsKeyImportedInactive, "true")
+			// A delete_at the source supplied is kept: someone deactivated well
+			// before the migration keeps their original date.
+			if user.DeleteAt == 0 {
+				user.DeleteAt = model.GetMillis()
+			}
 		}
 		if savedUser, err = a.ch.srv.userService.CreateUser(rctx, user, users.UserCreateOptions{FromImport: true}); err != nil {
 			var appErr *model.AppError
@@ -724,19 +890,35 @@ func (a *App) importUser(rctx request.CTX, data *imports.UserImportData, dryRun 
 			}
 		}
 
-		pref := model.Preference{UserId: savedUser.Id, Category: model.PreferenceCategoryTutorialSteps, Name: savedUser.Id, Value: "0"}
-		if err := a.Srv().Store().Preference().Save(model.Preferences{pref}); err != nil {
-			rctx.Logger().Warn("Encountered error saving tutorial preference", mlog.Err(err))
+		if deactivateMissingUsers {
+			a.setImportMarker(rctx, savedUser.Id, report)
 		}
 
-		if createDeactivated && savedUser.DeleteAt == 0 {
-			// UpdateActive always stamps DeleteAt to the current time, which would
-			// clobber a legitimate historical DeleteAt the source already supplied
-			// (e.g. a user who was deactivated well before the migration). Only
-			// call it when the account isn't already deactivated.
-			if _, appErr := a.UpdateActive(rctx, savedUser, false); appErr != nil {
-				return appErr
+		// The shell account now exists, so it's safe to record the unmatched user. Doing
+		// this before CreateUser would leave a false created_* entry when a non-fatal
+		// email/username collision prevented the shell from being created.
+		if pendingUnmatched != nil && report != nil {
+			// Reconcile the recorded action with the account's final state. The action was
+			// derived from --imported-users, but a delete_at carried over from the source
+			// can leave the account deactivated even under --imported-users=active, so log
+			// created_inactive whenever the shell ends up deactivated.
+			if createDeactivated || savedUser.DeleteAt != 0 {
+				pendingUnmatched.Action = imports.UnmatchedUserCreatedInactive
 			}
+			report.UnmatchedUsers.Add(*pendingUnmatched)
+		}
+
+		prefs := model.Preferences{
+			{UserId: savedUser.Id, Category: model.PreferenceCategoryTutorialSteps, Name: savedUser.Id, Value: "0"},
+			{
+				UserId:   savedUser.Id,
+				Category: model.PreferenceCategoryDisplaySettings,
+				Name:     model.PreferenceNameWysiwygEditor,
+				Value:    strconv.FormatBool(*a.Config().ServiceSettings.DefaultMessageEditor == model.DefaultMessageEditorRichText),
+			},
+		}
+		if err := a.Srv().Store().Preference().Save(prefs); err != nil {
+			rctx.Logger().Warn("Encountered error saving initial preferences", mlog.Err(err))
 		}
 	} else {
 		var appErr *model.AppError
@@ -892,15 +1074,6 @@ func (a *App) importUser(rctx request.CTX, data *imports.UserImportData, dryRun 
 		})
 	}
 
-	if data.UseMarkdownPreview != nil {
-		preferences = append(preferences, model.Preference{
-			UserId:   savedUser.Id,
-			Category: model.PreferenceCategoryAdvancedSettings,
-			Name:     "feature_enabled_markdown_preview",
-			Value:    *data.UseMarkdownPreview,
-		})
-	}
-
 	if data.UseFormatting != nil {
 		preferences = append(preferences, model.Preference{
 			UserId:   savedUser.Id,
@@ -1012,10 +1185,10 @@ func (a *App) importUser(rctx request.CTX, data *imports.UserImportData, dryRun 
 		}
 	}
 
-	return a.importUserTeams(rctx, savedUser, data.Teams, deactivateMissingUsers)
+	return a.importUserTeams(rctx, savedUser, *data.Username, data.Teams, deactivateMissingUsers, false, report)
 }
 
-func (a *App) importBot(rctx request.CTX, data *imports.BotImportData, dryRun bool) *model.AppError {
+func (a *App) importBot(rctx request.CTX, data *imports.BotImportData, dryRun bool, deactivateMissingUsers bool, report *imports.ImportReport) *model.AppError {
 	var fields []mlog.Field
 	if data != nil && data.Username != nil {
 		fields = append(fields, mlog.String("user_name", *data.Username))
@@ -1045,6 +1218,24 @@ func (a *App) importBot(rctx request.CTX, data *imports.BotImportData, dryRun bo
 		}
 		bot = &model.Bot{}
 		hasBotChanged = true
+	} else if deactivateMissingUsers && a.hasImportMarker(rctx, bot.UserId, report) {
+		rctx.Logger().Info("Scoped import: continuing setup of a bot an earlier attempt at this import created",
+			mlog.String("bot_username", *data.Username))
+	} else if deactivateMissingUsers {
+		// As with users, a username is not an identity across instances, so in a
+		// scoped import an existing bot is used for attribution only.
+		rctx.Logger().Warn(
+			"Scoped import: source bot matched an existing destination bot by username only; leaving the destination bot unchanged",
+			mlog.String("bot_username", *data.Username),
+		)
+		if report != nil {
+			report.UnmatchedUsers.Add(imports.UnmatchedUser{
+				Username: *data.Username,
+				Reason:   "bot_username_matched_existing",
+				Action:   imports.UnmatchedUserLinkedExisting,
+			})
+		}
+		return nil
 	}
 
 	bot.Username = *data.Username
@@ -1093,6 +1284,24 @@ func (a *App) importBot(rctx request.CTX, data *imports.BotImportData, dryRun bo
 				return appErr
 			}
 
+			if deactivateMissingUsers {
+				// The username belongs to a destination account that isn't a bot, so
+				// nothing confirms it's the account the export refers to. Never convert
+				// it; the export's content still resolves to it by username.
+				rctx.Logger().Warn(
+					"Scoped import: source bot's username belongs to an existing destination user; not converting that account into a bot",
+					mlog.String("bot_username", *data.Username),
+				)
+				if report != nil {
+					report.UnmatchedUsers.Add(imports.UnmatchedUser{
+						Username: *data.Username,
+						Reason:   "bot_username_matched_user",
+						Action:   imports.UnmatchedUserLinkedExisting,
+					})
+				}
+				return nil
+			}
+
 			rctx.Logger().Info("CreateBot failed with username conflict during import, recovering by linking existing user",
 				mlog.String("bot_username", *data.Username))
 
@@ -1137,6 +1346,8 @@ func (a *App) importBot(rctx request.CTX, data *imports.BotImportData, dryRun bo
 					return model.NewAppError("importBot", "app.bot.update.internal_error", nil, "", http.StatusInternalServerError).Wrap(updateErr)
 				}
 			}
+		} else if deactivateMissingUsers {
+			a.setImportMarker(rctx, savedBot.UserId, report)
 		}
 	} else if hasBotChanged {
 		var err error
@@ -1226,7 +1437,12 @@ func (a *App) importProfileImage(rctx request.CTX, userID string, data *imports.
 	return nil
 }
 
-func (a *App) importUserTeams(rctx request.CTX, user *model.User, data *[]imports.UserTeamImportData, deactivateMissingUsers bool) *model.AppError {
+// importUserTeams adds the user to the given teams and their channels. When
+// unverifiedMatch is set, user is an existing account matched only by username
+// during a scoped import: new memberships are created with default roles so the
+// user's content can be attributed, but the export's roles and preferences are
+// not applied and existing memberships are left untouched.
+func (a *App) importUserTeams(rctx request.CTX, user *model.User, sourceUsername string, data *[]imports.UserTeamImportData, deactivateMissingUsers bool, unverifiedMatch bool, report *imports.ImportReport) *model.AppError {
 	if data == nil {
 		return nil
 	}
@@ -1235,7 +1451,7 @@ func (a *App) importUserTeams(rctx request.CTX, user *model.User, data *[]import
 	for _, tdata := range *data {
 		teamNames = append(teamNames, *tdata.Name)
 	}
-	allTeams, appErr := a.getTeamsByNames(teamNames)
+	allTeams, appErr := a.getTeamsByNames(teamNames, deactivateMissingUsers, report)
 	if appErr != nil {
 		return appErr
 	}
@@ -1251,6 +1467,7 @@ func (a *App) importUserTeams(rctx request.CTX, user *model.User, data *[]import
 		isGuestByTeamID          = map[string]bool{}
 		isUserByTeamId           = map[string]bool{}
 		isAdminByTeamID          = map[string]bool{}
+		joinedTeamIDs            = []string{}
 	)
 
 	existingMemberships, nErr := a.Srv().Store().Team().GetTeamsForUser(rctx, user.Id, "", true)
@@ -1262,10 +1479,37 @@ func (a *App) importUserTeams(rctx request.CTX, user *model.User, data *[]import
 		existingMembershipsByTeamId[teamMembership.TeamId] = teamMembership
 	}
 	for _, tdata := range *data {
-		team := allTeams[strings.ToLower(*tdata.Name)]
+		team, ok := allTeams[strings.ToLower(*tdata.Name)]
+		if !ok {
+			if deactivateMissingUsers {
+				// Scoped import: a team referenced by this membership does not exist
+				// on the destination (e.g. deleted or renamed between runs). Skip the
+				// membership and continue, mirroring how channel memberships for a
+				// missing channel are skipped, rather than aborting the whole import.
+				rctx.Logger().Warn("Skipping team membership for a team not found on destination during scoped import",
+					mlog.String("team", *tdata.Name), mlog.String("user", sourceUsername))
+				// Use the source username (as it appears in the export), not user.Username:
+				// an SSO user matched by auth_data may have a different username on the
+				// destination, and the report keys every row by the source username.
+				report.UnmatchedUsers.Add(imports.UnmatchedUser{
+					Username: sourceUsername,
+					Team:     *tdata.Name,
+					Reason:   "team_not_found",
+					Action:   imports.UnmatchedUserMembershipSkipped,
+				})
+				continue
+			}
+			return model.NewAppError("BulkImport", "app.import.import_user_teams.team_not_found.error", nil, "", http.StatusInternalServerError)
+		}
+
+		if existing, ok := existingMembershipsByTeamId[team.Id]; unverifiedMatch && ok && existing.DeleteAt > 0 {
+			rctx.Logger().Warn("Scoped import: not restoring a removed team membership of a destination account matched only by username",
+				mlog.String("team", team.Name), mlog.String("user", sourceUsername))
+			continue
+		}
 
 		// Team-specific theme Preferences.
-		if tdata.Theme != nil {
+		if tdata.Theme != nil && !unverifiedMatch {
 			teamThemePreferencesByID[team.Id] = append(teamThemePreferencesByID[team.Id], model.Preference{
 				UserId:   user.Id,
 				Category: model.PreferenceCategoryTheme,
@@ -1278,7 +1522,7 @@ func (a *App) importUserTeams(rctx request.CTX, user *model.User, data *[]import
 		isUserByTeamId[team.Id] = true
 		isAdminByTeamID[team.Id] = false
 
-		if tdata.Roles == nil {
+		if tdata.Roles == nil || unverifiedMatch {
 			isUserByTeamId[team.Id] = true
 		} else {
 			rawRoles := *tdata.Roles
@@ -1324,10 +1568,14 @@ func (a *App) importUserTeams(rctx request.CTX, user *model.User, data *[]import
 
 		teamsByID[team.Id] = team
 		teamMemberByTeamID[team.Id] = member
-		if _, ok := existingMembershipsByTeamId[team.Id]; !ok {
+		if existing, ok := existingMembershipsByTeamId[team.Id]; !ok {
 			newTeamMembers = append(newTeamMembers, member)
-		} else {
+			joinedTeamIDs = append(joinedTeamIDs, team.Id)
+		} else if !unverifiedMatch {
 			oldTeamMembers = append(oldTeamMembers, member)
+			if existing.DeleteAt > 0 {
+				joinedTeamIDs = append(joinedTeamIDs, team.Id)
+			}
 		}
 	}
 
@@ -1344,34 +1592,41 @@ func (a *App) importUserTeams(rctx request.CTX, user *model.User, data *[]import
 	newMembers := []*model.TeamMember{}
 	if len(newTeamMembers) > 0 {
 		var nErr error
-		newMembers, nErr = a.Srv().Store().Team().SaveMultipleMembers(newTeamMembers, *a.Config().TeamSettings.MaxUsersPerTeam)
+		// MaxUsersPerTeam is not enforced here: concurrent import workers can't
+		// enforce it consistently, and hitting it would abort the import partway.
+		// checkTeamMemberLimits reports an oversized import before anything is written.
+		newMembers, nErr = a.Srv().Store().Team().SaveMultipleMembers(newTeamMembers, 0)
 		if nErr != nil {
 			var conflictErr *store.ErrConflict
-			var limitExceededErr *store.ErrLimitExceeded
 			switch {
 			case errors.As(nErr, &appErr): // in case we haven't converted to plain error.
 				return appErr
 			case errors.As(nErr, &conflictErr):
 				return model.NewAppError("BulkImport", "app.import.import_user_teams.save_members.conflict.app_error", nil, "", http.StatusBadRequest).Wrap(nErr)
-			case errors.As(nErr, &limitExceededErr):
-				return model.NewAppError("BulkImport", "app.import.import_user_teams.save_members.max_accounts.app_error", nil, "", http.StatusBadRequest).Wrap(nErr)
 			default: // last fallback in case it doesn't map to an existing app error.
 				return model.NewAppError("BulkImport", "app.import.import_user_teams.save_members.error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 			}
 		}
 	}
+	a.warnIfTeamsOverMemberLimit(rctx, joinedTeamIDs, teamsByID)
 
-	for _, member := range append(newMembers, oldMembers...) {
-		if member.ExplicitRoles != rolesByTeamID[member.TeamId] {
-			// Bulk import uses internal function to support two-phase role updates.
-			if _, appErr = a.updateTeamMemberRolesInternal(rctx, member.TeamId, user.Id, rolesByTeamID[member.TeamId], true); appErr != nil {
-				return appErr
+	// New members of an unverified match keep the default scheme roles they were
+	// saved with.
+	if !unverifiedMatch {
+		for _, member := range append(newMembers, oldMembers...) {
+			if member.ExplicitRoles != rolesByTeamID[member.TeamId] {
+				// Bulk import uses internal function to support two-phase role updates.
+				if _, appErr = a.updateTeamMemberRolesInternal(rctx, member.TeamId, user.Id, rolesByTeamID[member.TeamId], true); appErr != nil {
+					return appErr
+				}
+			}
+
+			if _, appErr := a.UpdateTeamMemberSchemeRoles(rctx, member.TeamId, user.Id, isGuestByTeamID[member.TeamId], isUserByTeamId[member.TeamId], member.SchemeAdmin || isAdminByTeamID[member.TeamId]); appErr != nil {
+				rctx.Logger().Warn("Error updating team member scheme roles", mlog.String("team_id", member.TeamId), mlog.String("user_id", user.Id), mlog.Err(appErr))
 			}
 		}
-
-		if _, appErr := a.UpdateTeamMemberSchemeRoles(rctx, member.TeamId, user.Id, isGuestByTeamID[member.TeamId], isUserByTeamId[member.TeamId], member.SchemeAdmin || isAdminByTeamID[member.TeamId]); appErr != nil {
-			rctx.Logger().Warn("Error updating team member scheme roles", mlog.String("team_id", member.TeamId), mlog.String("user_id", user.Id), mlog.Err(appErr))
-		}
+	} else if len(newMembers) > 0 {
+		a.ClearSessionCacheForUser(user.Id)
 	}
 
 	for _, team := range allTeams {
@@ -1382,7 +1637,7 @@ func (a *App) importUserTeams(rctx request.CTX, user *model.User, data *[]import
 			}
 		}
 		channelsToImport := channels[team.Id]
-		if err := a.importUserChannels(rctx, user, team, &channelsToImport, deactivateMissingUsers); err != nil {
+		if err := a.importUserChannels(rctx, user, sourceUsername, team, &channelsToImport, deactivateMissingUsers, unverifiedMatch, report); err != nil {
 			return err
 		}
 	}
@@ -1390,7 +1645,29 @@ func (a *App) importUserTeams(rctx request.CTX, user *model.User, data *[]import
 	return nil
 }
 
-func (a *App) importUserChannels(rctx request.CTX, user *model.User, team *model.Team, data *[]imports.UserChannelImportData, deactivateMissingUsers bool) *model.AppError {
+func (a *App) warnIfTeamsOverMemberLimit(rctx request.CTX, joinedTeamIDs []string, teamsByID map[string]*model.Team) {
+	maxUsersPerTeam := *a.Config().TeamSettings.MaxUsersPerTeam
+	if maxUsersPerTeam <= 0 {
+		return
+	}
+	for _, teamID := range joinedTeamIDs {
+		count, err := a.Srv().Store().Team().GetActiveMemberCount(teamID, nil)
+		if err != nil {
+			rctx.Logger().Warn("Failed to count team members after importing a team membership", mlog.String("team_id", teamID), mlog.Err(err))
+			continue
+		}
+		if count > int64(maxUsersPerTeam) {
+			rctx.Logger().Warn("Imported team membership takes the team past TeamSettings.MaxUsersPerTeam",
+				mlog.String("team", teamsByID[teamID].Name),
+				mlog.Int("max_users_per_team", maxUsersPerTeam),
+				mlog.Int("member_count", count))
+		}
+	}
+}
+
+// importUserChannels adds the user to the given channels of team. See
+// importUserTeams for the meaning of unverifiedMatch.
+func (a *App) importUserChannels(rctx request.CTX, user *model.User, sourceUsername string, team *model.Team, data *[]imports.UserChannelImportData, deactivateMissingUsers bool, unverifiedMatch bool, report *imports.ImportReport) *model.AppError {
 	if data == nil {
 		return nil
 	}
@@ -1433,7 +1710,17 @@ func (a *App) importUserChannels(rctx request.CTX, user *model.User, team *model
 				// membership and continue, mirroring how posts for a missing channel are
 				// skipped, rather than aborting the whole import.
 				rctx.Logger().Warn("Skipping channel membership for a channel not found on destination during scoped import",
-					mlog.String("channel", *cdata.Name), mlog.String("user", user.Username))
+					mlog.String("channel", *cdata.Name), mlog.String("user", sourceUsername))
+				// Use the source username (as it appears in the export), not user.Username:
+				// an SSO user matched by auth_data may have a different username on the
+				// destination, and the report keys every row by the source username.
+				report.UnmatchedUsers.Add(imports.UnmatchedUser{
+					Username: sourceUsername,
+					Team:     team.Name,
+					Channel:  *cdata.Name,
+					Reason:   "channel_not_found",
+					Action:   imports.UnmatchedUserMembershipSkipped,
+				})
 				continue
 			}
 			return model.NewAppError("BulkImport", "app.import.import_user_channels.channel_not_found.error", nil, "", http.StatusInternalServerError)
@@ -1446,6 +1733,14 @@ func (a *App) importUserChannels(rctx request.CTX, user *model.User, team *model
 		isGuestByChannelId[channel.Id] = false
 		isUserByChannelId[channel.Id] = true
 		isAdminByChannelId[channel.Id] = false
+
+		if unverifiedMatch {
+			if _, ok := existingMembershipsByChannelId[channel.Id]; ok {
+				channelsByID[channel.Id] = channel
+				continue
+			}
+			cdata = imports.UserChannelImportData{Name: cdata.Name}
+		}
 
 		if cdata.Roles != nil {
 			rawRoles := *cdata.Roles
@@ -1563,17 +1858,23 @@ func (a *App) importUserChannels(rctx request.CTX, user *model.User, team *model
 		}
 	}
 
-	for _, member := range append(newMembers, oldMembers...) {
-		if member.ExplicitRoles != rolesByChannelId[member.ChannelId] {
-			// Bulk import uses internal function to support two-phase role updates.
-			if _, err = a.updateChannelMemberRolesInternal(rctx, member.ChannelId, user.Id, rolesByChannelId[member.ChannelId], true); err != nil {
-				return err
+	// New members of an unverified match keep the default scheme roles they were
+	// saved with.
+	if !unverifiedMatch {
+		for _, member := range append(newMembers, oldMembers...) {
+			if member.ExplicitRoles != rolesByChannelId[member.ChannelId] {
+				// Bulk import uses internal function to support two-phase role updates.
+				if _, _, err = a.updateChannelMemberRolesInternal(rctx, member.ChannelId, user.Id, rolesByChannelId[member.ChannelId], true); err != nil {
+					return err
+				}
+			}
+
+			if _, appErr := a.UpdateChannelMemberSchemeRoles(rctx, member.ChannelId, user.Id, isGuestByChannelId[member.ChannelId], isUserByChannelId[member.ChannelId], isAdminByChannelId[member.ChannelId]); appErr != nil {
+				rctx.Logger().Warn("Error updating channel member scheme roles", mlog.String("channel_id", member.ChannelId), mlog.String("user_id", user.Id), mlog.Err(appErr))
 			}
 		}
-
-		if _, appErr := a.UpdateChannelMemberSchemeRoles(rctx, member.ChannelId, user.Id, isGuestByChannelId[member.ChannelId], isUserByChannelId[member.ChannelId], isAdminByChannelId[member.ChannelId]); appErr != nil {
-			rctx.Logger().Warn("Error updating channel member scheme roles", mlog.String("channel_id", member.ChannelId), mlog.String("user_id", user.Id), mlog.Err(appErr))
-		}
+	} else if len(newMembers) > 0 {
+		a.Srv().Platform().InvalidateChannelCacheForUser(user.Id)
 	}
 
 	for _, channel := range allChannels {
@@ -1611,7 +1912,7 @@ func (a *App) importReaction(rctx request.CTX, data *imports.ReactionImportData,
 		}
 	}
 	if nErr != nil {
-		if deactivateMissingUsers {
+		if deactivateMissingUsers || imports.IsRemoteUsername(*data.User) {
 			rctx.Logger().Warn("Skipping reaction from user not found on destination during scoped import", mlog.String("username", *data.User))
 			return nil
 		}
@@ -1632,6 +1933,45 @@ func (a *App) importReaction(rctx request.CTX, data *imports.ReactionImportData,
 		default:
 			return model.NewAppError("importReaction", "app.reaction.save.save.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 		}
+	}
+
+	return nil
+}
+
+func (a *App) importPostPriority(post *model.Post, priority *model.PostPriority, acknowledgements *[]imports.PostAcknowledgementImportData, users map[string]*model.User) error {
+	if priority == nil {
+		return nil
+	}
+
+	postPriority := *priority
+	postPriority.PostId = post.Id
+	postPriority.ChannelId = post.ChannelId
+	if _, err := a.Srv().Store().PostPriority().Save(&postPriority); err != nil {
+		return model.NewAppError("importPostPriority", "app.import.import_post.save_priority.error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	// Imported posts are historical, so reminders must not restart for them.
+	if model.SafeDereference(postPriority.PersistentNotifications) {
+		if err := a.Srv().Store().PostPersistentNotification().Delete([]string{post.Id}); err != nil {
+			return model.NewAppError("importPostPriority", "app.post_priority.delete_persistent_notification_post.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+		}
+	}
+
+	var acks []*model.PostAcknowledgement
+	for _, ack := range model.SafeDereference(acknowledgements) {
+		user := users[strings.ToLower(*ack.User)]
+		if user == nil {
+			continue
+		}
+		acks = append(acks, &model.PostAcknowledgement{
+			UserId:         user.Id,
+			PostId:         post.Id,
+			ChannelId:      post.ChannelId,
+			AcknowledgedAt: *ack.AcknowledgedAt,
+		})
+	}
+	if _, err := a.Srv().Store().PostAcknowledgement().BatchSave(acks); err != nil {
+		return model.NewAppError("importPostPriority", "app.acknowledgement.batch_save.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
 	return nil
@@ -2041,8 +2381,13 @@ func (a *App) getUsersByUsernames(usernames []string, deactivateMissingUsers boo
 	// Check completeness after remap resolution so that SSO users whose username changed
 	// on the dest (recorded via report.Remap during user processing) are not falsely
 	// reported as missing when the post-processing pass resolves them via remap.
+	// Remote users can't be imported, so a missing one is tolerated and callers skip what references them.
 	if len(users) != len(uniqueUsernames) && !deactivateMissingUsers {
-		return nil, model.NewAppError("BulkImport", "app.import.get_users_by_username.some_users_not_found.error", nil, "", http.StatusBadRequest)
+		for _, username := range uniqueUsernames {
+			if _, found := users[strings.ToLower(username)]; !found && !imports.IsRemoteUsername(username) {
+				return nil, model.NewAppError("BulkImport", "app.import.get_users_by_username.some_users_not_found.error", nil, "", http.StatusBadRequest)
+			}
+		}
 	}
 
 	return users, nil
@@ -2067,10 +2412,48 @@ func (a *App) prefetchUsersByUsernames(usernames []string, users map[string]*mod
 	}
 }
 
-func (a *App) getTeamsByNames(names []string) (map[string]*model.Team, *model.AppError) {
-	allTeams, err := a.Srv().Store().Team().GetByNames(names)
+func (a *App) getTeamsByNames(names []string, tolerateMissing bool, report *imports.ImportReport) (map[string]*model.Team, *model.AppError) {
+	// On a scoped import, drop names already confirmed missing this run before hitting
+	// the store, so a team that's absent on the destination but referenced by many users
+	// doesn't re-trigger the all-or-nothing miss (and the per-name fallback below) for
+	// every one of them. Teams are imported before users and posts, so a name's absence
+	// is stable for the rest of the run.
+	lookup := names
+	if tolerateMissing && report != nil {
+		lookup = make([]string, 0, len(names))
+		for _, name := range names {
+			if !report.IsTeamKnownMissing(name) {
+				lookup = append(lookup, name)
+			}
+		}
+	}
+
+	allTeams, err := a.Srv().Store().Team().GetByNames(lookup)
 	if err != nil {
-		return nil, model.NewAppError("BulkImport", "app.import.get_teams_by_names.some_teams_not_found.error", nil, "", http.StatusBadRequest).Wrap(err)
+		var nfErr *store.ErrNotFound
+		if !tolerateMissing || !errors.As(err, &nfErr) {
+			return nil, model.NewAppError("BulkImport", "app.import.get_teams_by_names.some_teams_not_found.error", nil, "", http.StatusBadRequest).Wrap(err)
+		}
+		// Scoped import: at least one requested team does not exist on the destination.
+		// GetByNames is all-or-nothing, so resolve each name individually and keep only the
+		// teams that exist; the caller nil-checks the rest and skips/logs them rather than
+		// aborting the whole import. Dedup first, and remember misses on the report so a
+		// later call for the same missing team skips the store entirely (see the filter
+		// above).
+		allTeams = allTeams[:0]
+		for _, name := range utils.RemoveDuplicatesFromStringArray(lookup) {
+			team, tErr := a.Srv().Store().Team().GetByName(name)
+			if tErr != nil {
+				if errors.As(tErr, &nfErr) {
+					if report != nil {
+						report.MarkTeamMissing(name)
+					}
+					continue
+				}
+				return nil, model.NewAppError("BulkImport", "app.import.get_teams_by_names.some_teams_not_found.error", nil, "", http.StatusBadRequest).Wrap(tErr)
+			}
+			allTeams = append(allTeams, team)
+		}
 	}
 
 	teams := make(map[string]*model.Team)
@@ -2174,6 +2557,9 @@ func (a *App) importMultiplePostLines(rctx request.CTX, lines []imports.LineImpo
 		if line.Post.FlaggedBy != nil {
 			usernames = append(usernames, *line.Post.FlaggedBy...)
 		}
+		for _, ack := range model.SafeDereference(line.Post.Acknowledgements) {
+			usernames = append(usernames, *ack.User)
+		}
 		if line.Post.ThreadFollowers != nil {
 			for _, follower := range *line.Post.ThreadFollowers {
 				followerUsernames = append(followerUsernames, *follower.User)
@@ -2189,7 +2575,7 @@ func (a *App) importMultiplePostLines(rctx request.CTX, lines []imports.LineImpo
 	}
 	a.prefetchUsersByUsernames(followerUsernames, users)
 
-	teams, err := a.getTeamsByNames(teamNames)
+	teams, err := a.getTeamsByNames(teamNames, deactivateMissingUsers, report)
 	if err != nil {
 		return 0, err
 	}
@@ -2268,7 +2654,7 @@ func (a *App) importMultiplePostLines(rctx request.CTX, lines []imports.LineImpo
 		if line.Post.ThreadFollowers != nil {
 			threadMemberships, lineNumber, err := a.extractThreadMembers(rctx, &line, users, post, deactivateMissingUsers, report)
 			if err != nil {
-				return lineNumber, err
+				return lineNumber, model.AsAppError(err)
 			}
 
 			if post.Id == "" {
@@ -2409,6 +2795,10 @@ func (a *App) importMultiplePostLines(rctx request.CTX, lines []imports.LineImpo
 			}
 		}
 
+		if err := a.importPostPriority(postWithData.post, postWithData.postData.Priority, postWithData.postData.Acknowledgements, users); err != nil {
+			return postWithData.lineNumber, model.AsAppError(err)
+		}
+
 		if postWithData.postData.Replies != nil && len(*postWithData.postData.Replies) > 0 {
 			err := a.importReplies(rctx, *postWithData.postData.Replies, postWithData.post, postWithData.team.Id, extractContent, deactivateMissingUsers, report)
 			if err != nil {
@@ -2484,7 +2874,17 @@ func (a *App) importDirectChannel(rctx request.CTX, data *imports.DirectChannelI
 	}
 	for _, user := range members {
 		member, ok := userMap[strings.ToLower(user)]
+		if !ok && imports.IsRemoteUsername(user) {
+			rctx.Logger().Warn("Skipping direct channel with a remote member not found on destination", mlog.String("username", user))
+			return nil
+		}
 		if !ok {
+			// Intentionally not added to report.UnmatchedUsers: the unmatched-users
+			// report is scoped to team/channel membership outcomes. DMs are not
+			// team-scoped, and a self-consistent export emits a user line for every
+			// DM participant (so a genuinely-in-scope user is already created and
+			// recorded by importUser). Logging DM-only misses here would add noise
+			// for out-of-scope users without a scope anchor to make it actionable.
 			rctx.Logger().Warn("Skipping direct channel member not found on destination during scoped import", mlog.String("username", user))
 			continue
 		}
@@ -2795,6 +3195,9 @@ func (a *App) importMultipleDirectPostLines(rctx request.CTX, lines []imports.Li
 		if line.DirectPost.FlaggedBy != nil {
 			usernames = append(usernames, *line.DirectPost.FlaggedBy...)
 		}
+		for _, ack := range model.SafeDereference(line.DirectPost.Acknowledgements) {
+			usernames = append(usernames, *ack.User)
+		}
 		if line.DirectPost.ThreadFollowers != nil {
 			for _, follower := range *line.DirectPost.ThreadFollowers {
 				followerUsernames = append(followerUsernames, *follower.User)
@@ -2820,6 +3223,14 @@ func (a *App) importMultipleDirectPostLines(rctx request.CTX, lines []imports.Li
 	)
 
 	for _, line := range lines {
+		hasMissingRemoteMember := slices.ContainsFunc(*line.DirectPost.ChannelMembers, func(username string) bool {
+			return users[strings.ToLower(username)] == nil && imports.IsRemoteUsername(username)
+		})
+		if hasMissingRemoteMember {
+			rctx.Logger().Warn("Skipping direct post in a channel with a remote member not found on destination", mlog.Int("line_number", line.LineNumber))
+			continue
+		}
+
 		var userIDs []string
 		var err *model.AppError
 		for _, username := range *line.DirectPost.ChannelMembers {
@@ -2895,7 +3306,7 @@ func (a *App) importMultipleDirectPostLines(rctx request.CTX, lines []imports.Li
 		if line.DirectPost.ThreadFollowers != nil {
 			threadMemberships, lineNumber, err := a.extractThreadMembers(rctx, &line, users, post, deactivateMissingUsers, report)
 			if err != nil {
-				return lineNumber, err
+				return lineNumber, model.AsAppError(err)
 			}
 
 			if post.Id == "" {
@@ -3024,6 +3435,10 @@ func (a *App) importMultipleDirectPostLines(rctx request.CTX, lines []imports.Li
 			}
 		}
 
+		if err := a.importPostPriority(postWithData.post, postWithData.directPostData.Priority, postWithData.directPostData.Acknowledgements, users); err != nil {
+			return postWithData.lineNumber, model.AsAppError(err)
+		}
+
 		if postWithData.directPostData.Replies != nil {
 			if err := a.importReplies(rctx, *postWithData.directPostData.Replies, postWithData.post, "noteam", extractContent, deactivateMissingUsers, report); err != nil {
 				return postWithData.lineNumber, err
@@ -3105,7 +3520,7 @@ func (a *App) importEmoji(rctx request.CTX, data *imports.EmojiImportData, dryRu
 	return nil
 }
 
-func (a *App) extractThreadMembers(rctx request.CTX, line *imports.LineImportWorkerData, users map[string]*model.User, post *model.Post, deactivateMissingUsers bool, report *imports.ImportReport) ([]*model.ThreadMembership, int, *model.AppError) {
+func (a *App) extractThreadMembers(rctx request.CTX, line *imports.LineImportWorkerData, users map[string]*model.User, post *model.Post, deactivateMissingUsers bool, report *imports.ImportReport) ([]*model.ThreadMembership, int, error) {
 	threadMemberships := []*model.ThreadMembership{}
 
 	var importedFollowers []imports.ThreadFollowerImportData
@@ -3133,7 +3548,7 @@ func (a *App) extractThreadMembers(rctx request.CTX, line *imports.LineImportWor
 				if _, ok := errors.AsType[*store.ErrNotFound](uErr); !ok {
 					return nil, line.LineNumber, model.NewAppError("extractThreadMembers", "app.user.get_by_username.app_error", nil, "", http.StatusInternalServerError).Wrap(uErr)
 				}
-				if deactivateMissingUsers {
+				if deactivateMissingUsers || imports.IsRemoteUsername(*member.User) {
 					rctx.Logger().Warn("Skipping thread follower not found on destination during scoped import", mlog.String("username", *member.User))
 					continue
 				}

@@ -386,13 +386,6 @@
         display: block;
     }
 
-    .emoji-picker__categories {
-        .emoji-picker__category {
-            width: 30px;
-            height: 30px;
-        }
-    }
-
     .emoji-picker__items {
         flex: 1;
 
@@ -554,7 +547,7 @@
     }
 
     .multi-select__container, .multi-select__error {
-        .btn {
+        > button {
             display: block;
             min-width: 50px;
         }
@@ -646,7 +639,7 @@
     .backstage-form__footer {
         .has-error {
             max-width: 100%;
-            margin-bottom: 16px;
+            margin: 0 0 16px;
             float: none !important;
         }
     }
@@ -773,6 +766,11 @@
             }
 
             .status-wrapper {
+                // The inline badge sits lower at mobile widths, so lift it 2px more than on desktop (_post.scss)
+                .user-status-badge {
+                    top: 2px;
+                }
+
                 &::after {
                     bottom: 3px;
 
@@ -1303,6 +1301,10 @@
 
                 .SidebarChannel {
                     height: 45px;
+
+                    &.hasChildren {
+                        height: auto;
+                    }
 
                     .SidebarLink {
                         width: 290px;
