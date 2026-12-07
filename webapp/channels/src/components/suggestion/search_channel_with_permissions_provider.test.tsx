@@ -118,10 +118,23 @@ describe('components/SearchChannelWithPermissionsProvider', () => {
     };
 
     let searchProvider: SearchChannelWithPermissionsProvider;
+    let channelSearchFunc: jest.Mock;
 
     beforeEach(() => {
-        const channelSearchFunc = jest.fn();
+        channelSearchFunc = jest.fn();
         searchProvider = new SearchChannelWithPermissionsProvider(channelSearchFunc);
+    });
+
+    it('should not search the server for text the user cleared before typing paused', () => {
+        jest.useFakeTimers();
+        getState.mockImplementation(mockStore(defaultState).getState);
+
+        searchProvider.handlePretextChanged('some', jest.fn());
+        searchProvider.handlePretextChanged('', jest.fn());
+        jest.runAllTimers();
+
+        expect(channelSearchFunc).not.toHaveBeenCalled();
+        jest.useRealTimers();
     });
 
     it('should show public channels if user has public channel manage permission', () => {
