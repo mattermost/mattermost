@@ -272,7 +272,7 @@ func (a *App) sendNotificationEmail(rctx request.CTX, notification *PostNotifica
 
 	a.Srv().Go(func() {
 		if nErr := a.Srv().EmailService.SendMailWithEmbeddedFiles(user.Email, html.UnescapeString(emailNotification.Subject), bodyText, embeddedFiles, messageID, inReplyTo, references, "Notification"); nErr != nil {
-			rctx.Logger().Error("Error while sending the email", mlog.String("user_email", user.Email), mlog.Err(nErr))
+			rctx.Logger().Error("Error while sending the email", mlog.String("user_id", user.Id), mlog.Err(nErr))
 			return
 		}
 
