@@ -928,16 +928,38 @@ func (a *App) SendNotifications(rctx request.CTX, post *model.Post, team *model.
 	// unread for them on any client. The loop above only covers followers with
 	// CRT enabled, so handle the cases it skips, such as CRT turned off for the
 	// author, a silenced post, or a membership missing from the follower list.
-	if isCRTAllowed && post.RootId != "" && !threadReadForAuthor {
+	// An incoming webhook posts as its owner, who did not necessarily view the
+	// thread, so leave those memberships alone.
+	if isCRTAllowed && post.RootId != "" && !threadReadForAuthor && post.GetProp(model.PostPropsFromWebhook) != "true" {
+		previousUnreadMentions := int64(0)
+		previousUnreadReplies := int64(0)
+		if membership, appErr := a.GetThreadMembershipForUser(post.UserId, post.RootId); appErr == nil {
+			previousUnreadMentions = membership.UnreadMentions
+			if unreadReplies, err := a.Srv().Store().Thread().GetThreadUnreadReplyCount(membership); err == nil {
+				previousUnreadReplies = unreadReplies
+			}
+		}
+
 		opts := store.ThreadMembershipOpts{
 			UpdateViewedTimestamp: true,
 		}
-		if _, err := a.Srv().Store().Thread().MaintainMembership(post.UserId, post.RootId, opts); err != nil {
+		membership, err := a.Srv().Store().Thread().MaintainMembership(post.UserId, post.RootId, opts)
+		if err != nil {
 			rctx.Logger().Warn("Failed to mark the thread as read for its author",
 				mlog.String("post_id", post.Id),
 				mlog.String("user_id", post.UserId),
 				mlog.Err(err),
 			)
+		} else {
+			message := model.NewWebSocketEvent(model.WebsocketEventThreadReadChanged, team.Id, post.ChannelId, post.UserId, nil, "")
+			message.Add("thread_id", post.RootId)
+			message.Add("timestamp", membership.LastViewed)
+			message.Add("unread_mentions", int64(0))
+			message.Add("unread_replies", int64(0))
+			message.Add("previous_unread_mentions", previousUnreadMentions)
+			message.Add("previous_unread_replies", previousUnreadReplies)
+			message.Add("channel_id", post.ChannelId)
+			a.Publish(message)
 		}
 	}
 
