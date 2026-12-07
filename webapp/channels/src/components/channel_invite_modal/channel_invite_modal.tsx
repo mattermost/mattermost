@@ -76,6 +76,7 @@ export type Props = {
     excludeUsers?: Record<string, UserProfileValue>;
     includeUsers?: Record<string, UserProfileValue>;
     canInviteGuests?: boolean;
+    canAddUsers?: boolean;
     emailInvitationsEnabled?: boolean;
     groups: Group[];
     isGroupsEnabled: boolean;
@@ -783,31 +784,56 @@ const ChannelInviteModalComponent = (props: Props) => {
         closeModal(ModalIdentifiers.CHANNEL_INVITE);
     }, [closeModal]);
 
-    const customNoOptionsMessage = (
-        <div
-            className='custom-no-options-message'
-        >
-            <FormattedMessage
-                id='channel_invite.no_options_message'
-                defaultMessage='No matches found - <InvitationModalLink>Invite them to the team</InvitationModalLink>'
-                values={{
-                    InvitationModalLink: (chunks) => (
-                        <InviteModalLink
-                            id='customNoOptionsMessageLink'
-                            abacChannelPolicyEnforced={isPolicyEnforcedPrivate}
-                            channel={channel}
-                            closeMembersInviteModal={closeMembersInviteModal}
-                            inviteAsGuest={false}
-                            size='large'
-                            term={term}
-                        >
-                            {chunks}
-                        </InviteModalLink>
-                    ),
-                }}
-            />
-        </div>
-    );
+    let customNoOptionsMessage: React.ReactNode = null;
+    if (props.emailInvitationsEnabled && props.canAddUsers) {
+        customNoOptionsMessage = (
+            <div className='custom-no-options-message'>
+                <FormattedMessage
+                    id='channel_invite.no_options_message'
+                    defaultMessage='No matches found - <InvitationModalLink>Invite them to the team</InvitationModalLink>'
+                    values={{
+                        InvitationModalLink: (chunks) => (
+                            <InviteModalLink
+                                id='customNoOptionsMessageLink'
+                                abacChannelPolicyEnforced={isPolicyEnforcedPrivate}
+                                channel={channel}
+                                closeMembersInviteModal={closeMembersInviteModal}
+                                inviteAsGuest={false}
+                                size='large'
+                                term={term}
+                            >
+                                {chunks}
+                            </InviteModalLink>
+                        ),
+                    }}
+                />
+            </div>
+        );
+    } else if (props.emailInvitationsEnabled && props.canInviteGuests && !isPolicyEnforcedPrivate) {
+        customNoOptionsMessage = (
+            <div className='custom-no-options-message'>
+                <FormattedMessage
+                    id='channel_invite.no_options_message_guest'
+                    defaultMessage='No matches found - <InvitationModalLink>Invite them as a guest</InvitationModalLink>'
+                    values={{
+                        InvitationModalLink: (chunks) => (
+                            <InviteModalLink
+                                id='customNoOptionsMessageLink'
+                                abacChannelPolicyEnforced={false}
+                                channel={channel}
+                                closeMembersInviteModal={closeMembersInviteModal}
+                                inviteAsGuest={true}
+                                size='large'
+                                term={term}
+                            >
+                                {chunks}
+                            </InviteModalLink>
+                        ),
+                    }}
+                />
+            </div>
+        );
+    }
 
     const content = (
         <MultiSelect
@@ -835,7 +861,7 @@ const ChannelInviteModalComponent = (props: Props) => {
             valueLabelRenderer={renderValueLabel}
             backButtonText={defineMessage({id: 'multiselect.cancel', defaultMessage: 'Cancel'})}
             backButtonClick={closeMembersInviteModal}
-            customNoOptionsMessage={props.emailInvitationsEnabled ? customNoOptionsMessage : null}
+            customNoOptionsMessage={customNoOptionsMessage}
         />
     );
 

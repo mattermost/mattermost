@@ -89,6 +89,7 @@ function makeMapStateToProps(initialState: GlobalState, initialProps: OwnProps) 
         const isLicensed = license && license.IsLicensed === 'true';
         const isGroupConstrained = Boolean(currentTeam?.group_constrained);
         const canInviteGuests = !isGroupConstrained && isLicensed && guestAccountsEnabled && haveICurrentTeamPermission(state, Permissions.INVITE_GUEST);
+        const canAddUsers = haveICurrentTeamPermission(state, Permissions.ADD_USER_TO_TEAM);
         const enableCustomUserGroups = isCustomGroupsEnabled(state);
 
         const isGroupsEnabled = enableCustomUserGroups || (license?.IsLicensed === 'true' && license?.LDAPGroups === 'true');
@@ -107,6 +108,7 @@ function makeMapStateToProps(initialState: GlobalState, initialProps: OwnProps) 
             profilesFromRecentDMs,
             userStatuses,
             canInviteGuests,
+            canAddUsers,
             emailInvitationsEnabled,
             groups,
             isGroupsEnabled,
