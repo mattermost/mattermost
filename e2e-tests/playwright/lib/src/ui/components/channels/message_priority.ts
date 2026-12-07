@@ -100,7 +100,14 @@ export default class MessagePriority {
      */
     async selectAndApply(priority: PriorityOption) {
         await this.selectPriority(priority);
+        await this.applySelection();
+    }
 
+    /**
+     * Applies the selected priority: clicks Apply when acknowledgements keep the picker open,
+     * otherwise waits for the picker to close on its own.
+     */
+    async applySelection() {
         if (await this.applyButton.isVisible()) {
             await this.apply();
             return;

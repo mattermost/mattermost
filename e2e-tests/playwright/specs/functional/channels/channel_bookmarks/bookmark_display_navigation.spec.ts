@@ -89,3 +89,42 @@ test(
         await expect(page.getByRole('menuitem', {name: /Bookmark 12/})).toBeVisible();
     },
 );
+
+/**
+ * @objective Verify that confirming a keyboard reorder with Space in the overflow menu does not also open the bookmark.
+ */
+test(
+    'confirms an overflow bookmark reorder with Space without opening the bookmark',
+    {tag: ['@channels', '@keyboard_navigation']},
+    async ({pw}) => {
+        // # Create enough bookmarks to overflow the visible bar, the last one linking to another channel
+        const {adminClient, team, user, userClient} = await pw.initSetup();
+        const channel = await adminClient.createPublicChannel(team.id, `Overflow ${pw.random.id()}`);
+        await adminClient.addToChannel(user.id, channel.id);
+        await createLinkBookmarks(userClient, channel.id, 11);
+        await createLinkBookmark(
+            userClient,
+            channel.id,
+            'Bookmark 12',
+            `${testConfig.baseURL}/${team.name}/channels/town-square`,
+        );
+
+        const {channelsPage, page} = await pw.testBrowser.login(user);
+        await channelsPage.goto(team.name, channel.name);
+        await channelsPage.channelBookmarksBar.toBeVisible();
+
+        // # Open the overflow menu and start a keyboard reorder of the last bookmark with Space
+        await channelsPage.channelBookmarksBar.getOverflowButton().click();
+        const overflowItem = page.getByRole('menuitem', {name: /Bookmark 12/});
+        await overflowItem.press('Space');
+
+        // # Confirm the reorder with Space, then close the menu
+        await overflowItem.press('Space');
+        await expect(overflowItem).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(overflowItem).not.toBeVisible();
+
+        // * Verify the bookmark did not open
+        await expect(page).toHaveURL(new RegExp(`/${team.name}/channels/${channel.name}$`));
+    },
+);

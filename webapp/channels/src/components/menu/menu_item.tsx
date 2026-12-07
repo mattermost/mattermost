@@ -218,11 +218,13 @@ export const MenuItem = forwardRef<HTMLLIElement, Props>((props, ref) => {
 
     // MUI leaves keyboard activation of a link to the browser, which follows it on Enter but not on Space.
     function handleKeyDown(event: KeyboardEvent<HTMLLIElement>) {
+        onKeyDown?.(event);
+
+        // A caller that handles Space itself prevents its default, so MUI's Space keyup click must not follow.
         if (event.key === ' ') {
-            spaceKeyDownOnItem.current = true;
+            spaceKeyDownOnItem.current = !event.defaultPrevented;
         }
 
-        onKeyDown?.(event);
         if (event.defaultPrevented) {
             return;
         }
