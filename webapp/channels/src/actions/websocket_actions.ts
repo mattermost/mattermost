@@ -946,7 +946,8 @@ export function handleChannelAccessControlUpdatedEvent(msg: WebSocketMessages.Ch
 
 // Posts already loaded were sanitized under the old policy. Off-screen channels just lose their
 // chunks and reload on next visit; the channel in view is refetched explicitly, rather than via
-// resetReloadPostsInChannel's deselect/reselect, which does not reliably remount PostList.
+// resetReloadPostsInChannel's deselect/reselect, which does not reliably remount PostList. A
+// permalink view reloads the range around its focused post itself (PostList.componentDidUpdate).
 //
 // loadUnreads and not loadLatestPosts: the unread endpoint carries no ETag, so it cannot 304 onto
 // the metadata the old policy produced.
