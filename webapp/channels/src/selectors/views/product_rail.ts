@@ -33,6 +33,7 @@ export type ChannelKindRegistration = {
     pluginId: string;
     kind: string;
     matcher: (state: GlobalState, channel: Channel) => boolean;
+    fetchBrowsable?: (teamId: string) => Promise<unknown>;
 };
 
 const emptyRegistrations: ChannelKindRegistration[] = [];
@@ -67,6 +68,13 @@ export const getBoardPluginIds: (state: GlobalState) => string[] = createSelecto
     'getBoardPluginIds',
     getChannelKindRegistrations,
     (registrations) => registrations.filter((registration) => registration.kind === 'board').map((registration) => registration.pluginId),
+);
+
+/** The hooks board plugins registered to load the team's joinable boards into the store when the Browse Boards modal opens. */
+export const getBoardBrowseFetchers: (state: GlobalState) => Array<(teamId: string) => Promise<unknown>> = createSelector(
+    'getBoardBrowseFetchers',
+    getChannelKindRegistrations,
+    (registrations) => registrations.flatMap((registration) => (registration.kind === 'board' && registration.fetchBrowsable ? [registration.fetchBrowsable] : [])),
 );
 
 /**

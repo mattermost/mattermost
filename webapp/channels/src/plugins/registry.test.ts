@@ -168,6 +168,25 @@ describe('PluginRegistry — registerChannelKind', () => {
         expect(getKinds()).toEqual([expect.objectContaining({id, pluginId: PLUGIN_ID, matcher, kind: 'board'})]);
     });
 
+    it('stores fetchBrowsable when it is a function', () => {
+        const registry = new PluginRegistry(PLUGIN_ID);
+        const fetchBrowsable = jest.fn().mockResolvedValue(undefined);
+        registry.registerChannelKind({matcher: () => true, kind: 'board', fetchBrowsable});
+
+        expect(getKinds()[0].fetchBrowsable).toBe(fetchBrowsable);
+    });
+
+    it('does not store fetchBrowsable when it is not a function', () => {
+        const registry = new PluginRegistry(PLUGIN_ID);
+        registry.registerChannelKind({matcher: () => true, kind: 'board'});
+        registry.registerChannelKind({matcher: () => true, kind: 'board', fetchBrowsable: 'not a function' as unknown as () => Promise<unknown>});
+
+        expect(getKinds()).toHaveLength(2);
+        for (const entry of getKinds()) {
+            expect(entry).not.toHaveProperty('fetchBrowsable');
+        }
+    });
+
     it('ignores a kind the webapp has no wording for', () => {
         const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
         const registry = new PluginRegistry(PLUGIN_ID);
