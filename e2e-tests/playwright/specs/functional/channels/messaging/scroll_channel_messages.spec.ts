@@ -66,15 +66,23 @@ test('MM-T127 Floating timestamp in mobile view', {tag: '@messaging'}, async ({p
 
 async function reveal(page: Page, text: string) {
     const scroller = page.locator('#postListScrollContainer');
-    const target = page.getByText(text, {exact: false}).first();
     for (let i = 0; i < 40; i++) {
-        if (await target.isVisible().catch(() => false)) {
-            await target.scrollIntoViewIfNeeded();
+        const aligned = await scroller.evaluate((element, needle) => {
+            const posts = [...element.querySelectorAll('[data-testid="postView"]')];
+            const match = posts.find((post) => (post.textContent || '').includes(needle));
+            if (!match) {
+                return false;
+            }
+            const delta = match.getBoundingClientRect().top - element.getBoundingClientRect().top;
+            element.scrollTop += delta;
+            return true;
+        }, text);
+        if (aligned) {
             return;
         }
         await scroller.evaluate((element) => {
-            element.scrollTop = Math.max(0, element.scrollTop - 600);
+            element.scrollTop = Math.max(0, element.scrollTop - 400);
         });
     }
-    await target.scrollIntoViewIfNeeded();
+    throw new Error(`Could not scroll ${text} to the top of the channel`);
 }

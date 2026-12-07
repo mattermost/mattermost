@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {test, type ChannelsPage, type PlaywrightExtended} from '@mattermost/playwright-lib';
+import {expect, test, type ChannelsPage, type PlaywrightExtended} from '@mattermost/playwright-lib';
 
 type SendMode = 'all' | 'code' | 'off';
 
@@ -185,7 +185,10 @@ async function openEdit(channelsPage: ChannelsPage) {
 }
 
 async function expectLastContains(channelsPage: ChannelsPage, text: string) {
-    await (await channelsPage.getLastPost()).toContainText(text);
+    const post = await channelsPage.getLastPost();
+
+    // A narrow code block wraps the token, so the match ignores that break.
+    await expect.poll(async () => (await post.container.innerText()).replace(/\s+/g, '')).toContain(text);
 }
 
 async function expectLastOmits(channelsPage: ChannelsPage, text: string) {
