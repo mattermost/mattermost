@@ -109,15 +109,15 @@ You should see the Mattermost HTML response.
 On a new installation, setup asks for the PostgreSQL URL and the Site URL. A non-interactive install:
 
 ```sh
-sudo install -m 600 /dev/null /root/mattermost-database.url
-sudoedit /root/mattermost-database.url
+printf '%s\n' 'postgres://mmuser:<mmuser-password>@<host>:5432/mattermost?sslmode=disable' | sudo tee /root/mattermost-database.url >/dev/null
+sudo chmod 600 /root/mattermost-database.url
 sudo /opt/mattermost/bin/mattermost setup \
   --database-url-file /root/mattermost-database.url \
   --site-url 'https://mattermost.example.com' \
   --non-interactive
 ```
 
-In the editor, write one line, for example `postgres://mmuser:<mmuser-password>@<host>:5432/mattermost?sslmode=require`. The URL file keeps the password out of the shell history and the process list. Remove it after setup. `--database-url -` reads one line from stdin instead.
+The URL file keeps the password out of the shell history and the process list. Remove it after setup. `--database-url -` reads one line from stdin instead.
 
 Pass `--config-store file` to keep configuration in a file. Setup then writes `/etc/mattermost/config.json` and sets `MM_CONFIG` to that path.
 
