@@ -142,6 +142,50 @@ describe('property_field_updated withheld option lists', () => {
     });
 });
 
+describe('property_field_updated value rules', () => {
+    const BOUNDS = [{operator: 'at_or_below', reference: 'parent'}];
+
+    afterEach(() => {
+        jest.clearAllMocks();
+    });
+
+    test('a field cached with value rules keeps them and triggers a refetch', () => {
+        const eventField = storedField({name: 'Renamed'});
+        const actions = dispatchEvent(eventField, {cachedField: storedField({bounds: BOUNDS, mutability: 'set_on_create'})});
+
+        expect(receivedField(actions).name).toBe('Renamed');
+        expect(receivedField(actions).bounds).toEqual(BOUNDS);
+        expect(receivedField(actions).mutability).toBe('set_on_create');
+        expect(fetchPropertyFields).toHaveBeenCalledTimes(1);
+        expect(fetchPropertyFields).toHaveBeenCalledWith(GROUP_NAME, 'channel', {targetType: 'channel', targetId: CHANNEL_ID});
+    });
+
+    test('a field cached without value rules is stored as received and triggers no refetch', () => {
+        const actions = dispatchEvent(storedField(), {cachedField: storedField()});
+
+        expect(receivedField(actions)).not.toHaveProperty('bounds');
+        expect(receivedField(actions)).not.toHaveProperty('mutability');
+        expect(fetchPropertyFields).not.toHaveBeenCalled();
+    });
+
+    test('an event carrying value rules replaces the cached ones', () => {
+        const actions = dispatchEvent(storedField({mutability: 'write_once'}), {cachedField: storedField({bounds: BOUNDS, mutability: 'set_on_create'})});
+
+        expect(receivedField(actions)).not.toHaveProperty('bounds');
+        expect(receivedField(actions).mutability).toBe('write_once');
+        expect(fetchPropertyFields).not.toHaveBeenCalled();
+    });
+
+    test('a field with withheld options and value rules is refetched once', () => {
+        const eventField = storedField({attrs: {options_omitted: true}});
+        const actions = dispatchEvent(eventField, {cachedField: storedField({bounds: BOUNDS})});
+
+        expect(receivedField(actions).attrs.options).toEqual(CACHED_OPTIONS);
+        expect(receivedField(actions).bounds).toEqual(BOUNDS);
+        expect(fetchPropertyFields).toHaveBeenCalledTimes(1);
+    });
+});
+
 describe('property_field_updated graph option names', () => {
     beforeEach(() => {
         clearGraphOptionNameCache();

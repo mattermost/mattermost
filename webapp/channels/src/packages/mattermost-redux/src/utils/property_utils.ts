@@ -197,7 +197,7 @@ function changePolicyRules(field: PropertyField): FieldRules {
     }
 }
 
-function hasV3Rules(field: PropertyField): boolean {
+export function hasV3Rules(field: PropertyField): boolean {
     return field.bounds !== undefined || field.mutability !== undefined;
 }
 

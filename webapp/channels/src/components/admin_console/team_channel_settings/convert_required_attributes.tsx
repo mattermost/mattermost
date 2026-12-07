@@ -98,9 +98,10 @@ const ConvertRequiredAttributes = ({channelId, active, pendingValues, children}:
         </div>
     ) : null;
 
+    // The server counts a createOnly field as missing yet refuses a value for it on this write, so Confirm could only fail.
     return children({
         content,
-        confirmDisabled: active && toAsk.enabled && (toAsk.loading || !filled),
+        confirmDisabled: (active && toAsk.enabled && (toAsk.loading || !filled)) || createOnly.length > 0,
         values,
     });
 };
