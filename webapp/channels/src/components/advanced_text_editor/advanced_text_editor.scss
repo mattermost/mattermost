@@ -2,11 +2,15 @@
 
 // The composer box on a phone runs edge to edge, with square corners and no side
 // borders. It sits at the bottom of the screen, so its shadow lifts upward.
-@mixin phone-composer-box {
+@mixin phone-composer-box($drop-bottom-border: false) {
     border-radius: 0;
     border-right: none;
     border-left: none;
     box-shadow: 0 -4px 6px 0 rgba(0, 0, 0, 0.06);
+
+    @if $drop-bottom-border {
+        border-bottom: none;
+    }
 
     &:focus-visible,
     &:focus-within,
@@ -15,6 +19,10 @@
     &:hover {
         border-right: none;
         border-left: none;
+
+        @if $drop-bottom-border {
+            border-bottom: none;
+        }
     }
 
     &:focus-visible,
@@ -123,6 +131,10 @@
     // the buttons sit on the row under it.
     &.formatting-bar {
         --right-padding-for-preview-button: 32px;
+    }
+
+    &--agent.formatting-bar {
+        --right-padding-for-preview-button: 0px;
     }
 
     // The body is the composer box.
@@ -278,9 +290,19 @@
         }
     }
 
+    // The open formatting bar is 48px tall with its icons centered, so a 32px +
+    // needs 8px below it (not 7px) to sit on the same line as those icons.
+    &.formatting-bar &__plus {
+        bottom: 8px;
+    }
+
     // On a channel composer the + overlays the left of the formatting bar.
     &--plus [data-testid='formattingBarContainer'] {
         padding-left: 46px;
+    }
+
+    &--agent [data-testid='formattingBarContainer'] {
+        padding-right: 46px;
     }
 
     &--plus-overlay textarea.custom-textarea,
@@ -314,6 +336,30 @@
         }
     }
 
+    &__stop-button {
+        display: flex;
+        width: 32px;
+        height: 32px;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        border: none;
+        border-radius: var(--radius-s);
+        background: transparent;
+        color: rgba(var(--center-channel-color-rgb), 0.75);
+        cursor: pointer;
+
+        &:hover {
+            background: rgba(var(--center-channel-color-rgb), 0.08);
+            color: rgba(var(--center-channel-color-rgb), 0.8);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--button-bg);
+            outline-offset: 2px;
+        }
+    }
+
     // Out of the flow, but not display:none, so a click from the + menu can
     // still open the file dialog.
     &__agent-file-input {
@@ -330,9 +376,10 @@
 @media screen and (max-width: 768px) {
     // On a phone the channel and thread reply composers run edge to edge: the
     // container and the box have square corners, and the box has no side borders.
-    #post-create,
-    .sidebar--right .post-create__container,
-    .ThreadViewer .post-create__container {
+    // Agent composers have their own phone look below.
+    #post-create:not(:has(.AdvancedTextEditor--agent)),
+    .sidebar--right .post-create__container:not(:has(.AdvancedTextEditor--agent)),
+    .ThreadViewer .post-create__container:not(:has(.AdvancedTextEditor--agent)) {
         border-radius: 0;
 
         .AdvancedTextEditor {
@@ -342,6 +389,17 @@
             &__body {
                 @include phone-composer-box;
             }
+        }
+    }
+
+    // A new-chat agent composer stays a card; an established chat's docked reply
+    // composer runs edge to edge with no side or bottom border.
+    .AdvancedTextEditor--agent.AdvancedTextEditor--reply {
+        padding-right: 0;
+        padding-left: 0;
+
+        .AdvancedTextEditor__body {
+            @include phone-composer-box(true);
         }
     }
 
