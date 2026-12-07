@@ -47,6 +47,7 @@ func NewIndexerWorker(name string,
 	createBulkProcessorFn func() error,
 	addItemToBulkProcessorFn func(indexName string, indexOp string, docID string, body io.ReadSeeker) error,
 	closeBulkProcessorFn func() (int64, error),
+	isIndexEmptyFn func(indexName string) (bool, error),
 ) *IndexerWorker {
 	obs := newIndexingObserver(backend, logger, metricsFn)
 	return &IndexerWorker{
@@ -63,6 +64,8 @@ func NewIndexerWorker(name string,
 		addItemToBulkProcessor: obs.wrapAdd(addItemToBulkProcessorFn),
 		closeBulkProcessor:     closeBulkProcessorFn,
 		obs:                    obs,
+		isIndexEmpty:           isIndexEmptyFn,
+		emptyIndexes:           make(map[string]bool),
 	}
 }
 
@@ -87,7 +90,13 @@ type IndexerWorker struct {
 	addItemToBulkProcessor func(indexName, indexOp, docID string, body io.ReadSeeker) error
 
 	// obs reports the timings and counts of the batches of the running job.
-	obs *indexingObserver
+	obs          *indexingObserver
+	isIndexEmpty func(indexName string) (bool, error)
+
+	// emptyIndexes records, per index, whether it was empty when the current
+	// job first touched it. Deletes sent to such an index can only return 404.
+	emptyIndexes   map[string]bool
+	skippedDeletes int64
 }
 
 type IndexingProgress struct {
@@ -250,6 +259,8 @@ func (worker *IndexerWorker) DoJob(job *model.Job) {
 		worker.obs.jobFinished(jobOutcome, time.Since(jobStart))
 	}()
 	worker.obs.startJob()
+	worker.emptyIndexes = make(map[string]bool)
+	worker.skippedDeletes = 0
 
 	err := worker.createBulkProcessor()
 	if err != nil {
@@ -401,7 +412,7 @@ func (worker *IndexerWorker) DoJob(job *model.Job) {
 					return
 				}
 				jobOutcome = jobOutcomeSuccess
-				logger.Info("Worker: Indexing job finished successfully", mlog.String("duration", time.Since(jobStart).String()))
+				logger.Info("Worker: Indexing job finished successfully", mlog.String("duration", time.Since(jobStart).String()), mlog.Int("num_skipped_deletes", worker.skippedDeletes))
 				return
 			}
 		}
@@ -533,6 +544,29 @@ func (worker *IndexerWorker) IndexPostsBatch(logger mlog.LoggerIFace, progress I
 	return progress, nil
 }
 
+// indexWasEmpty reports whether indexName had no documents when the current job
+// first touched it, which is the case when rebuilding from scratch (e.g. after
+// a purge). It must be called before adding any operation for indexName: any
+// document added afterwards comes from this job or from live indexing, which
+// sends its own deletes, so the job's deletes for that index can be skipped.
+func (worker *IndexerWorker) indexWasEmpty(indexName string) bool {
+	if empty, ok := worker.emptyIndexes[indexName]; ok {
+		return empty
+	}
+
+	empty, err := worker.isIndexEmpty(indexName)
+	if err != nil {
+		worker.logger.Warn("Failed to check whether index is empty, delete operations will be sent to it", mlog.String("index_name", indexName), mlog.Err(err))
+		empty = false
+	}
+	if empty {
+		worker.logger.Debug("Index is empty, skipping delete operations for it", mlog.String("index_name", indexName))
+	}
+
+	worker.emptyIndexes[indexName] = empty
+	return empty
+}
+
 func (worker *IndexerWorker) BulkIndexPosts(posts []*model.PostForIndexing, progress IndexingProgress) (*model.Post, *model.AppError) {
 	for _, post := range posts {
 		indexName := BuildPostIndexName(*worker.jobServer.Config().ElasticsearchSettings.AggregatePostsAfterDays,
@@ -543,11 +577,8 @@ func (worker *IndexerWorker) BulkIndexPosts(posts []*model.PostForIndexing, prog
 			worker.obs.skippedDoc()
 			continue
 		}
-		// FIXME(IntegratedBoardMVP): Temporarily excluded
-		if post.Type == model.PostTypeCard {
-			worker.obs.skippedDoc()
-			continue
-		}
+
+		indexWasEmpty := worker.indexWasEmpty(indexName)
 
 		if post.DeleteAt == 0 {
 			searchPost := ESPostFromPostForIndexing(post, worker.jobServer.Config().FeatureFlags.MmBlocksEnabled)
@@ -563,6 +594,8 @@ func (worker *IndexerWorker) BulkIndexPosts(posts []*model.PostForIndexing, prog
 			if err != nil {
 				worker.logger.Warn("Failed to add item to bulk processor", mlog.String("index_name", indexName), mlog.String("doc_id", searchPost.Id), mlog.String("action", indexOp), mlog.Err(err))
 			}
+		} else if indexWasEmpty {
+			worker.skippedDeletes++
 		} else {
 			err := worker.addItemToBulkProcessor(indexName, deleteOp, post.Id, nil)
 			if err != nil {
@@ -628,6 +661,7 @@ func (worker *IndexerWorker) IndexFilesBatch(logger mlog.LoggerIFace, progress I
 func (worker *IndexerWorker) BulkIndexFiles(files []*model.FileForIndexing, progress IndexingProgress) (*model.FileInfo, *model.AppError) {
 	for _, file := range files {
 		indexName := *worker.jobServer.Config().ElasticsearchSettings.IndexPrefix + IndexBaseFiles
+		indexWasEmpty := worker.indexWasEmpty(indexName)
 
 		if file.ShouldIndex() {
 			searchFile := ESFileFromFileForIndexing(file)
@@ -643,6 +677,8 @@ func (worker *IndexerWorker) BulkIndexFiles(files []*model.FileForIndexing, prog
 			if err != nil {
 				worker.logger.Warn("Failed to add item to bulk processor", mlog.String("index_name", indexName), mlog.String("doc_id", searchFile.Id), mlog.String("action", indexOp), mlog.Err(err))
 			}
+		} else if indexWasEmpty {
+			worker.skippedDeletes++
 		} else {
 			err := worker.addItemToBulkProcessor(indexName, deleteOp, file.Id, nil)
 			if err != nil {
