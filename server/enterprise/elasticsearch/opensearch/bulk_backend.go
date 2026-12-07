@@ -5,6 +5,7 @@ package opensearch
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/opensearch-project/opensearch-go/v4/opensearchapi"
 
@@ -20,14 +21,17 @@ type bulkBackend struct {
 func (b *bulkBackend) Apply(ctx context.Context, item common.BulkItem) (int, error) {
 	var inspect opensearchapi.Inspect
 	var err error
-	if item.Action == "delete" {
+	switch item.Action {
+	case common.BulkActionDelete:
 		var resp *opensearchapi.DocumentDeleteResp
 		resp, err = b.client.Document.Delete(ctx, opensearchapi.DocumentDeleteReq{Index: item.Index, DocumentID: item.DocID})
 		inspect = resp.Inspect()
-	} else {
+	case common.BulkActionIndex:
 		var resp *opensearchapi.IndexResp
 		resp, err = b.client.Index(ctx, opensearchapi.IndexReq{Index: item.Index, DocumentID: item.DocID, Body: item.Body})
 		inspect = resp.Inspect()
+	default:
+		return 0, fmt.Errorf("unsupported bulk action %q", item.Action)
 	}
 
 	if inspect.Response == nil {

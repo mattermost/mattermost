@@ -72,8 +72,7 @@ func newTestIndexer(t *testing.T, f *fakeServer) (esutil.BulkIndexer, *common.Bu
 	client, appErr := createUntypedClient(logger, cfg, nil)
 	require.Nil(t, appErr)
 
-	retrier := common.NewBulkRetrier(&bulkBackend{client: client}, logger)
-	retrier.Backoff = 0
+	retrier := common.NewBulkRetrier(context.Background(), &bulkBackend{client: client}, logger, common.WithBulkRetryBackoff(0))
 
 	bi, err := esutil.NewBulkIndexer(esutil.BulkIndexerConfig{
 		Client:     client,

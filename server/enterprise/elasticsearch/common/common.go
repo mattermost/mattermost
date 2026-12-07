@@ -302,7 +302,8 @@ func BuildPostIndexName(aggregateAfterDays int, unaggregatedBase string, aggrega
 	return fmt.Sprintf("%v_%d_%02d_%02d", unaggregatedBase, postTime.Year(), postTime.Month(), postTime.Day())
 }
 
-// BulkRequestTimeoutFloor is the least time a _bulk request may take.
+// BulkRequestTimeoutFloor is the minimum timeout applied to a _bulk request,
+// whatever the configured request timeout is.
 const BulkRequestTimeoutFloor = 120 * time.Second
 
 // BulkRequestTimeout returns the bulk timeout for the configured seconds.

@@ -71,8 +71,7 @@ func newTestIndexer(t *testing.T, f *fakeServer, timeout time.Duration) (opensea
 	client, appErr := createIndexerClient(logger, cfg, nil, timeout)
 	require.Nil(t, appErr)
 
-	retrier := common.NewBulkRetrier(&bulkBackend{client: client}, logger)
-	retrier.Backoff = 0
+	retrier := common.NewBulkRetrier(context.Background(), &bulkBackend{client: client}, logger, common.WithBulkRetryBackoff(0))
 
 	bi, err := opensearchutil.NewBulkIndexer(opensearchutil.BulkIndexerConfig{
 		Client:     client,

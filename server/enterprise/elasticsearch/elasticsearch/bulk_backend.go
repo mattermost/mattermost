@@ -6,6 +6,7 @@ package elasticsearch
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/elastic/go-elasticsearch/v8"
 	"github.com/elastic/go-elasticsearch/v8/esapi"
@@ -22,10 +23,13 @@ type bulkBackend struct {
 func (b *bulkBackend) Apply(ctx context.Context, item common.BulkItem) (int, error) {
 	var res *esapi.Response
 	var err error
-	if item.Action == "delete" {
+	switch item.Action {
+	case common.BulkActionDelete:
 		res, err = b.client.Delete(item.Index, item.DocID, b.client.Delete.WithContext(ctx))
-	} else {
+	case common.BulkActionIndex:
 		res, err = b.client.Index(item.Index, item.Body, b.client.Index.WithDocumentID(item.DocID), b.client.Index.WithContext(ctx))
+	default:
+		return 0, fmt.Errorf("unsupported bulk action %q", item.Action)
 	}
 	if err != nil {
 		return 0, err

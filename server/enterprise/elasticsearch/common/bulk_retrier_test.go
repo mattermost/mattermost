@@ -50,8 +50,7 @@ func (f *fakeBackend) Apply(ctx context.Context, item BulkItem) (int, error) {
 }
 
 func newTestRetrier(t *testing.T, b *fakeBackend) *BulkRetrier {
-	r := NewBulkRetrier(b, mlog.CreateConsoleTestLogger(t))
-	r.Backoff = time.Millisecond
+	r := NewBulkRetrier(context.Background(), b, mlog.CreateConsoleTestLogger(t), WithBulkRetryBackoff(time.Millisecond))
 	return r
 }
 
@@ -184,7 +183,7 @@ func TestBulkRetrierAttempts(t *testing.T) {
 	t.Run("first attempt does not sleep", func(t *testing.T) {
 		b := &fakeBackend{replies: []int{http.StatusOK}}
 		r := newTestRetrier(t, b)
-		r.Backoff = time.Hour
+		r.backoff = time.Hour
 
 		start := time.Now()
 		r.Handle(indexItem("1"), 0, nil)
@@ -220,7 +219,7 @@ func TestBulkRetrierResend(t *testing.T) {
 	t.Run("apply gets a context with the timeout", func(t *testing.T) {
 		b := &fakeBackend{replies: []int{http.StatusOK}}
 		r := newTestRetrier(t, b)
-		r.Timeout = time.Hour
+		r.timeout = time.Hour
 
 		r.Handle(indexItem("1"), 0, nil)
 
@@ -232,11 +231,51 @@ func TestBulkRetrierResend(t *testing.T) {
 	t.Run("hanging apply is stopped after the timeout", func(t *testing.T) {
 		b := &fakeBackend{hang: true}
 		r := newTestRetrier(t, b)
-		r.Timeout = 10 * time.Millisecond
+		r.timeout = 10 * time.Millisecond
 
 		r.Handle(indexItem("1"), 0, nil)
 
 		assert.Equal(t, 4, b.calls)
 		assert.Equal(t, int64(1), r.Failed())
 	})
+}
+
+func TestBulkRetrierCancel(t *testing.T) {
+	t.Run("canceled context stops the retries", func(t *testing.T) {
+		b := &fakeBackend{replies: []int{http.StatusServiceUnavailable}}
+		ctx, cancel := context.WithCancel(context.Background())
+		r := NewBulkRetrier(ctx, b, mlog.CreateConsoleTestLogger(t), WithBulkRetryBackoff(time.Hour))
+		cancel()
+
+		r.Handle(indexItem("1"), 0, nil)
+
+		assert.Equal(t, 0, b.calls)
+		assert.Equal(t, int64(1), r.Failed())
+	})
+
+	t.Run("cancel interrupts the backoff", func(t *testing.T) {
+		b := &fakeBackend{replies: []int{http.StatusServiceUnavailable}}
+		ctx, cancel := context.WithCancel(context.Background())
+		r := NewBulkRetrier(ctx, b, mlog.CreateConsoleTestLogger(t), WithBulkRetryBackoff(time.Hour))
+		go func() {
+			time.Sleep(20 * time.Millisecond)
+			cancel()
+		}()
+
+		start := time.Now()
+		r.Handle(indexItem("1"), 0, nil)
+
+		assert.Less(t, time.Since(start), time.Minute)
+		assert.Equal(t, int64(1), r.Failed())
+	})
+}
+
+func TestBulkRetrierUnsupportedAction(t *testing.T) {
+	b := &fakeBackend{replies: []int{http.StatusOK}}
+	r := newTestRetrier(t, b)
+
+	r.Handle(BulkItem{Index: "posts", Action: "update", DocID: "1"}, 0, nil)
+
+	assert.Equal(t, 0, b.calls)
+	assert.Equal(t, int64(1), r.Failed())
 }

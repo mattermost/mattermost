@@ -65,8 +65,8 @@ func (esi *OpensearchIndexerInterfaceImpl) MakeWorker() model.Worker {
 		logger,
 		esi.Server.Platform().FileBackend(),
 		esi.Server.License,
-		func() error {
-			retrier = common.NewBulkRetrier(&bulkBackend{client: client}, logger)
+		func(retryCtx context.Context) error {
+			retrier = common.NewBulkRetrier(retryCtx, &bulkBackend{client: client}, logger)
 
 			// Creating the bulk indexer from the client.
 			biCfg := opensearchutil.BulkIndexerConfig{

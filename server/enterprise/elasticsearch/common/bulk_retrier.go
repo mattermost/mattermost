@@ -6,8 +6,10 @@ package common
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"io"
 	"net/http"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -19,9 +21,15 @@ const (
 	bulkRetryBackoff     = 2 * time.Second
 )
 
+// Bulk actions the retrier can resend.
+const (
+	BulkActionIndex  = "index"
+	BulkActionDelete = "delete"
+)
+
 type BulkItem struct {
 	Index  string
-	Action string // "index" or "delete"
+	Action string // BulkActionIndex or BulkActionDelete
 	DocID  string
 	Body   io.ReadSeeker // nil for delete
 }
@@ -33,31 +41,53 @@ type BulkBackend interface {
 }
 
 // BulkRetrier resends items the bulk indexer could not confirm.
-// Handle blocks until the item is settled.
+// Handle blocks until the item is settled. Resends are serialized, so a
+// struggling backend sees one retry at a time, not one per indexer worker.
 type BulkRetrier struct {
 	backend BulkBackend
 	logger  mlog.LoggerIFace
-	// Backoff is the wait after the first failed resend. It doubles each time.
-	Backoff time.Duration
-	// Timeout limits each resend.
-	Timeout time.Duration
+	// ctx ends the retries early, e.g. when the job is canceled.
+	ctx context.Context
+	// backoff is the wait after the first failed resend. It doubles each time.
+	backoff time.Duration
+	// timeout limits each resend.
+	timeout time.Duration
 
+	// mu serializes the resends.
+	mu sync.Mutex
 	// gaveUp is set when an item runs out of attempts. The backend looks
-	// down, so later items fail at once.
-	gaveUp  atomic.Bool
+	// down, so later items fail at once. It is guarded by mu.
+	gaveUp  bool
 	failed  atomic.Int64
 	retried atomic.Int64
 }
 
-func NewBulkRetrier(backend BulkBackend, logger mlog.LoggerIFace) *BulkRetrier {
-	return &BulkRetrier{
-		backend: backend, logger: logger,
-		Backoff: bulkRetryBackoff, Timeout: BulkRequestTimeoutFloor,
+// BulkRetrierOption customizes a BulkRetrier.
+type BulkRetrierOption func(*BulkRetrier)
+
+// WithBulkRetryBackoff sets the wait after the first failed resend.
+func WithBulkRetryBackoff(d time.Duration) BulkRetrierOption {
+	return func(r *BulkRetrier) { r.backoff = d }
+}
+
+// NewBulkRetrier returns a retrier whose resends stop when ctx ends.
+func NewBulkRetrier(ctx context.Context, backend BulkBackend, logger mlog.LoggerIFace, opts ...BulkRetrierOption) *BulkRetrier {
+	r := &BulkRetrier{
+		backend: backend, logger: logger, ctx: ctx,
+		backoff: bulkRetryBackoff, timeout: BulkRequestTimeoutFloor,
 	}
+	for _, opt := range opts {
+		opt(r)
+	}
+	return r
 }
 
 // Handle settles one failed item. It is called from the bulk indexer worker.
 func (r *BulkRetrier) Handle(item BulkItem, status int, err error) {
+	if item.Action != BulkActionIndex && item.Action != BulkActionDelete {
+		r.reject(item, status, fmt.Errorf("unsupported bulk action %q", item.Action))
+		return
+	}
 	if isGone(item, status) {
 		return
 	}
@@ -80,21 +110,35 @@ func (r *BulkRetrier) Handle(item BulkItem, status int, err error) {
 		}
 	}
 
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
 	for attempt := 1; attempt <= bulkRetryMaxAttempts; attempt++ {
-		if r.gaveUp.Load() {
+		if r.gaveUp {
 			r.logger.Debug("Bulk retry: backend is down, not resending",
 				mlog.String("index", item.Index), mlog.String("doc_id", item.DocID))
 			r.failed.Add(1)
 			return
 		}
 		if attempt > 1 {
-			time.Sleep(r.Backoff << (attempt - 2))
+			timer := time.NewTimer(r.backoff << (attempt - 2))
+			select {
+			case <-timer.C:
+			case <-r.ctx.Done():
+				timer.Stop()
+				r.abandon(item)
+				return
+			}
+		}
+		if r.ctx.Err() != nil {
+			r.abandon(item)
+			return
 		}
 
 		if body != nil {
 			item.Body = bytes.NewReader(body)
 		}
-		ctx, cancel := context.WithTimeout(context.Background(), r.Timeout)
+		ctx, cancel := context.WithTimeout(r.ctx, r.timeout)
 		status, err = r.backend.Apply(ctx, item)
 		cancel()
 
@@ -115,17 +159,24 @@ func (r *BulkRetrier) Handle(item BulkItem, status int, err error) {
 		mlog.String("index", item.Index), mlog.String("doc_id", item.DocID),
 		mlog.Int("attempts", bulkRetryMaxAttempts), mlog.Int("status", status), mlog.Err(err))
 	r.failed.Add(1)
-	r.gaveUp.Store(true)
+	r.gaveUp = true
 }
 
 // isGone is true for a delete of a doc that is already gone.
 func isGone(item BulkItem, status int) bool {
-	return item.Action == "delete" && status == http.StatusNotFound
+	return item.Action == BulkActionDelete && status == http.StatusNotFound
 }
 
 // isTransient is true when the outcome is unknown or worth a retry.
 func isTransient(status int) bool {
 	return status == 0 || status == http.StatusTooManyRequests || status >= http.StatusInternalServerError
+}
+
+// abandon counts an item left unsent because the retrier's context ended.
+func (r *BulkRetrier) abandon(item BulkItem) {
+	r.logger.Warn("Bulk retry: canceled, document not indexed",
+		mlog.String("index", item.Index), mlog.String("doc_id", item.DocID))
+	r.failed.Add(1)
 }
 
 // reject counts a document the backend refuses.
