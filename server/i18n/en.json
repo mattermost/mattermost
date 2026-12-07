@@ -15756,13 +15756,13 @@
   },
   {
     "id": "health.rule.intune_ldap_id_not_aad_object_id.message",
-    "translation": "Intune MAM signs in through SAML, and AD/LDAP sync overrides SAML bind data with the LDAP ID attribute, which is {{.attribute}} rather than msDS-aadObjectId. Each sync then replaces a user's SAML ID with an LDAP value that differs from the Microsoft Entra ID object ID that Intune signs users in with, so Intune sign-in on mobile finds no matching account.",
-    "description": "Health dashboard finding detail when Intune MAM uses SAML, AD/LDAP sync overrides SAML bind data, and the LDAP ID attribute is not the Entra ID object ID attribute. {{.attribute}} is the configured LDAP attribute name. 'Intune MAM', 'SAML', 'AD/LDAP', 'msDS-aadObjectId' and 'Microsoft Entra ID' are config or product names and should not be translated."
+    "translation": "Intune MAM signs in through SAML, and AD/LDAP sync overrides SAML bind data with the LDAP ID attribute, which is `{{.attribute}}` rather than `msDS-aadObjectId`. Each sync then replaces a user's SAML ID with an LDAP value that differs from the Microsoft Entra ID object ID that Intune signs users in with, so Intune sign-in on mobile finds no matching account.",
+    "description": "Health dashboard finding detail when Intune MAM uses SAML, AD/LDAP sync overrides SAML bind data, and the LDAP ID attribute is not the Entra ID object ID attribute. {{.attribute}} is the configured LDAP attribute name. 'Intune MAM', 'SAML', 'AD/LDAP', 'msDS-aadObjectId' and 'Microsoft Entra ID' are config or product names and should not be translated. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
     "id": "health.rule.intune_ldap_id_not_aad_object_id.remediation",
-    "translation": "Set the AD/LDAP ID attribute to msDS-aadObjectId, the Microsoft Entra ID Domain Services attribute that stores the Entra ID object ID. Do not use objectGUID: it holds a different value and will not match. Alternatively, turn off Override SAML bind data with AD/LDAP information so sync keeps the SAML ID.",
-    "description": "Health dashboard fix-it step when Intune MAM uses SAML, AD/LDAP sync overrides SAML bind data, and the LDAP ID attribute is not the Entra ID object ID attribute. 'AD/LDAP', 'msDS-aadObjectId', 'objectGUID', 'Microsoft Entra ID' and 'Microsoft Entra ID Domain Services' are config or product names and should not be translated. 'Override SAML bind data with AD/LDAP information' is the System Console label of a SAML setting and should match its translation."
+    "translation": "Set the AD/LDAP ID attribute to `msDS-aadObjectId`, the Microsoft Entra ID Domain Services attribute that stores the Entra ID object ID. Do not use `objectGUID`: it holds a different value and will not match. Alternatively, turn off Override SAML bind data with AD/LDAP information so sync keeps the SAML ID.",
+    "description": "Health dashboard fix-it step when Intune MAM uses SAML, AD/LDAP sync overrides SAML bind data, and the LDAP ID attribute is not the Entra ID object ID attribute. 'AD/LDAP', 'msDS-aadObjectId', 'objectGUID', 'Microsoft Entra ID' and 'Microsoft Entra ID Domain Services' are config or product names and should not be translated. 'Override SAML bind data with AD/LDAP information' is the System Console label of a SAML setting and should match its translation. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
     "id": "health.rule.intune_ldap_id_not_aad_object_id.title",
@@ -15771,13 +15771,13 @@
   },
   {
     "id": "health.rule.intune_saml_id_not_object_id.message",
-    "translation": "IdAttribute is {{.attribute}}, which does not look like the Microsoft Entra ID object identifier claim. Intune MAM signs users in by the object ID in their Microsoft token, so when SAML accounts are keyed by another value, Intune sign-in on mobile finds no matching account.",
-    "description": "Health dashboard finding detail when Intune MAM uses SAML and the SAML ID attribute does not appear to be the Entra ID object identifier claim. {{.attribute}} is the configured SAML attribute name. 'IdAttribute', 'Intune MAM', 'SAML' and 'Microsoft Entra ID' are config or product names and should not be translated."
+    "translation": "`IdAttribute` is `{{.attribute}}`, which does not look like the Microsoft Entra ID object identifier claim. Intune MAM signs users in by the object ID in their Microsoft token, so when SAML accounts are keyed by another value, Intune sign-in on mobile finds no matching account.",
+    "description": "Health dashboard finding detail when Intune MAM uses SAML and the SAML ID attribute does not appear to be the Entra ID object identifier claim. {{.attribute}} is the configured SAML attribute name. 'IdAttribute', 'Intune MAM', 'SAML' and 'Microsoft Entra ID' are config or product names and should not be translated. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
     "id": "health.rule.intune_saml_id_not_object_id.remediation",
-    "translation": "Set IdAttribute to the SAML claim that carries the Microsoft Entra ID object ID, http://schemas.microsoft.com/identity/claims/objectidentifier. Do not use objectGUID: it holds a different value and will not match. If the configured claim already carries the object ID under another name, ignore this finding. Changing IdAttribute locks out existing SAML users: their accounts stay keyed by the old ID, and sign-in does not fall back to email. Before you switch, update each user's auth data with mmctl user edit authdata, either to their object ID or to their email address in lowercase, which their next sign-in replaces with the object ID.",
-    "description": "Health dashboard fix-it step when Intune MAM uses SAML and the SAML ID attribute does not appear to be the Entra ID object identifier claim. The URL is a SAML claim name and must stay unchanged. 'mmctl user edit authdata' is a command and must stay unchanged. 'IdAttribute', 'SAML', 'objectGUID' and 'Microsoft Entra ID' are config or product names and should not be translated."
+    "translation": "Set `IdAttribute` to the SAML claim that carries the Microsoft Entra ID object ID, `http://schemas.microsoft.com/identity/claims/objectidentifier`. Do not use `objectGUID`: it holds a different value and will not match. If the configured claim already carries the object ID under another name, ignore this finding. Changing `IdAttribute` locks out existing SAML users: their accounts stay keyed by the old ID, and sign-in does not fall back to email. Before you switch, update each user's auth data with `mmctl user edit authdata`, either to their object ID or to their email address in lowercase, which their next sign-in replaces with the object ID.",
+    "description": "Health dashboard fix-it step when Intune MAM uses SAML and the SAML ID attribute does not appear to be the Entra ID object identifier claim. The URL is a SAML claim name and must stay unchanged. 'mmctl user edit authdata' is a command and must stay unchanged. 'IdAttribute', 'SAML', 'objectGUID' and 'Microsoft Entra ID' are config or product names and should not be translated. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
     "id": "health.rule.intune_saml_id_not_object_id.title",
@@ -15786,13 +15786,13 @@
   },
   {
     "id": "health.rule.intune_saml_no_id_attribute.message",
-    "translation": "Intune MAM is set to sign in through SAML, but IdAttribute is empty, so the server keeps Intune MAM off. The mobile app still offers Intune sign-in, and every attempt is refused.",
-    "description": "Health dashboard finding detail when Intune MAM uses SAML and the SAML ID attribute is empty, which turns Intune MAM off. 'IdAttribute', 'Intune MAM' and 'SAML' are config or product names and should not be translated."
+    "translation": "Intune MAM is set to sign in through SAML, but `IdAttribute` is empty, so the server keeps Intune MAM off. The mobile app still offers Intune sign-in, and every attempt is refused.",
+    "description": "Health dashboard finding detail when Intune MAM uses SAML and the SAML ID attribute is empty, which turns Intune MAM off. 'IdAttribute', 'Intune MAM' and 'SAML' are config or product names and should not be translated. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
     "id": "health.rule.intune_saml_no_id_attribute.remediation",
-    "translation": "Set IdAttribute to the SAML claim that carries the Microsoft Entra ID object ID, http://schemas.microsoft.com/identity/claims/objectidentifier. Do not use objectGUID: it holds a different value and will not match.",
-    "description": "Health dashboard fix-it step when Intune MAM uses SAML and the SAML ID attribute is empty. The URL is a SAML claim name and must stay unchanged. 'IdAttribute', 'SAML', 'objectGUID' and 'Microsoft Entra ID' are config or product names and should not be translated."
+    "translation": "Set `IdAttribute` to the SAML claim that carries the Microsoft Entra ID object ID, `http://schemas.microsoft.com/identity/claims/objectidentifier`. Do not use `objectGUID`: it holds a different value and will not match.",
+    "description": "Health dashboard fix-it step when Intune MAM uses SAML and the SAML ID attribute is empty. The URL is a SAML claim name and must stay unchanged. 'IdAttribute', 'SAML', 'objectGUID' and 'Microsoft Entra ID' are config or product names and should not be translated. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
     "id": "health.rule.intune_saml_no_id_attribute.title",
