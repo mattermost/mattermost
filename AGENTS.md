@@ -37,8 +37,8 @@ These rules apply only to issues filed on GitHub (github.com/mattermost/mattermo
 - Do not open a pull request for a GitHub issue until a maintainer has
   commented on the issue that a fix is welcome.
 - Outside a translation run (the `translate-i18n` skill), do not open a pull
-  request that rewrites translations in a non-English catalog or changes a glossary term without saying, for each term, why the
-  current one is wrong. See `i18n/README.md#contributing-translations`.
+  request that rewrites translations in a non-English catalog or changes a
+  glossary term without saying, for each term, why the current one is wrong. See `i18n/README.md#contributing-translations`.
 
 ## Responding to review bots (CodeRabbit, Bugbot)
 
