@@ -246,17 +246,16 @@ test(
             - text: Theme
             - checkbox "Sync with OS appearance" [checked]
             - group "Choose a light theme":
-              - radio "Premade Themes" [checked]
-              - radio "Custom Theme"
+              - radio "Premade themes" [checked]
+              - radio "Custom theme"
               - button "Denim" [pressed]
               - button "Sapphire"
               - button "Quartz"
             - group "Choose a dark theme":
-              - radio "Premade Themes" [checked]
-              - radio "Custom Theme"
+              - radio "Premade themes" [checked]
+              - radio "Custom theme"
               - button "Indigo"
               - button "Onyx" [pressed]
-            - link "See other themes"
           - separator
           - alert
           - button "Save"

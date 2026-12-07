@@ -95,8 +95,8 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
 
         // Premade theme chooser should still be rendered
         expect(screen.getByText('Save')).toBeInTheDocument();
-        expect(screen.queryByLabelText('Premade Themes')).not.toBeInTheDocument();
-        expect(screen.queryByLabelText('Custom Theme')).not.toBeInTheDocument();
+        expect(screen.queryByLabelText('Premade themes')).not.toBeInTheDocument();
+        expect(screen.queryByLabelText('Custom theme')).not.toBeInTheDocument();
 
         // The premade themes should be visible (theme thumbnails are rendered)
         const premadeThemes = document.querySelectorAll('.premade-themes');
@@ -113,8 +113,8 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
             <UserSettingsTheme {...props}/>,
         );
 
-        const premadeRadio = screen.getByLabelText('Premade Themes');
-        const customRadio = screen.getByLabelText('Custom Theme');
+        const premadeRadio = screen.getByLabelText('Premade themes');
+        const customRadio = screen.getByLabelText('Custom theme');
 
         expect(premadeRadio).toBeChecked();
         expect(customRadio).not.toBeChecked();
@@ -136,7 +136,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
     it('follows a remote switch between premade and custom themes in the open picker', () => {
         const props = {...requiredProps, selected: true, manualTheme: Preferences.THEMES.onyx};
         const {rerender} = renderWithContext(<UserSettingsTheme {...props}/>);
-        expect(screen.getByLabelText('Premade Themes')).toBeChecked();
+        expect(screen.getByLabelText('Premade themes')).toBeChecked();
 
         const customTheme = {...Preferences.THEMES.onyx, type: 'custom' as const, sidebarBg: '#aa0000'};
         rerender(
@@ -145,7 +145,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
                 manualTheme={customTheme}
             />,
         );
-        expect(screen.getByLabelText('Custom Theme')).toBeChecked();
+        expect(screen.getByLabelText('Custom theme')).toBeChecked();
         expect(document.getElementById('customThemesSection')).toBeInTheDocument();
 
         rerender(
@@ -154,7 +154,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
                 manualTheme={Preferences.THEMES.indigo}
             />,
         );
-        expect(screen.getByLabelText('Premade Themes')).toBeChecked();
+        expect(screen.getByLabelText('Premade themes')).toBeChecked();
         expect(screen.getByRole('button', {name: 'Indigo', pressed: true})).toBeVisible();
     });
 
@@ -234,10 +234,10 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
             />,
         );
         expect(syncCheckbox()).toHaveAccessibleDescription(/Your operating system is currently set to dark/);
-        await userEvent.click(lightPicker().getByRole('radio', {name: 'Custom Theme'}));
-        expect(darkPicker().getByRole('radio', {name: 'Premade Themes'})).toBeChecked();
-        await userEvent.click(darkPicker().getByRole('radio', {name: 'Custom Theme'}));
-        expect(lightPicker().getByRole('radio', {name: 'Custom Theme'})).toBeChecked();
+        await userEvent.click(lightPicker().getByRole('radio', {name: 'Custom theme'}));
+        expect(darkPicker().getByRole('radio', {name: 'Premade themes'})).toBeChecked();
+        await userEvent.click(darkPicker().getByRole('radio', {name: 'Custom theme'}));
+        expect(lightPicker().getByRole('radio', {name: 'Custom theme'})).toBeChecked();
         const ids = Array.from(container.querySelectorAll('[id]'), (node) => node.id);
         expect(new Set(ids).size).toBe(ids.length);
 
@@ -264,7 +264,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
             {entities: {general: {config: {AllowedThemes: 'denim,onyx'}}}},
         );
         for (const picker of [lightPicker(), darkPicker()]) {
-            expect(picker.queryByRole('radio', {name: 'Custom Theme'})).not.toBeInTheDocument();
+            expect(picker.queryByRole('radio', {name: 'Custom theme'})).not.toBeInTheDocument();
             expect(picker.queryByRole('button', {name: 'Quartz'})).not.toBeInTheDocument();
         }
         expect(lightPicker().getByRole('button', {name: 'Denim'})).toBeVisible();
@@ -351,7 +351,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
     it('requires a valid replacement for a revoked custom draft without writing an untouched slot', async () => {
         const props = {...requiredProps, selected: true, syncEnabled: true, systemDarkMode: true, theme: requiredProps.darkTheme};
         const {rerender} = renderWithContext(<UserSettingsTheme {...props}/>);
-        await userEvent.click(darkPicker().getByRole('radio', {name: 'Custom Theme'}));
+        await userEvent.click(darkPicker().getByRole('radio', {name: 'Custom theme'}));
         await userEvent.click(darkPicker().getByRole('button', {name: /Center Channel Styles/}));
         await userEvent.selectOptions(darkPicker().getByRole('combobox', {name: 'Code Theme'}), 'github');
         expect(applyTheme).toHaveBeenLastCalledWith(expect.objectContaining({type: 'custom'}), true);
@@ -362,7 +362,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
                 allowCustomThemes={false}
             />,
         );
-        expect(darkPicker().queryByRole('radio', {name: 'Custom Theme'})).not.toBeInTheDocument();
+        expect(darkPicker().queryByRole('radio', {name: 'Custom theme'})).not.toBeInTheDocument();
         expect(darkPicker().getByRole('alert')).toHaveTextContent(/no longer allows your selected dark theme/);
         await waitFor(() => expect(applyTheme).toHaveBeenLastCalledWith(props.darkTheme, true));
         const save = screen.getByRole('button', {name: 'Save'});

@@ -414,7 +414,7 @@ export class CustomThemeChooser extends React.PureComponent<Props> {
         return (
             <div
                 id={`${idPrefix}customThemesSection`}
-                className='appearance-section pt-2'
+                className='appearance-section'
                 aria-labelledby={`${idPrefix}customThemes`}
             >
                 <div className='theme-elements row'>

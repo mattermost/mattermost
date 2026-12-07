@@ -6,6 +6,8 @@ import {FormattedMessage} from 'react-intl';
 
 import {Radio} from '@mattermost/compass-ui/components/radio';
 
+import ExternalLink from 'components/external_link';
+
 import type {Theme, ThemeScheme} from 'mattermost-redux/selectors/entities/preferences';
 
 import CustomThemeChooser from './custom_theme_chooser/custom_theme_chooser';
@@ -29,19 +31,26 @@ export default function ThemePicker({theme, updateTheme, allowCustomThemes, sche
         setShowCustom(isCustomTheme);
     }, [isCustomTheme]);
     const idPrefix = scheme ? `${scheme}-` : '';
-    const Group = scheme ? 'fieldset' : 'div';
+    const headingId = `${idPrefix}themeHeading`;
 
     return (
-        <Group className='ThemePicker'>
+        <div
+            className='ThemePicker'
+            role={scheme ? 'group' : undefined}
+            aria-labelledby={scheme ? headingId : undefined}
+        >
             {scheme && (
-                <legend className='ThemePicker__heading'>
+                <div
+                    id={headingId}
+                    className='ThemePicker__heading'
+                >
                     <FormattedMessage
                         id='user.settings.display.theme.chooseScheme'
                         defaultMessage='Choose a {scheme, select, dark {dark} other {light}} theme'
                         description='Heading for an OS theme picker. Scheme is dark for the picker used in dark mode, light otherwise.'
                         values={{scheme}}
                     />
-                </legend>
+                </div>
             )}
             {invalid && (
                 <p role='alert'>
@@ -64,7 +73,7 @@ export default function ThemePicker({theme, updateTheme, allowCustomThemes, sche
                     >
                         <FormattedMessage
                             id='user.settings.display.theme.premadeThemes'
-                            defaultMessage='Premade Themes'
+                            defaultMessage='Premade themes'
                         />
                     </Radio>
                     <Radio
@@ -76,17 +85,31 @@ export default function ThemePicker({theme, updateTheme, allowCustomThemes, sche
                     >
                         <FormattedMessage
                             id='user.settings.display.theme.customTheme'
-                            defaultMessage='Custom Theme'
+                            defaultMessage='Custom theme'
                         />
                     </Radio>
                 </div>
             )}
             {allowCustomThemes && showCustom ? (
-                <CustomThemeChooser
-                    idPrefix={idPrefix}
-                    theme={theme}
-                    updateTheme={updateTheme}
-                />
+                <>
+                    <CustomThemeChooser
+                        idPrefix={idPrefix}
+                        theme={theme}
+                        updateTheme={updateTheme}
+                    />
+                    <div className='ThemePicker__otherThemes'>
+                        <ExternalLink
+                            id={`${idPrefix}otherThemes`}
+                            href='http://docs.mattermost.com/help/settings/theme-colors.html#custom-theme-examples'
+                            location='user_settings_theme'
+                        >
+                            <FormattedMessage
+                                id='user.settings.display.theme.otherThemes'
+                                defaultMessage='See other themes'
+                            />
+                        </ExternalLink>
+                    </div>
+                </>
             ) : (
                 <PremadeThemeChooser
                     idPrefix={idPrefix}
@@ -96,6 +119,6 @@ export default function ThemePicker({theme, updateTheme, allowCustomThemes, sche
                     scheme={scheme}
                 />
             )}
-        </Group>
+        </div>
     );
 }

@@ -34804,7 +34804,7 @@
     "description": "Heading for an OS theme picker. Scheme is dark for the picker used in dark mode, light otherwise."
   },
   "user.settings.display.theme.customTheme": {
-    "defaultMessage": "Custom Theme",
+    "defaultMessage": "Custom theme",
     "description": "Radio option in the Theme setting that reveals custom color controls."
   },
   "user.settings.display.theme.customThemeName": {
@@ -34820,7 +34820,7 @@
     "description": "Link in the Theme setting to a page listing additional community themes."
   },
   "user.settings.display.theme.premadeThemes": {
-    "defaultMessage": "Premade Themes",
+    "defaultMessage": "Premade themes",
     "description": "Radio option in the Theme setting that shows the built-in preset themes."
   },
   "user.settings.display.theme.saveFailed": {

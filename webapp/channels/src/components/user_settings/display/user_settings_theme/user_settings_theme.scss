@@ -6,10 +6,6 @@
         margin-inline-start: var(--spacing-xl);
     }
 
-    &__otherThemes {
-        margin-top: var(--spacing-l);
-    }
-
     .ThemePicker {
         min-width: 0;
         padding-top: var(--spacing-l);
@@ -20,12 +16,22 @@
         }
     }
 
+    .ThemePicker__otherThemes {
+        margin-top: var(--spacing-l);
+    }
+
     .ThemePicker__heading {
-        border: 0;
         margin-bottom: var(--spacing-m);
         color: inherit;
         font-size: inherit;
         font-weight: var(--font-weight-semibold);
+    }
+
+    .premade-themes-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+        gap: var(--spacing-l) var(--spacing-xxl);
+        padding-inline: var(--spacing-l);
     }
 
     .settings-radio-group-inline + .appearance-section {

@@ -24,7 +24,7 @@ describe('Custom Theme - Sidebar Styles', () => {
             cy.uiOpenSettingsModal('Display');
             cy.get('#themeTitle').scrollIntoView().click();
             cy.get('#syncWithOSAppearance').uncheck({force: true});
-            cy.uiGetRadioButton('Custom Theme').click();
+            cy.uiGetRadioButton('Custom theme').click();
             cy.findByText('Sidebar Styles').scrollIntoView().click({force: true});
         });
     });

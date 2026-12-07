@@ -40,7 +40,7 @@ const PremadeThemeChooser = ({idPrefix = '', labelledBy, theme, updateTheme, all
         const activeClass = premadeTheme.type === theme.type ? 'active' : '';
         return (
             <div
-                className='col-xs-6 col-sm-3 premade-themes'
+                className='premade-themes'
                 key={'premade-theme-key' + k}
             >
                 <button
@@ -78,7 +78,7 @@ const PremadeThemeChooser = ({idPrefix = '', labelledBy, theme, updateTheme, all
             className='row appearance-section'
             aria-labelledby={labelledBy}
         >
-            <div className='clearfix'>
+            <div className='premade-themes-grid'>
                 {premadeThemes}
             </div>
         </div>
