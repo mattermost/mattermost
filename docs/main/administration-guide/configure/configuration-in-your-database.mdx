@@ -90,7 +90,7 @@ You can use the [mmctl config migrate](/administration-guide/manage/mmctl-comman
 
 When configuration in the database is enabled, any changes to the configuration are recorded to the `Configurations` and `ConfigurationFiles` tables. Furthermore, `ClusterSettings.ReadOnlyConfig` is ignored, enabling full use of the System Console.
 
-If you have configuration settings that must be set on a per-server basis you should add them as environment variables to `/etc/mattermost/mattermost.env` (or to `/opt/mattermost/config/mattermost.environment` when that is the file this host already loads). These must be on their own line, and you must escape them properly. Setting `MM_SQLSETTINGS_DATASOURCE` locks the data source: the System Console shows it as controlled by the environment. `mattermost setup` sets that variable when configuration is stored in the database.
+If you have configuration settings that must be set on a per-server basis you should add them as environment variables to `/etc/mattermost/mattermost.env` (or to `/opt/mattermost/config/mattermost.environment` when that is the file this host already loads). These must be on their own line, and you must escape them properly. Setting `MM_SQLSETTINGS_DATASOURCE` locks the data source: the System Console shows it as controlled by the environment. `mattermost setup` sets that variable when configuration is stored in the database. When setup runs again, it updates only `MM_CONFIG`, `MM_SQLSETTINGS_DATASOURCE` and `MM_LOG_PATH`, and keeps your other lines.
 
 ### Modify the Mattermost `systemd` file
 
