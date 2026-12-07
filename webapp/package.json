@@ -37,6 +37,7 @@
     "@babel/preset-react": "7.28.5",
     "@babel/preset-typescript": "7.28.5",
     "@formatjs/cli": "6.7.4",
+    "@mattermost/test-surface": "0.1.0",
     "@types/node": "24.19.2",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",

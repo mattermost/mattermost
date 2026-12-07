@@ -42,6 +42,7 @@
   },
   "devDependencies": {
     "@mattermost/eslint-plugin": "file:../../webapp/platform/eslint-plugin",
+    "@mattermost/test-surface": "0.1.0",
     "@playwright/test": "1.62.1",
     "@types/luxon": "3.7.4",
     "@types/pg": "8.23.1",
