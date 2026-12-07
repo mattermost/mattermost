@@ -10,7 +10,7 @@ import type {Channel} from '@mattermost/types/channels';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/common';
 import {getCurrentTeamId} from 'mattermost-redux/selectors/entities/teams';
 
-import {setGlobalItem} from 'actions/storage';
+import {removeGlobalItem, setGlobalItem} from 'actions/storage';
 import {
     areChannelSidebarSubItemsEqual,
     getChannelSidebarSubItemAncestorKeys,
@@ -148,7 +148,7 @@ export function useChannelSidebarSubItems(channel: Channel | undefined, teamName
     }, [activeKey, ancestorKeysId, storageKey, userId, teamId, channelId, dispatch, store]);
 
     const toggle = useCallback(() => {
-        dispatch(setGlobalItem(storageKey, !storedExpanded));
+        dispatch(storedExpanded ? removeGlobalItem(storageKey) : setGlobalItem(storageKey, true));
     }, [dispatch, storageKey, storedExpanded]);
 
     return {

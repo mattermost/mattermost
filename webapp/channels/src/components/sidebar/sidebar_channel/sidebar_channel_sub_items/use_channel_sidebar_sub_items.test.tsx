@@ -104,6 +104,31 @@ describe('useChannelSidebarSubItems', () => {
         expect(result.current.items).toBe(items);
     });
 
+    test('toggle stores the expanded state and removes the stored key when collapsing', () => {
+        const storageKey = `${StoragePrefixes.CHANNEL_SIDEBAR_SUB_ITEMS_EXPANDED}user_id_team_id_channel_id`;
+        const {getStore, result} = renderSubItemsHook({
+            ...stateWithItems(),
+            entities: {
+                users: {currentUserId: 'user_id'},
+                teams: {currentTeamId: 'team_id'},
+            },
+        });
+        expect(result.current.isExpanded).toBe(false);
+        expect(getStore().getState().storage.storage).not.toHaveProperty([storageKey]);
+
+        act(() => {
+            result.current.toggle();
+        });
+        expect(result.current.isExpanded).toBe(true);
+        expect(getStore().getState().storage.storage[storageKey].value).toBe(true);
+
+        act(() => {
+            result.current.toggle();
+        });
+        expect(result.current.isExpanded).toBe(false);
+        expect(getStore().getState().storage.storage).not.toHaveProperty([storageKey]);
+    });
+
     describe('ancestor expansion', () => {
         const expandedKey = (itemKey: string) => `${StoragePrefixes.CHANNEL_SIDEBAR_SUB_ITEM_EXPANDED}user_id_team_id_channel_id_${itemKey}`;
         const item = (id: string, parentId?: string) => ({id, label: id, subpath: `views/${id}`, parentId});

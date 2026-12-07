@@ -452,7 +452,7 @@ describe('components/sidebar/sidebar_channel', () => {
 
             expect(getToggle()).toHaveAttribute('aria-expanded', 'false');
             expect(screen.queryByRole('list')).not.toBeInTheDocument();
-            expect(store.getState().storage.storage[storageKey].value).toBe(false);
+            expect(store.getState().storage.storage).not.toHaveProperty([storageKey]);
         });
 
         test('should start expanded from the persisted state', () => {
@@ -518,7 +518,7 @@ describe('components/sidebar/sidebar_channel', () => {
             expect(screen.queryByRole('list')).not.toBeInTheDocument();
             expect(channelItem).toHaveClass('active', 'hasSubItems');
             expect(channelItem).not.toHaveClass('hasActiveSubItem');
-            expect(store.getState().storage.storage[storageKey].value).toBe(false);
+            expect(store.getState().storage.storage).not.toHaveProperty([storageKey]);
         });
 
         test('should expand again when navigating to a different sub-item after collapsing', async () => {
@@ -679,10 +679,12 @@ describe('components/sidebar/sidebar_channel', () => {
             });
 
             test('should keep an ancestor collapsed after the user collapses it while the item stays active', async () => {
-                const {history} = renderChannel({isCurrentChannel: true}, makeState({}, nestedItems), '/team_name/channels/town-square/pages/leaf');
+                const {store, history} = renderChannel({isCurrentChannel: true}, makeState({}, nestedItems), '/team_name/channels/town-square/pages/leaf');
 
                 await userEvent.click(itemToggle('Child page'));
                 expect(screen.queryByRole('link', {name: 'Leaf page'})).not.toBeInTheDocument();
+                expect(store.getState().storage.storage).not.toHaveProperty([itemKey('child')]);
+                expect(store.getState().storage.storage[itemKey('root')].value).toBe(true);
 
                 act(() => {
                     history.push('/team_name/channels/town-square/pages/leaf/details');

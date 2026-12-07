@@ -210,7 +210,7 @@ describe('components/sidebar/sidebar_channel/sidebar_channel_sub_items', () => {
 
             await userEvent.click(toggleFor('Root'));
 
-            expect(store.getState().storage.storage[expandedKey('plugin:root')].value).toBe(false);
+            expect(store.getState().storage.storage).not.toHaveProperty([expandedKey('plugin:root')]);
             expect(store.getState().storage.storage[expandedKey('plugin:child')].value).toBe(true);
             expect(screen.queryByRole('link', {name: 'Child'})).not.toBeInTheDocument();
             expect(screen.queryByRole('link', {name: 'Grandchild'})).not.toBeInTheDocument();

@@ -9,7 +9,7 @@ import type {Channel} from '@mattermost/types/channels';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/common';
 import {getCurrentTeamId} from 'mattermost-redux/selectors/entities/teams';
 
-import {setGlobalItem} from 'actions/storage';
+import {removeGlobalItem, setGlobalItem} from 'actions/storage';
 import type {ResolvedChannelSidebarSubItem} from 'selectors/channel_sidebar_sub_items';
 import {getGlobalItem} from 'selectors/storage';
 
@@ -46,7 +46,8 @@ export function useChannelSidebarSubItemExpansion(channel: Channel, items: Resol
     const isExpanded = useCallback((itemKey: string) => expandedByKey[itemKey] === true, [expandedByKey]);
 
     const toggle = useCallback((itemKey: string) => {
-        dispatch(setGlobalItem(getChannelSidebarSubItemExpandedKey(userId, teamId, channelId, itemKey), expandedByKey[itemKey] !== true));
+        const key = getChannelSidebarSubItemExpandedKey(userId, teamId, channelId, itemKey);
+        dispatch(expandedByKey[itemKey] === true ? removeGlobalItem(key) : setGlobalItem(key, true));
     }, [dispatch, userId, teamId, channelId, expandedByKey]);
 
     const expand = useCallback((itemKey: string) => {
