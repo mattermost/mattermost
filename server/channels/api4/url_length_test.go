@@ -137,7 +137,9 @@ func TestURLLength(t *testing.T) {
 	})
 }
 
-func TestLocalModeURLLength(t *testing.T) {
+// The local mode socket is only reachable by an administrator with host access, and no
+// browser consumes its responses, so the URL length limit is not applied to it.
+func TestLocalModeURLLengthUnrestricted(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)
 
@@ -151,12 +153,8 @@ func TestLocalModeURLLength(t *testing.T) {
 		{path: "/api/v4/unknown_route", expectedStatus: http.StatusNotFound},
 	} {
 		t.Run(tc.path, func(t *testing.T) {
-			resp := getURLLength(t, th.LocalClient.HTTPClient, localURL+tc.path+"?q=abc")
+			resp := getURLLength(t, th.LocalClient.HTTPClient, localURL+tc.path+"?q="+longURLPart)
 			assert.Equal(t, tc.expectedStatus, resp.StatusCode)
-
-			resp = getURLLength(t, th.LocalClient.HTTPClient, localURL+tc.path+"?q="+longURLPart)
-			requireURLTooLong(t, resp)
-			assert.Equal(t, "application/json", resp.ContentType)
 		})
 	}
 }
