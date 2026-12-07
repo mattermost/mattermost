@@ -373,6 +373,18 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}()
 
+	if c.Err == nil && !h.IsStatic &&
+		c.AppContext.Session().UserId != "" &&
+		!c.AppContext.Session().IsUnrestricted() &&
+		c.App.AttributeBasedAccessControlActive() {
+		subject, err := c.App.BuildAccessControlSubjectForSession(c.AppContext, "")
+		if err != nil {
+			c.Logger.Debug("Failed to build access control subject", mlog.Err(err))
+		} else {
+			c.AppContext = c.AppContext.WithSubject(subject)
+		}
+	}
+
 	if c.Err == nil {
 		h.HandleFunc(c, w, r)
 	}
