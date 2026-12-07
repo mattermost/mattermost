@@ -408,7 +408,7 @@ func TestGetChannelJoinRequests_Pagination(t *testing.T) {
 
 	channel := markDiscoverable(t, th, th.CreatePrivateChannel(t, th.BasicTeam))
 	want := []string{}
-	for i := 0; i < 3; i++ {
+	for range 3 {
 		u := th.CreateUser(t)
 		th.LinkUserToTeam(t, u, th.BasicTeam)
 		_, r, appErr := th.App.RequestJoinChannel(th.Context, u.Id, channel.Id, "")
@@ -417,7 +417,7 @@ func TestGetChannelJoinRequests_Pagination(t *testing.T) {
 	}
 
 	seen := []string{}
-	for page := 0; page < 3; page++ {
+	for page := range 3 {
 		list, appErr := th.App.GetChannelJoinRequests(th.Context, channel.Id, model.GetChannelJoinRequestsOpts{Page: page, PerPage: 1})
 		require.Nil(t, appErr)
 		assert.EqualValues(t, 3, list.TotalCount)
