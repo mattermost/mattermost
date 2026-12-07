@@ -144,6 +144,7 @@ describe('ChannelsAboveLevelModal', () => {
 
         expect(await screen.findByText('No channels are above UNCLASSIFIED any more. Save again.')).toBeInTheDocument();
         expect(screen.queryByRole('table')).not.toBeInTheDocument();
+        expect(screen.queryByText(/These channels are marked higher than/)).not.toBeInTheDocument();
     });
 
     it('says the posts are above the level without "too" when no channel is', async () => {
