@@ -99,14 +99,34 @@ func mmOverrides(environ []string) []string {
 	return slices.Compact(keys)
 }
 
-func renderEnvFile(mmConfig, dataSource, logRoot string) string {
+// mergeEnvFile sets the keys setup owns in existing and keeps every other line
+// and comment. An empty value removes the key.
+func mergeEnvFile(existing, mmConfig, dataSource, logRoot string) string {
+	keys := []string{"MM_CONFIG", "MM_SQLSETTINGS_DATASOURCE", "MM_LOG_PATH"}
+	values := map[string]string{keys[0]: mmConfig, keys[1]: dataSource, keys[2]: logRoot}
+	written := make(map[string]bool, len(keys))
 	var b strings.Builder
-	fmt.Fprintf(&b, "MM_CONFIG=%s\n", systemdQuote(mmConfig))
-	if dataSource != "" {
-		fmt.Fprintf(&b, "MM_SQLSETTINGS_DATASOURCE=%s\n", systemdQuote(dataSource))
+	writeKey := func(key string) {
+		if !written[key] && values[key] != "" {
+			fmt.Fprintf(&b, "%s=%s\n", key, systemdQuote(values[key]))
+		}
+		written[key] = true
 	}
-	if logRoot != "" {
-		fmt.Fprintf(&b, "MM_LOG_PATH=%s\n", systemdQuote(logRoot))
+	for line := range strings.SplitSeq(strings.TrimSuffix(existing, "\n"), "\n") {
+		if existing == "" {
+			break
+		}
+		if key, _, ok := strings.Cut(strings.TrimSpace(line), "="); ok {
+			if _, owned := values[strings.TrimSpace(key)]; owned {
+				writeKey(strings.TrimSpace(key))
+				continue
+			}
+		}
+		b.WriteString(line)
+		b.WriteByte('\n')
+	}
+	for _, key := range keys {
+		writeKey(key)
 	}
 	return b.String()
 }

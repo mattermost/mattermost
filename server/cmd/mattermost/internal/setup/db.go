@@ -29,11 +29,8 @@ import (
 const (
 	setupDBTimeout = 30 * time.Second
 	// activeConfigQuery reads the active row. It does not insert or update.
-	activeConfigQuery    = "SELECT value FROM configurations WHERE active"
-	peersQuery           = "SELECT hostname, gossipport, port FROM clusterdiscovery WHERE type = $1 AND clustername = $2 AND lastpingat >= $3"
-	privilegeProbeTable  = "db_check"
-	privilegeProbeCreate = "CREATE TABLE db_check (id integer)"
-	privilegeProbeDrop   = "DROP TABLE db_check"
+	activeConfigQuery = "SELECT value FROM configurations WHERE active"
+	peersQuery        = "SELECT hostname, gossipport, port FROM clusterdiscovery WHERE type = $1 AND clustername = $2 AND lastpingat >= $3"
 	// setupAdvisoryLockKey is held from inspection through schema init so two
 	// hosts cannot both seed an empty database.
 	setupAdvisoryLockKey int64 = 0x4d4d535554
@@ -41,14 +38,14 @@ const (
 )
 
 type dbInspection struct {
-	version          int
-	encoding         string
-	hasMigrations    bool
-	schemaVersion    int
-	probedCreate     bool
-	probeDropWarning string
-	serverVersion    string
-	variant          string
+	version       int
+	encoding      string
+	hasMigrations bool
+	schemaVersion int
+	probedCreate  bool
+	probeWarning  string
+	serverVersion string
+	variant       string
 }
 
 func openPostgres(dsn string) (*sql.DB, error) {
@@ -142,7 +139,7 @@ func inspectDatabase(dsn string, probe bool) (dbInspection, error) {
 		return dbInspection{}, errors.Errorf("cannot create a table in the current schema: %s", redactDSN(err, dsn))
 	}
 	info.probedCreate = true
-	info.probeDropWarning = warning
+	info.probeWarning = warning
 	return info, nil
 }
 
@@ -221,21 +218,10 @@ func readPostgresVendor(ctx context.Context, handle *sql.DB) (postgresVendor, er
 	return vendor, err
 }
 
+// probeCreateTable creates a table with a random name inside a transaction and
+// rolls it back, so it never touches an existing table.
 func probeCreateTable(ctx context.Context, handle *sql.DB) (string, error) {
-	warning, err := probeCreateRollback(ctx, handle)
-	if err == nil {
-		return warning, nil
-	}
-	if !tableAlreadyExists(err) {
-		return "", err
-	}
-	if _, dropErr := handle.ExecContext(ctx, privilegeProbeDrop); dropErr != nil {
-		return fmt.Sprintf("Table %s already exists and could not be removed. Drop it before starting Mattermost.", privilegeProbeTable), nil
-	}
-	return probeCreateRollback(ctx, handle)
-}
-
-func probeCreateRollback(ctx context.Context, handle *sql.DB) (string, error) {
+	table := "mm_setup_probe_" + model.NewId()
 	tx, err := handle.BeginTx(ctx, nil)
 	if err != nil {
 		return "", err
@@ -246,18 +232,14 @@ func probeCreateRollback(ctx context.Context, handle *sql.DB) (string, error) {
 			_ = tx.Rollback()
 		}
 	}()
-	if _, err := tx.ExecContext(ctx, privilegeProbeCreate); err != nil {
+	if _, err := tx.ExecContext(ctx, "CREATE TABLE "+table+" (id integer)"); err != nil {
 		return "", err
 	}
 	if err := tx.Rollback(); err != nil {
-		return fmt.Sprintf("Could not roll back the %s check. Drop the table if it remains.", privilegeProbeTable), nil
+		return fmt.Sprintf("Could not roll back the table check. Drop the table %s if it remains.", table), nil
 	}
 	rolledBack = true
 	return "", nil
-}
-
-func tableAlreadyExists(err error) bool {
-	return err != nil && strings.Contains(strings.ToLower(err.Error()), "already exists")
 }
 
 func setupTableExists(ctx context.Context, handle *sql.DB, table string) (bool, error) {
@@ -471,24 +453,16 @@ func writeFileConfig(path, dsn, siteURL string, uid, gid int, paths statePaths, 
 	if siteURL != "" {
 		cfg.ServiceSettings.SiteURL = model.NewPointer(siteURL)
 	}
-	if err := ensureConfigDir(filepath.Dir(path)); err != nil {
+	if err := ensureConfigDir(filepath.Dir(path), true); err != nil {
 		return err
 	}
-	store, err := config.NewStoreFromDSN(path, false, nil, true)
-	if err != nil {
-		return err
-	}
-	defer store.Close()
-	if _, _, err := store.Set(cfg); err != nil {
-		return err
-	}
-	if err := os.Chmod(path, 0600); err != nil {
-		return err
-	}
-	if os.Geteuid() == 0 {
-		if err := os.Chown(path, uid, gid); err != nil {
+	return replaceFile(path, ".config.json.*", func(tmp *os.File) error {
+		store, err := config.NewStoreFromDSN(tmp.Name(), false, nil, true)
+		if err != nil {
 			return err
 		}
-	}
-	return nil
+		defer store.Close()
+		_, _, err = store.Set(cfg)
+		return err
+	}, uid, gid)
 }

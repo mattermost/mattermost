@@ -37,9 +37,9 @@ func probeDirWritable(dir string, uid, gid int) error {
 	return probeDirWritableAs(dir, uid, gid)
 }
 
-func ensureRuntimeDirs(dirs []string, uid, gid int) error {
+func ensureRuntimeDirs(dirs, roots []string, uid, gid int) error {
 	for _, dir := range dirs {
-		if err := mkdirOwned(dir, uid, gid); err != nil {
+		if err := mkdirOwned(dir, roots, uid, gid); err != nil {
 			return err
 		}
 		if err := probeDirWritable(dir, uid, gid); err != nil {
@@ -49,14 +49,16 @@ func ensureRuntimeDirs(dirs []string, uid, gid int) error {
 	return nil
 }
 
-// mkdirOwned creates dir when it is missing and chowns only the directories this
-// call created. Existing directories, including the install root, are left alone.
-func mkdirOwned(dir string, uid, gid int) error {
+// mkdirOwned creates dir when it is missing. Directory paths can be set in the
+// System Console, so setup only creates dir when it resolves inside one of
+// roots, and only hands the created directories inside roots to the service
+// user. Parents outside roots are created root-owned with mode 0755.
+func mkdirOwned(dir string, roots []string, uid, gid int) error {
 	dir = filepath.Clean(dir)
 	var created []string
 	cur := dir
 	for {
-		if _, err := os.Stat(cur); err == nil {
+		if _, err := os.Lstat(cur); err == nil {
 			break
 		} else if !os.IsNotExist(err) {
 			return errors.Wrapf(err, "cannot stat %s", cur)
@@ -71,18 +73,69 @@ func mkdirOwned(dir string, uid, gid int) error {
 	if len(created) == 0 {
 		return nil
 	}
-	if err := os.MkdirAll(dir, 0750); err != nil {
-		return errors.Wrapf(err, "cannot create %s", dir)
-	}
-	if os.Geteuid() != 0 {
-		return nil
+	if !resolvesUnder(dir, roots) {
+		return errors.Errorf("%s does not exist. Setup only creates directories under %s. Create it, owned by %s, and run setup again", dir, strings.Join(roots, ", "), mattermostUser)
 	}
 	for _, path := range slices.Backward(created) {
+		owned := resolvesUnder(path, roots)
+		mode := os.FileMode(0755)
+		if owned {
+			mode = 0750
+		}
+		if err := os.Mkdir(path, mode); err != nil {
+			return errors.Wrapf(err, "cannot create %s", path)
+		}
+		if !owned || os.Geteuid() != 0 {
+			continue
+		}
+		if !resolvesUnder(path, roots) {
+			return errors.Errorf("%s moved outside %s while setup was creating it", path, strings.Join(roots, ", "))
+		}
 		if err := os.Lchown(path, uid, gid); err != nil {
 			return errors.Wrapf(err, "cannot chown %s", path)
 		}
 	}
 	return nil
+}
+
+// resolvesUnder reports whether path, with symlinks in its existing part
+// resolved, is one of roots or inside one.
+func resolvesUnder(path string, roots []string) bool {
+	resolved, err := resolveExisting(path)
+	if err != nil {
+		return false
+	}
+	for _, root := range roots {
+		base, rootErr := resolveExisting(root)
+		if rootErr != nil {
+			continue
+		}
+		rel, relErr := filepath.Rel(base, resolved)
+		if relErr == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+			return true
+		}
+	}
+	return false
+}
+
+func resolveExisting(path string) (string, error) {
+	path = filepath.Clean(path)
+	var missing []string
+	for {
+		resolved, err := filepath.EvalSymlinks(path)
+		if err == nil {
+			return filepath.Join(append([]string{resolved}, missing...)...), nil
+		}
+		if !os.IsNotExist(err) {
+			return "", err
+		}
+		parent := filepath.Dir(path)
+		if parent == path {
+			return "", err
+		}
+		missing = append([]string{filepath.Base(path)}, missing...)
+		path = parent
+	}
 }
 
 type statePaths struct {
@@ -206,21 +259,30 @@ func logRootFor(installRoot string, dirs *modelConfigDirs) string {
 	return logs
 }
 
-func writeEnvFile(path, contents string) error {
-	if existing, err := os.ReadFile(path); err == nil && string(existing) == contents {
-		if err = os.Chmod(path, 0600); err != nil {
-			return err
-		}
-		chownRoot(path)
-		return nil
-	} else if err != nil && !os.IsNotExist(err) {
+// writeEnvFile sets setup's keys in the env file and keeps every other line,
+// so per-host settings an admin added survive a second run.
+func writeEnvFile(path, mmConfig, dataSource, logRoot string, fileStore bool) error {
+	existing, err := os.ReadFile(path)
+	if err != nil && !os.IsNotExist(err) {
 		return err
 	}
+	if err := ensureConfigDir(filepath.Dir(path), fileStore); err != nil {
+		return err
+	}
+	contents := mergeEnvFile(string(existing), mmConfig, dataSource, logRoot)
+	return replaceFile(path, ".mattermost.env.*", func(tmp *os.File) error {
+		_, writeErr := tmp.WriteString(contents)
+		return writeErr
+	}, 0, 0)
+}
 
-	if err := ensureConfigDir(filepath.Dir(path)); err != nil {
-		return err
+// replaceFile writes a root-owned temp file in the target directory and renames
+// it over path. The rename replaces a symlink at path rather than following it.
+func replaceFile(path, pattern string, write func(*os.File) error, uid, gid int) error {
+	if info, err := os.Lstat(path); err == nil && !info.Mode().IsRegular() {
+		return errors.Errorf("%s is not a regular file. Remove it and run setup again", path)
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".mattermost.env.*")
+	tmp, err := os.CreateTemp(filepath.Dir(path), pattern)
 	if err != nil {
 		return err
 	}
@@ -235,9 +297,15 @@ func writeEnvFile(path, contents string) error {
 		_ = tmp.Close()
 		return err
 	}
-	if _, err := tmp.WriteString(contents); err != nil {
+	if err := write(tmp); err != nil {
 		_ = tmp.Close()
 		return err
+	}
+	if os.Geteuid() == 0 {
+		if err := tmp.Chown(uid, gid); err != nil {
+			_ = tmp.Close()
+			return err
+		}
 	}
 	if err := tmp.Close(); err != nil {
 		return err
@@ -246,21 +314,20 @@ func writeEnvFile(path, contents string) error {
 		return err
 	}
 	cleanup = false
-	if err := os.Chmod(path, 0600); err != nil {
-		return err
-	}
-	chownRoot(path)
 	return nil
 }
 
-// ensureConfigDir creates the directory for the env file and, for
-// /etc/mattermost, gives it mode 1770 root:mattermost. The sticky bit lets the
-// service create certificate files without renaming the root-owned env file.
-func ensureConfigDir(dir string) error {
+// ensureConfigDir creates the directory for the env file. /etc/mattermost is
+// root:mattermost: mode 1770 when the configuration is a file there, so the
+// service can save it and create certificate files, and 0750 otherwise.
+func ensureConfigDir(dir string, fileStore bool) error {
 	mode := os.FileMode(0755)
 	shared := filepath.Clean(dir) == filepath.Dir(DefaultEnvFile)
 	if shared {
-		mode = 01770
+		mode = 0750
+		if fileStore {
+			mode = 01770
+		}
 	}
 	if err := os.MkdirAll(dir, mode); err != nil {
 		return err
@@ -278,12 +345,6 @@ func ensureConfigDir(dir string) error {
 		return err
 	}
 	return os.Chmod(dir, mode)
-}
-
-func chownRoot(path string) {
-	if os.Geteuid() == 0 {
-		_ = os.Chown(path, 0, 0)
-	}
 }
 
 func readEnvValues(path string) (map[string]string, bool, error) {

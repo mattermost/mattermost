@@ -365,7 +365,10 @@ func mmConfigConflict(paths systemdPaths, envFile string) error {
 	if !src.found || filepath.Clean(src.source) == filepath.Clean(envFile) {
 		return nil
 	}
-	return errors.Errorf("MM_CONFIG is already loaded from %s. Setup will not add %s over that file", src.source, envFile)
+	if src.source == main || slices.Contains(dropIns, src.source) {
+		return errors.Errorf("MM_CONFIG is already set in %s. Move it to an env file, or remove it, and run setup again", src.source)
+	}
+	return errors.Errorf("MM_CONFIG is already loaded from %s. Run setup again with --env-file %s to update that file; setup keeps its other settings", src.source, src.source)
 }
 
 func unitForInstall(envFile, installRoot string) string {

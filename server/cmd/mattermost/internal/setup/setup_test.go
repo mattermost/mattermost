@@ -246,13 +246,23 @@ func TestSystemdQuoteRoundTrip(t *testing.T) {
 	t.Parallel()
 	raw := `postgres://mmuser:se cret"\@db/mattermost`
 	require.Equal(t, raw, systemdUnquote(systemdQuote(raw)))
-	vals := parseEnvFile(renderEnvFile(raw, raw, "/var/log/mattermost"))
+	vals := parseEnvFile(mergeEnvFile("", raw, raw, "/var/log/mattermost"))
 	require.Equal(t, raw, vals["MM_CONFIG"])
 	require.Equal(t, raw, vals["MM_SQLSETTINGS_DATASOURCE"])
 	require.Equal(t, "/var/log/mattermost", vals["MM_LOG_PATH"])
 
-	_, hasLogPath := parseEnvFile(renderEnvFile(raw, "", ""))["MM_LOG_PATH"]
+	_, hasLogPath := parseEnvFile(mergeEnvFile("", raw, "", ""))["MM_LOG_PATH"]
 	require.False(t, hasLogPath)
+}
+
+func TestMergeEnvFileKeepsOtherLines(t *testing.T) {
+	t.Parallel()
+	existing := "# per-host settings\nMM_CONFIG=\"postgres://old\"\nMM_CLUSTERSETTINGS_OVERRIDEHOSTNAME=node1\nMM_LOG_PATH=\"/var/log/mattermost\"\nMM_CONFIG=\"postgres://dup\"\n"
+	merged := mergeEnvFile(existing, "/etc/mattermost/config.json", "", "")
+	require.Equal(t, "# per-host settings\nMM_CONFIG=\"/etc/mattermost/config.json\"\nMM_CLUSTERSETTINGS_OVERRIDEHOSTNAME=node1\n", merged)
+
+	merged = mergeEnvFile("MM_SERVICESETTINGS_ENABLELOCALMODE=true", "postgres://new", "postgres://new", "")
+	require.Equal(t, "MM_SERVICESETTINGS_ENABLELOCALMODE=true\nMM_CONFIG=\"postgres://new\"\nMM_SQLSETTINGS_DATASOURCE=\"postgres://new\"\n", merged)
 }
 
 func TestLogRootFor(t *testing.T) {
@@ -541,16 +551,35 @@ func TestShippedUnitMatchesFile(t *testing.T) {
 func TestWriteEnvFileMode(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(t.TempDir(), "mattermost.env")
-	contents := renderEnvFile("postgres://mmuser:secret@db/mattermost", "postgres://mmuser:secret@db/mattermost", "")
-	require.NoError(t, writeEnvFile(path, contents))
+	dsn := "postgres://mmuser:secret@db/mattermost"
+	require.NoError(t, writeEnvFile(path, dsn, dsn, "", false))
 	info, err := os.Stat(path)
 	require.NoError(t, err)
 	require.Equal(t, os.FileMode(0600), info.Mode().Perm())
+	first, err := os.ReadFile(path)
+	require.NoError(t, err)
 
-	require.NoError(t, writeEnvFile(path, contents))
+	require.NoError(t, writeEnvFile(path, dsn, dsn, "", false))
 	again, err := os.ReadFile(path)
 	require.NoError(t, err)
-	require.Equal(t, contents, string(again))
+	require.Equal(t, string(first), string(again))
+}
+
+func TestReplaceFileRefusesSymlink(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	target := filepath.Join(dir, "missing")
+	path := filepath.Join(dir, "config.json")
+	require.NoError(t, os.Symlink(target, path))
+
+	err := replaceFile(path, ".config.json.*", func(tmp *os.File) error {
+		_, writeErr := tmp.WriteString("{}")
+		return writeErr
+	}, 0, 0)
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "is not a regular file")
+	_, err = os.Lstat(target)
+	require.True(t, os.IsNotExist(err))
 }
 
 func TestEnsureRuntimeDirsRejectsUnwritable(t *testing.T) {
@@ -558,9 +587,10 @@ func TestEnsureRuntimeDirsRejectsUnwritable(t *testing.T) {
 		t.Skip("root can write a directory mode 0555")
 	}
 	uid, gid := currentIDs(t)
-	dir := filepath.Join(t.TempDir(), "data")
+	root := t.TempDir()
+	dir := filepath.Join(root, "data")
 	require.NoError(t, os.Mkdir(dir, 0555))
-	err := ensureRuntimeDirs([]string{dir}, uid, gid)
+	err := ensureRuntimeDirs([]string{dir}, []string{root}, uid, gid)
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "chown mattermost:mattermost")
 }
@@ -568,13 +598,31 @@ func TestEnsureRuntimeDirsRejectsUnwritable(t *testing.T) {
 func TestEnsureRuntimeDirsCreatesMissing(t *testing.T) {
 	uid, gid := currentIDs(t)
 	root := t.TempDir()
-	err := ensureRuntimeDirs(runtimeDirs(root, nil), uid, gid)
+	err := ensureRuntimeDirs(runtimeDirs(root, nil), []string{root}, uid, gid)
 	require.NoError(t, err)
 	for _, dir := range []string{"data", "logs", "plugins", filepath.Join("client", "plugins")} {
 		info, statErr := os.Stat(filepath.Join(root, dir))
 		require.NoError(t, statErr)
 		require.True(t, info.IsDir())
 	}
+}
+
+func TestEnsureRuntimeDirsRefusesOutsideRoots(t *testing.T) {
+	uid, gid := currentIDs(t)
+	base := t.TempDir()
+	root := filepath.Join(base, "mattermost")
+	outside := filepath.Join(base, "etc")
+	require.NoError(t, os.Mkdir(root, 0755))
+	require.NoError(t, os.Mkdir(outside, 0755))
+	require.NoError(t, os.Symlink(outside, filepath.Join(root, "link")))
+
+	for _, dir := range []string{filepath.Join(outside, "cron.d"), filepath.Join(root, "link", "cron.d")} {
+		err := ensureRuntimeDirs([]string{dir}, []string{root}, uid, gid)
+		require.Error(t, err)
+		require.Contains(t, err.Error(), "Setup only creates directories under")
+	}
+	_, err := os.Stat(filepath.Join(outside, "cron.d"))
+	require.True(t, os.IsNotExist(err))
 }
 
 func TestBindAndClose(t *testing.T) {
@@ -717,6 +765,18 @@ func newTestSetup(t *testing.T) (setupEnv, Options, *bytes.Buffer, *setupCalls) 
 		EnvFile:        filepath.Join(t.TempDir(), "mattermost.env"),
 	}
 	return env, opts, buf, calls
+}
+
+func TestRunSetupMaskedStopsBeforeWrites(t *testing.T) {
+	env, opts, _, calls := newTestSetup(t)
+	env.loadState = func() (string, error) { return "masked", nil }
+	err := runSetup(opts, env)
+	require.ErrorContains(t, err, "masked")
+	require.NotContains(t, calls.order, "seed")
+	for _, path := range []string{env.state.data, opts.EnvFile} {
+		_, statErr := os.Stat(path)
+		require.True(t, os.IsNotExist(statErr), path)
+	}
 }
 
 func TestSetupDatabaseURLFile(t *testing.T) {

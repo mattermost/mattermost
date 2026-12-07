@@ -263,8 +263,8 @@ func runSetup(opts Options, env setupEnv) error {
 			env.note("Dry run skipped the table check.")
 		} else {
 			env.note("Can create a table in the current schema.")
-			if info.probeDropWarning != "" {
-				env.warnf("%s", info.probeDropWarning)
+			if info.probeWarning != "" {
+				env.warnf("%s", info.probeWarning)
 			}
 		}
 	}
@@ -358,6 +358,16 @@ func runSetup(opts Options, env setupEnv) error {
 		}
 	}
 
+	if env.loadState != nil {
+		state, stateErr := env.loadState()
+		if stateErr != nil {
+			return stateErr
+		}
+		if state == "masked" {
+			return errors.New("mattermost.service is masked. Run systemctl unmask mattermost and run setup again")
+		}
+	}
+
 	if opts.DryRun {
 		if !info.hasMigrations && opts.SiteURLSet {
 			if err = validateSiteURL(strings.TrimSpace(opts.SiteURL)); err != nil {
@@ -366,22 +376,6 @@ func runSetup(opts Options, env setupEnv) error {
 		}
 		env.note("Dry run stopped before writing files. Mattermost was not started.")
 		return nil
-	}
-
-	uid, gid, err := env.ensureServiceUser(opts)
-	if err != nil {
-		return err
-	}
-	dirSpec := dirsFromConfig(checkCfg)
-	if !info.hasMigrations {
-		dirSpec = newInstallDirs(checkCfg, env.state)
-	}
-	if err = ensureRuntimeDirs(runtimeDirs(env.installRoot, dirSpec), uid, gid); err != nil {
-		return err
-	}
-	env.note("The mattermost user can write the runtime directories.")
-	if !info.hasMigrations {
-		env.printStatePaths(dirSpec)
 	}
 
 	siteURL := ""
@@ -396,6 +390,23 @@ func runSetup(opts Options, env setupEnv) error {
 		if warning := siteURLSubpathWarning(siteURL, env.installRoot); warning != "" {
 			env.warnf("%s", warning)
 		}
+	}
+
+	uid, gid, err := env.ensureServiceUser(opts)
+	if err != nil {
+		return err
+	}
+	dirSpec := dirsFromConfig(checkCfg)
+	if !info.hasMigrations {
+		dirSpec = newInstallDirs(checkCfg, env.state)
+	}
+	roots := []string{env.installRoot, env.state.data, env.state.logs, env.state.plugins, env.state.clientPlugins}
+	if err = ensureRuntimeDirs(runtimeDirs(env.installRoot, dirSpec), roots, uid, gid); err != nil {
+		return err
+	}
+	env.note("The mattermost user can write the runtime directories.")
+	if !info.hasMigrations {
+		env.printStatePaths(dirSpec)
 	}
 
 	if !info.hasMigrations {
@@ -425,19 +436,9 @@ func runSetup(opts Options, env setupEnv) error {
 	if err := installSystemd(env.paths, opts.EnvFile, env.installRoot, env.daemonReload); err != nil {
 		return err
 	}
-	if env.loadState != nil {
-		state, stateErr := env.loadState()
-		if stateErr != nil {
-			return stateErr
-		}
-		if state == "masked" {
-			return errors.New("mattermost.service is masked. Run systemctl unmask mattermost and run setup again")
-		}
-	}
 	env.warnUnitBinary()
 
-	contents := renderEnvFile(mmConfig, dataSource, logRootFor(env.installRoot, dirSpec))
-	if err := writeEnvFile(opts.EnvFile, contents); err != nil {
+	if err := writeEnvFile(opts.EnvFile, mmConfig, dataSource, logRootFor(env.installRoot, dirSpec), !useDatabase); err != nil {
 		return err
 	}
 	env.note("Wrote %s (mode 0600).", opts.EnvFile)
@@ -987,7 +988,7 @@ func mattermostLoadState() (string, error) {
 	defer cancel()
 	out, err := exec.CommandContext(ctx, "systemctl", "show", "-p", "LoadState", "--value", "mattermost.service").Output()
 	if err != nil {
-		return "", nil
+		return "", errors.Wrap(err, "cannot read the state of mattermost.service from systemctl")
 	}
 	return strings.TrimSpace(string(out)), nil
 }
