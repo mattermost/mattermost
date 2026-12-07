@@ -1089,7 +1089,7 @@ type GroupStore interface {
 	ChannelMembersToRemove(channelID *string) ([]*model.ChannelMember, error)
 
 	GetGroupsByChannel(channelID string, opts model.GroupSearchOpts) ([]*model.GroupWithSchemeAdmin, error)
-	CountGroupsByChannel(channelID string, opts model.GroupSearchOpts) (int64, error)
+	CountGroupsByChannel(rctx request.CTX, channelID string, opts model.GroupSearchOpts) (int64, error)
 
 	GetGroupsByTeam(teamID string, opts model.GroupSearchOpts) ([]*model.GroupWithSchemeAdmin, error)
 	GetGroupsAssociatedToChannelsByTeam(teamID string, opts model.GroupSearchOpts) (map[string][]*model.GroupWithSchemeAdmin, error)
