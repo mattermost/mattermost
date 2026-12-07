@@ -245,7 +245,7 @@ func (f *FeatureFlags) SetDefaults() {
 	f.ResourceAttributesInPolicies = true
 	f.ChannelPermissionPolicies = true
 	f.PolicySimulation = true
-	f.ChannelPermissionActions = false
+	f.ChannelPermissionActions = true
 	f.ContentFlagging = true
 	f.EnableMattermostEntry = true
 
