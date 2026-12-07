@@ -815,6 +815,7 @@ const ChannelInviteModalComponent = (props: Props) => {
                 <FormattedMessage
                     id='channel_invite.no_options_message_guest'
                     defaultMessage='No matches found - <InvitationModalLink>Invite them as a guest</InvitationModalLink>'
+                    description="Message in the add-people modal when a search matches nobody and the user can invite guests but cannot add members. <InvitationModalLink> wraps a link that opens the team invitation modal as a guest invite."
                     values={{
                         InvitationModalLink: (chunks) => (
                             <InviteModalLink
