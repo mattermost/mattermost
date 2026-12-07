@@ -258,6 +258,11 @@ export function shouldFocusMainTextbox(e: React.KeyboardEvent | KeyboardEvent, a
         return false;
     }
 
+    // Do not focus if we're in a menu, where typing a character jumps to an item and Space activates one
+    if (activeElement.closest('[role="menu"], [role^="menuitem"]')) {
+        return false;
+    }
+
     // Focus if it is an attempted paste
     if (Keyboard.cmdOrCtrlPressed(e) && Keyboard.isKeyPressed(e, Constants.KeyCodes.V)) {
         return true;
