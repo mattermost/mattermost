@@ -4,6 +4,7 @@
 package storetest
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -27,13 +28,23 @@ func TestEmojiStore(t *testing.T, rctx request.CTX, ss store.Store) {
 func testEmojiSaveDelete(t *testing.T, rctx request.CTX, ss store.Store) {
 	emoji1 := &model.Emoji{
 		CreatorId: model.NewId(),
-		Name:      model.NewId(),
+		Name:      model.NewEmojiName(),
 	}
 
-	_, err := ss.Emoji().Save(emoji1)
+	savedEmoji, err := ss.Emoji().Save(emoji1)
 	require.NoError(t, err)
 
 	assert.Len(t, emoji1.Id, 26, "should've set id for emoji")
+	expectedNormalizedEmojiName := strings.Map(func(r rune) rune {
+		switch r {
+		case '+', '-':
+			return '_'
+		default:
+			return r
+		}
+	}, strings.ToLower(emoji1.Name))
+
+	assert.Equal(t, savedEmoji.NormalizedName, expectedNormalizedEmojiName, "should set a correct normalized name")
 
 	emoji2 := model.Emoji{
 		CreatorId: model.NewId(),
@@ -290,6 +301,46 @@ func testEmojiSearch(t *testing.T, rctx request.CTX, ss store.Store) {
 	result, err = ss.Emoji().Search("blargh", false, 100)
 	require.NoError(t, err)
 	for i, emoji := range emojis {
+		found := false
+
+		for _, savedEmoji := range result {
+			if emoji.Id == savedEmoji.Id {
+				found = true
+				break
+			}
+		}
+
+		assert.Equal(t, shouldFind[i], found, emoji.Name)
+	}
+
+	// test normalizing term
+	unnormalizedEmojis := []model.Emoji{
+		{
+			CreatorId: model.NewId(),
+			Name:      "hello-world",
+		},
+		{
+			CreatorId: model.NewId(),
+			Name:      "hello+world",
+		},
+	}
+
+	for i, emoji := range unnormalizedEmojis {
+		data, err := ss.Emoji().Save(&emoji)
+		require.NoError(t, err)
+		unnormalizedEmojis[i] = *data
+	}
+	defer func() {
+		for _, emoji := range unnormalizedEmojis {
+			err := ss.Emoji().Delete(&emoji, time.Now().Unix())
+			require.NoError(t, err)
+		}
+	}()
+
+	shouldFind = []bool{true, true}
+	result, err = ss.Emoji().Search("hello world", false, 100)
+	require.NoError(t, err)
+	for i, emoji := range unnormalizedEmojis {
 		found := false
 
 		for _, savedEmoji := range result {

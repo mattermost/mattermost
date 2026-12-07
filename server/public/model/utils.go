@@ -29,6 +29,8 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/shared/i18n"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
+
+	mathrand "math/rand/v2"
 )
 
 const (
@@ -466,6 +468,22 @@ func NewTestPassword() string {
 	return string(pw)
 }
 
+const PlusSubUnderlineString = "+-_"
+
+// NewEmojiName is a NewId replaced with at least one special word from set {'+', '-', '_'} to make an unnormalized emoji name
+func NewEmojiName() string {
+	letterId := NewId()
+	// generate choice sequence
+	specialWordNum := mathrand.IntN(len(letterId)) + 1
+	idxs := mathrand.Perm(len(letterId))[:specialWordNum]
+	// replace
+	idBytes := []byte(letterId)
+	for i := range idxs {
+		idBytes[i] = PlusSubUnderlineString[mathrand.IntN(len(PlusSubUnderlineString))]
+	}
+	return string(idBytes)
+}
+
 // GetMillis is a convenience method to get milliseconds since epoch.
 func GetMillis() int64 {
 	return GetMillisForTime(time.Now())
@@ -851,6 +869,18 @@ func IsValidId(value string) bool {
 	}
 
 	return true
+}
+
+// must execute sanitizeSearchTerm() after if used for sql like query
+func NormalizeEmojiTerm(term string) string {
+	return strings.Map(func(r rune) rune {
+		switch r {
+		case ' ', '+', '-':
+			return '_'
+		default:
+			return r
+		}
+	}, strings.ToLower(term))
 }
 
 // RemoveDuplicateStrings does an in-place removal of duplicate strings
