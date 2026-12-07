@@ -20,6 +20,7 @@ import {
     purgeAttributes,
     readChannelValues,
     setChannelValue,
+    unarchiveWithoutRequiredValues,
     valueFor,
 } from './helpers';
 
@@ -313,6 +314,7 @@ test.describe('Channel attribute editing', {tag: ['@channel_attributes']}, () =>
                 channel.id,
                 `chanadmin-lock-${suffix}`,
             );
+            await adminClient.deleteChannel(channel.id);
 
             // The lock bites only once a value exists, so an empty one is still fillable.
             const marking = await createAttribute(adminClient, attributeName('locked_once', suffix), {
@@ -322,6 +324,7 @@ test.describe('Channel attribute editing', {tag: ['@channel_attributes']}, () =>
                 required: true,
             });
             created.push(marking);
+            await unarchiveWithoutRequiredValues(pw, adminClient, team.id, channel.id);
 
             const {channelsPage} = await pw.testBrowser.login(channelAdmin);
             await channelsPage.goto(team.name, channel.name);
@@ -329,8 +332,8 @@ test.describe('Channel attribute editing', {tag: ['@channel_attributes']}, () =>
 
             const info = await channelsPage.openChannelInfo();
 
-            // * A required attribute with no value shows as unset and is still editable
-            await expect(info.attributes.unset(marking.name)).toBeVisible();
+            // * A required attribute with no value shows as missing and is still editable
+            await expect(info.attributes.missingValue(marking.name)).toHaveText('Select a value');
             await expect(info.attributes.lock(marking.name)).toHaveCount(0);
 
             // # Set it for the first time

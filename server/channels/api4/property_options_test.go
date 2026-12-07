@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"testing"
 	"time"
@@ -131,7 +132,6 @@ func collectFieldEvents(t *testing.T, client *model.WebSocketClient, n int) map[
 func TestPropertyFieldOptions(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := SetupConfig(t, func(cfg *model.Config) {
-		cfg.FeatureFlags.IntegratedBoards = true
 		cfg.FeatureFlags.PropertyFieldGraph = true
 	}).InitBasic(t)
 
@@ -230,38 +230,43 @@ func TestPropertyFieldOptions(t *testing.T) {
 		// field must go out with none at all -- unlike the public fields above,
 		// which still carry theirs. A client that needs the list reads the field
 		// back, and that read is filtered per caller.
-		none := model.PermissionLevelNone
-		sysadmin := model.PermissionLevelSysadmin
-		sharedTemplate, appErr := th.App.CreatePropertyField(th.Context, &model.PropertyField{
+		// Created as the local-mode admin: linking to a masked template needs a
+		// caller holding field.write on it, and an unnamed caller holds nothing.
+		adminRctx := app.RequestContextWithCallerID(th.Context, model.CallerIDLocalAdmin)
+
+		// Masking is declared on the template that owns the option scheme, and
+		// the system admin is exempt from it so the read at the end of this
+		// subtest can confirm the rename landed. That exemption is per-caller,
+		// which is the whole reason a broadcast has to withhold regardless: it
+		// has no caller to be exempt.
+		sharedTemplate, appErr := th.App.CreatePropertyField(adminRctx, &model.PropertyField{
 			Name:       model.NewId(),
 			Type:       graph,
 			GroupID:    group.ID,
 			ObjectType: template,
 			TargetType: "system",
-			Attrs: model.StringInterface{
-				model.PropertyAttrsProtected:  true,
-				model.PropertyAttrsAccessMode: model.PropertyAccessModeSharedOnly,
+			Permissions: &model.Permissions{
+				Restrictions: &model.Restrictions{
+					Option: model.ReadWrite{Read: model.PermissionLevelEveryone, Write: model.PermissionLevelSysadmin},
+					Field:  model.WriteOnly{Write: model.PermissionLevelSysadmin},
+				},
+				Masking: &model.Masking{
+					Except: []model.Identity{{Type: model.PropertyOwnerTypeUser, ID: th.SystemAdminUser.Id}},
+				},
 			},
-			Protected:         true,
-			PermissionField:   &none,
-			PermissionValues:  &sysadmin,
-			PermissionOptions: &memberLevel,
-		}, true, "")
+		}, false, "")
 		require.Nil(t, appErr)
 
-		sharedLinked, appErr := th.App.CreatePropertyField(th.Context, &model.PropertyField{
+		// No permissions object of its own: a linked field inherits the
+		// template's restrictions on create and follows it for masking, which
+		// is what makes its own broadcast withhold too.
+		sharedLinked, appErr := th.App.CreatePropertyField(adminRctx, &model.PropertyField{
 			Name:          model.NewId(),
 			GroupID:       group.ID,
 			ObjectType:    userObject,
 			TargetType:    "system",
 			LinkedFieldID: &sharedTemplate.ID,
-			Attrs: model.StringInterface{
-				model.PropertyAttrsProtected:  true,
-				model.PropertyAttrsAccessMode: model.PropertyAccessModeSharedOnly,
-			},
-			Protected:       true,
-			PermissionField: &none,
-		}, true, "")
+		}, false, "")
 		require.Nil(t, appErr)
 
 		created, resp, err := th.SystemAdminClient.CreatePropertyFieldOptions(context.Background(), group.Name, template, sharedTemplate.ID, []*model.PropertyFieldOption{
@@ -506,7 +511,7 @@ func TestPropertyFieldOptions(t *testing.T) {
 					namedOption("Sea Program"),
 					namedOption("Air Program"),
 				},
-				contains: `at index 1 names option "Air Program", which field`,
+				contains: `at index 1 is named "Air Program", which field`,
 			},
 			{
 				name: "a parent that resolves to nothing",
@@ -514,7 +519,7 @@ func TestPropertyFieldOptions(t *testing.T) {
 					namedOption("Sea Program"),
 					namedOption("Frigate Program", "Naval Program"),
 				},
-				contains: `at index 1 puts option "Frigate Program" under "Naval Program"`,
+				contains: `"Frigate Program" at index 1 is put under "Naval Program"`,
 			},
 			{
 				name: "an identifier the caller chose",
@@ -522,7 +527,7 @@ func TestPropertyFieldOptions(t *testing.T) {
 					namedOption("Sea Program"),
 					{ID: model.NewId(), Name: "Frigate Program"},
 				},
-				contains: "at index 1 carries the id",
+				contains: "at index 1 carries the ID",
 			},
 			{
 				name: "two options with the same name",
@@ -588,7 +593,7 @@ func TestPropertyFieldOptions(t *testing.T) {
 		CheckErrorID(t, err, "api.property_field.options.too_many_items.request_error")
 	})
 
-	t.Run("a linked graph field may own no options of its own", func(t *testing.T) {
+	t.Run("a linked field may own no options of its own, of any type", func(t *testing.T) {
 		graphFields := setupOptionFields(t, th, group.ID, graph, memberLevel, nil)
 
 		_, resp, err := th.SystemAdminClient.CreatePropertyFieldOptions(context.Background(), group.Name, userObject, graphFields.linked.ID, []*model.PropertyFieldOption{
@@ -598,27 +603,24 @@ func TestPropertyFieldOptions(t *testing.T) {
 		CheckBadRequestStatus(t, resp)
 		require.Contains(t, err.(*model.AppError).Message, "cannot own options of its own")
 
-		// The same call on a linked field of a type whose options form no
-		// hierarchy is fine: a local option there has nothing to be disconnected
-		// from.
+		// The same refusal reaches a type whose options form no hierarchy: a
+		// linked field owns none of its option list regardless of what shape
+		// that list takes.
 		selectFields := setupOptionFields(t, th, group.ID, model.PropertyFieldTypeSelect, memberLevel, []map[string]any{
 			{"id": model.NewId(), "name": "Inherited"},
 		})
-		created, resp, err := th.SystemAdminClient.CreatePropertyFieldOptions(context.Background(), group.Name, userObject, selectFields.linked.ID, []*model.PropertyFieldOption{
+		_, resp, err = th.SystemAdminClient.CreatePropertyFieldOptions(context.Background(), group.Name, userObject, selectFields.linked.ID, []*model.PropertyFieldOption{
 			namedOption("Local"),
 		})
-		require.NoError(t, err)
-		CheckCreatedStatus(t, resp)
-		require.Len(t, created, 1)
-		require.False(t, created[0].ReadOnly)
-		require.Nil(t, created[0].Parents, "a select field's options form no hierarchy")
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		require.Contains(t, err.(*model.AppError).Message, "cannot own options of its own")
 
-		// And it now serves both.
+		// The field still serves only what it inherits.
 		listed, _, err := th.SystemAdminClient.GetPropertyFieldOptions(context.Background(), group.Name, userObject, selectFields.linked.ID, 0, "", 100)
 		require.NoError(t, err)
-		require.Len(t, listed.Options, 2)
+		require.Len(t, listed.Options, 1)
 		require.True(t, optionByName(t, listed.Options, "Inherited").ReadOnly)
-		require.False(t, optionByName(t, listed.Options, "Local").ReadOnly)
 	})
 
 	t.Run("parents on a field whose options form no hierarchy are refused", func(t *testing.T) {
@@ -917,7 +919,6 @@ func TestPropertyFieldOptionsAudit(t *testing.T) {
 	th := SetupWithServerOptionsAndConfig(t, options, func(cfg *model.Config) {
 		cfg.ExperimentalAuditSettings.FileEnabled = model.NewPointer(true)
 		cfg.ExperimentalAuditSettings.FileName = model.NewPointer(logFile.Name())
-		cfg.FeatureFlags.IntegratedBoards = true
 		cfg.FeatureFlags.PropertyFieldGraph = true
 	})
 
@@ -983,5 +984,265 @@ func TestPropertyFieldOptionsAudit(t *testing.T) {
 		deleted := parameters["deleted_options"].([]any)[0].(map[string]any)
 		assert.Equal(t, child.ID, deleted["id"])
 		assert.Equal(t, "Fighter Jet Program", deleted["name"])
+	})
+}
+
+func TestGetPropertyFieldOptionsInUse(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.ChannelAttributes = true
+		cfg.FeatureFlags.ChannelAttributesRequired = true
+	}).InitBasic(t)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+
+	group, appErr := th.App.RegisterPropertyGroup(th.Context, &model.PropertyGroup{Name: "test_options_in_use", Version: model.PropertyGroupVersionV2})
+	require.Nil(t, appErr)
+
+	optionA, optionB, optionC := model.NewId(), model.NewId(), model.NewId()
+	options := []model.PropertyFieldOption{
+		{ID: optionA, Name: "A"},
+		{ID: optionB, Name: "B"},
+		{ID: optionC, Name: "C"},
+	}
+	memberLevel := model.PermissionLevelMember
+
+	// storeField writes a field straight to the store with the permissions the
+	// property service would derive from its legacy columns.
+	storeField := func(t *testing.T, field *model.PropertyField) *model.PropertyField {
+		t.Helper()
+		field.Permissions = model.PermissionsFromLegacy(field, model.LegacyConversionOpts{})
+		stored, err := th.App.Srv().Store().PropertyField().Create(field)
+		require.NoError(t, err)
+		return stored
+	}
+
+	newField := func(t *testing.T, groupID, objectType, targetType, targetID string) *model.PropertyField {
+		t.Helper()
+		return storeField(t, &model.PropertyField{
+			GroupID:           groupID,
+			Name:              model.NewId(),
+			Type:              model.PropertyFieldTypeSelect,
+			ObjectType:        objectType,
+			TargetType:        targetType,
+			TargetID:          targetID,
+			Attrs:             model.StringInterface{model.PropertyFieldAttributeOptions: options},
+			PermissionField:   &memberLevel,
+			PermissionValues:  &memberLevel,
+			PermissionOptions: &memberLevel,
+		})
+	}
+
+	hold := func(t *testing.T, groupID string, field *model.PropertyField, optionID string) {
+		t.Helper()
+		_, err := th.App.Srv().Store().PropertyValue().Create(&model.PropertyValue{
+			GroupID:    groupID,
+			FieldID:    field.ID,
+			TargetType: "channel",
+			TargetID:   model.NewId(),
+			Value:      json.RawMessage(`"` + optionID + `"`),
+		})
+		require.NoError(t, err)
+	}
+
+	system := string(model.PropertyFieldTargetLevelSystem)
+	channelObject := model.PropertyFieldObjectTypeChannel
+
+	t.Run("a system administrator gets the subset in use and nothing more", func(t *testing.T) {
+		field := newField(t, group.ID, channelObject, system, "")
+		hold(t, group.ID, field, optionA)
+
+		inUse, resp, err := th.SystemAdminClient.GetPropertyFieldOptionsInUse(context.Background(), group.Name, channelObject, field.ID, []string{optionA, optionB})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, []string{optionA}, inUse)
+
+		inUse, _, err = th.SystemAdminClient.GetPropertyFieldOptionsInUse(context.Background(), group.Name, channelObject, field.ID, []string{optionB, optionC})
+		require.NoError(t, err)
+		require.NotNil(t, inUse)
+		require.Empty(t, inUse)
+	})
+
+	t.Run("the response carries only option_ids", func(t *testing.T) {
+		field := newField(t, group.ID, channelObject, system, "")
+		hold(t, group.ID, field, optionA)
+
+		httpResp, err := th.SystemAdminClient.DoAPIPost(context.Background(),
+			"/properties/groups/"+group.Name+"/"+channelObject+"/fields/"+field.ID+"/options/in_use", `["`+optionA+`","`+optionB+`"]`)
+		require.NoError(t, err)
+		defer httpResp.Body.Close()
+		body, err := io.ReadAll(httpResp.Body)
+		require.NoError(t, err)
+
+		var raw map[string]json.RawMessage
+		require.NoError(t, json.Unmarshal(body, &raw))
+		require.Len(t, raw, 1)
+		require.JSONEq(t, `["`+optionA+`"]`, string(raw["option_ids"]))
+	})
+
+	t.Run("a user who cannot read the field's channel is refused like the listing is", func(t *testing.T) {
+		channel := th.CreatePrivateChannel(t)
+		field := newField(t, group.ID, channelObject, "channel", channel.Id)
+		hold(t, group.ID, field, optionA)
+
+		outsider := th.CreateUser(t)
+		client := th.CreateClient()
+		_, _, err := client.Login(context.Background(), outsider.Email, outsider.Password)
+		require.NoError(t, err)
+
+		_, resp, err := client.GetPropertyFieldOptions(context.Background(), group.Name, channelObject, field.ID, 0, "", 100)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		_, resp, err = client.GetPropertyFieldOptionsInUse(context.Background(), group.Name, channelObject, field.ID, []string{optionA})
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		inUse, resp, err := th.Client.GetPropertyFieldOptionsInUse(context.Background(), group.Name, channelObject, field.ID, []string{optionA})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, []string{optionA}, inUse)
+	})
+
+	t.Run("a user who can read the field but not manage its options is refused", func(t *testing.T) {
+		sysadminLevel := model.PermissionLevelSysadmin
+		field := storeField(t, &model.PropertyField{
+			GroupID:           group.ID,
+			Name:              model.NewId(),
+			Type:              model.PropertyFieldTypeSelect,
+			ObjectType:        channelObject,
+			TargetType:        system,
+			Attrs:             model.StringInterface{model.PropertyFieldAttributeOptions: options},
+			PermissionField:   &sysadminLevel,
+			PermissionValues:  &memberLevel,
+			PermissionOptions: &sysadminLevel,
+		})
+		hold(t, group.ID, field, optionA)
+
+		_, resp, err := th.Client.GetPropertyFieldOptions(context.Background(), group.Name, channelObject, field.ID, 0, "", 100)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		_, resp, err = th.Client.GetPropertyFieldOptionsInUse(context.Background(), group.Name, channelObject, field.ID, []string{optionA})
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+	})
+
+	t.Run("channel attributes are refused without the license, like the listing", func(t *testing.T) {
+		acGroup, appErr := th.App.GetPropertyGroup(th.Context, model.AccessControlPropertyGroupName)
+		require.Nil(t, appErr)
+		field := newField(t, acGroup.ID, channelObject, system, "")
+
+		th.App.Srv().SetLicense(nil)
+		defer th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+
+		_, resp, err := th.SystemAdminClient.GetPropertyFieldOptions(context.Background(), acGroup.Name, channelObject, field.ID, 0, "", 100)
+		require.Error(t, err)
+		CheckNotImplementedStatus(t, resp)
+
+		_, resp, err = th.SystemAdminClient.GetPropertyFieldOptionsInUse(context.Background(), acGroup.Name, channelObject, field.ID, []string{optionA})
+		require.Error(t, err)
+		CheckNotImplementedStatus(t, resp)
+	})
+
+	t.Run("the option IDs are validated", func(t *testing.T) {
+		field := newField(t, group.ID, channelObject, system, "")
+
+		_, resp, err := th.SystemAdminClient.GetPropertyFieldOptionsInUse(context.Background(), group.Name, channelObject, field.ID, []string{optionA, "not-an-id"})
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+
+		_, resp, err = th.SystemAdminClient.GetPropertyFieldOptionsInUse(context.Background(), group.Name, channelObject, field.ID, nil)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+
+		tooMany := make([]string, model.PropertyFieldOptionsMaxPerRequest+1)
+		for i := range tooMany {
+			tooMany[i] = model.NewId()
+		}
+		_, resp, err = th.SystemAdminClient.GetPropertyFieldOptionsInUse(context.Background(), group.Name, channelObject, field.ID, tooMany)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+
+		_, resp, err = th.SystemAdminClient.GetPropertyFieldOptionsInUse(context.Background(), group.Name, channelObject, field.ID, tooMany[:model.PropertyFieldOptionsMaxPerRequest])
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+	})
+}
+
+func TestDeletePropertyFieldOptions(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.ChannelAttributes = true
+		cfg.FeatureFlags.ChannelAttributesRequired = true
+	}).InitBasic(t)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+
+	group, appErr := th.App.GetPropertyGroup(th.Context, model.AccessControlPropertyGroupName)
+	require.Nil(t, appErr)
+
+	channelObject := model.PropertyFieldObjectTypeChannel
+	memberLevel := model.PermissionLevelMember
+
+	usedID, unusedID := model.NewId(), model.NewId()
+	field, appErr := th.App.CreatePropertyField(th.Context, &model.PropertyField{
+		GroupID:    group.ID,
+		Name:       "a" + model.NewId(),
+		Type:       model.PropertyFieldTypeSelect,
+		ObjectType: channelObject,
+		TargetType: "system",
+		Attrs: model.StringInterface{model.PropertyFieldAttributeOptions: []any{
+			map[string]any{"id": usedID, "name": "Used"},
+			map[string]any{"id": unusedID, "name": "Unused"},
+		}},
+		PermissionField:   &memberLevel,
+		PermissionValues:  &memberLevel,
+		PermissionOptions: &memberLevel,
+	}, false, "")
+	require.Nil(t, appErr)
+
+	_, err := th.App.Srv().Store().PropertyValue().Create(&model.PropertyValue{
+		GroupID:    group.ID,
+		FieldID:    field.ID,
+		TargetType: "channel",
+		TargetID:   model.NewId(),
+		Value:      json.RawMessage(`"` + usedID + `"`),
+	})
+	require.NoError(t, err)
+
+	listed := func(t *testing.T) []string {
+		t.Helper()
+		page, _, err := th.SystemAdminClient.GetPropertyFieldOptions(context.Background(), group.Name, channelObject, field.ID, 0, "", 100)
+		require.NoError(t, err)
+		ids := make([]string, 0, len(page.Options))
+		for _, option := range page.Options {
+			ids = append(ids, option.ID)
+		}
+		return ids
+	}
+
+	t.Run("deleting an option a channel holds is a conflict", func(t *testing.T) {
+		resp, err := th.SystemAdminClient.DeletePropertyFieldOptions(context.Background(), group.Name, channelObject, field.ID, []string{usedID, unusedID})
+		require.Error(t, err)
+		require.Equal(t, http.StatusConflict, resp.StatusCode)
+		CheckErrorID(t, err, "api.property_field.options.delete.in_use.app_error")
+		require.ElementsMatch(t, []string{usedID, unusedID}, listed(t))
+	})
+
+	t.Run("patching the field so it drops an option a channel holds is a conflict", func(t *testing.T) {
+		patch := &model.PropertyFieldPatch{Attrs: &model.StringInterface{
+			model.PropertyFieldAttributeOptions: []any{map[string]any{"id": unusedID, "name": "Unused"}},
+		}}
+		_, resp, err := th.SystemAdminClient.PatchPropertyField(context.Background(), group.Name, channelObject, field.ID, patch)
+		require.Error(t, err)
+		require.Equal(t, http.StatusConflict, resp.StatusCode)
+		CheckErrorID(t, err, "api.property_field.options.delete.in_use.app_error")
+		require.ElementsMatch(t, []string{usedID, unusedID}, listed(t))
+	})
+
+	t.Run("an option no channel holds is deleted", func(t *testing.T) {
+		resp, err := th.SystemAdminClient.DeletePropertyFieldOptions(context.Background(), group.Name, channelObject, field.ID, []string{unusedID})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, []string{usedID}, listed(t))
 	})
 }
