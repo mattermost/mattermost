@@ -79,6 +79,7 @@ export default function ChannelMembersDropdown({
         const options = getRoleOptions({
             isGuest,
             currentRole,
+            channelType: channel.type,
             defaultRestriction,
             restrictionsEnabled: Boolean(readOnlyMembersEnabled) && !isDMOrGM,
         });
@@ -95,7 +96,7 @@ export default function ChannelMembersDropdown({
 
             return {...option, hint};
         });
-    }, [isGuest, currentRole, channel.default_guest_restriction, channel.default_user_restriction, readOnlyMembersEnabled, isDMOrGM, elevatedAccess, formatMessage]);
+    }, [isGuest, currentRole, channel.type, channel.default_guest_restriction, channel.default_user_restriction, readOnlyMembersEnabled, isDMOrGM, elevatedAccess, formatMessage]);
 
     if (user.remote_id) {
         return null;

@@ -75,6 +75,7 @@ describe('components/channel_role_menu/channel_roles', () => {
         const options = (input: Partial<Parameters<typeof getRoleOptions>[0]>) => getRoleOptions({
             isGuest: false,
             currentRole: 'member',
+            channelType: 'O',
             defaultRestriction: '',
             restrictionsEnabled: true,
             ...input,
@@ -98,6 +99,22 @@ describe('components/channel_role_menu/channel_roles', () => {
             expect(options({defaultRestriction: ''}).filter((option) => option.unavailable).map((option) => option.role)).toEqual(['commenter', 'read_only']);
             expect(options({defaultRestriction: 'commenter'}).filter((option) => option.unavailable).map((option) => option.role)).toEqual(['read_only']);
             expect(options({defaultRestriction: 'read_only'}).filter((option) => option.unavailable)).toEqual([]);
+        });
+
+        test.each(['', 'commenter', 'read_only'] as const)('never marks restricted roles unavailable in a private channel with a member default of "%s"', (defaultRestriction) => {
+            const result = options({channelType: 'P', defaultRestriction});
+
+            expect(result.map((option) => option.role)).toEqual(['admin', 'member', 'commenter', 'read_only']);
+            expect(result.filter((option) => option.unavailable)).toEqual([]);
+        });
+
+        test.each(['D', 'G', undefined] as const)('gates restricted roles in a channel of type %s like a public channel', (channelType) => {
+            expect(options({channelType, defaultRestriction: ''}).filter((option) => option.unavailable).map((option) => option.role)).toEqual(['commenter', 'read_only']);
+        });
+
+        test('still omits restricted roles in a private channel when restrictions are off, except the current one', () => {
+            expect(options({channelType: 'P', restrictionsEnabled: false}).map((option) => option.role)).toEqual(['admin', 'member']);
+            expect(options({channelType: 'P', restrictionsEnabled: false, currentRole: 'read_only'}).map((option) => option.role)).toEqual(['admin', 'member', 'read_only']);
         });
 
         test.each(['', 'commenter', 'read_only'] as const)('never marks a guest role unavailable with a guest default of "%s"', (defaultRestriction) => {

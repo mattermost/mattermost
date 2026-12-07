@@ -135,5 +135,18 @@ describe('components/admin_console/user_grid/UserGrid', () => {
             expect(screen.getByTestId('channelRoleOption-commenter')).not.toHaveAttribute('aria-disabled');
             expect(screen.getByTestId('channelRoleOption-read_only')).not.toHaveAttribute('aria-disabled');
         });
+
+        test('passes the channel type down so a private channel is not gated on the default', async () => {
+            renderWithContext(
+                <UserGrid
+                    {...channelProps}
+                    channel={TestHelper.getChannelMock({type: 'P', default_user_restriction: '' as const})}
+                />,
+            );
+
+            await openRoleMenu();
+            expect(screen.getByTestId('channelRoleOption-commenter')).not.toHaveAttribute('aria-disabled');
+            expect(screen.getByTestId('channelRoleOption-read_only')).not.toHaveAttribute('aria-disabled');
+        });
     });
 });

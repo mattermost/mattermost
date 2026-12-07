@@ -20692,7 +20692,7 @@
     "description": "Notice in the members panel of the default (town square) channel; <link> wraps a link to documentation about channel admins."
   },
   "channel_members_rhs.default_role.commenter.hint": {
-    "defaultMessage": "New channel members can reply in threads and react to posts, but not start posts",
+    "defaultMessage": "New channel members can reply in threads and react to posts, but not start threads",
     "description": "One-line description of the Commenter option for the default role of people who join a channel later."
   },
   "channel_members_rhs.default_role.error": {
@@ -20729,7 +20729,11 @@
   },
   "channel_members_rhs.default_role.members_warning": {
     "defaultMessage": "Members who leave and rejoin or are re-added get this role",
-    "description": "Warning under a default role option that is less restrictive than the current default for members: existing members get it when they leave and rejoin or are removed and added again."
+    "description": "Warning under a default role option that is less restrictive than the current default for members of a public channel: existing members get it when they leave and rejoin or are removed and added again."
+  },
+  "channel_members_rhs.default_role.members_warning_private": {
+    "defaultMessage": "Members who are removed and added again get this role",
+    "description": "Warning under a default role option that is less restrictive than the current default for members of a private channel: existing members get it when they are removed and added again, since members cannot join a private channel themselves."
   },
   "channel_members_rhs.default_role.new_guests": {
     "defaultMessage": "New guests",
@@ -21077,10 +21081,10 @@
   },
   "channel_role.commenter": {
     "defaultMessage": "Commenter",
-    "description": "Role label for a channel member who can reply in threads but not start posts."
+    "description": "Role label for a channel member who can reply in threads but not start threads."
   },
   "channel_role.commenter.hint": {
-    "defaultMessage": "Reply in threads and react; can't start posts",
+    "defaultMessage": "Reply in threads and react; can't start threads",
     "description": "One-line description of what the Commenter role can do in a channel, shown under the role in role menus."
   },
   "channel_role.elevated_access.system": {

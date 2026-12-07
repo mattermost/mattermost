@@ -35,6 +35,9 @@ type Row = {
     triggerAriaLabel: MessageDescriptor;
     menuAriaLabel: MessageDescriptor;
     lessRestrictiveWarning: MessageDescriptor;
+
+    /** Members of a private channel can't rejoin themselves, so the warning only mentions being added again. */
+    privateLessRestrictiveWarning?: MessageDescriptor;
 };
 
 const messages = defineMessages({
@@ -50,7 +53,7 @@ const messages = defineMessages({
     },
     commenterHint: {
         id: 'channel_members_rhs.default_role.commenter.hint',
-        defaultMessage: 'New channel members can reply in threads and react to posts, but not start posts',
+        defaultMessage: 'New channel members can reply in threads and react to posts, but not start threads',
         description: 'One-line description of the Commenter option for the default role of people who join a channel later.',
     },
     readOnlyHint: {
@@ -92,7 +95,12 @@ const rows: Row[] = [
         lessRestrictiveWarning: defineMessage({
             id: 'channel_members_rhs.default_role.members_warning',
             defaultMessage: 'Members who leave and rejoin or are re-added get this role',
-            description: 'Warning under a default role option that is less restrictive than the current default for members: existing members get it when they leave and rejoin or are removed and added again.',
+            description: 'Warning under a default role option that is less restrictive than the current default for members of a public channel: existing members get it when they leave and rejoin or are removed and added again.',
+        }),
+        privateLessRestrictiveWarning: defineMessage({
+            id: 'channel_members_rhs.default_role.members_warning_private',
+            defaultMessage: 'Members who are removed and added again get this role',
+            description: 'Warning under a default role option that is less restrictive than the current default for members of a private channel: existing members get it when they are removed and added again, since members cannot join a private channel themselves.',
         }),
     },
     {
@@ -156,6 +164,8 @@ export default function DefaultMemberRole({channel}: Props) {
         return undefined;
     }, [saving, channel, dispatch, formatMessage]);
 
+    const isPrivate = channel.type === Constants.PRIVATE_CHANNEL;
+
     const menuRows = useMemo(() => rows.map((row) => {
         const current = roleForRestriction(channel[row.field]) ?? row.regularRole;
         const options: Array<{role: ChannelRole; hint: MessageDescriptor}> = [
@@ -163,14 +173,15 @@ export default function DefaultMemberRole({channel}: Props) {
             {role: 'commenter', hint: messages.commenterHint},
             {role: 'read_only', hint: messages.readOnlyHint},
         ];
+        const warning = (isPrivate && row.privateLessRestrictiveWarning) || row.lessRestrictiveWarning;
         const items: ChannelRoleMenuItem[] = options.map(({role, hint}) => ({
             role,
             hint: formatMessage(hint),
             selected: current === role,
-            warning: isLessRestrictive(role, current) ? formatMessage(row.lessRestrictiveWarning) : undefined,
+            warning: isLessRestrictive(role, current) ? formatMessage(warning) : undefined,
         }));
         return {row, current, items};
-    }), [channel, formatMessage]);
+    }), [channel, isPrivate, formatMessage]);
 
     const isOpenOrPrivate = channel.type === Constants.OPEN_CHANNEL || channel.type === Constants.PRIVATE_CHANNEL;
     if (!isOpenOrPrivate || !restrictionsEnabled) {

@@ -172,12 +172,13 @@ describe('components/channel_members_rhs/DefaultMemberRole', () => {
             ]);
             expect(options.map((option) => option.getAttribute('aria-checked'))).toEqual(['false', 'true', 'false']);
             expect(screen.getByText('New channel members can post')).toBeInTheDocument();
-            expect(screen.getByText('New channel members can reply in threads and react to posts, but not start posts')).toBeInTheDocument();
+            expect(screen.getByText('New channel members can reply in threads and react to posts, but not start threads')).toBeInTheDocument();
             expect(screen.getByText('New channel members can read but not post')).toBeInTheDocument();
         });
 
         describe('warning on less restrictive options', () => {
             const membersWarning = 'Members who leave and rejoin or are re-added get this role';
+            const privateMembersWarning = 'Members who are removed and added again get this role';
             const guestsWarning = 'Guests who are removed and added again get this role';
             const optionsWithWarning = () => screen.getAllByRole('menuitemradio').
                 filter((option) => option.textContent?.match(/get this role/)).
@@ -194,6 +195,20 @@ describe('components/channel_members_rhs/DefaultMemberRole', () => {
 
                 expect(optionsWithWarning()).toEqual(expected);
                 expect(screen.queryAllByText(membersWarning)).toHaveLength(expected.length);
+            });
+
+            test.each([
+                ['read_only', ['channelRoleOption-member', 'channelRoleOption-commenter']],
+                ['commenter', ['channelRoleOption-member']],
+                ['', []],
+            ] as const)('for a member default of "%s" in a private channel warns on %j with the removed-and-added wording', async (restriction, expected) => {
+                renderControl(makeChannel({type: 'P', default_user_restriction: restriction}));
+
+                await userEvent.click(screen.getByRole('button', {name: membersButtonName}));
+
+                expect(optionsWithWarning()).toEqual(expected);
+                expect(screen.queryAllByText(privateMembersWarning)).toHaveLength(expected.length);
+                expect(screen.queryByText(membersWarning)).not.toBeInTheDocument();
             });
 
             test.each([

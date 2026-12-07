@@ -111,6 +111,7 @@ function ChannelRoleDropdown({user, membership, channel, isDisabled, readOnlyMem
     const options = getRoleOptions({
         isGuest,
         currentRole,
+        channelType: channel?.type,
         defaultRestriction: isGuest ? channel?.default_guest_restriction : channel?.default_user_restriction,
         restrictionsEnabled: Boolean(readOnlyMembersEnabled),
     });
