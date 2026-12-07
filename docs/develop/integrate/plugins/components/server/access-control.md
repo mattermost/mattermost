@@ -172,9 +172,14 @@ Admins can restrict what users can do in channels with [permission policies](/ad
 For files, use `HasPermissionToFileAction(sessionID, fileID, action)` when your plugin serves file contents or attaches files for users. It needs Mattermost v12.0, or v11.7.12, v11.10.3, v11.11.1 or a later patch release of those versions.
 
 - `sessionID` is the session of the user making the request. In `ServeHTTP`, it's `c.SessionId` from the `*plugin.Context`.
-- `action` is a permission policy action: typically `upload_file_attachment` or `download_file_attachment` for file operations, and also accepts `create_burn_on_read_post`, `channel_read_access`, `channel_write_access`, or `channel_management_access`.
+- `action` is a permission policy action:
+  - `upload_file_attachment` and `download_file_attachment` (supported since v12.0, v11.7.12, v11.10.3, and v11.11.1).
+  - `create_burn_on_read_post` (supported since v12.1).
+  - `channel_read_access`, `channel_write_access`, and `channel_management_access` (supported with core channel-access enforcement since v12.3).
 
-It evaluates the policies that apply to the file's channel for that session's user, and returns `true` if the action is allowed. It returns `false` for any unrecognized action, an invalid session or deactivated user, a soft-deleted file or a file that isn't in a channel, or an evaluation error, and `true` when attribute-based access control (or the action's enforcement) is turned off. Because `HasPermissionToChannel` checks RBAC permissions only, plugins serving files should also check `channel_read_access` (via `HasPermissionToChannelAction` or `HasPermissionToFileAction`) in addition to the user's ordinary channel permissions.
+  Earlier servers return `false` for actions they do not recognize, so plugins targeting older Mattermost versions should check `GetServerVersion` before passing actions added in newer releases.
+
+It evaluates the policies that apply to the file's channel for that session's user, and returns `true` if the action is allowed. It returns `false` for any unrecognized action, an invalid session or deactivated user, a soft-deleted file or a file that isn't in a channel, or an evaluation error, and `true` when attribute-based access control (or the action's enforcement) is turned off. Because `HasPermissionToChannel` checks RBAC permissions only, plugins serving files on Mattermost v12.3 and later should also check `channel_read_access` (via `HasPermissionToChannelAction` or `HasPermissionToFileAction`) in addition to the user's ordinary channel permissions.
 
 ```go
 func (p *Plugin) ServeHTTP(c *plugin.Context, w http.ResponseWriter, r *http.Request) {
