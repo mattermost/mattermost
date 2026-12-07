@@ -771,7 +771,7 @@ func TestPromptRetriesUnreachableURL(t *testing.T) {
 	env, opts, out, _ := newTestSetup(t)
 	env.tty = true
 	opts.DatabaseURL = ""
-	env.in = bufio.NewReader(strings.NewReader("postgres://mmuser:secret@typo/mattermost\npostgres://mmuser:secret@db/mattermost\n"))
+	env.in = bufio.NewReader(strings.NewReader("postgres://mmuser:secret@typo/mattermost\npostgres://mmuser@db/mattermost?password=secret&sslmode=disable\n"))
 	var pinged int
 	env.ping = func(dsn string) error {
 		pinged++
@@ -782,10 +782,11 @@ func TestPromptRetriesUnreachableURL(t *testing.T) {
 	}
 	dsn, err := env.obtainValidDatabaseURL(opts)
 	require.NoError(t, err)
-	require.Equal(t, "postgres://mmuser:secret@db/mattermost", dsn)
+	require.Equal(t, "postgres://mmuser@db/mattermost?password=secret&sslmode=disable", dsn)
 	require.Equal(t, 2, pinged)
 	require.Contains(t, out.String(), "Enter the URL again")
-	require.Contains(t, out.String(), "Using postgres://mmuser:****@db/mattermost")
+	require.Contains(t, out.String(), "Using postgres://mmuser:****@typo/mattermost")
+	require.Contains(t, out.String(), "Using postgres://mmuser@db/mattermost?password=****&sslmode=disable")
 	require.NotContains(t, out.String(), "secret")
 }
 

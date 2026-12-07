@@ -610,7 +610,11 @@ func maskPassword(dsn string) (string, bool) {
 			parsed.User = url.UserPassword(parsed.User.Username(), "****")
 		}
 	}
-	return strings.Replace(parsed.String(), ":%2A%2A%2A%2A@", ":****@", 1), true
+	if query := parsed.Query(); query.Has("password") {
+		query.Set("password", "****")
+		parsed.RawQuery = query.Encode()
+	}
+	return strings.NewReplacer(":%2A%2A%2A%2A@", ":****@", "password=%2A%2A%2A%2A", "password=****").Replace(parsed.String()), true
 }
 
 func (e setupEnv) obtainDatabaseURL(opts Options) (string, error) {
