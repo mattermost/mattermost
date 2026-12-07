@@ -62,9 +62,8 @@ test.describe('Post attributes - option chip colours', {tag: ['@post_attributes'
 
     test.beforeEach(async ({pw}) => {
         await pw.ensureFeatureFlag(FEATURE_FLAGS);
-        // Before ensureLicense, which fails rather than skips when the server has no licence
-        await skipIfNoPostAttributesLicense();
         await pw.ensureLicense();
+        await skipIfNoPostAttributesLicense();
         const {adminClient} = await requireGlobalAttributesEnabled(pw);
 
         await deleteClassificationFieldsWithPosts(adminClient);
