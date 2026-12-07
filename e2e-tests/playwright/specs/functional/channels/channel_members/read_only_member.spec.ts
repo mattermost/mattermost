@@ -9,11 +9,11 @@ const READ_ONLY_PLACEHOLDER = /This channel is read-only/;
 const COMMENTER_PLACEHOLDER = /You can reply in threads in this channel/;
 
 /**
- * Sets up a team with a public channel holding the system admin and a regular user, plus one post from the admin.
+ * Sets up a team with a public (or private) channel holding the system admin and a regular user, plus one post from the admin.
  * The channel's default_user_restriction is set after both members joined, so their memberships stay writable while
  * the Commenter and Read-only roles become available in the role menus.
  */
-async function setupChannelWithMembers(pw: PlaywrightExtended) {
+async function setupChannelWithMembers(pw: PlaywrightExtended, type: 'O' | 'P' = 'O') {
     const {adminClient, adminUser, user, team} = await pw.initSetup();
 
     const channel = await adminClient.createChannel(
@@ -21,6 +21,7 @@ async function setupChannelWithMembers(pw: PlaywrightExtended) {
             teamId: team.id,
             name: `read-only-${pw.random.id()}`,
             displayName: 'Read Only Members',
+            type,
         }),
     );
     await adminClient.addToChannel(adminUser.id, channel.id);
@@ -231,6 +232,53 @@ test(
         );
         await expect(rhs.roleOption('commenter')).not.toContainText('get this role');
         await expect(rhs.roleOption('read_only')).not.toContainText('get this role');
+    },
+);
+
+/**
+ * @objective Verify the role menu of a private channel offers Commenter and Read-only whatever the default role for
+ * new members is, since members cannot rejoin a private channel themselves, and that the default menu warns only about
+ * being added again.
+ *
+ * @precondition
+ * The ReadOnlyChannelMembers feature flag is enabled.
+ */
+test(
+    'offers the Commenter and Read-only roles in a private channel regardless of the default role',
+    {tag: '@channel_members'},
+    async ({pw}) => {
+        await pw.ensureFeatureFlag('ReadOnlyChannelMembers', true);
+
+        const {adminClient, adminUser, user, team, channel} = await setupChannelWithMembers(pw, 'P');
+        await adminClient.patchChannel(channel.id, {default_user_restriction: ''});
+
+        // # Log in as the admin and open the channel members RHS
+        const {channelsPage} = await pw.testBrowser.login(adminUser);
+        await channelsPage.goto(team.name, channel.name);
+        await channelsPage.toBeVisible();
+
+        const channelMenu = await channelsPage.openChannelMenu();
+        await channelMenu.members.click();
+        const rhs = channelsPage.sidebarRight;
+        await rhs.toBeVisible();
+
+        // # Open the role menu of the user while new members join as Poster
+        await rhs.memberRoleButton(user.id).click();
+
+        // * Verify Commenter and Read-only are available without the default allowing them
+        await expect(rhs.roleOption('commenter')).not.toHaveAttribute('aria-disabled', 'true');
+        await expect(rhs.roleOption('read_only')).not.toHaveAttribute('aria-disabled', 'true');
+        await expect(rhs.roleOption('commenter')).not.toContainText('Set new members to join as');
+        await expect(rhs.roleOption('read_only')).not.toContainText('Set new members to join as');
+        await channelsPage.page.keyboard.press('Escape');
+
+        // # Set new members to join as Commenter, then open the default role menu
+        await rhs.chooseRole(rhs.defaultRoleButton('members'), 'commenter');
+        await rhs.defaultRoleButton('members').click();
+
+        // * Verify the warning does not mention rejoining, which members cannot do in a private channel
+        await expect(rhs.roleOption('member')).toContainText('Members who are removed and added again get this role');
+        await expect(rhs.roleOption('member')).not.toContainText('rejoin');
     },
 );
 

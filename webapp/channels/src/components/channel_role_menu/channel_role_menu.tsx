@@ -134,7 +134,7 @@ export default function ChannelRoleMenu({id, variant = 'role', value, items = []
                                             size='12'
                                         />
                                     </span>
-                                    <span>{item.warning}</span>
+                                    <span className='ChannelRoleMenu__warningText'>{item.warning}</span>
                                 </span>
                             )}
                         </span>

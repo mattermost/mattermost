@@ -22,9 +22,14 @@
 
     &__warningIcon {
         display: flex;
+        height: var(--line-height-75);
         flex-shrink: 0;
         align-items: center;
         color: var(--color-warning);
+    }
+
+    &__warningText {
+        min-width: 0;
     }
 
     &__error {

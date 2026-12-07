@@ -3,9 +3,11 @@
 
 import {defineMessages} from 'react-intl';
 
-import type {ChannelMemberRestriction, ChannelMembership} from '@mattermost/types/channels';
+import type {ChannelMemberRestriction, ChannelMembership, ChannelType} from '@mattermost/types/channels';
 
 import * as UserUtils from 'mattermost-redux/utils/user_utils';
+
+import {Constants} from 'utils/constants';
 
 export type ChannelRole = 'admin' | 'member' | 'guest' | 'commenter' | 'read_only';
 
@@ -42,7 +44,7 @@ export const roleLabels = defineMessages<ChannelRole>({
     commenter: {
         id: 'channel_role.commenter',
         defaultMessage: 'Commenter',
-        description: 'Role label for a channel member who can reply in threads but not start posts.',
+        description: 'Role label for a channel member who can reply in threads but not start threads.',
     },
     read_only: {
         id: 'channel_role.read_only',
@@ -69,7 +71,7 @@ export const roleHints = defineMessages<ChannelRole>({
     },
     commenter: {
         id: 'channel_role.commenter.hint',
-        defaultMessage: 'Reply in threads and react; can\'t start posts',
+        defaultMessage: 'Reply in threads and react; can\'t start threads',
         description: 'One-line description of what the Commenter role can do in a channel, shown under the role in role menus.',
     },
     read_only: {
@@ -158,9 +160,10 @@ export function getChannelRole(membership: MembershipLike | undefined, isGuest: 
 }
 
 /**
- * A restriction can be chosen for a member only when the channel default for members is at least as
- * restrictive: Commenter needs a default of Commenter or Read-only, Read-only needs a default of Read-only.
- * Guests are not gated: they can't join a channel themselves, so a restriction can't be escaped.
+ * A restriction can be chosen for a member of a public channel only when the channel default for members is at
+ * least as restrictive: Commenter needs a default of Commenter or Read-only, Read-only needs a default of Read-only.
+ * Guests and members of private channels are not gated: they can't join the channel themselves, so a restriction
+ * can't be escaped by leaving and rejoining.
  */
 export function isRestrictionAvailable(restriction: ChannelMemberRestriction, defaultRestriction: ChannelMemberRestriction | undefined): boolean {
     switch (restriction) {
@@ -189,11 +192,13 @@ export function isLessRestrictive(role: ChannelRole, than: ChannelRole): boolean
 type RoleOptionsInput = {
     isGuest: boolean;
     currentRole: ChannelRole;
+    channelType: ChannelType | undefined;
     defaultRestriction: ChannelMemberRestriction | undefined;
     restrictionsEnabled: boolean;
 };
 
-export function getRoleOptions({isGuest, currentRole, defaultRestriction, restrictionsEnabled}: RoleOptionsInput): RoleOption[] {
+export function getRoleOptions({isGuest, currentRole, channelType, defaultRestriction, restrictionsEnabled}: RoleOptionsInput): RoleOption[] {
+    const gated = !isGuest && channelType !== Constants.PRIVATE_CHANNEL;
     const roles: ChannelRole[] = [];
     if (!isGuest) {
         roles.push('admin');
@@ -209,7 +214,7 @@ export function getRoleOptions({isGuest, currentRole, defaultRestriction, restri
         map((role) => ({
             role,
             selected: role === currentRole,
-            unavailable: !isGuest && role !== currentRole && !isRestrictionAvailable(restrictionForRole(role), defaultRestriction),
+            unavailable: gated && role !== currentRole && !isRestrictionAvailable(restrictionForRole(role), defaultRestriction),
         }));
 }
 

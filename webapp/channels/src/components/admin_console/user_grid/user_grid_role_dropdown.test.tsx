@@ -75,7 +75,7 @@ describe('components/admin_console/user_grid/UserGridRoleDropdown', () => {
             expect(optionRoles()).toEqual(['admin', 'member', 'commenter', 'read_only']);
             expect(screen.getByText('Post, manage members and channel settings')).toBeInTheDocument();
             expect(screen.getByText('Post, reply, react and upload')).toBeInTheDocument();
-            expect(screen.getByText('Reply in threads and react; can\'t start posts')).toBeInTheDocument();
+            expect(screen.getByText('Reply in threads and react; can\'t start threads')).toBeInTheDocument();
             expect(screen.getByText('Read and follow threads; no posting or reacting')).toBeInTheDocument();
             expect(screen.getByTestId('channelRoleOption-member')).toHaveAttribute('aria-checked', 'true');
         });
@@ -169,6 +169,24 @@ describe('components/admin_console/user_grid/UserGridRoleDropdown', () => {
 
                 await userEvent.click(screen.getByTestId('channelRoleOption-commenter'));
                 expect(handleUpdateMembership).not.toHaveBeenCalled();
+            });
+
+            test.each([
+                ['off', {}],
+                ['Commenter', {default_user_restriction: 'commenter' as const}],
+            ])('a private channel offers a member Commenter and Read-only with a member default of %s', async (_, defaults) => {
+                const handleUpdateMembership = renderDropdown({channel: channelWith({type: 'P', ...defaults})});
+
+                await openMenu();
+
+                expect(screen.getByTestId('channelRoleOption-commenter')).not.toHaveAttribute('aria-disabled');
+                expect(screen.getByTestId('channelRoleOption-read_only')).not.toHaveAttribute('aria-disabled');
+                expect(screen.queryByText(/Set new members to join/)).not.toBeInTheDocument();
+
+                await userEvent.click(screen.getByTestId('channelRoleOption-read_only'));
+                await waitFor(() => {
+                    expect(handleUpdateMembership).toHaveBeenCalledWith(expect.objectContaining({scheme_restriction: 'read_only'}));
+                });
             });
 
             test('a member default of Commenter makes only Commenter available', async () => {

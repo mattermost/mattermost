@@ -283,6 +283,21 @@ describe('components/channel_members_dropdown', () => {
                 expect(screen.getByText('Set new members to join as Read-only first')).toBeInTheDocument();
             });
 
+            test.each([
+                ['Poster', ''],
+                ['Commenter', 'commenter'],
+                ['Read-only', 'read_only'],
+            ] as const)('a private channel offers a member Commenter and Read-only with a default of %s', async (_, defaultUserRestriction) => {
+                renderDropdown({channel: withDefaults({type: 'P', default_user_restriction: defaultUserRestriction})});
+
+                await openMenu();
+
+                expect(optionRoles()).toEqual(['admin', 'member', 'commenter', 'read_only']);
+                expect(screen.getByTestId('channelRoleOption-commenter')).not.toHaveAttribute('aria-disabled');
+                expect(screen.getByTestId('channelRoleOption-read_only')).not.toHaveAttribute('aria-disabled');
+                expect(screen.queryByText(/Set new members to join/)).not.toBeInTheDocument();
+            });
+
             test('a default of Read-only offers both restricted roles', async () => {
                 renderDropdown();
 
@@ -290,7 +305,7 @@ describe('components/channel_members_dropdown', () => {
 
                 expect(screen.getByTestId('channelRoleOption-commenter')).not.toHaveAttribute('aria-disabled');
                 expect(screen.getByTestId('channelRoleOption-read_only')).not.toHaveAttribute('aria-disabled');
-                expect(screen.getByText('Reply in threads and react; can\'t start posts')).toBeInTheDocument();
+                expect(screen.getByText('Reply in threads and react; can\'t start threads')).toBeInTheDocument();
                 expect(screen.getByText('Read and follow threads; no posting or reacting')).toBeInTheDocument();
             });
 
