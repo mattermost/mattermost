@@ -526,5 +526,16 @@
   "parent rule": {
     "target": "överordnad regel",
     "note": "Follows överordnad policy for parent policy. Definite den överordnade regeln, plural överordnade regler."
+  },
+  "app node": {
+    "target": "appnod",
+    "note": "Follows nod for node (Alla noder, nodkommunikation). Definite appnoden, plural appnoder. App means the application server, not the mobile or desktop app."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "meddelandealternativ",
+    "note": "Compound like Samtalsalternativ (call options). Not Meddelandeåtgärder, the actions menu on a posted message."
   }
 }
