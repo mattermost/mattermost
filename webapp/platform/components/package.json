@@ -16,10 +16,10 @@
     "clean": "rm -rf dist node_modules .rollup.cache"
   },
   "devDependencies": {
-    "@babel/plugin-transform-runtime": "^7.29.7",
-    "@rollup/plugin-commonjs": "^29.0.3",
+    "@babel/plugin-transform-runtime": "^7.29.17",
+    "@rollup/plugin-commonjs": "^29.1.0",
     "@rollup/plugin-node-resolve": "^16.0.3",
-    "@swc/core": "^1.16.22",
+    "@swc/core": "^1.16.30",
     "@testing-library/jest-dom": "6.10.0",
     "@types/lodash": "^4.17.28",
     "@types/react": "19.3.3",
@@ -31,7 +31,7 @@
     "jest-environment-jsdom": "30.5.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "rollup": "^4.69.2",
+    "rollup": "^4.70.0",
     "rollup-plugin-scss": "4.0.1",
     "typescript": "npm:@typescript/typescript6@6.0.2"
   },
