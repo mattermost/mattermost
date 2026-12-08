@@ -308,8 +308,8 @@ describe('ChannelAttributesSettings', () => {
         });
 
         // There is no option to pick, so it can't hold back Save either.
-        test('locks a required attribute whose options were withheld, says why, and doesn\'t report it', async () => {
-            const withheld = makeField({mutability: 'set_on_create', attrs: {display_name: 'Program', required: true, options_omitted: true}});
+        test.each(['mutable', 'set_on_create'] as const)('locks a required %s attribute whose options were withheld, says why, and doesn\'t report it', async (mutability) => {
+            const withheld = makeField({mutability, attrs: {display_name: 'Program', required: true, options_omitted: true}});
             const other = sibling({required: true});
             mockUseChannelAttributes.mockReturnValue({enabled: true, loading: false, failed: false, fields: [withheld, other]});
             mockUseResolvedChannelAttributes.mockReturnValue([makeResolved(withheld), makeResolved(other)]);
@@ -328,6 +328,50 @@ describe('ChannelAttributesSettings', () => {
             const row = screen.getByTestId('channelAttributesSettingsRow-program');
             expect(within(row).getByText('This attribute has too many options to be edited here')).toBeInTheDocument();
             expect(within(row).queryByText('This attribute can only be set when a channel is created')).not.toBeInTheDocument();
+            expect(screen.getByTestId('channelAttributesSettings-program')).toBeDisabled();
+        });
+
+        // A restore fills missing required values, which a set_on_create one may be.
+        test('while restoring, a missing required set_on_create attribute can be set and is reported', async () => {
+            const field = rankField({mutability: 'set_on_create', attrs: {display_name: 'Level', options: RANKS, required: true}});
+            mockUseChannelAttributes.mockReturnValue({enabled: true, loading: false, failed: false, fields: [field]});
+            mockUseResolvedChannelAttributes.mockReturnValue([makeResolved(field)]);
+
+            const onMissingRequiredChange = jest.fn();
+            renderSettings(
+                <ChannelAttributesSettings
+                    channelId='channel1'
+                    restoring={true}
+                    onChange={jest.fn()}
+                    onMissingRequiredChange={onMissingRequiredChange}
+                />,
+                {...advanced, config: {FeatureFlagChannelAttributes: 'true', FeatureFlagChannelAttributesRequired: 'true'}},
+            );
+
+            await waitFor(() => expect(onMissingRequiredChange).toHaveBeenLastCalledWith([{fieldId: field.id, label: 'Level', cleared: false}]));
+            expect(screen.getByTestId('channelAttributesSettings-program')).toBeEnabled();
+            expect(screen.queryByText('This attribute can only be set when a channel is created')).not.toBeInTheDocument();
+        });
+
+        // Nothing here can fill it, but the restore would be refused without it.
+        test('while restoring, a missing required attribute whose options were withheld is reported', async () => {
+            const withheld = makeField({attrs: {display_name: 'Program', required: true, options_omitted: true}});
+            mockUseChannelAttributes.mockReturnValue({enabled: true, loading: false, failed: false, fields: [withheld]});
+            mockUseResolvedChannelAttributes.mockReturnValue([makeResolved(withheld)]);
+
+            const onMissingRequiredChange = jest.fn();
+            renderSettings(
+                <ChannelAttributesSettings
+                    channelId='channel1'
+                    restoring={true}
+                    onChange={jest.fn()}
+                    onMissingRequiredChange={onMissingRequiredChange}
+                />,
+                {...advanced, config: {FeatureFlagChannelAttributes: 'true', FeatureFlagChannelAttributesRequired: 'true'}},
+            );
+
+            await waitFor(() => expect(onMissingRequiredChange).toHaveBeenLastCalledWith([{fieldId: withheld.id, label: 'Program', cleared: false}]));
+            expect(within(screen.getByTestId('channelAttributesSettingsRow-program')).getByText('This attribute has too many options to be edited here')).toBeInTheDocument();
             expect(screen.getByTestId('channelAttributesSettings-program')).toBeDisabled();
         });
 

@@ -44,9 +44,11 @@ type MockAttributesProps = {
     onChange: (values: Record<string, string | null>) => void;
     onMissingRequiredChange?: (missing: Array<{fieldId: string; label: string; cleared: boolean}>) => void;
     onRequiredCheckFailedChange?: (failed: boolean) => void;
+    restoring?: boolean;
 };
 jest.mock('./channel_attributes_settings', () => (props: MockAttributesProps) => (
     <>
+        {props.restoring && <span>{'RestoringChannelAttributes'}</span>}
         <button onClick={() => props.onChange({field1: 'value1'})}>{'EditChannelAttribute'}</button>
         <button
             onClick={() => {
@@ -346,6 +348,30 @@ describe('admin_console/team_channel_settings/channel/ChannelDetails', () => {
 
             // The values went with the restore, so they are not written a second time.
             expect(patchChannelAttributeValues).not.toHaveBeenCalled();
+        });
+
+        test('checks the attributes as a restore fills them while unarchiving, and sends the values with it', async () => {
+            const {unarchiveChannel} = renderDetails({...testChannel, delete_at: 1});
+
+            await userEvent.click(screen.getByRole('button', {name: 'Unarchive Channel'}));
+            expect(screen.getByText('RestoringChannelAttributes')).toBeInTheDocument();
+
+            await userEvent.click(screen.getByRole('button', {name: 'EditChannelAttribute'}));
+            await userEvent.click(screen.getByTestId('saveSetting'));
+            await waitFor(() => expect(unarchiveChannel).toHaveBeenCalledWith(testChannel.id, [{field_id: 'field1', value: 'value1'}]));
+        });
+
+        test.each([
+            ['an active channel', 0, true],
+            ['an unarchive while required attributes are off', 1, false],
+        ])('checks the attributes as an ordinary write on %s', async (_, deleteAt, requiredEnabled) => {
+            renderDetails({...testChannel, delete_at: deleteAt}, {}, requiredEnabled);
+            if (deleteAt) {
+                await userEvent.click(screen.getByRole('button', {name: 'Unarchive Channel'}));
+            }
+
+            expect(screen.getByRole('button', {name: 'EditChannelAttribute'})).toBeInTheDocument();
+            expect(screen.queryByText('RestoringChannelAttributes')).not.toBeInTheDocument();
         });
 
         test('keeps the page\'s values and the error when the restore with values fails', async () => {
