@@ -1933,10 +1933,11 @@ type API interface {
 	// req.Evaluations or more than 500 items), and the store being unreachable
 	// when no item could be evaluated, because the access control engine is
 	// unavailable or the user could not be loaded or their subject built; the
-	// plugin MUST treat it as a deny for every item. When only some items fail
-	// to evaluate, an unreachable store gives those items an error deny
-	// instead. A nil response with a nil error means the server predates this
-	// method or the RPC call failed; treat it as a deny for every item.
+	// plugin MUST treat it as a deny for every item. When the engine fails on
+	// individual items, even on every item, an unreachable store gives those
+	// items an error deny instead. A nil response with a nil error means the
+	// server predates this method or the RPC call failed; treat it as a deny
+	// for every item.
 	//
 	// @tag AccessControl
 	// Minimum server version: 12.3

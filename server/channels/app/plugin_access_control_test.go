@@ -804,6 +804,24 @@ func TestEvaluatePluginAccessEvaluations(t *testing.T) {
 		assert.Equal(t, 1, spy.getTypesCalled)
 	})
 
+	t.Run("evaluator errors on every action with an unreadable store deny each action", func(t *testing.T) {
+		enablePluginAccessControl(t, th)
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().ch.AccessControl = mockACS
+		spy := spyOnPolicyStore(t, th)
+		spy.typesErr = errors.New("simulated store failure")
+
+		resourceID := model.NewId()
+		mockACS.On("AccessEvaluation", mock.Anything, mock.Anything).Return(model.AccessDecision{}, evalErr).Twice()
+
+		resp, err := th.App.EvaluatePluginAccessEvaluations(th.Context, testAgentsPluginID, newReq(userID, resourceID, "view", "edit"))
+		require.NoError(t, err)
+		require.Len(t, resp.Evaluations, 2)
+		requireErrorDeny(t, resp.Evaluations[0])
+		requireErrorDeny(t, resp.Evaluations[1])
+		assert.Equal(t, 1, spy.getTypesCalled)
+	})
+
 	// Each branch is split: no stored row → every item no_policy;
 	// matching-type row → every item an error deny; foreign-type row →
 	// no_policy.
