@@ -101,11 +101,11 @@ describe('components/user_settings/display/premade_theme_chooser', () => {
         expect(offeredThemes()).toEqual(expected);
     });
 
-    test('keeps a theme from the other scheme listed while it is the one in use', () => {
+    test('never lists a theme from the other scheme, even the one in use', () => {
         renderChooser(undefined, {scheme: 'dark', theme: Preferences.THEMES.quartz});
 
-        expect(offeredThemes()).toEqual(['Quartz', 'Indigo', 'Onyx']);
-        expect(screen.getByRole('button', {name: 'Quartz', pressed: true})).toBeVisible();
+        expect(offeredThemes()).toEqual(['Indigo', 'Onyx']);
+        expect(screen.queryByRole('button', {pressed: true})).not.toBeInTheDocument();
     });
 
     test('offers only the scheme’s themes to a picker showing a custom theme', () => {

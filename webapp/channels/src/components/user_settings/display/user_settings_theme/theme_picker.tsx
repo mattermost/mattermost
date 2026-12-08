@@ -6,9 +6,9 @@ import {FormattedMessage} from 'react-intl';
 
 import {Radio} from '@mattermost/compass-ui/components/radio';
 
-import ExternalLink from 'components/external_link';
-
 import type {Theme, ThemeScheme} from 'mattermost-redux/selectors/entities/preferences';
+
+import ExternalLink from 'components/external_link';
 
 import CustomThemeChooser from './custom_theme_chooser/custom_theme_chooser';
 import PremadeThemeChooser from './premade_theme_chooser';

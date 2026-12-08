@@ -37,7 +37,7 @@ type Props = Settings & {
     savedDarkTheme: Theme;
     theme: Theme; // The effective persisted theme, which can change while the editor is open.
     systemDarkMode: boolean;
-    hasSavedTheme: boolean;
+    hasManualTheme: boolean;
     selected: boolean;
     areAllSectionsInactive: boolean;
     updateSection: (section: string) => void;
@@ -225,13 +225,13 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
     }
 
     updateSyncEnabled = (enabled: boolean) => {
-        if (enabled || !this.props.syncEnabled || this.props.hasSavedTheme) {
+        if (enabled || !this.props.syncEnabled || this.props.hasManualTheme) {
             this.updateDraft('syncEnabled', enabled, true);
             return;
         }
 
-        // With no theme of their own to go back to, the user keeps the one already on screen
-        // rather than being moved to the server default.
+        // Someone who has always synced, such as a new user, has never chosen a theme for when sync is off.
+        // Start from the one on screen rather than the server default.
         const {lightTheme, darkTheme} = this.settings;
         this.updateDrafts({syncEnabled: enabled, manualTheme: this.props.systemDarkMode ? darkTheme : lightTheme}, true);
     };
@@ -246,7 +246,8 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
         const {syncEnabled, manualTheme, applyToAllTeams} = settings;
 
         if (syncEnabled) {
-            const {lightTheme, darkTheme} = this.state.draft;
+            // Turning sync on saves the pair shown, so later changes to the manual theme don't move it.
+            const {lightTheme, darkTheme} = previouslySynced ? this.state.draft : settings;
             return actions.saveSystemThemePreferences({enabled: true, light: lightTheme, dark: darkTheme});
         }
 

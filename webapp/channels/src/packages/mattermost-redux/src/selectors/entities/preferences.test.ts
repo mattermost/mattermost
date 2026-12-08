@@ -633,6 +633,18 @@ describe('Selectors.Preferences', () => {
             expect(Selectors.getSyncedDarkTheme(state)).toBe(Preferences.THEMES.indigo);
         });
 
+        it('never falls back to a dark theme for the light slot', () => {
+            const state = stateWith({'light_theme--': {value: '{"type":"Sapphire"}'}}, 'denim,onyx', 'onyx');
+
+            expect(Selectors.getSyncedLightTheme(state)).toBe(Preferences.THEMES.denim);
+        });
+
+        it('sorts presets into schemes by their background', () => {
+            expect(Selectors.filterThemeKeysForScheme(['denim', 'indigo', 'quartz', 'onyx'], 'light')).toEqual(['denim', 'quartz']);
+            expect(Selectors.filterThemeKeysForScheme(['denim', 'indigo', 'quartz', 'onyx'], 'dark')).toEqual(['indigo', 'onyx']);
+            expect(Selectors.filterThemeKeysForScheme(['denim'], 'dark')).toEqual(['denim']);
+        });
+
         it('keeps Onyx for the dark slot whenever it is allowed', () => {
             const state = stateWith({'dark_theme--': {value: '{"type":"Quartz"}'}}, 'sapphire,indigo,onyx');
 

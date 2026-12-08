@@ -21,21 +21,9 @@ type Props = {
     scheme?: ThemeScheme;
 };
 
-function getVisibleThemes(allowedThemes: ThemeKey[], theme: Theme, scheme?: ThemeScheme): ThemeKey[] {
-    if (!scheme) {
-        return allowedThemes;
-    }
-
-    const keysForScheme = filterThemeKeysForScheme(allowedThemes, scheme);
-    const selected = theme.type?.toLowerCase();
-
-    // A theme chosen before this section existed can belong to the other scheme.
-    // Keep it listed until another is picked, so the section shows what is in use.
-    return allowedThemes.filter((key) => keysForScheme.includes(key) || key === selected);
-}
-
 const PremadeThemeChooser = ({idPrefix = '', labelledBy, theme, updateTheme, allowedThemes, scheme}: Props) => {
-    const premadeThemes = getVisibleThemes(allowedThemes, theme, scheme).map((k) => {
+    const visibleThemes = scheme ? filterThemeKeysForScheme(allowedThemes, scheme) : allowedThemes;
+    const premadeThemes = visibleThemes.map((k) => {
         const premadeTheme = Preferences.THEMES[k];
         const activeClass = premadeTheme.type === theme.type ? 'active' : '';
         return (

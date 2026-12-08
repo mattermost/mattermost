@@ -36,7 +36,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         savedDarkTheme: Preferences.THEMES.onyx,
         syncEnabled: false,
         systemDarkMode: false,
-        hasSavedTheme: true,
+        hasManualTheme: true,
         currentTeamId: 'teamId',
         currentUserId: 'userId',
         allowedThemeKeys: ['denim', 'onyx', 'quartz', 'sapphire', 'indigo'],
@@ -273,20 +273,16 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         expect(darkPicker().queryByRole('button', {name: 'Denim'})).not.toBeInTheDocument();
     });
 
-    it('offers each scheme its own presets and keeps a theme from the other scheme selectable', () => {
+    it('offers each scheme only its own presets', () => {
         renderWithContext(
             <UserSettingsTheme
                 {...requiredProps}
                 selected={true}
                 syncEnabled={true}
-                lightTheme={Preferences.THEMES.onyx}
-                savedLightTheme={Preferences.THEMES.onyx}
             />,
         );
 
-        // A dark theme carried into the light slot stays listed, so the section shows what is in use.
-        expect(presets('light-')).toEqual(['Denim', 'Sapphire', 'Quartz', 'Onyx']);
-        expect(lightPicker().getByRole('button', {name: 'Onyx', pressed: true})).toBeVisible();
+        expect(presets('light-')).toEqual(['Denim', 'Sapphire', 'Quartz']);
         expect(presets('dark-')).toEqual(['Indigo', 'Onyx']);
     });
 
@@ -316,6 +312,23 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
             expect(picker.getByRole('button', {name: 'Denim', pressed: true})).toBeVisible();
             expect(picker.queryByRole('button', {name: 'Onyx'})).not.toBeInTheDocument();
         }
+    });
+
+    it('carries a dark manual theme into the dark slot when sync is turned on', async () => {
+        const manual = {user_id: 'userId', category: 'theme', name: '', value: JSON.stringify(Preferences.THEMES.indigo)};
+        renderWithContext(
+            <ConnectedUserSettingsTheme
+                selected={true}
+                areAllSectionsInactive={false}
+                updateSection={jest.fn()}
+                allowCustomThemes={true}
+            />,
+            {entities: {preferences: {myPreferences: {'theme--': manual}}}},
+        );
+        await userEvent.click(syncCheckbox());
+        expect(lightPicker().getByRole('button', {name: 'Denim', pressed: true})).toBeVisible();
+        expect(darkPicker().getByRole('button', {name: 'Indigo', pressed: true})).toBeVisible();
+        expect(lightPicker().queryByRole('button', {name: 'Indigo'})).not.toBeInTheDocument();
     });
 
     it('revalidates an active draft when the allowed built-ins change and keeps a valid edit in the other slot', async () => {
@@ -396,7 +409,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         ['dark', true, 'darkTheme'],
         ['light', false, 'lightTheme'],
     ] as const)('keeps the %s theme on screen when sync is disabled with nothing saved to restore', async (name, systemDarkMode, slot) => {
-        const props = {...requiredProps, selected: true, syncEnabled: true, hasSavedTheme: false, systemDarkMode, theme: requiredProps[slot]};
+        const props = {...requiredProps, selected: true, syncEnabled: true, hasManualTheme: false, systemDarkMode, theme: requiredProps[slot]};
         renderWithContext(<UserSettingsTheme {...props}/>);
 
         await userEvent.click(syncCheckbox());
@@ -409,7 +422,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
     });
 
     it('leaves the manual theme untouched when sync is only toggled within the editor', async () => {
-        const props = {...requiredProps, selected: true, hasSavedTheme: false, systemDarkMode: true};
+        const props = {...requiredProps, selected: true, hasManualTheme: false, systemDarkMode: true};
         renderWithContext(<UserSettingsTheme {...props}/>);
 
         await userEvent.click(syncCheckbox());
@@ -629,17 +642,17 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         rerender(
             <UserSettingsTheme
                 {...props}
-                theme={Preferences.THEMES.indigo}
-                lightTheme={Preferences.THEMES.indigo}
-                darkTheme={Preferences.THEMES.sapphire}
+                theme={Preferences.THEMES.denim}
+                lightTheme={Preferences.THEMES.denim}
+                darkTheme={Preferences.THEMES.indigo}
             />,
         );
         await waitFor(() => expect(applyTheme).toHaveBeenLastCalledWith(Preferences.THEMES.quartz, true));
-        expect(darkPicker().getByRole('button', {name: 'Sapphire', pressed: true})).toBeVisible();
+        expect(darkPicker().getByRole('button', {name: 'Indigo', pressed: true})).toBeVisible();
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
         expect(props.actions.saveSystemThemePreferences).toHaveBeenCalledWith({enabled: true, light: Preferences.THEMES.quartz});
         unmount();
-        expect(applyTheme).toHaveBeenLastCalledWith(Preferences.THEMES.indigo, true);
+        expect(applyTheme).toHaveBeenLastCalledWith(Preferences.THEMES.denim, true);
     });
 
     it('recalculates the discard prompt for changes to the saved mode and to an inactive slot', async () => {
@@ -709,7 +722,9 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
         expect(requiredProps.actions.deleteTeamSpecificThemes).not.toHaveBeenCalled();
         expect(requiredProps.updateSection).not.toHaveBeenCalled();
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
-        expect(save).toHaveBeenLastCalledWith({enabled: true, light: Preferences.THEMES.quartz});
+
+        // Turning sync on saves the whole pair shown.
+        expect(save).toHaveBeenLastCalledWith({enabled: true, light: Preferences.THEMES.quartz, dark: Preferences.THEMES.onyx});
         expect(requiredProps.updateSection).toHaveBeenCalledWith('');
         expect(requiredProps.setRequireConfirm).toHaveBeenLastCalledWith(false);
     });

@@ -132,7 +132,7 @@ describe('ThemeProvider', () => {
             user_id: 'user',
             category: Preferences.CATEGORY_THEME,
             name: '',
-            value: JSON.stringify({...Preferences.THEMES.indigo, type: 'custom'}),
+            value: JSON.stringify({...Preferences.THEMES.quartz, type: 'custom'}),
         };
         const {store} = renderWithContext(app, {entities: {
             general: {config: {AllowCustomThemes: 'true'}},

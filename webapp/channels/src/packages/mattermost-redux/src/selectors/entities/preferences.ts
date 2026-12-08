@@ -117,16 +117,14 @@ export type ThemeKey = 'denim' | 'sapphire' | 'quartz' | 'indigo' | 'onyx';
 
 export type ThemeScheme = 'light' | 'dark';
 
-const DARK_THEME_KEYS: ThemeKey[] = ['indigo', 'onyx'];
-
-export function getThemeKeyScheme(key: ThemeKey): ThemeScheme {
-    return DARK_THEME_KEYS.includes(key) ? 'dark' : 'light';
+export function getThemeScheme(theme: Theme): ThemeScheme {
+    return isDarkTheme(theme) ? 'dark' : 'light';
 }
 
 export function filterThemeKeysForScheme(allowedKeys: ThemeKey[], scheme: ThemeScheme): ThemeKey[] {
-    const keys = allowedKeys.filter((key) => getThemeKeyScheme(key) === scheme);
+    const keys = allowedKeys.filter((key) => getThemeScheme(Preferences.THEMES[key]) === scheme);
 
-    // An admin can allow presets of a single scheme, and an empty picker would leave nothing to select.
+    // Only a misconfigured server allows presets of a single scheme. Offer those rather than nothing.
     return keys.length ? keys : allowedKeys;
 }
 
@@ -270,15 +268,18 @@ export function isThemeAllowed(theme: Theme, allowedKeys: ThemeKey[], allowCusto
     return builtIn ? allowedKeys.some((allowed) => allowed === key) : allowCustom;
 }
 
-function getAllowedTheme(theme: Theme, defaultTheme: Theme, allowedKeys: ThemeKey[], allowCustom: boolean, fallbackKeys = allowedKeys): Theme {
+// getAllowedTheme returns the theme if policy allows it, or else an allowed preset of the given scheme,
+// preferring the fallback.
+function getAllowedTheme(theme: Theme, fallback: Theme, scheme: ThemeScheme, allowedKeys: ThemeKey[], allowCustom: boolean): Theme {
     if (isThemeAllowed(theme, allowedKeys, allowCustom)) {
         return theme;
     }
-    if (!fallbackKeys.some((allowed) => Preferences.THEMES[allowed].type === defaultTheme.type)) {
-        return Preferences.THEMES[fallbackKeys[0]];
+    const keys = filterThemeKeysForScheme(allowedKeys, scheme);
+    if (keys.some((key) => Preferences.THEMES[key].type === fallback.type)) {
+        return fallback;
     }
 
-    return defaultTheme;
+    return Preferences.THEMES[keys[0]];
 }
 
 export const getAllowCustomThemes = (state: GlobalState) => getConfig(state).AllowCustomThemes === 'true';
@@ -289,7 +290,10 @@ export const getSyncedLightTheme = createSelector(
     getDefaultTheme,
     getAllowedThemeKeys,
     getAllowCustomThemes,
-    getAllowedTheme,
+    (theme, defaultTheme, allowedKeys, allowCustom) => {
+        const fallback = isDarkTheme(defaultTheme) ? Preferences.THEMES.denim : defaultTheme;
+        return getAllowedTheme(theme, fallback, 'light', allowedKeys, allowCustom);
+    },
 );
 
 export const getSyncedDarkTheme = createSelector(
@@ -297,9 +301,7 @@ export const getSyncedDarkTheme = createSelector(
     getDarkTheme,
     getAllowedThemeKeys,
     getAllowCustomThemes,
-
-    // Onyx is the preferred fallback, but a light preset must never stand in for the dark theme.
-    (theme, allowedKeys, allowCustom) => getAllowedTheme(theme, Preferences.THEMES.onyx, allowedKeys, allowCustom, filterThemeKeysForScheme(allowedKeys, 'dark')),
+    (theme, allowedKeys, allowCustom) => getAllowedTheme(theme, Preferences.THEMES.onyx, 'dark', allowedKeys, allowCustom),
 );
 
 export function getTheme(state: GlobalState): Theme {
