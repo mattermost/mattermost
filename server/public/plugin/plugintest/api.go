@@ -4478,6 +4478,24 @@ func (_m *API) HasPermissionToChannelAction(sessionID string, channelID string, 
 	return r0
 }
 
+// HasPermissionToChannelActionForRequest provides a mock function with given fields: sessionID, channelID, action, requestID
+func (_m *API) HasPermissionToChannelActionForRequest(sessionID string, channelID string, action string, requestID string) bool {
+	ret := _m.Called(sessionID, channelID, action, requestID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for HasPermissionToChannelActionForRequest")
+	}
+
+	var r0 bool
+	if rf, ok := ret.Get(0).(func(string, string, string, string) bool); ok {
+		r0 = rf(sessionID, channelID, action, requestID)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+
+	return r0
+}
+
 // HasPermissionToFileAction provides a mock function with given fields: sessionID, fileID, action
 func (_m *API) HasPermissionToFileAction(sessionID string, fileID string, action string) bool {
 	ret := _m.Called(sessionID, fileID, action)
@@ -4489,6 +4507,24 @@ func (_m *API) HasPermissionToFileAction(sessionID string, fileID string, action
 	var r0 bool
 	if rf, ok := ret.Get(0).(func(string, string, string) bool); ok {
 		r0 = rf(sessionID, fileID, action)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+
+	return r0
+}
+
+// HasPermissionToFileActionForRequest provides a mock function with given fields: sessionID, fileID, action, requestID
+func (_m *API) HasPermissionToFileActionForRequest(sessionID string, fileID string, action string, requestID string) bool {
+	ret := _m.Called(sessionID, fileID, action, requestID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for HasPermissionToFileActionForRequest")
+	}
+
+	var r0 bool
+	if rf, ok := ret.Get(0).(func(string, string, string, string) bool); ok {
+		r0 = rf(sessionID, fileID, action, requestID)
 	} else {
 		r0 = ret.Get(0).(bool)
 	}

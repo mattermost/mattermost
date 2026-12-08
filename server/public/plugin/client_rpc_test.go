@@ -84,14 +84,31 @@ type channelActionRPCImpl struct {
 	API
 	allow        bool
 	gotSessionID string
-	gotChannelID string
+	gotTargetID  string
 	gotAction    string
+	gotRequestID string
 }
 
 func (c *channelActionRPCImpl) HasPermissionToChannelAction(sessionID, channelID, action string) bool {
 	c.gotSessionID = sessionID
-	c.gotChannelID = channelID
+	c.gotTargetID = channelID
 	c.gotAction = action
+	return c.allow
+}
+
+func (c *channelActionRPCImpl) HasPermissionToFileActionForRequest(sessionID, fileID, action, requestID string) bool {
+	c.gotSessionID = sessionID
+	c.gotTargetID = fileID
+	c.gotAction = action
+	c.gotRequestID = requestID
+	return c.allow
+}
+
+func (c *channelActionRPCImpl) HasPermissionToChannelActionForRequest(sessionID, channelID, action, requestID string) bool {
+	c.gotSessionID = sessionID
+	c.gotTargetID = channelID
+	c.gotAction = action
+	c.gotRequestID = requestID
 	return c.allow
 }
 
@@ -113,7 +130,7 @@ func TestHasPermissionToChannelActionRPC(t *testing.T) {
 			got := (&apiRPCClient{client: client}).HasPermissionToChannelAction(sessionID, channelID, action)
 			require.Equal(t, allow, got)
 			require.Equal(t, sessionID, impl.gotSessionID)
-			require.Equal(t, channelID, impl.gotChannelID)
+			require.Equal(t, channelID, impl.gotTargetID)
 			require.Equal(t, action, impl.gotAction)
 		}
 	})
@@ -139,4 +156,74 @@ func TestHasPermissionToChannelActionRPC(t *testing.T) {
 		got := (&apiRPCClient{client: client}).HasPermissionToChannelAction(model.NewId(), model.NewId(), model.AccessControlPolicyActionUploadFileAttachment)
 		require.False(t, got)
 	})
+}
+
+func TestHasPermissionToActionForRequestRPC(t *testing.T) {
+	testCases := []struct {
+		name string
+		call func(c *apiRPCClient, sessionID, targetID, action, requestID string) bool
+	}{
+		{
+			name: "HasPermissionToFileActionForRequest",
+			call: func(c *apiRPCClient, sessionID, targetID, action, requestID string) bool {
+				return c.HasPermissionToFileActionForRequest(sessionID, targetID, action, requestID)
+			},
+		},
+		{
+			name: "HasPermissionToChannelActionForRequest",
+			call: func(c *apiRPCClient, sessionID, targetID, action, requestID string) bool {
+				return c.HasPermissionToChannelActionForRequest(sessionID, targetID, action, requestID)
+			},
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Run("returns server decision and forwards arguments over RPC", func(t *testing.T) {
+				for _, allow := range []bool{true, false} {
+					serverConnection, clientConnection := net.Pipe()
+					impl := &channelActionRPCImpl{allow: allow}
+					server := rpc.NewServer()
+					require.NoError(t, server.RegisterName("Plugin", &apiRPCServer{impl: impl}))
+					go server.ServeConn(serverConnection)
+
+					client := rpc.NewClient(clientConnection)
+					defer client.Close()
+
+					sessionID := model.NewId()
+					targetID := model.NewId()
+					action := model.AccessControlPolicyActionDownloadFileAttachment
+					requestID := model.NewId()
+					got := tc.call(&apiRPCClient{client: client}, sessionID, targetID, action, requestID)
+					require.Equal(t, allow, got)
+					require.Equal(t, sessionID, impl.gotSessionID)
+					require.Equal(t, targetID, impl.gotTargetID)
+					require.Equal(t, action, impl.gotAction)
+					require.Equal(t, requestID, impl.gotRequestID)
+				}
+			})
+
+			t.Run("fails closed when server does not implement method", func(t *testing.T) {
+				serverConnection, clientConnection := net.Pipe()
+				server := rpc.NewServer()
+				require.NoError(t, server.RegisterName("Plugin", &legacyRPCServer{}))
+				go server.ServeConn(serverConnection)
+
+				client := rpc.NewClient(clientConnection)
+				defer client.Close()
+
+				got := tc.call(&apiRPCClient{client: client}, model.NewId(), model.NewId(), model.AccessControlPolicyActionDownloadFileAttachment, model.NewId())
+				require.False(t, got)
+			})
+
+			t.Run("fails closed on RPC transport error", func(t *testing.T) {
+				_, clientConnection := net.Pipe()
+				client := rpc.NewClient(clientConnection)
+				require.NoError(t, client.Close())
+
+				got := tc.call(&apiRPCClient{client: client}, model.NewId(), model.NewId(), model.AccessControlPolicyActionDownloadFileAttachment, model.NewId())
+				require.False(t, got)
+			})
+		})
+	}
 }

@@ -958,10 +958,24 @@ func (api *apiTimerLayer) HasPermissionToFileAction(sessionID, fileID, action st
 	return _returnsA
 }
 
+func (api *apiTimerLayer) HasPermissionToFileActionForRequest(sessionID, fileID, action, requestID string) bool {
+	startTime := timePkg.Now()
+	_returnsA := api.apiImpl.HasPermissionToFileActionForRequest(sessionID, fileID, action, requestID)
+	api.recordTime(startTime, "HasPermissionToFileActionForRequest", true)
+	return _returnsA
+}
+
 func (api *apiTimerLayer) HasPermissionToChannelAction(sessionID, channelID, action string) bool {
 	startTime := timePkg.Now()
 	_returnsA := api.apiImpl.HasPermissionToChannelAction(sessionID, channelID, action)
 	api.recordTime(startTime, "HasPermissionToChannelAction", true)
+	return _returnsA
+}
+
+func (api *apiTimerLayer) HasPermissionToChannelActionForRequest(sessionID, channelID, action, requestID string) bool {
+	startTime := timePkg.Now()
+	_returnsA := api.apiImpl.HasPermissionToChannelActionForRequest(sessionID, channelID, action, requestID)
+	api.recordTime(startTime, "HasPermissionToChannelActionForRequest", true)
 	return _returnsA
 }
 

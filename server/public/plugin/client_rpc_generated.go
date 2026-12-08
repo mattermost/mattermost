@@ -6326,6 +6326,37 @@ func (s *apiRPCServer) HasPermissionToFileAction(args *Z_HasPermissionToFileActi
 	return nil
 }
 
+type Z_HasPermissionToFileActionForRequestArgs struct {
+	A string
+	B string
+	C string
+	D string
+}
+
+type Z_HasPermissionToFileActionForRequestReturns struct {
+	A bool
+}
+
+func (g *apiRPCClient) HasPermissionToFileActionForRequest(sessionID, fileID, action, requestID string) bool {
+	_args := &Z_HasPermissionToFileActionForRequestArgs{sessionID, fileID, action, requestID}
+	_returns := &Z_HasPermissionToFileActionForRequestReturns{}
+	if err := g.client.Call("Plugin.HasPermissionToFileActionForRequest", _args, _returns); err != nil {
+		log.Printf("RPC call to HasPermissionToFileActionForRequest API failed: %s", err.Error())
+	}
+	return _returns.A
+}
+
+func (s *apiRPCServer) HasPermissionToFileActionForRequest(args *Z_HasPermissionToFileActionForRequestArgs, returns *Z_HasPermissionToFileActionForRequestReturns) error {
+	if hook, ok := s.impl.(interface {
+		HasPermissionToFileActionForRequest(sessionID, fileID, action, requestID string) bool
+	}); ok {
+		returns.A = hook.HasPermissionToFileActionForRequest(args.A, args.B, args.C, args.D)
+	} else {
+		return encodableError(fmt.Errorf("API HasPermissionToFileActionForRequest called but not implemented."))
+	}
+	return nil
+}
+
 type Z_HasPermissionToChannelActionArgs struct {
 	A string
 	B string
@@ -6352,6 +6383,37 @@ func (s *apiRPCServer) HasPermissionToChannelAction(args *Z_HasPermissionToChann
 		returns.A = hook.HasPermissionToChannelAction(args.A, args.B, args.C)
 	} else {
 		return encodableError(fmt.Errorf("API HasPermissionToChannelAction called but not implemented."))
+	}
+	return nil
+}
+
+type Z_HasPermissionToChannelActionForRequestArgs struct {
+	A string
+	B string
+	C string
+	D string
+}
+
+type Z_HasPermissionToChannelActionForRequestReturns struct {
+	A bool
+}
+
+func (g *apiRPCClient) HasPermissionToChannelActionForRequest(sessionID, channelID, action, requestID string) bool {
+	_args := &Z_HasPermissionToChannelActionForRequestArgs{sessionID, channelID, action, requestID}
+	_returns := &Z_HasPermissionToChannelActionForRequestReturns{}
+	if err := g.client.Call("Plugin.HasPermissionToChannelActionForRequest", _args, _returns); err != nil {
+		log.Printf("RPC call to HasPermissionToChannelActionForRequest API failed: %s", err.Error())
+	}
+	return _returns.A
+}
+
+func (s *apiRPCServer) HasPermissionToChannelActionForRequest(args *Z_HasPermissionToChannelActionForRequestArgs, returns *Z_HasPermissionToChannelActionForRequestReturns) error {
+	if hook, ok := s.impl.(interface {
+		HasPermissionToChannelActionForRequest(sessionID, channelID, action, requestID string) bool
+	}); ok {
+		returns.A = hook.HasPermissionToChannelActionForRequest(args.A, args.B, args.C, args.D)
+	} else {
+		return encodableError(fmt.Errorf("API HasPermissionToChannelActionForRequest called but not implemented."))
 	}
 	return nil
 }

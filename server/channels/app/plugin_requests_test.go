@@ -11,17 +11,21 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/gorilla/mux"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/testlib"
 	"github.com/mattermost/mattermost/server/v8/channels/utils/fileutils"
+	"github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 )
 
 func TestServePluginPublicRequest(t *testing.T) {
@@ -870,4 +874,293 @@ func TestServePluginRequestUnknownPluginDoesNotLogQueryString(t *testing.T) {
 			assert.NotContains(t, logs, token)
 		})
 	}
+}
+
+func TestServePluginRequestSessionAttributes(t *testing.T) {
+	const testPluginID = "testplugin"
+	const otherPluginID = "otherplugin"
+
+	setup := func(t *testing.T) (*TestHelper, *model.Session, *model.FileInfo, *PluginAPI, *PluginAPI) {
+		t.Helper()
+		th := Setup(t).InitBasic(t)
+
+		enableSessionAttributesCollection(t, th)
+		enableSessionAttributeFields(t, th,
+			model.SessionAttributesPropertyFieldTLSDDeviceID,
+			model.SessionAttributesPropertyFieldHardwareID,
+		)
+		setSessionAttributesAccessControlSettings(t, th, true, false)
+
+		th.ConfigStore.SetReadOnlyFF(false)
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
+			cfg.FeatureFlags.PermissionPolicies = true
+			cfg.FeatureFlags.ChannelPermissionActions = true
+		})
+		th.ConfigStore.SetReadOnlyFF(true)
+
+		session, appErr := th.App.CreateSession(th.Context, &model.Session{
+			UserId:    th.BasicUser.Id,
+			Roles:     th.BasicUser.Roles,
+			ExpiresAt: model.GetMillis() + 600000,
+			Props:     model.StringMap{},
+		})
+		require.Nil(t, appErr)
+
+		fileInfo := th.CreateFileInfo(t, th.BasicUser.Id, "", th.BasicChannel.Id)
+		t.Cleanup(func() {
+			require.NoError(t, th.App.Srv().Store().FileInfo().PermanentDelete(th.Context, fileInfo.Id))
+		})
+
+		pluginAPI := NewPluginAPI(th.App, th.Context, &model.Manifest{Id: testPluginID})
+		otherAPI := NewPluginAPI(th.App, th.Context, &model.Manifest{Id: otherPluginID})
+		return th, session, fileInfo, pluginAPI, otherAPI
+	}
+
+	newPluginReq := func(pluginID, token, remoteAddr, userAgent, deviceID string) *http.Request {
+		req := httptest.NewRequest(http.MethodGet, "/plugins/"+pluginID+"/endpoint", nil)
+		req = mux.SetURLVars(req, map[string]string{"plugin_id": pluginID})
+		req.RemoteAddr = remoteAddr
+		if token != "" {
+			req.Header.Set(model.HeaderAuth, model.HeaderBearer+" "+token)
+		}
+		if userAgent != "" {
+			req.Header.Set("User-Agent", userAgent)
+		}
+		if deviceID != "" {
+			req.Header.Set(model.SessionAttributeHeaderProxyDeviceID, deviceID)
+		}
+		return req
+	}
+
+	t.Run("allowed and denied request-scoped attributes for file and channel actions", func(t *testing.T) {
+		th, session, fileInfo, pluginAPI, _ := setup(t)
+
+		mockACS := &mocks.AccessControlServiceInterface{}
+		original := th.App.Srv().ch.AccessControl
+		th.App.Srv().ch.AccessControl = mockACS
+		t.Cleanup(func() { th.App.Srv().ch.AccessControl = original })
+
+		mockACS.On("ActionHasPermissionPolicy", mock.Anything, model.AccessControlPolicyActionChannelReadAccess).
+			Return(true, (*model.AppError)(nil))
+		mockACS.On("AccessEvaluation", mock.Anything, mock.Anything).Return(func(_ request.CTX, req model.AccessRequest) model.AccessDecision {
+			s := req.Subject.Session
+			allowed := s != nil &&
+				s[model.SessionAttributesPropertyFieldIPAddress] == "192.0.2.10" &&
+				s[model.SessionAttributesPropertyFieldUserAgentBrowserName] == "Chrome" &&
+				s[model.SessionAttributesPropertyFieldTLSDDeviceID] == "managed-device"
+			return model.AccessDecision{Decision: allowed}
+		}, (*model.AppError)(nil))
+
+		// Matching IP, User-Agent, and tls_device_id -> allowed for *ForRequest, denied without requestID.
+		allowedReq := newPluginReq(testPluginID, session.Token, "192.0.2.10:1234", testUserAgentChrome, "managed-device")
+		var capturedRequestID string
+		th.App.ch.servePluginRequest(httptest.NewRecorder(), allowedReq, func(c *plugin.Context, _ http.ResponseWriter, _ *http.Request) {
+			capturedRequestID = c.RequestId
+			assert.True(t, pluginAPI.HasPermissionToFileActionForRequest(c.SessionId, fileInfo.Id, model.AccessControlPolicyActionDownloadFileAttachment, c.RequestId))
+			assert.True(t, pluginAPI.HasPermissionToChannelActionForRequest(c.SessionId, th.BasicChannel.Id, model.AccessControlPolicyActionUploadFileAttachment, c.RequestId))
+			assert.True(t, pluginAPI.HasPermissionToChannelActionForRequest(c.SessionId, th.BasicChannel.Id, model.AccessControlPolicyActionChannelReadAccess, c.RequestId))
+
+			// Legacy methods without requestID still omit request-scoped attributes and deny.
+			assert.False(t, pluginAPI.HasPermissionToFileAction(c.SessionId, fileInfo.Id, model.AccessControlPolicyActionDownloadFileAttachment))
+			assert.False(t, pluginAPI.HasPermissionToChannelAction(c.SessionId, th.BasicChannel.Id, model.AccessControlPolicyActionUploadFileAttachment))
+		})
+		require.NotEmpty(t, capturedRequestID)
+
+		// After ServeHTTP returns, attributes are cleaned up via defer -> denied.
+		assert.False(t, pluginAPI.HasPermissionToFileActionForRequest(session.Id, fileInfo.Id, model.AccessControlPolicyActionDownloadFileAttachment, capturedRequestID))
+		assert.False(t, pluginAPI.HasPermissionToChannelActionForRequest(session.Id, th.BasicChannel.Id, model.AccessControlPolicyActionUploadFileAttachment, capturedRequestID))
+
+		// Request with different IP -> denied.
+		wrongIPReq := newPluginReq(testPluginID, session.Token, "198.51.100.20:1234", testUserAgentChrome, "managed-device")
+		th.App.ch.servePluginRequest(httptest.NewRecorder(), wrongIPReq, func(c *plugin.Context, _ http.ResponseWriter, _ *http.Request) {
+			assert.False(t, pluginAPI.HasPermissionToFileActionForRequest(c.SessionId, fileInfo.Id, model.AccessControlPolicyActionDownloadFileAttachment, c.RequestId))
+			assert.False(t, pluginAPI.HasPermissionToChannelActionForRequest(c.SessionId, th.BasicChannel.Id, model.AccessControlPolicyActionUploadFileAttachment, c.RequestId))
+		})
+
+		// Request missing proxy tls_device_id -> denied.
+		noDeviceReq := newPluginReq(testPluginID, session.Token, "192.0.2.10:1234", testUserAgentChrome, "")
+		th.App.ch.servePluginRequest(httptest.NewRecorder(), noDeviceReq, func(c *plugin.Context, _ http.ResponseWriter, _ *http.Request) {
+			assert.False(t, pluginAPI.HasPermissionToFileActionForRequest(c.SessionId, fileInfo.Id, model.AccessControlPolicyActionDownloadFileAttachment, c.RequestId))
+			assert.False(t, pluginAPI.HasPermissionToChannelActionForRequest(c.SessionId, th.BasicChannel.Id, model.AccessControlPolicyActionUploadFileAttachment, c.RequestId))
+		})
+	})
+
+	t.Run("mismatched requestID, sessionID, or pluginID fails closed", func(t *testing.T) {
+		th, session, fileInfo, pluginAPI, otherAPI := setup(t)
+
+		otherSession, appErr := th.App.CreateSession(th.Context, &model.Session{
+			UserId:    th.BasicUser.Id,
+			Roles:     th.BasicUser.Roles,
+			ExpiresAt: model.GetMillis() + 600000,
+			Props:     model.StringMap{},
+		})
+		require.Nil(t, appErr)
+
+		mockACS := &mocks.AccessControlServiceInterface{}
+		original := th.App.Srv().ch.AccessControl
+		th.App.Srv().ch.AccessControl = mockACS
+		t.Cleanup(func() { th.App.Srv().ch.AccessControl = original })
+
+		mockACS.On("AccessEvaluation", mock.Anything, mock.Anything).Return(func(_ request.CTX, req model.AccessRequest) model.AccessDecision {
+			s := req.Subject.Session
+			allowed := s != nil && s[model.SessionAttributesPropertyFieldTLSDDeviceID] == "managed-device"
+			return model.AccessDecision{Decision: allowed}
+		}, (*model.AppError)(nil))
+
+		req := newPluginReq(testPluginID, session.Token, "192.0.2.10:1234", testUserAgentChrome, "managed-device")
+		th.App.ch.servePluginRequest(httptest.NewRecorder(), req, func(c *plugin.Context, _ http.ResponseWriter, _ *http.Request) {
+			// Exact match succeeds.
+			assert.True(t, pluginAPI.HasPermissionToChannelActionForRequest(c.SessionId, th.BasicChannel.Id, model.AccessControlPolicyActionUploadFileAttachment, c.RequestId))
+			assert.True(t, pluginAPI.HasPermissionToFileActionForRequest(c.SessionId, fileInfo.Id, model.AccessControlPolicyActionDownloadFileAttachment, c.RequestId))
+
+			// Mismatched requestID fails closed.
+			assert.False(t, pluginAPI.HasPermissionToChannelActionForRequest(c.SessionId, th.BasicChannel.Id, model.AccessControlPolicyActionUploadFileAttachment, model.NewId()))
+			assert.False(t, pluginAPI.HasPermissionToFileActionForRequest(c.SessionId, fileInfo.Id, model.AccessControlPolicyActionDownloadFileAttachment, model.NewId()))
+			assert.False(t, pluginAPI.HasPermissionToChannelActionForRequest(c.SessionId, th.BasicChannel.Id, model.AccessControlPolicyActionUploadFileAttachment, ""))
+
+			// Mismatched sessionID fails closed.
+			assert.False(t, pluginAPI.HasPermissionToChannelActionForRequest(otherSession.Id, th.BasicChannel.Id, model.AccessControlPolicyActionUploadFileAttachment, c.RequestId))
+			assert.False(t, pluginAPI.HasPermissionToFileActionForRequest(otherSession.Id, fileInfo.Id, model.AccessControlPolicyActionDownloadFileAttachment, c.RequestId))
+
+			// Mismatched pluginID fails closed.
+			assert.False(t, otherAPI.HasPermissionToChannelActionForRequest(c.SessionId, th.BasicChannel.Id, model.AccessControlPolicyActionUploadFileAttachment, c.RequestId))
+			assert.False(t, otherAPI.HasPermissionToFileActionForRequest(c.SessionId, fileInfo.Id, model.AccessControlPolicyActionDownloadFileAttachment, c.RequestId))
+		})
+	})
+
+	t.Run("concurrent requests on the same session stay isolated", func(t *testing.T) {
+		th, session, fileInfo, pluginAPI, _ := setup(t)
+
+		mockACS := &mocks.AccessControlServiceInterface{}
+		original := th.App.Srv().ch.AccessControl
+		th.App.Srv().ch.AccessControl = mockACS
+		t.Cleanup(func() { th.App.Srv().ch.AccessControl = original })
+
+		var mu sync.Mutex
+		var seenByChannelAction []map[string]any
+		mockACS.On("AccessEvaluation", mock.Anything, mock.Anything).Return(func(_ request.CTX, req model.AccessRequest) model.AccessDecision {
+			s := req.Subject.Session
+			if req.Action == model.AccessControlPolicyActionUploadFileAttachment {
+				mu.Lock()
+				seenByChannelAction = append(seenByChannelAction, s)
+				mu.Unlock()
+			}
+			allowed := s != nil &&
+				s[model.SessionAttributesPropertyFieldIPAddress] == "192.0.2.10" &&
+				s[model.SessionAttributesPropertyFieldTLSDDeviceID] == "device-allowed"
+			return model.AccessDecision{Decision: allowed}
+		}, (*model.AppError)(nil))
+
+		req1 := newPluginReq(testPluginID, session.Token, "192.0.2.10:1111", testUserAgentChrome, "device-allowed")
+		req2 := newPluginReq(testPluginID, session.Token, "198.51.100.99:2222", testUserAgentDesktop, "device-denied")
+
+		req1InHandler := make(chan struct{})
+		req2InHandler := make(chan struct{})
+		req1CanExit := make(chan struct{})
+		req1Exited := make(chan struct{})
+
+		var req1Allowed, req2Allowed, req2AllowedAfterReq1Exit bool
+		var wg sync.WaitGroup
+		wg.Add(2)
+
+		go func() {
+			defer wg.Done()
+			defer close(req1Exited)
+			th.App.ch.servePluginRequest(httptest.NewRecorder(), req1, func(c *plugin.Context, _ http.ResponseWriter, _ *http.Request) {
+				close(req1InHandler)
+				<-req2InHandler
+				req1Allowed = pluginAPI.HasPermissionToFileActionForRequest(c.SessionId, fileInfo.Id, model.AccessControlPolicyActionDownloadFileAttachment, c.RequestId)
+				<-req1CanExit
+			})
+		}()
+
+		go func() {
+			defer wg.Done()
+			th.App.ch.servePluginRequest(httptest.NewRecorder(), req2, func(c *plugin.Context, _ http.ResponseWriter, _ *http.Request) {
+				close(req2InHandler)
+				<-req1InHandler
+				req2Allowed = pluginAPI.HasPermissionToFileActionForRequest(c.SessionId, fileInfo.Id, model.AccessControlPolicyActionDownloadFileAttachment, c.RequestId)
+				close(req1CanExit)
+				<-req1Exited
+				// Request 1 exiting must not delete request 2's attributes.
+				req2AllowedAfterReq1Exit = pluginAPI.HasPermissionToChannelActionForRequest(c.SessionId, th.BasicChannel.Id, model.AccessControlPolicyActionUploadFileAttachment, c.RequestId)
+			})
+		}()
+
+		wg.Wait()
+		assert.True(t, req1Allowed, "allowed request must see its own IP and device ID")
+		assert.False(t, req2Allowed, "denied request must not inherit allowed request's attributes")
+		assert.False(t, req2AllowedAfterReq1Exit)
+		require.Len(t, seenByChannelAction, 1)
+		assert.Equal(t, "198.51.100.99", seenByChannelAction[0][model.SessionAttributesPropertyFieldIPAddress])
+		assert.Equal(t, "device-denied", seenByChannelAction[0][model.SessionAttributesPropertyFieldTLSDDeviceID])
+	})
+
+	t.Run("EnforceDeviceIDConsistency revokes session and does not pass it to plugin", func(t *testing.T) {
+		th, session, fileInfo, pluginAPI, _ := setup(t)
+		setSessionAttributesAccessControlSettings(t, th, true, true)
+
+		// First request establishes cached tls_device_id = "device-a".
+		firstReq := newPluginReq(testPluginID, session.Token, "192.0.2.10:1234", testUserAgentDesktop, "device-a")
+		firstCalled := false
+		th.App.ch.servePluginRequest(httptest.NewRecorder(), firstReq, func(c *plugin.Context, _ http.ResponseWriter, r *http.Request) {
+			firstCalled = true
+			assert.Equal(t, th.BasicUser.Id, r.Header.Get("Mattermost-User-Id"))
+			assert.Equal(t, session.Id, c.SessionId)
+		})
+		require.True(t, firstCalled)
+
+		// Second request presents a different tls_device_id -> revokes session and treats request as unauthenticated.
+		mismatchReq := newPluginReq(testPluginID, session.Token, "192.0.2.10:1234", testUserAgentDesktop, "device-b")
+		mismatchCalled := false
+		th.App.ch.servePluginRequest(httptest.NewRecorder(), mismatchReq, func(c *plugin.Context, _ http.ResponseWriter, r *http.Request) {
+			mismatchCalled = true
+			assert.Empty(t, r.Header.Get("Mattermost-User-Id"), "revoked session must not pass user ID to plugin")
+			assert.Empty(t, c.SessionId, "revoked session must not pass session ID to plugin")
+			// Even if called with the old session ID and current RequestId, the revoked session fails closed.
+			assert.False(t, pluginAPI.HasPermissionToFileActionForRequest(session.Id, fileInfo.Id, model.AccessControlPolicyActionDownloadFileAttachment, c.RequestId))
+		})
+		require.True(t, mismatchCalled)
+
+		// Verify the session is revoked in the server store/cache.
+		_, appErr := th.App.GetSession(session.Token)
+		require.NotNil(t, appErr)
+	})
+
+	t.Run("CSRF failure skips ProcessSessionAttributesRequest and does not register attributes", func(t *testing.T) {
+		th, session, _, _, _ := setup(t)
+		setSessionAttributesAccessControlSettings(t, th, true, true)
+
+		// Establish cached device ID first.
+		firstReq := newPluginReq(testPluginID, session.Token, "192.0.2.10:1234", testUserAgentDesktop, "device-a")
+		th.App.ch.servePluginRequest(httptest.NewRecorder(), firstReq, func(c *plugin.Context, _ http.ResponseWriter, _ *http.Request) {
+			assert.Equal(t, session.Id, c.SessionId)
+		})
+
+		// Cookie POST with invalid CSRF token and mismatched device ID must not run ProcessSessionAttributesRequest
+		// (so it must not revoke the session or register request attributes).
+		csrfFailReq := httptest.NewRequest(http.MethodPost, "/plugins/"+testPluginID+"/endpoint", nil)
+		csrfFailReq = mux.SetURLVars(csrfFailReq, map[string]string{"plugin_id": testPluginID})
+		csrfFailReq.AddCookie(&http.Cookie{Name: model.SessionCookieToken, Value: session.Token})
+		csrfFailReq.Header.Set(model.HeaderCsrfToken, "invalid-csrf")
+		csrfFailReq.Header.Set("User-Agent", testUserAgentDesktop)
+		csrfFailReq.Header.Set(model.SessionAttributeHeaderProxyDeviceID, "device-b")
+
+		th.App.ch.servePluginRequest(httptest.NewRecorder(), csrfFailReq, func(c *plugin.Context, _ http.ResponseWriter, r *http.Request) {
+			assert.Empty(t, r.Header.Get("Mattermost-User-Id"))
+			assert.Empty(t, c.SessionId)
+			_, loaded := th.App.ch.pluginRequestAttrs.Load(pluginRequestAttrsKey{
+				pluginID:  testPluginID,
+				sessionID: session.Id,
+				requestID: c.RequestId,
+			})
+			assert.False(t, loaded)
+		})
+
+		// Session must still be valid because CSRF failed before ProcessSessionAttributesRequest.
+		loadedSession, appErr := th.App.GetSession(session.Token)
+		require.Nil(t, appErr)
+		require.Equal(t, session.Id, loadedSession.Id)
+	})
 }

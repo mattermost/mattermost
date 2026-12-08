@@ -51,6 +51,7 @@ type Channels struct {
 	pluginCommands                []*PluginCommand
 	pluginsLock                   sync.RWMutex
 	pluginsEnvironment            *plugin.Environment
+	pluginRequestAttrs            sync.Map
 	pluginConfigListenerID        string
 	pluginLicenseListenerID       string
 	pluginClusterLeaderListenerID string

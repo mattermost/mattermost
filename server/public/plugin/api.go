@@ -904,11 +904,27 @@ type API interface {
 	// HasPermissionToFileAction evaluates the applicable policy for a session and file.
 	// The evaluation is not tied to a user request, so the session attributes taken from
 	// the request (IP address, user agent fields and the proxy's tls_device_id) are absent,
-	// and rules that require them deny.
+	// and rules that require them deny. Inside ServeHTTP, prefer
+	// HasPermissionToFileActionForRequest to include request-scoped session attributes.
 	//
 	// @tag File
 	// Minimum server version: 11.7
 	HasPermissionToFileAction(sessionID, fileID, action string) bool
+
+	// HasPermissionToFileActionForRequest evaluates the applicable policy for a session and
+	// file in the context of an in-flight plugin HTTP request identified by requestID
+	// (c.RequestId from *plugin.Context in ServeHTTP).
+	//
+	// When requestID, the calling plugin ID, and sessionID all match an active ServeHTTP
+	// request, that request's server-derived session attributes (IP address, user agent fields)
+	// and proxy tls_device_id are included in evaluation. When called outside an active HTTP
+	// request or with a mismatched ID, it falls back to omitting request-scoped attributes
+	// (failing closed for rules that require them).
+	//
+	// @tag File
+	// @tag AccessControl
+	// Minimum server version: 12.3
+	HasPermissionToFileActionForRequest(sessionID, fileID, action, requestID string) bool
 
 	// HasPermissionToChannelAction evaluates the applicable attribute-based permission policy
 	// and its built-in enforcement rules for a session and channel.
@@ -916,6 +932,8 @@ type API interface {
 	// The evaluation is not tied to a user request, so the session attributes taken from
 	// the request (IP address, user agent fields and the proxy's tls_device_id) are absent,
 	// and rules that require them deny; cached client-provided session attributes are included.
+	// Inside ServeHTTP, prefer HasPermissionToChannelActionForRequest to include
+	// request-scoped session attributes.
 	//
 	// Direct and group message channels are exempt for channel_read_access, channel_write_access,
 	// and channel_management_access (always allowed), whereas file and burn-on-read actions are
@@ -934,6 +952,24 @@ type API interface {
 	// @tag AccessControl
 	// Minimum server version: 12.3
 	HasPermissionToChannelAction(sessionID, channelID, action string) bool
+
+	// HasPermissionToChannelActionForRequest evaluates the applicable attribute-based
+	// permission policy and built-in enforcement rules for a session and channel in the
+	// context of an in-flight plugin HTTP request identified by requestID (c.RequestId
+	// from *plugin.Context in ServeHTTP).
+	//
+	// When requestID, the calling plugin ID, and sessionID all match an active ServeHTTP
+	// request, that request's server-derived session attributes (IP address, user agent fields)
+	// and proxy tls_device_id are included in evaluation. When called outside an active HTTP
+	// request or with a mismatched ID, it falls back to omitting request-scoped attributes
+	// (failing closed for rules that require them).
+	//
+	// All other behavior matches HasPermissionToChannelAction.
+	//
+	// @tag Channel
+	// @tag AccessControl
+	// Minimum server version: 12.3
+	HasPermissionToChannelActionForRequest(sessionID, channelID, action, requestID string) bool
 
 	// GetFileLink gets the public link to a file by fileId.
 	//

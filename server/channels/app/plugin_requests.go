@@ -21,6 +21,12 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/utils"
 )
 
+type pluginRequestAttrsKey struct {
+	pluginID  string
+	sessionID string
+	requestID string
+}
+
 func (ch *Channels) ServePluginRequest(w http.ResponseWriter, r *http.Request) {
 	params := mux.Vars(r)
 	pluginID := params["plugin_id"]
@@ -224,9 +230,16 @@ func (ch *Channels) servePluginRequest(w http.ResponseWriter, r *http.Request, h
 			mlog.String("path", r.URL.Path),
 			mlog.String("method", r.Method),
 			mlog.String("request_id", context.RequestId),
-			mlog.String("ip_addr", utils.GetIPAddress(r, app.Config().ServiceSettings.TrustedProxyIPHeader)),
+			mlog.String("ip_addr", context.IPAddress),
 		),
-	).WithPath(r.URL.Path)
+	).
+		WithRequestId(context.RequestId).
+		WithIPAddress(context.IPAddress).
+		WithXForwardedFor(r.Header.Get("X-Forwarded-For")).
+		WithUserAgent(context.UserAgent).
+		WithAcceptLanguage(context.AcceptLanguage).
+		WithConnectionId(context.ConnectionId).
+		WithPath(r.URL.Path)
 
 	subpath, err := utils.GetSubpathFromConfig(ch.cfgSvc.Config())
 	if err != nil {
@@ -289,11 +302,41 @@ func (ch *Channels) servePluginRequest(w http.ResponseWriter, r *http.Request, h
 		handleInternalServerError(rctx, "Failed to read request body for plugin CSRF validation", err)
 		return
 	}
-	if csrfValid {
-		r.Header.Set("Mattermost-User-Id", session.UserId)
-		context.SessionId = session.Id
-	} else {
+	if !csrfValid {
 		rctx.Logger().Debug("CSRF request failed. Treating the request as unauthenticated.")
+		handler(context, w, r)
+		return
+	}
+
+	rctx = app.ProcessSessionAttributesRequest(rctx, r)
+	attrs := RequestSessionAttributes(rctx)
+	if app.sessionAttributesEnabled() && *ch.cfgSvc.Config().AccessControlSettings.EnforceDeviceIDConsistency && attrs == nil {
+		if _, appErr := app.GetSession(token); appErr != nil {
+			sessionErr := strings.ReplaceAll(appErr.Error(), token, "<redacted>")
+			if appErr.StatusCode == http.StatusInternalServerError {
+				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+				rctx.Logger().Error("Internal server error while reloading session", mlog.String("error", sessionErr))
+				return
+			}
+			rctx.Logger().Debug("Session revoked during session attribute processing. Treating request as unauthenticated",
+				mlog.String("error", sessionErr),
+			)
+			handler(context, w, r)
+			return
+		}
+	}
+
+	r.Header.Set("Mattermost-User-Id", session.UserId)
+	context.SessionId = session.Id
+
+	if attrs != nil && pluginID != "" && session.Id != "" && context.RequestId != "" {
+		key := pluginRequestAttrsKey{
+			pluginID:  pluginID,
+			sessionID: session.Id,
+			requestID: context.RequestId,
+		}
+		ch.pluginRequestAttrs.Store(key, attrs)
+		defer ch.pluginRequestAttrs.Delete(key)
 	}
 
 	handler(context, w, r)

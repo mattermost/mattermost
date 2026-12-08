@@ -22,6 +22,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/app/entities"
+	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
 
@@ -1308,7 +1309,7 @@ func (api *PluginAPI) resolveValidSession(sessionID string) *model.Session {
 	return session
 }
 
-func (api *PluginAPI) hasPermissionToChannelAction(session *model.Session, channelID, action string) bool {
+func (api *PluginAPI) hasPermissionToChannelAction(session *model.Session, channelID, action, requestID string) bool {
 	if session == nil || !model.IsValidId(channelID) || !model.IsPermissionAction(action) {
 		return false
 	}
@@ -1319,6 +1320,17 @@ func (api *PluginAPI) hasPermissionToChannelAction(session *model.Session, chann
 	}
 
 	rctx := api.ctx.WithSession(session)
+	if requestID != "" && api.id != "" {
+		if val, ok := api.app.ch.pluginRequestAttrs.Load(pluginRequestAttrsKey{
+			pluginID:  api.id,
+			sessionID: session.Id,
+			requestID: requestID,
+		}); ok {
+			if attrs, ok := val.(*platform.RequestSessionAttributes); ok && attrs != nil {
+				rctx = WithRequestSessionAttributes(rctx, attrs)
+			}
+		}
+	}
 	switch action {
 	case model.AccessControlPolicyActionChannelReadAccess:
 		return api.app.HasChannelReadAccess(WithChannelAccessMemo(rctx), session.UserId, channel)
@@ -1335,6 +1347,10 @@ func (api *PluginAPI) hasPermissionToChannelAction(session *model.Session, chann
 }
 
 func (api *PluginAPI) HasPermissionToFileAction(sessionID, fileID, action string) bool {
+	return api.HasPermissionToFileActionForRequest(sessionID, fileID, action, "")
+}
+
+func (api *PluginAPI) HasPermissionToFileActionForRequest(sessionID, fileID, action, requestID string) bool {
 	if !model.IsValidId(fileID) || !model.IsPermissionAction(action) {
 		return false
 	}
@@ -1349,10 +1365,14 @@ func (api *PluginAPI) HasPermissionToFileAction(sessionID, fileID, action string
 		return false
 	}
 
-	return api.hasPermissionToChannelAction(session, fileInfo.ChannelId, action)
+	return api.hasPermissionToChannelAction(session, fileInfo.ChannelId, action, requestID)
 }
 
 func (api *PluginAPI) HasPermissionToChannelAction(sessionID, channelID, action string) bool {
+	return api.HasPermissionToChannelActionForRequest(sessionID, channelID, action, "")
+}
+
+func (api *PluginAPI) HasPermissionToChannelActionForRequest(sessionID, channelID, action, requestID string) bool {
 	if !model.IsValidId(channelID) || !model.IsPermissionAction(action) {
 		return false
 	}
@@ -1362,7 +1382,7 @@ func (api *PluginAPI) HasPermissionToChannelAction(sessionID, channelID, action 
 		return false
 	}
 
-	return api.hasPermissionToChannelAction(session, channelID, action)
+	return api.hasPermissionToChannelAction(session, channelID, action, requestID)
 }
 
 func (api *PluginAPI) UploadFile(data []byte, channelID string, filename string) (*model.FileInfo, *model.AppError) {
