@@ -853,6 +853,18 @@ func IsValidId(value string) bool {
 	return true
 }
 
+// must execute sanitizeSearchTerm() after if used for sql like query
+func NormalizeEmojiTerm(term string) string {
+	return strings.Map(func(r rune) rune {
+		switch r {
+		case ' ', '+', '-':
+			return '_'
+		default:
+			return r
+		}
+	}, strings.ToLower(term))
+}
+
 // RemoveDuplicateStrings does an in-place removal of duplicate strings
 // from the input slice. The original slice gets modified.
 func RemoveDuplicateStrings(in []string) []string {

@@ -18,12 +18,13 @@ const (
 var EmojiPattern = regexp.MustCompile(`:[a-zA-Z0-9_+-]+:`)
 
 type Emoji struct {
-	Id        string `json:"id"`
-	CreateAt  int64  `json:"create_at"`
-	UpdateAt  int64  `json:"update_at"`
-	DeleteAt  int64  `json:"delete_at"`
-	CreatorId string `json:"creator_id"`
-	Name      string `json:"name"`
+	Id             string `json:"id"`
+	CreateAt       int64  `json:"create_at"`
+	UpdateAt       int64  `json:"update_at"`
+	DeleteAt       int64  `json:"delete_at"`
+	CreatorId      string `json:"creator_id"`
+	Name           string `json:"name"`
+	NormalizedName string `json:"normalized_name"`
 }
 
 func (emoji *Emoji) Auditable() map[string]any {
@@ -106,6 +107,7 @@ func (emoji *Emoji) PreSave() {
 	}
 
 	emoji.Name = strings.ToLower(emoji.Name)
+	emoji.NormalizedName = NormalizeEmojiTerm(emoji.Name)
 	emoji.CreateAt = GetMillis()
 	emoji.UpdateAt = emoji.CreateAt
 }

@@ -4,6 +4,8 @@
 package storetest
 
 import (
+	mathrand "math/rand/v2"
+
 	"github.com/mattermost/mattermost/server/public/model"
 )
 
@@ -23,4 +25,20 @@ func NewTestID() string {
 // Returns the column name for PostgreSQL.
 func quoteColumnName(driver string, columnName string) string {
 	return columnName
+}
+
+const PlusSubUnderlineString = "+-_"
+
+// NewEmojiName is a NewId replaced with at least one special word from set {'+', '-', '_'} to make an unnormalized emoji name
+func NewEmojiName() string {
+	letterId := model.NewId()
+	// generate choice sequence
+	specialWordNum := mathrand.IntN(len(letterId)) + 1
+	idxs := mathrand.Perm(len(letterId))[:specialWordNum]
+	// replace
+	idBytes := []byte(letterId)
+	for i := range idxs {
+		idBytes[idxs[i]] = PlusSubUnderlineString[mathrand.IntN(len(PlusSubUnderlineString))]
+	}
+	return string(idBytes)
 }

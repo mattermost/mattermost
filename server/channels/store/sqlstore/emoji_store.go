@@ -25,7 +25,7 @@ type SqlEmojiStore struct {
 
 func newSqlEmojiStore(sqlStore *SqlStore, metrics einterfaces.MetricsInterface) store.EmojiStore {
 	emojiSelectQuery := sqlStore.getQueryBuilder().
-		Select("Id", "CreateAt", "UpdateAt", "DeleteAt", "CreatorId", "Name").
+		Select("Id", "CreateAt", "UpdateAt", "DeleteAt", "CreatorId", "Name", "NormalizedName").
 		From("Emoji").
 		Where(sq.Eq{"DeleteAt": 0})
 
@@ -43,9 +43,9 @@ func (es SqlEmojiStore) Save(emoji *model.Emoji) (*model.Emoji, error) {
 	}
 
 	if _, err := es.GetMaster().NamedExec(`INSERT INTO Emoji
-		(Id, CreateAt, UpdateAt, DeleteAt, CreatorId, Name)
+		(Id, CreateAt, UpdateAt, DeleteAt, CreatorId, Name, NormalizedName)
 		VALUES
-		(:Id, :CreateAt, :UpdateAt, :DeleteAt, :CreatorId, :Name)`, emoji); err != nil {
+		(:Id, :CreateAt, :UpdateAt, :DeleteAt, :CreatorId, :Name, :NormalizedName)`, emoji); err != nil {
 		return nil, errors.Wrap(err, "error saving emoji")
 	}
 
@@ -108,6 +108,7 @@ func (es SqlEmojiStore) Delete(emoji *model.Emoji, time int64) error {
 func (es SqlEmojiStore) Search(name string, prefixOnly bool, limit int) ([]*model.Emoji, error) {
 	emojis := []*model.Emoji{}
 
+	name = model.NormalizeEmojiTerm(name)
 	name = sanitizeSearchTerm(name, "\\")
 
 	term := ""
@@ -117,7 +118,7 @@ func (es SqlEmojiStore) Search(name string, prefixOnly bool, limit int) ([]*mode
 	term += name + "%"
 
 	query := es.emojiSelectQuery.
-		Where(sq.Like{"Name": term}).
+		Where(sq.Like{"NormalizedName": term}).
 		OrderBy("Name").
 		Limit(uint64(limit))
 
