@@ -876,7 +876,11 @@ func (a *App) updateChannel(rctx request.CTX, channel *model.Channel, privacyOnl
 
 	var err error
 	if privacyOnly && oldChannel.DeleteAt != 0 {
-		_, err = a.Srv().Store().Channel().UpdatePrivacy(rctx, channel)
+		var persisted *model.Channel
+		persisted, err = a.Srv().Store().Channel().UpdatePrivacy(rctx, channel)
+		if err == nil {
+			channel = persisted
+		}
 	} else {
 		_, err = a.Srv().Store().Channel().Update(rctx, channel)
 	}

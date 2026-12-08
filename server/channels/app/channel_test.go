@@ -775,16 +775,19 @@ func TestUpdateChannelPrivacyArchived(t *testing.T) {
 	require.Nil(t, th.App.DeleteChannel(th.Context, channel, th.BasicUser.Id))
 	archived, getErr := th.App.GetChannel(th.Context, channel.Id)
 	require.Nil(t, getErr)
+	archived.Header = "not stored"
 
 	for i, channelType := range []model.ChannelType{model.ChannelTypePrivate, model.ChannelTypeOpen} {
 		archived.Type = channelType
 		converted, appErr := th.App.UpdateChannelPrivacy(th.Context, archived, th.BasicUser, UpdateChannelPrivacyOptions{ByPerson: true})
 		require.Nil(t, appErr)
 		require.Equal(t, channelType, converted.Type)
+		require.Empty(t, converted.Header)
 
 		stored, appErr := th.App.GetChannel(th.Context, channel.Id)
 		require.Nil(t, appErr)
 		require.Equal(t, channelType, stored.Type)
+		require.Empty(t, stored.Header)
 		require.Equal(t, archived.DeleteAt, stored.DeleteAt)
 		require.Equal(t, i+1, privacyPostCount(t, channel.Id))
 	}

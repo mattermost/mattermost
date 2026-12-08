@@ -738,6 +738,45 @@ func testChannelStoreUpdatePrivacy(t *testing.T, rctx request.CTX, ss store.Stor
 	setPrivacyAndRestore(t, model.ChannelTypeOpen)
 	require.True(t, isListedPublic(t), "a channel made public must join the public channel list")
 
+	t.Run("returns the stored channel and keeps the public channel record in step with it", func(t *testing.T) {
+		stale, getErr := ss.Channel().Get(channel.Id, false)
+		require.NoError(t, getErr)
+		require.Zero(t, stale.DeleteAt)
+
+		stale.Type = model.ChannelTypePrivate
+		_, updateErr := ss.Channel().Update(rctx, &model.Channel{
+			Id:          stale.Id,
+			CreateAt:    stale.CreateAt,
+			TeamId:      stale.TeamId,
+			Type:        model.ChannelTypeOpen,
+			DisplayName: "Renamed",
+			Name:        stale.Name,
+			Header:      "Stored header",
+			CreatorId:   stale.CreatorId,
+		})
+		require.NoError(t, updateErr)
+
+		stale.DeleteAt = model.GetMillis()
+		stale.Header = "Hook header"
+		result, updateErr := ss.Channel().UpdatePrivacy(rctx, stale)
+		require.NoError(t, updateErr)
+		require.Equal(t, model.ChannelTypePrivate, result.Type)
+		require.Zero(t, result.DeleteAt)
+		require.Equal(t, "Renamed", result.DisplayName)
+		require.Equal(t, "Stored header", result.Header)
+
+		stale.Type = model.ChannelTypeOpen
+		_, updateErr = ss.Channel().UpdatePrivacy(rctx, stale)
+		require.NoError(t, updateErr)
+
+		channels, listErr := ss.Channel().GetPublicChannelsForTeam(channel.TeamId, 0, 10)
+		require.NoError(t, listErr)
+		require.Len(t, channels, 1)
+		require.Equal(t, channel.Id, channels[0].Id)
+		require.Equal(t, "Renamed", channels[0].DisplayName)
+		require.Equal(t, "Stored header", channels[0].Header)
+	})
+
 	channel.Type = model.ChannelTypeDirect
 	_, err = ss.Channel().UpdatePrivacy(rctx, channel)
 	var invErr *store.ErrInvalidInput

@@ -851,8 +851,8 @@ func (s SqlChannelStore) Update(rctx request.CTX, channel *model.Channel) (_ *mo
 	return updatedChannel, nil
 }
 
-// UpdatePrivacy writes only the type and discoverable flag of the channel. Unlike Update,
-// it also accepts archived channels.
+// UpdatePrivacy writes only the type and discoverable flag of the channel and returns the
+// channel as stored. Unlike Update, it also accepts archived channels.
 func (s SqlChannelStore) UpdatePrivacy(rctx request.CTX, channel *model.Channel) (_ *model.Channel, err error) {
 	if channel.Type != model.ChannelTypeOpen && channel.Type != model.ChannelTypePrivate {
 		return nil, store.NewErrInvalidInput("Channel", "Type", channel.Type)
@@ -882,14 +882,22 @@ func (s SqlChannelStore) UpdatePrivacy(rctx request.CTX, channel *model.Channel)
 		return nil, store.NewErrNotFound("Channel", channel.Id)
 	}
 
-	if err := s.upsertPublicChannelT(transaction, channel); err != nil {
+	// Read the row back so the public channel record and the result carry the
+	// stored values rather than the caller's copy.
+	updatedChannel := &model.Channel{}
+	query := s.tableSelectQuery.Where(sq.Eq{"Id": channel.Id})
+	if err := transaction.GetBuilder(updatedChannel, query); err != nil {
+		return nil, errors.Wrapf(err, "failed to read channel with id=%s after updating privacy", channel.Id)
+	}
+
+	if err := s.upsertPublicChannelT(transaction, updatedChannel); err != nil {
 		return nil, errors.Wrap(err, "upsertPublicChannelT: failed to upsert channel")
 	}
 
 	if err := transaction.Commit(); err != nil {
 		return nil, errors.Wrap(err, "commit_transaction")
 	}
-	return channel, nil
+	return updatedChannel, nil
 }
 
 func (s SqlChannelStore) updateChannelT(transaction *sqlxTxWrapper, channel *model.Channel) (*model.Channel, error) {
