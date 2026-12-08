@@ -824,7 +824,7 @@ describe('PasskeySection', () => {
                 expect(canAddPasskey).toHaveBeenCalledWith('csrf1');
             });
 
-            test('offers Log in again instead of the name field for a stale session', async () => {
+            test('offers Log in again instead of the add button for a stale session', async () => {
                 canAddPasskey.mockResolvedValue(false);
                 await renderExpanded();
 
