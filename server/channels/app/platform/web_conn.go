@@ -609,8 +609,10 @@ func (wc *WebConn) readPump() {
 			wc.Platform.WebSocketRouter.ServeWebSocket(wc, &req)
 		}
 
-		// No plugin can act on a frame sent before authenticating, and the
-		// authentication challenge carries the session token.
+		// Don't pass the request to plugins when none implements the hook, or
+		// when the connection hadn't authenticated before this frame arrived.
+		// A plugin would get an empty user ID it can't act on, and an
+		// authentication challenge would give every plugin the session token.
 		if limits != nil && (!authenticated || !wc.hasWebSocketMessageHooks()) {
 			continue
 		}
