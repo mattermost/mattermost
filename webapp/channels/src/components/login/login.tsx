@@ -824,6 +824,12 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
         }
     };
 
+    const noPasskeyUsed = () => formatMessage({
+        id: 'login.passkeyNotUsed',
+        defaultMessage: 'No passkey was used. Use a device that has a passkey for this server, or log in another way.',
+        description: 'Login page error after the Passkey button\'s browser prompt was closed, or the device had no passkey for this server; browsers report both the same way.',
+    });
+
     const signInWithPasskey = async () => {
         // Browsers allow one pending WebAuthn request per page.
         autofillAbort.current?.abort();
@@ -837,12 +843,16 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
             if (credential) {
                 signedIn = await finishPasskeySignIn(ceremonyId, credential);
             } else {
-                setIsWaiting(false);
+                showPasskeyError(noPasskeyUsed());
             }
         } catch (e) {
             const err = e as Error;
-            if (err.name === 'NotAllowedError' || err.name === 'AbortError') {
-                // The user dismissed the browser prompt; the unused ceremony expires on the server.
+
+            // Browsers report a dismissed prompt and a device with no passkey for this server alike, as NotAllowedError.
+            // The unused ceremony expires on the server.
+            if (err.name === 'NotAllowedError') {
+                showPasskeyError(noPasskeyUsed());
+            } else if (err.name === 'AbortError') {
                 setIsWaiting(false);
             } else {
                 showPasskeyError(err.message);

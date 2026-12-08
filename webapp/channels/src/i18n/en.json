@@ -27287,6 +27287,10 @@
     "defaultMessage": "Passkey",
     "description": "Label of the login page button that signs in with a passkey."
   },
+  "login.passkeyNotUsed": {
+    "defaultMessage": "No passkey was used. Use a device that has a passkey for this server, or log in another way.",
+    "description": "Login page error after the Passkey button's browser prompt was closed, or the device had no passkey for this server; browsers report both the same way."
+  },
   "login.passkeyTimedOut": {
     "defaultMessage": "Your passkey sign-in timed out. Choose your passkey again.",
     "description": "Login page error when the passkey sign-in ceremony expired before the user chose a passkey."
