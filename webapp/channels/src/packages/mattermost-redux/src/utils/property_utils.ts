@@ -200,9 +200,11 @@ function changePolicyRules(field: PropertyField): FieldRules {
 
 // The server withholds the option list of a field with over 1000 options. A
 // graph picker loads its own options, but a select, multiselect or rank field
-// is left with nothing to pick from.
+// is left with nothing to pick from. The marker also comes on a broadcast of
+// any option field whose list not everyone may read, and the cached options are
+// carried onto it until a refetch, so options in hand still count.
 export function optionListWithheld(field: PropertyField): boolean {
-    return supportsOptions(field) && field.attrs?.options_omitted === true;
+    return supportsOptions(field) && field.attrs?.options_omitted === true && getPropertyFieldOptions(field).length === 0;
 }
 
 export function hasV3Rules(field: PropertyField): boolean {

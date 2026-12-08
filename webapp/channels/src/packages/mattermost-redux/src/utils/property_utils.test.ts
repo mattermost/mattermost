@@ -599,6 +599,14 @@ describe('allowedOptions', () => {
             expect(optionListWithheld(channelField({type}))).toBe(false);
         });
 
+        // A field broadcast arrives marked options_omitted with the cached options carried onto it.
+        test('a field marked options_omitted with options in hand is not withheld', () => {
+            const broadcast = makeField({type: 'select', object_type: 'channel', attrs: {options_omitted: true, options: [{id: 'a', name: 'A'}]}});
+            expect(optionListWithheld(broadcast)).toBe(false);
+            expect(allowedOptions(broadcast, [{id: 'a'}], {enforced: true}).locked).toBe(false);
+            expect(allowedOptions(broadcast, [{id: 'a'}], {enforced: false}).locked).toBe(false);
+        });
+
         test('an unknown mutability is treated as mutable', () => {
             const result = allowed(channelField({mutability: 'frozen' as PropertyField['mutability']}), {stored: 'mid'});
             expect(result.ids).toEqual(ALL);
