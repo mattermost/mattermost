@@ -29,6 +29,8 @@ const (
 
 	AuditEventChannelMembershipAdded   = "channelMembershipAdded"   // user auto-added to a channel by its membership policy
 	AuditEventChannelMembershipRemoved = "channelMembershipRemoved" // user removed from a channel by its membership policy
+
+	AuditEventSessionAttributesChange = "sessionAttributesChange" // session attributes initially observed or changed during a session
 )
 
 // Audit & Certificates
@@ -62,22 +64,6 @@ const (
 	AuditEventUpdateChannelBookmark          = "updateChannelBookmark"          // update bookmark
 	AuditEventUpdateChannelBookmarkSortOrder = "updateChannelBookmarkSortOrder" // update display order of bookmarks
 	AuditEventListChannelBookmarksForChannel = "listChannelBookmarksForChannel" // list bookmarks for channel
-)
-
-// Boards
-const (
-	AuditEventCreateBoard = "createBoard" // create board channel
-)
-
-// Views
-const (
-	AuditEventCreateView          = "createView"          // create view in channel
-	AuditEventGetView             = "getView"             // get view by ID
-	AuditEventUpdateView          = "updateView"          // update view
-	AuditEventDeleteView          = "deleteView"          // delete view
-	AuditEventListViewsForChannel = "listViewsForChannel" // list views for channel
-	AuditEventUpdateViewSortOrder = "updateViewSortOrder" // update view sort order
-	AuditEventGetPostsForView     = "getPostsForView"     // get posts for view
 )
 
 // Channel Categories
@@ -185,10 +171,11 @@ const (
 
 // Property Field Options
 const (
-	AuditEventCreatePropertyFieldOptions = "createPropertyFieldOptions" // add options to a property field
-	AuditEventDeletePropertyFieldOptions = "deletePropertyFieldOptions" // delete options of a property field
-	AuditEventGetPropertyFieldOptions    = "getPropertyFieldOptions"    // list the options of a property field
-	AuditEventPatchPropertyFieldOptions  = "patchPropertyFieldOptions"  // update options of a property field
+	AuditEventCreatePropertyFieldOptions   = "createPropertyFieldOptions"   // add options to a property field
+	AuditEventDeletePropertyFieldOptions   = "deletePropertyFieldOptions"   // delete options of a property field
+	AuditEventGetPropertyFieldOptions      = "getPropertyFieldOptions"      // list the options of a property field
+	AuditEventGetPropertyFieldOptionsInUse = "getPropertyFieldOptionsInUse" // report which options of a property field are in use
+	AuditEventPatchPropertyFieldOptions    = "patchPropertyFieldOptions"    // update options of a property field
 )
 
 // Property Values
@@ -460,10 +447,8 @@ const (
 	AuditEventInvalidateCaches           = "invalidateCaches"           // clear server caches
 	AuditEventLocalCheckIntegrity        = "localCheckIntegrity"        // check database integrity locally
 	AuditEventQueryLogs                  = "queryLogs"                  // search server log entries
-	AuditEventRestartServer              = "restartServer"              // restart Mattermost server process
 	AuditEventSetServerBusy              = "setServerBusy"              // set server busy status to disallow any operations
 	AuditEventUpdateViewedProductNotices = "updateViewedProductNotices" // update viewed status of product notices
-	AuditEventUpgradeToEnterprise        = "upgradeToEnterprise"        // upgrade server to Enterprise edition
 )
 
 // Teams

@@ -57,7 +57,7 @@ func TestDBHAFailoverStormRisk(t *testing.T) {
 		})), resolvedWant},
 		{"license section failed", failSection(newSnapshot(clusterConfig(200, primaryDSN), nil, clusterDiag(new(3))), model.SectionLicense), unknownLicenseWant},
 		{"node count not collected", newSnapshot(clusterConfig(200, primaryDSN), nil, clusterDiag(nil)), unknownDiagWant},
-		{"cluster section failed", failSection(newSnapshot(clusterConfig(200, primaryDSN), nil, clusterDiag(new(2))), model.SectionCluster), unknownDiagWant},
+		{"cluster section failed", failSection(newSnapshot(clusterConfig(200, primaryDSN), nil, clusterDiag(new(2))), model.SectionCluster), unknownDiagWant.withError("boom")},
 		{"single node", newSnapshot(clusterConfig(1000, primaryDSN), nil, clusterDiag(new(1))), resolvedWant},
 		{"burst at 400", newSnapshot(clusterConfig(200, primaryDSN), nil, clusterDiag(new(2))), firing.withValue(400)},
 		{"burst below 400", newSnapshot(clusterConfig(100, primaryDSN), nil, clusterDiag(new(3))), resolvedWant.withValue(300)},

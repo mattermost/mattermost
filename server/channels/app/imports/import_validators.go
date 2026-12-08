@@ -4,6 +4,7 @@
 package imports
 
 import (
+	"cmp"
 	"encoding/json"
 	"net/http"
 	"os"
@@ -320,10 +321,6 @@ func ValidateUserImportData(data *UserImportData) *model.AppError {
 			return model.NewAppError("BulkImport", "app.import.validate_user_import_data.notify_props_mention_keys_invalid.error",
 				map[string]any{"MaxCount": model.MentionKeysMaxCount, "MaxLength": model.MentionKeysMaxLength}, "", http.StatusBadRequest)
 		}
-	}
-
-	if data.UseMarkdownPreview != nil && !isValidTrueOrFalseString(*data.UseMarkdownPreview) {
-		return model.NewAppError("BulkImport", "app.import.validate_user_import_data.advanced_props_feature_markdown_preview.error", nil, "", http.StatusBadRequest)
 	}
 
 	if data.UseFormatting != nil && !isValidTrueOrFalseString(*data.UseFormatting) {
@@ -898,9 +895,7 @@ func validateGuestRoles(data UserImportData) error {
 // the result does not escape the base directory. Returns the cleaned joined path (and true),
 // or an empty string (and false) if the result escapes the base.
 func ValidateAttachmentPathForImport(path, basePath string) (string, bool) {
-	if basePath == "" {
-		basePath = "."
-	}
+	basePath = cmp.Or(basePath, ".")
 
 	joined := filepath.Join(basePath, path)
 
