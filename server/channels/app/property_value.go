@@ -491,7 +491,7 @@ func (a *App) DeletePropertyValuesForTarget(rctx request.CTX, groupID, targetTyp
 // DeletePropertyValuesForField deletes all property values for a field and broadcasts a property_values_updated event.
 // CountPropertyValuesForField counts live, non-empty values of one field across
 // every target. It does not load value contents and does not evaluate access policies.
-func (a *App) CountPropertyValuesForField(groupID, fieldID string) (int64, *model.AppError) {
+func (a *App) CountPropertyValuesForField(groupID, fieldID string) (int64, error) {
 	count, err := a.Srv().Store().PropertyValue().CountForField(groupID, fieldID)
 	if err != nil {
 		if _, ok := errors.AsType[*store.ErrInvalidInput](err); ok {

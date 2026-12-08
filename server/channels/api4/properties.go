@@ -1023,7 +1023,7 @@ func getPropertyFieldValueCount(c *Context, w http.ResponseWriter, r *http.Reque
 
 	count, countErr := c.App.CountPropertyValuesForField(group.ID, field.ID)
 	if countErr != nil {
-		c.Err = countErr
+		c.Err = model.AsAppError(countErr)
 		return
 	}
 

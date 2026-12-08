@@ -18,9 +18,9 @@ import {ModalIdentifiers} from 'utils/constants';
 // linked: template that still applies to resources — delete is blocked (409); do not promise a value wipe.
 // stored: a resource field whose own values would be deleted.
 export type GlobalAttributeDeleteValueImpact =
-    | {kind: 'definition'}
-    | {kind: 'linked'}
-    | {kind: 'stored'; objectType: string; fieldId: string};
+    | {kind: 'definition'} |
+    {kind: 'linked'} |
+    {kind: 'stored'; objectType: string; fieldId: string};
 
 type Props = {
     name: string;
