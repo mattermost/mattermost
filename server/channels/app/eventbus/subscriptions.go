@@ -8,6 +8,7 @@ import (
 	"maps"
 	"slices"
 	"sync"
+	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
@@ -55,7 +56,7 @@ func (b *Bus) SetSubscriptions(pluginID string, subs []model.EventSubscription, 
 		}
 	}
 	if !b.subs.set(pluginID, normalized, resolve, isActive, func(prevDone <-chan struct{}, qopts queueOptions) *queue {
-		return newQueue(pluginID, qopts, b.limits, prevDone, b.deliver)
+		return newQueue(pluginID, qopts, b.limits, b.metrics, prevDone, b.deliver)
 	}) {
 		return model.ErrPluginNotActive.Wrapf("%s", pluginID)
 	}
@@ -135,10 +136,11 @@ type subscriptionSet struct {
 	// queue's pending deliveries can be released.
 	retired map[string]<-chan struct{}
 	index   subscriptionIndex
+	metrics Metrics
 }
 
-func newSubscriptionSet() *subscriptionSet {
-	s := &subscriptionSet{subscribers: map[string]*subscriber{}, retired: map[string]<-chan struct{}{}}
+func newSubscriptionSet(metrics Metrics) *subscriptionSet {
+	s := &subscriptionSet{subscribers: map[string]*subscriber{}, retired: map[string]<-chan struct{}{}, metrics: metrics}
 	s.rebuildIndex()
 	return s
 }
@@ -150,6 +152,7 @@ func (s *subscriptionSet) retire(pluginID string) {
 		return
 	}
 	existing.queue.close()
+	s.metrics.ResetPluginEventSubscriber(pluginID)
 	s.retired[pluginID] = existing.queue.done
 	delete(s.subscribers, pluginID)
 	s.rebuildIndex()
@@ -209,8 +212,9 @@ func (s *subscriptionSet) drop(pluginID string) {
 func (s *subscriptionSet) dropAll() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	for _, existing := range s.subscribers {
+	for pluginID, existing := range s.subscribers {
 		existing.queue.close()
+		s.metrics.ResetPluginEventSubscriber(pluginID)
 	}
 	s.subscribers = map[string]*subscriber{}
 	s.retired = map[string]<-chan struct{}{}
@@ -344,7 +348,7 @@ func (b *Bus) dispatch(env *eventEnvelope) {
 			Path:         env.Path,
 		})
 		if err != nil {
-			b.logger.Error("Dropped event delivery because its cause could not be minted",
+			b.logger.LogM(mlog.MlvlPluginEventBusError, "Dropped event delivery because its cause could not be minted",
 				mlog.String("subscriber", m.pluginID),
 				mlog.String("event", env.fullName()),
 				mlog.Err(err),
@@ -366,17 +370,28 @@ func (b *Bus) dispatch(env *eventEnvelope) {
 			EmittedAt:       env.EmittedAt,
 			OriginUserSetBy: env.OriginUserSetBy,
 		}
-		reason := m.queue.tryEnqueue(&queuedDelivery{delivery: d, matched: m.matched, size: env.Size})
+		reason := m.queue.tryEnqueue(&queuedDelivery{delivery: d, matched: m.matched, size: env.Size, enqueuedAt: time.Now()})
 		if reason != "" {
 			if m.queue.isStuck() {
 				reason = dropStuck
 			}
-			b.metrics.IncrementPluginEventDrop(d.Event, reason)
-			b.logger.Warn("Dropped event delivery because the subscriber queue is full",
+			b.metrics.IncrementPluginEventDrop(m.pluginID, d.Event, reason)
+			b.logger.LogM(mlog.MlvlPluginEventBusWarn, "Dropped event delivery because the subscriber queue is full",
 				mlog.String("reason", reason),
 				mlog.String("subscriber", m.pluginID),
 				mlog.String("event", d.Event),
 				mlog.String("delivery_id", d.ID),
+				mlog.String("trace_id", d.TraceID),
+			)
+			continue
+		}
+		if b.tracing() {
+			b.trace("Queued plugin event delivery",
+				mlog.String("subscriber", m.pluginID),
+				mlog.String("event", d.Event),
+				mlog.String("delivery_id", d.ID),
+				mlog.String("trace_id", d.TraceID),
+				mlog.Int("hop", d.Hop),
 			)
 		}
 	}

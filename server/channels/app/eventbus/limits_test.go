@@ -290,7 +290,8 @@ func TestRootActionCalls(t *testing.T) {
 		assert.Equal(t, model.ActingAsOriginUser, call.ActingAs)
 		assert.Equal(t, originID, call.OriginUserID)
 		assert.Equal(t, subscriberID, call.OriginUserSetBy)
-		assert.Equal(t, []string{subscriberID + "/" + publisherID + "/create_item as " + originID + " in " + call.TraceID}, tb.hooks.audits)
+		assert.Equal(t, []string{subscriberID + ">" + publisherID + "/create_item as " + originID + " in " + call.TraceID + ": ok"}, tb.hooks.actionAuditsRecorded())
+		assert.Empty(t, tb.hooks.audits, "the call is audited once, as an action on behalf of the user")
 
 		claims, err := tb.causes.parse(call.Cause)
 		require.NoError(t, err)

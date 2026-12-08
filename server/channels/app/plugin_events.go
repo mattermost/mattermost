@@ -152,38 +152,93 @@ func (h *eventBusHooks) AuditActOnBehalf(pluginID, event, userID, traceID string
 	a.LogAuditRec(rctx, rec, nil)
 }
 
+func (h *eventBusHooks) AuditActionOnBehalf(callerID, targetID, action, userID, traceID, result string) {
+	rctx := request.EmptyContext(h.ch.srv.Log())
+	a := New(ServerConnector(h.ch))
+	status := model.AuditStatusSuccess
+	if result != eventbus.ActionResultOK {
+		status = model.AuditStatusFail
+	}
+	rec := a.MakeAuditRecord(rctx, model.AuditEventPluginEventBusActionOnBehalf, status)
+	rec.EventData.Parameters = map[string]any{
+		"caller_plugin_id": callerID,
+		"target_plugin_id": targetID,
+		"action":           action,
+		"acting_user_id":   userID,
+		"trace_id":         traceID,
+		"result":           result,
+	}
+	a.LogAuditRec(rctx, rec, nil)
+}
+
 // eventBusMetrics reports to the server's metrics, which may not exist or may start later.
 type eventBusMetrics struct {
 	metrics func() einterfaces.MetricsInterface
 }
 
-func (m *eventBusMetrics) IncrementPluginEventEmit(publisher string) {
+func (m *eventBusMetrics) IncrementPluginEventEmit(publisher, event string) {
 	if mi := m.metrics(); mi != nil {
-		mi.IncrementPluginEventEmit(publisher)
+		mi.IncrementPluginEventEmit(publisher, event)
 	}
 }
 
-func (m *eventBusMetrics) IncrementPluginEventDelivery(subscriber string) {
+func (m *eventBusMetrics) IncrementPluginEventDelivery(subscriber, event string) {
 	if mi := m.metrics(); mi != nil {
-		mi.IncrementPluginEventDelivery(subscriber)
+		mi.IncrementPluginEventDelivery(subscriber, event)
 	}
 }
 
-func (m *eventBusMetrics) IncrementPluginEventDrop(event, reason string) {
+func (m *eventBusMetrics) IncrementPluginEventDrop(subscriber, event, reason string) {
 	if mi := m.metrics(); mi != nil {
-		mi.IncrementPluginEventDrop(event, reason)
+		mi.IncrementPluginEventDrop(subscriber, event, reason)
 	}
 }
 
-func (m *eventBusMetrics) IncrementPluginEventTimeout(subscriber string) {
+func (m *eventBusMetrics) IncrementPluginEventTimeout(subscriber, event string) {
 	if mi := m.metrics(); mi != nil {
-		mi.IncrementPluginEventTimeout(subscriber)
+		mi.IncrementPluginEventTimeout(subscriber, event)
 	}
 }
 
-func (m *eventBusMetrics) IncrementPluginEventRefusal(limit string) {
+func (m *eventBusMetrics) IncrementPluginEventRefusal(pluginID, limit string) {
 	if mi := m.metrics(); mi != nil {
-		mi.IncrementPluginEventRefusal(limit)
+		mi.IncrementPluginEventRefusal(pluginID, limit)
+	}
+}
+
+func (m *eventBusMetrics) IncrementPluginEventActionCall(caller, target, action, result string) {
+	if mi := m.metrics(); mi != nil {
+		mi.IncrementPluginEventActionCall(caller, target, action, result)
+	}
+}
+
+func (m *eventBusMetrics) ObservePluginEventQueueWait(subscriber string, seconds float64) {
+	if mi := m.metrics(); mi != nil {
+		mi.ObservePluginEventQueueWait(subscriber, seconds)
+	}
+}
+
+func (m *eventBusMetrics) ObservePluginEventDeliveryLatency(subscriber, event string, seconds float64) {
+	if mi := m.metrics(); mi != nil {
+		mi.ObservePluginEventDeliveryLatency(subscriber, event, seconds)
+	}
+}
+
+func (m *eventBusMetrics) SetPluginEventQueueDepth(subscriber string, depth int) {
+	if mi := m.metrics(); mi != nil {
+		mi.SetPluginEventQueueDepth(subscriber, float64(depth))
+	}
+}
+
+func (m *eventBusMetrics) SetPluginEventStuckCalls(subscriber string, calls int) {
+	if mi := m.metrics(); mi != nil {
+		mi.SetPluginEventStuckCalls(subscriber, float64(calls))
+	}
+}
+
+func (m *eventBusMetrics) ResetPluginEventSubscriber(subscriber string) {
+	if mi := m.metrics(); mi != nil {
+		mi.ResetPluginEventSubscriber(subscriber)
 	}
 }
 

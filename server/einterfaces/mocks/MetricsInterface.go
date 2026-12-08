@@ -218,29 +218,34 @@ func (_m *MetricsInterface) IncrementNotificationUnsupportedCounter(notification
 	_m.Called(notificationType, notSentReason, platform)
 }
 
-// IncrementPluginEventDelivery provides a mock function with given fields: subscriber
-func (_m *MetricsInterface) IncrementPluginEventDelivery(subscriber string) {
-	_m.Called(subscriber)
+// IncrementPluginEventActionCall provides a mock function with given fields: caller, target, action, result
+func (_m *MetricsInterface) IncrementPluginEventActionCall(caller string, target string, action string, result string) {
+	_m.Called(caller, target, action, result)
 }
 
-// IncrementPluginEventDrop provides a mock function with given fields: event, reason
-func (_m *MetricsInterface) IncrementPluginEventDrop(event string, reason string) {
-	_m.Called(event, reason)
+// IncrementPluginEventDelivery provides a mock function with given fields: subscriber, event
+func (_m *MetricsInterface) IncrementPluginEventDelivery(subscriber string, event string) {
+	_m.Called(subscriber, event)
 }
 
-// IncrementPluginEventEmit provides a mock function with given fields: publisher
-func (_m *MetricsInterface) IncrementPluginEventEmit(publisher string) {
-	_m.Called(publisher)
+// IncrementPluginEventDrop provides a mock function with given fields: subscriber, event, reason
+func (_m *MetricsInterface) IncrementPluginEventDrop(subscriber string, event string, reason string) {
+	_m.Called(subscriber, event, reason)
 }
 
-// IncrementPluginEventRefusal provides a mock function with given fields: limit
-func (_m *MetricsInterface) IncrementPluginEventRefusal(limit string) {
-	_m.Called(limit)
+// IncrementPluginEventEmit provides a mock function with given fields: publisher, event
+func (_m *MetricsInterface) IncrementPluginEventEmit(publisher string, event string) {
+	_m.Called(publisher, event)
 }
 
-// IncrementPluginEventTimeout provides a mock function with given fields: subscriber
-func (_m *MetricsInterface) IncrementPluginEventTimeout(subscriber string) {
-	_m.Called(subscriber)
+// IncrementPluginEventRefusal provides a mock function with given fields: pluginID, limit
+func (_m *MetricsInterface) IncrementPluginEventRefusal(pluginID string, limit string) {
+	_m.Called(pluginID, limit)
+}
+
+// IncrementPluginEventTimeout provides a mock function with given fields: subscriber, event
+func (_m *MetricsInterface) IncrementPluginEventTimeout(subscriber string, event string) {
+	_m.Called(subscriber, event)
 }
 
 // IncrementPostBroadcast provides a mock function with no fields
@@ -548,6 +553,16 @@ func (_m *MetricsInterface) ObservePluginAPIDuration(pluginID string, apiName st
 	_m.Called(pluginID, apiName, success, elapsed)
 }
 
+// ObservePluginEventDeliveryLatency provides a mock function with given fields: subscriber, event, elapsed
+func (_m *MetricsInterface) ObservePluginEventDeliveryLatency(subscriber string, event string, elapsed float64) {
+	_m.Called(subscriber, event, elapsed)
+}
+
+// ObservePluginEventQueueWait provides a mock function with given fields: subscriber, elapsed
+func (_m *MetricsInterface) ObservePluginEventQueueWait(subscriber string, elapsed float64) {
+	_m.Called(subscriber, elapsed)
+}
+
 // ObservePluginHookDuration provides a mock function with given fields: pluginID, hookName, success, elapsed
 func (_m *MetricsInterface) ObservePluginHookDuration(pluginID string, hookName string, success bool, elapsed float64) {
 	_m.Called(pluginID, hookName, success, elapsed)
@@ -633,9 +648,24 @@ func (_m *MetricsInterface) RegisterDBCollector(db *sql.DB, name string) {
 	_m.Called(db, name)
 }
 
+// ResetPluginEventSubscriber provides a mock function with given fields: subscriber
+func (_m *MetricsInterface) ResetPluginEventSubscriber(subscriber string) {
+	_m.Called(subscriber)
+}
+
 // SetAutoTranslateQueueDepth provides a mock function with given fields: depth
 func (_m *MetricsInterface) SetAutoTranslateQueueDepth(depth float64) {
 	_m.Called(depth)
+}
+
+// SetPluginEventQueueDepth provides a mock function with given fields: subscriber, depth
+func (_m *MetricsInterface) SetPluginEventQueueDepth(subscriber string, depth float64) {
+	_m.Called(subscriber, depth)
+}
+
+// SetPluginEventStuckCalls provides a mock function with given fields: subscriber, calls
+func (_m *MetricsInterface) SetPluginEventStuckCalls(subscriber string, calls float64) {
+	_m.Called(subscriber, calls)
 }
 
 // SetReplicaLagAbsolute provides a mock function with given fields: node, value

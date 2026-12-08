@@ -26,6 +26,7 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 	prometheusModels "github.com/prometheus/client_model/go"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -181,6 +182,86 @@ func TestPluginMetrics(t *testing.T) {
 		require.NoError(t, miImpl.PluginMultiHookServerTimeHistogram.Write(m))
 		require.InDelta(t, elapsed, m.Histogram.GetSampleSum(), 0.001)
 	})
+}
+
+func TestPluginEventBusMetrics(t *testing.T) {
+	th := api4.SetupEnterprise(t, app.StartMetrics)
+
+	configureMetrics(th)
+	mi := th.App.Metrics()
+	miImpl, ok := mi.(*MetricsInterfaceImpl)
+	require.True(t, ok, fmt.Sprintf("App.Metrics is not *MetricsInterfaceImpl, but %T", mi))
+
+	const (
+		publisher  = "publisher"
+		subscriber = "subscriber"
+		event      = "publisher/item_created"
+	)
+	mi.IncrementPluginEventEmit(publisher, event)
+	mi.IncrementPluginEventDelivery(subscriber, event)
+	mi.IncrementPluginEventDrop(subscriber, event, "queue_full")
+	mi.IncrementPluginEventTimeout(subscriber, event)
+	mi.IncrementPluginEventRefusal(publisher, "depth")
+	mi.IncrementPluginEventActionCall(subscriber, publisher, "create_item", "ok")
+	mi.ObservePluginEventQueueWait(subscriber, 0.25)
+	mi.ObservePluginEventDeliveryLatency(subscriber, event, 0.5)
+	mi.SetPluginEventQueueDepth(subscriber, 3)
+	mi.SetPluginEventStuckCalls(subscriber, 2)
+
+	// series maps each event bus metric family to its series, keyed by their sorted labels.
+	series := func(t *testing.T) map[string]map[string]*prometheusModels.Metric {
+		t.Helper()
+		families, err := miImpl.Registry.Gather()
+		require.NoError(t, err)
+		out := map[string]map[string]*prometheusModels.Metric{}
+		for _, family := range families {
+			if !strings.HasPrefix(family.GetName(), "mattermost_plugin_event_") {
+				continue
+			}
+			out[family.GetName()] = map[string]*prometheusModels.Metric{}
+			for _, metric := range family.GetMetric() {
+				var labels []string
+				for _, label := range metric.GetLabel() {
+					labels = append(labels, label.GetName()+"="+label.GetValue())
+				}
+				out[family.GetName()][strings.Join(labels, ",")] = metric
+			}
+		}
+		return out
+	}
+
+	got := series(t)
+	for name, want := range map[string]struct {
+		labels string
+		value  float64
+	}{
+		"mattermost_plugin_event_emits_total":        {"event=" + event + ",plugin_id=" + publisher, 1},
+		"mattermost_plugin_event_deliveries_total":   {"event=" + event + ",plugin_id=" + subscriber, 1},
+		"mattermost_plugin_event_drops_total":        {"event=" + event + ",plugin_id=" + subscriber + ",reason=queue_full", 1},
+		"mattermost_plugin_event_timeouts_total":     {"event=" + event + ",plugin_id=" + subscriber, 1},
+		"mattermost_plugin_event_refusals_total":     {"limit=depth,plugin_id=" + publisher, 1},
+		"mattermost_plugin_event_action_calls_total": {"action=create_item,plugin_id=" + subscriber + ",result=ok,target_plugin_id=" + publisher, 1},
+		"mattermost_plugin_event_queue_depth":        {"plugin_id=" + subscriber, 3},
+		"mattermost_plugin_event_stuck_calls":        {"plugin_id=" + subscriber, 2},
+	} {
+		metric := got[name][want.labels]
+		require.NotNil(t, metric, "%s has a series with %s; got %v", name, want.labels, got[name])
+		assert.Equal(t, want.value, metric.GetCounter().GetValue()+metric.GetGauge().GetValue(), name)
+	}
+	for name, labels := range map[string]string{
+		"mattermost_plugin_event_queue_wait_seconds":       "plugin_id=" + subscriber,
+		"mattermost_plugin_event_delivery_latency_seconds": "event=" + event + ",plugin_id=" + subscriber,
+	} {
+		metric := got[name][labels]
+		require.NotNil(t, metric, "%s has a series with %s; got %v", name, labels, got[name])
+		assert.Equal(t, uint64(1), metric.GetHistogram().GetSampleCount(), name)
+	}
+
+	mi.ResetPluginEventSubscriber(subscriber)
+	got = series(t)
+	assert.Empty(t, got["mattermost_plugin_event_queue_depth"], "a retired subscriber's gauges are removed")
+	assert.Empty(t, got["mattermost_plugin_event_stuck_calls"])
+	assert.NotEmpty(t, got["mattermost_plugin_event_deliveries_total"], "counters are kept")
 }
 
 func TestMobileMetrics(t *testing.T) {

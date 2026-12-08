@@ -9,12 +9,14 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
 )
 
 type causeKind string
@@ -141,28 +143,67 @@ func (b *Bus) verifyCause(pluginID string, cause model.EventCause) (causeClaims,
 	return claims, nil
 }
 
-// refuse records the refusal and returns err.
-func (b *Bus) refuse(limit string, err error) error {
-	b.metrics.IncrementPluginEventRefusal(limit)
+// Admission checks, as reported to metrics and in refusals.
+const (
+	limitOriginUser  = "origin_user"
+	limitRootRate    = "root_rate"
+	limitCause       = "cause"
+	limitDepth       = "depth"
+	limitEmitBudget  = "emit_budget"
+	limitCallToken   = "call_token"
+	limitCallLimit   = "call_limit"
+	limitTargetStuck = "target_stuck"
+)
+
+// refuse records that pluginID was refused by limit, and returns err. Refusals that point to a
+// loop or a runaway fan-out are logged as warnings, the rest at debug level.
+func (b *Bus) refuse(pluginID, limit, traceID string, path []string, err error) error {
+	b.metrics.IncrementPluginEventRefusal(pluginID, limit)
+
+	var errorID string
+	if busErr, ok := errors.AsType[*model.EventBusError](err); ok {
+		errorID = busErr.ID
+	}
+	b.refusals.add(Refusal{
+		At:       b.now().UnixMilli(),
+		PluginID: pluginID,
+		Limit:    limit,
+		ErrorID:  errorID,
+		TraceID:  traceID,
+		Path:     path,
+	})
+
+	levels := mlog.MlvlPluginEventBusDebug
+	switch limit {
+	case limitDepth, limitEmitBudget, limitCallLimit:
+		levels = mlog.MlvlPluginEventBusWarn
+	}
+	b.logger.LogM(levels, "Refused a plugin event bus call",
+		mlog.String("plugin_id", pluginID),
+		mlog.String("limit", limit),
+		mlog.String("trace_id", traceID),
+		mlog.String("path", pathString(path)),
+		mlog.Err(err),
+	)
 	return err
 }
 
-// admitRoot charges the rate limit for a new trace that pluginID starts.
-func (b *Bus) admitRoot(pluginID string) error {
+// admitRoot charges the rate limit for a new trace that pluginID starts with link.
+func (b *Bus) admitRoot(pluginID, link string) error {
 	settings := b.settings()
 	if !b.rootLimiter.allow(pluginID, settings.RootRate, settings.RootBurst) {
-		return b.refuse("root_rate", model.ErrEventRootRateLimited.Wrapf("%s may start at most %g traces per second", pluginID, settings.RootRate))
+		return b.refuse(pluginID, limitRootRate, "", []string{link}, model.ErrEventRootRateLimited.Wrapf("%s may start at most %g traces per second", pluginID, settings.RootRate))
 	}
 	return nil
 }
 
-// admitOriginUser checks that pluginID may start a chain on behalf of userID.
-func (b *Bus) admitOriginUser(pluginID, userID string) error {
+// admitOriginUser checks that pluginID may start the chain at path on behalf of userID.
+func (b *Bus) admitOriginUser(pluginID, userID string, path []string) error {
 	if !b.hooks.CanActOnBehalf(pluginID) {
-		return b.refuse("origin_user", model.ErrActingUserNotAllowed.Wrapf("%s may not start a chain on behalf of %s", pluginID, userID))
+		return b.refuse(pluginID, limitOriginUser, "", path, model.ErrActingUserNotAllowed.Wrapf("%s may not start a chain on behalf of %s", pluginID, userID))
 	}
 	if !model.IsValidId(userID) || !b.hooks.UserIsActive(userID) {
-		return b.refuse("origin_user", model.ErrActingUserInvalid.Wrapf("origin user %s", userID))
+		return b.refuse(pluginID, limitOriginUser, "", path, model.ErrActingUserInvalid.Wrapf("origin user %s", userID))
 	}
 	return nil
 }
@@ -180,11 +221,11 @@ func (b *Bus) admitEmit(pluginID, event string, cause model.EventCause, opts *mo
 			originUserID = opts.OriginUserID
 		}
 		if originUserID != "" {
-			if err := b.admitOriginUser(pluginID, originUserID); err != nil {
+			if err := b.admitOriginUser(pluginID, originUserID, []string{link}); err != nil {
 				return causeClaims{}, err
 			}
 		}
-		if err := b.admitRoot(pluginID); err != nil {
+		if err := b.admitRoot(pluginID, link); err != nil {
 			return causeClaims{}, err
 		}
 		next := causeClaims{TraceID: model.NewId(), PluginID: pluginID, OriginUserID: originUserID, Path: []string{link}}
@@ -198,14 +239,14 @@ func (b *Bus) admitEmit(pluginID, event string, cause model.EventCause, opts *mo
 
 	prev, err := b.verifyCause(pluginID, cause)
 	if err != nil {
-		return causeClaims{}, b.refuse("cause", err)
+		return causeClaims{}, b.refuse(pluginID, limitCause, "", []string{link}, err)
 	}
 	path := append(slices.Clone(prev.Path), link)
 	if prev.Hop+1 >= b.limits.MaxDepth {
-		return causeClaims{}, b.refuse("depth", model.ErrEventDepthExceeded.Wrapf("max depth %d reached: %s", b.limits.MaxDepth, pathString(path)))
+		return causeClaims{}, b.refuse(pluginID, limitDepth, prev.TraceID, path, model.ErrEventDepthExceeded.Wrapf("max depth %d reached: %s", b.limits.MaxDepth, pathString(path)))
 	}
 	if !b.traces.charge(prev.TraceID, b.limits.TraceEmitBudget, b.limits.TokenTTL) {
-		return causeClaims{}, b.refuse("emit_budget", model.ErrEventBudgetExhausted.Wrapf("trace budget of %d emits spent: %s", b.limits.TraceEmitBudget, pathString(path)))
+		return causeClaims{}, b.refuse(pluginID, limitEmitBudget, prev.TraceID, path, model.ErrEventBudgetExhausted.Wrapf("trace budget of %d emits spent: %s", b.limits.TraceEmitBudget, pathString(path)))
 	}
 	return causeClaims{
 		TraceID:      prev.TraceID,
@@ -225,7 +266,7 @@ func (b *Bus) admitCall(callerID, targetID, action string, cause model.EventCaus
 	link := callerID + ">" + targetID + "/" + action
 
 	if cause == "" {
-		if err := b.admitRoot(callerID); err != nil {
+		if err := b.admitRoot(callerID, link); err != nil {
 			return causeClaims{}, err
 		}
 		return causeClaims{
@@ -238,15 +279,15 @@ func (b *Bus) admitCall(callerID, targetID, action string, cause model.EventCaus
 	}
 	prev, err := b.verifyCause(callerID, cause)
 	if err != nil {
-		return causeClaims{}, b.refuse("cause", err)
+		return causeClaims{}, b.refuse(callerID, limitCause, "", []string{link}, err)
 	}
 	path := append(slices.Clone(prev.Path), link)
 	if prev.Kind != causeKindDelivery {
-		return causeClaims{}, b.refuse("call_token", model.ErrActionCallTokenNotAllowed.Wrapf("%s", pathString(path)))
+		return causeClaims{}, b.refuse(callerID, limitCallToken, prev.TraceID, path, model.ErrActionCallTokenNotAllowed.Wrapf("%s", pathString(path)))
 	}
 	ttl := time.UnixMilli(prev.ExpiresAt).Sub(b.now())
 	if !b.calls.charge(prev.ID, b.limits.TokenCallLimit, max(ttl, time.Second)) {
-		return causeClaims{}, b.refuse("call_limit", model.ErrActionCallLimitExceeded.Wrapf("delivery token allows %d action calls: %s", b.limits.TokenCallLimit, pathString(path)))
+		return causeClaims{}, b.refuse(callerID, limitCallLimit, prev.TraceID, path, model.ErrActionCallLimitExceeded.Wrapf("delivery token allows %d action calls: %s", b.limits.TokenCallLimit, pathString(path)))
 	}
 	prev.Path = path
 	return prev, nil
