@@ -909,22 +909,6 @@ func (s *TimerLayerAttributesStore) GetChannelMembersPage(rctx request.CTX, chan
 	return result, err
 }
 
-func (s *TimerLayerAttributesStore) GetChannelMembersToRemove(rctx request.CTX, channelID string, opts model.SubjectSearchOptions) ([]*model.ChannelMember, error) {
-	start := time.Now()
-
-	result, err := s.AttributesStore.GetChannelMembersToRemove(rctx, channelID, opts)
-
-	elapsed := float64(time.Since(start)) / float64(time.Second)
-	if s.Root.Metrics != nil {
-		success := "false"
-		if err == nil {
-			success = "true"
-		}
-		s.Root.Metrics.ObserveStoreMethodDuration("AttributesStore.GetChannelMembersToRemove", success, elapsed)
-	}
-	return result, err
-}
-
 func (s *TimerLayerAttributesStore) GetSubject(rctx request.CTX, ID string, groupID string, objectType string) (*model.Subject, error) {
 	start := time.Now()
 
@@ -969,22 +953,6 @@ func (s *TimerLayerAttributesStore) GetTeamMembersPage(rctx request.CTX, teamID 
 			success = "true"
 		}
 		s.Root.Metrics.ObserveStoreMethodDuration("AttributesStore.GetTeamMembersPage", success, elapsed)
-	}
-	return result, err
-}
-
-func (s *TimerLayerAttributesStore) GetTeamMembersToRemove(rctx request.CTX, teamID string, opts model.SubjectSearchOptions) ([]*model.TeamMember, error) {
-	start := time.Now()
-
-	result, err := s.AttributesStore.GetTeamMembersToRemove(rctx, teamID, opts)
-
-	elapsed := float64(time.Since(start)) / float64(time.Second)
-	if s.Root.Metrics != nil {
-		success := "false"
-		if err == nil {
-			success = "true"
-		}
-		s.Root.Metrics.ObserveStoreMethodDuration("AttributesStore.GetTeamMembersToRemove", success, elapsed)
 	}
 	return result, err
 }
@@ -1049,22 +1017,6 @@ func (s *TimerLayerAttributesStore) InvalidateUserPropertyValuesEpoch(userID str
 		}
 		s.Root.Metrics.ObserveStoreMethodDuration("AttributesStore.InvalidateUserPropertyValuesEpoch", success, elapsed)
 	}
-}
-
-func (s *TimerLayerAttributesStore) RefreshAttributes() error {
-	start := time.Now()
-
-	err := s.AttributesStore.RefreshAttributes()
-
-	elapsed := float64(time.Since(start)) / float64(time.Second)
-	if s.Root.Metrics != nil {
-		success := "false"
-		if err == nil {
-			success = "true"
-		}
-		s.Root.Metrics.ObserveStoreMethodDuration("AttributesStore.RefreshAttributes", success, elapsed)
-	}
-	return err
 }
 
 func (s *TimerLayerAttributesStore) SearchUsers(rctx request.CTX, opts model.SubjectSearchOptions) ([]*model.User, int64, error) {

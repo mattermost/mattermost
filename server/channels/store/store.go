@@ -1446,7 +1446,6 @@ type AccessControlPolicyStore interface {
 }
 
 type AttributesStore interface {
-	RefreshAttributes() error
 	// GetSubject reads one target's attributes from PropertyValues, with option identifiers
 	// resolved to their live options. A value naming an option that is not live leaves its
 	// attribute out. A target with no attribute left is not found.
@@ -1472,11 +1471,9 @@ type AttributesStore interface {
 	// user but them, that pass opts' TeamID, Term and AllowInactive filters, with no limit on
 	// how many ids it takes.
 	CountUsers(rctx request.CTX, opts model.SubjectSearchOptions) (int64, error)
-	GetChannelMembersToRemove(rctx request.CTX, channelID string, opts model.SubjectSearchOptions) ([]*model.ChannelMember, error)
 	// GetUserPropertyValuesEpoch returns the per-user epoch for ABAC-aware post-list ETags.
 	// Deletion-sensitive, so soft-deleting any value moves it.
 	GetUserPropertyValuesEpoch(rctx request.CTX, userID string) (string, error)
-	GetTeamMembersToRemove(rctx request.CTX, teamID string, opts model.SubjectSearchOptions) ([]*model.TeamMember, error)
 
 	// InvalidateUserPropertyValuesEpoch drops the cached property-values epoch for a single user.
 	// Call after that user's property values change. No-op outside the local cache layer.
