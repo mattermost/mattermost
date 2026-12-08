@@ -3,6 +3,7 @@
 
 import {createMemoryHistory} from 'history';
 import React, {lazy} from 'react';
+import {Redirect} from 'react-router-dom';
 
 import {Client4} from 'mattermost-redux/client';
 
@@ -72,5 +73,24 @@ describe('open_security_settings with the passkey prompt', () => {
         );
 
         expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    });
+});
+
+describe('open_security_settings with a redirect in the same render', () => {
+    test('leaves the new URL alone, so the action can ride along in it', async () => {
+        const history = createMemoryHistory({initialEntries: ['/team/town-square?action=open_security_settings']});
+        const {store} = renderWithContext(
+            <>
+                <QueryParamActionController/>
+                <Redirect to='/elsewhere?redirect_to=%2Fteam%2Ftown-square%3Faction%3Dopen_security_settings'/>
+            </>,
+            {},
+            {history},
+        );
+
+        await new Promise((r) => setTimeout(r, 50));
+
+        expect(history.location.pathname + history.location.search).toBe('/elsewhere?redirect_to=%2Fteam%2Ftown-square%3Faction%3Dopen_security_settings');
+        expect(store.getState().views.modals.modalState.user_settings).toBeUndefined();
     });
 });

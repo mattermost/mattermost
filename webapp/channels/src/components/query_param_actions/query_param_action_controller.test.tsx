@@ -44,7 +44,12 @@ describe('QueryParamActionController', () => {
         mockHistory = {
             replace: jest.fn(),
         } as MockHistory;
-        (useHistory as jest.Mock).mockReturnValue(mockHistory);
+
+        // The controller compares the router's current location with the one it rendered, so keep the real one.
+        (useHistory as jest.Mock).mockImplementation(() => ({
+            location: jest.requireActual('react-router-dom').useHistory().location,
+            replace: mockHistory.replace,
+        }));
     });
 
     afterEach(() => {

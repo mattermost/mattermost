@@ -42,6 +42,12 @@ function QueryParamActionController() {
     };
 
     useEffect(() => {
+        // A <Redirect> rendered alongside this controller navigates before this effect runs. Stripping the action
+        // then would replace the new URL's query string; the action is left for wherever that URL leads.
+        if (history.location.pathname !== location.pathname || history.location.search !== location.search) {
+            return;
+        }
+
         const searchParams = new URLSearchParams(location.search);
         const action = searchParams.get('action');
 

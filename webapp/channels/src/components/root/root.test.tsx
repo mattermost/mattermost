@@ -25,6 +25,9 @@ jest.mock('components/mobile_view_watcher', () => () => <div/>);
 jest.mock('./performance_reporter_controller', () => () => <div/>);
 jest.mock('components/user_settings/modal', () => () => null);
 
+// The global setup stubs useHistory with a fake at another URL; QueryParamActionController acts only on the router's own.
+jest.mock('react-router-dom', () => jest.requireActual('react-router-dom'));
+
 jest.mock('utils/utils', () => ({
     applyTheme: jest.fn(),
     makeIsEligibleForClick: jest.fn(),
