@@ -770,6 +770,7 @@
         "EnforceLogPathRoot": false,
         "HealthDashboard": false,
         "EnableBrotliCompression": false,
-        "OpenIdAttributeSync": false
+        "OpenIdAttributeSync": false,
+        "SamlResponseXMLLimits": false
     }
 }
