@@ -2009,7 +2009,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                                             />
                                         ) : (
                                             <span
-                                                className={classNames({'AttributeDetails__uniqueNameValue--error': Boolean(nameValidationError) || isServerNameError})}
+                                                className={classNames('AttributeDetails__uniqueNameValue', {'AttributeDetails__uniqueNameValue--error': Boolean(nameValidationError) || isServerNameError})}
                                                 aria-describedby={nameDescribedBy}
                                                 data-testid='attributeUniqueNameValue'
                                             >
