@@ -42,7 +42,7 @@ func NewIndexerWorker(name string,
 	logger mlog.LoggerIFace,
 	fileBackend filestore.FileBackend,
 	licenseFn func() *model.License,
-	createBulkProcessorFn func() error,
+	createBulkProcessorFn func(retryCtx context.Context) error,
 	addItemToBulkProcessorFn func(indexName string, indexOp string, docID string, body io.ReadSeeker) error,
 	closeBulkProcessorFn func() (int64, error),
 ) *IndexerWorker {
@@ -78,7 +78,7 @@ type IndexerWorker struct {
 
 	license func() *model.License
 
-	createBulkProcessor    func() error
+	createBulkProcessor    func(retryCtx context.Context) error
 	closeBulkProcessor     func() (int64, error)
 	addItemToBulkProcessor func(indexName, indexOp, docID string, body io.ReadSeeker) error
 }
@@ -237,7 +237,12 @@ func (worker *IndexerWorker) DoJob(job *model.Job) {
 
 	logger.Info("Worker: Indexing job claimed by worker")
 
-	err := worker.createBulkProcessor()
+	// retryCtx ends the retries of unconfirmed items, so a canceled or stopped
+	// job does not wait for them when closing the bulk processor.
+	retryCtx, cancelRetries := context.WithCancel(context.Background())
+	defer cancelRetries()
+
+	err := worker.createBulkProcessor(retryCtx)
 	if err != nil {
 		logger.Error("Worker: Failed to setup bulk processor", mlog.Err(err))
 		appErr := model.NewAppError("IndexerWorker", "ent.elasticsearch.indexer.do_job.create_bulk_processor.error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -278,6 +283,7 @@ func (worker *IndexerWorker) DoJob(job *model.Job) {
 		select {
 		case <-cancelWatcherChan:
 			logger.Info("Worker: Indexing job has been canceled via CancellationWatcher")
+			cancelRetries()
 			if err := worker.jobServer.SetJobCanceled(job); err != nil {
 				logger.Error("Worker: Failed to mark job as cancelled", mlog.Err(err))
 			}
@@ -285,6 +291,7 @@ func (worker *IndexerWorker) DoJob(job *model.Job) {
 
 		case <-worker.stopCh:
 			logger.Info("Worker: Indexing has been canceled via Worker Stop. Setting the job back to pending.")
+			cancelRetries()
 			if err := worker.jobServer.SetJobPending(job); err != nil {
 				logger.Error("Worker: Failed to mark job as canceled", mlog.Err(err))
 			}
