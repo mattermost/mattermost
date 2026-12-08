@@ -333,7 +333,8 @@ export default function PasskeySection({visible, canAddPasskey, active, areAllSe
                             // Escape would otherwise also close the settings modal.
                             e.stopPropagation();
 
-                            // The save closes the form when it finishes; Cancel is disabled until then for the same reason.
+                            // A running rename is already sent and can't be cancelled, so its outcome decides: success
+                            // closes the form, a refusal leaves it open with the error. Cancel is disabled until then for the same reason.
                             if (!savingName) {
                                 endRename();
                             }
