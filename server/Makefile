@@ -163,7 +163,7 @@ PLUGIN_PACKAGES += mattermost-plugin-calls-v1.12.7
 PLUGIN_PACKAGES += mattermost-plugin-github-v3.0.0
 PLUGIN_PACKAGES += mattermost-plugin-gitlab-v2.0.0
 PLUGIN_PACKAGES += mattermost-plugin-jira-v5.1.1
-PLUGIN_PACKAGES += mattermost-plugin-playbooks-v2.12.1
+PLUGIN_PACKAGES += mattermost-plugin-playbooks-v2.13.0
 PLUGIN_PACKAGES += mattermost-plugin-zoom-v2.0.0
 PLUGIN_PACKAGES += mattermost-plugin-agents-v2.13.0
 PLUGIN_PACKAGES += mattermost-plugin-boards-v10.2.0
@@ -179,7 +179,7 @@ PLUGIN_PACKAGES += mattermost-plugin-legal-hold-v1.1.6
 # download the package from to work. This will no longer be needed when we unify
 # the way we pre-package FIPS and non-FIPS plugins.
 ifeq ($(FIPS_ENABLED),true)
-	PLUGIN_PACKAGES  = mattermost-plugin-playbooks-v2.12.1%2Bf370c05-fips
+	PLUGIN_PACKAGES  = mattermost-plugin-playbooks-v2.13.0%2Bb06e204-fips
 	PLUGIN_PACKAGES += mattermost-plugin-agents-v2.13.0%2B219c776-fips
 	PLUGIN_PACKAGES += mattermost-plugin-boards-v10.2.0%2Bd046f7c-fips
 endif
