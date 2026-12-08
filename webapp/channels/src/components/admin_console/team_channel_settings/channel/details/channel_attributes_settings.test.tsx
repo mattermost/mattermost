@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {fireEvent, screen} from '@testing-library/react';
+import {fireEvent, screen, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 
@@ -282,6 +282,29 @@ describe('ChannelAttributesSettings', () => {
             );
 
             await waitFor(() => expect(onMissingRequiredChange).toHaveBeenLastCalledWith([{fieldId: other.id, label: 'Other', cleared: false}]));
+        });
+
+        test('says why an empty set_on_create attribute can\'t be set', async () => {
+            const missing = rankField({mutability: 'set_on_create', attrs: {display_name: 'Level', options: RANKS, required: true}});
+            const set = rankField({id: 'field3', name: 'stamped', mutability: 'set_on_create'});
+            const empty = sibling({required: true});
+            mockUseChannelAttributes.mockReturnValue({enabled: true, loading: false, failed: false, fields: [missing, set, empty]});
+            mockUseResolvedChannelAttributes.mockReturnValue([makeResolved(missing), makeResolved(set, 'low'), makeResolved(empty)]);
+
+            renderSettings(
+                <ChannelAttributesSettings
+                    channelId='channel1'
+                    onChange={jest.fn()}
+                />,
+                {...advanced, config: {FeatureFlagChannelAttributes: 'true', FeatureFlagChannelAttributesRequired: 'true'}},
+            );
+
+            const reason = 'This attribute can only be set when a channel is created';
+            await waitFor(() => expect(screen.getByTestId('channelAttributesSettings-other')).toBeEnabled());
+            expect(within(screen.getByTestId('channelAttributesSettingsRow-program')).getByText(reason)).toBeInTheDocument();
+            expect(within(screen.getByTestId('channelAttributesSettingsRow-stamped')).queryByText(reason)).not.toBeInTheDocument();
+            expect(within(screen.getByTestId('channelAttributesSettingsRow-other')).queryByText(reason)).not.toBeInTheDocument();
+            expect(screen.getByTestId('channelAttributesSettings-program')).toBeDisabled();
         });
     });
 

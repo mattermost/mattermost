@@ -70,10 +70,10 @@ function storedField(overrides: Record<string, unknown> = {}): PropertyField {
     } as PropertyField;
 }
 
-function dispatchEvent(field: Record<string, unknown>, {cachedField, cachedGroup = true}: {cachedField?: PropertyField; cachedGroup?: boolean} = {}) {
+function dispatchEvent(field: Record<string, unknown>, {cachedField, cachedGroup = true, config = {}}: {cachedField?: PropertyField; cachedGroup?: boolean; config?: Record<string, string>} = {}) {
     const store = mockStore({
         entities: {
-            general: {config: {}, license: {}},
+            general: {config, license: {}},
             properties: {
                 fields: {
                     byId: cachedField ? {[FIELD_ID]: cachedField} : {},
@@ -182,6 +182,25 @@ describe('property_field_updated value rules', () => {
 
         expect(receivedField(actions)).not.toHaveProperty('bounds');
         expect(receivedField(actions)).not.toHaveProperty('mutability');
+        jest.runAllTimers();
+        expect(fetchPropertyFields).not.toHaveBeenCalled();
+    });
+
+    test('a channel field cached without value rules is refetched while permissions v3 is on', () => {
+        const v3 = {FeatureFlagPropertyFieldPermissionsV3: 'true'};
+        dispatchEvent(storedField({name: 'Renamed'}), {cachedField: storedField(), config: v3});
+        dispatchEvent(storedField({name: 'Renamed again'}), {cachedField: storedField(), config: v3});
+
+        jest.runAllTimers();
+        expect(fetchPropertyFields).toHaveBeenCalledTimes(1);
+        expect(fetchPropertyFields).toHaveBeenCalledWith(GROUP_NAME, 'channel', {targetType: 'channel', targetId: CHANNEL_ID});
+    });
+
+    test('with permissions v3 on, an uncached field or a user-object field is not refetched for its rules', () => {
+        const v3 = {FeatureFlagPropertyFieldPermissionsV3: 'true'};
+        dispatchEvent(storedField(), {config: v3});
+        dispatchEvent(storedField({object_type: 'user', target_type: 'system', target_id: ''}), {cachedField: storedField({object_type: 'user', target_type: 'system', target_id: ''}), config: v3});
+
         jest.runAllTimers();
         expect(fetchPropertyFields).not.toHaveBeenCalled();
     });

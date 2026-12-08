@@ -17,7 +17,7 @@ import useRequiredChannelAttributesToAsk from 'components/common/hooks/useRequir
 import ConvertGmToChannelModal from 'components/convert_gm_to_channel_modal/convert_gm_to_channel_modal';
 
 import TestHelper from 'packages/mattermost-redux/test/test_helper';
-import {fireEvent, renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
+import {fireEvent, renderWithContext, screen, userEvent, waitFor, within} from 'tests/react_testing_utils';
 import {LicenseSkus} from 'utils/constants';
 
 import type {GlobalState} from 'types/store';
@@ -357,6 +357,16 @@ describe('component/ConvertGmToChannelModal', () => {
             await userEvent.click(screen.getByRole('button', {name: 'Convert to private channel'}));
 
             expect(baseProps.actions.convertGroupMessageToPrivateChannel).toHaveBeenCalledWith('channel_id_1', 'team_id_1', 'Channel', 'channel', [{field_id: 'program', value: 'o1'}]);
+        });
+
+        test('says a set_on_create field can only be set now, and nothing under another field', async () => {
+            const level = {...attributeField('level', false), mutability: 'set_on_create' as const};
+            askFor(level, program);
+            await renderReady();
+
+            const hint = 'Can only be set now, when the channel is created.';
+            expect(within(screen.getByTestId('channelAttributeRow-level')).getByText(hint)).toBeInTheDocument();
+            expect(within(screen.getByTestId('channelAttributeRow-program')).queryByText(hint)).not.toBeInTheDocument();
         });
 
         test('does not ask for a field only its owner can write', async () => {

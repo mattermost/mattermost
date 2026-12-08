@@ -698,6 +698,14 @@ describe('ChannelInfoAttributes', () => {
         });
         const serverField = {...field('server_level', {options: RANKS, type: 'rank'}), object_type: 'system', linked_field_id: 'template1'};
 
+        // A second channel holding the same value, so the panel stays up after a switch.
+        const withSecondChannel = (state: DeepPartial<GlobalState>) => mergeObjects(state, {
+            entities: {
+                channels: {channels: {channel2: {id: 'channel2', team_id: TEAM_ID, type: 'P', display_name: 'Beta', delete_at: 0}}},
+                properties: {values: {byTargetId: {channel2: {level: {...value('level', 'opt_mid'), target_id: 'channel2'}}}}},
+            },
+        });
+
         const withServer = (state: DeepPartial<GlobalState>, serverValue?: string) => mergeObjects(state, {
             entities: {
                 properties: {
@@ -780,6 +788,21 @@ describe('ChannelInfoAttributes', () => {
                 expect(patchSpy).not.toHaveBeenCalled();
             });
 
+            test('closes without writing when the channel changes', async () => {
+                const patchSpy = jest.spyOn(Client4, 'patchPropertyValues').mockResolvedValue([]);
+                const {rerender} = renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID}/>, withSecondChannel(state()));
+
+                await userEvent.click(screen.getByTestId('channelInfoAttributeEdit-level'));
+                await userEvent.click(await screen.findByText('HIGH'));
+                expect(await screen.findByText('Raise Alpha to HIGH?')).toBeInTheDocument();
+
+                rerender(<ChannelInfoAttributes channelId='channel2'/>);
+
+                expect(screen.getByTestId('channelInfoAttributes')).toBeInTheDocument();
+                await waitFor(() => expect(screen.queryByRole('button', {name: 'Raise'})).not.toBeInTheDocument());
+                expect(patchSpy).not.toHaveBeenCalled();
+            });
+
             test('a first value doesn\'t ask', async () => {
                 const patchSpy = jest.spyOn(Client4, 'patchPropertyValues').mockResolvedValue([]);
                 renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID}/>, makeState([rankField({bounds: [{operator: 'at_or_above', reference: 'self'}]}, {required: true})], [value('level', null)]));
@@ -795,7 +818,7 @@ describe('ChannelInfoAttributes', () => {
             const refusal = {server_error_id: 'app.property_value.bounds_contained_values_channel.app_error', message: 'refused'};
             const state = () => mergeObjects(
                 makeState([rankField({})], [value('level', 'opt_high')]),
-                {entities: {channels: {channels: {[CHANNEL_ID]: {display_name: 'Alpha', name: 'alpha'}}}}},
+                {entities: {channels: {channels: {[CHANNEL_ID]: {display_name: 'Alpha', name: 'alpha', delete_at: 0}}}}},
             );
             const lower = async () => {
                 await userEvent.click(screen.getByTestId('channelInfoAttributeEdit-level'));
@@ -838,6 +861,36 @@ describe('ChannelInfoAttributes', () => {
                 expect(screen.queryByText(/Or archive this channel/)).not.toBeInTheDocument();
             });
 
+            test('offers no archive for a channel that is already archived', async () => {
+                mockChannelPermissions = {...mockChannelPermissions, delete_private_channel: true};
+                jest.spyOn(Client4, 'patchPropertyValues').mockRejectedValue(refusal);
+                jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockRejectedValue(new Error('offline'));
+                renderWithContext(
+                    <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                    mergeObjects(state(), {entities: {channels: {channels: {[CHANNEL_ID]: {delete_at: 1}}}}}),
+                );
+
+                await lower();
+
+                expect(await screen.findByText('Can\'t lower Alpha to LOW')).toBeInTheDocument();
+                expect(screen.queryByRole('button', {name: 'Archive channel'})).not.toBeInTheDocument();
+            });
+
+            test('closes when the channel changes', async () => {
+                mockChannelPermissions = {...mockChannelPermissions, delete_private_channel: true};
+                jest.spyOn(Client4, 'patchPropertyValues').mockRejectedValue(refusal);
+                jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockRejectedValue(new Error('offline'));
+                const {rerender} = renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID}/>, withSecondChannel(state()));
+
+                await lower();
+                expect(await screen.findByText('Can\'t lower Alpha to LOW')).toBeInTheDocument();
+
+                rerender(<ChannelInfoAttributes channelId='channel2'/>);
+
+                expect(screen.getByTestId('channelInfoAttributes')).toBeInTheDocument();
+                await waitFor(() => expect(screen.queryByRole('button', {name: 'Archive channel'})).not.toBeInTheDocument());
+            });
+
             test('explains a refusal from a deferred save too', async () => {
                 jest.spyOn(Client4, 'patchPropertyValues').mockRejectedValue(refusal);
                 jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockRejectedValue(new Error('offline'));
@@ -853,12 +906,12 @@ describe('ChannelInfoAttributes', () => {
 
                 await lower();
                 await waitFor(() => expect(ref.current!.hasPendingChanges()).toBe(true));
-                let flushed: boolean | undefined;
+                let flushed: string | undefined;
                 await act(async () => {
                     flushed = await ref.current!.flush();
                 });
 
-                expect(flushed).toBe(false);
+                expect(flushed).toBe('explained');
                 expect(await screen.findByText('Can\'t lower Alpha to LOW')).toBeInTheDocument();
                 expect(screen.queryByTestId('channelInfoAttributeError-level')).not.toBeInTheDocument();
             });
@@ -1364,12 +1417,12 @@ describe('ChannelInfoAttributes', () => {
             await userEvent.click(screen.getByRole('menuitem', {name: 'VALUE_PROGRAM'}));
             await waitFor(() => expect(ref.current?.hasPendingChanges()).toBe(true));
 
-            let flushed: boolean | undefined;
+            let flushed: string | undefined;
             await act(async () => {
                 flushed = await ref.current?.flush();
             });
 
-            expect(flushed).toBe(false);
+            expect(flushed).toBe('failed');
             expect(ref.current?.hasPendingChanges()).toBe(true);
             expect(await screen.findByTestId('channelInfoAttributeError-program')).toBeInTheDocument();
         });

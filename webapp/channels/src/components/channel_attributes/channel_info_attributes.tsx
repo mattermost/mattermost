@@ -114,10 +114,14 @@ type Props = {
     onPendingChange?: (hasPendingChanges: boolean) => void;
 };
 
+// 'explained': refused for a reason this panel already shows in its own dialog,
+// so the host shouldn't add an error of its own.
+export type FlushResult = 'saved' | 'failed' | 'explained';
+
 export type ChannelInfoAttributesHandle = {
     hasPendingChanges: () => boolean;
     getPendingValues: () => Record<string, ChannelAttributeValue>;
-    flush: () => Promise<boolean>;
+    flush: () => Promise<FlushResult>;
     discard: () => void;
 };
 
@@ -208,8 +212,8 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
     const [raising, setRaising] = useState<Raise>();
     const [lowering, setLowering] = useState<Lowering>();
 
-    // As the channel menu offers Archive: never the default channel.
-    const canArchive = useSelector((state: GlobalState) => (channel && channel.name !== Constants.DEFAULT_CHANNEL ? haveIChannelPermission(
+    // As the channel menu offers Archive: never the default channel, nor one already archived.
+    const canArchive = useSelector((state: GlobalState) => (channel && channel.delete_at === 0 && channel.name !== Constants.DEFAULT_CHANNEL ? haveIChannelPermission(
         state,
         channel.team_id,
         channelId,
@@ -271,6 +275,8 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
         setFailedFieldId(undefined);
         setRevealedFieldIds([]);
         setPendingValues(new Map());
+        setRaising(undefined);
+        setLowering(undefined);
     }, [channelId]);
 
     // The panel survives a channel switch, so a save started on one channel can
@@ -396,7 +402,7 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
         },
         flush: async () => {
             if (pendingValues.size === 0) {
-                return true;
+                return 'saved';
             }
             for (const [fieldId, value] of pendingValues) {
                 try {
@@ -406,15 +412,15 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
                     const field = allAttributes.find((attribute) => attribute.field.id === fieldId)?.field;
                     if (field && isLoweredBelowPostsError(err)) {
                         explainLowering(field, value);
-                    } else {
-                        setFailedFieldId(fieldId);
-                        setFailedAsRequired(isRequiredValueError(err));
+                        return 'explained';
                     }
-                    return false;
+                    setFailedFieldId(fieldId);
+                    setFailedAsRequired(isRequiredValueError(err));
+                    return 'failed';
                 }
             }
             setPendingValues(new Map());
-            return true;
+            return 'saved';
         },
     }), [pendingValues, dispatch, channelId, allAttributes, explainLowering]);
 

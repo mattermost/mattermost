@@ -7,7 +7,7 @@ import {
     PROPERTY_BOUNDS_OPERATOR_AT_OR_BELOW,
     PROPERTY_BOUNDS_REFERENCE_PARENT,
     PROPERTY_BOUNDS_REFERENCE_SELF,
-    valueRefersToOptions,
+    supportsOptions,
 } from '@mattermost/types/properties';
 
 // The identity sources a user attribute can be synced from, in the order the
@@ -282,12 +282,11 @@ function changeRuleOf(rules: FieldRules): ValueChangeRule {
  * ranked fails closed, leaving only the stored value.
  */
 export function allowedOptions(field: PropertyField, options: ReadonlyArray<{id: string}>, context: AllowedOptionsContext): AllowedOptions {
-    const v3 = hasV3Rules(field);
-    if (v3 && !context.enforced) {
+    if (!context.enforced) {
         return {optionIds: new Set(options.map((option) => option.id)), clearable: true, locked: false, change: 'any'};
     }
 
-    const rules = v3 ? {bounds: field.bounds ?? [], mutability: field.mutability ?? 'mutable'} : changePolicyRules(field);
+    const rules = hasV3Rules(field) ? {bounds: field.bounds ?? [], mutability: field.mutability ?? 'mutable'} : changePolicyRules(field);
     const stored = context.stored;
     const hasStored = isPropertyValueSet(stored);
     const storedId = typeof stored === 'string' ? stored : undefined;
@@ -329,7 +328,10 @@ export function allowedOptions(field: PropertyField, options: ReadonlyArray<{id:
         !rules.bounds.some((rule) => rule.reference === PROPERTY_BOUNDS_REFERENCE_SELF)
     );
 
-    const newValuePossible = valueRefersToOptions(field) ? [...optionIds].some((id) => id !== storedId) : changeable;
+    // A graph field's options, and a list the server withheld, aren't here to
+    // pick from, so only mutability can rule out a new value.
+    const hasOptionList = supportsOptions(field) && field.attrs?.options_omitted !== true;
+    const newValuePossible = hasOptionList ? [...optionIds].some((id) => id !== storedId) : changeable;
 
     return {
         optionIds,

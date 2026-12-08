@@ -1569,6 +1569,16 @@ describe('components/new_channel_modal - channel attributes', () => {
         expect(createChannel).not.toHaveBeenCalled();
     });
 
+    test('says a set_on_create attribute can only be set now, and nothing under another attribute', () => {
+        const level = {...program, id: 'f_level', name: 'level', mutability: 'set_on_create' as const, attrs: {...program.attrs, display_name: 'Level', required: false}};
+        mockedUseChannelAttributes.mockReturnValue({enabled: true, loading: false, failed: false, fields: [program, level]});
+        renderWithContext(<NewChannelModal/>, state);
+
+        const hint = 'Can only be set now, when the channel is created.';
+        expect(within(screen.getByTestId('channelAttributeRow-level')).getByText(hint)).toBeInTheDocument();
+        expect(within(screen.getByTestId('channelAttributeRow-program')).queryByText(hint)).not.toBeInTheDocument();
+    });
+
     test('marks a required attribute in the form', () => {
         renderWithContext(<NewChannelModal/>, state);
 

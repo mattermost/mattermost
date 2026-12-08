@@ -20,6 +20,7 @@ jest.mock('mattermost-redux/actions/channels', () => ({
 // The inline attribute editor is replaced by a stub handle so a test can stage edits.
 const mockAttributeCalls: string[] = [];
 let mockStagedAttributeValues: Record<string, string | string[] | null> = {};
+let mockFlushResult = 'saved';
 jest.mock('components/channel_attributes/channel_info_attributes', () => {
     const ReactModule = require('react');
     return ReactModule.forwardRef((_props: unknown, ref: React.Ref<unknown>) => {
@@ -28,7 +29,7 @@ jest.mock('components/channel_attributes/channel_info_attributes', () => {
             getPendingValues: () => mockStagedAttributeValues,
             flush: async () => {
                 mockAttributeCalls.push('flush');
-                return true;
+                return mockFlushResult;
             },
             discard: () => {},
         }));
@@ -763,6 +764,25 @@ describe('ChannelSettingsInfoTab', () => {
 
         expect(mockAttributeCalls.slice(0, 2)).toEqual(['privacy', 'flush']);
         mockStagedAttributeValues = {};
+    });
+
+    // The tab never renders the attributes error itself: a failed row says so in
+    // Channel Info, and an explained refusal has its own dialog there.
+    it.each(['failed', 'explained'])('should stop the save when the attributes flush is %s', async (result) => {
+        const {patchChannel} = require('mattermost-redux/actions/channels');
+        patchChannel.mockClear();
+        mockFlushResult = result;
+
+        renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>);
+
+        const nameInput = screen.getByRole('textbox', {name: 'Channel name'});
+        await userEvent.clear(nameInput);
+        await userEvent.type(nameInput, 'Updated Channel Name');
+        await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+        expect(patchChannel).not.toHaveBeenCalled();
+        expect(screen.getByText(/There are errors in the form above/)).toBeInTheDocument();
+        mockFlushResult = 'saved';
     });
 
     it('should not convert channel when canceling in ConvertConfirmModal', async () => {

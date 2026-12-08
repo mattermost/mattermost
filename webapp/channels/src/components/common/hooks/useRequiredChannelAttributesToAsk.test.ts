@@ -311,6 +311,16 @@ describe('useRequiredChannelAttributesToAsk', () => {
             expect(restore.current.createOnly).toEqual([]);
         });
 
+        test('a missing mutable graph field whose options were withheld is asked', async () => {
+            useFields([field('team', {type: 'graph', attrs: {required: true, display_name: 'team', options_omitted: true}})]);
+            const {result} = render(makeState({isSystemAdmin: true}));
+            await waitFor(() => expect(result.current.loading).toBe(false));
+
+            expect(result.current.fields.map((f) => f.id)).toEqual(['team']);
+            expect(result.current.cannotSet).toEqual([]);
+            expect(result.current.createOnly).toEqual([]);
+        });
+
         test('always fetches the channel values fresh, ignoring a cached copy', async () => {
             const state = makeState();
             state.entities!.properties!.values = {
