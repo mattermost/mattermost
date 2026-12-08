@@ -270,6 +270,42 @@ describe('GlobalAttributesTable', () => {
         expect(screen.queryByRole('button', {name: /reorder row/i})).not.toBeInTheDocument();
     });
 
+    it('keeps reorder handles hidden after clearing search until the unfiltered rows arrive', async () => {
+        jest.useFakeTimers();
+        try {
+            mockListing([
+                makeField({id: 'f1', name: 'first'}),
+                makeField({id: 'f2', name: 'second'}),
+            ]);
+            const {rerender} = renderWithContext(<GlobalAttributesTable searchQuery='first'/>, getBaseState());
+            await act(async () => {
+                await jest.advanceTimersByTimeAsync(0);
+            });
+            await screen.findByText('first');
+            expect(screen.queryByRole('button', {name: /reorder row/i})).not.toBeInTheDocument();
+
+            let resolveUnfiltered: (value: ReturnType<typeof makeListing>) => void = () => {};
+            searchGlobalAttributes.mockReturnValue(new Promise((resolve) => {
+                resolveUnfiltered = resolve;
+            }));
+            rerender(<GlobalAttributesTable searchQuery=''/>);
+            await act(async () => {
+                await jest.advanceTimersByTimeAsync(300);
+            });
+            expect(screen.queryByRole('button', {name: /reorder row/i})).not.toBeInTheDocument();
+
+            await act(async () => {
+                resolveUnfiltered(makeListing([
+                    makeField({id: 'f1', name: 'first'}),
+                    makeField({id: 'f2', name: 'second'}),
+                ]));
+            });
+            expect(await screen.findAllByRole('button', {name: /reorder row/i})).toHaveLength(2);
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
     it('shows a disabled handle for classification and plugin-owned rows', async () => {
         mockListing([
             makeRow(makeClassificationField({id: 'class'})),

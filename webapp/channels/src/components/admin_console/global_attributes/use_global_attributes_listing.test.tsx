@@ -108,6 +108,22 @@ describe('useGlobalAttributesListing', () => {
         expect(result.current.listing.loaded).toBe(true);
         expect(result.current.listing.loading).toBe(false);
         expect(result.current.listing.error).toBe(false);
+        expect(result.current.listing.querySynced).toBe(true);
+    });
+
+    it('keeps querySynced false while the term has cleared but the response has not', async () => {
+        searchGlobalAttributes.mockResolvedValue(listing(['a']));
+
+        const {result, update} = setup({term: 'clear'});
+        await advance(0);
+        expect(result.current.listing.querySynced).toBe(true);
+
+        update({term: ''});
+        expect(result.current.listing.querySynced).toBe(false);
+
+        await advance(300);
+        expect(result.current.listing.querySynced).toBe(true);
+        expect(lastRequest().term).toBeUndefined();
     });
 
     it('omits a blank term from the request and trims a padded one', async () => {

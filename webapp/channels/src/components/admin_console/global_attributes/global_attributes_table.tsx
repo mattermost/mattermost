@@ -478,14 +478,23 @@ export default function GlobalAttributesTable({searchQuery = '', source, resourc
     const classificationAttributePageReachable = useClassificationAttributePageReachable();
     const isMobileView = useSelector(getIsMobileView);
 
-    const {rows: listingRows, loaded, error: loadError, refetch} = useGlobalAttributesListing({term: searchQuery, source, resourceType});
+    const {rows: listingRows, loaded, error: loadError, querySynced, refetch} = useGlobalAttributesListing({term: searchQuery, source, resourceType});
 
     const serverRows = useMemo<ListingTableRow[]>(
         () => listingRows.map((row) => ({...row, id: row.field.id})),
         [listingRows],
     );
 
+    const reorderQueue = useRef<Promise<void>>(Promise.resolve());
+    const reorderEpoch = useRef(0);
+    const reorderInFlight = useRef(0);
+
     useEffect(() => {
+        // Keep the optimistic order while a save is still queued: a websocket
+        // refresh can land the pre-save listing and would otherwise wipe it.
+        if (reorderInFlight.current > 0) {
+            return;
+        }
         setOrderOverride(null);
     }, [serverRows]);
 
@@ -498,10 +507,7 @@ export default function GlobalAttributesTable({searchQuery = '', source, resourc
     }, [reorderError]);
 
     const rows = orderOverride ?? serverRows;
-    const canReorder = !disabled && !searchQuery.trim() && !source && !resourceType;
-    const reorderQueue = useRef<Promise<void>>(Promise.resolve());
-    const reorderEpoch = useRef(0);
-
+    const canReorder = !disabled && !searchQuery.trim() && !source && !resourceType && querySynced;
     const handleReorder = useCallback((prev: number, next: number) => {
         if (!canReorder || prev === next || prev < 0 || next < 0 || prev >= rows.length || next >= rows.length) {
             return;
@@ -516,17 +522,20 @@ export default function GlobalAttributesTable({searchQuery = '', source, resourc
         // behind it so a stale order cannot land after the listing is reloaded.
         const epoch = reorderEpoch.current;
         const order = nextRows.map((row) => row.id);
+        reorderInFlight.current += 1;
         reorderQueue.current = reorderQueue.current.then(async () => {
-            if (reorderEpoch.current !== epoch) {
-                return;
-            }
             try {
+                if (reorderEpoch.current !== epoch) {
+                    return;
+                }
                 await Client4.reorderGlobalAttributes(order);
             } catch {
                 reorderEpoch.current += 1;
                 setOrderOverride(null);
                 setReorderError(formatMessage(messages.reorderError));
                 refetch();
+            } finally {
+                reorderInFlight.current = Math.max(0, reorderInFlight.current - 1);
             }
         });
     }, [canReorder, formatMessage, refetch, rows]);
@@ -675,6 +684,7 @@ export default function GlobalAttributesTable({searchQuery = '', source, resourc
     const table = useReactTable<ListingTableRow>({
         data: rows,
         columns,
+        getRowId: (row) => row.id,
         getCoreRowModel: getCoreRowModel<ListingTableRow>(),
         enableSortingRemoval: false,
         enableMultiSort: false,
