@@ -647,7 +647,7 @@ func TestDeliverPostNotifications(t *testing.T) {
 
 		channel, appErr := th.App.GetChannel(th.Context, th.BasicChannel.Id)
 		require.Nil(t, appErr)
-		_, appErr = th.App.RestoreChannel(th.Context, channel, th.SystemAdminUser.Id)
+		_, appErr = th.App.RestoreChannel(th.Context, channel, th.SystemAdminUser.Id, RestoreChannelOptions{})
 		require.Nil(t, appErr)
 		totalBefore = dt.totalMsgCount(t, th.BasicChannel.Id)
 		require.NoError(t, th.App.DeliverPostNotifications(th.Context, post.Id, nil))
