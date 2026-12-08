@@ -17,7 +17,13 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
 
-const providerMfaMappingKeyPrefix = "AuthProviderMfaMapping:"
+const (
+	providerMfaMappingKeyPrefix = "AuthProviderMfaMapping:"
+
+	// HandoffSignInRecordKey holds the sign-in record in the server-written
+	// extra data of a mobile code exchange token.
+	HandoffSignInRecordKey = "sign_in_record"
+)
 
 // MultiAuthPolicyEnabled reports whether this server runs Release 1A. The
 // value is fixed at start.
@@ -61,7 +67,11 @@ func OAuthSignInRecord(service string) *model.SignInRecord {
 
 // SamlSignInRecord is the record of a SAML sign-in. MFA counts only when an
 // authentication context the provider reported is in the admin's mapping.
+// It is nil with the flag off, which spares the mapping read.
 func (a *App) SamlSignInRecord(rctx request.CTX, assertion *saml2.AssertionInfo) *model.SignInRecord {
+	if !a.MultiAuthPolicyEnabled() {
+		return nil
+	}
 	rec := &model.SignInRecord{ProviderId: model.SignInProviderSaml, CredentialType: model.SignInCredentialSSO, MfaMethod: model.SignInMfaNone}
 	if assertion == nil {
 		return rec
@@ -132,5 +142,52 @@ func (a *App) stampSignInRecord(rctx request.CTX, session *model.Session, rec *m
 		rctx.Logger().Warn("A session was created without a sign-in record; it is checked as before Release 1A", mlog.String("user_id", session.UserId))
 		return
 	}
-	session.SetSignInRecord(*rec, model.GetMillis())
+	r := *rec
+	if r.SignedInAt == 0 {
+		r.SignedInAt = model.GetMillis()
+	}
+	session.SetSignInRecord(r)
+}
+
+// handoffSignInRecord is the record to keep with a token that becomes a
+// session later, timed now. It is nil with the flag off, so a token issued
+// then carries nothing.
+func (a *App) handoffSignInRecord(signIn *model.SignInRecord) *model.SignInRecord {
+	if signIn == nil || !a.MultiAuthPolicyEnabled() {
+		return nil
+	}
+	r := *signIn
+	if r.SignedInAt == 0 {
+		r.SignedInAt = model.GetMillis()
+	}
+	return &r
+}
+
+// EncodeHandoffSignInRecord is the value to keep under HandoffSignInRecordKey,
+// or empty when there is none to keep.
+func (a *App) EncodeHandoffSignInRecord(signIn *model.SignInRecord) string {
+	rec := a.handoffSignInRecord(signIn)
+	if rec == nil {
+		return ""
+	}
+	b, err := json.Marshal(rec)
+	if err != nil {
+		return ""
+	}
+	return string(b)
+}
+
+// DecodeHandoffSignInRecord reads a value EncodeHandoffSignInRecord wrote. A
+// value that does not read leaves the session without a record, which is
+// checked as before Release 1A.
+func DecodeHandoffSignInRecord(rctx request.CTX, value string) *model.SignInRecord {
+	if value == "" {
+		return nil
+	}
+	var rec model.SignInRecord
+	if err := json.Unmarshal([]byte(value), &rec); err != nil || rec.ProviderId == "" {
+		rctx.Logger().Warn("Could not read the sign-in record of a mobile code exchange", mlog.Err(err))
+		return nil
+	}
+	return &rec
 }

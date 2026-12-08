@@ -12,6 +12,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
+	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/channels/utils"
 )
 
@@ -224,10 +225,11 @@ func completeSaml(c *Context, w http.ResponseWriter, r *http.Request) {
 	c.LogAuditWithUserId(user.Id, "obtained user")
 
 	desktopToken := relayProps["desktop_token"]
+	signIn := c.App.SamlSignInRecord(c.AppContext, assertion)
 
 	// If it's a desktop login we generate a token and redirect to another endpoint to handle session creation
 	if desktopToken != "" {
-		serverToken, serverTokenErr := c.App.GenerateAndSaveDesktopToken(time.Now().Unix(), user)
+		serverToken, serverTokenErr := c.App.GenerateAndSaveDesktopToken(time.Now().Unix(), user, signIn)
 		if serverTokenErr != nil {
 			handleError(serverTokenErr)
 			return
@@ -256,12 +258,16 @@ func completeSaml(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	if isMobile && hasRedirectURL && samlChallenge != "" && c.App.Config().FeatureFlags.MobileSSOCodeExchange {
 		// Issue one-time login_code bound to user and SAML challenge values; do not create a session here
-		extra := model.MapToJSON(map[string]string{
+		extraProps := map[string]string{
 			"user_id":               user.Id,
 			"state":                 samlState,
 			"code_challenge":        samlChallenge,
 			"code_challenge_method": samlMethod,
-		})
+		}
+		if rec := c.App.EncodeHandoffSignInRecord(signIn); rec != "" {
+			extraProps[app.HandoffSignInRecordKey] = rec
+		}
+		extra := model.MapToJSON(extraProps)
 
 		var code *model.Token
 		code, err = c.App.CreateSamlRelayToken(model.TokenTypeSSOCodeExchange, extra)
@@ -282,7 +288,7 @@ func completeSaml(c *Context, w http.ResponseWriter, r *http.Request) {
 	session, err := c.App.DoLogin(c.AppContext, w, r, user, model.LoginOptions{
 		IsMobile: isMobile,
 		IsSaml:   true,
-		SignIn:   c.App.SamlSignInRecord(c.AppContext, assertion),
+		SignIn:   signIn,
 	})
 	if err != nil {
 		handleError(err)

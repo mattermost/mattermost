@@ -41,9 +41,10 @@ func TestSessionSetSignInRecord(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			s := &Session{Id: NewId(), Token: NewId(), UserId: NewId(), CreateAt: 1}
-			s.SetSignInRecord(tc.record, 1234)
+			tc.record.SignedInAt = 1234
+			s.SetSignInRecord(tc.record)
+			tc.want.SignedInAt = 1234
 			assert.Equal(t, tc.want, s.SignInRecord())
-			assert.Equal(t, int64(1234), s.SignedInAt)
 			assert.True(t, s.HasSignInRecord())
 			assert.Nil(t, s.IsValid())
 		})
