@@ -39,6 +39,9 @@ const { execSync } = require("node:child_process");
 const SHARD_INDEX = parseInt(process.env.SHARD_INDEX);
 const SHARD_TOTAL = parseInt(process.env.SHARD_TOTAL);
 const HEAVY_MS = 600000; // 600s (10 min): packages above this get test-level splitting
+// Weight for a test or light package with no timing data. Much smaller, and
+// every untimed package piles onto whichever shard is lightest.
+const UNTIMED_MS = 1000;
 
 // Packages that should always be split test-by-test, even on a cold cache.
 // Without timing data the splitter falls through to alphabetical round-robin,
@@ -160,7 +163,7 @@ for (const pkg of allPkgs) {
         // tests via `go test -list`. A final fallback to whole-package is
         // added after discovery for packages where both lookups failed.
     } else {
-        items.push({ ms: pkgTimes[pkg] || 1, type: "P", pkg });
+        items.push({ ms: pkgTimes[pkg] || UNTIMED_MS, type: "P", pkg });
     }
 }
 // ── Discover new/renamed tests in heavy packages ──
@@ -187,8 +190,7 @@ if (heavyPkgs.size > 0) {
             let newCount = 0;
             for (const t of currentTests) {
                 if (!cachedTests.has(t)) {
-                    // Assign a small default duration so it gets picked up
-                    items.push({ ms: 1000, type: "T", pkg, test: t });
+                    items.push({ ms: UNTIMED_MS, type: "T", pkg, test: t });
                     newCount++;
                 }
             }

@@ -122,7 +122,7 @@ func TestGetUploadSessionStoreErrorClassification(t *testing.T) {
 func TestIsPasswordValidErrorClassification(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := SetupConfigWithStoreMock(t, func(cfg *model.Config) {
-		*cfg.PasswordSettings.MinimumLength = 10
+		*cfg.PasswordSettings.MinimumLength = model.PasswordFIPSMinimumLength
 	})
 
 	err := th.App.IsPasswordValid(th.Context, "short")
