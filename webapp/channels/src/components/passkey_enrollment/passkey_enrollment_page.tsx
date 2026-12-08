@@ -4,7 +4,7 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {defineMessages, useIntl} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
-import {useHistory, useLocation} from 'react-router-dom';
+import {matchPath, useHistory, useLocation} from 'react-router-dom';
 
 import {Button} from '@mattermost/compass-ui/components/button';
 import {isDesktopApp} from '@mattermost/shared/utils/user_agent';
@@ -116,6 +116,10 @@ const messages = defineMessages({
         description: 'Error shown when the device refuses to create a passkey because it already holds one for the account.',
     },
 });
+
+// Root mounts ModalController, which shows the skip notice, only in its main layout, which these routes sit outside of.
+// Opened for one of them, the notice would stay open in the store and appear later, out of context.
+const routesOutsideMainLayout = ['/admin_console', '/select_team', '/create_team', '/oauth/authorize', '/preparing-workspace'];
 
 const terminalErrors: Record<string, typeof messages.expired> = {
     'app.passkey.ticket_invalid.app_error': messages.expired,
@@ -335,11 +339,13 @@ export default function PasskeyEnrollmentPage() {
 
     const skip = () => {
         LocalStorageStore.setPasskeyPromptSkipped(loginKey);
-        dispatch(openModal({
-            modalId: ModalIdentifiers.INFO_TOAST,
-            dialogType: InfoToast,
-            dialogProps: {content: {message: formatMessage(messages.addLater)}},
-        }));
+        if (!matchPath(destination.split(/[?#]/)[0], {path: routesOutsideMainLayout})) {
+            dispatch(openModal({
+                modalId: ModalIdentifiers.INFO_TOAST,
+                dialogType: InfoToast,
+                dialogProps: {content: {message: formatMessage(messages.addLater)}},
+            }));
+        }
         leave();
     };
 
