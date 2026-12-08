@@ -9,6 +9,7 @@ import {Client4} from 'mattermost-redux/client';
 import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 
 import ConfirmRemoveAppliesToModal from './attribute_remove_applies_to_warning_modal';
+
 import {
     clearAttributeFieldValueCountCache,
     refreshAttributeFieldValueCount,
