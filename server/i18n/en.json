@@ -13923,6 +13923,10 @@
     "translation": "Invalid mm_blocks_actions in plugin post update."
   },
   {
+    "id": "plugin.api.update_post.nil_post.app_error",
+    "translation": "Unable to update the post because no post was provided."
+  },
+  {
     "id": "plugin.api.update_user_status.bad_status",
     "translation": "Unable to set the user status. Unknown user status."
   },
