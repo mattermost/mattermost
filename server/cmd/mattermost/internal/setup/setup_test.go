@@ -822,6 +822,18 @@ func TestRunSetupMaskedStopsBeforeWrites(t *testing.T) {
 	}
 }
 
+func TestSetupPrintsSectionsInOrder(t *testing.T) {
+	env, opts, out, _ := newTestSetup(t)
+	require.NoError(t, runSetup(opts, env))
+	text := out.String()
+	last := -1
+	for _, title := range []string{"Database", "Configuration", "Network", "Install", "Next steps"} {
+		at := strings.Index(text, "\n== "+title+" ==\n")
+		require.Greater(t, at, last, title)
+		last = at
+	}
+}
+
 func TestSetupDatabaseURLFile(t *testing.T) {
 	env, opts, _, calls := newTestSetup(t)
 	path := filepath.Join(t.TempDir(), "database.url")

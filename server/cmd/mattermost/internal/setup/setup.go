@@ -204,6 +204,7 @@ func runSetup(opts Options, env setupEnv) error {
 
 	env.printBanner()
 
+	env.section("Database")
 	if env.statOwnership != nil {
 		for _, input := range []struct{ flag, path string }{
 			{"--database-url-file", opts.DatabaseURLFile},
@@ -265,6 +266,20 @@ func runSetup(opts Options, env setupEnv) error {
 		}
 	}
 
+	binaryVersion, err := env.binaryMigration()
+	if err != nil {
+		return err
+	}
+	schemaWarning, err := compareSchema(info.schemaVersion, info.hasMigrations, binaryVersion)
+	if err != nil {
+		return err
+	}
+	if schemaWarning != "" {
+		env.warnf("%s", schemaWarning)
+	} else if info.hasMigrations {
+		env.note("Database schema is not newer than this binary.")
+	}
+
 	active, hasActive, err := env.readActiveConfig(dsn)
 	if err != nil {
 		return err
@@ -281,6 +296,7 @@ func runSetup(opts Options, env setupEnv) error {
 		}
 	}
 
+	env.section("Configuration")
 	useDatabase, keepFile, err := env.chooseConfigStore(opts, info, hasActive, dsn)
 	if err != nil {
 		return err
@@ -292,28 +308,6 @@ func runSetup(opts Options, env setupEnv) error {
 		if err != nil {
 			return err
 		}
-	}
-
-	if err = env.checkCluster(dsn, info, checkCfg); err != nil {
-		return err
-	}
-
-	binaryVersion, err := env.binaryMigration()
-	if err != nil {
-		return err
-	}
-	schemaWarning, err := compareSchema(info.schemaVersion, info.hasMigrations, binaryVersion)
-	if err != nil {
-		return err
-	}
-	if schemaWarning != "" {
-		env.warnf("%s", schemaWarning)
-	} else if info.hasMigrations {
-		env.note("Database schema is not newer than this binary.")
-	}
-
-	if err = env.checkListenPorts(info, checkCfg); err != nil {
-		return err
 	}
 
 	mmConfig := dsn
@@ -354,6 +348,36 @@ func runSetup(opts Options, env setupEnv) error {
 		}
 	}
 
+	siteURL := ""
+	if !info.hasMigrations {
+		if opts.DryRun {
+			if opts.SiteURLSet {
+				if err = validateSiteURL(strings.TrimSpace(opts.SiteURL)); err != nil {
+					return err
+				}
+			}
+		} else {
+			siteURL, err = env.obtainSiteURL(opts)
+			if err != nil {
+				return err
+			}
+			for _, warning := range siteURLWarnings(siteURL) {
+				env.warnf("%s", warning)
+			}
+			if warning := siteURLSubpathWarning(siteURL, env.installRoot); warning != "" {
+				env.warnf("%s", warning)
+			}
+		}
+	}
+
+	env.section("Network")
+	if err = env.checkCluster(dsn, info, checkCfg); err != nil {
+		return err
+	}
+	if err = env.checkListenPorts(info, checkCfg); err != nil {
+		return err
+	}
+
 	if env.loadState != nil {
 		state, stateErr := env.loadState()
 		if stateErr != nil {
@@ -365,29 +389,11 @@ func runSetup(opts Options, env setupEnv) error {
 	}
 
 	if opts.DryRun {
-		if !info.hasMigrations && opts.SiteURLSet {
-			if err = validateSiteURL(strings.TrimSpace(opts.SiteURL)); err != nil {
-				return err
-			}
-		}
 		env.note("Dry run stopped before writing files. Mattermost was not started.")
 		return nil
 	}
 
-	siteURL := ""
-	if !info.hasMigrations {
-		siteURL, err = env.obtainSiteURL(opts)
-		if err != nil {
-			return err
-		}
-		for _, warning := range siteURLWarnings(siteURL) {
-			env.warnf("%s", warning)
-		}
-		if warning := siteURLSubpathWarning(siteURL, env.installRoot); warning != "" {
-			env.warnf("%s", warning)
-		}
-	}
-
+	env.section("Install")
 	uid, gid, err := env.ensureServiceUser(opts)
 	if err != nil {
 		return err
@@ -465,7 +471,7 @@ func (e setupEnv) printNextSteps(existing bool, siteURL string) {
 			"Configure SMTP so email notifications and password resets work: https://docs.mattermost.com/administration-guide/configure/smtp-email",
 		)
 	}
-	fmt.Fprintln(e.out, "\nNext steps:")
+	e.section("Next steps")
 	for i, step := range steps {
 		fmt.Fprintf(e.out, "  %d. %s\n", i+1, step)
 	}
@@ -498,7 +504,6 @@ func (e setupEnv) printBanner() {
 	for _, warning := range facts.warnings {
 		e.warnf("%s", warning)
 	}
-	fmt.Fprintln(e.out)
 }
 
 func (e setupEnv) printDatabaseInfo(info dbInspection) {
@@ -521,6 +526,10 @@ func (e setupEnv) printDatabaseInfo(info dbInspection) {
 		rows = append(rows, [2]string{"Encoding", info.encoding})
 	}
 	fmt.Fprint(e.out, formatInfoBox("Database", rows))
+}
+
+func (e setupEnv) section(title string) {
+	fmt.Fprintf(e.out, "\n== %s ==\n", title)
 }
 
 func (e setupEnv) note(format string, args ...any) {
