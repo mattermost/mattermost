@@ -52,5 +52,5 @@ test('MM-T1784 new messages toast offers jump to recent messages', {tag: '@toast
 
     // * Verify the toast closes and the newest post is in view
     await channelsPage.centerView.toast.notToBeVisible();
-    await expect(channelsPage.centerView.postViews.getByText(`${token} ${count - 1}`, {exact: true})).toBeVisible();
+    await expect(channelsPage.centerView.postViews.getByText(`${token} ${count - 1}`, {exact: true})).toBeInViewport();
 });

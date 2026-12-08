@@ -35,7 +35,7 @@ test(
 
         // * Verify the toast counts only the messages that arrived off-screen
         await channelsPage.centerView.toast.toBeVisible();
-        await channelsPage.centerView.toast.toContainText(/2 new messages/);
+        await channelsPage.centerView.toast.toContainText(/(?:^|[^0-9])2 new messages/);
     },
 );
 
@@ -60,7 +60,7 @@ test('MM-T1784_3 new messages toast switches to the mobile layout', {tag: '@toas
     await toast.toBeVisible();
     await expect(toast.jump.getByRole('img', {name: 'Down Arrow Icon'})).toBeVisible();
     await expect(toast.container.getByText('Jump to new messages')).toBeVisible();
-    await toast.toContainText(/2 new messages/);
+    await toast.toContainText(/(?:^|[^0-9])2 new messages/);
     await expect(toast.container.locator('time')).toBeVisible();
     await expect(channelsPage.centerView.container.getByTestId('dismissToast')).toBeVisible();
 
@@ -71,7 +71,7 @@ test('MM-T1784_3 new messages toast switches to the mobile layout', {tag: '@toas
     await toast.toBeVisible();
     await expect(toast.jump.getByRole('img', {name: 'Down Arrow Icon'})).toBeVisible();
     await expect(toast.container.getByText('Jump to new messages')).toHaveCount(0);
-    await toast.toContainText(/2 new messages/);
+    await toast.toContainText(/(?:^|[^0-9])2 new messages/);
     await expect(toast.container.locator('time')).toHaveCount(0);
     await expect(channelsPage.centerView.container.getByTestId('dismissToast')).toBeVisible();
 });

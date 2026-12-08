@@ -33,7 +33,7 @@ test('MM-T2186 Emoji picker - default and custom emoji reaction, case-insensitiv
     // # Search the reaction picker with the start of the custom emoji name
     await post.openReactionPicker();
     await picker.toBeVisible();
-    await picker.searchEmoji(name.substring(0, 10));
+    await picker.searchEmoji(name.substring(0, 10).toUpperCase());
 
     // * Verify the custom emoji is the only match, then react with it
     await expect(picker.emojiItems).toHaveCount(1);

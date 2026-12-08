@@ -66,5 +66,6 @@ test(
         await picker.toBeVisible();
         await expect(picker.container.getByText('Recently Used')).toBeVisible();
         await expect(picker.emojiItems.nth(0)).toHaveAttribute('aria-label', 'lemon emoji');
+        await expect(picker.getEmoji(name)).toHaveCount(0);
     },
 );

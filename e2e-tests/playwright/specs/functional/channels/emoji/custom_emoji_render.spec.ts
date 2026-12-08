@@ -4,7 +4,7 @@
 import type {UserProfile} from '@mattermost/types/users';
 
 import {expect, test} from '@mattermost/playwright-lib';
-import type {PlaywrightExtended} from '@mattermost/playwright-lib';
+import type {ChannelsPage, PlaywrightExtended} from '@mattermost/playwright-lib';
 
 import {emojiName, openTownSquare} from './helpers';
 
@@ -36,13 +36,13 @@ test('MM-T2181 Custom emoji - add large', {tag: '@emoji'}, async ({pw}) => {
     await postCreate.input.press('Enter');
     await postCreate.input.press('Enter');
 
-    // * Verify the emoji renders, including after reload
+    // * Verify the emoji image renders, including after reload
     const post = await channelsPage.getLastPost();
-    await expect(post.container.locator(`[data-emoticon="${name}"]`)).toBeVisible();
+    await expectCustomEmojiImage(post, name);
     await channelsPage.page.reload();
     await channelsPage.toBeVisible();
     const reloaded = await channelsPage.getLastPost();
-    await expect(reloaded.container.locator(`[data-emoticon="${name}"]`)).toBeVisible();
+    await expectCustomEmojiImage(reloaded, name);
 });
 
 /**
@@ -68,6 +68,14 @@ test('MM-T2185 Custom emoji renders for another user and after logging back in',
     // * The author sees the same image after logging in again
     await expectRenderedEmoji(pw, user, team.name, name);
 });
+
+async function expectCustomEmojiImage(post: Awaited<ReturnType<ChannelsPage['getLastPost']>>, name: string) {
+    const emoji = post.container.getByTestId(`postEmoji.:${name}:`);
+    await expect(emoji).toBeVisible();
+    await expect
+        .poll(async () => emoji.evaluate((element: HTMLElement) => getComputedStyle(element).backgroundImage))
+        .toMatch(/\/api\/v4\/emoji\/[^)"']+\/image/);
+}
 
 async function expectRenderedEmoji(pw: PlaywrightExtended, who: UserProfile, teamName: string, name: string) {
     const {channelsPage} = await pw.testBrowser.login(who);
