@@ -10514,7 +10514,19 @@ func TestThreadReadChangedForOwnReply(t *testing.T) {
 	wsClient := th.CreateConnectedWebSocketClient(t)
 
 	rpost, _ := postAndCheck(t, th.Client, &model.Post{ChannelId: th.BasicChannel.Id, Message: "root post"})
-	reply, _ := postAndCheck(t, th.Client, &model.Post{ChannelId: th.BasicChannel.Id, RootId: rpost.Id, Message: "own reply"})
+
+	// Leave one unread reply with a mention for the author before they reply.
+	_, _, appErr := th.App.CreatePost(th.Context, &model.Post{
+		ChannelId: th.BasicChannel.Id,
+		UserId:    th.BasicUser2.Id,
+		RootId:    rpost.Id,
+		Message:   "@" + th.BasicUser.Username + " take a look",
+	}, th.BasicChannel, model.CreatePostFlags{})
+	require.Nil(t, appErr)
+
+	// A channel wide mention in the author's own reply does not add to their
+	// unread mentions, so the previous count must stay at one.
+	reply, _ := postAndCheck(t, th.Client, &model.Post{ChannelId: th.BasicChannel.Id, RootId: rpost.Id, Message: "@channel own reply"})
 
 	var readEvent *model.WebSocketEvent
 	func() {
@@ -10536,6 +10548,8 @@ func TestThreadReadChangedForOwnReply(t *testing.T) {
 	require.Equal(t, rpost.Id, data["thread_id"])
 	require.EqualValues(t, 0, data["unread_replies"])
 	require.EqualValues(t, 0, data["unread_mentions"])
+	require.EqualValues(t, 1, data["previous_unread_replies"])
+	require.EqualValues(t, 1, data["previous_unread_mentions"])
 	require.GreaterOrEqual(t, int64(data["timestamp"].(float64)), reply.CreateAt)
 }
 

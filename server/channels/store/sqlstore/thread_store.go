@@ -1079,7 +1079,7 @@ func (s *SqlThreadStore) DeleteOrphanedRows(limit int) (deleted int64, err error
 }
 
 // return number of unread replies for a single thread
-func (s *SqlThreadStore) GetThreadUnreadReplyCount(threadMembership *model.ThreadMembership) (int64, error) {
+func (s *SqlThreadStore) GetThreadUnreadReplyCount(rctx request.CTX, threadMembership *model.ThreadMembership) (int64, error) {
 	query := s.getQueryBuilder().
 		Select("COUNT(Posts.Id)").
 		From("Posts").
@@ -1090,7 +1090,7 @@ func (s *SqlThreadStore) GetThreadUnreadReplyCount(threadMembership *model.Threa
 		})
 
 	var unreadReplies int64
-	err := s.GetReplica().GetBuilder(&unreadReplies, query)
+	err := s.DBXFromContext(rctx.Context()).GetBuilder(&unreadReplies, query)
 	if err != nil {
 		return 0, errors.Wrapf(err, "failed to count unread reply count for post id=%s", threadMembership.PostId)
 	}

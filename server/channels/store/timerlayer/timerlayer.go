@@ -14051,10 +14051,10 @@ func (s *TimerLayerThreadStore) GetThreadMembershipsForExport(postID string) ([]
 	return result, err
 }
 
-func (s *TimerLayerThreadStore) GetThreadUnreadReplyCount(threadMembership *model.ThreadMembership) (int64, error) {
+func (s *TimerLayerThreadStore) GetThreadUnreadReplyCount(rctx request.CTX, threadMembership *model.ThreadMembership) (int64, error) {
 	start := time.Now()
 
-	result, err := s.ThreadStore.GetThreadUnreadReplyCount(threadMembership)
+	result, err := s.ThreadStore.GetThreadUnreadReplyCount(rctx, threadMembership)
 
 	elapsed := float64(time.Since(start)) / float64(time.Second)
 	if s.Root.Metrics != nil {

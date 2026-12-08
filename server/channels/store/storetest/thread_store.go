@@ -457,7 +457,7 @@ func testThreadStorePopulation(t *testing.T, rctx request.CTX, ss store.Store) {
 		m, err1 := ss.Thread().GetMembershipForUser(newPosts[0].UserId, newPosts[0].Id)
 		require.NoError(t, err1)
 
-		unreads, err := ss.Thread().GetThreadUnreadReplyCount(m)
+		unreads, err := ss.Thread().GetThreadUnreadReplyCount(rctx, m)
 		require.NoError(t, err)
 		require.Equal(t, int64(0), unreads)
 
@@ -466,7 +466,7 @@ func testThreadStorePopulation(t *testing.T, rctx request.CTX, ss store.Store) {
 		m, err = ss.Thread().GetMembershipForUser(newPosts[0].UserId, newPosts[0].Id)
 		require.NoError(t, err)
 
-		unreads, err = ss.Thread().GetThreadUnreadReplyCount(m)
+		unreads, err = ss.Thread().GetThreadUnreadReplyCount(rctx, m)
 		require.NoError(t, err)
 		require.Equal(t, int64(2), unreads)
 	})

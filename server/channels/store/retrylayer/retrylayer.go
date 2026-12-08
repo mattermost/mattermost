@@ -17783,11 +17783,11 @@ func (s *RetryLayerThreadStore) GetThreadMembershipsForExport(postID string) ([]
 
 }
 
-func (s *RetryLayerThreadStore) GetThreadUnreadReplyCount(threadMembership *model.ThreadMembership) (int64, error) {
+func (s *RetryLayerThreadStore) GetThreadUnreadReplyCount(rctx request.CTX, threadMembership *model.ThreadMembership) (int64, error) {
 
 	tries := 0
 	for {
-		result, err := s.ThreadStore.GetThreadUnreadReplyCount(threadMembership)
+		result, err := s.ThreadStore.GetThreadUnreadReplyCount(rctx, threadMembership)
 		if err == nil {
 			return result, nil
 		}
