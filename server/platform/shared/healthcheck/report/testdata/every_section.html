@@ -73,6 +73,7 @@ ul.findings .icon { margin-top: 1px; color: var(--tone); }
 ul.findings .title { font-size: 14px; }
 .remediation { margin-top: 6px; overflow-wrap: anywhere; }
 .remediation .label { margin-right: 4px; }
+.message code, .remediation code, .detail p code { padding: 1px 4px; border-radius: 4px; background: var(--neutral-bg); overflow-wrap: anywhere; }
 @media print {
   @page {
     margin: 14mm 12mm;
@@ -139,9 +140,9 @@ ul.findings .title { font-size: 14px; }
 <span class="tone-icon"><svg class="icon"><use href="#icon-critical"/></svg></span>
 <div class="body">
 <h3 class="title">PushNotificationServer does not use https://</h3>
-<p class="message">PushNotificationServer http://push.example.com uses http://, so push notifications are sent in cleartext.</p>
+<p class="message">PushNotificationServer <a href="http://push.example.com">http://push.example.com</a> uses http://, so push notifications are sent in cleartext.</p>
 <div class="meta"><span class="tag">Notifications</span><code class="code">PUSH_BAD_SCHEME</code></div>
-<div class="detail"><p class="label">How to fix it</p><p>Prefix PushNotificationServer with https:// and verify reachability from the app node.</p></div>
+<div class="detail"><p class="label">How to fix it</p><p>Prefix <code>PushNotificationServer</code> with <code>https://</code> and verify reachability from the app node.</p></div>
 <div class="links"><a href="https://chat.example.com/admin_console/environment/push_notification_server"><svg class="icon"><use href="#icon-console"/></svg>Open this setting in the System Console</a><a href="https://docs.mattermost.com/configure/environment-configuration-settings.html#push-notification-server"><svg class="icon"><use href="#icon-docs"/></svg>Read the documentation</a></div>
 <details>
 <summary>Details</summary>
@@ -158,7 +159,7 @@ ul.findings .title { font-size: 14px; }
 <h3 class="title">Mattermost version is past end-of-life</h3>
 <p class="message">Running Mattermost 11.0.4. Support for this release line ended on 2026-01-15.</p>
 <div class="meta"><span class="tag">Updates</span><code class="code">VERSION_EOL</code></div>
-<div class="detail"><p class="label">How to fix it</p><p>Plan a staged upgrade to a supported release.</p></div>
+<div class="detail"><p class="label">How to fix it</p><p>Plan a staged upgrade to a supported release, listed at <a href="https://docs.mattermost.com/product-overview/mattermost-server-releases.html">https://docs.mattermost.com/product-overview/mattermost-server-releases.html</a>.</p></div>
 </div>
 </div>
 </section>
@@ -187,8 +188,8 @@ ul.findings .title { font-size: 14px; }
 <div class="finding card">
 <span class="tone-icon"><svg class="icon"><use href="#icon-info"/></svg></span>
 <div class="body">
-<h3 class="title">A rule in an area this build does not know</h3>
-<p class="message">Shown under its raw area name. Pasting @channel stays inert, and https://example.com/a_b stays linked.</p>
+<h3 class="title">A rule in an `experimental` area this build does not know</h3>
+<p class="message">Shown under its raw area name. Pasting @channel stays inert, and <a href="https://example.com/a_b">https://example.com/a_b</a> stays linked. <code>@all</code> is code, and a lone ` stays a backtick.</p>
 <div class="meta"><span class="tag">experimental</span><code class="code">CUSTOM</code></div>
 </div>
 </div>
@@ -214,13 +215,13 @@ ul.findings .title { font-size: 14px; }
 <ul class="findings card">
 <li><svg class="icon"><use href="#icon-muted"/></svg><div class="body">
 <p class="title">Site URL is not HTTPS</p>
-<p class="message">SiteURL http://chat.example.com does not use https://.</p>
+<p class="message">SiteURL <a href="http://chat.example.com">http://chat.example.com</a> does not use https://.</p>
 <div class="meta"><span class="tag">Warning</span><code class="code">SITE_URL_HTTP</code></div>
-<p class="remediation"><span class="label">How to fix it</span> Serve Mattermost over HTTPS and update SiteURL.</p>
+<p class="remediation"><span class="label">How to fix it</span> Serve Mattermost over HTTPS and update <code>SiteURL</code>, as described at <a href="https://docs.mattermost.com/configure/web-server.html">https://docs.mattermost.com/configure/web-server.html</a>.</p>
 </div></li>
 <li><svg class="icon"><use href="#icon-muted"/></svg><div class="body">
 <p class="title">GOMAXPROCS exceeds the container CPU limit</p>
-<p class="message">GOMAXPROCS is 16 and the container CPU limit is 4.</p>
+<p class="message"><code>GOMAXPROCS</code> is 16 and the container CPU limit is 4.</p>
 <div class="meta"><span class="tag">Warning</span><span class="tag">Couldn&#39;t run</span><code class="code">GOMAXPROCS</code></div>
 </div></li>
 </ul>

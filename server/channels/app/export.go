@@ -38,10 +38,6 @@ var exportablePreferences = map[imports.ComparablePreference]string{
 	}: "Theme",
 	{
 		Category: model.PreferenceCategoryAdvancedSettings,
-		Name:     "feature_enabled_markdown_preview",
-	}: "UseMarkdownPreview",
-	{
-		Category: model.PreferenceCategoryAdvancedSettings,
 		Name:     "formatting",
 	}: "UseFormatting",
 	{

@@ -249,6 +249,24 @@ func TestImportBulkImport(t *testing.T) {
 		require.Equal(t, 2, line, "Should have failed due to invalid type on line 2.")
 	})
 
+	t.Run("User fields the server no longer reads are ignored", func(t *testing.T) {
+		legacyUsername := model.NewUsername()
+		legacyKey := "feature" + "_enabled_" + "markdown_preview"
+		data := `{"type": "version", "version": 1}
+{"type": "user", "user": {"username": "` + legacyUsername + `", "email": "` + legacyUsername + `@example.com", "formatting": "true", "` + legacyKey + `": "not-a-bool"}}`
+		line, err := th.App.BulkImport(th.Context, strings.NewReader(data), nil, false, 2)
+		require.Nil(t, err, "BulkImport should have succeeded")
+		require.Equal(t, 0, line, "BulkImport line should be 0")
+
+		user, appErr := th.App.GetUserByUsername(legacyUsername)
+		require.Nil(t, appErr)
+		preferences, storeErr := th.App.Srv().Store().Preference().GetCategory(user.Id, model.PreferenceCategoryAdvancedSettings)
+		require.NoError(t, storeErr)
+		require.Len(t, preferences, 1)
+		assert.Equal(t, "formatting", preferences[0].Name)
+		assert.Equal(t, "true", preferences[0].Value)
+	})
+
 	t.Run("Posts with prop information", func(t *testing.T) {
 		data6 := `{"type": "version", "version": 1}
 {"type": "team", "team": {"type": "O", "display_name": "lskmw2d7a5ao7ppwqh5ljchvr4", "name": "` + teamName + `"}}

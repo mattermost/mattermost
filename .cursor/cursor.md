@@ -126,6 +126,10 @@ Cross-repo changes:
 - Use the same branch name in every repo you change, and open one PR per repo. Each repo has its own PR template and `AGENTS.md`; follow them. Mention the related PRs in each description.
 - Merge order matters when a plugin depends on a new `server/public` API: the server PR lands first, then the plugin bumps its `github.com/mattermost/mattermost/server/public` requirement.
 
+## Translations
+
+- Change only `en.json` (`server/i18n/en.json`, `webapp/channels/src/i18n/en.json`). Never edit another locale's catalog unless you are doing a translation run on a `translations/*` branch, even to remove keys `en.json` dropped or to fix a translation your English change broke. CI fails any other branch that changes one, and the next translation run does both.
+
 ## Tests And Setup
 
 - Backend workspace setup is handled by `cd server && make setup-go-work`; never run `go mod tidy` directly.

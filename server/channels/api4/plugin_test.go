@@ -950,14 +950,13 @@ func TestGetMarketplacePlugins(t *testing.T) {
 		})
 
 		l := model.NewTestLicense()
-		// model.NewTestLicense generates a E20 license
 		*l.Features.EnterprisePlugins = false
 		th.App.Srv().SetLicense(l)
 
 		plugins, _, err := client.GetMarketplacePlugins(context.Background(), &model.MarketplacePluginFilter{})
 		require.NoError(t, err)
 		require.Empty(t, plugins)
-	}, "verify EnterprisePlugins is false for E10")
+	}, "verify EnterprisePlugins is false without the enterprise plugins feature")
 
 	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
 		testServer := httptest.NewServer(http.HandlerFunc(func(res http.ResponseWriter, req *http.Request) {
@@ -984,7 +983,7 @@ func TestGetMarketplacePlugins(t *testing.T) {
 		plugins, _, err := client.GetMarketplacePlugins(context.Background(), &model.MarketplacePluginFilter{})
 		require.NoError(t, err)
 		require.Empty(t, plugins)
-	}, "verify EnterprisePlugins is true for E20")
+	}, "verify EnterprisePlugins is true with the enterprise plugins feature")
 
 	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
 		testServer := httptest.NewServer(http.HandlerFunc(func(res http.ResponseWriter, req *http.Request) {
@@ -1851,8 +1850,8 @@ func TestInstallMarketplacePlugin(t *testing.T) {
 		require.Nil(t, appErr)
 		require.False(t, exists)
 
-		appErr = th.App.DeletePublicKey("pub_key")
-		require.Nil(t, appErr)
+		err = th.App.DeletePublicKey("pub_key")
+		require.NoError(t, err)
 	}, "verify, install and remove plugin")
 
 	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
@@ -1892,8 +1891,8 @@ func TestInstallMarketplacePlugin(t *testing.T) {
 		require.Nil(t, appErr)
 		require.False(t, exists)
 
-		appErr = th.App.DeletePublicKey("pub_key")
-		require.Nil(t, appErr)
+		err = th.App.DeletePublicKey("pub_key")
+		require.NoError(t, err)
 	}, "ignore version in Marketplace request")
 
 	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
@@ -1955,7 +1954,6 @@ func TestInstallMarketplacePlugin(t *testing.T) {
 		})
 
 		l := model.NewTestLicense()
-		// model.NewTestLicense generates a E20 license
 		*l.Features.EnterprisePlugins = false
 		th.App.Srv().SetLicense(l)
 
@@ -1965,7 +1963,7 @@ func TestInstallMarketplacePlugin(t *testing.T) {
 		CheckInternalErrorStatus(t, resp)
 		require.Nil(t, manifest)
 		assert.True(t, requestHandled)
-	}, "verify EnterprisePlugins is false for E10")
+	}, "verify EnterprisePlugins is false without the enterprise plugins feature")
 
 	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
 		requestHandled := false
@@ -1999,7 +1997,7 @@ func TestInstallMarketplacePlugin(t *testing.T) {
 		CheckInternalErrorStatus(t, resp)
 		require.Nil(t, manifest)
 		assert.True(t, requestHandled)
-	}, "verify EnterprisePlugins is true for E20")
+	}, "verify EnterprisePlugins is true with the enterprise plugins feature")
 }
 
 func TestInstallMarketplacePluginPrepackagedDisabled(t *testing.T) {

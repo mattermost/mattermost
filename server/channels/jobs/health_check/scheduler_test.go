@@ -95,7 +95,7 @@ func TestScheduleJob(t *testing.T) {
 	}{
 		"skips while a job is pending": {license: enterpriseLicense(), pendingJobs: true},
 		"skips without a license":      {license: nil},
-		"skips below Professional":     {license: model.NewTestLicenseSKU(model.LicenseShortSkuE20)},
+		"skips below Professional":     {license: model.NewTestLicense()},
 	} {
 		t.Run(name, func(t *testing.T) {
 			scheduler, _ := newScheduler(t, func() *model.License { return tc.license })
