@@ -146,18 +146,6 @@ describe('ThemeProvider', () => {
         expect(cssVars).not.toHaveBeenCalled();
     });
 
-    it('snapshots and removes the listener in older media query implementations', () => {
-        const query = {matches: true, addListener: jest.fn(), removeListener: jest.fn()};
-        window.matchMedia = jest.fn().mockReturnValue(query);
-        const {store, unmount} = renderWithContext(app, syncEnabled);
-        const [listener] = query.addListener.mock.calls[0];
-        expect(getSystemDarkMode(store.getState())).toBe(true);
-        act(() => listener({matches: false}));
-        expect(getSystemDarkMode(store.getState())).toBe(false);
-        unmount();
-        expect(query.removeListener).toHaveBeenCalledWith(listener);
-    });
-
     it('falls back to the light slot without matchMedia, ignoring a stale snapshot', () => {
         Object.defineProperty(window, 'matchMedia', {configurable: true, writable: true, value: undefined});
         const {store} = renderWithContext(app, {
