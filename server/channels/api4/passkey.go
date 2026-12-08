@@ -27,6 +27,8 @@ func (api *API) InitPasskey() {
 	api.BaseRoutes.Users.Handle("/login/passkey/begin", api.RateLimitedHandler(api.APIHandler(beginPasskeyLogin), loginRateLimit())).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/login/passkey/finish", api.RateLimitedHandler(api.APIHandler(finishPasskeyLogin), loginRateLimit())).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/sessions/revoke/passkey", api.APISessionRequired(revokePasskeySessions)).Methods(http.MethodPost)
+	api.BaseRoutes.Users.Handle("/passkeys/coverage", api.APISessionRequired(getPasskeyCoverage)).Methods(http.MethodGet)
+	api.BaseRoutes.Users.Handle("/passkeys/coverage/export", api.APISessionRequired(startPasskeyCoverageExport)).Methods(http.MethodPost)
 	api.BaseRoutes.User.Handle("/passkeys/{passkey_id:[A-Za-z0-9]+}", api.APISessionRequired(deletePasskey)).Methods(http.MethodDelete)
 	api.BaseRoutes.User.Handle("/passkeys/{passkey_id:[A-Za-z0-9]+}", api.APISessionRequired(renamePasskey)).Methods(http.MethodPatch)
 }
@@ -487,5 +489,51 @@ func revokePasskeySessions(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec.Success()
 	c.LogAudit("")
 
+	ReturnStatusOK(w)
+}
+
+// requirePasskeyCoverage lets system admins see enrollment coverage whenever passkeys are licensed
+// and flagged on, whatever the enrollment and login settings say, so it can be checked before an
+// outage. The permission check comes first so other callers learn nothing about the flag or license.
+func requirePasskeyCoverage(c *Context) bool {
+	if !c.IsSystemAdmin() {
+		c.SetPermissionError(model.PermissionManageSystem)
+		return false
+	}
+
+	return requirePasskeyFlagAndLicense(c)
+}
+
+func getPasskeyCoverage(c *Context, w http.ResponseWriter, r *http.Request) {
+	if !requirePasskeyCoverage(c) {
+		return
+	}
+
+	coverage, appErr := c.App.GetPasskeyCoverage()
+	if appErr != nil {
+		c.Err = appErr
+		return
+	}
+
+	if err := json.NewEncoder(w).Encode(coverage); err != nil {
+		c.Logger.Warn("Error while writing response", mlog.Err(err))
+	}
+}
+
+// startPasskeyCoverageExport is audit-logged because the file lists every user's email.
+func startPasskeyCoverageExport(c *Context, w http.ResponseWriter, r *http.Request) {
+	if !requirePasskeyCoverage(c) {
+		return
+	}
+
+	auditRec := c.MakeAuditRecord(model.AuditEventExportPasskeyCoverage, model.AuditStatusFail)
+	defer c.LogAuditRec(auditRec)
+
+	if appErr := c.App.StartPasskeyCoverageExport(c.AppContext); appErr != nil {
+		c.Err = appErr
+		return
+	}
+
+	auditRec.Success()
 	ReturnStatusOK(w)
 }

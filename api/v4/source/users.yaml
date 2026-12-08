@@ -2265,6 +2265,88 @@
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /api/v4/users/passkeys/coverage:
+    get:
+      tags:
+        - users
+      summary: Get passkey coverage
+      description: >
+        Count the users who could add a passkey (active users, not bots and not
+        users from shared-channel remote servers; guests included) and how many of
+        them have none. A user with at least one passkey counts as covered, on
+        whichever device it is.
+
+
+        Passkeys are available only when the `Passkeys` feature flag is on and the
+        server has a Professional or higher license; otherwise the endpoint
+        responds with 501. This works whatever the "Enable passkey enrollment" and
+        "Enable passkey login" settings are, so coverage can be checked before
+        passkey login is needed.
+
+
+        __Minimum server version__: 12.2
+
+
+        ##### Permissions
+
+        Must have the `manage_system` permission.
+      operationId: GetPasskeyCoverage
+      responses:
+        "200":
+          description: Passkey coverage retrieval successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PasskeyCoverage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+  /api/v4/users/passkeys/coverage/export:
+    post:
+      tags:
+        - users
+      summary: Export passkey coverage
+      description: >
+        Start a CSV export of every user the coverage count includes, with or
+        without a passkey. Each row has the user's username, full name, email,
+        authentication method, number of passkeys and when one of them was last
+        used to log in (UTC, RFC 3339; empty if never). The export runs as a
+        background job; when it finishes, the system bot sends the file to the
+        caller in a direct message. A caller who already has a coverage export
+        pending or running gets a 400. Starting an export is recorded in the
+        audit log.
+
+
+        Passkeys are available only when the `Passkeys` feature flag is on and the
+        server has a Professional or higher license; otherwise the endpoint
+        responds with 501.
+
+
+        __Minimum server version__: 12.2
+
+
+        ##### Permissions
+
+        Must have the `manage_system` permission.
+      operationId: StartPasskeyCoverageExport
+      responses:
+        "200":
+          description: Export started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusOK"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
   /api/v4/users/sessions/device:
     put:
       tags:

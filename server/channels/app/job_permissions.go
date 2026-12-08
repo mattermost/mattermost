@@ -104,6 +104,7 @@ var jobPermissions = map[string]jobTypePermissions{
 	model.JobTypeRefreshMaterializedViews:      internalJobPermissions,
 	model.JobTypeDeleteOrphanDraftsMigration:   internalJobPermissions,
 	model.JobTypeExportUsersToCSV:              internalJobPermissions,
+	model.JobTypeExportPasskeyCoverage:         internalJobPermissions,
 	model.JobTypeDeleteDmsPreferencesMigration: internalJobPermissions,
 	model.JobTypePushProxyAuth:                 internalJobPermissions,
 	model.JobTypeRecap:                         internalJobPermissions,

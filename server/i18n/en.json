@@ -10788,6 +10788,11 @@
     "description": "API error when a passkey sign-in presents a signature counter that did not increase (a possibly cloned authenticator), or when the passkey was used or deleted by another sign-in at the same moment. The user can sign in with another method; Profile > Security is a menu path, match the translated UI labels."
   },
   {
+    "id": "app.passkey.coverage.app_error",
+    "translation": "Unable to load which users have a passkey.",
+    "description": "API error when counting or listing users and their passkeys for the System Console passkey coverage panel or its CSV export fails."
+  },
+  {
     "id": "app.passkey.delete.app_error",
     "translation": "Unable to delete the passkey.",
     "description": "API error when deleting a user's passkey from the database fails."

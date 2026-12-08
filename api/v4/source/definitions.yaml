@@ -3192,6 +3192,17 @@ components:
         user_handle:
           type: string
           description: The WebAuthn user handle the passkey was registered under, base64url without padding. A user's passkeys usually share one handle, but can have more than one.
+    PasskeyCoverage:
+      type: object
+      properties:
+        users:
+          type: integer
+          format: int64
+          description: Users who could add a passkey (active, not bots, not remote users; guests included)
+        users_without_passkey:
+          type: integer
+          format: int64
+          description: How many of those users have no passkey
     GlobalDataRetentionPolicy:
       type: object
       properties:

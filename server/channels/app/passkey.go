@@ -34,6 +34,34 @@ func (a *App) GetPasskeysForUser(userID string) ([]*model.Passkey, error) {
 	return passkeys, nil
 }
 
+// GetPasskeyCoverage counts the users who could add a passkey and how many of them have none.
+func (a *App) GetPasskeyCoverage() (*model.PasskeyCoverage, *model.AppError) {
+	coverage, err := a.Srv().Store().Passkey().GetCoverage()
+	if err != nil {
+		return nil, model.NewAppError("GetPasskeyCoverage", "app.passkey.coverage.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	return coverage, nil
+}
+
+// GetPasskeyCoveragePage returns the next page of the users GetPasskeyCoverage counts, by username.
+func (a *App) GetPasskeyCoveragePage(afterUsername string, limit int) ([]*model.PasskeyCoverageRow, *model.AppError) {
+	rows, err := a.Srv().Store().Passkey().GetCoveragePage(afterUsername, limit)
+	if err != nil {
+		return nil, model.NewAppError("GetPasskeyCoveragePage", "app.passkey.coverage.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	return rows, nil
+}
+
+// StartPasskeyCoverageExport starts a job that sends the session's user, in their DM with the system
+// bot, a CSV of every user GetPasskeyCoverage counts, with or without a passkey.
+func (a *App) StartPasskeyCoverageExport(rctx request.CTX) *model.AppError {
+	return a.startReportExport(rctx, model.JobTypeExportPasskeyCoverage, map[string]string{
+		"requesting_user_id": rctx.Session().UserId,
+		// The report DMs name a date range; coverage is always current, which reads as "all time".
+		"date_range": model.ReportDurationAllTime,
+	})
+}
+
 // DeletePasskey removes one of the user's passkeys and ends every session it started, on any
 // client. A passkey that does not exist and one that belongs to someone else give the same 404, so
 // callers learn nothing about other users' passkeys.

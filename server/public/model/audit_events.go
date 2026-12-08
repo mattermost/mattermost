@@ -507,6 +507,7 @@ const (
 	AuditEventDemoteUserToGuest                  = "demoteUserToGuest"                  // demote regular user to guest account with limited permissions
 	AuditEventDisableUserAccessToken             = "disableUserAccessToken"             // disable user personal access token
 	AuditEventEnableUserAccessToken              = "enableUserAccessToken"              // enable user personal access token
+	AuditEventExportPasskeyCoverage              = "exportPasskeyCoverage"              // start a CSV export of every user who could add a passkey, with their passkey count
 	AuditEventExtendSessionExpiry                = "extendSessionExpiry"                // extend user session expiration time
 	AuditEventLocalDeleteUser                    = "localDeleteUser"                    // delete user locally
 	AuditEventLocalPermanentDeleteAllUsers       = "localPermanentDeleteAllUsers"       // permanently delete all users locally

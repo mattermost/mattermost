@@ -218,12 +218,18 @@ func (a *App) StartUsersBatchExport(rctx request.CTX, ro *model.UserReportOption
 		"search_term":        ro.SearchTerm,
 	}
 
-	// Check for existing jobs
-	if err := a.checkForExistingJobs(rctx, options, model.JobTypeExportUsersToCSV); err != nil {
+	return a.startReportExport(rctx, model.JobTypeExportUsersToCSV, options)
+}
+
+// startReportExport creates a CSV report job for the session's user, unless they already have one
+// pending or running with the same options, and tells them in a DM from the system bot that the
+// file will arrive there. options must carry requesting_user_id and date_range.
+func (a *App) startReportExport(rctx request.CTX, jobType string, options map[string]string) *model.AppError {
+	if err := a.checkForExistingJobs(rctx, options, jobType); err != nil {
 		return err
 	}
 
-	_, err := a.Srv().Jobs.CreateJob(rctx, model.JobTypeExportUsersToCSV, options)
+	_, err := a.Srv().Jobs.CreateJob(rctx, jobType, options)
 	if err != nil {
 		return err
 	}
@@ -249,7 +255,7 @@ func (a *App) StartUsersBatchExport(rctx request.CTX, ro *model.UserReportOption
 		T := i18n.GetUserTranslations(user.Locale)
 		post := &model.Post{
 			ChannelId: channel.Id,
-			Message:   T("app.report.start_users_batch_export.started_export", map[string]string{"DateRange": getTranslatedDateRange(ro.DateRange)}),
+			Message:   T("app.report.start_users_batch_export.started_export", map[string]string{"DateRange": getTranslatedDateRange(options["date_range"])}),
 			Type:      model.PostTypeDefault,
 			UserId:    systemBot.UserId,
 		}

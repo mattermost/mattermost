@@ -1804,6 +1804,28 @@ func (c *Client4) RevokePasskeySessions(ctx context.Context) (*Response, error) 
 	return BuildResponse(r), nil
 }
 
+// GetPasskeyCoverage counts the users who could add a passkey and how many of them have none.
+// Must be a system admin.
+func (c *Client4) GetPasskeyCoverage(ctx context.Context) (*PasskeyCoverage, *Response, error) {
+	r, err := c.doAPIGet(ctx, c.usersRoute().Join("passkeys", "coverage"), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*PasskeyCoverage](r)
+}
+
+// StartPasskeyCoverageExport starts a CSV export of every user who could add a passkey, delivered to
+// the caller in a direct message from the system bot. Must be a system admin.
+func (c *Client4) StartPasskeyCoverageExport(ctx context.Context) (*Response, error) {
+	r, err := c.doAPIPost(ctx, c.usersRoute().Join("passkeys", "coverage", "export"), "")
+	if err != nil {
+		return BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return BuildResponse(r), nil
+}
+
 // GetSessionAttributesManifest returns the enabled session attribute schema for the caller's platform inferred from User-Agent.
 func (c *Client4) GetSessionAttributesManifest(ctx context.Context) ([]*SessionAttributeManifestEntry, *Response, error) {
 	r, err := c.doAPIGet(ctx, c.usersRoute().Join("sessions", "attributes", "manifest"), "")

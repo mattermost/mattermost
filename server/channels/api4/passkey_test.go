@@ -1872,3 +1872,92 @@ type deleteAfterUpdateUsageStore struct {
 }
 
 func (s *deleteAfterUpdateUsageStore) Passkey() store.PasskeyStore { return s.passkeys }
+
+func TestGetPasskeyCoverage(t *testing.T) {
+	t.Run("system admin sees coverage with enrollment and login off", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		require.False(t, *th.App.Config().ServiceSettings.EnablePasskeyEnrollment)
+		require.False(t, *th.App.Config().ServiceSettings.EnablePasskeyLogin)
+
+		before, resp, err := th.SystemAdminClient.GetPasskeyCoverage(context.Background())
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Positive(t, before.UsersWithoutPasskey)
+
+		savePasskey(t, th, th.BasicUser.Id, "Laptop")
+		savePasskey(t, th, th.BasicUser.Id, "Phone")
+
+		after, _, err := th.SystemAdminClient.GetPasskeyCoverage(context.Background())
+		require.NoError(t, err)
+		assert.Equal(t, before.Users, after.Users)
+		assert.Equal(t, before.UsersWithoutPasskey-1, after.UsersWithoutPasskey)
+	})
+
+	t.Run("a regular user is forbidden", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		_, resp, err := th.Client.GetPasskeyCoverage(context.Background())
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+	})
+
+	t.Run("refused with the flag off", func(t *testing.T) {
+		th := setupPasskeys(t, false)
+		_, resp, err := th.SystemAdminClient.GetPasskeyCoverage(context.Background())
+		require.Error(t, err)
+		CheckNotImplementedStatus(t, resp)
+	})
+
+	t.Run("refused below a Professional license", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		th.App.Srv().SetLicense(nil)
+		_, resp, err := th.SystemAdminClient.GetPasskeyCoverage(context.Background())
+		require.Error(t, err)
+		CheckNotImplementedStatus(t, resp)
+	})
+}
+
+func TestStartPasskeyCoverageExport(t *testing.T) {
+	pendingExports := func(t *testing.T, th *TestHelper, userID string) int {
+		t.Helper()
+		jobs, appErr := th.App.Srv().Jobs.GetJobsByTypeAndStatus(th.Context, model.JobTypeExportPasskeyCoverage, model.JobStatusPending)
+		require.Nil(t, appErr)
+		n := 0
+		for _, job := range jobs {
+			if job.Data["requesting_user_id"] == userID {
+				n++
+			}
+		}
+		return n
+	}
+
+	t.Run("system admin starts one export at a time", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+
+		resp, err := th.SystemAdminClient.StartPasskeyCoverageExport(context.Background())
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.Equal(t, 1, pendingExports(t, th, th.SystemAdminUser.Id))
+
+		resp, err = th.SystemAdminClient.StartPasskeyCoverageExport(context.Background())
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "app.report.start_users_batch_export.job_exists")
+		assert.Equal(t, 1, pendingExports(t, th, th.SystemAdminUser.Id))
+	})
+
+	t.Run("a regular user is forbidden", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		resp, err := th.Client.StartPasskeyCoverageExport(context.Background())
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+		assert.Zero(t, pendingExports(t, th, th.BasicUser.Id))
+	})
+
+	t.Run("refused with the flag off", func(t *testing.T) {
+		th := setupPasskeys(t, false)
+		resp, err := th.SystemAdminClient.StartPasskeyCoverageExport(context.Background())
+		require.Error(t, err)
+		CheckNotImplementedStatus(t, resp)
+		assert.Zero(t, pendingExports(t, th, th.SystemAdminUser.Id))
+	})
+}
