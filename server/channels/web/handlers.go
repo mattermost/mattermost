@@ -87,11 +87,32 @@ type Handler struct {
 	IsStatic                  bool
 	IsLocal                   bool
 	DisableWhenBusy           bool
-	// MaxRequestBodySize, when set, replaces the default
-	// ServiceSettings.MaximumPayloadSizeBytes request-body cap.
-	MaxRequestBodySize func(*model.Config) int64
+	BodyLimit                 BodyLimit
 
 	cspShaDirective string
+}
+
+type BodyLimit int
+
+const (
+	BodyLimitDefault      BodyLimit = iota // ServiceSettings.MaximumPayloadSizeBytes
+	BodyLimitFile                          // FileSettings.MaxFileSize
+	BodyLimitPluginUpload                  // max(1 GiB, FileSettings.MaxFileSize)
+)
+
+// minPluginUploadBodySize keeps typical plugin bundles installable when
+// FileSettings.MaxFileSize is set low to restrict post attachments.
+const minPluginUploadBodySize = 1024 * 1024 * 1024
+
+func (l BodyLimit) maxBytes(cfg *model.Config) int64 {
+	switch l {
+	case BodyLimitFile:
+		return *cfg.FileSettings.MaxFileSize
+	case BodyLimitPluginUpload:
+		return max(*cfg.FileSettings.MaxFileSize, minPluginUploadBodySize)
+	default:
+		return *cfg.ServiceSettings.MaximumPayloadSizeBytes
+	}
 }
 
 func generateDevCSP(c Context) string {
@@ -219,14 +240,9 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	maxBytes := *c.App.Config().ServiceSettings.MaximumPayloadSizeBytes
-	if h.MaxRequestBodySize != nil {
-		maxBytes = h.MaxRequestBodySize(c.App.Config())
-	}
-
 	// We add a buffer of bytes.MinRead so that sizes close to the limit
 	// do not get cut off.
-	r.Body = http.MaxBytesReader(w, r.Body, maxBytes+bytes.MinRead)
+	r.Body = http.MaxBytesReader(w, r.Body, h.BodyLimit.maxBytes(c.App.Config())+bytes.MinRead)
 
 	subpath, _ := utils.GetSubpathFromConfig(c.App.Config())
 	siteURLHeader := app.GetProtocol(r) + "://" + r.Host + subpath

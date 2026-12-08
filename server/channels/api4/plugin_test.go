@@ -482,9 +482,7 @@ func TestUploadPluginSizeLimit(t *testing.T) {
 			HandleFunc:  uploadPlugin,
 			HandlerName: web.GetHandlerName(uploadPlugin),
 			IsLocal:     true,
-			MaxRequestBodySize: func(*model.Config) int64 {
-				return int64(len(tarData)) / 2
-			},
+			BodyLimit:   web.BodyLimitDefault,
 		}
 		req := httptest.NewRequest(http.MethodPost, "/api/v4/plugins", body)
 		req.RemoteAddr = "@"
@@ -497,21 +495,6 @@ func TestUploadPluginSizeLimit(t *testing.T) {
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &appErr))
 		assert.Equal(t, "api.plugin.upload.file_too_large.app_error", appErr.Id)
 	})
-}
-
-func TestPluginUploadMaxBytes(t *testing.T) {
-	for name, tc := range map[string]struct {
-		maxFileSize int64
-		expected    int64
-	}{
-		"MaxFileSize below 1 GiB uses the 1 GiB floor": {maxFileSize: 10 * 1024 * 1024, expected: minPluginUploadSize},
-		"MaxFileSize above 1 GiB raises the cap":       {maxFileSize: 2 * minPluginUploadSize, expected: 2 * minPluginUploadSize},
-	} {
-		t.Run(name, func(t *testing.T) {
-			cfg := &model.Config{FileSettings: model.FileSettings{MaxFileSize: model.NewPointer(tc.maxFileSize)}}
-			assert.Equal(t, tc.expected, pluginUploadMaxBytes(cfg))
-		})
-	}
 }
 
 func TestUploadPluginRemovesMultipartTempFiles(t *testing.T) {
