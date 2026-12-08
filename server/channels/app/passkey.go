@@ -44,23 +44,13 @@ func (a *App) GetPasskeysForUser(userID string) ([]*model.Passkey, error) {
 // is emailed; a failure to send is logged and does not change the result.
 func (a *App) DeletePasskey(rctx request.CTX, userID, passkeyID string) error {
 	// The store delete reports no name, and the removal email needs one.
-	passkeys, err := a.Srv().Store().Passkey().GetForUser(userID)
-	if err != nil {
-		return model.NewAppError("DeletePasskey", "app.passkey.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	passkey, appErr := a.userPasskey("DeletePasskey", userID, passkeyID)
+	if appErr != nil {
+		return appErr
 	}
-	var name string
-	found := false
-	for _, p := range passkeys {
-		if p.Id == passkeyID {
-			name, found = p.Name, true
-			break
-		}
-	}
-	if !found {
-		return model.NewAppError("DeletePasskey", "app.passkey.not_found.app_error", nil, "", http.StatusNotFound)
-	}
+	name := passkey.Name
 
-	if err = a.Srv().Store().Passkey().Delete(userID, passkeyID); err != nil {
+	if err := a.Srv().Store().Passkey().Delete(userID, passkeyID); err != nil {
 		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 			return model.NewAppError("DeletePasskey", "app.passkey.not_found.app_error", nil, "", http.StatusNotFound).Wrap(err)
 		}
@@ -95,22 +85,12 @@ func (a *App) RenamePasskey(userID, passkeyID, name string) (*model.Passkey, *mo
 	}
 
 	// Read for the old name, which the audit record keeps.
-	passkeys, err := a.Srv().Store().Passkey().GetForUser(userID)
-	if err != nil {
-		return nil, nil, model.NewAppError("RenamePasskey", "app.passkey.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
-	}
-	var old *model.Passkey
-	for _, p := range passkeys {
-		if p.Id == passkeyID {
-			old = p
-			break
-		}
-	}
-	if old == nil {
-		return nil, nil, model.NewAppError("RenamePasskey", "app.passkey.not_found.app_error", nil, "", http.StatusNotFound)
+	old, appErr := a.userPasskey("RenamePasskey", userID, passkeyID)
+	if appErr != nil {
+		return nil, nil, appErr
 	}
 
-	if err = a.Srv().Store().Passkey().UpdateName(userID, passkeyID, name); err != nil {
+	if err := a.Srv().Store().Passkey().UpdateName(userID, passkeyID, name); err != nil {
 		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
 			return nil, nil, model.NewAppError("RenamePasskey", "app.passkey.not_found.app_error", nil, "", http.StatusNotFound).Wrap(err)
 		}
@@ -120,6 +100,21 @@ func (a *App) RenamePasskey(userID, passkeyID, name string) (*model.Passkey, *mo
 	renamed := *old
 	renamed.Name = name
 	return old, &renamed, nil
+}
+
+// userPasskey returns one of the user's passkeys, read from the primary. A passkey that does not
+// exist and one that belongs to someone else give the same 404.
+func (a *App) userPasskey(where, userID, passkeyID string) (*model.Passkey, *model.AppError) {
+	passkeys, err := a.Srv().Store().Passkey().GetForUser(userID)
+	if err != nil {
+		return nil, model.NewAppError(where, "app.passkey.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	for _, p := range passkeys {
+		if p.Id == passkeyID {
+			return p, nil
+		}
+	}
+	return nil, model.NewAppError(where, "app.passkey.not_found.app_error", nil, "", http.StatusNotFound)
 }
 
 func (a *App) sendPasskeyRemovedEmail(rctx request.CTX, userID, name string) {
