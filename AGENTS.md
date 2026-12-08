@@ -63,7 +63,11 @@ handlers in server/channels/api4/ enforce them. Access control code also
 lives in server/channels/app/access_control*.go, server/einterfaces/,
 server/public/model/access_*.go and
 webapp/platform/types/src/render_permissions.ts, and in any code that asks
-for an access decision through AccessEvaluation.
+for an access decision through AccessEvaluation. The attribute store
+(server/channels/store/sqlstore/attribute*.go), the search index hooks in
+server/channels/store/localcachelayer/search_index_hook.go and
+server/channels/app/platform/search_index.go, and the cluster handlers
+that feed them are access control code too.
 
 Before you change any of it, read the ABAC rules in the enterprise repo,
 checked out next to this one: ../enterprise/abac/rules/. Each rule's

@@ -1021,6 +1021,39 @@ func testAttributesStoreSearchUsersBySubjectID(t *testing.T, rctx request.CTX, s
 		require.Equal(t, users[0].Id, subjects[0].Id, "expected the specific user")
 	})
 
+	t.Run("Search users by SubjectIDs with a term and an excluded channel counts without the exclusion", func(t *testing.T) {
+		channel, err := ss.Channel().Save(rctx, &model.Channel{
+			TeamId:      model.NewId(),
+			DisplayName: "Excluded",
+			Name:        "excluded-" + model.NewId(),
+			Type:        model.ChannelTypeOpen,
+		}, -1)
+		require.NoError(t, err)
+		_, err = ss.Channel().SaveMember(rctx, &model.ChannelMember{ChannelId: channel.Id, UserId: users[0].Id, NotifyProps: model.GetDefaultChannelNotifyProps()})
+		require.NoError(t, err)
+
+		ids := []string{users[0].Id, users[1].Id, users[2].Id}
+		subjects, count, err := ss.Attributes().SearchUsers(rctx, model.SubjectSearchOptions{
+			SubjectIDs:            ids,
+			Term:                  users[0].Username,
+			ExcludeChannelMembers: channel.Id,
+		})
+		require.NoError(t, err)
+		require.Empty(t, subjects, "the only user matching the term is in the excluded channel")
+		require.Equal(t, int64(1), count, "the count ignores the excluded channel")
+
+		subjects, _, err = ss.Attributes().SearchUsers(rctx, model.SubjectSearchOptions{
+			SubjectIDs:            ids,
+			ExcludeChannelMembers: channel.Id,
+			Cursor:                model.SubjectCursor{TargetID: users[1].Id},
+		})
+		require.NoError(t, err)
+		for _, s := range subjects {
+			require.Greater(t, s.Id, users[1].Id)
+			require.NotEqual(t, users[0].Id, s.Id)
+		}
+	})
+
 	t.Run("Search users by non-existent SubjectID", func(t *testing.T) {
 		// Test with a non-existent user ID
 		nonExistentID := model.NewId()

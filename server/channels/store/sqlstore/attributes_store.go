@@ -299,17 +299,6 @@ func (s *SqlAttributesStore) SearchUsers(rctx request.CTX, opts model.SubjectSea
 		count = count.Where("Users.DeleteAt = 0")
 	}
 
-	if opts.TeamID != "" {
-		argCount++
-		query = query.Where(sq.Expr(fmt.Sprintf("Users.Id IN (SELECT UserId FROM TeamMembers WHERE TeamId = $%d AND DeleteAt = 0)", argCount), opts.TeamID))
-		count = count.Where(sq.Expr(fmt.Sprintf("Users.Id IN (SELECT UserId FROM TeamMembers WHERE TeamId = $%d AND DeleteAt = 0)", argCount), opts.TeamID))
-	}
-
-	if opts.ExcludeChannelMembers != "" {
-		argCount++
-		query = query.Where(sq.Expr(fmt.Sprintf("NOT EXISTS (SELECT 1 FROM ChannelMembers WHERE ChannelMembers.UserId = Users.Id AND ChannelMembers.ChannelId = $%d)", argCount), opts.ExcludeChannelMembers))
-	}
-
 	if opts.SubjectID != "" {
 		argCount++
 		query = query.Where(sq.Expr(fmt.Sprintf("Users.Id = $%d", argCount), opts.SubjectID))
@@ -320,6 +309,21 @@ func (s *SqlAttributesStore) SearchUsers(rctx request.CTX, opts model.SubjectSea
 		argCount++
 		query = query.Where(sq.Expr(fmt.Sprintf("Users.Id = ANY($%d)", argCount), pq.Array(opts.SubjectIDs)))
 		count = count.Where(sq.Expr(fmt.Sprintf("Users.Id = ANY($%d)", argCount), pq.Array(opts.SubjectIDs)))
+	}
+
+	if opts.TeamID != "" {
+		argCount++
+		query = query.Where(sq.Expr(fmt.Sprintf("Users.Id IN (SELECT UserId FROM TeamMembers WHERE TeamId = $%d AND DeleteAt = 0)", argCount), opts.TeamID))
+		count = count.Where(sq.Expr(fmt.Sprintf("Users.Id IN (SELECT UserId FROM TeamMembers WHERE TeamId = $%d AND DeleteAt = 0)", argCount), opts.TeamID))
+	}
+
+	// ExcludeChannelMembers and Cursor narrow the page only, so the count numbers its
+	// parameters without them.
+	countArgCount := argCount
+
+	if opts.ExcludeChannelMembers != "" {
+		argCount++
+		query = query.Where(sq.Expr(fmt.Sprintf("NOT EXISTS (SELECT 1 FROM ChannelMembers WHERE ChannelMembers.UserId = Users.Id AND ChannelMembers.ChannelId = $%d)", argCount), opts.ExcludeChannelMembers))
 	}
 
 	if opts.Cursor.TargetID != "" {
@@ -342,7 +346,7 @@ func (s *SqlAttributesStore) SearchUsers(rctx request.CTX, opts model.SubjectSea
 
 	if term := opts.Term; strings.TrimSpace(term) != "" {
 		_, query = generateSearchQueryForExpression(query, strings.Fields(term), searchFields, argCount)
-		_, count = generateSearchQueryForExpression(count, strings.Fields(term), searchFields, argCount)
+		_, count = generateSearchQueryForExpression(count, strings.Fields(term), searchFields, countArgCount)
 	}
 
 	q, args, err := query.ToSql()
