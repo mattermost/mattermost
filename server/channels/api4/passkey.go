@@ -494,7 +494,9 @@ func revokePasskeySessions(c *Context, w http.ResponseWriter, r *http.Request) {
 
 // requirePasskeyCoverage lets system admins see enrollment coverage whenever passkeys are licensed
 // and flagged on, whatever the enrollment and login settings say, so it can be checked before an
-// outage. The permission check comes first so other callers learn nothing about the flag or license.
+// outage. The permission check comes first so a non-admin always gets the same 403, whatever the
+// flag and license; it hides neither, since both are in the client config and license every
+// logged-in user receives.
 func requirePasskeyCoverage(c *Context) bool {
 	if !c.IsSystemAdmin() {
 		c.SetPermissionError(model.PermissionManageSystem)
