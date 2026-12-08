@@ -176,7 +176,13 @@ function GlobalAttributeDeleteModal({name, onConfirm, onExited, isOrphaned = fal
                     defaultMessage='No stored values were found when this dialog opened. Deleting still permanently removes the definition and any values present when you confirm.'
                 />
             )}
-            {(valueImpact == null || valueImpact.kind === 'definition' || (counting && countState === 'error')) && (
+            {counting && countState === 'error' && (
+                <FormattedMessage
+                    id='admin.global_attributes.confirm.delete.value_unknown'
+                    defaultMessage='Deleting this attribute will permanently delete every value stored for it. This action cannot be undone.'
+                />
+            )}
+            {(valueImpact == null || valueImpact.kind === 'definition') && (
                 <FormattedMessage
                     id='admin.global_attributes.confirm.delete.body'
                     defaultMessage='Deleting this attribute will permanently remove its definition. This action cannot be undone.'

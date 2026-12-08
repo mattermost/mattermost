@@ -101,12 +101,13 @@ describe('GlobalAttributeDeleteModal', () => {
         await waitFor(() => expect(confirm).toBeEnabled());
     });
 
-    it('falls back to the generic warning when the count cannot be loaded', async () => {
+    it('falls back to a value-loss warning when the count cannot be loaded', async () => {
         jest.spyOn(Client4, 'getPropertyFieldValueCount').mockRejectedValue(new Error('nope'));
 
         renderModal({valueImpact: {kind: 'stored', objectType: 'channel', fieldId: 'channel-field'}});
 
-        expect(await screen.findByText(/permanently remove its definition/i)).toBeInTheDocument();
+        expect(await screen.findByText(/permanently delete every value stored for it/i)).toBeInTheDocument();
+        expect(screen.queryByText(/permanently remove its definition/i)).not.toBeInTheDocument();
         await waitFor(() => expect(screen.getByRole('button', {name: /^delete$/i})).toBeEnabled());
     });
 

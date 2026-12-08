@@ -494,8 +494,7 @@ func (a *App) DeletePropertyValuesForTarget(rctx request.CTX, groupID, targetTyp
 func (a *App) CountPropertyValuesForField(groupID, fieldID string) (int64, *model.AppError) {
 	count, err := a.Srv().Store().PropertyValue().CountForField(groupID, fieldID)
 	if err != nil {
-		var invalid *store.ErrInvalidInput
-		if errors.As(err, &invalid) {
+		if _, ok := errors.AsType[*store.ErrInvalidInput](err); ok {
 			return 0, model.NewAppError("CountPropertyValuesForField", "app.property_value.invalid_input.app_error", nil, "", http.StatusBadRequest).Wrap(err)
 		}
 		return 0, model.NewAppError("CountPropertyValuesForField", "app.property_value.count_for_field.app_error", nil, "", http.StatusInternalServerError).Wrap(err)

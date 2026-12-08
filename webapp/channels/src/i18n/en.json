@@ -6779,6 +6779,10 @@
     "defaultMessage": "No stored values were found when this dialog opened. Deleting still permanently removes the definition and any values present when you confirm.",
     "description": "Body of the delete-attribute confirmation dialog when a resource field had no stored values when the dialog opened. The count is a snapshot; confirming still deletes any values present then."
   },
+  "admin.global_attributes.confirm.delete.value_unknown": {
+    "defaultMessage": "Deleting this attribute will permanently delete every value stored for it. This action cannot be undone.",
+    "description": "Fallback body of the delete-attribute confirmation dialog for a resource field when the stored-value count could not be loaded. Warns that every stored value will be deleted, not only the definition."
+  },
   "admin.global_attributes.confirm.notify_channel_admins.bullet.admins": {
     "defaultMessage": "A notification will be sent to {count, plural, one {# channel administrator} other {# channel administrators}} requesting them to set a value.",
     "description": "Bullet in the System Console confirmation modal shown before notifying all channel admins about a missing channel attribute value; {count} is the number of channel admins who will get a message."
