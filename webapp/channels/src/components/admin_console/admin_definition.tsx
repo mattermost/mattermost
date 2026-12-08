@@ -4772,7 +4772,6 @@ const AdminDefinition: AdminDefinitionType = {
                             type: 'custom',
                             key: 'PasskeyCoverage',
                             component: PasskeyCoverage,
-                            showTitle: true,
                             label: defineMessage({id: 'admin.passkeys.coverageTitle', defaultMessage: 'Passkey coverage:'}),
                             help_text: defineMessage({id: 'admin.passkeys.coverageDesc', defaultMessage: 'Counts active users, guests included, but not bots. A user with a passkey on any device counts as covered. The export lists every such user, with or without a passkey: username, name, email, login method, number of passkeys and when one was last used.'}),
                         },

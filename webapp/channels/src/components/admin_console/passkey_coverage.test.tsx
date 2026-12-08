@@ -18,6 +18,7 @@ const stateWithRoles = (roles: string) => ({
     },
 });
 const adminState = stateWithRoles('system_admin system_user');
+const props = {id: 'PasskeyCoverage', label: 'Passkey coverage:', helpText: 'Counts active users.'};
 
 describe('PasskeyCoverage', () => {
     beforeEach(() => {
@@ -30,20 +31,20 @@ describe('PasskeyCoverage', () => {
     });
 
     test('shows how many active users have no passkey', async () => {
-        renderWithContext(<PasskeyCoverage/>, adminState);
+        renderWithContext(<PasskeyCoverage {...props}/>, adminState);
 
         expect(await screen.findByText("56 of 1,234 active users haven't added a passkey.")).toBeInTheDocument();
     });
 
     test('shows why the count could not be loaded', async () => {
         jest.mocked(Client4.getPasskeyCoverage).mockRejectedValue(new Error('boom'));
-        renderWithContext(<PasskeyCoverage/>, adminState);
+        renderWithContext(<PasskeyCoverage {...props}/>, adminState);
 
         expect(await screen.findByText('Unable to load passkey coverage: boom')).toBeInTheDocument();
     });
 
     test('starts an export and says where the file will arrive', async () => {
-        renderWithContext(<PasskeyCoverage/>, adminState);
+        renderWithContext(<PasskeyCoverage {...props}/>, adminState);
 
         await userEvent.click(screen.getByRole('button', {name: 'Export all users'}));
 
@@ -53,7 +54,7 @@ describe('PasskeyCoverage', () => {
 
     test('says an export is already running instead of showing the server error', async () => {
         jest.mocked(Client4.startPasskeyCoverageExport).mockRejectedValue({message: 'Job already exists for this user and date range.', server_error_id: 'app.report.start_users_batch_export.job_exists'});
-        renderWithContext(<PasskeyCoverage/>, adminState);
+        renderWithContext(<PasskeyCoverage {...props}/>, adminState);
 
         await userEvent.click(screen.getByRole('button', {name: 'Export all users'}));
 
@@ -63,7 +64,7 @@ describe('PasskeyCoverage', () => {
 
     test('shows other export failures', async () => {
         jest.mocked(Client4.startPasskeyCoverageExport).mockRejectedValue({message: 'boom', server_error_id: 'other'});
-        renderWithContext(<PasskeyCoverage/>, adminState);
+        renderWithContext(<PasskeyCoverage {...props}/>, adminState);
 
         await userEvent.click(screen.getByRole('button', {name: 'Export all users'}));
 
@@ -71,7 +72,7 @@ describe('PasskeyCoverage', () => {
     });
 
     test('renders nothing and asks nothing for an admin who is not a system admin', () => {
-        const {container} = renderWithContext(<PasskeyCoverage/>, stateWithRoles('system_user_manager system_user'));
+        const {container} = renderWithContext(<PasskeyCoverage {...props}/>, stateWithRoles('system_user_manager system_user'));
 
         expect(container).toBeEmptyDOMElement();
         expect(Client4.getPasskeyCoverage).not.toHaveBeenCalled();
