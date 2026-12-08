@@ -21,6 +21,7 @@ import (
 // object ID.
 type DriverImpl struct {
 	s       *Server
+	getDB   func(isMaster bool) *sql.DB
 	connMut sync.RWMutex
 	connMap map[string]*connMeta
 	txMut   sync.Mutex
@@ -38,7 +39,13 @@ type connMeta struct {
 
 func NewDriverImpl(s *Server) *DriverImpl {
 	return &DriverImpl{
-		s:       s,
+		s: s,
+		getDB: func(isMaster bool) *sql.DB {
+			if isMaster {
+				return s.Platform().Store.GetInternalMasterDB()
+			}
+			return s.Platform().Store.GetInternalReplicaDB()
+		},
 		connMap: make(map[string]*connMeta),
 		txMap:   make(map[string]driver.Tx),
 		stMap:   make(map[string]driver.Stmt),
@@ -55,14 +62,10 @@ func (d *DriverImpl) ConnWithPluginID(isMaster bool, pluginID string) (string, e
 }
 
 func (d *DriverImpl) conn(isMaster bool, pluginID string) (string, error) {
-	dbFunc := d.s.Platform().Store.GetInternalMasterDB
-	if !isMaster {
-		dbFunc = d.s.Platform().Store.GetInternalReplicaDB
-	}
 	timeout := time.Duration(*d.s.Config().SqlSettings.QueryTimeout) * time.Second
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
-	conn, err := dbFunc().Conn(ctx)
+	conn, err := d.getDB(isMaster).Conn(ctx)
 	if err != nil {
 		return "", err
 	}
