@@ -1188,6 +1188,83 @@
           $ref: "#/components/responses/NotFound"
         "501":
           $ref: "#/components/responses/NotImplemented"
+  "/api/v4/properties/groups/{group_name}/{object_type}/fields/{field_id}/values/count":
+    get:
+      tags:
+        - properties
+      summary: Count stored values for a property field
+      description: >
+        Returns how many live, non-empty property values are stored for the
+        field across every target. Empty values (null, `""`, and `[]`) and
+        soft-deleted rows are not counted. The count is advisory: values can
+        change between this call and a later delete.
+
+
+        Template fields never store values. Request `object_type` `template`
+        and the endpoint returns 400. Count each linked resource field
+        (`user`, `channel`, or `post`) instead.
+
+
+        __Minimum server version__: 12.2
+
+
+        ##### Permissions
+
+
+        Same permission required to delete the field (field write). A caller
+        who cannot delete the field cannot read this count. A channel-scoped
+        field also requires permission to manage that channel. `access_control`
+        channel and post fields require an Enterprise Advanced license.
+      operationId: GetPropertyFieldValueCount
+      parameters:
+        - name: group_name
+          in: path
+          description: The name of the property group
+          required: true
+          schema:
+            type: string
+        - name: object_type
+          in: path
+          description: >
+            The object type of the property field. `template` is rejected.
+            `system` is allowed for system fields.
+          required: true
+          schema:
+            type: string
+        - name: field_id
+          in: path
+          description: Property field ID
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Count retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PropertyFieldValueCount"
+        "400":
+          description: >
+            `object_type` is `template`. Template fields cannot have values.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: >
+            The field does not exist in the group, is soft-deleted, or its
+            object type does not match `object_type`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppError"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
   "/api/v4/properties/groups/{group_name}/{object_type}/fields/{field_id}/missing_values":
     get:
       tags:
