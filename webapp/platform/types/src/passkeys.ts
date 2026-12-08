@@ -15,6 +15,12 @@ export type Passkey = {
     user_handle: string;
 };
 
+// Users who could add a passkey (active, not bots, not remote users) and how many of them have none.
+export type PasskeyCoverage = {
+    users: number;
+    users_without_passkey: number;
+};
+
 export type PasskeyRegistrationOptions = {
     ceremony_id: string;
     options: {publicKey: PublicKeyCredentialCreationOptionsJSON};

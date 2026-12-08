@@ -107,6 +107,7 @@ import AutoTranslation, {searchableStrings as autoTranslationSearchableStrings} 
 import Localization, {searchableStrings as localizationSearchableStrings} from './localization/localization';
 import MessageExportSettings, {searchableStrings as messageExportSearchableStrings} from './message_export_settings';
 import OpenIdConvert from './openid_convert';
+import PasskeyCoverage from './passkey_coverage';
 import PasswordSettings, {searchableStrings as passwordSearchableStrings} from './password_settings';
 import PermissionPolicyList from './permission_policies';
 import PermissionPolicyDetails from './permission_policies/policy_details';
@@ -4764,6 +4765,14 @@ const AdminDefinition: AdminDefinitionType = {
                             label: defineMessage({id: 'admin.passkeys.loginTitle', defaultMessage: 'Enable passkey login:'}),
                             help_text: defineMessage({id: 'admin.passkeys.loginDesc', defaultMessage: 'When true, the login page offers a "Passkey" button to users who added one. Intended to be turned on while the usual sign-in method is unavailable. Turning it off does not log out users who already logged in with a passkey.'}),
                             isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.MFA)),
+                        },
+                        {
+                            type: 'custom',
+                            key: 'PasskeyCoverage',
+                            component: PasskeyCoverage,
+                            showTitle: true,
+                            label: defineMessage({id: 'admin.passkeys.coverageTitle', defaultMessage: 'Passkey coverage:'}),
+                            help_text: defineMessage({id: 'admin.passkeys.coverageDesc', defaultMessage: 'Counts active users, guests included, but not bots. A user with a passkey on any device counts as covered. The export lists every such user, with or without a passkey: username, name, email, login method, number of passkeys and when one was last used.'}),
                         },
                     ],
                 },

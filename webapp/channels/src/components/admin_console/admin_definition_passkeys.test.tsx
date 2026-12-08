@@ -8,6 +8,7 @@ import {RESOURCE_KEYS} from 'mattermost-redux/constants/permissions_sysconsole';
 import {LicenseSkus} from 'utils/constants';
 
 import AdminDefinition from './admin_definition';
+import PasskeyCoverage from './passkey_coverage';
 import type {AdminDefinitionSetting, Check, ConsoleAccess} from './types';
 
 const passkeys = AdminDefinition.authentication.subsections.passkeys;
@@ -49,6 +50,13 @@ describe('AdminDefinition - Passkeys', () => {
 
     test('is hidden without read permission', () => {
         expect(isHidden(LicenseSkus.Enterprise, true, access(false, false))).toBe(true);
+    });
+
+    test('shows the coverage panel whatever the enrollment and login settings are', () => {
+        const coverage = setting('PasskeyCoverage');
+        expect(coverage.type).toBe('custom');
+        expect('component' in coverage && coverage.component).toBe(PasskeyCoverage);
+        expect(coverage.isHidden).toBeUndefined();
     });
 
     test.each(['ServiceSettings.EnablePasskeyEnrollment', 'ServiceSettings.EnablePasskeyLogin'])('%s is disabled without write permission only', (key) => {

@@ -109,7 +109,7 @@ import type {
     MarketplacePlugin,
 } from '@mattermost/types/marketplace';
 import type {MfaSecret} from '@mattermost/types/mfa';
-import type {Passkey, PasskeyAssertionCredential, PasskeyEnrollmentTicket, PasskeyLoginOptions, PasskeyRegistrationCredential, PasskeyRegistrationOptions} from '@mattermost/types/passkeys';
+import type {Passkey, PasskeyAssertionCredential, PasskeyCoverage, PasskeyEnrollmentTicket, PasskeyLoginOptions, PasskeyRegistrationCredential, PasskeyRegistrationOptions} from '@mattermost/types/passkeys';
 import type {
     ClientPluginManifest,
     PluginManifest,
@@ -1362,6 +1362,20 @@ export default class Client4 {
         return this.doFetch<Passkey>(
             `${this.getUserRoute(userId)}/passkeys/${passkeyId}`,
             {method: 'PATCH', body: JSON.stringify({name})},
+        );
+    };
+
+    getPasskeyCoverage = () => {
+        return this.doFetch<PasskeyCoverage>(
+            `${this.getUsersRoute()}/passkeys/coverage`,
+            {method: 'get'},
+        );
+    };
+
+    startPasskeyCoverageExport = () => {
+        return this.doFetch<StatusOK>(
+            `${this.getUsersRoute()}/passkeys/coverage/export`,
+            {method: 'post'},
         );
     };
 
