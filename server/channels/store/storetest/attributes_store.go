@@ -37,6 +37,7 @@ func TestAttributesStore(t *testing.T, rctx request.CTX, ss store.Store, s SqlSt
 	t.Run("GetChannelSubject", func(t *testing.T) { testAttributesStoreGetChannelSubject(t, rctx, ss) })
 	t.Run("EmptyMultiselect", func(t *testing.T) { testAttributesStoreEmptyMultiselect(t, rctx, ss) })
 	t.Run("DeletedOptions", func(t *testing.T) { testAttributesStoreDeletedOptions(t, rctx, ss, s) })
+	t.Run("ClearedValues", func(t *testing.T) { testAttributesStoreClearedValues(t, rctx, ss) })
 	t.Run("SearchUsers", func(t *testing.T) { testAttributesStoreSearchUsers(t, rctx, ss, s) })
 	t.Run("SearchUsersBySubjectID", func(t *testing.T) { testAttributesStoreSearchUsersBySubjectID(t, rctx, ss, s) })
 	t.Run("GetChannelMembersToRemove", func(t *testing.T) { testAttributesStoreGetChannelMembersToRemove(t, rctx, ss, s) })
@@ -324,15 +325,10 @@ func testAttributesStoreGetChannelSubject(t *testing.T, rctx request.CTX, ss sto
 }
 
 // testAttributesStoreEmptyMultiselect pins the fail-closed contract for
-// multiselect attributes (migration 000223): an empty multiselect resolves to
-// NULL in the matview, never an empty array. The view builds the value with
-// jsonb_agg over the joined option rows, and jsonb_agg over zero rows yields
-// NULL — the multiselect branch has no NULLIF/COALESCE, unlike the graph branch
-// beside it, which wraps its aggregate so it projects an empty array instead.
-// A refactor that wrapped this one in
-// COALESCE(..., '[]') would silently flip fail-closed to fail-open (an empty tag
-// set would start satisfying an "in"/membership rule) with the rest of the suite
-// still green, so assert the NULL directly.
+// multiselect attributes: an empty multiselect is left out, never projected as an
+// empty array or null. An empty array would satisfy a negated rule such as
+// `tags != ["blue"]`, and so would null, while a target that never had the value
+// is denied; leaving the key out makes both deny alike.
 func testAttributesStoreEmptyMultiselect(t *testing.T, rctx request.CTX, ss store.Store) {
 	group, err := ss.PropertyGroup().Register(&model.PropertyGroup{Name: model.NewId(), Version: model.PropertyGroupVersionV1})
 	require.NoError(t, err)
@@ -385,12 +381,11 @@ func testAttributesStoreEmptyMultiselect(t *testing.T, rctx request.CTX, ss stor
 
 	require.NoError(t, ss.Attributes().RefreshAttributes())
 
-	t.Run("empty multiselect resolves to NULL, not []", func(t *testing.T) {
+	t.Run("empty multiselect is left out, as if never set", func(t *testing.T) {
 		subject, err := ss.Attributes().GetSubject(rctx, emptyChannelID, groupID, model.PropertyFieldObjectTypeChannel)
-		require.NoError(t, err)
-		// nil (JSON null), never []any{} — an empty slice would satisfy a
-		// membership rule and open the fail-open hole this test guards.
-		require.Nil(t, subject.Attributes["tags"])
+		require.Error(t, err, "the channel holds nothing else, so it has no subject")
+		require.IsType(t, &store.ErrNotFound{}, err)
+		require.Nil(t, subject)
 	})
 
 	t.Run("populated multiselect resolves to option names", func(t *testing.T) {
@@ -400,11 +395,70 @@ func testAttributesStoreEmptyMultiselect(t *testing.T, rctx request.CTX, ss stor
 	})
 }
 
+// testAttributesStoreClearedValues pins that a cleared value (null, "" or []) of any type is left out
+// like one never set, so a negated rule such as `Dept != "Eng"` denies a cleared user as it denies a
+// new one.
+func testAttributesStoreClearedValues(t *testing.T, rctx request.CTX, ss store.Store) {
+	group, err := ss.PropertyGroup().Register(&model.PropertyGroup{Name: model.NewId(), Version: model.PropertyGroupVersionV1})
+	require.NoError(t, err)
+	groupID := group.ID
+
+	option := model.NewId()
+	newField := func(typ model.PropertyFieldType) *model.PropertyField {
+		f := &model.PropertyField{
+			GroupID:    groupID,
+			Name:       "f_" + model.NewId(),
+			Type:       typ,
+			ObjectType: model.PropertyFieldObjectTypeUser,
+			TargetType: string(model.PropertyFieldTargetLevelSystem),
+		}
+		if typ.SupportsOptions() {
+			f.Attrs = map[string]any{"options": []any{map[string]any{"id": option, "name": "A"}}}
+		}
+		created, cErr := ss.PropertyField().Create(f)
+		require.NoError(t, cErr)
+		return created
+	}
+	keep := newField(model.PropertyFieldTypeText)
+	fields := map[model.PropertyFieldType]*model.PropertyField{}
+	for _, typ := range []model.PropertyFieldType{
+		model.PropertyFieldTypeText, model.PropertyFieldTypeSelect, model.PropertyFieldTypeMultiselect,
+		model.PropertyFieldTypeDate, model.PropertyFieldTypeNumber, model.PropertyFieldTypeGraph,
+	} {
+		fields[typ] = newField(typ)
+	}
+
+	set := func(targetID string, f *model.PropertyField, raw string) {
+		_, cErr := ss.PropertyValue().Create(&model.PropertyValue{
+			TargetID:   targetID,
+			TargetType: model.PropertyValueTargetTypeUser,
+			GroupID:    groupID,
+			FieldID:    f.ID,
+			Value:      json.RawMessage(raw),
+		})
+		require.NoError(t, cErr)
+	}
+
+	for _, cleared := range []string{"null", `""`, "[]"} {
+		t.Run(cleared, func(t *testing.T) {
+			userID := model.NewId()
+			set(userID, keep, `"kept"`)
+			for _, f := range fields {
+				set(userID, f, cleared)
+			}
+
+			subject, gErr := ss.Attributes().GetSubject(rctx, userID, groupID, model.PropertyFieldObjectTypeUser)
+			require.NoError(t, gErr)
+			require.Equal(t, map[string]any{keep.Name: "kept"}, roundTrip(t, subject.Attributes))
+		})
+	}
+}
+
 // testAttributesStoreDeletedOptions pins migration 000246 (MM-71837): an attribute whose value names
 // an option that is not live is left out of the views, so a deleted option cannot make a comparison
 // pass, negated or not. Leaving it out rather than projecting what is left of the value costs the
 // options a multiselect or graph still holds. A select or rank naming no live option is left out
-// whatever its shape; an empty multiselect or graph projects as before.
+// whatever its shape; an empty multiselect or graph is left out like any cleared value.
 func testAttributesStoreDeletedOptions(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore) {
 	group, err := ss.PropertyGroup().Register(&model.PropertyGroup{Name: model.NewId(), Version: model.PropertyGroupVersionV1})
 	require.NoError(t, err)
@@ -583,12 +637,9 @@ func testAttributesStoreDeletedOptions(t *testing.T, rctx request.CTX, ss store.
 		}
 	})
 
-	t.Run("an empty multiselect and graph project as before", func(t *testing.T) {
-		attrs, ok := attributes(t, heldNothing, model.PropertyFieldObjectTypeUser)
-		require.True(t, ok)
-		require.Contains(t, attrs, multiField.Name)
-		require.Nil(t, attrs[multiField.Name])
-		require.Equal(t, []any{}, attrs[graphField.Name])
+	t.Run("an empty multiselect or graph is left out", func(t *testing.T) {
+		_, ok := attributes(t, heldNothing, model.PropertyFieldObjectTypeUser)
+		require.False(t, ok, "the subject held nothing else, so it should have no row")
 	})
 
 	t.Run("live options project as before, a linked field's included", func(t *testing.T) {
@@ -1206,6 +1257,15 @@ func requireProjectionMatchesViews(t *testing.T, rctx request.CTX, ss store.Stor
 		for _, row := range rows {
 			var attrs map[string]any
 			require.NoError(t, json.Unmarshal(row.Attributes, &attrs))
+			// The views project a cleared value as null, "" or []; the projection leaves it out.
+			for name, value := range attrs {
+				if list, isList := value.([]any); value == nil || value == "" || isList && len(list) == 0 {
+					delete(attrs, name)
+				}
+			}
+			if len(attrs) == 0 {
+				continue
+			}
 			want[row.TargetID] = attrs
 			ids = append(ids, row.TargetID)
 		}

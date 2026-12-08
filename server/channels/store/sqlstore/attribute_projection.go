@@ -101,16 +101,17 @@ func mapKeys[V any](m map[string]V) func(func(string) bool) {
 	}
 }
 
-// projectSubjects reads the live values of the given targets and projects them per target. The
-// projection is the one migration 000246 gave the attribute views, so every reader that moved off
-// the views sees what they showed:
+// projectSubjects reads the live values of the given targets and projects them per target, so
+// decisions, the simulator and the search index all see the same attributes:
 //
 //   - select: the option's name; rank: {"name", "rank"}; multiselect: the options' names; graph:
 //     the option identifiers. A select or rank value that is not a non-empty string is left out.
 //   - A select, rank, multiselect or graph value naming any option that is not live is left out
 //     whole: the key is missing, never null, so a deleted option cannot make a comparison grant.
-//   - A multiselect value that is not an array projects as itself, an empty one as null; a graph
-//     value that is not an array projects as [].
+//   - A cleared value (null, "" or [], see model.IsEmptyPropertyValue) of any type is left out,
+//     so a negated rule treats a cleared target as it treats one that never had a value.
+//   - A multiselect value that is not an array projects as itself; a graph value that is not an
+//     array projects as [].
 //   - Any other type projects as stored.
 func (s *SqlAttributesStore) projectSubjects(rctx request.CTX, groupID string, fields map[string]*projectionField, targetIDs []string) ([]*model.Subject, error) {
 	if len(targetIDs) == 0 || len(fields) == 0 {
@@ -158,6 +159,9 @@ func (s *SqlAttributesStore) projectSubjects(rctx request.CTX, groupID string, f
 
 // projectValue projects one stored value of f. ok is false when the attribute is left out.
 func projectValue(f *projectionField, raw []byte) (any, bool, error) {
+	if model.IsEmptyPropertyValue(raw) {
+		return nil, false, nil
+	}
 	var stored any
 	if err := json.Unmarshal(raw, &stored); err != nil {
 		return nil, false, err
@@ -205,9 +209,6 @@ func projectValue(f *projectionField, raw []byte) (any, bool, error) {
 			} else {
 				projected = append(projected, option.Name)
 			}
-		}
-		if len(projected) == 0 && f.Type == model.PropertyFieldTypeMultiselect {
-			return nil, true, nil
 		}
 		return projected, true, nil
 	}
