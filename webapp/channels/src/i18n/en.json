@@ -6776,8 +6776,8 @@
     "description": "Body of the delete-attribute confirmation dialog when the attribute is a resource field that has stored values. {count} is how many non-empty values will be deleted."
   },
   "admin.global_attributes.confirm.delete.value_count_zero": {
-    "defaultMessage": "This attribute has no stored values. Deleting it will permanently remove its definition. This action cannot be undone.",
-    "description": "Body of the delete-attribute confirmation dialog when the attribute is a resource field with no stored values."
+    "defaultMessage": "No stored values were found when this dialog opened. Deleting still permanently removes the definition and any values present when you confirm.",
+    "description": "Body of the delete-attribute confirmation dialog when a resource field had no stored values when the dialog opened. The count is a snapshot; confirming still deletes any values present then."
   },
   "admin.global_attributes.confirm.notify_channel_admins.bullet.admins": {
     "defaultMessage": "A notification will be sent to {count, plural, one {# channel administrator} other {# channel administrators}} requesting them to set a value.",
@@ -6824,8 +6824,8 @@
     "description": "Body line in the confirmation dialog before removing an Applies-to resource that has stored values. {count} is how many non-empty values will be deleted; {resource} is the resource name, such as Users."
   },
   "admin.global_attributes.confirm.remove_applies_to.value_count_zero": {
-    "defaultMessage": "There are no stored values on {resource}. Removing it still deletes that Applies-to link and cannot be undone.",
-    "description": "Body line in the confirmation dialog before removing an Applies-to resource that has no stored values. {resource} is the resource name, such as Users."
+    "defaultMessage": "No stored values were found on {resource} when this dialog opened. Removing it still deletes that Applies-to link and any values present when you confirm.",
+    "description": "Body line in the confirmation dialog before removing an Applies-to resource that had no stored values when the dialog opened. {resource} is the resource name, such as Users. The count is a snapshot; confirming still deletes any values present then."
   },
   "admin.global_attributes.confirm.remove_applies_to.value_unknown": {
     "defaultMessage": "This will permanently delete every value stored for this attribute on {resource}. This action cannot be undone.",

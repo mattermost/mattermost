@@ -146,7 +146,7 @@ function ConfirmRemoveAppliesToModal({targets, onConfirm, onCancel, onExited}: P
                         <p key={target.resourceType}>
                             <FormattedMessage
                                 id='admin.global_attributes.confirm.remove_applies_to.value_count_zero'
-                                defaultMessage='There are no stored values on {resource}. Removing it still deletes that Applies-to link and cannot be undone.'
+                                defaultMessage='No stored values were found on {resource} when this dialog opened. Removing it still deletes that Applies-to link and any values present when you confirm.'
                                 values={{resource}}
                             />
                         </p>

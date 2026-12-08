@@ -173,7 +173,7 @@ function GlobalAttributeDeleteModal({name, onConfirm, onExited, isOrphaned = fal
             {counting && countState === 'ready' && count === 0 && (
                 <FormattedMessage
                     id='admin.global_attributes.confirm.delete.value_count_zero'
-                    defaultMessage='This attribute has no stored values. Deleting it will permanently remove its definition. This action cannot be undone.'
+                    defaultMessage='No stored values were found when this dialog opened. Deleting still permanently removes the definition and any values present when you confirm.'
                 />
             )}
             {(valueImpact == null || valueImpact.kind === 'definition' || (counting && countState === 'error')) && (

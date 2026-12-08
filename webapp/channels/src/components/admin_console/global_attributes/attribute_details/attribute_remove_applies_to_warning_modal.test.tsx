@@ -38,7 +38,7 @@ describe('ConfirmRemoveAppliesToModal', () => {
         expect(confirm).toBeDisabled();
 
         expect(await screen.findByText(/permanently delete 3 stored values on Users/i)).toBeInTheDocument();
-        expect(screen.getByText(/no stored values on Posts/i)).toBeInTheDocument();
+        expect(screen.getByText(/no stored values were found on Posts when this dialog opened/i)).toBeInTheDocument();
         await waitFor(() => expect(confirm).toBeEnabled());
 
         await userEvent.click(confirm);
