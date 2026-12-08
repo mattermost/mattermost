@@ -17,6 +17,32 @@ import (
 // override them, and they are never written to the backing store.
 type Overlay map[string]any
 
+// OverlayWriter saves the changes Store.Set makes to overlaid settings, which
+// the backing store does not hold.
+type OverlayWriter interface {
+	// WriteOverlay saves the new values. It runs under the config lock, so it
+	// must not read or change config.
+	WriteOverlay(changes Overlay) error
+	// OverlayWritten runs once the changes are in effect, outside the lock.
+	OverlayWritten(changes Overlay)
+}
+
+// isEnvOverridden reports whether key is set by an environment variable, in
+// the nested form GetEnvironmentOverrides returns.
+func isEnvOverridden(envOverrides map[string]any, key string) bool {
+	var node any = envOverrides
+	for name := range strings.SplitSeq(key, ".") {
+		m, ok := node.(map[string]any)
+		if !ok {
+			return false
+		}
+		if node, ok = m[name]; !ok {
+			return false
+		}
+	}
+	return true
+}
+
 func overlaySetting(cfg *model.Config, key string) (reflect.Value, error) {
 	field := reflect.ValueOf(cfg).Elem()
 	for name := range strings.SplitSeq(key, ".") {

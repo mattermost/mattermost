@@ -154,3 +154,86 @@ func Release1ASettingsOverlay(defaultPolicy *AuthenticationPolicy, defaultSessio
 	}
 	return overlay
 }
+
+// CopiedSettingsChange is a change to copied settings, written into the
+// built-in policies. A nil field is left as it is. Fingerprints, when set,
+// replaces the fingerprints of those keys in the copy record.
+type CopiedSettingsChange struct {
+	DefaultSettings AuthenticationPolicySettings
+	DefaultSession  SessionPolicy
+	SSOSession      SessionPolicy
+	Fingerprints    map[string]string
+}
+
+// NewRelease1ASettingsChange builds a change from copied keys and their new
+// values, typed as in Config.
+func NewRelease1ASettingsChange(values map[string]any) (*CopiedSettingsChange, error) {
+	change := &CopiedSettingsChange{}
+	for key, value := range values {
+		var ok bool
+		switch key {
+		case CopiedSettingEnableMfa:
+			change.DefaultSettings.EnableMultifactorAuthentication, ok = settingValue[bool](value)
+		case CopiedSettingEnforceMfa:
+			change.DefaultSettings.EnforceMultifactorAuthentication, ok = settingValue[bool](value)
+		case CopiedSettingGuestEnforceMfa:
+			change.DefaultSettings.GuestEnforceMultifactorAuthentication, ok = settingValue[bool](value)
+		case CopiedSettingSessionLengthWeb:
+			change.DefaultSession.MaxLengthWebHours, ok = settingValue[int](value)
+		case CopiedSettingSessionLengthMobile:
+			change.DefaultSession.MaxLengthMobileHours, ok = settingValue[int](value)
+		case CopiedSettingSessionLengthSSO:
+			change.SSOSession.MaxLengthWebHours, ok = settingValue[int](value)
+		case CopiedSettingExtendSessionWithActivity:
+			change.DefaultSession.ExtendWithActivity, ok = settingValue[bool](value)
+		case CopiedSettingSessionIdleTimeout:
+			change.DefaultSession.IdleTimeoutMinutes, ok = settingValue[int](value)
+		case CopiedSettingTerminateOnPasswordChange:
+			change.DefaultSession.TerminateOnPasswordChange, ok = settingValue[bool](value)
+		default:
+			return nil, fmt.Errorf("%q is not a copied setting", key)
+		}
+		if !ok {
+			return nil, fmt.Errorf("setting %q cannot take a %T", key, value)
+		}
+	}
+	return change, nil
+}
+
+func settingValue[T any](value any) (*T, bool) {
+	v, ok := value.(T)
+	if !ok {
+		return nil, false
+	}
+	return &v, true
+}
+
+// CopiedSettingsStatus says which settings were copied into the database and
+// which of them config now holds a different value for. Such a difference has
+// no effect; it is reported so an admin can import the key or write the
+// database values back.
+type CopiedSettingsStatus struct {
+	CopiedKeys  []string `json:"copied_keys"`
+	DriftedKeys []string `json:"drifted_keys"`
+	CopiedAt    int64    `json:"copied_at"`
+}
+
+// CopiedSettingsImport names the copied keys to take from config into the
+// database.
+type CopiedSettingsImport struct {
+	Keys []string `json:"keys"`
+}
+
+// DriftedSettings names, in the record's order, the copied keys whose value in
+// storedCfg differs from the fingerprint the record keeps.
+func (r *SettingsCopyRecord) DriftedSettings(storedCfg *Config) []string {
+	values := Release1ASettingsValues(storedCfg)
+	drifted := []string{}
+	for _, key := range r.CopiedKeys {
+		value, ok := values[key]
+		if ok && SettingsFingerprint(value) != r.Fingerprints[key] {
+			drifted = append(drifted, key)
+		}
+	}
+	return drifted
+}

@@ -119,3 +119,65 @@ func TestSettingsFingerprint(t *testing.T) {
 	assert.NotEqual(t, SettingsFingerprint(1), SettingsFingerprint("1"))
 	assert.Len(t, SettingsFingerprint(math.Inf(1)), 64, "a value JSON cannot hold still has a fingerprint")
 }
+
+func TestNewRelease1ASettingsChange(t *testing.T) {
+	change, err := NewRelease1ASettingsChange(map[string]any{
+		CopiedSettingEnableMfa:                 true,
+		CopiedSettingEnforceMfa:                false,
+		CopiedSettingGuestEnforceMfa:           true,
+		CopiedSettingSessionLengthWeb:          1,
+		CopiedSettingSessionLengthMobile:       2,
+		CopiedSettingSessionLengthSSO:          3,
+		CopiedSettingExtendSessionWithActivity: true,
+		CopiedSettingSessionIdleTimeout:        4,
+		CopiedSettingTerminateOnPasswordChange: false,
+	})
+	require.NoError(t, err)
+	assert.Equal(t, &CopiedSettingsChange{
+		DefaultSettings: AuthenticationPolicySettings{
+			EnableMultifactorAuthentication:       new(true),
+			EnforceMultifactorAuthentication:      new(false),
+			GuestEnforceMultifactorAuthentication: new(true),
+		},
+		DefaultSession: SessionPolicy{
+			MaxLengthWebHours:         new(1),
+			MaxLengthMobileHours:      new(2),
+			ExtendWithActivity:        new(true),
+			IdleTimeoutMinutes:        new(4),
+			TerminateOnPasswordChange: new(false),
+		},
+		SSOSession: SessionPolicy{MaxLengthWebHours: new(3)},
+	}, change)
+
+	empty, err := NewRelease1ASettingsChange(nil)
+	require.NoError(t, err)
+	assert.Equal(t, &CopiedSettingsChange{}, empty)
+
+	for name, values := range map[string]map[string]any{
+		"not a copied setting": {"ServiceSettings.SiteURL": "x"},
+		"a wrong type":         {CopiedSettingSessionLengthWeb: "1"},
+		"a converted number":   {CopiedSettingSessionLengthWeb: int64(1)},
+		"no value":             {CopiedSettingEnableMfa: nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := NewRelease1ASettingsChange(values)
+			require.Error(t, err)
+		})
+	}
+}
+
+func TestSettingsCopyRecordDriftedSettings(t *testing.T) {
+	cfg := &Config{}
+	cfg.SetDefaults()
+	record := NewRelease1ASettingsCopy(cfg).Record
+	assert.Empty(t, record.DriftedSettings(cfg))
+	assert.NotNil(t, record.DriftedSettings(cfg), "an empty list, not null, for clients")
+
+	edited := cfg.Clone()
+	*edited.ServiceSettings.SessionLengthMobileInHours++
+	*edited.ServiceSettings.EnableMultifactorAuthentication = !*cfg.ServiceSettings.EnableMultifactorAuthentication
+	assert.Equal(t, []string{CopiedSettingEnableMfa, CopiedSettingSessionLengthMobile}, record.DriftedSettings(edited), "in the record's order")
+
+	record.CopiedKeys = append(record.CopiedKeys, "ServiceSettings.NotCopied")
+	assert.Equal(t, []string{CopiedSettingEnableMfa, CopiedSettingSessionLengthMobile}, record.DriftedSettings(edited), "a key this version does not read is left out")
+}
