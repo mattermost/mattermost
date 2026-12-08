@@ -219,6 +219,7 @@ func TestChannelStore(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore
 	t.Run("GetDirectMessagesWithUnreadAndMentions", func(t *testing.T) { testGetDirectMessagesWithUnreadAndMentions(t, rctx, ss) })
 	t.Run("GetTeamChannelsWithUnreadAndMentions", func(t *testing.T) { testGetTeamChannelsWithUnreadAndMentions(t, rctx, ss) })
 	t.Run("PolicyAutoAdd", func(t *testing.T) { testChannelStorePolicyAutoAdd(t, rctx, ss) })
+	t.Run("HiddenFromChannelList", func(t *testing.T) { testChannelStoreHiddenFromChannelList(t, rctx, ss) })
 }
 
 // testChannelStorePolicyAutoAdd covers the PolicyAutoAdd column the channel
@@ -10681,4 +10682,123 @@ func testChannelStoreGetTeamSpaceChannelsForUser(t *testing.T, rctx request.CTX,
 	empty, err := ss.Channel().GetTeamSpaceChannelsForUser(teamID, model.NewId())
 	require.NoError(t, err)
 	require.Empty(t, empty)
+}
+
+func testChannelStoreHiddenFromChannelList(t *testing.T, rctx request.CTX, ss store.Store) {
+	teamID := model.NewId()
+	userID := model.NewId()
+
+	u1 := &model.User{Email: MakeEmail(), Nickname: model.NewId()}
+	_, err := ss.User().Save(rctx, u1)
+	require.NoError(t, err)
+	userID = u1.Id
+
+	_, nErr := ss.Team().SaveMember(rctx, &model.TeamMember{TeamId: teamID, UserId: userID}, -1)
+	require.NoError(t, nErr)
+
+	visible, nErr := ss.Channel().Save(rctx, &model.Channel{
+		TeamId:      teamID,
+		DisplayName: "Visible Channel",
+		Name:        NewTestID(),
+		Type:        model.ChannelTypeOpen,
+	}, -1)
+	require.NoError(t, nErr)
+
+	hidden, nErr := ss.Channel().Save(rctx, &model.Channel{
+		TeamId:                teamID,
+		DisplayName:           "Hidden Channel",
+		Name:                  NewTestID(),
+		Type:                  model.ChannelTypeOpen,
+		HiddenFromChannelList: true,
+	}, -1)
+	require.NoError(t, nErr)
+
+	for _, ch := range []*model.Channel{visible, hidden} {
+		_, nErr = ss.Channel().SaveMember(rctx, &model.ChannelMember{
+			ChannelId:   ch.Id,
+			UserId:      userID,
+			NotifyProps: model.GetDefaultChannelNotifyProps(),
+		})
+		require.NoError(t, nErr)
+	}
+
+	t.Run("Save and Get preserve HiddenFromChannelList", func(t *testing.T) {
+		got, gErr := ss.Channel().Get(hidden.Id, false)
+		require.NoError(t, gErr)
+		require.True(t, got.HiddenFromChannelList)
+
+		got, gErr = ss.Channel().Get(visible.Id, false)
+		require.NoError(t, gErr)
+		require.False(t, got.HiddenFromChannelList)
+	})
+
+	t.Run("GetChannels excludes hidden", func(t *testing.T) {
+		channels, gErr := ss.Channel().GetChannels(teamID, userID, &model.ChannelSearchOpts{})
+		require.NoError(t, gErr)
+		ids := channelIDs(channels)
+		require.Contains(t, ids, visible.Id)
+		require.NotContains(t, ids, hidden.Id)
+	})
+
+	t.Run("GetChannelsByUser excludes hidden", func(t *testing.T) {
+		channels, gErr := ss.Channel().GetChannelsByUser(userID, false, 0, -1, "")
+		require.NoError(t, gErr)
+		ids := channelIDs(channels)
+		require.Contains(t, ids, visible.Id)
+		require.NotContains(t, ids, hidden.Id)
+	})
+
+	t.Run("GetMembersForUser excludes hidden", func(t *testing.T) {
+		members, gErr := ss.Channel().GetMembersForUser(teamID, userID)
+		require.NoError(t, gErr)
+		memberChannelIDs := make([]string, len(members))
+		for i, m := range members {
+			memberChannelIDs[i] = m.ChannelId
+		}
+		require.Contains(t, memberChannelIDs, visible.Id)
+		require.NotContains(t, memberChannelIDs, hidden.Id)
+	})
+
+	t.Run("GetPublicChannelsForTeam excludes hidden", func(t *testing.T) {
+		channels, gErr := ss.Channel().GetPublicChannelsForTeam(teamID, 0, 100)
+		require.NoError(t, gErr)
+		ids := channelIDs(channels)
+		require.Contains(t, ids, visible.Id)
+		require.NotContains(t, ids, hidden.Id)
+	})
+
+	t.Run("MaxChannelsPerTeam does not count hidden", func(t *testing.T) {
+		_, nErr2 := ss.Channel().Save(rctx, &model.Channel{
+			TeamId:                teamID,
+			DisplayName:           "MaxTest",
+			Name:                  NewTestID(),
+			Type:                  model.ChannelTypeOpen,
+			HiddenFromChannelList: true,
+		}, 2)
+		require.NoError(t, nErr2, "hidden channels should not count toward MaxChannelsPerTeam")
+	})
+
+	t.Run("GetAllChannelMembersForUser still includes hidden", func(t *testing.T) {
+		members, gErr := ss.Channel().GetAllChannelMembersForUser(rctx, userID, false, false)
+		require.NoError(t, gErr)
+		_, hasVisible := members[visible.Id]
+		_, hasHidden := members[hidden.Id]
+		require.True(t, hasVisible)
+		require.True(t, hasHidden, "hidden channel membership must remain visible for authorization")
+	})
+
+	t.Run("direct Get still returns hidden channel", func(t *testing.T) {
+		ch, gErr := ss.Channel().Get(hidden.Id, false)
+		require.NoError(t, gErr)
+		require.Equal(t, hidden.Id, ch.Id)
+		require.True(t, ch.HiddenFromChannelList)
+	})
+}
+
+func channelIDs(channels model.ChannelList) []string {
+	ids := make([]string, len(channels))
+	for i, ch := range channels {
+		ids[i] = ch.Id
+	}
+	return ids
 }

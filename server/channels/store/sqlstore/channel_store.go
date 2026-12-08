@@ -182,6 +182,7 @@ func channelSliceColumns(isSelect bool, prefix ...string) []string {
 		p + "DefaultCategoryName",
 		p + "Discoverable",
 		p + "DisableJoinLeaveMessages",
+		p + "HiddenFromChannelList",
 	}
 
 	if isSelect {
@@ -224,6 +225,7 @@ func channelToSlice(channel *model.Channel) []any {
 		channel.DefaultCategoryName,
 		channel.Discoverable,
 		channel.DisableJoinLeaveMessages,
+		channel.HiddenFromChannelList,
 	}
 }
 
@@ -785,7 +787,7 @@ func (s SqlChannelStore) saveChannelT(transaction *sqlxTxWrapper, channel *model
 
 	if channel.Type != model.ChannelTypeDirect && channel.Type != model.ChannelTypeGroup && channel.Type != model.ChannelTypeSpace && maxChannelsPerTeam > 0 {
 		var count int64
-		if err := transaction.Get(&count, "SELECT COUNT(0) FROM Channels WHERE TeamId = ? AND DeleteAt = 0 AND (Type = ? OR Type = ?)", channel.TeamId, model.ChannelTypeOpen, model.ChannelTypePrivate); err != nil {
+		if err := transaction.Get(&count, "SELECT COUNT(0) FROM Channels WHERE TeamId = ? AND DeleteAt = 0 AND HiddenFromChannelList = false AND (Type = ? OR Type = ?)", channel.TeamId, model.ChannelTypeOpen, model.ChannelTypePrivate); err != nil {
 			return nil, errors.Wrapf(err, "save_channel_count: teamId=%s", channel.TeamId)
 		} else if count >= maxChannelsPerTeam {
 			return nil, store.NewErrLimitExceeded("channels_per_team", int(count), "teamId="+channel.TeamId)
@@ -885,7 +887,8 @@ func (s SqlChannelStore) updateChannelT(transaction *sqlxTxWrapper, channel *mod
 			DefaultCategoryName=:DefaultCategoryName,
 			AutoTranslation=:AutoTranslation,
 			Discoverable=:Discoverable,
-			DisableJoinLeaveMessages=:DisableJoinLeaveMessages
+			DisableJoinLeaveMessages=:DisableJoinLeaveMessages,
+			HiddenFromChannelList=:HiddenFromChannelList
 		WHERE Id=:Id`, channel)
 	if err != nil {
 		if IsUniqueConstraintError(err, []string{"Name", "channels_name_teamid_key"}) {
@@ -1192,6 +1195,7 @@ func (s SqlChannelStore) GetChannels(teamId string, userId string, opts *model.C
 			},
 		).
 		Where(sq.Eq{"ch.Type": messageChannelTypes}).
+		Where(sq.Eq{"ch.HiddenFromChannelList": false}).
 		OrderBy("ch.DisplayName")
 
 	if teamId != "" {
@@ -1247,6 +1251,7 @@ func (s SqlChannelStore) GetChannelsByUser(userId string, includeDeleted bool, l
 			sq.Eq{"ChannelMembers.UserId": userId},
 		).
 		Where(sq.Eq{"Channels.Type": messageChannelTypes}).
+		Where(sq.Eq{"Channels.HiddenFromChannelList": false}).
 		OrderBy("Channels.Id ASC")
 
 	if fromChannelID != "" {
@@ -1502,6 +1507,7 @@ func (s SqlChannelStore) GetMoreChannels(teamId string, userId string, offset in
 			"c.DeleteAt": 0,
 		}).
 		Where(sq.Expr("c.Id NOT IN (?)", subQuery)).
+		Where(sq.Eq{"Channels.HiddenFromChannelList": false}).
 		OrderBy("c.DisplayName").
 		Limit(uint64(limit)).
 		Offset(uint64(offset))
@@ -1547,6 +1553,7 @@ func (s SqlChannelStore) GetPublicChannelsForTeam(teamId string, offset int, lim
 			"pc.TeamId":   teamId,
 			"pc.DeleteAt": 0,
 		}).
+		Where(sq.Eq{"Channels.HiddenFromChannelList": false}).
 		OrderBy("pc.DisplayName").
 		Limit(uint64(limit)).
 		Offset(uint64(offset))
@@ -1592,6 +1599,7 @@ func (s SqlChannelStore) GetPublicChannelsByIdsForTeam(teamId string, channelIds
 			sq.Eq{"pc.DeleteAt": 0},
 			sq.Eq{"pc.Id": channelIds},
 		}).
+		Where(sq.Eq{"Channels.HiddenFromChannelList": false}).
 		OrderBy("pc.DisplayName")
 
 	queryString, args, err := builder.ToSql()
@@ -1786,6 +1794,7 @@ func (s SqlChannelStore) GetDeleted(teamId string, offset int, limit int, userId
 		}).
 		Where(sq.NotEq{"DeleteAt": 0}).
 		Where(sq.Eq{"Type": messageChannelTypes}).
+		Where(sq.Eq{"HiddenFromChannelList": false}).
 		OrderBy("DisplayName").
 		Limit(uint64(limit)).
 		Offset(uint64(offset))
@@ -2288,8 +2297,8 @@ func (s SqlChannelStore) GetChannelsWithUnreadsAndWithMentions(_ request.CTX, ch
 			"ChannelMembers.ChannelId": channelIDs,
 			"ChannelMembers.UserId":    userID,
 		}).
-		// Space backing channels are internal and carry no chat read-state.
-		Where(sq.NotEq{"Channels.Type": nonMessageBackingChannelTypes})
+		Where(sq.NotEq{"Channels.Type": nonMessageBackingChannelTypes}).
+		Where(sq.Eq{"Channels.HiddenFromChannelList": false})
 
 	queryString, args, err := query.ToSql()
 	if err != nil {
@@ -2363,8 +2372,8 @@ func (s SqlChannelStore) GetTeamChannelsWithUnreadAndMentions(rctx request.CTX, 
 			"Channels.TeamId":       teamID,
 			"ChannelMembers.UserId": userID,
 		}).
-		// Space backing channels are internal and carry no chat read-state.
-		Where(sq.NotEq{"Channels.Type": nonMessageBackingChannelTypes})
+		Where(sq.NotEq{"Channels.Type": nonMessageBackingChannelTypes}).
+		Where(sq.Eq{"Channels.HiddenFromChannelList": false})
 
 	var channels []struct {
 		Id            string
@@ -3368,6 +3377,7 @@ func (s SqlChannelStore) GetMembersForUser(teamID string, userID string) (model.
 				sq.Eq{"Teams.Id": nil},
 			},
 			sq.NotEq{"Channels.Type": nonMessageBackingChannelTypes},
+			sq.Eq{"Channels.HiddenFromChannelList": false},
 		}).ToSql()
 	if err != nil {
 		return nil, errors.Wrapf(err, "GetMembersForUser_ToSql teamID=%s userID=%s", teamID, userID)
@@ -3388,7 +3398,7 @@ func (s SqlChannelStore) GetMembersForUserWithPagination(userId string, page, pe
 	notInClause, notInArgs := nonMessageBackingChannelTypesNotIn()
 	queryArgs := append([]any{userId}, notInArgs...)
 	queryArgs = append(queryArgs, perPage, offset)
-	err := s.GetReplica().Select(&dbMembers, channelMembersWithSchemeSelectQuery+"WHERE ChannelMembers.UserId = ? AND Channels.Type "+notInClause+" ORDER BY ChannelId ASC Limit ? Offset ?", queryArgs...)
+	err := s.GetReplica().Select(&dbMembers, channelMembersWithSchemeSelectQuery+"WHERE ChannelMembers.UserId = ? AND Channels.Type "+notInClause+" AND Channels.HiddenFromChannelList = false ORDER BY ChannelId ASC Limit ? Offset ?", queryArgs...)
 	if err != nil {
 		return nil, errors.Wrapf(err, "failed to find ChannelMembers data with and userId=%s", userId)
 	}
@@ -3401,7 +3411,7 @@ func (s SqlChannelStore) GetMembersForUserWithCursorPagination(userId string, pe
 	notInClause, notInArgs := nonMessageBackingChannelTypesNotIn()
 	queryArgs := append([]any{userId, fromChannelID}, notInArgs...)
 	queryArgs = append(queryArgs, perPage)
-	err := s.GetReplica().Select(&dbMembers, channelMembersWithSchemeSelectQuery+"WHERE ChannelMembers.UserId = ? AND ChannelId > ? AND Channels.Type "+notInClause+" ORDER BY ChannelId ASC Limit ?", queryArgs...)
+	err := s.GetReplica().Select(&dbMembers, channelMembersWithSchemeSelectQuery+"WHERE ChannelMembers.UserId = ? AND ChannelId > ? AND Channels.Type "+notInClause+" AND Channels.HiddenFromChannelList = false ORDER BY ChannelId ASC Limit ?", queryArgs...)
 	if err != nil {
 		return nil, errors.Wrapf(err, "failed to find ChannelMembers data with and userId=%s", userId)
 	}
@@ -3469,7 +3479,8 @@ func (s SqlChannelStore) Autocomplete(rctx request.CTX, userID, term string, inc
 			sq.Expr("t.id = tm.TeamId"),
 			sq.Eq{"tm.UserId": userID},
 		}).
-		Where(sq.Eq{"c.Type": messageChannelTypes})
+		Where(sq.Eq{"c.Type": messageChannelTypes}).
+		Where(sq.Eq{"c.HiddenFromChannelList": false})
 
 	// Always filter out soft-deleted team memberships - users removed from
 	// a team should not see channels from that team regardless of includeDeleted
@@ -3532,6 +3543,7 @@ func (s SqlChannelStore) buildAutocompleteInTeamQuery(teamID, userID, term strin
 		From("Channels c").
 		Where(sq.Eq{"c.TeamId": teamID}).
 		Where(sq.Eq{"c.Type": messageChannelTypes}).
+		Where(sq.Eq{"c.HiddenFromChannelList": false}).
 		Limit(model.ChannelSearchDefaultLimit)
 
 	if !includeDeleted {
@@ -3602,6 +3614,7 @@ func (s SqlChannelStore) AutocompleteInTeamForSearch(teamID string, userID strin
 			},
 			sq.Eq{"CM.UserId": userID},
 			sq.Eq{"C.Type": messageChannelTypes},
+			sq.Eq{"C.HiddenFromChannelList": false},
 		})
 
 	if !includeDeleted {
@@ -3725,6 +3738,7 @@ func (s SqlChannelStore) SearchInTeam(teamId string, term string, includeDeleted
 		From("Channels").
 		Join("PublicChannels c ON (c.Id = Channels.Id)").
 		Where(sq.Eq{"c.TeamId": teamId}).
+		Where(sq.Eq{"Channels.HiddenFromChannelList": false}).
 		OrderBy("c.DisplayName").
 		Limit(100)
 
@@ -3751,6 +3765,7 @@ func (s SqlChannelStore) SearchForUserInTeam(userId string, teamId string, term 
 			"c.TeamId":  teamId,
 			"cm.UserId": userId,
 		}).
+		Where(sq.Eq{"Channels.HiddenFromChannelList": false}).
 		OrderBy("c.DisplayName").
 		Limit(100)
 
@@ -3949,6 +3964,7 @@ func (s SqlChannelStore) SearchMore(userId string, teamId string, term string) (
 			sq.Eq{"c.DeleteAt": 0},
 			sq.Expr("c.Id NOT IN (?)", teamQuery),
 		}).
+		Where(sq.Eq{"Channels.HiddenFromChannelList": false}).
 		OrderBy("c.DisplayName").
 		Limit(100)
 

@@ -487,3 +487,5 @@ channels/db/migrations/postgres/000245_add_bounds_and_mutability_to_property_fie
 channels/db/migrations/postgres/000245_add_bounds_and_mutability_to_property_fields.up.sql
 channels/db/migrations/postgres/000246_omit_attributes_naming_deleted_options.down.sql
 channels/db/migrations/postgres/000246_omit_attributes_naming_deleted_options.up.sql
+channels/db/migrations/postgres/000247_add_channel_hidden_from_list.down.sql
+channels/db/migrations/postgres/000247_add_channel_hidden_from_list.up.sql

@@ -124,6 +124,7 @@ type Channel struct {
 	ManagedCategoryName      string `json:"managed_category_name"`
 	Discoverable             bool   `json:"discoverable"`
 	DisableJoinLeaveMessages bool   `json:"disable_join_leave_messages"`
+	HiddenFromChannelList    bool   `json:"hidden_from_channel_list"`
 }
 
 // HasPolicyAction reports whether the channel's policy declares the given
@@ -169,6 +170,7 @@ func (o *Channel) Auditable() map[string]any {
 		"policy_auto_add":             o.PolicyAutoAdd, // this field is only for logging purposes
 		"discoverable":                o.Discoverable,
 		"disable_join_leave_messages": o.DisableJoinLeaveMessages,
+		"hidden_from_channel_list":    o.HiddenFromChannelList,
 	}
 }
 
@@ -392,6 +394,10 @@ func (o *Channel) IsValid() *AppError {
 
 	if o.Discoverable && o.Type != ChannelTypePrivate {
 		return NewAppError("Channel.IsValid", "model.channel.is_valid.discoverable.app_error", nil, "id="+o.Id, http.StatusBadRequest)
+	}
+
+	if o.HiddenFromChannelList && o.Type != ChannelTypeOpen && o.Type != ChannelTypePrivate {
+		return NewAppError("Channel.IsValid", "model.channel.is_valid.hidden_from_channel_list.app_error", nil, "id="+o.Id, http.StatusBadRequest)
 	}
 
 	if o.IsGroupConstrained() && !o.SupportsGroupSync() {

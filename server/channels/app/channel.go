@@ -3025,6 +3025,10 @@ func (a *App) JoinChannel(rctx request.CTX, channel *model.Channel, userID strin
 }
 
 func (a *App) postJoinChannelMessage(rctx request.CTX, user *model.User, channel *model.Channel) error {
+	if channel.HiddenFromChannelList {
+		return nil
+	}
+
 	message := fmt.Sprintf(i18n.T("api.channel.join_channel.post_and_forget"), user.Username)
 	postType := model.PostTypeJoinChannel
 
@@ -3131,6 +3135,10 @@ func (a *App) LeaveChannel(rctx request.CTX, channelID string, userID string) *m
 }
 
 func (a *App) postLeaveChannelMessage(rctx request.CTX, user *model.User, channel *model.Channel) error {
+	if channel.HiddenFromChannelList {
+		return nil
+	}
+
 	post := &model.Post{
 		ChannelId: channel.Id,
 		// Message here embeds `@username`, not just `username`, to ensure that mentions
