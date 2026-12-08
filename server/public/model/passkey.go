@@ -207,6 +207,8 @@ func (r *PasskeyCoverageRow) ToReport() []string {
 	}
 	name := (&User{FirstName: r.FirstName, LastName: r.LastName}).GetFullName()
 	return []string{
+		// Not csvSafe: usernames ([a-z0-9._-]) can't hold parentheses, quotes, | or !, so none can call a
+		// function or carry a DDE payload; a leading '-' may show as #NAME?, but the exact value stays usable as a key.
 		r.Username,
 		csvSafe(name),
 		csvSafe(r.Email),
