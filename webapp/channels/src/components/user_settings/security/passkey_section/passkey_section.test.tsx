@@ -634,6 +634,20 @@ describe('PasskeySection', () => {
             expect(within(dialog).queryByText(forgetSentence)).not.toBeInTheDocument();
         });
 
+        test('warns that passkey login stops working when deleting the only passkey', async () => {
+            getPasskeys.mockResolvedValue([passkeys[0]]);
+
+            const dialog = await openDialog();
+
+            expect(within(dialog).getByText('This is your only passkey. Without it, you can\'t log in with a passkey.')).toBeInTheDocument();
+        });
+
+        test('does not warn about passkey login when other passkeys remain', async () => {
+            const dialog = await openDialog();
+
+            expect(within(dialog).queryByText(/This is your only passkey/)).not.toBeInTheDocument();
+        });
+
         test('keeps the passkey name in the text while the dialog fades out', async () => {
             const dialog = await openDialog();
 

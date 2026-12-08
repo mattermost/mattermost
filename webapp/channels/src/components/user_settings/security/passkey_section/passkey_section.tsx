@@ -103,6 +103,9 @@ export default function PasskeySection({visible, canAddPasskey, active, areAllSe
 
     // Separate from toDelete so the dialog keeps the passkey's name while it fades out.
     const [showDelete, setShowDelete] = useState(false);
+
+    // Fixed when the dialog opens, so the reload after the delete cannot change the text as it fades out.
+    const [deletingLast, setDeletingLast] = useState(false);
     const [adding, setAdding] = useState(false);
     const [renamingId, setRenamingId] = useState<string | null>(null);
     const [newName, setNewName] = useState('');
@@ -437,6 +440,7 @@ export default function PasskeySection({visible, canAddPasskey, active, areAllSe
                                 aria-label={formatMessage(messages.deleteLabel, {name: passkey.name})}
                                 onClick={() => {
                                     setToDelete(passkey);
+                                    setDeletingLast(passkeys.length === 1);
                                     setShowDelete(true);
                                 }}
                             >
@@ -582,6 +586,15 @@ export default function PasskeySection({visible, canAddPasskey, active, areAllSe
                         values={{name: toDelete?.name}}
                     />
                 </p>
+                {deletingLast && (
+                    <p>
+                        <FormattedMessage
+                            id='user.settings.passkeys.deleteLast'
+                            defaultMessage={'This is your only passkey. Without it, you can\'t log in with a passkey.'}
+                            description='Added to the passkey delete dialog when it is the only passkey the user has: once it is deleted, passkey login no longer works for them.'
+                        />
+                    </p>
+                )}
                 {!isDesktopApp() && !isEmbedded() && typeof window.PublicKeyCredential?.signalUnknownCredential === 'function' && (
                     <p>
                         <FormattedMessage

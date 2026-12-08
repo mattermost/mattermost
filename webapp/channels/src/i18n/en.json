@@ -35651,6 +35651,10 @@
     "defaultMessage": "Delete passkey {name}",
     "description": "Accessible name of the Delete button on one row of the passkey list; {name} is the passkey name the user gave it."
   },
+  "user.settings.passkeys.deleteLast": {
+    "defaultMessage": "This is your only passkey. Without it, you can't log in with a passkey.",
+    "description": "Added to the passkey delete dialog when it is the only passkey the user has: once it is deleted, passkey login no longer works for them."
+  },
   "user.settings.passkeys.deleteMessage": {
     "defaultMessage": "You will no longer be able to sign in with \"{name}\". Any session started with it will be signed out, including this one if you signed in with it.",
     "description": "Body of the confirmation dialog for deleting a passkey; {name} is the passkey name. Every session the passkey started is ended; the dialog does not know whether the current one is among them, so the text covers both cases."
