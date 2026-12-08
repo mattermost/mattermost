@@ -85,7 +85,8 @@ func (p *Passkey) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// Auditable leaves out the credential id and user handle, which identify the passkey to the browser.
+// Auditable leaves out the WebAuthn credential id and user handle: Id already names the passkey, and
+// the audit log has no use for what the browser identifies it by.
 func (p *Passkey) Auditable() map[string]any {
 	return map[string]any{
 		"id":           p.Id,
