@@ -654,6 +654,16 @@ describe('Selectors.Preferences', () => {
             expect(Selectors.getTheme(state)).toEqual(Preferences.THEMES.indigo);
         });
 
+        it('turning sync on keeps a dark manual theme for dark mode and the default light theme for light mode', () => {
+            const state = stateWith({
+                'theme--': {value: JSON.stringify({type: 'Onyx'})},
+                'display_settings--sync_theme_with_os': {value: 'true'},
+            });
+            expect(Selectors.getTheme(state)).toEqual(Preferences.THEMES.quartz);
+            state.entities.general.systemDarkMode = true;
+            expect(Selectors.getTheme(state)).toEqual(Preferences.THEMES.onyx);
+        });
+
         it('keeps the configured theme when administrators disable theme selection', () => {
             const state = stateWith({'display_settings--sync_theme_with_os': {value: 'true'}});
             state.entities.general.config.EnableThemeSelection = 'false';

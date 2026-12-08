@@ -125,14 +125,14 @@ describe('ThemeProvider', () => {
         expect(cssVars).toHaveBeenCalledTimes(1);
     });
 
-    it('can enable sync without reapplying a custom palette shared by manual and light modes', () => {
+    it('can enable sync without reapplying a light custom palette that the light slot inherits', () => {
         mockSystemAppearance(false);
         const desktop = jest.spyOn(DesktopApp, 'updateTheme');
         const preference = {
             user_id: 'user',
             category: Preferences.CATEGORY_THEME,
             name: '',
-            value: JSON.stringify({...Preferences.THEMES.indigo, type: 'custom'}),
+            value: JSON.stringify({...Preferences.THEMES.sapphire, type: 'custom'}),
         };
         const {store} = renderWithContext(app, {entities: {preferences: {myPreferences: {
             [getPreferenceKey(preference.category, preference.name)]: preference,
