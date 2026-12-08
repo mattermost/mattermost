@@ -2837,6 +2837,81 @@
                 $ref: "#/components/schemas/AppError"
         "501":
           $ref: "#/components/responses/NotImplemented"
+    patch:
+      tags:
+        - users
+      summary: Rename a passkey
+      description: >
+        Rename one of the user's passkeys. Surrounding spaces are trimmed; the
+        name that remains must be 1 to 64 characters. Two passkeys may share a
+        name. A session started with a passkey may rename, as it may delete.
+        No email is sent.
+
+
+        Passkeys are available only when the `Passkeys` feature flag is on and the
+        server has a Professional or higher license; otherwise the endpoint
+        responds with 501. This works whatever the "Enable passkey enrollment" and
+        "Enable passkey login" settings are.
+
+
+        __Minimum server version__: 12.2
+
+
+        ##### Permissions
+
+        Must be authenticated as the user. `user_id` must be the caller's own
+        user ID or `me`; any other value responds with 403.
+      operationId: RenamePasskey
+      parameters:
+        - name: user_id
+          in: path
+          description: User GUID, or `me` for the current user
+          required: true
+          schema:
+            type: string
+        - name: passkey_id
+          in: path
+          description: Passkey GUID
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+              properties:
+                name:
+                  description: The new name, 1 to 64 characters after trimming surrounding spaces.
+                  type: string
+        required: true
+      responses:
+        "200":
+          description: Passkey rename successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Passkey"
+        "400":
+          description: The name is empty or longer than 64 characters, or the passkey ID is malformed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: The passkey does not exist or does not belong to the user.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppError"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
   "/api/v4/users/{user_id}/passkeys/registration/begin":
     post:
       tags:

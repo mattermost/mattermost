@@ -237,6 +237,97 @@ func TestDeletePasskey(t *testing.T) {
 	})
 }
 
+func TestRenamePasskey(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	nameOf := func(t *testing.T, userID, passkeyID string) string {
+		t.Helper()
+		passkeys, err := th.App.GetPasskeysForUser(userID)
+		require.NoError(t, err)
+		for _, p := range passkeys {
+			if p.Id == passkeyID {
+				return p.Name
+			}
+		}
+		require.FailNow(t, "passkey not found")
+		return ""
+	}
+
+	t.Run("trims the name, stores it and returns the passkey before and after, sending no email", func(t *testing.T) {
+		passkey := savePasskey(t, th, th.BasicUser.Id, "Chrome on macOS", model.GetMillis())
+		// Any email call fails the test: the mock has no expectations.
+		mockSvc := &emailmocks.ServiceInterface{}
+		orig := th.App.Srv().EmailService
+		th.App.Srv().EmailService = mockSvc
+		t.Cleanup(func() { th.App.Srv().EmailService = orig })
+
+		old, renamed, err := th.App.RenamePasskey(th.BasicUser.Id, passkey.Id, "  Work laptop  ")
+		require.NoError(t, err)
+
+		require.Equal(t, "Chrome on macOS", old.Name)
+		require.Equal(t, "Work laptop", renamed.Name)
+		require.Equal(t, passkey.Id, renamed.Id)
+		require.Equal(t, "Work laptop", nameOf(t, th.BasicUser.Id, passkey.Id))
+		mockSvc.AssertExpectations(t)
+	})
+
+	t.Run("two passkeys may share a name", func(t *testing.T) {
+		a := savePasskey(t, th, th.BasicUser.Id, "a", model.GetMillis())
+		b := savePasskey(t, th, th.BasicUser.Id, "b", model.GetMillis())
+
+		_, _, err := th.App.RenamePasskey(th.BasicUser.Id, a.Id, "Phone")
+		require.NoError(t, err)
+		_, _, err = th.App.RenamePasskey(th.BasicUser.Id, b.Id, "Phone")
+		require.NoError(t, err)
+
+		require.Equal(t, "Phone", nameOf(t, th.BasicUser.Id, a.Id))
+		require.Equal(t, "Phone", nameOf(t, th.BasicUser.Id, b.Id))
+	})
+
+	t.Run("accepts 64 characters, counted as characters not bytes", func(t *testing.T) {
+		passkey := savePasskey(t, th, th.BasicUser.Id, "short", model.GetMillis())
+		name := strings.Repeat("é", model.PasskeyNameMaxRunes)
+
+		_, _, err := th.App.RenamePasskey(th.BasicUser.Id, passkey.Id, name)
+		require.NoError(t, err)
+		require.Equal(t, name, nameOf(t, th.BasicUser.Id, passkey.Id))
+	})
+
+	for name, value := range map[string]string{
+		"empty":         "",
+		"only spaces":   "   ",
+		"65 characters": strings.Repeat("a", model.PasskeyNameMaxRunes+1),
+	} {
+		t.Run("refuses a name that is "+name+" and keeps the old one", func(t *testing.T) {
+			passkey := savePasskey(t, th, th.BasicUser.Id, "kept", model.GetMillis())
+
+			_, _, err := th.App.RenamePasskey(th.BasicUser.Id, passkey.Id, value)
+			require.Error(t, err)
+			require.Equal(t, http.StatusBadRequest, model.AsAppError(err).StatusCode)
+			require.Equal(t, "model.passkey.is_valid.name.app_error", model.AsAppError(err).Id)
+			require.Equal(t, "kept", nameOf(t, th.BasicUser.Id, passkey.Id))
+		})
+	}
+
+	t.Run("another user's passkey is a 404 and keeps its name", func(t *testing.T) {
+		theirs := savePasskey(t, th, th.BasicUser2.Id, "theirs", model.GetMillis())
+
+		_, _, err := th.App.RenamePasskey(th.BasicUser.Id, theirs.Id, "mine now")
+		require.Error(t, err)
+		require.Equal(t, http.StatusNotFound, model.AsAppError(err).StatusCode)
+		require.Equal(t, "app.passkey.not_found.app_error", model.AsAppError(err).Id)
+		require.Equal(t, "theirs", nameOf(t, th.BasicUser2.Id, theirs.Id))
+	})
+
+	t.Run("unknown id is a 404", func(t *testing.T) {
+		_, _, err := th.App.RenamePasskey(th.BasicUser.Id, model.NewId(), "nothing")
+		require.Error(t, err)
+		require.Equal(t, http.StatusNotFound, model.AsAppError(err).StatusCode)
+		require.Equal(t, "app.passkey.not_found.app_error", model.AsAppError(err).Id)
+	})
+}
+
 func TestConfirmPasskeySession(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)

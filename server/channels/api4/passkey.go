@@ -28,6 +28,7 @@ func (api *API) InitPasskey() {
 	api.BaseRoutes.Users.Handle("/login/passkey/finish", api.RateLimitedHandler(api.APIHandler(finishPasskeyLogin), loginRateLimit())).Methods(http.MethodPost)
 	api.BaseRoutes.Users.Handle("/sessions/revoke/passkey", api.APISessionRequired(revokePasskeySessions)).Methods(http.MethodPost)
 	api.BaseRoutes.User.Handle("/passkeys/{passkey_id:[A-Za-z0-9]+}", api.APISessionRequired(deletePasskey)).Methods(http.MethodDelete)
+	api.BaseRoutes.User.Handle("/passkeys/{passkey_id:[A-Za-z0-9]+}", api.APISessionRequired(renamePasskey)).Methods(http.MethodPatch)
 }
 
 // requirePasskeys sets c.Err and returns false unless the caller is the user in the URL and
@@ -426,6 +427,44 @@ func deletePasskey(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	web.ReturnStatusOK(w)
+}
+
+// renamePasskey is allowed from a passkey session, like delete: a name adds no way to log in.
+func renamePasskey(c *Context, w http.ResponseWriter, r *http.Request) {
+	if !requirePasskeys(c) {
+		return
+	}
+
+	passkeyID := mux.Vars(r)["passkey_id"]
+	if !model.IsValidId(passkeyID) {
+		c.SetInvalidURLParam("passkey_id")
+		return
+	}
+
+	var patch model.PasskeyPatch
+	if err := json.NewDecoder(r.Body).Decode(&patch); err != nil {
+		c.SetInvalidParamWithErr("passkey", err)
+		return
+	}
+
+	auditRec := c.MakeAuditRecord(model.AuditEventRenamePasskey, model.AuditStatusFail)
+	defer c.LogAuditRec(auditRec)
+	model.AddEventParameterToAuditRec(auditRec, "user_id", c.Params.UserId)
+	model.AddEventParameterToAuditRec(auditRec, "passkey_id", passkeyID)
+
+	old, renamed, err := c.App.RenamePasskey(c.Params.UserId, passkeyID, patch.Name)
+	if err != nil {
+		c.Err = model.AsAppError(err)
+		return
+	}
+
+	auditRec.AddEventPriorState(old)
+	auditRec.AddEventResultState(renamed)
+	auditRec.Success()
+
+	if err := json.NewEncoder(w).Encode(renamed); err != nil {
+		c.Logger.Warn("Error while writing response", mlog.Err(err))
+	}
 }
 
 // revokePasskeySessions ignores the flag, license and the login and enrollment settings: the moment

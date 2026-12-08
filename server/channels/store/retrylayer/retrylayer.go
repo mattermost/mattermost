@@ -9024,6 +9024,27 @@ func (s *RetryLayerPasskeyStore) SaveIfUnderLimit(passkey *model.Passkey, limit 
 
 }
 
+func (s *RetryLayerPasskeyStore) UpdateName(userID string, passkeyID string, name string) error {
+
+	tries := 0
+	for {
+		err := s.PasskeyStore.UpdateName(userID, passkeyID, name)
+		if err == nil {
+			return nil
+		}
+		if !isRepeatableError(err) {
+			return err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
 func (s *RetryLayerPasskeyStore) UpdateUsage(id string, prevSignCount int64, signCount int64, lastUsedAt int64) error {
 
 	tries := 0

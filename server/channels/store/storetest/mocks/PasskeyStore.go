@@ -140,6 +140,24 @@ func (_m *PasskeyStore) SaveIfUnderLimit(passkey *model.Passkey, limit int) (*mo
 	return r0, r1
 }
 
+// UpdateName provides a mock function with given fields: userID, passkeyID, name
+func (_m *PasskeyStore) UpdateName(userID string, passkeyID string, name string) error {
+	ret := _m.Called(userID, passkeyID, name)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateName")
+	}
+
+	var r0 error
+	if rf, ok := ret.Get(0).(func(string, string, string) error); ok {
+		r0 = rf(userID, passkeyID, name)
+	} else {
+		r0 = ret.Error(0)
+	}
+
+	return r0
+}
+
 // UpdateUsage provides a mock function with given fields: id, prevSignCount, signCount, lastUsedAt
 func (_m *PasskeyStore) UpdateUsage(id string, prevSignCount int64, signCount int64, lastUsedAt int64) error {
 	ret := _m.Called(id, prevSignCount, signCount, lastUsedAt)

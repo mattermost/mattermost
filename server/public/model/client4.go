@@ -2051,6 +2051,17 @@ func (c *Client4) DeletePasskey(ctx context.Context, userID, passkeyID string) (
 	return BuildResponse(r), nil
 }
 
+// RenamePasskey renames one of the user's passkeys and returns it. Only the user themselves may
+// rename it.
+func (c *Client4) RenamePasskey(ctx context.Context, userID, passkeyID, name string) (*Passkey, *Response, error) {
+	r, err := c.doAPIPatchJSON(ctx, c.userRoute(userID).Join("passkeys", passkeyID), &PasskeyPatch{Name: name})
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*Passkey](r)
+}
+
 // BeginPasskeyRegistration starts a passkey registration ceremony for the user and returns the
 // options to hand to the browser. Only the user themselves, from a recent sign-in, may do this.
 func (c *Client4) BeginPasskeyRegistration(ctx context.Context, userID string) (*PasskeyRegistrationOptions, *Response, error) {

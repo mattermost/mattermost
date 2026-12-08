@@ -7283,6 +7283,22 @@ func (s *TimerLayerPasskeyStore) SaveIfUnderLimit(passkey *model.Passkey, limit 
 	return result, err
 }
 
+func (s *TimerLayerPasskeyStore) UpdateName(userID string, passkeyID string, name string) error {
+	start := time.Now()
+
+	err := s.PasskeyStore.UpdateName(userID, passkeyID, name)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("PasskeyStore.UpdateName", success, elapsed)
+	}
+	return err
+}
+
 func (s *TimerLayerPasskeyStore) UpdateUsage(id string, prevSignCount int64, signCount int64, lastUsedAt int64) error {
 	start := time.Now()
 

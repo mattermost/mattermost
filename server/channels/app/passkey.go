@@ -85,6 +85,43 @@ func (a *App) DeletePasskey(rctx request.CTX, userID, passkeyID string) error {
 	return revokeErr
 }
 
+// RenamePasskey names one of the user's passkeys, after trimming surrounding spaces, and returns the
+// passkey as it was and as it is now. A missing passkey and someone else's give the same 404, as in
+// DeletePasskey. No email is sent: a name adds no way to log in.
+func (a *App) RenamePasskey(userID, passkeyID, name string) (*model.Passkey, *model.Passkey, error) {
+	name = strings.TrimSpace(name)
+	if name == "" || utf8.RuneCountInString(name) > model.PasskeyNameMaxRunes {
+		return nil, nil, model.NewAppError("RenamePasskey", "model.passkey.is_valid.name.app_error", nil, "", http.StatusBadRequest)
+	}
+
+	// Read for the old name, which the audit record keeps.
+	passkeys, err := a.Srv().Store().Passkey().GetForUser(userID)
+	if err != nil {
+		return nil, nil, model.NewAppError("RenamePasskey", "app.passkey.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+	var old *model.Passkey
+	for _, p := range passkeys {
+		if p.Id == passkeyID {
+			old = p
+			break
+		}
+	}
+	if old == nil {
+		return nil, nil, model.NewAppError("RenamePasskey", "app.passkey.not_found.app_error", nil, "", http.StatusNotFound)
+	}
+
+	if err = a.Srv().Store().Passkey().UpdateName(userID, passkeyID, name); err != nil {
+		if _, ok := errors.AsType[*store.ErrNotFound](err); ok {
+			return nil, nil, model.NewAppError("RenamePasskey", "app.passkey.not_found.app_error", nil, "", http.StatusNotFound).Wrap(err)
+		}
+		return nil, nil, model.NewAppError("RenamePasskey", "app.passkey.rename.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	renamed := *old
+	renamed.Name = name
+	return old, &renamed, nil
+}
+
 func (a *App) sendPasskeyRemovedEmail(rctx request.CTX, userID, name string) {
 	user, appErr := a.GetUser(rctx, userID)
 	if appErr != nil {

@@ -138,6 +138,26 @@ func (s *SqlPasskeyStore) UpdateUsage(id string, prevSignCount, signCount, lastU
 	return nil
 }
 
+func (s *SqlPasskeyStore) UpdateName(userID, passkeyID, name string) error {
+	query := s.getQueryBuilder().
+		Update("passkeys").
+		Set("name", name).
+		Where(sq.Eq{"id": passkeyID, "userid": userID})
+
+	result, err := s.GetMaster().ExecBuilder(query)
+	if err != nil {
+		return errors.Wrapf(err, "failed to update name of Passkey with id=%s", passkeyID)
+	}
+	n, err := result.RowsAffected()
+	if err != nil {
+		return errors.Wrap(err, "failed to retrieve affected rows for Passkey name update")
+	}
+	if n == 0 {
+		return store.NewErrNotFound("Passkey", passkeyID)
+	}
+	return nil
+}
+
 func (s *SqlPasskeyStore) Delete(userID, passkeyID string) error {
 	query := s.getQueryBuilder().
 		Delete("passkeys").

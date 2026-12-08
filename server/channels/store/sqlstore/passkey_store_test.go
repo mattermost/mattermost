@@ -292,6 +292,26 @@ func TestPasskeyStore(t *testing.T) {
 			require.ErrorAs(t, err, &nfErr)
 		})
 
+		t.Run("UpdateNameChecksOwner", func(t *testing.T) {
+			p := newTestPasskey(model.NewId())
+			_, err := ss.Passkey().SaveIfUnderLimit(p, model.PasskeyMaxPerUser)
+			require.NoError(t, err)
+
+			err = ss.Passkey().UpdateName(model.NewId(), p.Id, "Stolen")
+			var nfErr *store.ErrNotFound
+			require.ErrorAs(t, err, &nfErr)
+
+			require.NoError(t, ss.Passkey().UpdateName(p.UserId, p.Id, "Work laptop"))
+			got, err := ss.Passkey().GetForUser(p.UserId)
+			require.NoError(t, err)
+			require.Len(t, got, 1)
+			assert.Equal(t, "Work laptop", got[0].Name)
+			assert.Equal(t, p.SignCount, got[0].SignCount)
+
+			err = ss.Passkey().UpdateName(p.UserId, model.NewId(), "Missing")
+			require.ErrorAs(t, err, &nfErr)
+		})
+
 		t.Run("PermanentDeleteByUser", func(t *testing.T) {
 			userID, otherID := model.NewId(), model.NewId()
 			for _, id := range []string{userID, userID, otherID} {

@@ -9,7 +9,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"os"
 	"regexp"
+	"strings"
 	"testing"
 	"time"
 
@@ -249,6 +251,153 @@ func TestDeletePasskey(t *testing.T) {
 		resp, err := th.Client.DeletePasskey(context.Background(), model.Me, pk.Id)
 		require.NoError(t, err)
 		assert.Equal(t, http.StatusOK, resp.StatusCode)
+	})
+}
+
+func TestRenamePasskey(t *testing.T) {
+	t.Run("renames own passkey through me and the explicit id, trimming the name", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		pk := savePasskey(t, th, th.BasicUser.Id, "Chrome on macOS")
+
+		renamed, resp, err := th.Client.RenamePasskey(context.Background(), model.Me, pk.Id, "  Work laptop ")
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.Equal(t, pk.Id, renamed.Id)
+		assert.Equal(t, "Work laptop", renamed.Name)
+
+		renamed, _, err = th.Client.RenamePasskey(context.Background(), th.BasicUser.Id, pk.Id, "Laptop")
+		require.NoError(t, err)
+		assert.Equal(t, "Laptop", renamed.Name)
+
+		passkeys, _, err := th.Client.GetPasskeysForUser(context.Background(), model.Me)
+		require.NoError(t, err)
+		require.Len(t, passkeys, 1)
+		assert.Equal(t, "Laptop", passkeys[0].Name)
+	})
+
+	t.Run("an empty or too long name is refused and the name kept", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		pk := savePasskey(t, th, th.BasicUser.Id, "kept")
+
+		for _, name := range []string{"", "  ", strings.Repeat("a", model.PasskeyNameMaxRunes+1)} {
+			_, resp, err := th.Client.RenamePasskey(context.Background(), model.Me, pk.Id, name)
+			require.Error(t, err)
+			CheckBadRequestStatus(t, resp)
+			CheckErrorID(t, err, "model.passkey.is_valid.name.app_error")
+		}
+
+		passkeys, err := th.App.GetPasskeysForUser(th.BasicUser.Id)
+		require.NoError(t, err)
+		assert.Equal(t, "kept", passkeys[0].Name)
+	})
+
+	t.Run("a passkey session may rename", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		auth, pk := registerAndAuthenticator(t, th)
+		client := th.CreateClient()
+		_, _, err := signInWithPasskey(t, client, auth)
+		require.NoError(t, err)
+
+		renamed, resp, err := client.RenamePasskey(context.Background(), model.Me, pk.Id, "Phone")
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		assert.Equal(t, "Phone", renamed.Name)
+	})
+
+	t.Run("another user's passkey under own path is not found and keeps its name", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		theirs := savePasskey(t, th, th.BasicUser2.Id, "theirs")
+
+		_, resp, err := th.Client.RenamePasskey(context.Background(), model.Me, theirs.Id, "mine")
+		require.Error(t, err)
+		CheckNotFoundStatus(t, resp)
+
+		passkeys, err := th.App.GetPasskeysForUser(th.BasicUser2.Id)
+		require.NoError(t, err)
+		assert.Equal(t, "theirs", passkeys[0].Name)
+	})
+
+	t.Run("another user's path is forbidden even for a system admin", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		theirs := savePasskey(t, th, th.BasicUser.Id, "theirs")
+
+		_, resp, err := th.SystemAdminClient.RenamePasskey(context.Background(), th.BasicUser.Id, theirs.Id, "admin's")
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+	})
+
+	t.Run("malformed passkey id", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+
+		_, resp, err := th.Client.RenamePasskey(context.Background(), model.Me, "short", "name")
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+	})
+
+	t.Run("unknown passkey id", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+
+		_, resp, err := th.Client.RenamePasskey(context.Background(), model.Me, model.NewId(), "name")
+		require.Error(t, err)
+		CheckNotFoundStatus(t, resp)
+	})
+
+	t.Run("flag off", func(t *testing.T) {
+		th := setupPasskeys(t, false)
+		_, resp, err := th.Client.RenamePasskey(context.Background(), model.Me, model.NewId(), "name")
+		require.Error(t, err)
+		CheckNotImplementedStatus(t, resp)
+	})
+
+	t.Run("license below Professional", func(t *testing.T) {
+		th := setupPasskeys(t, true)
+		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuE20))
+		_, resp, err := th.Client.RenamePasskey(context.Background(), model.Me, model.NewId(), "name")
+		require.Error(t, err)
+		CheckNotImplementedStatus(t, resp)
+	})
+
+	t.Run("works with enrollment, login and Site URL all unset", func(t *testing.T) {
+		th := SetupConfig(t, func(cfg *model.Config) {
+			cfg.FeatureFlags.Passkeys = true
+			cfg.ServiceSettings.EnablePasskeyEnrollment = model.NewPointer(false)
+			cfg.ServiceSettings.EnablePasskeyLogin = model.NewPointer(false)
+			cfg.ServiceSettings.SiteURL = model.NewPointer("")
+		})
+		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuProfessional))
+		th.LoginBasic(t)
+		pk := savePasskey(t, th, th.BasicUser.Id, "laptop")
+
+		_, resp, err := th.Client.RenamePasskey(context.Background(), model.Me, pk.Id, "desk")
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+	})
+
+	t.Run("audit-logs the old and new names", func(t *testing.T) {
+		logFile, err := os.CreateTemp("", "rename_passkey_audit.log")
+		require.NoError(t, err)
+		t.Cleanup(func() {
+			require.NoError(t, logFile.Close())
+			require.NoError(t, os.Remove(logFile.Name()))
+		})
+		th := SetupConfig(t, func(cfg *model.Config) {
+			cfg.FeatureFlags.Passkeys = true
+			cfg.ExperimentalAuditSettings.FileEnabled = model.NewPointer(true)
+			cfg.ExperimentalAuditSettings.FileName = model.NewPointer(logFile.Name())
+		})
+		th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+		th.LoginBasic(t)
+		pk := savePasskey(t, th, th.BasicUser.Id, "Chrome on macOS")
+
+		_, _, err = th.Client.RenamePasskey(context.Background(), model.Me, pk.Id, "Work laptop")
+		require.NoError(t, err)
+
+		entry := readAuditEntry(t, th, logFile, model.AuditEventRenamePasskey, th.BasicUser.Id)
+		assert.Equal(t, model.AuditStatusSuccess, entry.Status)
+		assert.Equal(t, pk.Id, entry.Parameters["passkey_id"])
+		event := entry.Raw["event"].(map[string]any)
+		assert.Equal(t, "Chrome on macOS", event["prior_state"].(map[string]any)["name"])
+		assert.Equal(t, "Work laptop", event["resulting_state"].(map[string]any)["name"])
 	})
 }
 

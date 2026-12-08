@@ -1720,6 +1720,8 @@ type PasskeyStore interface {
 	// UpdateUsage sets the sign count and last-used time only if the stored sign count is still
 	// prevSignCount, so a cloned authenticator racing the real one cannot both succeed; otherwise ErrNotFound.
 	UpdateUsage(id string, prevSignCount, signCount, lastUsedAt int64) error
+	// UpdateName renames the passkey only if userID owns it; otherwise ErrNotFound.
+	UpdateName(userID, passkeyID, name string) error
 	// Delete removes the passkey only if userID owns it; otherwise ErrNotFound.
 	Delete(userID, passkeyID string) error
 	PermanentDeleteByUser(userID string) error

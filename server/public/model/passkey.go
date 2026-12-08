@@ -85,6 +85,17 @@ func (p *Passkey) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// Auditable leaves out the credential id and user handle, which identify the passkey to the browser.
+func (p *Passkey) Auditable() map[string]any {
+	return map[string]any{
+		"id":           p.Id,
+		"user_id":      p.UserId,
+		"name":         p.Name,
+		"create_at":    p.CreateAt,
+		"last_used_at": p.LastUsedAt,
+	}
+}
+
 func (p *Passkey) PreSave() {
 	if p.Id == "" {
 		p.Id = NewId()
@@ -112,6 +123,11 @@ func (p *Passkey) IsValid() *AppError {
 		return NewAppError("Passkey.IsValid", "model.passkey.is_valid.create_at.app_error", nil, "", http.StatusBadRequest)
 	}
 	return nil
+}
+
+// PasskeyPatch is the body that renames a passkey.
+type PasskeyPatch struct {
+	Name string `json:"name"`
 }
 
 // PasskeyRegistrationOptions is what the client needs to run a registration ceremony. Options is
