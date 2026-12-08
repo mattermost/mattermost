@@ -3585,6 +3585,12 @@ With self-hosted deployments, you can configure developer mode by going to **Sys
 </tbody>
 </table>
 
+<Note>
+
+From Mattermost v12.2 (and v11.7.16 ESR), only system admins (users with the `manage_system` permission) can enable or disable this setting. Delegated admin roles such as System Manager can't modify it, even with write access to **Environment \> Developer**. When enabled, only system admins can run `/test` subcommands other than `help`. Other users receive an ephemeral permission error.
+
+</Note>
+
 ### Enable developer mode
 
 <table>
