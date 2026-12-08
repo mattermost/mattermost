@@ -22,6 +22,14 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 )
 
+// Test Main removes the database settings Server CI exports. The config store
+// applies them as overrides and keeps them out of saved configuration.
+func TestMain(m *testing.M) {
+	os.Unsetenv("MM_SQLSETTINGS_DRIVERNAME")
+	os.Unsetenv("MM_SQLSETTINGS_DATASOURCE")
+	os.Exit(m.Run())
+}
+
 func TestValidateDatabaseURL(t *testing.T) {
 	t.Parallel()
 	ok := "postgres://mmuser:secret@db.example.com:5432/mattermost?sslmode=disable"
@@ -796,6 +804,18 @@ func TestUnreachableErrorSSLHint(t *testing.T) {
 	require.Contains(t, err.Error(), "add ?sslmode=disable")
 	err = unreachableError(errors.New("dial tcp: connection refused"), "postgres://mmuser:secret@localhost/mattermost")
 	require.NotContains(t, err.Error(), "sslmode")
+}
+
+func TestRedactDSNHidesPasswords(t *testing.T) {
+	t.Parallel()
+	for _, dsn := range []string{
+		"postgres://mmuser:secret@db/mattermost",
+		"postgres://mmuser@db/mattermost?password=secret&sslmode=disable",
+	} {
+		msg := redactDSN(errors.New("pq: auth failed with secret"), dsn)
+		require.NotContains(t, msg, "secret", dsn)
+		require.Contains(t, msg, "****", dsn)
+	}
 }
 
 func TestRunSetupMaskedStopsBeforeWrites(t *testing.T) {

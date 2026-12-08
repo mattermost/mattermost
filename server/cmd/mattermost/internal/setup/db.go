@@ -74,10 +74,16 @@ func redactDSN(err error, dsn string) string {
 		}
 	}
 	parsed, pErr := url.Parse(dsn)
-	if pErr == nil && parsed.User != nil {
+	if pErr != nil {
+		return msg
+	}
+	if parsed.User != nil {
 		if password, ok := parsed.User.Password(); ok && password != "" {
 			msg = strings.ReplaceAll(msg, password, "****")
 		}
+	}
+	if password := parsed.Query().Get("password"); password != "" {
+		msg = strings.ReplaceAll(msg, password, "****")
 	}
 	return msg
 }
