@@ -110,6 +110,8 @@ Public channels with membership policies may appear in **Browse Channels** under
 
 From Mattermost v11.8, channel admins can define channel-level permission rules that restrict actions, such as uploading or downloading files, based on user attributes and channel role. Each rule applies to one role: **Channel admin**, **Channel member**, or **Channel guest**.
 
+From Mattermost v12.3, these rules can also restrict **Channel read access**, **Channel write access**, and **Manage channel** for the channel. See [Channel permission actions](/administration-guide/manage/admin/abac-channel-permission-actions) for what each action covers, how rules for different channel roles combine, and how denials appear to users.
+
 For system-wide permission policies that restrict these actions, see [Permission policies](/administration-guide/manage/admin/abac-system-wide-policies#permission-policies).
 
 After adding or editing a rule in the **Permissions Policy** tab, select **Save** at the bottom of the tab to apply it.

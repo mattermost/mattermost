@@ -99,7 +99,7 @@ describe('Auto Response In DMs', () => {
         // * Verify OOO notice is shown above the post input
         cy.findByTestId('outOfOfficeWarning').
             should('be.visible').
-            and('contain.text', 'is Out of Office.');
+            and('contain.text', 'is out of office.');
 
         // * Verify off-hours notice is not shown alongside the OOO notice
         cy.get('.RemoteUserHour').should('not.exist');

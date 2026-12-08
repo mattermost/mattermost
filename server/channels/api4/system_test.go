@@ -5,14 +5,18 @@ package api4
 
 import (
 	"bytes"
+	"cmp"
 	"context"
+	"crypto/tls"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
 	"maps"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/textproto"
 	"os"
 	"path/filepath"
 	"slices"
@@ -144,20 +148,155 @@ func TestGetAudits(t *testing.T) {
 	CheckUnauthorizedStatus(t, resp)
 }
 
+// Serial: MM_EMAILSETTINGS_SMTPSERVER is set in CI and would override the saved SMTP server.
 func TestEmailTest(t *testing.T) {
-	mainHelper.Parallel(t)
+	unsetSMTPServerEnvOverride(t)
 	th := Setup(t)
 	client := th.Client
 
-	dir, err := os.MkdirTemp("", "")
-	require.NoError(t, err)
-	defer os.RemoveAll(dir)
+	inbucketHost := cmp.Or(os.Getenv("CI_INBUCKET_HOST"), "localhost")
+	inbucketPort := cmp.Or(os.Getenv("CI_INBUCKET_SMTP_PORT"), "10025")
 
+	// Held open so no other listener can take the port; it hangs up on every connection, so SMTP always fails.
+	brokenListener, err := net.Listen("tcp", "localhost:0")
+	require.NoError(t, err)
+	t.Cleanup(func() { brokenListener.Close() })
+	go func() {
+		for {
+			conn, acceptErr := brokenListener.Accept()
+			if acceptErr != nil {
+				return
+			}
+			conn.Close()
+		}
+	}()
+	closedPort := strconv.Itoa(brokenListener.Addr().(*net.TCPAddr).Port)
+
+	setSavedSMTP := func(server, port string) {
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.EmailSettings.SMTPServer = server
+			*cfg.EmailSettings.SMTPPort = port
+			*cfg.EmailSettings.SMTPUsername = ""
+			*cfg.EmailSettings.SMTPPassword = ""
+			*cfg.EmailSettings.EnableSMTPAuth = false
+			*cfg.EmailSettings.ConnectionSecurity = ""
+		})
+	}
+
+	postRaw := func(body string) (*model.Response, error) {
+		r, err := th.SystemAdminClient.DoAPIPost(context.Background(), "/email/test", body)
+		return model.BuildResponse(r), err
+	}
+
+	t.Run("as system user", func(t *testing.T) {
+		resp, err := client.TestEmail(context.Background(), newEmailTestConfig(inbucketHost, inbucketPort))
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		r, err := client.DoAPIPost(context.Background(), "/email/test", "{not json")
+		require.Error(t, err)
+		CheckForbiddenStatus(t, model.BuildResponse(r))
+	})
+
+	t.Run("missing SMTP server", func(t *testing.T) {
+		resp, err := th.SystemAdminClient.TestEmail(context.Background(), newEmailTestConfig("", ""))
+		CheckErrorID(t, err, "api.admin.test_email.missing_server")
+		CheckBadRequestStatus(t, resp)
+	})
+
+	t.Run("missing SMTP port", func(t *testing.T) {
+		resp, err := th.SystemAdminClient.TestEmail(context.Background(), newEmailTestConfig("smtp.example.com", ""))
+		CheckErrorID(t, err, "api.admin.test_email.missing_port")
+		CheckBadRequestStatus(t, resp)
+	})
+
+	t.Run("tests the submitted settings when no SMTP server is saved", func(t *testing.T) {
+		setSavedSMTP("", "")
+
+		resp, err := th.SystemAdminClient.TestEmail(context.Background(), newEmailTestConfig(inbucketHost, inbucketPort))
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+	})
+
+	t.Run("tests the submitted settings when the saved ones work", func(t *testing.T) {
+		setSavedSMTP(inbucketHost, inbucketPort)
+
+		resp, err := th.SystemAdminClient.TestEmail(context.Background(), newEmailTestConfig("localhost", closedPort))
+		CheckErrorID(t, err, "app.admin.test_email.send_failure")
+		CheckInternalErrorStatus(t, resp)
+	})
+
+	t.Run("accepts a body without ServiceSettings", func(t *testing.T) {
+		setSavedSMTP("localhost", closedPort)
+
+		cfg := newEmailTestConfig(inbucketHost, inbucketPort)
+		body, err := json.Marshal(map[string]any{"EmailSettings": cfg.EmailSettings})
+		require.NoError(t, err)
+
+		resp, err := postRaw(string(body))
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+	})
+
+	for name, body := range map[string]string{"empty body": "", "null body": "null"} {
+		t.Run(name+" tests the saved settings", func(t *testing.T) {
+			setSavedSMTP(inbucketHost, inbucketPort)
+			resp, err := postRaw(body)
+			require.NoError(t, err)
+			CheckOKStatus(t, resp)
+
+			setSavedSMTP("localhost", closedPort)
+			resp, err = postRaw(body)
+			CheckErrorID(t, err, "app.admin.test_email.send_failure")
+			CheckInternalErrorStatus(t, resp)
+		})
+	}
+
+	t.Run("invalid body", func(t *testing.T) {
+		setSavedSMTP(inbucketHost, inbucketPort)
+
+		resp, err := postRaw("{not json")
+		CheckErrorID(t, err, "api.context.invalid_body_param.app_error")
+		CheckBadRequestStatus(t, resp)
+	})
+
+	t.Run("empty email settings", func(t *testing.T) {
+		cfg := newEmailTestConfig(inbucketHost, inbucketPort)
+		cfg.EmailSettings = model.EmailSettings{}
+		resp, err := th.SystemAdminClient.TestEmail(context.Background(), cfg)
+		require.Error(t, err)
+		CheckErrorID(t, err, "api.file.test_connection_email_settings_nil.app_error")
+		CheckBadRequestStatus(t, resp)
+	})
+
+	t.Run("as system manager, tests the saved SMTP settings", func(t *testing.T) {
+		th.LoginSystemManager(t)
+		setSavedSMTP(inbucketHost, inbucketPort)
+
+		resp, err := th.SystemManagerClient.TestEmail(context.Background(), newEmailTestConfig("localhost", closedPort))
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		setSavedSMTP("localhost", closedPort)
+		resp, err = th.SystemManagerClient.TestEmail(context.Background(), newEmailTestConfig(inbucketHost, inbucketPort))
+		CheckErrorID(t, err, "app.admin.test_email.send_failure")
+		CheckInternalErrorStatus(t, resp)
+	})
+
+	t.Run("as restricted system admin", func(t *testing.T) {
+		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ExperimentalSettings.RestrictSystemAdmin = true })
+
+		resp, err := th.SystemAdminClient.TestEmail(context.Background(), newEmailTestConfig(inbucketHost, inbucketPort))
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+	})
+}
+
+func newEmailTestConfig(server, port string) *model.Config {
 	es := model.EmailSettings{}
 	es.SetDefaults(false)
-
-	es.SMTPServer = new("")
-	es.SMTPPort = new("")
+	es.SMTPServer = new(server)
+	es.SMTPPort = new(port)
 	es.SMTPPassword = new("")
 	es.FeedbackName = new("")
 	es.FeedbackEmail = new("some-addr@test.com")
@@ -169,60 +308,160 @@ func TestEmailTest(t *testing.T) {
 	es.SendEmailNotifications = new(false)
 	es.SMTPServerTimeout = new(15)
 
-	config := model.Config{
+	return &model.Config{
 		ServiceSettings: model.ServiceSettings{
 			SiteURL: new(""),
 		},
 		EmailSettings: es,
-		FileSettings: model.FileSettings{
-			DriverName: model.NewPointer(model.ImageDriverLocal),
-			Directory:  new(dir),
-		},
+	}
+}
+
+// Serial: MM_EMAILSETTINGS_SMTPSERVER is set in CI and would override the saved SMTP server.
+func TestEmailTestPasswordPlaceholder(t *testing.T) {
+	unsetSMTPServerEnvOverride(t)
+	th := Setup(t)
+
+	authPort, passwords := smtpPlainAuthRecorder(t)
+
+	newAuthConfig := func() *model.Config {
+		cfg := newEmailTestConfig("127.0.0.1", authPort)
+		*cfg.EmailSettings.EnableSMTPAuth = true
+		*cfg.EmailSettings.ConnectionSecurity = model.ConnSecurityTLS
+		*cfg.EmailSettings.SMTPUsername = "smtp-user"
+		*cfg.EmailSettings.SMTPPassword = model.FakeSetting
+		return cfg
 	}
 
-	t.Run("as system user", func(t *testing.T) {
-		resp, err := client.TestEmail(context.Background(), &config)
-		require.Error(t, err)
-		CheckForbiddenStatus(t, resp)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.EmailSettings = newAuthConfig().EmailSettings
+		*cfg.EmailSettings.SMTPPassword = "smtp-password"
 	})
 
-	t.Run("as system admin", func(t *testing.T) {
-		resp, err := th.SystemAdminClient.TestEmail(context.Background(), &config)
-		CheckErrorID(t, err, "api.admin.test_email.missing_server")
-		CheckBadRequestStatus(t, resp)
-
-		inbucket_host := os.Getenv("CI_INBUCKET_HOST")
-		if inbucket_host == "" {
-			inbucket_host = "localhost"
-		}
-
-		inbucket_port := os.Getenv("CI_INBUCKET_SMTP_PORT")
-		if inbucket_port == "" {
-			inbucket_port = "10025"
-		}
-
-		*config.EmailSettings.SMTPServer = inbucket_host
-		*config.EmailSettings.SMTPPort = inbucket_port
-		resp, err = th.SystemAdminClient.TestEmail(context.Background(), &config)
+	t.Run("sends the saved password when server, port and username match", func(t *testing.T) {
+		resp, err := th.SystemAdminClient.TestEmail(context.Background(), newAuthConfig())
 		require.NoError(t, err)
 		CheckOKStatus(t, resp)
+
+		select {
+		case password := <-passwords:
+			assert.Equal(t, "smtp-password", password)
+		case <-time.After(5 * time.Second):
+			require.Fail(t, "the SMTP server received no AUTH command")
+		}
 	})
 
-	t.Run("as restricted system admin", func(t *testing.T) {
-		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ExperimentalSettings.RestrictSystemAdmin = true })
+	for name, modify := range map[string]func(*model.EmailSettings){
+		"server":   func(es *model.EmailSettings) { *es.SMTPServer = "other.example.com" },
+		"port":     func(es *model.EmailSettings) { *es.SMTPPort = "1" },
+		"username": func(es *model.EmailSettings) { *es.SMTPUsername = "other-user" },
+	} {
+		t.Run("asks to re-enter the password when the "+name+" changed", func(t *testing.T) {
+			cfg := newAuthConfig()
+			modify(&cfg.EmailSettings)
 
-		resp, err := th.SystemAdminClient.TestEmail(context.Background(), &config)
-		require.Error(t, err)
-		CheckForbiddenStatus(t, resp)
+			resp, err := th.SystemAdminClient.TestEmail(context.Background(), cfg)
+			CheckErrorID(t, err, "api.admin.test_email.reenter_password")
+			CheckBadRequestStatus(t, resp)
+		})
+	}
+
+	t.Run("ignores the placeholder when SMTP authentication is off", func(t *testing.T) {
+		cfg := newAuthConfig()
+		*cfg.EmailSettings.EnableSMTPAuth = false
+		*cfg.EmailSettings.SMTPUsername = "other-user"
+
+		resp, err := th.SystemAdminClient.TestEmail(context.Background(), cfg)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+
+		select {
+		case password := <-passwords:
+			require.Failf(t, "a password was sent", "password: %q", password)
+		default:
+		}
 	})
 
-	t.Run("empty email settings", func(t *testing.T) {
-		config.EmailSettings = model.EmailSettings{}
-		resp, err := th.SystemAdminClient.TestEmail(context.Background(), &config)
-		require.Error(t, err)
-		CheckErrorID(t, err, "api.file.test_connection_email_settings_nil.app_error")
+	t.Run("asks to re-enter the password when certificate verification is turned off", func(t *testing.T) {
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			*cfg.EmailSettings.SkipServerCertificateVerification = false
+		})
+
+		resp, err := th.SystemAdminClient.TestEmail(context.Background(), newAuthConfig())
+		CheckErrorID(t, err, "api.admin.test_email.reenter_password")
 		CheckBadRequestStatus(t, resp)
+
+		select {
+		case password := <-passwords:
+			require.Failf(t, "the saved password was sent", "password: %q", password)
+		default:
+		}
 	})
+}
+
+// smtpPlainAuthRecorder starts an SMTP server over implicit TLS that accepts AUTH PLAIN and any
+// mail, and sends the password of each login to the returned channel.
+func smtpPlainAuthRecorder(t *testing.T) (string, <-chan string) {
+	t.Helper()
+
+	// net/smtp only sends credentials over TLS; borrow httptest's self-signed certificate.
+	certSource := httptest.NewUnstartedServer(http.NotFoundHandler())
+	certSource.StartTLS()
+	cert := certSource.TLS.Certificates[0]
+	certSource.Close()
+
+	listener, err := tls.Listen("tcp", "127.0.0.1:0", &tls.Config{Certificates: []tls.Certificate{cert}})
+	require.NoError(t, err)
+	t.Cleanup(func() { listener.Close() })
+
+	passwords := make(chan string, 10)
+	go func() {
+		for {
+			conn, acceptErr := listener.Accept()
+			if acceptErr != nil {
+				return
+			}
+			go func() {
+				defer conn.Close()
+				tc := textproto.NewConn(conn)
+				_ = tc.PrintfLine("220 localhost ESMTP")
+				inData := false
+				for {
+					line, readErr := tc.ReadLine()
+					if readErr != nil {
+						return
+					}
+					if inData {
+						if line == "." {
+							inData = false
+							_ = tc.PrintfLine("250 OK")
+						}
+						continue
+					}
+					switch cmd := strings.ToUpper(line); {
+					case strings.HasPrefix(cmd, "EHLO"):
+						_ = tc.PrintfLine("250-localhost")
+						_ = tc.PrintfLine("250 AUTH PLAIN")
+					case strings.HasPrefix(cmd, "AUTH PLAIN "):
+						decoded, _ := base64.StdEncoding.DecodeString(line[len("AUTH PLAIN "):])
+						if parts := strings.SplitN(string(decoded), "\x00", 3); len(parts) == 3 {
+							passwords <- parts[2]
+						}
+						_ = tc.PrintfLine("235 OK")
+					case cmd == "DATA":
+						inData = true
+						_ = tc.PrintfLine("354 Go ahead")
+					case cmd == "QUIT":
+						_ = tc.PrintfLine("221 Bye")
+						return
+					default:
+						_ = tc.PrintfLine("250 OK")
+					}
+				}
+			}()
+		}
+	}()
+
+	return strconv.Itoa(listener.Addr().(*net.TCPAddr).Port), passwords
 }
 
 func TestGenerateSupportPacket(t *testing.T) {
@@ -873,15 +1112,9 @@ func TestS3TestConnection(t *testing.T) {
 	th := Setup(t)
 	client := th.Client
 
-	s3Host := os.Getenv("CI_MINIO_HOST")
-	if s3Host == "" {
-		s3Host = "localhost"
-	}
+	s3Host := cmp.Or(os.Getenv("CI_MINIO_HOST"), "localhost")
 
-	s3Port := os.Getenv("CI_MINIO_PORT")
-	if s3Port == "" {
-		s3Port = "9000"
-	}
+	s3Port := cmp.Or(os.Getenv("CI_MINIO_PORT"), "9000")
 
 	s3Endpoint := fmt.Sprintf("%s:%s", s3Host, s3Port)
 
@@ -1695,12 +1928,12 @@ func TestCompleteOnboarding(t *testing.T) {
 
 	key, err := os.Open(filepath.Join(path, "development-public-key.asc"))
 	require.NoError(t, err)
-	appErr := th.App.AddPublicKey("pub_key", key)
-	require.Nil(t, appErr)
+	err = th.App.AddPublicKey("pub_key", key)
+	require.NoError(t, err)
 
 	t.Cleanup(func() {
-		appErr = th.App.DeletePublicKey("pub_key")
-		require.Nil(t, appErr)
+		err := th.App.DeletePublicKey("pub_key")
+		require.NoError(t, err)
 	})
 
 	req := &model.CompleteOnboardingRequest{
