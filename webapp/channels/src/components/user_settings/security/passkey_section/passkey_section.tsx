@@ -333,7 +333,7 @@ export default function PasskeySection({visible, canAddPasskey, active, areAllSe
                             // Escape would otherwise also close the settings modal.
                             e.stopPropagation();
 
-                            // A running save closes the form itself, like Cancel, which is disabled then.
+                            // The save closes the form when it finishes; Cancel is disabled until then for the same reason.
                             if (!savingName) {
                                 endRename();
                             }
