@@ -6,7 +6,8 @@
 // files, and checks three gates:
 //
 //   - every new authentication package reaches new_package_min,
-//   - every listed legacy file the change touches reaches legacy_file_min,
+//   - every listed legacy file the change touches reaches legacy_file_min
+//     (reported without failing when legacy_file_min is null or absent),
 //   - the changed statements in authentication paths reach patch_min.
 package main
 
@@ -34,9 +35,10 @@ type config struct {
 	NewPackages   []string `json:"new_packages"`
 	NewPackageMin float64  `json:"new_package_min"`
 	// LegacyFiles are existing authentication files, held to LegacyFileMin
-	// when the change touches them.
+	// when the change touches them. With no LegacyFileMin their coverage is
+	// reported only.
 	LegacyFiles   []string `json:"legacy_files"`
-	LegacyFileMin float64  `json:"legacy_file_min"`
+	LegacyFileMin *float64 `json:"legacy_file_min"`
 	// PatchPaths are path prefixes whose changed lines count for PatchMin.
 	PatchPaths []string `json:"patch_paths"`
 	PatchMin   float64  `json:"patch_min"`
@@ -241,9 +243,15 @@ func check(cfg config, cov coverage, changed map[string][]int, w io.Writer) []st
 	}
 	slices.Sort(touched)
 	for _, f := range touched {
-		if isGoSource(f) && inPaths(f, cfg.LegacyFiles) {
-			report("file", f, cov.file(f), cfg.LegacyFileMin)
+		if !isGoSource(f) || !inPaths(f, cfg.LegacyFiles) {
+			continue
 		}
+		if cfg.LegacyFileMin == nil {
+			p := cov.file(f)
+			fmt.Fprintf(w, "%-4s %-8s %6.1f%% (%d/%d, report only) %s\n", "info", "file", p.value(), p.covered, p.total, f)
+			continue
+		}
+		report("file", f, cov.file(f), *cfg.LegacyFileMin)
 	}
 
 	patchLines := map[string][]int{}

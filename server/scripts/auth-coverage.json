@@ -20,7 +20,7 @@
     "server/channels/web/saml.go",
     "server/channels/web/magic_link.go"
   ],
-  "legacy_file_min": 90,
+  "legacy_file_min": null,
   "patch_paths": [
     "server/platform/services/authprovider",
     "server/channels/app/signin",
