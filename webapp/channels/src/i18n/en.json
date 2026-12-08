@@ -20207,6 +20207,10 @@
     "defaultMessage": "This attribute can only be lowered, never raised",
     "description": "Screen-reader label for the lock icon next to a ranked channel attribute in the channel info panel, such as a classification level. The value can only move to a lower rank."
   },
+  "channel_attributes.info.locked_options_omitted": {
+    "defaultMessage": "This attribute has too many options to be edited here",
+    "description": "Screen-reader label for the lock icon next to a channel attribute in the channel info panel, also shown under the attribute on the System Console channel page. The server sends no options for an attribute with more than 1000 of them, so there is nothing to choose from on these pages."
+  },
   "channel_attributes.info.locked_raise_only": {
     "defaultMessage": "This attribute can only be raised, never lowered",
     "description": "Screen-reader label for the lock icon next to a ranked channel attribute in the channel info panel, such as a classification level. The value can only move to a higher rank."
@@ -20294,6 +20298,10 @@
   "channel_attributes.missing_notice.text": {
     "defaultMessage": "Channel attribute values are missing",
     "description": "Text of the red notice shown under the channel header to channel admins when a required channel attribute has no value on the channel."
+  },
+  "channel_attributes.required.options_omitted": {
+    "defaultMessage": "{name} has too many options to be set here.",
+    "description": "Line in the make-private and unarchive confirmation dialogs naming a required channel attribute that has no value and can't be given one in the dialog, because the server sends no options for an attribute with more than 1000 of them. {name} is the attribute's name. The action stays disabled."
   },
   "channel_attributes.set_on_create_hint": {
     "defaultMessage": "Can only be set now, when the channel is created.",

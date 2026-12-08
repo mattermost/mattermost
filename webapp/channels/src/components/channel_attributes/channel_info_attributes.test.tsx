@@ -906,12 +906,12 @@ describe('ChannelInfoAttributes', () => {
 
                 await lower();
                 await waitFor(() => expect(ref.current!.hasPendingChanges()).toBe(true));
-                let flushed: string | undefined;
+                let flushed: boolean | undefined;
                 await act(async () => {
                     flushed = await ref.current!.flush();
                 });
 
-                expect(flushed).toBe('explained');
+                expect(flushed).toBe(false);
                 expect(await screen.findByText('Can\'t lower Alpha to LOW')).toBeInTheDocument();
                 expect(screen.queryByTestId('channelInfoAttributeError-level')).not.toBeInTheDocument();
             });
@@ -936,6 +936,20 @@ describe('ChannelInfoAttributes', () => {
 
             expect(screen.queryByTestId('channelInfoAttributeEdit-level')).not.toBeInTheDocument();
             expect(screen.getByLabelText('This attribute can only be set when a channel is created')).toBeInTheDocument();
+            expect(screen.queryByTestId('channelInfoAddAttributeButton')).not.toBeInTheDocument();
+        });
+
+        // Over 1000 options, the server sends none, so there is nothing to pick from.
+        test('locks an attribute whose option list was withheld, and says why', () => {
+            const withheld = (id: string, required?: boolean) => field(id, {required, options: [], attrs: {options: undefined, options_omitted: true}});
+            renderWithContext(
+                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                makeState([withheld('program', true), withheld('region'), withheld('optional')], [value('region', 'opt_region')]),
+            );
+
+            expect(screen.getAllByLabelText('This attribute has too many options to be edited here')).toHaveLength(2);
+            expect(screen.queryByTestId('channelInfoAttributeEdit-program')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('channelInfoAttributeEdit-region')).not.toBeInTheDocument();
             expect(screen.queryByTestId('channelInfoAddAttributeButton')).not.toBeInTheDocument();
         });
     });
@@ -1417,12 +1431,12 @@ describe('ChannelInfoAttributes', () => {
             await userEvent.click(screen.getByRole('menuitem', {name: 'VALUE_PROGRAM'}));
             await waitFor(() => expect(ref.current?.hasPendingChanges()).toBe(true));
 
-            let flushed: string | undefined;
+            let flushed: boolean | undefined;
             await act(async () => {
                 flushed = await ref.current?.flush();
             });
 
-            expect(flushed).toBe('failed');
+            expect(flushed).toBe(false);
             expect(ref.current?.hasPendingChanges()).toBe(true);
             expect(await screen.findByTestId('channelInfoAttributeError-program')).toBeInTheDocument();
         });

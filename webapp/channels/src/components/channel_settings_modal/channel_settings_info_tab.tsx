@@ -342,16 +342,13 @@ function ChannelSettingsInfoTab({
         // Flushed before the channel patch, so an attribute-only change still
         // reaches the server on this Save.
         const flushAttributes = async (): Promise<boolean> => {
-            const result = await attributesRef.current?.flush() ?? 'saved';
-
-            // An explained refusal (a lowering below the channel's posts) has its
-            // own dialog, and retrying it can't succeed, so "Try again" would mislead.
-            if (result === 'failed') {
+            const saved = await attributesRef.current?.flush() ?? true;
+            if (!saved) {
                 handleServerError({
                     message: formatMessage(messages.attributesSaveFailed[channelKind]),
                 } as ServerError);
             }
-            return result === 'saved';
+            return saved;
         };
 
         // A conversion under required attributes must see the staged values

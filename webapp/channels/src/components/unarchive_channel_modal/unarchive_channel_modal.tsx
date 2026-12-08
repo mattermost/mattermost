@@ -8,6 +8,7 @@ import {GenericModal} from '@mattermost/components';
 import type {Channel, ChannelPropertyValuePatchItems} from '@mattermost/types/channels';
 
 import type {ActionResult} from 'mattermost-redux/types/actions';
+import {getPropertyFieldLabel} from 'mattermost-redux/utils/property_utils';
 
 import AlertBanner from 'components/alert_banner';
 import {hasEditor} from 'components/channel_attributes/channel_attribute_editor_support';
@@ -50,7 +51,7 @@ export default function UnarchiveChannelModal({onExited, channel, channelKind = 
     // restore without values for the ones the person can set, so those are asked
     // for here; the ones they can't set only get a notice.
     const toAsk = useRequiredChannelAttributesToAsk({teamId: channel.team_id, channelId: channel.id}, {requiredOnly: true, restoring: true});
-    const {fields, cannotSet} = toAsk;
+    const {fields, cannotSet, createOnly} = toAsk;
 
     const handleChange = useCallback((fieldId: string, value: string | string[] | undefined) => {
         setSelection((current) => {
@@ -68,8 +69,9 @@ export default function UnarchiveChannelModal({onExited, channel, channelKind = 
     const asking = fields.length > 0;
 
     // Only fields with an editor reach the channel admins' message; promising
-    // one for the rest would be untrue.
-    const flagged = cannotSet.some(hasEditor);
+    // one for the rest would be untrue. A createOnly field blocks the restore
+    // instead, so nobody would be notified about it.
+    const flagged = cannotSet.some((field) => hasEditor(field) && !createOnly.includes(field));
 
     // Confirm is ignored until the lookup finishes, or Enter on the autofocused
     // button would restore before the missing values are known. The button stays
@@ -119,7 +121,7 @@ export default function UnarchiveChannelModal({onExited, channel, channelKind = 
             handleCancel={handleHide}
             handleConfirm={handleUnarchive}
             autoCloseOnConfirmButton={false}
-            isConfirmDisabled={submitting || (toAsk.enabled && !filled)}
+            isConfirmDisabled={submitting || (toAsk.enabled && !filled) || createOnly.length > 0}
             destructive={true}
             autoFocusConfirmButton={!asking}
             confirmButtonText={asking ? (
@@ -171,6 +173,19 @@ export default function UnarchiveChannelModal({onExited, channel, channelKind = 
                     />
                 </div>
             )}
+            {/* A restore may fill a missing set_on_create value, so only a withheld option list puts a field here. */}
+            {createOnly.map((field) => (
+                <p
+                    key={field.id}
+                    data-testid={`unarchiveChannelModalCreateOnly-${field.name}`}
+                >
+                    <FormattedMessage
+                        id='channel_attributes.required.options_omitted'
+                        defaultMessage='{name} has too many options to be set here.'
+                        values={{name: getPropertyFieldLabel(field)}}
+                    />
+                </p>
+            ))}
             {flagged && (
                 <AlertBanner
                     id='unarchiveChannelModalFlaggedNotice'

@@ -10,7 +10,7 @@ import {PropertyTypes} from 'mattermost-redux/action_types';
 import {Client4} from 'mattermost-redux/client';
 import {ACCESS_CONTROL_PROPERTY_GROUP, CHANNEL_OBJECT_TYPE} from 'mattermost-redux/constants/properties';
 import {getLicense, isChannelAttributesRequiredEnabled} from 'mattermost-redux/selectors/entities/general';
-import {allowedOptions, getPropertyFieldLabel, isPropertyFieldRequired, isPropertyValueSet} from 'mattermost-redux/utils/property_utils';
+import {allowedOptions, getPropertyFieldLabel, isPropertyFieldRequired, isPropertyValueSet, optionListWithheld} from 'mattermost-redux/utils/property_utils';
 
 import {hasEditor} from 'components/channel_attributes/channel_attribute_editor_support';
 import useCanSetChannelAttributes from 'components/common/hooks/useCanSetChannelAttributes';
@@ -155,7 +155,8 @@ const ChannelAttributesSettings = ({channelId, isDisabled, isSaving, onChange, o
             return [];
         }
         return attributes.flatMap(({field, value}) => {
-            // A set_on_create value can't be given to a channel that exists.
+            // A set_on_create value can't be given to a channel that exists, nor
+            // one from an option list the server withheld.
             if (!isPropertyFieldRequired(field) || !hasEditor(field) || !canSet(field) || allowedOptions(field, fieldOptions(field), {enforced}).locked) {
                 return [];
             }
@@ -224,7 +225,8 @@ const ChannelAttributesSettings = ({channelId, isDisabled, isSaving, onChange, o
 
                     // Disabled and left out of missing-required: say why, or an empty
                     // required attribute just looks broken.
-                    const createOnly = field.mutability === 'set_on_create' && !isPropertyValueSet(savedRaw) && allowed.locked;
+                    const withheld = optionListWithheld(field);
+                    const createOnly = !withheld && valuesLoaded && !valuesFailed && field.mutability === 'set_on_create' && !isPropertyValueSet(savedRaw) && allowed.locked;
 
                     // Without the saved values an edit can't be merged with them, so a
                     // multiselect change would drop the options already stored.
@@ -267,6 +269,14 @@ const ChannelAttributesSettings = ({channelId, isDisabled, isSaving, onChange, o
                                     <FormattedMessage
                                         id='channel_attributes.info.locked_set_on_create'
                                         defaultMessage='This attribute can only be set when a channel is created'
+                                    />
+                                </span>
+                            )}
+                            {withheld && (
+                                <span className='help-text'>
+                                    <FormattedMessage
+                                        id='channel_attributes.info.locked_options_omitted'
+                                        defaultMessage='This attribute has too many options to be edited here'
                                     />
                                 </span>
                             )}

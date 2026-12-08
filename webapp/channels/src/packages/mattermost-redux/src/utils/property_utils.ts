@@ -174,7 +174,8 @@ export type AllowedOptions = {
     optionIds: Set<string>;
     clearable: boolean;
 
-    // No write can change the stored value, or give an empty one a value.
+    // No write can change the stored value, or give an empty one a value; or
+    // the client has no options to offer (optionListWithheld).
     locked: boolean;
     change: ValueChangeRule;
 };
@@ -195,6 +196,13 @@ function changePolicyRules(field: PropertyField): FieldRules {
     default:
         return {bounds: [], mutability: 'mutable'};
     }
+}
+
+// The server withholds the option list of a field with over 1000 options. A
+// graph picker loads its own options, but a select, multiselect or rank field
+// is left with nothing to pick from.
+export function optionListWithheld(field: PropertyField): boolean {
+    return supportsOptions(field) && field.attrs?.options_omitted === true;
 }
 
 export function hasV3Rules(field: PropertyField): boolean {
@@ -283,7 +291,7 @@ function changeRuleOf(rules: FieldRules): ValueChangeRule {
  */
 export function allowedOptions(field: PropertyField, options: ReadonlyArray<{id: string}>, context: AllowedOptionsContext): AllowedOptions {
     if (!context.enforced) {
-        return {optionIds: new Set(options.map((option) => option.id)), clearable: true, locked: false, change: 'any'};
+        return {optionIds: new Set(options.map((option) => option.id)), clearable: true, locked: optionListWithheld(field), change: 'any'};
     }
 
     const rules = hasV3Rules(field) ? {bounds: field.bounds ?? [], mutability: field.mutability ?? 'mutable'} : changePolicyRules(field);
@@ -328,15 +336,14 @@ export function allowedOptions(field: PropertyField, options: ReadonlyArray<{id:
         !rules.bounds.some((rule) => rule.reference === PROPERTY_BOUNDS_REFERENCE_SELF)
     );
 
-    // A graph field's options, and a list the server withheld, aren't here to
-    // pick from, so only mutability can rule out a new value.
-    const hasOptionList = supportsOptions(field) && field.attrs?.options_omitted !== true;
-    const newValuePossible = hasOptionList ? [...optionIds].some((id) => id !== storedId) : changeable;
+    // A graph field's options aren't here to pick from, so only mutability can
+    // rule out a new value.
+    const newValuePossible = supportsOptions(field) ? [...optionIds].some((id) => id !== storedId) : changeable;
 
     return {
         optionIds,
         clearable,
-        locked: !newValuePossible && !(hasStored && clearable),
+        locked: optionListWithheld(field) || (!newValuePossible && !(hasStored && clearable)),
         change: changeRuleOf(rules),
     };
 }

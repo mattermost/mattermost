@@ -17,7 +17,7 @@ import type {ResolvedChannelAttribute} from 'mattermost-redux/selectors/entities
 import {resolveDisplayValue} from 'mattermost-redux/selectors/entities/properties';
 import {haveIChannelPermission} from 'mattermost-redux/selectors/entities/roles';
 import {isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
-import {allowedOptions, getPropertyFieldLabel, getPropertyFieldOptions, isPropertyFieldRequired, isPropertyFieldSourceManaged, isPropertyValueSet} from 'mattermost-redux/utils/property_utils';
+import {allowedOptions, getPropertyFieldLabel, getPropertyFieldOptions, isPropertyFieldRequired, isPropertyFieldSourceManaged, isPropertyValueSet, optionListWithheld} from 'mattermost-redux/utils/property_utils';
 
 import {openModal} from 'actions/views/modals';
 import {clearPendingChannelAttributeEdit} from 'actions/views/rhs';
@@ -91,6 +91,10 @@ const lockReasons = defineMessages({
         id: 'channel_attributes.info.locked_source_managed',
         defaultMessage: 'This attribute is managed by an integration and cannot be changed here',
     },
+    options_omitted: {
+        id: 'channel_attributes.info.locked_options_omitted',
+        defaultMessage: 'This attribute has too many options to be edited here',
+    },
 });
 
 const headingMessages: KindMessages = {
@@ -114,14 +118,10 @@ type Props = {
     onPendingChange?: (hasPendingChanges: boolean) => void;
 };
 
-// 'explained': refused for a reason this panel already shows in its own dialog,
-// so the host shouldn't add an error of its own.
-export type FlushResult = 'saved' | 'failed' | 'explained';
-
 export type ChannelInfoAttributesHandle = {
     hasPendingChanges: () => boolean;
     getPendingValues: () => Record<string, ChannelAttributeValue>;
-    flush: () => Promise<FlushResult>;
+    flush: () => Promise<boolean>;
     discard: () => void;
 };
 
@@ -402,7 +402,7 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
         },
         flush: async () => {
             if (pendingValues.size === 0) {
-                return 'saved';
+                return true;
             }
             for (const [fieldId, value] of pendingValues) {
                 try {
@@ -412,15 +412,15 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
                     const field = allAttributes.find((attribute) => attribute.field.id === fieldId)?.field;
                     if (field && isLoweredBelowPostsError(err)) {
                         explainLowering(field, value);
-                        return 'explained';
+                    } else {
+                        setFailedFieldId(fieldId);
+                        setFailedAsRequired(isRequiredValueError(err));
                     }
-                    setFailedFieldId(fieldId);
-                    setFailedAsRequired(isRequiredValueError(err));
-                    return 'failed';
+                    return false;
                 }
             }
             setPendingValues(new Map());
-            return 'saved';
+            return true;
         },
     }), [pendingValues, dispatch, channelId, allAttributes, explainLowering]);
 
@@ -521,7 +521,12 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
                         // set yet.
                         const sourceManaged = isPropertyFieldSourceManaged(field);
                         const locked = sourceManaged || allowed.locked;
-                        const lockReason = sourceManaged ? lockReasons.source_managed : (lockReasons[allowed.change as keyof typeof lockReasons] ?? lockReasons.write_once);
+                        let lockReason = lockReasons[allowed.change as keyof typeof lockReasons] ?? lockReasons.write_once;
+                        if (sourceManaged) {
+                            lockReason = lockReasons.source_managed;
+                        } else if (optionListWithheld(field)) {
+                            lockReason = lockReasons.options_omitted;
+                        }
                         const isText = field.type === 'text';
                         const editable = isRowEditable(attribute);
                         const isMissing = editable && !hasValue && fixableMissingIds.has(field.id);

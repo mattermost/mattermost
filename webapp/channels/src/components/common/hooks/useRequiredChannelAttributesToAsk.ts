@@ -33,10 +33,11 @@ export type RequiredChannelAttributesToAsk = {
     cannotSet: PropertyField[];
 
     /**
-     * The part of cannotSet that the server counts as missing yet refuses a value
-     * for on this write: fields with an editor that the person may write (not
-     * source-managed, tier met), locked for this write, such as a set_on_create
-     * field outside a restore. An action that requires them can only fail.
+     * The part of cannotSet that the person may write (not source-managed, tier
+     * met) and that has an editor, yet can't be given a value here: locked for
+     * this write, such as a set_on_create field outside a restore, or offering
+     * no options because the server withheld the list. The server counts them
+     * as missing, so an action that requires them can only fail.
      * Always empty without a channelId.
      */
     createOnly: PropertyField[];
@@ -102,7 +103,8 @@ const NONE: PropertyField[] = [];
  * With a channelId only the required fields still missing on that channel are
  * considered (values are fetched fresh). Those the person can set, that have an
  * editor and that this write may give a value are `fields`; the rest are
- * `cannotSet`, including a set_on_create field unless `restoring`.
+ * `cannotSet`, including a set_on_create field unless `restoring`, and an
+ * option field whose list the server withheld.
  *
  * Fields are empty while ChannelAttributesRequired or the license is off, apart
  * from two exceptions on the no-channel path: the classification courtesy
