@@ -447,13 +447,14 @@ describe('admin_console/team_channel_settings/channel/ChannelDetails', () => {
             const updateChannelPrivacy = jest.fn().mockResolvedValue({data: {}});
             const patchChannelAttributeValues = jest.fn().mockResolvedValue({data: []});
             const patchChannel = jest.fn().mockResolvedValue({data: {}});
+            const deleteChannel = jest.fn().mockResolvedValue({data: true});
             renderWithContext(
                 <ChannelDetails
                     teamScheme={teamScheme}
                     groups={groups}
                     team={team}
                     totalGroups={groups.length}
-                    actions={{...actions, updateChannelPrivacy, patchChannelAttributeValues, patchChannel, deleteAccessControlPolicy: jest.fn().mockResolvedValue({data: {}})}}
+                    actions={{...actions, updateChannelPrivacy, patchChannelAttributeValues, patchChannel, deleteChannel, deleteAccessControlPolicy: jest.fn().mockResolvedValue({data: {}})}}
                     channel={channel}
                     channelID={channel.id}
                     allGroups={allGroups}
@@ -467,7 +468,7 @@ describe('admin_console/team_channel_settings/channel/ChannelDetails', () => {
                     isDisabled={false}
                 />,
             );
-            return {updateChannelPrivacy, patchChannelAttributeValues};
+            return {updateChannelPrivacy, patchChannelAttributeValues, deleteChannel};
         };
 
         const field = (id: string) => ({
@@ -577,6 +578,26 @@ describe('admin_console/team_channel_settings/channel/ChannelDetails', () => {
             expect(screen.queryByText(dialogIntro)).not.toBeInTheDocument();
             await userEvent.click(screen.getByRole('button', {name: 'Yes, convert to private channel'}));
             await waitFor(() => expect(updateChannelPrivacy).toHaveBeenCalledWith(testChannel.id, 'P'));
+        });
+
+        test('asks for required attributes before a conversion saved together with archiving', async () => {
+            mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [field('field2')], cannotSet: [], enabled: true, loading: false});
+            const {updateChannelPrivacy, deleteChannel} = renderDetails();
+
+            await userEvent.click(screen.getByRole('button', {name: /private/i}));
+            await userEvent.click(screen.getByRole('button', {name: 'Archive Channel'}));
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            expect(screen.getByText(dialogIntro)).toBeInTheDocument();
+            await userEvent.click(screen.getByRole('button', {name: 'Fill field2'}));
+            await userEvent.click(screen.getByRole('button', {name: 'Yes, convert to private channel'}));
+            expect(updateChannelPrivacy).not.toHaveBeenCalled();
+
+            await userEvent.click(await screen.findByRole('button', {name: 'Save and Archive Channel'}));
+
+            await waitFor(() => expect(deleteChannel).toHaveBeenCalledWith(testChannel.id));
+            expect(updateChannelPrivacy).toHaveBeenCalledWith(testChannel.id, 'P', [{field_id: 'field2', value: 'dialogValue'}]);
+            expect(updateChannelPrivacy.mock.invocationCallOrder[0]).toBeLessThan(deleteChannel.mock.invocationCallOrder[0]);
         });
     });
 

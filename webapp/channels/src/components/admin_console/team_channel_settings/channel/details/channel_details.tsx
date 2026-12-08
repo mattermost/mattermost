@@ -463,6 +463,10 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
 
     private handleConvertConfirm = (values?: ChannelPropertyValuePatchItems) => {
         this.privacyPropertyValues = values;
+        if (this.channelToBeArchived()) {
+            this.setState({showConvertConfirmModal: false, showArchiveConfirmModal: true});
+            return;
+        }
         this.handleSubmit();
     };
 
@@ -508,7 +512,13 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
         const {isSynced, usersToRemoveCount, serverError} = this.state;
         let {isPublic, isPrivacyChanging} = this.state;
         if (this.channelToBeArchived()) {
-            this.setState({showArchiveConfirmModal: true});
+            // The privacy change is applied while the channel is still live, so
+            // its required attribute values are collected before archiving.
+            if (isPrivacyChanging && !isPublic && this.props.channelAttributesRequiredEnabled) {
+                this.setState({showConvertConfirmModal: true});
+            } else {
+                this.setState({showArchiveConfirmModal: true});
+            }
             return;
         }
 
@@ -1631,7 +1641,7 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
                             toPublic={isPublic}
 
                             // Required attributes aren't asked for on an archived channel: unarchiving asks for them.
-                            channelId={isLocalArchived ? undefined : channel.id}
+                            channelId={channel.delete_at === 0 ? channel.id : undefined}
                             pendingValues={channelAttributeValues}
                         />
                         {isLocalArchived ? (

@@ -5062,6 +5062,24 @@ func TestUpdateChannelPrivacy(t *testing.T) {
 			require.Nil(t, appErr)
 			assert.Empty(t, stored.Header)
 		})
+
+		t.Run("Archived direct and group channels are rejected", func(t *testing.T) {
+			dm := th.CreateDmChannel(t, th.CreateUser(t))
+			gm, appErr := th.App.CreateGroupChannel(th.Context, []string{th.BasicUser.Id, th.BasicUser2.Id, th.CreateUser(t).Id}, th.BasicUser.Id)
+			require.Nil(t, appErr)
+
+			for _, channel := range []*model.Channel{dm, gm} {
+				require.Nil(t, th.App.DeleteChannel(th.Context, channel, th.SystemAdminUser.Id))
+
+				_, resp, err := client.UpdateChannelPrivacy(context.Background(), channel.Id, model.ChannelTypePrivate)
+				require.Error(t, err)
+				CheckBadRequestStatus(t, resp)
+
+				stored, appErr := th.App.GetChannel(th.Context, channel.Id)
+				require.Nil(t, appErr)
+				assert.Equal(t, channel.Type, stored.Type)
+			}
+		})
 	})
 
 	t.Run("Enforces convert channel permissions", func(t *testing.T) {
