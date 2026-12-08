@@ -422,6 +422,22 @@ func TestGetPluginsList(t *testing.T) {
 	})
 }
 
+// disablePostsAutovacuum keeps autovacuum from analyzing Posts while the test creates posts.
+// The pooled test database keeps its change counter across TRUNCATE, so an autoanalyze that lands
+// mid-test records a partial row count that the post count estimate then trusts.
+func disablePostsAutovacuum(t *testing.T, th *TestHelper) {
+	t.Helper()
+
+	master := th.GetSqlStore().GetMaster()
+	_, err := master.Exec("ALTER TABLE Posts SET (autovacuum_enabled = false)")
+	require.NoError(t, err)
+
+	t.Cleanup(func() {
+		_, err := master.Exec("ALTER TABLE Posts RESET (autovacuum_enabled)")
+		assert.NoError(t, err)
+	})
+}
+
 func TestGetSupportPacketStats(t *testing.T) {
 	mainHelper.Parallel(t)
 
@@ -443,6 +459,7 @@ func TestGetSupportPacketStats(t *testing.T) {
 	}
 
 	th := Setup(t)
+	disablePostsAutovacuum(t, th)
 
 	// useStatsStores serves the post and channel stats from the given stores, and the rest from th's store.
 	useStatsStores := func(t *testing.T, postStore store.PostStore, channelStore store.ChannelStore) {
@@ -568,7 +585,9 @@ func TestGetSupportPacketStats(t *testing.T) {
 
 	t.Run("post count should be present if number of users extends AnalyticsSettings.MaxUsersForStatistics", func(t *testing.T) {
 		// Setup a new test helper
-		basicTh := Setup(t).InitBasic(t)
+		basicTh := Setup(t)
+		disablePostsAutovacuum(t, basicTh)
+		basicTh.InitBasic(t)
 		basicTh.App.UpdateConfig(func(cfg *model.Config) {
 			cfg.AnalyticsSettings.MaxUsersForStatistics = new(1)
 		})
