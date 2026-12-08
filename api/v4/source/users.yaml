@@ -2313,7 +2313,8 @@
         Start a CSV export of every user the coverage count includes, with or
         without a passkey. Each row has the user's username, full name, email,
         authentication method, number of passkeys and when one of them was last
-        used to log in (UTC, RFC 3339; empty if never). The export runs as a
+        used to log in or to confirm it as an existing passkey (UTC, RFC 3339;
+        empty if never). The export runs as a
         background job; when it finishes, the system bot sends the file to the
         caller in a direct message. A caller who already has a coverage export
         pending or running gets a 400. Starting an export is recorded in the
