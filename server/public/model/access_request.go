@@ -6,6 +6,7 @@ package model
 import (
 	"maps"
 	"slices"
+	"strings"
 )
 
 // AccessControlSubjectScope* enumerates the supported scopes for ScopedRole.
@@ -85,6 +86,24 @@ type Subject struct {
 	IsBot bool `json:"is_bot,omitempty"`
 	// CreateAt mirrors model.User.CreateAt (epoch ms), exposed as user.createat.
 	CreateAt int64 `json:"create_at,omitempty"`
+	// Roles are the subject's system roles (model.User.GetRoles), exposed to
+	// authentication policy conditions as user.roles; user.guest is derived
+	// from them.
+	Roles []string `json:"roles,omitempty"`
+	// Groups are the IDs of the user groups the subject is a member of,
+	// exposed to authentication policy conditions as user.groups.
+	Groups []string `json:"groups,omitempty"`
+}
+
+// EmailDomain is the lower-cased part of email after its last "@", exposed to
+// authentication policy conditions as user.email_domain. It is empty for an
+// email with no "@".
+func EmailDomain(email string) string {
+	_, domain, found := strings.CutLast(email, "@")
+	if !found {
+		return ""
+	}
+	return strings.ToLower(domain)
 }
 
 // RoleForScope returns the role assigned to this subject within the given
@@ -176,6 +195,8 @@ func (s *Subject) Clone() *Subject {
 	cp.ScopedRoles = slices.Clone(s.ScopedRoles)
 	cp.Attributes = maps.Clone(s.Attributes)
 	cp.Session = maps.Clone(s.Session)
+	cp.Roles = slices.Clone(s.Roles)
+	cp.Groups = slices.Clone(s.Groups)
 	return &cp
 }
 
