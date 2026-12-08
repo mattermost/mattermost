@@ -105,19 +105,7 @@ func checkUploadFilePermissionForNewFiles(c *Context, newFileIds []string, origi
 // the upload_file_attachment permission policy for the channel. Every path that
 // uploads a file or attaches one to content in a channel must run it.
 func checkUploadFileAttachmentPermission(c *Context, _ string, channelID string) {
-	channelRole, appErr := c.App.GetSubjectChannelRole(c.AppContext, c.AppContext.Session().UserId, channelID)
-	if appErr != nil {
-		c.SetPermissionError(model.PermissionUploadFile)
-		return
-	}
-
 	d, err := c.App.AccessEvaluation(c.AppContext, model.AccessRequest{
-		Subject: model.Subject{
-			ScopedRoles: []model.ScopedRole{{
-				Scope: model.AccessControlSubjectScopeChannel,
-				Role:  channelRole,
-			}},
-		},
 		Resource: model.Resource{
 			Type: model.AccessControlPolicyTypeChannel,
 			ID:   channelID,

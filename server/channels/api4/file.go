@@ -852,18 +852,7 @@ func getFile(c *Context, w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	} else {
-		channelRole, appErr := c.App.GetSubjectChannelRole(c.AppContext, c.AppContext.Session().UserId, channel.Id)
-		if appErr != nil {
-			c.SetPermissionError(model.PermissionReadChannelContent)
-			return
-		}
 		d, evalErr := c.App.AccessEvaluation(c.AppContext, model.AccessRequest{
-			Subject: model.Subject{
-				ScopedRoles: []model.ScopedRole{{
-					Scope: model.AccessControlSubjectScopeChannel,
-					Role:  channelRole,
-				}},
-			},
 			Resource: model.Resource{
 				Type: model.AccessControlPolicyTypeChannel,
 				ID:   channel.Id,
@@ -926,18 +915,7 @@ func getFileThumbnail(c *Context, w http.ResponseWriter, r *http.Request) {
 	if !requireChannelReadAccess(c, channel) {
 		return
 	}
-	channelRole, appErr := c.App.GetSubjectChannelRole(c.AppContext, c.AppContext.Session().UserId, channel.Id)
-	if appErr != nil {
-		c.SetPermissionError(model.PermissionReadChannelContent)
-		return
-	}
 	d, evalErr := c.App.AccessEvaluation(c.AppContext, model.AccessRequest{
-		Subject: model.Subject{
-			ScopedRoles: []model.ScopedRole{{
-				Scope: model.AccessControlSubjectScopeChannel,
-				Role:  channelRole,
-			}},
-		},
 		Resource: model.Resource{
 			Type: model.AccessControlPolicyTypeChannel,
 			ID:   channel.Id,
@@ -1012,18 +990,7 @@ func getFileLink(c *Context, w http.ResponseWriter, r *http.Request) {
 	if !requireChannelReadAccess(c, channel) {
 		return
 	}
-	channelRole, appErr := c.App.GetSubjectChannelRole(c.AppContext, c.AppContext.Session().UserId, channel.Id)
-	if appErr != nil {
-		c.SetPermissionError(model.PermissionReadChannelContent)
-		return
-	}
 	d, evalErr := c.App.AccessEvaluation(c.AppContext, model.AccessRequest{
-		Subject: model.Subject{
-			ScopedRoles: []model.ScopedRole{{
-				Scope: model.AccessControlSubjectScopeChannel,
-				Role:  channelRole,
-			}},
-		},
 		Resource: model.Resource{
 			Type: model.AccessControlPolicyTypeChannel,
 			ID:   channel.Id,
@@ -1077,18 +1044,7 @@ func getFilePreview(c *Context, w http.ResponseWriter, r *http.Request) {
 	if !requireChannelReadAccess(c, channel) {
 		return
 	}
-	channelRole, appErr := c.App.GetSubjectChannelRole(c.AppContext, c.AppContext.Session().UserId, channel.Id)
-	if appErr != nil {
-		c.SetPermissionError(model.PermissionReadChannelContent)
-		return
-	}
 	d, evalErr := c.App.AccessEvaluation(c.AppContext, model.AccessRequest{
-		Subject: model.Subject{
-			ScopedRoles: []model.ScopedRole{{
-				Scope: model.AccessControlSubjectScopeChannel,
-				Role:  channelRole,
-			}},
-		},
 		Resource: model.Resource{
 			Type: model.AccessControlPolicyTypeChannel,
 			ID:   channel.Id,
@@ -1155,18 +1111,7 @@ func getFileInfo(c *Context, w http.ResponseWriter, r *http.Request) {
 	if !requireChannelReadAccess(c, channel) {
 		return
 	}
-	channelRole, appErr := c.App.GetSubjectChannelRole(c.AppContext, c.AppContext.Session().UserId, channel.Id)
-	if appErr != nil {
-		c.SetPermissionError(model.PermissionReadChannelContent)
-		return
-	}
 	d, evalErr := c.App.AccessEvaluation(c.AppContext, model.AccessRequest{
-		Subject: model.Subject{
-			ScopedRoles: []model.ScopedRole{{
-				Scope: model.AccessControlSubjectScopeChannel,
-				Role:  channelRole,
-			}},
-		},
 		Resource: model.Resource{
 			Type: model.AccessControlPolicyTypeChannel,
 			ID:   channel.Id,
