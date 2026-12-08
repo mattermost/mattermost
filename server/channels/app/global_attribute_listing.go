@@ -63,7 +63,7 @@ func (a *App) SearchGlobalAttributeListing(rctx request.CTX, search model.Global
 // order. order must be a permutation of the rows a system admin would see
 // from an empty search. sort_order is written on every one of those fields,
 // including plugin-owned rows the per-field patch API would refuse.
-func (a *App) ReorderGlobalAttributes(rctx request.CTX, order []string) (*model.GlobalAttributeListing, *model.AppError) {
+func (a *App) ReorderGlobalAttributes(rctx request.CTX, order []string) (*model.GlobalAttributeListing, error) {
 	if !model.MinimumEnterpriseLicense(a.License()) {
 		return nil, mapPropertyServiceError("ReorderGlobalAttributes", properties.ErrLicenseRequired)
 	}
@@ -85,7 +85,11 @@ func (a *App) ReorderGlobalAttributes(rctx request.CTX, order []string) (*model.
 		return nil, model.NewAppError("ReorderGlobalAttributes", "app.property_field.reorder_global_attribute_listing.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
-	return a.SearchGlobalAttributeListing(rctx, model.GlobalAttributeListingSearch{})
+	listing, appErr := a.SearchGlobalAttributeListing(rctx, model.GlobalAttributeListingSearch{})
+	if appErr != nil {
+		return nil, appErr
+	}
+	return listing, nil
 }
 
 // listingOrderIsPermutation reports whether order contains each listing row's

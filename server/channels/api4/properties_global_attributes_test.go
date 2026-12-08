@@ -513,9 +513,9 @@ func TestReorderGlobalAttributes(t *testing.T) {
 		again, searchResp, searchErr := searchGlobalAttributes(t, th.SystemAdminClient, searchGlobalAttributesBody(t, model.GlobalAttributeListingSearch{}))
 		require.NoError(t, searchErr)
 		CheckOKStatus(t, searchResp)
-		got = got[:0]
-		for _, row := range again.Rows {
-			got = append(got, row.Field.ID)
+		got = make([]string, len(again.Rows))
+		for i, row := range again.Rows {
+			got[i] = row.Field.ID
 		}
 		assert.Equal(t, reversed, got)
 	})

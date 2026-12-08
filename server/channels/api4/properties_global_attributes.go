@@ -122,9 +122,9 @@ func reorderGlobalAttributes(c *Context, w http.ResponseWriter, r *http.Request)
 	model.AddEventParameterToAuditRec(auditRec, "order", order.Order)
 
 	rctx := app.RequestContextWithCallerID(c.AppContext, sessionCallerID(c))
-	listing, appErr := c.App.ReorderGlobalAttributes(rctx, order.Order)
-	if appErr != nil {
-		c.Err = appErr
+	listing, err := c.App.ReorderGlobalAttributes(rctx, order.Order)
+	if err != nil {
+		c.Err = model.AsAppError(err)
 		return
 	}
 
