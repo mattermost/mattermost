@@ -6,9 +6,11 @@ import type {Passkey} from '@mattermost/types/passkeys';
 
 import {Client4} from 'mattermost-redux/client';
 
+import LocalStorageStore from 'stores/local_storage_store';
+
 import {isEmbedded} from 'utils/embed';
 
-import {assertionToJSON, base64urlDecode, base64urlEncode, canRunPasskeyCeremony, createPasskey, creationOptionsFromJSON, currentSessionCanAddPasskey, registrationToJSON, requestOptionsFromJSON, signalAcceptedPasskeys, signalUnknownPasskey, verifyPasskey} from './passkeys';
+import {assertionToJSON, base64urlDecode, base64urlEncode, canRunPasskeyCeremony, createPasskey, creationOptionsFromJSON, currentSessionCanAddPasskey, isPasskeyEnrollmentDue, registrationToJSON, requestOptionsFromJSON, signalAcceptedPasskeys, signalUnknownPasskey, verifyPasskey} from './passkeys';
 
 jest.mock('@mattermost/shared/utils/user_agent', () => ({
     isDesktopApp: jest.fn(),
@@ -531,6 +533,59 @@ describe('utils/passkeys', () => {
         test('is false without PublicKeyCredential', () => {
             (window as any).PublicKeyCredential = undefined;
             expect(canRunPasskeyCeremony()).toBe(false);
+        });
+    });
+
+    describe('isPasskeyEnrollmentDue', () => {
+        const original = (window as any).PublicKeyCredential;
+        const clearCookie = (name: string) => {
+            document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+        };
+
+        beforeEach(() => {
+            localStorage.clear();
+            (isDesktopApp as jest.Mock).mockReturnValue(false);
+            (isEmbedded as jest.Mock).mockReturnValue(false);
+            (window as any).PublicKeyCredential = function PublicKeyCredential() {};
+            document.cookie = 'MMCSRF=tok1';
+        });
+
+        afterEach(() => {
+            (window as any).PublicKeyCredential = original;
+            clearCookie('MMCSRF');
+            clearCookie('MMLOGINMETHOD');
+        });
+
+        test('is true for a login with nothing recorded', () => {
+            expect(isPasskeyEnrollmentDue('u1')).toBe(true);
+        });
+
+        test('is false once this login was skipped, and true again at the next login', () => {
+            LocalStorageStore.setPasskeyPromptSkipped('tok1');
+            expect(isPasskeyEnrollmentDue('u1')).toBe(false);
+            document.cookie = 'MMCSRF=tok2';
+            expect(isPasskeyEnrollmentDue('u1')).toBe(true);
+        });
+
+        test('is false for a user with a passkey recorded here, but not for another user', () => {
+            LocalStorageStore.setPasskeyEnrolled('u1');
+            expect(isPasskeyEnrollmentDue('u1')).toBe(false);
+            expect(isPasskeyEnrollmentDue('u2')).toBe(true);
+        });
+
+        test('is false for a passkey login', () => {
+            document.cookie = 'MMLOGINMETHOD=passkey';
+            expect(isPasskeyEnrollmentDue('u1')).toBe(false);
+        });
+
+        test('is false without a login cookie', () => {
+            clearCookie('MMCSRF');
+            expect(isPasskeyEnrollmentDue('u1')).toBe(false);
+        });
+
+        test('is false where no ceremony can run', () => {
+            (isDesktopApp as jest.Mock).mockReturnValue(true);
+            expect(isPasskeyEnrollmentDue('u1')).toBe(false);
         });
     });
 });

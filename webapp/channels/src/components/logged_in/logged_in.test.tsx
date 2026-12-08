@@ -8,6 +8,7 @@ import type {UserProfile} from '@mattermost/types/users';
 
 import * as GlobalActions from 'actions/global_actions';
 import BrowserStore from 'stores/browser_store';
+import LocalStorageStore from 'stores/local_storage_store';
 
 import LoggedIn from 'components/logged_in/logged_in';
 import type {Props} from 'components/logged_in/logged_in';
@@ -54,6 +55,7 @@ describe('components/logged_in/LoggedIn', () => {
         },
         isCurrentChannelManuallyUnread: false,
         showTermsOfService: false,
+        passkeyEnrollmentEnabled: false,
         location: {
             pathname: '/',
             search: '',
@@ -221,6 +223,67 @@ describe('components/logged_in/LoggedIn', () => {
             renderWithContext(<LoggedIn {...props}>{children}</LoggedIn>);
 
             expect(props.actions.getCustomProfileAttributeFields).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('passkey enrollment page', () => {
+        const due = {
+            ...baseProps,
+            currentUser: {id: 'user1'} as UserProfile,
+            passkeyEnrollmentEnabled: true,
+            location: {pathname: '/team/pl/abc', search: '?action=open_security_settings'},
+        };
+
+        beforeEach(() => {
+            localStorage.clear();
+            document.cookie = 'MMCSRF=tok1';
+            Object.defineProperty(window, 'PublicKeyCredential', {value: function PublicKeyCredential() {}, configurable: true});
+        });
+
+        afterEach(() => {
+            Reflect.deleteProperty(window, 'PublicKeyCredential');
+            document.cookie = 'MMCSRF=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+        });
+
+        it('sends a login that is due to the page, keeping the path and query to return to', () => {
+            renderWithContext(<LoggedIn {...due}>{children}</LoggedIn>);
+
+            expect(Redirect).toHaveBeenCalledWith(
+                expect.objectContaining({to: '/login/passkey/enroll?redirect_to=%2Fteam%2Fpl%2Fabc%3Faction%3Dopen_security_settings'}),
+                undefined,
+            );
+            expect(screen.queryByText('Test')).not.toBeInTheDocument();
+        });
+
+        it.each([
+            ['MFA setup is required', {mfaRequired: true}, '/mfa/setup'],
+            ['the terms of service are required', {showTermsOfService: true}, '/terms_of_service?redirect_to=%2Fteam%2Fpl%2Fabc'],
+        ])('sends the user to their own page first when %s', (_name, extra, to) => {
+            renderWithContext(<LoggedIn {...{...due, ...extra}}>{children}</LoggedIn>);
+
+            expect(Redirect).toHaveBeenCalledTimes(1);
+            expect(Redirect).toHaveBeenCalledWith(expect.objectContaining({to}), undefined);
+        });
+
+        it.each(['/mfa/setup', '/mfa/confirm', '/terms_of_service', '/_popout/thread/team/post1'])('leaves %s alone', (pathname) => {
+            renderWithContext(<LoggedIn {...{...due, location: {pathname, search: ''}}}>{children}</LoggedIn>);
+
+            expect(Redirect).not.toHaveBeenCalled();
+            expect(screen.getByText('Test')).toBeInTheDocument();
+        });
+
+        it('does not redirect when enrollment is off', () => {
+            renderWithContext(<LoggedIn {...{...due, passkeyEnrollmentEnabled: false}}>{children}</LoggedIn>);
+
+            expect(Redirect).not.toHaveBeenCalled();
+        });
+
+        it('does not redirect once this login was skipped', () => {
+            LocalStorageStore.setPasskeyPromptSkipped('tok1');
+            renderWithContext(<LoggedIn {...due}>{children}</LoggedIn>);
+
+            expect(Redirect).not.toHaveBeenCalled();
+            expect(screen.getByText('Test')).toBeInTheDocument();
         });
     });
 });

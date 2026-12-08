@@ -124,8 +124,17 @@ describe('LoggedIn mapStateToProps', () => {
                 isCurrentChannelManuallyUnread: false,
                 mfaRequired: false,
                 showTermsOfService: false,
+                passkeyEnrollmentEnabled: false,
                 customProfileAttributesEnabled: true,
             });
+        });
+
+        it('should report passkey enrollment from the client config', () => {
+            const state = mergeObjects(baseState, {
+                entities: {general: {config: {PasskeyEnrollmentEnabled: 'true'}}},
+            });
+
+            expect(mapStateToProps(state, baseProps).passkeyEnrollmentEnabled).toBe(true);
         });
     });
 });

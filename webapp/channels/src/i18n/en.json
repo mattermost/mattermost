@@ -28899,21 +28899,13 @@
     "defaultMessage": "This browser can't create passkeys. Open this page in a different browser.",
     "description": "Shown when the browser opening the passkey enrollment page has no WebAuthn support."
   },
-  "passkey_enrollment_prompt.notNow": {
-    "defaultMessage": "Not now",
-    "description": "Button in the post-sign-in passkey prompt that dismisses it until the next sign-in."
-  },
-  "passkey_enrollment_prompt.recentLoginRequired": {
-    "defaultMessage": "For your security, sign out and sign back in, then add your passkey within 10 minutes.",
-    "description": "Error shown in the passkey prompt when adding a passkey is refused because the user did not sign in recently enough."
-  },
   "passkey_enrollment.add": {
     "defaultMessage": "Add passkey",
-    "description": "Button, in the prompt after sign-in and on the page opened from the Mattermost app, that starts adding a passkey."
+    "description": "Button, on the page shown after login and when opened from the Mattermost app, that starts adding a passkey."
   },
   "passkey_enrollment.body": {
     "defaultMessage": "Sign in with your fingerprint, face or screen lock. A passkey also lets you sign in if your usual sign-in method is unavailable.",
-    "description": "Explanation shown in the prompt after sign-in, and on the page opened from the Mattermost app, that offers to add a passkey."
+    "description": "Explanation on the page that offers to add a passkey, shown after login and when opened from the Mattermost app."
   },
   "passkey_enrollment.invalidCredential": {
     "defaultMessage": "That passkey doesn't belong to your account on this server. Choose another, or add a new one.",
@@ -28925,11 +28917,11 @@
   },
   "passkey_enrollment.title": {
     "defaultMessage": "Add a passkey",
-    "description": "Title of the prompt shown after sign-in, and of the page opened from the Mattermost app, that offers to add a passkey."
+    "description": "Title of the page that offers to add a passkey, shown after login and when opened from the Mattermost app."
   },
   "passkey_enrollment.useExisting": {
     "defaultMessage": "Use existing passkey",
-    "description": "Button, in the prompt after sign-in and on the page opened from the Mattermost app, for a user who already has a passkey for this account, for example one synced from another device; it checks the passkey instead of adding a duplicate."
+    "description": "Button, on the page shown after login and when opened from the Mattermost app, for a user who already has a passkey for this account, for example one synced from another device; it checks the passkey instead of adding a duplicate."
   },
   "password_form.change": {
     "defaultMessage": "Change my password",

@@ -6,7 +6,10 @@ import type {Passkey, PasskeyAssertionCredential, PasskeyLoginOptions, PasskeyRe
 
 import {Client4} from 'mattermost-redux/client';
 
+import LocalStorageStore from 'stores/local_storage_store';
+
 import {isEmbedded} from 'utils/embed';
+import {isPasskeySession} from 'utils/route';
 
 // Hand-written rather than PublicKeyCredential.parseCreationOptionsFromJSON / toJSON(), which
 // are missing from older browsers (Safari before 18.4, for one).
@@ -177,4 +180,11 @@ export async function currentSessionCanAddPasskey(loginKey: string): Promise<boo
 // NotAllowedError, which looks like a dismissed prompt.
 export function canRunPasskeyCeremony(): boolean {
     return !isDesktopApp() && !isEmbedded() && typeof window.PublicKeyCredential !== 'undefined';
+}
+
+// Whether this login, by the given user, should be offered the enrollment page: a device that can run the ceremony,
+// a login by any method other than a passkey, and neither a passkey recorded here for the user nor a skip for this
+// login (identified by its CSRF token). Whether the login is still recent enough is for the page to find out.
+export function isPasskeyEnrollmentDue(userId: string): boolean {
+    return canRunPasskeyCeremony() && !isPasskeySession() && LocalStorageStore.isPasskeyPromptDue(userId, Client4.getCSRFFromCookie());
 }
