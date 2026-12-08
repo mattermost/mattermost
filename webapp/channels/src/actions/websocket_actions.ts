@@ -925,7 +925,13 @@ export function handleChannelAccessControlUpdatedEvent(msg: WebSocketMessages.Ch
 
         // Refresh the channel record so consumers see the latest
         // policy_enforced flag (and any other access-control-derived fields).
-        doDispatch({type: ChannelTypes.RECEIVED_CHANNEL, data: channel});
+        // Only a channel the client still holds: one it dropped when read access went
+        // comes back with its membership from the reconcile below. Re-added here without
+        // one, the reconcile could not tell if access went again, and its name would keep
+        // resolving in ~mentions.
+        if (getChannel(doGetState(), channel.id)) {
+            doDispatch({type: ChannelTypes.RECEIVED_CHANNEL, data: channel});
+        }
 
         // Drop any cached access control attributes for this channel so
         // consumers (e.g. the channel invite modal banner) refetch the
