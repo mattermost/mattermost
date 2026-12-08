@@ -91,7 +91,7 @@ func TestCheck(t *testing.T) {
 		NewPackages:   []string{"server/channels/app/authpolicy"},
 		NewPackageMin: 95,
 		LegacyFiles:   []string{"server/channels/app/login.go"},
-		LegacyFileMin: 90,
+		LegacyFileMin: new(float64(90)),
 		PatchPaths:    []string{"server/channels/app/"},
 		PatchMin:      95,
 	}
@@ -107,7 +107,7 @@ func TestCheck(t *testing.T) {
 
 	t.Run("passes when thresholds are met", func(t *testing.T) {
 		lenient := cfg
-		lenient.NewPackageMin, lenient.LegacyFileMin = 50, 50
+		lenient.NewPackageMin, lenient.LegacyFileMin = 50, new(float64(50))
 		var out bytes.Buffer
 		failures := check(lenient, cov, map[string][]int{"server/channels/app/login.go": {100, 102}}, &out)
 		assert.Empty(t, failures, out.String())
@@ -139,6 +139,15 @@ func TestCheck(t *testing.T) {
 		notYet.PatchMin = 0
 		assert.Empty(t, check(notYet, cov, nil, &bytes.Buffer{}))
 	})
+
+	t.Run("without a legacy minimum, legacy files are reported but never fail", func(t *testing.T) {
+		reportOnly := cfg
+		reportOnly.NewPackageMin, reportOnly.LegacyFileMin = 0, nil
+		var out bytes.Buffer
+		failures := check(reportOnly, cov, map[string][]int{"server/channels/app/login.go": {100, 103}}, &out)
+		assert.Equal(t, []string{"patch changed authentication lines: 50.0% < 95%"}, failures)
+		assert.Contains(t, out.String(), "info file       50.0% (1/2, report only) server/channels/app/login.go")
+	})
 }
 
 func TestRun(t *testing.T) {
@@ -163,6 +172,12 @@ func TestRun(t *testing.T) {
 	err := run([]string{"-config", strict, "-profiles", profile, "-diff", diff}, &bytes.Buffer{})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "file server/channels/app/login.go: 50.0% < 90%")
+
+	reportOnly := write("report-only.json", `{"modules":{"github.com/mattermost/mattermost/server/v8":"server"},
+		"legacy_files":["server/channels/app/login.go"],"legacy_file_min":null}`)
+	out.Reset()
+	require.NoError(t, run([]string{"-config", reportOnly, "-profiles", profile, "-diff", diff}, &out))
+	assert.Contains(t, out.String(), "report only")
 
 	assert.Error(t, run([]string{"-config", cfgPath}, &bytes.Buffer{}))
 	assert.Error(t, run([]string{"-config", write("bad.json", "{"), "-profiles", profile}, &bytes.Buffer{}))
