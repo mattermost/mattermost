@@ -156,6 +156,12 @@ type FeatureFlags struct {
 	// so turning it off never removes a protection.
 	PropertyFieldBounds bool
 
+	// PluginAccessControlAllTiers enables the plugin policy engine on all
+	// Enterprise Edition binaries (licensed or unlicensed). Structural rules
+	// (user.id, user.groups) work without an Enterprise Advanced license;
+	// attribute conditions (user.attributes.*) still require EA + ABAC.
+	PluginAccessControlAllTiers bool
+
 	TeamMembershipAccessControl bool
 
 	// Enable channel attributes (Smart Labels, banners) powered by the Properties API.
@@ -241,6 +247,7 @@ func (f *FeatureFlags) SetDefaults() {
 	f.NotificationMonitoring = true
 	f.AttributeValueMasking = true
 	f.PermissionPolicies = true
+	f.PluginAccessControlAllTiers = true
 	f.TeamMembershipAccessControl = true
 	f.ResourceAttributesInPolicies = true
 	f.ChannelPermissionPolicies = true

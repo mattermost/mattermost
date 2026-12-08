@@ -85,6 +85,11 @@ type Subject struct {
 	IsBot bool `json:"is_bot,omitempty"`
 	// CreateAt mirrors model.User.CreateAt (epoch ms), exposed as user.createat.
 	CreateAt int64 `json:"create_at,omitempty"`
+	// Groups lists the IDs of every active Mattermost group
+	// (LDAP/SAML-synced and Custom Groups) the subject belongs to. Populated
+	// by BuildAccessControlSubject from GroupStore.GetByUser and exposed as
+	// user.groups in CEL policies.
+	Groups []string `json:"groups,omitempty"`
 }
 
 // RoleForScope returns the role assigned to this subject within the given
@@ -176,6 +181,7 @@ func (s *Subject) Clone() *Subject {
 	cp.ScopedRoles = slices.Clone(s.ScopedRoles)
 	cp.Attributes = maps.Clone(s.Attributes)
 	cp.Session = maps.Clone(s.Session)
+	cp.Groups = slices.Clone(s.Groups)
 	return &cp
 }
 
