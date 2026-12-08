@@ -243,11 +243,16 @@ describe('GlobalAttributesTable', () => {
     });
 
     it('saves a keyboard reorder of the unfiltered listing', async () => {
-        mockListing([
+        const initial = [
             makeField({id: 'f1', name: 'first'}),
             makeField({id: 'f2', name: 'second'}),
-        ]);
-        const reorder = jest.spyOn(Client4, 'reorderGlobalAttributes').mockResolvedValue(makeListing([]));
+        ];
+        const reordered = [
+            makeField({id: 'f2', name: 'second'}),
+            makeField({id: 'f1', name: 'first'}),
+        ];
+        searchGlobalAttributes.mockResolvedValueOnce(makeListing(initial)).mockResolvedValue(makeListing(reordered));
+        const reorder = jest.spyOn(Client4, 'reorderGlobalAttributes').mockResolvedValue(makeListing(reordered));
 
         renderWithContext(<GlobalAttributesTable/>, getBaseState());
         await screen.findByText('first');
@@ -259,8 +264,10 @@ describe('GlobalAttributesTable', () => {
         await waitFor(() => {
             expect(reorder).toHaveBeenCalledWith(['f2', 'f1']);
         });
-        const names = screen.getAllByTestId('global-attribute-name').map((cell) => cell.textContent);
-        expect(names).toEqual(['second', 'first']);
+        await waitFor(() => {
+            const names = screen.getAllByTestId('global-attribute-name').map((cell) => cell.textContent);
+            expect(names).toEqual(['second', 'first']);
+        });
     });
 
     it('hides reorder handles while a search is active', async () => {

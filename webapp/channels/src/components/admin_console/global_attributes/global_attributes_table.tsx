@@ -489,11 +489,29 @@ export default function GlobalAttributesTable({searchQuery = '', source, resourc
     const reorderEpoch = useRef(0);
     const reorderInFlight = useRef(0);
 
+    // After a successful save, ignore listing responses until one matches this
+    // order. A fetch that started before the PUT can still return the old order
+    // after in-flight hits zero; refetch() bumps the hook's request id so that
+    // response is dropped, and this guard covers anything that still lands.
+    const expectedOrder = useRef<string[] | null>(null);
+
     useEffect(() => {
-        // Keep the optimistic order while a save is still queued: a websocket
-        // refresh can land the pre-save listing and would otherwise wipe it.
+        expectedOrder.current = null;
+        setOrderOverride(null);
+    }, [searchQuery, source, resourceType]);
+
+    useEffect(() => {
         if (reorderInFlight.current > 0) {
             return;
+        }
+        if (expectedOrder.current) {
+            const same =
+                expectedOrder.current.length === serverRows.length &&
+                expectedOrder.current.every((id, i) => id === serverRows[i]?.id);
+            if (!same) {
+                return;
+            }
+            expectedOrder.current = null;
         }
         setOrderOverride(null);
     }, [serverRows]);
@@ -529,8 +547,17 @@ export default function GlobalAttributesTable({searchQuery = '', source, resourc
                     return;
                 }
                 await Client4.reorderGlobalAttributes(order);
+                if (reorderEpoch.current !== epoch) {
+                    return;
+                }
+                expectedOrder.current = order;
+
+                // Invalidates listing requests that started before this save and
+                // pulls the post-save order so the override can clear cleanly.
+                await refetch();
             } catch {
                 reorderEpoch.current += 1;
+                expectedOrder.current = null;
                 setOrderOverride(null);
                 setReorderError(formatMessage(messages.reorderError));
                 refetch();
