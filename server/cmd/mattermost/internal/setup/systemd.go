@@ -328,15 +328,17 @@ func effectiveMMConfig(mainUnit string, dropIns []string) (mmConfigSource, error
 		case "reset-env":
 			fromEnv = mmConfigSource{}
 		case "file":
-			data, err := os.ReadFile(assign.path)
-			if err != nil {
-				if os.IsNotExist(err) {
-					continue
+			for _, path := range envFileMatches(assign.path) {
+				data, err := os.ReadFile(path)
+				if err != nil {
+					if os.IsNotExist(err) {
+						continue
+					}
+					return mmConfigSource{}, err
 				}
-				return mmConfigSource{}, err
-			}
-			if value, ok := parseEnvFile(string(data))["MM_CONFIG"]; ok {
-				fromFile = mmConfigSource{value: value, source: assign.path, found: true}
+				if value, ok := parseEnvFile(string(data))["MM_CONFIG"]; ok {
+					fromFile = mmConfigSource{value: value, source: path, found: true}
+				}
 			}
 		case "env":
 			if assign.key == "MM_CONFIG" {
@@ -377,18 +379,41 @@ func unitStartConflict(mainUnit string, dropIns []string, envFile string) error 
 		if filepath.Clean(path) == filepath.Clean(envFile) {
 			continue
 		}
+		if isEnvFilePattern(path) {
+			if len(envFileMatches(path)) == 0 {
+				return errors.Errorf("the mattermost unit requires a file matching %s, and none exists. Create one, or remove that EnvironmentFile line", path)
+			}
+			continue
+		}
 		if _, statErr := os.Stat(path); os.IsNotExist(statErr) {
 			return errors.Errorf("the mattermost unit requires %s, which does not exist. Run setup with --env-file %s, or remove that EnvironmentFile line", path, path)
 		}
 	}
 	if hasConfigFlag(execStart) {
-		return errors.Errorf("the mattermost unit starts %s, and --config overrides MM_CONFIG. Remove --config from ExecStart and run setup again", execStart)
+		return errors.New("ExecStart in the mattermost unit passes --config, which overrides MM_CONFIG. Remove --config from ExecStart and run setup again")
 	}
 	return nil
 }
 
+// isEnvFilePattern reports whether an EnvironmentFile entry is a wildcard,
+// which systemd expands to every matching file.
+func isEnvFilePattern(path string) bool {
+	return strings.ContainsAny(path, "*?[")
+}
+
+func envFileMatches(path string) []string {
+	if !isEnvFilePattern(path) {
+		return []string{path}
+	}
+	matches, err := filepath.Glob(path)
+	if err != nil {
+		return nil
+	}
+	return matches
+}
+
 func hasConfigFlag(execStart string) bool {
-	args := strings.Fields(execStart)
+	args := splitEnvAssignments(execStart)
 	if len(args) < 2 {
 		return false
 	}

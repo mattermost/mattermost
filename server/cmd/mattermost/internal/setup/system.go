@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"os/user"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -117,7 +118,7 @@ func apparmorProfileName(line string) string {
 	return name
 }
 
-func selinuxStatus(enforceFile string, missing bool, label string) (string, string) {
+func selinuxStatus(enforceFile string, missing bool, label, binary string) (string, string) {
 	if missing {
 		return "disabled", ""
 	}
@@ -137,13 +138,21 @@ func selinuxStatus(enforceFile string, missing bool, label string) (string, stri
 	case "bin_t", "unconfined_t", "unconfined_exec_t", "unlabeled_t":
 		return status, ""
 	case "usr_t", "default_t":
-		return status, fmt.Sprintf("SELinux is enforcing and the binary is labeled %s, not bin_t. Label it before starting: semanage fcontext -a -t bin_t \"/opt/mattermost/bin(/.*)?\" && restorecon -RF /opt/mattermost/bin", typ)
+		binDir := filepath.Dir(binaryOrDefault(binary))
+		return status, fmt.Sprintf("SELinux is enforcing and the binary is labeled %s, not bin_t. Label it before starting: semanage fcontext -a -t bin_t '%s(/.*)?' && restorecon -RF '%s'", typ, binDir, binDir)
 	default:
 		if confinedSELinuxType(typ) {
 			return status, fmt.Sprintf("SELinux is enforcing and the binary is labeled %s. That domain must be allowed to write /var/lib/mattermost and /var/log/mattermost.", typ)
 		}
 	}
 	return status, ""
+}
+
+func binaryOrDefault(binary string) string {
+	if binary == "" {
+		return "/opt/mattermost/bin/mattermost"
+	}
+	return binary
 }
 
 func selinuxType(label string) string {
@@ -164,9 +173,9 @@ func confinedSELinuxType(typ string) bool {
 	}
 }
 
-func fapolicydStatus(installed, running bool) (string, string) {
+func fapolicydStatus(installed, running bool, binary string) (string, string) {
 	if running {
-		return "running", "fapolicyd is running. It must allow /opt/mattermost/bin/mattermost to execute files under /var/lib/mattermost."
+		return "running", fmt.Sprintf("fapolicyd is running. It must allow %s to execute files under /var/lib/mattermost.", binaryOrDefault(binary))
 	}
 	if installed {
 		return "installed, not running", ""

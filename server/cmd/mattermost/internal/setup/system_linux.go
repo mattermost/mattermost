@@ -95,9 +95,10 @@ func readAppArmor() (string, string) {
 func readSELinux() (string, string) {
 	data, err := os.ReadFile("/sys/fs/selinux/enforce")
 	if err != nil {
-		return selinuxStatus("", true, "")
+		return selinuxStatus("", true, "", "")
 	}
-	return selinuxStatus(string(data), false, selinuxLabel(currentExecutable()))
+	binary := currentExecutable()
+	return selinuxStatus(string(data), false, selinuxLabel(binary), binary)
 }
 
 func selinuxLabel(path string) string {
@@ -132,7 +133,7 @@ func readFapolicyd() (string, string) {
 	if running {
 		installed = true
 	}
-	return fapolicydStatus(installed, running)
+	return fapolicydStatus(installed, running, currentExecutable())
 }
 
 func systemctlActive(unit string) bool {

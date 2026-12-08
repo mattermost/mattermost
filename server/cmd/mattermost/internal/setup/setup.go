@@ -36,6 +36,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"time"
 
@@ -85,6 +86,7 @@ type setupEnv struct {
 	statOwnership    func(string) (pathOwnership, error)
 	environ          []string
 	installRoot      string
+	fileConfig       string
 	paths            systemdPaths
 	serviceActive    func() bool
 	lookupUser       func(string) (int, int, error)
@@ -123,6 +125,7 @@ func productionSetupEnv(verbose bool) setupEnv {
 		statOwnership:    statOwnership,
 		environ:          os.Environ(),
 		installRoot:      detectInstallRoot(),
+		fileConfig:       defaultFileConfig,
 		paths:            defaultSystemdPaths(),
 		serviceActive:    mattermostServiceActive,
 		lookupUser:       lookupServiceUser,
@@ -209,7 +212,7 @@ func runSetup(opts Options, env setupEnv) error {
 	}
 
 	env.section("Network")
-	if err = env.checkNetwork(plan); err != nil {
+	if err = env.checkNetwork(opts.EnvFile, plan); err != nil {
 		return err
 	}
 	if err = env.checkServiceNotMasked(); err != nil {
@@ -300,11 +303,11 @@ func (e setupEnv) checkDatabase(opts *Options) (*setupPlan, func(), error) {
 			if *input.path == "" {
 				continue
 			}
-			resolved, warning, err := checkInputFile(input.flag, *input.path, e.statOwnership, input.svc)
+			checked, warning, err := checkInputFile(input.flag, *input.path, e.statOwnership, input.svc)
 			if err != nil {
 				return nil, noop, err
 			}
-			*input.path = resolved
+			*input.path = checked
 			if warning != "" {
 				e.warnf("%s", warning)
 			}
@@ -415,7 +418,7 @@ func (e setupEnv) chooseConfiguration(opts Options, plan *setupPlan) error {
 	dataSource := plan.dsn
 	if !useDatabase {
 		if !info.hasMigrations {
-			mmConfig = defaultFileConfig
+			mmConfig = e.fileConfig
 		} else {
 			mmConfig = keepFile
 		}
@@ -429,8 +432,8 @@ func (e setupEnv) chooseConfiguration(opts Options, plan *setupPlan) error {
 		return err
 	}
 	if !useDatabase && !info.hasMigrations && !opts.Force {
-		if _, statErr := os.Stat(defaultFileConfig); statErr == nil {
-			return errors.Errorf("%s already exists and this database is empty. Pass --force to replace it with a new configuration", defaultFileConfig)
+		if _, statErr := os.Stat(e.fileConfig); statErr == nil {
+			return errors.Errorf("%s already exists and this database is empty. Pass --force to replace it with a new configuration", e.fileConfig)
 		}
 	}
 	if useDatabase && plan.hasActive && storedDataSource(plan.active) != "" && storedDataSource(plan.active) != plan.dsn {
@@ -485,11 +488,11 @@ func (e setupEnv) chooseConfiguration(opts Options, plan *setupPlan) error {
 	return nil
 }
 
-func (e setupEnv) checkNetwork(plan *setupPlan) error {
+func (e setupEnv) checkNetwork(envFile string, plan *setupPlan) error {
 	if err := e.checkCluster(plan.dsn, plan.info, plan.checkCfg); err != nil {
 		return err
 	}
-	return e.checkListenPorts(plan.info, plan.checkCfg)
+	return e.checkListenPorts(plan.info, plan.checkCfg, envFile)
 }
 
 func (e setupEnv) checkServiceNotMasked() error {
@@ -534,10 +537,10 @@ func (e setupEnv) install(opts Options, plan *setupPlan) error {
 			}
 			e.note("Configuration was stored in the database.")
 		} else {
-			if err = e.writeFileConfig(defaultFileConfig, plan.dsn, plan.siteURL, uid, gid, plan.imported); err != nil {
+			if err = e.writeFileConfig(e.fileConfig, plan.dsn, plan.siteURL, uid, gid, plan.imported); err != nil {
 				return err
 			}
-			e.note("Configuration was written to %s.", defaultFileConfig)
+			e.note("Configuration was written to %s.", e.fileConfig)
 		}
 		e.progress("Initializing the database schema. This can take several minutes.")
 		if err = e.initSchema(plan.dsn); err != nil {
@@ -786,8 +789,8 @@ func (e setupEnv) chooseConfigStore(opts Options, info dbInspection, hasActive b
 		}
 	}
 	var candidates []string
-	if _, statErr := os.Stat(defaultFileConfig); statErr == nil {
-		candidates = append(candidates, defaultFileConfig)
+	if _, statErr := os.Stat(e.fileConfig); statErr == nil {
+		candidates = append(candidates, e.fileConfig)
 	}
 	if path, found := existingConfigFile(e.installRoot); found {
 		candidates = append(candidates, path)
@@ -801,7 +804,7 @@ func (e setupEnv) chooseConfigStore(opts Options, info dbInspection, hasActive b
 			return false, path, nil
 		}
 	}
-	return false, "", errors.Errorf("this is an existing installation and configuration is still a file, but no config.json under %s or %s uses this database URL. The sample config.json shipped with the tarball is not used. Pass --migrate-from to import a file", e.installRoot, defaultFileConfig)
+	return false, "", errors.Errorf("this is an existing installation and configuration is still a file, but no config.json under %s or %s uses this database URL. The sample config.json shipped with the tarball is not used. Pass --migrate-from to import a file", e.installRoot, e.fileConfig)
 }
 
 func acceptableExistingFile(path, dsn string) (bool, error) {
@@ -886,13 +889,16 @@ func (e setupEnv) checkCluster(dsn string, info dbInspection, cfg *model.Config)
 	return nil
 }
 
-func (e setupEnv) checkListenPorts(info dbInspection, cfg *model.Config) error {
+func (e setupEnv) checkListenPorts(info dbInspection, cfg *model.Config, envFile string) error {
 	if e.serviceActive() {
 		e.note("mattermost.service is active. Skipping local port checks.")
 		return nil
 	}
-	listen := listenAddress(cfg)
-	if err := e.bind("tcp", listen); err != nil {
+	listen, port, err := hostPorts(cfg, envFile)
+	if err != nil {
+		return err
+	}
+	if err = e.bind("tcp", listen); err != nil {
 		return errors.Errorf("cannot bind listen address %s: %s", listen, err.Error())
 	}
 	e.note("Listen address %s is free.", listen)
@@ -900,11 +906,11 @@ func (e setupEnv) checkListenPorts(info dbInspection, cfg *model.Config) error {
 		e.warnf("%s", warning)
 	}
 	if info.hasMigrations && clusterEnabled(cfg) {
-		gossip := fmt.Sprintf(":%d", gossipPort(cfg))
-		if err := e.bind("tcp", gossip); err != nil {
+		gossip := fmt.Sprintf(":%d", port)
+		if err = e.bind("tcp", gossip); err != nil {
 			return errors.Errorf("cannot bind gossip port %s/tcp: %s", gossip, err.Error())
 		}
-		if err := e.bind("udp", gossip); err != nil {
+		if err = e.bind("udp", gossip); err != nil {
 			return errors.Errorf("cannot bind gossip port %s/udp: %s", gossip, err.Error())
 		}
 		e.note("Gossip port %s is free on TCP and UDP.", gossip)
@@ -981,6 +987,28 @@ func gossipPort(cfg *model.Config) int {
 		return *cfg.ClusterSettings.GossipPort
 	}
 	return defaultGossipPort
+}
+
+// hostPorts returns the listen address and gossip port the service will use.
+// The env file keeps per-host settings, and its values win over the stored
+// configuration.
+func hostPorts(cfg *model.Config, envFile string) (string, int, error) {
+	listen, gossip := listenAddress(cfg), gossipPort(cfg)
+	values, _, err := readEnvValues(envFile)
+	if err != nil {
+		return "", 0, err
+	}
+	if value := values["MM_SERVICESETTINGS_LISTENADDRESS"]; value != "" {
+		listen = value
+	}
+	if value := values["MM_CLUSTERSETTINGS_GOSSIPPORT"]; value != "" {
+		port, convErr := strconv.Atoi(value)
+		if convErr != nil {
+			return "", 0, errors.Errorf("MM_CLUSTERSETTINGS_GOSSIPPORT in %s is not a port number", envFile)
+		}
+		gossip = port
+	}
+	return listen, gossip, nil
 }
 
 func clusterEnabled(cfg *model.Config) bool {
