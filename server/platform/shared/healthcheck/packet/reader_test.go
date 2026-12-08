@@ -459,7 +459,7 @@ func TestReadMissingMetadata(t *testing.T) {
 	p := readFiles(t, files)
 	assert.Len(t, p.Warnings, 1)
 	assert.True(t, p.Snapshot.CollectedAt.IsZero())
-	assert.Empty(t, p.Snapshot.Version.Current)
+	assert.Equal(t, "11.0.4", p.Snapshot.Version.Current, "taken from the leader's diagnostics")
 }
 
 func TestReadCloud(t *testing.T) {
@@ -835,35 +835,32 @@ func TestReadWrappedPacket(t *testing.T) {
 }
 
 func TestReadDirectory(t *testing.T) {
-	for _, tc := range []struct {
-		name    string
-		fixture string
-		wrap    bool
-	}{
-		{"standalone", "standalone", false},
-		{"ha", "ha", false},
-		{"ha inside a directory", "ha", true},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			files := fixtureFiles(t, tc.fixture)
-			if tc.wrap {
-				files = rezip(files)
-			}
-			dir := t.TempDir()
-			for name, data := range files {
-				full := filepath.Join(dir, filepath.FromSlash(name))
-				require.NoError(t, os.MkdirAll(filepath.Dir(full), 0o700))
-				require.NoError(t, os.WriteFile(full, data, 0o600))
-			}
-
-			got, err := ReadFile(dir)
+	for _, name := range []string{"standalone", "ha"} {
+		t.Run(name, func(t *testing.T) {
+			got, err := ReadFile(filepath.Join("testdata", name))
 			require.NoError(t, err)
 
-			want := readFiles(t, fixtureFiles(t, tc.fixture))
+			want := readFiles(t, fixtureFiles(t, name))
 			assert.Empty(t, got.Warnings)
 			assert.ElementsMatch(t, evaluate(t, want.Snapshot), evaluate(t, got.Snapshot))
 		})
 	}
+
+	t.Run("inside a wrapper directory", func(t *testing.T) {
+		dir := t.TempDir()
+		for name, data := range rezip(fixtureFiles(t, "ha")) {
+			full := filepath.Join(dir, filepath.FromSlash(name))
+			require.NoError(t, os.MkdirAll(filepath.Dir(full), 0o700))
+			require.NoError(t, os.WriteFile(full, data, 0o600))
+		}
+
+		got, err := ReadFile(dir)
+		require.NoError(t, err)
+
+		want := readFiles(t, fixtureFiles(t, "ha"))
+		assert.Empty(t, got.Warnings)
+		assert.ElementsMatch(t, evaluate(t, want.Snapshot), evaluate(t, got.Snapshot))
+	})
 }
 
 func TestSplitNodeFiles(t *testing.T) {
@@ -872,7 +869,6 @@ func TestSplitNodeFiles(t *testing.T) {
 		"stats.yaml",
 		"app-1/diagnostics.yaml",
 		"app-1/sanitized_config.json",
-		"app-1/advancedLogs/audit.log",
 		"app-2/diagnostics.yaml",
 		"app-2/sanitized_config.json",
 		"com.mattermost.calls/diagnostics.yaml",
@@ -880,7 +876,7 @@ func TestSplitNodeFiles(t *testing.T) {
 
 	assert.ElementsMatch(t, []string{"metadata.yaml", "stats.yaml", "com.mattermost.calls/diagnostics.yaml"}, root)
 	assert.Equal(t, map[string][]string{
-		"app-1": {"diagnostics.yaml", "sanitized_config.json", "advancedLogs/audit.log"},
+		"app-1": {"diagnostics.yaml", "sanitized_config.json"},
 		"app-2": {"diagnostics.yaml", "sanitized_config.json"},
 	}, byNode)
 }

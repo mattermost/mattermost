@@ -56,7 +56,7 @@ func TestMinimumPostgres(t *testing.T) {
 		t.Parallel()
 		for i := 1; i < len(postgresMinimums); i++ {
 			prev, cur := postgresMinimums[i-1], postgresMinimums[i]
-			assert.True(t, prev.major > cur.major || (prev.major == cur.major && prev.minor > cur.minor), "entry %d", i)
+			assert.Positive(t, prev.since.Compare(cur.since), "entry %d", i)
 			assert.Greater(t, prev.postgres, cur.postgres, "entry %d", i)
 		}
 	})
@@ -68,6 +68,8 @@ func TestMinimumPostgres(t *testing.T) {
 	}{
 		{"", model.MinimumPostgresMajorVersion},
 		{"garbage", model.MinimumPostgresMajorVersion},
+		{"11", model.MinimumPostgresMajorVersion},
+		{"v11.7.15", model.MinimumPostgresMajorVersion},
 		{"5.37.10", 10},
 		{"6.0.0", 10},
 		{"7.8.15", 10},
@@ -110,7 +112,7 @@ func TestDBPostgresUnsupported(t *testing.T) {
 		{"garbage", newSnapshot(defaultConfig(), nil, versionDiag(new("garbage"))), unknownDiagWant},
 		{"empty", newSnapshot(defaultConfig(), nil, versionDiag(new(""))), unknownDiagWant},
 		{"type not collected", newSnapshot(defaultConfig(), nil, typedVersionDiag(nil, new("14.9"))), unknownDiagWant},
-		{"mysql type", newSnapshot(defaultConfig(), nil, typedVersionDiag(new("mysql"), new("8.0.36"))), unknownDiagWant},
+		{"mysql type", newSnapshot(defaultConfig(), nil, typedVersionDiag(new("mysql"), new("8.0.36"))), resolvedWant},
 		{"14.12 on 11.7, which requires 14", withServerVersion(newSnapshot(defaultConfig(), nil, versionDiag(new("14.12"))), "11.7.15"), resolvedWant},
 		{"14.12 on 12.0, which requires 15", withServerVersion(newSnapshot(defaultConfig(), nil, versionDiag(new("14.12"))), "12.0.0"), firing},
 		{"13.9 on 11.7, which requires 14", withServerVersion(newSnapshot(defaultConfig(), nil, versionDiag(new("13.9"))), "11.7.15"), firing},

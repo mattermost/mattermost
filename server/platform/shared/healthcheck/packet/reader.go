@@ -96,9 +96,15 @@ func readPacket(z *budgetedFS) (*Packet, error) {
 		if walkErr != nil {
 			return walkErr
 		}
-		if !entry.IsDir() {
-			names = append(names, name)
+		// Only root files and the files directly inside node directories matter, so a
+		// directory with a deep tree, such as one passed by mistake, is not walked whole.
+		if entry.IsDir() {
+			if strings.Contains(name, "/") {
+				return fs.SkipDir
+			}
+			return nil
 		}
+		names = append(names, name)
 		return nil
 	})
 	if err != nil {
@@ -153,6 +159,11 @@ func readPacket(z *budgetedFS) (*Packet, error) {
 		if metadata.GeneratedAt > 0 {
 			snapshot.CollectedAt = time.UnixMilli(metadata.GeneratedAt).UTC()
 		}
+	}
+	// Each node's diagnostics also record the server version, so a packet without metadata
+	// still has one.
+	if diag, ok := configNode.Diag(); ok && snapshot.Version.Current == "" {
+		snapshot.Version.Current = diag.Server.Version
 	}
 
 	generationErrors, found, err := z.readRaw(model.SupportPacketErrorFile)

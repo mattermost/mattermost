@@ -23,25 +23,25 @@ const (
 // release tag. When model.MinimumPostgresMajorVersion changes, add an entry for the release
 // that ships it; TestMinimumPostgres fails until you do.
 var postgresMinimums = []struct {
-	major, minor int64
-	postgres     int
+	since    versions.Line
+	postgres int
 }{
-	{12, 0, 15},
-	{11, 0, 14},
-	{10, 6, 13},
-	{8, 0, 11},
-	{6, 0, 10},
+	{versions.Line{Major: 12, Minor: 0}, 15},
+	{versions.Line{Major: 11, Minor: 0}, 14},
+	{versions.Line{Major: 10, Minor: 6}, 13},
+	{versions.Line{Major: 8, Minor: 0}, 11},
+	{versions.Line{Major: 6, Minor: 0}, 10},
 }
 
-// minimumPostgres returns the oldest PostgreSQL major version serverVersion requires. A
-// packet without a server version is held to this build's minimum.
+// minimumPostgres returns the oldest PostgreSQL major version serverVersion requires. An
+// unknown server version is held to this build's minimum.
 func minimumPostgres(serverVersion string) int {
-	major, minor, _ := model.SplitVersion(serverVersion)
-	if major == 0 {
+	v, ok := versions.ParseLine(serverVersion)
+	if !ok {
 		return model.MinimumPostgresMajorVersion
 	}
 	for _, m := range postgresMinimums {
-		if major > m.major || (major == m.major && minor >= m.minor) {
+		if v.Compare(m.since) >= 0 {
 			return m.postgres
 		}
 	}
@@ -108,10 +108,13 @@ func evalDBPostgresUnsupported(s *healthcheck.Snapshot) healthcheck.Result {
 	if !ok || diag.Database.Version == nil {
 		return s.LeaderUnavailable(model.SectionDatabaseIdentity)
 	}
-	// Packets from servers that predate the Postgres-only requirement can report MySQL,
-	// which DB_MYSQL_UNSUPPORTED reports.
-	if diag.Database.Type == nil || *diag.Database.Type != model.DatabaseDriverPostgres {
+	if diag.Database.Type == nil {
 		return unknownDiagnostics()
+	}
+	// Packets from servers that predate the Postgres-only requirement can report MySQL,
+	// which DB_MYSQL_UNSUPPORTED reports instead.
+	if *diag.Database.Type != model.DatabaseDriverPostgres {
+		return healthcheck.Resolved()
 	}
 
 	version := *diag.Database.Version
