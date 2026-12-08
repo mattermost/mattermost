@@ -1140,6 +1140,25 @@ func testAttributesStoreSearchUsersBySubjectID(t *testing.T, rctx request.CTX, s
 		require.Error(t, err)
 	})
 
+	t.Run("Count users excluding ids counts every other user", func(t *testing.T) {
+		_, all, err := ss.Attributes().SearchUsers(rctx, model.SubjectSearchOptions{TeamID: testTeamID})
+		require.NoError(t, err)
+		require.Positive(t, all)
+		total, err := ss.Attributes().CountUsers(rctx, model.SubjectSearchOptions{TeamID: testTeamID, ExcludeSubjectIDs: true})
+		require.NoError(t, err)
+		require.Equal(t, all, total, "excluding no one counts everyone the filters pass")
+
+		ids := []string{users[0].Id, users[1].Id, users[2].Id, model.NewId()}
+		_, named, err := ss.Attributes().SearchUsers(rctx, model.SubjectSearchOptions{SubjectIDs: ids, TeamID: testTeamID})
+		require.NoError(t, err)
+		total, err = ss.Attributes().CountUsers(rctx, model.SubjectSearchOptions{SubjectIDs: ids, TeamID: testTeamID, ExcludeSubjectIDs: true})
+		require.NoError(t, err)
+		require.Equal(t, all-named, total)
+
+		_, _, err = ss.Attributes().SearchUsers(rctx, model.SubjectSearchOptions{SubjectIDs: ids, ExcludeSubjectIDs: true})
+		require.Error(t, err, "search must not read an exclusion list as the users to return")
+	})
+
 	t.Run("Search users by non-existent SubjectID", func(t *testing.T) {
 		// Test with a non-existent user ID
 		nonExistentID := model.NewId()

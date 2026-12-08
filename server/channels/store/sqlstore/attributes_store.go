@@ -262,6 +262,9 @@ func (s *SqlAttributesStore) SearchUsers(rctx request.CTX, opts model.SubjectSea
 
 	count := s.getQueryBuilder().Select("COUNT(*)").From("Users")
 
+	if opts.ExcludeSubjectIDs {
+		return nil, 0, errors.New("SearchUsers takes no excluded subject ids; only CountUsers does")
+	}
 	if opts.SubjectIDs != nil {
 		if len(opts.SubjectIDs) == 0 {
 			return []*model.User{}, 0, nil
@@ -367,19 +370,23 @@ func (s *SqlAttributesStore) SearchUsers(rctx request.CTX, opts model.SubjectSea
 	return users, total, nil
 }
 
-// CountUsers counts the users among opts.SubjectIDs that pass its other filters, as
-// SearchUsers counts a total, in one query however many ids there are.
+// CountUsers counts the users among opts.SubjectIDs, or with ExcludeSubjectIDs every user but
+// them, that pass its other filters, as SearchUsers counts a total, in one query however many
+// ids there are.
 func (s *SqlAttributesStore) CountUsers(rctx request.CTX, opts model.SubjectSearchOptions) (int64, error) {
 	if opts.Query != "" || len(opts.Args) > 0 {
 		return 0, errors.New("CountUsers takes no expression; pass the matches as SubjectIDs")
 	}
-	if len(opts.SubjectIDs) == 0 {
+	if len(opts.SubjectIDs) == 0 && !opts.ExcludeSubjectIDs {
 		return 0, nil
 	}
 
+	ids := sq.Expr("Users.Id = ANY($1)", pq.Array(opts.SubjectIDs))
+	if opts.ExcludeSubjectIDs {
+		ids = sq.Expr("NOT (Users.Id = ANY($1))", pq.Array(append([]string{}, opts.SubjectIDs...)))
+	}
 	argCount := 1
-	count := s.getQueryBuilder().Select("COUNT(*)").From("Users").
-		Where(sq.Expr("Users.Id = ANY($1)", pq.Array(opts.SubjectIDs)))
+	count := s.getQueryBuilder().Select("COUNT(*)").From("Users").Where(ids)
 	if !opts.AllowInactive {
 		count = count.Where("Users.DeleteAt = 0")
 	}

@@ -218,6 +218,10 @@ type SubjectSearchOptions struct {
 	// search index answers a policy: the store only hydrates them and applies the
 	// other filters. Nil means no restriction; an empty slice matches no one.
 	SubjectIDs []string `json:"-"`
+	// ExcludeSubjectIDs turns SubjectIDs into the users to leave out: every other user
+	// passing the filters is counted. Only AttributesStore.CountUsers honors it, so a
+	// count can name whichever side of the matches is smaller.
+	ExcludeSubjectIDs bool `json:"-"`
 }
 
 // SubjectListOptions selects the subjects AttributesStore.GetSubjects returns:

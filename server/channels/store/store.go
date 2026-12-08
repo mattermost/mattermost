@@ -1468,8 +1468,9 @@ type AttributesStore interface {
 	// afterUserID.
 	GetTeamMembersPage(rctx request.CTX, teamID, afterUserID string, limit int) ([]*model.TeamMember, error)
 	SearchUsers(rctx request.CTX, opts model.SubjectSearchOptions) ([]*model.User, int64, error)
-	// CountUsers counts the users among opts.SubjectIDs that pass opts' TeamID, Term and
-	// AllowInactive filters, with no limit on how many ids it takes.
+	// CountUsers counts the users among opts.SubjectIDs, or with opts.ExcludeSubjectIDs every
+	// user but them, that pass opts' TeamID, Term and AllowInactive filters, with no limit on
+	// how many ids it takes.
 	CountUsers(rctx request.CTX, opts model.SubjectSearchOptions) (int64, error)
 	GetChannelMembersToRemove(rctx request.CTX, channelID string, opts model.SubjectSearchOptions) ([]*model.ChannelMember, error)
 	// GetUserPropertyValuesEpoch returns the per-user epoch for ABAC-aware post-list ETags.
