@@ -1210,6 +1210,7 @@ describe('GlobalAttributesTable', () => {
 
         it('deletes a non-template field via its own object type scope', async () => {
             deletePropertyField.mockResolvedValue({status: 'OK'});
+            jest.spyOn(Client4, 'getPropertyFieldValueCount').mockResolvedValue({count: 2});
 
             mockListing([makeField({id: 'c1', name: 'channel_field', object_type: 'channel', attrs: {display_name: 'Channel Field'}})]);
 
@@ -1222,7 +1223,9 @@ describe('GlobalAttributesTable', () => {
             );
 
             await openDeleteModal('c1');
-            await userEvent.click(await screen.findByRole('button', {name: /^delete$/i}));
+            const confirm = await screen.findByRole('button', {name: /^delete$/i});
+            await waitFor(() => expect(confirm).toBeEnabled());
+            await userEvent.click(confirm);
 
             await waitFor(() => {
                 expect(deletePropertyField).toHaveBeenCalledWith('access_control', 'channel', 'c1');

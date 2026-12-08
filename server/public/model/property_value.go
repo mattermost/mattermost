@@ -38,6 +38,12 @@ const (
 	PropertyValueWithheldJSON = `{"withheld":true}`
 )
 
+// PropertyFieldValueCount is how many live, non-empty values one field holds
+// across every target. Empty matches the store's non-empty predicate (null, "" and []).
+type PropertyFieldValueCount struct {
+	Count int64 `json:"count"`
+}
+
 type PropertyValue struct {
 	ID         string          `json:"id"`
 	TargetID   string          `json:"target_id"`

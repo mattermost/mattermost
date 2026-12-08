@@ -311,6 +311,11 @@ export function updateAttributeField(
 // (CountLinkedFields > 0); callers are expected to surface that case distinctly
 // (or, for a save-time rollback, to only delete linked fields first -- see
 // createLinkedAttributeField).
+// Non-empty live values stored on one resource field, across every target.
+export function getAttributeFieldValueCount(objectType: string, fieldId: string): Promise<{count: number}> {
+    return Client4.getPropertyFieldValueCount(GLOBAL_ATTRIBUTES_GROUP_NAME, objectType, fieldId);
+}
+
 export function deleteAttributeField(objectType: string, fieldId: string): Promise<unknown> {
     return Client4.deletePropertyField(GLOBAL_ATTRIBUTES_GROUP_NAME, objectType, fieldId);
 }

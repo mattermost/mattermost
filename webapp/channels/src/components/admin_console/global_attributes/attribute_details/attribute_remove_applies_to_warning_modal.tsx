@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React from 'react';
+import React, {useEffect, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
@@ -9,13 +9,22 @@ import {GenericModal} from '@mattermost/components';
 
 import {openModal} from 'actions/views/modals';
 
+import {getAttributeFieldValueCount} from 'components/admin_console/global_attributes/utils';
+
 import {ModalIdentifiers} from 'utils/constants';
 
 import {resourceTypeLabels} from './attribute_applies_to_constants';
 import type {ResourceObjectType} from './attribute_applies_to_constants';
 
+export type RemoveAppliesToTarget = {
+    resourceType: ResourceObjectType;
+    fieldId: string;
+};
+
+type CountResult = number | 'error';
+
 type Props = {
-    resourceTypes: ResourceObjectType[];
+    targets: RemoveAppliesToTarget[];
     onConfirm: () => void;
     onCancel: () => void;
     onExited: () => void;
@@ -24,10 +33,9 @@ type Props = {
 /**
  * Confirms removing Applies-to resources from an existing attribute before
  * Save runs. Removing a resource deletes its linked field, and with it every
- * value any User/Channel/Post has stored under it -- an irreversible
- * deletion. There is no client-facing endpoint to count how many values
- * would be lost (see the plan's Decisions table), so the copy can only name
- * what is at risk, not how many.
+ * non-empty value stored under it. Counts are loaded while the dialog is open;
+ * Confirm stays disabled until each count succeeds or falls back to a generic
+ * warning.
  *
  * Resolves the returned promise with false on both explicit Cancel and any
  * other dismissal (backdrop click, Esc) -- handleSave treats "not confirmed"
@@ -37,7 +45,7 @@ type Props = {
 export const useConfirmRemoveAppliesTo = () => {
     const dispatch = useDispatch();
 
-    return (resourceTypes: ResourceObjectType[]): Promise<boolean> => {
+    return (targets: RemoveAppliesToTarget[]): Promise<boolean> => {
         return new Promise<boolean>((resolve) => {
             let resolved = false;
             const resolveOnce = (value: boolean) => {
@@ -51,7 +59,7 @@ export const useConfirmRemoveAppliesTo = () => {
                 modalId: ModalIdentifiers.GLOBAL_ATTRIBUTE_REMOVE_APPLIES_TO,
                 dialogType: ConfirmRemoveAppliesToModal,
                 dialogProps: {
-                    resourceTypes,
+                    targets,
                     onConfirm: () => resolveOnce(true),
                     onCancel: () => resolveOnce(false),
                     onExited: () => resolveOnce(false),
@@ -61,10 +69,34 @@ export const useConfirmRemoveAppliesTo = () => {
     };
 };
 
-function ConfirmRemoveAppliesToModal({resourceTypes, onConfirm, onCancel, onExited}: Props) {
+function ConfirmRemoveAppliesToModal({targets, onConfirm, onCancel, onExited}: Props) {
     const {formatMessage} = useIntl();
+    const [settled, setSettled] = useState(false);
+    const [counts, setCounts] = useState<Partial<Record<ResourceObjectType, CountResult>>>({});
 
-    const resources = resourceTypes.map((type) => formatMessage(resourceTypeLabels[type])).join(', ');
+    const resources = targets.map((target) => formatMessage(resourceTypeLabels[target.resourceType])).join(', ');
+
+    useEffect(() => {
+        let cancelled = false;
+        const load = async () => {
+            const entries = await Promise.all(targets.map(async (target) => {
+                try {
+                    const result = await getAttributeFieldValueCount(target.resourceType, target.fieldId);
+                    return [target.resourceType, result.count] as const;
+                } catch {
+                    return [target.resourceType, 'error'] as const;
+                }
+            }));
+            if (!cancelled) {
+                setCounts(Object.fromEntries(entries));
+                setSettled(true);
+            }
+        };
+        load();
+        return () => {
+            cancelled = true;
+        };
+    }, [targets]);
 
     const title = formatMessage({
         id: 'admin.global_attributes.confirm.remove_applies_to.title',
@@ -82,15 +114,54 @@ function ConfirmRemoveAppliesToModal({resourceTypes, onConfirm, onCancel, onExit
             destructive={true}
             handleCancel={onCancel}
             handleConfirm={onConfirm}
+            isConfirmDisabled={!settled}
             modalHeaderText={title}
             onExited={onExited}
             compassDesign={true}
         >
-            <FormattedMessage
-                id='admin.global_attributes.confirm.remove_applies_to.body'
-                defaultMessage='This will permanently delete every value stored for this attribute on {resources}. This action cannot be undone.'
-                values={{resources}}
-            />
+            {!settled && (
+                <p>
+                    <FormattedMessage
+                        id='admin.global_attributes.confirm.remove_applies_to.checking'
+                        defaultMessage='Checking stored values…'
+                    />
+                </p>
+            )}
+            {settled && targets.map((target) => {
+                const resource = formatMessage(resourceTypeLabels[target.resourceType]);
+                const count = counts[target.resourceType];
+                if (count === 'error' || count === undefined) {
+                    return (
+                        <p key={target.resourceType}>
+                            <FormattedMessage
+                                id='admin.global_attributes.confirm.remove_applies_to.value_unknown'
+                                defaultMessage='This will permanently delete every value stored for this attribute on {resource}. This action cannot be undone.'
+                                values={{resource}}
+                            />
+                        </p>
+                    );
+                }
+                if (count === 0) {
+                    return (
+                        <p key={target.resourceType}>
+                            <FormattedMessage
+                                id='admin.global_attributes.confirm.remove_applies_to.value_count_zero'
+                                defaultMessage='There are no stored values on {resource}. Removing it still deletes that Applies-to link and cannot be undone.'
+                                values={{resource}}
+                            />
+                        </p>
+                    );
+                }
+                return (
+                    <p key={target.resourceType}>
+                        <FormattedMessage
+                            id='admin.global_attributes.confirm.remove_applies_to.value_count'
+                            defaultMessage='This will permanently delete {count, plural, one {# stored value} other {# stored values}} on {resource}. This action cannot be undone.'
+                            values={{count, resource}}
+                        />
+                    </p>
+                );
+            })}
         </GenericModal>
     );
 }

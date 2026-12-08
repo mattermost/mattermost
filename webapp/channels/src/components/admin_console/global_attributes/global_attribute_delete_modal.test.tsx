@@ -1,7 +1,10 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {waitFor} from '@testing-library/react';
 import React from 'react';
+
+import {Client4} from 'mattermost-redux/client';
 
 import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 
@@ -78,5 +81,40 @@ describe('GlobalAttributeDeleteModal', () => {
 
             expect(screen.queryByText(/no longer installed/i)).not.toBeInTheDocument();
         });
+    });
+
+    it('shows a stored-value count and keeps Delete disabled until the count settles', async () => {
+        let resolveCount: (value: {count: number}) => void = () => {};
+        jest.spyOn(Client4, 'getPropertyFieldValueCount').mockImplementation(() => new Promise((resolve) => {
+            resolveCount = resolve;
+        }));
+
+        renderModal({valueImpact: {kind: 'stored', objectType: 'user', fieldId: 'user-field'}});
+
+        const confirm = screen.getByRole('button', {name: /^delete$/i});
+        expect(confirm).toBeDisabled();
+        expect(screen.getByText(/checking stored values/i)).toBeInTheDocument();
+
+        resolveCount({count: 4});
+
+        expect(await screen.findByText(/permanently delete 4 stored values/i)).toBeInTheDocument();
+        await waitFor(() => expect(confirm).toBeEnabled());
+    });
+
+    it('falls back to the generic warning when the count cannot be loaded', async () => {
+        jest.spyOn(Client4, 'getPropertyFieldValueCount').mockRejectedValue(new Error('nope'));
+
+        renderModal({valueImpact: {kind: 'stored', objectType: 'channel', fieldId: 'channel-field'}});
+
+        expect(await screen.findByText(/permanently remove its definition/i)).toBeInTheDocument();
+        await waitFor(() => expect(screen.getByRole('button', {name: /^delete$/i})).toBeEnabled());
+    });
+
+    it('does not promise a value wipe when the attribute still applies to other resources', () => {
+        renderModal({valueImpact: {kind: 'linked'}});
+
+        expect(screen.getByText(/blocked until those Applies-to resources are removed/i)).toBeInTheDocument();
+        expect(screen.queryByText(/permanently remove its definition/i)).not.toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /^delete$/i})).toBeEnabled();
     });
 });

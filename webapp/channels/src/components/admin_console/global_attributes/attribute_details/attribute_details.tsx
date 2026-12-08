@@ -1359,7 +1359,11 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
             // field -- unbounded and irreversible -- so confirm before doing
             // anything else. Declining aborts the whole save; nothing has been
             // deleted or patched yet at this point.
-            if (toDelete.length > 0 && !(await confirmRemoveAppliesTo(toDelete))) {
+            const toDeleteTargets = toDelete.flatMap((type) => {
+                const existing = persisted[type];
+                return existing ? [{resourceType: type, fieldId: existing.id}] : [];
+            });
+            if (toDeleteTargets.length > 0 && !(await confirmRemoveAppliesTo(toDeleteTargets))) {
                 setSaving(false);
                 return;
             }

@@ -35,6 +35,7 @@ func TestPropertyValueStore(t *testing.T, rctx request.CTX, ss store.Store, s Sq
 	t.Run("UpsertIfUnchanged", func(t *testing.T) { testUpsertIfUnchanged(t, rctx, ss) })
 	t.Run("UpdateIfUnchanged", func(t *testing.T) { testUpdateIfUnchanged(t, rctx, ss) })
 	t.Run("GetReferencedOptionIDs", func(t *testing.T) { testGetReferencedOptionIDs(t, rctx, ss) })
+	t.Run("CountForField", func(t *testing.T) { testCountForField(t, rctx, ss) })
 	t.Run("CountValuesOutsideOptions", func(t *testing.T) { testCountValuesOutsideOptions(t, rctx, ss) })
 	t.Run("SelectOptionIDsInUse", func(t *testing.T) { testSelectOptionIDsInUse(t, rctx, ss) })
 }
@@ -2233,6 +2234,54 @@ func testGetReferencedOptionIDs(t *testing.T, _ request.CTX, ss store.Store) {
 		ids, err := ss.PropertyValue().GetReferencedOptionIDs("", []string{fieldID})
 		require.NoError(t, err)
 		require.ElementsMatch(t, []string{optA, optB, optD}, ids)
+	})
+}
+
+func testCountForField(t *testing.T, _ request.CTX, ss store.Store) {
+	groupID := model.NewId()
+	fieldID := model.NewId()
+
+	put := func(t *testing.T, gID, fID, raw string) *model.PropertyValue {
+		t.Helper()
+		value, err := ss.PropertyValue().Create(&model.PropertyValue{
+			TargetID:   model.NewId(),
+			TargetType: "user",
+			GroupID:    gID,
+			FieldID:    fID,
+			Value:      json.RawMessage(raw),
+		})
+		require.NoError(t, err)
+		return value
+	}
+
+	t.Run("should fail when the field id is empty", func(t *testing.T) {
+		var invalidErr *store.ErrInvalidInput
+		_, err := ss.PropertyValue().CountForField(groupID, "")
+		require.ErrorAs(t, err, &invalidErr)
+	})
+
+	t.Run("should count non-empty live rows for the field and ignore empties, other fields, other groups and soft-deletes", func(t *testing.T) {
+		n, err := ss.PropertyValue().CountForField(groupID, fieldID)
+		require.NoError(t, err)
+		require.EqualValues(t, 0, n)
+
+		put(t, groupID, fieldID, `"hello"`)
+		put(t, groupID, fieldID, `5`)
+		put(t, groupID, fieldID, `null`)
+		put(t, groupID, fieldID, `""`)
+		put(t, groupID, fieldID, `[]`)
+		deleted := put(t, groupID, fieldID, `"gone"`)
+		require.NoError(t, ss.PropertyValue().Delete(groupID, deleted.ID))
+		put(t, groupID, model.NewId(), `"other-field"`)
+		put(t, model.NewId(), fieldID, `"other-group"`)
+
+		n, err = ss.PropertyValue().CountForField(groupID, fieldID)
+		require.NoError(t, err)
+		require.EqualValues(t, 2, n)
+
+		n, err = ss.PropertyValue().CountForField("", fieldID)
+		require.NoError(t, err)
+		require.EqualValues(t, 3, n)
 	})
 }
 
