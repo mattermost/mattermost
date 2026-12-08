@@ -364,9 +364,9 @@ func (a *App) UpsertPropertyValues(rctx request.CTX, values []*model.PropertyVal
 	}
 
 	if objectType == model.PropertyFieldObjectTypePost && targetID != "" {
-		post, postErr := a.GetSinglePost(rctx, targetID, false)
-		if postErr != nil {
-			return nil, postErr
+		post, storeErr := a.Srv().Store().Post().GetSingle(rctx, targetID, false)
+		if storeErr != nil {
+			return nil, model.NewAppError("UpsertPropertyValues", "app.post.get.app_error", nil, "", http.StatusNotFound).Wrap(storeErr)
 		}
 		if guardErr := a.runGuardedPropertyValuesWillBeUpserted(rctx, post.ChannelId, values); guardErr != nil {
 			return nil, guardErr
