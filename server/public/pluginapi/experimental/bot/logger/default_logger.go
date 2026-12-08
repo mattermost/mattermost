@@ -5,7 +5,6 @@ package logger
 
 import (
 	"fmt"
-	"maps"
 	"time"
 
 	"github.com/mattermost/mattermost/server/public/pluginapi/experimental/common"
@@ -30,29 +29,20 @@ func New(api common.LogAPI) Logger {
 
 func (l *defaultLogger) With(logContext LogContext) Logger {
 	newLogger := *l
-	newLogger.logContext = cloneContext(l.logContext)
-	maps.Copy(newLogger.logContext, logContext)
+	newLogger.logContext = merge(l.logContext, logContext)
 	return &newLogger
 }
 
 func (l *defaultLogger) WithError(err error) Logger {
-	newLogger := *l
-	newLogger.logContext = cloneContext(l.logContext)
-	newLogger.logContext[ErrorKey] = err.Error()
-	return &newLogger
-}
-
-// cloneContext returns a copy, so derived loggers never write into the parent map
-// that other goroutines can read or write at the same time.
-func cloneContext(c LogContext) LogContext {
-	if c == nil {
-		return LogContext{}
+	if err == nil {
+		return l
 	}
-	return maps.Clone(c)
+	return l.With(LogContext{ErrorKey: err.Error()})
 }
 
+// Context returns a copy of the logger context. Changes to it do not affect the logger.
 func (l *defaultLogger) Context() LogContext {
-	return l.logContext
+	return measure(l.logContext)
 }
 
 func (l *defaultLogger) Timed() Logger {
@@ -62,25 +52,21 @@ func (l *defaultLogger) Timed() Logger {
 }
 
 func (l *defaultLogger) Debugf(format string, args ...any) {
-	measure(l.logContext)
 	message := fmt.Sprintf(format, args...)
-	l.logAPI.LogDebug(message, toKeyValuePairs(l.logContext)...)
+	l.logAPI.LogDebug(message, toKeyValuePairs(l.Context())...)
 }
 
 func (l *defaultLogger) Errorf(format string, args ...any) {
-	measure(l.logContext)
 	message := fmt.Sprintf(format, args...)
-	l.logAPI.LogError(message, toKeyValuePairs(l.logContext)...)
+	l.logAPI.LogError(message, toKeyValuePairs(l.Context())...)
 }
 
 func (l *defaultLogger) Infof(format string, args ...any) {
-	measure(l.logContext)
 	message := fmt.Sprintf(format, args...)
-	l.logAPI.LogInfo(message, toKeyValuePairs(l.logContext)...)
+	l.logAPI.LogInfo(message, toKeyValuePairs(l.Context())...)
 }
 
 func (l *defaultLogger) Warnf(format string, args ...any) {
-	measure(l.logContext)
 	message := fmt.Sprintf(format, args...)
-	l.logAPI.LogWarn(message, toKeyValuePairs(l.logContext)...)
+	l.logAPI.LogWarn(message, toKeyValuePairs(l.Context())...)
 }
