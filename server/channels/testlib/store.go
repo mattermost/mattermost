@@ -113,6 +113,7 @@ func GetMockStoreForSetupFunctions() *mocks.Store {
 	systemStore.On("GetByName", model.MigrationRemoveImportTeamPermission).Return(&model.System{Name: model.MigrationRemoveImportTeamPermission, Value: "true"}, nil)
 	systemStore.On("GetByName", model.MigrationKeyAddAIRecapsPermissions).Return(&model.System{Name: model.MigrationKeyAddAIRecapsPermissions, Value: "true"}, nil)
 	systemStore.On("GetByName", model.MigrationKeyAddSysconsolePasskeysPermissions).Return(&model.System{Name: model.MigrationKeyAddSysconsolePasskeysPermissions, Value: "true"}, nil)
+	systemStore.On("GetByName", model.MigrationKeyAddAuthenticationPolicyPermissions).Return(&model.System{Name: model.MigrationKeyAddAuthenticationPolicyPermissions, Value: "true"}, nil)
 
 	systemStore.On("InsertIfExists", mock.AnythingOfType("*model.System")).Return(&model.System{}, nil).Once()
 	systemStore.On("Save", mock.AnythingOfType("*model.System")).Return(nil)

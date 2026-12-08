@@ -828,3 +828,30 @@ func TestMinimumEnterpriseAdvancedLicense(t *testing.T) {
 		})
 	}
 }
+
+func TestAuthenticationPolicyLicenseTiers(t *testing.T) {
+	for _, test := range []struct {
+		sku                string
+		policies, advanced bool
+	}{
+		{"", false, false},
+		{LicenseShortSkuProfessional, false, false},
+		{LicenseShortSkuE10, false, false},
+		{LicenseShortSkuE20, false, false},
+		{LicenseShortSkuEnterprise, true, false},
+		{LicenseShortSkuMattermostEntry, true, false},
+		{LicenseShortSkuEnterpriseAdvanced, true, true},
+		{"unknown", false, false},
+	} {
+		t.Run(test.sku, func(t *testing.T) {
+			license := &License{SkuShortName: test.sku}
+			require.Equal(t, test.policies, AuthenticationPoliciesLicensed(license))
+			require.Equal(t, test.advanced, IsEnterpriseAdvancedExcludingEntry(license))
+		})
+	}
+
+	require.False(t, AuthenticationPoliciesLicensed(nil))
+	require.False(t, IsEnterpriseAdvancedExcludingEntry(nil))
+	// Entry shares the Enterprise Advanced tier, which is why the helper exists.
+	require.True(t, MinimumEnterpriseAdvancedLicense(&License{SkuShortName: LicenseShortSkuMattermostEntry}))
+}
