@@ -161,8 +161,9 @@ export default class LoggedIn extends React.PureComponent<Props> {
             if (!isPasskeyEnrollmentHandled(loginKey)) {
                 setPasskeyEnrollmentHandled(loginKey);
                 if (this.props.passkeyEnrollmentEnabled && isPasskeyEnrollmentDue(this.props.currentUser!.id)) {
-                    // A page, after MFA and the terms, so it finishes before the channel view opens its own dialogs. The query
-                    // string goes along: deep links and URL actions (?action=…) must still work once the user continues.
+                    // A page, after MFA and the terms, so it finishes before the channel view opens its own dialogs.
+                    // The query string goes along: deep links and URL actions (?action=…) must still work once the
+                    // user continues.
                     return <Redirect to={'/login/passkey/enroll?redirect_to=' + encodeURIComponent(this.props.location.pathname + this.props.location.search)}/>;
                 }
             }
