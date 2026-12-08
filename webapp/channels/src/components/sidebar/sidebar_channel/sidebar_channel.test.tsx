@@ -452,7 +452,7 @@ describe('components/sidebar/sidebar_channel', () => {
 
             expect(getToggle()).toHaveAttribute('aria-expanded', 'false');
             expect(screen.queryByRole('list')).not.toBeInTheDocument();
-            expect(store.getState().storage.storage).not.toHaveProperty([storageKey]);
+            expect(store.getState().storage.storage[storageKey].value).toBe(false);
         });
 
         test('should start expanded from the persisted state', () => {
@@ -518,7 +518,7 @@ describe('components/sidebar/sidebar_channel', () => {
             expect(screen.queryByRole('list')).not.toBeInTheDocument();
             expect(channelItem).toHaveClass('active', 'hasSubItems');
             expect(channelItem).not.toHaveClass('hasActiveSubItem');
-            expect(store.getState().storage.storage).not.toHaveProperty([storageKey]);
+            expect(store.getState().storage.storage[storageKey].value).toBe(false);
         });
 
         test('should expand again when navigating to a different sub-item after collapsing', async () => {
@@ -683,7 +683,7 @@ describe('components/sidebar/sidebar_channel', () => {
 
                 await userEvent.click(itemToggle('Child page'));
                 expect(screen.queryByRole('link', {name: 'Leaf page'})).not.toBeInTheDocument();
-                expect(store.getState().storage.storage).not.toHaveProperty([itemKey('child')]);
+                expect(store.getState().storage.storage[itemKey('child')].value).toBe(false);
                 expect(store.getState().storage.storage[itemKey('root')].value).toBe(true);
 
                 act(() => {
