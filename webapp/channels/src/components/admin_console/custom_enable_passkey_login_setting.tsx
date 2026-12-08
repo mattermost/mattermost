@@ -20,7 +20,8 @@ type Props = {
     showConfirm: boolean;
 };
 
-// Turning passkey login on asks for confirmation at Save; Cancel leaves the page unsaved.
+// onChange's third argument tells SchemaAdminSettings to open this modal at Save instead of saving,
+// so choosing true asks first and Cancel leaves the page unsaved.
 const CustomEnablePasskeyLoginSetting = ({
     id,
     label,
