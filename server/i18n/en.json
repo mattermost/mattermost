@@ -730,6 +730,11 @@
     "description": "Deliberately generic API error when a channel update is denied; wording hides the specific reason from the caller."
   },
   {
+    "id": "api.channel.patch_update_channel.group_constrained_no_groups.app_error",
+    "translation": "Link at least one group to the channel before enabling group_constrained.",
+    "description": "API error when a channel update tries to turn on group-synchronized membership for a channel with no linked groups; 'group_constrained' is a literal JSON field name and must not be translated."
+  },
+  {
     "id": "api.channel.patch_update_channel.group_constrained_not_allowed.app_error",
     "translation": "You are not allowed to set group_constrained on this channel type.",
     "description": "API error updating a channel; 'group_constrained' is a literal JSON field name (group-synchronized membership) and must not be translated."

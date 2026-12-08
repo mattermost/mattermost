@@ -60,6 +60,9 @@ export {
     createLdapUser,
     updateLdapUser,
     deleteLdapUser,
+    createLdapGroup,
+    deleteLdapGroup,
+    linkLdapGroupToChannel,
     ldapServerConfig,
     ensureOpenldap,
 } from './openldap';
