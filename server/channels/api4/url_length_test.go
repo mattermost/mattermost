@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -97,12 +98,6 @@ func TestURLLength(t *testing.T) {
 			expectedStatus: http.StatusNotFound,
 		},
 		{
-			name:             "documentation trailing-slash redirect",
-			path:             "/_documentation",
-			expectedStatus:   http.StatusFound,
-			expectedLocation: "/_documentation/?q=abc",
-		},
-		{
 			name:             "unclean path redirect",
 			path:             "//api/v4/system/ping",
 			expectedStatus:   http.StatusMovedPermanently,
@@ -171,7 +166,7 @@ func TestURLLengthLeavesSessionAlone(t *testing.T) {
 		path           string
 		expectedStatus int
 	}{
-		{method: http.MethodHead, path: "/_documentation", expectedStatus: http.StatusFound},
+		{method: http.MethodHead, path: "/static/index.html", expectedStatus: http.StatusMovedPermanently},
 		{method: http.MethodPost, path: "/api/v4/unknown_route", expectedStatus: http.StatusNotFound},
 	}
 
@@ -194,8 +189,25 @@ func TestHostHeaderLength(t *testing.T) {
 
 	reflectedHost := strings.Repeat("'", 3000)
 
+	// An anonymous request to the OAuth authorize page redirects to a login URL built from the Host header.
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ServiceSettings.EnableOAuthServiceProvider = true
+	})
+	oauthApp, appErr := th.App.CreateOAuthApp(&model.OAuthApp{
+		CreatorId:    model.NewId(),
+		Name:         "url length test",
+		Homepage:     "https://example.com",
+		CallbackUrls: []string{"https://example.com/callback"},
+	})
+	require.Nil(t, appErr)
+	authorizePath := "/oauth/authorize?" + url.Values{
+		"response_type": {model.AuthCodeResponseType},
+		"client_id":     {oauthApp.Id},
+		"redirect_uri":  {oauthApp.CallbackUrls[0]},
+	}.Encode()
+
 	do := func(t *testing.T, host string) urlLengthResponse {
-		req, err := http.NewRequest(http.MethodGet, th.Client.URL+"/login/one_time_link", nil)
+		req, err := http.NewRequest(http.MethodGet, th.Client.URL+authorizePath, nil)
 		require.NoError(t, err)
 		req.Host = host
 		return doURLLengthRequest(t, th.Client.HTTPClient, req)
