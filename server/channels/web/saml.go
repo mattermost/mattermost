@@ -282,6 +282,7 @@ func completeSaml(c *Context, w http.ResponseWriter, r *http.Request) {
 	session, err := c.App.DoLogin(c.AppContext, w, r, user, model.LoginOptions{
 		IsMobile: isMobile,
 		IsSaml:   true,
+		SignIn:   c.App.SamlSignInRecord(c.AppContext, assertion),
 	})
 	if err != nil {
 		handleError(err)

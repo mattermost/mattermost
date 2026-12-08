@@ -1,0 +1,78 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+package model
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+)
+
+func TestSessionSetSignInRecord(t *testing.T) {
+	identity := NewId()
+	tests := []struct {
+		name   string
+		record SignInRecord
+		want   SignInRecord
+	}{
+		{
+			name:   "full record",
+			record: SignInRecord{IdentityId: identity, ProviderId: SignInProviderSaml, CredentialType: SignInCredentialSSO, MfaMethod: SignInMfaProvider, ProviderSessionId: "idx-1"},
+			want:   SignInRecord{IdentityId: identity, ProviderId: SignInProviderSaml, CredentialType: SignInCredentialSSO, MfaMethod: SignInMfaProvider, ProviderSessionId: "idx-1"},
+		},
+		{
+			name:   "missing MFA method records none",
+			record: SignInRecord{ProviderId: SignInProviderEmail, CredentialType: SignInCredentialPassword},
+			want:   SignInRecord{ProviderId: SignInProviderEmail, CredentialType: SignInCredentialPassword, MfaMethod: SignInMfaNone},
+		},
+		{
+			name:   "provider session reference too long is dropped",
+			record: SignInRecord{ProviderId: SignInProviderSaml, CredentialType: SignInCredentialSSO, MfaMethod: SignInMfaNone, ProviderSessionId: strings.Repeat("x", 513)},
+			want:   SignInRecord{ProviderId: SignInProviderSaml, CredentialType: SignInCredentialSSO, MfaMethod: SignInMfaNone},
+		},
+		{
+			name:   "OpenID Connect check outcome kept",
+			record: SignInRecord{ProviderId: SignInProviderOpenId, CredentialType: SignInCredentialSSO, MfaMethod: SignInMfaNone, IdTokenCheck: IdTokenCheckVerified},
+			want:   SignInRecord{ProviderId: SignInProviderOpenId, CredentialType: SignInCredentialSSO, MfaMethod: SignInMfaNone, IdTokenCheck: IdTokenCheckVerified},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			s := &Session{Id: NewId(), Token: NewId(), UserId: NewId(), CreateAt: 1}
+			s.SetSignInRecord(tc.record, 1234)
+			assert.Equal(t, tc.want, s.SignInRecord())
+			assert.Equal(t, int64(1234), s.SignedInAt)
+			assert.True(t, s.HasSignInRecord())
+			assert.Nil(t, s.IsValid())
+		})
+	}
+}
+
+func TestSessionClearSignInRecord(t *testing.T) {
+	s := &Session{
+		IdentityId:        NewId(),
+		ProviderId:        SignInProviderSaml,
+		CredentialType:    SignInCredentialSSO,
+		MfaMethod:         SignInMfaProvider,
+		IdTokenCheck:      IdTokenCheckVerified,
+		ProviderSessionId: "idx",
+		SignedInAt:        5,
+		AuthPolicyId:      NewId(),
+		SessionPolicyId:   NewId(),
+		ConfirmedAt:       6,
+	}
+	s.ClearSignInRecord()
+	assert.Equal(t, Session{}, *s)
+	assert.False(t, s.HasSignInRecord())
+}
+
+func TestIsSsoProviderId(t *testing.T) {
+	for _, id := range []string{SignInProviderSaml, SignInProviderOpenId, SignInProviderGitLab, SignInProviderGoogle, SignInProviderOffice365} {
+		assert.True(t, IsSsoProviderId(id), id)
+	}
+	for _, id := range []string{"", SignInProviderEmail, SignInProviderLdap, SignInProviderMagicLink, SignInProviderPlugin, "SAML"} {
+		assert.False(t, IsSsoProviderId(id), id)
+	}
+}
