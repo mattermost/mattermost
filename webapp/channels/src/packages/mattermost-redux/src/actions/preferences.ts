@@ -122,7 +122,7 @@ export function saveSystemThemePreferences(enabled: boolean, light?: Theme, dark
             value: String(enabled),
         }];
         if (light) {
-            preferences.push({user_id: userId, category: Preferences.CATEGORY_THEME, name: '', value: JSON.stringify(light)});
+            preferences.push({user_id: userId, category: Preferences.CATEGORY_LIGHT_THEME, name: '', value: JSON.stringify(light)});
         }
         if (dark) {
             preferences.push({user_id: userId, category: Preferences.CATEGORY_DARK_THEME, name: '', value: JSON.stringify(dark)});

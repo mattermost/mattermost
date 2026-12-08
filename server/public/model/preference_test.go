@@ -49,7 +49,7 @@ func TestPreferenceIsValid(t *testing.T) {
 		require.Nil(t, preference.IsValid())
 	})
 
-	for _, category := range []string{PreferenceCategoryTheme, PreferenceCategoryDarkTheme} {
+	for _, category := range []string{PreferenceCategoryTheme, PreferenceCategoryLightTheme, PreferenceCategoryDarkTheme} {
 		t.Run(category, func(t *testing.T) {
 			pref := Preference{UserId: NewId(), Category: category, Value: `{"color":"#faf"}`}
 			require.Nil(t, pref.IsValid())
@@ -72,9 +72,11 @@ func TestPreferenceIsValid(t *testing.T) {
 			require.Nil(t, pref.IsValid())
 			require.Equal(t, "null", pref.Value)
 		}
-		dark := Preference{UserId: NewId(), Category: PreferenceCategoryDarkTheme, Value: `null`}
-		dark.PreUpdate()
-		require.NotNil(t, dark.IsValid())
+		for _, category := range []string{PreferenceCategoryLightTheme, PreferenceCategoryDarkTheme} {
+			pref := Preference{UserId: NewId(), Category: category, Value: `null`}
+			pref.PreUpdate()
+			require.NotNil(t, pref.IsValid(), category)
+		}
 	})
 
 	t.Run("MM-57913 should be able to store an array of 200 IDs for the team sidebar order preference", func(t *testing.T) {
@@ -121,7 +123,7 @@ func TestPreferenceIsValid(t *testing.T) {
 }
 
 func TestPreferencePreUpdate(t *testing.T) {
-	for _, category := range []string{PreferenceCategoryTheme, PreferenceCategoryDarkTheme} {
+	for _, category := range []string{PreferenceCategoryTheme, PreferenceCategoryLightTheme, PreferenceCategoryDarkTheme} {
 		t.Run(category, func(t *testing.T) {
 			preference := Preference{
 				UserId:   NewId(),

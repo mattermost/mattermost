@@ -92,6 +92,7 @@ const Preferences = {
     BURN_ON_READ_SKIP_CONFIRMATION: 'skip_delete_confirmation',
 
     CATEGORY_THEME: 'theme',
+    CATEGORY_LIGHT_THEME: 'light_theme',
     CATEGORY_DARK_THEME: 'dark_theme',
     THEMES: {
         denim: {

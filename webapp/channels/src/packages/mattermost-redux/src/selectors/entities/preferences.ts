@@ -10,7 +10,7 @@ import {createSelector} from 'mattermost-redux/selectors/create_selector';
 import {getConfig, getFeatureFlagValue, getLicense} from 'mattermost-redux/selectors/entities/general';
 import {createIdsSelector, createShallowSelector} from 'mattermost-redux/utils/helpers';
 import {getPreferenceKey} from 'mattermost-redux/utils/preference_utils';
-import {setThemeDefaults} from 'mattermost-redux/utils/theme_utils';
+import {isDarkTheme, setThemeDefaults} from 'mattermost-redux/utils/theme_utils';
 
 export function getMyPreferences(state: GlobalState): {[x: string]: PreferenceType} {
     return state.entities.preferences.myPreferences;
@@ -187,8 +187,9 @@ function resolveTheme(preference: PreferenceType | undefined, defaultTheme: Them
     return setThemeDefaults(theme as Partial<Theme>);
 }
 
-export const getLightTheme: (state: GlobalState) => Theme = createShallowSelector(
-    'getLightTheme',
+// The global manual theme, used when OS sync is off and the current team has no theme of its own.
+export const getGlobalTheme: (state: GlobalState) => Theme = createShallowSelector(
+    'getGlobalTheme',
     (state: GlobalState) => getPreferenceObject(state, Preferences.CATEGORY_THEME, ''),
     getDefaultTheme,
     resolveTheme,
@@ -200,14 +201,30 @@ export const getManualTheme: (state: GlobalState) => Theme = createShallowSelect
         const teamId = state.entities.teams.currentTeamId;
         return teamId ? getPreferenceObject(state, Preferences.CATEGORY_THEME, teamId) : undefined;
     },
-    getLightTheme,
+    getGlobalTheme,
     resolveTheme,
 );
 
+// Until a light theme is saved, it is the global manual theme if that is light, or else the default light theme.
+export const getLightTheme: (state: GlobalState) => Theme = createShallowSelector(
+    'getLightTheme',
+    (state: GlobalState) => getPreferenceObject(state, Preferences.CATEGORY_LIGHT_THEME, ''),
+    getGlobalTheme,
+    getDefaultTheme,
+    (preference, globalTheme, defaultTheme) => {
+        if (!isDarkTheme(globalTheme)) {
+            return resolveTheme(preference, globalTheme);
+        }
+        return resolveTheme(preference, isDarkTheme(defaultTheme) ? Preferences.THEMES.denim : defaultTheme);
+    },
+);
+
+// Until a dark theme is saved, it is the global manual theme if that is dark, or else Onyx.
 export const getDarkTheme: (state: GlobalState) => Theme = createShallowSelector(
     'getDarkTheme',
     (state: GlobalState) => getPreferenceObject(state, Preferences.CATEGORY_DARK_THEME, ''),
-    (preference) => resolveTheme(preference, Preferences.THEMES.onyx),
+    getGlobalTheme,
+    (preference, globalTheme) => resolveTheme(preference, isDarkTheme(globalTheme) ? globalTheme : Preferences.THEMES.onyx),
 );
 
 export function getIsSystemThemeEnabled(state: GlobalState): boolean {
