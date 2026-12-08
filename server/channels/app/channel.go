@@ -812,12 +812,13 @@ func (a *App) GetGroupChannel(rctx request.CTX, userIDs []string) (*model.Channe
 
 // UpdateChannel updates a given channel by its Id. It also publishes the CHANNEL_UPDATED event.
 func (a *App) UpdateChannel(rctx request.CTX, channel *model.Channel) (*model.Channel, *model.AppError) {
-	return a.updateChannel(rctx, channel, false)
+	updated, err := a.updateChannel(rctx, channel, false)
+	return updated, model.AsAppError(err)
 }
 
 // updateChannel is UpdateChannel. With privacyOnly, only the channel's type and
 // discoverable flag are written, and an archived channel is accepted.
-func (a *App) updateChannel(rctx request.CTX, channel *model.Channel, privacyOnly bool) (*model.Channel, *model.AppError) {
+func (a *App) updateChannel(rctx request.CTX, channel *model.Channel, privacyOnly bool) (*model.Channel, error) {
 	// The generic Get excludes spaces, so fetch a space by its exact type instead; otherwise
 	// UpdateChannel can't load the existing channel and a rename or header edit would fail with
 	// a not-found before it reaches the store.
@@ -1018,7 +1019,7 @@ func (a *App) UpdateChannelPrivacy(rctx request.CTX, oldChannel *model.Channel, 
 
 	channel, err := a.updateChannel(rctx, oldChannel, archived)
 	if err != nil {
-		return channel, err
+		return channel, model.AsAppError(err)
 	}
 
 	postErr := a.postChannelPrivacyMessage(rctx, user, channel)
