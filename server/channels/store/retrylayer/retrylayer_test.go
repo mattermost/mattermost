@@ -65,6 +65,7 @@ func genStore() *mocks.Store {
 	mock.On("PostPersistentNotification").Return(&mocks.PostPersistentNotificationStore{})
 	mock.On("DesktopTokens").Return(&mocks.DesktopTokensStore{})
 	mock.On("SignInEvent").Return(&mocks.SignInEventStore{})
+	mock.On("PendingSignIn").Return(&mocks.PendingSignInStore{})
 	mock.On("AuthenticationPolicy").Return(&mocks.AuthenticationPolicyStore{})
 	mock.On("ChannelBookmark").Return(&mocks.ChannelBookmarkStore{})
 	mock.On("ScheduledPost").Return(&mocks.ScheduledPostStore{})

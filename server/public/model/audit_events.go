@@ -512,6 +512,8 @@ const (
 	AuditEventLocalPermanentDeleteAllUsers       = "localPermanentDeleteAllUsers"       // permanently delete all users locally
 	AuditEventLogin                              = "login"                              // user login to system
 	AuditEventLoginWithDesktopToken              = "loginWithDesktopToken"              // user login to system with desktop token
+	AuditEventCompletePendingSignIn              = "completePendingSignIn"              // user completed the second step of a single sign-on sign-in
+	AuditEventGeneratePendingSignInMfaSecret     = "generatePendingSignInMfaSecret"     // user started setting up an authenticator app during a sign-in
 	AuditEventLogout                             = "logout"                             // user logout from system
 	AuditEventMarkMessagesRead                   = "markAllMessagesRead"                // user marked all direct and group messages as read
 	AuditEventMarkTeamRead                       = "markFullTeamRead"                   // user marked an entire team as read

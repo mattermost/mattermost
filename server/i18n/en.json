@@ -10713,6 +10713,41 @@
     "description": "Internal error when the server cannot tell whether a channel's attribute-based access policy, or a policy it imports, declares a given action; the server then evaluates the policy anyway. Logged for admins, not shown to end users."
   },
   {
+    "id": "app.pending_sign_in.disabled.app_error",
+    "translation": "This sign-in step is not available on this server.",
+    "description": "Error when the second step of a sign-in is used while the server runs without the multi auth-policy feature."
+  },
+  {
+    "id": "app.pending_sign_in.get.app_error",
+    "translation": "Unable to read the sign-in waiting for its second step.",
+    "description": "Server error when a sign-in that still owes a second step cannot be read from or updated in the database."
+  },
+  {
+    "id": "app.pending_sign_in.invalid.app_error",
+    "translation": "This sign-in has expired or is no longer valid. Sign in again.",
+    "description": "Error shown on the second-step page when the sign-in it belongs to has expired, was already completed, had too many wrong codes, or belongs to another browser or app."
+  },
+  {
+    "id": "app.pending_sign_in.no_method.app_error",
+    "translation": "Set up an authenticator app before entering a code.",
+    "description": "Error when a code is entered on the second-step page but the account has no authenticator app set up yet."
+  },
+  {
+    "id": "app.pending_sign_in.not_setup.app_error",
+    "translation": "This sign-in does not need an authenticator app to be set up.",
+    "description": "Error when the second-step page asks to set up an authenticator app for a sign-in that only needs a code from an app the account already has."
+  },
+  {
+    "id": "app.pending_sign_in.purpose.app_error",
+    "translation": "The sign-in check asked for an unknown second step.",
+    "description": "Server error when what decides a sign-in's second step returns a value the server does not know."
+  },
+  {
+    "id": "app.pending_sign_in.save.app_error",
+    "translation": "Unable to hold the sign-in for its second step.",
+    "description": "Server error when a sign-in that still owes a second step, such as an authenticator app code, cannot be saved while it waits for that step."
+  },
+  {
     "id": "app.plugin.add_public_key.file_exists.app_error",
     "translation": "A configuration file named {{.Name}} already exists.",
     "description": "Error when adding a plugin-signing public key would overwrite an existing configuration file of the same name."
@@ -19658,6 +19693,46 @@
     "id": "model.outgoing_oauth_connection.is_valid.update_at.error",
     "translation": "Update at must be a valid time.",
     "description": "API error when an outgoing OAuth connection's last-update timestamp is unset; 'Update at' names the UpdateAt field."
+  },
+  {
+    "id": "model.pending_sign_in.is_valid.binding.app_error",
+    "translation": "Invalid desktop app binding for the pending sign-in.",
+    "description": "Validation error when a sign-in waiting for its second step is tied to the desktop app incorrectly: a desktop sign-in must be tied to the app's token digest, and any other sign-in must not be."
+  },
+  {
+    "id": "model.pending_sign_in.is_valid.expires_at.app_error",
+    "translation": "Invalid expiry for the pending sign-in.",
+    "description": "Validation error when a sign-in waiting for its second step has no creation time or expires before it was created."
+  },
+  {
+    "id": "model.pending_sign_in.is_valid.flow.app_error",
+    "translation": "Invalid destination for the pending sign-in.",
+    "description": "Validation error when a sign-in waiting for its second step does not say whether it finishes in the web app, the desktop app or the mobile app."
+  },
+  {
+    "id": "model.pending_sign_in.is_valid.id.app_error",
+    "translation": "Invalid ID for the pending sign-in.",
+    "description": "Validation error when a sign-in waiting for its second step has an ID that is not a token digest."
+  },
+  {
+    "id": "model.pending_sign_in.is_valid.purpose.app_error",
+    "translation": "Invalid second step for the pending sign-in.",
+    "description": "Validation error when a sign-in waiting for its second step owes something other than an authenticator app code or the set-up of one."
+  },
+  {
+    "id": "model.pending_sign_in.is_valid.resume.app_error",
+    "translation": "The pending sign-in's redirect is too long.",
+    "description": "Validation error when the addresses a sign-in waiting for its second step must return to are too long to keep."
+  },
+  {
+    "id": "model.pending_sign_in.is_valid.sign_in_record.app_error",
+    "translation": "The pending sign-in does not say how the person signed in.",
+    "description": "Validation error when a sign-in waiting for its second step has no record of the provider the person signed in with."
+  },
+  {
+    "id": "model.pending_sign_in.is_valid.user_id.app_error",
+    "translation": "Invalid user ID for the pending sign-in.",
+    "description": "Validation error when a sign-in waiting for its second step does not name a valid user."
   },
   {
     "id": "model.plugin_command.error.app_error",

@@ -91,6 +91,7 @@ type Store interface {
 	PostPersistentNotification() PostPersistentNotificationStore
 	DesktopTokens() DesktopTokensStore
 	SignInEvent() SignInEventStore
+	PendingSignIn() PendingSignInStore
 	AuthenticationPolicy() AuthenticationPolicyStore
 	ChannelBookmark() ChannelBookmarkStore
 	ScheduledPost() ScheduledPostStore
@@ -851,6 +852,22 @@ type SignInEventStore interface {
 	PermanentDeleteByUser(userID string) (int64, error)
 	// DeleteOlderThan removes at most limit rows that started before createAt.
 	DeleteOlderThan(createAt int64, limit int) (int64, error)
+}
+
+// PendingSignInStore keeps sign-ins that still owe a second step. Every read
+// goes to the primary database, so any node can complete what another began.
+type PendingSignInStore interface {
+	Save(pending *model.PendingSignIn) error
+	// Get returns the pending sign-in if it has not expired at now.
+	Get(id string, now int64) (*model.PendingSignIn, error)
+	// Consume removes the pending sign-in and returns it, if it has not
+	// expired at now. Of concurrent calls, only one gets it.
+	Consume(id string, now int64) (*model.PendingSignIn, error)
+	// CountAttempt counts one failed attempt and removes the pending sign-in
+	// once it reaches maxAttempts. It reports whether the row is still there.
+	CountAttempt(id string, maxAttempts int) (bool, error)
+	// DeleteExpired removes at most limit rows that expired before now.
+	DeleteExpired(now int64, limit int) (int64, error)
 }
 
 // AuthenticationPolicyStore keeps authentication policies, session policies
