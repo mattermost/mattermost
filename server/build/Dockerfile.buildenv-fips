@@ -3,6 +3,8 @@ ARG NODE_VERSION=24.11.1
 
 # Select the OpenSSL backend. Also overrides the image's insecurepath GODEBUG defaults.
 ENV GODEBUG=cgr_fips=openssl
+# Load the FIPS provider the runtime image (Dockerfile.fips) uses, instead of the toolchain's /etc/ssl-3.6.0 opt-in
+ENV OPENSSL_CONF_INCLUDE=/etc/ssl
 
 RUN apk add curl ca-certificates mailcap unrtf wv poppler-utils tzdata gpg xmlsec
 
