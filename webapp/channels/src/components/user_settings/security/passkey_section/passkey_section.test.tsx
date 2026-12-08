@@ -177,7 +177,7 @@ describe('PasskeySection', () => {
             renderExpanded(passkeys);
             await screen.findByText('Laptop');
 
-            expect(screen.getByText(/Passkeys let you sign in with your fingerprint, face, screen lock or a security key instead of your password\./)).toBeInTheDocument();
+            expect(screen.getByText(/Passkeys let you log in with your fingerprint, face, screen lock or a security key instead of your password\./)).toBeInTheDocument();
         });
 
         test('puts the passkey rows in the list box, before the add button', async () => {
@@ -267,7 +267,7 @@ describe('PasskeySection', () => {
             await userEvent.click(screen.getByRole('button', {name: 'Delete'}));
         };
 
-        test('the dialog warns that sessions started with the passkey are signed out', async () => {
+        test('the dialog warns that sessions started with the passkey are logged out', async () => {
             renderWithContext(
                 <PasskeySection
                     {...baseProps}
@@ -279,7 +279,7 @@ describe('PasskeySection', () => {
             await userEvent.click(screen.getByRole('button', {name: 'Delete passkey Laptop'}));
 
             const dialog = await screen.findByRole('dialog');
-            expect(within(dialog).getByText(/Any session started with it will be signed out, including this one if you signed in with it\./)).toBeInTheDocument();
+            expect(within(dialog).getByText(/Any session started with it will be logged out, including this one if you logged in with it\./)).toBeInTheDocument();
         });
 
         test('signs out to the login page without an error when the reload is unauthorized', async () => {
@@ -599,7 +599,7 @@ describe('PasskeySection', () => {
 
             const dialog = await openDialog();
 
-            expect(within(dialog).getByText(/You will no longer be able to sign in with "Laptop"/)).toBeInTheDocument();
+            expect(within(dialog).getByText(/You will no longer be able to log in with "Laptop"/)).toBeInTheDocument();
             expect(within(dialog).queryByText(forgetSentence)).not.toBeInTheDocument();
         });
 
@@ -609,7 +609,7 @@ describe('PasskeySection', () => {
 
             const dialog = await openDialog();
 
-            expect(within(dialog).getByText(/You will no longer be able to sign in with "Laptop"/)).toBeInTheDocument();
+            expect(within(dialog).getByText(/You will no longer be able to log in with "Laptop"/)).toBeInTheDocument();
             expect(within(dialog).queryByText(forgetSentence)).not.toBeInTheDocument();
         });
 
@@ -630,7 +630,7 @@ describe('PasskeySection', () => {
         test('promises nothing when the browser has no Signal API', async () => {
             const dialog = await openDialog();
 
-            expect(within(dialog).getByText(/You will no longer be able to sign in with "Laptop"/)).toBeInTheDocument();
+            expect(within(dialog).getByText(/You will no longer be able to log in with "Laptop"/)).toBeInTheDocument();
             expect(within(dialog).queryByText(forgetSentence)).not.toBeInTheDocument();
         });
 
@@ -654,7 +654,7 @@ describe('PasskeySection', () => {
             await userEvent.click(within(dialog).getByRole('button', {name: 'Delete'}));
 
             expect(screen.getByRole('dialog')).toBeInTheDocument();
-            expect(within(screen.getByRole('dialog')).getByText(/sign in with "Laptop"/)).toBeInTheDocument();
+            expect(within(screen.getByRole('dialog')).getByText(/log in with "Laptop"/)).toBeInTheDocument();
         });
     });
 
@@ -820,16 +820,16 @@ describe('PasskeySection', () => {
                 await renderExpanded();
 
                 expect(screen.getByRole('button', {name: 'Add passkey'})).toBeInTheDocument();
-                expect(screen.queryByRole('button', {name: 'Sign in again'})).not.toBeInTheDocument();
+                expect(screen.queryByRole('button', {name: 'Log in again'})).not.toBeInTheDocument();
                 expect(canAddPasskey).toHaveBeenCalledWith('csrf1');
             });
 
-            test('offers Sign in again instead of the name field for a stale session', async () => {
+            test('offers Log in again instead of the name field for a stale session', async () => {
                 canAddPasskey.mockResolvedValue(false);
                 await renderExpanded();
 
-                expect(await screen.findByRole('button', {name: 'Sign in again'})).toBeInTheDocument();
-                expect(screen.getByText('To add a passkey, sign in again first.')).toBeInTheDocument();
+                expect(await screen.findByRole('button', {name: 'Log in again'})).toBeInTheDocument();
+                expect(screen.getByText('To add a passkey, log in again first.')).toBeInTheDocument();
                 expect(screen.queryByRole('button', {name: 'Add passkey'})).not.toBeInTheDocument();
             });
 
@@ -840,8 +840,8 @@ describe('PasskeySection', () => {
                 await canAddPasskey.mock.results[0].value;
 
                 expect(screen.getByText(/You have reached the limit of 10 passkeys/)).toBeInTheDocument();
-                expect(screen.queryByRole('button', {name: 'Sign in again'})).not.toBeInTheDocument();
-                expect(screen.queryByText('To add a passkey, sign in again first.')).not.toBeInTheDocument();
+                expect(screen.queryByRole('button', {name: 'Log in again'})).not.toBeInTheDocument();
+                expect(screen.queryByText('To add a passkey, log in again first.')).not.toBeInTheDocument();
             });
 
             test('keeps the add control when the lookup fails', async () => {
@@ -851,7 +851,7 @@ describe('PasskeySection', () => {
                 await waitFor(() => expect(canAddPasskey).toHaveBeenCalled());
                 await canAddPasskey.mock.results[0].value.catch(() => {});
                 expect(screen.getByRole('button', {name: 'Add passkey'})).toBeInTheDocument();
-                expect(screen.queryByRole('button', {name: 'Sign in again'})).not.toBeInTheDocument();
+                expect(screen.queryByRole('button', {name: 'Log in again'})).not.toBeInTheDocument();
             });
 
             test('signs out to the login page and returns to this page with Profile > Security open', async () => {
@@ -859,14 +859,14 @@ describe('PasskeySection', () => {
                 const logout = jest.spyOn(GlobalActions, 'emitUserLoggedOutEvent').mockImplementation(() => {});
                 await renderExpanded({history: createMemoryHistory({initialEntries: ['/team1/channels/town-square?a=1&b=2']})});
 
-                await userEvent.click(await screen.findByRole('button', {name: 'Sign in again'}));
+                await userEvent.click(await screen.findByRole('button', {name: 'Log in again'}));
 
                 expect(logout).toHaveBeenCalledWith('/login?redirect_to=' + encodeURIComponent('/team1/channels/town-square?action=open_security_settings'));
             });
         });
 
         describe('when the session started with a passkey', () => {
-            const hint = 'You signed in with a passkey. To add a passkey, sign out and sign in with your password or single sign-on.';
+            const hint = 'You logged in with a passkey. To add a passkey, log out and log in with your password or single sign-on.';
 
             beforeEach(() => {
                 document.cookie = 'MMLOGINMETHOD=passkey';
@@ -876,12 +876,12 @@ describe('PasskeySection', () => {
                 document.cookie = 'MMLOGINMETHOD=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
             });
 
-            test('shows the list and the hint, with no add control and no Sign in again', async () => {
+            test('shows the list and the hint, with no add control and no Log in again', async () => {
                 await renderExpanded();
 
                 expect(screen.getByText(hint)).toBeInTheDocument();
                 expect(screen.queryByRole('button', {name: 'Add passkey'})).not.toBeInTheDocument();
-                expect(screen.queryByRole('button', {name: 'Sign in again'})).not.toBeInTheDocument();
+                expect(screen.queryByRole('button', {name: 'Log in again'})).not.toBeInTheDocument();
                 expect(screen.getByRole('button', {name: 'Delete passkey Laptop'})).toBeInTheDocument();
                 expect(canAddPasskey).not.toHaveBeenCalled();
             });
@@ -961,7 +961,7 @@ describe('PasskeySection', () => {
 
             expect(screen.getByText('Laptop')).toBeInTheDocument();
             expect(screen.queryByRole('button', {name: 'Add passkey'})).not.toBeInTheDocument();
-            expect(screen.queryByRole('button', {name: 'Sign in again'})).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: 'Log in again'})).not.toBeInTheDocument();
         });
 
         test('at the limit shows the limit text instead of the control', async () => {
@@ -1014,14 +1014,14 @@ describe('PasskeySection', () => {
         test.each([
             ['begin', () => beginRegistration],
             ['finish', () => finishRegistration],
-        ])('switches to Sign in again when %s is refused as recent-login-required', async (_name, spy) => {
+        ])('switches to Log in again when %s is refused as recent-login-required', async (_name, spy) => {
             spy().mockRejectedValue({server_error_id: 'app.passkey.recent_login_required.app_error', message: 'server text'});
             await renderExpanded();
 
             await clickAdd();
 
-            expect(await screen.findByRole('button', {name: 'Sign in again'})).toBeInTheDocument();
-            expect(screen.getByText('To add a passkey, sign in again first.')).toBeInTheDocument();
+            expect(await screen.findByRole('button', {name: 'Log in again'})).toBeInTheDocument();
+            expect(screen.getByText('To add a passkey, log in again first.')).toBeInTheDocument();
             expect(screen.queryByText('server text')).not.toBeInTheDocument();
             expect(screen.queryByRole('button', {name: 'Add passkey'})).not.toBeInTheDocument();
         });
@@ -1063,7 +1063,7 @@ describe('PasskeySection', () => {
         });
 
         test.each([
-            ['403 recent login required', 403, 'app.passkey.recent_login_required.app_error', 'To add a passkey, sign in again first.'],
+            ['403 recent login required', 403, 'app.passkey.recent_login_required.app_error', 'To add a passkey, log in again first.'],
             ['400 limit reached', 400, 'app.passkey.limit_reached.app_error', 'limit text'],
         ])('tells the browser to forget the new passkey when finish is refused: %s', async (_name, status, id, text) => {
             finishRegistration.mockRejectedValue({server_error_id: id, status_code: status, message: 'limit text'});

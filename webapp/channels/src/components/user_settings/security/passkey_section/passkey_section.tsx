@@ -37,14 +37,14 @@ const messages = defineMessages({
         defaultMessage: '{count, plural, =0 {No passkeys} one {# passkey} other {# passkeys}}',
         description: 'Summary under the Passkeys heading in Profile > Security when the section is collapsed; {count} is how many passkeys the user has.',
     },
-    signInAgainHint: {
-        id: 'user.settings.passkeys.signInAgainHint',
-        defaultMessage: 'To add a passkey, sign in again first.',
-        description: 'Shown in place of the add-passkey controls when the current session is too old, or the server refused an add for that reason, to say the user must sign in again before adding a passkey.',
+    logInAgainHint: {
+        id: 'user.settings.passkeys.logInAgainHint',
+        defaultMessage: 'To add a passkey, log in again first.',
+        description: 'Shown in place of the add-passkey controls when the current session is too old, or the server refused an add for that reason, to say the user must log in again before adding a passkey.',
     },
     passkeySessionHint: {
         id: 'user.settings.passkeys.passkeySessionHint',
-        defaultMessage: 'You signed in with a passkey. To add a passkey, sign out and sign in with your password or single sign-on.',
+        defaultMessage: 'You logged in with a passkey. To add a passkey, log out and log in with your password or single sign-on.',
         description: 'Shown in place of the add-passkey controls when the current session started with a passkey, which cannot be used to add another one.',
     },
     alreadyOnDevice: {
@@ -118,11 +118,11 @@ export default function PasskeySection({visible, canAddPasskey, active, areAllSe
     const returnFocusTo = useRef<string | null>(null);
     const [loginKey] = useState(() => Client4.getCSRFFromCookie());
 
-    // A passkey session cannot add a passkey, and "Sign in again" would only lead back to a passkey sign-in.
+    // A passkey session cannot add a passkey, and "Log in again" would only lead back to a passkey sign-in.
     const passkeySession = isPasskeySession();
 
     // The server refuses an add from a session that did not sign in recently; true once known, from the lookup or a refusal.
-    const [signInAgainNeeded, setSignInAgainNeeded] = useState(false);
+    const [logInAgainNeeded, setLogInAgainNeeded] = useState(false);
 
     const load = useCallback(async (signOutOnUnauthorized = false) => {
         try {
@@ -155,7 +155,7 @@ export default function PasskeySection({visible, canAddPasskey, active, areAllSe
         let cancelled = false;
         currentSessionCanAddPasskey(loginKey).then((canAdd) => {
             if (!cancelled && !canAdd) {
-                setSignInAgainNeeded(true);
+                setLogInAgainNeeded(true);
             }
         }, () => {
             // The server still enforces the rule; a failed lookup must not lock the user out of adding.
@@ -272,7 +272,7 @@ export default function PasskeySection({visible, canAddPasskey, active, areAllSe
             if (err.name === 'InvalidStateError') {
                 setServerError(formatMessage(messages.alreadyOnDevice));
             } else if (err.server_error_id === 'app.passkey.recent_login_required.app_error') {
-                setSignInAgainNeeded(true);
+                setLogInAgainNeeded(true);
             } else {
                 setServerError(err.message);
             }
@@ -403,13 +403,13 @@ export default function PasskeySection({visible, canAddPasskey, active, areAllSe
                                         <FormattedMessage
                                             id='user.settings.passkeys.neverUsed'
                                             defaultMessage='Never used'
-                                            description='Shown on a passkey row when the passkey has never been used to sign in.'
+                                            description='Shown on a passkey row when the passkey has never been used to log in.'
                                         />
                                     ) : (
                                         <FormattedMessage
                                             id='user.settings.passkeys.lastUsed'
                                             defaultMessage='Last used {date}'
-                                            description='Date a passkey was last used to sign in, shown on its row in the passkey list; {date} is a formatted date.'
+                                            description='Date a passkey was last used to log in, shown on its row in the passkey list; {date} is a formatted date.'
                                             values={{date: <Day value={passkey.last_used_at}/>}}
                                         />
                                     )}
@@ -484,11 +484,11 @@ export default function PasskeySection({visible, canAddPasskey, active, areAllSe
                     {formatMessage(messages.passkeySessionHint)}
                 </div>
             );
-        } else if (signInAgainNeeded) {
+        } else if (logInAgainNeeded) {
             addControl = (
                 <div>
                     <div className='setting-list__hint pb-3'>
-                        {formatMessage(messages.signInAgainHint)}
+                        {formatMessage(messages.logInAgainHint)}
                     </div>
                     <Button
                         emphasis='primary'
@@ -497,9 +497,9 @@ export default function PasskeySection({visible, canAddPasskey, active, areAllSe
                         onClick={() => emitUserLoggedOutEvent('/login?redirect_to=' + encodeURIComponent(pathname + '?action=open_security_settings'))}
                     >
                         <FormattedMessage
-                            id='user.settings.passkeys.signInAgain'
-                            defaultMessage='Sign in again'
-                            description='Button in Profile > Security that signs the user out so they can sign back in and then add a passkey.'
+                            id='user.settings.passkeys.logInAgain'
+                            defaultMessage='Log in again'
+                            description='Button in Profile > Security that logs the user out so they can log back in and then add a passkey.'
                         />
                     </Button>
                 </div>
@@ -537,7 +537,7 @@ export default function PasskeySection({visible, canAddPasskey, active, areAllSe
                 extraInfo={
                     <FormattedMessage
                         id='user.settings.passkeys.description'
-                        defaultMessage='Passkeys let you sign in with your fingerprint, face, screen lock or a security key instead of your password.'
+                        defaultMessage='Passkeys let you log in with your fingerprint, face, screen lock or a security key instead of your password.'
                         description='Introduction at the top of the expanded Passkeys section in Profile > Security.'
                     />
                 }
@@ -581,7 +581,7 @@ export default function PasskeySection({visible, canAddPasskey, active, areAllSe
                 <p>
                     <FormattedMessage
                         id='user.settings.passkeys.deleteMessage'
-                        defaultMessage={'You will no longer be able to sign in with "{name}". Any session started with it will be signed out, including this one if you signed in with it.'}
+                        defaultMessage={'You will no longer be able to log in with "{name}". Any session started with it will be logged out, including this one if you logged in with it.'}
                         description='Body of the confirmation dialog for deleting a passkey; {name} is the passkey name. Every session the passkey started is ended; the dialog does not know whether the current one is among them, so the text covers both cases.'
                         values={{name: toDelete?.name}}
                     />

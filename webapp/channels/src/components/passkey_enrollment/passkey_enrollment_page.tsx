@@ -67,13 +67,13 @@ const messages = defineMessages({
     },
     expired: {
         id: 'passkey_enrollment_page.expired',
-        defaultMessage: 'This link has expired or was already used. Return to the app, sign in again and retry.',
+        defaultMessage: 'This link has expired or was already used. Return to the app, log in again and retry.',
         description: 'Error shown when the enrollment ticket in the page\'s link was already used or has expired.',
     },
-    signInAgainToAdd: {
-        id: 'passkey_enrollment_page.signInAgainToAdd',
-        defaultMessage: 'To add a passkey, return to the app and sign in again. You can still use a passkey you already have.',
-        description: 'Shown under the page text when the page, opened from the Mattermost app, belongs to a session that signed in too long ago to add a passkey, found when the page loads or when Add is pressed. The user can still confirm a passkey they already have.',
+    appLogInAgainToAdd: {
+        id: 'passkey_enrollment_page.appLogInAgainToAdd',
+        defaultMessage: 'To add a passkey, return to the app and log in again. You can still use a passkey you already have.',
+        description: 'Shown under the page text when the page, opened from the Mattermost app, belongs to a session that logged in too long ago to add a passkey, found when the page loads or when Add is pressed. The user can still confirm a passkey they already have.',
     },
     unavailable: {
         id: 'passkey_enrollment_page.unavailable',
@@ -226,7 +226,7 @@ export default function PasskeyEnrollmentPage() {
             <span role='status'>
                 {formatMessage(sharedMessages.body)}
                 {addBlocked && ' '}
-                {addBlocked && formatMessage(ticket ? messages.signInAgainToAdd : messages.logInAgainToAdd)}
+                {addBlocked && formatMessage(ticket ? messages.appLogInAgainToAdd : messages.logInAgainToAdd)}
                 {!addBlocked && username && ' '}
                 {!addBlocked && username && formatMessage(messages.account, {username, b: (chunks) => <b>{chunks}</b>})}
             </span>

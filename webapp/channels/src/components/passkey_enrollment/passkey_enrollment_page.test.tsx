@@ -75,8 +75,8 @@ const assertionCredential = {
 
 const serverError = (id: string, status: number, message = 'server text') => ({server_error_id: id, status_code: status, message});
 
-const SIGN_IN_AGAIN = 'To add a passkey, return to the app and sign in again. You can still use a passkey you already have.';
-const EXPIRED = 'This link has expired or was already used. Return to the app, sign in again and retry.';
+const LOG_IN_AGAIN_IN_APP = 'To add a passkey, return to the app and log in again. You can still use a passkey you already have.';
+const EXPIRED = 'This link has expired or was already used. Return to the app, log in again and retry.';
 const UNAVAILABLE = 'Passkeys aren\'t available on this server.';
 const TOO_LONG = 'That took too long. Try again.';
 const ON_DEVICE = 'This device already has a passkey for your account. Choose "I already have a passkey".';
@@ -211,7 +211,7 @@ describe('PasskeyEnrollmentPage', () => {
     test('the status element is there before any action and announces an added passkey', async () => {
         renderPage();
         const status = await screen.findByRole('status');
-        expect(status).toHaveTextContent('Sign in with your fingerprint');
+        expect(status).toHaveTextContent('Log in with your fingerprint');
         await userEvent.click(screen.getByRole('button', {name: 'Add passkey'}));
 
         await screen.findByText(RETURN_TO_APP);
@@ -308,7 +308,7 @@ describe('PasskeyEnrollmentPage', () => {
         renderPage();
 
         expect(await screen.findByRole('button', {name: 'I already have a passkey'})).toBeEnabled();
-        expect(screen.getByRole('status')).toHaveTextContent(SIGN_IN_AGAIN);
+        expect(screen.getByRole('status')).toHaveTextContent(LOG_IN_AGAIN_IN_APP);
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
         expect(addButton()).not.toBeInTheDocument();
         expect(screen.getByRole('status')).not.toHaveTextContent('This adds a passkey');
@@ -327,7 +327,7 @@ describe('PasskeyEnrollmentPage', () => {
 
         await waitFor(() => expect(get).toHaveBeenCalledTimes(1));
         await waitFor(() => expect(existingButton()).toBeEnabled());
-        expect(screen.getByRole('status')).toHaveTextContent(SIGN_IN_AGAIN);
+        expect(screen.getByRole('status')).toHaveTextContent(LOG_IN_AGAIN_IN_APP);
         expect(addButton()).not.toBeInTheDocument();
     });
 
@@ -338,7 +338,7 @@ describe('PasskeyEnrollmentPage', () => {
         await clickExisting();
 
         expect(await screen.findByRole('alert')).toHaveTextContent(NONE_REGISTERED);
-        expect(screen.getByRole('status')).toHaveTextContent(SIGN_IN_AGAIN);
+        expect(screen.getByRole('status')).toHaveTextContent(LOG_IN_AGAIN_IN_APP);
         expect(addButton()).not.toBeInTheDocument();
     });
 
@@ -349,7 +349,7 @@ describe('PasskeyEnrollmentPage', () => {
         renderPage();
         await userEvent.click(await screen.findByRole('button', {name: 'Add passkey'}));
 
-        expect(await screen.findByText(SIGN_IN_AGAIN, {exact: false})).toBeInTheDocument();
+        expect(await screen.findByText(LOG_IN_AGAIN_IN_APP, {exact: false})).toBeInTheDocument();
         expect(create).not.toHaveBeenCalled();
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
         expect(addButton()).not.toBeInTheDocument();

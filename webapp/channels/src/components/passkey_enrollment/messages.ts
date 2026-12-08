@@ -11,7 +11,7 @@ export const sharedMessages = defineMessages({
     },
     body: {
         id: 'passkey_enrollment.body',
-        defaultMessage: 'Sign in with your fingerprint, face or screen lock. A passkey also lets you sign in if your usual sign-in method is unavailable.',
+        defaultMessage: 'Log in with your fingerprint, face or screen lock. A passkey also lets you log in if your usual sign-in method is unavailable.',
         description: 'Explanation on the page that offers to add a passkey, shown after login and when opened from the Mattermost app.',
     },
     add: {

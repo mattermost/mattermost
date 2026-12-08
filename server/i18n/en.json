@@ -3605,7 +3605,7 @@
   },
   {
     "id": "api.oauth.allow_oauth.passkey_session.app_error",
-    "translation": "You signed in with a passkey. Sign in with your usual sign-in method, then authorize the app.",
+    "translation": "You logged in with a passkey. Log in with your usual sign-in method, then authorize the app.",
     "description": "Error shown when a session that was started by signing in with a passkey tries to authorize an OAuth app to access the account. 'Passkey' is a sign-in credential stored on the user's device or password manager."
   },
   {
@@ -3810,7 +3810,7 @@
   },
   {
     "id": "api.passkey.login_disabled.app_error",
-    "translation": "Signing in with a passkey is turned off on this server.",
+    "translation": "Logging in with a passkey is turned off on this server.",
     "description": "API error when a user tries to sign in with a passkey while the admin has turned passkey login off."
   },
   {
@@ -5714,7 +5714,7 @@
   },
   {
     "id": "api.templates.passkey_added_body.info",
-    "translation": "A passkey named \"{{ .PasskeyName }}\" was added to your account on {{ .SiteURL }}. If you did not add it, sign in, remove it under Profile > Security, and contact your system administrator.",
+    "translation": "A passkey named \"{{ .PasskeyName }}\" was added to your account on {{ .SiteURL }}. If you did not add it, log in, remove it under Profile > Security, and contact your system administrator.",
     "description": "Body text of the security email alerting the user that a passkey was added to their account; {{ .PasskeyName }} is the name the passkey was given, {{ .SiteURL }} the server URL. 'Profile > Security' is a menu path; match the translated UI labels."
   },
   {
@@ -5729,7 +5729,7 @@
   },
   {
     "id": "api.templates.passkey_removed_body.info",
-    "translation": "A passkey named \"{{ .PasskeyName }}\" was removed from your account on {{ .SiteURL }}. If you did not remove it, sign in, check your passkeys under Profile > Security, and contact your system administrator.",
+    "translation": "A passkey named \"{{ .PasskeyName }}\" was removed from your account on {{ .SiteURL }}. If you did not remove it, log in, check your passkeys under Profile > Security, and contact your system administrator.",
     "description": "Body text of the security email alerting the user that a passkey was removed from their account; {{ .PasskeyName }} is the name the passkey had, {{ .SiteURL }} the server URL. 'Profile > Security' is a menu path; match the translated UI labels."
   },
   {
@@ -6069,7 +6069,7 @@
   },
   {
     "id": "api.user.auth_switch.passkey_session.app_error",
-    "translation": "You signed in with a passkey. Sign in with your usual sign-in method, then change it.",
+    "translation": "You logged in with a passkey. Log in with your usual sign-in method, then change it.",
     "description": "API error when a session that was started by signing in with a passkey tries to switch the account's sign-in method (for example SSO to email, or email to LDAP). 'Passkey' is a sign-in credential stored on the user's device or password manager."
   },
   {
@@ -6259,7 +6259,7 @@
   },
   {
     "id": "api.user.create_user_access_token.passkey_session.app_error",
-    "translation": "You signed in with a passkey. Sign in with your usual sign-in method, then manage your access tokens.",
+    "translation": "You logged in with a passkey. Log in with your usual sign-in method, then manage your access tokens.",
     "description": "API error when a session that was started by signing in with a passkey tries to create, re-enable or rotate (issue a new secret for) a personal access token for its own account. 'Passkey' is a sign-in credential stored on the user's device or password manager."
   },
   {
@@ -10784,7 +10784,7 @@
   },
   {
     "id": "app.passkey.counter_regressed.app_error",
-    "translation": "This passkey could not be used to sign in. Sign in another way and check your passkeys under Profile > Security.",
+    "translation": "This passkey could not be used to log in. Log in another way and check your passkeys under Profile > Security.",
     "description": "API error when a passkey sign-in presents a signature counter that did not increase (a possibly cloned authenticator), or when the passkey was used or deleted by another sign-in at the same moment. The user can sign in with another method; Profile > Security is a menu path, match the translated UI labels."
   },
   {
@@ -10844,7 +10844,7 @@
   },
   {
     "id": "app.passkey.recent_login_required.app_error",
-    "translation": "To add a passkey, sign out and sign back in first, then try again.",
+    "translation": "To add a passkey, log out and log back in first, then try again.",
     "description": "API error when starting or finishing passkey registration from a session that was not started by an interactive non-passkey sign-in within the last 10 minutes."
   },
   {
@@ -10854,7 +10854,7 @@
   },
   {
     "id": "app.passkey.revoke_sessions.app_error",
-    "translation": "The passkey was deleted, but some sessions it started could not be signed out. Check your active sessions under Profile > Security.",
+    "translation": "The passkey was deleted, but some sessions it started could not be logged out. Check your active sessions under Profile > Security.",
     "description": "API error when a passkey was deleted but finding or ending the sessions it started failed, so some of them may still be active. Profile > Security is a menu path, match the translated UI labels."
   },
   {
@@ -10874,7 +10874,7 @@
   },
   {
     "id": "app.passkey.ticket_invalid.app_error",
-    "translation": "This enrollment link has expired or was already used. Sign in again and retry.",
+    "translation": "This enrollment link has expired or was already used. Log in again and retry.",
     "description": "API error when the system browser tries to add a passkey with an enrollment link (ticket) that is unknown, expired, already used, or whose sign-in session has since ended."
   },
   {

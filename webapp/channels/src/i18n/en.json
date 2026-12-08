@@ -10760,7 +10760,7 @@
     "description": "Fallback heading of a System Console settings panel, used only when the panel was given neither a title nor a subtitle, so the heading is never empty. Noun (a generic name for a group of settings)."
   },
   "admin.passkeys.enrollmentDesc": {
-    "defaultMessage": "When true, users can add passkeys to their account and are invited to add one after signing in. A passkey lets them sign in when their usual sign-in method, for example the identity provider, is unavailable.",
+    "defaultMessage": "When true, users can add passkeys to their account and are invited to add one after logging in. A passkey lets them log in when their usual sign-in method, for example the identity provider, is unavailable.",
     "description": "Admin console help text for the 'Enable passkey enrollment' toggle."
   },
   "admin.passkeys.enrollmentTitle": {
@@ -10768,8 +10768,8 @@
     "description": "Admin console label for a true/false setting letting users add passkeys to their accounts; ends with a colon before the radio buttons."
   },
   "admin.passkeys.loginDesc": {
-    "defaultMessage": "When true, the login page offers \"Sign in with passkey\" to users who added one. Intended to be turned on while the usual sign-in method is unavailable. Turning it off does not sign out users who already signed in with a passkey.",
-    "description": "Admin console help text for the 'Enable passkey login' toggle. 'Sign in with passkey' is the name of a button on the login page and must be translated the same way as that button."
+    "defaultMessage": "When true, the login page offers a \"Passkey\" button to users who added one. Intended to be turned on while the usual sign-in method is unavailable. Turning it off does not log out users who already logged in with a passkey.",
+    "description": "Admin console help text for the 'Enable passkey login' toggle. 'Passkey' is the label of a button on the login page and must be translated the same way as that button."
   },
   "admin.passkeys.loginTitle": {
     "defaultMessage": "Enable passkey login:",
@@ -28851,6 +28851,10 @@
     "defaultMessage": "This device already has a passkey for your account. Choose \"I already have a passkey\".",
     "description": "Error shown when the device refuses to create a passkey because it already holds one for the account."
   },
+  "passkey_enrollment_page.appLogInAgainToAdd": {
+    "defaultMessage": "To add a passkey, return to the app and log in again. You can still use a passkey you already have.",
+    "description": "Shown under the page text when the page, opened from the Mattermost app, belongs to a session that logged in too long ago to add a passkey, found when the page loads or when Add is pressed. The user can still confirm a passkey they already have."
+  },
   "passkey_enrollment_page.cantAdd": {
     "defaultMessage": "Can't add a passkey here",
     "description": "Title of the page, opened from the Mattermost app, when a passkey cannot be added: in the desktop app, in a browser without passkey support, from an incomplete link, or after an error that cannot be retried."
@@ -28864,7 +28868,7 @@
     "description": "Shown when the passkey enrollment page is opened inside the Mattermost desktop app, which cannot create passkeys."
   },
   "passkey_enrollment_page.expired": {
-    "defaultMessage": "This link has expired or was already used. Return to the app, sign in again and retry.",
+    "defaultMessage": "This link has expired or was already used. Return to the app, log in again and retry.",
     "description": "Error shown when the enrollment ticket in the page's link was already used or has expired."
   },
   "passkey_enrollment_page.incomplete": {
@@ -28882,10 +28886,6 @@
   "passkey_enrollment_page.returnToApp": {
     "defaultMessage": "You can close this page and return to the app.",
     "description": "Shown after a passkey was added or confirmed on the page opened from the Mattermost app."
-  },
-  "passkey_enrollment_page.signInAgainToAdd": {
-    "defaultMessage": "To add a passkey, return to the app and sign in again. You can still use a passkey you already have.",
-    "description": "Shown under the page text when the page, opened from the Mattermost app, belongs to a session that signed in too long ago to add a passkey, found when the page loads or when Add is pressed. The user can still confirm a passkey they already have."
   },
   "passkey_enrollment_page.skip": {
     "defaultMessage": "Skip for now",
@@ -28908,7 +28908,7 @@
     "description": "Button, on the page shown after login and when opened from the Mattermost app, that starts adding a passkey."
   },
   "passkey_enrollment.body": {
-    "defaultMessage": "Sign in with your fingerprint, face or screen lock. A passkey also lets you sign in if your usual sign-in method is unavailable.",
+    "defaultMessage": "Log in with your fingerprint, face or screen lock. A passkey also lets you log in if your usual sign-in method is unavailable.",
     "description": "Explanation on the page that offers to add a passkey, shown after login and when opened from the Mattermost app."
   },
   "passkey_enrollment.invalidCredential": {
@@ -35660,7 +35660,7 @@
     "description": "Added to the passkey delete dialog when it is the only passkey the user has: once it is deleted, passkey login no longer works for them."
   },
   "user.settings.passkeys.deleteMessage": {
-    "defaultMessage": "You will no longer be able to sign in with \"{name}\". Any session started with it will be signed out, including this one if you signed in with it.",
+    "defaultMessage": "You will no longer be able to log in with \"{name}\". Any session started with it will be logged out, including this one if you logged in with it.",
     "description": "Body of the confirmation dialog for deleting a passkey; {name} is the passkey name. Every session the passkey started is ended; the dialog does not know whether the current one is among them, so the text covers both cases."
   },
   "user.settings.passkeys.deleteTitle": {
@@ -35668,16 +35668,24 @@
     "description": "Title of the confirmation dialog for deleting a passkey."
   },
   "user.settings.passkeys.description": {
-    "defaultMessage": "Passkeys let you sign in with your fingerprint, face, screen lock or a security key instead of your password.",
+    "defaultMessage": "Passkeys let you log in with your fingerprint, face, screen lock or a security key instead of your password.",
     "description": "Introduction at the top of the expanded Passkeys section in Profile > Security."
   },
   "user.settings.passkeys.lastUsed": {
     "defaultMessage": "Last used {date}",
-    "description": "Date a passkey was last used to sign in, shown on its row in the passkey list; {date} is a formatted date."
+    "description": "Date a passkey was last used to log in, shown on its row in the passkey list; {date} is a formatted date."
   },
   "user.settings.passkeys.limit": {
     "defaultMessage": "You have reached the limit of {max} passkeys. Delete one to add another.",
     "description": "Shown instead of the add-passkey control when the user already has the maximum number of passkeys; {max} is that maximum."
+  },
+  "user.settings.passkeys.logInAgain": {
+    "defaultMessage": "Log in again",
+    "description": "Button in Profile > Security that logs the user out so they can log back in and then add a passkey."
+  },
+  "user.settings.passkeys.logInAgainHint": {
+    "defaultMessage": "To add a passkey, log in again first.",
+    "description": "Shown in place of the add-passkey controls when the current session is too old, or the server refused an add for that reason, to say the user must log in again before adding a passkey."
   },
   "user.settings.passkeys.nameLabel": {
     "defaultMessage": "Passkey name",
@@ -35689,14 +35697,14 @@
   },
   "user.settings.passkeys.neverUsed": {
     "defaultMessage": "Never used",
-    "description": "Shown on a passkey row when the passkey has never been used to sign in."
+    "description": "Shown on a passkey row when the passkey has never been used to log in."
   },
   "user.settings.passkeys.none": {
     "defaultMessage": "You have no passkeys.",
     "description": "Shown in the expanded Passkeys section when the user has not added any passkey."
   },
   "user.settings.passkeys.passkeySessionHint": {
-    "defaultMessage": "You signed in with a passkey. To add a passkey, sign out and sign in with your password or single sign-on.",
+    "defaultMessage": "You logged in with a passkey. To add a passkey, log out and log in with your password or single sign-on.",
     "description": "Shown in place of the add-passkey controls when the current session started with a passkey, which cannot be used to add another one."
   },
   "user.settings.passkeys.rename": {
@@ -35706,14 +35714,6 @@
   "user.settings.passkeys.renameLabel": {
     "defaultMessage": "Rename passkey {name}",
     "description": "Accessible name of the Rename button on one row of the passkey list; {name} is the passkey's current name."
-  },
-  "user.settings.passkeys.signInAgain": {
-    "defaultMessage": "Sign in again",
-    "description": "Button in Profile > Security that signs the user out so they can sign back in and then add a passkey."
-  },
-  "user.settings.passkeys.signInAgainHint": {
-    "defaultMessage": "To add a passkey, sign in again first.",
-    "description": "Shown in place of the add-passkey controls when the current session is too old, or the server refused an add for that reason, to say the user must sign in again before adding a passkey."
   },
   "user.settings.passkeys.title": {
     "defaultMessage": "Passkeys",
