@@ -813,6 +813,10 @@ func (s *SqlThreadStore) GetMembershipForUser(userId, postId string) (*model.Thr
 	return s.getMembershipForUser(s.GetReplica(), userId, postId)
 }
 
+func (s *SqlThreadStore) GetMembershipForUserFromMaster(userId, postId string) (*model.ThreadMembership, error) {
+	return s.getMembershipForUser(s.GetMaster(), userId, postId)
+}
+
 func (s *SqlThreadStore) getMembershipForUser(ex sqlxExecutor, userId, postId string) (*model.ThreadMembership, error) {
 	var membership model.ThreadMembership
 	query := s.getQueryBuilder().

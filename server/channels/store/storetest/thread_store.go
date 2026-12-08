@@ -471,6 +471,28 @@ func testThreadStorePopulation(t *testing.T, rctx request.CTX, ss store.Store) {
 		require.Equal(t, int64(2), unreads)
 	})
 
+	t.Run("Get membership for user from master", func(t *testing.T) {
+		newPosts := makeSomePosts(false)
+
+		opts := store.ThreadMembershipOpts{
+			Following:             true,
+			UpdateFollowing:       true,
+			UpdateViewedTimestamp: true,
+		}
+		m, err := ss.Thread().MaintainMembership(newPosts[0].UserId, newPosts[0].Id, opts)
+		require.NoError(t, err)
+
+		fromMaster, err := ss.Thread().GetMembershipForUserFromMaster(newPosts[0].UserId, newPosts[0].Id)
+		require.NoError(t, err)
+		require.True(t, fromMaster.Following)
+		require.Equal(t, m.LastViewed, fromMaster.LastViewed)
+		require.Equal(t, m.UnreadMentions, fromMaster.UnreadMentions)
+
+		_, err = ss.Thread().GetMembershipForUserFromMaster(model.NewId(), newPosts[0].Id)
+		var nfErr *store.ErrNotFound
+		require.ErrorAs(t, err, &nfErr)
+	})
+
 	testCases := []bool{true, false}
 
 	for _, isUrgent := range testCases {

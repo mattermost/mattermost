@@ -959,10 +959,10 @@ func (a *App) markThreadReadForReplyAuthor(rctx request.CTX, post *model.Post, t
 	}
 
 	if membership == nil {
-		// This post did not change the author's membership, so a read that is
-		// served by a replica still returns the state the clients know about.
+		// Read from the primary so that LastViewed matches the unread count
+		// below, which is also read from the primary.
 		var err error
-		membership, err = a.Srv().Store().Thread().GetMembershipForUser(post.UserId, post.RootId)
+		membership, err = a.Srv().Store().Thread().GetMembershipForUserFromMaster(post.UserId, post.RootId)
 		var nfErr *store.ErrNotFound
 		if err != nil && !errors.As(err, &nfErr) {
 			logFailure("Failed to get the thread membership of the reply author", err)

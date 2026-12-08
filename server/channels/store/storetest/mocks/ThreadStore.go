@@ -141,6 +141,36 @@ func (_m *ThreadStore) GetMembershipForUser(userID string, postID string) (*mode
 	return r0, r1
 }
 
+// GetMembershipForUserFromMaster provides a mock function with given fields: userID, postID
+func (_m *ThreadStore) GetMembershipForUserFromMaster(userID string, postID string) (*model.ThreadMembership, error) {
+	ret := _m.Called(userID, postID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetMembershipForUserFromMaster")
+	}
+
+	var r0 *model.ThreadMembership
+	var r1 error
+	if rf, ok := ret.Get(0).(func(string, string) (*model.ThreadMembership, error)); ok {
+		return rf(userID, postID)
+	}
+	if rf, ok := ret.Get(0).(func(string, string) *model.ThreadMembership); ok {
+		r0 = rf(userID, postID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.ThreadMembership)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(string, string) error); ok {
+		r1 = rf(userID, postID)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
 // GetMembershipsForUser provides a mock function with given fields: userID, teamID
 func (_m *ThreadStore) GetMembershipsForUser(userID string, teamID string) ([]*model.ThreadMembership, error) {
 	ret := _m.Called(userID, teamID)
