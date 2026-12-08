@@ -2074,60 +2074,66 @@ func BenchmarkPushNotificationThroughput(b *testing.B) {
 func TestPushNotificationOverrideIconBlocked(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 
-	th.App.UpdateConfig(func(cfg *model.Config) {
-		cfg.ServiceSettings.SiteURL = new("https://chat.example.com")
-		cfg.ServiceSettings.EnablePostIconOverride = new(true)
-		cfg.ImageProxySettings.Enable = new(true)
-		cfg.ImageProxySettings.ImageProxyType = new(model.ImageProxyTypeBlock)
+	_, err := th.App.CreateSession(th.Context, &model.Session{
+		UserId:    th.BasicUser.Id,
+		DeviceId:  model.PushNotifyAppleReactNative + ":overrideicontesttoken",
+		ExpiresAt: model.GetMillis() + 100000,
 	})
+	require.Nil(t, err)
 
-	t.Run("external OverrideIconURL is omitted", func(t *testing.T) {
-		post := &model.Post{
-			Id:        model.NewId(),
-			ChannelId: th.BasicChannel.Id,
-			Message:   "hello",
+	t.Run("block mode strips external OverrideIconURL", func(t *testing.T) {
+		handler := &testPushNotificationHandler{t: t, behavior: "simple"}
+		pushServer := httptest.NewServer(http.HandlerFunc(handler.handleReq))
+		defer pushServer.Close()
+
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.ServiceSettings.SiteURL = new("https://chat.example.com")
+			cfg.ServiceSettings.EnablePostIconOverride = new(true)
+			cfg.ImageProxySettings.Enable = new(true)
+			cfg.ImageProxySettings.ImageProxyType = new(model.ImageProxyTypeBlock)
+			*cfg.EmailSettings.PushNotificationServer = pushServer.URL
+		})
+
+		msg := &model.PushNotification{
+			Type:            model.PushTypeMessage,
+			OverrideIconURL: "https://external.example/icon.png",
 		}
-		post.AddProp(model.PostPropsOverrideIconURL, "https://external.example/icon.png")
+		appErr := th.App.sendPushNotificationToAllSessions(th.Context, msg, th.BasicUser.Id, "")
+		require.Nil(t, appErr)
 
-		msg := th.App.buildFullPushNotificationMessage(
-			th.Context,
-			"full",
-			post,
-			th.BasicUser,
-			th.BasicChannel,
-			th.BasicChannel.DisplayName,
-			th.BasicUser.Username,
-			false,
-			false,
-			"",
-		)
-		assert.Empty(t, msg.OverrideIconURL)
+		require.Eventually(t, func() bool {
+			return len(handler.notifications()) == 1
+		}, 2*time.Second, 10*time.Millisecond)
+		assert.Empty(t, handler.notifications()[0].OverrideIconURL)
 	})
 
-	t.Run("internal OverrideIconURL is preserved", func(t *testing.T) {
-		post := &model.Post{
-			Id:        model.NewId(),
-			ChannelId: th.BasicChannel.Id,
-			Message:   "hello",
+	t.Run("block mode preserves internal OverrideIconURL", func(t *testing.T) {
+		handler := &testPushNotificationHandler{t: t, behavior: "simple"}
+		pushServer := httptest.NewServer(http.HandlerFunc(handler.handleReq))
+		defer pushServer.Close()
+
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.ServiceSettings.SiteURL = new("https://chat.example.com")
+			cfg.ServiceSettings.EnablePostIconOverride = new(true)
+			cfg.ImageProxySettings.Enable = new(true)
+			cfg.ImageProxySettings.ImageProxyType = new(model.ImageProxyTypeBlock)
+			*cfg.EmailSettings.PushNotificationServer = pushServer.URL
+		})
+
+		msg := &model.PushNotification{
+			Type:            model.PushTypeMessage,
+			OverrideIconURL: "https://chat.example.com/static/emoji/1f600.png",
 		}
-		post.AddProp(model.PostPropsOverrideIconURL, "https://chat.example.com/static/emoji/1f600.png")
+		appErr := th.App.sendPushNotificationToAllSessions(th.Context, msg, th.BasicUser.Id, "")
+		require.Nil(t, appErr)
 
-		msg := th.App.buildFullPushNotificationMessage(
-			th.Context,
-			"full",
-			post,
-			th.BasicUser,
-			th.BasicChannel,
-			th.BasicChannel.DisplayName,
-			th.BasicUser.Username,
-			false,
-			false,
-			"",
-		)
-		assert.Equal(t, "https://chat.example.com/static/emoji/1f600.png", msg.OverrideIconURL)
+		require.Eventually(t, func() bool {
+			return len(handler.notifications()) == 1
+		}, 2*time.Second, 10*time.Millisecond)
+		assert.Equal(t, "https://chat.example.com/static/emoji/1f600.png", handler.notifications()[0].OverrideIconURL)
 	})
 
-	t.Run("external OverrideIconURL set by NotificationWillBePushed hook is cleared", func(t *testing.T) {
+	t.Run("block mode strips external OverrideIconURL set by NotificationWillBePushed hook", func(t *testing.T) {
 		if testing.Short() {
 			t.Skip("skipping plugin compilation test in short mode")
 		}
@@ -2150,13 +2156,6 @@ func TestPushNotificationOverrideIconBlocked(t *testing.T) {
 			*cfg.EmailSettings.PushNotificationServer = pushServer.URL
 		})
 
-		_, err := th.App.CreateSession(th.Context, &model.Session{
-			UserId:    th.BasicUser.Id,
-			DeviceId:  model.PushNotifyAppleReactNative + ":plugintesttoken",
-			ExpiresAt: model.GetMillis() + 100000,
-		})
-		require.Nil(t, err)
-
 		msg := &model.PushNotification{
 			Type:            model.PushTypeMessage,
 			OverrideIconURL: "https://chat.example.com/static/emoji/1f600.png",
@@ -2168,5 +2167,35 @@ func TestPushNotificationOverrideIconBlocked(t *testing.T) {
 			return len(handler.notifications()) == 1
 		}, 2*time.Second, 10*time.Millisecond)
 		assert.Empty(t, handler.notifications()[0].OverrideIconURL)
+	})
+
+	t.Run("local proxy mode unwraps proxied override_icon_url in buildFullPushNotificationMessage", func(t *testing.T) {
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.ServiceSettings.SiteURL = new("https://chat.example.com")
+			cfg.ServiceSettings.EnablePostIconOverride = new(true)
+			cfg.ImageProxySettings.Enable = new(true)
+			cfg.ImageProxySettings.ImageProxyType = new(model.ImageProxyTypeLocal)
+		})
+
+		post := &model.Post{
+			Id:        model.NewId(),
+			ChannelId: th.BasicChannel.Id,
+			Message:   "hello",
+		}
+		post.AddProp(model.PostPropsOverrideIconURL, "https://chat.example.com/api/v4/image?url=https%3A%2F%2Fexternal.example%2Ficon.png")
+
+		msg := th.App.buildFullPushNotificationMessage(
+			th.Context,
+			"full",
+			post,
+			th.BasicUser,
+			th.BasicChannel,
+			th.BasicChannel.DisplayName,
+			th.BasicUser.Username,
+			false,
+			false,
+			"",
+		)
+		assert.Equal(t, "https://external.example/icon.png", msg.OverrideIconURL)
 	})
 }

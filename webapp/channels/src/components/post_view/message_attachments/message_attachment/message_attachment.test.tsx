@@ -395,6 +395,8 @@ describe('components/post_view/MessageAttachment', () => {
                 <MessageAttachment
                     {...baseProps}
                     attachment={blockedAttachment}
+                    blockExternalImages={true}
+                    siteURL='https://chat.example.com'
                 />,
                 {
                     entities: {
@@ -435,37 +437,43 @@ describe('components/post_view/MessageAttachment', () => {
         }
     });
 
+    test('blanks proxied author_icon in block mode', () => {
+        const proxiedAuthorAttachment = {
+            ...attachment,
+            author_name: 'Proxied Author',
+            author_icon: '/api/v4/image?url=https%3A%2F%2Fexternal.example%2Fauthor.png',
+        };
+
+        renderWithContext(
+            <MessageAttachment
+                {...baseProps}
+                attachment={proxiedAuthorAttachment}
+                blockExternalImages={true}
+                siteURL='https://chat.example.com'
+            />,
+        );
+
+        expect(screen.getByText('Proxied Author')).toBeInTheDocument();
+        expect(screen.queryByAltText('attachment author icon')).not.toBeInTheDocument();
+    });
+
     test('omits empty author_link wrapper when author_icon is blocked and author_name is absent', () => {
-        jest.mocked(ExternalImage).mockImplementation(((props: any) => <>{props.children('', 'external')}</>) as any);
-        try {
-            const iconOnlyAuthorAttachment = {
-                author_icon: 'https://external.example/author.png',
-                author_link: 'https://external.example/profile',
-                text: 'Body text',
-            } as MessageAttachmentType;
+        const iconOnlyAuthorAttachment = {
+            author_icon: 'https://external.example/author.png',
+            author_link: 'https://external.example/profile',
+            text: 'Body text',
+        } as MessageAttachmentType;
 
-            const {container} = renderWithContext(
-                <MessageAttachment
-                    {...baseProps}
-                    attachment={iconOnlyAuthorAttachment}
-                />,
-                {
-                    entities: {
-                        general: {
-                            config: {
-                                SiteURL: 'https://chat.example.com',
-                                HasImageProxy: 'true',
-                                ImageProxyType: 'block',
-                            },
-                        },
-                    },
-                },
-            );
+        const {container} = renderWithContext(
+            <MessageAttachment
+                {...baseProps}
+                attachment={iconOnlyAuthorAttachment}
+                blockExternalImages={true}
+                siteURL='https://chat.example.com'
+            />,
+        );
 
-            expect(container.querySelector('a[href="https://external.example/profile"]')).toBeNull();
-            expect(screen.queryByRole('link')).not.toBeInTheDocument();
-        } finally {
-            jest.mocked(ExternalImage).mockImplementation(((props: any) => <>{props.children(props.src)}</>) as any);
-        }
+        expect(container.querySelector('a[href="https://external.example/profile"]')).toBeNull();
+        expect(screen.queryByRole('link')).not.toBeInTheDocument();
     });
 });

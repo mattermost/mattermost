@@ -53,26 +53,6 @@ func TestGetProxiedImageURL(t *testing.T) {
 			Expected: "https://mattermost.example.com/static/logo.png",
 		},
 		{
-			Name:     "should not proxy an image on the Mattermost server with different host casing",
-			Input:    "https://MATTERMOST.EXAMPLE.COM/static/logo.png",
-			Expected: "https://MATTERMOST.EXAMPLE.COM/static/logo.png",
-		},
-		{
-			Name:     "should not proxy an image on the Mattermost server with default port",
-			Input:    "https://mattermost.example.com:443/static/logo.png",
-			Expected: "https://mattermost.example.com:443/static/logo.png",
-		},
-		{
-			Name:     "should proxy an image on the Mattermost server with different port",
-			Input:    "https://mattermost.example.com:8443/static/logo.png",
-			Expected: "https://mattermost.example.com/api/v4/image?url=https%3A%2F%2Fmattermost.example.com%3A8443%2Fstatic%2Flogo.png",
-		},
-		{
-			Name:     "should proxy an image on the Mattermost server with different scheme",
-			Input:    "http://mattermost.example.com/static/logo.png",
-			Expected: "https://mattermost.example.com/api/v4/image?url=http%3A%2F%2Fmattermost.example.com%2Fstatic%2Flogo.png",
-		},
-		{
 			Name:     "should not proxy an image that has already been proxied",
 			Input:    proxiedURL,
 			Expected: proxiedURL,

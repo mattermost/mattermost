@@ -8180,7 +8180,7 @@
     "description": "Dropdown option for Image Proxy Type setting to block external image fetching and render external images as links."
   },
   "admin.image.proxyTypeWithBlockDescription": {
-    "defaultMessage": "Configure an image proxy to load all Markdown images through a proxy, or set to \"block\" to prevent external image requests and render external images as links. For full outbound hardening, also set Enable website link previews, Enable integrations to override profile picture icons, and Enable GIF Picker to false. See <link>documentation</link> to learn more.",
+    "defaultMessage": "Configure an image proxy to load all Markdown images through a proxy, or set to \"block\" to prevent external image requests, disable external link previews, and render external images as links. For full outbound hardening, also set Enable GIF Picker to false. See <link>documentation</link> to learn more.",
     "description": "Help text for the Image Proxy Type setting; <link> wraps the word 'documentation'."
   },
   "admin.image.publicLinkDescription": {

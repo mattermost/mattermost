@@ -97,6 +97,11 @@ func ProcessMessageAttachments(post *model.Post, siteURL string, blockExternalIm
 				escaped := html.EscapeString(link)
 				emailMessageAttachment.Text += template.HTML(fmt.Sprintf(`<p><a href="%s">%s</a></p>`, escaped, escaped))
 			}
+		} else {
+			emailMessageAttachment.AuthorIcon = model.UnwrapImageProxyURL(emailMessageAttachment.AuthorIcon, siteURL)
+			emailMessageAttachment.FooterIcon = model.UnwrapImageProxyURL(emailMessageAttachment.FooterIcon, siteURL)
+			emailMessageAttachment.ImageURL = model.UnwrapImageProxyURL(emailMessageAttachment.ImageURL, siteURL)
+			emailMessageAttachment.ThumbURL = model.UnwrapImageProxyURL(emailMessageAttachment.ThumbURL, siteURL)
 		}
 
 		stripedTitle, err := utils.StripMarkdown(emailMessageAttachment.Title)

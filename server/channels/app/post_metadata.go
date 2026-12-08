@@ -295,6 +295,27 @@ func (a *App) OverrideIconURLIfEmoji(rctx request.CTX, post *model.Post) {
 	}
 }
 
+func isRootRelativeImagePath(rawURL string) bool {
+	if !strings.HasPrefix(rawURL, "/") || strings.HasPrefix(rawURL, "//") || strings.HasPrefix(rawURL, `/\`) {
+		return false
+	}
+	parsed, err := url.Parse(rawURL)
+	return err == nil && parsed.Scheme == "" && parsed.Host == "" && parsed.Opaque == ""
+}
+
+func (a *App) proxyPostPropsImageURLs(post *model.Post) {
+	toProxyURL := a.ImageProxyAdder()
+	if toProxyURL == nil {
+		return
+	}
+	rewritePostPropsImageURLs(post, func(rawURL string) string {
+		if isRootRelativeImagePath(rawURL) {
+			return rawURL
+		}
+		return toProxyURL(rawURL)
+	})
+}
+
 func (a *App) PreparePostForClient(rctx request.CTX, originalPost *model.Post, opts *model.PreparePostForClientOpts) *model.Post {
 	post, _ := a.preparePostForClient(rctx, originalPost, opts)
 	return post
@@ -307,6 +328,7 @@ func (a *App) preparePostForClient(rctx request.CTX, originalPost *model.Post, o
 
 	// Proxy image links before constructing metadata so that requests go through the proxy
 	post = a.PostWithProxyAddedToImageURLs(post)
+	a.proxyPostPropsImageURLs(post)
 
 	a.OverrideIconURLIfEmoji(rctx, post)
 	if post.Metadata == nil {
@@ -785,26 +807,12 @@ func (a *App) getEmbedForPost(rctx request.CTX, post *model.Post, firstLink stri
 	}
 
 	// Permalink previews are not toggled via the ServiceSettings.EnableLinkPreviews config setting.
-	if !*a.Config().ServiceSettings.EnableLinkPreviews && !looksLikeAPermalink(firstLink, *a.Config().ServiceSettings.SiteURL) {
+	if (!*a.Config().ServiceSettings.EnableLinkPreviews || a.Config().ImageProxySettings.IsBlockMode()) && !looksLikeAPermalink(firstLink, *a.Config().ServiceSettings.SiteURL) {
 		return nil, nil
-	}
-
-	externalBlocked := a.isExternalImageBlocked() && model.IsExternalImageURL(firstLink, a.GetSiteURL())
-	if externalBlocked && (hasImageFileExtension(firstLink) || model.IsImageProxyURL(firstLink, a.GetSiteURL())) {
-		return &model.PostEmbed{
-			Type: model.PostEmbedLink,
-			URL:  firstLink,
-		}, nil
 	}
 
 	og, image, permalink, err := a.getLinkMetadata(rctx, firstLink, post.CreateAt, isNewPost, post.GetPreviewedPostProp())
 	if err != nil {
-		if errors.Is(err, errBlockedExternalImage) {
-			return &model.PostEmbed{
-				Type: model.PostEmbedLink,
-				URL:  firstLink,
-			}, nil
-		}
 		return nil, err
 	}
 
@@ -822,8 +830,8 @@ func (a *App) getEmbedForPost(rctx request.CTX, post *model.Post, firstLink stri
 
 	if image != nil {
 		// See MM-67372
-		if externalBlocked || image.Format == "svg" || model.IsSVGImageURL(firstLink) {
-			rctx.Logger().Debug("Skipping image embed",
+		if image.Format == "svg" || model.IsSVGImageURL(firstLink) {
+			rctx.Logger().Debug("Skipping SVG image embed",
 				mlog.String("post_id", post.Id),
 				mlog.String("url", firstLink))
 			// Return a link embed instead of an image embed
@@ -896,7 +904,7 @@ func (a *App) getImagesForPost(rctx request.CTX, post *model.Post, isNewPost boo
 		imageURLs = model.RemoveDuplicateStrings(imageURLs)
 	}
 
-	blockExternal := a.isExternalImageBlocked()
+	blockExternal := a.Config().ImageProxySettings.IsBlockMode()
 	siteURL := a.GetSiteURL()
 
 	for _, imageURL := range imageURLs {
@@ -1138,10 +1146,10 @@ func (a *App) getLinkMetadata(rctx request.CTX, requestURL string, timestamp int
 		og, err = a.getLinkMetadataFromOEmbed(rctx, requestURL, oEmbedProvider)
 	} else {
 		og, image, err = a.getLinkMetadataForURL(rctx, requestURL)
-		if !errors.Is(err, errBlockedExternalImage) {
-			// We intentionally don't return early on other errors because we want to save that there is no metadata for this link
-			a.saveLinkMetadataToDatabase(requestURL, timestamp, og, image)
-		}
+
+		// We intentionally don't return early on an error because we want to save that there is no metadata for this link
+
+		a.saveLinkMetadataToDatabase(requestURL, timestamp, og, image)
 	}
 
 	// Write back to cache and database, even if there was an error and the results are nil
@@ -1224,12 +1232,7 @@ func (a *App) getLinkMetadataFromOEmbed(rctx request.CTX, requestURL string, pro
 }
 
 func (a *App) getLinkMetadataForURL(rctx request.CTX, requestURL string) (*opengraph.OpenGraph, *model.PostImage, error) {
-	siteURL := a.GetSiteURL()
-	blockExternal := a.isExternalImageBlocked()
-	if blockExternal && model.IsImageProxyURL(requestURL, siteURL) {
-		return nil, nil, errBlockedExternalImage
-	}
-
+	var request *http.Request
 	// Make request for a web page or an image
 	request, err := http.NewRequest("GET", requestURL, nil)
 	if err != nil {
@@ -1238,18 +1241,13 @@ func (a *App) getLinkMetadataForURL(rctx request.CTX, requestURL string) (*openg
 
 	var body io.ReadCloser
 	var contentType string
-	isExternal := blockExternal && model.IsExternalImageURL(requestURL, siteURL)
 
-	if (request.URL.Scheme+"://"+request.URL.Host) == siteURL && request.URL.Path == "/api/v4/image" {
+	if (request.URL.Scheme+"://"+request.URL.Host) == a.GetSiteURL() && request.URL.Path == "/api/v4/image" {
 		// /api/v4/image requires authentication, so bypass the API by hitting the proxy directly
 		body, contentType, err = a.ImageProxy().GetImageDirect(a.ImageProxy().GetUnproxiedImageURL(request.URL.String()))
 	} else {
-		if isExternal {
-			request.Header.Add("Accept", "text/html")
-		} else {
-			request.Header.Add("Accept", "image/*")
-			request.Header.Add("Accept", "text/html;q=0.8")
-		}
+		request.Header.Add("Accept", "image/*")
+		request.Header.Add("Accept", "text/html;q=0.8")
 		request.Header.Add("Accept-Language", *a.Config().LocalizationSettings.DefaultServerLocale)
 
 		client := a.makeLinkMetadataClient(rctx)
@@ -1265,17 +1263,9 @@ func (a *App) getLinkMetadataForURL(rctx request.CTX, requestURL string) (*openg
 	}
 
 	if body != nil {
-		if isExternal && strings.HasPrefix(strings.ToLower(strings.TrimSpace(contentType)), "image/") {
-			if closeErr := body.Close(); closeErr != nil {
-				rctx.Logger().Debug("error closing blocked OG image response body", mlog.Err(closeErr))
-			}
-			return nil, nil, errBlockedExternalImage
-		}
 		defer func() {
-			if !errors.Is(err, errBlockedExternalImage) {
-				if _, copyErr := io.Copy(io.Discard, body); copyErr != nil {
-					rctx.Logger().Warn("error discarding OG image response body", mlog.Err(copyErr))
-				}
+			if _, err = io.Copy(io.Discard, body); err != nil {
+				rctx.Logger().Warn("error discarding OG image response body", mlog.Err(err))
 			}
 			body.Close()
 		}()
@@ -1301,13 +1291,8 @@ func (a *App) makeLinkMetadataClient(rctx request.CTX) *http.Client {
 			return fmt.Errorf("stopped after %d redirects", len(via))
 		}
 
-		targetURL := req.URL.String()
-		if !a.isLinkAllowedForPreview(rctx, targetURL) {
+		if !a.isLinkAllowedForPreview(rctx, req.URL.String()) {
 			return fmt.Errorf("redirect target %q is disabled for link previews", req.URL.Redacted())
-		}
-
-		if a.isExternalImageBlocked() {
-			return checkBlockedRedirect(req, via, a.GetSiteURL())
 		}
 
 		return nil
@@ -1415,10 +1400,6 @@ func (a *App) parseLinkMetadata(rctx request.CTX, requestURL string, body io.Rea
 		// If the content-type is missing we try to detect it from the actual data.
 		contentType = peekContentType(bufRd)
 		body = bufRd
-	}
-
-	if a.isExternalImageBlocked() && strings.HasPrefix(strings.ToLower(strings.TrimSpace(contentType)), "image") && model.IsExternalImageURL(requestURL, a.GetSiteURL()) {
-		return nil, nil, errBlockedExternalImage
 	}
 
 	if strings.HasPrefix(contentType, "image/svg+xml") {

@@ -273,40 +273,36 @@ export const PostAttachmentOpenGraphImage = memo(({imageMetadata, isInPermalink,
 
     const imageDimensions = getScaledImageDimensions(imageMetadata, large);
 
-    return (
+    const image = (
         <ExternalImage
             src={src}
             imageMetadata={imageMetadata}
         >
-            {(source) => {
-                if (!source) {
-                    return null;
-                }
-                const image = (
-                    <>
-                        <SizeAwareImage
-                            src={source}
-                            dimensions={imageDimensions}
-                            showLoader={true}
-                            alt={title}
-                            hideUtilities={true}
-                        />
-                        {large && imageCollapseButton}
-                    </>
-                );
-                return (
-                    <div className={classNames('PostAttachmentOpenGraph__image', {large, collapsed: !isEmbedVisible})}>
-                        {large ? (
-                            <AutoHeightSwitcher
-                                showSlot={isEmbedVisible ? 1 : 2}
-                                slot1={image}
-                                slot2={imageCollapseButton}
-                            />
-                        ) : image}
-                    </div>
-                );
-            }}
+            {(source) => (
+                <>
+                    <SizeAwareImage
+                        src={source}
+                        dimensions={imageDimensions}
+                        showLoader={true}
+                        alt={title}
+                        hideUtilities={true}
+                    />
+                    {large && imageCollapseButton}
+                </>
+            )}
         </ExternalImage>
+    );
+
+    return (
+        <div className={classNames('PostAttachmentOpenGraph__image', {large, collapsed: !isEmbedVisible})}>
+            {large ? (
+                <AutoHeightSwitcher
+                    showSlot={isEmbedVisible ? 1 : 2}
+                    slot1={image}
+                    slot2={imageCollapseButton}
+                />
+            ) : image}
+        </div>
     );
 });
 

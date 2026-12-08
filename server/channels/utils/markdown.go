@@ -13,9 +13,8 @@ import (
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/extension"
 	astExt "github.com/yuin/goldmark/extension/ast"
-	"github.com/yuin/goldmark/parser"
 	"github.com/yuin/goldmark/renderer"
-	"github.com/yuin/goldmark/text"
+	goldmarkhtml "github.com/yuin/goldmark/renderer/html"
 	"github.com/yuin/goldmark/util"
 )
 
@@ -78,8 +77,8 @@ func MarkdownToHTMLWithBlockedImages(markdown, siteURL string, blockExternalImag
 		goldmark.WithExtensions(extension.GFM),
 	}
 	if blockExternalImages {
-		opts = append(opts, goldmark.WithParserOptions(
-			parser.WithASTTransformers(util.Prioritized(&externalImageBlockTransformer{siteURL: siteURL}, 500)),
+		opts = append(opts, goldmark.WithRendererOptions(
+			renderer.WithNodeRenderers(util.Prioritized(newBlockedImageRenderer(siteURL), 500)),
 		))
 	}
 
@@ -94,94 +93,104 @@ func MarkdownToHTMLWithBlockedImages(markdown, siteURL string, blockExternalImag
 	return b.String(), nil
 }
 
-type externalImageBlockTransformer struct {
-	siteURL string
+type imageRendererCapture struct {
+	fn renderer.NodeRendererFunc
 }
 
-func (t *externalImageBlockTransformer) Transform(doc *ast.Document, reader text.Reader, _ parser.Context) {
-	var images []*ast.Image
-	if err := ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
-		if entering && n.Kind() == ast.KindImage {
-			if img, ok := n.(*ast.Image); ok {
-				images = append(images, img)
+func (c *imageRendererCapture) Register(kind ast.NodeKind, fn renderer.NodeRendererFunc) {
+	if kind == ast.KindImage {
+		c.fn = fn
+	}
+}
+
+type blockedImageRenderer struct {
+	siteURL      string
+	defaultImage renderer.NodeRendererFunc
+}
+
+func newBlockedImageRenderer(siteURL string) *blockedImageRenderer {
+	var capture imageRendererCapture
+	goldmarkhtml.NewRenderer().RegisterFuncs(&capture)
+	return &blockedImageRenderer{
+		siteURL:      siteURL,
+		defaultImage: capture.fn,
+	}
+}
+
+func (r *blockedImageRenderer) RegisterFuncs(reg renderer.NodeRendererFuncRegisterer) {
+	reg.Register(ast.KindImage, r.renderImage)
+}
+
+func (r *blockedImageRenderer) renderImage(w util.BufWriter, source []byte, node ast.Node, entering bool) (ast.WalkStatus, error) {
+	if !entering {
+		return ast.WalkContinue, nil
+	}
+	img, ok := node.(*ast.Image)
+	if !ok {
+		return ast.WalkContinue, nil
+	}
+
+	dest := html.UnescapeString(string(img.Destination))
+	if !model.IsExternalImageURL(dest, r.siteURL) {
+		return r.defaultImage(w, source, node, entering)
+	}
+
+	var altBuf strings.Builder
+	err := ast.Walk(img, func(n ast.Node, childEntering bool) (ast.WalkStatus, error) {
+		if !childEntering {
+			return ast.WalkContinue, nil
+		}
+		switch v := n.(type) {
+		case *ast.Text:
+			if _, writeErr := altBuf.Write(v.Segment.Value(source)); writeErr != nil {
+				return ast.WalkStop, writeErr
+			}
+			if v.SoftLineBreak() || v.HardLineBreak() {
+				if writeErr := altBuf.WriteByte(' '); writeErr != nil {
+					return ast.WalkStop, writeErr
+				}
+			}
+		case *ast.String:
+			if _, writeErr := altBuf.Write(v.Value); writeErr != nil {
+				return ast.WalkStop, writeErr
+			}
+		case *ast.AutoLink:
+			if _, writeErr := altBuf.Write(v.Label(source)); writeErr != nil {
+				return ast.WalkStop, writeErr
 			}
 		}
 		return ast.WalkContinue, nil
-	}); err != nil {
-		return
+	})
+	if err != nil {
+		return ast.WalkStop, err
 	}
 
-	for _, img := range images {
-		// The destination keeps its Markdown source spelling, so entity references such as the
-		// &amp; that email escaping produces must be decoded before the URL's query is read.
-		dest := string(util.ResolveNumericReferences(util.ResolveEntityNames(util.UnescapePunctuations(img.Destination))))
-		if !model.IsExternalImageURL(dest, t.siteURL) {
-			continue
+	target, linkable := model.BlockedImageLinkTarget(dest, r.siteURL)
+	alt := html.UnescapeString(altBuf.String())
+	if alt == "" {
+		alt = target
+	}
+
+	if linkable && !hasLinkAncestor(img) {
+		if _, err := w.WriteString(`<a href="` + html.EscapeString(target) + `">` + html.EscapeString(alt) + `</a>`); err != nil {
+			return ast.WalkStop, err
 		}
-
-		parent := img.Parent()
-		if parent == nil {
-			continue
-		}
-
-		hasLinkAncestor := false
-		for p := parent; p != nil; p = p.Parent() {
-			if p.Kind() == ast.KindLink {
-				hasLinkAncestor = true
-				break
-			}
-		}
-
-		unwrapLinks(img, reader.Source())
-
-		targetURL, linkable := model.BlockedImageLinkTarget(dest, t.siteURL)
-		if !hasLinkAncestor && linkable {
-			link := ast.NewLink()
-			link.Destination = []byte(targetURL)
-			link.Title = img.Title
-			if img.FirstChild() != nil {
-				for c := img.FirstChild(); c != nil; {
-					next := c.NextSibling()
-					link.AppendChild(link, c)
-					c = next
-				}
-			} else {
-				link.AppendChild(link, ast.NewString([]byte(targetURL)))
-			}
-			parent.ReplaceChild(parent, img, link)
-			continue
-		}
-
-		if img.FirstChild() != nil {
-			for c := img.FirstChild(); c != nil; {
-				next := c.NextSibling()
-				parent.InsertBefore(parent, img, c)
-				c = next
-			}
-			parent.RemoveChild(parent, img)
-		} else {
-			parent.ReplaceChild(parent, img, ast.NewString([]byte(targetURL)))
+	} else {
+		if _, err := w.WriteString(html.EscapeString(alt)); err != nil {
+			return ast.WalkStop, err
 		}
 	}
+
+	return ast.WalkSkipChildren, nil
 }
 
-// unwrapLinks replaces each link inside n with its children and each autolink with its text, so an image
-// description moved out of the image cannot nest anchors or hijack the blocked image's link target.
-func unwrapLinks(n ast.Node, source []byte) {
-	for c := n.FirstChild(); c != nil; {
-		next := c.NextSibling()
-		unwrapLinks(c, source)
-		switch l := c.(type) {
-		case *ast.Link:
-			for gc := l.FirstChild(); gc != nil; gc = l.FirstChild() {
-				n.InsertBefore(n, l, gc)
-			}
-			n.RemoveChild(n, l)
-		case *ast.AutoLink:
-			n.ReplaceChild(n, l, ast.NewString(l.Label(source)))
+func hasLinkAncestor(n ast.Node) bool {
+	for p := n.Parent(); p != nil; p = p.Parent() {
+		if p.Kind() == ast.KindLink {
+			return true
 		}
-		c = next
 	}
+	return false
 }
 
 type notificationRenderer struct {

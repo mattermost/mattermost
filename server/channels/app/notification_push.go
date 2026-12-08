@@ -143,7 +143,7 @@ func (a *App) sendPushNotificationToAllSessions(rctx request.CTX, msg *model.Pus
 		return true
 	}, plugin.NotificationWillBePushedID)
 
-	if a.isExternalImageBlocked() && msg.OverrideIconURL != "" && model.IsExternalImageURL(msg.OverrideIconURL, a.GetSiteURL()) {
+	if a.Config().ImageProxySettings.IsBlockMode() && msg.OverrideIconURL != "" && model.IsExternalImageURL(msg.OverrideIconURL, a.GetSiteURL()) {
 		msg.OverrideIconURL = ""
 	}
 
@@ -959,9 +959,10 @@ func (a *App) buildFullPushNotificationMessage(rctx request.CTX, contentsConfig 
 	}
 
 	if oi, ok := post.GetProp(model.PostPropsOverrideIconURL).(string); ok && *cfg.ServiceSettings.EnablePostIconOverride {
-		if !(a.isExternalImageBlocked() && model.IsExternalImageURL(oi, a.GetSiteURL())) {
-			msg.OverrideIconURL = oi
+		if remover := a.ImageProxyRemover(); remover != nil {
+			oi = remover(oi)
 		}
+		msg.OverrideIconURL = oi
 	}
 
 	if fw, ok := post.GetProp(model.PostPropsFromWebhook).(string); ok {

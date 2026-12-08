@@ -27,7 +27,7 @@ import {Constants, ModalIdentifiers} from 'utils/constants';
 import {decodeHtmlEntities} from 'utils/markdown/decode_html_entities';
 import LinkOnlyRenderer from 'utils/markdown/link_only_renderer';
 import type {TextFormattingOptions} from 'utils/text_formatting';
-import {isUrlSafe} from 'utils/url';
+import {isExternalImageURL, isUrlSafe} from 'utils/url';
 import * as Utils from 'utils/utils';
 
 import type {ModalData} from 'types/actions';
@@ -63,6 +63,8 @@ type Props = {
     };
 
     currentRelativeTeamUrl: string;
+    blockExternalImages?: boolean;
+    siteURL?: string;
 };
 
 type State = {
@@ -401,63 +403,50 @@ export default class MessageAttachment extends React.PureComponent<Props, State>
             );
         }
 
-        const hasSafeAuthorLink = Boolean(attachment.author_link && isUrlSafe(attachment.author_link));
-        const renderAuthorIcon = (wrapInLink: boolean) => (
-            <ExternalImage
-                key={'attachment__author-icon'}
-                src={attachment.author_icon!}
-                imageMetadata={secureGetFromRecord(this.props.imagesMetadata, attachment.author_icon!)}
-            >
-                {(iconUrl) => {
-                    if (!iconUrl) {
-                        return null;
-                    }
-                    const icon = (
-                        <img
-                            alt={'attachment author icon'}
-                            className='attachment__author-icon'
-                            src={iconUrl}
-                            height='14'
-                            width='14'
-                        />
-                    );
-                    return wrapInLink && hasSafeAuthorLink ? (
-                        <ExternalLink
-                            href={attachment.author_link!}
-                            location='message_attachment'
-                        >
-                            {icon}
-                        </ExternalLink>
-                    ) : icon;
-                }}
-            </ExternalImage>
-        );
+        const authorIcon = this.props.blockExternalImages && attachment.author_icon && isExternalImageURL(attachment.author_icon, this.props.siteURL) ? '' : attachment.author_icon;
 
-        let author: React.ReactNode = null;
-        if (attachment.author_name) {
-            const authorElements: JSX.Element[] = [];
-            if (attachment.author_icon) {
-                authorElements.push(renderAuthorIcon(false));
+        let author = [] as JSX.Element[];
+        if (attachment.author_name || authorIcon) {
+            if (authorIcon) {
+                author.push(
+                    <ExternalImage
+                        key={'attachment__author-icon'}
+                        src={authorIcon}
+                        imageMetadata={secureGetFromRecord(this.props.imagesMetadata, authorIcon)}
+                    >
+                        {(iconUrl) => (
+                            <img
+                                alt={'attachment author icon'}
+                                className='attachment__author-icon'
+                                src={iconUrl}
+                                height='14'
+                                width='14'
+                            />
+                        )}
+                    </ExternalImage>,
+                );
             }
-            authorElements.push(
-                <span
-                    className='attachment__author-name'
-                    key={'attachment__author-name'}
-                >
-                    {decodeHtmlEntities(attachment.author_name)}
-                </span>,
-            );
-            author = hasSafeAuthorLink ? (
+            if (attachment.author_name) {
+                author.push(
+                    <span
+                        className='attachment__author-name'
+                        key={'attachment__author-name'}
+                    >
+                        {decodeHtmlEntities(attachment.author_name)}
+                    </span>,
+                );
+            }
+        }
+        if (author.length > 0 && attachment.author_link && isUrlSafe(attachment.author_link)) {
+            author = [(
                 <ExternalLink
-                    href={attachment.author_link!}
+                    href={attachment.author_link}
                     key={'attachment__author-name'}
                     location='message_attachment'
                 >
-                    {authorElements}
+                    {author}
                 </ExternalLink>
-            ) : authorElements;
-        } else if (attachment.author_icon) {
-            author = renderAuthorIcon(true);
+            )];
         }
 
         let title;
@@ -617,7 +606,7 @@ export default class MessageAttachment extends React.PureComponent<Props, State>
             useBorderStyle = {borderLeftColor: attachment.color};
         }
 
-        const hasContent = Boolean(author) || Boolean(title) || Boolean(thumb) || Boolean(attachmentText) || Boolean(image) || Boolean(fields) || Boolean(footer) || Boolean(actions);
+        const hasContent = author.length > 0 || Boolean(title) || Boolean(thumb) || Boolean(attachmentText) || Boolean(image) || Boolean(fields) || Boolean(footer) || Boolean(actions);
 
         return (
             <div

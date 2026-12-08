@@ -1730,7 +1730,7 @@ const AdminDefinition: AdminDefinitionType = {
                             type: 'dropdown',
                             key: 'ImageProxySettings.ImageProxyType',
                             label: defineMessage({id: 'admin.image.proxyType', defaultMessage: 'Image Proxy Type:'}),
-                            help_text: defineMessage({id: 'admin.image.proxyTypeWithBlockDescription', defaultMessage: 'Configure an image proxy to load all Markdown images through a proxy, or set to "block" to prevent external image requests and render external images as links. For full outbound hardening, also set Enable website link previews, Enable integrations to override profile picture icons, and Enable GIF Picker to false. See <link>documentation</link> to learn more.'}), // eslint-disable-line formatjs/enforce-placeholders -- placeholders provided
+                            help_text: defineMessage({id: 'admin.image.proxyTypeWithBlockDescription', defaultMessage: 'Configure an image proxy to load all Markdown images through a proxy, or set to "block" to prevent external image requests, disable external link previews, and render external images as links. For full outbound hardening, also set Enable GIF Picker to false. See <link>documentation</link> to learn more.'}), // eslint-disable-line formatjs/enforce-placeholders -- placeholders provided
                             help_text_values: {
                                 link: (msg: string) => (
                                     <ExternalLink

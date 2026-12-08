@@ -553,6 +553,21 @@ func TestMarkdownToHTMLWithBlockedImages(t *testing.T) {
 			markdown: "![bad](/api/v4/image?url=javascript%3Aalert(1))",
 			want:     "<p>bad</p>\n",
 		},
+		{
+			name:     "pre-escaped HTML entities in alt text are not double-escaped",
+			markdown: "![Bob&#39;s &amp; Sue&#39;s &lt;pic&gt;](https://external.example/pic.png)",
+			want:     "<p><a href=\"https://external.example/pic.png\">Bob&#39;s &amp; Sue&#39;s &lt;pic&gt;</a></p>\n",
+		},
+		{
+			name:     "literal ampersand entity in pre-escaped alt text stays literal",
+			markdown: "![a &amp;amp; b](https://external.example/pic.png)",
+			want:     "<p><a href=\"https://external.example/pic.png\">a &amp;amp; b</a></p>\n",
+		},
+		{
+			name:     "empty alt text with query params is not double-unescaped",
+			markdown: "![](https://external.example/pic.png?a=1&amp;copy=2)",
+			want:     "<p><a href=\"https://external.example/pic.png?a=1&amp;copy=2\">https://external.example/pic.png?a=1&amp;copy=2</a></p>\n",
+		},
 	}
 
 	for _, tt := range tests {
