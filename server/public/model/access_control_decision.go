@@ -12,10 +12,14 @@ import (
 // may ask about, to prevent unbounded PDP evaluation loops from a single call.
 const maxActionSearchActions = 16
 
-// RenderDecisionReasonRestrictedByPolicy is the only denial reason exposed to
-// clients. It is intentionally generic: it never reveals policy names,
-// expressions, attribute names, or values.
+// RenderDecisionReasonRestrictedByPolicy is the generic denial reason exposed
+// to clients: it never reveals policy names, expressions, attribute names, or
+// values.
 const RenderDecisionReasonRestrictedByPolicy = "restricted_by_policy"
+
+// RenderDecisionReasonStrongerSignIn tells the client that the session's
+// sign-in falls short of the channel, and nothing about which rule asks.
+const RenderDecisionReasonStrongerSignIn = string(AccessDecisionReasonStrongerSignIn)
 
 // RenderPermissionDecision is a non-authoritative, render-time ABAC decision for
 // a single action. MUST NOT be used to authorize — enforcement always re-evaluates

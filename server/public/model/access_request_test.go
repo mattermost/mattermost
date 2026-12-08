@@ -82,6 +82,30 @@ func TestAccessDecisionError(t *testing.T) {
 	})
 }
 
+func TestAccessDecisionNeedsStrongerSignIn(t *testing.T) {
+	tests := []struct {
+		name     string
+		decision AccessDecision
+		want     bool
+	}{
+		{name: "stronger sign-in deny", decision: NewStrongerSignInAccessDecision(), want: true},
+		{name: "plain deny", decision: AccessDecision{Decision: false}},
+		{name: "error deny", decision: NewErrorAccessDecision(nil)},
+		{
+			name: "contradictory allow",
+			decision: AccessDecision{
+				Decision: true,
+				Context:  map[string]any{AccessDecisionContextKeyReason: string(AccessDecisionReasonStrongerSignIn)},
+			},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			require.Equal(t, tc.want, tc.decision.NeedsStrongerSignIn())
+		})
+	}
+}
+
 func TestSubjectClone(t *testing.T) {
 	var nilSubj *Subject
 	require.Nil(t, nilSubj.Clone())

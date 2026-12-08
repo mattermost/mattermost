@@ -2978,24 +2978,33 @@ func (a *App) BuildAccessControlSubjectForSession(rctx request.CTX, channelID st
 		return nil, appErr
 	}
 
-	if !a.sessionAttributesEnabled() {
-		return subject, nil
-	}
-
-	attrs, appErr := a.GetSessionAttributes(rctx, rctx.Session().Id)
-	if appErr != nil {
-		return nil, appErr
-	}
-
-	requestAttrs, err := a.requestScopedSessionAttributes(rctx)
-	if err != nil {
-		return nil, model.AsAppError(err)
-	}
-	if len(requestAttrs) > 0 {
-		if attrs == nil {
-			attrs = make(map[string]any, len(requestAttrs))
+	var attrs map[string]any
+	if a.sessionAttributesEnabled() {
+		attrs, appErr = a.GetSessionAttributes(rctx, rctx.Session().Id)
+		if appErr != nil {
+			return nil, appErr
 		}
-		maps.Copy(attrs, requestAttrs)
+
+		requestAttrs, err := a.requestScopedSessionAttributes(rctx)
+		if err != nil {
+			return nil, model.AsAppError(err)
+		}
+		if len(requestAttrs) > 0 {
+			if attrs == nil {
+				attrs = make(map[string]any, len(requestAttrs))
+			}
+			maps.Copy(attrs, requestAttrs)
+		}
+	}
+
+	// Copied last, so nothing cached or sent with the request stands in for
+	// what the server recorded at sign-in.
+	if a.MultiAuthPolicyEnabled() {
+		signIn := rctx.Session().SignInAttributes()
+		if attrs == nil {
+			attrs = make(map[string]any, len(signIn))
+		}
+		maps.Copy(attrs, signIn)
 	}
 
 	if len(attrs) > 0 {

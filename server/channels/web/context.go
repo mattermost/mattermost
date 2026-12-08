@@ -305,6 +305,13 @@ func (c *Context) SetPermissionError(permissions ...*model.Permission) {
 			c.Err = model.NewAppError("Permissions", "api.channel.channel_read_access.abac_denied.app_error", nil,
 				details, http.StatusForbidden)
 		}
+		// The id stays the per-action one that clients already handle; the
+		// reason and message say what a new sign-in would fix.
+		if app.ChannelAccessDenialNeedsStrongerSignIn(c.AppContext) {
+			c.Err.Props = model.StringMap{model.AccessDecisionContextKeyReason: string(model.AccessDecisionReasonStrongerSignIn)}
+			c.Err.Message = c.AppContext.T("api.channel.channel_access.stronger_sign_in_required.app_error")
+			c.Err.SkipTranslation = true
+		}
 		return
 	}
 
