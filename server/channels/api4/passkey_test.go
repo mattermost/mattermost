@@ -1579,6 +1579,88 @@ func TestPasskeyLogin(t *testing.T) {
 	})
 }
 
+// A refused passkey login says why, as a password login does for the same account, rather than one
+// generic error: the person has already proven they hold the passkey.
+func TestPasskeyLoginRefusalMessages(t *testing.T) {
+	loginErr := func(t *testing.T, err error) *model.AppError {
+		t.Helper()
+		require.Error(t, err)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
+		return appErr
+	}
+
+	for name, tc := range map[string]struct {
+		refuse func(t *testing.T, th *TestHelper)
+		id     string
+	}{
+		"deactivated": {
+			refuse: func(t *testing.T, th *TestHelper) {
+				_, appErr := th.App.UpdateActive(th.Context, th.BasicUser, false)
+				require.Nil(t, appErr)
+			},
+			id: "api.user.login.inactive.app_error",
+		},
+		"locked out by failed password attempts": {
+			refuse: func(t *testing.T, th *TestHelper) {
+				require.NoError(t, th.App.Srv().Store().User().UpdateFailedPasswordAttempts(th.BasicUser.Id, *th.App.Config().ServiceSettings.MaximumLoginAttempts))
+				th.App.InvalidateCacheForUser(th.BasicUser.Id)
+			},
+			id: "api.user.check_user_login_attempts.too_many.app_error",
+		},
+		"email not verified": {
+			refuse: func(t *testing.T, th *TestHelper) {
+				_, err := th.Server.Store().GetInternalMasterDB().Exec(`UPDATE Users SET EmailVerified = false WHERE Id = $1`, th.BasicUser.Id)
+				require.NoError(t, err)
+				th.App.InvalidateCacheForUser(th.BasicUser.Id)
+				th.App.UpdateConfig(func(cfg *model.Config) { *cfg.EmailSettings.RequireEmailVerification = true })
+			},
+			id: "api.user.login.not_verified.app_error",
+		},
+	} {
+		t.Run("an account "+name+" gets the password login's message", func(t *testing.T) {
+			th := setupPasskeyLogin(t)
+			auth, _ := registerAndAuthenticator(t, th)
+			// UpdateActive sanitizes the user it is given, password included.
+			email, password := th.BasicUser.Email, th.BasicUser.Password
+			tc.refuse(t, th)
+
+			_, resp, err := signInWithPasskey(t, th.CreateClient(), auth)
+			passkeyErr := loginErr(t, err)
+			CheckUnauthorizedStatus(t, resp)
+			_, _, err = th.CreateClient().Login(context.Background(), email, password)
+			passwordErr := loginErr(t, err)
+
+			assert.Equal(t, tc.id, passkeyErr.Id)
+			assert.Equal(t, passwordErr.Id, passkeyErr.Id)
+			assert.Equal(t, passwordErr.Message, passkeyErr.Message)
+		})
+	}
+
+	t.Run("an unknown passkey gets its own message", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		auth, pk := registerAndAuthenticator(t, th)
+		require.NoError(t, th.App.Srv().Store().Passkey().Delete(th.BasicUser.Id, pk.Id))
+
+		_, resp, err := signInWithPasskey(t, th.CreateClient(), auth)
+		CheckUnauthorizedStatus(t, resp)
+		CheckErrorID(t, err, "app.passkey.unknown_credential.app_error")
+		assert.Equal(t, "This passkey isn't registered on this server.", loginErr(t, err).Message)
+	})
+
+	t.Run("a cloned passkey gets its own message", func(t *testing.T) {
+		th := setupPasskeyLogin(t)
+		auth, _ := registerAndAuthenticator(t, th)
+		auth.SignCount = 5
+		_, _, err := signInWithPasskey(t, th.CreateClient(), auth)
+		require.NoError(t, err)
+
+		_, resp, err := signInWithPasskey(t, th.CreateClient(), auth)
+		CheckUnauthorizedStatus(t, resp)
+		CheckErrorID(t, err, "app.passkey.counter_regressed.app_error")
+	})
+}
+
 func TestPasskeyRateLimit(t *testing.T) {
 	// The server-wide limiter comes on with RateLimitSettings.Enable too; its limits are set out of
 	// reach so any 429 below comes from a route limiter (burst 10, so X-RateLimit-Limit is 11).
