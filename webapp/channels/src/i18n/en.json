@@ -10799,6 +10799,18 @@
     "defaultMessage": "Enable passkey enrollment:",
     "description": "Admin console label for a true/false setting letting users add passkeys to their accounts; ends with a colon before the radio buttons."
   },
+  "admin.passkeys.loginConfirmButton": {
+    "defaultMessage": "Turn on passkey login",
+    "description": "Confirm button of the dialog shown before saving 'Enable passkey login' as true."
+  },
+  "admin.passkeys.loginConfirmMessage": {
+    "defaultMessage": "While it's on, your identity provider's checks and policies are skipped for passkey logins. Users disabled in the identity provider but still active in Mattermost can log in with a passkey.",
+    "description": "Body of the confirmation shown before saving 'Enable passkey login' as true: what turning on passkey login bypasses. 'Identity provider' is the SSO service (for example Microsoft Entra) users normally log in with."
+  },
+  "admin.passkeys.loginConfirmTitle": {
+    "defaultMessage": "Save and turn on passkey login?",
+    "description": "Title of the confirmation shown when an admin saves 'Enable passkey login' as true in the System Console."
+  },
   "admin.passkeys.loginDesc": {
     "defaultMessage": "When true, the login page offers a \"Passkey\" button to users who added one. Intended to be turned on while the usual sign-in method is unavailable. Turning it off does not log out users who already logged in with a passkey.",
     "description": "Admin console help text for the 'Enable passkey login' toggle. 'Passkey' is the label of a button on the login page and must be translated the same way as that button."

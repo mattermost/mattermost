@@ -60,6 +60,7 @@ import ClientSideUserIdsSetting from './client_side_userids_setting';
 import ClusterSettings, {searchableStrings as clusterSearchableStrings} from './cluster_settings';
 import CustomEnableDisableGuestAccountsMagicLinkSetting, {searchableStrings as magicLinkSearchableStrings} from './custom_enable_disable_guest_accounts_magic_link_setting';
 import CustomEnableDisableGuestAccountsSetting from './custom_enable_disable_guest_accounts_setting';
+import CustomEnablePasskeyLoginSetting from './custom_enable_passkey_login_setting';
 import CustomTermsOfServiceSettings from './custom_terms_of_service_settings';
 import {messages as customTermsOfServiceMessages, searchableStrings as customTermsOfServiceSearchableStrings} from './custom_terms_of_service_settings/custom_terms_of_service_settings';
 import CustomURLSchemesSetting from './custom_url_schemes_setting';
@@ -4760,7 +4761,8 @@ const AdminDefinition: AdminDefinitionType = {
                             isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.MFA)),
                         },
                         {
-                            type: 'bool',
+                            type: 'custom',
+                            component: CustomEnablePasskeyLoginSetting,
                             key: 'ServiceSettings.EnablePasskeyLogin',
                             label: defineMessage({id: 'admin.passkeys.loginTitle', defaultMessage: 'Enable passkey login:'}),
                             help_text: defineMessage({id: 'admin.passkeys.loginDesc', defaultMessage: 'When true, the login page offers a "Passkey" button to users who added one. Intended to be turned on while the usual sign-in method is unavailable. Turning it off does not log out users who already logged in with a passkey.'}),
