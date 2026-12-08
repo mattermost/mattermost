@@ -110,6 +110,7 @@ See [this blog post](https://mattermost.com/blog/mattermost-v12-2-is-now-availab
  - Updated how file image mini-previews are recorded when reading file information.
  - Updated guest magic link invitation handling.
  - Changed post attribute chips in the message composer and under posts: the remove button sits inside the chip, value menus open above the chip, multiselect values and multiple people are shown as a single chip, and the overflow badge counts attributes instead of values.
+
 #### Plugins/Integrations
  - Added the [``KVListWithOptions``](https://docs.mattermost.com/developers/integrate/plugins/components/server/best-practices#how-should-plugins-list-key-value-store-keys-with-a-prefix) plugin API method, which filters plugin key-value store keys by prefix in the database. ``pluginapi`` ``ListKeys`` with ``WithPrefix`` now uses it, and page and count apply to the matching keys.
  - Added the ``registerChannelViewComponent`` webapp plugin API so a plugin can replace a channel's post list and composer.
