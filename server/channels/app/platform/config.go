@@ -176,9 +176,9 @@ func (ps *PlatformService) GetHistoricalConfig(id string) (*model.Config, error)
 
 // ConfigureLogger applies the specified configuration to a logger.
 func (ps *PlatformService) ConfigureLogger(name string, logger *mlog.Logger, logSettings *model.LogSettings, getPath func(string) string) error {
-	// Advanced logging is E20 only, however logging must be initialized before the license
-	// file is loaded.  If no valid E20 license exists then advanced logging will be
-	// shutdown once license is loaded/checked.
+	// Advanced logging requires a license with the advanced logging feature, however logging
+	// must be initialized before the license file is loaded. If no such license exists then
+	// advanced logging will be shutdown once license is loaded/checked.
 	var resultLevel = mlog.LvlInfo
 	var resultMsg string
 	var err error
