@@ -9,7 +9,9 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"golang.org/x/net/idna"
@@ -171,6 +173,55 @@ type PasskeyLoginFinish struct {
 // has no session, so UserId is how it learns whose passkey was confirmed.
 type PasskeyVerification struct {
 	UserId string `json:"user_id"`
+}
+
+// PasskeyCoverage counts the users who could add a passkey (active, not bots, not remote users;
+// guests included) and how many of them have none.
+type PasskeyCoverage struct {
+	Users               int64 `json:"users"`
+	UsersWithoutPasskey int64 `json:"users_without_passkey"`
+}
+
+// PasskeyCoverageColumns is the header of the coverage CSV export, in PasskeyCoverageRow.ToReport's order.
+var PasskeyCoverageColumns = []string{"Username", "Name", "Email", "AuthMethod", "PasskeyCount", "PasskeyLastUsed"}
+
+// PasskeyCoverageRow is one user in the coverage export.
+type PasskeyCoverageRow struct {
+	Username     string
+	FirstName    string
+	LastName     string
+	Email        string
+	AuthService  string
+	PasskeyCount int
+	LastUsedAt   int64 // latest LastUsedAt of the user's passkeys; 0 = none used yet
+}
+
+func (r *PasskeyCoverageRow) ToReport() []string {
+	authMethod := r.AuthService
+	if authMethod == "" {
+		authMethod = UserAuthServiceEmail
+	}
+	lastUsed := ""
+	if r.LastUsedAt > 0 {
+		lastUsed = time.UnixMilli(r.LastUsedAt).UTC().Format(time.RFC3339)
+	}
+	name := (&User{FirstName: r.FirstName, LastName: r.LastName}).GetFullName()
+	return []string{
+		r.Username,
+		csvSafe(name),
+		csvSafe(r.Email),
+		authMethod,
+		strconv.Itoa(r.PasskeyCount),
+		lastUsed,
+	}
+}
+
+// csvSafe stops a spreadsheet from running a user-supplied value as a formula when the export is opened.
+func csvSafe(s string) string {
+	if s != "" && strings.ContainsRune("=+-@\t\r", rune(s[0])) {
+		return "'" + s
+	}
+	return s
 }
 
 // PasskeyRPID returns the WebAuthn relying-party ID for a Site URL and whether passkeys can work with it.

@@ -7235,6 +7235,38 @@ func (s *TimerLayerPasskeyStore) GetByCredentialId(credentialID []byte) (*model.
 	return result, err
 }
 
+func (s *TimerLayerPasskeyStore) GetCoverage() (*model.PasskeyCoverage, error) {
+	start := time.Now()
+
+	result, err := s.PasskeyStore.GetCoverage()
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("PasskeyStore.GetCoverage", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerPasskeyStore) GetCoveragePage(afterUsername string, limit int) ([]*model.PasskeyCoverageRow, error) {
+	start := time.Now()
+
+	result, err := s.PasskeyStore.GetCoveragePage(afterUsername, limit)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("PasskeyStore.GetCoveragePage", success, elapsed)
+	}
+	return result, err
+}
+
 func (s *TimerLayerPasskeyStore) GetForUser(userID string) ([]*model.Passkey, error) {
 	start := time.Now()
 

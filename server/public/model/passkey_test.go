@@ -212,3 +212,25 @@ func TestPasskeyRegistrationTokenExpiry(t *testing.T) {
 	tok.CreateAt = GetMillis() - PasskeyCeremonyExpiryTime - 1000
 	assert.True(t, tok.IsExpired())
 }
+
+func TestPasskeyCoverageRowToReport(t *testing.T) {
+	row := &PasskeyCoverageRow{
+		Username: "alice", FirstName: "Alice", LastName: "Smith", Email: "alice@example.com",
+		AuthService: UserAuthServiceSaml, PasskeyCount: 2, LastUsedAt: 1765195200000,
+	}
+	assert.Equal(t, []string{"alice", "Alice Smith", "alice@example.com", "saml", "2", "2025-12-08T12:00:00Z"}, row.ToReport())
+	assert.Len(t, row.ToReport(), len(PasskeyCoverageColumns))
+
+	t.Run("email user with no passkey used", func(t *testing.T) {
+		got := (&PasskeyCoverageRow{Username: "bob", LastName: "Jones", Email: "bob@example.com"}).ToReport()
+		assert.Equal(t, []string{"bob", "Jones", "bob@example.com", "email", "0", ""}, got)
+	})
+
+	t.Run("values a spreadsheet would run as formulas are quoted", func(t *testing.T) {
+		for _, first := range []string{"=1+1", "+1", "-1", "@SUM(A1)", "\tx", "\rx"} {
+			got := (&PasskeyCoverageRow{FirstName: first, Email: first}).ToReport()
+			assert.Equal(t, "'"+first, got[1])
+			assert.Equal(t, "'"+first, got[2])
+		}
+	})
+}

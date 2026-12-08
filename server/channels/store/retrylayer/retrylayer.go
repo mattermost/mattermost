@@ -8961,6 +8961,48 @@ func (s *RetryLayerPasskeyStore) GetByCredentialId(credentialID []byte) (*model.
 
 }
 
+func (s *RetryLayerPasskeyStore) GetCoverage() (*model.PasskeyCoverage, error) {
+
+	tries := 0
+	for {
+		result, err := s.PasskeyStore.GetCoverage()
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerPasskeyStore) GetCoveragePage(afterUsername string, limit int) ([]*model.PasskeyCoverageRow, error) {
+
+	tries := 0
+	for {
+		result, err := s.PasskeyStore.GetCoveragePage(afterUsername, limit)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
 func (s *RetryLayerPasskeyStore) GetForUser(userID string) ([]*model.Passkey, error) {
 
 	tries := 0

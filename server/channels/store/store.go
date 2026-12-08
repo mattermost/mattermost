@@ -1725,6 +1725,11 @@ type PasskeyStore interface {
 	// Delete removes the passkey only if userID owns it; otherwise ErrNotFound.
 	Delete(userID, passkeyID string) error
 	PermanentDeleteByUser(userID string) error
+	// GetCoverage counts the users who could add a passkey and those of them with none.
+	GetCoverage() (*model.PasskeyCoverage, error)
+	// GetCoveragePage returns up to limit of the users GetCoverage counts, ordered by username and
+	// starting after afterUsername ("" for the first page), with their passkey count and last use.
+	GetCoveragePage(afterUsername string, limit int) ([]*model.PasskeyCoverageRow, error)
 }
 
 type ScheduledRecapStore interface {
