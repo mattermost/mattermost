@@ -8,6 +8,8 @@
 #   AUTH_COVERAGE_REPO      repo whose diff is checked (default: the parent of server/)
 #
 # Profile, diff and config paths are relative to AUTH_COVERAGE_REPO.
+# CI counts api4 tests toward channels/app (see run-shard-tests.sh); locally, add
+# an api4 profile run with -coverpkg=./channels/api4,./channels/app to match.
 set -euo pipefail
 
 server_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
