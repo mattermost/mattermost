@@ -21,6 +21,12 @@ describe('components/InfoToast', () => {
         onExited: jest.fn(),
     };
 
+    test('should announce its message to screen readers', () => {
+        render(<InfoToast {...baseProps}/>);
+
+        expect(screen.getByRole('status')).toHaveTextContent('test');
+    });
+
     test('should close the toast on undo', async () => {
         render(<InfoToast {...baseProps}/>);
 
