@@ -28857,7 +28857,7 @@
   },
   "passkey_enrollment_page.expired": {
     "defaultMessage": "This link has expired or was already used. Return to the app, sign in again and retry.",
-    "description": "Error shown when the enrollment ticket in the page's link was already used, expired, or was issued to a session that did not sign in recently."
+    "description": "Error shown when the enrollment ticket in the page's link was already used or has expired."
   },
   "passkey_enrollment_page.incomplete": {
     "defaultMessage": "This link is incomplete. Return to the app and try again.",
@@ -28869,7 +28869,7 @@
   },
   "passkey_enrollment_page.signInAgainToAdd": {
     "defaultMessage": "To add a passkey, return to the app and sign in again. You can still use a passkey you already have.",
-    "description": "Shown under the page text when the page, opened from the Mattermost app, loads with a session that signed in too long ago to add a passkey. The user can still confirm a passkey they already have."
+    "description": "Shown under the page text when the page, opened from the Mattermost app, belongs to a session that signed in too long ago to add a passkey, found when the page loads or when Add is pressed. The user can still confirm a passkey they already have."
   },
   "passkey_enrollment_page.tooLong": {
     "defaultMessage": "That took too long. Try again.",

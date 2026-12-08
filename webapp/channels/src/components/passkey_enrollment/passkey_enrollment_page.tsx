@@ -60,12 +60,12 @@ const messages = defineMessages({
     expired: {
         id: 'passkey_enrollment_page.expired',
         defaultMessage: 'This link has expired or was already used. Return to the app, sign in again and retry.',
-        description: 'Error shown when the enrollment ticket in the page\'s link was already used, expired, or was issued to a session that did not sign in recently.',
+        description: 'Error shown when the enrollment ticket in the page\'s link was already used or has expired.',
     },
     signInAgainToAdd: {
         id: 'passkey_enrollment_page.signInAgainToAdd',
         defaultMessage: 'To add a passkey, return to the app and sign in again. You can still use a passkey you already have.',
-        description: 'Shown under the page text when the page, opened from the Mattermost app, loads with a session that signed in too long ago to add a passkey. The user can still confirm a passkey they already have.',
+        description: 'Shown under the page text when the page, opened from the Mattermost app, belongs to a session that signed in too long ago to add a passkey, found when the page loads or when Add is pressed. The user can still confirm a passkey they already have.',
     },
     unavailable: {
         id: 'passkey_enrollment_page.unavailable',
@@ -91,8 +91,9 @@ const messages = defineMessages({
 
 const terminalErrors: Record<string, typeof messages.expired> = {
     'app.passkey.ticket_invalid.app_error': messages.expired,
-    'app.passkey.recent_login_required.app_error': messages.expired,
 };
+
+const isRecentLoginRequired = (e: unknown) => (e as {server_error_id?: string}).server_error_id === 'app.passkey.recent_login_required.app_error';
 
 const retryableErrors: Record<string, typeof messages.expired> = {
     'app.passkey.ceremony_invalid.app_error': messages.tooLong,
@@ -196,7 +197,7 @@ export default function PasskeyEnrollmentPage() {
                 if (cancelled) {
                     return;
                 }
-                if ((e as {server_error_id?: string}).server_error_id === 'app.passkey.recent_login_required.app_error') {
+                if (isRecentLoginRequired(e)) {
                     setAddBlocked(true);
                 } else {
                     showError(e);
@@ -221,7 +222,12 @@ export default function PasskeyEnrollmentPage() {
                 setDone(result);
             }
         } catch (e) {
-            showError(e, extraErrors);
+            // Begin refuses before the device's dialog opens, so nobody confirms only to be refused.
+            if (isRecentLoginRequired(e)) {
+                setAddBlocked(true);
+            } else {
+                showError(e, extraErrors);
+            }
         }
         setBusy(null);
     };

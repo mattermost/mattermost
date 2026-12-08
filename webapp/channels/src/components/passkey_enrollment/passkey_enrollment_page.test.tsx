@@ -336,17 +336,19 @@ describe('PasskeyEnrollmentPage', () => {
         expect(addButton()).not.toBeInTheDocument();
     });
 
-    test('a session that ages between load and the Add click ends the page with the expired text and no buttons', async () => {
+    test('a session that ages between load and the Add click keeps "Use existing passkey" with the sign-in-again guidance', async () => {
         beginRegistration.
             mockResolvedValueOnce(beginResult).
             mockRejectedValueOnce(serverError('app.passkey.recent_login_required.app_error', 403));
         renderPage();
         await userEvent.click(await screen.findByRole('button', {name: 'Add passkey'}));
 
-        expect(await screen.findByRole('alert')).toHaveTextContent(EXPIRED);
-        expect(await cantAddHeading()).toBeInTheDocument();
+        expect(await screen.findByText(SIGN_IN_AGAIN, {exact: false})).toBeInTheDocument();
+        expect(create).not.toHaveBeenCalled();
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
         expect(addButton()).not.toBeInTheDocument();
-        expect(existingButton()).not.toBeInTheDocument();
+        expect(existingButton()).toBeEnabled();
+        expect(screen.getByRole('status')).not.toHaveTextContent('This adds a passkey');
     });
 
     test('an expired ceremony says so and keeps the button', async () => {
