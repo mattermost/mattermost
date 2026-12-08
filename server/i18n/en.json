@@ -10608,9 +10608,9 @@
     "description": "API error when searching attribute-based access control policies fails; admin-facing."
   },
   {
-    "id": "app.pap.simulate.attribute_refresh",
-    "translation": "Failed to refresh attributes for the simulation.",
-    "description": "Error in the access control policy simulator (admin tool for testing policies) when reloading user attribute values fails."
+    "id": "app.pap.search_index_not_ready.app_error",
+    "translation": "User attributes are still loading. Try again shortly.",
+    "description": "API error when a search over users' attributes for an attribute-based access control policy runs before the server has finished loading those attributes; admin-facing."
   },
   {
     "id": "app.pap.simulate.channel_required_for_resource",
