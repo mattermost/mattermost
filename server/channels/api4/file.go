@@ -852,11 +852,29 @@ func getFile(c *Context, w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	} else {
-		var ok bool
-		ok, isMember = evaluateChannelPermission(c, channel.Id, model.PermissionReadChannelContent)
-		if !ok {
+		channelRole, appErr := c.App.GetSubjectChannelRole(c.AppContext, c.AppContext.Session().UserId, channel.Id)
+		if appErr != nil {
+			c.SetPermissionError(model.PermissionReadChannelContent)
 			return
 		}
+		d, evalErr := c.App.AccessEvaluation(c.AppContext, model.AccessRequest{
+			Subject: model.Subject{
+				ScopedRoles: []model.ScopedRole{{
+					Scope: model.AccessControlSubjectScopeChannel,
+					Role:  channelRole,
+				}},
+			},
+			Resource: model.Resource{
+				Type: model.AccessControlPolicyTypeChannel,
+				ID:   channel.Id,
+			},
+			Action: model.PermissionReadChannelContent.Id,
+		})
+		if evalErr != nil || !d.Decision {
+			c.SetPermissionError(model.PermissionReadChannelContent)
+			return
+		}
+		isMember, _ = d.IsMember()
 	}
 
 	// Run plugin hook before file download
@@ -908,10 +926,29 @@ func getFileThumbnail(c *Context, w http.ResponseWriter, r *http.Request) {
 	if !requireChannelReadAccess(c, channel) {
 		return
 	}
-	ok, isMember := evaluateChannelPermission(c, channel.Id, model.PermissionReadChannelContent)
-	if !ok {
+	channelRole, appErr := c.App.GetSubjectChannelRole(c.AppContext, c.AppContext.Session().UserId, channel.Id)
+	if appErr != nil {
+		c.SetPermissionError(model.PermissionReadChannelContent)
 		return
 	}
+	d, evalErr := c.App.AccessEvaluation(c.AppContext, model.AccessRequest{
+		Subject: model.Subject{
+			ScopedRoles: []model.ScopedRole{{
+				Scope: model.AccessControlSubjectScopeChannel,
+				Role:  channelRole,
+			}},
+		},
+		Resource: model.Resource{
+			Type: model.AccessControlPolicyTypeChannel,
+			ID:   channel.Id,
+		},
+		Action: model.PermissionReadChannelContent.Id,
+	})
+	if evalErr != nil || !d.Decision {
+		c.SetPermissionError(model.PermissionReadChannelContent)
+		return
+	}
+	isMember, _ := d.IsMember()
 
 	// Run plugin hook before file thumbnail download
 	rejectionReason := c.App.RunFileWillBeDownloadedHook(c.AppContext, info, c.AppContext.Session().UserId, r.Header.Get(model.ConnectionId), model.FileDownloadTypeThumbnail)
@@ -975,10 +1012,29 @@ func getFileLink(c *Context, w http.ResponseWriter, r *http.Request) {
 	if !requireChannelReadAccess(c, channel) {
 		return
 	}
-	ok, isMember := evaluateChannelPermission(c, channel.Id, model.PermissionReadChannelContent)
-	if !ok {
+	channelRole, appErr := c.App.GetSubjectChannelRole(c.AppContext, c.AppContext.Session().UserId, channel.Id)
+	if appErr != nil {
+		c.SetPermissionError(model.PermissionReadChannelContent)
 		return
 	}
+	d, evalErr := c.App.AccessEvaluation(c.AppContext, model.AccessRequest{
+		Subject: model.Subject{
+			ScopedRoles: []model.ScopedRole{{
+				Scope: model.AccessControlSubjectScopeChannel,
+				Role:  channelRole,
+			}},
+		},
+		Resource: model.Resource{
+			Type: model.AccessControlPolicyTypeChannel,
+			ID:   channel.Id,
+		},
+		Action: model.PermissionReadChannelContent.Id,
+	})
+	if evalErr != nil || !d.Decision {
+		c.SetPermissionError(model.PermissionReadChannelContent)
+		return
+	}
+	isMember, _ := d.IsMember()
 
 	if info.PostId == "" && info.CreatorId != model.BookmarkFileOwner {
 		c.Err = model.NewAppError("getPublicLink", "api.file.get_public_link.no_post.app_error", nil, "file_id="+info.Id, http.StatusBadRequest)
@@ -1021,10 +1077,29 @@ func getFilePreview(c *Context, w http.ResponseWriter, r *http.Request) {
 	if !requireChannelReadAccess(c, channel) {
 		return
 	}
-	ok, isMember := evaluateChannelPermission(c, channel.Id, model.PermissionReadChannelContent)
-	if !ok {
+	channelRole, appErr := c.App.GetSubjectChannelRole(c.AppContext, c.AppContext.Session().UserId, channel.Id)
+	if appErr != nil {
+		c.SetPermissionError(model.PermissionReadChannelContent)
 		return
 	}
+	d, evalErr := c.App.AccessEvaluation(c.AppContext, model.AccessRequest{
+		Subject: model.Subject{
+			ScopedRoles: []model.ScopedRole{{
+				Scope: model.AccessControlSubjectScopeChannel,
+				Role:  channelRole,
+			}},
+		},
+		Resource: model.Resource{
+			Type: model.AccessControlPolicyTypeChannel,
+			ID:   channel.Id,
+		},
+		Action: model.PermissionReadChannelContent.Id,
+	})
+	if evalErr != nil || !d.Decision {
+		c.SetPermissionError(model.PermissionReadChannelContent)
+		return
+	}
+	isMember, _ := d.IsMember()
 
 	// Check if preview exists before running hook (no point in running hook if there's no preview)
 	if info.PreviewPath == "" {
@@ -1080,10 +1155,29 @@ func getFileInfo(c *Context, w http.ResponseWriter, r *http.Request) {
 	if !requireChannelReadAccess(c, channel) {
 		return
 	}
-	ok, isMember := evaluateChannelPermission(c, channel.Id, model.PermissionReadChannelContent)
-	if !ok {
+	channelRole, appErr := c.App.GetSubjectChannelRole(c.AppContext, c.AppContext.Session().UserId, channel.Id)
+	if appErr != nil {
+		c.SetPermissionError(model.PermissionReadChannelContent)
 		return
 	}
+	d, evalErr := c.App.AccessEvaluation(c.AppContext, model.AccessRequest{
+		Subject: model.Subject{
+			ScopedRoles: []model.ScopedRole{{
+				Scope: model.AccessControlSubjectScopeChannel,
+				Role:  channelRole,
+			}},
+		},
+		Resource: model.Resource{
+			Type: model.AccessControlPolicyTypeChannel,
+			ID:   channel.Id,
+		},
+		Action: model.PermissionReadChannelContent.Id,
+	})
+	if evalErr != nil || !d.Decision {
+		c.SetPermissionError(model.PermissionReadChannelContent)
+		return
+	}
+	isMember, _ := d.IsMember()
 
 	w.Header().Set("Cache-Control", "max-age=2592000, private")
 	if err := json.NewEncoder(w).Encode(info); err != nil {
