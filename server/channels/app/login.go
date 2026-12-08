@@ -244,6 +244,16 @@ func (a *App) DoLogin(rctx request.CTX, w http.ResponseWriter, r *http.Request, 
 		return nil, err
 	}
 
+	a.RecordSignInEvent(rctx, r, opts.IsMobile, model.SignInEvent{
+		Result:         model.SignInResultSuccess,
+		UserId:         user.Id,
+		SessionId:      session.Id,
+		ProviderId:     session.ProviderId,
+		MfaMethod:      session.MfaMethod,
+		CredentialType: session.CredentialType,
+		IdTokenCheck:   session.IdTokenCheck,
+	})
+
 	if user.LastLogin == 0 && len(user.Props) > 0 && user.Props[model.UserPropsKeyImportedInactive] == "true" {
 		delete(user.Props, model.UserPropsKeyImportedInactive)
 		if _, appErr := a.UpdateUser(rctx, user, false); appErr != nil {

@@ -20065,6 +20065,26 @@
     "description": "API error when a login session record's UserId field is malformed; 'UserId' is the field name and can stay untranslated."
   },
   {
+    "id": "model.sign_in_event.is_valid.field.app_error",
+    "translation": "Invalid field for sign-in log entry.",
+    "description": "Error when a sign-in log entry has a session or policy ID that is malformed, or a provider, MFA method, credential, ID token check or client value that is too long."
+  },
+  {
+    "id": "model.sign_in_event.is_valid.id.app_error",
+    "translation": "Invalid Id field for sign-in log entry.",
+    "description": "Error when a sign-in log entry's ID is malformed; 'Id' is the field name and can stay untranslated."
+  },
+  {
+    "id": "model.sign_in_event.is_valid.type.app_error",
+    "translation": "Invalid event type or result for sign-in log entry.",
+    "description": "Error when a sign-in log entry has no event type or result, or one that is too long."
+  },
+  {
+    "id": "model.sign_in_event.is_valid.user_id.app_error",
+    "translation": "Invalid user ID for sign-in log entry.",
+    "description": "Error when a sign-in log entry names a user whose ID is malformed. An entry for an unknown account has no user ID and is valid."
+  },
+  {
     "id": "model.team.is_valid.characters.app_error",
     "translation": "Name must be 2 or more lowercase alphanumeric characters.",
     "description": "API error when a team's URL name violates format rules; 'Name' here is the team's URL slug, and the constraint text (lowercase alphanumeric) should be kept precise."

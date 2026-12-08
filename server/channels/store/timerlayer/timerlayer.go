@@ -69,6 +69,7 @@ type TimerLayer struct {
 	SessionStore                    store.SessionStore
 	SessionAttributeStore           store.SessionAttributeStore
 	SharedChannelStore              store.SharedChannelStore
+	SignInEventStore                store.SignInEventStore
 	StatusStore                     store.StatusStore
 	SystemStore                     store.SystemStore
 	TeamStore                       store.TeamStore
@@ -281,6 +282,10 @@ func (s *TimerLayer) SessionAttribute() store.SessionAttributeStore {
 
 func (s *TimerLayer) SharedChannel() store.SharedChannelStore {
 	return s.SharedChannelStore
+}
+
+func (s *TimerLayer) SignInEvent() store.SignInEventStore {
+	return s.SignInEventStore
 }
 
 func (s *TimerLayer) Status() store.StatusStore {
@@ -578,6 +583,11 @@ type TimerLayerSessionAttributeStore struct {
 
 type TimerLayerSharedChannelStore struct {
 	store.SharedChannelStore
+	Root *TimerLayer
+}
+
+type TimerLayerSignInEventStore struct {
+	store.SignInEventStore
 	Root *TimerLayer
 }
 
@@ -12630,6 +12640,86 @@ func (s *TimerLayerSharedChannelStore) UpsertAttachment(remote *model.SharedChan
 	return result, err
 }
 
+func (s *TimerLayerSignInEventStore) CountRepeat(ipAddress string, reason string, since int64, at int64) (bool, error) {
+	start := time.Now()
+
+	result, err := s.SignInEventStore.CountRepeat(ipAddress, reason, since, at)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("SignInEventStore.CountRepeat", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerSignInEventStore) DeleteOlderThan(createAt int64, limit int) (int64, error) {
+	start := time.Now()
+
+	result, err := s.SignInEventStore.DeleteOlderThan(createAt, limit)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("SignInEventStore.DeleteOlderThan", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerSignInEventStore) PermanentDeleteByUser(userID string) (int64, error) {
+	start := time.Now()
+
+	result, err := s.SignInEventStore.PermanentDeleteByUser(userID)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("SignInEventStore.PermanentDeleteByUser", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerSignInEventStore) Save(event *model.SignInEvent) (*model.SignInEvent, error) {
+	start := time.Now()
+
+	result, err := s.SignInEventStore.Save(event)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("SignInEventStore.Save", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerSignInEventStore) Search(filter *model.SignInEventFilter) ([]*model.SignInEvent, error) {
+	start := time.Now()
+
+	result, err := s.SignInEventStore.Search(filter)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("SignInEventStore.Search", success, elapsed)
+	}
+	return result, err
+}
+
 func (s *TimerLayerStatusStore) Get(userID string) (*model.Status, error) {
 	start := time.Now()
 
@@ -16900,6 +16990,7 @@ func New(childStore store.Store, metrics einterfaces.MetricsInterface) *TimerLay
 	newStore.SessionStore = &TimerLayerSessionStore{SessionStore: childStore.Session(), Root: &newStore}
 	newStore.SessionAttributeStore = &TimerLayerSessionAttributeStore{SessionAttributeStore: childStore.SessionAttribute(), Root: &newStore}
 	newStore.SharedChannelStore = &TimerLayerSharedChannelStore{SharedChannelStore: childStore.SharedChannel(), Root: &newStore}
+	newStore.SignInEventStore = &TimerLayerSignInEventStore{SignInEventStore: childStore.SignInEvent(), Root: &newStore}
 	newStore.StatusStore = &TimerLayerStatusStore{StatusStore: childStore.Status(), Root: &newStore}
 	newStore.SystemStore = &TimerLayerSystemStore{SystemStore: childStore.System(), Root: &newStore}
 	newStore.TeamStore = &TimerLayerTeamStore{TeamStore: childStore.Team(), Root: &newStore}

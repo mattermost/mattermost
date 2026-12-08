@@ -2203,6 +2203,33 @@ func login(c *Context, w http.ResponseWriter, r *http.Request) {
 	var user *model.User
 	var err *model.AppError
 	var signIn *model.SignInRecord
+	signedIn := false
+
+	// Runs before the masking above, so the log keeps the real reason.
+	defer func() {
+		if c.Err == nil || signedIn {
+			return
+		}
+		// An empty authenticator app code is the prompt for one, not a refusal.
+		if c.Err.Id == "mfa.validate_token.authenticate.app_error" && mfaToken == "" {
+			return
+		}
+		refusal := app.SignInRefusal{
+			Reason:         c.Err.Id,
+			User:           user,
+			Id:             id,
+			LoginId:        loginId,
+			SignIn:         signIn,
+			CredentialType: model.SignInCredentialPassword,
+			IsMobile:       utils.IsMobileRequest(r),
+		}
+		if magicLinkToken != "" {
+			refusal.ProviderId = model.SignInProviderMagicLink
+			refusal.CredentialType = model.SignInCredentialMagicLink
+			refusal.LoginId = ""
+		}
+		c.App.RecordSignInRefusal(c.AppContext, r, refusal)
+	}()
 
 	if magicLinkToken != "" {
 		auditRec.AddMeta("login_method", "guest_magic_link")
@@ -2276,6 +2303,7 @@ func login(c *Context, w http.ResponseWriter, r *http.Request) {
 		c.Err = err
 		return
 	}
+	signedIn = true
 	c.AppContext = c.AppContext.WithSession(session)
 
 	c.LogAuditWithUserId(user.Id, "success")

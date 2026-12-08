@@ -1339,6 +1339,26 @@ func (_m *Store) SharedChannel() store.SharedChannelStore {
 	return r0
 }
 
+// SignInEvent provides a mock function with no fields
+func (_m *Store) SignInEvent() store.SignInEventStore {
+	ret := _m.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for SignInEvent")
+	}
+
+	var r0 store.SignInEventStore
+	if rf, ok := ret.Get(0).(func() store.SignInEventStore); ok {
+		r0 = rf()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(store.SignInEventStore)
+		}
+	}
+
+	return r0
+}
+
 // Status provides a mock function with no fields
 func (_m *Store) Status() store.StatusStore {
 	ret := _m.Called()

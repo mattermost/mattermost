@@ -44,6 +44,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/jobs/active_users"
 	"github.com/mattermost/mattermost/server/v8/channels/jobs/cleanup_desktop_tokens"
 	"github.com/mattermost/mattermost/server/v8/channels/jobs/cleanup_expired_access_tokens"
+	"github.com/mattermost/mattermost/server/v8/channels/jobs/cleanup_sign_in_events"
 	"github.com/mattermost/mattermost/server/v8/channels/jobs/delete_dms_preferences_migration"
 	"github.com/mattermost/mattermost/server/v8/channels/jobs/delete_empty_drafts_migration"
 	"github.com/mattermost/mattermost/server/v8/channels/jobs/delete_expired_posts"
@@ -1976,6 +1977,12 @@ func (s *Server) initJobs() {
 		model.JobTypeCleanupDesktopTokens,
 		cleanup_desktop_tokens.MakeWorker(s.Jobs),
 		cleanup_desktop_tokens.MakeScheduler(s.Jobs),
+	)
+
+	s.Jobs.RegisterJobType(
+		model.JobTypeCleanupSignInEvents,
+		cleanup_sign_in_events.MakeWorker(s.Jobs, s.platform.MultiAuthPolicyEnabled, time.Now),
+		cleanup_sign_in_events.MakeScheduler(s.Jobs, s.platform.MultiAuthPolicyEnabled),
 	)
 
 	s.Jobs.RegisterJobType(

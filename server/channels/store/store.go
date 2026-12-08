@@ -90,6 +90,7 @@ type Store interface {
 	PostAcknowledgement() PostAcknowledgementStore
 	PostPersistentNotification() PostPersistentNotificationStore
 	DesktopTokens() DesktopTokensStore
+	SignInEvent() SignInEventStore
 	ChannelBookmark() ChannelBookmarkStore
 	ScheduledPost() ScheduledPostStore
 	PropertyGroup() PropertyGroupStore
@@ -836,6 +837,19 @@ type DesktopTokensStore interface {
 	Delete(token string) error
 	DeleteByUserId(userID string) error
 	DeleteOlderThan(minCreatedAt int64) error
+}
+
+// SignInEventStore keeps the rows of the Sign-in Log.
+type SignInEventStore interface {
+	Save(event *model.SignInEvent) (*model.SignInEvent, error)
+	// CountRepeat counts one more refusal at time at in the newest refused row
+	// for the address and reason that started at or after since. It reports
+	// false when there is no such row.
+	CountRepeat(ipAddress, reason string, since, at int64) (bool, error)
+	Search(filter *model.SignInEventFilter) ([]*model.SignInEvent, error)
+	PermanentDeleteByUser(userID string) (int64, error)
+	// DeleteOlderThan removes at most limit rows that started before createAt.
+	DeleteOlderThan(createAt int64, limit int) (int64, error)
 }
 
 type EmojiStore interface {

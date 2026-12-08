@@ -532,6 +532,7 @@ const (
 	AuditEventSendVerificationEmail              = "sendVerificationEmail"              // send email verification link to user
 	AuditEventSetDefaultProfileImage             = "setDefaultProfileImage"             // set user profile image to default avatar
 	AuditEventSetProfileImage                    = "setProfileImage"                    // set custom profile image for user
+	AuditEventSignInEvent                        = "signInEvent"                        // sign-in or refusal whose Sign-in Log row could not be written
 	AuditEventSwitchAccountType                  = "switchAccountType"                  // switch user authentication method from one to another
 	AuditEventUpdatePassword                     = "updatePassword"                     // update user password
 	AuditEventUpdateUser                         = "updateUser"                         // update user account properties

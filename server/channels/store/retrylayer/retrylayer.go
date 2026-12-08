@@ -70,6 +70,7 @@ type RetryLayer struct {
 	SessionStore                    store.SessionStore
 	SessionAttributeStore           store.SessionAttributeStore
 	SharedChannelStore              store.SharedChannelStore
+	SignInEventStore                store.SignInEventStore
 	StatusStore                     store.StatusStore
 	SystemStore                     store.SystemStore
 	TeamStore                       store.TeamStore
@@ -282,6 +283,10 @@ func (s *RetryLayer) SessionAttribute() store.SessionAttributeStore {
 
 func (s *RetryLayer) SharedChannel() store.SharedChannelStore {
 	return s.SharedChannelStore
+}
+
+func (s *RetryLayer) SignInEvent() store.SignInEventStore {
+	return s.SignInEventStore
 }
 
 func (s *RetryLayer) Status() store.StatusStore {
@@ -579,6 +584,11 @@ type RetryLayerSessionAttributeStore struct {
 
 type RetryLayerSharedChannelStore struct {
 	store.SharedChannelStore
+	Root *RetryLayer
+}
+
+type RetryLayerSignInEventStore struct {
+	store.SignInEventStore
 	Root *RetryLayer
 }
 
@@ -15959,6 +15969,111 @@ func (s *RetryLayerSharedChannelStore) UpsertAttachment(remote *model.SharedChan
 
 }
 
+func (s *RetryLayerSignInEventStore) CountRepeat(ipAddress string, reason string, since int64, at int64) (bool, error) {
+
+	tries := 0
+	for {
+		result, err := s.SignInEventStore.CountRepeat(ipAddress, reason, since, at)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerSignInEventStore) DeleteOlderThan(createAt int64, limit int) (int64, error) {
+
+	tries := 0
+	for {
+		result, err := s.SignInEventStore.DeleteOlderThan(createAt, limit)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerSignInEventStore) PermanentDeleteByUser(userID string) (int64, error) {
+
+	tries := 0
+	for {
+		result, err := s.SignInEventStore.PermanentDeleteByUser(userID)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerSignInEventStore) Save(event *model.SignInEvent) (*model.SignInEvent, error) {
+
+	tries := 0
+	for {
+		result, err := s.SignInEventStore.Save(event)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerSignInEventStore) Search(filter *model.SignInEventFilter) ([]*model.SignInEvent, error) {
+
+	tries := 0
+	for {
+		result, err := s.SignInEventStore.Search(filter)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
 func (s *RetryLayerStatusStore) Get(userID string) (*model.Status, error) {
 
 	tries := 0
@@ -21353,6 +21468,7 @@ func New(childStore store.Store) *RetryLayer {
 	newStore.SessionStore = &RetryLayerSessionStore{SessionStore: childStore.Session(), Root: &newStore}
 	newStore.SessionAttributeStore = &RetryLayerSessionAttributeStore{SessionAttributeStore: childStore.SessionAttribute(), Root: &newStore}
 	newStore.SharedChannelStore = &RetryLayerSharedChannelStore{SharedChannelStore: childStore.SharedChannel(), Root: &newStore}
+	newStore.SignInEventStore = &RetryLayerSignInEventStore{SignInEventStore: childStore.SignInEvent(), Root: &newStore}
 	newStore.StatusStore = &RetryLayerStatusStore{StatusStore: childStore.Status(), Root: &newStore}
 	newStore.SystemStore = &RetryLayerSystemStore{SystemStore: childStore.System(), Root: &newStore}
 	newStore.TeamStore = &RetryLayerTeamStore{TeamStore: childStore.Team(), Root: &newStore}

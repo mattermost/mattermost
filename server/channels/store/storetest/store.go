@@ -63,6 +63,7 @@ type Store struct {
 	PostAcknowledgementStore        mocks.PostAcknowledgementStore
 	PostPersistentNotificationStore mocks.PostPersistentNotificationStore
 	DesktopTokensStore              mocks.DesktopTokensStore
+	SignInEventStore                mocks.SignInEventStore
 	ChannelBookmarkStore            mocks.ChannelBookmarkStore
 	ChannelGuardStore               mocks.ChannelGuardStore
 	ScheduledPostStore              mocks.ScheduledPostStore
@@ -127,6 +128,7 @@ func (s *Store) ChannelMemberHistory() store.ChannelMemberHistoryStore {
 func (s *Store) ChannelBookmark() store.ChannelBookmarkStore { return &s.ChannelBookmarkStore }
 func (s *Store) ChannelGuard() store.ChannelGuardStore       { return &s.ChannelGuardStore }
 func (s *Store) DesktopTokens() store.DesktopTokensStore     { return &s.DesktopTokensStore }
+func (s *Store) SignInEvent() store.SignInEventStore         { return &s.SignInEventStore }
 func (s *Store) NotifyAdmin() store.NotifyAdminStore         { return &s.NotifyAdminStore }
 func (s *Store) Group() store.GroupStore                     { return &s.GroupStore }
 func (s *Store) LinkMetadata() store.LinkMetadataStore       { return &s.LinkMetadataStore }
@@ -252,6 +254,7 @@ func (s *Store) AssertExpectations(t mock.TestingT) bool {
 		&s.PostAcknowledgementStore,
 		&s.PostPersistentNotificationStore,
 		&s.DesktopTokensStore,
+		&s.SignInEventStore,
 		&s.ChannelBookmarkStore,
 		&s.ChannelGuardStore,
 		&s.ScheduledPostStore,

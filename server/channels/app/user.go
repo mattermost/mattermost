@@ -2254,6 +2254,11 @@ func (a *App) permanentDeleteUserData(rctx request.CTX, userID string) error {
 	if err := ss.DesktopTokens().DeleteByUserId(userID); err != nil {
 		return err
 	}
+	// Regardless of the MultiAuthPolicy flag: rows written while it was on
+	// must not outlive the account.
+	if _, err := ss.SignInEvent().PermanentDeleteByUser(userID); err != nil {
+		return err
+	}
 	if err := ss.CommandWebhook().PermanentDeleteByUser(userID); err != nil {
 		return err
 	}
