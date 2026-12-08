@@ -83,8 +83,6 @@ func TestFixedSignInRecords(t *testing.T) {
 		{"magic link", MagicLinkSignInRecord(), model.SignInRecord{ProviderId: model.SignInProviderMagicLink, CredentialType: model.SignInCredentialMagicLink, MfaMethod: model.SignInMfaNone}},
 		{"cloud", CloudSignInRecord(), model.SignInRecord{ProviderId: model.SignInProviderCloud, CredentialType: model.SignInCredentialCloudToken, MfaMethod: model.SignInMfaNone}},
 		{"intune", IntuneSignInRecord(), model.SignInRecord{ProviderId: model.SignInProviderIntune, CredentialType: model.SignInCredentialIntune, MfaMethod: model.SignInMfaNone}},
-		{"openid", OAuthSignInRecord(model.ServiceOpenid), model.SignInRecord{ProviderId: model.SignInProviderOpenId, CredentialType: model.SignInCredentialSSO, MfaMethod: model.SignInMfaNone}},
-		{"gitlab", OAuthSignInRecord(model.ServiceGitlab), model.SignInRecord{ProviderId: model.SignInProviderGitLab, CredentialType: model.SignInCredentialSSO, MfaMethod: model.SignInMfaNone}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

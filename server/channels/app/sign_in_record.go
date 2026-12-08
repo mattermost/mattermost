@@ -58,13 +58,6 @@ func IntuneSignInRecord() *model.SignInRecord {
 	return &model.SignInRecord{ProviderId: model.SignInProviderIntune, CredentialType: model.SignInCredentialIntune, MfaMethod: model.SignInMfaNone}
 }
 
-// OAuthSignInRecord is the record of a GitLab, Google, Office 365 or OpenID
-// Connect sign-in. It reports no MFA until the ID token check can vouch for
-// the provider's acr and amr claims.
-func OAuthSignInRecord(service string) *model.SignInRecord {
-	return &model.SignInRecord{ProviderId: service, CredentialType: model.SignInCredentialSSO, MfaMethod: model.SignInMfaNone}
-}
-
 // SamlSignInRecord is the record of a SAML sign-in. MFA counts only when an
 // authentication context the provider reported is in the admin's mapping.
 // It is nil with the flag off, which spares the mapping read.

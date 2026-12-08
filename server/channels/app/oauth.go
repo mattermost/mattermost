@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -809,7 +810,7 @@ func (a *App) LoginByOAuth(rctx request.CTX, service string, userData io.Reader,
 			map[string]any{"Service": service}, "", http.StatusBadRequest).Wrap(err2)
 	}
 
-	authUser, err2 := provider.GetUserFromJSON(rctx, bytes.NewReader(buf.Bytes()), tokenUser, settings)
+	authUser, err2 := provider.GetUserFromJSON(rctx, service, bytes.NewReader(buf.Bytes()), tokenUser, settings)
 	if err2 != nil {
 		return nil, false, model.NewAppError("LoginByOAuth", "api.user.login_by_oauth.parse.app_error",
 			map[string]any{"Service": service}, "", http.StatusBadRequest).Wrap(err2)
@@ -923,7 +924,7 @@ func (a *App) CompleteSwitchWithOAuth(rctx request.CTX, service string, userData
 			map[string]any{"Service": service}, "", http.StatusBadRequest).Wrap(err)
 	}
 
-	ssoUser, err1 := provider.GetUserFromJSON(rctx, userData, tokenUser, settings)
+	ssoUser, err1 := provider.GetUserFromJSON(rctx, service, userData, tokenUser, settings)
 	if err1 != nil {
 		return nil, model.NewAppError("CompleteSwitchWithOAuth", "api.user.complete_switch_with_oauth.parse.app_error",
 			map[string]any{"Service": service}, "", http.StatusBadRequest).Wrap(err1)
@@ -1024,7 +1025,12 @@ func (a *App) GetAuthorizationCode(rctx request.CTX, w http.ResponseWriter, r *h
 	endpoint := *sso.AuthEndpoint
 	scope := oauthAuthorizationScope(service, sso)
 
-	tokenExtra := generateOAuthStateTokenExtra(props["email"], props["action"], cookieValue)
+	var nonce string
+	if a.MultiAuthPolicyEnabled() && slices.Contains(strings.Fields(scope), OpenIDScope) {
+		nonce = model.NewRandomString(32)
+	}
+
+	tokenExtra := generateOAuthStateTokenExtra(props["email"], props["action"], cookieValue, nonce)
 	stateToken, err := a.CreateOAuthStateToken(tokenExtra)
 	if err != nil {
 		return "", err
@@ -1050,6 +1056,10 @@ func (a *App) GetAuthorizationCode(rctx request.CTX, w http.ResponseWriter, r *h
 		authURL += "&login_hint=" + utils.URLEncode(loginHint)
 	}
 
+	if nonce != "" {
+		authURL += "&nonce=" + url.QueryEscape(nonce)
+	}
+
 	return authURL, nil
 }
 
@@ -1063,6 +1073,8 @@ type OAuthAuthorization struct {
 	IDToken string
 	// TokenUser is the user the provider built from the ID token, nil without one.
 	TokenUser *model.User
+	// Nonce is the nonce sent with the authorization request, "" when none was.
+	Nonce string
 }
 
 func (a *App) AuthorizeOAuthUser(rctx request.CTX, w http.ResponseWriter, r *http.Request, service, code, state, redirectURI string) (*OAuthAuthorization, map[string]string, *model.AppError) {
@@ -1101,7 +1113,7 @@ func (a *App) AuthorizeOAuthUser(rctx request.CTX, w http.ResponseWriter, r *htt
 		return nil, stateProps, model.NewAppError("AuthorizeOAuthUser", "api.user.authorize_oauth_user.invalid_state.app_error", nil, "", http.StatusBadRequest).Wrap(cookieErr)
 	}
 
-	tokenEmail, tokenAction, tokenCookie, parseErr := parseOAuthStateTokenExtra(expectedToken.Extra)
+	tokenEmail, tokenAction, tokenCookie, tokenNonce, parseErr := parseOAuthStateTokenExtra(expectedToken.Extra)
 	if parseErr != nil {
 		return nil, stateProps, model.NewAppError("AuthorizeOAuthUser", "api.user.authorize_oauth_user.invalid_state.app_error", nil, "", http.StatusBadRequest).Wrap(parseErr)
 	}
@@ -1173,7 +1185,7 @@ func (a *App) AuthorizeOAuthUser(rctx request.CTX, w http.ResponseWriter, r *htt
 
 	var userFromToken *model.User
 	if ar.IdToken != "" {
-		userFromToken, err = provider.GetUserFromIdToken(rctx, ar.IdToken)
+		userFromToken, err = provider.GetUserFromIdToken(rctx, service, ar.IdToken)
 		if err != nil {
 			return nil, stateProps, model.NewAppError("AuthorizeOAuthUser", "api.user.authorize_oauth_user.token_failed.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
@@ -1213,7 +1225,7 @@ func (a *App) AuthorizeOAuthUser(rctx request.CTX, w http.ResponseWriter, r *htt
 	}
 
 	// Note that resp.Body is not closed here, so it must be closed by the caller
-	return &OAuthAuthorization{UserInfo: resp.Body, IDToken: ar.IdToken, TokenUser: userFromToken}, stateProps, nil
+	return &OAuthAuthorization{UserInfo: resp.Body, IDToken: ar.IdToken, TokenUser: userFromToken, Nonce: tokenNonce}, stateProps, nil
 }
 
 func (a *App) SwitchEmailToOAuth(rctx request.CTX, w http.ResponseWriter, r *http.Request, email, password, code, service string) (string, *model.AppError) {
@@ -1304,8 +1316,14 @@ func (a *App) SwitchOAuthToEmail(rctx request.CTX, email, password, requesterId 
 	return "/login?extra=signin_change", nil
 }
 
-func generateOAuthStateTokenExtra(email, action, cookie string) string {
-	return email + ":" + action + ":" + cookie
+// generateOAuthStateTokenExtra builds "email:action:cookie", with ":nonce"
+// appended when a nonce was sent.
+func generateOAuthStateTokenExtra(email, action, cookie, nonce string) string {
+	extra := email + ":" + action + ":" + cookie
+	if nonce != "" {
+		extra += ":" + nonce
+	}
+	return extra
 }
 
 func (a *App) GetAuthorizationServerMetadata(rctx request.CTX) (*model.AuthorizationServerMetadata, *model.AppError) {
@@ -1355,17 +1373,20 @@ func (a *App) RegisterOAuthClient(rctx request.CTX, req *model.ClientRegistratio
 	return oauthApp, nil
 }
 
-// parseOAuthStateTokenExtra parses a token extra string in the format "email:action:cookie".
-// Returns an error if the token does not contain exactly 3 colon-separated parts.
-func parseOAuthStateTokenExtra(tokenExtra string) (email, action, cookie string, err error) {
+// parseOAuthStateTokenExtra parses a token extra string in the format
+// "email:action:cookie" or "email:action:cookie:nonce".
+func parseOAuthStateTokenExtra(tokenExtra string) (email, action, cookie, nonce string, err error) {
 	parts := strings.Split(tokenExtra, ":")
-	if len(parts) != 3 {
-		return "", "", "", fmt.Errorf("invalid token format: expected exactly 3 parts separated by ':', got %d", len(parts))
+	if len(parts) != 3 && len(parts) != 4 {
+		return "", "", "", "", fmt.Errorf("invalid token format: expected 3 or 4 parts separated by ':', got %d", len(parts))
 	}
 
 	email = parts[0]
 	action = parts[1]
 	cookie = parts[2]
+	if len(parts) == 4 {
+		nonce = parts[3]
+	}
 
-	return email, action, cookie, nil
+	return email, action, cookie, nonce, nil
 }

@@ -429,7 +429,7 @@ func TestAuthorizeOAuthUser(t *testing.T) {
 	}
 
 	makeToken := func(th *TestHelper, cookie string) *model.Token {
-		token, appErr := th.App.CreateOAuthStateToken(generateOAuthStateTokenExtra("", "", cookie))
+		token, appErr := th.App.CreateOAuthStateToken(generateOAuthStateTokenExtra("", "", cookie, ""))
 		require.Nil(t, appErr)
 		return token
 	}
@@ -500,7 +500,7 @@ func TestAuthorizeOAuthUser(t *testing.T) {
 		action := model.OAuthActionEmailToSSO
 		cookie := model.NewId()
 
-		token, err := th.App.CreateOAuthStateToken(generateOAuthStateTokenExtra(email, action, cookie))
+		token, err := th.App.CreateOAuthStateToken(generateOAuthStateTokenExtra(email, action, cookie, ""))
 		require.Nil(t, err)
 
 		state := base64.StdEncoding.EncodeToString([]byte(model.MapToJSON(map[string]string{
@@ -1899,47 +1899,49 @@ func TestSwitchOAuthToEmail(t *testing.T) {
 
 func TestParseOAuthStateTokenExtra(t *testing.T) {
 	t.Run("valid token with normal values", func(t *testing.T) {
-		email, action, cookie, err := parseOAuthStateTokenExtra("user@example.com:email_to_sso:randomcookie123")
+		email, action, cookie, nonce, err := parseOAuthStateTokenExtra("user@example.com:email_to_sso:randomcookie123")
 		require.NoError(t, err)
 		assert.Equal(t, "user@example.com", email)
 		assert.Equal(t, "email_to_sso", action)
 		assert.Equal(t, "randomcookie123", cookie)
+		assert.Empty(t, nonce)
 	})
 
 	t.Run("valid token with empty email and action", func(t *testing.T) {
-		email, action, cookie, err := parseOAuthStateTokenExtra("::randomcookie123")
+		email, action, cookie, _, err := parseOAuthStateTokenExtra("::randomcookie123")
 		require.NoError(t, err)
 		assert.Equal(t, "", email)
 		assert.Equal(t, "", action)
 		assert.Equal(t, "randomcookie123", cookie)
 	})
 
-	t.Run("token with too many colons", func(t *testing.T) {
-		_, _, _, err := parseOAuthStateTokenExtra("user@example.com:action:value:extra")
-		require.Error(t, err)
-		assert.Contains(t, err.Error(), "expected exactly 3 parts")
-		assert.Contains(t, err.Error(), "got 4")
+	t.Run("valid token with a nonce", func(t *testing.T) {
+		email, action, cookie, nonce, err := parseOAuthStateTokenExtra(generateOAuthStateTokenExtra("user@example.com", "login", "cookie", "nonce"))
+		require.NoError(t, err)
+		assert.Equal(t, "user@example.com", email)
+		assert.Equal(t, "login", action)
+		assert.Equal(t, "cookie", cookie)
+		assert.Equal(t, "nonce", nonce)
 	})
 
-	t.Run("token with too few colons", func(t *testing.T) {
-		_, _, _, err := parseOAuthStateTokenExtra("user@example.com:email_to_sso")
-		require.Error(t, err)
-		assert.Contains(t, err.Error(), "expected exactly 3 parts")
-		assert.Contains(t, err.Error(), "got 2")
-	})
-
-	t.Run("token with no colons", func(t *testing.T) {
-		_, _, _, err := parseOAuthStateTokenExtra("invalidtoken")
-		require.Error(t, err)
-		assert.Contains(t, err.Error(), "expected exactly 3 parts")
-		assert.Contains(t, err.Error(), "got 1")
-	})
-
-	t.Run("empty token string", func(t *testing.T) {
-		_, _, _, err := parseOAuthStateTokenExtra("")
-		require.Error(t, err)
-		assert.Contains(t, err.Error(), "expected exactly 3 parts")
-	})
+	testCases := []struct {
+		name  string
+		extra string
+		got   string
+	}{
+		{"token with too many colons", "user@example.com:action:value:nonce:extra", "got 5"},
+		{"token with too few colons", "user@example.com:email_to_sso", "got 2"},
+		{"token with no colons", "invalidtoken", "got 1"},
+		{"empty token string", "", "got 1"},
+	}
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, _, _, _, err := parseOAuthStateTokenExtra(tc.extra)
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), "expected 3 or 4 parts")
+			assert.Contains(t, err.Error(), tc.got)
+		})
+	}
 }
 
 func TestAuthorizeOAuthUser_InvalidToken(t *testing.T) {
@@ -1970,7 +1972,7 @@ func TestAuthorizeOAuthUser_InvalidToken(t *testing.T) {
 		invalidEmail := "user@example.com:action"
 		action := "email_to_sso"
 
-		tokenExtra := generateOAuthStateTokenExtra(invalidEmail, action, cookieValue)
+		tokenExtra := generateOAuthStateTokenExtra(invalidEmail, action, cookieValue, "")
 		token, err := th.App.CreateOAuthStateToken(tokenExtra)
 		require.Nil(t, err)
 
@@ -1999,7 +2001,7 @@ func TestAuthorizeOAuthUser_InvalidToken(t *testing.T) {
 		cookieValue := model.NewId()
 		action := "email_to_sso"
 
-		tokenExtra := generateOAuthStateTokenExtra("token@example.com", action, cookieValue)
+		tokenExtra := generateOAuthStateTokenExtra("token@example.com", action, cookieValue, "")
 		token, err := th.App.CreateOAuthStateToken(tokenExtra)
 		require.Nil(t, err)
 
@@ -2028,7 +2030,7 @@ func TestAuthorizeOAuthUser_InvalidToken(t *testing.T) {
 		cookieValue := model.NewId()
 		email := "user@example.com"
 
-		tokenExtra := generateOAuthStateTokenExtra(email, "email_to_sso", cookieValue)
+		tokenExtra := generateOAuthStateTokenExtra(email, "email_to_sso", cookieValue, "")
 		token, err := th.App.CreateOAuthStateToken(tokenExtra)
 		require.Nil(t, err)
 
@@ -2057,7 +2059,7 @@ func TestAuthorizeOAuthUser_InvalidToken(t *testing.T) {
 		email := "user@example.com"
 		action := "email_to_sso"
 
-		tokenExtra := generateOAuthStateTokenExtra(email, action, "token-cookie-value")
+		tokenExtra := generateOAuthStateTokenExtra(email, action, "token-cookie-value", "")
 		token, err := th.App.CreateOAuthStateToken(tokenExtra)
 		require.Nil(t, err)
 

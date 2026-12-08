@@ -11,7 +11,9 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	saml2 "github.com/mattermost/gosaml2"
 	"github.com/mattermost/gosaml2/types"
@@ -168,7 +170,7 @@ func TestIntuneSignInRecord(t *testing.T) {
 
 type gitLabTestProvider struct{}
 
-func (gitLabTestProvider) GetUserFromJSON(_ request.CTX, data io.Reader, _ *model.User, _ *model.SSOSettings) (*model.User, error) {
+func (gitLabTestProvider) GetUserFromJSON(_ request.CTX, _ string, data io.Reader, _ *model.User, _ *model.SSOSettings) (*model.User, error) {
 	var user model.User
 	if err := json.NewDecoder(data).Decode(&user); err != nil {
 		return nil, err
@@ -182,7 +184,7 @@ func (gitLabTestProvider) GetSSOSettings(_ request.CTX, config *model.Config, _ 
 	return &config.GitLabSettings, nil
 }
 
-func (gitLabTestProvider) GetUserFromIdToken(request.CTX, string) (*model.User, error) {
+func (gitLabTestProvider) GetUserFromIdToken(request.CTX, string, string) (*model.User, error) {
 	return nil, nil
 }
 
@@ -345,4 +347,153 @@ func TestCompleteSamlHandoffSignInRecord(t *testing.T) {
 			})
 		}
 	}
+}
+
+type openIDTestProvider struct {
+	gitLabTestProvider
+	mu     sync.Mutex
+	inputs []einterfaces.OAuthIDTokenInput
+	result einterfaces.OAuthIDTokenResult
+}
+
+func (p *openIDTestProvider) GetUserFromJSON(rctx request.CTX, service string, data io.Reader, tokenUser *model.User, settings *model.SSOSettings) (*model.User, error) {
+	user, err := p.gitLabTestProvider.GetUserFromJSON(rctx, service, data, tokenUser, settings)
+	if user != nil {
+		user.AuthService = model.ServiceOpenid
+	}
+	return user, err
+}
+
+func (p *openIDTestProvider) GetSSOSettings(_ request.CTX, config *model.Config, _ string) (*model.SSOSettings, error) {
+	return &config.OpenIdSettings, nil
+}
+
+func (p *openIDTestProvider) CheckIDToken(_ request.CTX, in einterfaces.OAuthIDTokenInput) einterfaces.OAuthIDTokenResult {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.inputs = append(p.inputs, in)
+	return p.result
+}
+
+func (p *openIDTestProvider) take(result einterfaces.OAuthIDTokenResult) []einterfaces.OAuthIDTokenInput {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	inputs := p.inputs
+	p.inputs = nil
+	p.result = result
+	return inputs
+}
+
+func TestOpenIDCompleteSignInRecord(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+
+	user, appErr := th.App.CreateUser(th.Context, &model.User{
+		Email:    "openid-" + model.NewId() + "@example.com",
+		Username: "openid" + model.NewId(),
+		Password: model.NewTestPassword(),
+	})
+	require.Nil(t, appErr)
+	_, err := th.App.Srv().Store().User().UpdateAuthData(user.Id, model.ServiceOpenid, &user.Email, user.Email, true)
+	require.NoError(t, err)
+
+	idp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/token":
+			_, _ = w.Write([]byte(`{"access_token":"openid-token","token_type":"bearer","id_token":"the-id-token"}`))
+		case "/user":
+			_ = json.NewEncoder(w).Encode(map[string]string{"email": user.Email, "username": user.Username})
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer idp.Close()
+
+	provider := &openIDTestProvider{}
+	previous := einterfaces.GetOAuthProvider(model.ServiceOpenid)
+	einterfaces.RegisterOAuthProvider(model.ServiceOpenid, provider)
+	t.Cleanup(func() { einterfaces.RegisterOAuthProvider(model.ServiceOpenid, previous) })
+
+	idpURL, err := url.Parse(idp.URL)
+	require.NoError(t, err)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.OpenIdSettings.Enable = true
+		*cfg.OpenIdSettings.Id = model.NewId()
+		*cfg.OpenIdSettings.Secret = model.NewId()
+		*cfg.OpenIdSettings.Scope = "profile openid email"
+		*cfg.OpenIdSettings.AuthEndpoint = idp.URL + "/authorize"
+		*cfg.OpenIdSettings.TokenEndpoint = idp.URL + "/token"
+		*cfg.OpenIdSettings.UserAPIEndpoint = idp.URL + "/user"
+		*cfg.ServiceSettings.AllowedUntrustedInternalConnections = idpURL.Hostname()
+	})
+	require.NoError(t, th.App.SaveProviderMfaMapping(model.SignInProviderOpenId, &model.ProviderMfaMapping{Amr: []string{"mfa"}}))
+
+	// signIn returns the nonce the authorization request carried.
+	signIn := func(t *testing.T) (string, *httptest.ResponseRecorder) {
+		start := httptest.NewRecorder()
+		loginURL, appErr := th.App.GetOAuthLoginEndpoint(th.Context, start, httptest.NewRequest(http.MethodGet, "/oauth/openid/login", nil),
+			model.ServiceOpenid, model.OAuthActionLogin, "", "", false, "", "", "")
+		require.Nil(t, appErr)
+		parsed, err := url.Parse(loginURL)
+		require.NoError(t, err)
+
+		req := httptest.NewRequest(http.MethodGet, "/login/openid/complete?code=abc&state="+url.QueryEscape(parsed.Query().Get("state")), nil)
+		for _, c := range start.Result().Cookies() {
+			req.AddCookie(c)
+		}
+		res := httptest.NewRecorder()
+		th.Web.MainRouter.ServeHTTP(res, req)
+		return parsed.Query().Get("nonce"), res
+	}
+	record := func(check, mfa string) model.SignInRecord {
+		return model.SignInRecord{ProviderId: model.SignInProviderOpenId, CredentialType: model.SignInCredentialSSO, MfaMethod: mfa, IdTokenCheck: check}
+	}
+
+	testCases := []struct {
+		name   string
+		result einterfaces.OAuthIDTokenResult
+		want   model.SignInRecord
+	}{
+		{"a verified token with mapped MFA", einterfaces.OAuthIDTokenResult{Check: model.IdTokenCheckVerified, Amr: []string{"pwd", "mfa"}}, record(model.IdTokenCheckVerified, model.SignInMfaProvider)},
+		{"a verified token without mapped MFA", einterfaces.OAuthIDTokenResult{Check: model.IdTokenCheckVerified, Amr: []string{"pwd"}}, record(model.IdTokenCheckVerified, model.SignInMfaNone)},
+		{"a failed token still signs in", einterfaces.OAuthIDTokenResult{Check: model.IdTokenCheckFailed, Reason: "the token has expired", Amr: []string{"mfa"}}, record(model.IdTokenCheckFailed, model.SignInMfaNone)},
+		{"an unverifiable token still signs in", einterfaces.OAuthIDTokenResult{Check: model.IdTokenCheckUnverifiable, Reason: "no discovery endpoint is configured"}, record(model.IdTokenCheckUnverifiable, model.SignInMfaNone)},
+	}
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			th.App.Srv().Platform().SetMultiAuthPolicyEnabled(true)
+			provider.take(tc.result)
+
+			nonce, res := signIn(t)
+			assertSignInRecord(t, true, sessionFromCookie(t, th, res), tc.want)
+
+			require.NotEmpty(t, nonce)
+			inputs := provider.take(einterfaces.OAuthIDTokenResult{})
+			require.Len(t, inputs, 1)
+			assert.Equal(t, model.ServiceOpenid, inputs[0].Service)
+			assert.Equal(t, "the-id-token", inputs[0].IDToken)
+			assert.Equal(t, nonce, inputs[0].Nonce)
+		})
+	}
+
+	t.Run("failed and unverifiable tokens are counted", func(t *testing.T) {
+		require.EventuallyWithT(t, func(c *assert.CollectT) {
+			stats, err := th.App.GetIdTokenCheckStats(model.SignInProviderOpenId)
+			require.NoError(c, err)
+			assert.Equal(c, int64(1), stats.Failed)
+			assert.Equal(c, "the token has expired", stats.LastFailedReason)
+			assert.Equal(c, int64(1), stats.Unverifiable)
+			assert.Equal(c, "no discovery endpoint is configured", stats.LastUnverifiableReason)
+		}, 10*time.Second, 50*time.Millisecond)
+	})
+
+	t.Run("the flag off sends no nonce and checks no token", func(t *testing.T) {
+		th.App.Srv().Platform().SetMultiAuthPolicyEnabled(false)
+		provider.take(einterfaces.OAuthIDTokenResult{Check: model.IdTokenCheckVerified})
+
+		nonce, res := signIn(t)
+		assertSignInRecord(t, false, sessionFromCookie(t, th, res), model.SignInRecord{})
+		assert.Empty(t, nonce, "no nonce is sent")
+		assert.Empty(t, provider.take(einterfaces.OAuthIDTokenResult{}), "the ID token is not checked")
+	})
 }

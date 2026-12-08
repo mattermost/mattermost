@@ -127,3 +127,37 @@ type ProviderMfaMapping struct {
 	Amr          []string `json:"amr"`
 	AuthnContext []string `json:"authn_context"`
 }
+
+// IdTokenCheckStats counts a provider's sign-ins whose ID token did not
+// verify, with when and why it last happened.
+type IdTokenCheckStats struct {
+	Failed                 int64  `json:"failed"`
+	LastFailedAt           int64  `json:"last_failed_at,omitempty"`
+	LastFailedReason       string `json:"last_failed_reason,omitempty"`
+	Unverifiable           int64  `json:"unverifiable"`
+	LastUnverifiableAt     int64  `json:"last_unverifiable_at,omitempty"`
+	LastUnverifiableReason string `json:"last_unverifiable_reason,omitempty"`
+}
+
+// Add counts one sign-in whose ID token check had the result, at the time in
+// milliseconds. Verified tokens are not counted.
+func (s *IdTokenCheckStats) Add(check, reason string, at int64) {
+	switch check {
+	case IdTokenCheckFailed:
+		s.Merge(&IdTokenCheckStats{Failed: 1, LastFailedAt: at, LastFailedReason: reason})
+	case IdTokenCheckUnverifiable:
+		s.Merge(&IdTokenCheckStats{Unverifiable: 1, LastUnverifiableAt: at, LastUnverifiableReason: reason})
+	}
+}
+
+// Merge adds the counts of o, keeping whichever last occurrence is later.
+func (s *IdTokenCheckStats) Merge(o *IdTokenCheckStats) {
+	s.Failed += o.Failed
+	if o.LastFailedAt >= s.LastFailedAt && o.Failed > 0 {
+		s.LastFailedAt, s.LastFailedReason = o.LastFailedAt, o.LastFailedReason
+	}
+	s.Unverifiable += o.Unverifiable
+	if o.LastUnverifiableAt >= s.LastUnverifiableAt && o.Unverifiable > 0 {
+		s.LastUnverifiableAt, s.LastUnverifiableReason = o.LastUnverifiableAt, o.LastUnverifiableReason
+	}
+}

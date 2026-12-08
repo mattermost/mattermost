@@ -55,6 +55,8 @@ type Channels struct {
 	pluginLicenseListenerID       string
 	pluginClusterLeaderListenerID string
 
+	idTokenChecks idTokenChecks
+
 	// guardCache caches ChannelGuards rows by ChannelId -> []*store.ChannelGuard.
 	guardCache atomic.Pointer[sync.Map]
 

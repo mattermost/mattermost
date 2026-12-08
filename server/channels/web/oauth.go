@@ -385,10 +385,11 @@ func completeOAuth(c *Context, w http.ResponseWriter, r *http.Request) {
 		if val, ok := props["desktop_token"]; ok {
 			desktopToken = val
 		}
+		signIn := c.App.OAuthSignInRecord(c.AppContext, service, auth)
 
 		// If it's a desktop login we generate a token and redirect to another endpoint to handle session creation
 		if desktopToken != "" {
-			serverToken, serverTokenErr := c.App.GenerateAndSaveDesktopToken(time.Now().Unix(), user, app.OAuthSignInRecord(service))
+			serverToken, serverTokenErr := c.App.GenerateAndSaveDesktopToken(time.Now().Unix(), user, signIn)
 			if serverTokenErr != nil {
 				serverTokenErr.Translate(c.AppContext.T)
 				c.LogErrorByCode(serverTokenErr)
@@ -423,7 +424,7 @@ func completeOAuth(c *Context, w http.ResponseWriter, r *http.Request) {
 		session, err := c.App.DoLogin(c.AppContext, w, r, user, model.LoginOptions{
 			IsMobile:    isMobile,
 			IsOAuthUser: isOAuthUser,
-			SignIn:      app.OAuthSignInRecord(service),
+			SignIn:      signIn,
 		})
 		if err != nil {
 			err.Translate(c.AppContext.T)

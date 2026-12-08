@@ -486,7 +486,7 @@ func (a *App) CreateOAuthUser(rctx request.CTX, service string, userData io.Read
 		return nil, false, model.NewAppError("CreateOAuthUser", "api.user.oauth.get_settings.app_error", map[string]any{"Service": service}, "", http.StatusInternalServerError).Wrap(getErr)
 	}
 
-	user, getErr = provider.GetUserFromJSON(rctx, userData, tokenUser, settings)
+	user, getErr = provider.GetUserFromJSON(rctx, service, userData, tokenUser, settings)
 	if getErr != nil {
 		return nil, false, model.NewAppError("CreateOAuthUser", "api.user.create_oauth_user.create.app_error", map[string]any{"Service": service}, "", http.StatusInternalServerError).Wrap(getErr)
 	}
@@ -2732,7 +2732,7 @@ func (a *App) UpdateOAuthUserAttrs(rctx request.CTX, userData io.Reader, user *m
 	if err != nil {
 		return model.NewAppError("UpdateOAuthUserAttrs", "api.user.oauth.get_settings.app_error", map[string]any{"Service": service}, "", http.StatusInternalServerError).Wrap(err)
 	}
-	oauthUser, err1 := provider.GetUserFromJSON(rctx, userData, tokenUser, settings)
+	oauthUser, err1 := provider.GetUserFromJSON(rctx, service, userData, tokenUser, settings)
 	if err1 != nil {
 		return model.NewAppError("UpdateOAuthUserAttrs", "api.user.update_oauth_user_attrs.get_user.app_error", map[string]any{"Service": service}, "", http.StatusBadRequest).Wrap(err1)
 	}

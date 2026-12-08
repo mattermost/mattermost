@@ -77,3 +77,22 @@ func TestIsSsoProviderId(t *testing.T) {
 		assert.False(t, IsSsoProviderId(id), id)
 	}
 }
+
+func TestIdTokenCheckStats(t *testing.T) {
+	var stats IdTokenCheckStats
+	stats.Add(IdTokenCheckVerified, "", 10)
+	assert.Equal(t, IdTokenCheckStats{}, stats)
+
+	stats.Add(IdTokenCheckFailed, "expired", 20)
+	stats.Add(IdTokenCheckUnverifiable, "no keys", 30)
+	stats.Merge(&IdTokenCheckStats{Failed: 2, LastFailedAt: 15, LastFailedReason: "older"})
+	assert.Equal(t, IdTokenCheckStats{
+		Failed: 3, LastFailedAt: 20, LastFailedReason: "expired",
+		Unverifiable: 1, LastUnverifiableAt: 30, LastUnverifiableReason: "no keys",
+	}, stats)
+
+	stats.Merge(&IdTokenCheckStats{Unverifiable: 1, LastUnverifiableAt: 40, LastUnverifiableReason: "newer"})
+	assert.Equal(t, int64(2), stats.Unverifiable)
+	assert.Equal(t, "newer", stats.LastUnverifiableReason)
+	assert.Equal(t, "expired", stats.LastFailedReason)
+}
