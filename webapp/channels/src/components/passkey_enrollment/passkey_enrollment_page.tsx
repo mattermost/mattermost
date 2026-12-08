@@ -1,21 +1,28 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {defineMessages, useIntl} from 'react-intl';
+import {useDispatch, useSelector} from 'react-redux';
 import {useHistory, useLocation} from 'react-router-dom';
 
 import {Button} from '@mattermost/compass-ui/components/button';
 import {isDesktopApp} from '@mattermost/shared/utils/user_agent';
 
 import {Client4} from 'mattermost-redux/client';
+import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 
+import {emitUserLoggedOutEvent} from 'actions/global_actions';
+import {openModal} from 'actions/views/modals';
 import LocalStorageStore from 'stores/local_storage_store';
 
 import AlertBanner from 'components/alert_banner';
 import ColumnLayout from 'components/header_footer_route/content_layouts/column';
+import InfoToast from 'components/info_toast/info_toast';
+import LoadingScreen from 'components/loading_screen';
 
-import {createPasskey, verifyPasskey} from 'utils/passkeys';
+import {ModalIdentifiers} from 'utils/constants';
+import {createPasskey, currentSessionCanAddPasskey, verifyPasskey} from 'utils/passkeys';
 
 import {sharedMessages, verifyErrors} from './messages';
 
@@ -82,6 +89,26 @@ const messages = defineMessages({
         defaultMessage: 'This adds a passkey to the account <b>{username}</b>. If that isn\'t your account, close this page.',
         description: 'Shown on the passkey enrollment page, opened from the Mattermost app, naming the account the passkey will be added to so the user can notice a link meant for someone else. {username} is that account\'s username.',
     },
+    logInAgainToAdd: {
+        id: 'passkey_enrollment_page.logInAgainToAdd',
+        defaultMessage: 'For your security, you can add a passkey only soon after logging in. Log in again and you\'ll come back here.',
+        description: 'Shown under the page text on the page offered after login, when adding a passkey was refused because the user logged in too long ago. The "Log in again" button logs them out and brings them back to this page after they log in.',
+    },
+    logInAgain: {
+        id: 'passkey_enrollment_page.logInAgain',
+        defaultMessage: 'Log in again',
+        description: 'Button on the page offered after login that logs the user out and, once they have logged in again, returns them to the page so they can add a passkey.',
+    },
+    skip: {
+        id: 'passkey_enrollment_page.skip',
+        defaultMessage: 'Skip for now',
+        description: 'Button on the page offered after login that continues to where the user was going without adding a passkey. The page is offered again at their next login.',
+    },
+    addLater: {
+        id: 'passkey_enrollment_page.addLater',
+        defaultMessage: 'You can add a passkey later in Profile > Security.',
+        description: 'Brief notice shown where the user lands after choosing "Skip for now" on the page offered after login.',
+    },
     alreadyOnDevice: {
         id: 'passkey_enrollment_page.alreadyOnDevice',
         defaultMessage: 'This device already has a passkey for your account. Choose "Use existing passkey".',
@@ -99,8 +126,12 @@ const retryableErrors: Record<string, typeof messages.expired> = {
     'app.passkey.ceremony_invalid.app_error': messages.tooLong,
 };
 
+// Opened in one of two ways. With a ticket in the fragment, an app sent the user here and the ticket decides the
+// account, whatever session this browser holds. Without one, the web app sent a signed-in user here after login,
+// with where they were going in redirect_to.
 export default function PasskeyEnrollmentPage() {
     const {formatMessage} = useIntl();
+    const dispatch = useDispatch();
 
     // The fragment is never sent to the server, so the ticket stays out of access logs. It is read once and then
     // dropped from the address bar, so it doesn't linger in the tab's history or get copied from the URL.
@@ -115,6 +146,29 @@ export default function PasskeyEnrollmentPage() {
     }, [history]);
     const [busy, setBusy] = useState<'add' | 'verify' | null>(null);
     const [done, setDone] = useState<'added' | 'confirmed' | null>(null);
+
+    const [userId] = useState(useSelector(getCurrentUserId));
+    const afterLogin = !ticket && Boolean(userId);
+    const [loginKey] = useState(() => Client4.getCSRFFromCookie());
+
+    // Same rule as the login page: only a path on this site.
+    const [destination] = useState(() => {
+        const redirectTo = new URLSearchParams(location.search).get('redirect_to');
+        return redirectTo?.match(/^\/([^/]|$)/) ? redirectTo : '/';
+    });
+
+    // Once the user has moved on (skipped, or left the page), a ceremony that finishes late records its result
+    // but must not navigate again.
+    const left = useRef(false);
+    useEffect(() => () => {
+        left.current = true;
+    }, []);
+    const leave = () => {
+        if (!left.current) {
+            left.current = true;
+            history.replace(destination);
+        }
+    };
 
     // The account the ticket belongs to, learned from the server; the buttons wait until that has settled.
     const [username, setUsername] = useState<string | null>(null);
@@ -135,7 +189,7 @@ export default function PasskeyEnrollmentPage() {
     } else if (typeof window.PublicKeyCredential === 'undefined') {
         title = messages.cantAdd;
         message = formatMessage(messages.unsupported);
-    } else if (!ticket) {
+    } else if (!ticket && !afterLogin) {
         title = messages.cantAdd;
         message = formatMessage(messages.incomplete);
     } else if (done) {
@@ -158,7 +212,7 @@ export default function PasskeyEnrollmentPage() {
             <span role='status'>
                 {formatMessage(sharedMessages.body)}
                 {addBlocked && ' '}
-                {addBlocked && formatMessage(messages.signInAgainToAdd)}
+                {addBlocked && formatMessage(ticket ? messages.signInAgainToAdd : messages.logInAgainToAdd)}
                 {!addBlocked && username && ' '}
                 {!addBlocked && username && formatMessage(messages.account, {username, b: (chunks) => <b>{chunks}</b>})}
             </span>
@@ -182,14 +236,29 @@ export default function PasskeyEnrollmentPage() {
         }
     };
 
-    // Begin does not spend the ticket. It runs here to learn the username and to find out early that the session is too old to add.
-    // Add begins its own ceremony, because the browser's timer starts at create() while the server's starts at begin,
-    // so a reused one could expire mid-biometric.
-    const canStart = Boolean(ticket) && !isDesktopApp() && typeof window.PublicKeyCredential !== 'undefined';
+    const canStart = (Boolean(ticket) || afterLogin) && !isDesktopApp() && typeof window.PublicKeyCredential !== 'undefined';
     useEffect(() => {
         if (!canStart) {
             return undefined;
         }
+
+        // After login, a session too old to add a passkey is not offered the page: it continues at once, and the
+        // skip keeps LoggedIn from sending it back. A failed lookup shows the page; Add's begin still checks.
+        if (afterLogin) {
+            currentSessionCanAddPasskey(loginKey).then((canAdd) => {
+                if (canAdd) {
+                    setLoaded(true);
+                } else {
+                    LocalStorageStore.setPasskeyPromptSkipped(loginKey);
+                    leave();
+                }
+            }, () => setLoaded(true));
+            return undefined;
+        }
+
+        // Begin does not spend the ticket. It runs here to learn the username and to find out early that the session is too old to add.
+        // Add begins its own ceremony, because the browser's timer starts at create() while the server's starts at begin,
+        // so a reused one could expire mid-biometric.
         let cancelled = false;
         Client4.beginPasskeyEnrollmentRegistration(ticket!).then(
             (begin) => !cancelled && setUsername(begin.options.publicKey.user.name),
@@ -208,7 +277,7 @@ export default function PasskeyEnrollmentPage() {
             cancelled = true;
         };
 
-        // Once per page load: the ticket never changes and showError only reads render-time values.
+        // Once per page load: the ticket never changes and showError and leave only read render-time values.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
@@ -216,15 +285,23 @@ export default function PasskeyEnrollmentPage() {
         setBusy(kind);
         setError(null);
         try {
-            const userId = await action();
-            if (userId !== null) {
-                LocalStorageStore.setPasskeyEnrolled(userId);
-                setDone(result);
+            const enrolledUserId = await action();
+            if (enrolledUserId !== null) {
+                LocalStorageStore.setPasskeyEnrolled(enrolledUserId);
+                if (ticket) {
+                    setDone(result);
+                } else {
+                    leave();
+                }
             }
         } catch (e) {
             // Begin refuses before the device's dialog opens, so nobody confirms only to be refused.
             if (isRecentLoginRequired(e)) {
                 setAddBlocked(true);
+            } else if (afterLogin && (e as Error).name === 'InvalidStateError') {
+                // The device already holds one of this account's passkeys, e.g. after browser storage was cleared.
+                LocalStorageStore.setPasskeyEnrolled(userId);
+                leave();
             } else {
                 showError(e, extraErrors);
             }
@@ -233,14 +310,37 @@ export default function PasskeyEnrollmentPage() {
     };
 
     const add = () => run('add', async () => (await createPasskey(
-        () => Client4.beginPasskeyEnrollmentRegistration(ticket!),
-        (ceremonyId, credential) => Client4.finishPasskeyEnrollmentRegistration(ceremonyId, '', credential),
+        () => (ticket ? Client4.beginPasskeyEnrollmentRegistration(ticket) : Client4.beginPasskeyRegistration('me')),
+        (ceremonyId, credential) => (ticket ? Client4.finishPasskeyEnrollmentRegistration(ceremonyId, '', credential) : Client4.finishPasskeyRegistration('me', ceremonyId, '', credential)),
     ))?.user_id ?? null, 'added');
 
-    const verifyExisting = () => run('verify', async () => (await verifyPasskey(
-        () => Client4.beginPasskeyEnrollmentVerification(ticket!),
-        (ceremonyId, credential) => Client4.finishPasskeyEnrollmentVerification(ceremonyId, credential),
-    ))?.user_id ?? null, 'confirmed', verifyErrors);
+    const verifyExisting = () => run('verify', async () => {
+        // After login, one ticket per attempt: a successful check spends it.
+        const verifyTicket = ticket ?? (await Client4.createPasskeyEnrollmentTicket('me')).ticket;
+        return (await verifyPasskey(
+            () => Client4.beginPasskeyEnrollmentVerification(verifyTicket),
+            (ceremonyId, credential) => Client4.finishPasskeyEnrollmentVerification(ceremonyId, credential),
+        ))?.user_id ?? null;
+    }, 'confirmed', verifyErrors);
+
+    const skip = () => {
+        LocalStorageStore.setPasskeyPromptSkipped(loginKey);
+        dispatch(openModal({
+            modalId: ModalIdentifiers.INFO_TOAST,
+            dialogType: InfoToast,
+            dialogProps: {content: {message: formatMessage(messages.addLater)}},
+        }));
+        leave();
+    };
+
+    // Back to this page after the login, with the same destination. The SAML handler HTML-escapes redirect_to; the inner
+    // value is percent-encoded, so it carries no character that escaping would change.
+    const logInAgain = () => emitUserLoggedOutEvent('/login?redirect_to=' + encodeURIComponent(`${location.pathname}?redirect_to=${encodeURIComponent(destination)}`));
+
+    // Until the session check settles, nothing shows: a session too old to add never sees the page.
+    if (afterLogin && canStart && !loaded) {
+        return <LoadingScreen/>;
+    }
 
     return (
         <ColumnLayout
@@ -269,6 +369,16 @@ export default function PasskeyEnrollmentPage() {
                                     {formatMessage(sharedMessages.add)}
                                 </Button>
                             )}
+                            {addBlocked && afterLogin && (
+                                <Button
+                                    emphasis='primary'
+                                    size='large'
+                                    disabled={busy !== null}
+                                    onClick={logInAgain}
+                                >
+                                    {formatMessage(messages.logInAgain)}
+                                </Button>
+                            )}
                             <Button
                                 emphasis='tertiary'
                                 size='large'
@@ -279,6 +389,17 @@ export default function PasskeyEnrollmentPage() {
                                 {formatMessage(sharedMessages.useExisting)}
                             </Button>
                         </>
+                    )}
+
+                    {/* Never disabled: it is the way out of a ceremony that hangs, and of an error that ends the page. */}
+                    {afterLogin && loaded && (
+                        <Button
+                            emphasis='tertiary'
+                            size='large'
+                            onClick={skip}
+                        >
+                            {formatMessage(messages.skip)}
+                        </Button>
                     )}
                 </div>
             )}

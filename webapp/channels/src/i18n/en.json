@@ -28839,6 +28839,10 @@
     "defaultMessage": "Passkey added",
     "description": "Title shown after a passkey was added on the page opened from the Mattermost app."
   },
+  "passkey_enrollment_page.addLater": {
+    "defaultMessage": "You can add a passkey later in Profile > Security.",
+    "description": "Brief notice shown where the user lands after choosing \"Skip for now\" on the page offered after login."
+  },
   "passkey_enrollment_page.alreadyOnDevice": {
     "defaultMessage": "This device already has a passkey for your account. Choose \"Use existing passkey\".",
     "description": "Error shown when the device refuses to create a passkey because it already holds one for the account."
@@ -28863,6 +28867,14 @@
     "defaultMessage": "This link is incomplete. Return to the app and try again.",
     "description": "Shown when the page opened from the Mattermost app has no enrollment ticket in its link."
   },
+  "passkey_enrollment_page.logInAgain": {
+    "defaultMessage": "Log in again",
+    "description": "Button on the page offered after login that logs the user out and, once they have logged in again, returns them to the page so they can add a passkey."
+  },
+  "passkey_enrollment_page.logInAgainToAdd": {
+    "defaultMessage": "For your security, you can add a passkey only soon after logging in. Log in again and you'll come back here.",
+    "description": "Shown under the page text on the page offered after login, when adding a passkey was refused because the user logged in too long ago. The \"Log in again\" button logs them out and brings them back to this page after they log in."
+  },
   "passkey_enrollment_page.returnToApp": {
     "defaultMessage": "You can close this page and return to the app.",
     "description": "Shown after a passkey was added or confirmed on the page opened from the Mattermost app."
@@ -28870,6 +28882,10 @@
   "passkey_enrollment_page.signInAgainToAdd": {
     "defaultMessage": "To add a passkey, return to the app and sign in again. You can still use a passkey you already have.",
     "description": "Shown under the page text when the page, opened from the Mattermost app, belongs to a session that signed in too long ago to add a passkey, found when the page loads or when Add is pressed. The user can still confirm a passkey they already have."
+  },
+  "passkey_enrollment_page.skip": {
+    "defaultMessage": "Skip for now",
+    "description": "Button on the page offered after login that continues to where the user was going without adding a passkey. The page is offered again at their next login."
   },
   "passkey_enrollment_page.tooLong": {
     "defaultMessage": "That took too long. Try again.",

@@ -8,6 +8,7 @@ import {isDesktopApp} from '@mattermost/shared/utils/user_agent';
 
 import {Client4} from 'mattermost-redux/client';
 
+import * as GlobalActions from 'actions/global_actions';
 import LocalStorageStore from 'stores/local_storage_store';
 
 import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
@@ -526,6 +527,183 @@ describe('PasskeyEnrollmentPage', () => {
             expect(hasSpinner(existingButton())).toBe(false);
             release(rawCredential);
             expect(await screen.findByText(RETURN_TO_APP)).toBeInTheDocument();
+        });
+    });
+
+    describe('after login, without a ticket', () => {
+        const DEST = '/team/pl/abc?action=open_security_settings';
+        const PAGE = `/login/passkey/enroll?redirect_to=${encodeURIComponent(DEST)}`;
+        const signedIn = {entities: {users: {currentUserId: 'me1'}}};
+        const LOG_IN_AGAIN_TEXT = 'For your security, you can add a passkey only soon after logging in. Log in again and you\'ll come back here.';
+
+        let sessions: jest.SpyInstance;
+        let beginOwn: jest.SpyInstance;
+        let finishOwn: jest.SpyInstance;
+        let createTicket: jest.SpyInstance;
+
+        const session = (props: Record<string, string>, ageMs = 0) => ({data: [{props: {csrf: 'tok1', ...props}, create_at: Date.now() - ageMs}], headers: new Map(), response: {}}) as never;
+        const renderAfterLogin = (url = PAGE) => {
+            const history = createMemoryHistory({initialEntries: [url]});
+            const {store} = renderWithContext(<PasskeyEnrollmentPage/>, signedIn, {history});
+            return {history, store};
+        };
+        const at = (history: ReturnType<typeof createMemoryHistory>) => history.location.pathname + history.location.search;
+        const skipButton = () => screen.queryByRole('button', {name: 'Skip for now'});
+
+        beforeEach(() => {
+            document.cookie = 'MMCSRF=tok1';
+            sessions = jest.spyOn(Client4, 'getSessionsWithResponse').mockResolvedValue(session({login_method: 'standard'}));
+            beginOwn = jest.spyOn(Client4, 'beginPasskeyRegistration').mockResolvedValue(beginResult);
+            finishOwn = jest.spyOn(Client4, 'finishPasskeyRegistration').mockResolvedValue({user_id: 'me1'} as never);
+            createTicket = jest.spyOn(Client4, 'createPasskeyEnrollmentTicket').mockResolvedValue({ticket: 'fresh', expire_at: 0});
+            finishVerification.mockResolvedValue({user_id: 'me1'});
+        });
+
+        afterEach(() => {
+            document.cookie = 'MMCSRF=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+        });
+
+        test('a recent login sees add, existing and skip, and no account line or ticket begin', async () => {
+            renderAfterLogin();
+
+            expect(await screen.findByRole('button', {name: 'Add passkey'})).toBeEnabled();
+            expect(existingButton()).toBeEnabled();
+            expect(skipButton()).toBeEnabled();
+            expect(screen.getByRole('heading', {name: 'Add a passkey'})).toBeInTheDocument();
+            expect(screen.getByRole('status')).not.toHaveTextContent('This adds a passkey');
+            expect(beginRegistration).not.toHaveBeenCalled();
+        });
+
+        test.each([
+            ['older than 10 minutes', session({login_method: 'standard'}, 11 * 60 * 1000)],
+            ['started by a passkey', session({login_method: 'passkey'})],
+        ])('a session %s goes straight on to the destination and is not sent back this login', async (_name, result) => {
+            sessions.mockResolvedValue(result);
+            const {history} = renderAfterLogin();
+
+            await waitFor(() => expect(at(history)).toBe(DEST));
+            expect(screen.queryByRole('heading', {name: 'Add a passkey'})).not.toBeInTheDocument();
+            expect(LocalStorageStore.isPasskeyPromptDue('me1', 'tok1')).toBe(false);
+            expect(LocalStorageStore.isPasskeyPromptDue('me1', 'next-login')).toBe(true);
+        });
+
+        test('a failed session lookup still shows the page', async () => {
+            sessions.mockRejectedValue(new Error('offline'));
+            const {history} = renderAfterLogin();
+
+            expect(await screen.findByRole('button', {name: 'Add passkey'})).toBeInTheDocument();
+            expect(history.location.pathname).toBe('/login/passkey/enroll');
+        });
+
+        test('adding a passkey records it for this user and continues to the destination, query included', async () => {
+            const {history} = renderAfterLogin();
+            await userEvent.click(await screen.findByRole('button', {name: 'Add passkey'}));
+
+            await waitFor(() => expect(at(history)).toBe(DEST));
+            expect(beginOwn).toHaveBeenCalledWith('me');
+            expect(finishOwn).toHaveBeenCalledWith('me', 'cer1', '', expect.objectContaining({id: 'cred1'}));
+            expect(LocalStorageStore.isPasskeyPromptDue('me1', 'next-login')).toBe(false);
+        });
+
+        test('a device that already holds the account\'s passkey counts as enrolled and continues', async () => {
+            create.mockRejectedValue(new DOMException('x', 'InvalidStateError'));
+            const {history} = renderAfterLogin();
+            await userEvent.click(await screen.findByRole('button', {name: 'Add passkey'}));
+
+            await waitFor(() => expect(at(history)).toBe(DEST));
+            expect(LocalStorageStore.isPasskeyPromptDue('me1', 'next-login')).toBe(false);
+        });
+
+        test('an existing passkey is checked with a fresh ticket, recorded, and the page continues', async () => {
+            const {history} = renderAfterLogin();
+            await clickExisting();
+
+            await waitFor(() => expect(at(history)).toBe(DEST));
+            expect(createTicket).toHaveBeenCalledWith('me');
+            expect(beginVerification).toHaveBeenCalledWith('fresh');
+            expect(LocalStorageStore.isPasskeyPromptDue('me1', 'next-login')).toBe(false);
+        });
+
+        test('skipping records the skip for this login, opens the notice and continues', async () => {
+            const {history, store} = renderAfterLogin();
+            await userEvent.click(await screen.findByRole('button', {name: 'Skip for now'}));
+
+            expect(at(history)).toBe(DEST);
+            expect(LocalStorageStore.isPasskeyPromptDue('me1', 'tok1')).toBe(false);
+            expect(LocalStorageStore.isPasskeyPromptDue('me1', 'next-login')).toBe(true);
+            const toast = store.getState().views.modals.modalState.info_toast;
+            expect(toast.open).toBe(true);
+            expect(toast.dialogProps.content.message).toBe('You can add a passkey later in Profile > Security.');
+        });
+
+        test('skip stays enabled during a ceremony, and a late success records the passkey without navigating again', async () => {
+            let release: (v: unknown) => void = () => {};
+            create.mockReturnValueOnce(new Promise((resolve) => {
+                release = resolve;
+            }));
+            const {history} = renderAfterLogin();
+            await userEvent.click(await screen.findByRole('button', {name: 'Add passkey'}));
+            await waitFor(() => expect(addButton()).toBeDisabled());
+
+            await userEvent.click(skipButton()!);
+            expect(at(history)).toBe(DEST);
+            history.push('/team/channels/elsewhere');
+
+            release(rawCredential);
+            await waitFor(() => expect(LocalStorageStore.isPasskeyPromptDue('me1', 'next-login')).toBe(false));
+            expect(at(history)).toBe('/team/channels/elsewhere');
+        });
+
+        test.each([
+            ['absent', '/login/passkey/enroll'],
+            ['another site', '/login/passkey/enroll?redirect_to=https%3A%2F%2Fevil.example'],
+            ['a protocol-relative URL', '/login/passkey/enroll?redirect_to=%2F%2Fevil.example'],
+        ])('a destination that is %s continues to the root', async (_name, url) => {
+            const {history} = renderAfterLogin(url);
+            await userEvent.click(await screen.findByRole('button', {name: 'Skip for now'}));
+
+            expect(at(history)).toBe('/');
+        });
+
+        test('an add refused for an old login offers "Log in again", which returns here with the destination', async () => {
+            beginOwn.mockRejectedValue(serverError('app.passkey.recent_login_required.app_error', 403));
+            const logout = jest.spyOn(GlobalActions, 'emitUserLoggedOutEvent').mockImplementation(() => {});
+            renderAfterLogin();
+            await userEvent.click(await screen.findByRole('button', {name: 'Add passkey'}));
+
+            expect(await screen.findByRole('status')).toHaveTextContent(LOG_IN_AGAIN_TEXT);
+            expect(create).not.toHaveBeenCalled();
+            expect(addButton()).not.toBeInTheDocument();
+            expect(existingButton()).toBeEnabled();
+            expect(skipButton()).toBeEnabled();
+            expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+            await userEvent.click(screen.getByRole('button', {name: 'Log in again'}));
+            expect(logout).toHaveBeenCalledWith('/login?redirect_to=' + encodeURIComponent(`/login/passkey/enroll?redirect_to=${encodeURIComponent(DEST)}`));
+        });
+
+        test('an error that ends the page still leaves skip as the way on', async () => {
+            beginOwn.mockRejectedValue(serverError('app.passkey.not_enabled.app_error', 501));
+            const {history} = renderAfterLogin();
+            await userEvent.click(await screen.findByRole('button', {name: 'Add passkey'}));
+
+            expect(await screen.findByRole('alert')).toHaveTextContent(UNAVAILABLE);
+            expect(existingButton()).not.toBeInTheDocument();
+            await userEvent.click(skipButton()!);
+            expect(at(history)).toBe(DEST);
+        });
+
+        test('a ticket decides the account even when the browser is signed in', async () => {
+            const history = createMemoryHistory({initialEntries: ['/login/passkey/enroll#ticket=t1']});
+            renderWithContext(<PasskeyEnrollmentPage/>, signedIn, {history});
+            await userEvent.click(await screen.findByRole('button', {name: 'Add passkey'}));
+
+            expect(await screen.findByText(RETURN_TO_APP)).toBeInTheDocument();
+            expect(beginRegistration).toHaveBeenCalledWith('t1');
+            expect(beginOwn).not.toHaveBeenCalled();
+            expect(skipButton()).not.toBeInTheDocument();
+            expect(isEnrolled()).toBe(true);
+            expect(LocalStorageStore.isPasskeyPromptDue('me1', 'next-login')).toBe(true);
         });
     });
 });
