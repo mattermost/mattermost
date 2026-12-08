@@ -526,6 +526,11 @@ func (a *App) newSession(rctx request.CTX, app *model.OAuthApp, user *model.User
 	session.AddProp(model.SessionPropMattermostAppID, app.MattermostAppID)
 	session.AddProp(model.SessionPropOs, "OAuth2")
 	session.AddProp(model.SessionPropBrowser, "OAuth2")
+	a.stampSignInRecord(rctx, session, &model.SignInRecord{
+		ProviderId:     model.SignInProviderOAuthApp,
+		CredentialType: model.SignInCredentialOAuthToken,
+		MfaMethod:      model.SignInMfaNone,
+	})
 
 	session, err := a.Srv().Store().Session().Save(rctx, session)
 	if err != nil {

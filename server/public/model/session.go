@@ -58,6 +58,9 @@ type LoginOptions struct {
 	IsMobile     bool
 	IsOAuthUser  bool
 	IsSaml       bool
+	// SignIn is how the person signed in, as the server verified it. It is
+	// stamped on the session only while the MultiAuthPolicy flag is on.
+	SignIn *SignInRecord
 }
 
 // Session contains the user session details.

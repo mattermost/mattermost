@@ -365,6 +365,13 @@ func (api *PluginAPI) GetSession(sessionID string) (*model.Session, *model.AppEr
 }
 
 func (api *PluginAPI) CreateSession(session *model.Session) (*model.Session, *model.AppError) {
+	// A plugin builds the session itself, so whatever record it carries is
+	// replaced: a plugin cannot vouch for MFA.
+	api.app.stampSignInRecord(api.ctx, session, &model.SignInRecord{
+		ProviderId:     model.SignInProviderPlugin,
+		CredentialType: model.SignInCredentialPlugin,
+		MfaMethod:      model.SignInMfaNone,
+	})
 	return api.app.CreateSession(api.ctx, session)
 }
 

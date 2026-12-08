@@ -12688,6 +12688,16 @@
     "description": "API error when trying to create/delete session attribute fields or change disallowed properties; 'enabled', 'ttl_seconds' and 'grace_period_seconds' are literal API field names and should stay untranslated."
   },
   {
+    "id": "app.sign_in.mfa_mapping.provider.app_error",
+    "translation": "MFA values can only be mapped for a single sign-on provider.",
+    "description": "Error when an admin tries to save the list of provider values that count as multi-factor authentication for a provider that is not SAML, OpenID Connect, GitLab, Google or Office 365."
+  },
+  {
+    "id": "app.sign_in.mfa_mapping.save.app_error",
+    "translation": "Unable to save the provider's MFA mapping.",
+    "description": "Error when saving, to the database, which values a single sign-on provider reports when the person completed multi-factor authentication there."
+  },
+  {
     "id": "app.status.get.app_error",
     "translation": "Encountered an error retrieving the status.",
     "description": "API error when fetching a user's availability status (online/away/etc.) fails; 'status' means user presence, not HTTP status."

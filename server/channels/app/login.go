@@ -236,6 +236,8 @@ func (a *App) DoLogin(rctx request.CTX, w http.ResponseWriter, r *http.Request, 
 		session.AddProp(model.SessionPropIsGuest, "false")
 	}
 
+	a.stampSignInRecord(rctx, session, opts.SignIn)
+
 	var err *model.AppError
 	if session, err = a.CreateSession(rctx, session); err != nil {
 		err.StatusCode = http.StatusInternalServerError

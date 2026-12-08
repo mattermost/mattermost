@@ -740,6 +740,12 @@ func (a *App) createSessionForUserAccessToken(rctx request.CTX, tokenString stri
 		session.ExpiresAt = token.ExpiresAt
 	}
 
+	a.stampSignInRecord(rctx, session, &model.SignInRecord{
+		ProviderId:     model.SignInProviderAccessToken,
+		CredentialType: model.SignInCredentialAccessToken,
+		MfaMethod:      model.SignInMfaNone,
+	})
+
 	session, nErr = a.Srv().Store().Session().Save(rctx, session)
 	if nErr != nil {
 		if _, ok := errors.AsType[*store.ErrInvalidInput](nErr); ok {

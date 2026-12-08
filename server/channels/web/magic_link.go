@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/channels/utils"
 )
 
@@ -65,6 +66,7 @@ func loginWithMagicLinkToken(c *Context, w http.ResponseWriter, r *http.Request)
 	// Create session and log user in
 	session, err := c.App.DoLogin(c.AppContext, w, r, user, model.LoginOptions{
 		IsSaml: true,
+		SignIn: app.MagicLinkSignInRecord(),
 	})
 	if err != nil {
 		utils.RenderWebAppError(c.App.Config(), w, r, err, c.App.AsymmetricSigningKey())

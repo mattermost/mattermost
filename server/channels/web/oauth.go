@@ -423,6 +423,7 @@ func completeOAuth(c *Context, w http.ResponseWriter, r *http.Request) {
 		session, err := c.App.DoLogin(c.AppContext, w, r, user, model.LoginOptions{
 			IsMobile:    isMobile,
 			IsOAuthUser: isOAuthUser,
+			SignIn:      app.OAuthSignInRecord(service),
 		})
 		if err != nil {
 			err.Translate(c.AppContext.T)
@@ -694,6 +695,7 @@ func loginByIntune(c *Context, w http.ResponseWriter, r *http.Request) {
 		DeviceId:     req.DeviceId,
 		VoIPDeviceId: req.VoIPDeviceId,
 		IsOAuthUser:  true,
+		SignIn:       app.IntuneSignInRecord(),
 	})
 	if err != nil {
 		c.Err = err

@@ -2201,6 +2201,7 @@ func login(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	var user *model.User
 	var err *model.AppError
+	var signIn *model.SignInRecord
 
 	if magicLinkToken != "" {
 		auditRec.AddMeta("login_method", "guest_magic_link")
@@ -2223,6 +2224,7 @@ func login(c *Context, w http.ResponseWriter, r *http.Request) {
 			c.Err = authErr
 			return
 		}
+		signIn = app.MagicLinkSignInRecord()
 	} else {
 		model.AddEventParameterToAuditRec(auditRec, "login_id", loginId)
 		c.LogAuditWithUserId(id, "attempt - login_id="+loginId)
@@ -2233,6 +2235,7 @@ func login(c *Context, w http.ResponseWriter, r *http.Request) {
 			c.Err = err
 			return
 		}
+		signIn = c.App.PasswordSignInRecord(user)
 	}
 	auditRec.AddEventResultState(user)
 
@@ -2266,6 +2269,7 @@ func login(c *Context, w http.ResponseWriter, r *http.Request) {
 		DeviceId:     deviceId,
 		VoIPDeviceId: voIPDeviceId,
 		IsMobile:     isMobileDevice,
+		SignIn:       signIn,
 	})
 	if err != nil {
 		c.Err = err
@@ -2393,6 +2397,7 @@ func loginCWS(c *Context, w http.ResponseWriter, r *http.Request) {
 	isMobileDevice := utils.IsMobileRequest(r)
 	session, err := c.App.DoLogin(c.AppContext, w, r, user, model.LoginOptions{
 		IsMobile: isMobileDevice,
+		SignIn:   app.CloudSignInRecord(),
 	})
 	if err != nil {
 		c.LogErrorByCode(err)
