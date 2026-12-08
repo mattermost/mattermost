@@ -763,7 +763,7 @@ func TestReadInvalidPackets(t *testing.T) {
 		for _, node := range []string{"app-1.example.com", "app-2.example.com"} {
 			budget += len(files[path.Join(node, model.SupportPacketDiagnosticsFileName)]) + len(files[path.Join(node, model.SupportPacketConfigFileName)])
 		}
-		p, err := readPacket(&budgetedZip{zr: zr, remaining: int64(budget)})
+		p, err := readPacket(&budgetedFS{fsys: zr, remaining: int64(budget)})
 		require.NoError(t, err)
 
 		hostnames := make([]string, 0, len(p.Snapshot.Nodes()))
@@ -787,7 +787,7 @@ func TestReadInvalidPackets(t *testing.T) {
 		})
 		zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
 		require.NoError(t, err)
-		z := &budgetedZip{zr: zr, remaining: maxMemberSize + 3}
+		z := &budgetedFS{fsys: zr, remaining: maxMemberSize + 3}
 
 		_, _, err = z.readRaw("big")
 		assert.ErrorContains(t, err, "larger than 64 MiB")
@@ -809,6 +809,61 @@ func TestReadFile(t *testing.T) {
 	p, err := ReadFile(path)
 	require.NoError(t, err)
 	assert.Len(t, p.Snapshot.Nodes(), 1)
+}
+
+// rezip moves files one directory down, as re-zipping an unzipped packet with Finder's
+// Compress does, and adds the __MACOSX directory Finder writes beside it.
+func rezip(files map[string][]byte) map[string][]byte {
+	out := map[string][]byte{}
+	for name, data := range files {
+		out[path.Join("mm_support_packet", name)] = data
+		out[path.Join("__MACOSX", "mm_support_packet", path.Dir(name), "._"+path.Base(name))] = []byte("resource fork")
+	}
+	return out
+}
+
+func TestReadWrappedPacket(t *testing.T) {
+	for _, name := range []string{"standalone", "ha"} {
+		t.Run(name, func(t *testing.T) {
+			want := readFiles(t, fixtureFiles(t, name))
+			got := readFiles(t, rezip(fixtureFiles(t, name)))
+
+			assert.Empty(t, got.Warnings)
+			assert.ElementsMatch(t, evaluate(t, want.Snapshot), evaluate(t, got.Snapshot))
+		})
+	}
+}
+
+func TestReadDirectory(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		fixture string
+		wrap    bool
+	}{
+		{"standalone", "standalone", false},
+		{"ha", "ha", false},
+		{"ha inside a directory", "ha", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			files := fixtureFiles(t, tc.fixture)
+			if tc.wrap {
+				files = rezip(files)
+			}
+			dir := t.TempDir()
+			for name, data := range files {
+				full := filepath.Join(dir, filepath.FromSlash(name))
+				require.NoError(t, os.MkdirAll(filepath.Dir(full), 0o700))
+				require.NoError(t, os.WriteFile(full, data, 0o600))
+			}
+
+			got, err := ReadFile(dir)
+			require.NoError(t, err)
+
+			want := readFiles(t, fixtureFiles(t, tc.fixture))
+			assert.Empty(t, got.Warnings)
+			assert.ElementsMatch(t, evaluate(t, want.Snapshot), evaluate(t, got.Snapshot))
+		})
+	}
 }
 
 func TestSplitNodeFiles(t *testing.T) {

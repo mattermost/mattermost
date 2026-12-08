@@ -32,7 +32,7 @@ Options
 
   -h, --help[=true|false]   help for export
   -o, --output string       File to write the report to, instead of stdout
-      --packet string       Path to a Support Packet zip to evaluate without a server
+      --packet string       Path to a Support Packet zip, or the directory it was unzipped to, to evaluate without a server
 
 Options inherited from parent commands
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

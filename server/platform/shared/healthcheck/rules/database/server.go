@@ -11,7 +11,42 @@ import (
 	"github.com/mattermost/mattermost/server/v8/platform/shared/healthcheck/rules/internal/versions"
 )
 
-const poolSaturatedPercent = 90
+const (
+	poolSaturatedPercent = 90
+
+	databaseDriverMySQL      = "mysql"
+	postgresMigrationDocsURL = "https://docs.mattermost.com/administration-guide/manage/admin/postgres-migration.html"
+)
+
+// postgresMinimums lists, newest release first, the oldest PostgreSQL major version each
+// Mattermost release requires. It mirrors minimumRequiredPostgresVersion in sqlstore at each
+// release tag. When model.MinimumPostgresMajorVersion changes, add an entry for the release
+// that ships it; TestMinimumPostgres fails until you do.
+var postgresMinimums = []struct {
+	major, minor int64
+	postgres     int
+}{
+	{12, 0, 15},
+	{11, 0, 14},
+	{10, 6, 13},
+	{8, 0, 11},
+	{6, 0, 10},
+}
+
+// minimumPostgres returns the oldest PostgreSQL major version serverVersion requires. A
+// packet without a server version is held to this build's minimum.
+func minimumPostgres(serverVersion string) int {
+	major, minor, _ := model.SplitVersion(serverVersion)
+	if major == 0 {
+		return model.MinimumPostgresMajorVersion
+	}
+	for _, m := range postgresMinimums {
+		if major > m.major || (major == m.major && minor >= m.minor) {
+			return m.postgres
+		}
+	}
+	return postgresMinimums[len(postgresMinimums)-1].postgres
+}
 
 var dbPostgresUnsupported = healthcheck.Rule{
 	Code:          "DB_POSTGRES_UNSUPPORTED",
@@ -24,6 +59,19 @@ var dbPostgresUnsupported = healthcheck.Rule{
 	Volatility:    healthcheck.VolatilityStable,
 	Subject:       "Database.Version",
 	Eval:          healthcheck.Single(evalDBPostgresUnsupported),
+}
+
+var dbMySQLUnsupported = healthcheck.Rule{
+	Code:          "DB_MYSQL_UNSUPPORTED",
+	Area:          model.AreaDatabase,
+	Severity:      healthcheck.SeverityCritical,
+	TitleID:       healthcheck.TranslationId("health.rule.db_mysql_unsupported.title"),
+	RemediationID: healthcheck.TranslationId("health.rule.db_mysql_unsupported.remediation"),
+	DocsURL:       postgresMigrationDocsURL,
+	Surface:       healthcheck.SurfaceProduct,
+	Volatility:    healthcheck.VolatilityStable,
+	Subject:       "Database.Type",
+	Eval:          healthcheck.Single(evalDBMySQLUnsupported),
 }
 
 var dbPoolSaturated = healthcheck.Rule{
@@ -60,23 +108,40 @@ func evalDBPostgresUnsupported(s *healthcheck.Snapshot) healthcheck.Result {
 	if !ok || diag.Database.Version == nil {
 		return s.LeaderUnavailable(model.SectionDatabaseIdentity)
 	}
-	// Packets from servers that predate the Postgres-only requirement can report MySQL.
+	// Packets from servers that predate the Postgres-only requirement can report MySQL,
+	// which DB_MYSQL_UNSUPPORTED reports.
 	if diag.Database.Type == nil || *diag.Database.Type != model.DatabaseDriverPostgres {
 		return unknownDiagnostics()
 	}
 
 	version := *diag.Database.Version
 	major, ok := versions.Major(version)
-	switch {
-	case !ok:
+	if !ok {
 		return unknownDiagnostics()
-	case major < model.MinimumPostgresMajorVersion:
-		return healthcheck.Firing(healthcheck.TranslationId("health.rule.db_postgres_unsupported.message")).
-			WithDetail("version", version).
-			WithDetail("minimum", strconv.Itoa(model.MinimumPostgresMajorVersion))
-	default:
+	}
+
+	minimum := minimumPostgres(s.Version.Current)
+	if major >= minimum {
 		return healthcheck.Resolved()
 	}
+	return healthcheck.Firing(healthcheck.TranslationId("health.rule.db_postgres_unsupported.message")).
+		WithDetail("version", version).
+		WithDetail("minimum", strconv.Itoa(minimum))
+}
+
+// evalDBMySQLUnsupported fires only on packets: Mattermost v11 and later do not start on MySQL.
+func evalDBMySQLUnsupported(s *healthcheck.Snapshot) healthcheck.Result {
+	diag, ok := s.LeaderDiag(model.SectionDatabaseIdentity)
+	if !ok {
+		return s.LeaderUnavailable(model.SectionDatabaseIdentity)
+	}
+	if diag.Database.Type == nil {
+		return unknownDiagnostics()
+	}
+	if *diag.Database.Type != databaseDriverMySQL {
+		return healthcheck.Resolved()
+	}
+	return healthcheck.Firing(healthcheck.TranslationId("health.rule.db_mysql_unsupported.message"))
 }
 
 func evalDBPoolSaturated(s *healthcheck.Snapshot, n *healthcheck.NodeSnapshot) healthcheck.Result {

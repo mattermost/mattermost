@@ -15360,6 +15360,21 @@
     "description": "Health dashboard finding title when the database connection limit may be too low for the number of users. 'MaxOpenConns' is a setting name and should not be translated."
   },
   {
+    "id": "health.rule.db_mysql_unsupported.message",
+    "translation": "This server runs on MySQL. Mattermost v11 and later run only on PostgreSQL, so this server can't be upgraded until its data is migrated to PostgreSQL.",
+    "description": "Health dashboard finding detail when a Support Packet shows the server runs on MySQL. 'MySQL' and 'PostgreSQL' are product names and should not be translated."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.remediation",
+    "translation": "Migrate the database to PostgreSQL before upgrading. The migration takes planned downtime, so schedule it soon: this server's version no longer receives security fixes.",
+    "description": "Health dashboard fix-it step when a Support Packet shows the server runs on MySQL. 'PostgreSQL' is a product name and should not be translated."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.title",
+    "translation": "Database runs on MySQL, which Mattermost no longer supports",
+    "description": "Health dashboard finding title when a Support Packet shows the server runs on MySQL, which Mattermost v11 and later do not support. 'MySQL' is a product name and should not be translated."
+  },
+  {
     "id": "health.rule.db_no_read_replica.message",
     "translation": "`SqlSettings.DataSourceReplicas` is empty. With {{.users}} users, all reads hit the primary. Read replicas are recommended for larger deployments.",
     "description": "Health dashboard finding detail when no database read replica is configured on a large deployment; {{.users}} is the number of registered users. 'SqlSettings.DataSourceReplicas' is a setting name and should not be translated. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
