@@ -1801,8 +1801,8 @@ func TestInstallMarketplacePlugin(t *testing.T) {
 		require.Nil(t, appErr)
 		require.False(t, exists)
 
-		appErr = th.App.DeletePublicKey("pub_key")
-		require.Nil(t, appErr)
+		err = th.App.DeletePublicKey("pub_key")
+		require.NoError(t, err)
 	}, "verify, install and remove plugin")
 
 	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
@@ -1842,8 +1842,8 @@ func TestInstallMarketplacePlugin(t *testing.T) {
 		require.Nil(t, appErr)
 		require.False(t, exists)
 
-		appErr = th.App.DeletePublicKey("pub_key")
-		require.Nil(t, appErr)
+		err = th.App.DeletePublicKey("pub_key")
+		require.NoError(t, err)
 	}, "ignore version in Marketplace request")
 
 	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
