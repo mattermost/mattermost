@@ -10,6 +10,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/channels/web"
 )
 
@@ -257,7 +258,8 @@ func updateChannelBookmark(c *Context, w http.ResponseWriter, r *http.Request) {
 	// The channel bookmark should belong to the same channel specified in the URL
 	if originalChannelBookmark.ChannelId != c.Params.ChannelId {
 		if c.AppContext.Session().IsScoped() {
-			c.Err = web.NewScopedSessionOutOfScopeError("updateChannelBookmark")
+			c.Err = model.NewAppError("GetBookmark", "app.channel.bookmark.get.app_error", nil, "", http.StatusNotFound).
+				Wrap(store.NewErrNotFound("ChannelBookmark", c.Params.ChannelBookmarkId))
 			return
 		}
 		c.SetInvalidParam("channel_id")

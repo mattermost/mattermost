@@ -1437,11 +1437,19 @@ func TestScopedSessionWrites(t *testing.T) {
 		elsewhere := userBookmarkIn(t, f.outside)
 		patch := &model.ChannelBookmarkPatch{DisplayName: model.NewPointer("probe")}
 
-		_, resp, err := f.client.UpdateChannelBookmark(ctx, f.project.Id, elsewhere.Id, patch)
-		requireScopeError(t, resp, err)
-		_, missingResp, missingErr := f.client.UpdateChannelBookmark(ctx, f.project.Id, model.NewId(), patch)
-		requireScopeError(t, missingResp, missingErr)
-		assert.Equal(t, missingResp.StatusCode, resp.StatusCode)
+		missingID := model.NewId()
+		appErrFor := func(bookmarkID string) *model.AppError {
+			_, resp, err := f.client.UpdateChannelBookmark(ctx, f.project.Id, bookmarkID, patch)
+			requireScopeError(t, resp, err)
+			var appErr *model.AppError
+			require.ErrorAs(t, err, &appErr)
+			return appErr
+		}
+
+		foreign, missing := appErrFor(elsewhere.Id), appErrFor(missingID)
+		assert.Equal(t, missing.StatusCode, foreign.StatusCode)
+		assert.Equal(t, missing.Message, foreign.Message)
+		assert.Equal(t, strings.ReplaceAll(missing.DetailedError, missingID, "<id>"), strings.ReplaceAll(foreign.DetailedError, elsewhere.Id, "<id>"))
 	})
 
 	t.Run("an archived write channel gets the scope error", func(t *testing.T) {
