@@ -49,6 +49,7 @@ test('should go to private channel view', {tag: '@channel'}, async ({pw}) => {
  * @objective Verify a self direct message can be opened by channel name, channel id, username, and email.
  */
 test('should go to self direct channel using the multiple ways to go', {tag: '@channel'}, async ({pw}) => {
+    // * Verify the outcome
     const {userClient, team, user} = await pw.initSetup();
     const dm = await userClient.createDirectChannel([user.id]);
     const {channelsPage} = await pw.testBrowser.login(user);
@@ -79,6 +80,7 @@ test('should go to self direct channel using the multiple ways to go', {tag: '@c
  * @objective Verify a direct message can be opened by channel name, channel id, username, and email.
  */
 test('should go to other user direct channel using multiple ways to go', {tag: '@channel'}, async ({pw}) => {
+    // * Verify the outcome
     const {adminClient, team, user} = await pw.initSetup();
     const other = await adminClient.createUser(await pw.random.user('othera'), '', '');
     await adminClient.addToTeam(team.id, other.id);
@@ -112,6 +114,7 @@ test('should go to other user direct channel using multiple ways to go', {tag: '
  * @objective Verify a group message can be opened from the channels route and the messages route.
  */
 test('should go group channel using group id', {tag: '@channel'}, async ({pw}) => {
+    // * Verify the outcome
     const {adminClient, team, user} = await pw.initSetup();
     const otherA = await adminClient.createUser(await pw.random.user('othera'), '', '');
     const otherB = await adminClient.createUser(await pw.random.user('otherb'), '', '');

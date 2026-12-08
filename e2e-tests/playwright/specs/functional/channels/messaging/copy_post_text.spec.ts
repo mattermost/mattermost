@@ -46,6 +46,8 @@ test('MM-T4688 Copy Text copies the post message', {tag: '@messaging'}, async ({
  * @objective Verify copying a code block copies the code itself and not the line numbers.
  */
 test('MM-T1615 Copying a code block omits line numbers', {tag: '@messaging'}, async ({pw, browserName}) => {
+    // # Copying a code block omits line numbers
+    // * Verify the outcome
     test.skip(browserName === 'firefox', 'Clipboard permissions are not supported in Firefox');
 
     const posted = '```javascript\nvar foo = "bar"\nfunction doSomething()\nreturn 7;\n}\n```';

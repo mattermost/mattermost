@@ -128,6 +128,7 @@ async function expectPublicDisabled(
  * @objective Verify a system admin cannot convert a private channel back to public.
  */
 test('MM-T3350-1 - System admin cannot convert a private channel to public', {tag: '@channel'}, async ({pw}) => {
+    // * Verify the outcome
     const {adminClient, adminUser, team} = await pw.initSetup();
     const channel = await adminClient.createChannel(
         pw.random.channel({
@@ -147,6 +148,8 @@ test('MM-T3350-1 - System admin cannot convert a private channel to public', {ta
  * @objective Verify a channel admin cannot convert a private channel back to public.
  */
 test('MM-T3350-2 - Channel admin cannot convert a private channel to public', {tag: '@channel'}, async ({pw}) => {
+    // # Channel admin cannot convert a private channel to public
+    // * Verify the outcome
     const {adminClient, team, user} = await pw.initSetup();
     const channel = await adminClient.createChannel(
         pw.random.channel({
@@ -167,6 +170,8 @@ test('MM-T3350-2 - Channel admin cannot convert a private channel to public', {t
  * @objective Verify a team admin cannot convert a private channel back to public.
  */
 test('MM-T3350-3 - Team admin cannot convert a private channel to public', {tag: '@channel'}, async ({pw}) => {
+    // # Team admin cannot convert a private channel to public
+    // * Verify the outcome
     const {adminClient, team, user} = await pw.initSetup();
     await adminClient.updateTeamMemberSchemeRoles(team.id, user.id, true, true);
     const channel = await adminClient.createChannel(
@@ -187,6 +192,8 @@ test('MM-T3350-3 - Team admin cannot convert a private channel to public', {tag:
  * @objective Verify a regular member cannot convert a private channel back to public.
  */
 test('MM-T3350-4 - Regular user cannot convert a private channel to public', {tag: '@channel'}, async ({pw}) => {
+    // # Regular user cannot convert a private channel to public
+    // * Verify the outcome
     const {adminClient, team} = await pw.initSetup();
     const regular = await pw.createNewUserProfile(adminClient, {prefix: 'regular'});
     await adminClient.addToTeam(team.id, regular.id);
@@ -211,6 +218,7 @@ test(
     'MM-T3348-2 - Regular user without permission cannot convert public to private',
     {tag: '@channel'},
     async ({pw}) => {
+        // # Regular user without permission cannot convert public to private
         const {adminClient, team} = await pw.initSetup();
         const restore = await withoutRolePermissions(adminClient, 'channel_user', [convertPermission]);
         const regular = await pw.createNewUserProfile(adminClient, {prefix: 'regular'});
@@ -273,6 +281,7 @@ test('MM-T3348-3 - Team admin can convert public to private by default', {tag: '
  * @objective Verify a team admin cannot convert a public channel to private after that permission is removed.
  */
 test('MM-T3348-4 - Team admin cannot convert when permission is removed', {tag: '@channel'}, async ({pw}) => {
+    // # Team admin cannot convert when permission is removed
     const {adminClient, team, user} = await pw.initSetup();
     const restore = await withoutRolePermissions(adminClient, 'team_admin', [convertPermission]);
     await adminClient.updateTeamMemberSchemeRoles(team.id, user.id, true, true);
@@ -345,6 +354,7 @@ test(
     'MM-T3349-2 - Channel admin cannot convert public to private when permission is removed',
     {tag: '@channel'},
     async ({pw}) => {
+        // # Channel admin cannot convert public to private when permission is removed
         const {adminClient, team, user} = await pw.initSetup();
         const restoreUser = await withoutRolePermissions(adminClient, 'channel_user', [convertPermission]);
         const restoreTeam = await withoutRolePermissions(adminClient, 'team_admin', [convertPermission]);

@@ -52,6 +52,7 @@ test(
     'MM-T5311 - should be able to open recent mentions, visit the system console and come back without issues',
     {tag: '@channel'},
     async ({pw}) => {
+        // * Verify the outcome
         const {adminClient, adminUser, team} = await pw.initSetup();
         const channel = await adminClient.createChannel(
             pw.random.channel({
@@ -81,6 +82,7 @@ test(
     'MM-T5312 - should be able to open saved messages, visit the system console and come back without issues',
     {tag: '@channel'},
     async ({pw}) => {
+        // * Verify the outcome
         const {adminClient, adminUser, team} = await pw.initSetup();
         const channel = await adminClient.createChannel(
             pw.random.channel({teamId: team.id, name: 'rhs-saved', displayName: 'RHS Saved', type: 'O', unique: true}),
@@ -104,6 +106,7 @@ test(
     'MM-T5313 - should be able to open Pinned messages, visit the system console and come back without issues',
     {tag: '@channel'},
     async ({pw}) => {
+        // * Verify the outcome
         const {adminClient, adminUser, team} = await pw.initSetup();
         const channel = await adminClient.createChannel(
             pw.random.channel({
@@ -135,6 +138,7 @@ test(
     'MM-T5314 - should be able to open channel members, visit the system console and come back without issues',
     {tag: '@channel'},
     async ({pw}) => {
+        // * Verify the outcome
         const {adminClient, adminUser, team} = await pw.initSetup();
         const channel = await adminClient.createChannel(
             pw.random.channel({
@@ -164,6 +168,7 @@ test(
     'MM-T5315 - should be able to open channel files, visit the system console and come back without issues',
     {tag: '@channel'},
     async ({pw}) => {
+        // * Verify the outcome
         const {adminClient, adminUser, team} = await pw.initSetup();
         const channel = await adminClient.createChannel(
             pw.random.channel({teamId: team.id, name: 'rhs-files', displayName: 'RHS Files', type: 'O', unique: true}),
@@ -187,6 +192,7 @@ test(
     'MM-T5316 - should be able to open search results, visit the system console and come back without issues',
     {tag: '@channel'},
     async ({pw}) => {
+        // * Verify the outcome
         const {adminClient, adminUser, team} = await pw.initSetup();
         const channel = await adminClient.createChannel(
             pw.random.channel({
@@ -218,6 +224,7 @@ test(
     'MM-T5317 - should be able to open thread reply, visit the system console and come back without issues',
     {tag: '@channel'},
     async ({pw}) => {
+        // * Verify the outcome
         const {adminClient, adminUser, team} = await pw.initSetup();
         const channel = await adminClient.createChannel(
             pw.random.channel({
@@ -255,6 +262,7 @@ test(
     'MM-T5318 - should be able to open thread reply with CRT, visit the system console and come back without issues',
     {tag: '@channel'},
     async ({pw}) => {
+        // * Verify the outcome
         const {adminClient, adminUser, team} = await pw.initSetup();
         const channel = await adminClient.createChannel(
             pw.random.channel({teamId: team.id, name: 'rhs-crt', displayName: 'RHS CRT', type: 'O', unique: true}),

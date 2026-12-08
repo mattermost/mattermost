@@ -28,6 +28,8 @@ async function openMembersFromInfo(channelsPage: ChannelsPage, team: Team, chann
  * @objective Verify the members list opens from channel info.
  */
 test('should be able to open the RHS from channel info', {tag: '@channel'}, async ({pw}) => {
+    // # should be able to open the RHS from channel info
+    // * Verify the outcome
     const {adminClient, team, user} = await pw.initSetup();
     const channel = await adminClient.createChannel(
         pw.random.channel({
@@ -76,6 +78,7 @@ test('should be able to open the RHS from the members icon', {tag: '@channel'}, 
  * @objective Verify the members list shows how many people are in the channel.
  */
 test('should display the number of members', {tag: '@channel'}, async ({pw}) => {
+    // # should display the number of members
     const {adminClient, team, user} = await pw.initSetup();
     const extra = await adminClient.createUser(await pw.random.user('extra'), '', '');
     await adminClient.addToTeam(team.id, extra.id);
@@ -235,6 +238,7 @@ test('should hide deactivated members', {tag: '@channel'}, async ({pw}) => {
  * @objective Verify an admin can open the members list from the channel menu.
  */
 test('should be able to open the RHS from the channel menu as an admin', {tag: '@channel'}, async ({pw}) => {
+    // # should be able to open the RHS from the channel menu as an admin
     const {adminClient, adminUser, team} = await pw.initSetup();
     const channel = await adminClient.createChannel(
         pw.random.channel({
@@ -261,6 +265,7 @@ test('should be able to open the RHS from the channel menu as an admin', {tag: '
  * @objective Verify an admin can open the invite dialog from the members list.
  */
 test('should be able to invite new members', {tag: '@channel'}, async ({pw}) => {
+    // # should be able to invite new members
     const {adminClient, adminUser, team} = await pw.initSetup();
     const channel = await adminClient.createChannel(
         pw.random.channel({
@@ -284,6 +289,7 @@ test('should be able to invite new members', {tag: '@channel'}, async ({pw}) => 
  * @objective Verify an admin can promote and demote a channel member from the members list.
  */
 test('should be able to manage members', {tag: '@channel'}, async ({pw}) => {
+    // * Verify the outcome
     const {adminClient, adminUser, team, user} = await pw.initSetup();
     const channel = await adminClient.createChannel(
         pw.random.channel({
@@ -316,6 +322,8 @@ test('should be able to manage members', {tag: '@channel'}, async ({pw}) => {
  * @objective Verify a member can open the members list from the channel menu.
  */
 test('should be able to open the RHS from the channel menu as a non-admin', {tag: '@channel'}, async ({pw}) => {
+    // # should be able to open the RHS from the channel menu as a non-admin
+    // * Verify the outcome
     const {adminClient, team, user} = await pw.initSetup();
     const channel = await adminClient.createChannel(
         pw.random.channel({
@@ -346,6 +354,8 @@ test('should be able to open the RHS from the channel menu as a non-admin', {tag
  * @objective Verify a member without manage-members permission cannot invite people.
  */
 test('should not be able to invite new members', {tag: '@channel'}, async ({pw}) => {
+    // # should not be able to invite new members
+    // * Verify the outcome
     const {adminClient, team, user} = await pw.initSetup();
     const channel = await adminClient.createChannel(
         pw.random.channel({
@@ -372,6 +382,8 @@ test('should not be able to invite new members', {tag: '@channel'}, async ({pw})
  * @objective Verify a member without manage-members permission cannot manage roles.
  */
 test('should not be able to manage members', {tag: '@channel'}, async ({pw}) => {
+    // # should not be able to manage members
+    // * Verify the outcome
     const {adminClient, team, user} = await pw.initSetup();
     const channel = await adminClient.createChannel(
         pw.random.channel({

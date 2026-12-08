@@ -11,6 +11,7 @@ import {withoutRolePermissions} from './support';
  * @objective Verify the bookmarks bar stays hidden until a channel has a bookmark.
  */
 test('bookmarks bar hidden when empty', {tag: '@channel'}, async ({pw}) => {
+    // # bookmarks bar hidden when empty
     await pw.ensureLicense();
     await pw.skipIfNoLicense();
     const {adminClient, team, user} = await pw.initSetup();
@@ -72,6 +73,8 @@ test('create link bookmark from channel menu', {tag: '@channel'}, async ({pw}) =
  * @objective Verify a link bookmark can be added from the bookmarks bar.
  */
 test('create link bookmark', {tag: '@channel'}, async ({pw}) => {
+    // # create link bookmark
+    // * Verify the outcome
     await pw.ensureLicense();
     await pw.skipIfNoLicense();
     const {adminClient, team, user} = await pw.initSetup();
@@ -104,6 +107,7 @@ test('create link bookmark', {tag: '@channel'}, async ({pw}) => {
  * @objective Verify a link bookmark can be given an emoji and a custom title.
  */
 test('create link bookmark, with emoji and custom title', {tag: '@channel'}, async ({pw}) => {
+    // # create link bookmark, with emoji and custom title
     await pw.ensureLicense();
     await pw.skipIfNoLicense();
     const {adminClient, team, user} = await pw.initSetup();
@@ -262,6 +266,7 @@ test('create file bookmark, with emoji and custom title', {tag: '@channel'}, asy
  * @objective Verify a bookmark's link and title can be edited.
  */
 test('edit link bookmark', {tag: '@channel'}, async ({pw}) => {
+    // # edit link bookmark
     await pw.ensureLicense();
     await pw.skipIfNoLicense();
     const {adminClient, team, user} = await pw.initSetup();
@@ -307,6 +312,7 @@ test('edit link bookmark', {tag: '@channel'}, async ({pw}) => {
  * @objective Verify a bookmark title and emoji can change without changing the link.
  */
 test('edit link bookmark, only display name and emoji', {tag: '@channel'}, async ({pw}) => {
+    // # edit link bookmark, only display name and emoji
     await pw.ensureLicense();
     await pw.skipIfNoLicense();
     const {adminClient, team, user} = await pw.initSetup();
@@ -348,6 +354,7 @@ test('edit link bookmark, only display name and emoji', {tag: '@channel'}, async
  * @objective Verify deleting a bookmark removes it from the bar.
  */
 test('delete bookmark', {tag: '@channel'}, async ({pw}) => {
+    // # delete bookmark
     await pw.ensureLicense();
     await pw.skipIfNoLicense();
     const {adminClient, team, user, userClient} = await pw.initSetup();
@@ -430,6 +437,7 @@ test('reorder bookmark', {tag: '@channel'}, async ({pw}) => {
  * @objective Verify a single bookmark does not enter keyboard reorder.
  */
 test('reorder is disabled when only one bookmark exists', {tag: '@channel'}, async ({pw}) => {
+    // # reorder is disabled when only one bookmark exists
     await pw.ensureLicense();
     await pw.skipIfNoLicense();
     const {adminClient, team, user, userClient} = await pw.initSetup();
@@ -466,6 +474,8 @@ test('reorder is disabled when only one bookmark exists', {tag: '@channel'}, asy
  * @objective Verify a system admin can still add bookmarks after members lose that permission.
  */
 test('can add bookmark: public channel, admin', {tag: '@channel'}, async ({pw}) => {
+    // # can add bookmark: public channel, admin
+    // * Verify the outcome
     await pw.ensureLicense();
     await pw.skipIfNoLicense();
     const {adminClient, adminUser, team} = await pw.initSetup();
@@ -499,6 +509,8 @@ test('can add bookmark: public channel, admin', {tag: '@channel'}, async ({pw}) 
  * @objective Verify a system admin can still add bookmarks in a private channel after members lose that permission.
  */
 test('can add bookmark: private channel, admin', {tag: '@channel'}, async ({pw}) => {
+    // # can add bookmark: private channel, admin
+    // * Verify the outcome
     await pw.ensureLicense();
     await pw.skipIfNoLicense();
     const {adminClient, adminUser, team} = await pw.initSetup();
@@ -532,6 +544,7 @@ test('can add bookmark: private channel, admin', {tag: '@channel'}, async ({pw})
  * @objective Verify a member cannot add bookmarks after that permission is removed, including in a private or archived channel.
  */
 test('cannot add bookmark without permission or in an archived channel', {tag: '@channel'}, async ({pw}) => {
+    // * Verify the outcome
     await pw.ensureLicense();
     await pw.skipIfNoLicense();
     const {adminClient, team, user} = await pw.initSetup();
@@ -608,6 +621,7 @@ test('cannot add bookmark without permission or in an archived channel', {tag: '
  * @objective Verify the overflow menu lists bookmarks that do not fit on the bar, and adding is disabled at the limit.
  */
 test('shows overflow count badge and disables add at the bookmark limit', {tag: '@channel'}, async ({pw}) => {
+    // # shows overflow count badge and disables add at the bookmark limit
     await pw.ensureLicense();
     await pw.skipIfNoLicense();
     const {adminClient, team, user, userClient} = await pw.initSetup();

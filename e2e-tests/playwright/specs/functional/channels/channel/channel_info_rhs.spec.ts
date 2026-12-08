@@ -27,6 +27,7 @@ async function togglePressed(channelsPage: ChannelsPage, name: string) {
  * @objective Verify the channel info panel opens and shows the channel name.
  */
 test('should be able to open the RHS', {tag: '@channel'}, async ({pw}) => {
+    // # should be able to open the RHS
     const {adminClient, team, user} = await pw.initSetup();
     const channel = await adminClient.createChannel(
         pw.random.channel({teamId: team.id, name: 'info-open', displayName: 'Info Open', type: 'O', unique: true}),
@@ -74,6 +75,8 @@ test('should show correct tooltips for all buttons', {tag: '@channel'}, async ({
  * @objective Verify favorite can be toggled from channel info.
  */
 test('should be able to toggle favorite on a channel', {tag: '@channel'}, async ({pw}) => {
+    // # should be able to toggle favorite on a channel
+    // * Verify the outcome
     const {adminClient, team, user} = await pw.initSetup();
     const channel = await adminClient.createChannel(
         pw.random.channel({
@@ -94,6 +97,8 @@ test('should be able to toggle favorite on a channel', {tag: '@channel'}, async 
  * @objective Verify mute can be toggled from channel info.
  */
 test('should be able to toggle mute on a channel', {tag: '@channel'}, async ({pw}) => {
+    // # should be able to toggle mute on a channel
+    // * Verify the outcome
     const {adminClient, team, user} = await pw.initSetup();
     const channel = await adminClient.createChannel(
         pw.random.channel({teamId: team.id, name: 'info-mute', displayName: 'Info Mute', type: 'O', unique: true}),
@@ -108,6 +113,8 @@ test('should be able to toggle mute on a channel', {tag: '@channel'}, async ({pw
  * @objective Verify Add People from channel info opens the invite dialog.
  */
 test('should be able to add people', {tag: '@channel'}, async ({pw}) => {
+    // # should be able to add people
+    // * Verify the outcome
     const {adminClient, adminUser, team} = await pw.initSetup();
     const channel = await adminClient.createChannel(
         pw.random.channel({teamId: team.id, name: 'info-add', displayName: 'Info Add', type: 'O', unique: true}),
@@ -122,6 +129,8 @@ test('should be able to add people', {tag: '@channel'}, async ({pw}) => {
  * @objective Verify Add People is hidden when the user cannot manage channel members.
  */
 test('should NOT be able to add people without permission', {tag: '@channel'}, async ({pw}) => {
+    // # should NOT be able to add people without permission
+    // * Verify the outcome
     const {adminClient, team, user} = await pw.initSetup();
     const channel = await adminClient.createChannel(
         pw.random.channel({teamId: team.id, name: 'info-no-add', displayName: 'Info No Add', type: 'O', unique: true}),
@@ -167,6 +176,8 @@ test('should be able to copy link', {tag: '@channel'}, async ({pw}) => {
  * @objective Verify channel info shows the channel purpose.
  */
 test('should display purpose', {tag: '@channel'}, async ({pw}) => {
+    // # should display purpose
+    // * Verify the outcome
     const {adminClient, team, user} = await pw.initSetup();
     const channel = await adminClient.createChannel(
         pw.random.channel({
@@ -189,6 +200,8 @@ test('should display purpose', {tag: '@channel'}, async ({pw}) => {
  * @objective Verify channel info shows the channel header.
  */
 test('should display header', {tag: '@channel'}, async ({pw}) => {
+    // # should display header
+    // * Verify the outcome
     const {adminClient, team, user} = await pw.initSetup();
     const channel = await adminClient.createChannel(
         pw.random.channel({teamId: team.id, name: 'info-header', displayName: 'Info Header', type: 'O', unique: true}),
@@ -205,6 +218,7 @@ test('should display header', {tag: '@channel'}, async ({pw}) => {
  * @objective Verify a channel can be renamed from the About area of channel info.
  */
 test('should be able to rename channel from About area', {tag: '@channel'}, async ({pw}) => {
+    // # should be able to rename channel from About area
     const {adminClient, team, user} = await pw.initSetup();
     const channel = await adminClient.createChannel(
         pw.random.channel({teamId: team.id, name: 'info-rename', displayName: 'Info Rename', type: 'O', unique: true}),
@@ -233,6 +247,8 @@ test('should be able to rename channel from About area', {tag: '@channel'}, asyn
  * @objective Verify Notification Preferences opens from channel info.
  */
 test('should be able to manage notifications', {tag: '@channel'}, async ({pw}) => {
+    // # should be able to manage notifications
+    // * Verify the outcome
     const {adminClient, team, user} = await pw.initSetup();
     const channel = await adminClient.createChannel(
         pw.random.channel({teamId: team.id, name: 'info-notify', displayName: 'Info Notify', type: 'O', unique: true}),
@@ -248,6 +264,8 @@ test('should be able to manage notifications', {tag: '@channel'}, async ({pw}) =
  * @objective Verify Channel Settings opens from the channel info menu.
  */
 test('should open Channel Settings from RHS menu', {tag: '@channel'}, async ({pw}) => {
+    // # should open Channel Settings from RHS menu
+    // * Verify the outcome
     const {adminClient, team, user} = await pw.initSetup();
     const channel = await adminClient.createChannel(
         pw.random.channel({
@@ -269,6 +287,8 @@ test('should open Channel Settings from RHS menu', {tag: '@channel'}, async ({pw
  * @objective Verify Files in channel info opens the empty files list and Back returns to info.
  */
 test('should be able to view files and come back', {tag: '@channel'}, async ({pw}) => {
+    // # should be able to view files and come back
+    // * Verify the outcome
     const {adminClient, team, user} = await pw.initSetup();
     const channel = await adminClient.createChannel(
         pw.random.channel({teamId: team.id, name: 'info-files', displayName: 'Info Files', type: 'O', unique: true}),
@@ -287,6 +307,8 @@ test('should be able to view files and come back', {tag: '@channel'}, async ({pw
  * @objective Verify pinned messages open from channel info and Back returns to info.
  */
 test('should be able to view pinned message and come back', {tag: '@channel'}, async ({pw}) => {
+    // # should be able to view pinned message and come back
+    // * Verify the outcome
     const {adminClient, team, user, userClient} = await pw.initSetup();
     const channel = await adminClient.createChannel(
         pw.random.channel({teamId: team.id, name: 'info-pinned', displayName: 'Info Pinned', type: 'O', unique: true}),
@@ -308,6 +330,8 @@ test('should be able to view pinned message and come back', {tag: '@channel'}, a
  * @objective Verify members open from channel info and Back returns to info.
  */
 test('should be able to view channel members and come back', {tag: '@channel'}, async ({pw}) => {
+    // # should be able to view channel members and come back
+    // * Verify the outcome
     const {adminClient, adminUser, team, user} = await pw.initSetup();
     const channel = await adminClient.createChannel(
         pw.random.channel({
@@ -339,6 +363,8 @@ async function openConversationInfo(channelsPage: ChannelsPage, team: Team, chan
  * @objective Verify favorite can be toggled on a group message.
  */
 test('group channel should be able to toggle favorite', {tag: '@channel'}, async ({pw}) => {
+    // # group channel should be able to toggle favorite
+    // * Verify the outcome
     const {adminClient, team, user} = await pw.initSetup();
     const otherA = await adminClient.createUser(await pw.random.user('gma'), '', '');
     const otherB = await adminClient.createUser(await pw.random.user('gmb'), '', '');
@@ -354,6 +380,8 @@ test('group channel should be able to toggle favorite', {tag: '@channel'}, async
  * @objective Verify mute can be toggled on a group message.
  */
 test('group channel should be able to toggle mute', {tag: '@channel'}, async ({pw}) => {
+    // # group channel should be able to toggle mute
+    // * Verify the outcome
     const {adminClient, team, user} = await pw.initSetup();
     const otherA = await adminClient.createUser(await pw.random.user('gma'), '', '');
     const otherB = await adminClient.createUser(await pw.random.user('gmb'), '', '');
@@ -369,6 +397,8 @@ test('group channel should be able to toggle mute', {tag: '@channel'}, async ({p
  * @objective Verify Add People on a group message opens the direct-message dialog.
  */
 test('group channel should be able to add people', {tag: '@channel'}, async ({pw}) => {
+    // # group channel should be able to add people
+    // * Verify the outcome
     const {adminClient, team, user} = await pw.initSetup();
     const otherA = await adminClient.createUser(await pw.random.user('gma'), '', '');
     const otherB = await adminClient.createUser(await pw.random.user('gmb'), '', '');
@@ -385,6 +415,8 @@ test('group channel should be able to add people', {tag: '@channel'}, async ({pw
  * @objective Verify a group message does not offer Copy Link.
  */
 test('group channel should NOT be able to copy link', {tag: '@channel'}, async ({pw}) => {
+    // # group channel should NOT be able to copy link
+    // * Verify the outcome
     const {adminClient, team, user} = await pw.initSetup();
     const otherA = await adminClient.createUser(await pw.random.user('gma'), '', '');
     const otherB = await adminClient.createUser(await pw.random.user('gmb'), '', '');
@@ -400,6 +432,8 @@ test('group channel should NOT be able to copy link', {tag: '@channel'}, async (
  * @objective Verify group message info lists the other participants.
  */
 test('group channel should display other users', {tag: '@channel'}, async ({pw}) => {
+    // # group channel should display other users
+    // * Verify the outcome
     const {adminClient, team, user} = await pw.initSetup();
     const otherA = await adminClient.createUser(await pw.random.user('gma'), '', '');
     const otherB = await adminClient.createUser(await pw.random.user('gmb'), '', '');
@@ -416,6 +450,8 @@ test('group channel should display other users', {tag: '@channel'}, async ({pw})
  * @objective Verify group message info shows the conversation header.
  */
 test('group channel should display header', {tag: '@channel'}, async ({pw}) => {
+    // # group channel should display header
+    // * Verify the outcome
     const {adminClient, team, user} = await pw.initSetup();
     const otherA = await adminClient.createUser(await pw.random.user('gma'), '', '');
     const otherB = await adminClient.createUser(await pw.random.user('gmb'), '', '');
@@ -432,6 +468,8 @@ test('group channel should display header', {tag: '@channel'}, async ({pw}) => {
  * @objective Verify Notification Preferences opens from group message info.
  */
 test('group channel should be able to manage notifications', {tag: '@channel'}, async ({pw}) => {
+    // # group channel should be able to manage notifications
+    // * Verify the outcome
     const {adminClient, team, user} = await pw.initSetup();
     const otherA = await adminClient.createUser(await pw.random.user('gma'), '', '');
     const otherB = await adminClient.createUser(await pw.random.user('gmb'), '', '');
@@ -448,6 +486,8 @@ test('group channel should be able to manage notifications', {tag: '@channel'}, 
  * @objective Verify favorite can be toggled on a direct message.
  */
 test('direct channel should be able to toggle favorite', {tag: '@channel'}, async ({pw}) => {
+    // # direct channel should be able to toggle favorite
+    // * Verify the outcome
     const {adminClient, team, user} = await pw.initSetup();
     const other = await adminClient.createUser(await pw.random.user('dm'), '', '');
     await adminClient.addToTeam(team.id, other.id);
@@ -461,6 +501,8 @@ test('direct channel should be able to toggle favorite', {tag: '@channel'}, asyn
  * @objective Verify mute can be toggled on a direct message.
  */
 test('direct channel should be able to toggle mute', {tag: '@channel'}, async ({pw}) => {
+    // # direct channel should be able to toggle mute
+    // * Verify the outcome
     const {adminClient, team, user} = await pw.initSetup();
     const other = await adminClient.createUser(await pw.random.user('dm'), '', '');
     await adminClient.addToTeam(team.id, other.id);
@@ -474,6 +516,8 @@ test('direct channel should be able to toggle mute', {tag: '@channel'}, async ({
  * @objective Verify a direct message does not offer Add People.
  */
 test('direct channel should NOT be able to add people', {tag: '@channel'}, async ({pw}) => {
+    // # direct channel should NOT be able to add people
+    // * Verify the outcome
     const {adminClient, team, user} = await pw.initSetup();
     const other = await adminClient.createUser(await pw.random.user('dm'), '', '');
     await adminClient.addToTeam(team.id, other.id);
@@ -487,6 +531,8 @@ test('direct channel should NOT be able to add people', {tag: '@channel'}, async
  * @objective Verify a direct message does not offer Copy Link.
  */
 test('direct channel should NOT be able to copy link', {tag: '@channel'}, async ({pw}) => {
+    // # direct channel should NOT be able to copy link
+    // * Verify the outcome
     const {adminClient, team, user} = await pw.initSetup();
     const other = await adminClient.createUser(await pw.random.user('dm'), '', '');
     await adminClient.addToTeam(team.id, other.id);
@@ -500,6 +546,8 @@ test('direct channel should NOT be able to copy link', {tag: '@channel'}, async 
  * @objective Verify direct message info shows the other person's username and position.
  */
 test('direct channel should display other user name and position', {tag: '@channel'}, async ({pw}) => {
+    // # direct channel should display other user name and position
+    // * Verify the outcome
     const {adminClient, team, user} = await pw.initSetup();
     const other = await adminClient.createUser(await pw.random.user('dm'), '', '');
     await adminClient.addToTeam(team.id, other.id);
@@ -515,6 +563,8 @@ test('direct channel should display other user name and position', {tag: '@chann
  * @objective Verify direct message info shows the conversation header.
  */
 test('direct channel should display header', {tag: '@channel'}, async ({pw}) => {
+    // # direct channel should display header
+    // * Verify the outcome
     const {adminClient, userClient, team, user} = await pw.initSetup();
     const other = await adminClient.createUser(await pw.random.user('dm'), '', '');
     await adminClient.addToTeam(team.id, other.id);

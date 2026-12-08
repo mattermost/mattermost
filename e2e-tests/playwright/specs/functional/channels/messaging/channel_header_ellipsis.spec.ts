@@ -10,6 +10,7 @@ test(
     'MM-T88 An ellipsis indicates the channel header is too long - public or private channel Quote icon displays at beginning of channel header',
     {tag: '@messaging'},
     async ({pw}) => {
+        // # An ellipsis indicates the channel header is too long - public or private channel Quote icon displays at beginning of channel header
         const {channelsPage} = await openFreshChannel(pw);
 
         // * A short quoted header renders a blockquote and ellipsis styles
@@ -24,6 +25,7 @@ test(
  * @objective Verify a channel header that starts with a quote marker renders as a markdown quote.
  */
 test('MM-T881_1 - Header: Markdown quote', {tag: '@messaging'}, async ({pw}) => {
+    // * Verify the outcome
     const {channelsPage} = await openFreshChannel(pw);
     const header = 'This is a quote in the header';
 

@@ -63,6 +63,8 @@ test(
     'MM-T70_1 At-mention user autocomplete is legible when it overlaps with channel header when drafting a long message containing a file attachment',
     {tag: '@messaging'},
     async ({pw}) => {
+        // # At-mention user autocomplete is legible when it overlaps with channel header when drafting a long message containing a file attachment
+        // * Verify the outcome
         const {channelsPage} = await openOffTopic(pw);
         await expectSuggestionsBelowHeader(channelsPage);
     },
@@ -75,6 +77,7 @@ test(
     'MM-T70_2 At-mention user autocomplete is legible when it overlaps with channel header when drafting a long message containing a file attachment (1280x900 viewport)',
     {tag: '@messaging'},
     async ({pw}) => {
+        // * Verify the outcome
         const {channelsPage, page} = await openOffTopic(pw);
 
         // # Use the shorter viewport

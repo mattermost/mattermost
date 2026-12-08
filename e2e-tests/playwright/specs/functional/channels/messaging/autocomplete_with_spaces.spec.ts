@@ -8,6 +8,7 @@ import type {ChannelsPage} from '@mattermost/playwright-lib';
  * @objective Verify channel autocomplete matches a name that contains spaces, including a partial name and a trailing space.
  */
 test('MM-T1662_1 Autocomplete should match channel entries with spaces', {tag: '@messaging'}, async ({pw}) => {
+    // * Verify the outcome
     const {adminClient, team, user} = await pw.initSetup();
     const suffix = pw.random.id();
     const displayName = `Ask Anything ${suffix}`;

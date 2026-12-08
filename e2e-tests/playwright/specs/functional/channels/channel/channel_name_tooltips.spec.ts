@@ -27,6 +27,7 @@ async function expectTooltip(channelsPage: ChannelsPage, channel: Channel, shown
  * @objective Verify a long public channel name shows a tooltip on sidebar hover.
  */
 test('Should show tooltip on hover - open/public channel with long name', {tag: '@channel'}, async ({pw}) => {
+    // * Verify the outcome
     const {adminClient, team, user} = await pw.initSetup();
     const channel = await adminClient.createChannel(
         pw.random.channel({
@@ -51,6 +52,7 @@ test('Should show tooltip on hover - open/public channel with long name', {tag: 
  * @objective Verify a long private channel name shows a tooltip on sidebar hover.
  */
 test('Should show tooltip on hover - private channel with long name', {tag: '@channel'}, async ({pw}) => {
+    // * Verify the outcome
     const {adminClient, team, user} = await pw.initSetup();
     const channel = await adminClient.createChannel(
         pw.random.channel({
@@ -75,6 +77,7 @@ test('Should show tooltip on hover - private channel with long name', {tag: '@ch
  * @objective Verify a short public channel name does not show a tooltip on sidebar hover.
  */
 test('Should not show tooltip on hover - open/public channel with short name', {tag: '@channel'}, async ({pw}) => {
+    // * Verify the outcome
     const {adminClient, team, user} = await pw.initSetup();
     const id = pw.random.id().slice(0, 4);
     const channel = await adminClient.createChannel(
@@ -94,6 +97,7 @@ test('Should not show tooltip on hover - open/public channel with short name', {
  * @objective Verify a short private channel name does not show a tooltip on sidebar hover.
  */
 test('Should not show tooltip on hover - private channel with short name', {tag: '@channel'}, async ({pw}) => {
+    // * Verify the outcome
     const {adminClient, team, user} = await pw.initSetup();
     const id = pw.random.id().slice(0, 4);
     const channel = await adminClient.createChannel(

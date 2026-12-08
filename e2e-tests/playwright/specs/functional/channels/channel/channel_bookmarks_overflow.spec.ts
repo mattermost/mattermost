@@ -83,6 +83,7 @@ async function closeOverflow(page: Page) {
  * @objective Verify the overflow button shows a positive count of bookmarks that do not fit.
  */
 test('shows overflow count badge', {tag: '@channel'}, async ({pw}) => {
+    // # shows overflow count badge
     const {overflow} = await seedOverflow(pw);
 
     // * The button text includes how many bookmarks are hidden
@@ -331,6 +332,7 @@ test('keyboard reorder Space confirm does not activate link', {tag: '@channel'},
  * @objective Verify the overflow button's accessible name includes the hidden count.
  */
 test('overflow menu button aria-label reflects count', {tag: '@channel'}, async ({pw}) => {
+    // # overflow menu button aria-label reflects count
     const {overflow} = await seedOverflow(pw);
 
     // * The accessible name says how many more bookmarks there are
