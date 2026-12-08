@@ -37,7 +37,22 @@ func (e ActionEntry) IsValid() error {
 
 // AccessControlActions lists the server's ABAC-governed actions and the RBAC
 // permissions each one covers.
-var AccessControlActions = []ActionEntry{}
+var AccessControlActions []ActionEntry
+
+func initializeAccessControlActions() {
+	AccessControlActions = []ActionEntry{
+		{
+			Name:         AccessControlPolicyActionUploadFileAttachment,
+			ResourceType: AccessControlPolicyTypeChannel,
+			Permissions:  []string{PermissionUploadFile.Id},
+		},
+		{
+			Name:         AccessControlPolicyActionDownloadFileAttachment,
+			ResourceType: AccessControlPolicyTypeChannel,
+			Permissions:  []string{PermissionReadChannelContent.Id},
+		},
+	}
+}
 
 // ActionForPermission returns the action entry governing permissionID, if any.
 func ActionForPermission(permissionID string) (ActionEntry, bool) {

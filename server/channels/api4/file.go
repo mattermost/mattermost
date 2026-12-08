@@ -845,21 +845,8 @@ func getFile(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	model.AddEventParameterAuditableToAuditRec(auditRec, "file", fileInfo)
 
-	perm, isMember := c.App.SessionHasPermissionToReadChannel(c.AppContext, *c.AppContext.Session(), channel)
-	if !isContentReviewer {
-		if fileInfo.CreatorId == model.BookmarkFileOwner {
-			if !perm {
-				c.SetPermissionError(model.PermissionReadChannelContent)
-				return
-			}
-		} else if fileInfo.CreatorId != c.AppContext.Session().UserId && !perm {
-			c.SetPermissionError(model.PermissionReadChannelContent)
-			return
-		}
-	}
-
-	if !c.App.HasPermissionToChannelAction(c.AppContext, c.AppContext.Session().UserId, c.AppContext.Session().Roles, fileInfo.ChannelId, model.AccessControlPolicyActionDownloadFileAttachment) {
-		c.Err = model.NewAppError("getFile", "api.file.get_file.abac_denied.app_error", nil, "", http.StatusForbidden)
+	ok, isMember := evaluateChannelPermission(c, channel.Id, model.PermissionReadChannelContent)
+	if !ok {
 		return
 	}
 
@@ -909,22 +896,11 @@ func getFileThumbnail(c *Context, w http.ResponseWriter, r *http.Request) {
 		c.Err = err
 		return
 	}
-	perm, isMember := c.App.SessionHasPermissionToReadChannel(c.AppContext, *c.AppContext.Session(), channel)
 	if !requireChannelReadAccess(c, channel) {
 		return
 	}
-	if info.CreatorId == model.BookmarkFileOwner {
-		if !perm {
-			c.SetPermissionError(model.PermissionReadChannelContent)
-			return
-		}
-	} else if info.CreatorId != c.AppContext.Session().UserId && !perm {
-		c.SetPermissionError(model.PermissionReadChannelContent)
-		return
-	}
-
-	if !c.App.HasPermissionToChannelAction(c.AppContext, c.AppContext.Session().UserId, c.AppContext.Session().Roles, info.ChannelId, model.AccessControlPolicyActionDownloadFileAttachment) {
-		c.Err = model.NewAppError("getFileThumbnail", "api.file.get_file.abac_denied.app_error", nil, "", http.StatusForbidden)
+	ok, isMember := evaluateChannelPermission(c, channel.Id, model.PermissionReadChannelContent)
+	if !ok {
 		return
 	}
 
@@ -987,22 +963,11 @@ func getFileLink(c *Context, w http.ResponseWriter, r *http.Request) {
 		c.Err = err
 		return
 	}
-	perm, isMember := c.App.SessionHasPermissionToReadChannel(c.AppContext, *c.AppContext.Session(), channel)
 	if !requireChannelReadAccess(c, channel) {
 		return
 	}
-	if info.CreatorId == model.BookmarkFileOwner {
-		if !perm {
-			c.SetPermissionError(model.PermissionReadChannelContent)
-			return
-		}
-	} else if info.CreatorId != c.AppContext.Session().UserId && !perm {
-		c.SetPermissionError(model.PermissionReadChannelContent)
-		return
-	}
-
-	if !c.App.HasPermissionToChannelAction(c.AppContext, c.AppContext.Session().UserId, c.AppContext.Session().Roles, info.ChannelId, model.AccessControlPolicyActionDownloadFileAttachment) {
-		c.Err = model.NewAppError("getFileLink", "api.file.get_file.abac_denied.app_error", nil, "", http.StatusForbidden)
+	ok, isMember := evaluateChannelPermission(c, channel.Id, model.PermissionReadChannelContent)
+	if !ok {
 		return
 	}
 
@@ -1044,22 +1009,11 @@ func getFilePreview(c *Context, w http.ResponseWriter, r *http.Request) {
 		c.Err = err
 		return
 	}
-	perm, isMember := c.App.SessionHasPermissionToReadChannel(c.AppContext, *c.AppContext.Session(), channel)
 	if !requireChannelReadAccess(c, channel) {
 		return
 	}
-	if info.CreatorId == model.BookmarkFileOwner {
-		if !perm {
-			c.SetPermissionError(model.PermissionReadChannelContent)
-			return
-		}
-	} else if info.CreatorId != c.AppContext.Session().UserId && !perm {
-		c.SetPermissionError(model.PermissionReadChannelContent)
-		return
-	}
-
-	if !c.App.HasPermissionToChannelAction(c.AppContext, c.AppContext.Session().UserId, c.AppContext.Session().Roles, info.ChannelId, model.AccessControlPolicyActionDownloadFileAttachment) {
-		c.Err = model.NewAppError("getFilePreview", "api.file.get_file.abac_denied.app_error", nil, "", http.StatusForbidden)
+	ok, isMember := evaluateChannelPermission(c, channel.Id, model.PermissionReadChannelContent)
+	if !ok {
 		return
 	}
 
@@ -1114,22 +1068,11 @@ func getFileInfo(c *Context, w http.ResponseWriter, r *http.Request) {
 		c.Err = err
 		return
 	}
-	perm, isMember := c.App.SessionHasPermissionToReadChannel(c.AppContext, *c.AppContext.Session(), channel)
 	if !requireChannelReadAccess(c, channel) {
 		return
 	}
-	if info.CreatorId == model.BookmarkFileOwner {
-		if !perm {
-			c.SetPermissionError(model.PermissionReadChannelContent)
-			return
-		}
-	} else if info.CreatorId != c.AppContext.Session().UserId && !perm {
-		c.SetPermissionError(model.PermissionReadChannelContent)
-		return
-	}
-
-	if !c.App.HasPermissionToChannelAction(c.AppContext, c.AppContext.Session().UserId, c.AppContext.Session().Roles, info.ChannelId, model.AccessControlPolicyActionDownloadFileAttachment) {
-		c.Err = model.NewAppError("getFileInfo", "api.file.get_file.abac_denied.app_error", nil, "", http.StatusForbidden)
+	ok, isMember := evaluateChannelPermission(c, channel.Id, model.PermissionReadChannelContent)
+	if !ok {
 		return
 	}
 

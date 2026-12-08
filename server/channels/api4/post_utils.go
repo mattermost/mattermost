@@ -4,6 +4,7 @@
 package api4
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -101,18 +102,49 @@ func checkUploadFilePermissionForNewFiles(c *Context, newFileIds []string, origi
 	}
 }
 
+func evaluateChannelPermission(c *Context, channelID string, permission *model.Permission) (bool, bool) {
+	req := model.AccessRequest{
+		Resource: model.Resource{
+			Type: model.AccessControlPolicyTypeChannel,
+			ID:   channelID,
+		},
+		Action: permission.Id,
+	}
+	if c.App.AttributeBasedAccessControlActive() && !c.AppContext.Session().IsUnrestricted() && channelID != "" {
+		channelRole, err := c.App.GetSubjectChannelRole(c.AppContext, c.AppContext.Session().UserId, channelID)
+		if err != nil {
+			c.Err = err
+			return false, false
+		}
+		if channelRole != "" {
+			req.Subject.SetScopedRole(model.AccessControlSubjectScopeChannel, channelRole)
+		}
+	}
+
+	decision, err := c.App.AccessEvaluation(c.AppContext, req)
+	if err != nil {
+		if appErr, ok := errors.AsType[*model.AppError](err); ok && appErr.Id != "app.access_control.invalid_resource.app_error" && appErr.StatusCode != http.StatusNotFound {
+			c.Err = appErr
+			return false, false
+		}
+		c.SetPermissionError(permission)
+		return false, false
+	}
+
+	isMember, _ := decision.IsMember()
+	if !decision.Decision {
+		c.SetPermissionError(permission)
+		return false, isMember
+	}
+
+	return true, isMember
+}
+
 // checkUploadFileAttachmentPermission checks both the upload_file permission and
 // the upload_file_attachment permission policy for the channel. Every path that
 // uploads a file or attaches one to content in a channel must run it.
-func checkUploadFileAttachmentPermission(c *Context, where string, channelID string) {
-	if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), channelID, model.PermissionUploadFile); !ok {
-		c.SetPermissionError(model.PermissionUploadFile)
-		return
-	}
-
-	if !c.App.HasPermissionToChannelAction(c.AppContext, c.AppContext.Session().UserId, c.AppContext.Session().Roles, channelID, model.AccessControlPolicyActionUploadFileAttachment) {
-		c.Err = model.NewAppError(where, "api.file.upload_file.abac_denied.app_error", nil, "", http.StatusForbidden)
-	}
+func checkUploadFileAttachmentPermission(c *Context, _ string, channelID string) {
+	evaluateChannelPermission(c, channelID, model.PermissionUploadFile)
 }
 
 // checkEditFileAttachmentPermission checks edit_file_attachment permission
