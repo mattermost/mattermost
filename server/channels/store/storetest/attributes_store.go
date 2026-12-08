@@ -1054,6 +1054,41 @@ func testAttributesStoreSearchUsersBySubjectID(t *testing.T, rctx request.CTX, s
 		}
 	})
 
+	t.Run("Count users counts as search does, past the hydration chunk", func(t *testing.T) {
+		ids := []string{users[0].Id, users[1].Id, users[2].Id}
+		for range 1500 {
+			ids = append(ids, model.NewId())
+		}
+		total, err := ss.Attributes().CountUsers(rctx, model.SubjectSearchOptions{SubjectIDs: ids})
+		require.NoError(t, err)
+		require.Equal(t, int64(3), total)
+
+		_, want, err := ss.Attributes().SearchUsers(rctx, model.SubjectSearchOptions{SubjectIDs: ids[:3], Term: users[1].Username})
+		require.NoError(t, err)
+		total, err = ss.Attributes().CountUsers(rctx, model.SubjectSearchOptions{SubjectIDs: ids, Term: users[1].Username})
+		require.NoError(t, err)
+		require.Equal(t, want, total)
+		require.Equal(t, int64(1), total)
+
+		_, want, err = ss.Attributes().SearchUsers(rctx, model.SubjectSearchOptions{SubjectIDs: ids[:3], TeamID: testTeamID})
+		require.NoError(t, err)
+		total, err = ss.Attributes().CountUsers(rctx, model.SubjectSearchOptions{SubjectIDs: ids, TeamID: testTeamID})
+		require.NoError(t, err)
+		require.Equal(t, want, total)
+		require.Positive(t, total)
+
+		total, err = ss.Attributes().CountUsers(rctx, model.SubjectSearchOptions{SubjectIDs: ids, TeamID: model.NewId()})
+		require.NoError(t, err)
+		require.Zero(t, total)
+
+		total, err = ss.Attributes().CountUsers(rctx, model.SubjectSearchOptions{})
+		require.NoError(t, err)
+		require.Zero(t, total)
+
+		_, err = ss.Attributes().CountUsers(rctx, model.SubjectSearchOptions{SubjectIDs: ids, Query: "true"})
+		require.Error(t, err)
+	})
+
 	t.Run("Search users by non-existent SubjectID", func(t *testing.T) {
 		// Test with a non-existent user ID
 		nonExistentID := model.NewId()

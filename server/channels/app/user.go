@@ -841,8 +841,9 @@ func (a *App) GetUsersNotInAbacChannel(rctx request.CTX, teamID string, channelI
 	}
 
 	users, _, appErr := acs.QueryUsersForResource(rctx, channelID, model.AccessControlPolicyActionMembership, model.SubjectSearchOptions{
-		TeamID: teamID,
-		Limit:  limit,
+		TeamID:      teamID,
+		Limit:       limit,
+		IgnoreCount: true,
 		Cursor: model.SubjectCursor{
 			TargetID: cursorID, // Empty string means start from beginning
 		},
@@ -872,6 +873,7 @@ func (a *App) GetUsersNotInAbacTeam(rctx request.CTX, teamID string, term string
 		Term:             term,
 		ExcludeFullNames: excludeFullNames,
 		Limit:            limit,
+		IgnoreCount:      true,
 		Cursor: model.SubjectCursor{
 			TargetID: cursorID, // Empty string means start from beginning
 		},
@@ -2600,9 +2602,10 @@ func (a *App) SearchUsersNotInChannel(teamID string, channelID string, term stri
 		acs := a.Srv().Channels().AccessControl
 		if acs != nil {
 			users, _, appErr := acs.QueryUsersForResource(rctx, channelID, model.AccessControlPolicyActionMembership, model.SubjectSearchOptions{
-				Term:   term,
-				TeamID: teamID,
-				Limit:  options.Limit,
+				Term:        term,
+				TeamID:      teamID,
+				Limit:       options.Limit,
+				IgnoreCount: true,
 			})
 			if appErr != nil {
 				return nil, appErr

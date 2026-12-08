@@ -887,6 +887,27 @@ func (s *RetryLayerAttributesStore) ClearUserPropertyValuesEpochCache() {
 
 }
 
+func (s *RetryLayerAttributesStore) CountUsers(rctx request.CTX, opts model.SubjectSearchOptions) (int64, error) {
+
+	tries := 0
+	for {
+		result, err := s.AttributesStore.CountUsers(rctx, opts)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
 func (s *RetryLayerAttributesStore) GetAttributeChangesSince(rctx request.CTX, groupID string, objectType string, since int64) (*model.AttributeChanges, error) {
 
 	tries := 0

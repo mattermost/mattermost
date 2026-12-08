@@ -25,6 +25,34 @@ func (_m *AttributesStore) ClearUserPropertyValuesEpochCache() {
 	_m.Called()
 }
 
+// CountUsers provides a mock function with given fields: rctx, opts
+func (_m *AttributesStore) CountUsers(rctx request.CTX, opts model.SubjectSearchOptions) (int64, error) {
+	ret := _m.Called(rctx, opts)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CountUsers")
+	}
+
+	var r0 int64
+	var r1 error
+	if rf, ok := ret.Get(0).(func(request.CTX, model.SubjectSearchOptions) (int64, error)); ok {
+		return rf(rctx, opts)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, model.SubjectSearchOptions) int64); ok {
+		r0 = rf(rctx, opts)
+	} else {
+		r0 = ret.Get(0).(int64)
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, model.SubjectSearchOptions) error); ok {
+		r1 = rf(rctx, opts)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
 // GetAttributeChangesSince provides a mock function with given fields: rctx, groupID, objectType, since
 func (_m *AttributesStore) GetAttributeChangesSince(rctx request.CTX, groupID string, objectType string, since int64) (*model.AttributeChanges, error) {
 	ret := _m.Called(rctx, groupID, objectType, since)

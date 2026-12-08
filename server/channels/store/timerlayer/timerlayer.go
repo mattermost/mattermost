@@ -861,6 +861,22 @@ func (s *TimerLayerAttributesStore) ClearUserPropertyValuesEpochCache() {
 	}
 }
 
+func (s *TimerLayerAttributesStore) CountUsers(rctx request.CTX, opts model.SubjectSearchOptions) (int64, error) {
+	start := time.Now()
+
+	result, err := s.AttributesStore.CountUsers(rctx, opts)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AttributesStore.CountUsers", success, elapsed)
+	}
+	return result, err
+}
+
 func (s *TimerLayerAttributesStore) GetAttributeChangesSince(rctx request.CTX, groupID string, objectType string, since int64) (*model.AttributeChanges, error) {
 	start := time.Now()
 

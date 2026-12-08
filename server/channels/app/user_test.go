@@ -1176,7 +1176,8 @@ func TestGetUsersNotInAbacChannel(t *testing.T) {
 			mock.MatchedBy(func(opts model.SubjectSearchOptions) bool {
 				return opts.TeamID == th.BasicTeam.Id &&
 					opts.Limit == 50 &&
-					opts.Cursor.TargetID == ""
+					opts.Cursor.TargetID == "" &&
+					opts.IgnoreCount
 			})).Return([]*model.User{user1}, int64(1), nil).Once()
 
 		// Call the new ABAC-specific function with th.Context as first parameter

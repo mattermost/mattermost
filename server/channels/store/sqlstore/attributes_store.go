@@ -335,15 +335,7 @@ func (s *SqlAttributesStore) SearchUsers(rctx request.CTX, opts model.SubjectSea
 		query = query.Where(sq.Expr(fmt.Sprintf("Users.Id > $%d", argCount), opts.Cursor.TargetID))
 	}
 
-	termFields := UserSearchTypeNames
-	if opts.ExcludeFullNames {
-		termFields = UserSearchTypeNamesNoFullName
-	}
-	searchFields := make([]string, 0, len(termFields))
-	for _, field := range termFields {
-		searchFields = append(searchFields, strings.Join([]string{"Users", field}, "."))
-	}
-
+	searchFields := subjectSearchFields(opts.ExcludeFullNames)
 	if term := opts.Term; strings.TrimSpace(term) != "" {
 		_, query = generateSearchQueryForExpression(query, strings.Fields(term), searchFields, argCount)
 		_, count = generateSearchQueryForExpression(count, strings.Fields(term), searchFields, countArgCount)
@@ -373,6 +365,49 @@ func (s *SqlAttributesStore) SearchUsers(rctx request.CTX, opts model.SubjectSea
 	}
 
 	return users, total, nil
+}
+
+// CountUsers counts the users among opts.SubjectIDs that pass its other filters, as
+// SearchUsers counts a total, in one query however many ids there are.
+func (s *SqlAttributesStore) CountUsers(rctx request.CTX, opts model.SubjectSearchOptions) (int64, error) {
+	if opts.Query != "" || len(opts.Args) > 0 {
+		return 0, errors.New("CountUsers takes no expression; pass the matches as SubjectIDs")
+	}
+	if len(opts.SubjectIDs) == 0 {
+		return 0, nil
+	}
+
+	argCount := 1
+	count := s.getQueryBuilder().Select("COUNT(*)").From("Users").
+		Where(sq.Expr("Users.Id = ANY($1)", pq.Array(opts.SubjectIDs)))
+	if !opts.AllowInactive {
+		count = count.Where("Users.DeleteAt = 0")
+	}
+	if opts.TeamID != "" {
+		argCount++
+		count = count.Where(sq.Expr(fmt.Sprintf("Users.Id IN (SELECT UserId FROM TeamMembers WHERE TeamId = $%d AND DeleteAt = 0)", argCount), opts.TeamID))
+	}
+	if term := opts.Term; strings.TrimSpace(term) != "" {
+		_, count = generateSearchQueryForExpression(count, strings.Fields(term), subjectSearchFields(opts.ExcludeFullNames), argCount)
+	}
+
+	var total int64
+	if err := s.GetReplica().GetBuilder(&total, count); err != nil {
+		return 0, errors.Wrapf(err, "failed to count Users with term=%s", opts.Term)
+	}
+	return total, nil
+}
+
+func subjectSearchFields(excludeFullNames bool) []string {
+	termFields := UserSearchTypeNames
+	if excludeFullNames {
+		termFields = UserSearchTypeNamesNoFullName
+	}
+	searchFields := make([]string, 0, len(termFields))
+	for _, field := range termFields {
+		searchFields = append(searchFields, "Users."+field)
+	}
+	return searchFields
 }
 
 func (s *SqlAttributesStore) GetChannelMembersToRemove(rctx request.CTX, channelID string, opts model.SubjectSearchOptions) ([]*model.ChannelMember, error) {
