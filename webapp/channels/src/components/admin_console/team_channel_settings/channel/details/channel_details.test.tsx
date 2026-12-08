@@ -443,7 +443,7 @@ describe('admin_console/team_channel_settings/channel/ChannelDetails', () => {
     describe('converting to private with required channel attributes', () => {
         const dialogIntro = 'This channel has no value for these required attributes:';
 
-        const renderDetails = () => {
+        const renderDetails = (channel: Channel & {team_name: string} = testChannel) => {
             const updateChannelPrivacy = jest.fn().mockResolvedValue({data: {}});
             const patchChannelAttributeValues = jest.fn().mockResolvedValue({data: []});
             const patchChannel = jest.fn().mockResolvedValue({data: {}});
@@ -454,8 +454,8 @@ describe('admin_console/team_channel_settings/channel/ChannelDetails', () => {
                     team={team}
                     totalGroups={groups.length}
                     actions={{...actions, updateChannelPrivacy, patchChannelAttributeValues, patchChannel, deleteAccessControlPolicy: jest.fn().mockResolvedValue({data: {}})}}
-                    channel={testChannel}
-                    channelID={testChannel.id}
+                    channel={channel}
+                    channelID={channel.id}
                     allGroups={allGroups}
                     channelPermissions={[]}
                     guestAccountsEnabled={true}
@@ -566,6 +566,87 @@ describe('admin_console/team_channel_settings/channel/ChannelDetails', () => {
 
             await waitFor(() => expect(updateChannelPrivacy).toHaveBeenCalledTimes(2));
             expect(updateChannelPrivacy).toHaveBeenLastCalledWith(testChannel.id, 'P', [{field_id: 'field2', value: 'dialogValue'}]);
+        });
+
+        test('does not ask for required attributes when an archived channel becomes private', async () => {
+            mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [field('field1')], cannotSet: [], enabled: true, loading: false});
+            const {updateChannelPrivacy} = renderDetails({...testChannel, delete_at: 1});
+
+            await startConversion();
+
+            expect(screen.queryByText(dialogIntro)).not.toBeInTheDocument();
+            await userEvent.click(screen.getByRole('button', {name: 'Yes, convert to private channel'}));
+            await waitFor(() => expect(updateChannelPrivacy).toHaveBeenCalledWith(testChannel.id, 'P'));
+        });
+    });
+
+    describe('archived channels', () => {
+        const renderDetails = (channel: Channel & {team_name: string}, overrides: Partial<typeof actions> = {}) => {
+            const mocks = {
+                updateChannelPrivacy: jest.fn().mockResolvedValue({data: {}}),
+                deleteChannel: jest.fn().mockResolvedValue({data: true}),
+                unarchiveChannel: jest.fn().mockResolvedValue({data: true}),
+                patchChannel: jest.fn().mockResolvedValue({data: {}}),
+                ...overrides,
+            };
+            renderWithContext(
+                <ChannelDetails
+                    teamScheme={teamScheme}
+                    groups={groups}
+                    team={team}
+                    totalGroups={groups.length}
+                    actions={{...actions, ...mocks}}
+                    channel={channel}
+                    channelID={channel.id}
+                    allGroups={allGroups}
+                    channelPermissions={[]}
+                    guestAccountsEnabled={true}
+                    channelModerationEnabled={false}
+                    channelGroupsEnabled={false}
+                    abacSupported={false}
+                    isDisabled={false}
+                />,
+            );
+            return mocks;
+        };
+
+        test('changes the privacy of an archived channel without unarchiving it', async () => {
+            const {updateChannelPrivacy, deleteChannel, unarchiveChannel, patchChannel} = renderDetails({...testChannel, delete_at: 1});
+
+            expect(screen.getByRole('button', {name: 'Unarchive Channel'})).toBeInTheDocument();
+            await userEvent.click(screen.getByRole('button', {name: 'Private'}));
+            await userEvent.click(screen.getByTestId('saveSetting'));
+            await userEvent.click(screen.getByRole('button', {name: 'Yes, convert to private channel'}));
+
+            await waitFor(() => expect(updateChannelPrivacy).toHaveBeenCalledWith(testChannel.id, 'P'));
+            expect(unarchiveChannel).not.toHaveBeenCalled();
+            expect(deleteChannel).not.toHaveBeenCalled();
+            expect(patchChannel).not.toHaveBeenCalled();
+        });
+
+        test('applies a privacy change saved together with archiving, before archiving', async () => {
+            const {updateChannelPrivacy, deleteChannel} = renderDetails(testChannel);
+
+            await userEvent.click(screen.getByRole('button', {name: 'Private'}));
+            await userEvent.click(screen.getByRole('button', {name: 'Archive Channel'}));
+            await userEvent.click(screen.getByTestId('saveSetting'));
+            await userEvent.click(screen.getByRole('button', {name: 'Save and Archive Channel'}));
+
+            await waitFor(() => expect(deleteChannel).toHaveBeenCalledWith(testChannel.id));
+            expect(updateChannelPrivacy).toHaveBeenCalledWith(testChannel.id, 'P');
+            expect(updateChannelPrivacy.mock.invocationCallOrder[0]).toBeLessThan(deleteChannel.mock.invocationCallOrder[0]);
+        });
+
+        test('does not archive when the privacy change saved with it fails', async () => {
+            const {deleteChannel} = renderDetails(testChannel, {updateChannelPrivacy: jest.fn().mockResolvedValue({error: {message: 'conversion refused'}})});
+
+            await userEvent.click(screen.getByRole('button', {name: 'Private'}));
+            await userEvent.click(screen.getByRole('button', {name: 'Archive Channel'}));
+            await userEvent.click(screen.getByTestId('saveSetting'));
+            await userEvent.click(screen.getByRole('button', {name: 'Save and Archive Channel'}));
+
+            expect(await screen.findByText('conversion refused')).toBeInTheDocument();
+            expect(deleteChannel).not.toHaveBeenCalled();
         });
     });
 });
