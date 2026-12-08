@@ -583,14 +583,23 @@ func (wc *WebConn) readPump() {
 			return
 		}
 
+		authenticated := wc.IsAuthenticated()
+		var limits *frameLimits
+		if wc.Platform.Config().FeatureFlags.WebSocketFrameLimits {
+			limits = &unauthenticatedFrameLimits
+			if authenticated {
+				limits = &authenticatedFrameLimits
+			}
+		}
+
 		var req model.WebSocketRequest
 		if msgType == websocket.TextMessage {
-			err = decodeTextRequest(rd, &req)
+			err = decodeTextRequest(rd, &req, limits)
 		} else {
-			err = decodeBinaryRequest(rd, &req)
+			err = decodeBinaryRequest(rd, &req, limits)
 		}
 		if err != nil {
-			wc.logSocketErr("websocket.Decode", err)
+			wc.logDecodeErr(authenticated, err)
 			return
 		}
 
@@ -600,7 +609,9 @@ func (wc *WebConn) readPump() {
 			wc.Platform.WebSocketRouter.ServeWebSocket(wc, &req)
 		}
 
-		if !wc.hasWebSocketMessageHooks() {
+		// No plugin can act on a frame sent before authenticating, and the
+		// authentication challenge carries the session token.
+		if limits != nil && (!authenticated || !wc.hasWebSocketMessageHooks()) {
 			continue
 		}
 
@@ -624,8 +635,6 @@ func (wc *WebConn) readPump() {
 	}
 }
 
-// hasWebSocketMessageHooks reports whether any active plugin implements
-// WebSocketMessageHasBeenPosted.
 func (wc *WebConn) hasWebSocketMessageHooks() bool {
 	if wc.HookRunner == nil {
 		return false
@@ -634,20 +643,58 @@ func (wc *WebConn) hasWebSocketMessageHooks() bool {
 	return env != nil && env.HasPluginImplementing(plugin.WebSocketMessageHasBeenPostedID)
 }
 
-// maxFrameDepth and maxFrameTokens bound the structure of a websocket request,
-// whichever encoding it uses. A token is a value, a map key, or the opening of
-// a map or array.
-const (
-	maxFrameDepth  = 32
-	maxFrameTokens = 1024
+// frameLimits bounds the structure of a websocket request, whichever encoding
+// it uses. A token is a value, a map key, or the opening of a map or array.
+type frameLimits struct {
+	depth  int
+	tokens int
+}
+
+// The only request a client sends before authenticating is the authentication
+// challenge, which nests two deep and holds fewer than ten tokens. The largest
+// request core clients and pre-packaged plugins send after authenticating is
+// get_statuses_by_ids, which nests three deep and, within the frame size limit,
+// holds under 300 tokens.
+var (
+	unauthenticatedFrameLimits = frameLimits{depth: 4, tokens: 32}
+	authenticatedFrameLimits   = frameLimits{depth: 16, tokens: 512}
 )
 
 var (
-	errBinaryFrameTooLarge = errors.New("websocket frame exceeds max size")
-	errFrameTooDeep        = errors.New("websocket frame exceeds max nesting depth")
-	errFrameTooManyTokens  = errors.New("websocket frame exceeds max token count")
-	errFrameExtension      = errors.New("websocket frame contains a msgpack extension value")
+	errFrameTooLarge      = errors.New("websocket frame exceeds max size")
+	errFrameTooDeep       = errors.New("websocket frame exceeds max nesting depth")
+	errFrameTooManyTokens = errors.New("websocket frame exceeds max token count")
+	errFrameExtension     = errors.New("websocket frame contains a msgpack extension value")
 )
+
+func isFrameLimitError(err error) bool {
+	return errors.Is(err, errFrameTooLarge) ||
+		errors.Is(err, errFrameTooDeep) ||
+		errors.Is(err, errFrameTooManyTokens) ||
+		errors.Is(err, errFrameExtension)
+}
+
+// logDecodeErr logs a frame that could not be decoded. A frame an authenticated
+// client sends past the limits most likely comes from a client or plugin that
+// needs more room, so it is logged where an admin will see it, and the client
+// is told why it is being disconnected.
+func (wc *WebConn) logDecodeErr(authenticated bool, err error) {
+	if !authenticated || !isFrameLimitError(err) {
+		wc.logSocketErr("websocket.Decode", err)
+		return
+	}
+
+	wc.Platform.logger.Warn("Rejected websocket frame exceeding limits; disable the WebSocketFrameLimits feature flag if a legitimate client is affected",
+		mlog.String("user_id", wc.UserId),
+		mlog.String("conn_id", wc.GetConnectionID()),
+		mlog.String("origin_client", wc.originClient),
+		mlog.Err(err))
+
+	msg := websocket.FormatCloseMessage(websocket.ClosePolicyViolation, err.Error())
+	if writeErr := wc.WebSocket.WriteControl(websocket.CloseMessage, msg, time.Now().Add(time.Second)); writeErr != nil {
+		wc.logSocketErr("websocket.WriteControl", writeErr)
+	}
+}
 
 // framePool holds buffers one byte larger than the max frame size, so a
 // completely filled buffer means the frame is too large.
@@ -658,22 +705,25 @@ var framePool = sync.Pool{
 	},
 }
 
-// readFrame reads a whole frame into buf and returns the part of buf it fills.
 func readFrame(rd io.Reader, buf []byte) ([]byte, error) {
 	n, err := io.ReadFull(rd, buf)
 	switch {
 	case err == nil:
-		return nil, errBinaryFrameTooLarge
+		return nil, errFrameTooLarge
 	case err != io.EOF && err != io.ErrUnexpectedEOF:
 		return nil, err
 	}
 	return buf[:n], nil
 }
 
-// decodeTextRequest reads a text frame into memory and walks its structure
-// before decoding it as JSON. Decoded strings are copies, so they do not share
-// the pooled buffer.
-func decodeTextRequest(rd io.Reader, req *model.WebSocketRequest) error {
+// decodeTextRequest decodes a text frame as JSON. With limits, it reads the
+// frame into memory and walks its structure first. Decoded strings are copies,
+// so they do not share the pooled buffer.
+func decodeTextRequest(rd io.Reader, req *model.WebSocketRequest, limits *frameLimits) error {
+	if limits == nil {
+		return json.NewDecoder(rd).Decode(req)
+	}
+
 	bp := framePool.Get().(*[]byte)
 	defer framePool.Put(bp)
 
@@ -682,7 +732,7 @@ func decodeTextRequest(rd io.Reader, req *model.WebSocketRequest) error {
 		return err
 	}
 
-	if err := checkJSONStructure(frame); err != nil {
+	if err := checkJSONStructure(frame, limits); err != nil {
 		return err
 	}
 
@@ -690,8 +740,8 @@ func decodeTextRequest(rd io.Reader, req *model.WebSocketRequest) error {
 }
 
 // checkJSONStructure walks the first JSON value in frame, the one Decode
-// reads, and enforces maxFrameDepth and maxFrameTokens on it.
-func checkJSONStructure(frame []byte) error {
+// reads, and enforces limits on it.
+func checkJSONStructure(frame []byte, limits *frameLimits) error {
 	dec := json.NewDecoder(bytes.NewReader(frame))
 	depth, tokens := 0, 0
 	for {
@@ -705,13 +755,13 @@ func checkJSONStructure(frame []byte) error {
 			depth--
 		case json.Delim('{'), json.Delim('['):
 			depth++
-			if depth > maxFrameDepth {
+			if depth > limits.depth {
 				return errFrameTooDeep
 			}
 			fallthrough
 		default:
 			tokens++
-			if tokens > maxFrameTokens {
+			if tokens > limits.tokens {
 				return errFrameTooManyTokens
 			}
 		}
@@ -724,8 +774,8 @@ func checkJSONStructure(frame []byte) error {
 
 // decodeBinaryRequest reads a binary frame into memory and walks its structure
 // before decoding it, so that the lengths its headers declare are matched
-// against the bytes the frame carries.
-func decodeBinaryRequest(rd io.Reader, req *model.WebSocketRequest) error {
+// against the bytes the frame carries. With limits, the walk also enforces them.
+func decodeBinaryRequest(rd io.Reader, req *model.WebSocketRequest, limits *frameLimits) error {
 	bp := framePool.Get().(*[]byte)
 	defer framePool.Put(bp)
 
@@ -735,8 +785,13 @@ func decodeBinaryRequest(rd io.Reader, req *model.WebSocketRequest) error {
 	}
 
 	r := bytes.NewReader(frame)
-	tokens := 0
-	if err := checkMsgpackValue(msgpack.NewDecoder(r), r, 1, &tokens); err != nil {
+	if limits == nil {
+		err = msgpack.NewDecoder(r).Skip()
+	} else {
+		tokens := 0
+		err = checkMsgpackValue(msgpack.NewDecoder(r), r, 1, &tokens, limits)
+	}
+	if err != nil {
 		return err
 	}
 
@@ -744,11 +799,11 @@ func decodeBinaryRequest(rd io.Reader, req *model.WebSocketRequest) error {
 }
 
 // checkMsgpackValue walks the next msgpack value read by dec, which sits at the
-// given nesting depth, and enforces maxFrameDepth and maxFrameTokens on it. r is
-// the reader dec reads from directly, so its length is the bytes left to walk.
-func checkMsgpackValue(dec *msgpack.Decoder, r *bytes.Reader, depth int, tokens *int) error {
+// given nesting depth, and enforces limits on it. r is the reader dec reads
+// from directly, so its length is the bytes left to walk.
+func checkMsgpackValue(dec *msgpack.Decoder, r *bytes.Reader, depth int, tokens *int, limits *frameLimits) error {
 	*tokens++
-	if *tokens > maxFrameTokens {
+	if *tokens > limits.tokens {
 		return errFrameTooManyTokens
 	}
 
@@ -787,7 +842,7 @@ func checkMsgpackValue(dec *msgpack.Decoder, r *bytes.Reader, depth int, tokens 
 		return err
 	}
 
-	if depth > maxFrameDepth {
+	if depth > limits.depth {
 		return errFrameTooDeep
 	}
 	// Every value takes at least one byte.
@@ -796,7 +851,7 @@ func checkMsgpackValue(dec *msgpack.Decoder, r *bytes.Reader, depth int, tokens 
 	}
 
 	for range values {
-		if err := checkMsgpackValue(dec, r, depth+1, tokens); err != nil {
+		if err := checkMsgpackValue(dec, r, depth+1, tokens, limits); err != nil {
 			return err
 		}
 	}

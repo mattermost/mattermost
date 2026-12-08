@@ -4,9 +4,11 @@
 package platform
 
 import (
+	"bytes"
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
+	"io"
 	"strings"
 	"testing"
 	"time"
@@ -417,6 +419,151 @@ func TestWebConnSkipsPluginForwardingWithoutImplementingPlugins(t *testing.T) {
 			s.waitForReadPumps(t, 1)
 
 			assert.Zero(t, len(wc.pluginPosted), "the request was forwarded to the plugin hooks although no plugin implements them")
+		})
+	}
+}
+
+func TestCheckFrameStructureBoundaries(t *testing.T) {
+	nestedJSONArrays := func(depth int) []byte {
+		return []byte(strings.Repeat("[", depth) + strings.Repeat("]", depth))
+	}
+	// An array of n-1 values is n tokens.
+	flatJSONArray := func(tokens int) []byte {
+		return []byte("[" + strings.TrimSuffix(strings.Repeat("1,", tokens-1), ",") + "]")
+	}
+	checkJSON := func(frame []byte, limits *frameLimits) error {
+		return checkJSONStructure(frame, limits)
+	}
+	checkMsgpack := func(frame []byte, limits *frameLimits) error {
+		r := bytes.NewReader(frame)
+		tokens := 0
+		return checkMsgpackValue(msgpack.NewDecoder(r), r, 1, &tokens, limits)
+	}
+
+	encodings := []struct {
+		name   string
+		nested func(depth int) []byte
+		flat   func(tokens int) []byte
+		check  func(frame []byte, limits *frameLimits) error
+	}{
+		{name: "json", nested: nestedJSONArrays, flat: flatJSONArray, check: checkJSON},
+		{name: "msgpack", nested: nestedMsgpackArrays, flat: func(tokens int) []byte { return flatMsgpackArray(tokens - 1) }, check: checkMsgpack},
+	}
+	limitSets := []struct {
+		name   string
+		limits *frameLimits
+	}{
+		{name: "unauthenticated", limits: &unauthenticatedFrameLimits},
+		{name: "authenticated", limits: &authenticatedFrameLimits},
+	}
+
+	for _, enc := range encodings {
+		for _, ls := range limitSets {
+			t.Run(enc.name+"/"+ls.name, func(t *testing.T) {
+				assert.NoError(t, enc.check(enc.nested(ls.limits.depth), ls.limits))
+				assert.ErrorIs(t, enc.check(enc.nested(ls.limits.depth+1), ls.limits), errFrameTooDeep)
+				assert.NoError(t, enc.check(enc.flat(ls.limits.tokens), ls.limits))
+				assert.ErrorIs(t, enc.check(enc.flat(ls.limits.tokens+1), ls.limits), errFrameTooManyTokens)
+			})
+		}
+	}
+
+	t.Run("truncated input", func(t *testing.T) {
+		assert.Error(t, checkJSON([]byte(`{"seq":1,"data":[1,2`), &authenticatedFrameLimits))
+		assert.ErrorIs(t, checkMsgpack([]byte{0x93, 0x01}, &authenticatedFrameLimits), io.ErrUnexpectedEOF)
+		assert.ErrorIs(t, checkMsgpack([]byte{0xDD, 0x7F, 0xFF, 0xFF, 0xFF}, &authenticatedFrameLimits), io.ErrUnexpectedEOF)
+		assert.ErrorIs(t, checkMsgpack([]byte{0xDA, 0xFF, 0xFF, 'a'}, &authenticatedFrameLimits), io.ErrUnexpectedEOF)
+	})
+
+	t.Run("msgpack extension values are rejected", func(t *testing.T) {
+		timestamp, err := msgpack.Marshal(time.Unix(1, 0))
+		require.NoError(t, err)
+		assert.ErrorIs(t, checkMsgpack(timestamp, &authenticatedFrameLimits), errFrameExtension)
+	})
+}
+
+func TestWebConnRejectsFramesPastUnauthenticatedLimits(t *testing.T) {
+	th := setupChallengeHelper(t)
+
+	userSession := createUserSession(t, th, th.BasicUser.Id)
+	extra := strings.TrimSuffix(strings.Repeat("1,", unauthenticatedFrameLimits.tokens), ",")
+	frame := fmt.Appendf(nil, `{"seq":1,"action":%q,"data":{"token":%q,"a":[%s]}}`,
+		model.WebsocketAuthenticationChallenge, userSession.Token, extra)
+
+	require.NoError(t, checkJSONStructure(frame, &authenticatedFrameLimits), "the frame is within the authenticated limits")
+
+	s := newAuthenticatedWebConnServer(t, th, model.Session{}, 1)
+	clientConn, wc := s.dial(t)
+	require.False(t, wc.IsAuthenticated())
+
+	require.NoError(t, clientConn.WriteMessage(websocket.TextMessage, frame))
+
+	select {
+	case <-s.readPumpDone:
+	case <-time.After(5 * time.Second):
+		clientConn.Close()
+		s.waitForReadPumps(t, 1)
+		require.FailNow(t, "readPump accepted a frame past the unauthenticated limits")
+	}
+	assert.Empty(t, wc.GetSessionToken())
+}
+
+func TestWebConnFrameLimitsFeatureFlagOff(t *testing.T) {
+	th := Setup(t)
+	th.Service.configStore.SetReadOnlyFF(false)
+	th.Service.UpdateConfig(func(cfg *model.Config) {
+		cfg.FeatureFlags.WebSocketFrameLimits = false
+	})
+	require.False(t, th.Service.Config().FeatureFlags.WebSocketFrameLimits)
+
+	user := th.CreateUserOrGuest(t, false)
+	session := model.Session{
+		UserId:    user.Id,
+		Token:     model.NewId(),
+		ExpiresAt: model.GetMillis() + 100000,
+	}
+
+	const action = "test_flag_off_action"
+	routed := make(chan *model.WebSocketRequest, 1)
+	th.Service.WebSocketRouter.Handle(action, &recordingWebSocketHandler{requests: routed})
+
+	testCases := []struct {
+		name        string
+		messageType int
+		frame       []byte
+	}{
+		{name: "deeply nested text frame", messageType: websocket.TextMessage, frame: nestedTextFrame(action, 64)},
+		{name: "text frame past the token limit", messageType: websocket.TextMessage, frame: flatTextFrame(action, 3000)},
+		{name: "deeply nested binary frame", messageType: websocket.BinaryMessage, frame: binaryFrameWithData(t, action, nestedMsgpackArrays(64))},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			s := newAuthenticatedWebConnServer(t, th, session, 1)
+			clientConn, wc := s.dial(t)
+			require.True(t, wc.IsAuthenticated())
+
+			require.NoError(t, clientConn.WriteMessage(tc.messageType, tc.frame))
+
+			select {
+			case got := <-routed:
+				assert.Equal(t, action, got.Action)
+			case <-s.readPumpDone:
+				require.FailNow(t, "readPump rejected the frame with the feature flag off")
+			case <-time.After(5 * time.Second):
+				require.FailNow(t, "the frame was not dispatched to its handler")
+			}
+
+			select {
+			case posted := <-wc.pluginPosted:
+				assert.Equal(t, action, posted.req.Action)
+				assert.Contains(t, posted.req.Data, model.WebSocketRemoteAddr)
+			case <-time.After(5 * time.Second):
+				require.FailNow(t, "the request was not forwarded to the plugin hooks")
+			}
+
+			clientConn.Close()
+			s.waitForReadPumps(t, 1)
 		})
 	}
 }

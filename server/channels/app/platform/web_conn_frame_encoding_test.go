@@ -177,7 +177,7 @@ func TestDecodeBinaryRequestAllocatesInProportionToFrame(t *testing.T) {
 			var err error
 			allocated := bytesAllocatedPerCall(func() {
 				var req model.WebSocketRequest
-				err = decodeBinaryRequest(bytes.NewReader(tc.frame), &req)
+				err = decodeBinaryRequest(bytes.NewReader(tc.frame), &req, &authenticatedFrameLimits)
 			})
 
 			if tc.wantError {
