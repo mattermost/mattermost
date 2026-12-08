@@ -32,7 +32,7 @@ func newScheduler(t *testing.T, licenseFunc func() *model.License) (*Scheduler, 
 
 	mockStore := &storetest.Store{}
 	t.Cleanup(func() { mockStore.AssertExpectations(t) })
-	jobServer := jobs.NewJobServer(&testutils.StaticConfigService{Cfg: &model.Config{}}, mockStore, nil, mlog.CreateConsoleTestLogger(t), nil)
+	jobServer := jobs.NewJobServer(&testutils.StaticConfigService{Cfg: &model.Config{}}, mockStore, nil, mlog.CreateConsoleTestLogger(t), nil, nil)
 	scheduler := MakeScheduler(jobServer, licenseFunc)
 	jobServer.RegisterJobType(model.JobTypeHealthCheck, nil, scheduler)
 	return scheduler, mockStore
@@ -95,7 +95,7 @@ func TestScheduleJob(t *testing.T) {
 	}{
 		"skips while a job is pending": {license: enterpriseLicense(), pendingJobs: true},
 		"skips without a license":      {license: nil},
-		"skips below Professional":     {license: model.NewTestLicenseSKU(model.LicenseShortSkuE20)},
+		"skips below Professional":     {license: model.NewTestLicense()},
 	} {
 		t.Run(name, func(t *testing.T) {
 			scheduler, _ := newScheduler(t, func() *model.License { return tc.license })
@@ -109,13 +109,32 @@ func TestScheduleJob(t *testing.T) {
 
 func TestSchedulerEnabled(t *testing.T) {
 	scheduler := MakeScheduler(nil, enterpriseLicense)
-	cfg := &model.Config{}
-	cfg.SetDefaults()
 
-	cfg.FeatureFlags.HealthDashboard = false
-	assert.False(t, scheduler.Enabled(cfg))
-	cfg.FeatureFlags.HealthDashboard = true
-	assert.True(t, scheduler.Enabled(cfg))
+	for name, tc := range map[string]struct {
+		flag, automaticChecks, enabled bool
+	}{
+		"flag on, automatic checks on":   {flag: true, automaticChecks: true, enabled: true},
+		"flag on, automatic checks off":  {flag: true, automaticChecks: false, enabled: false},
+		"flag off, automatic checks on":  {flag: false, automaticChecks: true, enabled: false},
+		"flag off, automatic checks off": {flag: false, automaticChecks: false, enabled: false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			cfg := &model.Config{}
+			cfg.SetDefaults()
+			cfg.FeatureFlags.HealthDashboard = tc.flag
+			*cfg.SiteHealthSettings.EnableAutomaticChecks = tc.automaticChecks
+
+			assert.Equal(t, tc.enabled, scheduler.Enabled(cfg))
+		})
+	}
+
+	t.Run("automatic checks are on by default", func(t *testing.T) {
+		cfg := &model.Config{}
+		cfg.SetDefaults()
+		cfg.FeatureFlags.HealthDashboard = true
+
+		assert.True(t, scheduler.Enabled(cfg))
+	})
 }
 
 func TestRunningJob(t *testing.T) {

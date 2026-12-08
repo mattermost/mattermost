@@ -42,9 +42,10 @@ func NewIndexerWorker(name string,
 	logger mlog.LoggerIFace,
 	fileBackend filestore.FileBackend,
 	licenseFn func() *model.License,
-	createBulkProcessorFn func() error,
+	createBulkProcessorFn func(retryCtx context.Context) error,
 	addItemToBulkProcessorFn func(indexName string, indexOp string, docID string, body io.ReadSeeker) error,
 	closeBulkProcessorFn func() (int64, error),
+	isIndexEmptyFn func(indexName string) (bool, error),
 ) *IndexerWorker {
 	return &IndexerWorker{
 		name:                   name,
@@ -59,6 +60,8 @@ func NewIndexerWorker(name string,
 		createBulkProcessor:    createBulkProcessorFn,
 		addItemToBulkProcessor: addItemToBulkProcessorFn,
 		closeBulkProcessor:     closeBulkProcessorFn,
+		isIndexEmpty:           isIndexEmptyFn,
+		emptyIndexes:           make(map[string]bool),
 	}
 }
 
@@ -78,9 +81,15 @@ type IndexerWorker struct {
 
 	license func() *model.License
 
-	createBulkProcessor    func() error
+	createBulkProcessor    func(retryCtx context.Context) error
 	closeBulkProcessor     func() (int64, error)
 	addItemToBulkProcessor func(indexName, indexOp, docID string, body io.ReadSeeker) error
+	isIndexEmpty           func(indexName string) (bool, error)
+
+	// emptyIndexes records, per index, whether it was empty when the current
+	// job first touched it. Deletes sent to such an index can only return 404.
+	emptyIndexes   map[string]bool
+	skippedDeletes int64
 }
 
 type IndexingProgress struct {
@@ -237,7 +246,15 @@ func (worker *IndexerWorker) DoJob(job *model.Job) {
 
 	logger.Info("Worker: Indexing job claimed by worker")
 
-	err := worker.createBulkProcessor()
+	// retryCtx ends the retries of unconfirmed items, so a canceled or stopped
+	// job does not wait for them when closing the bulk processor.
+	retryCtx, cancelRetries := context.WithCancel(context.Background())
+	defer cancelRetries()
+
+	worker.emptyIndexes = make(map[string]bool)
+	worker.skippedDeletes = 0
+
+	err := worker.createBulkProcessor(retryCtx)
 	if err != nil {
 		logger.Error("Worker: Failed to setup bulk processor", mlog.Err(err))
 		appErr := model.NewAppError("IndexerWorker", "ent.elasticsearch.indexer.do_job.create_bulk_processor.error", nil, "", http.StatusInternalServerError).Wrap(err)
@@ -278,6 +295,7 @@ func (worker *IndexerWorker) DoJob(job *model.Job) {
 		select {
 		case <-cancelWatcherChan:
 			logger.Info("Worker: Indexing job has been canceled via CancellationWatcher")
+			cancelRetries()
 			if err := worker.jobServer.SetJobCanceled(job); err != nil {
 				logger.Error("Worker: Failed to mark job as cancelled", mlog.Err(err))
 			}
@@ -285,6 +303,7 @@ func (worker *IndexerWorker) DoJob(job *model.Job) {
 
 		case <-worker.stopCh:
 			logger.Info("Worker: Indexing has been canceled via Worker Stop. Setting the job back to pending.")
+			cancelRetries()
 			if err := worker.jobServer.SetJobPending(job); err != nil {
 				logger.Error("Worker: Failed to mark job as canceled", mlog.Err(err))
 			}
@@ -351,7 +370,7 @@ func (worker *IndexerWorker) DoJob(job *model.Job) {
 						logger.Error("Worker: Failed to set error for job", mlog.Err(err2), mlog.NamedErr("set_error", err))
 					}
 				}
-				logger.Info("Worker: Indexing job finished successfully")
+				logger.Info("Worker: Indexing job finished successfully", mlog.Int("num_skipped_deletes", worker.skippedDeletes))
 				return
 			}
 		}
@@ -433,6 +452,29 @@ func (worker *IndexerWorker) IndexPostsBatch(logger mlog.LoggerIFace, progress I
 	return progress, nil
 }
 
+// indexWasEmpty reports whether indexName had no documents when the current job
+// first touched it, which is the case when rebuilding from scratch (e.g. after
+// a purge). It must be called before adding any operation for indexName: any
+// document added afterwards comes from this job or from live indexing, which
+// sends its own deletes, so the job's deletes for that index can be skipped.
+func (worker *IndexerWorker) indexWasEmpty(indexName string) bool {
+	if empty, ok := worker.emptyIndexes[indexName]; ok {
+		return empty
+	}
+
+	empty, err := worker.isIndexEmpty(indexName)
+	if err != nil {
+		worker.logger.Warn("Failed to check whether index is empty, delete operations will be sent to it", mlog.String("index_name", indexName), mlog.Err(err))
+		empty = false
+	}
+	if empty {
+		worker.logger.Debug("Index is empty, skipping delete operations for it", mlog.String("index_name", indexName))
+	}
+
+	worker.emptyIndexes[indexName] = empty
+	return empty
+}
+
 func (worker *IndexerWorker) BulkIndexPosts(posts []*model.PostForIndexing, progress IndexingProgress) (*model.Post, *model.AppError) {
 	for _, post := range posts {
 		indexName := BuildPostIndexName(*worker.jobServer.Config().ElasticsearchSettings.AggregatePostsAfterDays,
@@ -442,10 +484,8 @@ func (worker *IndexerWorker) BulkIndexPosts(posts []*model.PostForIndexing, prog
 		if post.Type == model.PostTypeBurnOnRead {
 			continue
 		}
-		// FIXME(IntegratedBoardMVP): Temporarily excluded
-		if post.Type == model.PostTypeCard {
-			continue
-		}
+
+		indexWasEmpty := worker.indexWasEmpty(indexName)
 
 		if post.DeleteAt == 0 {
 			searchPost := ESPostFromPostForIndexing(post, worker.jobServer.Config().FeatureFlags.MmBlocksEnabled)
@@ -460,6 +500,8 @@ func (worker *IndexerWorker) BulkIndexPosts(posts []*model.PostForIndexing, prog
 			if err != nil {
 				worker.logger.Warn("Failed to add item to bulk processor", mlog.String("index_name", indexName), mlog.Err(err))
 			}
+		} else if indexWasEmpty {
+			worker.skippedDeletes++
 		} else {
 			err := worker.addItemToBulkProcessor(indexName, deleteOp, post.Id, nil)
 			if err != nil {
@@ -522,6 +564,7 @@ func (worker *IndexerWorker) IndexFilesBatch(logger mlog.LoggerIFace, progress I
 func (worker *IndexerWorker) BulkIndexFiles(files []*model.FileForIndexing, progress IndexingProgress) (*model.FileInfo, *model.AppError) {
 	for _, file := range files {
 		indexName := *worker.jobServer.Config().ElasticsearchSettings.IndexPrefix + IndexBaseFiles
+		indexWasEmpty := worker.indexWasEmpty(indexName)
 
 		if file.ShouldIndex() {
 			searchFile := ESFileFromFileForIndexing(file)
@@ -536,6 +579,8 @@ func (worker *IndexerWorker) BulkIndexFiles(files []*model.FileForIndexing, prog
 			if err != nil {
 				worker.logger.Warn("Failed to add item to bulk processor", mlog.String("index_name", indexName), mlog.Err(err))
 			}
+		} else if indexWasEmpty {
+			worker.skippedDeletes++
 		} else {
 			err := worker.addItemToBulkProcessor(indexName, deleteOp, file.Id, nil)
 			if err != nil {
@@ -601,22 +646,42 @@ func BulkIndexChannels(config *model.Config,
 	addItemToBulkProcessorFn func(indexName string, indexOp string, docID string, body io.ReadSeeker) error,
 	channels []*model.Channel,
 	_ IndexingProgress) (*model.Channel, *model.AppError) {
+	var privateChannelIDs, teamIDs []string
+	seenTeamIDs := make(map[string]bool)
+	for _, channel := range channels {
+		if channel.Type == model.ChannelTypePrivate {
+			privateChannelIDs = append(privateChannelIDs, channel.Id)
+		}
+		if channel.TeamId != "" && !seenTeamIDs[channel.TeamId] {
+			seenTeamIDs[channel.TeamId] = true
+			teamIDs = append(teamIDs, channel.TeamId)
+		}
+	}
+
+	userIDsByChannel, err := store.Channel().GetAllChannelMemberIdsByChannelIds(privateChannelIDs)
+	if err != nil {
+		return nil, model.NewAppError("IndexerWorker.BulkIndexChannels", "ent.elasticsearch.getAllChannelMembers.error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	teamMemberIDsByTeam, err := store.Channel().GetTeamMembersForTeams(request.EmptyContext(logger), teamIDs)
+	if err != nil {
+		return nil, model.NewAppError("IndexerWorker.BulkIndexChannels", "ent.elasticsearch.getAllTeamMembers.error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
 	for _, channel := range channels {
 		indexName := *config.ElasticsearchSettings.IndexPrefix + IndexBaseChannels
 
 		var userIDs []string
-		var err error
 		if channel.Type == model.ChannelTypePrivate {
-			userIDs, err = store.Channel().GetAllChannelMemberIdsByChannelId(channel.Id)
-			if err != nil {
-				return nil, model.NewAppError("IndexerWorker.BulkIndexChannels", "ent.elasticsearch.getAllChannelMembers.error", nil, "", http.StatusInternalServerError).Wrap(err)
+			userIDs = userIDsByChannel[channel.Id]
+			if userIDs == nil {
+				userIDs = []string{}
 			}
 		}
 
-		rctx := request.EmptyContext(logger)
-		teamMemberIDs, err := store.Channel().GetTeamMembersForChannel(rctx, channel.Id)
-		if err != nil {
-			return nil, model.NewAppError("IndexerWorker.BulkIndexChannels", "ent.elasticsearch.getAllTeamMembers.error", nil, "", http.StatusInternalServerError).Wrap(err)
+		teamMemberIDs := teamMemberIDsByTeam[channel.TeamId]
+		if teamMemberIDs == nil {
+			teamMemberIDs = []string{}
 		}
 
 		searchChannel := ESChannelFromChannel(channel, userIDs, teamMemberIDs)
@@ -851,11 +916,15 @@ func entityCountFallback(job *model.Job, dataKey string, estimate, doneCount int
 
 func setEntityCount(logger mlog.LoggerIFace, jobServer *jobs.JobServer, progress IndexingProgress, job *model.Job) IndexingProgress {
 	if job.Data["index_posts"] == "true" {
-		// Counting all posts may fail or timeout when the posts table is large. If this happens, log a warning, but carry
-		// on with the indexing job anyway. The only issue is that the progress % reporting will be inaccurate.
-		if count, err := jobServer.Store.Post().AnalyticsPostCount(&model.PostCountOptions{}); err != nil {
+		// The post count only drives the progress %, so an estimate from the table statistics is enough. If there is
+		// none, carry on with a fallback value; the only issue is that the progress % reporting will be inaccurate.
+		if count, known, err := jobServer.Store.Post().AnalyticsPostCountEstimate(); err != nil || !known {
 			fallback := entityCountFallback(job, "total_posts_count", estimatedPostCount, progress.DonePostsCount)
-			logger.Warn("Worker: Failed to fetch total post count for job. A fallback value will be used for progress reporting.", mlog.Int("fallback_post_count", fallback), mlog.Err(err))
+			if err != nil {
+				logger.Warn("Worker: Failed to fetch total post count for job. A fallback value will be used for progress reporting.", mlog.Int("fallback_post_count", fallback), mlog.Err(err))
+			} else {
+				logger.Info("Worker: No post count estimate is available yet. A fallback value will be used for progress reporting.", mlog.Int("fallback_post_count", fallback))
+			}
 			progress.TotalPostsCount = fallback
 		} else {
 			progress.TotalPostsCount = count

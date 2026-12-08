@@ -8,10 +8,13 @@ import type {MessageDescriptor} from 'react-intl';
 
 import {BellOffOutlineIcon, RefreshIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
+import {EmptyState} from '@mattermost/compass-ui/components/empty-state';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
+import type {AdminConfig} from '@mattermost/types/config';
 import type {HealthFinding, HealthFindingFilter, HealthFindingList} from '@mattermost/types/health';
 import type {Job, JobType, JobTypeBase} from '@mattermost/types/jobs';
+import type {DeepPartial} from '@mattermost/types/utilities';
 
 import type {ActionResult} from 'mattermost-redux/types/actions';
 import {
@@ -26,7 +29,9 @@ import LoadingSpinner from 'components/widgets/loading/loading_spinner';
 
 import {useWebSocketClient} from 'utils/use_websocket/hooks';
 
-import {EmptyState, TabEmptyState} from './empty_state';
+import {AutomaticChecksOffBanner, AutomaticChecksSwitch} from './automatic_checks';
+import type {AutomaticChecksDisabledReason} from './automatic_checks';
+import {TabEmptyState} from './empty_state';
 import ExportMenu from './export_menu';
 import FindingGroups from './finding_groups';
 import FindingTabs, {tabId} from './finding_tabs';
@@ -46,6 +51,14 @@ export type Props = {
     // Delegated admins who can only read Site Statistics see the page read-only.
     canManage: boolean;
 
+    // SiteHealthSettings.EnableAutomaticChecks as saved, or undefined where the viewer can't read
+    // it, as on Cloud, which hides the setting.
+    automaticChecks?: boolean;
+    automaticChecksSetByEnv: boolean;
+
+    // ExperimentalSettings.RestrictSystemAdmin, which keeps even system admins from changing the setting.
+    restrictSystemAdmin: boolean;
+
     // Jobs in the store by ID. job_updated WebSocket events keep them up to date.
     jobs: Record<string, Job>;
     actions: {
@@ -54,6 +67,7 @@ export type Props = {
         unmuteHealthFinding: (fingerprint: string) => Promise<ActionResult>;
         createJob: (job: JobTypeBase) => Promise<ActionResult<Job>>;
         getJobsByType: (type: JobType, page?: number, perPage?: number) => Promise<ActionResult<Job[]>>;
+        patchConfig: (config: DeepPartial<AdminConfig>) => Promise<ActionResult>;
     };
 };
 
@@ -118,6 +132,16 @@ const unmuteErrorMessage = defineMessage({
     defaultMessage: 'The finding could not be unmuted, so it is still muted. Try again.',
 });
 
+const automaticChecksOnErrorMessage = defineMessage({
+    id: 'admin.health_dashboard.automatic_checks.on_error',
+    defaultMessage: 'Automatic checks could not be turned on, so they are still off. Try again.',
+});
+
+const automaticChecksOffErrorMessage = defineMessage({
+    id: 'admin.health_dashboard.automatic_checks.off_error',
+    defaultMessage: 'Automatic checks could not be turned off, so they are still on. Try again.',
+});
+
 const runNotAllowedMessage = defineMessage({
     id: 'admin.health_dashboard.run.not_allowed',
     defaultMessage: 'Only system admins can run checks.',
@@ -128,7 +152,17 @@ const exportErrorMessage = defineMessage({
     defaultMessage: 'The health findings could not be exported. Try again.',
 });
 
-const HealthDashboard = ({findings, mutedFindings, lastEvaluatedAt, canManage, jobs, actions}: Props) => {
+const HealthDashboard = ({
+    findings,
+    mutedFindings,
+    lastEvaluatedAt,
+    canManage,
+    automaticChecks,
+    automaticChecksSetByEnv,
+    restrictSystemAdmin,
+    jobs,
+    actions,
+}: Props) => {
     const [loading, setLoading] = useState(true);
     const [failed, setFailed] = useState(false);
     const [now, setNow] = useState(Date.now);
@@ -142,6 +176,8 @@ const HealthDashboard = ({findings, mutedFindings, lastEvaluatedAt, canManage, j
     const [exportFailed, setExportFailed] = useState(false);
     const [dismissedRunId, setDismissedRunId] = useState<string | null>(null);
     const [, setStaleCheck] = useState(0);
+    const [pendingAutomaticChecks, setPendingAutomaticChecks] = useState<boolean>();
+    const [automaticChecksError, setAutomaticChecksError] = useState<MessageDescriptor | null>(null);
     const wsClient = useWebSocketClient();
     const idPrefix = useId();
     const panelId = `${idPrefix}-panel`;
@@ -198,6 +234,18 @@ const HealthDashboard = ({findings, mutedFindings, lastEvaluatedAt, canManage, j
         return () => clearTimeout(timer);
     }, [staleAt]);
 
+    // Shows the new value while it saves. A failed save drops it, which reverts the switch.
+    const savingAutomaticChecks = pendingAutomaticChecks !== undefined;
+    const saveAutomaticChecks = useCallback(async (value: boolean) => {
+        setPendingAutomaticChecks(value);
+        setAutomaticChecksError(null);
+        const {error} = await actions.patchConfig({SiteHealthSettings: {EnableAutomaticChecks: value}});
+        setPendingAutomaticChecks(undefined);
+        if (error) {
+            setAutomaticChecksError(value ? automaticChecksOnErrorMessage : automaticChecksOffErrorMessage);
+        }
+    }, [actions]);
+
     const startRun = useCallback(async () => {
         setStarting(true);
         setRunError(null);
@@ -239,6 +287,23 @@ const HealthDashboard = ({findings, mutedFindings, lastEvaluatedAt, canManage, j
     }, [actions]);
 
     const rowState = canManage ? {now, expanded, onToggle: toggle, onMute: mute, onUnmute: unmute} : {now, expanded, onToggle: toggle};
+
+    let automaticChecksDisabledReason: AutomaticChecksDisabledReason | undefined;
+    if (automaticChecksSetByEnv) {
+        automaticChecksDisabledReason = 'set_by_env';
+    } else if (restrictSystemAdmin) {
+        automaticChecksDisabledReason = 'restricted';
+    } else if (!canManage) {
+        automaticChecksDisabledReason = 'not_allowed';
+    }
+    const automaticChecksSwitch = automaticChecks !== undefined && (
+        <AutomaticChecksSwitch
+            checked={pendingAutomaticChecks ?? automaticChecks}
+            saving={savingAutomaticChecks}
+            disabledReason={automaticChecksDisabledReason}
+            onChange={saveAutomaticChecks}
+        />
+    );
 
     // Always wrapped so the button node is stable whether or not the tooltip applies.
     const runButton = (
@@ -299,13 +364,14 @@ const HealthDashboard = ({findings, mutedFindings, lastEvaluatedAt, canManage, j
     } else if (failed) {
         content = (
             <EmptyState
+                className='HealthDashboard__empty'
                 title={
                     <FormattedMessage
                         id='admin.health_dashboard.error.title'
                         defaultMessage='Health findings could not be loaded'
                     />
                 }
-                body={
+                description={
                     <FormattedMessage
                         id='admin.health_dashboard.error.body'
                         defaultMessage='Reload the page to try again.'
@@ -317,20 +383,24 @@ const HealthDashboard = ({findings, mutedFindings, lastEvaluatedAt, canManage, j
         content = (
             <>
                 <div className='HealthDashboard__summary HealthDashboard__summary--end'>
-                    {runButton}
+                    <div className='HealthDashboard__actions'>
+                        {automaticChecksSwitch}
+                        {runButton}
+                    </div>
                 </div>
                 {runErrorBanner}
                 <EmptyState
+                    className='HealthDashboard__empty'
                     title={
                         <FormattedMessage
                             id='admin.health_dashboard.empty.title'
-                            defaultMessage='Not evaluated yet'
+                            defaultMessage='Not checked yet'
                         />
                     }
-                    body={
+                    description={
                         <FormattedMessage
                             id='admin.health_dashboard.empty.body'
-                            defaultMessage='The first health check runs within an hour of enabling the feature. A system admin can run it sooner with Re-run checks.'
+                            defaultMessage='No health check has run yet. To run one now, select Re-run checks.'
                         />
                     }
                 />
@@ -345,11 +415,12 @@ const HealthDashboard = ({findings, mutedFindings, lastEvaluatedAt, canManage, j
                     <p className='HealthDashboard__lastEvaluated'>
                         <FormattedMessage
                             id='admin.health_dashboard.last_evaluated'
-                            defaultMessage='Last evaluated {time}'
+                            defaultMessage='Last checked {time}'
                             values={{time: <RelativeTime value={lastEvaluatedAt}/>}}
                         />
                     </p>
                     <div className='HealthDashboard__actions'>
+                        {automaticChecksSwitch}
                         {runButton}
                         <ExportMenu onError={setExportFailed}/>
                     </div>
@@ -386,7 +457,7 @@ const HealthDashboard = ({findings, mutedFindings, lastEvaluatedAt, canManage, j
                             id='admin.health_dashboard.muted.toggle'
                             defaultMessage='Muted'
                         />
-                        <span className='HealthDashboard__tabCount'>{mutedFindings.length}</span>
+                        <span className='HealthDashboard__count'>{mutedFindings.length}</span>
                     </button>
                 </div>
                 <div className='HealthDashboard__toolbar HealthDashboard__toolbar--secondary'>
@@ -440,12 +511,26 @@ const HealthDashboard = ({findings, mutedFindings, lastEvaluatedAt, canManage, j
             <AdminHeader>
                 <FormattedMessage
                     id='admin.health_dashboard.title'
-                    defaultMessage='Site health'
+                    defaultMessage='Site Health'
                 />
             </AdminHeader>
             <div className='admin-console__wrapper'>
                 <div className='admin-console__content'>
-                    {content}
+                    {/* One child, so the container's flex gap doesn't add to the rows' own margins. */}
+                    <div>
+                        {automaticChecks === false && (
+                            <AutomaticChecksOffBanner/>
+                        )}
+                        {automaticChecksError && (
+                            <AlertBanner
+                                mode='danger'
+                                className='HealthDashboard__automaticChecksError'
+                                onDismiss={() => setAutomaticChecksError(null)}
+                                message={<FormattedMessage {...automaticChecksError}/>}
+                            />
+                        )}
+                        {content}
+                    </div>
                 </div>
             </div>
         </div>

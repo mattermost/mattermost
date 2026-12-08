@@ -499,17 +499,26 @@
     line-height: 24px;
 }
 
-.bot-list__item {
+.bot-list__notice {
+    // Inset the notice and match the .bot-list__item row background
     padding: 8px 12px;
     background: rgba(var(--center-channel-color-rgb), 0.04);
+}
+
+.bot-list__item {
+    padding: 8px 12px;
     font-size: 13px;
 
     &:first-child {
         border: none;
     }
 
-    &:hover {
-        background: rgba(var(--center-channel-color-rgb), 0.08);
+    &:not(.alert) {
+        background: rgba(var(--center-channel-color-rgb), 0.04);
+
+        &:hover {
+            background: rgba(var(--center-channel-color-rgb), 0.08);
+        }
     }
 
     &.alert {
@@ -663,6 +672,10 @@
 }
 
 .outgoing-oauth-connection-validation-message {
+    display: flex;
+    font-size: 13px;
+    font-weight: 600;
+
     &.validation-success {
         color: var(--online-indicator);
     }
@@ -675,10 +688,6 @@
         margin-right: 5px;
         // margin-top: 2px;
     }
-
-    display: flex;
-    font-size: 13px;
-    font-weight: 600;
 }
 
 .outgoing-oauth-connections-docs-link {

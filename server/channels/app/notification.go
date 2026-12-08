@@ -30,6 +30,14 @@ func (a *App) canSendPushNotifications() bool {
 	}
 
 	pushServer := *a.Config().EmailSettings.PushNotificationServer
+	if pushServer == "" {
+		a.Log().LogM(mlog.MlvlNotificationDebug, "Push notifications are disabled - no push notification server configured",
+			mlog.String("status", model.NotificationStatusNotSent),
+			mlog.String("reason", "push_server_not_configured"),
+		)
+		return false
+	}
+
 	if model.IsMHPNSEndpoint(pushServer) && !a.Srv().License().HasMHPNS() {
 		a.Log().LogM(mlog.MlvlNotificationWarn, "Push notifications are disabled - license missing",
 			mlog.String("status", model.NotificationStatusNotSent),

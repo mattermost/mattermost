@@ -131,11 +131,12 @@ let savedConfig: ConfigPatch;
 
 test.beforeEach(async ({pw}) => {
     const {adminClient} = await pw.getAdminClient();
-    const {ServiceSettings, LogSettings} = await adminClient.getConfig();
+    const {ServiceSettings, LogSettings, SiteHealthSettings} = await adminClient.getConfig();
 
     savedConfig = {
         ServiceSettings: {ExtendSessionLengthWithActivity: ServiceSettings.ExtendSessionLengthWithActivity},
         LogSettings: {EnableWebhookDebugging: LogSettings.EnableWebhookDebugging, FileLevel: LogSettings.FileLevel},
+        SiteHealthSettings: {EnableAutomaticChecks: SiteHealthSettings.EnableAutomaticChecks},
     };
 });
 
@@ -227,7 +228,7 @@ test('runs the first health check from the page', {tag: '@system_console'}, asyn
     await expect(siteHealth.runningButton).toHaveAttribute('aria-busy', 'true');
 
     // * Verify the page shows the run's findings once it finishes
-    await expect(siteHealth.lastEvaluated).toHaveText('Last evaluated just now', {timeout: 60000});
+    await expect(siteHealth.lastEvaluated).toHaveText('Last checked just now', {timeout: 60000});
     await expect(siteHealth.notEvaluated).not.toBeVisible();
     await expect(siteHealth.rerunButton).toBeEnabled();
     await expect(siteHealth.finding(SESSION_EXTEND_OFF.title).container).toBeVisible();
@@ -256,7 +257,7 @@ test('lists a firing finding in Open and in its severity tab', {tag: '@system_co
     await expect(openRow.container).toBeVisible();
     await expect(openRow.area).toHaveText('Authentication');
     // The finding may have been firing since before this test on a reused server.
-    await expect(openRow.trend).toHaveText(/^Firing for (\d+d( \d+h)?|\d+h( \d+m)?|\d+m)$/);
+    await expect(openRow.trend).toHaveText(/^Open for \d+ (minute|hour|day)s?$/);
 
     // # Select the Info tab
     await siteHealth.infoTab.click();
@@ -293,13 +294,12 @@ test('shows how to fix a finding and opens its setting', {tag: '@system_console'
     const row = siteHealth.finding(SESSION_EXTEND_OFF.title);
     await row.expand();
 
-    // * Verify the row shows how to fix it and links to the documentation
+    // * Verify the row shows how to fix it, with the setting path as code, and links to the documentation
     await expect(row.remediationHeading).toBeVisible();
-    await expect(
-        row.container.getByText(
-            'Enable ServiceSettings.ExtendSessionLengthWithActivity unless your security policy forbids it.',
-        ),
-    ).toBeVisible();
+    await expect(row.remediation).toHaveText(
+        'Enable ServiceSettings.ExtendSessionLengthWithActivity unless your security policy forbids it.',
+    );
+    await expect(row.remediation.locator('code')).toHaveText(['ServiceSettings.ExtendSessionLengthWithActivity']);
     await expect(row.openSettingLink).toHaveAttribute('href', /\/admin_console\/environment\/session_lengths$/);
     await expect(row.docsLink).toHaveAttribute('href', /configure-session-lengths/);
 
@@ -559,9 +559,9 @@ test('filters findings by severity and groups them by category', {tag: '@system_
 });
 
 /**
- * @objective Verify Last evaluated moves forward when the checks run again.
+ * @objective Verify Last checked moves forward when the checks run again.
  */
-test('updates Last evaluated after another run', {tag: '@system_console'}, async ({pw}) => {
+test('updates Last checked after another run', {tag: '@system_console'}, async ({pw}) => {
     await skipUnlessLicensed(pw, ENTERPRISE_TIER);
 
     const {adminUser, adminClient} = await pw.initSetup();
@@ -575,7 +575,7 @@ test('updates Last evaluated after another run', {tag: '@system_console'}, async
     // # Run the checks again
     await siteHealth.runChecks();
 
-    // * Verify Last evaluated is later than before
+    // * Verify Last checked is later than before
     const after = await siteHealth.lastEvaluatedTime.getAttribute('datetime');
     expect(Date.parse(after!)).toBeGreaterThan(Date.parse(before!));
 });
@@ -652,7 +652,7 @@ test('hides Site health from admins who cannot read Site Statistics', {tag: '@sy
     // * Verify they land on another System Console page instead
     await expect(systemConsolePage.page).toHaveURL(/\/admin_console\/(?!reporting\/site_health)/);
     await expect(systemConsolePage.header.title).toBeVisible();
-    await expect(systemConsolePage.header.title).not.toHaveText('Site health');
+    await expect(systemConsolePage.header.title).not.toHaveText('Site Health');
 
     // * Verify the findings API refuses them
     await expect(userClient.getHealthFindings()).rejects.toMatchObject({status_code: 403});
@@ -725,8 +725,88 @@ test(
         await systemConsolePage.sidebar.reporting.siteHealth.click();
 
         // * Verify the page loaded from the findings API without an error
-        await expect(systemConsolePage.page.getByTestId('admin-console-header')).toHaveText('Site health');
-        await expect(systemConsolePage.page.getByText(/^(Not evaluated yet|Last evaluated)/)).toBeVisible();
+        await expect(systemConsolePage.page.getByTestId('admin-console-header')).toHaveText('Site Health');
+        await expect(systemConsolePage.page.getByText(/^(Not checked yet|Last checked)/)).toBeVisible();
         await expect(systemConsolePage.page.getByText('Health findings could not be loaded')).not.toBeVisible();
     },
 );
+
+async function getAutomaticChecks(adminClient: Client4) {
+    return (await adminClient.getConfig()).SiteHealthSettings.EnableAutomaticChecks;
+}
+
+/**
+ * @objective Verify a system admin can turn automatic checks off, still run the checks on demand while they are
+ * off, and turn them back on.
+ */
+test('turns automatic checks off and back on', {tag: '@system_console'}, async ({pw}) => {
+    await skipUnlessLicensed(pw, ENTERPRISE_TIER);
+
+    const {adminUser, adminClient} = await pw.initSetup();
+    await adminClient.patchConfig({SiteHealthSettings: {EnableAutomaticChecks: true}});
+
+    const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+    const siteHealth = systemConsolePage.siteHealth;
+
+    // # Open Site health
+    await systemConsolePage.gotoSiteHealth();
+
+    // * Verify automatic checks are on, with no banner
+    await expect(siteHealth.automaticChecksSwitch.input).toBeChecked();
+    await expect(siteHealth.automaticChecksOff).not.toBeVisible();
+
+    // # Turn the Automatic checks switch off
+    await siteHealth.automaticChecksSwitch.click();
+
+    // * Verify the server stores the setting and the page says automatic checks are off
+    await expect.poll(() => getAutomaticChecks(adminClient)).toBe(false);
+    await expect(siteHealth.automaticChecksOff).toBeVisible();
+
+    // # Reload the page
+    await systemConsolePage.page.reload();
+    await siteHealth.toBeVisible();
+
+    // * Verify the setting stayed off
+    await expect(siteHealth.automaticChecksSwitch.input).not.toBeChecked();
+    await expect(siteHealth.automaticChecksOff).toBeVisible();
+
+    // # Run the checks on demand while automatic checks are off
+    await siteHealth.runChecks();
+
+    // # Turn the Automatic checks switch back on
+    await siteHealth.automaticChecksSwitch.click();
+
+    // * Verify the server stores the setting, the banner goes away and the switch is on
+    await expect.poll(() => getAutomaticChecks(adminClient)).toBe(true);
+    await expect(siteHealth.automaticChecksOff).not.toBeVisible();
+    await expect(siteHealth.automaticChecksSwitch.input).toBeChecked();
+});
+
+/**
+ * @objective Verify a System Manager, who can read Site Statistics but lacks manage_system, sees automatic checks
+ * read-only: the switch is disabled.
+ */
+test('shows automatic checks read-only to a system manager', {tag: '@system_console'}, async ({pw}) => {
+    await skipUnlessLicensed(pw, PROFESSIONAL_TIER);
+
+    const {adminClient, user} = await pw.initSetup();
+
+    // Assigning system_manager needs the Custom Permission Schemes license feature.
+    test.skip(
+        !hasCustomPermissionsSchemesLicense(await adminClient.getClientLicenseOld()),
+        'Skipping test - server does not have Custom Permission Schemes',
+    );
+
+    await adminClient.patchConfig({SiteHealthSettings: {EnableAutomaticChecks: false}});
+    await adminClient.updateUserRoles(user.id, 'system_user system_manager');
+    const {systemConsolePage} = await pw.testBrowser.login(user);
+    const siteHealth = systemConsolePage.siteHealth;
+
+    // # Open Site health
+    await systemConsolePage.gotoSiteHealth();
+
+    // * Verify the banner shows and the switch can't be changed
+    await expect(siteHealth.automaticChecksOff).toBeVisible();
+    await expect(siteHealth.automaticChecksSwitch.input).not.toBeChecked();
+    await expect(siteHealth.automaticChecksSwitch.input).toBeDisabled();
+});

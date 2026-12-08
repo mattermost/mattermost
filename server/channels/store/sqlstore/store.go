@@ -107,7 +107,6 @@ type SqlStoreStores struct {
 	channelBookmarks           store.ChannelBookmarkStore
 	channelGuard               store.ChannelGuardStore
 	scheduledPost              store.ScheduledPostStore
-	view                       store.ViewStore
 	propertyGroup              store.PropertyGroupStore
 	propertyField              store.PropertyFieldStore
 	propertyValue              store.PropertyValueStore
@@ -304,7 +303,6 @@ func New(settings model.SqlSettings, logger mlog.LoggerIFace, metrics einterface
 	store.stores.channelBookmarks = newSqlChannelBookmarkStore(store)
 	store.stores.channelGuard = newSqlChannelGuardStore(store)
 	store.stores.scheduledPost = newScheduledPostStore(store)
-	store.stores.view = newSqlViewStore(store)
 	store.stores.propertyGroup = newPropertyGroupStore(store)
 	store.stores.propertyField = newPropertyFieldStore(store)
 	store.stores.propertyValue = newPropertyValueStore(store)
@@ -321,8 +319,6 @@ func New(settings model.SqlSettings, logger mlog.LoggerIFace, metrics einterface
 	store.stores.temporaryPost = newSqlTemporaryPostStore(store, metrics)
 	store.stores.channelJoinRequest = newSqlChannelJoinRequestStore(store)
 	store.stores.healthFinding = newSqlHealthFindingStore(store)
-
-	store.stores.preference.(*SqlPreferenceStore).deleteUnusedFeatures()
 
 	return store, nil
 }
@@ -494,8 +490,8 @@ func (ss *SqlStore) GetReplica() *sqlxDBWrapper {
 	return ss.GetMaster()
 }
 
-func (ss *SqlStore) analyticsContext() (context.Context, context.CancelFunc) {
-	return context.WithTimeout(context.Background(), time.Duration(*ss.settings.AnalyticsQueryTimeout)*time.Second)
+func (ss *SqlStore) analyticsContext(parent context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(parent, time.Duration(*ss.settings.AnalyticsQueryTimeout)*time.Second)
 }
 
 // noTimeoutContext returns a context that suppresses automatic timeout injection
@@ -932,10 +928,6 @@ func (ss *SqlStore) ChannelBookmark() store.ChannelBookmarkStore {
 
 func (ss *SqlStore) ChannelGuard() store.ChannelGuardStore {
 	return ss.stores.channelGuard
-}
-
-func (ss *SqlStore) View() store.ViewStore {
-	return ss.stores.view
 }
 
 func (ss *SqlStore) PropertyGroup() store.PropertyGroupStore {

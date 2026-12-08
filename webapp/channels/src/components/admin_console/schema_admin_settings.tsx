@@ -603,7 +603,8 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
     };
 
     buildButtonSetting = (setting: AdminDefinitionSetting) => {
-        if (!this.props.schema || setting.type !== 'button') {
+        const schema = this.props.schema;
+        if (!schema || setting.type !== 'button') {
             return (<></>);
         }
 
@@ -655,7 +656,9 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
                 sourceUrlKey = setting.sourceUrlKey;
             }
 
-            setting.action(successCallback, error, this.state[sourceUrlKey]);
+            // Only unsaved changes need the on-screen config; without them the action uses the saved one.
+            const config = this.state.saveNeeded ? this.buildConfigFromState(schema) : undefined;
+            setting.action(successCallback, error, this.state[sourceUrlKey], config);
         };
 
         const helpText = renderSettingHelpText(setting, this.props.schema, this.isDisabled(setting));
@@ -1439,14 +1442,18 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
         return null;
     };
 
+    // The config as it would be saved: the stored config with the on-screen values applied.
+    // It's cloned so that we aren't modifying data in the stores.
+    buildConfigFromState = (schema: AdminDefinitionSubSectionSchema) => {
+        return getConfigFromState(JSON.parse(JSON.stringify(this.props.config)), this.state, schema, this.isDisabled);
+    };
+
     doSubmit = async (getStateFromConfig: (config: Partial<AdminConfig>, schema: AdminDefinitionSubSectionSchema, roles?: Record<string, Role>) => Partial<State>) => {
         if (!this.props.schema) {
             return;
         }
 
-        // clone config so that we aren't modifying data in the stores
-        let config = JSON.parse(JSON.stringify(this.props.config));
-        config = getConfigFromState(config, this.state, this.props.schema, this.isDisabled);
+        const config = this.buildConfigFromState(this.props.schema);
 
         const {error} = await this.props.patchConfig(config);
         if (error) {

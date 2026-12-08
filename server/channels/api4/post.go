@@ -100,11 +100,6 @@ func createPostChecks(where string, c *Context, post *model.Post) {
 		return
 	}
 
-	postCardTypeCheckWithContext(where, c, post.Type)
-	if c.Err != nil {
-		return
-	}
-
 	postBurnOnReadCheckWithContext(where, c, post, nil)
 }
 
@@ -805,9 +800,7 @@ func getEditHistoryForPost(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if originalPost.Type == model.PostTypeCard && c.App.Config().FeatureFlags.IntegratedBoards {
-		// Cards: collaborative model — any channel member with edit_post can view edit history
-	} else if c.AppContext.Session().UserId != originalPost.UserId {
+	if c.AppContext.Session().UserId != originalPost.UserId {
 		c.SetPermissionError(model.PermissionEditPost)
 		return
 	}
@@ -870,12 +863,6 @@ func deletePost(c *Context, w http.ResponseWriter, _ *http.Request) {
 
 	switch {
 	case c.AppContext.Session().UserId == post.UserId:
-		if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), post.ChannelId, model.PermissionDeletePost); !ok {
-			c.SetPermissionError(model.PermissionDeletePost)
-			return
-		}
-	case post.Type == model.PostTypeCard && c.App.Config().FeatureFlags.IntegratedBoards:
-		// Cards: collaborative model — any user with delete_post can delete any card
 		if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), post.ChannelId, model.PermissionDeletePost); !ok {
 			c.SetPermissionError(model.PermissionDeletePost)
 			return
@@ -1264,10 +1251,7 @@ func updatePost(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if originalPost.Type == model.PostTypeCard && c.App.Config().FeatureFlags.IntegratedBoards {
-		// Cards: collaborative model — skip ownership check
-		// PermissionEditPost already checked above
-	} else if c.AppContext.Session().UserId != originalPost.UserId {
+	if c.AppContext.Session().UserId != originalPost.UserId {
 		// We don't need to check the member here, since we already checked it above
 		if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), originalPost.ChannelId, model.PermissionEditOthersPosts); !ok {
 			c.SetPermissionError(model.PermissionEditOthersPosts)
@@ -1384,9 +1368,6 @@ func postPatchChecks(c *Context, auditRec *model.AuditRecord, patch *model.PostP
 	var permission *model.Permission
 	switch {
 	case c.AppContext.Session().UserId == originalPost.UserId:
-		permission = model.PermissionEditPost
-	case originalPost.Type == model.PostTypeCard && c.App.Config().FeatureFlags.IntegratedBoards:
-		// Cards: collaborative model — any member can edit any card
 		permission = model.PermissionEditPost
 	default:
 		permission = model.PermissionEditOthersPosts
@@ -2054,9 +2035,9 @@ func revealPost(c *Context, w http.ResponseWriter, r *http.Request) {
 	// should reveal the post
 	// if it's already revealed, it should be a no-op if the post is not expired yet
 	// if it's expired, it should return an error
-	revealedPost, err := c.App.RevealPost(c.AppContext, post, userId, connectionID)
-	if err != nil {
-		c.Err = err
+	revealedPost, revealErr := c.App.RevealPost(c.AppContext, post, userId, connectionID)
+	if revealErr != nil {
+		c.SetError(revealErr)
 		return
 	}
 

@@ -12,7 +12,7 @@ import {Client4} from 'mattermost-redux/client';
 import {handleJobUpdated} from 'actions/websocket_actions';
 
 import WebSocketClient from 'client/web_websocket_client';
-import {act, renderWithContext, screen, userEvent, within} from 'tests/react_testing_utils';
+import {act, renderWithContext, screen, userEvent, waitFor, within} from 'tests/react_testing_utils';
 import {TestHelper} from 'utils/test_helper';
 
 import HealthDashboard from './index';
@@ -70,7 +70,7 @@ function rowTitles() {
 async function renderDashboard(list: HealthFindingList, initialState = {}) {
     jest.spyOn(Client4, 'getHealthFindings').mockResolvedValue(list);
     renderWithContext(<HealthDashboard/>, initialState);
-    return screen.findByText(/^(Last evaluated|Not evaluated yet)/);
+    return screen.findByText(/^(Last checked|Not checked yet)/);
 }
 
 function makeRun(status: Job['status'], overrides: Partial<Job> = {}): Job {
@@ -143,18 +143,19 @@ describe('components/admin_console/health_dashboard', () => {
     test('shows the page title once, in the admin header, above the last evaluation time', async () => {
         await renderDashboard(evaluated(mixed));
 
-        const titles = screen.getAllByText('Site health');
+        const titles = screen.getAllByText('Site Health');
         expect(titles).toHaveLength(1);
         expect(screen.getByTestId('admin-console-header')).toContainElement(titles[0]);
-        expect(screen.queryByRole('heading', {name: 'Site health'})).not.toBeInTheDocument();
-        expect(screen.getByText(/^Last evaluated/)).toBeInTheDocument();
+        expect(screen.queryByRole('heading', {name: 'Site Health'})).not.toBeInTheDocument();
+        expect(screen.getByText(/^Last checked/)).toBeInTheDocument();
     });
 
     test('empty state: nothing has been evaluated yet', async () => {
         await renderDashboard({evaluated_at: 0, findings: []});
 
-        expect(screen.getByText('Not evaluated yet')).toBeInTheDocument();
-        expect(screen.queryByText(/^Last evaluated/)).not.toBeInTheDocument();
+        expect(screen.getByText('Not checked yet')).toBeInTheDocument();
+        expect(screen.getByText('No health check has run yet. To run one now, select Re-run checks.')).toBeInTheDocument();
+        expect(screen.queryByText(/^Last checked/)).not.toBeInTheDocument();
         expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
     });
 
@@ -167,20 +168,20 @@ describe('components/admin_console/health_dashboard', () => {
         expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
     });
 
-    test('every finding muted: shows the last evaluation and the all-clear, not "Not evaluated yet"', async () => {
+    test('every finding muted: shows the last evaluation and the all-clear, not "Not checked yet"', async () => {
         await renderDashboard(evaluated([]));
 
         expect(screen.getByText('All clear')).toBeInTheDocument();
-        expect(screen.getByText(/^Last evaluated/)).toBeInTheDocument();
-        expect(tabTexts()).toEqual(['Open0', 'Critical0', 'Warning0', 'Info0', 'Recently resolved0', 'Unknown0']);
-        expect(screen.queryByText('Not evaluated yet')).not.toBeInTheDocument();
+        expect(screen.getByText(/^Last checked/)).toBeInTheDocument();
+        expect(tabTexts()).toEqual(['Open0', 'Critical0', 'Warning0', 'Info0', 'Recently resolved0', "Couldn't run0"]);
+        expect(screen.queryByText('Not checked yet')).not.toBeInTheDocument();
     });
 
     describe('tabs', () => {
         test('count open as firing plus unknown, severities as firing only, and resolved within 7 days', async () => {
             await renderDashboard(evaluated(mixed));
 
-            expect(tabTexts()).toEqual(['Open5', 'Critical1', 'Warning2', 'Info1', 'Recently resolved1', 'Unknown1']);
+            expect(tabTexts()).toEqual(['Open5', 'Critical1', 'Warning2', 'Info1', 'Recently resolved1', "Couldn't run1"]);
         });
 
         test('unknown findings are excluded from severity counts', async () => {
@@ -189,15 +190,15 @@ describe('components/admin_console/health_dashboard', () => {
                 makeFinding({fingerprint: 'u2', severity: 'warning', state: 'unknown'}),
             ]));
 
-            expect(tabTexts()).toEqual(['Open2', 'Critical0', 'Warning0', 'Info0', 'Recently resolved0', 'Unknown2']);
+            expect(tabTexts()).toEqual(['Open2', 'Critical0', 'Warning0', 'Info0', 'Recently resolved0', "Couldn't run2"]);
             expect(screen.queryByText('All clear')).not.toBeInTheDocument();
-            expect(sectionHeadings()).toEqual(['Could not be evaluated2']);
+            expect(sectionHeadings()).toEqual(["Couldn't run2"]);
         });
 
         test('open lists firing findings by severity, then unknowns, and no resolved findings', async () => {
             await renderDashboard(evaluated(mixed));
 
-            expect(sectionHeadings()).toEqual(['Critical1', 'Warning2', 'Info1', 'Could not be evaluated1']);
+            expect(sectionHeadings()).toEqual(['Critical1', 'Warning2', 'Info1', "Couldn't run1"]);
             expect(screen.queryByText('Resolved recently')).not.toBeInTheDocument();
         });
 
@@ -208,7 +209,7 @@ describe('components/admin_console/health_dashboard', () => {
                 makeFinding({fingerprint: 'u3', severity: 'critical', state: 'unknown', title: 'Unknown critical', state_since: NOW - (30 * 60000)}),
             ]));
 
-            expect(sectionHeadings()).toEqual(['Could not be evaluated3']);
+            expect(sectionHeadings()).toEqual(["Couldn't run3"]);
             expect(rowTitles()).toEqual(['Unknown critical', 'Unknown warning', 'Unknown info']);
         });
 
@@ -230,13 +231,13 @@ describe('components/admin_console/health_dashboard', () => {
             expect(rowTitles()).toEqual(['Resolved recently']);
         });
 
-        test('unknown lists unknown findings, expanded, with the explanation and their cause', async () => {
+        test("couldn't run lists unknown findings, expanded, with the explanation and their cause", async () => {
             await renderDashboard(evaluated(mixed));
 
-            await userEvent.click(screen.getByRole('tab', {name: /^Unknown/}));
+            await userEvent.click(screen.getByRole('tab', {name: /^Couldn't run/}));
 
-            expect(sectionHeadings()).toEqual(['Could not be evaluated1']);
-            expect(screen.getByText(/Unknown does not mean healthy/)).toBeVisible();
+            expect(sectionHeadings()).toEqual(["Couldn't run1"]);
+            expect(screen.getByText(/so problems may be hidden/)).toBeVisible();
             expect(screen.getByText('Config section unavailable.')).toBeVisible();
         });
 
@@ -279,7 +280,7 @@ describe('components/admin_console/health_dashboard', () => {
             ['Critical', 'No critical findings'],
             ['Info', 'No info findings'],
             ['Recently resolved', 'Nothing resolved in the last 7 days'],
-            ['Unknown', 'Every check could be evaluated'],
+            ["Couldn't run", 'Every check ran'],
         ])('an empty %s tab explains why it is empty', async (tab, message) => {
             await renderDashboard(evaluated([makeFinding({fingerprint: 'w1', severity: 'warning'})]));
 
@@ -346,7 +347,7 @@ describe('components/admin_console/health_dashboard', () => {
 
             await userEvent.click(severity);
 
-            expect(sectionHeadings()).toEqual(['Critical1', 'Warning2', 'Info1', 'Could not be evaluated1']);
+            expect(sectionHeadings()).toEqual(['Critical1', 'Warning2', 'Info1', "Couldn't run1"]);
         });
 
         test('category expands areas with a firing critical and omits area tags from rows', async () => {
@@ -389,7 +390,7 @@ describe('components/admin_console/health_dashboard', () => {
                 'Warning new': 'Warning',
                 'Warning old': 'Warning',
                 'Info one': 'Info',
-                'Unknown one': 'Unknown',
+                'Unknown one': "Couldn't run",
             });
 
             await userEvent.click(screen.getByRole('tab', {name: /^Recently resolved/}));
@@ -466,7 +467,7 @@ describe('components/admin_console/health_dashboard', () => {
             await renderDashboard(evaluated([pushFinding, mutedByBob]), systemAdmin);
 
             expect(mutedToggle()).toHaveTextContent('Muted1');
-            expect(tabTexts()).toEqual(['Open1', 'Critical1', 'Warning0', 'Info0', 'Recently resolved0', 'Unknown0']);
+            expect(tabTexts()).toEqual(['Open1', 'Critical1', 'Warning0', 'Info0', 'Recently resolved0', "Couldn't run0"]);
             expect(screen.queryByText('Muted by a colleague')).not.toBeInTheDocument();
         });
 
@@ -613,7 +614,7 @@ describe('components/admin_console/health_dashboard', () => {
         async function renderRunDashboard(list: HealthFindingList, initialState = systemAdmin) {
             jest.spyOn(Client4, 'getHealthFindings').mockResolvedValue(list);
             const result = renderWithContext(<HealthDashboard/>, initialState);
-            await screen.findByText(/^(Last evaluated|Not evaluated yet)/);
+            await screen.findByText(/^(Last checked|Not checked yet)/);
             return result;
         }
 
@@ -667,17 +668,17 @@ describe('components/admin_console/health_dashboard', () => {
             expect(runButton()).toBeEnabled();
         });
 
-        test('updates "Last evaluated" from the refreshed findings', async () => {
+        test('updates "Last checked" from the refreshed findings', async () => {
             const user = setupUser();
             const {store} = await renderRunDashboard({evaluated_at: 0, findings: []});
             jest.spyOn(Client4, 'getHealthFindings').mockResolvedValue(fresh);
 
-            expect(screen.getByText('Not evaluated yet')).toBeInTheDocument();
+            expect(screen.getByText('Not checked yet')).toBeInTheDocument();
             await startRun(user);
             await jobUpdated(store, makeRun('success'));
 
-            expect(await screen.findByText(/^Last evaluated/)).toBeInTheDocument();
-            expect(screen.queryByText('Not evaluated yet')).not.toBeInTheDocument();
+            expect(await screen.findByText(/^Last checked/)).toBeInTheDocument();
+            expect(screen.queryByText('Not checked yet')).not.toBeInTheDocument();
         });
 
         test('shows the error of a run that failed and keeps the findings', async () => {
@@ -905,6 +906,215 @@ describe('components/admin_console/health_dashboard', () => {
             expect(runButton()).toHaveTextContent('Running checks…');
             expect(runButton()).toBeDisabled();
             expect(screen.getByText('Stale finding')).toBeInTheDocument();
+        });
+    });
+
+    describe('automatic checks', () => {
+        const offBanner = 'Automatic checks are off. Findings show the last run and may be out of date.';
+
+        function withSetting(viewer: ReturnType<typeof viewedBy>, enabled: boolean | undefined, {setByEnv = false, restrictSystemAdmin = false} = {}) {
+            return {
+                entities: {
+                    ...viewer.entities,
+                    admin: {
+                        config: {
+                            ...(enabled === undefined ? {} : {SiteHealthSettings: {EnableAutomaticChecks: enabled}}),
+                            ExperimentalSettings: {RestrictSystemAdmin: restrictSystemAdmin},
+                        },
+
+                        // The server sends null when no environment variable overrides a setting.
+                        environmentConfig: setByEnv ? {SiteHealthSettings: {EnableAutomaticChecks: true}} : null,
+                    },
+                },
+            };
+        }
+
+        const automaticChecksSwitch = () => screen.getByRole('switch', {name: 'Automatic checks'});
+
+        function mockPatchConfig() {
+            return jest.spyOn(Client4, 'patchConfig').mockImplementation(async (patch) => ({
+                ...patch,
+                ExperimentalSettings: {RestrictSystemAdmin: false},
+            } as Awaited<ReturnType<typeof Client4.patchConfig>>));
+        }
+
+        const hourly = 'Runs the health check every hour. Re-run checks still works when this is off.';
+        const notAllowed = 'Only system admins can change this setting.';
+        const restricted = 'This setting can\'t be changed while System Console changes are restricted.';
+        const setByEnv = 'This setting has been set through an environment variable. It cannot be changed through the System Console.';
+
+        // Hovers the span around the switch, which takes the hover a disabled input doesn't.
+        async function hoverTooltip() {
+            await userEvent.hover(automaticChecksSwitch().closest('.HealthDashboard__automaticChecks')!);
+            return (await screen.findByRole('tooltip')).textContent;
+        }
+
+        // Holds the save open until finishSave is called, so the in-flight state can be checked.
+        function mockPendingPatchConfig() {
+            let finishSave: () => void = () => {};
+            const patchConfig = jest.spyOn(Client4, 'patchConfig').mockImplementation((patch) => new Promise((resolve) => {
+                finishSave = () => resolve({...patch, ExperimentalSettings: {RestrictSystemAdmin: false}} as Awaited<ReturnType<typeof Client4.patchConfig>>);
+            }));
+            return {patchConfig, finishSave: () => act(async () => finishSave())};
+        }
+
+        test('is hidden where the admin config leaves it out, as on Cloud', async () => {
+            await renderDashboard(evaluated(mixed), withSetting(systemAdmin, undefined));
+
+            expect(screen.queryByRole('switch', {name: 'Automatic checks'})).not.toBeInTheDocument();
+            expect(screen.queryByText(offBanner)).not.toBeInTheDocument();
+        });
+
+        test('sits next to Re-run checks and Export, on, with no banner, Save button or old setting row', async () => {
+            await renderDashboard(evaluated(mixed), withSetting(systemAdmin, true));
+
+            expect(automaticChecksSwitch()).toBeChecked();
+            expect(automaticChecksSwitch()).toBeEnabled();
+            const actions = automaticChecksSwitch().closest('.HealthDashboard__actions') as HTMLElement;
+            expect(within(actions).getByRole('button', {name: 'Re-run checks'})).toBeInTheDocument();
+            expect(within(actions).getByTestId('healthDashboardExportButton')).toBeInTheDocument();
+            expect(screen.queryByText(offBanner)).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: 'Save'})).not.toBeInTheDocument();
+            expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+        });
+
+        test('says what it does in a tooltip and to screen readers when it can be changed', async () => {
+            await renderDashboard(evaluated(mixed), withSetting(systemAdmin, true));
+
+            expect(automaticChecksSwitch()).toHaveAccessibleDescription(hourly);
+            expect(await hoverTooltip()).toBe(hourly);
+        });
+
+        test('keeps saying what it does, not why it is disabled, while a save is pending', async () => {
+            mockPendingPatchConfig();
+            await renderDashboard(evaluated(mixed), withSetting(systemAdmin, true));
+
+            await userEvent.click(automaticChecksSwitch());
+
+            expect(automaticChecksSwitch()).toBeDisabled();
+            expect(automaticChecksSwitch()).toHaveAccessibleDescription(hourly);
+            expect(await hoverTooltip()).toBe(hourly);
+        });
+
+        test('turning it off saves at once, locks the switch until the save finishes, then shows the banner', async () => {
+            const {patchConfig, finishSave} = mockPendingPatchConfig();
+            await renderDashboard(evaluated(mixed), withSetting(systemAdmin, true));
+
+            await userEvent.click(automaticChecksSwitch());
+
+            expect(patchConfig).toHaveBeenCalledWith({SiteHealthSettings: {EnableAutomaticChecks: false}});
+            expect(automaticChecksSwitch()).not.toBeChecked();
+            expect(automaticChecksSwitch()).toBeDisabled();
+
+            await finishSave();
+
+            expect(await screen.findByText(offBanner)).toBeInTheDocument();
+            expect(automaticChecksSwitch()).not.toBeChecked();
+            expect(automaticChecksSwitch()).toBeEnabled();
+        });
+
+        test('a failed save turns the switch back and shows an error', async () => {
+            jest.spyOn(Client4, 'patchConfig').mockRejectedValue({message: 'Not allowed.'});
+            await renderDashboard(evaluated(mixed), withSetting(systemAdmin, true));
+
+            await userEvent.click(automaticChecksSwitch());
+
+            expect(await screen.findByText('Automatic checks could not be turned off, so they are still on. Try again.')).toBeInTheDocument();
+            expect(automaticChecksSwitch()).toBeChecked();
+            expect(automaticChecksSwitch()).toBeEnabled();
+            expect(screen.queryByText(offBanner)).not.toBeInTheDocument();
+        });
+
+        test('turning it back on with the switch saves at once and hides the banner', async () => {
+            const {patchConfig, finishSave} = mockPendingPatchConfig();
+            await renderDashboard(evaluated(mixed), withSetting(systemAdmin, false));
+
+            expect(screen.getByText(offBanner)).toBeInTheDocument();
+
+            await userEvent.click(automaticChecksSwitch());
+
+            expect(patchConfig).toHaveBeenCalledWith({SiteHealthSettings: {EnableAutomaticChecks: true}});
+            expect(automaticChecksSwitch()).toBeChecked();
+            expect(automaticChecksSwitch()).toBeDisabled();
+
+            await finishSave();
+
+            await waitFor(() => expect(screen.queryByText(offBanner)).not.toBeInTheDocument());
+            expect(automaticChecksSwitch()).toBeChecked();
+            expect(automaticChecksSwitch()).toBeEnabled();
+        });
+
+        test('a failed turn on keeps the banner and the switch off and shows an error', async () => {
+            jest.spyOn(Client4, 'patchConfig').mockRejectedValue({message: 'Not allowed.'});
+            await renderDashboard(evaluated(mixed), withSetting(systemAdmin, false));
+
+            await userEvent.click(automaticChecksSwitch());
+
+            expect(await screen.findByText('Automatic checks could not be turned on, so they are still off. Try again.')).toBeInTheDocument();
+            expect(screen.getByText(offBanner)).toBeInTheDocument();
+            expect(automaticChecksSwitch()).not.toBeChecked();
+        });
+
+        test('the banner has no button, even for a system admin who can change the setting', async () => {
+            await renderDashboard(evaluated(mixed), withSetting(systemAdmin, false));
+
+            const banner = screen.getByText(offBanner).closest('.HealthDashboard__automaticChecksOff') as HTMLElement;
+            expect(within(banner).queryByRole('button')).not.toBeInTheDocument();
+            expect(automaticChecksSwitch()).toBeEnabled();
+        });
+
+        test('shows the switch and the banner in the empty state too', async () => {
+            await renderDashboard({evaluated_at: 0, findings: []}, withSetting(systemAdmin, false));
+
+            expect(automaticChecksSwitch()).not.toBeChecked();
+            expect(screen.getByText(offBanner)).toBeInTheDocument();
+            expect(screen.getByText('No health check has run yet. To run one now, select Re-run checks.')).toBeInTheDocument();
+        });
+
+        test('a delegated admin without manage_system sees the switch disabled and the banner', async () => {
+            const patchConfig = mockPatchConfig();
+            await renderDashboard(evaluated(mixed), withSetting(systemManager, false));
+
+            expect(screen.getByText(offBanner)).toBeInTheDocument();
+            expect(automaticChecksSwitch()).not.toBeChecked();
+            expect(automaticChecksSwitch()).toBeDisabled();
+            expect(automaticChecksSwitch()).toHaveAccessibleDescription(notAllowed);
+            expect(await hoverTooltip()).toBe(notAllowed);
+            expect(patchConfig).not.toHaveBeenCalled();
+        });
+
+        test('a system admin can\'t change it with RestrictSystemAdmin, and the tooltip says why', async () => {
+            await renderDashboard(evaluated(mixed), withSetting(systemAdmin, false, {restrictSystemAdmin: true}));
+
+            expect(screen.getByText(offBanner)).toBeInTheDocument();
+            expect(automaticChecksSwitch()).toBeDisabled();
+            expect(automaticChecksSwitch()).toHaveAccessibleDescription(restricted);
+            expect(await hoverTooltip()).toBe(restricted);
+        });
+
+        test('RestrictSystemAdmin is the reason given to a delegated admin too, as it is checked first', async () => {
+            await renderDashboard(evaluated(mixed), withSetting(systemManager, false, {restrictSystemAdmin: true}));
+
+            expect(await hoverTooltip()).toBe(restricted);
+        });
+
+        test('a system admin can\'t change it when an environment variable sets it, and the tooltip says why', async () => {
+            await renderDashboard(evaluated(mixed), withSetting(systemAdmin, false, {setByEnv: true}));
+
+            expect(screen.getByText(offBanner)).toBeInTheDocument();
+            expect(automaticChecksSwitch()).toBeDisabled();
+            expect(automaticChecksSwitch()).toHaveAccessibleDescription(setByEnv);
+            expect(await hoverTooltip()).toBe(setByEnv);
+        });
+
+        test('an environment variable is the only reason given, even with RestrictSystemAdmin and no manage_system', async () => {
+            await renderDashboard(evaluated(mixed), withSetting(systemManager, false, {setByEnv: true, restrictSystemAdmin: true}));
+
+            expect(automaticChecksSwitch()).toHaveAccessibleDescription(setByEnv);
+            expect(await hoverTooltip()).toBe(setByEnv);
+            for (const other of [hourly, notAllowed, restricted]) {
+                expect(screen.queryByText(other)).not.toBeInTheDocument();
+            }
         });
     });
 });
