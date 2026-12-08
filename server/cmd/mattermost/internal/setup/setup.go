@@ -57,7 +57,6 @@ type setupEnv struct {
 	out              io.Writer
 	errOut           io.Writer
 	terminal         bool
-	color            bool
 	in               *bufio.Reader
 	stdin            *os.File
 	tty              bool
@@ -92,12 +91,10 @@ type setupEnv struct {
 
 func productionSetupEnv(verbose bool) setupEnv {
 	paths := defaultStatePaths()
-	terminal := term.IsTerminal(int(os.Stdout.Fd()))
 	return setupEnv{
 		out:              os.Stdout,
 		errOut:           os.Stderr,
-		terminal:         terminal,
-		color:            terminal && os.Getenv("NO_COLOR") == "" && os.Getenv("TERM") != "dumb",
+		terminal:         term.IsTerminal(int(os.Stdout.Fd())),
 		in:               bufio.NewReader(os.Stdin),
 		stdin:            os.Stdin,
 		tty:              term.IsTerminal(int(os.Stdin.Fd())),
@@ -526,39 +523,20 @@ func (e setupEnv) printDatabaseInfo(info dbInspection) {
 	fmt.Fprint(e.out, formatInfoBox("Database", rows))
 }
 
-const (
-	ansiGreen  = "\x1b[32m"
-	ansiYellow = "\x1b[33m"
-	ansiCyan   = "\x1b[36m"
-	ansiReset  = "\x1b[0m"
-)
-
-// marker returns the line prefix: bracketed ASCII when output is not a
-// terminal, so logs from automation stay plain.
-func (e setupEnv) marker(plain, symbol, color string) string {
-	if !e.terminal {
-		return plain + " "
-	}
-	if e.color {
-		return color + symbol + ansiReset + " "
-	}
-	return symbol + " "
-}
-
 func (e setupEnv) note(format string, args ...any) {
-	fmt.Fprintf(e.out, e.marker("[+]", "✓", ansiGreen)+format+"\n", args...)
+	fmt.Fprintf(e.out, "[+] "+format+"\n", args...)
 }
 
 func (e setupEnv) progress(format string, args ...any) {
-	fmt.Fprintf(e.out, e.marker("[*]", "…", ansiCyan)+format+"\n", args...)
+	fmt.Fprintf(e.out, "[*] "+format+"\n", args...)
 }
 
 func (e setupEnv) warnf(format string, args ...any) {
-	fmt.Fprintf(e.errOut, e.marker("[!]", "!", ansiYellow)+format+"\n", args...)
+	fmt.Fprintf(e.errOut, "[!] "+format+"\n", args...)
 }
 
 func (e setupEnv) ask(prompt string) {
-	fmt.Fprint(e.out, e.marker("[?]", "?", ansiCyan)+prompt)
+	fmt.Fprint(e.out, "[?] "+prompt)
 }
 
 // obtainValidDatabaseURL asks again when a URL typed at the prompt is invalid

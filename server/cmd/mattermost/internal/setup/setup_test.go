@@ -512,14 +512,6 @@ func TestOutputMarkers(t *testing.T) {
 	plain.warnf("careful")
 	require.Equal(t, "[+] done\n", out.String())
 	require.Equal(t, "[!] careful\n", errOut.String())
-
-	out.Reset()
-	(setupEnv{out: &out, terminal: true}).note("done")
-	require.Equal(t, "✓ done\n", out.String())
-
-	out.Reset()
-	(setupEnv{out: &out, terminal: true, color: true}).note("done")
-	require.Equal(t, ansiGreen+"✓"+ansiReset+" done\n", out.String())
 }
 
 func TestUnencryptedDatabaseWarning(t *testing.T) {
