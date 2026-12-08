@@ -344,6 +344,69 @@ describe('components/SwitchChannelProvider', () => {
         expect(wrapped[0].discoverableNonMember).toBeUndefined();
     });
 
+    describe('server searches while typing', () => {
+        beforeEach(() => {
+            jest.useFakeTimers();
+            jest.mocked(Client4.autocompleteUsers).mockClear();
+        });
+
+        afterEach(() => {
+            jest.useRealTimers();
+        });
+
+        it('should show local matches on every keystroke but search the server once typing pauses', () => {
+            const switchProvider = new SwitchChannelProvider();
+            switchProvider.store = mockStore(defaultState);
+            const resultsCallback = jest.fn();
+
+            for (const term of ['o', 'ot', 'oth', 'other']) {
+                switchProvider.handlePretextChanged(term, resultsCallback);
+            }
+
+            expect(resultsCallback).toHaveBeenCalledTimes(4);
+            expect(resultsCallback).toHaveBeenLastCalledWith(expect.objectContaining({matchedPretext: 'other'}));
+            expect(Client4.autocompleteUsers).not.toHaveBeenCalled();
+
+            jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
+
+            expect(Client4.autocompleteUsers).toHaveBeenCalledTimes(1);
+            expect(Client4.autocompleteUsers).toHaveBeenCalledWith('other', '', '');
+        });
+
+        it('should keep showing what the last server search found that still matches while the next search waits', async () => {
+            const switchProvider = new SwitchChannelProvider();
+            switchProvider.store = mockStore(defaultState);
+            const resultsCallback = jest.fn();
+            const showsServerChannel = (callIndex: number) => resultsCallback.mock.calls[callIndex][0].groups[0].items.
+                some((item: WrappedChannel) => item.channel.id === 'channel_other_user1');
+
+            switchProvider.handlePretextChanged('other_u', resultsCallback);
+            expect(showsServerChannel(0)).toBe(false);
+
+            await jest.advanceTimersByTimeAsync(Constants.SEARCH_TIMEOUT_MILLISECONDS);
+            expect(resultsCallback).toHaveBeenCalledTimes(2);
+            expect(showsServerChannel(1)).toBe(true);
+
+            switchProvider.handlePretextChanged('other_us', resultsCallback);
+            expect(showsServerChannel(2)).toBe(true);
+
+            switchProvider.handlePretextChanged('other_x', resultsCallback);
+            expect(showsServerChannel(3)).toBe(false);
+        });
+
+        it('should not search the server for text that was cleared before typing paused', () => {
+            const switchProvider = new SwitchChannelProvider();
+            switchProvider.store = mockStore(defaultState);
+            jest.spyOn(switchProvider, 'fetchAndFormatRecentlyViewedChannels').mockImplementation(() => {});
+
+            switchProvider.handlePretextChanged('oth', jest.fn());
+            switchProvider.handlePretextChanged('', jest.fn());
+            jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
+
+            expect(Client4.autocompleteUsers).not.toHaveBeenCalled();
+        });
+    });
+
     it('should not fail if nothing matches', () => {
         const switchProvider = new SwitchChannelProvider();
         const store = mockStore(defaultState);
