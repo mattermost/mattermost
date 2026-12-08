@@ -171,25 +171,82 @@ func quietServerLogs() func() {
 }
 
 func runSetup(opts Options, env setupEnv) error {
-	if env.goos != "linux" {
+	if err := env.preflight(&opts); err != nil {
+		return err
+	}
+	env.printBanner()
+
+	env.section("Database")
+	plan, unlock, err := env.checkDatabase(opts)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+
+	env.section("Configuration")
+	if err = env.chooseConfiguration(opts, plan); err != nil {
+		return err
+	}
+
+	env.section("Network")
+	if err = env.checkNetwork(plan); err != nil {
+		return err
+	}
+	if err = env.checkServiceNotMasked(); err != nil {
+		return err
+	}
+
+	if opts.DryRun {
+		env.note("Dry run stopped before writing files. Mattermost was not started.")
+		return nil
+	}
+
+	env.section("Install")
+	if err = env.install(opts, plan); err != nil {
+		return err
+	}
+	env.printNextSteps(plan.info.hasMigrations, plan.siteURL)
+	return nil
+}
+
+// setupPlan carries what the checks found and decided to the install step.
+type setupPlan struct {
+	dsn       string
+	info      dbInspection
+	active    *model.Config
+	hasActive bool
+	imported  *model.Config
+
+	useDatabase bool
+	keepFile    string
+	checkCfg    *model.Config
+	mmConfig    string
+	dataSource  string
+	siteURL     string
+}
+
+// preflight refuses to start on a host or with flags setup cannot use safely.
+// It runs before anything is printed.
+func (e setupEnv) preflight(opts *Options) error {
+	if e.goos != "linux" {
 		return errors.New("mattermost setup is supported only on linux")
 	}
-	if env.geteuid() != 0 {
+	if e.geteuid() != 0 {
 		return errors.New("mattermost setup must be run as root")
 	}
-	if env.statOwnership != nil {
-		if env.binaryPath == "" {
+	if e.statOwnership != nil {
+		if e.binaryPath == "" {
 			return errors.New("cannot find the path of the mattermost binary")
 		}
-		unsafe, statErr := nonRootWritablePaths(env.binaryPath, env.statOwnership)
-		if statErr != nil {
-			return statErr
+		unsafe, err := nonRootWritablePaths(e.binaryPath, e.statOwnership)
+		if err != nil {
+			return err
 		}
 		if len(unsafe) > 0 {
-			return unsafeExecError(env.binaryPath, unsafe)
+			return unsafeExecError(e.binaryPath, unsafe)
 		}
 	}
-	if keys := mmOverrides(env.environ); len(keys) > 0 {
+	if keys := mmOverrides(e.environ); len(keys) > 0 {
 		return errors.Errorf("unset %s and run setup again. Those values are applied on load and then stripped on save, so a Site URL or database URL written under them would not stick", strings.Join(keys, ", "))
 	}
 	if opts.EnvFile == "" {
@@ -198,14 +255,14 @@ func runSetup(opts Options, env setupEnv) error {
 	if opts.UIDSet && opts.UID <= 0 {
 		return errors.New("--uid must be a positive user id")
 	}
-	if err := mmConfigConflict(env.paths, opts.EnvFile); err != nil {
-		return err
-	}
+	return mmConfigConflict(e.paths, opts.EnvFile)
+}
 
-	env.printBanner()
-
-	env.section("Database")
-	if env.statOwnership != nil {
+// checkDatabase connects, takes the setup lock and inspects the database. The
+// caller holds the lock until setup ends by calling the returned unlock.
+func (e setupEnv) checkDatabase(opts Options) (*setupPlan, func(), error) {
+	noop := func() {}
+	if e.statOwnership != nil {
 		for _, input := range []struct{ flag, path string }{
 			{"--database-url-file", opts.DatabaseURLFile},
 			{"--migrate-from", opts.MigrateFrom},
@@ -213,105 +270,118 @@ func runSetup(opts Options, env setupEnv) error {
 			if input.path == "" {
 				continue
 			}
-			warning, inputErr := checkInputFile(input.flag, input.path, env.statOwnership)
-			if inputErr != nil {
-				return inputErr
+			warning, err := checkInputFile(input.flag, input.path, e.statOwnership)
+			if err != nil {
+				return nil, noop, err
 			}
 			if warning != "" {
-				env.warnf("%s", warning)
+				e.warnf("%s", warning)
 			}
 		}
 	}
 
-	dsn, err := env.obtainValidDatabaseURL(opts)
+	dsn, err := e.obtainValidDatabaseURL(opts)
 	if err != nil {
-		return err
+		return nil, noop, err
 	}
 	if warning := unencryptedDatabaseWarning(dsn); warning != "" {
-		env.warnf("%s", warning)
+		e.warnf("%s", warning)
 	}
 
-	if env.lockDatabase != nil {
-		unlock, lockErr := env.lockDatabase(dsn, func() {
-			env.progress("Another setup is using this database. Waiting for it to finish.")
+	unlock := noop
+	if e.lockDatabase != nil {
+		unlock, err = e.lockDatabase(dsn, func() {
+			e.progress("Another setup is using this database. Waiting for it to finish.")
 		})
-		if lockErr != nil {
-			return lockErr
+		if err != nil {
+			return nil, noop, err
 		}
-		defer unlock()
 	}
-
-	info, err := env.inspect(dsn, !opts.DryRun)
+	plan, err := e.readDatabaseState(opts, dsn)
 	if err != nil {
-		return err
+		unlock()
+		return nil, noop, err
+	}
+	return plan, unlock, nil
+}
+
+func (e setupEnv) readDatabaseState(opts Options, dsn string) (*setupPlan, error) {
+	info, err := e.inspect(dsn, !opts.DryRun)
+	if err != nil {
+		return nil, err
 	}
 	for _, warning := range postgresWarnings(info.version, info.encoding) {
-		env.warnf("%s", warning)
+		e.warnf("%s", warning)
 	}
 	if info.hasMigrations {
-		env.note("%s", existingInstallLine)
+		e.note("%s", existingInstallLine)
 	} else {
-		env.note("%s", newInstallationLine)
+		e.note("%s", newInstallationLine)
 	}
-	env.note("Database connectivity succeeded.")
-	env.printDatabaseInfo(info)
+	e.note("Database connectivity succeeded.")
+	e.printDatabaseInfo(info)
 	if needsPrivilegeProbe(info.hasMigrations) {
 		if opts.DryRun {
-			env.note("Dry run skipped the table check.")
+			e.note("Dry run skipped the table check.")
 		} else {
-			env.note("Can create a table in the current schema.")
+			e.note("Can create a table in the current schema.")
 			if info.probeWarning != "" {
-				env.warnf("%s", info.probeWarning)
+				e.warnf("%s", info.probeWarning)
 			}
 		}
 	}
 
-	binaryVersion, err := env.binaryMigration()
+	binaryVersion, err := e.binaryMigration()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	schemaWarning, err := compareSchema(info.schemaVersion, info.hasMigrations, binaryVersion)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if schemaWarning != "" {
-		env.warnf("%s", schemaWarning)
+		e.warnf("%s", schemaWarning)
 	} else if info.hasMigrations {
-		env.note("Database schema is not newer than this binary.")
+		e.note("Database schema is not newer than this binary.")
 	}
 
-	active, hasActive, err := env.readActiveConfig(dsn)
+	active, hasActive, err := e.readActiveConfig(dsn)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if info.hasMigrations && hasActive && opts.MigrateFrom != "" {
-		return errors.New("an active configuration already exists; --migrate-from would overwrite it")
+		return nil, errors.New("an active configuration already exists; --migrate-from would overwrite it")
 	}
 
 	var imported *model.Config
 	if opts.MigrateFrom != "" && !hasActive {
-		imported, err = env.readFileConfig(opts.MigrateFrom)
+		imported, err = e.readFileConfig(opts.MigrateFrom)
 		if err != nil {
-			return err
+			return nil, err
 		}
 	}
+	return &setupPlan{dsn: dsn, info: info, active: active, hasActive: hasActive, imported: imported}, nil
+}
 
-	env.section("Configuration")
-	useDatabase, keepFile, err := env.chooseConfigStore(opts, info, hasActive, dsn)
+// chooseConfiguration decides where the configuration lives, checks the env
+// file and asks for the Site URL. It writes nothing.
+func (e setupEnv) chooseConfiguration(opts Options, plan *setupPlan) error {
+	info := plan.info
+	useDatabase, keepFile, err := e.chooseConfigStore(opts, info, plan.hasActive, plan.dsn)
 	if err != nil {
 		return err
 	}
 
-	checkCfg := configForChecks(info, hasActive, active, imported)
+	checkCfg := configForChecks(info, plan.hasActive, plan.active, plan.imported)
 	if checkCfg == nil && keepFile != "" {
-		checkCfg, err = env.readFileConfig(keepFile)
+		checkCfg, err = e.readFileConfig(keepFile)
 		if err != nil {
 			return err
 		}
 	}
 
-	mmConfig := dsn
-	dataSource := dsn
+	mmConfig := plan.dsn
+	dataSource := plan.dsn
 	if !useDatabase {
 		if !info.hasMigrations {
 			mmConfig = defaultFileConfig
@@ -327,24 +397,24 @@ func runSetup(opts Options, env setupEnv) error {
 	if err = rejectDifferentEnvURL(previous, mmConfig, opts.Force); err != nil {
 		return err
 	}
-	if useDatabase && hasActive && storedDataSource(active) != "" && storedDataSource(active) != dsn {
-		env.warnf("Stored DataSource was left unchanged. This host uses MM_SQLSETTINGS_DATASOURCE from %s.", opts.EnvFile)
+	if useDatabase && plan.hasActive && storedDataSource(plan.active) != "" && storedDataSource(plan.active) != plan.dsn {
+		e.warnf("Stored DataSource was left unchanged. This host uses MM_SQLSETTINGS_DATASOURCE from %s.", opts.EnvFile)
 	}
 
-	shipped := filepath.Join(env.installRoot, "config", "config.json")
+	shipped := filepath.Join(e.installRoot, "config", "config.json")
 	if _, statErr := os.Stat(shipped); statErr == nil && filepath.Clean(shipped) != filepath.Clean(mmConfig) {
-		env.warnf("%s is present and will not be read. The service uses MM_CONFIG from %s.", shipped, opts.EnvFile)
+		e.warnf("%s is present and will not be read. The service uses MM_CONFIG from %s.", shipped, opts.EnvFile)
 	}
 
 	if info.hasMigrations && opts.SiteURLSet && strings.TrimSpace(opts.SiteURL) != "" {
 		storedSite := ""
-		if active != nil && active.ServiceSettings.SiteURL != nil {
-			storedSite = strings.TrimSpace(*active.ServiceSettings.SiteURL)
+		if plan.active != nil && plan.active.ServiceSettings.SiteURL != nil {
+			storedSite = strings.TrimSpace(*plan.active.ServiceSettings.SiteURL)
 		}
 		if storedSite != "" {
-			env.note("This installation already has a Site URL. Ignoring --site-url.")
+			e.note("This installation already has a Site URL. Ignoring --site-url.")
 		} else {
-			env.note("Ignoring --site-url on an existing installation. Setup does not change the Site URL.")
+			e.note("Ignoring --site-url on an existing installation. Setup does not change the Site URL.")
 		}
 	}
 
@@ -357,104 +427,113 @@ func runSetup(opts Options, env setupEnv) error {
 				}
 			}
 		} else {
-			siteURL, err = env.obtainSiteURL(opts)
+			siteURL, err = e.obtainSiteURL(opts)
 			if err != nil {
 				return err
 			}
 			for _, warning := range siteURLWarnings(siteURL) {
-				env.warnf("%s", warning)
+				e.warnf("%s", warning)
 			}
-			if warning := siteURLSubpathWarning(siteURL, env.installRoot); warning != "" {
-				env.warnf("%s", warning)
+			if warning := siteURLSubpathWarning(siteURL, e.installRoot); warning != "" {
+				e.warnf("%s", warning)
 			}
 		}
 	}
 
-	env.section("Network")
-	if err = env.checkCluster(dsn, info, checkCfg); err != nil {
+	plan.useDatabase = useDatabase
+	plan.keepFile = keepFile
+	plan.checkCfg = checkCfg
+	plan.mmConfig = mmConfig
+	plan.dataSource = dataSource
+	plan.siteURL = siteURL
+	return nil
+}
+
+func (e setupEnv) checkNetwork(plan *setupPlan) error {
+	if err := e.checkCluster(plan.dsn, plan.info, plan.checkCfg); err != nil {
 		return err
 	}
-	if err = env.checkListenPorts(info, checkCfg); err != nil {
-		return err
-	}
+	return e.checkListenPorts(plan.info, plan.checkCfg)
+}
 
-	if env.loadState != nil {
-		state, stateErr := env.loadState()
-		if stateErr != nil {
-			return stateErr
-		}
-		if state == "masked" {
-			return errors.New("mattermost.service is masked. Run systemctl unmask mattermost and run setup again")
-		}
-	}
-
-	if opts.DryRun {
-		env.note("Dry run stopped before writing files. Mattermost was not started.")
+func (e setupEnv) checkServiceNotMasked() error {
+	if e.loadState == nil {
 		return nil
 	}
-
-	env.section("Install")
-	uid, gid, err := env.ensureServiceUser(opts)
+	state, err := e.loadState()
 	if err != nil {
 		return err
 	}
-	dirSpec := dirsFromConfig(checkCfg)
-	if !info.hasMigrations {
-		dirSpec = newInstallDirs(checkCfg, env.state)
+	if state == "masked" {
+		return errors.New("mattermost.service is masked. Run systemctl unmask mattermost and run setup again")
 	}
-	roots := []string{env.installRoot, env.state.data, env.state.logs, env.state.plugins, env.state.clientPlugins}
-	if err = ensureRuntimeDirs(runtimeDirs(env.installRoot, dirSpec), roots, uid, gid); err != nil {
+	return nil
+}
+
+// install applies the plan: the service user, runtime directories, the
+// configuration and schema, the systemd unit and the env file.
+func (e setupEnv) install(opts Options, plan *setupPlan) error {
+	info := plan.info
+	uid, gid, err := e.ensureServiceUser(opts)
+	if err != nil {
 		return err
 	}
-	env.note("The mattermost user can write the runtime directories.")
+	dirSpec := dirsFromConfig(plan.checkCfg)
 	if !info.hasMigrations {
-		env.printStatePaths(dirSpec)
+		dirSpec = newInstallDirs(plan.checkCfg, e.state)
+	}
+	roots := []string{e.installRoot, e.state.data, e.state.logs, e.state.plugins, e.state.clientPlugins}
+	if err = ensureRuntimeDirs(runtimeDirs(e.installRoot, dirSpec), roots, uid, gid); err != nil {
+		return err
+	}
+	e.note("The mattermost user can write the runtime directories.")
+	if !info.hasMigrations {
+		e.printStatePaths(dirSpec)
 	}
 
 	if !info.hasMigrations {
-		if useDatabase {
-			if err := env.seedDatabase(dsn, opts.MigrateFrom, siteURL, true); err != nil {
+		if plan.useDatabase {
+			if err = e.seedDatabase(plan.dsn, opts.MigrateFrom, plan.siteURL, true); err != nil {
 				return err
 			}
-			env.note("Configuration was stored in the database.")
+			e.note("Configuration was stored in the database.")
 		} else {
-			if err := env.writeFileConfig(defaultFileConfig, dsn, siteURL, uid, gid, imported); err != nil {
+			if err = e.writeFileConfig(defaultFileConfig, plan.dsn, plan.siteURL, uid, gid, plan.imported); err != nil {
 				return err
 			}
-			env.note("Configuration was written to %s.", defaultFileConfig)
+			e.note("Configuration was written to %s.", defaultFileConfig)
 		}
-		env.progress("Initializing the database schema. This can take several minutes.")
-		if err := env.initSchema(dsn); err != nil {
+		e.progress("Initializing the database schema. This can take several minutes.")
+		if err = e.initSchema(plan.dsn); err != nil {
 			return err
 		}
-		env.note("Database schema was initialized.")
-	} else if !hasActive && opts.MigrateFrom != "" {
-		if err := env.seedDatabase(dsn, opts.MigrateFrom, "", false); err != nil {
+		e.note("Database schema was initialized.")
+	} else if !plan.hasActive && opts.MigrateFrom != "" {
+		if err = e.seedDatabase(plan.dsn, opts.MigrateFrom, "", false); err != nil {
 			return err
 		}
-		env.note("Configuration was imported from %s. The stored DataSource is the setup URL.", opts.MigrateFrom)
+		e.note("Configuration was imported from %s. The stored DataSource is the setup URL.", opts.MigrateFrom)
 	}
 
-	if err := installSystemd(env.paths, opts.EnvFile, env.installRoot, env.daemonReload); err != nil {
+	if err = installSystemd(e.paths, opts.EnvFile, e.installRoot, e.daemonReload); err != nil {
 		return err
 	}
-	env.warnUnitBinary()
+	e.warnUnitBinary()
 
-	if err := writeEnvFile(opts.EnvFile, mmConfig, dataSource, logRootFor(env.installRoot, dirSpec), !useDatabase); err != nil {
+	if err = writeEnvFile(opts.EnvFile, plan.mmConfig, plan.dataSource, logRootFor(e.installRoot, dirSpec), !plan.useDatabase); err != nil {
 		return err
 	}
-	env.note("Wrote %s (mode 0600).", opts.EnvFile)
-	if err := confirmSystemdEnv(env.paths, opts.EnvFile); err != nil {
+	e.note("Wrote %s (mode 0600).", opts.EnvFile)
+	if err = confirmSystemdEnv(e.paths, opts.EnvFile); err != nil {
 		return err
 	}
-	env.note("systemd was reloaded. Mattermost was not started.")
-	if useDatabase {
-		env.note("The service reads %s and does not use config.json.", opts.EnvFile)
-		env.note("System Console shows DataSource as environment-controlled. To return to a file, migrate the database configuration back to a file and point MM_CONFIG at that file. Commenting MM_CONFIG out falls through to the shipped config.json.")
+	e.note("systemd was reloaded. Mattermost was not started.")
+	if plan.useDatabase {
+		e.note("The service reads %s and does not use config.json.", opts.EnvFile)
+		e.note("System Console shows DataSource as environment-controlled. To return to a file, migrate the database configuration back to a file and point MM_CONFIG at that file. Commenting MM_CONFIG out falls through to the shipped config.json.")
 	} else {
-		env.note("The service reads %s and uses %s.", opts.EnvFile, mmConfig)
+		e.note("The service reads %s and uses %s.", opts.EnvFile, plan.mmConfig)
 	}
-	env.printNextSteps(info.hasMigrations, siteURL)
 	return nil
 }
 
