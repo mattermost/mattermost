@@ -153,22 +153,29 @@ func TestCreateRecurringTaskFromNextIntervalTimeWithClockSteps(t *testing.T) {
 	const interval = 2 * time.Second
 	const duration = 3*interval + interval/2
 
-	// Each run must be on a later wall-clock mark than the run before it. A run that starts before
-	// its mark lands in the previous interval, so it shows up as a repeat of the earlier mark. Lag
-	// is not checked, so a busy CI environment can't fail this.
-	assertRunsOnDistinctMarks := func(t *testing.T, runs []time.Time) {
+	// Every step is a multiple of interval/4, so a run that starts before its mark lands at least
+	// three quarters of the way into the previous interval. A run on time lands just after its mark,
+	// so this tolerates up to interval*3/4 of lag in a busy CI environment.
+	assertNoRunBeforeItsMark := func(t *testing.T, runs []time.Time) {
 		t.Helper()
-		for i := 1; i < len(runs); i++ {
-			assert.True(t, runs[i].Truncate(interval).After(runs[i-1].Truncate(interval)), "run %d at %s repeated an earlier mark", i, runs[i].Format(time.StampMilli))
+		for i, run := range runs {
+			assert.Less(t, run.Sub(run.Truncate(interval)), interval*3/4, "run %d at %s started before its mark", i, run.Format(time.StampMilli))
 		}
+	}
+
+	assertMarkRunAgain := func(t *testing.T, runs []time.Time) {
+		t.Helper()
+		require.GreaterOrEqual(t, len(runs), 2)
+		assert.Equal(t, runs[0].Truncate(interval), runs[1].Truncate(interval), "the mark the wall clock crossed again did not run again")
 	}
 
 	t.Run("wall clock stepped back after a run", func(t *testing.T) {
 		t.Parallel()
 		runs := startIntervalTask(t, interval, -interval/4, 0, duration)
 
-		assert.GreaterOrEqual(t, len(runs), 2)
-		assertRunsOnDistinctMarks(t, runs)
+		assert.GreaterOrEqual(t, len(runs), 3)
+		assertNoRunBeforeItsMark(t, runs)
+		assertMarkRunAgain(t, runs)
 	})
 
 	t.Run("wall clock stepped back while waiting", func(t *testing.T) {
@@ -176,7 +183,16 @@ func TestCreateRecurringTaskFromNextIntervalTimeWithClockSteps(t *testing.T) {
 		runs := startIntervalTask(t, interval, -interval/4, interval/4, duration)
 
 		assert.GreaterOrEqual(t, len(runs), 2)
-		assertRunsOnDistinctMarks(t, runs)
+		assertNoRunBeforeItsMark(t, runs)
+	})
+
+	t.Run("wall clock stepped back by more than an interval while waiting", func(t *testing.T) {
+		t.Parallel()
+		runs := startIntervalTask(t, interval, -(interval + interval/4), interval/4, duration)
+
+		assert.GreaterOrEqual(t, len(runs), 3)
+		assertNoRunBeforeItsMark(t, runs)
+		assertMarkRunAgain(t, runs)
 	})
 
 	t.Run("wall clock stepped forward by less than an interval", func(t *testing.T) {
@@ -184,7 +200,7 @@ func TestCreateRecurringTaskFromNextIntervalTimeWithClockSteps(t *testing.T) {
 		runs := startIntervalTask(t, interval, interval/4, 0, duration)
 
 		assert.GreaterOrEqual(t, len(runs), 3)
-		assertRunsOnDistinctMarks(t, runs)
+		assertNoRunBeforeItsMark(t, runs)
 	})
 
 	t.Run("wall clock stepped forward by more than an interval", func(t *testing.T) {
@@ -192,7 +208,7 @@ func TestCreateRecurringTaskFromNextIntervalTimeWithClockSteps(t *testing.T) {
 		runs := startIntervalTask(t, interval, 2*interval+3*interval/4, 0, duration)
 
 		assert.GreaterOrEqual(t, len(runs), 2)
-		assertRunsOnDistinctMarks(t, runs)
+		assertNoRunBeforeItsMark(t, runs)
 	})
 
 	t.Run("wall clock stepped back by an hour", func(t *testing.T) {
@@ -200,7 +216,7 @@ func TestCreateRecurringTaskFromNextIntervalTimeWithClockSteps(t *testing.T) {
 		runs := startIntervalTask(t, interval, -time.Hour, 0, duration)
 
 		assert.GreaterOrEqual(t, len(runs), 2, "task stalled after the wall clock stepped back")
-		assertRunsOnDistinctMarks(t, runs[1:])
+		assertNoRunBeforeItsMark(t, runs)
 	})
 }
 
