@@ -4,10 +4,13 @@
 package setup
 
 import (
+	"context"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/pkg/errors"
 )
@@ -466,4 +469,47 @@ func writeDropIn(dir, envFile string) error {
 		return nil
 	}
 	return os.WriteFile(path, []byte(body), 0644)
+}
+
+func (e setupEnv) warnUnitBinary() {
+	main := e.paths.mainUnit()
+	if main == "" {
+		return
+	}
+	execStart, ok := unitValue(main, "ExecStart")
+	if !ok || execStart == "" {
+		return
+	}
+	expected := filepath.Join(e.installRoot, "bin", "mattermost")
+	if filepath.Clean(execStart) != filepath.Clean(expected) {
+		e.warnf("The systemd unit starts %s, but this install's binary is %s. Setup does not rewrite an existing unit.", execStart, expected)
+	}
+}
+
+func mattermostServiceActive() bool {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	return exec.CommandContext(ctx, "systemctl", "is-active", "--quiet", "mattermost").Run() == nil
+}
+
+func mattermostLoadState() (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, "systemctl", "show", "-p", "LoadState", "--value", "mattermost.service").Output()
+	if err != nil {
+		return "", errors.Wrap(err, "cannot read the state of mattermost.service from systemctl")
+	}
+	return strings.TrimSpace(string(out)), nil
+}
+
+func systemctlDaemonReload() error {
+	out, err := exec.Command("systemctl", "daemon-reload").CombinedOutput()
+	if err != nil {
+		msg := strings.TrimSpace(string(out))
+		if msg == "" {
+			msg = err.Error()
+		}
+		return errors.Errorf("systemctl daemon-reload: %s", msg)
+	}
+	return nil
 }

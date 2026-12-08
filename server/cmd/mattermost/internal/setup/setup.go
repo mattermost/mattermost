@@ -1,21 +1,41 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+// Package setup implements `mattermost setup`, which prepares a Linux host to
+// run Mattermost under systemd against PostgreSQL. It runs as root and never
+// enables or starts the service.
+//
+// runSetup runs the phases in order: preflight, checkDatabase,
+// chooseConfiguration, checkNetwork, checkServiceNotMasked and install. Only
+// install changes the host or the database, so a failed check or --dry-run
+// leaves both as they were.
+//
+// Files:
+//   - setup.go: options, the phases and the prompts
+//   - checks.go: input validation, warnings and file ownership checks
+//   - db.go: PostgreSQL inspection, the setup lock, seeding and schema init
+//   - fs.go: runtime directories, the env file and atomic file writes
+//   - systemd.go: unit and drop-in parsing and writing, systemctl calls
+//   - system.go, system_linux.go: host facts and the service user
+//   - probe_linux.go: checks that the service user can write its directories
+//
+// Rules:
+//   - Database passwords are never printed. Errors go through redactDSN.
+//   - A binary or imported configuration is trusted only when root or the
+//     mattermost user owns it. The database URL file must be owned by root.
+//   - Directories are created only under the install root and the state paths.
+//   - An existing installation keeps its paths and stored configuration.
 package setup
 
 import (
 	"bufio"
-	"context"
 	"fmt"
 	"io"
 	"net"
 	"net/url"
 	"os"
-	"os/exec"
-	"os/user"
 	"path/filepath"
 	"runtime"
-	"strconv"
 	"strings"
 	"time"
 
@@ -562,21 +582,6 @@ func (e setupEnv) printNextSteps(existing bool, siteURL string) {
 	}
 }
 
-func (e setupEnv) warnUnitBinary() {
-	main := e.paths.mainUnit()
-	if main == "" {
-		return
-	}
-	execStart, ok := unitValue(main, "ExecStart")
-	if !ok || execStart == "" {
-		return
-	}
-	expected := filepath.Join(e.installRoot, "bin", "mattermost")
-	if filepath.Clean(execStart) != filepath.Clean(expected) {
-		e.warnf("The systemd unit starts %s, but this install's binary is %s. Setup does not rewrite an existing unit.", execStart, expected)
-	}
-}
-
 func (e setupEnv) printBanner() {
 	if e.terminal {
 		fmt.Fprint(e.out, setupBanner)
@@ -664,29 +669,6 @@ func (e setupEnv) obtainValidDatabaseURL(opts Options) (string, error) {
 		}
 		e.warnf("%s. Enter the URL again, or press Ctrl-C to stop.", err)
 	}
-}
-
-// maskPassword shows the URL with only the password hidden, so the user, host
-// and database can be checked. It gives up on URLs SanitizeDataSource cannot
-// redact safely.
-func maskPassword(dsn string) (string, bool) {
-	if _, err := model.SanitizeDataSource(model.DatabaseDriverPostgres, dsn); err != nil {
-		return "", false
-	}
-	parsed, err := url.Parse(dsn)
-	if err != nil {
-		return "", false
-	}
-	if parsed.User != nil {
-		if _, hasPassword := parsed.User.Password(); hasPassword {
-			parsed.User = url.UserPassword(parsed.User.Username(), "****")
-		}
-	}
-	if query := parsed.Query(); query.Has("password") {
-		query.Set("password", "****")
-		parsed.RawQuery = query.Encode()
-	}
-	return strings.NewReplacer(":%2A%2A%2A%2A@", ":****@", "password=%2A%2A%2A%2A", "password=****").Replace(parsed.String()), true
 }
 
 func (e setupEnv) obtainDatabaseURL(opts Options) (string, error) {
@@ -1019,53 +1001,6 @@ func (e setupEnv) printStatePaths(spec *modelConfigDirs) {
 	e.note("Client plugins: %s", resolveUnderRoot(e.installRoot, spec.clientPlugins))
 }
 
-func (e setupEnv) ensureServiceUser(opts Options) (int, int, error) {
-	uid, gid, err := e.lookupUser(mattermostUser)
-	if err == nil {
-		if opts.UIDSet && uid != opts.UID {
-			e.warnf("User %s already exists with uid %d. Leaving it unchanged.", mattermostUser, uid)
-		}
-		return uid, gid, nil
-	}
-	if _, missing := err.(user.UnknownUserError); !missing {
-		return 0, 0, err
-	}
-	if opts.NoCreateUser {
-		return 0, 0, errors.Errorf("user %s does not exist. Re-run without --no-create-user to create it", mattermostUser)
-	}
-	if e.tty && !opts.NonInteractive {
-		e.ask("Create the system user and group 'mattermost'? [Y/n]: ")
-		line, readErr := e.in.ReadString('\n')
-		if readErr != nil && !errors.Is(readErr, io.EOF) {
-			return 0, 0, readErr
-		}
-		if !affirmDefaultYes(line) {
-			return 0, 0, errors.Errorf("user %s does not exist", mattermostUser)
-		}
-	}
-	if e.createUser == nil {
-		return 0, 0, errors.New("cannot create the mattermost user")
-	}
-	if err := e.createUser(mattermostUser, opts.UID); err != nil {
-		return 0, 0, err
-	}
-	e.note("Created system user and group %s.", mattermostUser)
-	return e.lookupUser(mattermostUser)
-}
-
-// serviceAccount returns the mattermost user and group, or nil when the user
-// doesn't exist yet.
-func (e setupEnv) serviceAccount() *serviceAccount {
-	if e.lookupUser == nil {
-		return nil
-	}
-	uid, gid, err := e.lookupUser(mattermostUser)
-	if err != nil {
-		return nil
-	}
-	return &serviceAccount{uid: uid, gid: gid}
-}
-
 func affirmDefaultYes(line string) bool {
 	switch strings.ToLower(strings.TrimSpace(line)) {
 	case "", "y", "yes":
@@ -1073,90 +1008,6 @@ func affirmDefaultYes(line string) bool {
 	default:
 		return false
 	}
-}
-
-func lookupServiceUser(name string) (int, int, error) {
-	account, err := user.Lookup(name)
-	if err != nil {
-		return 0, 0, err
-	}
-	uid, err := strconv.Atoi(account.Uid)
-	if err != nil {
-		return 0, 0, err
-	}
-	gid, err := strconv.Atoi(account.Gid)
-	if err != nil {
-		return 0, 0, err
-	}
-	return uid, gid, nil
-}
-
-func createServiceUser(name string, uid int) error {
-	args := []string{
-		"--system",
-		"--user-group",
-		"--home-dir", mattermostHome,
-		"--shell", nologinShell(),
-	}
-	if uid > 0 {
-		args = append(args, "--uid", strconv.Itoa(uid))
-	}
-	args = append(args, name)
-	out, err := exec.Command(useraddBinary(), args...).CombinedOutput()
-	if err != nil {
-		msg := strings.TrimSpace(string(out))
-		if msg == "" {
-			msg = err.Error()
-		}
-		return errors.Errorf("useradd %s: %s", name, msg)
-	}
-	return nil
-}
-
-func useraddBinary() string {
-	for _, path := range []string{"/usr/sbin/useradd", "/sbin/useradd"} {
-		if _, err := os.Stat(path); err == nil {
-			return path
-		}
-	}
-	return "useradd"
-}
-
-func nologinShell() string {
-	for _, path := range []string{"/usr/sbin/nologin", "/sbin/nologin"} {
-		if _, err := os.Stat(path); err == nil {
-			return path
-		}
-	}
-	return "/usr/sbin/nologin"
-}
-
-func mattermostServiceActive() bool {
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-	defer cancel()
-	return exec.CommandContext(ctx, "systemctl", "is-active", "--quiet", "mattermost").Run() == nil
-}
-
-func mattermostLoadState() (string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-	defer cancel()
-	out, err := exec.CommandContext(ctx, "systemctl", "show", "-p", "LoadState", "--value", "mattermost.service").Output()
-	if err != nil {
-		return "", errors.Wrap(err, "cannot read the state of mattermost.service from systemctl")
-	}
-	return strings.TrimSpace(string(out)), nil
-}
-
-func systemctlDaemonReload() error {
-	out, err := exec.Command("systemctl", "daemon-reload").CombinedOutput()
-	if err != nil {
-		msg := strings.TrimSpace(string(out))
-		if msg == "" {
-			msg = err.Error()
-		}
-		return errors.Errorf("systemctl daemon-reload: %s", msg)
-	}
-	return nil
 }
 
 func dialTCP(addr string) error {

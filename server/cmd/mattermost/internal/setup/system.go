@@ -5,7 +5,14 @@ package setup
 
 import (
 	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"os/user"
+	"strconv"
 	"strings"
+
+	"github.com/pkg/errors"
 )
 
 type systemFacts struct {
@@ -233,4 +240,107 @@ func formatInfoBox(title string, rows [][2]string) string {
 	}
 	fmt.Fprintf(&b, "+%s+\n", strings.Repeat("-", width-2))
 	return b.String()
+}
+
+func (e setupEnv) ensureServiceUser(opts Options) (int, int, error) {
+	uid, gid, err := e.lookupUser(mattermostUser)
+	if err == nil {
+		if opts.UIDSet && uid != opts.UID {
+			e.warnf("User %s already exists with uid %d. Leaving it unchanged.", mattermostUser, uid)
+		}
+		return uid, gid, nil
+	}
+	if _, missing := err.(user.UnknownUserError); !missing {
+		return 0, 0, err
+	}
+	if opts.NoCreateUser {
+		return 0, 0, errors.Errorf("user %s does not exist. Re-run without --no-create-user to create it", mattermostUser)
+	}
+	if e.tty && !opts.NonInteractive {
+		e.ask("Create the system user and group 'mattermost'? [Y/n]: ")
+		line, readErr := e.in.ReadString('\n')
+		if readErr != nil && !errors.Is(readErr, io.EOF) {
+			return 0, 0, readErr
+		}
+		if !affirmDefaultYes(line) {
+			return 0, 0, errors.Errorf("user %s does not exist", mattermostUser)
+		}
+	}
+	if e.createUser == nil {
+		return 0, 0, errors.New("cannot create the mattermost user")
+	}
+	if err := e.createUser(mattermostUser, opts.UID); err != nil {
+		return 0, 0, err
+	}
+	e.note("Created system user and group %s.", mattermostUser)
+	return e.lookupUser(mattermostUser)
+}
+
+// serviceAccount returns the mattermost user and group, or nil when the user
+// doesn't exist yet.
+func (e setupEnv) serviceAccount() *serviceAccount {
+	if e.lookupUser == nil {
+		return nil
+	}
+	uid, gid, err := e.lookupUser(mattermostUser)
+	if err != nil {
+		return nil
+	}
+	return &serviceAccount{uid: uid, gid: gid}
+}
+
+func lookupServiceUser(name string) (int, int, error) {
+	account, err := user.Lookup(name)
+	if err != nil {
+		return 0, 0, err
+	}
+	uid, err := strconv.Atoi(account.Uid)
+	if err != nil {
+		return 0, 0, err
+	}
+	gid, err := strconv.Atoi(account.Gid)
+	if err != nil {
+		return 0, 0, err
+	}
+	return uid, gid, nil
+}
+
+func createServiceUser(name string, uid int) error {
+	args := []string{
+		"--system",
+		"--user-group",
+		"--home-dir", mattermostHome,
+		"--shell", nologinShell(),
+	}
+	if uid > 0 {
+		args = append(args, "--uid", strconv.Itoa(uid))
+	}
+	args = append(args, name)
+	out, err := exec.Command(useraddBinary(), args...).CombinedOutput()
+	if err != nil {
+		msg := strings.TrimSpace(string(out))
+		if msg == "" {
+			msg = err.Error()
+		}
+		return errors.Errorf("useradd %s: %s", name, msg)
+	}
+	return nil
+}
+
+func useraddBinary() string {
+	for _, path := range []string{"/usr/sbin/useradd", "/sbin/useradd"} {
+		if _, err := os.Stat(path); err == nil {
+			return path
+		}
+	}
+	return "useradd"
+}
+
+func nologinShell() string {
+	for _, path := range []string{"/usr/sbin/nologin", "/sbin/nologin"} {
+		if _, err := os.Stat(path); err == nil {
+			return path
+		}
+	}
+	return "/usr/sbin/nologin"
 }

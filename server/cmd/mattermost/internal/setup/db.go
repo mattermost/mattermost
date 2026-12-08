@@ -496,3 +496,26 @@ func writeFileConfig(path, dsn, siteURL string, uid, gid int, paths statePaths, 
 		return err
 	}, uid, gid)
 }
+
+// maskPassword shows the URL with only the password hidden, so the user, host
+// and database can be checked. It gives up on URLs SanitizeDataSource cannot
+// redact safely.
+func maskPassword(dsn string) (string, bool) {
+	if _, err := model.SanitizeDataSource(model.DatabaseDriverPostgres, dsn); err != nil {
+		return "", false
+	}
+	parsed, err := url.Parse(dsn)
+	if err != nil {
+		return "", false
+	}
+	if parsed.User != nil {
+		if _, hasPassword := parsed.User.Password(); hasPassword {
+			parsed.User = url.UserPassword(parsed.User.Username(), "****")
+		}
+	}
+	if query := parsed.Query(); query.Has("password") {
+		query.Set("password", "****")
+		parsed.RawQuery = query.Encode()
+	}
+	return strings.NewReplacer(":%2A%2A%2A%2A@", ":****@", "password=%2A%2A%2A%2A", "password=****").Replace(parsed.String()), true
+}
