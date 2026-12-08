@@ -58,6 +58,13 @@ func (s *SqlPropertyFieldStore) Create(field *model.PropertyField) (*model.Prope
 	}
 	defer finalizeTransactionX(transaction, &err)
 
+	// Attribute Management listing rows densify and append sort_order here so a
+	// failed create cannot leave a rewritten order, and concurrent reorders see
+	// the current locked listing rather than a stale client snapshot.
+	if err = s.assignListingSortOrderOnCreate(transaction, field); err != nil {
+		return nil, errors.Wrap(err, "property_field_create_listing_sort_order")
+	}
+
 	projected := model.ProjectLegacyPermissions(field)
 
 	// The three legacy Attrs keys (owners, protected, access_mode) are stored as originally written

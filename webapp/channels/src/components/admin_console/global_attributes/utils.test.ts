@@ -1,7 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {GlobalAttributeListing} from '@mattermost/types/global_attributes';
 import type {PropertyField} from '@mattermost/types/properties';
 
 import {GeneralTypes} from 'mattermost-redux/action_types';
@@ -35,64 +34,15 @@ describe('global_attributes/utils', () => {
     describe('createAttributeField', () => {
         beforeEach(() => {
             jest.restoreAllMocks();
-            jest.spyOn(Client4, 'searchGlobalAttributes').mockResolvedValue({rows: []});
         });
 
-        it('assigns max(sort_order)+1 on create', async () => {
-            jest.spyOn(Client4, 'searchGlobalAttributes').mockResolvedValue({
-                rows: [{
-                    field: {attrs: {sort_order: 2}},
-                    applies_to: [],
-                    owners: [],
-                    source_kind: 'managed',
-                    sync_sources: [],
-                    is_classification: false,
-                }],
-            } as GlobalAttributeListing);
+        it('leaves sort_order to the server on create', async () => {
             const createPropertyField = jest.spyOn(Client4, 'createPropertyField').mockResolvedValue({} as PropertyField);
+            const reorder = jest.spyOn(Client4, 'reorderGlobalAttributes');
 
             await createAttributeField('My Attribute', 'my_attribute', 'text', []);
 
-            expect(createPropertyField).toHaveBeenCalledWith('access_control', 'template', expect.objectContaining({
-                attrs: expect.objectContaining({sort_order: 3}),
-            }));
-        });
-
-        it('densifies unnumbered rows before appending on create', async () => {
-            jest.spyOn(Client4, 'searchGlobalAttributes').mockResolvedValue({
-                rows: [{
-                    field: {id: 'a', attrs: {}},
-                    applies_to: [],
-                    owners: [],
-                    source_kind: 'managed',
-                    sync_sources: [],
-                    is_classification: false,
-                }, {
-                    field: {id: 'b', attrs: {sort_order: 1}},
-                    applies_to: [],
-                    owners: [],
-                    source_kind: 'managed',
-                    sync_sources: [],
-                    is_classification: false,
-                }],
-            } as GlobalAttributeListing);
-            const reorder = jest.spyOn(Client4, 'reorderGlobalAttributes').mockResolvedValue({rows: []} as GlobalAttributeListing);
-            const createPropertyField = jest.spyOn(Client4, 'createPropertyField').mockResolvedValue({} as PropertyField);
-
-            await createAttributeField('My Attribute', 'my_attribute', 'text', []);
-
-            expect(reorder).toHaveBeenCalledWith(['a', 'b']);
-            expect(createPropertyField).toHaveBeenCalledWith('access_control', 'template', expect.objectContaining({
-                attrs: expect.objectContaining({sort_order: 2}),
-            }));
-        });
-
-        it('omits sort_order when the listing lookup fails', async () => {
-            jest.spyOn(Client4, 'searchGlobalAttributes').mockRejectedValue(new Error('offline'));
-            const createPropertyField = jest.spyOn(Client4, 'createPropertyField').mockResolvedValue({} as PropertyField);
-
-            await createAttributeField('My Attribute', 'my_attribute', 'text', []);
-
+            expect(reorder).not.toHaveBeenCalled();
             const attrs = createPropertyField.mock.calls[0][2].attrs as Record<string, unknown>;
             expect(attrs).not.toHaveProperty('sort_order');
         });
@@ -107,7 +57,7 @@ describe('global_attributes/utils', () => {
                 type: 'text',
                 target_type: 'system',
                 target_id: '',
-                attrs: {display_name: 'My Attribute', sort_order: 0},
+                attrs: {display_name: 'My Attribute'},
             });
         });
 
@@ -116,12 +66,13 @@ describe('global_attributes/utils', () => {
 
             await createAttributeField('  Padded Name  ', 'padded_name', 'text', []);
             expect(createPropertyField).toHaveBeenCalledWith('access_control', 'template', expect.objectContaining({
-                attrs: expect.objectContaining({display_name: 'Padded Name', sort_order: 0}),
+                attrs: expect.objectContaining({display_name: 'Padded Name'}),
             }));
+            expect((createPropertyField.mock.calls[0][2].attrs as Record<string, unknown>)).not.toHaveProperty('sort_order');
 
             await createAttributeField('   ', 'placeholder', 'text', []);
             expect(createPropertyField).toHaveBeenCalledWith('access_control', 'template', expect.objectContaining({
-                attrs: expect.objectContaining({display_name: undefined, sort_order: 0}),
+                attrs: expect.objectContaining({display_name: undefined}),
             }));
         });
 
@@ -232,13 +183,13 @@ describe('global_attributes/utils', () => {
             await createAttributeField('Work phone', 'work_phone', 'phone', []);
             expect(createPropertyField).toHaveBeenCalledWith('access_control', 'template', expect.objectContaining({
                 type: 'text',
-                attrs: expect.objectContaining({display_name: 'Work phone', value_type: 'phone', sort_order: 0}),
+                attrs: expect.objectContaining({display_name: 'Work phone', value_type: 'phone'}),
             }));
 
             await createAttributeField('Homepage', 'homepage', 'url', []);
             expect(createPropertyField).toHaveBeenLastCalledWith('access_control', 'template', expect.objectContaining({
                 type: 'text',
-                attrs: expect.objectContaining({display_name: 'Homepage', value_type: 'url', sort_order: 0}),
+                attrs: expect.objectContaining({display_name: 'Homepage', value_type: 'url'}),
             }));
         });
 
@@ -273,7 +224,7 @@ describe('global_attributes/utils', () => {
                 type: 'text',
                 target_type: 'system',
                 target_id: '',
-                attrs: {display_name: 'My Attribute', sort_order: 0},
+                attrs: {display_name: 'My Attribute'},
             });
         });
 
@@ -287,7 +238,7 @@ describe('global_attributes/utils', () => {
                 type: 'text',
                 target_type: 'system',
                 target_id: '',
-                attrs: {display_name: 'My Attribute', sort_order: 0},
+                attrs: {display_name: 'My Attribute'},
             });
         });
 
@@ -297,7 +248,7 @@ describe('global_attributes/utils', () => {
             await createAttributeField('My Attribute', 'my_attribute', 'text', [], {ldap: 'department'});
 
             expect(createPropertyField).toHaveBeenCalledWith('access_control', 'template', expect.objectContaining({
-                attrs: expect.objectContaining({display_name: 'My Attribute', ldap: 'department', sort_order: 0}),
+                attrs: expect.objectContaining({display_name: 'My Attribute', ldap: 'department'}),
             }));
         });
 
@@ -307,7 +258,7 @@ describe('global_attributes/utils', () => {
             await createAttributeField('My Attribute', 'my_attribute', 'text', [], {saml: 'department'});
 
             expect(createPropertyField).toHaveBeenCalledWith('access_control', 'template', expect.objectContaining({
-                attrs: expect.objectContaining({display_name: 'My Attribute', saml: 'department', sort_order: 0}),
+                attrs: expect.objectContaining({display_name: 'My Attribute', saml: 'department'}),
             }));
         });
 
@@ -317,7 +268,7 @@ describe('global_attributes/utils', () => {
             await createAttributeField('My Attribute', 'my_attribute', 'text', [], {ldap: 'department', saml: 'dept'});
 
             expect(createPropertyField).toHaveBeenCalledWith('access_control', 'template', expect.objectContaining({
-                attrs: expect.objectContaining({display_name: 'My Attribute', ldap: 'department', saml: 'dept', sort_order: 0}),
+                attrs: expect.objectContaining({display_name: 'My Attribute', ldap: 'department', saml: 'dept'}),
             }));
         });
 

@@ -6398,6 +6398,87 @@ func testSearchGlobalAttributeListing(t *testing.T, rctx request.CTX, ss store.S
 			require.EqualValues(t, 1, saved.Attrs[model.PropertyFieldAttrSortOrder])
 		})
 
+		t.Run("Create fills missing sort_order and appends under the create transaction", func(t *testing.T) {
+			group, err := ss.PropertyGroup().Register(&model.PropertyGroup{Name: model.AccessControlPropertyGroupName})
+			require.NoError(t, err)
+			ordered := &listingFixture{t: t, ss: ss, groupID: group.ID}
+			suffix := model.NewId()
+			alpha := ordered.template("alpha_" + suffix)
+			bravo := ordered.template("bravo_" + suffix)
+			alphaOrder := alpha.Attrs[model.PropertyFieldAttrSortOrder]
+
+			// Simulate a pre-feature row that never received sort_order.
+			got, getErr := ss.PropertyField().Get(rctx, ordered.groupID, bravo.ID)
+			require.NoError(t, getErr)
+			delete(got.Attrs, model.PropertyFieldAttrSortOrder)
+			_, updErr := ss.PropertyField().Update(ordered.groupID, []*model.PropertyField{got}, map[string]int64{got.ID: got.UpdateAt})
+			require.NoError(t, updErr)
+
+			existing, err := ss.PropertyField().SearchGlobalAttributeListing(rctx, model.GlobalAttributeListingOpts{
+				GroupID:              ordered.groupID,
+				AllowedResourceTypes: allListingResourceTypes,
+			})
+			require.NoError(t, err)
+			max := float64(-1)
+			for _, field := range existing {
+				raw, ok := field.Attrs[model.PropertyFieldAttrSortOrder]
+				if !ok {
+					continue
+				}
+				v, ok := raw.(float64)
+				if !ok {
+					continue
+				}
+				if v > max {
+					max = v
+				}
+			}
+
+			created := ordered.template("zulu_" + suffix)
+			require.EqualValues(t, max+2, created.Attrs[model.PropertyFieldAttrSortOrder])
+
+			savedAlpha, err := ss.PropertyField().Get(rctx, ordered.groupID, alpha.ID)
+			require.NoError(t, err)
+			require.EqualValues(t, alphaOrder, savedAlpha.Attrs[model.PropertyFieldAttrSortOrder])
+			savedBravo, err := ss.PropertyField().Get(rctx, ordered.groupID, bravo.ID)
+			require.NoError(t, err)
+			require.EqualValues(t, max+1, savedBravo.Attrs[model.PropertyFieldAttrSortOrder])
+		})
+
+		t.Run("Create appends after an already numbered listing without rewriting it", func(t *testing.T) {
+			group, err := ss.PropertyGroup().Register(&model.PropertyGroup{Name: model.AccessControlPropertyGroupName})
+			require.NoError(t, err)
+			ordered := &listingFixture{t: t, ss: ss, groupID: group.ID}
+			suffix := model.NewId()
+			alpha := ordered.template("alpha_" + suffix)
+			bravo := ordered.template("bravo_" + suffix)
+			alphaOrder := alpha.Attrs[model.PropertyFieldAttrSortOrder]
+			bravoOrder := bravo.Attrs[model.PropertyFieldAttrSortOrder]
+
+			existing, err := ss.PropertyField().SearchGlobalAttributeListing(rctx, model.GlobalAttributeListingOpts{
+				GroupID:              ordered.groupID,
+				AllowedResourceTypes: allListingResourceTypes,
+			})
+			require.NoError(t, err)
+			max := float64(-1)
+			for _, field := range existing {
+				raw, ok := field.Attrs[model.PropertyFieldAttrSortOrder].(float64)
+				if ok && raw > max {
+					max = raw
+				}
+			}
+
+			created := ordered.template("zulu_" + suffix)
+			require.EqualValues(t, max+1, created.Attrs[model.PropertyFieldAttrSortOrder])
+
+			savedAlpha, err := ss.PropertyField().Get(rctx, ordered.groupID, alpha.ID)
+			require.NoError(t, err)
+			require.EqualValues(t, alphaOrder, savedAlpha.Attrs[model.PropertyFieldAttrSortOrder])
+			savedBravo, err := ss.PropertyField().Get(rctx, ordered.groupID, bravo.ID)
+			require.NoError(t, err)
+			require.EqualValues(t, bravoOrder, savedBravo.Attrs[model.PropertyFieldAttrSortOrder])
+		})
+
 		t.Run("breaks ties on the id", func(t *testing.T) {
 			tied := newListingFixture(t, ss)
 			ids := []string{

@@ -4,6 +4,8 @@
 package sqlstore
 
 import (
+	"database/sql"
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -250,32 +252,164 @@ func (s *SqlPropertyFieldStore) SetGlobalAttributeSortOrders(groupID string, ord
 	}
 	defer finalizeTransactionX(transaction, &err)
 
-	now := model.GetMillis()
-	for i, id := range orderedIDs {
-		builder := s.getQueryBuilder().
-			Update("PropertyFields").
-			// Attrs can be SQL NULL or a JSON scalar. jsonb_set only accepts an object.
-			Set("Attrs", sq.Expr("jsonb_set(CASE WHEN jsonb_typeof(Attrs) = 'object' THEN Attrs ELSE '{}'::jsonb END, '{sort_order}', to_jsonb(?::numeric), true)", i)).
-			Set("UpdateAt", sq.Expr("GREATEST(?::bigint, UpdateAt + 1)", now)).
-			Where(sq.Eq{"GroupID": groupID, "id": id, "DeleteAt": 0})
-		result, execErr := transaction.ExecBuilder(builder)
-		if execErr != nil {
-			err = errors.Wrap(execErr, "property_field_set_global_attribute_sort_orders_update")
-			return err
-		}
-		affected, affErr := result.RowsAffected()
-		if affErr != nil {
-			err = errors.Wrap(affErr, "property_field_set_global_attribute_sort_orders_rows")
-			return err
-		}
-		if affected != 1 {
-			err = errors.Errorf("property_field_set_global_attribute_sort_orders: field %s was not updated", id)
-			return err
-		}
+	if err = s.setGlobalAttributeSortOrdersTx(transaction, groupID, orderedIDs); err != nil {
+		return err
 	}
 
 	if err = transaction.Commit(); err != nil {
 		return errors.Wrap(err, "property_field_set_global_attribute_sort_orders_commit")
 	}
+	return nil
+}
+
+func (s *SqlPropertyFieldStore) setGlobalAttributeSortOrdersTx(tx *sqlxTxWrapper, groupID string, orderedIDs []string) error {
+	for i, id := range orderedIDs {
+		if err := s.setOneGlobalAttributeSortOrderTx(tx, groupID, id, float64(i)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *SqlPropertyFieldStore) setOneGlobalAttributeSortOrderTx(tx *sqlxTxWrapper, groupID, id string, value float64) error {
+	now := model.GetMillis()
+	builder := s.getQueryBuilder().
+		Update("PropertyFields").
+		// Attrs can be SQL NULL or a JSON scalar. jsonb_set only accepts an object.
+		Set("Attrs", sq.Expr("jsonb_set(CASE WHEN jsonb_typeof(Attrs) = 'object' THEN Attrs ELSE '{}'::jsonb END, '{sort_order}', to_jsonb(?::numeric), true)", value)).
+		Set("UpdateAt", sq.Expr("GREATEST(?::bigint, UpdateAt + 1)", now)).
+		Where(sq.Eq{"GroupID": groupID, "id": id, "DeleteAt": 0})
+	result, execErr := tx.ExecBuilder(builder)
+	if execErr != nil {
+		return errors.Wrap(execErr, "property_field_set_global_attribute_sort_orders_update")
+	}
+	affected, affErr := result.RowsAffected()
+	if affErr != nil {
+		return errors.Wrap(affErr, "property_field_set_global_attribute_sort_orders_rows")
+	}
+	if affected != 1 {
+		return errors.Errorf("property_field_set_global_attribute_sort_orders: field %s was not updated", id)
+	}
+	return nil
+}
+
+// listingCreateResourceTypes is the densify universe for a create: every
+// resource type the listing can ever include. Feature-flag gating belongs to
+// search, not to the write that keeps sort_order dense.
+var listingCreateResourceTypes = []string{
+	model.PropertyFieldObjectTypeUser,
+	model.PropertyFieldObjectTypeChannel,
+	model.PropertyFieldObjectTypePost,
+}
+
+func isGlobalAttributeListingCreate(field *model.PropertyField) bool {
+	if field.TargetType != string(model.PropertyFieldTargetLevelSystem) {
+		return false
+	}
+	switch field.ObjectType {
+	case model.PropertyFieldObjectTypeTemplate:
+		return true
+	case model.PropertyFieldObjectTypeUser, model.PropertyFieldObjectTypeChannel, model.PropertyFieldObjectTypePost:
+		return field.LinkedFieldID == nil || *field.LinkedFieldID == ""
+	default:
+		return false
+	}
+}
+
+func listingSortOrderValue(attrs model.StringInterface) (float64, bool) {
+	if attrs == nil {
+		return 0, false
+	}
+	raw, ok := attrs[model.PropertyFieldAttrSortOrder]
+	if !ok || raw == nil {
+		return 0, false
+	}
+	switch v := raw.(type) {
+	case float64:
+		return v, true
+	case float32:
+		return float64(v), true
+	case int:
+		return float64(v), true
+	case int32:
+		return float64(v), true
+	case int64:
+		return float64(v), true
+	case json.Number:
+		f, err := v.Float64()
+		return f, err == nil
+	default:
+		return 0, false
+	}
+}
+
+// assignListingSortOrderOnCreate densifies any missing listing sort_order values
+// from the current server order (under row locks) and sets field.Attrs.sort_order
+// to the next append index. Runs inside the create transaction so a failed
+// create rolls the densify back and concurrent reorders serialize on the locks.
+func (s *SqlPropertyFieldStore) assignListingSortOrderOnCreate(tx *sqlxTxWrapper, field *model.PropertyField) error {
+	if !isGlobalAttributeListingCreate(field) {
+		return nil
+	}
+
+	var groupName string
+	if err := tx.GetBuilder(&groupName, s.getQueryBuilder().
+		Select("Name").
+		From("PropertyGroups").
+		Where(sq.Eq{"ID": field.GroupID})); err != nil {
+		// Listing fixtures and non-group callers use opaque IDs; only the
+		// access_control group gets listing sort_order on create.
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		return errors.Wrap(err, "property_field_create_listing_sort_order_group")
+	}
+	if groupName != model.AccessControlPropertyGroupName {
+		return nil
+	}
+
+	opts := model.GlobalAttributeListingOpts{
+		GroupID:              field.GroupID,
+		AllowedResourceTypes: listingCreateResourceTypes,
+	}
+	builder := s.tableSelectQuery.
+		Where(listingWhere(opts)).
+		OrderByClause(
+			"CASE WHEN (Attrs->>?::text) ~ '^(-|)[0-9]+([.][0-9]+){0,1}$' THEN CAST(Attrs->>?::text AS double precision) ELSE NULL END ASC NULLS LAST, LOWER(COALESCE(NULLIF(Attrs->>?, ''), Name)) ASC, ID ASC",
+			model.PropertyFieldAttrSortOrder,
+			model.PropertyFieldAttrSortOrder,
+			model.PropertyFieldAttrDisplayName,
+		).
+		Suffix("FOR UPDATE")
+
+	fields := []*model.PropertyField{}
+	if err := tx.SelectBuilder(&fields, builder); err != nil {
+		return errors.Wrap(err, "property_field_create_listing_sort_order_lock")
+	}
+
+	max := float64(-1)
+	for _, existing := range fields {
+		if v, ok := listingSortOrderValue(existing.Attrs); ok && v > max {
+			max = v
+		}
+	}
+
+	// Fill only rows that still lack sort_order, in current listing order, so a
+	// concurrent admin reorder of numbered rows is not rewritten from a create.
+	next := max + 1
+	for _, existing := range fields {
+		if _, ok := listingSortOrderValue(existing.Attrs); ok {
+			continue
+		}
+		if err := s.setOneGlobalAttributeSortOrderTx(tx, field.GroupID, existing.ID, next); err != nil {
+			return err
+		}
+		next++
+	}
+
+	if field.Attrs == nil {
+		field.Attrs = model.StringInterface{}
+	}
+	field.Attrs[model.PropertyFieldAttrSortOrder] = next
 	return nil
 }
