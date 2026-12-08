@@ -44,12 +44,10 @@ func withServerVersion(s *healthcheck.Snapshot, version string) *healthcheck.Sna
 func TestMinimumPostgres(t *testing.T) {
 	t.Parallel()
 
-	// Bumping model.MinimumPostgresMajorVersion without a postgresMinimums entry for the
-	// release it ships in fails here, as does an entry dated after this build's release.
-	t.Run("this build's version maps to the minimum the store enforces", func(t *testing.T) {
+	// Bumping model.MinimumPostgresMajorVersion without a postgresMinimums entry fails here.
+	t.Run("the newest entry is this build's minimum", func(t *testing.T) {
 		t.Parallel()
-		assert.Equal(t, model.MinimumPostgresMajorVersion, minimumPostgres(model.CurrentVersion), "add a postgresMinimums entry for the release that ships the new minimum")
-		assert.Equal(t, model.MinimumPostgresMajorVersion, postgresMinimums[0].postgres)
+		assert.Equal(t, model.MinimumPostgresMajorVersion, postgresMinimums[0].postgres, "add a postgresMinimums entry for the release that ships the new minimum")
 	})
 
 	t.Run("entries run newest release first", func(t *testing.T) {

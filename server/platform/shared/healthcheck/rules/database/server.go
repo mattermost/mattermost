@@ -21,7 +21,8 @@ const (
 // postgresMinimums lists, newest release first, the oldest PostgreSQL major version each
 // Mattermost release requires. It mirrors minimumRequiredPostgresVersion in sqlstore at each
 // release tag. When model.MinimumPostgresMajorVersion changes, add an entry for the release
-// that ships it; TestMinimumPostgres fails until you do.
+// that ships it; TestMinimumPostgres fails until you do. The test can't check that release:
+// master reports the last branched release until its version is bumped.
 var postgresMinimums = []struct {
 	since    versions.Line
 	postgres int

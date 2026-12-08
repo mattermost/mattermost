@@ -15361,7 +15361,7 @@
   },
   {
     "id": "health.rule.db_mysql_unsupported.message",
-    "translation": "This server runs on MySQL. Mattermost v11 and later run only on PostgreSQL, so this server can't be upgraded until its data is migrated to PostgreSQL.",
+    "translation": "This server runs on MySQL. Mattermost v11 and later run only on PostgreSQL, so this server can't be upgraded to v11 or later until its data is migrated to PostgreSQL.",
     "description": "Health dashboard finding detail when a Support Packet shows the server runs on MySQL. 'MySQL' and 'PostgreSQL' are product names and should not be translated."
   },
   {
